@@ -26,8 +26,8 @@ func setup(army_: Dictionary, player: bool) -> UnitGroup:
 	if player and UIKit.lights_on():
 		light = PointLight2D.new()
 		light.texture = UIKit.light_texture()
-		light.texture_scale = 1.6
-		light.color = Color(1.0, 0.8, 0.5)
+		light.texture_scale = 1.4
+		light.color = Color(1.0, 0.78, 0.55)
 		light.energy = 0.0
 		light.position = Vector2(0, -6)
 		add_child(light)

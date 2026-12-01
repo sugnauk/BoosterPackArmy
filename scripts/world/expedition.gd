@@ -522,16 +522,16 @@ func _update_daylight() -> void:
 	for id in sites:
 		var st: Dictionary = sites[id]
 		if st["light"]:
-			st["light"].energy = float(st["light"].get_meta("base")) * (0.15 + dk * 1.2)
+			st["light"].energy = float(st["light"].get_meta("base")) * (0.1 + dk * 0.75)
 		if st["site"]["kind"] == "night":
 			st["node"].visible = night
 	for g in groups.values():
 		if g.light:
-			g.light.energy = 0.1 + dk * 1.1
+			g.light.energy = 0.05 + dk * 0.55
 	for f in fire_nodes:
 		for ch in f.get_children():
 			if ch is PointLight2D:
-				ch.energy = float(ch.get_meta("base")) * (0.2 + dk * 1.1)
+				ch.energy = float(ch.get_meta("base")) * (0.15 + dk * 0.7)
 	day_label.text = "Day %d · %s" % [Game.expedition_day(), "Night" if night else ("Dusk" if dk > 0.2 else "Day")]
 	day_icon.texture = UIKit.icon("moon" if night else "sun")
 
