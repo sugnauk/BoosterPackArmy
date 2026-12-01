@@ -365,13 +365,14 @@ TERRAINS = [
 ]
 
 
-def tiles():
-    img = Image.new("RGBA", (16 * 4, 16 * len(TERRAINS)), (0, 0, 0, 255))
+def tiles(th=16, out="tiles.png"):
+    """Ground tiles. th=12 draws the foreshortened set used by the 3/4 camera (ground squashed to 75%)."""
+    img = Image.new("RGBA", (16 * 4, th * len(TERRAINS)), (0, 0, 0, 255))
     p = img.load()
     for row, (name, a, b) in enumerate(TERRAINS):
         for v in range(4):
             rnd = random.Random(row * 31 + v)
-            for y in range(16):
+            for y in range(th):
                 for x in range(16):
                     c = a
                     r = rnd.random()
@@ -379,30 +380,30 @@ def tiles():
                         c = b
                     elif r < 0.22:
                         c = shade(a, 1.12)
-                    if name == "water" and (y + v * 3) % 6 == 0 and rnd.random() < 0.5:
+                    if name == "water" and (y + v * 3) % (6 * th // 16) == 0 and rnd.random() < 0.5:
                         c = shade(b, 1.25)
                     if name == "bridge":
-                        c = a if (y % 4) else shade(a, 0.6)
+                        c = a if (y % (4 * th // 16)) else shade(a, 0.6)
                         if x in (0, 15):
                             c = shade(a, 0.5)
                     # ordered dither toward a darker lower half: depth on flat ground
-                    if name not in ("water", "bridge") and y > 9 and ((x + y) % 2 == 0) and rnd.random() < 0.35:
+                    if name not in ("water", "bridge") and y > th * 0.6 and ((x + y) % 2 == 0) and rnd.random() < 0.35:
                         c = shade(c, 0.9)
-                    p[v * 16 + x, row * 16 + y] = rgba(c)
+                    p[v * 16 + x, row * th + y] = rgba(c)
             d = ImageDraw.Draw(img)
             # small details
             for _ in range(3):
-                x = rnd.randrange(1, 15); y = rnd.randrange(1, 15)
+                x = rnd.randrange(1, 15); y = rnd.randrange(1, th - 1)
                 if name in ("marsh", "home", "steppe"):
-                    px(d, v * 16 + x, row * 16 + y, shade(a, 1.3)); px(d, v * 16 + x, row * 16 + y - 1, shade(a, 1.2))
+                    px(d, v * 16 + x, row * th + y, shade(a, 1.3)); px(d, v * 16 + x, row * th + y - 1, shade(a, 1.2))
                 elif name in ("frost", "crown_bone"):
-                    px(d, v * 16 + x, row * 16 + y, shade(a, 0.85))
+                    px(d, v * 16 + x, row * th + y, shade(a, 0.85))
                 elif name in ("kiln", "kiln_dark", "steppe_dirt", "path", "sand"):
-                    px(d, v * 16 + x, row * 16 + y, shade(a, 0.7))
-            if name == "marsh" and v == 3:  # a puddle catching the sky
-                d.ellipse((v * 16 + 3, row * 16 + 6, v * 16 + 11, row * 16 + 10), fill=rgba((70, 100, 115)))
-                px(d, v * 16 + 5, row * 16 + 7, (150, 180, 190))
-    save(img, "tiles.png")
+                    px(d, v * 16 + x, row * th + y, shade(a, 0.7))
+            if name == "marsh" and v == 3:  # a puddle catching the sky (flatter on the 3/4 ground)
+                d.ellipse((v * 16 + 3, row * th + th * 6 // 16, v * 16 + 11, row * th + th * 10 // 16), fill=rgba((70, 100, 115)))
+                px(d, v * 16 + 5, row * th + th * 7 // 16, (150, 180, 190))
+    save(img, out)
     return [t[0] for t in TERRAINS]
 
 
@@ -717,6 +718,7 @@ def main():
     for tid, t in CARDS["types"].items():
         sizes[tid] = unit_strip(tid, t)
     names = tiles()
+    tiles(12, "tiles_flat.png")
     props()
     buildings()
     cards()
@@ -727,6 +729,7 @@ def main():
     more_buildings()
     people()
     atmosphere()
+    ground_shadow()
     more_icons()
     with open(os.path.join(OUT, "manifest.json"), "w") as f:
         json.dump({"unit_sizes": sizes, "terrains": names}, f, indent=1)
@@ -1097,6 +1100,13 @@ def atmosphere():
                 if fac == "tide":
                     d.ellipse((x - 8, top - 3, x + 8, top + 3), fill=dark)
         save(img, "fx", f"fg_{fac}.png")
+
+
+def ground_shadow():
+    """A soft contact shadow that lies on the ground under upright props (drawn flat by the 3/4 camera)."""
+    img = Image.new("RGBA", (24, 10), (0, 0, 0, 0))
+    ImageDraw.Draw(img).ellipse((0, 0, 23, 9), fill=(0, 0, 0, 120))
+    save(img.filter(ImageFilter.GaussianBlur(1.2)), "fx", "shadow.png")
 
 
 def more_icons():

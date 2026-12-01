@@ -10,8 +10,10 @@ signal set_out(army_ids: Array, pack_uids: Array, daily: bool)
 const FIRE := Vector2(300, 190)
 const PANEL_W := 500.0
 const CYCLE := 120.0
+const FLAT := 0.75  # the same low 3/4 camera as the expedition
 
 var entities: Node2D
+var world_root: Node2D
 var ui: CanvasLayer
 var root: Control
 var panel_body: VBoxContainer
@@ -38,15 +40,18 @@ func _ready() -> void:
 	var g := Node2D.new()
 	add_child(g)
 	_ground(g)
+	world_root = Node2D.new()
+	world_root.scale = Vector2(1, FLAT)
+	add_child(world_root)
 	entities = Node2D.new()
 	entities.y_sort_enabled = true
-	add_child(entities)
+	world_root.add_child(entities)
 	canvas_mod = CanvasModulate.new()
 	add_child(canvas_mod)
 	cam = Camera2D.new()
 	cam.zoom = Vector2(2.5, 2.5)
 	cam.position = FIRE + Vector2(PANEL_W / 2.0 / 2.5, -10)
-	add_child(cam)
+	world_root.add_child(cam)
 	atmos = Atmosphere.new()
 	add_child(atmos)
 	atmos.build(self)
@@ -65,11 +70,11 @@ func _ready() -> void:
 
 func _ground(parent: Node2D) -> void:
 	var ts := TileSet.new()
-	ts.tile_size = Vector2i(16, 16)
+	ts.tile_size = Vector2i(16, 12)
 	var src := TileSetAtlasSource.new()
-	src.texture = UIKit.tex("res://assets/gen/tiles.png")
-	src.texture_region_size = Vector2i(16, 16)
-	var rows := src.texture.get_height() / 16
+	src.texture = UIKit.tex("res://assets/gen/tiles_flat.png")
+	src.texture_region_size = Vector2i(16, 12)
+	var rows := src.texture.get_height() / 12
 	for row in rows:
 		for col in 4:
 			src.create_tile(Vector2i(col, row))
@@ -95,6 +100,14 @@ func _spr(path: String, pos: Vector2, hframes := 1) -> Sprite2D:
 	s.hframes = hframes
 	s.offset = Vector2(0, -UIKit.tex(path).get_height() / 2.0)
 	s.position = pos
+	s.scale = Vector2(1, 1.0 / FLAT)  # standing things stay upright on the flattened ground
+	var sh := Sprite2D.new()
+	sh.texture = UIKit.tex("res://assets/gen/fx/shadow.png")
+	var k := UIKit.tex(path).get_width() / float(hframes) * 0.85 / 24.0
+	sh.scale = Vector2(k, k * FLAT)
+	sh.position = Vector2(0, -1)
+	sh.show_behind_parent = true
+	s.add_child(sh)
 	entities.add_child(s)
 	return s
 
@@ -109,6 +122,7 @@ func _light(parent: Node2D, col: Color, sc: float, en: float, off := Vector2(0, 
 	l.energy = en
 	l.height = 30.0
 	l.position = off
+	l.scale = Vector2(1, FLAT)
 	l.set_meta("base", en)
 	parent.add_child(l)
 	return l
@@ -184,6 +198,7 @@ func _build_scene() -> void:
 		pole.width = 1.0
 		pole.default_color = Color(0.35, 0.25, 0.15)
 		flag.add_child(pole)
+		flag.scale = Vector2(1, 1.0 / FLAT)
 		entities.add_child(flag)
 		var rep: Dictionary = lead if not lead.is_empty() else a["cards"][0]
 		var size: int = Data.unit_size(rep["t"])
@@ -269,7 +284,7 @@ func _process(delta: float) -> void:
 	canvas_mod.color = dusk.lerp(deep, night)
 	for wl in window_lights:
 		wl.energy = float(wl.get_meta("base")) * (0.4 + night * 0.9)
-	atmos.update(cam.position, 2.5, night * 0.8, Color(1, 1, 1), delta)
+	atmos.update(cam.get_screen_center_position(), 2.5, night * 0.8, Color(1, 1, 1), delta)
 	if int(anim_t / 5.0) != int((anim_t - delta) / 5.0) and sub_label:
 		sub_label.text = _header_text()
 

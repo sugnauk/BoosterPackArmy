@@ -34,6 +34,7 @@ func setup(army_: Dictionary, player: bool) -> UnitGroup:
 		light.energy = 0.0
 		light.height = 24.0
 		light.position = Vector2(4, -10)
+		light.scale = Vector2(1, 0.75)  # flat pool on the 3/4 ground
 		add_child(light)
 	name_label = Label.new()
 	name_label.add_theme_font_size_override("font_size", 16)

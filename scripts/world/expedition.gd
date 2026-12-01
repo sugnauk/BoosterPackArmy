@@ -12,6 +12,9 @@ const ALLY_R := 90.0
 const FIRE_SAFE_R := 64.0
 const SAVE_EVERY := 8.0
 const ZOOMS := [2.4, 3.0, 3.8]
+## 3/4 camera: the ground is drawn at 75% height (a flatter viewing angle) while soldiers, trees and
+## buildings stay upright, so the world reads as a 3D stage seen from a low angle.
+const FLAT := 0.75
 
 var e: Dictionary
 var world: Dictionary
@@ -20,6 +23,7 @@ var rng := RandomNumberGenerator.new()
 var lights_on := true
 var ground: TileMapLayer
 var entities: Node2D
+var world_root: Node2D
 var canvas_mod: CanvasModulate
 var camera: Camera2D
 var fog_img: Image
@@ -93,9 +97,12 @@ func _ready() -> void:
 	world = WorldGen.generate(Data, int(e["seed"]), Game.p["hunts"])
 	home_pos = Vector2(world["start"][0], world["start"][1])
 	_build_ground()
+	world_root = Node2D.new()
+	world_root.scale = Vector2(1, FLAT)
+	add_child(world_root)
 	entities = Node2D.new()
 	entities.y_sort_enabled = true
-	add_child(entities)
+	world_root.add_child(entities)
 	_build_decor()
 	_build_sites()
 	_build_armies()
@@ -111,8 +118,8 @@ func _ready() -> void:
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = WorldGen.W * WorldGen.TILE
-	camera.limit_bottom = WorldGen.H * WorldGen.TILE
-	add_child(camera)
+	camera.limit_bottom = int(WorldGen.H * WorldGen.TILE * FLAT)
+	world_root.add_child(camera)
 	atmos = Atmosphere.new()
 	add_child(atmos)
 	atmos.build(self)
@@ -172,11 +179,13 @@ func _apply_low_fx() -> void:
 # ------------------------------------------------------------------ building
 func _build_ground() -> void:
 	var ts := TileSet.new()
-	ts.tile_size = Vector2i(16, 16)
+	# Foreshortened 16x12 tiles: the ground seen at a flatter angle, pixel-exact (no fractional scaling).
+	var th := int(WorldGen.TILE * FLAT)
+	ts.tile_size = Vector2i(16, th)
 	var src := TileSetAtlasSource.new()
-	src.texture = UIKit.tex("res://assets/gen/tiles.png")
-	src.texture_region_size = Vector2i(16, 16)
-	var rows := src.texture.get_height() / 16
+	src.texture = UIKit.tex("res://assets/gen/tiles_flat.png")
+	src.texture_region_size = Vector2i(16, th)
+	var rows := src.texture.get_height() / th
 	for row in rows:
 		for col in 4:
 			src.create_tile(Vector2i(col, row))
@@ -191,15 +200,34 @@ func _build_ground() -> void:
 			ground.set_cell(Vector2i(x, y), 0, Vector2i(v, mini(tiles[y * WorldGen.W + x], rows - 1)))
 
 
-func _sprite(path: String, pos: Vector2, hframes: int = 1) -> Sprite2D:
+func _sprite(path: String, pos: Vector2, hframes: int = 1, shadow: bool = true) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = UIKit.lit_tex(path) if hframes == 1 else UIKit.tex(path)
 	s.hframes = hframes
 	var h := UIKit.tex(path).get_height()
 	s.offset = Vector2(0, -h / 2.0)
 	s.position = pos
+	upright(s)
+	if shadow:
+		_contact_shadow(s, UIKit.tex(path).get_width() / float(hframes))
 	entities.add_child(s)
 	return s
+
+
+## Things that stand (soldiers, trees, buildings) cancel the ground's squash so they stay upright.
+func upright(n: Node2D) -> void:
+	n.scale = Vector2(1, 1.0 / FLAT)
+
+
+## A soft shadow lying flat on the ground under an upright thing.
+func _contact_shadow(parent: Node2D, w: float) -> void:
+	var sh := Sprite2D.new()
+	sh.texture = UIKit.tex("res://assets/gen/fx/shadow.png")
+	var k := w * 0.85 / 24.0
+	sh.scale = Vector2(k, k * FLAT)
+	sh.position = Vector2(0, -1)
+	sh.show_behind_parent = true
+	parent.add_child(sh)
 
 
 func _light(parent: Node2D, col: Color, scale_: float, energy: float, offset := Vector2(0, -6)) -> PointLight2D:
@@ -212,6 +240,7 @@ func _light(parent: Node2D, col: Color, scale_: float, energy: float, offset := 
 	l.energy = energy
 	l.height = 30.0
 	l.position = offset
+	l.scale = Vector2(1, FLAT)  # light pools lie flat on the ground
 	l.set_meta("base", energy)
 	parent.add_child(l)
 	return l
@@ -245,7 +274,7 @@ func _add_fire(pos: Vector2, big: bool) -> Sprite2D:
 
 func _build_decor() -> void:
 	for d in world["decor"]:
-		var s := _sprite("res://assets/gen/props/%s.png" % d[0], Vector2(d[1], d[2]))
+		var s := _sprite("res://assets/gen/props/%s.png" % d[0], Vector2(d[1], d[2]), 1, not (d[0] in ["reeds", "bones", "shell"]))
 		if (int(d[1]) + int(d[2])) % 2 == 0:
 			s.flip_h = true
 	_sprite("res://assets/gen/props/signpost.png", home_pos + Vector2(-26, 4))
@@ -342,6 +371,7 @@ func _build_armies() -> void:
 func _add_group(a: Dictionary, pos: Vector2) -> UnitGroup:
 	var g: UnitGroup = UnitGroup.new().setup(a, true)
 	g.position = pos
+	upright(g)
 	entities.add_child(g)
 	groups[int(a["id"])] = g
 	drain_acc[int(a["id"])] = 0.0
@@ -393,6 +423,7 @@ func _add_enemy(id: String, kind: String, def: Dictionary, pos: Vector2, site_id
 	elif army.get("boss", "") != "":
 		g.banner_col = Color(0.1, 0.05, 0.05)
 	g.position = pos
+	upright(g)
 	entities.add_child(g)
 	var en := {"id": id, "kind": kind, "def": def, "army": army, "node": g, "home": pos, "target": pos, "cool": 0.0,
 		"wander": 0.0, "site": site_id, "packs": packs, "last": pos, "trail": 0.0, "vel": Vector2.ZERO, "ang": 0.0}
@@ -415,6 +446,8 @@ func _build_caravan() -> void:
 	_light(caravan_node, Color(1.0, 0.8, 0.5), 1.0, 0.7, Vector2(-6, -12))
 	var p: Array = e.get("caravan_pos", world["caravan"])
 	caravan_node.position = Vector2(p[0], p[1])
+	upright(caravan_node)
+	_contact_shadow(caravan_node, 34.0)
 	caravan_target = caravan_node.position
 	entities.add_child(caravan_node)
 
@@ -437,7 +470,7 @@ func _build_fog() -> void:
 	fog_sprite.scale = Vector2(WorldGen.TILE, WorldGen.TILE)
 	fog_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	fog_sprite.z_index = 100
-	add_child(fog_sprite)
+	world_root.add_child(fog_sprite)
 	_reveal(home_pos, 12 if e.get("watchtower", false) else 8)
 	if float(e["time"]) <= 21.0 and not world["sites"].is_empty():
 		var first: Dictionary = world["sites"][0]
@@ -505,6 +538,7 @@ func _build_hud() -> void:
 	hud.add_child(root)
 	pointers = Pointers.new()
 	pointers.camera = camera
+	pointers.world = world_root
 	root.add_child(pointers)
 	army_bar = HBoxContainer.new()
 	army_bar.position = Vector2(10, 10)
@@ -852,7 +886,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			last_tap = 0.0
 			return
 		last_tap = now
-		var wp := get_global_mouse_position()
+		var wp := world_root.get_local_mouse_position()
 		for gid in groups:
 			if groups[gid].position.distance_to(wp) < 18.0:
 				_select(gid)
@@ -1302,7 +1336,7 @@ func _footprints(delta: float) -> void:
 			fp.rotation = (en["vel"] as Vector2).angle() if (en["vel"] as Vector2).length() > 1.0 else 0.0
 			fp.z_index = -1
 			fp.set_meta("t", life)
-			add_child(fp)
+			world_root.add_child(fp)
 			footprints.append(fp)
 	var keep: Array = []
 	for fp in footprints:
@@ -1652,7 +1686,8 @@ func _pack_found_flourish(pos: Vector2) -> void:
 	spr.texture = UIKit.tex("res://assets/gen/props/ground_pack.png")
 	spr.position = pos + Vector2(0, -10)
 	spr.z_index = 50
-	add_child(spr)
+	upright(spr)
+	world_root.add_child(spr)
 	var tw := create_tween()
 	tw.tween_property(spr, "position:y", pos.y - 34, 0.5).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(spr, "scale", Vector2(1.6, 1.6), 0.5)

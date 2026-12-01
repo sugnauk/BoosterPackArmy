@@ -8,6 +8,9 @@ uniform float grain = 0.035;
 uniform float bloom = 0.6;
 uniform float split = 0.14;
 uniform float darkness = 0.0;
+// 3/4 camera depth: the top of the screen is farther away, so it fades into an atmospheric haze.
+uniform float horizon_haze = 0.32;
+uniform vec3 haze_color = vec3(0.62, 0.66, 0.78);
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
@@ -27,6 +30,8 @@ void fragment() {
 	c = mix(c, c * vec3(0.82, 0.93, 1.18), (1.0 - l) * split * (1.0 + darkness));
 	c = mix(c, c * vec3(1.12, 1.0, 0.84), l * split);
 	c *= tint;
+	float far = smoothstep(0.62, 0.0, uv.y);
+	c = mix(c, haze_color * (1.0 - darkness * 0.8), far * horizon_haze);
 	vec2 d = uv - 0.5;
 	d.x *= SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
 	c *= 1.0 - vignette * smoothstep(0.3, 0.95, length(d) * 1.3);

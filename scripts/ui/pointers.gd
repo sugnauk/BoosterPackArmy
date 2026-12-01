@@ -4,6 +4,7 @@ extends Control
 
 var targets: Array = []  # [{pos: Vector2 (world), col: Color, text: String}]
 var camera: Camera2D
+var world: Node2D  # if set, target positions are in this node's (logical) space
 
 
 func _ready() -> void:
@@ -22,7 +23,8 @@ func _draw() -> void:
 	var center := camera.get_screen_center_position()
 	var font := get_theme_default_font()
 	for t in targets:
-		var sp: Vector2 = (t["pos"] - center) * camera.zoom + vs / 2.0
+		var gp: Vector2 = world.to_global(t["pos"]) if world else t["pos"]
+		var sp: Vector2 = (gp - center) * camera.zoom + vs / 2.0
 		var margin := 70.0
 		if Rect2(Vector2(margin, margin), vs - Vector2(margin, margin) * 2).has_point(sp):
 			continue
