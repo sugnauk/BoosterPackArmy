@@ -10,6 +10,10 @@ var unit_sizes: Dictionary = {}
 var act: Dictionary = {}
 var factions_a: Dictionary = {}
 var units_a: Dictionary = {}
+## Deckbuilder data (data/deck/): the 100 armies, the Monster pack and run tuning.
+var deck_f: Dictionary = {}
+var deck_m: Dictionary = {}
+var deck_run: Dictionary = {}
 
 const RARITIES: Array[String] = ["common", "uncommon", "rare", "epic", "legendary"]
 const FACTIONS: Array[String] = ["marsh", "frost", "steppe", "kiln"]
@@ -24,6 +28,9 @@ func _init() -> void:
 	act = _load_json("res://data/action.json")
 	factions_a = _load_json("res://data/armies/factions.json")
 	units_a = _load_json("res://data/armies/units.json")
+	deck_f = _load_json("res://data/deck/factions.json")
+	deck_m = _load_json("res://data/deck/monsters.json")
+	deck_run = _load_json("res://data/deck/run.json")
 
 
 func arar_color(r: String) -> Color:

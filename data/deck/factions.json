@@ -1,0 +1,5615 @@
+{
+ "macedon": {
+  "name": "Macedonian Empire",
+  "era": "historical",
+  "commander": "Alexander the Great",
+  "units": [
+   {
+    "name": "Companion Cavalry",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Phalangites",
+    "arch": "pike",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "combined",
+  "mech_name": "Combined arms",
+  "mech_desc": "+15% damage for each different adjacent unit type",
+  "flagship": "Combined arms",
+  "variants": [
+   "Macedonian Levy",
+   "Macedonian Regulars",
+   "Companion Cavalry Company",
+   "Macedonian Guard",
+   "Alexander's Host",
+   "Eternal Macedonian Host",
+   "Holographic Alexander's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    168
+   ],
+   [
+    35,
+    89,
+    74
+   ],
+   [
+    185,
+    247,
+    230
+   ]
+  ],
+  "story": ""
+ },
+ "rome": {
+  "name": "Roman Republic",
+  "era": "historical",
+  "commander": "Julius Caesar",
+  "units": [
+   {
+    "name": "Legionaries",
+    "arch": "shield",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Centurions",
+    "arch": "elite",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "formation",
+  "mech_name": "Formation discipline",
+  "mech_desc": "Each adjacent stack of the same unit adds 2 shield per troop",
+  "flagship": "Formation discipline",
+  "variants": [
+   "Roman Militia",
+   "Auxiliary Cohort",
+   "Legionary Cohort",
+   "Praetorian Guard",
+   "Caesar's Legion",
+   "Eternal Roman Legion",
+   "Holographic Caesar's Legion"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    119
+   ],
+   [
+    35,
+    89,
+    50
+   ],
+   [
+    185,
+    247,
+    202
+   ]
+  ],
+  "story": ""
+ },
+ "sparta": {
+  "name": "Spartan Army",
+  "era": "historical",
+  "commander": "Leonidas I",
+  "units": [
+   {
+    "name": "Spartan Hoplites",
+    "arch": "shield",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Helot Skirmishers",
+    "arch": "slinger",
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "resilience",
+  "mech_name": "Defensive resilience",
+  "mech_desc": "The first time this stack would be wiped, 1 troop holds on",
+  "flagship": "Defensive resilience",
+  "variants": [
+   "Spartan Levy",
+   "Spartan Regulars",
+   "Spartan Hoplites Company",
+   "Spartan Guard",
+   "Leonidas's Host",
+   "Eternal Spartan Host",
+   "Holographic Leonidas's Host"
+  ],
+  "colors": [
+   [
+    176,
+    198,
+    89
+   ],
+   [
+    78,
+    89,
+    35
+   ],
+   [
+    234,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "carthage": {
+  "name": "Carthaginian Army",
+  "era": "historical",
+  "commander": "Hannibal Barca",
+  "units": [
+   {
+    "name": "War Elephants",
+    "arch": "elephant",
+    "body": "elephant",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Numidian Cavalry",
+    "arch": "horse_archer",
+    "body": "mounted",
+    "look": {
+     "weapon": "bow",
+     "mount": true
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "elephants",
+  "mech_name": "Elephant charges",
+  "mech_desc": "Opens the wave with a crushing charge down its lane",
+  "flagship": "Elephant charges",
+  "variants": [
+   "Carthaginian Levy",
+   "Carthaginian Regulars",
+   "War Elephants Company",
+   "Carthaginian Guard",
+   "Hannibal Barca's Host",
+   "Eternal Carthaginian Host",
+   "Holographic Hannibal Barca's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    123
+   ],
+   [
+    35,
+    89,
+    52
+   ],
+   [
+    185,
+    247,
+    204
+   ]
+  ],
+  "story": ""
+ },
+ "egypt": {
+  "name": "Egyptian New Kingdom",
+  "era": "historical",
+  "commander": "Ramesses II",
+  "units": [
+   {
+    "name": "Chariots",
+    "arch": "chariot",
+    "body": "chariot",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Archers",
+    "arch": "archer",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "chariots",
+  "mech_name": "Chariot warfare",
+  "mech_desc": "Sweeps every adjacent enemy",
+  "flagship": "Chariot warfare",
+  "variants": [
+   "Egyptian New Levy",
+   "Egyptian New Regulars",
+   "Chariots Company",
+   "Egyptian New Guard",
+   "Ramesses's Host",
+   "Eternal Egyptian New Host",
+   "Holographic Ramesses's Host"
+  ],
+  "colors": [
+   [
+    128,
+    198,
+    89
+   ],
+   [
+    54,
+    89,
+    35
+   ],
+   [
+    207,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "persia": {
+  "name": "Achaemenid Persian Empire",
+  "era": "historical",
+  "commander": "Xerxes I",
+  "units": [
+   {
+    "name": "Persian Immortals",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Persian Archers",
+    "arch": "archer",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "immortals",
+  "mech_name": "The reserve",
+  "mech_desc": "Fallen troops are replaced from a reserve after the wave",
+  "flagship": "",
+  "variants": [
+   "Achaemenid Persian Levy",
+   "Achaemenid Persian Regulars",
+   "Persian Immortals Company",
+   "Achaemenid Persian Guard",
+   "Xerxes's Host",
+   "Eternal Achaemenid Persian Host",
+   "Holographic Xerxes's Host"
+  ],
+  "colors": [
+   [
+    198,
+    110,
+    89
+   ],
+   [
+    89,
+    45,
+    35
+   ],
+   [
+    247,
+    197,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "qin": {
+  "name": "Qin Dynasty",
+  "era": "historical",
+  "commander": "Qin Shi Huang",
+  "units": [
+   {
+    "name": "Crossbowmen",
+    "arch": "crossbow",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Qin Chariots",
+    "arch": "chariot",
+    "body": "chariot",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "numbers",
+  "mech_name": "Overwhelming numbers",
+  "mech_desc": "Cards bring double the troops",
+  "flagship": "Overwhelming numbers",
+  "variants": [
+   "Qin Levy",
+   "Qin Regulars",
+   "Crossbowmen Company",
+   "Qin Guard",
+   "Qin Shi Huang's Host",
+   "Eternal Qin Host",
+   "Holographic Qin Shi Huang's Host"
+  ],
+  "colors": [
+   [
+    89,
+    115,
+    198
+   ],
+   [
+    35,
+    48,
+    89
+   ],
+   [
+    185,
+    200,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "assyria": {
+  "name": "Neo-Assyrian Empire",
+  "era": "historical",
+  "commander": "Ashurbanipal",
+  "units": [
+   {
+    "name": "Siege Engineers",
+    "arch": "siege",
+    "body": "siege",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Heavy Infantry",
+    "arch": "shield",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "siege",
+  "mech_name": "Siegecraft",
+  "mech_desc": "Damage x2 against shielded and wall enemies",
+  "flagship": "",
+  "variants": [
+   "Neo-Assyrian Levy",
+   "Neo-Assyrian Regulars",
+   "Siege Engineers Company",
+   "Neo-Assyrian Guard",
+   "Ashurbanipal's Host",
+   "Eternal Neo-Assyrian Host",
+   "Holographic Ashurbanipal's Host"
+  ],
+  "colors": [
+   [
+    98,
+    198,
+    89
+   ],
+   [
+    40,
+    89,
+    35
+   ],
+   [
+    190,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "babylon": {
+  "name": "Neo-Babylonian Empire",
+  "era": "historical",
+  "commander": "Nebuchadnezzar II",
+  "units": [
+   {
+    "name": "Spearmen",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Archers",
+    "arch": "archer",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "discipline",
+  "mech_name": "Disciplined ranks",
+  "mech_desc": "+1 shield per troop for each friendly stack in the same row",
+  "flagship": "",
+  "variants": [
+   "Neo-Babylonian Levy",
+   "Neo-Babylonian Regulars",
+   "Spearmen Company",
+   "Neo-Babylonian Guard",
+   "Nebuchadnezzar's Host",
+   "Eternal Neo-Babylonian Host",
+   "Holographic Nebuchadnezzar's Host"
+  ],
+  "colors": [
+   [
+    89,
+    139,
+    198
+   ],
+   [
+    35,
+    60,
+    89
+   ],
+   [
+    185,
+    213,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "huns": {
+  "name": "Hunnic Empire",
+  "era": "historical",
+  "commander": "Attila the Hun",
+  "units": [
+   {
+    "name": "Mounted Archers",
+    "arch": "horse_archer",
+    "body": "mounted",
+    "look": {
+     "weapon": "bow",
+     "mount": true
+    },
+    "role": "back"
+   },
+   {
+    "name": "Hunnic Lancers",
+    "arch": "cavalry",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "terror",
+  "mech_name": "Terror",
+  "mech_desc": "Hits slow the enemy squad",
+  "flagship": "",
+  "variants": [
+   "Hunnic Levy",
+   "Hunnic Regulars",
+   "Mounted Archers Company",
+   "Hunnic Guard",
+   "Attila's Host",
+   "Eternal Hunnic Host",
+   "Holographic Attila's Host"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    112
+   ],
+   [
+    89,
+    35,
+    47
+   ],
+   [
+    247,
+    185,
+    198
+   ]
+  ],
+  "story": ""
+ },
+ "maurya": {
+  "name": "Mauryan Empire",
+  "era": "historical",
+  "commander": "Chandragupta Maurya",
+  "units": [
+   {
+    "name": "Armoured War Elephants",
+    "arch": "elephant",
+    "body": "elephant",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Mauryan Archers",
+    "arch": "archer",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "elephants",
+  "mech_name": "Elephant charges",
+  "mech_desc": "Opens the wave with a crushing charge down its lane",
+  "flagship": "",
+  "variants": [
+   "Mauryan Levy",
+   "Mauryan Regulars",
+   "Armoured War Elephants Company",
+   "Mauryan Guard",
+   "Chandragupta Maurya's Host",
+   "Eternal Mauryan Host",
+   "Holographic Chandragupta Maurya's Host"
+  ],
+  "colors": [
+   [
+    198,
+    110,
+    89
+   ],
+   [
+    89,
+    45,
+    35
+   ],
+   [
+    247,
+    197,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "epirus": {
+  "name": "Kingdom of Epirus",
+  "era": "historical",
+  "commander": "Pyrrhus",
+  "units": [
+   {
+    "name": "Pikemen",
+    "arch": "pike",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "War Elephants",
+    "arch": "elephant",
+    "body": "elephant",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "combined",
+  "mech_name": "Combined arms",
+  "mech_desc": "+15% damage for each different adjacent unit type",
+  "flagship": "",
+  "variants": [
+   "Epirus Levy",
+   "Epirus Regulars",
+   "Pikemen Company",
+   "Epirus Guard",
+   "Pyrrhus's Host",
+   "Eternal Epirus Host",
+   "Holographic Pyrrhus's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    153
+   ],
+   [
+    35,
+    89,
+    67
+   ],
+   [
+    185,
+    247,
+    221
+   ]
+  ],
+  "story": ""
+ },
+ "seleucid": {
+  "name": "Seleucid Empire",
+  "era": "historical",
+  "commander": "Antiochus III",
+  "units": [
+   {
+    "name": "Cataphracts",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Phalangites",
+    "arch": "pike",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "chivalry",
+  "mech_name": "Chivalry",
+  "mech_desc": "Charges deal double to the first squad hit",
+  "flagship": "",
+  "variants": [
+   "Seleucid Levy",
+   "Seleucid Regulars",
+   "Cataphracts Company",
+   "Seleucid Guard",
+   "Antiochus's Host",
+   "Eternal Seleucid Host",
+   "Holographic Antiochus's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    142
+   ],
+   [
+    35,
+    89,
+    61
+   ],
+   [
+    185,
+    247,
+    215
+   ]
+  ],
+  "story": ""
+ },
+ "gaul": {
+  "name": "Gallic Confederation",
+  "era": "historical",
+  "commander": "Vercingetorix",
+  "units": [
+   {
+    "name": "Celtic Warriors",
+    "arch": "berserker",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Gallic Cavalry",
+    "arch": "cavalry",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "fury",
+  "mech_name": "Berserk fury",
+  "mech_desc": "+10% damage for every 10% of the stack already lost",
+  "flagship": "",
+  "variants": [
+   "Gallic Levy",
+   "Gallic Regulars",
+   "Celtic Warriors Company",
+   "Gallic Guard",
+   "Vercingetorix's Host",
+   "Eternal Gallic Host",
+   "Holographic Vercingetorix's Host"
+  ],
+  "colors": [
+   [
+    198,
+    177,
+    89
+   ],
+   [
+    89,
+    78,
+    35
+   ],
+   [
+    247,
+    235,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "byzantium": {
+  "name": "Eastern Roman Empire",
+  "era": "historical",
+  "commander": "Belisarius",
+  "units": [
+   {
+    "name": "Bucellarii",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Skutatoi",
+    "arch": "shield",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "discipline",
+  "mech_name": "Disciplined ranks",
+  "mech_desc": "+1 shield per troop for each friendly stack in the same row",
+  "flagship": "",
+  "variants": [
+   "Eastern Roman Levy",
+   "Eastern Roman Regulars",
+   "Bucellarii Company",
+   "Eastern Roman Guard",
+   "Belisarius's Host",
+   "Eternal Eastern Roman Host",
+   "Holographic Belisarius's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    99
+   ],
+   [
+    35,
+    89,
+    40
+   ],
+   [
+    185,
+    247,
+    191
+   ]
+  ],
+  "story": ""
+ },
+ "mongol": {
+  "name": "Mongol Empire",
+  "era": "historical",
+  "commander": "Genghis Khan",
+  "units": [
+   {
+    "name": "Horse Archers",
+    "arch": "horse_archer",
+    "body": "mounted",
+    "look": {
+     "weapon": "bow",
+     "mount": true
+    },
+    "role": "back"
+   },
+   {
+    "name": "Kheshig",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "mobility",
+  "mech_name": "Extreme mobility",
+  "mech_desc": "Shoots across lanes as if they were adjacent",
+  "flagship": "Extreme mobility",
+  "variants": [
+   "Mongol Levy",
+   "Mongol Regulars",
+   "Horse Archers Company",
+   "Mongol Guard",
+   "Genghis Khan's Host",
+   "Eternal Mongol Host",
+   "Holographic Genghis Khan's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    89
+   ],
+   [
+    35,
+    89,
+    35
+   ],
+   [
+    185,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "viking": {
+  "name": "Viking Great Heathen Army",
+  "era": "historical",
+  "commander": "Ivar the Boneless",
+  "units": [
+   {
+    "name": "Norse Axemen",
+    "arch": "axe",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Shield Warriors",
+    "arch": "shield",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "fury",
+  "mech_name": "Berserk fury",
+  "mech_desc": "+10% damage for every 10% of the stack already lost",
+  "flagship": "",
+  "variants": [
+   "Viking Great Levy",
+   "Viking Great Regulars",
+   "Norse Axemen Company",
+   "Viking Great Guard",
+   "Ivar's Host",
+   "Eternal Viking Great Host",
+   "Holographic Ivar's Host"
+  ],
+  "colors": [
+   [
+    89,
+    104,
+    198
+   ],
+   [
+    35,
+    42,
+    89
+   ],
+   [
+    185,
+    193,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "england": {
+  "name": "English Medieval Army",
+  "era": "historical",
+  "commander": "Henry V",
+  "units": [
+   {
+    "name": "English Longbowmen",
+    "arch": "archer",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Men-at-Arms",
+    "arch": "elite",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "longbow",
+  "mech_name": "Longbow mass",
+  "mech_desc": "More damage the farther away the target",
+  "flagship": "",
+  "variants": [
+   "English Medieval Levy",
+   "English Medieval Regulars",
+   "English Longbowmen Company",
+   "English Medieval Guard",
+   "Henry V's Host",
+   "Eternal English Medieval Host",
+   "Holographic Henry V's Host"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    118
+   ],
+   [
+    89,
+    35,
+    50
+   ],
+   [
+    247,
+    185,
+    202
+   ]
+  ],
+  "story": ""
+ },
+ "france": {
+  "name": "French Royal Army",
+  "era": "historical",
+  "commander": "Joan of Arc",
+  "units": [
+   {
+    "name": "Knights",
+    "arch": "knight",
+    "body": "mounted",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "mount": true,
+     "helm": "bucket"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Men-at-Arms",
+    "arch": "elite",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "chivalry",
+  "mech_name": "Chivalry",
+  "mech_desc": "Charges deal double to the first squad hit",
+  "flagship": "",
+  "variants": [
+   "French Royal Levy",
+   "French Royal Regulars",
+   "Knights Company",
+   "French Royal Guard",
+   "Joan of Arc's Host",
+   "Eternal French Royal Host",
+   "Holographic Joan of Arc's Host"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    167
+   ],
+   [
+    89,
+    35,
+    74
+   ],
+   [
+    247,
+    185,
+    229
+   ]
+  ],
+  "story": ""
+ },
+ "ayyubid": {
+  "name": "Ayyubid Sultanate",
+  "era": "historical",
+  "commander": "Saladin",
+  "units": [
+   {
+    "name": "Mounted Archers",
+    "arch": "horse_archer",
+    "body": "mounted",
+    "look": {
+     "weapon": "bow",
+     "mount": true
+    },
+    "role": "back"
+   },
+   {
+    "name": "Heavy Cavalry",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "horsebow",
+  "mech_name": "Horse archery",
+  "mech_desc": "Fires while the enemy closes; +1 range",
+  "flagship": "",
+  "variants": [
+   "Ayyubid Levy",
+   "Ayyubid Regulars",
+   "Mounted Archers Company",
+   "Ayyubid Guard",
+   "Saladin's Host",
+   "Eternal Ayyubid Host",
+   "Holographic Saladin's Host"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    177
+   ],
+   [
+    89,
+    35,
+    78
+   ],
+   [
+    247,
+    185,
+    235
+   ]
+  ],
+  "story": ""
+ },
+ "templar": {
+  "name": "Knights Templar",
+  "era": "historical",
+  "commander": "Jacques de Molay",
+  "units": [
+   {
+    "name": "Templar Knights",
+    "arch": "knight",
+    "body": "mounted",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "mount": true,
+     "helm": "bucket"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Sergeants",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "zeal",
+  "mech_name": "Holy zeal",
+  "mech_desc": "Heals 3% of the stack's HP per second",
+  "flagship": "",
+  "variants": [
+   "Knights Templar Levy",
+   "Knights Templar Regulars",
+   "Templar Knights Company",
+   "Knights Templar Guard",
+   "Jacques de Molay's Host",
+   "Eternal Knights Templar Host",
+   "Holographic Jacques de Molay's Host"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    114
+   ],
+   [
+    89,
+    35,
+    47
+   ],
+   [
+    247,
+    185,
+    199
+   ]
+  ],
+  "story": ""
+ },
+ "hre": {
+  "name": "Holy Roman Empire",
+  "era": "historical",
+  "commander": "Frederick Barbarossa",
+  "units": [
+   {
+    "name": "Imperial Knights",
+    "arch": "knight",
+    "body": "mounted",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "mount": true,
+     "helm": "bucket"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Landsknechts",
+    "arch": "pike",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "chivalry",
+  "mech_name": "Chivalry",
+  "mech_desc": "Charges deal double to the first squad hit",
+  "flagship": "",
+  "variants": [
+   "Holy Roman Levy",
+   "Holy Roman Regulars",
+   "Imperial Knights Company",
+   "Holy Roman Guard",
+   "Frederick Barbarossa's Host",
+   "Eternal Holy Roman Host",
+   "Holographic Frederick Barbarossa's Host"
+  ],
+  "colors": [
+   [
+    89,
+    118,
+    198
+   ],
+   [
+    35,
+    49,
+    89
+   ],
+   [
+    185,
+    201,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "teutonic": {
+  "name": "Teutonic Order",
+  "era": "historical",
+  "commander": "Ulrich von Jungingen",
+  "units": [
+   {
+    "name": "Teutonic Knights",
+    "arch": "knight",
+    "body": "mounted",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "mount": true,
+     "helm": "bucket"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Crossbowmen",
+    "arch": "crossbow",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "zeal",
+  "mech_name": "Holy zeal",
+  "mech_desc": "Heals 3% of the stack's HP per second",
+  "flagship": "",
+  "variants": [
+   "Teutonic Levy",
+   "Teutonic Regulars",
+   "Teutonic Knights Company",
+   "Teutonic Guard",
+   "Ulrich von Jungingen's Host",
+   "Eternal Teutonic Host",
+   "Holographic Ulrich von Jungingen's Host"
+  ],
+  "colors": [
+   [
+    96,
+    198,
+    89
+   ],
+   [
+    39,
+    89,
+    35
+   ],
+   [
+    189,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "scotland": {
+  "name": "Scottish Army",
+  "era": "historical",
+  "commander": "Robert the Bruce",
+  "units": [
+   {
+    "name": "Schiltron Spearmen",
+    "arch": "pike",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Highlanders",
+    "arch": "berserker",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "schiltron",
+  "mech_name": "Schiltron",
+  "mech_desc": "Spear stacks gain shield per adjacent spear stack",
+  "flagship": "",
+  "variants": [
+   "Scottish Levy",
+   "Scottish Regulars",
+   "Schiltron Spearmen Company",
+   "Scottish Guard",
+   "Robert's Host",
+   "Eternal Scottish Host",
+   "Holographic Robert's Host"
+  ],
+  "colors": [
+   [
+    105,
+    89,
+    198
+   ],
+   [
+    43,
+    35,
+    89
+   ],
+   [
+    194,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "timurid": {
+  "name": "Timurid Empire",
+  "era": "historical",
+  "commander": "Timur",
+  "units": [
+   {
+    "name": "Armoured Cavalry",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mounted Archers",
+    "arch": "horse_archer",
+    "body": "mounted",
+    "look": {
+     "weapon": "bow",
+     "mount": true
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "terror",
+  "mech_name": "Terror",
+  "mech_desc": "Hits slow the enemy squad",
+  "flagship": "",
+  "variants": [
+   "Timurid Levy",
+   "Timurid Regulars",
+   "Armoured Cavalry Company",
+   "Timurid Guard",
+   "Timur's Host",
+   "Eternal Timurid Host",
+   "Holographic Timur's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    141
+   ],
+   [
+    35,
+    89,
+    61
+   ],
+   [
+    185,
+    247,
+    215
+   ]
+  ],
+  "story": ""
+ },
+ "mamluk": {
+  "name": "Mamluk Sultanate",
+  "era": "historical",
+  "commander": "Baybars",
+  "units": [
+   {
+    "name": "Elite Mamluk Cavalry",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mamluk Archers",
+    "arch": "horse_archer",
+    "body": "mounted",
+    "look": {
+     "weapon": "bow",
+     "mount": true
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "horsebow",
+  "mech_name": "Horse archery",
+  "mech_desc": "Fires while the enemy closes; +1 range",
+  "flagship": "",
+  "variants": [
+   "Mamluk Levy",
+   "Mamluk Regulars",
+   "Elite Mamluk Cavalry Company",
+   "Mamluk Guard",
+   "Baybars's Host",
+   "Eternal Mamluk Host",
+   "Holographic Baybars's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    94
+   ],
+   [
+    35,
+    89,
+    37
+   ],
+   [
+    185,
+    247,
+    188
+   ]
+  ],
+  "story": ""
+ },
+ "blackarmy": {
+  "name": "Hungarian Black Army",
+  "era": "historical",
+  "commander": "Matthias Corvinus",
+  "units": [
+   {
+    "name": "Mercenaries",
+    "arch": "elite",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Armoured Infantry",
+    "arch": "shield",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "mercenary",
+  "mech_name": "Paid in gold",
+  "mech_desc": "Each wave cleared adds troops (more gold, more men)",
+  "flagship": "",
+  "variants": [
+   "Hungarian Black Levy",
+   "Hungarian Black Regulars",
+   "Mercenaries Company",
+   "Hungarian Black Guard",
+   "Matthias Corvinus's Host",
+   "Eternal Hungarian Black Host",
+   "Holographic Matthias Corvinus's Host"
+  ],
+  "colors": [
+   [
+    97,
+    89,
+    198
+   ],
+   [
+    39,
+    35,
+    89
+   ],
+   [
+    189,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "khmer": {
+  "name": "Khmer Empire",
+  "era": "historical",
+  "commander": "Jayavarman VII",
+  "units": [
+   {
+    "name": "War Elephants",
+    "arch": "elephant",
+    "body": "elephant",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Khmer Infantry",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "elephants",
+  "mech_name": "Elephant charges",
+  "mech_desc": "Opens the wave with a crushing charge down its lane",
+  "flagship": "",
+  "variants": [
+   "Khmer Levy",
+   "Khmer Regulars",
+   "War Elephants Company",
+   "Khmer Guard",
+   "Jayavarman VII's Host",
+   "Eternal Khmer Host",
+   "Holographic Jayavarman VII's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    174
+   ],
+   [
+    35,
+    89,
+    77
+   ],
+   [
+    185,
+    247,
+    233
+   ]
+  ],
+  "story": ""
+ },
+ "mali": {
+  "name": "Mali Empire",
+  "era": "historical",
+  "commander": "Mansa Musa",
+  "units": [
+   {
+    "name": "Mande Cavalry",
+    "arch": "cavalry",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Archers",
+    "arch": "archer",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "mercenary",
+  "mech_name": "Paid in gold",
+  "mech_desc": "Each wave cleared adds troops (more gold, more men)",
+  "flagship": "",
+  "variants": [
+   "Mali Levy",
+   "Mali Regulars",
+   "Mande Cavalry Company",
+   "Mali Guard",
+   "Mansa Musa's Host",
+   "Eternal Mali Host",
+   "Holographic Mansa Musa's Host"
+  ],
+  "colors": [
+   [
+    194,
+    89,
+    198
+   ],
+   [
+    86,
+    35,
+    89
+   ],
+   [
+    244,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "ottoman": {
+  "name": "Ottoman Empire",
+  "era": "historical",
+  "commander": "Mehmed II",
+  "units": [
+   {
+    "name": "Janissaries",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Siege Artillery",
+    "arch": "cannon",
+    "body": "cannon",
+    "look": {},
+    "role": "back"
+   }
+  ],
+  "mechanic": "gunpowder",
+  "mech_name": "Gunpowder volleys",
+  "mech_desc": "Ranged stacks fire together for heavy damage",
+  "flagship": "",
+  "variants": [
+   "Ottoman Levy",
+   "Ottoman Regulars",
+   "Janissaries Company",
+   "Ottoman Guard",
+   "Mehmed's Host",
+   "Eternal Ottoman Host",
+   "Holographic Mehmed's Host"
+  ],
+  "colors": [
+   [
+    198,
+    151,
+    89
+   ],
+   [
+    89,
+    65,
+    35
+   ],
+   [
+    247,
+    220,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "oda": {
+  "name": "Oda Clan",
+  "era": "historical",
+  "commander": "Oda Nobunaga",
+  "units": [
+   {
+    "name": "Matchlock Ashigaru",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Samurai",
+    "arch": "elite",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "gunpowder",
+  "mech_name": "Gunpowder volleys",
+  "mech_desc": "Ranged stacks fire together for heavy damage",
+  "flagship": "Gunpowder warfare",
+  "variants": [
+   "Oda Levy",
+   "Oda Regulars",
+   "Matchlock Ashigaru Company",
+   "Oda Guard",
+   "Oda Nobunaga's Host",
+   "Eternal Oda Host",
+   "Holographic Oda Nobunaga's Host"
+  ],
+  "colors": [
+   [
+    103,
+    198,
+    89
+   ],
+   [
+    42,
+    89,
+    35
+   ],
+   [
+    193,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "takeda": {
+  "name": "Takeda Clan",
+  "era": "historical",
+  "commander": "Takeda Shingen",
+  "units": [
+   {
+    "name": "Samurai Cavalry",
+    "arch": "cavalry",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Ashigaru Spears",
+    "arch": "pike",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "chivalry",
+  "mech_name": "Chivalry",
+  "mech_desc": "Charges deal double to the first squad hit",
+  "flagship": "",
+  "variants": [
+   "Takeda Levy",
+   "Takeda Regulars",
+   "Samurai Cavalry Company",
+   "Takeda Guard",
+   "Takeda Shingen's Host",
+   "Eternal Takeda Host",
+   "Holographic Takeda Shingen's Host"
+  ],
+  "colors": [
+   [
+    137,
+    198,
+    89
+   ],
+   [
+    58,
+    89,
+    35
+   ],
+   [
+    212,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "tokugawa": {
+  "name": "Tokugawa Clan",
+  "era": "historical",
+  "commander": "Tokugawa Ieyasu",
+  "units": [
+   {
+    "name": "Samurai",
+    "arch": "elite",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Matchlock Infantry",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "discipline",
+  "mech_name": "Disciplined ranks",
+  "mech_desc": "+1 shield per troop for each friendly stack in the same row",
+  "flagship": "",
+  "variants": [
+   "Tokugawa Levy",
+   "Tokugawa Regulars",
+   "Samurai Company",
+   "Tokugawa Guard",
+   "Tokugawa's Host",
+   "Eternal Tokugawa Host",
+   "Holographic Tokugawa's Host"
+  ],
+  "colors": [
+   [
+    89,
+    103,
+    198
+   ],
+   [
+    35,
+    42,
+    89
+   ],
+   [
+    185,
+    193,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "ming": {
+  "name": "Ming Dynasty",
+  "era": "historical",
+  "commander": "Qi Jiguang",
+  "units": [
+   {
+    "name": "Mandarin Duck Spearmen",
+    "arch": "pike",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Gunpowder Infantry",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "pikeshot",
+  "mech_name": "Pike and shot",
+  "mech_desc": "+30% damage when pike and shot stacks are adjacent",
+  "flagship": "",
+  "variants": [
+   "Ming Levy",
+   "Ming Regulars",
+   "Mandarin Duck Spearmen Company",
+   "Ming Guard",
+   "Qi Jiguang's Host",
+   "Eternal Ming Host",
+   "Holographic Qi Jiguang's Host"
+  ],
+  "colors": [
+   [
+    89,
+    143,
+    198
+   ],
+   [
+    35,
+    61,
+    89
+   ],
+   [
+    185,
+    215,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "shuhan": {
+  "name": "Shu Han",
+  "era": "historical",
+  "commander": "Liu Bei",
+  "units": [
+   {
+    "name": "Elite Infantry",
+    "arch": "elite",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Repeating Crossbowmen",
+    "arch": "crossbow",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "drill",
+  "mech_name": "Drill",
+  "mech_desc": "Attack speed +20%",
+  "flagship": "",
+  "variants": [
+   "Shu Han Levy",
+   "Shu Han Regulars",
+   "Elite Infantry Company",
+   "Shu Han Guard",
+   "Liu Bei's Host",
+   "Eternal Shu Han Host",
+   "Holographic Liu Bei's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    192
+   ],
+   [
+    35,
+    89,
+    85
+   ],
+   [
+    185,
+    247,
+    243
+   ]
+  ],
+  "story": ""
+ },
+ "caowei": {
+  "name": "Cao Wei",
+  "era": "historical",
+  "commander": "Cao Cao",
+  "units": [
+   {
+    "name": "Tiger Leopard Cavalry",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Spearmen",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "chivalry",
+  "mech_name": "Chivalry",
+  "mech_desc": "Charges deal double to the first squad hit",
+  "flagship": "",
+  "variants": [
+   "Cao Wei Levy",
+   "Cao Wei Regulars",
+   "Tiger Leopard Cavalry Company",
+   "Cao Wei Guard",
+   "Cao Cao's Host",
+   "Eternal Cao Wei Host",
+   "Holographic Cao Cao's Host"
+  ],
+  "colors": [
+   [
+    89,
+    164,
+    198
+   ],
+   [
+    35,
+    72,
+    89
+   ],
+   [
+    185,
+    228,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "joseon": {
+  "name": "Joseon Korea",
+  "era": "historical",
+  "commander": "Yi Sun-sin",
+  "units": [
+   {
+    "name": "Archers",
+    "arch": "archer",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Naval Marines",
+    "arch": "naval",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "tides",
+  "mech_name": "The tides",
+  "mech_desc": "Hits push enemies back and slow them",
+  "flagship": "",
+  "variants": [
+   "Joseon Korea Levy",
+   "Joseon Korea Regulars",
+   "Archers Company",
+   "Joseon Korea Guard",
+   "Yi Sun-sin's Host",
+   "Eternal Joseon Korea Host",
+   "Holographic Yi Sun-sin's Host"
+  ],
+  "colors": [
+   [
+    92,
+    198,
+    89
+   ],
+   [
+    37,
+    89,
+    35
+   ],
+   [
+    187,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "mughal": {
+  "name": "Mughal Empire",
+  "era": "historical",
+  "commander": "Akbar the Great",
+  "units": [
+   {
+    "name": "War Elephants",
+    "arch": "elephant",
+    "body": "elephant",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Mughal Cavalry",
+    "arch": "cavalry",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "artillery",
+  "mech_name": "Artillery dominance",
+  "mech_desc": "Long-range blasts that splash nearby squads",
+  "flagship": "",
+  "variants": [
+   "Mughal Levy",
+   "Mughal Regulars",
+   "War Elephants Company",
+   "Mughal Guard",
+   "Akbar's Host",
+   "Eternal Mughal Host",
+   "Holographic Akbar's Host"
+  ],
+  "colors": [
+   [
+    157,
+    198,
+    89
+   ],
+   [
+    68,
+    89,
+    35
+   ],
+   [
+    223,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "aztec": {
+  "name": "Aztec Empire",
+  "era": "historical",
+  "commander": "Moctezuma II",
+  "units": [
+   {
+    "name": "Jaguar Warriors",
+    "arch": "elite",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Eagle Warriors",
+    "arch": "berserker",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "capture",
+  "mech_name": "Captives",
+  "mech_desc": "Kills add troops to this stack after the wave",
+  "flagship": "",
+  "variants": [
+   "Aztec Levy",
+   "Aztec Regulars",
+   "Jaguar Warriors Company",
+   "Aztec Guard",
+   "Moctezuma's Host",
+   "Eternal Aztec Host",
+   "Holographic Moctezuma's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    138
+   ],
+   [
+    35,
+    89,
+    59
+   ],
+   [
+    185,
+    247,
+    213
+   ]
+  ],
+  "story": ""
+ },
+ "inca": {
+  "name": "Inca Empire",
+  "era": "historical",
+  "commander": "Pachacuti",
+  "units": [
+   {
+    "name": "Slingers",
+    "arch": "slinger",
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Mace Warriors",
+    "arch": "infantry",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "slings",
+  "mech_name": "Slingers' reach",
+  "mech_desc": "+2 range for slingers",
+  "flagship": "",
+  "variants": [
+   "Inca Levy",
+   "Inca Regulars",
+   "Slingers Company",
+   "Inca Guard",
+   "Pachacuti's Host",
+   "Eternal Inca Host",
+   "Holographic Pachacuti's Host"
+  ],
+  "colors": [
+   [
+    123,
+    198,
+    89
+   ],
+   [
+    52,
+    89,
+    35
+   ],
+   [
+    204,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "burma": {
+  "name": "Burmese Empire",
+  "era": "historical",
+  "commander": "Bayinnaung",
+  "units": [
+   {
+    "name": "War Elephants",
+    "arch": "elephant",
+    "body": "elephant",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Royal Infantry",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "elephants",
+  "mech_name": "Elephant charges",
+  "mech_desc": "Opens the wave with a crushing charge down its lane",
+  "flagship": "",
+  "variants": [
+   "Burmese Levy",
+   "Burmese Regulars",
+   "War Elephants Company",
+   "Burmese Guard",
+   "Bayinnaung's Host",
+   "Eternal Burmese Host",
+   "Holographic Bayinnaung's Host"
+  ],
+  "colors": [
+   [
+    138,
+    89,
+    198
+   ],
+   [
+    59,
+    35,
+    89
+   ],
+   [
+    213,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "siam": {
+  "name": "Siamese Kingdom",
+  "era": "historical",
+  "commander": "Naresuan",
+  "units": [
+   {
+    "name": "Elephant Cavalry",
+    "arch": "elephant",
+    "body": "elephant",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Swordsmen",
+    "arch": "infantry",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "guerrilla",
+  "mech_name": "Ambush",
+  "mech_desc": "The first attack each wave deals triple damage",
+  "flagship": "",
+  "variants": [
+   "Siamese Levy",
+   "Siamese Regulars",
+   "Elephant Cavalry Company",
+   "Siamese Guard",
+   "Naresuan's Host",
+   "Eternal Siamese Host",
+   "Holographic Naresuan's Host"
+  ],
+  "colors": [
+   [
+    112,
+    89,
+    198
+   ],
+   [
+    47,
+    35,
+    89
+   ],
+   [
+    198,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "poland": {
+  "name": "Polish-Lithuanian Commonwealth",
+  "era": "historical",
+  "commander": "John III Sobieski",
+  "units": [
+   {
+    "name": "Winged Hussars",
+    "arch": "knight",
+    "body": "mounted",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "mount": true,
+     "helm": "bucket"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Haiduks",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "hussar",
+  "mech_name": "Winged charge",
+  "mech_desc": "A charge that tears through the whole lane",
+  "flagship": "Devastating cavalry charges",
+  "variants": [
+   "Polish-Lithuanian Commonwealth Levy",
+   "Polish-Lithuanian Commonwealth Regulars",
+   "Winged Hussars Company",
+   "Polish-Lithuanian Commonwealth Guard",
+   "John's Host",
+   "Eternal Polish-Lithuanian Commonwealth Host",
+   "Holographic John's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    155
+   ],
+   [
+    35,
+    89,
+    67
+   ],
+   [
+    185,
+    247,
+    222
+   ]
+  ],
+  "story": ""
+ },
+ "tercios": {
+  "name": "Spanish Tercios",
+  "era": "historical",
+  "commander": "Duke of Alba",
+  "units": [
+   {
+    "name": "Pikemen",
+    "arch": "pike",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Arquebusiers",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "pikeshot",
+  "mech_name": "Pike and shot",
+  "mech_desc": "+30% damage when pike and shot stacks are adjacent",
+  "flagship": "",
+  "variants": [
+   "Spanish Tercios Levy",
+   "Spanish Tercios Regulars",
+   "Pikemen Company",
+   "Spanish Tercios Guard",
+   "Duke of Alba's Host",
+   "Eternal Spanish Tercios Host",
+   "Holographic Duke of Alba's Host"
+  ],
+  "colors": [
+   [
+    198,
+    111,
+    89
+   ],
+   [
+    89,
+    46,
+    35
+   ],
+   [
+    247,
+    197,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "sweden": {
+  "name": "Swedish Empire",
+  "era": "historical",
+  "commander": "Gustavus Adolphus",
+  "units": [
+   {
+    "name": "Musketeers",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Mobile Artillery",
+    "arch": "cannon",
+    "body": "cannon",
+    "look": {},
+    "role": "back"
+   }
+  ],
+  "mechanic": "drill",
+  "mech_name": "Drill",
+  "mech_desc": "Attack speed +20%",
+  "flagship": "",
+  "variants": [
+   "Swedish Levy",
+   "Swedish Regulars",
+   "Musketeers Company",
+   "Swedish Guard",
+   "Gustavus Adolphus's Host",
+   "Eternal Swedish Host",
+   "Holographic Gustavus Adolphus's Host"
+  ],
+  "colors": [
+   [
+    89,
+    176,
+    198
+   ],
+   [
+    35,
+    78,
+    89
+   ],
+   [
+    185,
+    234,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "prussia": {
+  "name": "Prussian Army",
+  "era": "historical",
+  "commander": "Frederick the Great",
+  "units": [
+   {
+    "name": "Grenadiers",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Line Infantry",
+    "arch": "infantry",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "drill",
+  "mech_name": "Drill",
+  "mech_desc": "Attack speed +20%",
+  "flagship": "",
+  "variants": [
+   "Prussian Levy",
+   "Prussian Regulars",
+   "Grenadiers Company",
+   "Prussian Guard",
+   "Frederick's Host",
+   "Eternal Prussian Host",
+   "Holographic Frederick's Host"
+  ],
+  "colors": [
+   [
+    198,
+    90,
+    89
+   ],
+   [
+    89,
+    36,
+    35
+   ],
+   [
+    247,
+    186,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "grandearmee": {
+  "name": "French Grande Armee",
+  "era": "historical",
+  "commander": "Napoleon Bonaparte",
+  "units": [
+   {
+    "name": "Imperial Guard",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Grand Battery",
+    "arch": "cannon",
+    "body": "cannon",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Cuirassiers",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "artillery",
+  "mech_name": "Artillery dominance",
+  "mech_desc": "Long-range blasts that splash nearby squads",
+  "flagship": "Artillery dominance",
+  "variants": [
+   "French Grande Levy",
+   "French Grande Regulars",
+   "Imperial Guard Company",
+   "French Grande Guard",
+   "Napoleon Bonaparte's Host",
+   "Eternal French Grande Host",
+   "Holographic Napoleon Bonaparte's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    114
+   ],
+   [
+    35,
+    89,
+    48
+   ],
+   [
+    185,
+    247,
+    199
+   ]
+  ],
+  "story": ""
+ },
+ "britain": {
+  "name": "British Army",
+  "era": "historical",
+  "commander": "Duke of Wellington",
+  "units": [
+   {
+    "name": "Redcoats",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Riflemen",
+    "arch": "archer",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "discipline",
+  "mech_name": "Disciplined ranks",
+  "mech_desc": "+1 shield per troop for each friendly stack in the same row",
+  "flagship": "",
+  "variants": [
+   "British Levy",
+   "British Regulars",
+   "Redcoats Company",
+   "British Guard",
+   "Duke of Wellington's Host",
+   "Eternal British Host",
+   "Holographic Duke of Wellington's Host"
+  ],
+  "colors": [
+   [
+    145,
+    89,
+    198
+   ],
+   [
+    63,
+    35,
+    89
+   ],
+   [
+    217,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "zulu": {
+  "name": "Zulu Kingdom",
+  "era": "historical",
+  "commander": "Shaka Zulu",
+  "units": [
+   {
+    "name": "Impi Warriors",
+    "arch": "shield",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Young Regiments",
+    "arch": "berserker",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "packhunt",
+  "mech_name": "Pack hunting",
+  "mech_desc": "+40% damage to squads already engaged",
+  "flagship": "",
+  "variants": [
+   "Zulu Levy",
+   "Zulu Regulars",
+   "Impi Warriors Company",
+   "Zulu Guard",
+   "Shaka Zulu's Host",
+   "Eternal Zulu Host",
+   "Holographic Shaka Zulu's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    185
+   ],
+   [
+    35,
+    89,
+    82
+   ],
+   [
+    185,
+    247,
+    239
+   ]
+  ],
+  "story": ""
+ },
+ "hussite": {
+  "name": "Hussite Army",
+  "era": "historical",
+  "commander": "Jan Zizka",
+  "units": [
+   {
+    "name": "War Wagons",
+    "arch": "wagon",
+    "body": "wagon",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Flail Infantry",
+    "arch": "flail",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "wagons",
+  "mech_name": "Wagon fort",
+  "mech_desc": "Walls that shield the row behind them",
+  "flagship": "",
+  "variants": [
+   "Hussite Levy",
+   "Hussite Regulars",
+   "War Wagons Company",
+   "Hussite Guard",
+   "Jan Zizka's Host",
+   "Eternal Hussite Host",
+   "Holographic Jan Zizka's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    198
+   ],
+   [
+    35,
+    89,
+    89
+   ],
+   [
+    185,
+    247,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "neanderthal": {
+  "name": "Neanderthal Tribe",
+  "era": "prehistoric",
+  "commander": "The First Chieftain",
+  "units": [
+   {
+    "name": "Club Warriors",
+    "arch": "club",
+    "body": "caveman",
+    "look": {
+     "weapon": "club"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Hunters",
+    "arch": "hunter",
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "packhunt",
+  "mech_name": "Pack hunting",
+  "mech_desc": "+40% damage to squads already engaged",
+  "flagship": "",
+  "variants": [
+   "Neanderthal Foragers",
+   "Neanderthal Hunters",
+   "Club Warriors Pack",
+   "Armoured Club Warriors",
+   "The First Chieftain's Dominion",
+   "Primordial Neanderthal",
+   "Holographic The First Chieftain's Dominion"
+  ],
+  "colors": [
+   [
+    198,
+    156,
+    89
+   ],
+   [
+    89,
+    68,
+    35
+   ],
+   [
+    247,
+    223,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "mammoth": {
+  "name": "Mammoth Dominion",
+  "era": "prehistoric",
+  "commander": "The Mammoth King",
+  "units": [
+   {
+    "name": "Mammoths",
+    "arch": "mammoth",
+    "body": "mammoth",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Mammoth Riders",
+    "arch": "hunter",
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "knockback",
+  "mech_name": "Earth-shaking",
+  "mech_desc": "Hits throw enemies back",
+  "flagship": "",
+  "variants": [
+   "Mammoth Dominion Foragers",
+   "Mammoth Dominion Hunters",
+   "Mammoths Pack",
+   "Armoured Mammoths",
+   "The Mammoth King's Dominion",
+   "Primordial Mammoth Dominion",
+   "Holographic The Mammoth King's Dominion"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    119
+   ],
+   [
+    89,
+    35,
+    50
+   ],
+   [
+    247,
+    185,
+    202
+   ]
+  ],
+  "story": ""
+ },
+ "sabretooth": {
+  "name": "Sabretooth Clan",
+  "era": "prehistoric",
+  "commander": "Longfang",
+  "units": [
+   {
+    "name": "Sabretooth Tigers",
+    "arch": "sabretooth",
+    "body": "cat",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Tribal Hunters",
+    "arch": "hunter",
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "packhunt",
+  "mech_name": "Pack hunting",
+  "mech_desc": "+40% damage to squads already engaged",
+  "flagship": "",
+  "variants": [
+   "Sabretooth Foragers",
+   "Sabretooth Hunters",
+   "Sabretooth Tigers Pack",
+   "Armoured Sabretooth Tigers",
+   "Longfang's Dominion",
+   "Primordial Sabretooth",
+   "Holographic Longfang's Dominion"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    198
+   ],
+   [
+    35,
+    89,
+    89
+   ],
+   [
+    185,
+    247,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "cretaceous": {
+  "name": "Cretaceous Empire",
+  "era": "prehistoric",
+  "commander": "Tyrannosaurus Rex",
+  "units": [
+   {
+    "name": "Tyrannosaurs",
+    "arch": "trex",
+    "body": "trex",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Velociraptors",
+    "arch": "raptor",
+    "body": "raptor",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "knockback",
+  "mech_name": "Earth-shaking",
+  "mech_desc": "Hits throw enemies back",
+  "flagship": "",
+  "variants": [
+   "Tribal Hunters",
+   "Mammoth Hunters",
+   "Raptor Pack",
+   "Armoured Triceratops",
+   "Tyrannosaur Dominion",
+   "Primordial Titans",
+   "Holographic Tyrannosaur Dominion"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    131
+   ],
+   [
+    35,
+    89,
+    56
+   ],
+   [
+    185,
+    247,
+    209
+   ]
+  ],
+  "story": ""
+ },
+ "jurassic": {
+  "name": "Jurassic Colossus",
+  "era": "prehistoric",
+  "commander": "The Ancient Titan",
+  "units": [
+   {
+    "name": "Brachiosaurs",
+    "arch": "sauropod",
+    "body": "sauropod",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Stegosaurs",
+    "arch": "stego",
+    "body": "stego",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "knockback",
+  "mech_name": "Earth-shaking",
+  "mech_desc": "Hits throw enemies back",
+  "flagship": "",
+  "variants": [
+   "Jurassic Colossus Foragers",
+   "Jurassic Colossus Hunters",
+   "Brachiosaurs Pack",
+   "Armoured Brachiosaurs",
+   "The Ancient Titan's Dominion",
+   "Primordial Jurassic Colossus",
+   "Holographic The Ancient Titan's Dominion"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    148
+   ],
+   [
+    35,
+    89,
+    64
+   ],
+   [
+    185,
+    247,
+    218
+   ]
+  ],
+  "story": ""
+ },
+ "raptors": {
+  "name": "Raptor Swarm",
+  "era": "prehistoric",
+  "commander": "The Alpha Raptor",
+  "units": [
+   {
+    "name": "Pack Hunters",
+    "arch": "raptor",
+    "body": "raptor",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Swift Stalkers",
+    "arch": "raptor",
+    "body": "raptor",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "swarm",
+  "mech_name": "The swarm",
+  "mech_desc": "+5% damage per 10 troops in the stack",
+  "flagship": "",
+  "variants": [
+   "Raptor Swarm Foragers",
+   "Raptor Swarm Hunters",
+   "Pack Hunters Pack",
+   "Armoured Pack Hunters",
+   "The Alpha Raptor's Dominion",
+   "Primordial Raptor Swarm",
+   "Holographic The Alpha Raptor's Dominion"
+  ],
+  "colors": [
+   [
+    118,
+    89,
+    198
+   ],
+   [
+    49,
+    35,
+    89
+   ],
+   [
+    201,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "ceratopsian": {
+  "name": "Ceratopsian Guard",
+  "era": "prehistoric",
+  "commander": "Ironhorn",
+  "units": [
+   {
+    "name": "Triceratops",
+    "arch": "trike",
+    "body": "trike",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Ankylosaurs",
+    "arch": "ankylo",
+    "body": "ankylo",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "knockback",
+  "mech_name": "Earth-shaking",
+  "mech_desc": "Hits throw enemies back",
+  "flagship": "",
+  "variants": [
+   "Ceratopsian Guard Foragers",
+   "Ceratopsian Guard Hunters",
+   "Triceratops Pack",
+   "Armoured Triceratops",
+   "Ironhorn's Dominion",
+   "Primordial Ceratopsian Guard",
+   "Holographic Ironhorn's Dominion"
+  ],
+  "colors": [
+   [
+    125,
+    198,
+    89
+   ],
+   [
+    53,
+    89,
+    35
+   ],
+   [
+    205,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "primordial": {
+  "name": "Primordial Swarm",
+  "era": "prehistoric",
+  "commander": "The Hive Mother",
+  "units": [
+   {
+    "name": "Giant Arthropods",
+    "arch": "arthropod",
+    "body": "bug",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Chitin Stalkers",
+    "arch": "arthropod",
+    "body": "bug",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "swarm",
+  "mech_name": "The swarm",
+  "mech_desc": "+5% damage per 10 troops in the stack",
+  "flagship": "",
+  "variants": [
+   "Primordial Swarm Foragers",
+   "Primordial Swarm Hunters",
+   "Giant Arthropods Pack",
+   "Armoured Giant Arthropods",
+   "The Hive Mother's Dominion",
+   "Primordial Primordial Swarm",
+   "Holographic The Hive Mother's Dominion"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    142
+   ],
+   [
+    35,
+    89,
+    61
+   ],
+   [
+    185,
+    247,
+    215
+   ]
+  ],
+  "story": ""
+ },
+ "iceage": {
+  "name": "Ice Age Horde",
+  "era": "prehistoric",
+  "commander": "The Frost Chieftain",
+  "units": [
+   {
+    "name": "Woolly Rhinoceroses",
+    "arch": "rhino",
+    "body": "rhino",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Cave Bears",
+    "arch": "bear",
+    "body": "bear",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "terror",
+  "mech_name": "Terror",
+  "mech_desc": "Hits slow the enemy squad",
+  "flagship": "",
+  "variants": [
+   "Ice Age Foragers",
+   "Ice Age Hunters",
+   "Woolly Rhinoceroses Pack",
+   "Armoured Woolly Rhinoceroses",
+   "The Frost Chieftain's Dominion",
+   "Primordial Ice Age",
+   "Holographic The Frost Chieftain's Dominion"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    158
+   ],
+   [
+    89,
+    35,
+    69
+   ],
+   [
+    247,
+    185,
+    224
+   ]
+  ],
+  "story": ""
+ },
+ "bronzeage": {
+  "name": "Bronze Age Tribe",
+  "era": "prehistoric",
+  "commander": "The Copper King",
+  "units": [
+   {
+    "name": "Primitive Spearmen",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Slingers",
+    "arch": "slinger",
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "slings",
+  "mech_name": "Slingers' reach",
+  "mech_desc": "+2 range for slingers",
+  "flagship": "",
+  "variants": [
+   "Bronze Age Foragers",
+   "Bronze Age Hunters",
+   "Primitive Spearmen Pack",
+   "Armoured Primitive Spearmen",
+   "The Copper King's Dominion",
+   "Primordial Bronze Age",
+   "Holographic The Copper King's Dominion"
+  ],
+  "colors": [
+   [
+    198,
+    141,
+    89
+   ],
+   [
+    89,
+    61,
+    35
+   ],
+   [
+    247,
+    215,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "kush": {
+  "name": "Kingdom of Kush",
+  "era": "historical",
+  "commander": "Piye",
+  "units": [
+   {
+    "name": "Nubian Archers",
+    "arch": "archer",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Chariots",
+    "arch": "chariot",
+    "body": "chariot",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "longbow",
+  "mech_name": "Longbow mass",
+  "mech_desc": "More damage the farther away the target",
+  "flagship": "",
+  "variants": [
+   "Kush Levy",
+   "Kush Regulars",
+   "Nubian Archers Company",
+   "Kush Guard",
+   "Piye's Host",
+   "Eternal Kush Host",
+   "Holographic Piye's Host"
+  ],
+  "colors": [
+   [
+    89,
+    168,
+    198
+   ],
+   [
+    35,
+    74,
+    89
+   ],
+   [
+    185,
+    230,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "sumer": {
+  "name": "Sumerian Empire",
+  "era": "historical",
+  "commander": "Sargon of Akkad",
+  "units": [
+   {
+    "name": "Spear Formations",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "War Carts",
+    "arch": "chariot",
+    "body": "chariot",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "formation",
+  "mech_name": "Formation discipline",
+  "mech_desc": "Each adjacent stack of the same unit adds 2 shield per troop",
+  "flagship": "",
+  "variants": [
+   "Sumerian Levy",
+   "Sumerian Regulars",
+   "Spear Formations Company",
+   "Sumerian Guard",
+   "Sargon of Akkad's Host",
+   "Eternal Sumerian Host",
+   "Holographic Sargon of Akkad's Host"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    119
+   ],
+   [
+    89,
+    35,
+    50
+   ],
+   [
+    247,
+    185,
+    202
+   ]
+  ],
+  "story": ""
+ },
+ "hittite": {
+  "name": "Hittite Empire",
+  "era": "historical",
+  "commander": "Muwatalli II",
+  "units": [
+   {
+    "name": "Heavy Chariots",
+    "arch": "chariot",
+    "body": "chariot",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Hittite Spearmen",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "chariots",
+  "mech_name": "Chariot warfare",
+  "mech_desc": "Sweeps every adjacent enemy",
+  "flagship": "",
+  "variants": [
+   "Hittite Levy",
+   "Hittite Regulars",
+   "Heavy Chariots Company",
+   "Hittite Guard",
+   "Muwatalli's Host",
+   "Eternal Hittite Host",
+   "Holographic Muwatalli's Host"
+  ],
+  "colors": [
+   [
+    198,
+    178,
+    89
+   ],
+   [
+    89,
+    79,
+    35
+   ],
+   [
+    247,
+    235,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "tibet": {
+  "name": "Tibetan Empire",
+  "era": "historical",
+  "commander": "Songtsen Gampo",
+  "units": [
+   {
+    "name": "Mountain Infantry",
+    "arch": "infantry",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Tibetan Cavalry",
+    "arch": "cavalry",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "guerrilla",
+  "mech_name": "Ambush",
+  "mech_desc": "The first attack each wave deals triple damage",
+  "flagship": "",
+  "variants": [
+   "Tibetan Levy",
+   "Tibetan Regulars",
+   "Mountain Infantry Company",
+   "Tibetan Guard",
+   "Songtsen Gampo's Host",
+   "Eternal Tibetan Host",
+   "Holographic Songtsen Gampo's Host"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    170
+   ],
+   [
+    89,
+    35,
+    75
+   ],
+   [
+    247,
+    185,
+    231
+   ]
+  ],
+  "story": ""
+ },
+ "han": {
+  "name": "Han Dynasty",
+  "era": "historical",
+  "commander": "Huo Qubing",
+  "units": [
+   {
+    "name": "Elite Cavalry",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Han Crossbowmen",
+    "arch": "crossbow",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "mobility",
+  "mech_name": "Extreme mobility",
+  "mech_desc": "Shoots across lanes as if they were adjacent",
+  "flagship": "",
+  "variants": [
+   "Han Levy",
+   "Han Regulars",
+   "Elite Cavalry Company",
+   "Han Guard",
+   "Huo Qubing's Host",
+   "Eternal Han Host",
+   "Holographic Huo Qubing's Host"
+  ],
+  "colors": [
+   [
+    89,
+    189,
+    198
+   ],
+   [
+    35,
+    84,
+    89
+   ],
+   [
+    185,
+    242,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "tang": {
+  "name": "Tang Dynasty",
+  "era": "historical",
+  "commander": "Emperor Taizong",
+  "units": [
+   {
+    "name": "Mounted Archers",
+    "arch": "horse_archer",
+    "body": "mounted",
+    "look": {
+     "weapon": "bow",
+     "mount": true
+    },
+    "role": "back"
+   },
+   {
+    "name": "Heavy Infantry",
+    "arch": "shield",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "horsebow",
+  "mech_name": "Horse archery",
+  "mech_desc": "Fires while the enemy closes; +1 range",
+  "flagship": "",
+  "variants": [
+   "Tang Levy",
+   "Tang Regulars",
+   "Mounted Archers Company",
+   "Tang Guard",
+   "Emperor Taizong's Host",
+   "Eternal Tang Host",
+   "Holographic Emperor Taizong's Host"
+  ],
+  "colors": [
+   [
+    89,
+    178,
+    198
+   ],
+   [
+    35,
+    79,
+    89
+   ],
+   [
+    185,
+    235,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "goguryeo": {
+  "name": "Kingdom of Goguryeo",
+  "era": "historical",
+  "commander": "Gwanggaeto the Great",
+  "units": [
+   {
+    "name": "Armoured Cavalry",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Archers",
+    "arch": "archer",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "chivalry",
+  "mech_name": "Chivalry",
+  "mech_desc": "Charges deal double to the first squad hit",
+  "flagship": "",
+  "variants": [
+   "Goguryeo Levy",
+   "Goguryeo Regulars",
+   "Armoured Cavalry Company",
+   "Goguryeo Guard",
+   "Gwanggaeto's Host",
+   "Eternal Goguryeo Host",
+   "Holographic Gwanggaeto's Host"
+  ],
+  "colors": [
+   [
+    96,
+    89,
+    198
+   ],
+   [
+    39,
+    35,
+    89
+   ],
+   [
+    189,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "chola": {
+  "name": "Chola Empire",
+  "era": "historical",
+  "commander": "Rajendra Chola I",
+  "units": [
+   {
+    "name": "Elephant Corps",
+    "arch": "elephant",
+    "body": "elephant",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Swordsmen",
+    "arch": "infantry",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "elephants",
+  "mech_name": "Elephant charges",
+  "mech_desc": "Opens the wave with a crushing charge down its lane",
+  "flagship": "",
+  "variants": [
+   "Chola Levy",
+   "Chola Regulars",
+   "Elephant Corps Company",
+   "Chola Guard",
+   "Rajendra Chola's Host",
+   "Eternal Chola Host",
+   "Holographic Rajendra Chola's Host"
+  ],
+  "colors": [
+   [
+    89,
+    165,
+    198
+   ],
+   [
+    35,
+    73,
+    89
+   ],
+   [
+    185,
+    228,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "maratha": {
+  "name": "Maratha Empire",
+  "era": "historical",
+  "commander": "Shivaji",
+  "units": [
+   {
+    "name": "Light Cavalry",
+    "arch": "cavalry",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Guerrilla Infantry",
+    "arch": "infantry",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "guerrilla",
+  "mech_name": "Ambush",
+  "mech_desc": "The first attack each wave deals triple damage",
+  "flagship": "",
+  "variants": [
+   "Maratha Levy",
+   "Maratha Regulars",
+   "Light Cavalry Company",
+   "Maratha Guard",
+   "Shivaji's Host",
+   "Eternal Maratha Host",
+   "Holographic Shivaji's Host"
+  ],
+  "colors": [
+   [
+    184,
+    198,
+    89
+   ],
+   [
+    82,
+    89,
+    35
+   ],
+   [
+    239,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "sikh": {
+  "name": "Sikh Empire",
+  "era": "historical",
+  "commander": "Ranjit Singh",
+  "units": [
+   {
+    "name": "Khalsa Infantry",
+    "arch": "elite",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Artillery",
+    "arch": "cannon",
+    "body": "cannon",
+    "look": {},
+    "role": "back"
+   }
+  ],
+  "mechanic": "zeal",
+  "mech_name": "Holy zeal",
+  "mech_desc": "Heals 3% of the stack's HP per second",
+  "flagship": "",
+  "variants": [
+   "Sikh Levy",
+   "Sikh Regulars",
+   "Khalsa Infantry Company",
+   "Sikh Guard",
+   "Ranjit Singh's Host",
+   "Eternal Sikh Host",
+   "Holographic Ranjit Singh's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    183
+   ],
+   [
+    35,
+    89,
+    81
+   ],
+   [
+    185,
+    247,
+    238
+   ]
+  ],
+  "story": ""
+ },
+ "gurkha": {
+  "name": "Gurkha Army",
+  "era": "historical",
+  "commander": "Amar Singh Thapa",
+  "units": [
+   {
+    "name": "Kukri Warriors",
+    "arch": "berserker",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mountain Infantry",
+    "arch": "infantry",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "packhunt",
+  "mech_name": "Pack hunting",
+  "mech_desc": "+40% damage to squads already engaged",
+  "flagship": "",
+  "variants": [
+   "Gurkha Levy",
+   "Gurkha Regulars",
+   "Kukri Warriors Company",
+   "Gurkha Guard",
+   "Amar Singh Thapa's Host",
+   "Eternal Gurkha Host",
+   "Holographic Amar Singh Thapa's Host"
+  ],
+  "colors": [
+   [
+    198,
+    194,
+    89
+   ],
+   [
+    89,
+    86,
+    35
+   ],
+   [
+    247,
+    244,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "daiviet": {
+  "name": "Vietnamese Dai Viet",
+  "era": "historical",
+  "commander": "Tran Hung Dao",
+  "units": [
+   {
+    "name": "Spearmen",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Ambush Infantry",
+    "arch": "infantry",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "guerrilla",
+  "mech_name": "Ambush",
+  "mech_desc": "The first attack each wave deals triple damage",
+  "flagship": "",
+  "variants": [
+   "Vietnamese Dai Levy",
+   "Vietnamese Dai Regulars",
+   "Spearmen Company",
+   "Vietnamese Dai Guard",
+   "Tran Hung Dao's Host",
+   "Eternal Vietnamese Dai Host",
+   "Holographic Tran Hung Dao's Host"
+  ],
+  "colors": [
+   [
+    196,
+    89,
+    198
+   ],
+   [
+    88,
+    35,
+    89
+   ],
+   [
+    246,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "majapahit": {
+  "name": "Majapahit Empire",
+  "era": "historical",
+  "commander": "Gajah Mada",
+  "units": [
+   {
+    "name": "Javanese Infantry",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Naval Warriors",
+    "arch": "naval",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "tides",
+  "mech_name": "The tides",
+  "mech_desc": "Hits push enemies back and slow them",
+  "flagship": "",
+  "variants": [
+   "Majapahit Levy",
+   "Majapahit Regulars",
+   "Javanese Infantry Company",
+   "Majapahit Guard",
+   "Gajah Mada's Host",
+   "Eternal Majapahit Host",
+   "Holographic Gajah Mada's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    101
+   ],
+   [
+    35,
+    89,
+    41
+   ],
+   [
+    185,
+    247,
+    192
+   ]
+  ],
+  "story": ""
+ },
+ "ethiopia": {
+  "name": "Ethiopian Empire",
+  "era": "historical",
+  "commander": "Menelik II",
+  "units": [
+   {
+    "name": "Riflemen",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Cavalry",
+    "arch": "cavalry",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "discipline",
+  "mech_name": "Disciplined ranks",
+  "mech_desc": "+1 shield per troop for each friendly stack in the same row",
+  "flagship": "",
+  "variants": [
+   "Ethiopian Levy",
+   "Ethiopian Regulars",
+   "Riflemen Company",
+   "Ethiopian Guard",
+   "Menelik's Host",
+   "Eternal Ethiopian Host",
+   "Holographic Menelik's Host"
+  ],
+  "colors": [
+   [
+    89,
+    110,
+    198
+   ],
+   [
+    35,
+    46,
+    89
+   ],
+   [
+    185,
+    197,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "songhai": {
+  "name": "Songhai Empire",
+  "era": "historical",
+  "commander": "Sunni Ali",
+  "units": [
+   {
+    "name": "Cavalry",
+    "arch": "cavalry",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "River Warriors",
+    "arch": "naval",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "mobility",
+  "mech_name": "Extreme mobility",
+  "mech_desc": "Shoots across lanes as if they were adjacent",
+  "flagship": "",
+  "variants": [
+   "Songhai Levy",
+   "Songhai Regulars",
+   "Cavalry Company",
+   "Songhai Guard",
+   "Sunni Ali's Host",
+   "Eternal Songhai Host",
+   "Holographic Sunni Ali's Host"
+  ],
+  "colors": [
+   [
+    198,
+    146,
+    89
+   ],
+   [
+    89,
+    63,
+    35
+   ],
+   [
+    247,
+    217,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "comanche": {
+  "name": "Comanche Nation",
+  "era": "historical",
+  "commander": "Quanah Parker",
+  "units": [
+   {
+    "name": "Mounted Warriors",
+    "arch": "horse_archer",
+    "body": "mounted",
+    "look": {
+     "weapon": "bow",
+     "mount": true
+    },
+    "role": "back"
+   },
+   {
+    "name": "Lancers",
+    "arch": "cavalry",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "mobility",
+  "mech_name": "Extreme mobility",
+  "mech_desc": "Shoots across lanes as if they were adjacent",
+  "flagship": "",
+  "variants": [
+   "Comanche Levy",
+   "Comanche Regulars",
+   "Mounted Warriors Company",
+   "Comanche Guard",
+   "Quanah Parker's Host",
+   "Eternal Comanche Host",
+   "Holographic Quanah Parker's Host"
+  ],
+  "colors": [
+   [
+    198,
+    115,
+    89
+   ],
+   [
+    89,
+    48,
+    35
+   ],
+   [
+    247,
+    200,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "mapuche": {
+  "name": "Mapuche Confederation",
+  "era": "historical",
+  "commander": "Lautaro",
+  "units": [
+   {
+    "name": "Spearmen",
+    "arch": "pike",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Cavalry",
+    "arch": "cavalry",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "guerrilla",
+  "mech_name": "Ambush",
+  "mech_desc": "The first attack each wave deals triple damage",
+  "flagship": "",
+  "variants": [
+   "Mapuche Levy",
+   "Mapuche Regulars",
+   "Spearmen Company",
+   "Mapuche Guard",
+   "Lautaro's Host",
+   "Eternal Mapuche Host",
+   "Holographic Lautaro's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    145
+   ],
+   [
+    35,
+    89,
+    63
+   ],
+   [
+    185,
+    247,
+    217
+   ]
+  ],
+  "story": ""
+ },
+ "russia": {
+  "name": "Russian Empire",
+  "era": "historical",
+  "commander": "Alexander Suvorov",
+  "units": [
+   {
+    "name": "Grenadiers",
+    "arch": "gunner",
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Cossacks",
+    "arch": "horse_archer",
+    "body": "mounted",
+    "look": {
+     "weapon": "bow",
+     "mount": true
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "cossacks",
+  "mech_name": "Cossack raids",
+  "mech_desc": "Mobility plus ambush",
+  "flagship": "",
+  "variants": [
+   "Russian Levy",
+   "Russian Regulars",
+   "Grenadiers Company",
+   "Russian Guard",
+   "Alexander Suvorov's Host",
+   "Eternal Russian Host",
+   "Holographic Alexander Suvorov's Host"
+  ],
+  "colors": [
+   [
+    198,
+    162,
+    89
+   ],
+   [
+    89,
+    71,
+    35
+   ],
+   [
+    247,
+    226,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "wallachia": {
+  "name": "Romanian Wallachia",
+  "era": "historical",
+  "commander": "Vlad the Impaler",
+  "units": [
+   {
+    "name": "Heavy Cavalry",
+    "arch": "heavy_cav",
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Ambush Infantry",
+    "arch": "infantry",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "impaler",
+  "mech_name": "Impaler",
+  "mech_desc": "Thorns: attackers take 40% of their damage back",
+  "flagship": "",
+  "variants": [
+   "Romanian Wallachia Levy",
+   "Romanian Wallachia Regulars",
+   "Heavy Cavalry Company",
+   "Romanian Wallachia Guard",
+   "Vlad's Host",
+   "Eternal Romanian Wallachia Host",
+   "Holographic Vlad's Host"
+  ],
+  "colors": [
+   [
+    198,
+    165,
+    89
+   ],
+   [
+    89,
+    72,
+    35
+   ],
+   [
+    247,
+    228,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "swiss": {
+  "name": "Swiss Confederacy",
+  "era": "historical",
+  "commander": "Hans Waldmann",
+  "units": [
+   {
+    "name": "Pikemen",
+    "arch": "pike",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Halberdiers",
+    "arch": "flail",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "schiltron",
+  "mech_name": "Schiltron",
+  "mech_desc": "Spear stacks gain shield per adjacent spear stack",
+  "flagship": "",
+  "variants": [
+   "Swiss Levy",
+   "Swiss Regulars",
+   "Pikemen Company",
+   "Swiss Guard",
+   "Hans Waldmann's Host",
+   "Eternal Swiss Host",
+   "Holographic Hans Waldmann's Host"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    187
+   ],
+   [
+    89,
+    35,
+    83
+   ],
+   [
+    247,
+    185,
+    240
+   ]
+  ],
+  "story": ""
+ },
+ "olympian": {
+  "name": "Olympian Army",
+  "era": "myth",
+  "commander": "Zeus",
+  "units": [
+   {
+    "name": "Cyclopes",
+    "arch": "cyclops",
+    "body": "giant",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Divine Warriors",
+    "arch": "divine",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "helm": "halo"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "supernatural",
+  "mech_name": "Divine power",
+  "mech_desc": "Every third attack calls lightning on up to two more squads",
+  "flagship": "",
+  "variants": [
+   "Olympian Followers",
+   "Olympian Initiates",
+   "Cyclopes Band",
+   "Chosen of Zeus",
+   "Zeus's Host",
+   "Immortal Olympian",
+   "Holographic Zeus's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    151
+   ],
+   [
+    35,
+    89,
+    66
+   ],
+   [
+    185,
+    247,
+    220
+   ]
+  ],
+  "story": ""
+ },
+ "asgard": {
+  "name": "Army of Asgard",
+  "era": "myth",
+  "commander": "Odin",
+  "units": [
+   {
+    "name": "Valkyries",
+    "arch": "valkyrie",
+    "body": "flyer",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Einherjar",
+    "arch": "berserker",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "fury",
+  "mech_name": "Berserk fury",
+  "mech_desc": "+10% damage for every 10% of the stack already lost",
+  "flagship": "",
+  "variants": [
+   "Asgard Followers",
+   "Asgard Initiates",
+   "Valkyries Band",
+   "Chosen of Odin",
+   "Odin's Host",
+   "Immortal Asgard",
+   "Holographic Odin's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    130
+   ],
+   [
+    35,
+    89,
+    55
+   ],
+   [
+    185,
+    247,
+    208
+   ]
+  ],
+  "story": ""
+ },
+ "duat": {
+  "name": "Egyptian Underworld",
+  "era": "myth",
+  "commander": "Anubis",
+  "units": [
+   {
+    "name": "Jackal Guardians",
+    "arch": "jackal",
+    "body": "jackal",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Mummies",
+    "arch": "undead",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "helm": "skull"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "undying",
+  "mech_name": "Undying",
+  "mech_desc": "30% of the fallen rise again mid-wave",
+  "flagship": "",
+  "variants": [
+   "Egyptian Underworld Followers",
+   "Egyptian Underworld Initiates",
+   "Jackal Guardians Band",
+   "Chosen of Anubis",
+   "Anubis's Host",
+   "Immortal Egyptian Underworld",
+   "Holographic Anubis's Host"
+  ],
+  "colors": [
+   [
+    171,
+    198,
+    89
+   ],
+   [
+    75,
+    89,
+    35
+   ],
+   [
+    231,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "troy": {
+  "name": "Trojan Army",
+  "era": "myth",
+  "commander": "Hector",
+  "units": [
+   {
+    "name": "Trojan Champions",
+    "arch": "elite",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Chariots",
+    "arch": "chariot",
+    "body": "chariot",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "resilience",
+  "mech_name": "Defensive resilience",
+  "mech_desc": "The first time this stack would be wiped, 1 troop holds on",
+  "flagship": "",
+  "variants": [
+   "Trojan Followers",
+   "Trojan Initiates",
+   "Trojan Champions Band",
+   "Chosen of Hector",
+   "Hector's Host",
+   "Immortal Trojan",
+   "Holographic Hector's Host"
+  ],
+  "colors": [
+   [
+    158,
+    89,
+    198
+   ],
+   [
+    69,
+    35,
+    89
+   ],
+   [
+    224,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "achaea": {
+  "name": "Achaean Army",
+  "era": "myth",
+  "commander": "Achilles",
+  "units": [
+   {
+    "name": "Myrmidons",
+    "arch": "shield",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Achaean Archers",
+    "arch": "archer",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "formation",
+  "mech_name": "Formation discipline",
+  "mech_desc": "Each adjacent stack of the same unit adds 2 shield per troop",
+  "flagship": "",
+  "variants": [
+   "Achaean Followers",
+   "Achaean Initiates",
+   "Myrmidons Band",
+   "Chosen of Achilles",
+   "Achilles's Host",
+   "Immortal Achaean",
+   "Holographic Achilles's Host"
+  ],
+  "colors": [
+   [
+    180,
+    89,
+    198
+   ],
+   [
+    80,
+    35,
+    89
+   ],
+   [
+    237,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "camelot": {
+  "name": "Knights of the Round Table",
+  "era": "myth",
+  "commander": "King Arthur",
+  "units": [
+   {
+    "name": "Legendary Knights",
+    "arch": "knight",
+    "body": "mounted",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "mount": true,
+     "helm": "bucket"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Squires",
+    "arch": "spear",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "zeal",
+  "mech_name": "Holy zeal",
+  "mech_desc": "Heals 3% of the stack's HP per second",
+  "flagship": "",
+  "variants": [
+   "Round Table Followers",
+   "Round Table Initiates",
+   "Legendary Knights Band",
+   "Chosen of King Arthur",
+   "King Arthur's Host",
+   "Immortal Round Table",
+   "Holographic King Arthur's Host"
+  ],
+  "colors": [
+   [
+    89,
+    162,
+    198
+   ],
+   [
+    35,
+    71,
+    89
+   ],
+   [
+    185,
+    226,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "monkey": {
+  "name": "Celestial Monkey Army",
+  "era": "myth",
+  "commander": "Sun Wukong",
+  "units": [
+   {
+    "name": "Monkey Warriors",
+    "arch": "monk",
+    "body": "soldier",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Magical Clones",
+    "arch": "monk",
+    "body": "soldier",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "front"
+   }
+  ],
+  "mechanic": "clones",
+  "mech_name": "Magical clones",
+  "mech_desc": "Starts the wave with 50% extra temporary troops",
+  "flagship": "",
+  "variants": [
+   "Celestial Monkey Followers",
+   "Celestial Monkey Initiates",
+   "Monkey Warriors Band",
+   "Chosen of Sun Wukong",
+   "Sun Wukong's Host",
+   "Immortal Celestial Monkey",
+   "Holographic Sun Wukong's Host"
+  ],
+  "colors": [
+   [
+    186,
+    89,
+    198
+   ],
+   [
+    83,
+    35,
+    89
+   ],
+   [
+    240,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "lanka": {
+  "name": "Army of Lanka",
+  "era": "myth",
+  "commander": "Ravana",
+  "units": [
+   {
+    "name": "Rakshasa Warriors",
+    "arch": "beastman",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe",
+     "helm": "horn"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Rakshasa Mages",
+    "arch": "mage",
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "hood"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "supernatural",
+  "mech_name": "Divine power",
+  "mech_desc": "Every third attack calls lightning on up to two more squads",
+  "flagship": "",
+  "variants": [
+   "Lanka Followers",
+   "Lanka Initiates",
+   "Rakshasa Warriors Band",
+   "Chosen of Ravana",
+   "Ravana's Host",
+   "Immortal Lanka",
+   "Holographic Ravana's Host"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    89
+   ],
+   [
+    35,
+    89,
+    35
+   ],
+   [
+    185,
+    247,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "atlantis": {
+  "name": "Atlantean Empire",
+  "era": "myth",
+  "commander": "Poseidon",
+  "units": [
+   {
+    "name": "Tritons",
+    "arch": "triton",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "helm": "fur"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Sea Creatures",
+    "arch": "hound",
+    "body": "hound",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "tides",
+  "mech_name": "The tides",
+  "mech_desc": "Hits push enemies back and slow them",
+  "flagship": "",
+  "variants": [
+   "Atlantean Followers",
+   "Atlantean Initiates",
+   "Tritons Band",
+   "Chosen of Poseidon",
+   "Poseidon's Host",
+   "Immortal Atlantean",
+   "Holographic Poseidon's Host"
+  ],
+  "colors": [
+   [
+    178,
+    89,
+    198
+   ],
+   [
+    79,
+    35,
+    89
+   ],
+   [
+    235,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "underworld": {
+  "name": "Army of the Underworld",
+  "era": "myth",
+  "commander": "Hades",
+  "units": [
+   {
+    "name": "Skeleton Warriors",
+    "arch": "undead",
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "helm": "skull"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Cerberus",
+    "arch": "hound",
+    "body": "hound",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "undying",
+  "mech_name": "Undying",
+  "mech_desc": "30% of the fallen rise again mid-wave",
+  "flagship": "",
+  "variants": [
+   "Underworld Followers",
+   "Underworld Initiates",
+   "Skeleton Warriors Band",
+   "Chosen of Hades",
+   "Hades's Host",
+   "Immortal Underworld",
+   "Holographic Hades's Host"
+  ],
+  "colors": [
+   [
+    198,
+    188,
+    89
+   ],
+   [
+    89,
+    84,
+    35
+   ],
+   [
+    247,
+    241,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "cyberlegion": {
+  "name": "Cybernetic Legion",
+  "era": "future",
+  "commander": "Commander Zero",
+  "units": [
+   {
+    "name": "Augmented Infantry",
+    "arch": "cyborg",
+    "body": "robot",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Recon Drones",
+    "arch": "drone",
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   }
+  ],
+  "mechanic": "selfrepair",
+  "mech_name": "Self-repair",
+  "mech_desc": "Regenerates 5% HP per second",
+  "flagship": "",
+  "variants": [
+   "Cybernetic Legion Prototypes",
+   "Cybernetic Legion Units",
+   "Augmented Infantry Squadron",
+   "Cybernetic Legion Elite",
+   "Commander Zero's Fleet",
+   "Ascended Cybernetic Legion",
+   "Holographic Commander Zero's Fleet"
+  ],
+  "colors": [
+   [
+    89,
+    198,
+    185
+   ],
+   [
+    35,
+    89,
+    82
+   ],
+   [
+    185,
+    247,
+    239
+   ]
+  ],
+  "story": ""
+ },
+ "autonomous": {
+  "name": "Autonomous Republic",
+  "era": "future",
+  "commander": "Prime Directive",
+  "units": [
+   {
+    "name": "Combat Robots",
+    "arch": "robot",
+    "body": "robot",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Drones",
+    "arch": "drone",
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   }
+  ],
+  "mechanic": "selfrepair",
+  "mech_name": "Self-repair",
+  "mech_desc": "Regenerates 5% HP per second",
+  "flagship": "",
+  "variants": [
+   "Autonomous Prototypes",
+   "Autonomous Units",
+   "Combat Robots Squadron",
+   "Autonomous Elite",
+   "Prime Directive's Fleet",
+   "Ascended Autonomous",
+   "Holographic Prime Directive's Fleet"
+  ],
+  "colors": [
+   [
+    198,
+    189,
+    89
+   ],
+   [
+    89,
+    84,
+    35
+   ],
+   [
+    247,
+    242,
+    185
+   ]
+  ],
+  "story": ""
+ },
+ "martian": {
+  "name": "Martian Dominion",
+  "era": "future",
+  "commander": "The Red Marshal",
+  "units": [
+   {
+    "name": "Martian Infantry",
+    "arch": "supersoldier",
+    "body": "robot",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Hover Tanks",
+    "arch": "tank",
+    "body": "tank",
+    "look": {},
+    "role": "back"
+   }
+  ],
+  "mechanic": "artillery",
+  "mech_name": "Artillery dominance",
+  "mech_desc": "Long-range blasts that splash nearby squads",
+  "flagship": "",
+  "variants": [
+   "Martian Dominion Prototypes",
+   "Martian Dominion Units",
+   "Martian Infantry Squadron",
+   "Martian Dominion Elite",
+   "The Red Marshal's Fleet",
+   "Ascended Martian Dominion",
+   "Holographic The Red Marshal's Fleet"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    117
+   ],
+   [
+    89,
+    35,
+    49
+   ],
+   [
+    247,
+    185,
+    201
+   ]
+  ],
+  "story": ""
+ },
+ "solar": {
+  "name": "Solar Empire",
+  "era": "future",
+  "commander": "Emperor Sol",
+  "units": [
+   {
+    "name": "Plasma Knights",
+    "arch": "plasma",
+    "body": "robot",
+    "look": {
+     "weapon": "sword"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Sun Priests",
+    "arch": "mage",
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "hood"
+    },
+    "role": "back"
+   }
+  ],
+  "mechanic": "burn",
+  "mech_name": "Plasma",
+  "mech_desc": "Hits burn for 30% extra damage over time",
+  "flagship": "",
+  "variants": [
+   "Solar Prototypes",
+   "Solar Units",
+   "Plasma Knights Squadron",
+   "Solar Elite",
+   "Emperor Sol's Fleet",
+   "Ascended Solar",
+   "Holographic Emperor Sol's Fleet"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    164
+   ],
+   [
+    89,
+    35,
+    72
+   ],
+   [
+    247,
+    185,
+    227
+   ]
+  ],
+  "story": ""
+ },
+ "nanite": {
+  "name": "Nanite Collective",
+  "era": "future",
+  "commander": "The Architect",
+  "units": [
+   {
+    "name": "Self-Replicating Machines",
+    "arch": "nanite",
+    "body": "robot",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Assembler Drones",
+    "arch": "drone",
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   }
+  ],
+  "mechanic": "replicate",
+  "mech_name": "Self-replication",
+  "mech_desc": "Grows 15% after every wave",
+  "flagship": "",
+  "variants": [
+   "Nanite Collective Prototypes",
+   "Nanite Collective Units",
+   "Self-Replicating Machines Squadron",
+   "Nanite Collective Elite",
+   "The Architect's Fleet",
+   "Ascended Nanite Collective",
+   "Holographic The Architect's Fleet"
+  ],
+  "colors": [
+   [
+    141,
+    89,
+    198
+   ],
+   [
+    61,
+    35,
+    89
+   ],
+   [
+    215,
+    185,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "genetic": {
+  "name": "Genetic Supremacy",
+  "era": "future",
+  "commander": "The Progenitor",
+  "units": [
+   {
+    "name": "Engineered Super-Soldiers",
+    "arch": "supersoldier",
+    "body": "robot",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Gene Hounds",
+    "arch": "hound",
+    "body": "hound",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "fury",
+  "mech_name": "Berserk fury",
+  "mech_desc": "+10% damage for every 10% of the stack already lost",
+  "flagship": "",
+  "variants": [
+   "Genetic Supremacy Prototypes",
+   "Genetic Supremacy Units",
+   "Engineered Super-Soldiers Squadron",
+   "Genetic Supremacy Elite",
+   "The Progenitor's Fleet",
+   "Ascended Genetic Supremacy",
+   "Holographic The Progenitor's Fleet"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    183
+   ],
+   [
+    89,
+    35,
+    81
+   ],
+   [
+    247,
+    185,
+    238
+   ]
+  ],
+  "story": ""
+ },
+ "interstellar": {
+  "name": "Interstellar Expedition",
+  "era": "future",
+  "commander": "Admiral Orion",
+  "units": [
+   {
+    "name": "Space Marines",
+    "arch": "supersoldier",
+    "body": "robot",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Orbital Drones",
+    "arch": "drone",
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   }
+  ],
+  "mechanic": "artillery",
+  "mech_name": "Artillery dominance",
+  "mech_desc": "Long-range blasts that splash nearby squads",
+  "flagship": "",
+  "variants": [
+   "Interstellar Expedition Prototypes",
+   "Interstellar Expedition Units",
+   "Space Marines Squadron",
+   "Interstellar Expedition Elite",
+   "Admiral Orion's Fleet",
+   "Ascended Interstellar Expedition",
+   "Holographic Admiral Orion's Fleet"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    114
+   ],
+   [
+    89,
+    35,
+    48
+   ],
+   [
+    247,
+    185,
+    199
+   ]
+  ],
+  "story": ""
+ },
+ "hive": {
+  "name": "Extraterrestrial Hive",
+  "era": "future",
+  "commander": "The Brood Queen",
+  "units": [
+   {
+    "name": "Alien Swarm",
+    "arch": "alien",
+    "body": "alien",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Brood Warriors",
+    "arch": "alien",
+    "body": "alien",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "swarm",
+  "mech_name": "The swarm",
+  "mech_desc": "+5% damage per 10 troops in the stack",
+  "flagship": "",
+  "variants": [
+   "Extraterrestrial Hive Prototypes",
+   "Extraterrestrial Hive Units",
+   "Alien Swarm Squadron",
+   "Extraterrestrial Hive Elite",
+   "The Brood Queen's Fleet",
+   "Ascended Extraterrestrial Hive",
+   "Holographic The Brood Queen's Fleet"
+  ],
+  "colors": [
+   [
+    89,
+    172,
+    198
+   ],
+   [
+    35,
+    76,
+    89
+   ],
+   [
+    185,
+    232,
+    247
+   ]
+  ],
+  "story": ""
+ },
+ "chrono": {
+  "name": "Chronological Order",
+  "era": "future",
+  "commander": "The Timekeeper",
+  "units": [
+   {
+    "name": "Temporal Warriors",
+    "arch": "plasma",
+    "body": "robot",
+    "look": {
+     "weapon": "sword"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Paradox Drones",
+    "arch": "drone",
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   }
+  ],
+  "mechanic": "timewarp",
+  "mech_name": "Time warp",
+  "mech_desc": "Attack speed +30% and enemies nearby slowed",
+  "flagship": "",
+  "variants": [
+   "Chronological Prototypes",
+   "Chronological Units",
+   "Temporal Warriors Squadron",
+   "Chronological Elite",
+   "The Timekeeper's Fleet",
+   "Ascended Chronological",
+   "Holographic The Timekeeper's Fleet"
+  ],
+  "colors": [
+   [
+    198,
+    89,
+    142
+   ],
+   [
+    89,
+    35,
+    61
+   ],
+   [
+    247,
+    185,
+    215
+   ]
+  ],
+  "story": ""
+ },
+ "machine": {
+  "name": "Galactic Machine Empire",
+  "era": "future",
+  "commander": "Omega",
+  "units": [
+   {
+    "name": "Titan Robots",
+    "arch": "titan",
+    "body": "titan",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Autonomous Legions",
+    "arch": "robot",
+    "body": "robot",
+    "look": {},
+    "role": "front"
+   }
+  ],
+  "mechanic": "selfrepair",
+  "mech_name": "Self-repair",
+  "mech_desc": "Regenerates 5% HP per second",
+  "flagship": "",
+  "variants": [
+   "Galactic Machine Prototypes",
+   "Galactic Machine Units",
+   "Titan Robots Squadron",
+   "Galactic Machine Elite",
+   "Omega's Fleet",
+   "Ascended Galactic Machine",
+   "Holographic Omega's Fleet"
+  ],
+  "colors": [
+   [
+    198,
+    141,
+    89
+   ],
+   [
+    89,
+    61,
+    35
+   ],
+   [
+    247,
+    215,
+    185
+   ]
+  ],
+  "story": ""
+ }
+}

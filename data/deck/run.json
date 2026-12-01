@@ -1,0 +1,1395 @@
+{
+ "waves": 10,
+ "boss_waves": [
+  5,
+  10
+ ],
+ "camp_hp": 10,
+ "gold_clear": 4,
+ "gold_boss": 3,
+ "start_gold": 0,
+ "board": {
+  "cols": 3,
+  "rows": 2
+ },
+ "expand_costs": [
+  6,
+  10,
+  15
+ ],
+ "expand_step": 6,
+ "pack": {
+  "open": 4,
+  "keep": 2
+ },
+ "starter": [
+  "shield_husk",
+  "blade_goblin",
+  "bone_archer"
+ ],
+ "lanes": {
+  "base": 3,
+  "every": 3,
+  "max": 9
+ },
+ "boss_escort": 0.6,
+ "camp_dmg_per": 10,
+ "enemy_troops": {
+  "base": 10,
+  "growth": 1.36
+ },
+ "recruit_growth": 0.45,
+ "enemy_speed": 0.7,
+ "wave_timeout": 120,
+ "wave_rarity": [
+  "common",
+  "common",
+  "common",
+  "uncommon",
+  "rare",
+  "uncommon",
+  "rare",
+  "rare",
+  "epic",
+  "legendary"
+ ],
+ "enemy_stat": 0.7,
+ "charge_cap": 2.5,
+ "tier_odds": {
+  "wave": [
+   55,
+   28,
+   12,
+   4,
+   0.9,
+   0.09,
+   0.01
+  ],
+  "premium": [
+   0,
+   0,
+   55,
+   30,
+   12,
+   2.5,
+   0.5
+  ]
+ },
+ "monster_share": 0.35,
+ "village_pay": {
+  "per_wave": 15,
+  "per_boss": 60,
+  "win": 150
+ },
+ "qual": {
+  "common": [
+   1.3,
+   0.85
+  ],
+  "uncommon": [
+   1.15,
+   1.0
+  ],
+  "rare": [
+   1.0,
+   1.2
+  ],
+  "epic": [
+   0.9,
+   1.45
+  ],
+  "legendary": [
+   0.8,
+   1.8
+  ],
+  "mythic": [
+   0.75,
+   2.2
+  ],
+  "secret": [
+   0.75,
+   2.6
+  ]
+ },
+ "arch": {
+  "infantry": {
+   "hp": 10,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 1,
+   "n": 10,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "sword",
+    "shield": true
+   }
+  },
+  "axe": {
+   "hp": 11,
+   "dmg": 4,
+   "iv": 1.1,
+   "rng": 1,
+   "n": 9,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "axe"
+   }
+  },
+  "spear": {
+   "hp": 9,
+   "dmg": 2,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 10,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "spear",
+    "shield": true
+   }
+  },
+  "pike": {
+   "hp": 10,
+   "dmg": 2,
+   "iv": 1.1,
+   "rng": 2,
+   "n": 12,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "spear"
+   },
+   "fx": [
+    {
+     "k": "anti_charge",
+     "mult": 2.0
+    }
+   ]
+  },
+  "shield": {
+   "hp": 16,
+   "dmg": 1,
+   "iv": 1.0,
+   "rng": 1,
+   "n": 8,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "sword",
+    "shield": true
+   },
+   "shield": 6
+  },
+  "archer": {
+   "hp": 6,
+   "dmg": 2,
+   "iv": 1.25,
+   "rng": 4,
+   "n": 8,
+   "role": "back",
+   "body": "soldier",
+   "look": {
+    "weapon": "bow"
+   }
+  },
+  "crossbow": {
+   "hp": 7,
+   "dmg": 4,
+   "iv": 2.0,
+   "rng": 4,
+   "n": 7,
+   "role": "back",
+   "body": "soldier",
+   "look": {
+    "weapon": "bow"
+   },
+   "fx": [
+    {
+     "k": "pierce",
+     "n": 2
+    }
+   ]
+  },
+  "slinger": {
+   "hp": 6,
+   "dmg": 2,
+   "iv": 1.1,
+   "rng": 3,
+   "n": 9,
+   "role": "back",
+   "body": "soldier",
+   "look": {
+    "weapon": "sling"
+   }
+  },
+  "gunner": {
+   "hp": 7,
+   "dmg": 6,
+   "iv": 3.0,
+   "rng": 4,
+   "n": 7,
+   "role": "back",
+   "body": "soldier",
+   "look": {
+    "weapon": "gun"
+   },
+   "fx": [
+    {
+     "k": "volley"
+    }
+   ]
+  },
+  "cavalry": {
+   "hp": 14,
+   "dmg": 4,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 6,
+   "role": "front",
+   "body": "mounted",
+   "look": {
+    "weapon": "spear",
+    "mount": true
+   },
+   "fx": [
+    {
+     "k": "charge",
+     "dmg": 3.0
+    }
+   ]
+  },
+  "heavy_cav": {
+   "hp": 20,
+   "dmg": 5,
+   "iv": 1.4,
+   "rng": 1,
+   "n": 5,
+   "role": "front",
+   "body": "mounted",
+   "look": {
+    "weapon": "spear",
+    "shield": true,
+    "mount": true
+   },
+   "fx": [
+    {
+     "k": "charge",
+     "dmg": 4.0
+    }
+   ]
+  },
+  "horse_archer": {
+   "hp": 9,
+   "dmg": 2,
+   "iv": 1.0,
+   "rng": 3,
+   "n": 6,
+   "role": "back",
+   "body": "mounted",
+   "look": {
+    "weapon": "bow",
+    "mount": true
+   },
+   "fx": [
+    {
+     "k": "mobility"
+    }
+   ]
+  },
+  "camel": {
+   "hp": 13,
+   "dmg": 3,
+   "iv": 1.1,
+   "rng": 2,
+   "n": 6,
+   "role": "front",
+   "body": "mounted",
+   "look": {
+    "weapon": "spear",
+    "mount": true
+   }
+  },
+  "elephant": {
+   "hp": 60,
+   "dmg": 10,
+   "iv": 1.8,
+   "rng": 1,
+   "n": 2,
+   "role": "front",
+   "body": "elephant",
+   "fx": [
+    {
+     "k": "sweep"
+    },
+    {
+     "k": "knockback",
+     "d": 0.8
+    }
+   ]
+  },
+  "chariot": {
+   "hp": 25,
+   "dmg": 5,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 3,
+   "role": "front",
+   "body": "chariot",
+   "fx": [
+    {
+     "k": "sweep"
+    },
+    {
+     "k": "charge",
+     "dmg": 2.0
+    }
+   ]
+  },
+  "siege": {
+   "hp": 12,
+   "dmg": 12,
+   "iv": 4.0,
+   "rng": 6,
+   "n": 2,
+   "role": "back",
+   "body": "siege",
+   "fx": [
+    {
+     "k": "splash",
+     "r": 1
+    }
+   ]
+  },
+  "cannon": {
+   "hp": 12,
+   "dmg": 16,
+   "iv": 4.5,
+   "rng": 6,
+   "n": 2,
+   "role": "back",
+   "body": "cannon",
+   "fx": [
+    {
+     "k": "splash",
+     "r": 1
+    }
+   ]
+  },
+  "wagon": {
+   "hp": 50,
+   "dmg": 1,
+   "iv": 1.5,
+   "rng": 1,
+   "n": 2,
+   "role": "front",
+   "body": "wagon",
+   "shield": 12,
+   "fx": [
+    {
+     "k": "wall"
+    }
+   ]
+  },
+  "berserker": {
+   "hp": 10,
+   "dmg": 5,
+   "iv": 0.8,
+   "rng": 1,
+   "n": 8,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "axe"
+   }
+  },
+  "flail": {
+   "hp": 10,
+   "dmg": 4,
+   "iv": 1.0,
+   "rng": 1,
+   "n": 9,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "axe"
+   },
+   "fx": [
+    {
+     "k": "cleave"
+    }
+   ]
+  },
+  "knight": {
+   "hp": 22,
+   "dmg": 5,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "role": "front",
+   "body": "mounted",
+   "look": {
+    "weapon": "sword",
+    "shield": true,
+    "mount": true,
+    "helm": "bucket"
+   },
+   "fx": [
+    {
+     "k": "charge",
+     "dmg": 3.0
+    }
+   ]
+  },
+  "elite": {
+   "hp": 16,
+   "dmg": 5,
+   "iv": 1.0,
+   "rng": 1,
+   "n": 6,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "sword",
+    "shield": true
+   }
+  },
+  "monk": {
+   "hp": 8,
+   "dmg": 4,
+   "iv": 0.7,
+   "rng": 1,
+   "n": 7,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff"
+   }
+  },
+  "naval": {
+   "hp": 9,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 8,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "spear"
+   }
+  },
+  "club": {
+   "hp": 11,
+   "dmg": 3,
+   "iv": 1.1,
+   "rng": 1,
+   "n": 10,
+   "role": "front",
+   "body": "caveman",
+   "look": {
+    "weapon": "club"
+   }
+  },
+  "hunter": {
+   "hp": 7,
+   "dmg": 2,
+   "iv": 1.2,
+   "rng": 3,
+   "n": 8,
+   "role": "back",
+   "body": "caveman",
+   "look": {
+    "weapon": "spear"
+   }
+  },
+  "mammoth": {
+   "hp": 70,
+   "dmg": 10,
+   "iv": 1.8,
+   "rng": 1,
+   "n": 2,
+   "role": "front",
+   "body": "mammoth",
+   "fx": [
+    {
+     "k": "knockback",
+     "d": 1.0
+    },
+    {
+     "k": "sweep"
+    }
+   ]
+  },
+  "sabretooth": {
+   "hp": 16,
+   "dmg": 6,
+   "iv": 0.8,
+   "rng": 1,
+   "n": 4,
+   "role": "front",
+   "body": "cat"
+  },
+  "trex": {
+   "hp": 90,
+   "dmg": 16,
+   "iv": 1.6,
+   "rng": 1,
+   "n": 1,
+   "role": "front",
+   "body": "trex",
+   "fx": [
+    {
+     "k": "knockback",
+     "d": 1.5
+    }
+   ]
+  },
+  "raptor": {
+   "hp": 10,
+   "dmg": 4,
+   "iv": 0.6,
+   "rng": 1,
+   "n": 8,
+   "role": "front",
+   "body": "raptor",
+   "fx": [
+    {
+     "k": "haste",
+     "v": 0.3
+    }
+   ]
+  },
+  "sauropod": {
+   "hp": 140,
+   "dmg": 8,
+   "iv": 2.2,
+   "rng": 1,
+   "n": 1,
+   "role": "front",
+   "body": "sauropod",
+   "fx": [
+    {
+     "k": "sweep"
+    },
+    {
+     "k": "knockback",
+     "d": 1.0
+    }
+   ]
+  },
+  "stego": {
+   "hp": 60,
+   "dmg": 7,
+   "iv": 1.6,
+   "rng": 1,
+   "n": 2,
+   "role": "front",
+   "body": "stego",
+   "fx": [
+    {
+     "k": "thorns",
+     "v": 0.3
+    }
+   ]
+  },
+  "trike": {
+   "hp": 70,
+   "dmg": 9,
+   "iv": 1.6,
+   "rng": 1,
+   "n": 2,
+   "role": "front",
+   "body": "trike",
+   "fx": [
+    {
+     "k": "charge",
+     "dmg": 3.0
+    },
+    {
+     "k": "knockback",
+     "d": 1.2
+    }
+   ]
+  },
+  "ankylo": {
+   "hp": 90,
+   "dmg": 6,
+   "iv": 1.8,
+   "rng": 1,
+   "n": 2,
+   "role": "front",
+   "body": "ankylo",
+   "shield": 20,
+   "fx": [
+    {
+     "k": "thorns",
+     "v": 0.5
+    }
+   ]
+  },
+  "arthropod": {
+   "hp": 5,
+   "dmg": 1,
+   "iv": 0.6,
+   "rng": 1,
+   "n": 24,
+   "role": "front",
+   "body": "bug"
+  },
+  "rhino": {
+   "hp": 55,
+   "dmg": 8,
+   "iv": 1.5,
+   "rng": 1,
+   "n": 2,
+   "role": "front",
+   "body": "rhino",
+   "fx": [
+    {
+     "k": "charge",
+     "dmg": 3.0
+    }
+   ]
+  },
+  "bear": {
+   "hp": 40,
+   "dmg": 8,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 2,
+   "role": "front",
+   "body": "bear"
+  },
+  "divine": {
+   "hp": 18,
+   "dmg": 6,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "sword",
+    "shield": true,
+    "helm": "halo"
+   }
+  },
+  "cyclops": {
+   "hp": 80,
+   "dmg": 14,
+   "iv": 2.0,
+   "rng": 1,
+   "n": 1,
+   "role": "front",
+   "body": "giant",
+   "fx": [
+    {
+     "k": "splash",
+     "r": 1
+    }
+   ]
+  },
+  "valkyrie": {
+   "hp": 12,
+   "dmg": 4,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 6,
+   "role": "back",
+   "body": "flyer",
+   "fx": [
+    {
+     "k": "raise",
+     "v": 0.15
+    }
+   ]
+  },
+  "undead": {
+   "hp": 8,
+   "dmg": 2,
+   "iv": 1.0,
+   "rng": 1,
+   "n": 12,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "sword",
+    "helm": "skull"
+   },
+   "fx": [
+    {
+     "k": "reassemble",
+     "v": 0.3
+    }
+   ]
+  },
+  "jackal": {
+   "hp": 14,
+   "dmg": 5,
+   "iv": 1.0,
+   "rng": 1,
+   "n": 6,
+   "role": "front",
+   "body": "jackal"
+  },
+  "beastman": {
+   "hp": 14,
+   "dmg": 5,
+   "iv": 0.9,
+   "rng": 1,
+   "n": 7,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "axe",
+    "helm": "horn"
+   }
+  },
+  "triton": {
+   "hp": 12,
+   "dmg": 4,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 7,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "spear",
+    "helm": "fur"
+   }
+  },
+  "hound": {
+   "hp": 60,
+   "dmg": 12,
+   "iv": 1.4,
+   "rng": 1,
+   "n": 1,
+   "role": "front",
+   "body": "hound",
+   "fx": [
+    {
+     "k": "cleave"
+    }
+   ]
+  },
+  "mage": {
+   "hp": 8,
+   "dmg": 5,
+   "iv": 2.0,
+   "rng": 4,
+   "n": 4,
+   "role": "back",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff",
+    "helm": "hood"
+   },
+   "fx": [
+    {
+     "k": "chain",
+     "every": 1,
+     "n": 2
+    }
+   ]
+  },
+  "cyborg": {
+   "hp": 16,
+   "dmg": 4,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 8,
+   "role": "front",
+   "body": "robot",
+   "fx": [
+    {
+     "k": "regen",
+     "v": 0.03
+    }
+   ]
+  },
+  "robot": {
+   "hp": 20,
+   "dmg": 4,
+   "iv": 1.2,
+   "rng": 2,
+   "n": 6,
+   "role": "front",
+   "body": "robot",
+   "fx": [
+    {
+     "k": "regen",
+     "v": 0.05
+    }
+   ]
+  },
+  "drone": {
+   "hp": 5,
+   "dmg": 2,
+   "iv": 0.8,
+   "rng": 4,
+   "n": 10,
+   "role": "back",
+   "body": "drone"
+  },
+  "tank": {
+   "hp": 70,
+   "dmg": 15,
+   "iv": 3.0,
+   "rng": 5,
+   "n": 1,
+   "role": "back",
+   "body": "tank",
+   "fx": [
+    {
+     "k": "splash",
+     "r": 1
+    }
+   ]
+  },
+  "plasma": {
+   "hp": 18,
+   "dmg": 7,
+   "iv": 1.1,
+   "rng": 1,
+   "n": 5,
+   "role": "front",
+   "body": "robot",
+   "look": {
+    "weapon": "sword"
+   },
+   "fx": [
+    {
+     "k": "burn",
+     "v": 0.3
+    }
+   ]
+  },
+  "nanite": {
+   "hp": 6,
+   "dmg": 2,
+   "iv": 0.8,
+   "rng": 1,
+   "n": 14,
+   "role": "front",
+   "body": "robot",
+   "fx": [
+    {
+     "k": "replicate",
+     "v": 0.15
+    }
+   ]
+  },
+  "supersoldier": {
+   "hp": 22,
+   "dmg": 6,
+   "iv": 0.9,
+   "rng": 2,
+   "n": 5,
+   "role": "front",
+   "body": "robot",
+   "look": {
+    "weapon": "gun"
+   }
+  },
+  "alien": {
+   "hp": 6,
+   "dmg": 2,
+   "iv": 0.6,
+   "rng": 1,
+   "n": 26,
+   "role": "front",
+   "body": "alien"
+  },
+  "titan": {
+   "hp": 160,
+   "dmg": 20,
+   "iv": 2.4,
+   "rng": 2,
+   "n": 1,
+   "role": "front",
+   "body": "titan",
+   "fx": [
+    {
+     "k": "splash",
+     "r": 1
+    },
+    {
+     "k": "regen",
+     "v": 0.02
+    }
+   ]
+  }
+ },
+ "mechanics": {
+  "formation": {
+   "name": "Formation discipline",
+   "desc": "Each adjacent stack of the same unit adds 2 shield per troop",
+   "fx": [
+    {
+     "k": "formation",
+     "v": 2
+    }
+   ]
+  },
+  "combined": {
+   "name": "Combined arms",
+   "desc": "+15% damage for each different adjacent unit type",
+   "fx": [
+    {
+     "k": "combined",
+     "v": 0.15
+    }
+   ]
+  },
+  "resilience": {
+   "name": "Defensive resilience",
+   "desc": "The first time this stack would be wiped, 1 troop holds on",
+   "fx": [
+    {
+     "k": "hold",
+     "once": true
+    }
+   ]
+  },
+  "elephants": {
+   "name": "Elephant charges",
+   "desc": "Opens the wave with a crushing charge down its lane",
+   "fx": [
+    {
+     "k": "charge",
+     "dmg": 6.0
+    }
+   ]
+  },
+  "numbers": {
+   "name": "Overwhelming numbers",
+   "desc": "Cards bring double the troops",
+   "fx": [
+    {
+     "k": "numbers",
+     "v": 2.0
+    }
+   ]
+  },
+  "gunpowder": {
+   "name": "Gunpowder volleys",
+   "desc": "Ranged stacks fire together for heavy damage",
+   "fx": [
+    {
+     "k": "volley"
+    }
+   ]
+  },
+  "hussar": {
+   "name": "Winged charge",
+   "desc": "A charge that tears through the whole lane",
+   "fx": [
+    {
+     "k": "charge",
+     "dmg": 5.0,
+     "lane": true
+    }
+   ]
+  },
+  "chariots": {
+   "name": "Chariot warfare",
+   "desc": "Sweeps every adjacent enemy",
+   "fx": [
+    {
+     "k": "sweep"
+    }
+   ]
+  },
+  "artillery": {
+   "name": "Artillery dominance",
+   "desc": "Long-range blasts that splash nearby squads",
+   "fx": [
+    {
+     "k": "splash",
+     "r": 1
+    },
+    {
+     "k": "range",
+     "v": 2
+    }
+   ]
+  },
+  "mobility": {
+   "name": "Extreme mobility",
+   "desc": "Shoots across lanes as if they were adjacent",
+   "fx": [
+    {
+     "k": "mobility"
+    }
+   ]
+  },
+  "immortals": {
+   "name": "The reserve",
+   "desc": "Fallen troops are replaced from a reserve after the wave",
+   "fx": [
+    {
+     "k": "reserve",
+     "v": 0.5
+    }
+   ]
+  },
+  "siege": {
+   "name": "Siegecraft",
+   "desc": "Damage x2 against shielded and wall enemies",
+   "fx": [
+    {
+     "k": "breaker",
+     "v": 2.0
+    }
+   ]
+  },
+  "discipline": {
+   "name": "Disciplined ranks",
+   "desc": "+1 shield per troop for each friendly stack in the same row",
+   "fx": [
+    {
+     "k": "row_shield",
+     "v": 1
+    }
+   ]
+  },
+  "horsebow": {
+   "name": "Horse archery",
+   "desc": "Fires while the enemy closes; +1 range",
+   "fx": [
+    {
+     "k": "range",
+     "v": 1
+    },
+    {
+     "k": "mobility"
+    }
+   ]
+  },
+  "terror": {
+   "name": "Terror",
+   "desc": "Hits slow the enemy squad",
+   "fx": [
+    {
+     "k": "slow",
+     "v": 0.4
+    }
+   ]
+  },
+  "fury": {
+   "name": "Berserk fury",
+   "desc": "+10% damage for every 10% of the stack already lost",
+   "fx": [
+    {
+     "k": "fury",
+     "v": 1.0
+    }
+   ]
+  },
+  "longbow": {
+   "name": "Longbow mass",
+   "desc": "More damage the farther away the target",
+   "fx": [
+    {
+     "k": "ramp",
+     "v": 0.15
+    },
+    {
+     "k": "range",
+     "v": 1
+    }
+   ]
+  },
+  "chivalry": {
+   "name": "Chivalry",
+   "desc": "Charges deal double to the first squad hit",
+   "fx": [
+    {
+     "k": "charge",
+     "dmg": 4.0
+    }
+   ]
+  },
+  "zeal": {
+   "name": "Holy zeal",
+   "desc": "Heals 3% of the stack's HP per second",
+   "fx": [
+    {
+     "k": "regen",
+     "v": 0.03
+    }
+   ]
+  },
+  "schiltron": {
+   "name": "Schiltron",
+   "desc": "Spear stacks gain shield per adjacent spear stack",
+   "fx": [
+    {
+     "k": "formation",
+     "v": 3
+    }
+   ]
+  },
+  "mercenary": {
+   "name": "Paid in gold",
+   "desc": "Each wave cleared adds troops (more gold, more men)",
+   "fx": [
+    {
+     "k": "replicate",
+     "v": 0.1
+    }
+   ]
+  },
+  "guerrilla": {
+   "name": "Ambush",
+   "desc": "The first attack each wave deals triple damage",
+   "fx": [
+    {
+     "k": "ambush",
+     "v": 3.0
+    }
+   ]
+  },
+  "wagons": {
+   "name": "Wagon fort",
+   "desc": "Walls that shield the row behind them",
+   "fx": [
+    {
+     "k": "wall"
+    },
+    {
+     "k": "cover",
+     "v": 3
+    }
+   ]
+  },
+  "capture": {
+   "name": "Captives",
+   "desc": "Kills add troops to this stack after the wave",
+   "fx": [
+    {
+     "k": "capture",
+     "v": 0.2
+    }
+   ]
+  },
+  "slings": {
+   "name": "Slingers' reach",
+   "desc": "+2 range for slingers",
+   "fx": [
+    {
+     "k": "range",
+     "v": 2
+    }
+   ]
+  },
+  "pikeshot": {
+   "name": "Pike and shot",
+   "desc": "+30% damage when pike and shot stacks are adjacent",
+   "fx": [
+    {
+     "k": "combined",
+     "v": 0.3
+    }
+   ]
+  },
+  "drill": {
+   "name": "Drill",
+   "desc": "Attack speed +20%",
+   "fx": [
+    {
+     "k": "haste",
+     "v": 0.2
+    }
+   ]
+  },
+  "knockback": {
+   "name": "Earth-shaking",
+   "desc": "Hits throw enemies back",
+   "fx": [
+    {
+     "k": "knockback",
+     "d": 1.2
+    }
+   ]
+  },
+  "swarm": {
+   "name": "The swarm",
+   "desc": "+5% damage per 10 troops in the stack",
+   "fx": [
+    {
+     "k": "swarm",
+     "v": 0.05
+    }
+   ]
+  },
+  "packhunt": {
+   "name": "Pack hunting",
+   "desc": "+40% damage to squads already engaged",
+   "fx": [
+    {
+     "k": "flank",
+     "v": 0.4
+    }
+   ]
+  },
+  "selfrepair": {
+   "name": "Self-repair",
+   "desc": "Regenerates 5% HP per second",
+   "fx": [
+    {
+     "k": "regen",
+     "v": 0.05
+    }
+   ]
+  },
+  "replicate": {
+   "name": "Self-replication",
+   "desc": "Grows 15% after every wave",
+   "fx": [
+    {
+     "k": "replicate",
+     "v": 0.15
+    }
+   ]
+  },
+  "supernatural": {
+   "name": "Divine power",
+   "desc": "Every third attack calls lightning on up to two more squads",
+   "fx": [
+    {
+     "k": "chain",
+     "every": 3,
+     "n": 2
+    }
+   ]
+  },
+  "undying": {
+   "name": "Undying",
+   "desc": "30% of the fallen rise again mid-wave",
+   "fx": [
+    {
+     "k": "reassemble",
+     "v": 0.3
+    }
+   ]
+  },
+  "clones": {
+   "name": "Magical clones",
+   "desc": "Starts the wave with 50% extra temporary troops",
+   "fx": [
+    {
+     "k": "clone",
+     "v": 0.5
+    }
+   ]
+  },
+  "tides": {
+   "name": "The tides",
+   "desc": "Hits push enemies back and slow them",
+   "fx": [
+    {
+     "k": "knockback",
+     "d": 0.6
+    },
+    {
+     "k": "slow",
+     "v": 0.3
+    }
+   ]
+  },
+  "timewarp": {
+   "name": "Time warp",
+   "desc": "Attack speed +30% and enemies nearby slowed",
+   "fx": [
+    {
+     "k": "haste",
+     "v": 0.3
+    },
+    {
+     "k": "slow",
+     "v": 0.2
+    }
+   ]
+  },
+  "burn": {
+   "name": "Plasma",
+   "desc": "Hits burn for 30% extra damage over time",
+   "fx": [
+    {
+     "k": "burn",
+     "v": 0.3
+    }
+   ]
+  },
+  "cossacks": {
+   "name": "Cossack raids",
+   "desc": "Mobility plus ambush",
+   "fx": [
+    {
+     "k": "mobility"
+    },
+    {
+     "k": "ambush",
+     "v": 2.0
+    }
+   ]
+  },
+  "impaler": {
+   "name": "Impaler",
+   "desc": "Thorns: attackers take 40% of their damage back",
+   "fx": [
+    {
+     "k": "thorns",
+     "v": 0.4
+    }
+   ]
+  },
+  "mark": {
+   "name": "Hunter's mark",
+   "desc": "Hits mark targets; marked enemies take +1 damage per troop",
+   "fx": [
+    {
+     "k": "mark",
+     "t": 3
+    },
+    {
+     "k": "bonus_vs_mark",
+     "v": 1
+    }
+   ]
+  }
+ },
+ "bosses": {
+  "lane": {
+   "name": "Lane Charge",
+   "desc": "The commander charges down the telegraphed lane, crushing the first stacks it meets.",
+   "commanders": [
+    "carthage",
+    "poland",
+    "egypt",
+    "france",
+    "seleucid"
+   ]
+  },
+  "area": {
+   "name": "Barrage",
+   "desc": "Every few seconds the telegraphed tiles are blasted.",
+   "commanders": [
+    "grandearmee",
+    "olympian",
+    "machine",
+    "ottoman",
+    "sweden"
+   ]
+  }
+ },
+ "boss_stats": {
+  "hp": 900,
+  "dmg": 30,
+  "area_every": 5.0,
+  "area_dmg": 4,
+  "area_tiles": 4
+ }
+}
