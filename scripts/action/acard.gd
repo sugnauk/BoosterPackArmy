@@ -67,7 +67,7 @@ func _build() -> void:
 		var fs := tex.get_height()
 		var a := AtlasTexture.new()
 		a.atlas = tex
-		a.region = Rect2(0 if kind == "unit" else fs * 4, 0, fs, fs)
+		a.region = Rect2((fs * 4 if Data.arar_index(rar) >= 2 else 0) if kind == "unit" else fs * 4, 0, fs, fs)  # rare+ cards strike a pose
 		var art := 40.0 * k
 		_rect(a, Vector2(30 * k - art / 2.0, 6 * k), Vector2(art, art))
 		if kind == "faction":

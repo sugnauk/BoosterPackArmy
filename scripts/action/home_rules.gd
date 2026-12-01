@@ -104,15 +104,29 @@ static func make_name(db: DataDB, seed_: int) -> String:
 	return "%s %s" % [names[rng.randi() % names.size()], ep[rng.randi() % ep.size()]]
 
 
+static func hero_key(fid: String, c: Dictionary) -> String:
+	return "%s|%s|%s|%s" % [fid, c.get("k", ""), c.get("cls", c.get("id", "")), c.get("r", "")]
+
+
 static func add_resident(db: DataDB, b: Dictionary, fid: String, cls: String, rar: String, fin: String, hero_card: Dictionary, run: int, name: String = "") -> Dictionary:
 	var V: Dictionary = b["village"]
+	# a duplicate hero ranks up the one you have (stars) instead of moving in twice
+	if not hero_card.is_empty():
+		var key := hero_key(fid, hero_card)
+		for r0 in V["residents"]:
+			if r0.get("hero", false) and hero_key(r0["f"], r0.get("card", {})) == key:
+				r0["stars"] = mini(int(db.act["collection"]["max_stars"]), int(r0.get("stars", 1)) + 1)
+				if str(r0.get("fin", "")) == "" and fin != "":
+					r0["fin"] = fin
+				r0["dup"] = true
+				return r0
 	var id := int(V["uid"])
 	V["uid"] = id + 1
 	var job: String = db.act["home"]["default_job"].get(cls, "woodcutting")
 	if not V["buildings"].has(db.act["home"]["jobs"][job]["building"]):
 		job = "woodcutting"
 	var r := {"id": id, "name": name if name != "" else make_name(db, id * 7919 + run), "f": fid, "cls": cls, "r": rar, "fin": fin,
-		"job": job, "run": run, "hero": not hero_card.is_empty()}
+		"job": job, "run": run, "hero": not hero_card.is_empty(), "stars": 1}
 	if not hero_card.is_empty():
 		r["card"] = hero_card
 	V["residents"].append(r)
@@ -121,7 +135,24 @@ static func add_resident(db: DataDB, b: Dictionary, fid: String, cls: String, ra
 
 ## Called when an expedition ends. survivors: alive soldiers per squad (from the field). On a death nothing comes
 ## home and every hero card is recorded as lost.
-static func settle(db: DataDB, b: Dictionary, army: Dictionary, survivors: Array, extracted: bool, region: String, run: int) -> Dictionary:
+## Champions: heroes from the village who march with the next army. They leave the village for the run;
+## if they survive an extraction they come home, otherwise they're lost.
+static func take_champions(db: DataDB, b: Dictionary) -> Array:
+	var V: Dictionary = b["village"]
+	var out: Array = []
+	var sel: Array = b.get("champ_sel", [])
+	for rid in sel:
+		for r in V["residents"]:
+			if int(r["id"]) == int(rid) and r.get("hero", false) and out.size() < int(db.act["collection"]["max_champions"]):
+				out.append(r)
+	for r in out:
+		V["residents"].erase(r)
+	b["champ_sel"] = []
+	return out
+
+
+static func settle(db: DataDB, b: Dictionary, army: Dictionary, survivors: Array, extracted: bool, region: String, run: int,
+		champions: Array = [], champ_alive: Array = [], insured: bool = false) -> Dictionary:
 	var V: Dictionary = b["village"]
 	var fid: String = army["faction"]
 	var sq := squad_of_cards(army)
@@ -155,8 +186,35 @@ static func settle(db: DataDB, b: Dictionary, army: Dictionary, survivors: Array
 				var r2 := add_resident(db, b, fid, c["cls"], c["r"], "", {}, run)
 				arrivals.append(int(r2["id"]))
 				residents += 1
+	# a Warding Charm brings the best hero card home even though the general fell
+	if insured and not extracted and not lost.is_empty():
+		var best: Dictionary = lost[0]
+		for c in lost:
+			if db.arar_index(c["r"]) > db.arar_index(best["r"]):
+				best = c
+		lost.erase(best)
+		for k in range(V["lost"].size() - 1, -1, -1):
+			if V["lost"][k]["card"] == best:
+				V["lost"].remove_at(k)
+				break
+		var cls2: String = best.get("cls", db.factions_a[fid]["units"][0]["cls"])
+		var r3 := add_resident(db, b, fid, cls2, best["r"], best.get("fin", ""), best, run)
+		home.append(best)
+		arrivals.append(int(r3["id"]))
+	var champs_home: Array = []
+	var champs_lost: Array = []
+	for ch in champions:
+		if extracted and champ_alive.has(int(ch["id"])):
+			ch["runs_out"] = int(ch.get("runs_out", 0)) + 1
+			V["residents"].append(ch)
+			arrivals.append(int(ch["id"]))
+			champs_home.append(ch)
+		else:
+			champs_lost.append(ch)
+			V["lost"].append({"card": ch.get("card", {"k": "unit", "cls": ch["cls"], "name": ch["name"], "n": 1, "r": ch["r"], "fin": ch["fin"]}),
+				"f": ch["f"], "why": "Champion %s fell in %s" % [ch["name"], db.act["regions"][region]["name"]], "run": run})
 	V["arrivals"] = arrivals
-	return {"heroes_home": home, "heroes_lost": lost, "residents": residents}
+	return {"heroes_home": home, "heroes_lost": lost, "residents": residents, "champs_home": champs_home, "champs_lost": champs_lost}
 
 
 static func heroes(b: Dictionary) -> Array:
@@ -219,6 +277,7 @@ static func worker_mult(db: DataDB, r: Dictionary) -> float:
 	var m := 1.0 + 0.15 * db.arar_index(r["r"])
 	if r.get("hero", false):
 		m *= float(H["hero_mult"].get(r["r"], 1.5))
+		m *= 1.0 + float(db.act["collection"]["star_work"]) * (int(r.get("stars", 1)) - 1)
 	if str(r.get("fin", "")) != "":
 		m *= float(H["finish_mult"])
 	return m

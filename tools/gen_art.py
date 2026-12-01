@@ -121,6 +121,14 @@ def draw_soldier(look, fac, frame, seed):
         rect(d, bx - 1, by - 1, bx + 3, by + 1, dark); rect(d, bx - 1, by, bx - 1, by + 4, dark)
     elif helm == "fur":
         rect(d, bx - 1, by - 1, bx + 4, by, (200, 190, 170)); px(d, bx, by - 2, (220, 210, 190))
+    elif helm == "tricorn":
+        rect(d, bx - 2, by - 1, bx + 5, by - 1, (30, 25, 30)); rect(d, bx - 1, by - 3, bx + 3, by - 2, (30, 25, 30))
+    elif helm == "bandana":
+        rect(d, bx - 1, by - 1, bx + 3, by, (200, 40, 40)); px(d, bx - 2, by + 1, (200, 40, 40))
+    elif helm == "morion":
+        rect(d, bx - 2, by - 1, bx + 5, by - 1, (190, 190, 200)); rect(d, bx, by - 3, bx + 2, by - 2, (190, 190, 200)); px(d, bx + 1, by - 4, (190, 190, 200))
+    elif helm == "feather":
+        rect(d, bx - 1, by - 1, bx + 3, by, (240, 240, 230)); px(d, bx + 1, by - 3, (240, 240, 230)); px(d, bx + 2, by - 4, (30, 30, 30))
     elif helm == "crest":
         rect(d, bx - 1, by - 1, bx + 3, by + 1, (200, 170, 80)); rect(d, bx - 1, by - 3, bx + 2, by - 2, (200, 40, 40))
     elif helm == "tall":

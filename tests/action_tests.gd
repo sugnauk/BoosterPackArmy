@@ -25,6 +25,7 @@ func _init() -> void:
 	test_progress()
 	test_home()
 	test_batch1()
+	test_batch2()
 	test_benchmark()
 	print("action tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -521,6 +522,101 @@ func test_batch1() -> void:
 	ok(types.has("mercs") and not types.has("merchant") and not types.has("shrine"), "route features and the no-merchant curse shape the region")
 	ok(rg["barricades"].size() >= 1, "regions place barricades on roads")
 	ok(army_of("roman")["cards"].size() > 0 and db.units_a.has("ballista"), "siege engines exist")
+
+
+func test_batch2() -> void:
+	var army := {"faction": "roman", "cards": [
+		{"k": "faction", "f": "roman", "r": "legendary", "fin": ""},
+		{"k": "unit", "cls": "infantry", "name": "Legionary", "n": 18, "r": "mythic", "fin": ""},
+		{"k": "leader", "id": "captain", "r": "common", "fin": ""}]}
+	# champions leave the village for the run, and come back only if they survive
+	var b := _bpa()
+	HomeRules.settle(db, b, army, [10], true, "greenmarch", 0)
+	var hero: Dictionary = {}
+	for r in HomeRules.heroes(b):
+		if r["r"] == "mythic":
+			hero = r
+	b["champ_sel"] = [int(hero["id"])]
+	var champs := HomeRules.take_champions(db, b)
+	ok(champs.size() == 1 and not b["village"]["residents"].has(hero), "a champion leaves the village to march")
+	HomeRules.settle(db, b, army, [5], true, "greenmarch", 1, champs, [int(hero["id"])])
+	ok(b["village"]["residents"].has(hero), "a surviving champion comes home")
+	b["champ_sel"] = [int(hero["id"])]
+	champs = HomeRules.take_champions(db, b)
+	var lost0: int = b["village"]["lost"].size()
+	HomeRules.settle(db, b, army, [5], true, "greenmarch", 2, champs, [])
+	ok(not b["village"]["residents"].has(hero) and b["village"]["lost"].size() > lost0, "a champion who dies is lost for good")
+	# stars: the same hero again ranks up instead of duplicating
+	var b2 := _bpa()
+	HomeRules.settle(db, b2, army, [10], true, "greenmarch", 0)
+	var n0: int = HomeRules.heroes(b2).size()
+	HomeRules.settle(db, b2, army, [10], true, "greenmarch", 1)
+	var starred := false
+	for r in HomeRules.heroes(b2):
+		if int(r.get("stars", 1)) >= 2:
+			starred = true
+	ok(HomeRules.heroes(b2).size() == n0 and starred, "a duplicate hero adds a star instead of a copy")
+	# insurance: the best hero card comes home even on a death
+	var b3 := _bpa()
+	var out := HomeRules.settle(db, b3, army, [10], false, "greenmarch", 0, [], [], true)
+	ok(out["heroes_home"].size() == 1 and out["heroes_home"][0]["r"] == "mythic", "a Warding Charm saves the best hero card")
+	# pity: an Epic or better within N boosters, every time
+	var bp := Progress.fresh()
+	bp["level"] = 99
+	var worst := 0
+	var since := 0
+	for k in 200:
+		var a: Dictionary = Progress.open_all(db, bp, [{"seed": 5000 + k, "tier": "recruit"}])[0]
+		since += 1
+		if db.arar_index(ArmyGen.best_rarity(db, a)) >= 3:
+			worst = maxi(worst, since)
+			since = 0
+	ok(worst <= int(db.act["collection"]["pity"]), "the pity timer guarantees an Epic within %d boosters (worst gap %d)" % [int(db.act["collection"]["pity"]), worst])
+	# god packs exist and are flagged
+	var god := false
+	for k in 3000:
+		var a2 := ArmyGen.generate(db, 70000 + k, "royal", {"level": 99})
+		if a2.get("god", false):
+			god = true
+			var all_fin := true
+			for c in a2["cards"]:
+				if c["fin"] == "":
+					all_fin = false
+			ok(all_fin, "every card in a god pack is finished")
+			break
+	ok(god, "god packs turn up (rarely)")
+	# set 2 factions appear in boosters
+	var seen := {}
+	for k in 3000:
+		seen[ArmyGen.generate(db, 90000 + k, "veteran", {"level": 99})["faction"]] = true
+	ok(seen.has("corsairs") and seen.has("zulu"), "Age of Sail factions turn up in boosters")
+	# vault aging
+	var bv := Progress.fresh()
+	bv["runs"] = 5
+	ok(Progress.sealed_tier(db, bv, {"seed": 1, "found": 1}) == "sealed_aged" and Progress.sealed_tier(db, bv, {"seed": 1, "found": 4}) == "sealed", "sealed boosters age into better ones")
+	# daily booster and streak
+	var bd := Progress.fresh()
+	ok(Progress.claim_daily(db, bd, "2026-01-01") != "" and Progress.claim_daily(db, bd, "2026-01-01") == "", "one daily booster a day")
+	Progress.claim_daily(db, bd, "2026-01-02")
+	ok(int(bd["daily"]["streak"]) == 2, "consecutive days build a streak")
+	Progress.claim_daily(db, bd, "2026-01-05")
+	ok(int(bd["daily"]["streak"]) == 1 and bd["sealed"].size() == 3, "a missed day resets the streak")
+	# binder pages pay once
+	var bb := Progress.fresh()
+	for u in db.factions_a["zulu"]["units"]:
+		bb["journal"]["units"]["zulu:" + u["cls"]] = 1
+	ok(Progress.binder_page(db, bb, "zulu")["complete"] and Progress.claim_binder(db, bb, "zulu") and not Progress.claim_binder(db, bb, "zulu"), "a complete binder page pays out once")
+	# new doctrines: plunder, fear, horns
+	var pl := make_sim("corsairs")
+	var m := pl.spawn_monster("bog_lurker", pl.pos[0] + Vector2(300, 0))
+	pl.damage(m, 9999.0, 1, false)
+	var gold := 0.0
+	for ev in pl.events:
+		if ev["k"] == "kill":
+			gold = float(ev["gold"])
+	ok(gold > 2.5, "corsairs plunder extra gold from kills")
+	var hz := make_sim("zulu")
+	ok(hz.use_ability(hz.pos[0] + Vector2(100, 0)) and hz._buff("horns") > 0.0, "the Zulu horns surround the enemy")
 
 
 func test_benchmark() -> void:

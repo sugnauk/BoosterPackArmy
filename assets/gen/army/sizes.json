@@ -46,5 +46,13 @@
  "celestial_mage": 16,
  "celestial_healer": 16,
  "forgotten_infantry": 16,
- "forgotten_mage": 16
+ "forgotten_mage": 16,
+ "corsairs_berserker": 16,
+ "corsairs_gunner": 16,
+ "corsairs_ballista": 24,
+ "conquistadors_cavalry": 16,
+ "conquistadors_gunner": 16,
+ "conquistadors_pikemen": 16,
+ "zulu_infantry": 16,
+ "zulu_berserker": 16
 }

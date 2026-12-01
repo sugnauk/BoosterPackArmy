@@ -51,6 +51,8 @@ var squad_bar: SquadBar
 var hero_names := {}
 var _order_click := false
 var _rival_t := 0.0
+var champs: Array = []  # {res, unit, si}
+var champ_cd := 0.0
 
 # HUD
 var hud: CanvasLayer
@@ -239,6 +241,7 @@ func _build_sim() -> void:
 	fx = FxLayer.new()
 	fx.sim = sim
 	world.add_child(fx)
+	_spawn_champions()
 	cam = Camera2D.new()
 	cam.zoom = Vector2(2.6, 2.6)
 	cam.limit_left = 0
@@ -359,6 +362,10 @@ func _build_hud() -> void:
 		var c: String = cmds[k]
 		add_btn.call(c, c, db.act["commands"][c]["name"], str(k + 1), 27.0, Vector2(-622 + k * 62, -36))
 	add_btn.call("stance", "shield", "Line", "T", 27.0, Vector2(-374, -36))
+	add_btn.call("champ", "crown", "Champ", "C", 30.0, Vector2(-246, -170))
+	btn["champ"].visible = not champs.is_empty()
+	btn["champ"].tint = UIKit.GOLD
+	btn["champ"].pressed.connect(_champion_ability)
 	btn["stance"].pressed.connect(_cycle_stance)
 	squad_bar = SquadBar.new()
 	bl.add_child(squad_bar)
@@ -411,7 +418,8 @@ func _build_heroes(parent: Control) -> void:
 		heroes.append({"card": c, "squad": int(sq[ci]), "view": view, "lbl": lbl, "lost": false, "name": hero_names.get(ci, "")})
 		if int(sq[ci]) >= 0:
 			rings[int(sq[ci])] = db.arar_color(c["r"]) if str(c.get("fin", "")) == "" else Color(0.7, 1.0, 1.0)
-	fx.hero_squads = rings
+	for k in rings:
+		fx.hero_squads[k] = rings[k]
 
 
 func _squad_alive() -> Array:
@@ -501,6 +509,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				squad_bar.select(si if squad_bar.selected != si else -1)
 		elif e.keycode == KEY_T:
 			_cycle_stance()
+		elif e.keycode == KEY_C:
+			_champion_ability()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		if state == "play":
 			_open_menu()
@@ -700,6 +710,7 @@ func _process(delta: float) -> void:
 		var tod: String = RunRules.zone_def(db, zone)["time"]
 		atmos.update(gp, cam.zoom.x, {"day": 0.0, "dusk": 0.35, "night": 0.75}.get(tod, 0.0), Color(1, 1, 1), dt)
 	_rival_tick(dt)
+	champ_cd = maxf(0.0, champ_cd - dt)
 	for si in fx.orders.keys():
 		if not sim.squad_order.has(si):
 			fx.orders.erase(si)
@@ -1021,6 +1032,8 @@ func _refresh_hud() -> void:
 			obj_lbl.text += "\nContract: " + str(contract["desc"])
 	if squad_bar:
 		squad_bar.refresh()
+	if btn.has("champ") and not champs.is_empty():
+		btn["champ"].set_cooldown(champ_cd / float(db.act["collection"]["champion"]["cd"]))
 	gold_lbl.text = str(int(loot["gold"]))
 	bag_lbl.text = "Bag: %d items, %d salvage%s" % [loot["items"].size(), int(loot["salvage"]),
 		(", %d sealed booster" % loot["sealed"].size()) if loot["sealed"].size() > 0 else ""]
@@ -1187,7 +1200,8 @@ func _finish(extracted: bool) -> void:
 	state = "done"
 	var result := {"extracted": extracted, "time": time, "stats": sim.stats, "boss_ids": boss_ids, "kills_by": sim.kills_by,
 		"loot": loot, "army": army, "region": region["region"], "started": sim.start_soldiers, "survivors": sim.soldiers_alive(),
-		"squad_alive": _squad_alive(), "zone": zone + 1, "contract": contract, "journal": journal}
+		"squad_alive": _squad_alive(), "zone": zone + 1, "contract": contract, "journal": journal,
+		"champions": run.get("champions", []), "champ_alive": _champ_alive(), "insured": run.get("insured", false)}
 	_log(("Extracted with %d soldiers." % sim.soldiers_alive()) if extracted else "The general fell. The army scattered.")
 	result["contract_done"] = RunRules.contract_done(contract, {"elites": int(sim.stats["elites"]), "bosses": boss_ids.size(),
 		"chests": chests_opened, "zone": zone + 1, "soldiers": sim.soldiers_alive(), "time": time, "extracted": extracted})
@@ -1227,6 +1241,10 @@ func _finish(extracted: bool) -> void:
 		lines.append("%d survivors move into the village." % (int(summary["residents"]) + hh.size()))
 	if not hl.is_empty():
 		lines.append("Lost forever: " + ", ".join(hl))
+	for ch in summary["champs_home"]:
+		lines.append("Champion %s comes home." % ch["name"])
+	for ch in summary["champs_lost"]:
+		lines.append("Champion %s is lost." % ch["name"])
 	lines.append("Deepest zone: %d of %d" % [zone + 1, RunRules.max_zones(db)])
 	if not contract.is_empty():
 		lines.append("Contract: %s (%s)" % [contract["desc"], "done! +%d gold and a sealed booster" % int(contract["reward"]) if result["contract_done"] and extracted else "not done"])
@@ -1430,3 +1448,71 @@ func _hire(poi: Dictionary) -> void:
 	_log("Hired %d %s at a mercenary camp." % [int(o["n"]), o["name"]])
 	Sound.sfx("coin")
 	_close_overlay()
+
+
+# ------------------------------------------------------------------ champions (heroes risked from the village)
+func _spawn_champions() -> void:
+	var C: Dictionary = db.act["collection"]["champion"]
+	for ch in run.get("champions", []):
+		var card: Dictionary = ch.get("card", {})
+		var cls: String = str(card.get("cls", ch["cls"]))
+		if cls == "" or not db.units_a.has(cls):
+			cls = ch["cls"]
+		var fake := {"faction": ch["f"], "cards": [{"k": "faction", "f": ch["f"], "r": "common", "fin": ""},
+			{"k": "unit", "cls": cls, "name": ch["name"], "n": 1, "r": ch["r"], "fin": ch.get("fin", "")}]}
+		var sq: Dictionary = ArmyGen.build(db, fake)["squads"][0]
+		var star := 1.0 + float(C["star_bonus"]) * (int(ch.get("stars", 1)) - 1)
+		sq["hp"] = float(sq["hp"]) * float(C["hp"]) * star
+		sq["dmg"] = float(sq["dmg"]) * float(C["dmg"]) * star
+		sq["n"] = 1
+		sq["fid"] = ch["f"]
+		sq["champion"] = int(ch["id"])
+		var si := sim.add_squad(sq, ch["f"])
+		var unit := -1
+		for i in sim.n:
+			if sim.squad[i] == si and sim.team[i] == 0:
+				unit = i
+		if unit >= 0:
+			sim.scl[unit] = float(C["scale"])
+			sim.tint[unit] = Color(1.25, 1.15, 0.8)
+		champs.append({"res": ch, "unit": unit, "si": si})
+		fx.hero_squads[si] = UIKit.GOLD
+		_log("Champion %s marched with the army." % ch["name"])
+
+
+func _champ_alive() -> Array:
+	var out: Array = []
+	for c in champs:
+		if int(c["unit"]) >= 0 and sim.alive[int(c["unit"])] == 1:
+			out.append(int(c["res"]["id"]))
+	return out
+
+
+func _champion_ability() -> void:
+	if champs.is_empty() or champ_cd > 0.0 or state != "play":
+		return
+	champ_cd = float(db.act["collection"]["champion"]["cd"])
+	var AB: Dictionary = db.act["collection"]["champion_abilities"]
+	for c in champs:
+		var u := int(c["unit"])
+		if u < 0 or sim.alive[u] == 0:
+			continue
+		var r: String = c["res"]["r"]
+		var a: Dictionary = AB.get(r, AB["other"])
+		var p := sim.pos[u]
+		match str(a["kind"]):
+			"nova", "echo":
+				for j in sim.units_in(p, float(a["r"]), 1):
+					sim.damage(j, float(a["dmg"]) * (1.0 + 0.15 * (int(c["res"].get("stars", 1)) - 1)), u, true)
+				if a["kind"] == "echo":
+					for j in range(1, sim.n):
+						if sim.alive[j] == 0 and sim.team[j] == 0 and not (sim.flags[j] & (BattleSim.F_SPECTRAL | BattleSim.F_GONE)) and sim.pos[j].distance_to(p) < float(a["r"]):
+							sim._revive(j, 0.5)
+			"cry":
+				sim.add_buff("dmg", 6.0, 0.3)
+			"heal":
+				for j in sim.units_in(p, float(a["r"]), 0):
+					sim.hp[j] = minf(sim.mhp[j], sim.hp[j] + sim.mhp[j] * 0.25)
+		fx.boom(p, float(a["r"]), 9)
+		toast("%s: %s!" % [c["res"]["name"], a["name"]], UIKit.GOLD)
+	Sound.sfx("horn", -2.0)

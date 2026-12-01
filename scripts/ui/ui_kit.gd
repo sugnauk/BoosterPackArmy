@@ -74,6 +74,22 @@ static func army_color(army: Dictionary) -> Color:
 	return (Engine.get_main_loop() as SceneTree).root.get_node("Data").faction_color(army.get("faction", "marsh"))
 
 
+## Saves what's on screen as a PNG: a download in the browser, a file in user:// elsewhere. Returns where it went.
+static func share_screenshot(vp: Viewport, name: String) -> String:
+	var img := vp.get_texture().get_image()
+	var buf := img.save_png_to_buffer()
+	var file := "%s_%d.png" % [name, int(Time.get_unix_time_from_system())]
+	if OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(buf, file, "image/png")
+		return file
+	var path := "user://" + file
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f:
+		f.store_buffer(buf)
+		f.close()
+	return ProjectSettings.globalize_path(path)
+
+
 static func version() -> String:
 	return "v" + str(ProjectSettings.get_setting("application/config/version", "dev"))
 

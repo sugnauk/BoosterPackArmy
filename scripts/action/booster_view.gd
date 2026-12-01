@@ -202,7 +202,13 @@ func _reveal_next(quick: bool) -> void:
 		view.scale = Vector2(0.2, 1.0)
 		var tw := view.create_tween()
 		tw.tween_property(view, "scale", Vector2(1.0, 1.0), 0.18)
-		Sound.sfx("flip", -4.0)
+		# rarity sound ladder: each rarity flips a little higher
+		Sound.sfx("flip", -4.0, 0.0, 1.0 + ri * 0.09)
+		if ri >= 6 and not Game.setting("reduced_flashes"):
+			# a Secret card: the world slows down for a moment
+			Engine.time_scale = 0.3
+			get_tree().create_timer(1.4, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+			glow.color = Color(1, 1, 1, 0.8)
 		if ri >= 3:
 			Sound.sfx("holo" if ri >= 5 else "chime", -2.0)
 			glow.color = Color(Data.arar_color(c["r"]), 0.35 if not Game.setting("reduced_flashes") else 0.12)
@@ -222,6 +228,9 @@ func _pack_done() -> void:
 	var F: Dictionary = Data.factions_a[a["faction"]]
 	info = UIKit.label("%s   (%s)\n%s\n%d soldiers   Estimated power %d" % [a["name"], str(F["rarity"]).capitalize(), F["play"], ArmyGen.soldier_count(a), int(a["power"])],
 		20, Data.arar_color(F["rarity"]), HORIZONTAL_ALIGNMENT_CENTER)
+	if a.get("god", false):
+		info.text = "GOD PACK! Every card is finished.\n" + info.text
+		Sound.sfx("swell")
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	info.position = Vector2(-450, 70)
@@ -233,6 +242,10 @@ func _pack_done() -> void:
 	next_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	next_btn.position = Vector2(-130, -66)
 	add_child(next_btn)
+	var share := UIKit.button("Save image", func(): UIKit.share_screenshot(get_viewport(), "booster_pull"), 15, Vector2(150, 44))
+	share.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	share.position = Vector2(-170, -60)
+	add_child(share)
 	if fast and not last:
 		_next.call_deferred()
 

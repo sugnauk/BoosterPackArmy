@@ -53,7 +53,7 @@ func _stream(name: String, loop: bool) -> AudioStream:
 	return s
 
 
-func sfx(name: String, vol_db: float = 0.0, pitch_jitter: float = 0.06) -> void:
+func sfx(name: String, vol_db: float = 0.0, pitch_jitter: float = 0.06, pitch: float = 1.0) -> void:
 	if not _setting("sfx"):
 		return
 	var s := _stream(name, false)
@@ -63,7 +63,7 @@ func sfx(name: String, vol_db: float = 0.0, pitch_jitter: float = 0.06) -> void:
 		if not p.playing:
 			p.stream = s
 			p.volume_db = vol_db
-			p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+			p.pitch_scale = pitch + randf_range(-pitch_jitter, pitch_jitter)
 			p.play()
 			return
 

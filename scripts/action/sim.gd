@@ -1037,6 +1037,8 @@ func _dmg_mult(i: int, tg: int) -> float:
 		if aura_in[i] == 1:
 			m += aura_dmg
 		m += stance_val("dmg") + _buff("riposte")
+		if _buff("horns") > 0.0 and target[tg] != i:
+			m += _buff("horns")
 		if mode == Mode.CHARGE and (role[tg] == M_RANGED or role[tg] == M_CASTER):
 			m *= 1.6  # charging the archer line is the answer to it
 	return m
@@ -1051,6 +1053,11 @@ func _melee(i: int, tg: int) -> void:
 		prime[i] = 0.0
 		_ev("lance", {"pos": pos[tg]})
 	damage(tg, amount, i, false)
+	var fear := maxf(float(doc.get("fear", 0.0)), _buff("fear"))
+	if fear > 0.0 and (role[i] == R_CAV or (flags[i] & F_MOUNTED)) and alive[tg] == 1 and not (flags[tg] & F_BOSS) and rng.randf() < fear:
+		stun[tg] = maxf(stun[tg], 1.2)
+		_knock(tg, (pos[tg] - pos[i]).normalized() * 18.0)
+		_ev("fear", {"pos": pos[tg]})
 
 
 func _fire(i: int, tg: int) -> void:
@@ -1393,6 +1400,7 @@ func _kill(i: int, src: int, silent: bool) -> void:
 	var g := float(M.get("gold", 2)) * (float(db.act["elite"]["gold"]) if elite else 1.0) * (20.0 if boss else 1.0)
 	if flags[i] & F_SUMMONED:
 		g *= 0.3
+	g *= 1.0 + float(doc.get("plunder", 0.0))
 	_ev("kill", {"pos": pos[i], "mid": mid, "elite": elite, "boss": boss, "gold": g, "id": boss_info.get(i, {}).get("id", ""),
 		"rival": (flags[i] & F_RIVAL) != 0})
 	if blast.has(i):
@@ -1782,6 +1790,23 @@ func use_ability(point: Vector2) -> bool:
 				hit += 1
 			for i in _allies():
 				hp[i] = minf(mhp[i], hp[i] + mhp[i] * 0.2)
+		"broadside":
+			for k in 24:
+				var at := point + Vector2(rng.randf_range(-90, 90), rng.randf_range(-70, 70))
+				_spawn_proj(pos[0] + Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20)), at, 26.0, 0, PK["bomb"], 22.0, -1, rng.randf_range(220, 320))
+		"steel_tide":
+			add_buff("fear", 5.0, 0.6)
+			charge_pt = point
+			mode = Mode.CHARGE
+			mode_t = 5.0
+			for i in _allies():
+				if role[i] == R_CAV or (flags[i] & F_MOUNTED):
+					prime[i] = 3.0
+		"horns":
+			add_buff("horns", 8.0, 0.5)
+			charge_pt = point
+			mode = Mode.CHARGE
+			mode_t = 6.0
 		"march_of_dead":
 			var c := 0
 			for i in corpses.duplicate():

@@ -48,7 +48,22 @@ static func generate(db: DataDB, seed_: int, tier: String, opts: Dictionary = {}
 	lids.sort()
 	cards.append({"k": "leader", "id": lids[rng.randi() % lids.size()], "r": _roll_rarity(rng, T["odds"], luck + 1, A),
 		"fin": _roll_finish(rng, A, fin_mult * 1.5)})
+	# pity: the guaranteed Epic upgrades the first unit card
+	if opts.get("pity", false):
+		for c in cards:
+			if c["k"] == "unit":
+				if A["rarity_order"].find(c["r"]) < 3:
+					c["r"] = "epic"
+				break
 	var army := {"seed": seed_, "tier": tier, "faction": fid, "cards": cards, "name": F["name"]}
+	# a god pack: every card has a finish (rolled on its own stream, so ordinary packs are unchanged)
+	var grng := RandomNumberGenerator.new()
+	grng.seed = seed_ * 31 + 7
+	if grng.randf() < float(A.get("collection", {}).get("god_pack", 0.0)) * (1.0 + float(opts.get("finish_bonus", 0.0))):
+		var fo: Array = A["finish_order"]
+		for c in cards:
+			c["fin"] = fo[grng.randi() % fo.size()]
+		army["god"] = true
 	army["power"] = power(db, army)
 	return army
 
@@ -126,7 +141,18 @@ static func _pick_faction(db: DataDB, rng: RandomNumberGenerator, rar: String, o
 				pool.append(fid)
 		if not pool.is_empty():
 			pool.sort()
-			return pool[rng.randi() % pool.size()]
+			# the current set is weighted up in boosters (older sets still appear)
+			var cur := int(db.act.get("collection", {}).get("current_set", 1))
+			var sw := float(db.act.get("collection", {}).get("set_weight", 1.0))
+			var tot := 0.0
+			for fid in pool:
+				tot += sw if int(db.factions_a[fid].get("set", 1)) == cur else 1.0
+			var x := rng.randf() * tot
+			for fid in pool:
+				x -= sw if int(db.factions_a[fid].get("set", 1)) == cur else 1.0
+				if x <= 0.0:
+					return fid
+			return pool[-1]
 		ri -= 1
 	return "militia"
 

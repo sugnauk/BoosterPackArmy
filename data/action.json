@@ -317,6 +317,37 @@
     150
    ],
    "stars": 3
+  },
+  "sealed_aged": {
+   "name": "Aged Sealed Booster",
+   "cost": 0,
+   "cur": "gold",
+   "odds": [
+    2,
+    12,
+    28,
+    30,
+    18,
+    8,
+    2
+   ],
+   "cards": [
+    7,
+    9
+   ],
+   "finish": 2.4,
+   "level": 99,
+   "color": [
+    160,
+    110,
+    60
+   ],
+   "foil": [
+    230,
+    200,
+    150
+   ],
+   "stars": 4
   }
  },
  "traits": {
@@ -659,6 +690,21 @@
    "name": "March of the Dead",
    "cd": 40,
    "desc": "Up to 12 recent kills rise as spectral allies"
+  },
+  "broadside": {
+   "name": "Broadside",
+   "cd": 26,
+   "desc": "A cannon volley rakes the target area"
+  },
+  "steel_tide": {
+   "name": "Steel Tide",
+   "cd": 28,
+   "desc": "Riders charge; monsters they hit flee in fear"
+  },
+  "horns": {
+   "name": "Horns of the Buffalo",
+   "cd": 26,
+   "desc": "The army surrounds the target: +50% flank damage for 8s"
   }
  },
  "commands": {
@@ -2263,5 +2309,68 @@
    "charged": "heal",
    "level": 4
   }
+ },
+ "collection": {
+  "max_champions": 2,
+  "champion": {
+   "hp": 4.0,
+   "dmg": 2.5,
+   "scale": 1.35,
+   "cd": 25,
+   "star_bonus": 0.15
+  },
+  "champion_abilities": {
+   "mythic": {
+    "name": "Cataclysm",
+    "desc": "A blast around the champion",
+    "kind": "nova",
+    "dmg": 70,
+    "r": 75
+   },
+   "secret": {
+    "name": "Echo of Ages",
+    "desc": "Raises the fallen nearby and blasts foes",
+    "kind": "echo",
+    "dmg": 60,
+    "r": 90
+   },
+   "legendary": {
+    "name": "Battle Cry",
+    "desc": "Nearby soldiers +30% damage for 6s",
+    "kind": "cry",
+    "r": 110
+   },
+   "other": {
+    "name": "Second Wind",
+    "desc": "Heals nearby soldiers 25%",
+    "kind": "heal",
+    "r": 100
+   }
+  },
+  "max_stars": 5,
+  "star_work": 0.2,
+  "pity": 10,
+  "god_pack": 0.004,
+  "vault_age": 3,
+  "daily": {
+   "streak_tiers": [
+    "recruit",
+    "recruit",
+    "veteran",
+    "veteran",
+    "elite",
+    "elite",
+    "royal"
+   ]
+  },
+  "insurance": {
+   "name": "Warding Charm",
+   "desc": "If your general falls, your best hero card still comes home",
+   "gold": 160,
+   "salvage": 40
+  },
+  "binder_reward": "veteran",
+  "current_set": 2,
+  "set_weight": 2.0
  }
 }
