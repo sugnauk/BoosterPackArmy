@@ -1,13 +1,66 @@
 # Booster Pack Army
 
-Every booster pack is a whole army. Open a few, pick one, and lead it into a monster-filled wild as its general.
-Fight, loot, and get out alive, or lose everything you carried. The army is spent either way: open new boosters and go again.
+Two games around one village. The **Army Deckbuilder** is the main game: a tile deckbuilder with boosters for armies. Open a booster before every wave, keep two cards, place your squads on a small
+board, and hold your camp against ten waves of armies from history, prehistory, myth and the future. Runs pay your village,
+which grows from a Campfire to a Town, a City, a Metropolis and finally a Megacity. The **Leader Expedition** is a real-time
+survival extraction game: open boosters, pick one whole army, and lead it into the wild yourself as its general.
 
-**Play in the browser:** https://sugnauk.github.io/BoosterPackArmy/ — best on a phone held sideways.
+**Play in the browser:** https://sugnauk.github.io/BoosterPackArmy/ (best on a phone held sideways).
 
-Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for touch, and playable with mouse and keyboard.
+Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for touch, and playable with a mouse.
 
-## How it plays (Booster Pack Armies)
+## The Army Deckbuilder
+
+Start a run from the **Play** tab of the home screen. A run is **10 waves**. Each wave goes like this:
+
+1. **Preview the wave.** The side panel names the enemy army, its rarity, its mechanic, how many troops are coming and in
+   how many lanes. On boss waves it shows the boss's telegraph too.
+2. **Open a booster and keep up to 2 of its 4 cards.** Choose the pack: the **Monster Pack** (10 neutral recruits), the
+   **army you just beat**, or a **Mixed** pack. The rest are discarded. You start with Shield Husk, Blade Goblin and Bone Archer
+   squads, so wave 1 is always playable.
+3. **Deploy.** Every card is a **squad of troops**. A card of the same unit and rarity merges into the existing stack, with no
+   cap, so armies grow into the hundreds and beyond. Tap a stack, then a tile, to move or swap it; bench it, or split it in
+   two. A selected stack lights up exactly the tiles and allies it affects (horn auras, banners, healing, attack reach).
+4. **Grow the board.** The board starts 3 wide and 2 deep. Spend gold on a column left or right or a row front or back:
+   6, then 10, then 15, then +6 each, with no size cap. Hover a button to preview the new tiles.
+5. **The wave fights on its own** (1×, 2× or 4× speed). Enemies march down their lanes. Melee squads hit adjacent enemies and
+   ranged squads fire over your rows. Every enemy that reaches the camp costs camp HP (10 troops per point, double for a boss).
+6. **After the wave:** a per-stack report (damage, healing, shield absorbed, troops lost), **+4 gold** (+3 more for a boss).
+   **Dead troops are gone for good;** survivors heal. The camp has 10 HP, and the run ends at 0.
+
+**Bosses** come on waves 5 and 10 and drop a **premium pack** (Rare or better):
+
+- **Wave 5:** a lane-charge commander (Hannibal, Sobieski, Ramesses II, ...) charges down a red lane shown in the preview. Wall it off.
+- **Wave 10:** an area commander (Napoleon, Zeus, Omega of the Machine Empire, ...) pounds telegraphed tiles. Spread out, but keep
+  your auras overlapping.
+
+### 100 armies, 7 variants each
+
+Every wave is one of **100 armies**: 70 historical, 10 prehistoric, 10 mythological and 10 futuristic. Each has its own units,
+a commander and a **signature mechanic** (Roman formations, Mongol mobility, Hannibal's elephant charge, Terracotta
+reassembly, Aztec captures, nanite self-replication, dinosaur knockback, and so on). **Rarity is separate from identity:**
+every army has 7 named variants, from Common to Secret, for example Roman Militia → Auxiliary Cohort → Legionary Cohort →
+Praetorian Guard → Caesar's Legion → Eternal Roman Legion → Holographic Caesar's Legion. Higher variants field better
+troops and switch on the mechanic; Legendary and up can bring the commander, whose aura boosts the same army nearby.
+
+Beat an army and its cards can turn up in your next booster. Ten flagship legendaries (Genghis Khan, Alexander, Caesar,
+Leonidas, Hannibal, Qin Shi Huang, Oda Nobunaga, Sobieski, Ramesses II and Napoleon) have the most elaborate showcases.
+The prehistoric and future commanders are fictional, and the historical roster is a game roster, not a history lesson.
+
+### The village
+
+Each run pays **village Gold**: 15 per wave cleared, 60 per boss and 150 for winning. After a **win**, the squads still on
+your board **move into the village** as residents, and commanders, Legendary-or-better and finished cards become heroes.
+Residents work in real time (also while you're away, up to 8 hours), the village builds up, and it grows through Tents,
+Huts, Houses, a Town, a City, a Metropolis and a Megacity. The Hall of Fame keeps your best runs and their seeds, so you can
+replay a seed.
+
+**The run isn't saved mid-way:** closing the tab during a run loses it.
+
+## The Leader Expedition
+
+Plan one from the **Expedition** tab (or **Plan an expedition** on the Play tab). It shares the village, gold, residents and
+heroes with the deckbuilder.
 
 You are a **general**. Before each expedition you open **2 boosters** (3 with an upgrade), and **each booster is one whole army**.
 Compare them and lead one. The others are broken down for **Salvage**. The army is fixed: you can't edit, merge or reinforce it.
@@ -57,25 +110,19 @@ Compare them and lead one. The others are broken down for **Salvage**. The army 
   next expedition starts with new boosters. Closing the game mid-expedition counts as a loss.
 - **Loot is for next time.** Gear found on an expedition can be equipped from the **next** expedition on, and sealed boosters
   open next time. Gear bought from the camp merchant can be used straight away.
-- **Home is a live village.** The home screen is your village, with the menu in a side panel you can tuck away. Survivors
-  you bring home move in (1 resident for every 3 soldiers; heroes always), live in their faction's quarter and work in real
-  time, also while you're away (up to 8 hours): woodcutting, fishing, mining, smithing, trading, drilling and guard duty earn
-  Gold, Salvage and XP. Build the dock, watchtower, training yard, quarry, forge and market with Gold. The village grows from a
-  Campfire to Tents, Huts, Houses, a Town (palisade) and a City (stone walls) as people move in (heroes count triple).
-  Mythic and Secret heroes get their own landmark houses, Legendary heroes get statues on the square, and slain bosses leave
-  trophies. Residents work by day, gather at the fire in the evening and go home at night, following your real clock.
-- **Camp.** Spend **Gold** on better boosters (Recruit, Veteran, Elite, Royal), the merchant and upgrades (luck, a third
-  booster, finish chance, general health, recruiters, insurance, salvage). **Salvage** rerolls a booster or forges gear
-  up a rarity. Bosses give **Renown**. Levels unlock regions (Greenmarch, Frostreach, Storm Steppe, Kiln Badlands,
-  Drowned Coast), booster tiers, gear slots and factions. **Prestige** (level 10 and a boss kill) resets gold, upgrades
-  and stash for Renown perks: Fortune, Gilded Hands, the Celestial Guard, Heroic difficulty and Relic Boosters.
-- **Journal and Hall of Fame.** Factions, units, finishes, rarities, synergies, gear, the bestiary, bosses and records,
-  plus your best expeditions with their full card lists.
-- **Old saves.** Saves from the earlier version convert: Silver becomes Gold, the collection book goes into the Journal, and
-  the old village's soldiers settle in as residents (holo, foil, legendary and leader cards become heroes). The old
-  card-battle mode is retired (its code is still in the repo).
 
 ## Controls
+
+Deckbuilder:
+
+| Action | Desktop | Touch |
+|---|---|---|
+| Select a stack | Click it (board or bench) | Tap it |
+| Move, swap or place | Click a tile | Tap a tile |
+| Bench a stack | Right click, or Bench | Bench button |
+| Speed | 1× / 2× / 4× button | Same |
+
+Expedition:
 
 | Action | Desktop | Touch |
 |---|---|---|
@@ -91,9 +138,9 @@ Compare them and lead one. The others are broken down for **Salvage**. The army 
 | Zoom | Mouse wheel | Pinch |
 | Pause | Esc | II |
 
-On short screens (phones held sideways) the whole interface scales up automatically. Settings has text size, sound, vibration,
-**Low effects** (no dynamic lights; also `?lowfx` in the URL), reduced flashes and fullscreen. On iPhone, Share, then Add to Home
-Screen, installs it as a fullscreen landscape app.
+On short screens (phones held sideways) the interface scales up and the deck screen switches to a compact layout with the
+bench in the side panel. Settings has text size, sound, vibration, **Low effects** (also `?lowfx` in the URL), reduced
+flashes and fullscreen. On iPhone, Share, then Add to Home Screen, installs it as a fullscreen landscape app.
 
 ## Run it locally
 
@@ -111,6 +158,14 @@ Serve `build/web/` with any static server. The build has threads off, so it need
 ### Tests
 
 ```bash
+godot --headless --path . --script tests/deck_tests.gd
+```
+
+```bash
+godot --headless --path . res://tests/deck_flow.tscn
+```
+
+```bash
 godot --headless --path . --script tests/action_tests.gd
 ```
 
@@ -126,7 +181,13 @@ godot --headless --path . --script tests/run_tests.gd
 godot --headless --path . res://tests/flow_test.tscn
 ```
 
-`action_tests.gd` covers the new game's rules (including heroes coming home only with survivors, lost heroes, residents,
+`deck_tests.gd` covers the deckbuilder: packs and keep-2, merging and placement, no edits during a wave, aura reach and
+highlights, Mark, once-per-wave effects, contiguous expansion past 6×5, rewards that can't be claimed twice, the boss premium
+pack, permanent deaths, determinism, all 100 armies having 7 variants and a mechanic, a 1000-versus-500 troop benchmark, and
+two playtest bots (horn and arrows, shield wall) that must win a seeded 10-wave run. `deck_flow.tscn` drives the real
+screens from the home Play tab through packs, a wave and the end of the run.
+
+`action_tests.gd` covers the expedition-era rules (including heroes coming home only with survivors, lost heroes, residents,
 village tiers, buildings, jobs online and offline with the 8-hour cap, and converting old villages): seeded booster generation (determinism, pack shapes, finish rates, luck,
 faction rarity and unlocks), army building, that every point of interest in a region is reachable, the army fighting on its own,
 each signature mechanic (Terracotta reassembly, Forgotten Legion raising kills, the Roman testudo, English archers keeping
@@ -134,13 +195,13 @@ their distance, Mongols firing on the move, Viking berserkers, the Persian reser
 the general's parry and block, and a 600-unit benchmark. `action_flow.tscn` drives the real scenes: camp, boosters,
 the reveal, compare and pick, deploy, a fight, extraction, banking, the next-expedition gear rule, death rewards,
 an interrupted expedition, old-save conversion and prestige. `run_tests.gd` and `flow_test.tscn` still cover the retired card-battle mode's rules.
-GitHub Actions runs all four on every push and then publishes the web build to GitHub Pages.
+GitHub Actions runs all six on every push and then publishes the web build to GitHub Pages.
 
 Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?demo=battle`.
 
 ## Branches and versions
 
-- **`develop`** is where new work goes. Every push to it (and every pull request) is built and runs all four test suites,
+- **`develop`** is where new work goes. Every push to it (and every pull request) is built and runs all six test suites,
   but it doesn't change the live game.
 - **Publishing:** merging `develop` into the release branch (`claude/gallant-dirac-ixjz1u`, the repository's default; `main` also
   publishes) builds, tests and deploys to GitHub Pages.
@@ -151,6 +212,11 @@ Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?dem
 ## Project layout
 
 ```
+data/deck/              factions.json (the 100 armies, 7 variants each), monsters.json (the Monster Pack), run.json (every
+                        deckbuilder number: waves, gold, board costs, scaling, bosses, mechanics)
+scripts/deck/           deck_cards.gd, deck_board.gd, deck_sim.gd (stack-level combat and the keyword engine), deck_run.gd
+                        (the run), deck_screen.gd, deck_card_view.gd, deck_render.gd (MultiMesh troops)
+tools/build_roster.py   writes data/deck; tools/gen_deck_art.py generates the 100 armies' placeholder sprites
 data/action.json        rarities, finishes, booster tiers, traits/gear/relics/leaders, synergies, army abilities, commands,
                         the general, monsters, elites, bosses, regions, escalation, events, equipment, progression, prestige
 data/armies/            factions.json (16 factions: units, doctrine, ability, weakness, how to play), units.json (classes)
@@ -163,7 +229,7 @@ scripts/world, rules    the old village mode (village, expedition, card battle),
 shaders/                unit_mm.gdshader (sprite-strip frames for MultiMesh), holo/foil (card finishes), postfx, fog
 tools/gen_army_art.py   faction soldier strips, the general, elephants, card frames for all 7 rarities, booster wrappers, icons
 tools/gen_art.py        older placeholder art (monsters, tiles, props, village); tools/gen_audio.py sound and music
-tests/                  action_tests.gd, action_flow.tscn, run_tests.gd, flow_test.tscn
+tests/                  deck_tests.gd, deck_flow.tscn, action_tests.gd, action_flow.tscn, run_tests.gd, flow_test.tscn
 ```
 
 Every number (odds, stats, costs, escalation, doctrines) lives in `data/`.

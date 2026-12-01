@@ -105,13 +105,24 @@ func show_screen() -> void:
 		f.ended.connect(func(_s): show_screen.call_deferred())
 		current = f
 	else:
-		# home: the live village with the camp menu as its side panel (the old card-battle mode is retired)
+		# home: the live village with the camp menu as its side panel (the deckbuilder and the expedition both start from its Play tab; the old card-battle mode is retired)
 		var h := Home.new()
 		h.deploy.connect(func(_r): show_screen.call_deferred())
 		h.raid_start.connect(_start_raid)
+		h.start_run.connect(_start_run)
 		current = h
 	current.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(current)
+
+
+func _start_run(sd: int) -> void:
+	if current:
+		current.queue_free()
+	var d := DeckScreen.new(sd)
+	d.ended.connect(func(): show_screen.call_deferred())
+	d.process_mode = Node.PROCESS_MODE_PAUSABLE
+	current = d
+	add_child(d)
 
 
 func _start_raid() -> void:

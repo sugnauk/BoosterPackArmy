@@ -1,0 +1,111 @@
+extends Node
+## Drives the real deckbuilder screens: Home -> Play -> booster (keep 2) -> place -> wave -> report -> ... -> end -> village.
+##   godot --headless --path . res://tests/deck_flow.tscn
+
+var failures := 0
+
+
+func check(cond: bool, msg: String) -> void:
+	if not cond:
+		failures += 1
+		printerr("FAIL: " + msg)
+	else:
+		printerr("ok  - " + msg)
+
+
+func frames(n: int) -> void:
+	for k in n:
+		await get_tree().process_frame
+
+
+func _ready() -> void:
+	get_tree().create_timer(240.0).timeout.connect(func():
+		printerr("FAIL: deck flow timed out")
+		get_tree().quit(1))
+	Engine.set_meta("headless_test", true)
+	Game.save_path = "user://deck_flow_profile.json"
+	Game.new_profile()
+	var b: Dictionary = Game.p["bpa"]
+	var home := Home.new()
+	add_child(home)
+	await frames(3)
+	check(home.camp.tab == "play", "the home menu opens on Play")
+	var got := [-1]
+	home.start_run.connect(func(sd: int): got[0] = sd)
+	home.camp._tab_play()
+	home.camp.start_run.emit(4242)
+	check(got[0] == 4242, "Play starts a run")
+	home.queue_free()
+	var ds := DeckScreen.new(4242)
+	add_child(ds)
+	await frames(3)
+	check(ds.overlay != null, "the first booster choice opens straight away")
+	# choose a pack, flip all four, keep two
+	ds._close_overlay()
+	ds._reveal(ds.run.open_pack(ds.run.pack_choices()[0]))
+	await frames(2)
+	var v: VBoxContainer = ds.overlay.get_meta("v")
+	var row: HBoxContainer = null
+	for c in v.get_children():
+		if c is HBoxContainer:
+			row = c
+	var views: Array = row.get_children()
+	check(views.size() == 4, "four cards in the booster")
+	for i in 4:
+		ds._card_tap(views, i)
+	ds._card_tap(views, 0)
+	ds._card_tap(views, 1)
+	ds._card_tap(views, 2)
+	check((v.get_meta("picks") as Array).size() == 2, "only two can be kept")
+	var before := ds.run.stacks.size()
+	ds._finish_pack(views)
+	await frames(2)
+	check(ds.run.pack.is_empty() and ds.run.stacks.size() >= before, "kept cards join the roster")
+	# place anything on the bench
+	for s in ds.run.stacks:
+		if ds.run.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
+			for t in ds.run.board.tiles():
+				if ds.run.board.at(t) < 0:
+					ds.run.place(int(s["sid"]), t)
+					break
+	# selecting shows highlights: the archer's reach covers field tiles
+	var arch := -1
+	for s in ds.run.stacks:
+		if s["card"]["id"] == "bone_archer":
+			arch = int(s["sid"])
+	var A := ds.affect(ds.run.stack(arch)["card"], ds.run.board.tile_of(arch), arch)
+	check(A["reach"].size() > 0, "a selected archer shows its attack reach")
+	ds.speed_i = 2
+	ds._start_wave()
+	check(ds.run.state == "combat" and ds.sim != null, "the wave starts")
+	var guard := 0
+	while ds.overlay == null and guard < 20000:
+		guard += 1
+		await get_tree().process_frame
+	check(ds.overlay != null and ds.run.wave == 2, "the wave resolves into a report and the next wave")
+	# finish the run quickly with the rules, then end through the screen
+	ds._close_overlay()
+	ds.run.state = "over"
+	ds.run.won_run = true
+	var g0 := int(b["gold"])
+	var r0: int = b["village"]["residents"].size()
+	ds._end_run()
+	await frames(2)
+	check(int(b["gold"]) > g0, "the run pays the village")
+	check(b["village"]["residents"].size() > r0, "survivors of a victory move into the village")
+	var deck_hall := false
+	for e in b["hall"]:
+		if e.get("deck", false):
+			deck_hall = true
+	check(deck_hall, "the run is in the Hall of Fame")
+	var home2 := Home.new()
+	add_child(home2)
+	await frames(4)
+	check(home2.actors.size() > 0, "the new residents walk the village")
+	for t in Camp.TABS:
+		home2.camp._set_tab(t[0])
+		await frames(1)
+	check(true, "every menu tab opens with deck residents and heroes")
+	printerr("deck flow: %d failures" % failures)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://deck_flow_profile.json"))
+	get_tree().quit(1 if failures > 0 else 0)

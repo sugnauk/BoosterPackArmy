@@ -7,6 +7,7 @@ extends Node2D
 
 signal deploy(run: Dictionary)
 signal raid_start
+signal start_run(seed: int)
 
 const FLAT := 0.75
 const MAX_ACTORS := 240
@@ -178,8 +179,7 @@ func _build() -> void:
 		return "res://assets/gen/buildings/house_%s.png" % st
 	for f in facs:
 		var members: Array = by_f[f]
-		var F: Dictionary = db.factions_a[f]
-		var fc := Color8(int(F["color"][0]), int(F["color"][1]), int(F["color"][2]))
+		var fc := HomeRules.faction_color(db, f)
 		for k in members.size():
 			if k % 4 == 0:
 				var hp: Vector2 = slots[si]
@@ -227,8 +227,9 @@ func _build() -> void:
 			_spr(piece, Vector2(cos(a5) * wr, sin(a5) * wr * 0.78))
 	var fk := 0
 	for fid in b["journal"]["factions"]:
-		var F2: Dictionary = db.factions_a[fid]
-		_banner(Vector2(-60 + fk * 14, outer_r * 0.78 + 120.0), Color8(int(F2["color"][0]), int(F2["color"][1]), int(F2["color"][2])))
+		if fk >= 40:
+			break
+		_banner(Vector2(-60 + (fk % 20) * 14, outer_r * 0.78 + 120.0 + (fk / 20) * 16), HomeRules.faction_color(db, fid))
 		fk += 1
 	# people
 	var list: Array = res.duplicate()
@@ -399,7 +400,7 @@ func _banner(at: Vector2, col: Color) -> void:
 
 # ------------------------------------------------------------------ people
 func _add_actor(r: Dictionary) -> void:
-	var path := "res://assets/gen/army/%s_%s.png" % [r["f"], r["cls"]]
+	var path: String = r.get("sprite", "res://assets/gen/army/%s_%s.png" % [r["f"], r["cls"]])
 	if not ResourceLoader.exists(path):
 		path = "res://assets/gen/army/militia_infantry.png"
 	var tex: Texture2D = UIKit.tex(path)
@@ -663,6 +664,7 @@ func _build_ui() -> void:
 	camp.place_decor.connect(begin_place)
 	camp.edit_decor.connect(begin_edit)
 	camp.raid_start.connect(func(): raid_start.emit())
+	camp.start_run.connect(func(sd: int): start_run.emit(sd))
 	var head := VBoxContainer.new()
 	head.position = Vector2(14, 8)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -784,8 +786,8 @@ func _tap(screen: Vector2) -> void:
 
 
 static func resident_story(db: DataDB, r: Dictionary) -> String:
-	var F: Dictionary = db.factions_a[r["f"]]
-	var U: Dictionary = db.units_a[r["cls"]]
+	var F: Dictionary = {"name": HomeRules.faction_name(db, r["f"])}
+	var U: Dictionary = {"name": str(r.get("unit", HomeRules.unit_name(db, r["cls"])))}
 	var job: Dictionary = db.act["home"]["jobs"].get(r["job"], {"name": "Resting"})
 	var t := "%s%s of the %s (%s). Now: %s." % ["Hero, " if r.get("hero", false) else "", U["name"].trim_suffix("s"), F["name"], str(r["r"]).capitalize(), job["name"]]
 	if r.get("hero", false):

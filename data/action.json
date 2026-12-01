@@ -1741,6 +1741,14 @@
    {
     "name": "City",
     "pop": 110
+   },
+   {
+    "name": "Metropolis",
+    "pop": 200
+   },
+   {
+    "name": "Megacity",
+    "pop": 350
    }
   ],
   "jobs": {
