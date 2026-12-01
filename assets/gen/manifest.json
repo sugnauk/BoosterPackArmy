@@ -23,7 +23,13 @@
   "banner_guard": 16,
   "jade_priest": 16,
   "clay_golem": 24,
-  "bronze_phoenix": 32
+  "bronze_phoenix": 32,
+  "net_caster": 16,
+  "harpooner": 16,
+  "reef_warden": 16,
+  "tide_singer": 16,
+  "iron_crab": 24,
+  "deep_leviathan": 32
  },
  "terrains": [
   "marsh",
@@ -37,6 +43,8 @@
   "crown",
   "crown_bone",
   "home",
-  "path"
+  "path",
+  "sand",
+  "bridge"
  ]
 }

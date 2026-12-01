@@ -19,13 +19,17 @@ const T_CROWN := 8
 const T_CROWN_BONE := 9
 const T_HOME := 10
 const T_PATH := 11
+const T_SAND := 12
+const T_BRIDGE := 13
+const WARLORDS := ["Varka the Hollow", "Old Mother Brine", "Gorrik Ninefingers", "The Ashen Count", "Sela of the Thorn", "Kettle-Jaw"]
+const BOSS_RULES := ["regen", "thorns", "double", "reflect"]
 
 const SECTORS := ["frost", "steppe", "kiln", "marsh"]
 const BASE := {"marsh": [T_MARSH, T_MARSH], "frost": [T_FROST, T_FROST_ROCK], "steppe": [T_STEPPE, T_STEPPE_DIRT],
-	"kiln": [T_KILN, T_KILN_DARK], "crown": [T_CROWN, T_CROWN_BONE]}
+	"kiln": [T_KILN, T_KILN_DARK], "crown": [T_CROWN, T_CROWN_BONE], "tide": [T_SAND, T_SAND]}
 
 
-static func generate(db: DataDB, seed_value: int) -> Dictionary:
+static func generate(db: DataDB, seed_value: int, hunts: Dictionary = {}) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var warp := FastNoiseLite.new()
@@ -40,7 +44,7 @@ static func generate(db: DataDB, seed_value: int) -> Dictionary:
 
 	var tiles := PackedByteArray()
 	tiles.resize(W * H)
-	var region := PackedByteArray()  # 0..3 sector index, 4 crown
+	var region := PackedByteArray()  # 0..3 sector index, 4 crown, 5 tide coast
 	region.resize(W * H)
 	var cx := W / 2.0
 	var cy := H / 2.0
@@ -56,6 +60,10 @@ static func generate(db: DataDB, seed_value: int) -> Dictionary:
 			if crown:
 				fac = "crown"
 			region[y * W + x] = 4 if crown else sector
+			# The Tide Coast: a sandy band along the sea (but never at the home camp in the west).
+			if not crown and d > 0.85 + warp.get_noise_2d(x * 2, y * 2) * 0.05 and not (dx < 0 and absf(dy) < 18):
+				fac = "tide"
+				region[y * W + x] = 5
 			var pair: Array = BASE[fac]
 			var t: int = pair[0] if detail.get_noise_2d(x, y) < 0.25 else pair[1]
 			var edge := mini(mini(x, y), mini(W - 1 - x, H - 1 - y))
@@ -83,7 +91,7 @@ static func generate(db: DataDB, seed_value: int) -> Dictionary:
 				var tx := clampi(int(pth.x) + ox, 3, W - 4)
 				var ty := clampi(int(pth.y) + oy, 3, H - 4)
 				if tiles[ty * W + tx] == T_WATER:
-					tiles[ty * W + tx] = T_PATH
+					tiles[ty * W + tx] = T_BRIDGE
 
 	var world := {"seed": seed_value, "w": W, "h": H, "tiles": tiles, "region": region,
 		"start": [start.x * TILE + 8, start.y * TILE + 8], "sites": [], "roamers": [], "rivals": [], "decor": []}
@@ -142,10 +150,65 @@ static func generate(db: DataDB, seed_value: int) -> Dictionary:
 	var crown_site := {"id": "crown", "kind": "camp", "pos": [cx * TILE, cy * TILE], "fac": "crown", "tier": "crown",
 		"seed": rng.randi(), "guard": _enemy_def("crown", "crown", rng.randi(), 12)}
 	world["sites"].append(crown_site)
+	# The two war-camps deepest in the land are held by named warlords with their own battle rules.
+	var camps: Array = []
+	for st in world["sites"]:
+		if st["kind"] == "camp" and st["fac"] != "crown":
+			camps.append(st)
+	camps.sort_custom(func(a, b): return Vector2(a["pos"][0], a["pos"][1]).distance_to(Vector2(cx, cy) * TILE) < Vector2(b["pos"][0], b["pos"][1]).distance_to(Vector2(cx, cy) * TILE))
+	for k in mini(2, camps.size()):
+		camps[k]["warlord"] = WARLORDS[rng.randi() % WARLORDS.size()]
+		camps[k]["guard"]["boss"] = BOSS_RULES[rng.randi() % BOSS_RULES.size()]
+		camps[k]["guard"]["cap"] = int(camps[k]["guard"]["cap"]) + 1
+		camps[k]["tier"] = "warlord"
+	crown_site["guard"]["boss"] = "reflect"
+	crown_site["warlord"] = "The Crown Remnant"
 	for s in place.call("fire", 10, 160.0, 250.0, Vector2(0.25, 0.98)):
 		world["sites"].append({"id": "s%d" % sid, "kind": "fire", "pos": [s["pos"].x, s["pos"].y], "fac": s["fac"]}); sid += 1
 	for s in place.call("bush", 80, 40.0, 60.0, Vector2(0.15, 0.99)):
 		world["sites"].append({"id": "s%d" % sid, "kind": "bush", "pos": [s["pos"].x, s["pos"].y], "fac": s["fac"]}); sid += 1
+
+	for s in place.call("well", 6, 100.0, 250.0, Vector2(0.25, 0.98)):
+		world["sites"].append({"id": "s%d" % sid, "kind": "well", "pos": [s["pos"].x, s["pos"].y], "fac": s["fac"]}); sid += 1
+	for s in place.call("fort", 3, 110.0, 350.0, Vector2(0.3, 0.9)):
+		world["sites"].append({"id": "s%d" % sid, "kind": "fort", "pos": [s["pos"].x, s["pos"].y], "fac": s["fac"]}); sid += 1
+	for s in place.call("blessing", 4, 110.0, 300.0, Vector2(0.25, 0.95)):
+		world["sites"].append({"id": "s%d" % sid, "kind": "blessing", "pos": [s["pos"].x, s["pos"].y], "fac": s["fac"]}); sid += 1
+	for s in place.call("scrap", 3, 110.0, 280.0, Vector2(0.3, 0.98)):
+		world["sites"].append({"id": "s%d" % sid, "kind": "scrap", "pos": [s["pos"].x, s["pos"].y], "fac": s["fac"]}); sid += 1
+	for s in place.call("cursed", 3, 110.0, 350.0, Vector2(0.25, 0.9)):
+		world["sites"].append(_site("s%d" % sid, "cursed", s, "cursed", rng)); sid += 1
+	if rng.randf() < 0.6:
+		for s in place.call("lone", 1, 110.0, 450.0, Vector2(0.3, 0.8)):
+			var lone := {"id": "s%d" % sid, "kind": "lone", "pos": [s["pos"].x, s["pos"].y], "fac": s["fac"], "seed": rng.randi()}
+			world["sites"].append(lone); sid += 1
+	# Legend hunts: a clue (steps 1-2) or the lair (step 3) waits in the legend's own territory.
+	var hunt_ids: Array = db.world["hunts"].keys()
+	hunt_ids.sort()
+	for hid in hunt_ids:
+		var step := int(hunts.get(hid, 0))
+		if step >= 3:
+			continue
+		var hfac: String = db.world["hunts"][hid]["faction"]
+		for attempt in 60:
+			var cand: Array = place.call("hunt", 1, 140.0, 400.0, Vector2(0.3, 0.97))
+			if cand.is_empty():
+				break
+			if cand[0]["fac"] != hfac:
+				used.pop_back()
+				continue
+			var hs := {"id": "h_%s_%d" % [hid, step], "kind": "lair" if step == 2 else "clue", "pos": [cand[0]["pos"].x, cand[0]["pos"].y],
+				"fac": hfac, "hunt": hid, "step": step, "seed": rng.randi(), "tier": "legend"}
+			if step == 2:
+				hs["guard"] = _enemy_def(hfac, "camp", rng.randi(), 9)
+				hs["guard"]["boss"] = BOSS_RULES[rng.randi() % BOSS_RULES.size()]
+				hs["warlord"] = "Keeper of the " + String(db.type_def(hid)["name"])
+			world["sites"].append(hs)
+			break
+	var cpos: Array = place.call("caravan", 1, 100.0, 300.0, Vector2(0.4, 0.8))
+	world["caravan"] = [cpos[0]["pos"].x, cpos[0]["pos"].y] if not cpos.is_empty() else world["start"]
+	world["patrol"] = {"id": "patrol", "radius": 0.16 * W * TILE / 2.0 + 120.0, "army": _enemy_def("crown", "warlord", rng.randi(), 10)}
+	world["patrol"]["army"]["boss"] = "regen"
 
 	var rid := 0
 	for s in place.call("roamer", 14, 120.0, 380.0, Vector2(0.2, 0.95)):
@@ -160,12 +223,14 @@ static func generate(db: DataDB, seed_value: int) -> Dictionary:
 		var tx := rng.randi_range(3, W - 4)
 		var ty := rng.randi_range(3, H - 4)
 		var t := tiles[ty * W + tx]
-		if t == T_WATER or t == T_HOME or t == T_PATH:
+		if t == T_WATER or t == T_HOME or t == T_PATH or t == T_BRIDGE:
 			continue
 		var fac := _fac_at(region, tx, ty)
 		var kind := "tree_" + fac
 		var r := rng.randf()
-		if r < 0.2:
+		if fac == "tide" and r < 0.35:
+			kind = "shell"
+		elif r < 0.2:
 			kind = "rock"
 		elif r < 0.32 and fac == "marsh":
 			kind = "reeds"
@@ -177,6 +242,8 @@ static func generate(db: DataDB, seed_value: int) -> Dictionary:
 
 static func _fac_at(region: PackedByteArray, tx: int, ty: int) -> String:
 	var r := region[ty * W + tx]
+	if r == 5:
+		return "tide"
 	return "crown" if r == 4 else SECTORS[r]
 
 
@@ -233,7 +300,19 @@ static func enemy_army(db: DataDB, def: Dictionary, extra_packs: int = 0) -> Dic
 			keep.append(c)
 	army["cards"] = keep.slice(0, 14)
 	army["id"] = -1
+	army["boss"] = def.get("boss", "")
+	army["morale"] = 60
 	return army
+
+
+## Deserters who left your armies come back together as a hostile band.
+static func deserter_army(cards: Array) -> Dictionary:
+	var cs: Array = []
+	for c in cards:
+		var x: Dictionary = c.duplicate()
+		x["holo"] = false
+		cs.append(x)
+	return {"id": -1, "name": "The Deserters", "faction": "marsh", "cards": cs, "boss": "", "morale": 40}
 
 
 static func tile_at(world: Dictionary, pos: Vector2) -> int:
@@ -256,4 +335,7 @@ static func faction_at(world: Dictionary, pos: Vector2) -> String:
 
 static func pack_for_site(site: Dictionary, uid: int) -> Dictionary:
 	var f: String = site["fac"]
-	return {"uid": uid, "f": f, "tier": site["tier"], "seed": int(site["seed"])}
+	var pk := {"uid": uid, "f": f, "tier": site.get("tier", "field"), "seed": int(site.get("seed", uid)), "cond": "fine"}
+	if site.get("tier", "") == "legend":
+		pk["legend"] = site.get("hunt", "")
+	return pk

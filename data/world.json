@@ -1,45 +1,723 @@
 {
-  "factions": {
-    "marsh":  {"name": "Marshlands",  "color": [72, 150, 130],  "dark": [30, 70, 60],   "light": [170, 225, 200], "army_words": ["Reedwardens", "Lantern Watch", "Ford Company", "Bog Wardens", "Rainfield Band", "Mill Guard"]},
-    "frost":  {"name": "Frost North", "color": [120, 170, 215], "dark": [40, 60, 95],   "light": [220, 240, 255], "army_words": ["Raven Host", "Longhall Oath", "Pinewall Band", "Ice Wolves", "Winter Shields", "Fjord Crew"]},
-    "steppe": {"name": "Steppe",      "color": [215, 170, 80],  "dark": [110, 70, 35],  "light": [250, 225, 160], "army_words": ["Dust Riders", "Kite Horde", "Amber Caravan", "Wind Banner", "Hawk Clan", "Thunder Ride"]},
-    "kiln":   {"name": "Kiln Lands",  "color": [205, 105, 65],  "dark": [100, 45, 30],  "light": [250, 190, 150], "army_words": ["Kiln Legion", "Jade Court", "Glaze Guard", "Clay Oath", "Furnace Watch", "Terracotta Line"]},
-    "crown":  {"name": "Crown Wastes","color": [170, 90, 200],  "dark": [60, 30, 80],   "light": [230, 190, 255], "army_words": ["Crown Remnant"]}
+ "factions": {
+  "marsh": {
+   "name": "Marshlands",
+   "color": [
+    72,
+    150,
+    130
+   ],
+   "dark": [
+    30,
+    70,
+    60
+   ],
+   "light": [
+    170,
+    225,
+    200
+   ],
+   "army_words": [
+    "Reedwardens",
+    "Lantern Watch",
+    "Ford Company",
+    "Bog Wardens",
+    "Rainfield Band",
+    "Mill Guard"
+   ]
   },
-  "rarity_order": ["common", "uncommon", "rare", "epic", "legendary"],
-  "rarity_colors": {"common": [170, 160, 140], "uncommon": [110, 200, 110], "rare": [90, 160, 255], "epic": [190, 110, 255], "legendary": [255, 200, 60]},
-  "pack_tiers": {
-    "field": {"name": "Buried Pack",   "size": [6, 7],  "holo": 0.35, "weights": {"common": 60, "uncommon": 27, "rare": 10, "epic": 2.5, "legendary": 0.5}},
-    "ruin":  {"name": "Ruin Pack",     "size": [7, 8],  "holo": 0.45, "weights": {"common": 50, "uncommon": 30, "rare": 14, "epic": 5, "legendary": 1}},
-    "camp":  {"name": "War Chest",     "size": [7, 9],  "holo": 0.55, "weights": {"common": 45, "uncommon": 30, "rare": 17, "epic": 6, "legendary": 2}},
-    "night": {"name": "Moonlit Pack",  "size": [8, 9],  "holo": 0.70, "weights": {"common": 35, "uncommon": 32, "rare": 20, "epic": 10, "legendary": 3}},
-    "crown": {"name": "Crown Pack",    "size": [9, 10], "holo": 1.00, "weights": {"common": 20, "uncommon": 30, "rare": 28, "epic": 15, "legendary": 7}}
+  "frost": {
+   "name": "Frost North",
+   "color": [
+    120,
+    170,
+    215
+   ],
+   "dark": [
+    40,
+    60,
+    95
+   ],
+   "light": [
+    220,
+    240,
+    255
+   ],
+   "army_words": [
+    "Raven Host",
+    "Longhall Oath",
+    "Pinewall Band",
+    "Ice Wolves",
+    "Winter Shields",
+    "Fjord Crew"
+   ]
   },
-  "village_tiers": [
-    {"name": "Campfire",    "packs": 0,  "storage": 2},
-    {"name": "Tents",       "packs": 1,  "storage": 3},
-    {"name": "Huts",        "packs": 3,  "storage": 4},
-    {"name": "Houses",      "packs": 6,  "storage": 6},
-    {"name": "Walled Town", "packs": 11, "storage": 8}
+  "steppe": {
+   "name": "Steppe",
+   "color": [
+    215,
+    170,
+    80
+   ],
+   "dark": [
+    110,
+    70,
+    35
+   ],
+   "light": [
+    250,
+    225,
+    160
+   ],
+   "army_words": [
+    "Dust Riders",
+    "Kite Horde",
+    "Amber Caravan",
+    "Wind Banner",
+    "Hawk Clan",
+    "Thunder Ride"
+   ]
+  },
+  "kiln": {
+   "name": "Kiln Lands",
+   "color": [
+    205,
+    105,
+    65
+   ],
+   "dark": [
+    100,
+    45,
+    30
+   ],
+   "light": [
+    250,
+    190,
+    150
+   ],
+   "army_words": [
+    "Kiln Legion",
+    "Jade Court",
+    "Glaze Guard",
+    "Clay Oath",
+    "Furnace Watch",
+    "Terracotta Line"
+   ]
+  },
+  "crown": {
+   "name": "Crown Wastes",
+   "color": [
+    170,
+    90,
+    200
+   ],
+   "dark": [
+    60,
+    30,
+    80
+   ],
+   "light": [
+    230,
+    190,
+    255
+   ],
+   "army_words": [
+    "Crown Remnant"
+   ]
+  },
+  "tide": {
+   "name": "Tide Coast",
+   "color": [
+    70,
+    160,
+    200
+   ],
+   "dark": [
+    25,
+    60,
+    90
+   ],
+   "light": [
+    190,
+    235,
+    250
+   ],
+   "army_words": [
+    "Reef Guard",
+    "Harpoon Crew",
+    "Salt Company",
+    "Tide Wardens",
+    "Net Brotherhood",
+    "Pearl Oath"
+   ]
+  }
+ },
+ "rarity_order": [
+  "common",
+  "uncommon",
+  "rare",
+  "epic",
+  "legendary"
+ ],
+ "rarity_colors": {
+  "common": [
+   170,
+   160,
+   140
   ],
-  "jobs": {
-    "idle":  {"name": "Rest",  "text": "Resting by the fire."},
-    "farm":  {"name": "Farm",  "text": "+4 rations for every army that sets out."},
-    "forge": {"name": "Forge", "text": "1 armour token for a departing army (blocks its first hit)."},
-    "scout": {"name": "Scout", "text": "Reveals 2 buried packs on the next map."},
-    "guard": {"name": "Guard", "text": "+2 storehouse space."}
+  "uncommon": [
+   110,
+   200,
+   110
+  ],
+  "rare": [
+   90,
+   160,
+   255
+  ],
+  "epic": [
+   190,
+   110,
+   255
+  ],
+  "legendary": [
+   255,
+   200,
+   60
+  ]
+ },
+ "pack_tiers": {
+  "field": {
+   "name": "Buried Pack",
+   "size": [
+    6,
+    7
+   ],
+   "holo": 0.35,
+   "weights": {
+    "common": 60,
+    "uncommon": 27,
+    "rare": 10,
+    "epic": 2.5,
+    "legendary": 0.5
+   }
   },
-  "expedition": {
-    "max_armies": 4,
-    "satchel": 3,
-    "start_rations": 14,
-    "ration_drain_seconds": 12.0,
-    "starve_seconds": 15.0,
-    "day_length": 180.0,
-    "night_start": 0.62,
-    "night_end": 0.95,
-    "army_speed": 55.0,
-    "forage_rations": 4
+  "ruin": {
+   "name": "Ruin Pack",
+   "size": [
+    7,
+    8
+   ],
+   "holo": 0.45,
+   "weights": {
+    "common": 50,
+    "uncommon": 30,
+    "rare": 14,
+    "epic": 5,
+    "legendary": 1
+   }
   },
-  "starter_army": ["reed_shield", "reed_shield", "reed_shield", "rain_bow", "rain_bow", "rain_bow"]
+  "camp": {
+   "name": "War Chest",
+   "size": [
+    7,
+    9
+   ],
+   "holo": 0.55,
+   "weights": {
+    "common": 45,
+    "uncommon": 30,
+    "rare": 17,
+    "epic": 6,
+    "legendary": 2
+   }
+  },
+  "night": {
+   "name": "Moonlit Pack",
+   "size": [
+    8,
+    9
+   ],
+   "holo": 0.7,
+   "weights": {
+    "common": 35,
+    "uncommon": 32,
+    "rare": 20,
+    "epic": 10,
+    "legendary": 3
+   }
+  },
+  "crown": {
+   "name": "Crown Pack",
+   "size": [
+    9,
+    10
+   ],
+   "holo": 1.0,
+   "weights": {
+    "common": 20,
+    "uncommon": 30,
+    "rare": 28,
+    "epic": 15,
+    "legendary": 7
+   }
+  },
+  "cursed": {
+   "name": "Cursed Pack",
+   "size": [
+    6,
+    7
+   ],
+   "holo": 0.5,
+   "weights": {
+    "common": 30,
+    "uncommon": 30,
+    "rare": 25,
+    "epic": 12,
+    "legendary": 3
+   },
+   "guarantee": "epic",
+   "cursed": true
+  },
+  "warlord": {
+   "name": "Warlord's Hoard",
+   "size": [
+    8,
+    9
+   ],
+   "holo": 0.9,
+   "weights": {
+    "common": 25,
+    "uncommon": 32,
+    "rare": 25,
+    "epic": 13,
+    "legendary": 5
+   }
+  },
+  "legend": {
+   "name": "Legend's Pack",
+   "size": [
+    8,
+    9
+   ],
+   "holo": 1.0,
+   "weights": {
+    "common": 30,
+    "uncommon": 30,
+    "rare": 25,
+    "epic": 12,
+    "legendary": 3
+   },
+   "force_legend": true
+  }
+ },
+ "village_tiers": [
+  {
+   "name": "Campfire",
+   "packs": 0,
+   "storage": 2
+  },
+  {
+   "name": "Tents",
+   "packs": 1,
+   "storage": 3
+  },
+  {
+   "name": "Huts",
+   "packs": 3,
+   "storage": 4
+  },
+  {
+   "name": "Houses",
+   "packs": 6,
+   "storage": 6
+  },
+  {
+   "name": "Walled Town",
+   "packs": 11,
+   "storage": 8
+  }
+ ],
+ "jobs": {
+  "idle": {
+   "name": "Rest",
+   "text": "Resting by the fire."
+  },
+  "farm": {
+   "name": "Farm",
+   "text": "+4 rations for every army that sets out."
+  },
+  "forge": {
+   "name": "Forge",
+   "text": "1 armour token for a departing army (blocks its first hit)."
+  },
+  "scout": {
+   "name": "Scout",
+   "text": "Reveals 2 buried packs on the next map."
+  },
+  "guard": {
+   "name": "Guard",
+   "text": "+2 storehouse space."
+  }
+ },
+ "expedition": {
+  "max_armies": 4,
+  "satchel": 3,
+  "start_rations": 14,
+  "ration_drain_seconds": 12.0,
+  "starve_seconds": 15.0,
+  "day_length": 180.0,
+  "night_start": 0.62,
+  "night_end": 0.95,
+  "army_speed": 55.0,
+  "forage_rations": 4,
+  "camp_cost": 4,
+  "well_rations": 6,
+  "ransom_rations": 8,
+  "bridge_collapse": 0.12
+ },
+ "starter_army": [
+  "reed_shield",
+  "reed_shield",
+  "reed_shield",
+  "rain_bow",
+  "rain_bow",
+  "rain_bow"
+ ],
+ "faction_order": [
+  "marsh",
+  "frost",
+  "steppe",
+  "kiln",
+  "tide",
+  "crown"
+ ],
+ "tier_upgrade": {
+  "field": "ruin",
+  "ruin": "camp",
+  "camp": "night",
+  "night": "crown"
+ },
+ "aging_expeditions": 3,
+ "gild_chance": 0.01,
+ "conditions": {
+  "fine": {
+   "name": "Fine",
+   "text": "An ordinary seal."
+  },
+  "torn": {
+   "name": "Torn",
+   "text": "One card was lost to the mud (-1 card).",
+   "size": -1
+  },
+  "bloodied": {
+   "name": "Bloodied",
+   "text": "Taken in battle: rarer cards, one fewer.",
+   "size": -1,
+   "rare_mult": 1.6
+  },
+  "dew": {
+   "name": "Moon-dewed",
+   "text": "Dug by moonlight: +15% leader chance.",
+   "holo_add": 0.15
+  }
+ },
+ "traits": {
+  "brave": {
+   "name": "Brave",
+   "text": "Never hesitates while morale is above 40."
+  },
+  "greedy": {
+   "name": "Greedy",
+   "text": "Forages double, eats double."
+  },
+  "cowardly": {
+   "name": "Cowardly",
+   "text": "Retreats for free, but breaks sooner."
+  },
+  "pious": {
+   "name": "Pious",
+   "text": "Double morale from shrines and respects."
+  },
+  "hardy": {
+   "name": "Hardy",
+   "text": "Starves half as fast."
+  },
+  "swift": {
+   "name": "Swift",
+   "text": "Marches 20% faster."
+  }
+ },
+ "morale": {
+  "start_led": 70,
+  "start_unled": 50,
+  "victory": 15,
+  "death": -8,
+  "starve_tick": -2,
+  "nightfall": -5,
+  "rest": 10,
+  "shrine": 20,
+  "respects": 10,
+  "desert_below": 20,
+  "low": 30,
+  "hesitate_low": 0.15
+ },
+ "weather": {
+  "clear": {
+   "name": "Clear",
+   "speed": 1.0,
+   "drain": 1.0,
+   "view": 7,
+   "tracks": 40.0
+  },
+  "rain": {
+   "name": "Rain",
+   "speed": 0.85,
+   "drain": 1.0,
+   "view": 6,
+   "tracks": 6.0
+  },
+  "snow": {
+   "name": "Snowstorm",
+   "speed": 0.8,
+   "drain": 1.2,
+   "view": 4,
+   "tracks": 20.0
+  },
+  "heat": {
+   "name": "Heatwave",
+   "speed": 0.95,
+   "drain": 1.5,
+   "view": 7,
+   "tracks": 40.0
+  },
+  "fog": {
+   "name": "Fog",
+   "speed": 1.0,
+   "drain": 1.0,
+   "view": 4,
+   "tracks": 30.0
+  }
+ },
+ "seasons": {
+  "spring": {
+   "name": "Spring",
+   "weather": {
+    "clear": 4,
+    "rain": 4,
+    "fog": 2
+   },
+   "drain": 1.0,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "summer": {
+   "name": "Summer",
+   "weather": {
+    "clear": 5,
+    "heat": 4,
+    "rain": 1
+   },
+   "drain": 1.1,
+   "tint": [
+    1.05,
+    1.0,
+    0.92
+   ]
+  },
+  "autumn": {
+   "name": "Autumn",
+   "weather": {
+    "clear": 3,
+    "rain": 4,
+    "fog": 3
+   },
+   "drain": 1.0,
+   "tint": [
+    1.05,
+    0.95,
+    0.85
+   ]
+  },
+  "winter": {
+   "name": "Winter",
+   "weather": {
+    "clear": 3,
+    "snow": 5,
+    "fog": 2
+   },
+   "drain": 1.3,
+   "tint": [
+    0.9,
+    0.95,
+    1.08
+   ],
+   "frost_bonus": true
+  }
+ },
+ "season_order": [
+  "spring",
+  "summer",
+  "autumn",
+  "winter"
+ ],
+ "danger": {
+  "atk_every_days": 2,
+  "night_spawn_base": 2,
+  "night_spawn_per_day": 1,
+  "max_night_spawn": 7
+ },
+ "terrain": {
+  "marsh": {
+   "name": "Marsh mud",
+   "text": "Heavy monsters get -1 ATK."
+  },
+  "frost": {
+   "name": "Frozen ground",
+   "text": "Skirmishes hit half as hard."
+  },
+  "steppe": {
+   "name": "Open steppe",
+   "text": "Mounted cards get +1 ATK."
+  },
+  "kiln": {
+   "name": "Kiln walls",
+   "text": "Guard blocks double."
+  },
+  "tide": {
+   "name": "Shoreline",
+   "text": "Volleys hit +1."
+  },
+  "crown": {
+   "name": "Crown Wastes",
+   "text": "Enemies get +1 ATK."
+  }
+ },
+ "buildings": {
+  "tavern": {
+   "name": "Tavern",
+   "text": "A rumour of a pack every dawn."
+  },
+  "infirmary": {
+   "name": "Infirmary",
+   "text": "Once per expedition, the first card that would die survives."
+  },
+  "watchtower": {
+   "name": "Watchtower",
+   "text": "See further at the start of every expedition."
+  },
+  "training": {
+   "name": "Training Yard",
+   "text": "Cards earn scars faster (1, 2, 4 battles)."
+  },
+  "granary": {
+   "name": "Granary",
+   "text": "+4 rations for every army that sets out."
+  },
+  "lantern_shrine": {
+   "name": "Lantern Shrine",
+   "text": "Armies set out with +10 morale."
+  }
+ },
+ "visitors": {
+  "trader": {
+   "name": "A Trader",
+   "text": "Offers to swap one stored pack for a sealed pack from far away."
+  },
+  "bard": {
+   "name": "A Bard",
+   "text": "Writes a song about your finest army (+15 morale, forever remembered)."
+  },
+  "refugees": {
+   "name": "Refugees",
+   "text": "A leaderless band asks to settle in your village."
+  }
+ },
+ "visitor_chance": 0.6,
+ "raid_chance": 0.25,
+ "goals": [
+  {
+   "id": "leader",
+   "text": "Bring home an army led by a %s leader",
+   "kind": "leader_home"
+  },
+  {
+   "id": "nights",
+   "text": "Survive %d nights",
+   "kind": "nights",
+   "n": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": "packs",
+   "text": "Find %d packs",
+   "kind": "packs",
+   "n": [
+    3,
+    5
+   ]
+  },
+  {
+   "id": "warlord",
+   "text": "Defeat a warlord",
+   "kind": "warlord"
+  },
+  {
+   "id": "moonlit",
+   "text": "Dig up a Moonlit pack",
+   "kind": "moonlit"
+  }
+ ],
+ "hunts": {
+  "thunder_herd": {
+   "faction": "steppe",
+   "steps": [
+    "Hoofprints in the dust",
+    "Storm-scarred bones",
+    "The Thunder Herd's lair"
+   ]
+  },
+  "bronze_phoenix": {
+   "faction": "kiln",
+   "steps": [
+    "A cooling bronze feather",
+    "Ash circle in the kilns",
+    "The Phoenix's nest"
+   ]
+  },
+  "deep_leviathan": {
+   "faction": "tide",
+   "steps": [
+    "A giant scale on the shore",
+    "A wrecked hull",
+    "The Leviathan's grotto"
+   ]
+  }
+ },
+ "elders": {
+  "soldier": {
+   "text": "+1 ration for every army that sets out"
+  },
+  "monster": {
+   "text": "+1 storehouse space"
+  },
+  "legend": {
+   "text": "Reveals 1 extra pack each expedition"
+  }
+ },
+ "set_rewards": {
+  "text": "Complete a faction's page to raise its landmark and gild its wrappers."
+ },
+ "tutorial": [
+  "Drag the stick (or tap the ground) to march. Find the shimmer near camp.",
+  "Tap DIG when you're on the shimmer.",
+  "Open the pack from the Packs button. Each pack is a whole army.",
+  "Enemy armies roam the land. Touch one to fight. Cards that die are gone for good.",
+  "Walk an army back to the campfire and send it home to keep it safe forever."
+ ]
 }
