@@ -13,6 +13,9 @@ var content: VBoxContainer
 var header: Label
 var xp_bar: ProgressBar
 var msg: Label
+var msg_box: PanelContainer
+var chips := {}
+var level_lbl: Label
 var sealed_pick: Array = []
 var booster: BoosterView
 var nav: Container
@@ -31,8 +34,8 @@ func _ready() -> void:
 	b = Game.p["bpa"]
 	if not embedded:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.06, 0.09, 0.9 if embedded else 1.0)
+	var bg := Panel.new()
+	bg.add_theme_stylebox_override("panel", UIKit.sbt("panel_main", 5))
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(bg)
@@ -40,43 +43,57 @@ func _ready() -> void:
 		_scenery()
 	var outer := VBoxContainer.new()
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	outer.offset_left = 12
-	outer.offset_right = -12
-	outer.offset_top = 8
-	outer.offset_bottom = -8
+	outer.offset_left = 18
+	outer.offset_right = -18
+	outer.offset_top = 16
+	outer.offset_bottom = -16
+	outer.add_theme_constant_override("separation", 8)
 	add_child(outer)
+	# resources: chips plus the level and its XP bar
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 14)
+	top.add_theme_constant_override("separation", 6)
 	outer.add_child(top)
 	if not embedded:
-		top.add_child(UIKit.label("HOME", 30, UIKit.GOLD))
-	header = UIKit.label("", 17 if embedded else 19, UIKit.INK)
-	header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(UIKit.heading("HOME", 26, UIKit.GOLD, false))
+	chips = {}
+	for k in [["gold", "gold"], ["salvage", "salvage"], ["renown", "renown"]]:
+		var c := UIKit.chip(k[1], "0", 17, UIKit.INK)
+		top.add_child(c)
+		chips[k[0]] = c
+	header = UIKit.label("", 1, UIKit.INK)
+	header.visible = false
 	top.add_child(header)
-	xp_bar = ProgressBar.new()
-	xp_bar.custom_minimum_size = Vector2(160, 14)
-	xp_bar.show_percentage = false
-	xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	xp_bar.add_theme_stylebox_override("background", UIKit.box(Color(0.12, 0.1, 0.12), Color(0.4, 0.3, 0.2), 1, 3, 0))
-	xp_bar.add_theme_stylebox_override("fill", UIKit.box(Color(0.4, 0.7, 1.0), Color(0.6, 0.85, 1.0), 1, 3, 0))
-	top.add_child(xp_bar)
-	msg = UIKit.label("", 16, UIKit.GREEN)
+	var lvbox := VBoxContainer.new()
+	lvbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lvbox.add_theme_constant_override("separation", 1)
+	top.add_child(lvbox)
+	level_lbl = UIKit.label("", 15, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	lvbox.add_child(level_lbl)
+	xp_bar = UIKit.bar("blue", 15)
+	xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lvbox.add_child(xp_bar)
+	msg_box = PanelContainer.new()
+	msg_box.add_theme_stylebox_override("panel", UIKit.sbt("inset_light", 3, Vector4(12, 6, 12, 8)))
+	outer.add_child(msg_box)
+	msg = UIKit.label("", 15, UIKit.GREEN)
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	outer.add_child(msg)
+	msg_box.add_child(msg)
+	msg_box.visible = false
+	msg_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	msg_box.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.pressed: msg_box.visible = false)
 	var body: BoxContainer = VBoxContainer.new() if embedded else HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 8 if embedded else 12)
+	body.add_theme_constant_override("separation", 0 if embedded else 12)
 	outer.add_child(body)
 	if embedded:
 		# a wrapping strip of tabs across the top of the panel
 		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", 4)
-		flow.add_theme_constant_override("v_separation", 4)
+		flow.add_theme_constant_override("h_separation", 3)
+		flow.add_theme_constant_override("v_separation", 3)
 		body.add_child(flow)
 		nav = flow
 		for t in TABS:
-			nav.add_child(UIKit.button(t[1], _set_tab.bind(t[0]), 15, Vector2(0, 40)))
+			nav.add_child(UIKit.style(UIKit.button(t[1], _set_tab.bind(t[0]), 15, Vector2(0, 36)), "tab"))
 	else:
 		var nav_scroll := ScrollContainer.new()
 		nav_scroll.custom_minimum_size = Vector2(196, 0)
@@ -88,22 +105,27 @@ func _ready() -> void:
 		nav_scroll.add_child(vnav)
 		nav = vnav
 		for t in TABS:
-			nav.add_child(UIKit.button(t[1], _set_tab.bind(t[0]), 19, Vector2(186, 46)))
+			nav.add_child(UIKit.style(UIKit.button(t[1], _set_tab.bind(t[0]), 19, Vector2(186, 46)), "tab"))
+	var page := PanelContainer.new()
+	page.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(14, 12, 8, 12)))
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(page)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(scroll)
+	page.add_child(scroll)
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 8)
+	content.add_theme_constant_override("separation", 10)
 	scroll.add_child(content)
 	Sound.music("music_village")
 	if Game.bpa_note != "":
 		_say(Game.bpa_note)
 		Game.bpa_note = ""
 	elif int(b["runs"]) == 0:
-		_say("Welcome, General. Open boosters, pick one army, and lead it into the wild. Bring its rare and special cards home alive and they join your village as heroes. Die, and they're gone.")
+		_say("Welcome, General. Start a deckbuilder run, or plan an expedition and lead an army yourself. Both build this village. (Tap to dismiss.)")
 	_refresh()
 
 
@@ -137,6 +159,7 @@ func _scenery() -> void:
 
 func _say(t: String, col: Color = UIKit.GREEN) -> void:
 	msg.text = t
+	msg_box.visible = t != ""
 	msg.add_theme_color_override("font_color", col)
 
 
@@ -156,7 +179,7 @@ func _refresh() -> void:
 	refresh_header()
 	for i in TABS.size():
 		var bt: Button = nav.get_child(i)
-		bt.modulate = Color(1.25, 1.1, 0.8) if TABS[i][0] == tab else Color.WHITE
+		UIKit.style(bt, "tab_on" if TABS[i][0] == tab else "tab")
 	UIKit.clear(content)
 	call("_tab_" + tab)
 
@@ -165,6 +188,10 @@ func refresh_header() -> void:
 	var lv := int(b["level"])
 	header.text = "Gold %d    Salvage %d    Renown %d    Level %d%s" % [int(b["gold"]), int(b["salvage"]), int(b["renown"]), lv,
 		("    Prestige %d" % int(b["prestige"])) if int(b["prestige"]) > 0 else ""]
+	UIKit.chip_set(chips["gold"], str(int(b["gold"])))
+	UIKit.chip_set(chips["salvage"], str(int(b["salvage"])))
+	UIKit.chip_set(chips["renown"], str(int(b["renown"])))
+	level_lbl.text = "Level %d%s" % [lv, ("  ·  Prestige %d" % int(b["prestige"])) if int(b["prestige"]) > 0 else ""]
 	var bounds := Progress.xp_bounds(db, lv)
 	xp_bar.min_value = bounds.x
 	xp_bar.max_value = bounds.y
@@ -172,7 +199,7 @@ func refresh_header() -> void:
 
 
 func _h(t: String) -> void:
-	content.add_child(UIKit.label(t, 22, UIKit.GOLD))
+	content.add_child(UIKit.heading(t, 22))
 
 
 func _p(t: String, col: Color = UIKit.INK, size: int = 16) -> Label:
@@ -208,7 +235,7 @@ func _tab_expedition() -> void:
 		var bt := UIKit.button(label, func(): b["region"] = rid; _refresh(), 17, Vector2(200, 48))
 		bt.disabled = not ok
 		if b["region"] == rid:
-			bt.modulate = Color(1.3, 1.15, 0.7)
+			UIKit.style(bt, "primary")
 		rf.add_child(bt)
 	var cur: Dictionary = db.act["regions"][b["region"]]
 	_p("%s: %s Boss: %s. Danger x%.1f, loot x%.1f." % [cur["name"], cur["desc"], db.act["bosses"][cur["boss"]]["name"], float(cur["mult"]), float(cur["loot"])], UIKit.DIM, 15)
@@ -344,7 +371,7 @@ func _tab_play() -> void:
 	_p("Pays the village in gold for every wave and boss, and after a victory the survivors on your board move in.", UIKit.DIM, 14)
 	var go := func() -> void:
 		start_run.emit(randi() % 1000000)
-	content.add_child(UIKit.button("START A RUN", go, 26, Vector2(320, 70)))
+	content.add_child(UIKit.style(UIKit.button("START A RUN", go, 26, Vector2(320, 70)), "primary"))
 	var deck_runs: Array = b["hall"].filter(func(e): return e.get("deck", false))
 	if not deck_runs.is_empty():
 		_h("Best runs")
@@ -357,7 +384,7 @@ func _tab_play() -> void:
 	_h("Leader Expedition")
 	_p("Survival extraction: open boosters, pick one whole army and lead it into the wild yourself as its general. Fight, loot, and reach an extraction point alive. Heroes only come home if they survive; if the general falls, the loot is lost.", UIKit.INK, 15)
 	_p("Gear, classes and the merchant live in the General, Merchant and Upgrades tabs.", UIKit.DIM, 14)
-	content.add_child(UIKit.button("PLAN AN EXPEDITION", func(): _set_tab("expedition"), 22, Vector2(320, 60)))
+	content.add_child(UIKit.style(UIKit.button("PLAN AN EXPEDITION", func(): _set_tab("expedition"), 22, Vector2(320, 60)), "good"))
 
 
 func _tab_general() -> void:

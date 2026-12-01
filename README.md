@@ -216,6 +216,7 @@ data/deck/              factions.json (the 100 armies, 7 variants each), monster
                         deckbuilder number: waves, gold, board costs, scaling, bosses, mechanics)
 scripts/deck/           deck_cards.gd, deck_board.gd, deck_sim.gd (stack-level combat and the keyword engine), deck_run.gd
                         (the run), deck_screen.gd, deck_card_view.gd, deck_render.gd (MultiMesh troops)
+tools/gen_ui_art.py     the pixel UI kit and the deckbuilder battlefield textures
 tools/build_roster.py   writes data/deck; tools/gen_deck_art.py generates the 100 armies' placeholder sprites
 data/action.json        rarities, finishes, booster tiers, traits/gear/relics/leaders, synergies, army abilities, commands,
                         the general, monsters, elites, bosses, regions, escalation, events, equipment, progression, prestige
@@ -258,6 +259,13 @@ The art aims at a REPLACED-like mood using generated placeholders: sprites are s
 so campfires, lanterns and moonlight wrap around them. A post-process pass adds a soft bloom, cool shadows and warm highlights,
 a vignette and film grain. Drifting fog, rain and snow layers and a dark foreground foliage layer that parallaxes faster than the
 ground add depth, and light shafts rise over fires. **Low effects** turns the lights and the grade off.
+
+**Interface.** The UI is a pixel-art kit: 9-slice panels with brass trim, chunky buttons with a lip that sinks when pressed
+(gold for the main action, red for danger, green for go), tabs, resource chips, pixel bars, ribbons and dividers, all generated
+by `tools/gen_ui_art.py` into `assets/gen/ui/` and assembled in `scripts/ui/ui_kit.gd` (`UIKit.install` applies the theme
+everywhere). The deckbuilder's battlefield (grass, dirt lanes, fenced plots, the camp palisade) comes from the same script.
+Text uses two open-licence pixel fonts in `assets/fonts/`: **Pixelify Sans** for body text and **Jersey 10** for titles
+(SIL Open Font License; the licence files sit next to the fonts).
 
 All audio is original and synthesised by `tools/gen_audio.py`: sound effects (paper tear, flips, holo chime, hits, horns),
 looping ambience (fire, rain, wind) and a music loop per territory plus night, village and battle.

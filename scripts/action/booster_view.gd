@@ -40,6 +40,7 @@ func _bg() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	add_child(UIKit.backdrop())
 	glow = ColorRect.new()
 	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	glow.color = Color(1, 1, 1, 0)
@@ -238,9 +239,9 @@ func _pack_done() -> void:
 	add_child(info)
 	hint.text = ""
 	var last := pack_i >= armies.size() - 1
-	next_btn = UIKit.button("Compare armies" if last else "Next booster", _next, 22, Vector2(260, 60))
+	next_btn = UIKit.style(UIKit.button("Compare armies" if last else "Next booster", _next, 22, Vector2(260, 60)), "primary")
 	next_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	next_btn.position = Vector2(-130, -66)
+	next_btn.position = Vector2(-130, -96)
 	add_child(next_btn)
 	var share := UIKit.button("Save image", func(): UIKit.share_screenshot(get_viewport(), "booster_pull"), 15, Vector2(150, 44))
 	share.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -290,7 +291,11 @@ func _column(i: int, w: float) -> Control:
 	var F: Dictionary = db.factions_a[a["faction"]]
 	var p := PanelContainer.new()
 	p.custom_minimum_size = Vector2(w, 0)
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(0.1, 0.08, 0.11, 0.95), db.arar_color(F["rarity"]), 3, 8, 10))
+	var cs := UIKit.box(Color(0.1, 0.08, 0.13, 0.96), db.arar_color(F["rarity"]), 3, 0, 12)
+	cs.shadow_color = Color(0, 0, 0, 0.5)
+	cs.shadow_offset = Vector2(4, 4)
+	cs.shadow_size = 1
+	p.add_theme_stylebox_override("panel", cs)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	p.add_child(v)
@@ -302,7 +307,7 @@ func _column(i: int, w: float) -> Control:
 		strip.add_child(ACard.new().setup(c, a["faction"], 0.62, true))
 	v.add_child(strip)
 	v.add_child(UIKit.label(a["name"], 21, db.arar_color(F["rarity"])))
-	v.add_child(UIKit.button("Lead this army", func(): chosen.emit(i), 22, Vector2(0, 54)))
+	v.add_child(UIKit.style(UIKit.button("Lead this army", func(): chosen.emit(i), 22, Vector2(0, 54)), "primary"))
 	v.add_child(UIKit.label("%s faction   Power %d   %d soldiers" % [str(F["rarity"]).capitalize(), int(a["power"]), ArmyGen.soldier_count(a)], 14, UIKit.DIM))
 	var hc := HomeRules.hero_cards(db, a)
 	var hnames: Array = []

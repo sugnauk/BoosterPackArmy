@@ -198,4 +198,4 @@ func _end(won: bool) -> void:
 	var l := UIKit.label(msg, 17, UIKit.INK)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
-	v.add_child(UIKit.button("Back to the village", func(): ended.emit(), 22))
+	v.add_child(UIKit.style(UIKit.button("Back to the village", func(): ended.emit(), 22), "primary"))

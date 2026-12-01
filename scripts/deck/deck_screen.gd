@@ -28,6 +28,20 @@ var top_lbl: Label
 var preview_lbl: Label
 var info_lbl: Label
 var bench_box: HBoxContainer
+var wave_lbl: Label
+var pip_rects: Array = []
+var hud := {}
+var camp_bar: ProgressBar
+var foe_art: TextureRect
+var foe_kicker: Label
+var foe_name: Label
+var foe_sub: Label
+var foe_mech: RichTextLabel
+var boss_box: PanelContainer
+var boss_lbl: Label
+var sel_kicker: Label
+var sel_btns: HBoxContainer
+var bench_sec: Control
 var side: VBoxContainer
 var btn_pack: Button
 var btn_start: Button
@@ -70,6 +84,7 @@ func _ready() -> void:
 	world = Node2D.new()
 	add_child(world)
 	draw_layer = Node2D.new()
+	draw_layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	draw_layer.draw.connect(_draw_world)
 	world.add_child(draw_layer)
 	render = DeckRender.new()
@@ -127,17 +142,57 @@ func _build_ui() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root)
+	# top HUD: wave pips, gold, camp HP and troops on a dark plate, then speed and menu
 	var topbar := HBoxContainer.new()
-	topbar.position = Vector2(12, 6)
-	topbar.add_theme_constant_override("separation", 8 if compact else 12)
+	topbar.position = Vector2(8, 6)
+	topbar.add_theme_constant_override("separation", 6)
 	root.add_child(topbar)
-	top_lbl = UIKit.label("", 20 if compact else 22, UIKit.GOLD)
-	topbar.add_child(top_lbl)
-	var bh := 36.0 if compact else 40.0
-	speed_btn = UIKit.button("1x", _cycle_speed, 14 if compact else 16, Vector2(44 if compact else 60, bh))
+	var plate := UIKit.framed("dark", 8)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	topbar.add_child(plate)
+	var ph := HBoxContainer.new()
+	ph.add_theme_constant_override("separation", 8)
+	ph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(ph)
+	var wv := VBoxContainer.new()
+	wv.add_theme_constant_override("separation", 0)
+	wv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ph.add_child(wv)
+	wave_lbl = UIKit.label("", 22, UIKit.GOLD)
+	wave_lbl.add_theme_font_override("font", UIKit.font("title"))
+	wv.add_child(wave_lbl)
+	var pips := HBoxContainer.new()
+	pips.add_theme_constant_override("separation", 2)
+	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wv.add_child(pips)
+	for i in int(db.deck_run["waves"]):
+		var pr := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/pip_off.png"), 1.0)
+		pips.add_child(pr)
+		pip_rects.append(pr)
+	hud["gold"] = UIKit.chip("gold", "", 17)
+	ph.add_child(hud["gold"])
+	var camp_box := VBoxContainer.new()
+	camp_box.add_theme_constant_override("separation", 2)
+	camp_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ph.add_child(camp_box)
+	hud["camp"] = UIKit.chip("heart", "", 17)
+	camp_box.add_child(hud["camp"])
+	camp_bar = UIKit.bar("red", 9)
+	camp_bar.max_value = float(db.deck_run["camp_hp"])
+	camp_box.add_child(camp_bar)
+	hud["troops"] = UIKit.chip("sword", "", 17)
+	ph.add_child(hud["troops"])
+	top_lbl = UIKit.label("", 1, UIKit.GOLD)
+	top_lbl.visible = false
+	ph.add_child(top_lbl)
+	var bh := 40.0
+	speed_btn = UIKit.button("1x", _cycle_speed, 16, Vector2(54, bh))
+	speed_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	topbar.add_child(speed_btn)
-	topbar.add_child(UIKit.button("Menu", _menu, 14 if compact else 16, Vector2(60 if compact else 80, bh)))
-	var panel := PanelContainer.new()
+	var mb := UIKit.button("Menu", _menu, 16, Vector2(76, bh))
+	mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	topbar.add_child(mb)
+	var panel := UIKit.framed("main", 10)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	panel.offset_left = -PANEL_W
 	panel.offset_bottom = -BENCH_H
@@ -146,13 +201,67 @@ func _build_ui() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
 	side = VBoxContainer.new()
-	side.custom_minimum_size = Vector2(PANEL_W - 24, 0)
-	side.add_theme_constant_override("separation", 6)
+	side.custom_minimum_size = Vector2(PANEL_W - 30, 0)
+	side.add_theme_constant_override("separation", 8)
 	scroll.add_child(side)
 	var fs := 14 if compact else 15
-	preview_lbl = UIKit.label("", fs, UIKit.INK)
-	preview_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	preview_lbl.custom_minimum_size = Vector2(PANEL_W - 30, 0)
+	var inner := PANEL_W - 56
+	# next wave: who is coming
+	var nv := UIKit.section(side, "", "dark")
+	var nh := HBoxContainer.new()
+	nh.add_theme_constant_override("separation", 8)
+	nv.add_child(nh)
+	var pf := PanelContainer.new()
+	pf.add_theme_stylebox_override("panel", UIKit.sbt("inset_light", 3, Vector4(4, 4, 4, 4)))
+	nh.add_child(pf)
+	foe_art = TextureRect.new()
+	foe_art.custom_minimum_size = Vector2(56, 56)
+	foe_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	foe_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	foe_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pf.add_child(foe_art)
+	var nt := VBoxContainer.new()
+	nt.add_theme_constant_override("separation", 0)
+	nt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nh.add_child(nt)
+	foe_kicker = UIKit.label("NEXT WAVE", 12, UIKit.DIM)
+	nt.add_child(foe_kicker)
+	foe_name = UIKit.label("", 22, UIKit.GOLD)
+	foe_name.add_theme_font_override("font", UIKit.font("title"))
+	foe_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	foe_name.custom_minimum_size = Vector2(inner - 76, 0)
+	nt.add_child(foe_name)
+	foe_sub = UIKit.label("", 13, UIKit.INK)
+	foe_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	foe_sub.custom_minimum_size = Vector2(inner - 76, 0)
+	nt.add_child(foe_sub)
+	foe_mech = RichTextLabel.new()
+	foe_mech.bbcode_enabled = true
+	foe_mech.fit_content = true
+	foe_mech.scroll_active = false
+	foe_mech.custom_minimum_size = Vector2(inner, 0)
+	foe_mech.add_theme_font_size_override("normal_font_size", fs)
+	foe_mech.add_theme_font_size_override("bold_font_size", fs)
+	foe_mech.add_theme_font_override("bold_font", UIKit.font("bold"))
+	foe_mech.add_theme_color_override("default_color", UIKit.INK)
+	foe_mech.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nv.add_child(foe_mech)
+	var fr := HBoxContainer.new()
+	fr.add_theme_constant_override("separation", 4)
+	nv.add_child(fr)
+	hud["foes"] = UIKit.chip("skull", "", 14)
+	fr.add_child(hud["foes"])
+	hud["lanes"] = UIKit.chip("danger", "", 14)
+	fr.add_child(hud["lanes"])
+	boss_box = PanelContainer.new()
+	boss_box.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(10, 6, 10, 8), Color(1.0, 0.55, 0.5)))
+	nv.add_child(boss_box)
+	boss_lbl = UIKit.label("", fs, Color(1, 0.7, 0.6))
+	boss_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	boss_lbl.custom_minimum_size = Vector2(inner - 24, 0)
+	boss_box.add_child(boss_lbl)
+	preview_lbl = UIKit.label("", 1, UIKit.INK)
+	preview_lbl.visible = false
 	side.add_child(preview_lbl)
 	var bench_scroll := ScrollContainer.new()
 	bench_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -160,36 +269,53 @@ func _build_ui() -> void:
 	bench_box.add_theme_constant_override("separation", 6)
 	bench_scroll.add_child(bench_box)
 	if compact:
-		bench_scroll.custom_minimum_size = Vector2(PANEL_W - 30, 84 * 0.8 + 8)
-		side.add_child(bench_scroll)
-	btn_pack = UIKit.button("Open booster", _open_pack_flow, 14 if compact else 17, Vector2(PANEL_W - 30, 36 if compact else 46))
+		var bsec := UIKit.section(side, "", "dark")
+		bench_sec = bsec.get_parent()
+		bsec.add_child(UIKit.label("BENCH", 12, UIKit.DIM))
+		bench_scroll.custom_minimum_size = Vector2(inner, 84 * 0.8 + 8)
+		bsec.add_child(bench_scroll)
+	btn_pack = UIKit.button("Open booster", _open_pack_flow, 16, Vector2(PANEL_W - 36, 44))
 	side.add_child(btn_pack)
-	btn_start = UIKit.button("START WAVE", _start_wave, 18 if compact else 22, Vector2(PANEL_W - 30, 42 if compact else 56))
+	btn_start = UIKit.style(UIKit.button("START WAVE", _start_wave, 24, Vector2(PANEL_W - 36, 58)), "primary")
 	side.add_child(btn_start)
-	side.add_child(UIKit.label("Grow the board", 16, UIKit.GOLD))
+	var gsec := UIKit.section(side, "", "dark")
+	var gh := HBoxContainer.new()
+	gsec.add_child(gh)
+	var gl := UIKit.label("GROW THE BOARD", 12, UIKit.DIM)
+	gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gh.add_child(gl)
+	hud["cost"] = UIKit.chip("gold", "", 13, UIKit.GOLD, "gold")
+	gh.add_child(hud["cost"])
 	var grid := GridContainer.new()
 	grid.columns = 2
-	side.add_child(grid)
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	gsec.add_child(grid)
 	for sd in ["left", "right", "front", "back"]:
-		var b := UIKit.button("", func(): _expand(sd), 13, Vector2((PANEL_W - 36) / 2.0, 34 if compact else 40))
+		var b := UIKit.button("", func(): _expand(sd), 13, Vector2((inner - 4) / 2.0, 38))
 		b.mouse_entered.connect(func(): exp_preview = sd)
 		b.mouse_exited.connect(func(): exp_preview = "")
 		grid.add_child(b)
 		exp_btns[sd] = b
+	var ssec := UIKit.section(side, "", "dark")
+	sel_kicker = UIKit.label("SELECTED", 12, UIKit.DIM)
+	ssec.add_child(sel_kicker)
 	info_lbl = UIKit.label("", fs - 1, UIKit.INK)
 	info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info_lbl.custom_minimum_size = Vector2(PANEL_W - 30, 0)
-	side.add_child(info_lbl)
+	info_lbl.custom_minimum_size = Vector2(inner, 0)
+	ssec.add_child(info_lbl)
 	var sel_row := HBoxContainer.new()
-	side.add_child(sel_row)
-	var sw := (PANEL_W - 40) / 3.0
-	sel_row.add_child(UIKit.button("Bench", _bench_selected, 13, Vector2(sw, 34)))
-	sel_row.add_child(UIKit.button("Split", _split_selected, 13, Vector2(sw, 34)))
-	sel_row.add_child(UIKit.button("Deselect", func(): selected = -1; _refresh(), 13, Vector2(sw, 34)))
+	sel_row.add_theme_constant_override("separation", 4)
+	ssec.add_child(sel_row)
+	var sw := (inner - 8) / 3.0
+	sel_row.add_child(UIKit.button("Bench", _bench_selected, 13, Vector2(sw, 36)))
+	sel_row.add_child(UIKit.button("Split", _split_selected, 13, Vector2(sw, 36)))
+	sel_row.add_child(UIKit.button("Deselect", func(): selected = -1; _refresh(), 13, Vector2(sw, 36)))
+	sel_btns = sel_row
 	if compact:
 		return
 	# bench along the bottom
-	var bpanel := PanelContainer.new()
+	var bpanel := UIKit.framed("dark", 8)
 	bpanel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bpanel.offset_top = -BENCH_H
 	bpanel.offset_right = -PANEL_W
@@ -214,15 +340,53 @@ func _refresh() -> void:
 	if str(F.get("story", "")) != "":
 		t += "\n" + str(F["story"])
 	preview_lbl.text = t
+	var waves := int(db.deck_run["waves"])
+	wave_lbl.text = "WAVE %d / %d" % [run.wave, waves]
+	for i in pip_rects.size():
+		var bw: Array = db.deck_run["boss_waves"]
+		var kind := "off"
+		if i + 1 < run.wave:
+			kind = "on"
+		elif i + 1 == run.wave:
+			kind = "now"
+		elif bw.has(float(i + 1)) or bw.has(i + 1):
+			kind = "boss"
+		(pip_rects[i] as TextureRect).texture = UIKit.tex("res://assets/gen/ui/pip_%s.png" % kind)
+	UIKit.chip_set(hud["gold"], str(run.gold))
+	UIKit.chip_set(hud["camp"], "%d / %d" % [run.camp, int(db.deck_run["camp_hp"])])
+	camp_bar.value = run.camp
+	UIKit.chip_set(hud["troops"], str(run.troops_total()))
+	var cmd_path := "res://assets/gen/deck/%s_cmd.png" % W["army"]
+	if ResourceLoader.exists(cmd_path):
+		var ct: Texture2D = UIKit.tex(cmd_path)
+		var at := AtlasTexture.new()
+		at.atlas = ct
+		at.region = Rect2(0, 0, ct.get_height(), ct.get_height())
+		foe_art.texture = at
+	foe_kicker.text = "BOSS WAVE" if W["boss"] != "" else "NEXT WAVE"
+	foe_kicker.add_theme_color_override("font_color", UIKit.RED if W["boss"] != "" else UIKit.DIM)
+	foe_name.text = str(F["variants"][ri])
+	foe_name.add_theme_color_override("font_color", db.rarity_color(W["rarity"]).lightened(0.2))
+	foe_sub.text = "%s · %s · %s" % [F["name"], str(W["rarity"]).capitalize(), F["commander"] if W["boss"] != "" else str(F["era"]).capitalize()]
+	foe_mech.text = "[color=#f2c860][b]%s.[/b][/color] %s" % [F["mech_name"], F["mech_desc"]]
+	UIKit.chip_set(hud["foes"], "%d troops" % int(W["troops"]))
+	UIKit.chip_set(hud["lanes"], "%d lanes" % W["lanes"].size())
+	boss_box.visible = W["boss"] != ""
+	if W["boss"] == "lane":
+		boss_lbl.text = "%s charges down the red lane. Wall it off." % F["commander"]
+	elif W["boss"] == "area":
+		boss_lbl.text = "%s's barrage pounds the red tiles. Spread out, but keep your auras overlapping." % F["commander"]
 	var cost := run.expand_cost()
 	for sd in exp_btns:
-		exp_btns[sd].text = "%s (%d)" % [{"left": "Column left", "right": "Column right", "front": "Row front", "back": "Row back"}[sd], cost]
+		exp_btns[sd].text = {"left": "< Column", "right": "Column >", "front": "Row front", "back": "Row back"}[sd]
 		exp_btns[sd].disabled = run.gold < cost or run.state != "plan"
 	btn_pack.text = "Open booster (%d waiting)" % run.pending.size() if not run.pending.is_empty() else "No boosters waiting"
 	btn_pack.disabled = run.pending.is_empty() or run.state != "plan"
 	btn_start.disabled = run.state != "plan" or not run.pack.is_empty()
+	UIKit.chip_set(hud["cost"], str(cost))
 	# selection info
 	var s := run.stack(selected)
+	sel_btns.visible = not s.is_empty()
 	if s.is_empty():
 		info_lbl.text = "Select a stack to see its stats, and the tiles and allies it affects."
 	else:
@@ -241,10 +405,12 @@ func _refresh() -> void:
 		cv.clicked.connect(func(): selected = sid; _refresh())
 		var holder := VBoxContainer.new()
 		holder.add_child(cv)
-		var badge := UIKit.label("x%d" % int(st2["troops"]), 14, UIKit.GOLD)
-		badge.position = Vector2(4, 2)
+		var badge := UIKit.chip("", "x%d" % int(st2["troops"]), 13, UIKit.GOLD)
+		badge.position = Vector2(-2, -2)
 		cv.add_child(badge)
 		bench_box.add_child(holder)
+	if bench_sec:
+		bench_sec.visible = bench_box.get_child_count() > 0
 	if bench_box.get_child_count() == 0:
 		var hint := UIKit.label("Bench empty: everyone is deployed." if compact else "Roster: everyone is deployed. Tap a stack on the board to select it, then tap a tile to move it.", 12 if compact else 14, UIKit.DIM)
 		bench_box.add_child(hint)
@@ -308,22 +474,26 @@ func _draw_world() -> void:
 	var lanes: Array = W.get("lanes", []) if sim == null else []
 	if sim != null:
 		lanes = run.next_wave()["lanes"]
-	# the field ahead: lanes the enemy will use
+	# grass everywhere, then dirt lanes the enemy will use
+	var g0 := -40.0 * T
+	draw_layer.draw_texture_rect(UIKit.tex("res://assets/gen/ui/field_grass.png"), Rect2(Vector2(g0, -24 * T), Vector2(80 * T, 48 * T)), true)
+	var lane_t: Texture2D = UIKit.tex("res://assets/gen/ui/field_lane.png")
 	for x in lanes:
-		draw_layer.draw_rect(Rect2(x * T, -FIELD_ROWS * T, T, FIELD_ROWS * T), Color(0.16, 0.15, 0.13))
-		draw_layer.draw_rect(Rect2(x * T, -FIELD_ROWS * T, T, FIELD_ROWS * T), Color(0.25, 0.22, 0.18), false, 1.0)
+		draw_layer.draw_texture_rect(lane_t, Rect2(x * T, -FIELD_ROWS * T - 12 * T, T, (FIELD_ROWS + 12) * T), true)
+		draw_layer.draw_rect(Rect2(x * T, -FIELD_ROWS * T - 12 * T, T, (FIELD_ROWS + 12) * T), Color(0, 0, 0, 0.12))
 		if x < 0 or x >= run.board.cols:
-			draw_layer.draw_rect(Rect2(x * T, 0, T, run.board.rows * T), Color(0.4, 0.15, 0.12, 0.35))  # an open lane: leaks to camp
+			draw_layer.draw_texture_rect(lane_t, Rect2(x * T, 0, T, run.board.rows * T), true)
+			draw_layer.draw_rect(Rect2(x * T, 0, T, run.board.rows * T), Color(0.6, 0.12, 0.08, 0.3))  # an open lane: leaks to camp
 	if W.get("boss", "") == "lane" and W.has("boss_lane"):
 		var bx: int = W["boss_lane"]
 		draw_layer.draw_rect(Rect2(bx * T, -FIELD_ROWS * T, T, (FIELD_ROWS + run.board.rows) * T), Color(1, 0.15, 0.1, 0.18))
-	# camp line
-	draw_layer.draw_rect(Rect2(-20 * T, run.board.rows * T + 4, 60 * T, 6), Color(0.8, 0.6, 0.3, 0.7))
-	# board tiles
+	# camp line: a palisade
+	draw_layer.draw_texture_rect(UIKit.tex("res://assets/gen/ui/field_palisade.png"), Rect2(-40 * T, run.board.rows * T + 2, 80 * T, 32), true)
+	# board tiles: fenced plots
+	var p1: Texture2D = UIKit.tex("res://assets/gen/ui/field_plot.png")
+	var p2: Texture2D = UIKit.tex("res://assets/gen/ui/field_plot2.png")
 	for t in run.board.tiles():
-		var r := Rect2(t.x * T + 2, t.y * T + 2, T - 4, T - 4)
-		draw_layer.draw_rect(r, Color(0.22, 0.3, 0.2) if (t.x + t.y) % 2 == 0 else Color(0.2, 0.27, 0.18))
-		draw_layer.draw_rect(r, Color(0.4, 0.5, 0.35), false, 1.0)
+		draw_layer.draw_texture_rect(p1 if (t.x + t.y) % 2 == 0 else p2, Rect2(t.x * T, t.y * T, T, T), false)
 	if W.get("boss", "") == "area":
 		for a in W.get("area", []):
 			draw_layer.draw_rect(Rect2(int(a[0]) * T + 2, int(a[1]) * T + 2, T - 4, T - 4), Color(1, 0.2, 0.15, 0.35 + 0.3 * (1.0 if barrage_t > 0.0 else 0.0)))
@@ -377,13 +547,18 @@ func _draw_overlay_world() -> void:
 	for q in _squad_list():
 		var c := tile_center(float(q["x"]), float(q["y"]))
 		var badge := "x%d" % int(q["troops"])
-		canvas.draw_string(f, c + Vector2(-T * 0.45, -T * 0.32), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1) if int(q["team"]) == 0 else Color(1, 0.6, 0.55))
+		var bw := f.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var bp := c + Vector2(-T * 0.5 + 1, -T * 0.5 + 1)
+		canvas.draw_rect(Rect2(bp, Vector2(bw + 8, 14)), Color(0.07, 0.05, 0.1, 0.9))
+		canvas.draw_rect(Rect2(bp, Vector2(bw + 8, 14)), Color(0.35, 0.6, 0.35) if int(q["team"]) == 0 else Color(0.7, 0.3, 0.25), false, 1.0)
+		canvas.draw_string(f, bp + Vector2(4, 11), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1) if int(q["team"]) == 0 else Color(1, 0.7, 0.62))
 		if sim != null:
 			for s in sim.squads:
 				if s["id"] == q.get("id", -1):
 					var hpfrac := float(s["troops"]) / maxf(1.0, float(s["start"]))
-					canvas.draw_rect(Rect2(c.x - T * 0.4, c.y + T * 0.38, T * 0.8, 4), Color(0.2, 0.05, 0.05))
+					canvas.draw_rect(Rect2(c.x - T * 0.4 - 1, c.y + T * 0.38 - 1, T * 0.8 + 2, 6), Color(0.05, 0.03, 0.06))
 					canvas.draw_rect(Rect2(c.x - T * 0.4, c.y + T * 0.38, T * 0.8 * clampf(hpfrac, 0, 1), 4), Color(0.3, 0.9, 0.35) if int(s["team"]) == 0 else Color(0.95, 0.4, 0.3))
+					canvas.draw_rect(Rect2(c.x - T * 0.4, c.y + T * 0.38, T * 0.8 * clampf(hpfrac, 0, 1), 1), Color(0.7, 1, 0.7, 0.6) if int(s["team"]) == 0 else Color(1, 0.75, 0.65, 0.6))
 					if float(s["shield"]) > 0.0:
 						canvas.draw_rect(Rect2(c.x - T * 0.4, c.y + T * 0.38 - 4, T * 0.8 * clampf(float(s["shield"]) / maxf(1.0, float(s["mhp"]) * int(s["troops"])), 0, 1), 3), Color(0.6, 0.8, 1.0))
 					if float(s["haste"]) > 0.0:
@@ -399,7 +574,9 @@ func _draw_overlay_world() -> void:
 		var b: Vector2 = l["b"]
 		canvas.draw_line(a, b, Color(1, 0.95, 0.7, float(l["t"]) * 3.0) if int(l["team"]) == 0 else Color(1, 0.5, 0.4, float(l["t"]) * 3.0), 1.5)
 	for tx in fx_text:
-		canvas.draw_string(f, tile_center(float(tx["x"]), float(tx["y"])) + Vector2(-20, -T * 0.5 - (1.0 - float(tx["t"])) * 16.0), tx["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(tx["col"], float(tx["t"])))
+		var tp := tile_center(float(tx["x"]), float(tx["y"])) + Vector2(-20, -T * 0.5 - (1.0 - float(tx["t"])) * 16.0)
+		canvas.draw_string_outline(f, tp, tx["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0.05, 0.03, 0.08, float(tx["t"])))
+		canvas.draw_string(f, tp, tx["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(tx["col"], float(tx["t"])))
 
 
 # ------------------------------------------------------------------ input
@@ -555,22 +732,56 @@ func _end_wave() -> void:
 		lines.append("%s: %d > %d troops. Damage %d, healed %d, shield absorbed %d%s" % [R["name"], int(before.get(sid, 0)), int(R["troops"]),
 			int(R["stat"]["dmg"]), int(R["stat"]["heal"]), int(R["stat"]["absorbed"]), (", horn reached %d allies" % horn) if horn > 0 else ""])
 	sim = null
-	var v := _overlay_panel()
-	var title := "Wave %d cleared" % int(rep.get("wave", run.wave)) if run.state != "over" or run.won_run else "The camp has fallen"
-	v.add_child(UIKit.label(title, 28, UIKit.GOLD if run.camp > 0 else UIKit.RED, HORIZONTAL_ALIGNMENT_CENTER))
-	var head := "Camp took %d damage (%d HP left).  Gold +%d.  Troops lost for good: %d." % [int(rep.get("camp_dmg", 0)), run.camp, int(rep.get("gold", 0)), int(rep.get("lost", 0))]
+	var fell := run.state == "over" and not run.won_run
+	var title := "THE CAMP HAS FALLEN" if fell else "WAVE %d CLEARED" % int(rep.get("wave", run.wave))
+	var v := _overlay_panel(title, 900.0, Color(0.55, 0.55, 0.6) if fell else Color(-1, 0, 0))
+	var chips := HBoxContainer.new()
+	chips.alignment = BoxContainer.ALIGNMENT_CENTER
+	chips.add_theme_constant_override("separation", 6)
+	v.add_child(chips)
+	var cd := int(rep.get("camp_dmg", 0))
+	chips.add_child(UIKit.chip("heart", ("-%d camp  (%d left)" % [cd, run.camp]) if cd > 0 else "Camp unharmed", 16, UIKit.RED if cd > 0 else UIKit.GREEN))
+	chips.add_child(UIKit.chip("gold", "+%d gold" % int(rep.get("gold", 0)), 16, UIKit.GOLD, "gold"))
+	chips.add_child(UIKit.chip("skull", "%d troops lost" % int(rep.get("lost", 0)), 16, UIKit.DIM))
 	if rep.has("premium"):
-		head += "\nThe boss dropped a %s premium booster: a Rare or better is guaranteed." % db.deck_f[rep["premium"]]["name"]
-	var hl := UIKit.label(head, 16, UIKit.INK)
-	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(hl)
-	var tl := UIKit.label("\n".join(lines.slice(0, 12)), 13, UIKit.DIM)
-	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var pl := UIKit.label("The boss dropped a %s premium booster: Rare or better guaranteed." % db.deck_f[rep["premium"]]["name"], 16, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(pl)
+	var tsec := UIKit.section(v, "", "dark")
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 3)
+	tsec.add_child(grid)
+	for h in ["STACK", "TROOPS", "DAMAGE", "HEALED", "SHIELDED"]:
+		grid.add_child(UIKit.label(h, 12, UIKit.DIM))
+	var n := 0
+	for sid in sids:
+		if n >= 10:
+			break
+		n += 1
+		var R: Dictionary = res[sid]
+		var b0 := int(before.get(sid, 0))
+		var b1 := int(R["troops"])
+		var nm := UIKit.label(str(R["name"]), 14, UIKit.INK)
+		nm.custom_minimum_size = Vector2(260, 0)
+		nm.clip_text = true
+		grid.add_child(nm)
+		grid.add_child(UIKit.label("%d > %d" % [b0, b1], 14, UIKit.RED if b1 < b0 else UIKit.GREEN))
+		grid.add_child(UIKit.label(str(int(R["stat"]["dmg"])), 14, UIKit.GOLD))
+		grid.add_child(UIKit.label(str(int(R["stat"]["heal"])), 14, UIKit.GREEN if int(R["stat"]["heal"]) > 0 else UIKit.DIM))
+		grid.add_child(UIKit.label(str(int(R["stat"]["absorbed"])), 14, UIKit.BLUE if int(R["stat"]["absorbed"]) > 0 else UIKit.DIM))
+	var tl := UIKit.label("\n".join(lines.slice(0, 12)), 1, UIKit.DIM)
+	tl.visible = false
 	v.add_child(tl)
+	var nb: Button
 	if run.state == "over":
-		v.add_child(UIKit.button("See the result", _end_run, 22))
+		nb = UIKit.button("See the result", _end_run, 22, Vector2(320, 58))
 	else:
-		v.add_child(UIKit.button("Continue", _after_report, 22))
+		nb = UIKit.button("Continue", _after_report, 22, Vector2(320, 58))
+	UIKit.style(nb, "primary")
+	nb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(nb)
 	Sound.sfx("victory" if run.camp > 0 else "defeat")
 
 
@@ -590,21 +801,57 @@ func _open_pack_flow() -> void:
 	if p["kind"] == "premium":
 		_reveal(run.open_pack())
 		return
-	var v := _overlay_panel()
-	v.add_child(UIKit.label("Choose a booster (%s tier)" % db.act["pack_tiers"][p["tier"]]["name"], 26, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UIKit.label("Open 4 cards, keep up to 2. The rest are discarded.", 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
-	for ch in run.pack_choices():
+	var v := _overlay_panel("CHOOSE A BOOSTER", 900.0)
+	v.add_child(UIKit.label("%s tier. Open 4 cards, keep up to 2; the rest are discarded." % db.act["pack_tiers"][p["tier"]]["name"], 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	var choices := run.pack_choices()
+	var tile_w := minf(250.0, (minf(900.0, get_viewport_rect().size.x - 60.0) - 60.0) / float(choices.size()))
+	for ch in choices:
 		var c: Dictionary = ch
-		var b := UIKit.button("%s: %s" % [ch["name"], ch["desc"]], func(): _close_overlay(); _reveal(run.open_pack(c)), 16, Vector2(560, 52))
-		v.add_child(b)
+		row.add_child(_pack_tile(c, tile_w, func(): _close_overlay(); _reveal(run.open_pack(c))))
+
+
+## A booster you can pick: its wrapper art, name and what's inside.
+func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
+	var b := UIKit.button("", cb, 16, Vector2(w, 0))
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 10
+	v.offset_right = -10
+	v.offset_top = 10
+	v.offset_bottom = -14
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var wrap: String = {"monster": "wrapper_cursed", "army": "wrapper_warlord", "mixed": "wrapper_legend"}.get(c["kind"], "wrapper_crown")
+	var art := UIKit.tex_rect(UIKit.tex("res://assets/gen/packs/%s.png" % wrap), clampf(w / 72.0 * 0.55, 1.0, 2.0))
+	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if c["kind"] == "army":
+		var col: Array = db.deck_f[c["army"]]["colors"][0]
+		art.modulate = Color8(int(col[0]), int(col[1]), int(col[2])).lightened(0.35)
+	v.add_child(art)
+	var n := UIKit.label(str(c["name"]).to_upper(), 20, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	n.add_theme_font_override("font", UIKit.font("title"))
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(n)
+	var d := UIKit.label(str(c["desc"]), 13, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(d)
+	b.custom_minimum_size.y = art.custom_minimum_size.y + 130
+	return b
 
 
 func _reveal(pk: Dictionary) -> void:
 	if pk.is_empty():
 		return
 	Sound.sfx("tear")
-	var v := _overlay_panel()
-	v.add_child(UIKit.label(pk.get("name", "Booster"), 26, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	var v := _overlay_panel(str(pk.get("name", "Booster")).to_upper())
 	var hint := UIKit.label("Tap each card to flip it, then pick up to 2 to keep.", 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	v.add_child(hint)
 	var row := HBoxContainer.new()
@@ -620,7 +867,8 @@ func _reveal(pk: Dictionary) -> void:
 		views.append(cv)
 		var idx: int = i
 		cv.clicked.connect(func(): _card_tap(views, idx))
-	var done := UIKit.button("Keep the selected (0/2)", func(): _finish_pack(views), 20, Vector2(320, 54))
+	var done := UIKit.style(UIKit.button("Keep the selected (0/2)", func(): _finish_pack(views), 20, Vector2(340, 56)), "primary")
+	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	done.name = "Done"
 	v.add_child(done)
 	v.set_meta("done", done)
@@ -660,22 +908,43 @@ func _finish_pack(views: Array) -> void:
 
 
 # ------------------------------------------------------------------ overlays, menu, the end
-func _overlay_panel() -> VBoxContainer:
+func _overlay_panel(title: String = "", width: float = 1100.0, title_col: Color = Color(-1, 0, 0)) -> VBoxContainer:
 	_close_overlay()
 	overlay = Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(overlay)
-	overlay.add_child(UIKit.dimmer(0.7))
+	overlay.add_child(UIKit.dimmer(0.72))
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(cc)
-	var p := PanelContainer.new()
-	cc.add_child(p)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", -14)
+	cc.add_child(outer)
+	var rb: PanelContainer = null
+	if title != "":
+		rb = UIKit.ribbon(title, 26)
+		rb.z_index = 1
+		outer.add_child(rb)
+		if title_col.r >= 0.0:
+			rb.self_modulate = title_col
+	var p := UIKit.framed("main", 18)
+	outer.add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
-	v.custom_minimum_size = Vector2(minf(1100.0, get_viewport_rect().size.x - 60.0), 0)
+	v.custom_minimum_size = Vector2(minf(width, get_viewport_rect().size.x - 60.0), 0)
+	if title != "":
+		var sp := Control.new()
+		sp.custom_minimum_size = Vector2(0, 10)
+		v.add_child(sp)
 	p.add_child(v)
 	overlay.set_meta("v", v)
+	var tw := p.create_tween()
+	p.pivot_offset = Vector2(v.custom_minimum_size.x / 2.0, 120)
+	p.scale = Vector2(0.94, 0.94)
+	p.modulate.a = 0.0
+	tw.set_parallel(true)
+	tw.tween_property(p, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(p, "modulate:a", 1.0, 0.12)
 	return v
 
 
@@ -690,24 +959,26 @@ func _toast(t: String) -> void:
 
 
 func _menu() -> void:
-	var v := _overlay_panel()
-	v.add_child(UIKit.label("Run seed %d" % run.seed, 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UIKit.button("Resume", _close_overlay, 20))
-	v.add_child(UIKit.button("Fullscreen", func(): UIKit.toggle_fullscreen(), 18))
-	v.add_child(UIKit.button("Abandon the run (you keep what the village earned so far)", func(): run.state = "over"; run.won_run = false; _end_run(), 16))
+	var v := _overlay_panel("PAUSED", 460.0)
+	v.add_child(UIKit.label("Run seed %d" % run.seed, 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UIKit.style(UIKit.button("Resume", _close_overlay, 22), "primary"))
+	v.add_child(UIKit.button("Fullscreen", func(): UIKit.toggle_fullscreen(), 18, Vector2(0, 50)))
+	v.add_child(UIKit.style(UIKit.button("Abandon the run", func(): run.state = "over"; run.won_run = false; _end_run(), 18, Vector2(0, 50)), "danger"))
+	v.add_child(UIKit.label("You keep what the village earned so far.", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 
 
 func _end_run() -> void:
 	var out := Progress.finish_deck_run(db, Game.p["bpa"], run)
 	Game.save()
-	var v := _overlay_panel()
-	v.add_child(UIKit.label("VICTORY" if run.won_run else "THE RUN IS OVER", 34, UIKit.GREEN if run.won_run else UIKit.RED, HORIZONTAL_ALIGNMENT_CENTER))
+	var v := _overlay_panel("VICTORY" if run.won_run else "THE RUN IS OVER", 760.0, Color(0.6, 1.2, 0.6) if run.won_run else Color(0.55, 0.55, 0.6))
 	var lines := ["Waves cleared: %d of %d" % [run.claimed.size(), int(db.deck_run["waves"])],
 		"Troops lost along the way: %d. Enemies slain: %d." % [run.lost_total, run.kills_total],
 		"The village earns %d gold." % int(out["gold"])]
 	if int(out["residents"]) > 0:
 		lines.append("%d survivors (%d heroes) march home and move into the village." % [int(out["residents"]), int(out["heroes"])])
-	var l := UIKit.label("\n".join(lines), 18, UIKit.INK)
+	var l := UIKit.label("\n".join(lines), 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
-	v.add_child(UIKit.button("Return to the village", func(): ended.emit(), 22))
+	var rb := UIKit.style(UIKit.button("Return to the village", func(): ended.emit(), 22, Vector2(360, 58)), "primary")
+	rb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(rb)
