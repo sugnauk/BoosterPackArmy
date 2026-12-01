@@ -4,6 +4,7 @@ config_version=5
 [application]
 
 config/name="Booster Pack Army"
+config/version="dev"
 config/description="Dig up booster packs, each one a whole army. Lead them across a wild land and bring them home alive."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")

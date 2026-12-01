@@ -74,6 +74,10 @@ static func army_color(army: Dictionary) -> Color:
 	return (Engine.get_main_loop() as SceneTree).root.get_node("Data").faction_color(army.get("faction", "marsh"))
 
 
+static func version() -> String:
+	return "v" + str(ProjectSettings.get_setting("application/config/version", "dev"))
+
+
 ## Phones held sideways are short: scale the whole UI up so text stays readable (about 480 px of layout height).
 static func auto_scale() -> float:
 	if OS.has_feature("web"):

@@ -81,6 +81,7 @@ func _build_splash() -> void:
 	row.add_child(UIKit.button("Play", _start.bind(false), 28, Vector2(220, 80)))
 	row.add_child(UIKit.button("Play fullscreen", _start.bind(true), 24, Vector2(260, 80)))
 	v.add_child(row)
+	v.add_child(UIKit.label(UIKit.version(), 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UIKit.label("Tip: on iPhone, tap Share, then Add to Home Screen, to play fullscreen.", 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 
 

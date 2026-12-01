@@ -461,6 +461,7 @@ func _tab_settings() -> void:
 			_save_refresh()
 		sizes.append(UIKit.button(opt[1], set_size, 15, Vector2(90, 44)))
 	_row("Text size", UIKit.INK, sizes)
+	_p("Booster Pack Army " + UIKit.version(), UIKit.DIM, 14)
 	_h("Controls")
 	_p("Desktop: WASD move, mouse aim, LMB attack (hold for a charged sweep), RMB block (just before a hit: parry), Space dodge, Q/E gear abilities, R army ability, 1 Rally, 2 Charge, 3 Hold, 4 Retreat, F use, Esc pause.\nTouch: left stick to move; buttons on the right. Attacks auto-aim at the nearest monster; commands aim at the nearest enemy group.", UIKit.INK, 14)
 
