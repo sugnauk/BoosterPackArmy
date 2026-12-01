@@ -6,6 +6,7 @@ extends Node
 signal changed
 
 const VERSION := 1
+const WEB_KEY := "booster_pack_army_profile_v1"
 var save_path := "user://profile.json"
 var db: DataDB
 var p: Dictionary = {}
@@ -18,9 +19,16 @@ func _ready() -> void:
 
 
 func load_or_new() -> void:
-	if FileAccess.file_exists(save_path):
+	var text := ""
+	if OS.has_feature("web"):
+		var v: Variant = JavaScriptBridge.eval("localStorage.getItem('%s') || ''" % WEB_KEY, true)
+		text = str(v) if v != null else ""
+	if text == "" and FileAccess.file_exists(save_path):
 		var f := FileAccess.open(save_path, FileAccess.READ)
-		var parsed: Variant = JSON.parse_string(f.get_as_text()) if f else null
+		if f:
+			text = f.get_as_text()
+	if text != "":
+		var parsed: Variant = JSON.parse_string(text)
 		if parsed is Dictionary and int(parsed.get("v", 0)) == VERSION:
 			p = parsed
 			_fix_types()
@@ -74,6 +82,12 @@ func new_profile() -> void:
 
 
 func save() -> void:
+	if OS.has_feature("web"):
+		# In the browser the profile lives in localStorage: one synchronous, atomic write.
+		# (Godot's IndexedDB-backed user:// syncs lazily and can miss a write when the tab closes.)
+		JavaScriptBridge.eval("localStorage.setItem('%s', %s)" % [WEB_KEY, JSON.stringify(JSON.stringify(p))], true)
+		changed.emit()
+		return
 	var tmp := save_path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:

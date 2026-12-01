@@ -80,8 +80,15 @@ static func open_pack(db: DataDB, pack: Dictionary, uid_start: int) -> Dictionar
 				best = i
 		holo_index = best if rng.randf() < 0.5 else rng.randi() % tids.size()
 	var cards: Array = []
+	var used := {}
 	for i in tids.size():
-		cards.append(make_card(rng, db, tids[i], uid_start + i, i == holo_index))
+		var c := make_card(rng, db, tids[i], uid_start + i, i == holo_index)
+		for attempt in 6:  # no two cards in one army share a name
+			if not used.has(c["n"]):
+				break
+			c["n"] = card_name(rng, db, tids[i])
+		used[c["n"]] = true
+		cards.append(c)
 	var army_faction := faction
 	if faction == "crown":
 		army_faction = db.type_def(tids[0])["faction"]

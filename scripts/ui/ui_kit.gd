@@ -1,0 +1,172 @@
+class_name UIKit
+extends RefCounted
+## Shared look: theme, textures, labels and buttons sized for touch.
+
+const INK := Color(0.96, 0.92, 0.84)
+const DIM := Color(0.72, 0.68, 0.62)
+const GOLD := Color(1.0, 0.82, 0.35)
+const RED := Color(0.95, 0.35, 0.3)
+const GREEN := Color(0.5, 0.9, 0.5)
+const BLUE := Color(0.5, 0.75, 1.0)
+const PANEL := Color(0.09, 0.07, 0.1, 0.93)
+const EDGE := Color(0.45, 0.32, 0.22)
+
+static var _tex_cache := {}
+static var _theme: Theme
+static var _light: Texture2D
+static var _holo: Shader
+
+
+static func tex(path: String) -> Texture2D:
+	if not _tex_cache.has(path):
+		_tex_cache[path] = load(path)
+	return _tex_cache[path]
+
+
+static func unit_tex(tid: String) -> Texture2D:
+	return tex("res://assets/gen/units/%s.png" % tid)
+
+
+static func unit_frame(tid: String, frame: int, size: int) -> AtlasTexture:
+	var a := AtlasTexture.new()
+	a.atlas = unit_tex(tid)
+	a.region = Rect2(frame * size, 0, size, size)
+	return a
+
+
+static func icon(name: String) -> Texture2D:
+	return tex("res://assets/gen/icons/%s.png" % name)
+
+
+## Dynamic 2D lights can be switched off for weak devices (Menu at Low effects, or ?lowfx in the URL).
+static func lights_on() -> bool:
+	var g = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Game")
+	if g and bool(g.p.get("settings", {}).get("low_fx", false)):
+		return false
+	if OS.has_feature("web"):
+		var q: Variant = JavaScriptBridge.eval("location.search", true)
+		if q != null and str(q).contains("lowfx"):
+			return false
+	return true
+
+
+static func light_texture() -> Texture2D:
+	if _light == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.45, Color(1, 1, 1, 0.45))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.0, 0.5)
+		gt.width = 128
+		gt.height = 128
+		_light = gt
+	return _light
+
+
+static func holo_material() -> ShaderMaterial:
+	if _holo == null:
+		_holo = load("res://shaders/holo.gdshader")
+	var m := ShaderMaterial.new()
+	m.shader = _holo
+	return m
+
+
+static func box(bg: Color, edge: Color, width: int = 2, radius: int = 4, pad: int = 8) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = edge
+	s.set_border_width_all(width)
+	s.set_corner_radius_all(radius)
+	s.set_content_margin_all(pad)
+	return s
+
+
+static func theme() -> Theme:
+	if _theme:
+		return _theme
+	var t := Theme.new()
+	t.default_font_size = 20
+	t.set_color("font_color", "Label", INK)
+	t.set_stylebox("panel", "PanelContainer", box(PANEL, EDGE, 2, 6, 10))
+	t.set_stylebox("panel", "Panel", box(PANEL, EDGE, 2, 6, 10))
+	t.set_stylebox("normal", "Button", box(Color(0.27, 0.19, 0.14), Color(0.55, 0.4, 0.27), 2, 5, 10))
+	t.set_stylebox("hover", "Button", box(Color(0.36, 0.26, 0.18), Color(0.75, 0.55, 0.32), 2, 5, 10))
+	t.set_stylebox("pressed", "Button", box(Color(0.18, 0.12, 0.09), Color(0.9, 0.7, 0.4), 2, 5, 10))
+	t.set_stylebox("disabled", "Button", box(Color(0.16, 0.14, 0.14), Color(0.3, 0.27, 0.25), 2, 5, 10))
+	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	t.set_color("font_color", "Button", INK)
+	t.set_color("font_hover_color", "Button", Color(1, 0.95, 0.8))
+	t.set_color("font_pressed_color", "Button", GOLD)
+	t.set_color("font_disabled_color", "Button", Color(0.5, 0.47, 0.44))
+	t.set_stylebox("normal", "OptionButton", box(Color(0.2, 0.16, 0.13), Color(0.45, 0.33, 0.24), 2, 5, 8))
+	t.set_stylebox("hover", "OptionButton", box(Color(0.28, 0.21, 0.16), Color(0.6, 0.45, 0.3), 2, 5, 8))
+	t.set_stylebox("pressed", "OptionButton", box(Color(0.16, 0.12, 0.1), Color(0.6, 0.45, 0.3), 2, 5, 8))
+	t.set_stylebox("focus", "OptionButton", StyleBoxEmpty.new())
+	t.set_stylebox("panel", "PopupMenu", box(Color(0.12, 0.09, 0.1), EDGE, 2, 4, 6))
+	t.set_font_size("font_size", "PopupMenu", 22)
+	t.set_stylebox("panel", "TabContainer", box(PANEL, EDGE, 2, 6, 8))
+	_theme = t
+	return t
+
+
+static func label(text: String, size: int = 20, color: Color = INK, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.06))
+	l.add_theme_constant_override("outline_size", maxi(2, size / 6))
+	l.horizontal_alignment = align
+	return l
+
+
+static func button(text: String, cb: Callable, size: int = 22, min_size := Vector2(0, 60)) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", size)
+	b.custom_minimum_size = min_size
+	b.pressed.connect(cb)
+	return b
+
+
+static func tex_rect(t: Texture2D, scale: float) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = t
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.custom_minimum_size = Vector2(t.get_width(), t.get_height()) * scale
+	r.size = r.custom_minimum_size
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+static func icon_text(icon_name: String, text: String, size: int = 18, color: Color = INK) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic := tex_rect(icon(icon_name), size / 12.0 * 1.5)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(ic)
+	var l := label(text, size, color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(l)
+	return h
+
+
+## Full-screen dark backdrop that eats input underneath an overlay.
+static func dimmer(alpha: float = 0.72) -> ColorRect:
+	var c := ColorRect.new()
+	c.color = Color(0.02, 0.01, 0.04, alpha)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	return c
+
+
+static func clear(node: Node) -> void:
+	for c in node.get_children():
+		node.remove_child(c)
+		c.queue_free()
