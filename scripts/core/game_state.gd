@@ -41,6 +41,8 @@ func load_or_new() -> void:
 
 ## Older saves gain every field added since, with safe defaults.
 func _ensure_defaults() -> void:
+	if not p.has("tutorial") and int(p.get("stats", {}).get("expeditions", 0)) > 0:
+		p["tutorial"] = 99  # veterans of older versions skip the tutorial
 	var defaults := {
 		"season": 0, "hunts": {}, "unlocks": {}, "deserters": [], "daily": {}, "hardcore": false,
 		"tutorial": 0, "first_seen": {}, "renown": 0,
@@ -62,6 +64,22 @@ func _ensure_defaults() -> void:
 	for hid in db.world["hunts"]:
 		if not p["hunts"].has(hid):
 			p["hunts"][hid] = 0
+	# An expedition saved by an older version gains the newer fields.
+	if p.get("expedition") is Dictionary:
+		var e: Dictionary = p["expedition"]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(e.get("seed", 1))
+		var ed := {"season": season(), "nights": 0, "warlords": 0, "moonlit": 0, "rumours": [], "camps": [], "lone": [],
+			"deserters": [], "caravan": [], "infirmary": false, "watchtower": false, "tavern": false, "daily": "",
+			"holo_fallen": false, "orders": {}, "found": 0, "fallen": 0}
+		for k in ed:
+			if not e.has(k):
+				e[k] = ed[k]
+		if not e.has("goal"):
+			e["goal"] = _roll_goal(rng)
+		if e["caravan"].is_empty():
+			for k in 3:
+				e["caravan"].append({"uid": 800000 + k, "f": ["marsh", "frost", "steppe"][k], "tier": "ruin", "seed": rng.randi(), "cond": "fine"})
 
 
 ## JSON turns every number into a float; put the ints back where the code compares them.

@@ -479,7 +479,7 @@ func _build_hud() -> void:
 	tr.alignment = BoxContainer.ALIGNMENT_BEGIN
 	tr.add_theme_constant_override("separation", 6)
 	root.add_child(tr)
-	_anchor(tr, Vector2(1, 0), Vector2(-420, 10), Vector2(410, 300))
+	_anchor(tr, Vector2(1, 0), Vector2(-520, 8), Vector2(510, 300))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation", 8)
@@ -500,10 +500,10 @@ func _build_hud() -> void:
 	day_label = UIKit.label("Day 1", 18)
 	dh.add_child(day_label)
 	row.add_child(dp)
-	satchel_btn = UIKit.button("Packs 0/3", _open_satchel, 18, Vector2(130, 52))
+	satchel_btn = UIKit.button("Packs 0/3", _open_satchel, 17, Vector2(120, 50))
 	satchel_btn.icon = UIKit.icon("pack")
 	row.add_child(satchel_btn)
-	row.add_child(UIKit.button("Menu", _open_menu, 18, Vector2(80, 52)))
+	row.add_child(UIKit.button("Menu", _open_menu, 17, Vector2(76, 50)))
 	var mrow := HBoxContainer.new()
 	mrow.alignment = BoxContainer.ALIGNMENT_END
 	tr.add_child(mrow)
@@ -525,6 +525,7 @@ func _build_hud() -> void:
 	_anchor(action_btn, Vector2(1, 1), Vector2(-290, -116), Vector2(270, 86))
 	action_btn.visible = false
 	toast = UIKit.label("", 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	toast.add_theme_constant_override("outline_size", 8)
 	toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(toast)

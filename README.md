@@ -10,20 +10,36 @@ Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for tou
 
 ## How it plays
 
-- **A pack is an army.** Opening one gives a fixed squad of 6–10 cards: soldiers, with monsters and
-  legendary beasts as the rarer pulls. You can't edit an army; you get what you pulled.
-- **The holo card is the leader.** A led army plays 2 cards a round and has a once-per-battle command.
-  A leaderless army plays 1, and its cards sometimes hesitate.
-- **Expeditions.** Take up to 4 armies and a satchel of sealed packs into a newly generated world with
-  five territories (Marshlands, Frost North, Steppe, Kiln Lands, and the Crown Wastes at the centre).
-  There's fog of war, day and night, and rations to forage. Packs are buried in caches, ruins and guarded war-camps.
-  **Moonlit packs only appear at night.** **Rival collectors** race you to the caches.
-- **Quick card battles.** 3 rounds. Draw 3 and play 1 or 2. The enemy's intent is shown. Every card you
-  didn't play skirmishes. Your other armies standing nearby join in. Retreat costs one card.
-- **If it dies, it dies.** Fallen cards are gone and their names go on the village memorial.
-  Survivors earn scars that make them stronger. If every army on the expedition falls, the expedition is lost.
-- **The village** grows from a campfire to tents, huts, houses and finally a walled town as you open packs.
-  Armies at home are safe and can work: Farm (rations), Forge (armour), Scout (reveals packs), Guard (storage).
+- **A pack is an army.** Opening one gives a fixed squad of 6–10 cards: soldiers, with monsters and legendary beasts as the rarer pulls.
+  You can't edit an army; you get what you pulled. Each army also rolls a **trait**: Brave, Greedy, Cowardly, Pious, Hardy or Swift.
+- **The holo card is the leader.** A led army plays 2 cards a round and has a once-per-battle command. If the leader falls,
+  the most seasoned survivor becomes an **acting leader**. A leaderless army plays 1, and its cards sometimes hesitate.
+- **Packs have character.** A **Moon-dewed** pack is dug at night (+leader chance). A **Torn** pack is dug with enemies close
+  (one card fewer). A **Bloodied** pack is taken in battle (rarer cards, one fewer). **Cursed** packs have a black seal: an epic or
+  better is guaranteed, but the army arrives starving and cowardly. About 1 in 100 cards is **gilded**, and a card type you've never
+  seen gets a **NEW!** stamp. The leader is always revealed last.
+- **Expeditions.** Take up to 4 armies and a satchel of sealed packs into a newly generated world with six territories (Marshlands,
+  Frost North, Steppe, Kiln Lands, the **Tide Coast** and the Crown Wastes). Every expedition has a **season** and a **goal**,
+  and each day has **weather** (rain, snow, heat, fog) that changes speed, rations and how far you can see. **Danger** rises
+  each day you stay out.
+- **The land:** buried caches, moonlit packs (night only), ruins, cursed caches, **wells**, **forts**, blessing **shrines**,
+  **map scraps**, rickety **bridges**, a **trading caravan**, rival collectors, **warlords** with their own battle rules, a
+  patrol in the Crown Wastes, and **legend hunts** (clues across expeditions lead to a legend's lair). Enemies leave **tracks**.
+  You can **make camp** anywhere at night, and **rumours** point you at hidden packs.
+- **Morale** drops with hunger, losses and nightfall, and rises with victories, rest and prayer. Armies at very low morale
+  lose **deserters** at dawn, and the deserters come back later as an enemy band.
+- **Quick card battles.** A preview shows the **threat** (Easy, Even or Deadly) and which of your cards are likely to be hit. Then
+  3 rounds of drawing 3 and playing 1 or 2. Terrain, night, **ambushes** (hit them from behind, or get caught holding still),
+  **combos** (e.g. Shield and Bow), pure-blood and motley armies, and warlord rules all matter. 1×/2× speed and Auto are available.
+  A crushing win lets you **take a prisoner** or ransom one.
+- **If it dies, it dies.** Fallen cards go on the memorial. Survivors earn scars. If every army on the expedition falls, the
+  expedition is lost. In **Hardcore**, the village falls with it.
+- **The village** grows from a campfire to a walled town as you open packs. Each tier lets you **raise a building**
+  (Tavern, Infirmary, Watchtower, Training Yard, Granary, Lantern Shrine). Armies at home are safe and can Farm, Forge, Scout
+  or Guard. Retire veterans as **elders**, **pay respects** at the memorial, and visit the **statues** of the great dead. Between
+  expeditions you may get **visitors** (a trader, a bard, refugees) or **raids** on the storehouse, and sealed packs in store
+  **ripen** into better tiers. Rename armies and pick their **banner colour**. Completing a faction's page in the **book**
+  raises its landmark and gilds its wrappers. Try the **Daily world**: same map for everyone today, with your local best kept.
 
 ## Controls
 
@@ -31,12 +47,16 @@ Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for tou
 |---|---|---|
 | Move the selected army | Thumb stick (bottom left) or tap the ground | WASD / arrows, or click |
 | Switch army | Tap its card (top left) or its banner | Click |
+| Zoom | Pinch, or double-tap | Mouse wheel, or double-click |
+| Send an army home on its own | "Home" on its army card | Same |
+| Full map | Tap the minimap | Click |
 | Dig / forage / rest / send home | Big action button (bottom right) | Click |
 | Open a sealed pack | Packs button → Open, then swipe across the wrapper | Same, drag or click |
 | Battle | Tap cards in your hand, tap an enemy to aim, FIGHT | Same |
 
 Menu → **Low effects** turns off the dynamic lights for weaker phones (or add `?lowfx` to the URL).
-Menu → **Reduced flashes** tones down the pack-reveal flashes.
+Menu → **Reduced flashes** tones down the pack-reveal flashes. The village Menu also has **Text size** (Normal, Large, Huge),
+Music, Sound effects, Vibration, and **Auto-battle easy fights**. Rarity is shown by gem **shape** as well as colour.
 
 ## Run it locally
 
@@ -61,7 +81,7 @@ godot --headless --path . --script tests/run_tests.gd
 godot --headless --path . res://tests/flow_test.tscn
 ```
 
-`run_tests.gd` covers the rules: pack odds and determinism, battle determinism and balance, leader rules,
+`run_tests.gd` (about 550 checks) covers the rules: pack odds and determinism, battle determinism and balance, leader rules,
 world generation, save/reload, and that a pack can't be opened twice. `flow_test.tscn` drives the real scenes:
 dig, open in the field, fight, send home, and lose everything. GitHub Actions runs both on every push and then
 publishes the web build to GitHub Pages.
@@ -74,10 +94,12 @@ Preview hooks for the web build (they never touch your save): `?demo=pack`, `?de
 data/            cards.json (24 card types, abilities, leaders), world.json (factions, pack tiers, village, expedition tuning)
 scripts/core/    data_db.gd (loads data), game_state.gd (profile, saves, village and expedition rules)
 scripts/rules/   pack_rules.gd (seeded pack opening), battle_rules.gd (deterministic quick battle)
-scripts/world/   world_gen.gd, expedition.gd, unit_group.gd, village.gd
-scripts/ui/      battle_view.gd, pack_view.gd, card_view.gd, mini_card.gd, joystick.gd, pointers.gd, ui_kit.gd
-shaders/         holo.gdshader (leader foil)
-tools/gen_art.py placeholder pixel-art generator (writes assets/gen/)
+scripts/world/   world_gen.gd, expedition.gd, unit_group.gd, village.gd, atmosphere.gd (fog/rain/grade), pathing.gd (A*)
+scripts/ui/      battle_view.gd, pack_view.gd, card_view.gd, mini_card.gd, joystick.gd, pointers.gd, minimap.gd, ui_kit.gd
+scripts/core/sound.gd  music crossfades, ambience, sound effects, haptics
+shaders/         holo.gdshader (leader foil), postfx.gdshader (grade), fog.gdshader (drifting fog)
+tools/gen_art.py   placeholder pixel art, normal maps, portraits (writes assets/gen/)
+tools/gen_audio.py placeholder sound effects and music (writes assets/audio/)
 tests/           run_tests.gd, flow_test.tscn
 ```
 
@@ -97,6 +119,16 @@ that lights are the main GPU cost. They are not representative of phones with a 
 The world uses one TileMapLayer (150×150), about 900 decoration sprites, at most 6 representative sprites per army,
 and no physics bodies.
 
+## Look and sound
+
+The art aims at a REPLACED-like mood using generated placeholders: sprites are shaded with a rim light and carry **normal maps**,
+so campfires, lanterns and moonlight wrap around them. A post-process pass adds a soft bloom, cool shadows and warm highlights,
+a vignette and film grain. Drifting fog, rain and snow layers and a dark foreground foliage layer that parallaxes faster than the
+ground add depth, and light shafts rise over fires. **Low effects** turns the lights and the grade off.
+
+All audio is original and synthesised by `tools/gen_audio.py`: sound effects (paper tear, flips, holo chime, hits, horns),
+looping ambience (fire, rain, wind) and a music loop per territory plus night, village and battle.
+
 ## Art placeholders
 
 All art is original and generated by `tools/gen_art.py`. Every image is a placeholder meant to be replaced by hand-made
@@ -111,4 +143,9 @@ pixel art at the same sizes; no code changes are needed.
   abandoned dwelling, palisade, memorial stone, storehouse, bedroll.
 - `assets/gen/cards/`: card frames per rarity, card back. `assets/gen/packs/`: wax-paper wrappers for 5 factions.
 - `assets/gen/icons/`: ration, pack, crown, sword, heart, shield, star, skull, moon, sun, armour.
-- No sound or music yet.
+- `assets/gen/portraits/`: lit card portraits; `cards/gem_*.png`: rarity shapes; `cards/frame_gilded.png`, `scar.png`, `new_stamp.png`.
+- `assets/gen/packs/`: cursed, warlord and legend wrappers; condition overlays (torn, bloodied, dew); gold trim.
+- `assets/gen/props/`: well, fort, shrine, caravan, map scrap, lone leader, cursed cache, clue, lair, warlord tent, footprints.
+- `assets/gen/buildings/`: tavern, infirmary, watchtower, training yard, granary, lantern shrine, statue, faction landmarks.
+- `assets/gen/people/`: elder, villager, trader, bard, refugee. `assets/gen/fx/`: fog noise, light shaft, foreground foliage.
+- `assets/audio/`: generated WAVs, all placeholders too.

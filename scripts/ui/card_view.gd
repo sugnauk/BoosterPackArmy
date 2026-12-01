@@ -61,7 +61,7 @@ func _build() -> void:
 		scar.modulate.a = 0.4 + 0.2 * int(card["sc"])
 		add_child(scar)
 	_gem = UIKit.tex_rect(UIKit.gem(rar), s * 0.9)
-	_gem.position = Vector2(60 - 15, 5) * s
+	_gem.position = Vector2(60 - 16, 37) * s
 	add_child(_gem)
 	var fs := int(round(5.2 * s))
 	_name = _text(t.get("name", "?"), fs, Color(0.16, 0.1, 0.08), Vector2(5, 50), 50)

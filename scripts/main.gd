@@ -60,9 +60,11 @@ func _demo(q: String) -> void:
 		mine["cards"][0]["holo"] = true
 		mine["cards"][1]["sc"] = 2
 		var other := PackRules.open_pack(Data, {"f": "kiln", "tier": "camp", "seed": 77}, 500)
+		other["boss"] = "thorns"
+		var opts := {"night": true, "terrain": "kiln", "ambush": "player", "boss": "thorns", "enemy_bonus": 1}
 		var br := BattleRules.new()
-		br.setup(Data, [mine], other, 4)
+		br.setup(Data, [mine], other, 4, opts)
 		var bv := BattleView.new()
 		layer.add_child(bv)
-		bv.open(br, "War-camp guard (demo)")
+		bv.open(br, "Kettle-Jaw's war-camp (demo)", {"armies": [mine], "enemy": other, "opts": opts})
 		bv.finished.connect(func(_o): get_tree().reload_current_scene())

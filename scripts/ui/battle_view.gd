@@ -69,7 +69,7 @@ func open(rules: BattleRules, title_: String, info_: Dictionary = {}) -> void:
 	intent_label.size = Vector2(vp.x, 26)
 	add_child(intent_label)
 	log_label = UIKit.label("", 22, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
-	log_label.position = Vector2(0, 470)
+	log_label.position = Vector2(0, 220)
 	log_label.size = Vector2(vp.x, 28)
 	add_child(log_label)
 	hand_box = Control.new()
@@ -87,6 +87,7 @@ func open(rules: BattleRules, title_: String, info_: Dictionary = {}) -> void:
 	col.add_theme_constant_override("separation", 10)
 	add_child(col)
 	fight_btn = UIKit.button("FIGHT!", _on_fight, 26, Vector2(210, 70))
+	fight_btn.clip_text = true
 	cmd_btn = UIKit.button("Command", _on_command, 18, Vector2(210, 54))
 	retreat_btn = UIKit.button(_retreat_text(), _on_retreat, 18, Vector2(210, 48))
 	col.add_child(fight_btn)
@@ -351,7 +352,8 @@ func _update_info() -> void:
 	if selected.size() == 2:
 		var cb := br.combo_for(selected[0], selected[1])
 		if not cb.is_empty():
-			fight_btn.text = "FIGHT! (%s)" % cb["name"]
+			fight_btn.text = "COMBO!"
+			intent_label.text = "Combo ready: %s (+%d)" % [cb["name"], int(cb.get("bonus", 0))]
 	retreat_btn.disabled = busy
 
 
