@@ -291,6 +291,15 @@ func _column(i: int, w: float) -> Control:
 	v.add_child(UIKit.label(a["name"], 21, db.arar_color(F["rarity"])))
 	v.add_child(UIKit.button("Lead this army", func(): chosen.emit(i), 22, Vector2(0, 54)))
 	v.add_child(UIKit.label("%s faction   Power %d   %d soldiers" % [str(F["rarity"]).capitalize(), int(a["power"]), ArmyGen.soldier_count(a)], 14, UIKit.DIM))
+	var hc := HomeRules.hero_cards(db, a)
+	var hnames: Array = []
+	for c in hc:
+		if c["k"] != "leader":
+			hnames.append(HomeRules.hero_label(db, c, a["faction"]))
+	var hl := UIKit.label("Hero cards to bring home: %d%s" % [hc.size(), (" (" + ", ".join(hnames) + ", leader)") if not hnames.is_empty() else " (the leader)"],
+		15, UIKit.GOLD)
+	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(hl)
 	var how := UIKit.label("How to play: " + F["play"], 15, UIKit.INK)
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(how)

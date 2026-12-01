@@ -1582,5 +1582,232 @@
     }
    }
   }
+ },
+ "home": {
+  "hero_rarities": [
+   "legendary",
+   "mythic",
+   "secret"
+  ],
+  "resident_per": 3,
+  "hero_weight": 3,
+  "offline_cap_h": 8,
+  "tiers": [
+   {
+    "name": "Campfire",
+    "pop": 0
+   },
+   {
+    "name": "Tents",
+    "pop": 3
+   },
+   {
+    "name": "Huts",
+    "pop": 12
+   },
+   {
+    "name": "Houses",
+    "pop": 30
+   },
+   {
+    "name": "Town",
+    "pop": 60
+   },
+   {
+    "name": "City",
+    "pop": 110
+   }
+  ],
+  "jobs": {
+   "woodcutting": {
+    "name": "Woodcutting",
+    "building": "lumber",
+    "gold": 1.5
+   },
+   "fishing": {
+    "name": "Fishing",
+    "building": "dock",
+    "gold": 2.0
+   },
+   "mining": {
+    "name": "Mining",
+    "building": "quarry",
+    "gold": 1.0,
+    "salvage": 0.3
+   },
+   "smithing": {
+    "name": "Smithing",
+    "building": "forge",
+    "salvage": 0.6
+   },
+   "trading": {
+    "name": "Trading",
+    "building": "market",
+    "gold": 3.0
+   },
+   "drilling": {
+    "name": "Drilling",
+    "building": "training",
+    "xp": 3.0
+   },
+   "guard": {
+    "name": "Guard",
+    "building": "watchtower",
+    "gold": 0.75,
+    "guard": true
+   }
+  },
+  "default_job": {
+   "infantry": "woodcutting",
+   "pikemen": "woodcutting",
+   "archer": "fishing",
+   "horse_archer": "trading",
+   "cavalry": "trading",
+   "gunner": "mining",
+   "heavy": "guard",
+   "berserker": "mining",
+   "healer": "trading",
+   "mage": "smithing",
+   "elephant": "woodcutting"
+  },
+  "buildings": {
+   "lumber": {
+    "name": "Lumber Yard",
+    "cost": 0,
+    "tier": 0,
+    "sprite": "home/lumber"
+   },
+   "dock": {
+    "name": "Fishing Dock",
+    "cost": 80,
+    "tier": 1,
+    "sprite": "home/dock"
+   },
+   "watchtower": {
+    "name": "Watchtower",
+    "cost": 120,
+    "tier": 1,
+    "sprite": "buildings/b_watchtower"
+   },
+   "training": {
+    "name": "Training Yard",
+    "cost": 200,
+    "tier": 2,
+    "sprite": "buildings/b_training"
+   },
+   "quarry": {
+    "name": "Quarry",
+    "cost": 160,
+    "tier": 2,
+    "sprite": "home/quarry"
+   },
+   "forge": {
+    "name": "Forge",
+    "cost": 260,
+    "tier": 3,
+    "sprite": "home/forge"
+   },
+   "market": {
+    "name": "Market",
+    "cost": 350,
+    "tier": 3,
+    "sprite": "home/market"
+   }
+  },
+  "hero_mult": {
+   "legendary": 2.0,
+   "mythic": 3.0,
+   "secret": 4.0
+  },
+  "finish_mult": 1.5,
+  "styles": {
+   "militia": "marsh",
+   "english": "marsh",
+   "vikings": "frost",
+   "teutonic": "frost",
+   "undead": "frost",
+   "forgotten": "frost",
+   "mongols": "steppe",
+   "persians": "steppe",
+   "gurkhas": "steppe",
+   "elephants": "steppe",
+   "janissaries": "kiln",
+   "spartans": "kiln",
+   "roman": "kiln",
+   "terracotta": "kiln",
+   "samurai": "tide",
+   "celestial": "tide"
+  },
+  "old_factions": {
+   "marsh": "militia",
+   "frost": "vikings",
+   "steppe": "mongols",
+   "kiln": "spartans",
+   "tide": "english"
+  },
+  "names": [
+   "Aldo",
+   "Bram",
+   "Cora",
+   "Dunn",
+   "Edda",
+   "Fenn",
+   "Gwen",
+   "Hale",
+   "Ivo",
+   "Jory",
+   "Kara",
+   "Lio",
+   "Mara",
+   "Nils",
+   "Orla",
+   "Pell",
+   "Quin",
+   "Rhea",
+   "Sten",
+   "Tova",
+   "Ulf",
+   "Vera",
+   "Wynn",
+   "Yara",
+   "Zev",
+   "Anouk",
+   "Bero",
+   "Cyra",
+   "Dag",
+   "Elsa",
+   "Faro",
+   "Ines",
+   "Kenji",
+   "Leif",
+   "Mei",
+   "Omar",
+   "Pia",
+   "Ravi",
+   "Sora",
+   "Tariq"
+  ],
+  "epithets": [
+   "the Stout",
+   "the Quick",
+   "Ironhand",
+   "the Quiet",
+   "Longstride",
+   "the Lucky",
+   "Oathkeeper",
+   "the Bold",
+   "Ashborn",
+   "the Patient",
+   "Two-Scars",
+   "the Tall",
+   "Stormeye",
+   "the Steady",
+   "Redcloak",
+   "the Wise",
+   "Brightblade",
+   "the Grim",
+   "Swiftfoot",
+   "the Kind"
+  ]
  }
 }

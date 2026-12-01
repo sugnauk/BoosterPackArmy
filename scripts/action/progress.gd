@@ -60,10 +60,14 @@ static func ensure(p: Dictionary, db: DataDB) -> String:
 				leg[tid] = int(col[tid].get("c", 0))
 			b["journal"]["legacy"] = leg
 			b["records"]["legacy"] = p.get("stats", {}).duplicate()
-			note = "Welcome to the new camp. Your old village is kept (Settings, Visit the old village) and its collection book is in the Journal."
+			note = "Welcome home. Your old armies have settled in the village (their special cards are heroes now), and the old collection book is in the Journal."
 			if silver > 0:
 				note += " Its %d Silver became %d Gold." % [silver, silver]
+	HomeRules.ensure(p, db, Time.get_unix_time_from_system())
 	if b["run"] is Dictionary:
+		var r: Dictionary = b["run"]
+		HomeRules.settle(db, b, r["army"], [], false, r.get("region", "greenmarch"), int(b["runs"]))
+		b["village"]["arrivals"] = []
 		b["run"] = null
 		b["records"]["deaths"] = int(b["records"]["deaths"]) + 1
 		b["runs"] = int(b["runs"]) + 1
@@ -425,10 +429,12 @@ static func finish_run(db: DataDB, b: Dictionary, result: Dictionary) -> Diction
 	hall.sort_custom(func(x, y): return int(x["score"]) > int(y["score"]))
 	if hall.size() > 12:
 		hall.resize(12)
+	var home := HomeRules.settle(db, b, result["army"], result.get("squad_alive", []), extracted, result["region"], run_idx)
 	b["runs"] = run_idx + 1
 	b["run"] = null
 	return {"gold": gold, "salvage": salv, "items": items, "sealed": sealed, "renown": renown, "xp": xp, "levels": lv,
-		"score": score, "hall": hall.has(entry)}
+		"score": score, "hall": hall.has(entry), "heroes_home": home["heroes_home"], "heroes_lost": home["heroes_lost"],
+		"residents": home["residents"]}
 
 
 # ------------------------------------------------------------------ prestige

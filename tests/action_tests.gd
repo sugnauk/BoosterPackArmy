@@ -23,6 +23,7 @@ func _init() -> void:
 	test_doctrines()
 	test_commands()
 	test_progress()
+	test_home()
 	test_benchmark()
 	print("action tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -285,6 +286,79 @@ func test_commands() -> void:
 
 func test_progress() -> void:
 	pass
+
+
+func _bpa() -> Dictionary:
+	var p := {"bpa": Progress.fresh()}
+	HomeRules.ensure(p, db, 1000.0)
+	return p["bpa"]
+
+
+func test_home() -> void:
+	# hero rule
+	ok(HomeRules.is_hero_card(db, {"k": "unit", "r": "mythic", "fin": ""}), "mythic cards are heroes")
+	ok(HomeRules.is_hero_card(db, {"k": "unit", "r": "common", "fin": "golden"}), "finished cards are heroes")
+	ok(HomeRules.is_hero_card(db, {"k": "leader", "r": "common", "fin": ""}), "the leader is a hero")
+	ok(not HomeRules.is_hero_card(db, {"k": "unit", "r": "epic", "fin": ""}), "a plain epic is not a hero")
+	var army := {"faction": "terracotta", "cards": [
+		{"k": "faction", "f": "terracotta", "r": "mythic", "fin": ""},
+		{"k": "unit", "cls": "infantry", "name": "Terracotta Warrior", "n": 18, "r": "secret", "fin": ""},
+		{"k": "unit", "cls": "archer", "name": "Terracotta Crossbowman", "n": 9, "r": "common", "fin": ""},
+		{"k": "unit", "cls": "cavalry", "name": "Clay Horseman", "n": 3, "r": "rare", "fin": "holo"},
+		{"k": "leader", "id": "captain", "r": "common", "fin": ""}]}
+	ok(HomeRules.hero_cards(db, army).size() == 4, "four hero cards (mythic faction, secret unit, holo unit, leader)")
+	# extraction: the cavalry squad died, the others survived
+	var b := _bpa()
+	var out := HomeRules.settle(db, b, army, [12, 9, 0], true, "greenmarch", 0)
+	ok(out["heroes_home"].size() == 3 and out["heroes_lost"].size() == 1, "heroes come home only with survivors (%d home, %d lost)" % [out["heroes_home"].size(), out["heroes_lost"].size()])
+	ok(b["village"]["lost"].size() == 1 and b["village"]["lost"][0]["card"]["cls"] == "cavalry", "the dead holo cavalry is recorded as lost")
+	ok(out["residents"] == 3 + 3, "survivors move in at 1 per 3 soldiers (%d)" % out["residents"])
+	ok(HomeRules.heroes(b).size() == 3, "three heroes live in the village")
+	ok(b["village"]["arrivals"].size() == 9, "arrivals queued for the welcome parade")
+	# death: nothing comes home, every hero card is lost
+	var b2 := _bpa()
+	var out2 := HomeRules.settle(db, b2, army, [12, 9, 3], false, "frostreach", 0)
+	ok(out2["heroes_home"].is_empty() and out2["heroes_lost"].size() == 4 and b2["village"]["residents"].is_empty(), "a death brings nobody home")
+	# growth
+	ok(HomeRules.tier(db, _bpa()) == 0, "an empty village is a campfire")
+	ok(HomeRules.population(db, b) == 3 * 3 + 6 and HomeRules.tier(db, b) == 2, "heroes count triple toward growth (pop %d, tier %d)" % [HomeRules.population(db, b), HomeRules.tier(db, b)])
+	# jobs and buildings
+	b["gold"] = 1000
+	ok(not HomeRules.build(db, b, "market"), "the market needs a bigger village")
+	ok(HomeRules.build(db, b, "dock") and int(b["gold"]) == 920, "build a dock for 80 gold")
+	var rid := int(b["village"]["residents"][0]["id"])
+	ok(HomeRules.set_job(db, b, rid, "fishing"), "assign a resident to fishing")
+	ok(not HomeRules.set_job(db, b, rid, "trading"), "can't trade without a market")
+	var rt := HomeRules.rates(db, b)
+	b["village"]["last_tick"] = 0.0
+	var g0 := int(b["gold"])
+	var got := HomeRules.accrue(db, b, 3.0 * 3600.0)
+	ok(absf(int(got["gold"]) - float(rt["gold"]) * 3.0) <= 1.0 and int(b["gold"]) == g0 + int(got["gold"]), "three hours of work earn gold (%d)" % int(got["gold"]))
+	var got2 := HomeRules.accrue(db, b, 3.0 * 3600.0 + 48.0 * 3600.0)
+	ok(absf(int(got2["gold"]) - float(rt["gold"]) * 8.0) <= 1.0, "time away is capped at 8 hours")
+	var hero_r: Dictionary = HomeRules.heroes(b)[0]
+	var plain: Dictionary = {}
+	for r in b["village"]["residents"]:
+		if not r.get("hero", false):
+			plain = r
+	ok(HomeRules.worker_mult(db, hero_r) > HomeRules.worker_mult(db, plain) * 1.5, "heroes work harder")
+	# old village armies convert once
+	var p := {"bpa": Progress.fresh(), "village": {"armies": [{"faction": "frost", "cards": [
+		{"t": "reed_shield", "fin": "holo", "lead": true}, {"t": "rain_bow", "fin": ""}, {"t": "dire_wolf", "fin": ""}]}]}}
+	HomeRules.ensure(p, db, 5.0)
+	ok(p["bpa"]["village"]["residents"].size() == 2, "old soldiers settle in (monsters don't)")
+	ok(HomeRules.heroes(p["bpa"]).size() == 1, "the old holo leader becomes a hero")
+	HomeRules.ensure(p, db, 6.0)
+	ok(p["bpa"]["village"]["residents"].size() == 2, "conversion only happens once")
+	# a bigger village stays cheap to reason about
+	var big := _bpa()
+	for k in 400:
+		HomeRules.add_resident(db, big, "militia", "infantry", "common", "", {}, 1)
+	ok(HomeRules.tier(db, big) == 5, "400 residents make a city")
+	var t0 := Time.get_ticks_usec()
+	for k in 100:
+		HomeRules.rates(db, big)
+	ok((Time.get_ticks_usec() - t0) / 100.0 < 3000.0, "rates for 400 residents are cheap")
 
 
 func test_benchmark() -> void:

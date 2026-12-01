@@ -42,6 +42,7 @@ var hud: CanvasLayer
 var hp_bar: ProgressBar
 var hp_lbl: Label
 var army_lbl: Label
+var heroes: Array = []  # {card, squad, view, lbl, lost}
 var phase_lbl: Label
 var obj_lbl: Label
 var gold_lbl: Label
@@ -231,6 +232,7 @@ func _build_hud() -> void:
 	tl.add_child(hp_bar)
 	army_lbl = UIKit.label("", 16, UIKit.INK)
 	tl.add_child(army_lbl)
+	_build_heroes(tl)
 	# top centre: phase and objective, boss bar
 	var tc := VBoxContainer.new()
 	tc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -321,6 +323,67 @@ func _build_hud() -> void:
 	btn["interact"].pressed.connect(_interact)
 	btn["dodge"].pressed.connect(func(): _key_prev["dodge_btn"] = true)
 	_refresh_hud()
+
+
+## "Bringing home": the army's hero cards (Legendary+, finished, the leader) with their surviving soldiers.
+## They only join your collection if you extract with them alive.
+func _build_heroes(parent: Control) -> void:
+	var hc := HomeRules.hero_cards(db, army)
+	if hc.is_empty():
+		return
+	parent.add_child(UIKit.label("Bringing home:", 13, UIKit.GOLD))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+	var sq := HomeRules.squad_of_cards(army)
+	var rings := {}
+	for ci in army["cards"].size():
+		var c: Dictionary = army["cards"][ci]
+		if not HomeRules.is_hero_card(db, c):
+			continue
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 0)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var view := ACard.new().setup(c, army["faction"], 0.45, true)
+		col.add_child(view)
+		var lbl := UIKit.label("", 12, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+		col.add_child(lbl)
+		row.add_child(col)
+		heroes.append({"card": c, "squad": int(sq[ci]), "view": view, "lbl": lbl, "lost": false})
+		if int(sq[ci]) >= 0:
+			rings[int(sq[ci])] = db.arar_color(c["r"]) if str(c.get("fin", "")) == "" else Color(0.7, 1.0, 1.0)
+	fx.hero_squads = rings
+
+
+func _squad_alive() -> Array:
+	var out: Array = []
+	out.resize(sim.army_build.get("squads", []).size())
+	out.fill(0)
+	for i in range(1, sim.n):
+		if sim.alive[i] == 1 and sim.team[i] == 0 and sim.squad[i] >= 0 and not (sim.flags[i] & BattleSim.F_SPECTRAL):
+			out[sim.squad[i]] += 1
+	return out
+
+
+func _hero_tick() -> int:
+	var alive := _squad_alive()
+	var safe := 0
+	for h in heroes:
+		var n: int = alive[h["squad"]] if h["squad"] >= 0 else (0 if sim.general_dead else 1)
+		var lbl: Label = h["lbl"]
+		lbl.text = str(n) if h["squad"] >= 0 else ("safe" if n > 0 else "X")
+		if n > 0:
+			safe += 1
+		elif not h["lost"]:
+			h["lost"] = true
+			(h["view"] as Control).modulate = Color(0.35, 0.3, 0.3)
+			lbl.text = "lost"
+			lbl.add_theme_color_override("font_color", UIKit.RED)
+			if not sim.general_dead:
+				toast("Your %s are lost." % HomeRules.hero_label(db, h["card"], army["faction"]), UIKit.RED)
+				Sound.sfx("death", -2.0)
+	return safe
 
 
 func _bar(col: Color, sz: Vector2) -> ProgressBar:
@@ -790,6 +853,7 @@ func _refresh_hud() -> void:
 	if sim.mode == BattleSim.Mode.HOLD:
 		t += "  HOLDING"
 	army_lbl.text = t
+	_hero_tick()
 	var P := director.phase()
 	phase_lbl.text = "%s   %d:%02d" % [P["name"], int(time) / 60, int(time) % 60]
 	if extract_i >= 0:
@@ -876,6 +940,8 @@ func _open_menu() -> void:
 	var v := _overlay()
 	v.add_child(UIKit.label("Paused", 32, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	var F: Dictionary = db.factions_a[army["faction"]]
+	if not heroes.is_empty():
+		v.add_child(UIKit.label("Heroes coming home if you extract now: %d of %d" % [_hero_tick(), heroes.size()], 17, UIKit.GOLD))
 	var how := UIKit.label("%s\n%s\nWeak to: %s" % [F["name"], F["play"], F["weakness"]], 16, UIKit.INK)
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(how)
@@ -949,7 +1015,8 @@ func _finish(extracted: bool) -> void:
 		return
 	state = "done"
 	var result := {"extracted": extracted, "time": time, "stats": sim.stats, "boss_ids": boss_ids, "kills_by": sim.kills_by,
-		"loot": loot, "army": army, "region": run["region"], "started": sim.start_soldiers, "survivors": sim.soldiers_alive()}
+		"loot": loot, "army": army, "region": run["region"], "started": sim.start_soldiers, "survivors": sim.soldiers_alive(),
+		"squad_alive": _squad_alive()}
 	var summary := Progress.finish_run(db, b, result)
 	Game.save()
 	Sound.sfx("victory" if extracted else "defeat")
@@ -974,8 +1041,20 @@ func _finish(extracted: bool) -> void:
 	lines.append("XP +%d%s" % [int(summary["xp"]), ("   LEVEL UP!" if int(summary["levels"]) > 0 else "")])
 	if summary["hall"]:
 		lines.append("Entered the Hall of Fame!")
+	var hh: Array = []
+	for c in summary["heroes_home"]:
+		hh.append(HomeRules.hero_label(db, c, army["faction"]))
+	var hl: Array = []
+	for c in summary["heroes_lost"]:
+		hl.append(HomeRules.hero_label(db, c, army["faction"]))
+	if not hh.is_empty():
+		lines.append("HEROES HOME: " + ", ".join(hh))
+	if extracted:
+		lines.append("%d survivors move into the village." % (int(summary["residents"]) + hh.size()))
+	if not hl.is_empty():
+		lines.append("Lost forever: " + ", ".join(hl))
 	var lab := UIKit.label("\n".join(lines), 18, UIKit.INK)
 	lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(lab)
-	v.add_child(UIKit.label("The army is spent either way. Open new boosters at camp.", 14, UIKit.DIM))
-	v.add_child(UIKit.button("Return to camp", func(): ended.emit(summary), 24))
+	v.add_child(UIKit.label("The army is spent either way. Open new boosters at home.", 14, UIKit.DIM))
+	v.add_child(UIKit.button("Return home", func(): ended.emit(summary), 24))

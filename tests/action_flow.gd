@@ -86,6 +86,24 @@ func _ready() -> void:
 	check(field.state == "done", "holding the point extracts")
 	check(int(b["gold"]) >= gold_before + 100, "extraction banks the gold")
 	check(b["run"] == null, "the run is over and the army is spent")
+	check(b["village"]["residents"].size() > 0, "survivors moved into the village")
+	var home := Home.new()
+	add_child(home)
+	await frames(5)
+	check(home.actors.size() > 0, "residents walk around the home screen (%d)" % home.actors.size())
+	check(home.camp != null and home.camp.embedded, "the camp menu is the home screen's side panel")
+	for t in Camp.TABS:
+		home.camp._set_tab(t[0])
+		await frames(1)
+	home._toggle_panel()
+	await frames(2)
+	check(not home.camp.visible, "the menu tucks away")
+	b["village"]["last_tick"] = Time.get_unix_time_from_system() - 3.0 * 3600.0
+	var g_before := int(b["gold"])
+	home.tick_t = 99.0
+	await frames(2)
+	check(int(b["gold"]) > g_before, "three hours of village work pay out (%d)" % (int(b["gold"]) - g_before))
+	home.queue_free()
 	var axe := {}
 	for it in b["stash"]:
 		if it["id"] == "war_axe":

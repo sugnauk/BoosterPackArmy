@@ -169,6 +169,63 @@ def icons():
     ic("extract", lambda d: (d.polygon([(5, 0), (10, 5), (7, 5), (7, 10), (3, 10), (3, 5), (0, 5)], fill=G.rgba((120, 230, 160)))))
 
 
+def home_art():
+    def b(name, w, h, fn):
+        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        fn(d, w, h)
+        img = G.rim_shade(G.outline(img))
+        G.save(img, "home", name + ".png")
+        G.save(G.normal_map(img), "home", name + "_n.png")
+    wood = (120, 85, 50); dark = (80, 56, 34); stone = (140, 140, 150)
+    def lumber(d, w, h):
+        for k in range(3):
+            G.rect(d, 3 + k * 2, 14 - k * 4, 26 - k * 2, 17 - k * 4, wood)
+            for x in (3 + k * 2, 26 - k * 2):
+                d.ellipse((x - 2, 14 - k * 4, x + 1, 17 - k * 4), fill=G.rgba((190, 150, 100)))
+        G.rect(d, 26, 18, 30, 22, dark); G.rect(d, 27, 12, 28, 18, wood); G.rect(d, 26, 11, 30, 13, (180, 185, 195))
+    def dock(d, w, h):
+        G.rect(d, 0, 12, 39, 15, wood)
+        for x in range(0, 40, 4):
+            G.rect(d, x, 12, x, 15, dark)
+        for x in (2, 14, 26, 37):
+            G.rect(d, x, 15, x + 1, 21, dark)
+        G.rect(d, 30, 4, 30, 12, dark); d.line((30, 4, 38, 10), fill=G.rgba((220, 220, 200)))
+        d.ellipse((6, 7, 13, 12), fill=G.rgba((150, 110, 70)))
+    def quarry(d, w, h):
+        for (x, y, r, c) in ((4, 10, 8, stone), (14, 6, 10, (120, 120, 130)), (22, 12, 8, (160, 158, 165))):
+            d.ellipse((x, y, x + r * 1.3, y + r), fill=G.rgba(c))
+        G.rect(d, 2, 18, 9, 22, (110, 80, 60)); G.rect(d, 3, 16, 8, 18, (150, 150, 160))
+    def forge(d, w, h):
+        G.rect(d, 3, 10, 28, 26, (110, 90, 80)); d.polygon([(1, 11), (15, 2), (30, 11)], fill=G.rgba((90, 50, 40)))
+        G.rect(d, 22, 0, 25, 7, (90, 90, 95)); G.rect(d, 8, 16, 14, 26, (40, 30, 30)); G.rect(d, 9, 20, 13, 25, (255, 140, 40))
+        G.rect(d, 17, 19, 25, 21, (70, 70, 80)); G.rect(d, 19, 21, 23, 25, (60, 60, 70))
+    def market(d, w, h):
+        G.rect(d, 3, 8, 4, 22, dark); G.rect(d, 25, 8, 26, 22, dark)
+        for k in range(6):
+            G.rect(d, 1 + k * 5, 4, 5 + k * 5, 9, (210, 60, 60) if k % 2 == 0 else (240, 230, 210))
+        G.rect(d, 2, 15, 27, 18, wood)
+        for k, c in enumerate(((230, 180, 60), (120, 180, 80), (200, 90, 60), (160, 120, 200))):
+            d.ellipse((4 + k * 6, 12, 8 + k * 6, 15), fill=G.rgba(c))
+    def lamp(d, w, h):
+        G.rect(d, 2, 6, 3, 23, (60, 55, 60)); G.rect(d, 0, 2, 5, 6, (255, 220, 140)); G.rect(d, 0, 2, 5, 2, (60, 55, 60))
+    def plinth(d, w, h):
+        G.rect(d, 1, 3, 18, 9, (170, 165, 160)); G.rect(d, 0, 1, 19, 3, (200, 195, 190))
+    def wall(d, w, h):
+        G.rect(d, 0, 4, 15, 15, (130, 130, 140))
+        for y in (4, 8, 12):
+            d.line((0, y, 15, y), fill=G.rgba((100, 100, 110)))
+        for x in range(0, 16, 4):
+            G.rect(d, x, 1, x + 1, 4, (150, 150, 160))
+    def hero_home(d, w, h):
+        G.rect(d, 3, 12, 28, 30, (200, 190, 170)); d.polygon([(0, 13), (16, 1), (31, 13)], fill=G.rgba((70, 80, 140)))
+        G.rect(d, 13, 21, 18, 30, (80, 56, 34)); G.rect(d, 6, 16, 10, 20, (255, 220, 140)); G.rect(d, 21, 16, 25, 20, (255, 220, 140))
+        G.rect(d, 15, 0, 16, 3, (255, 215, 90))
+    b("lumber", 32, 24, lumber); b("dock", 40, 22, dock); b("quarry", 34, 24, quarry); b("forge", 32, 28, forge)
+    b("market", 30, 24, market); b("lamp", 6, 24, lamp); b("plinth", 20, 10, plinth); b("wall", 16, 16, wall)
+    b("hero_home", 32, 32, hero_home)
+
+
 def main():
     os.makedirs(os.path.join(G.OUT, "army"), exist_ok=True)
     sizes = {}
@@ -176,6 +233,8 @@ def main():
         for u in F["units"]:
             sizes[f"{fid}_{u['cls']}"] = soldier_strip(fid, F, u)
     general_strip()
+    os.makedirs(os.path.join(G.OUT, "home"), exist_ok=True)
+    home_art()
     card_frames()
     wrappers()
     icons()

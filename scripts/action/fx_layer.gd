@@ -9,6 +9,7 @@ var numbers: Array = []
 var markers: Array = []  # {pos, r, col, t}
 var rings: Array = []    # persistent ground rings set by the field each frame: [pos, r, col, fill]
 var gen_aim := Vector2.RIGHT
+var hero_squads := {}  # squad index -> ring colour (cards worth bringing home)
 var charge_ratio := 0.0
 var swing_t := 0.0
 var font: Font
@@ -70,6 +71,10 @@ func _draw() -> void:
 			draw_set_transform(g(rg[0]), 0, Vector2(1, FLAT))
 			draw_arc(Vector2.ZERO, float(rg[1]) + 4.0, -PI / 2, -PI / 2 + TAU * float(rg[3]), 40, Color(0.6, 1, 0.7), 3.0)
 			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	if not hero_squads.is_empty():
+		for i in range(1, sim.n):
+			if sim.alive[i] == 1 and sim.team[i] == 0 and hero_squads.has(sim.squad[i]):
+				_ellipse(sim.pos[i], 5.5, Color(hero_squads[sim.squad[i]], 0.85), false, 1.0)
 	# general marker and aim
 	if sim.alive[0] == 1:
 		var gp := sim.pos[0]

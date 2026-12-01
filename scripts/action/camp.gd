@@ -1,7 +1,7 @@
 class_name Camp
 extends Control
 ## The hub between expeditions: buy and open boosters, pick an army, equip the general, trade, upgrade,
-## read the journal and Hall of Fame, and prestige. The old village is still reachable as a keepsake.
+## read the journal and Hall of Fame, and prestige. Embedded in the Home screen as its side panel (the live village shows behind).
 
 signal deploy(run: Dictionary)
 signal to_village
@@ -15,20 +15,24 @@ var xp_bar: ProgressBar
 var msg: Label
 var sealed_pick: Array = []
 var booster: BoosterView
-var nav: VBoxContainer
-const TABS := [["expedition", "Expedition"], ["general", "General"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
+var nav: Container
+var embedded := false
+signal changed
+const TABS := [["expedition", "Expedition"], ["village", "Village"], ["heroes", "Heroes"], ["general", "General"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
 	["journal", "Journal"], ["hall", "Hall of Fame"], ["prestige", "Prestige"], ["settings", "Settings"]]
 
 
 func _ready() -> void:
 	db = Data
 	b = Game.p["bpa"]
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if not embedded:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.06, 0.09)
+	bg.color = Color(0.07, 0.06, 0.09, 0.9 if embedded else 1.0)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(bg)
-	if get_viewport_rect().size.y >= 600.0:
+	if not embedded and get_viewport_rect().size.y >= 600.0:
 		_scenery()
 	var outer := VBoxContainer.new()
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -40,8 +44,10 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 14)
 	outer.add_child(top)
-	top.add_child(UIKit.label("CAMP", 30, UIKit.GOLD))
-	header = UIKit.label("", 19, UIKit.INK)
+	if not embedded:
+		top.add_child(UIKit.label("HOME", 30, UIKit.GOLD))
+	header = UIKit.label("", 17 if embedded else 19, UIKit.INK)
+	header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(header)
 	xp_bar = ProgressBar.new()
@@ -54,20 +60,31 @@ func _ready() -> void:
 	msg = UIKit.label("", 16, UIKit.GREEN)
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	outer.add_child(msg)
-	var body := HBoxContainer.new()
+	var body: BoxContainer = VBoxContainer.new() if embedded else HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 12)
+	body.add_theme_constant_override("separation", 8 if embedded else 12)
 	outer.add_child(body)
-	var nav_scroll := ScrollContainer.new()
-	nav_scroll.custom_minimum_size = Vector2(196, 0)
-	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(nav_scroll)
-	nav = VBoxContainer.new()
-	nav.custom_minimum_size = Vector2(186, 0)
-	nav.add_theme_constant_override("separation", 5)
-	nav_scroll.add_child(nav)
-	for t in TABS:
-		nav.add_child(UIKit.button(t[1], _set_tab.bind(t[0]), 19, Vector2(186, 46)))
+	if embedded:
+		# a wrapping strip of tabs across the top of the panel
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 4)
+		flow.add_theme_constant_override("v_separation", 4)
+		body.add_child(flow)
+		nav = flow
+		for t in TABS:
+			nav.add_child(UIKit.button(t[1], _set_tab.bind(t[0]), 15, Vector2(0, 40)))
+	else:
+		var nav_scroll := ScrollContainer.new()
+		nav_scroll.custom_minimum_size = Vector2(196, 0)
+		nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		body.add_child(nav_scroll)
+		var vnav := VBoxContainer.new()
+		vnav.custom_minimum_size = Vector2(186, 0)
+		vnav.add_theme_constant_override("separation", 5)
+		nav_scroll.add_child(vnav)
+		nav = vnav
+		for t in TABS:
+			nav.add_child(UIKit.button(t[1], _set_tab.bind(t[0]), 19, Vector2(186, 46)))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -82,7 +99,7 @@ func _ready() -> void:
 		_say(Game.bpa_note)
 		Game.bpa_note = ""
 	elif int(b["runs"]) == 0:
-		_say("Welcome, General. Open boosters, pick one army, and lead it into the wild. Bring it home alive with loot, or lose it trying.")
+		_say("Welcome, General. Open boosters, pick one army, and lead it into the wild. Bring its rare and special cards home alive and they join your village as heroes. Die, and they're gone.")
 	_refresh()
 
 
@@ -128,9 +145,19 @@ func _set_tab(t: String) -> void:
 func _save_refresh() -> void:
 	Game.save()
 	_refresh()
+	changed.emit()
 
 
 func _refresh() -> void:
+	refresh_header()
+	for i in TABS.size():
+		var bt: Button = nav.get_child(i)
+		bt.modulate = Color(1.25, 1.1, 0.8) if TABS[i][0] == tab else Color.WHITE
+	UIKit.clear(content)
+	call("_tab_" + tab)
+
+
+func refresh_header() -> void:
 	var lv := int(b["level"])
 	header.text = "Gold %d    Salvage %d    Renown %d    Level %d%s" % [int(b["gold"]), int(b["salvage"]), int(b["renown"]), lv,
 		("    Prestige %d" % int(b["prestige"])) if int(b["prestige"]) > 0 else ""]
@@ -138,11 +165,6 @@ func _refresh() -> void:
 	xp_bar.min_value = bounds.x
 	xp_bar.max_value = bounds.y
 	xp_bar.value = int(b["xp"])
-	for i in TABS.size():
-		var bt: Button = nav.get_child(i)
-		bt.modulate = Color(1.25, 1.1, 0.8) if TABS[i][0] == tab else Color.WHITE
-	UIKit.clear(content)
-	call("_tab_" + tab)
 
 
 func _h(t: String) -> void:
@@ -232,7 +254,7 @@ func _open_boosters(tid: String) -> void:
 	var armies := Progress.open_all(db, b, packs)
 	Game.save()
 	booster = BoosterView.new()
-	add_child(booster)
+	(get_parent() if embedded else self).add_child(booster)
 	var rr := func(a: Dictionary) -> Dictionary:
 		var r := Progress.reroll(db, b, a)
 		Game.save()
@@ -439,8 +461,105 @@ func _tab_settings() -> void:
 			_save_refresh()
 		sizes.append(UIKit.button(opt[1], set_size, 15, Vector2(90, 44)))
 	_row("Text size", UIKit.INK, sizes)
-	_h("The old village")
-	_p("Your village from the earlier version of the game is kept as it was. Visit it for old times' sake (it plays the old card-battle mode).", UIKit.DIM, 15)
-	content.add_child(UIKit.button("Visit the old village", func(): to_village.emit(), 18, Vector2(280, 50)))
 	_h("Controls")
 	_p("Desktop: WASD move, mouse aim, LMB attack (hold for a charged sweep), RMB block (just before a hit: parry), Space dodge, Q/E gear abilities, R army ability, 1 Rally, 2 Charge, 3 Hold, 4 Retreat, F use, Esc pause.\nTouch: left stick to move; buttons on the right. Attacks auto-aim at the nearest monster; commands aim at the nearest enemy group.", UIKit.INK, 14)
+
+
+# ------------------------------------------------------------------ village and heroes
+func _tab_village() -> void:
+	var H: Dictionary = db.act["home"]
+	var V: Dictionary = b["village"]
+	var t := HomeRules.tier(db, b)
+	var nxt := HomeRules.next_tier_pop(db, b)
+	_h("%s: %d people, %d heroes" % [H["tiers"][t]["name"], V["residents"].size(), HomeRules.heroes(b).size()])
+	_p("Village size %d%s. Heroes count %dx. Survivors you bring home move in." % [HomeRules.population(db, b),
+		(", next tier at %d" % nxt) if nxt > 0 else " (largest)", int(H["hero_weight"])], UIKit.DIM, 15)
+	var rt := HomeRules.rates(db, b)
+	_p("Earning per hour: %.0f gold, %.1f salvage, %.0f XP. Keeps earning while you're away (up to %d hours)." % [float(rt["gold"]),
+		float(rt["salvage"]), float(rt["xp"]), int(H["offline_cap_h"])], UIKit.GREEN, 15)
+	_h("Buildings")
+	for id in H["buildings"]:
+		var B: Dictionary = H["buildings"][id]
+		var built: bool = V["buildings"].has(id)
+		var jobs: Array = []
+		for j in H["jobs"]:
+			if H["jobs"][j]["building"] == id:
+				jobs.append(H["jobs"][j]["name"])
+		var btns: Array = []
+		var text := "%s (%s)" % [B["name"], ", ".join(jobs)]
+		if built:
+			text += ": built"
+		else:
+			var bt := UIKit.button("Build %d" % int(B["cost"]), func(): HomeRules.build(db, b, id); _save_refresh(), 15, Vector2(120, 42))
+			bt.disabled = not HomeRules.can_build(db, b, id)
+			if t < int(B["tier"]):
+				text += ": needs %s" % H["tiers"][int(B["tier"])]["name"]
+			btns.append(bt)
+		_row(text, UIKit.INK if built else UIKit.DIM, btns)
+	_h("Residents")
+	if V["residents"].is_empty():
+		_p("Nobody lives here yet. Extract with soldiers alive and they'll move in.", UIKit.DIM)
+		return
+	var job_ids: Array = []
+	for j in H["jobs"]:
+		if V["buildings"].has(H["jobs"][j]["building"]):
+			job_ids.append(j)
+	var list: Array = V["residents"].duplicate()
+	list.sort_custom(func(x, y):
+		if x.get("hero", false) != y.get("hero", false):
+			return x.get("hero", false)
+		return db.arar_index(x["r"]) > db.arar_index(y["r"]))
+	var shown := 0
+	for r in list:
+		if shown >= 80:
+			_p("...and %d more." % (list.size() - shown), UIKit.DIM, 14)
+			break
+		shown += 1
+		var ob := OptionButton.new()
+		ob.custom_minimum_size = Vector2(150, 40)
+		for k in job_ids.size():
+			ob.add_item(H["jobs"][job_ids[k]]["name"], k)
+			if job_ids[k] == r["job"]:
+				ob.select(k)
+		var rid := int(r["id"])
+		ob.item_selected.connect(func(k: int): HomeRules.set_job(db, b, rid, job_ids[k]); Game.save(); changed.emit())
+		var who := "%s%s, %s %s" % ["HERO " if r.get("hero", false) else "", r["name"], db.factions_a[r["f"]]["name"], db.units_a[r["cls"]]["name"]]
+		_row(who, db.arar_color(r["r"]) if r.get("hero", false) or db.arar_index(r["r"]) >= 2 else UIKit.INK, [ob])
+
+
+func _tab_heroes() -> void:
+	var hs := HomeRules.heroes(b)
+	var lost: Array = b["village"]["lost"]
+	_h("Heroes at home: %d" % hs.size())
+	_p("Legendary, Mythic and Secret cards, finished cards and leaders become heroes, but only if you extract with them alive.", UIKit.DIM, 14)
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	content.add_child(flow)
+	var sorted_h := hs.duplicate()
+	sorted_h.sort_custom(func(x, y): return db.arar_index(x["r"]) > db.arar_index(y["r"]))
+	for r in sorted_h:
+		var col := VBoxContainer.new()
+		col.add_child(ACard.new().setup(r.get("card", {"k": "unit", "cls": r["cls"], "name": r["name"], "n": 1, "r": r["r"], "fin": r["fin"]}), r["f"], 1.0, true))
+		var nl := UIKit.label(str(r["name"]), 12, db.arar_color(r["r"]), HORIZONTAL_ALIGNMENT_CENTER)
+		nl.custom_minimum_size = Vector2(72, 0)
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(nl)
+		flow.add_child(col)
+	if hs.is_empty():
+		_p("No heroes yet.", UIKit.DIM)
+	_h("Lost: %d" % lost.size())
+	var lf := HFlowContainer.new()
+	lf.add_theme_constant_override("h_separation", 6)
+	content.add_child(lf)
+	for k in range(lost.size() - 1, maxi(-1, lost.size() - 31), -1):
+		var L: Dictionary = lost[k]
+		var col2 := VBoxContainer.new()
+		var cv := ACard.new().setup(L["card"], L["f"], 0.8, true)
+		cv.modulate = Color(0.4, 0.37, 0.37)
+		col2.add_child(cv)
+		var ll := UIKit.label(str(L["why"]), 11, UIKit.RED, HORIZONTAL_ALIGNMENT_CENTER)
+		ll.custom_minimum_size = Vector2(56, 0)
+		ll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col2.add_child(ll)
+		lf.add_child(col2)

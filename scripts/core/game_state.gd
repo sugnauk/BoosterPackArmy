@@ -12,7 +12,8 @@ var save_path := "user://profile.json"
 var db: DataDB
 var p: Dictionary = {}
 var muted_saves := false  # demo previews never write
-var bpa_note := ""  # one-time message for the camp (migration, interrupted run)
+var bpa_note := ""
+var home_away := {}  # what the village earned while the game was closed  # one-time message for the camp (migration, interrupted run)
 
 
 var _tick := 0.0
@@ -49,6 +50,7 @@ func load_or_new() -> void:
 			_fix_types()
 			p["village"]["away"] = int(accrue(now()))
 			bpa_note = Progress.ensure(p, db)
+			home_away = HomeRules.accrue(db, p["bpa"], Time.get_unix_time_from_system())
 			if bpa_note != "":
 				save()
 			return
