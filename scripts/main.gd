@@ -9,7 +9,7 @@ var splash: CanvasLayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().root.theme = UIKit.theme()
+	UIKit.install(get_tree())
 	get_tree().root.content_scale_factor = float(Game.p["settings"].get("ui_scale", 1.0)) * UIKit.auto_scale()
 	if OS.has_feature("web"):
 		var q := str(JavaScriptBridge.eval("location.search", true))
@@ -65,20 +65,47 @@ func _build_splash() -> void:
 	splash.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(splash)
 	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.04, 0.07, 0.96)
+	bg.color = Color(0.05, 0.04, 0.07, 1.0)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	splash.add_child(bg)
+	splash.add_child(UIKit.backdrop())
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 18)
+	v.add_theme_constant_override("separation", 14)
 	splash.add_child(v)
-	v.add_child(UIKit.label("BOOSTER PACK ARMY", 56, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UIKit.label("Every pack is an army. Bring them home alive.", 22, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	# a line-up from the roster
+	var parade := HBoxContainer.new()
+	parade.alignment = BoxContainer.ALIGNMENT_CENTER
+	parade.add_theme_constant_override("separation", 6)
+	v.add_child(parade)
+	# one of each era: cavalry, elephants, chariots, a T. rex, a cyclops, a mammoth, a titan robot
+	for u in ["macedon_0", "carthage_0", "egypt_0", "cretaceous_0", "olympian_0", "mammoth_0", "machine_0", "martian_1"]:
+		var path := "res://assets/gen/deck/%s.png" % u
+		if not ResourceLoader.exists(path):
+			continue
+		var t: Texture2D = UIKit.tex(path)
+		var a := AtlasTexture.new()
+		a.atlas = t
+		a.region = Rect2(0, 0, t.get_height(), t.get_height())
+		var tr := UIKit.tex_rect(a, 3.0)
+		tr.size_flags_vertical = Control.SIZE_SHRINK_END
+		parade.add_child(tr)
+	var title := UIKit.label("BOOSTER PACK ARMY", 86, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	title.add_theme_font_override("font", UIKit.font("title"))
+	title.add_theme_constant_override("outline_size", 14)
+	title.add_theme_constant_override("shadow_offset_x", 5)
+	title.add_theme_constant_override("shadow_offset_y", 5)
+	v.add_child(title)
+	var rule := UIKit.divider()
+	rule.custom_minimum_size.x = 520
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(rule)
+	v.add_child(UIKit.label("Every pack is an army. Build it, lead it, bring it home.", 22, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
-	row.add_child(UIKit.button("Play", _start.bind(false), 28, Vector2(220, 80)))
+	row.add_child(UIKit.style(UIKit.button("Play", _start.bind(false), 28, Vector2(220, 80)), "primary"))
 	row.add_child(UIKit.button("Play fullscreen", _start.bind(true), 24, Vector2(260, 80)))
 	v.add_child(row)
 	v.add_child(UIKit.label(UIKit.version(), 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))

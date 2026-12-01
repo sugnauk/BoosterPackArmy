@@ -272,13 +272,18 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(root)
 	# top-left: general + army
+	var tlp := UIKit.framed("dark", 10)
+	tlp.position = Vector2(8, 8)
+	tlp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(tlp)
 	var tl := VBoxContainer.new()
-	tl.position = Vector2(14, 10)
+	tl.add_theme_constant_override("separation", 3)
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(tl)
+	tlp.add_child(tl)
 	hp_lbl = UIKit.label("General", 16, UIKit.INK)
 	tl.add_child(hp_lbl)
-	hp_bar = _bar(Color(0.85, 0.25, 0.2), Vector2(260, 16))
+	hp_bar = UIKit.bar("red", 18)
+	hp_bar.custom_minimum_size.x = 260
 	tl.add_child(hp_bar)
 	army_lbl = UIKit.label("", 16, UIKit.INK)
 	tl.add_child(army_lbl)
@@ -288,12 +293,22 @@ func _build_hud() -> void:
 	tc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	tc.position = Vector2(-220, 8)
 	tc.custom_minimum_size = Vector2(440, 0)
+	tc.add_theme_constant_override("separation", 6)
 	tc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(tc)
-	phase_lbl = UIKit.label("", 20, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	tc.add_child(phase_lbl)
-	obj_lbl = UIKit.label("", 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	tc.add_child(obj_lbl)
+	var php := UIKit.framed("dark", 8)
+	php.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tc.add_child(php)
+	var phv := VBoxContainer.new()
+	phv.add_theme_constant_override("separation", 0)
+	phv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	php.add_child(phv)
+	phase_lbl = UIKit.label("", 24, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	phase_lbl.add_theme_font_override("font", UIKit.font("title"))
+	phv.add_child(phase_lbl)
+	obj_lbl = UIKit.label("", 14, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	obj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	phv.add_child(obj_lbl)
 	boss_box = VBoxContainer.new()
 	boss_box.visible = false
 	tc.add_child(boss_box)
@@ -305,24 +320,31 @@ func _build_hud() -> void:
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tc.add_child(toast_box)
 	# top-right: loot, menu, minimap
+	var trp := UIKit.framed("dark", 8)
+	trp.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	trp.position = Vector2(-196, 8)
+	trp.custom_minimum_size = Vector2(188, 0)
+	trp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(trp)
 	var tr := VBoxContainer.new()
-	tr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	tr.position = Vector2(-190, 8)
-	tr.custom_minimum_size = Vector2(180, 0)
-	root.add_child(tr)
+	tr.add_theme_constant_override("separation", 4)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trp.add_child(tr)
 	var row := HBoxContainer.new()
 	tr.add_child(row)
 	gold_lbl = UIKit.label("0", 18, UIKit.GOLD)
-	row.add_child(UIKit.tex_rect(UIKit.icon("gold"), 1.5))
+	var gico := UIKit.tex_rect(UIKit.icon("gold"), 2.0)
+	gico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(gico)
 	row.add_child(gold_lbl)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
-	row.add_child(UIKit.button("II", _open_menu, 18, Vector2(48, 40)))
+	row.add_child(UIKit.button("II", _open_menu, 18, Vector2(44, 40)))
 	bag_lbl = UIKit.label("", 14, UIKit.DIM)
 	tr.add_child(bag_lbl)
 	minimap = Control.new()
-	minimap.custom_minimum_size = Vector2(150, 150)
+	minimap.custom_minimum_size = Vector2(170, 150)
 	minimap.draw.connect(_draw_minimap)
 	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tr.add_child(minimap)
@@ -454,21 +476,22 @@ func _hero_tick() -> int:
 
 
 func _bar(col: Color, sz: Vector2) -> ProgressBar:
-	var pb := ProgressBar.new()
+	var pb := UIKit.bar("white", sz.y, col.lightened(0.1))
 	pb.custom_minimum_size = sz
-	pb.show_percentage = false
-	pb.add_theme_stylebox_override("background", UIKit.box(Color(0.1, 0.06, 0.06, 0.8), Color(0.3, 0.2, 0.15), 1, 3, 0))
-	pb.add_theme_stylebox_override("fill", UIKit.box(col, col.lightened(0.3), 1, 3, 0))
-	pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return pb
 
 
 func toast(text: String, col: Color = UIKit.INK) -> void:
 	if toast_box == null:
 		return
-	var l := UIKit.label(text, 17, col, HORIZONTAL_ALIGNMENT_CENTER)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(440, 0)
+	var l := PanelContainer.new()
+	l.add_theme_stylebox_override("panel", UIKit.sbt("chip_dark", 3, Vector4(12, 4, 12, 6)))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var tlb := UIKit.label(text, 16, col, HORIZONTAL_ALIGNMENT_CENTER)
+	tlb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tlb.custom_minimum_size = Vector2(minf(420.0, tlb.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4), 0)
+	l.add_child(tlb)
 	toast_box.add_child(l)
 	while toast_box.get_child_count() > 3:
 		toast_box.get_child(0).queue_free()
@@ -1060,8 +1083,9 @@ func _refresh_hud() -> void:
 
 func _draw_minimap() -> void:
 	var sz := minimap.size
-	minimap.draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0, 0, 0.5))
-	minimap.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.5, 0.4, 0.3), false, 1.0)
+	minimap.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.03, 0.02, 0.05, 0.75))
+	minimap.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.03, 0.08), false, 2.0)
+	minimap.draw_rect(Rect2(Vector2(2, 2), sz - Vector2(4, 4)), Color(0.35, 0.3, 0.45), false, 1.0)
 	var k := sz.x / sim.world_size.x
 	for poi in region["pois"]:
 		if poi["done"]:
@@ -1133,9 +1157,9 @@ func _open_menu() -> void:
 		_open_menu()
 	var aa := UIKit.button("Auto-attack: %s" % ("on" if gen.auto_attack else "off"), toggle_aa, 17)
 	v.add_child(aa)
-	v.add_child(UIKit.button("Resume", _close_overlay, 24))
+	v.add_child(UIKit.style(UIKit.button("Resume", _close_overlay, 24), "primary"))
 	v.add_child(UIKit.button("Fullscreen", func(): UIKit.toggle_fullscreen(), 20))
-	v.add_child(UIKit.button("Abandon expedition (counts as a death)", func(): _close_overlay(); _finish(false), 18))
+	v.add_child(UIKit.style(UIKit.button("Abandon expedition (counts as a death)", func(): _close_overlay(); _finish(false), 18), "danger"))
 
 
 func _open_shop() -> void:
@@ -1255,7 +1279,7 @@ func _finish(extracted: bool) -> void:
 	jl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(jl)
 	v.add_child(UIKit.label("The army is spent either way. Open new boosters at home.", 14, UIKit.DIM))
-	v.add_child(UIKit.button("Return home", func(): ended.emit(summary), 24))
+	v.add_child(UIKit.style(UIKit.button("Return home", func(): ended.emit(summary), 24), "primary"))
 
 
 # ------------------------------------------------------------------ zones: extract now, or push deeper
@@ -1270,7 +1294,7 @@ func _gate_choice() -> void:
 		int(loot["gold"]), loot["items"].size(), heroes_safe, heroes.size(), nz + 1, RunRules.max_zones(db), Z["time"], float(Z["loot"])], 16, UIKit.INK)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(info)
-	v.add_child(UIKit.button("Extract now", func(): _close_overlay(); _finish(true), 22))
+	v.add_child(UIKit.style(UIKit.button("Extract now", func(): _close_overlay(); _finish(true), 22), "good"))
 	for opt in RunRules.route_options(db, int(b["level"]), int(run["seed"]), nz):
 		var Rg: Dictionary = db.act["regions"][opt["region"]]
 		var feat: String = db.act["run"]["features"][opt["feature"]]
@@ -1424,7 +1448,7 @@ func _open_mercs(poi: Dictionary) -> void:
 		int(o["n"]), o["name"], db.factions_a[o["f"]]["name"], int(o["cost"])], 16, UIKit.INK)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
-	var hire := UIKit.button("Hire them", func(): _hire(poi), 20)
+	var hire := UIKit.style(UIKit.button("Hire them", func(): _hire(poi), 20), "primary")
 	hire.disabled = float(loot["gold"]) < float(o["cost"])
 	v.add_child(hire)
 	v.add_child(UIKit.button("Leave", _close_overlay, 18))

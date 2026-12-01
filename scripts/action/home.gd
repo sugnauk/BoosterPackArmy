@@ -25,6 +25,8 @@ var camp: Camp
 var panel_btn: Button
 var info: Label
 var rate_lbl: Label
+var tier_lbl: Label
+var hud_chips := {}
 var toast_box: VBoxContainer
 var panel_w := 600.0
 var tier := 0
@@ -666,20 +668,46 @@ func _build_ui() -> void:
 	camp.raid_start.connect(func(): raid_start.emit())
 	camp.start_run.connect(func(sd: int): start_run.emit(sd))
 	var head := VBoxContainer.new()
-	head.position = Vector2(14, 8)
+	head.position = Vector2(12, 10)
+	head.add_theme_constant_override("separation", 8)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(head)
-	info = UIKit.label("", 24, UIKit.GOLD)
-	head.add_child(info)
-	rate_lbl = UIKit.label("", 15, UIKit.INK)
-	head.add_child(rate_lbl)
+	# the village plate: tier name, people, heroes, season, and what the village earns per hour
+	var plate := UIKit.framed("dark", 12)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	head.add_child(plate)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 4)
+	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(pv)
+	tier_lbl = UIKit.label("", 34, UIKit.GOLD)
+	tier_lbl.add_theme_font_override("font", UIKit.font("title"))
+	pv.add_child(tier_lbl)
+	var r1 := HBoxContainer.new()
+	r1.add_theme_constant_override("separation", 4)
+	pv.add_child(r1)
+	var r2 := HBoxContainer.new()
+	r2.add_theme_constant_override("separation", 4)
+	pv.add_child(r2)
+	for k in [["people", "home", r1], ["heroes", "crown", r1], ["season", "sun", r1], ["gold", "gold", r2], ["salvage", "salvage", r2], ["xp", "star", r2]]:
+		var c := UIKit.chip(k[1], "", 15)
+		(k[2] as HBoxContainer).add_child(c)
+		hud_chips[k[0]] = c
+	info = UIKit.label("", 1, UIKit.GOLD)
+	info.visible = false
+	pv.add_child(info)
+	rate_lbl = UIKit.label("", 1, UIKit.INK)
+	rate_lbl.visible = false
+	pv.add_child(rate_lbl)
 	toast_box = VBoxContainer.new()
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(toast_box)
 	raid_btn = UIKit.button("RAID! Defend the village", func(): raid_start.emit(), 20, Vector2(320, 56))
-	raid_btn.modulate = Color(1.3, 0.7, 0.6)
+	UIKit.style(raid_btn, "danger")
 	head.add_child(raid_btn)
 	panel_btn = UIKit.button("Hide menu", _toggle_panel, 17, Vector2(130, 48))
+	UIKit.style(panel_btn, "normal")
 	panel_btn.anchor_top = 1.0
 	panel_btn.anchor_bottom = 1.0
 	panel_btn.offset_left = 14
@@ -714,12 +742,24 @@ func _refresh_info() -> void:
 		raid_btn.visible = not V["raid"].is_empty()
 	var rt := HomeRules.rates(db, b)
 	rate_lbl.text = "+%.0f gold/h  +%.1f salvage/h  +%.0f XP/h   Gold %d" % [float(rt["gold"]), float(rt["salvage"]), float(rt["xp"]), int(b["gold"])]
+	tier_lbl.text = str(H["tiers"][t]["name"]).to_upper()
+	UIKit.chip_set(hud_chips["people"], "%d people" % V["residents"].size())
+	UIKit.chip_set(hud_chips["heroes"], "%d heroes" % HomeRules.heroes(b).size())
+	UIKit.chip_set(hud_chips["season"], season.capitalize())
+	UIKit.chip_set(hud_chips["gold"], "+%.0f/h" % float(rt["gold"]))
+	UIKit.chip_set(hud_chips["salvage"], "+%.1f/h" % float(rt["salvage"]))
+	UIKit.chip_set(hud_chips["xp"], "+%.0f XP/h" % float(rt["xp"]))
 
 
 func toast(text: String, col: Color = UIKit.INK) -> void:
-	var l := UIKit.label(text, 16, col)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(minf(520.0, get_viewport_rect().size.x - panel_w - 40.0), 0)
+	var l := PanelContainer.new()
+	l.add_theme_stylebox_override("panel", UIKit.sbt("chip_dark", 3, Vector4(12, 5, 12, 7)))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var tl := UIKit.label(text, 15, col)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size = Vector2(minf(460.0, get_viewport_rect().size.x - panel_w - 60.0), 0)
+	l.add_child(tl)
 	toast_box.add_child(l)
 	while toast_box.get_child_count() > 5:
 		var c := toast_box.get_child(0)
@@ -843,7 +883,7 @@ func _done_btn(on: bool) -> void:
 		_done.queue_free()
 		_done = null
 	if on:
-		_done = UIKit.button("Done", func(): placing = ""; edit_decor = false; _done_btn(false), 18, Vector2(120, 48))
+		_done = UIKit.style(UIKit.button("Done", func(): placing = ""; edit_decor = false; _done_btn(false), 18, Vector2(120, 48)), "primary")
 		_done.anchor_top = 1.0
 		_done.anchor_bottom = 1.0
 		_done.offset_left = 160
