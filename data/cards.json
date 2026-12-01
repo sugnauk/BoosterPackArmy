@@ -1,0 +1,49 @@
+{
+  "abilities": {
+    "strike": "Hit the target for ATK.",
+    "guard": "Block 2x ATK damage this round.",
+    "volley": "Hit 2 random enemies for ATK.",
+    "pierce": "Hit the target for ATK, ignoring block.",
+    "heal": "Restore 2x ATK to your most wounded card.",
+    "stun": "Hit the target for ATK. If it was about to act, it doesn't.",
+    "cleave": "Hit every enemy for ATK.",
+    "rally": "Hit the target for ATK. All your cards gain +1 ATK this battle."
+  },
+  "leader_abilities": {
+    "shieldwall": {"name": "Shieldwall", "text": "Block the next 8 damage."},
+    "warcry": {"name": "War Cry", "text": "All your cards gain +2 ATK this battle."},
+    "second_wind": {"name": "Second Wind", "text": "Heal every card for 3."},
+    "ambush": {"name": "Ambush", "text": "Deal 3 damage to every enemy."},
+    "bulwark": {"name": "Bulwark", "text": "Cancel every enemy action this round."},
+    "hunt": {"name": "The Hunt", "text": "Deal 9 damage to the target."}
+  },
+  "types": {
+    "reed_shield":   {"name": "Reed Shield",       "faction": "marsh",  "rarity": "common",    "kind": "soldier", "hp": 6,  "atk": 2, "ability": "guard",  "leader": "shieldwall", "look": {"weapon": "spear", "shield": true,  "helm": "cap"}},
+    "rain_bow":      {"name": "Rainfield Bowman",  "faction": "marsh",  "rarity": "common",    "kind": "soldier", "hp": 4,  "atk": 2, "ability": "volley", "leader": "hunt",       "look": {"weapon": "bow",   "shield": false, "helm": "hood"}},
+    "mill_sling":    {"name": "Millstone Slinger", "faction": "marsh",  "rarity": "uncommon",  "kind": "soldier", "hp": 4,  "atk": 3, "ability": "stun",   "leader": "ambush",     "look": {"weapon": "sling", "shield": false, "helm": "none"}},
+    "bell_guard":    {"name": "Bellguard",         "faction": "marsh",  "rarity": "rare",      "kind": "soldier", "hp": 7,  "atk": 2, "ability": "heal",   "leader": "second_wind","look": {"weapon": "bell",  "shield": true,  "helm": "full"}},
+    "bog_lurker":    {"name": "Bog Lurker",        "faction": "marsh",  "rarity": "uncommon",  "kind": "monster", "hp": 9,  "atk": 3, "ability": "strike", "leader": "ambush",     "look": {"body": "beast", "c1": [70,110,70], "c2": [40,70,50]}},
+    "lantern_toad":  {"name": "Lantern Toad",      "faction": "marsh",  "rarity": "epic",      "kind": "monster", "hp": 12, "atk": 3, "ability": "heal",   "leader": "second_wind","look": {"body": "toad",  "c1": [90,140,80], "c2": [250,210,90]}},
+
+    "raven_raider":  {"name": "Raven Raider",      "faction": "frost",  "rarity": "common",    "kind": "soldier", "hp": 5,  "atk": 3, "ability": "strike", "leader": "warcry",     "look": {"weapon": "sword", "shield": true,  "helm": "horn"}},
+    "pine_axe":      {"name": "Pinewall Axe",      "faction": "frost",  "rarity": "common",    "kind": "soldier", "hp": 5,  "atk": 3, "ability": "pierce", "leader": "hunt",       "look": {"weapon": "axe",   "shield": false, "helm": "cap"}},
+    "hide_guard":    {"name": "Frosthide Guard",   "faction": "frost",  "rarity": "uncommon",  "kind": "soldier", "hp": 8,  "atk": 2, "ability": "guard",  "leader": "shieldwall", "look": {"weapon": "spear", "shield": true,  "helm": "fur"}},
+    "drummer":       {"name": "Longhall Drummer",  "faction": "frost",  "rarity": "rare",      "kind": "soldier", "hp": 5,  "atk": 2, "ability": "rally",  "leader": "warcry",     "look": {"weapon": "drum",  "shield": false, "helm": "fur"}},
+    "dire_wolf":     {"name": "Dire Wolf",         "faction": "frost",  "rarity": "uncommon",  "kind": "monster", "hp": 6,  "atk": 4, "ability": "pierce", "leader": "hunt",       "look": {"body": "beast", "c1": [150,160,175], "c2": [90,95,110]}},
+    "frost_troll":   {"name": "Frost Troll",       "faction": "frost",  "rarity": "epic",      "kind": "monster", "hp": 14, "atk": 4, "ability": "cleave", "leader": "bulwark",    "look": {"body": "brute", "c1": [150,190,210], "c2": [80,110,140]}},
+
+    "dust_scout":    {"name": "Dust Banner Scout", "faction": "steppe", "rarity": "common",    "kind": "soldier", "hp": 4,  "atk": 2, "ability": "pierce", "leader": "ambush",     "look": {"weapon": "banner","shield": false, "helm": "hood"}},
+    "horse_archer":  {"name": "Steppe Horse Archer","faction": "steppe","rarity": "common",    "kind": "soldier", "hp": 5,  "atk": 2, "ability": "volley", "leader": "hunt",       "look": {"weapon": "bow",   "shield": false, "helm": "cap", "mount": true}},
+    "camel_guard":   {"name": "Amber Camel Guard", "faction": "steppe", "rarity": "uncommon",  "kind": "soldier", "hp": 8,  "atk": 2, "ability": "guard",  "leader": "bulwark",    "look": {"weapon": "spear", "shield": true,  "helm": "full"}},
+    "kite_pennant":  {"name": "Kite Pennant",      "faction": "steppe", "rarity": "rare",      "kind": "soldier", "hp": 5,  "atk": 3, "ability": "rally",  "leader": "warcry",     "look": {"weapon": "banner","shield": false, "helm": "full"}},
+    "sky_hawk":      {"name": "Sky Hawk",          "faction": "steppe", "rarity": "rare",      "kind": "monster", "hp": 5,  "atk": 5, "ability": "pierce", "leader": "hunt",       "look": {"body": "bird",  "c1": [170,120,70], "c2": [240,220,170]}},
+    "thunder_herd":  {"name": "Thunder Herd",      "faction": "steppe", "rarity": "legendary", "kind": "legend",  "hp": 18, "atk": 5, "ability": "cleave", "leader": "ambush",     "look": {"body": "bison", "c1": [70,60,90],  "c2": [130,220,255]}},
+
+    "kiln_watch":    {"name": "Kiln Watch",        "faction": "kiln",   "rarity": "common",    "kind": "soldier", "hp": 6,  "atk": 2, "ability": "guard",  "leader": "shieldwall", "look": {"weapon": "spear", "shield": true,  "helm": "full"}},
+    "glaze_sling":   {"name": "Glaze Slinger",     "faction": "kiln",   "rarity": "common",    "kind": "soldier", "hp": 4,  "atk": 3, "ability": "volley", "leader": "ambush",     "look": {"weapon": "sling", "shield": false, "helm": "cap"}},
+    "banner_guard":  {"name": "Clay Banner Guard", "faction": "kiln",   "rarity": "uncommon",  "kind": "soldier", "hp": 7,  "atk": 3, "ability": "stun",   "leader": "bulwark",    "look": {"weapon": "banner","shield": true,  "helm": "full"}},
+    "jade_priest":   {"name": "Jade Reliquary Priest","faction": "kiln","rarity": "rare",      "kind": "soldier", "hp": 5,  "atk": 2, "ability": "heal",   "leader": "second_wind","look": {"weapon": "bell",  "shield": false, "helm": "hood"}},
+    "clay_golem":    {"name": "Clay Golem",        "faction": "kiln",   "rarity": "epic",      "kind": "monster", "hp": 15, "atk": 4, "ability": "stun",   "leader": "bulwark",    "look": {"body": "brute", "c1": [190,110,70], "c2": [120,200,160]}},
+    "bronze_phoenix":{"name": "Bronze Phoenix",    "faction": "kiln",   "rarity": "legendary", "kind": "legend",  "hp": 14, "atk": 6, "ability": "cleave", "leader": "second_wind","look": {"body": "phoenix","c1": [220,140,50], "c2": [255,230,120]}}
+  }
+}
