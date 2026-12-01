@@ -24,12 +24,20 @@ var aim := Vector2.RIGHT
 var ab_cd := {"relic1": 0.0, "relic2": 0.0}
 var frame := -1
 var events: Array = []
+var cls := {}
+var auto_attack := false
 
 
-func setup(sim_: BattleSim, db: DataDB, loadout: Dictionary) -> void:
+func setup(sim_: BattleSim, db: DataDB, loadout: Dictionary, class_id: String = "warlord") -> void:
 	sim = sim_
 	G = db.act["general"]
 	crit = float(G["crit"])
+	cls = db.act["classes"].get(class_id, db.act["classes"]["warlord"])
+	var MO: Dictionary = db.act["morale"]
+	sim.aura_r = float(MO["aura_r"]) * float(cls.get("aura_r", 1.0))
+	sim.aura_dmg = float(MO["aura_dmg"]) * float(cls.get("aura_dmg", 1.0))
+	sim.aura_heal = float(cls.get("aura_heal", 0.0))
+	sim.mods["cmd_cd"] = float(sim.mods.get("cmd_cd", 0.0)) + float(cls.get("cmd_cd", 0.0))
 	for slot in loadout:
 		var it: Dictionary = loadout[slot]
 		if it.is_empty():
@@ -141,8 +149,9 @@ func update(dt: float, inp: Dictionary) -> void:
 			_swing()
 		charging = false
 		hold_t = 0.0
-	if inp.get("tap_attack", false) and swing_t <= 0.0 and not blocking:
-		_swing()
+	if (inp.get("tap_attack", false) or (auto_attack and not atk_held)) and swing_t <= 0.0 and not blocking:
+		if not auto_attack or sim.nearest(sim.pos[0] + aim * 14.0, float(G["reach"]) * reach_mult + 6.0, 1) >= 0:
+			_swing()
 	if swing_t > 0.0:
 		spd *= 0.7
 	sim.move_general(mv * spd, dt)
@@ -152,7 +161,7 @@ func update(dt: float, inp: Dictionary) -> void:
 
 func _swing() -> void:
 	var dmgs: Array = G["combo"]
-	var base: float = float(dmgs[combo % dmgs.size()]) * dmg_mult
+	var base: float = float(dmgs[combo % dmgs.size()]) * dmg_mult * float(cls.get("dmg", 1.0))
 	var last := combo % dmgs.size() == dmgs.size() - 1
 	var hits := sim.gen_melee(sim.pos[0], aim, float(G["reach"]) * reach_mult, float(G["arc"]) * arc_mult * (1.2 if last else 1.0),
 		base, 10.0 if last else 3.0, crit, float(G["crit_mult"]))
@@ -164,6 +173,23 @@ func _swing() -> void:
 
 
 func _charged() -> void:
+	match str(cls.get("charged", "")):
+		"volley":
+			for k in 7:
+				var dir := aim.rotated((k - 3) * 0.12)
+				sim.spawn_projectile(sim.pos[0], sim.pos[0] + dir * 200.0, 18.0 * dmg_mult, 0, "arrow", 0.0, 340.0)
+			swing_t = float(G["swing_time"]) * 1.4
+			sim.atk[0] = swing_t
+			events.append("charged")
+			return
+		"heal":
+			for j in sim.units_in(sim.pos[0], 110.0, 0):
+				sim.hp[j] = minf(sim.mhp[j], sim.hp[j] + sim.mhp[j] * 0.25)
+			sim._ev("boom", {"pos": sim.pos[0], "r": 110.0, "kind": 9})
+			swing_t = float(G["swing_time"]) * 1.4
+			sim.atk[0] = swing_t
+			events.append("charged")
+			return
 	var hits := sim.gen_melee(sim.pos[0], aim, float(G["charged_reach"]) * reach_mult, 200.0,
 		float(G["charged_dmg"]) * dmg_mult, 22.0, crit + 0.1, float(G["crit_mult"]))
 	swing_t = float(G["swing_time"]) * 1.4

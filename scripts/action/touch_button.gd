@@ -15,6 +15,18 @@ var cooldown := 0.0  # 0..1 remaining
 var active := false  # toggled look (e.g. Hold)
 var tint := Color(1, 0.9, 0.7)
 var radius := 40.0
+var pulse_t := 0.0  # flashes to suggest this command (e.g. "HOLD to brace")
+
+
+func pulse(secs: float) -> void:
+	pulse_t = secs
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	if pulse_t > 0.0:
+		pulse_t -= delta
+		queue_redraw()
 
 
 func setup(icon_name: String, lbl: String, key: String, r: float = 40.0) -> TouchButton:
@@ -86,6 +98,9 @@ func _draw() -> void:
 		bg = Color(0.25, 0.35, 0.6, 0.7)
 	draw_circle(c, radius, bg)
 	draw_arc(c, radius, 0, TAU, 40, Color(tint, 0.6 if cooldown == 0.0 else 0.25), 3.0)
+	if pulse_t > 0.0:
+		var k := 0.5 + 0.5 * sin(pulse_t * 10.0)
+		draw_arc(c, radius + 4.0 + k * 4.0, 0, TAU, 40, Color(1, 0.3, 0.2, 0.9), 4.0)
 	if cooldown > 0.0:
 		draw_arc(c, radius - 4, -PI / 2, -PI / 2 + TAU * cooldown, 40, Color(0, 0, 0, 0.6), 7.0)
 	if icon_tex:

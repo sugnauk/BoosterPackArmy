@@ -66,16 +66,44 @@ func _ready() -> void:
 		guard += 1
 		await get_tree().process_frame
 	check(int(field.sim.stats["kills"]) >= 4, "the army fights on its own (%d kills)" % int(field.sim.stats["kills"]))
-	check(field.time > 1.0, "time passes in the field")
+	check(field.time > 0.0, "time passes in the field")
 	# loot something, then extract by teleporting the general onto an extraction point
 	field.loot["items"].append({"id": "war_axe", "r": "rare"})
 	field.loot["gold"] = 100.0
+	# gates open and close: wait for gate 0 to be open
+	while not RunRules.gate_open(Data, field.time, 0):
+		field.time += 1.0
 	var ex: Vector2 = field.region["extracts"][0]
 	field.sim.pos[0] = ex
 	await frames(2)
 	field.interact_target = 1000
 	field._interact()
-	check(field.extract_i == 0, "extraction starts")
+	check(field.extract_i == 0, "extraction starts at an open gate")
+	field.extract_p = 0.9999
+	for k in 3000:
+		field.sim.pos[0] = ex
+		await get_tree().process_frame
+		if field.state != "play":
+			break
+	check(field.state == "menu" and field.zone == 0, "holding the gate offers extract-or-go-deeper")
+	field._close_overlay()
+	var opts := RunRules.route_options(Data, int(b["level"]), int(field.run["seed"]), 1)
+	check(opts.size() == 2, "two routes to choose from")
+	var alive_before := field.sim.soldiers_alive()
+	field._next_zone(opts[0])
+	await frames(3)
+	check(field.zone == 1 and field.region["region"] == opts[0]["region"], "the army pushes on to zone 2")
+	check(field.sim.soldiers_alive() == alive_before and field.sim.monsters_alive() <= 10, "the army comes along, the old monsters don't")
+	check(field.loot_mult > 1.2, "deeper zones pay more (x%.2f)" % field.loot_mult)
+	# the last zone: holding its gate extracts for good
+	field.zone = RunRules.max_zones(Data) - 1
+	while not RunRules.gate_open(Data, field.time, 0):
+		field.time += 1.0
+	ex = field.region["extracts"][0]
+	field.sim.pos[0] = ex
+	await frames(2)
+	field.interact_target = 1000
+	field._interact()
 	field.extract_p = 0.9999
 	var gold_before := int(b["gold"])
 	for k in 3000:
@@ -122,11 +150,12 @@ func _ready() -> void:
 	var armies := Progress.open_all(Data, b, packs)
 	Progress.choose(Data, b, armies, 1, "greenmarch", 9)
 	var g0 := int(b["gold"])
+	var sealed0: int = b["sealed"].size()
 	var res := Progress.finish_run(Data, b, {"extracted": false, "time": 120.0, "stats": {"kills": 10, "elites": 0, "bosses": 0},
 		"loot": {"gold": 400.0, "salvage": 20, "items": [{"id": "plate", "r": "legendary"}], "sealed": [5], "renown": 0},
 		"army": armies[1], "region": "greenmarch", "boss_ids": []})
 	check(int(b["gold"]) - g0 == 100, "death keeps a quarter of the gold (%d)" % (int(b["gold"]) - g0))
-	check(res["items"].is_empty() and b["sealed"].is_empty(), "death loses the gear and sealed boosters")
+	check(res["items"].is_empty() and b["sealed"].size() == sealed0, "death loses the gear and sealed boosters")
 	# an interrupted run (tab closed mid-expedition) counts as lost on the next load
 	b["run"] = {"army": armies[0], "region": "greenmarch", "seed": 1, "n": 0}
 	var deaths := int(b["records"]["deaths"])

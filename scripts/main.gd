@@ -81,6 +81,7 @@ func _build_splash() -> void:
 	row.add_child(UIKit.button("Play", _start.bind(false), 28, Vector2(220, 80)))
 	row.add_child(UIKit.button("Play fullscreen", _start.bind(true), 24, Vector2(260, 80)))
 	v.add_child(row)
+	v.add_child(UIKit.label(UIKit.version(), 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UIKit.label("Tip: on iPhone, tap Share, then Add to Home Screen, to play fullscreen.", 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 
 
@@ -107,9 +108,20 @@ func show_screen() -> void:
 		# home: the live village with the camp menu as its side panel (the old card-battle mode is retired)
 		var h := Home.new()
 		h.deploy.connect(func(_r): show_screen.call_deferred())
+		h.raid_start.connect(_start_raid)
 		current = h
 	current.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(current)
+
+
+func _start_raid() -> void:
+	if current:
+		current.queue_free()
+	var r := Raid.new()
+	r.ended.connect(func(): show_screen.call_deferred())
+	r.process_mode = Node.PROCESS_MODE_PAUSABLE
+	current = r
+	add_child(r)
 
 
 func _on_set_out(army_ids: Array, pack_uids: Array, daily: bool = false) -> void:

@@ -24,6 +24,8 @@ func _init() -> void:
 	test_commands()
 	test_progress()
 	test_home()
+	test_batch1()
+	test_batch2()
 	test_benchmark()
 	print("action tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -359,6 +361,262 @@ func test_home() -> void:
 	for k in 100:
 		HomeRules.rates(db, big)
 	ok((Time.get_ticks_usec() - t0) / 100.0 < 3000.0, "rates for 400 residents are cheap")
+
+
+func test_batch1() -> void:
+	# banner aura and morale
+	var sim := make_sim("militia")
+	var near := -1
+	var far := -1
+	for k in range(1, sim.n):
+		sim.pos[k] = sim.pos[0] + Vector2(30, 0) if k % 2 == 0 else sim.pos[0] + Vector2(400, 0)
+	run(sim, 0.2)
+	for k in range(1, sim.n):
+		if sim.aura_in[k] == 1 and near < 0:
+			near = k
+	var m0 := sim.nearest(sim.pos[0], 9999.0, 1)
+	var dummy := sim.spawn_monster("iron_crab", sim.pos[0] + Vector2(10, 0))
+	ok(near >= 0 and sim._dmg_mult(near, dummy) > 1.2, "soldiers inside the banner aura hit harder")
+	sim.morale[1] = 0.1
+	sim.step(0.05)
+	ok(sim.flags[1] & BattleSim.F_ROUT, "broken morale routs a soldier")
+	# squad orders
+	var so := make_sim("english")
+	so.order_squad(0, so.pos[0] + Vector2(200, 0))
+	run(so, 6.0)
+	var dist := 0.0
+	var cnt := 0
+	for k in range(1, so.n):
+		if so.squad[k] == 0 and so.alive[k] == 1:
+			dist += so.pos[k].distance_to(so.pos[0] + Vector2(200, 0))
+			cnt += 1
+	ok(cnt > 0 and dist / cnt < 60.0, "an ordered squad goes where it's sent (%.0f px away)" % (dist / maxi(cnt, 1)))
+	so.command("rally")
+	ok(so.squad_order.is_empty(), "rally recalls ordered squads")
+	# stances
+	var st := make_sim("roman")
+	var tgt := st.spawn_monster("iron_crab", st.pos[0] + Vector2(300, 0))
+	var base := st._dmg_mult(1, tgt)
+	st.set_stance("wedge")
+	ok(st._dmg_mult(1, tgt) > base + 0.15, "wedge stance hits harder")
+	st.set_stance("square")
+	var h0 := st.hp[1]
+	st.damage(1, 20.0, -1, false)
+	var sq_loss := h0 - st.hp[1]
+	st.set_stance("line")
+	h0 = st.hp[1]
+	st.damage(1, 20.0, -1, false)
+	ok(sq_loss < (h0 - st.hp[1]), "square stance takes less damage")
+	# counters: hold braces against a charge, rally against swarms, charge against archers
+	var c := make_sim("spartans")
+	var ch := c.spawn_monster("thunder_herd", c.pos[1] + Vector2(10, 0))
+	c.mstate[ch] = 2
+	h0 = c.hp[1]
+	c.damage(1, 40.0, ch, false)
+	var loose_loss := h0 - c.hp[1]
+	c.command("hold")
+	c.mstate[ch] = 2
+	h0 = c.hp[1]
+	c.damage(1, 40.0, ch, false)
+	ok(h0 - c.hp[1] < loose_loss * 0.5 and c.stun[ch] > 1.0, "holding braces against a charge and stuns the charger")
+	var sw := make_sim("militia")
+	var lurker := sw.spawn_monster("bog_lurker", sw.pos[1] + Vector2(6, 0))
+	h0 = sw.hp[1]
+	sw.damage(1, 10.0, lurker, false)
+	var plain := h0 - sw.hp[1]
+	sw.command("rally")
+	h0 = sw.hp[1]
+	sw.damage(1, 10.0, lurker, false)
+	ok(h0 - sw.hp[1] < plain * 0.7, "rallied soldiers shrug off swarms")
+	var ca := make_sim("militia")
+	var toad := ca.spawn_monster("lantern_toad", ca.pos[0] + Vector2(300, 0))
+	var before := ca._dmg_mult(1, toad)
+	ca.command("charge", ca.pos[toad])
+	ok(ca._dmg_mult(1, toad) > before * 1.5, "charging the archer line pays off")
+	# shield wall: blocked from the front, open from behind
+	var sh := make_sim("militia")
+	var wall := sh.spawn_monster("shield_crab", sh.pos[0] + Vector2(40, 0))
+	var front := sh.spawn_monster("bog_lurker", sh.pos[0])
+	sh.alive[front] = 0
+	sh.target[wall] = 0
+	sh.hp[wall] = 500.0
+	sh.damage(wall, 50.0, 0, false)
+	var f_loss := 500.0 - sh.hp[wall]
+	sh.hp[wall] = 500.0
+	var behind := sh.spawn_monster("bog_lurker", sh.pos[wall] + Vector2(30, 0))
+	sh.team[behind] = 0
+	sh.damage(wall, 50.0, behind, false)
+	ok(f_loss < (500.0 - sh.hp[wall]) * 0.4, "shield walls block from the front, not from behind")
+	# boss stagger and phases
+	var bs := make_sim("militia")
+	var boss := bs.spawn_monster("frost_troll", bs.pos[0] + Vector2(200, 0), {"boss": "troll_king"})
+	for k in 40:
+		bs.damage(boss, bs.mhp[boss] * 0.02, 0, false)
+	var got_stagger := false
+	var got_phase := false
+	for ev in bs.events:
+		got_stagger = got_stagger or ev["k"] == "stagger"
+		got_phase = got_phase or ev["k"] == "boss_phase"
+	ok(got_stagger and got_phase, "bosses stagger and change phase")
+	# parry riposte
+	var rp := make_sim("militia")
+	var wolf := rp.spawn_monster("dire_wolf", rp.pos[0] + Vector2(8, 0))
+	rp.gen_face = Vector2.RIGHT
+	rp.gen_block = true
+	rp.gen_block_t = 0.05
+	rp.cd[1] = 5.0
+	rp.pos[1] = rp.pos[0] + Vector2(-10, 0)
+	rp._build_grid()
+	rp.damage(0, 20.0, wolf, false)
+	ok(rp._buff("riposte") > 0.0 and rp.cd[1] == 0.0, "a parry readies a riposte from nearby soldiers")
+	# mercenaries join as a new squad
+	var mc := make_sim("militia")
+	var n0 := mc.soldiers_alive()
+	var fake := {"faction": "vikings", "cards": [{"k": "faction", "f": "vikings", "r": "common", "fin": ""}, {"k": "unit", "cls": "berserker", "name": "Berserker", "n": 5, "r": "common", "fin": ""}]}
+	var sq: Dictionary = ArmyGen.build(db, fake)["squads"][0]
+	sq["merc"] = true
+	mc.add_squad(sq, "vikings")
+	ok(mc.soldiers_alive() == n0 + 5, "mercenaries join the army")
+	# barricades block, then open when broken
+	var br := make_sim("militia")
+	var bp := br.pos[0] + Vector2(160, 0)
+	var bar := br.spawn_monster("barricade", bp)
+	ok(br._tile_blocked(bp), "a barricade blocks its tile")
+	br.damage(bar, 99999.0, 0, false)
+	ok(not br._tile_blocked(bp) and int(br.stats["kills"]) == 0, "a broken barricade opens the way (and isn't a kill)")
+	# burrowers: holding blunts the eruption
+	var bu := make_sim("militia")
+	bu.command("hold")
+	bu.telegraphs.append({"kind": "burrow", "pos": bu.pos[1], "t": 0.0, "tmax": 0.01, "dmg": 30.0, "team": 0, "r": 26.0, "src": -1, "mid": "burrower", "hp": 1.0})
+	h0 = bu.hp[1]
+	bu.step(0.05)
+	ok(bu.monsters_alive() >= 1 and h0 - bu.hp[1] < 15.0, "burrowers erupt, but a holding army takes little")
+	# weather and night
+	var wx := make_sim("english")
+	var r0 := wx.reach[1]
+	wx.set_weather("rain", true)
+	ok(wx.reach[1] < r0 and wx.mon_dmg_mult > 1.0, "rain shortens bows; night makes monsters hit harder")
+	# general classes
+	var cl := make_sim("militia")
+	var gc := GeneralCtl.new()
+	gc.setup(cl, db, {}, "marshal")
+	ok(cl.aura_r > 120.0 and float(cl.mods["cmd_cd"]) >= 0.25, "the Marshal has a wide aura and faster commands")
+	# run rules
+	ok(RunRules.max_zones(db) == 3, "three zones per run")
+	var opts := RunRules.route_options(db, 5, 77, 1)
+	ok(opts.size() == 2 and opts[0]["region"] != "" and opts[1]["feature"] != "", "two route options with known features")
+	var hf := RunRules.heat_effects(db, ["swift", "bloodlust"])
+	ok(int(hf["points"]) == 3 and float(hf["loot"]) > 1.4, "heat curses raise the loot multiplier")
+	var con := RunRules.roll_contract(db, 5)
+	ok(con.has("desc") and int(con["reward"]) > 0, "contracts roll with a reward")
+	ok(RunRules.contract_done({"id": "elites", "n": 2}, {"elites": 3}) and not RunRules.contract_done({"id": "deep", "n": 2}, {"zone": 3, "extracted": false}), "contracts check their goals")
+	var opens := 0
+	for t in 120:
+		if RunRules.gate_open(db, float(t), 0):
+			opens += 1
+	ok(opens > 60 and opens < 120, "gates open and close on a cycle (%d/120 s open)" % opens)
+	var rg := RegionGen.generate(db, "greenmarch", 9, {"feature": "mercs", "no_merchant": true})
+	var types := {}
+	for p in rg["pois"]:
+		types[p["type"]] = true
+	ok(types.has("mercs") and not types.has("merchant") and not types.has("shrine"), "route features and the no-merchant curse shape the region")
+	ok(rg["barricades"].size() >= 1, "regions place barricades on roads")
+	ok(army_of("roman")["cards"].size() > 0 and db.units_a.has("ballista"), "siege engines exist")
+
+
+func test_batch2() -> void:
+	var army := {"faction": "roman", "cards": [
+		{"k": "faction", "f": "roman", "r": "legendary", "fin": ""},
+		{"k": "unit", "cls": "infantry", "name": "Legionary", "n": 18, "r": "mythic", "fin": ""},
+		{"k": "leader", "id": "captain", "r": "common", "fin": ""}]}
+	# champions leave the village for the run, and come back only if they survive
+	var b := _bpa()
+	HomeRules.settle(db, b, army, [10], true, "greenmarch", 0)
+	var hero: Dictionary = {}
+	for r in HomeRules.heroes(b):
+		if r["r"] == "mythic":
+			hero = r
+	b["champ_sel"] = [int(hero["id"])]
+	var champs := HomeRules.take_champions(db, b)
+	ok(champs.size() == 1 and not b["village"]["residents"].has(hero), "a champion leaves the village to march")
+	HomeRules.settle(db, b, army, [5], true, "greenmarch", 1, champs, [int(hero["id"])])
+	ok(b["village"]["residents"].has(hero), "a surviving champion comes home")
+	b["champ_sel"] = [int(hero["id"])]
+	champs = HomeRules.take_champions(db, b)
+	var lost0: int = b["village"]["lost"].size()
+	HomeRules.settle(db, b, army, [5], true, "greenmarch", 2, champs, [])
+	ok(not b["village"]["residents"].has(hero) and b["village"]["lost"].size() > lost0, "a champion who dies is lost for good")
+	# stars: the same hero again ranks up instead of duplicating
+	var b2 := _bpa()
+	HomeRules.settle(db, b2, army, [10], true, "greenmarch", 0)
+	var n0: int = HomeRules.heroes(b2).size()
+	HomeRules.settle(db, b2, army, [10], true, "greenmarch", 1)
+	var starred := false
+	for r in HomeRules.heroes(b2):
+		if int(r.get("stars", 1)) >= 2:
+			starred = true
+	ok(HomeRules.heroes(b2).size() == n0 and starred, "a duplicate hero adds a star instead of a copy")
+	# insurance: the best hero card comes home even on a death
+	var b3 := _bpa()
+	var out := HomeRules.settle(db, b3, army, [10], false, "greenmarch", 0, [], [], true)
+	ok(out["heroes_home"].size() == 1 and out["heroes_home"][0]["r"] == "mythic", "a Warding Charm saves the best hero card")
+	# pity: an Epic or better within N boosters, every time
+	var bp := Progress.fresh()
+	bp["level"] = 99
+	var worst := 0
+	var since := 0
+	for k in 200:
+		var a: Dictionary = Progress.open_all(db, bp, [{"seed": 5000 + k, "tier": "recruit"}])[0]
+		since += 1
+		if db.arar_index(ArmyGen.best_rarity(db, a)) >= 3:
+			worst = maxi(worst, since)
+			since = 0
+	ok(worst <= int(db.act["collection"]["pity"]), "the pity timer guarantees an Epic within %d boosters (worst gap %d)" % [int(db.act["collection"]["pity"]), worst])
+	# god packs exist and are flagged
+	var god := false
+	for k in 3000:
+		var a2 := ArmyGen.generate(db, 70000 + k, "royal", {"level": 99})
+		if a2.get("god", false):
+			god = true
+			var all_fin := true
+			for c in a2["cards"]:
+				if c["fin"] == "":
+					all_fin = false
+			ok(all_fin, "every card in a god pack is finished")
+			break
+	ok(god, "god packs turn up (rarely)")
+	# set 2 factions appear in boosters
+	var seen := {}
+	for k in 3000:
+		seen[ArmyGen.generate(db, 90000 + k, "veteran", {"level": 99})["faction"]] = true
+	ok(seen.has("corsairs") and seen.has("zulu"), "Age of Sail factions turn up in boosters")
+	# vault aging
+	var bv := Progress.fresh()
+	bv["runs"] = 5
+	ok(Progress.sealed_tier(db, bv, {"seed": 1, "found": 1}) == "sealed_aged" and Progress.sealed_tier(db, bv, {"seed": 1, "found": 4}) == "sealed", "sealed boosters age into better ones")
+	# daily booster and streak
+	var bd := Progress.fresh()
+	ok(Progress.claim_daily(db, bd, "2026-01-01") != "" and Progress.claim_daily(db, bd, "2026-01-01") == "", "one daily booster a day")
+	Progress.claim_daily(db, bd, "2026-01-02")
+	ok(int(bd["daily"]["streak"]) == 2, "consecutive days build a streak")
+	Progress.claim_daily(db, bd, "2026-01-05")
+	ok(int(bd["daily"]["streak"]) == 1 and bd["sealed"].size() == 3, "a missed day resets the streak")
+	# binder pages pay once
+	var bb := Progress.fresh()
+	for u in db.factions_a["zulu"]["units"]:
+		bb["journal"]["units"]["zulu:" + u["cls"]] = 1
+	ok(Progress.binder_page(db, bb, "zulu")["complete"] and Progress.claim_binder(db, bb, "zulu") and not Progress.claim_binder(db, bb, "zulu"), "a complete binder page pays out once")
+	# new doctrines: plunder, fear, horns
+	var pl := make_sim("corsairs")
+	var m := pl.spawn_monster("bog_lurker", pl.pos[0] + Vector2(300, 0))
+	pl.damage(m, 9999.0, 1, false)
+	var gold := 0.0
+	for ev in pl.events:
+		if ev["k"] == "kill":
+			gold = float(ev["gold"])
+	ok(gold > 2.5, "corsairs plunder extra gold from kills")
+	var hz := make_sim("zulu")
+	ok(hz.use_ability(hz.pos[0] + Vector2(100, 0)) and hz._buff("horns") > 0.0, "the Zulu horns surround the enemy")
 
 
 func test_benchmark() -> void:

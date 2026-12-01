@@ -138,6 +138,16 @@ GitHub Actions runs all four on every push and then publishes the web build to G
 
 Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?demo=battle`.
 
+## Branches and versions
+
+- **`develop`** is where new work goes. Every push to it (and every pull request) is built and runs all four test suites,
+  but it doesn't change the live game.
+- **Publishing:** merging `develop` into the release branch (`claude/gallant-dirac-ixjz1u`, the repository's default; `main` also
+  publishes) builds, tests and deploys to GitHub Pages.
+- **Version numbers are automatic.** `VERSION` holds MAJOR.MINOR (now `0.0`). Each published build gets the next patch number,
+  starting at **0.0.1**, and is tagged `v0.0.1`, `v0.0.2`... Develop builds are labelled like `0.0.3-dev+abc1234`. To start a new
+  series, change `VERSION` (e.g. to `0.1`) and the next release is `0.1.1`. The game shows its version on the title screen and in Settings.
+
 ## Project layout
 
 ```

@@ -18,6 +18,8 @@ def soldier_strip(fid, F, unit):
     G.WORLD["factions"][fid] = {"color": F["color"], "dark": F["dark"], "light": F["light"]}
     if unit["cls"] == "elephant":
         return elephant_strip(fid, F)
+    if unit["cls"] in ("ballista", "catapult"):
+        return siege_strip(fid, F, unit["cls"])
     seed = sum(ord(c) for c in fid + unit["cls"])
     strip = Image.new("RGBA", (16 * 8, 16), (0, 0, 0, 0))
     for f in range(8):
@@ -63,6 +65,71 @@ def elephant_strip(fid, F):
     G.save(strip, "army", name + ".png")
     G.save(G.normal_map(strip), "army", name + "_n.png")
     return 32
+
+
+def siege_strip(fid, F, cls):
+    """24px war machine with a crewman: 8 frames (idle2 move2 fire2 hurt die)."""
+    strip = Image.new("RGBA", (24 * 8, 24), (0, 0, 0, 0))
+    wood = (130, 92, 52); dark = (80, 56, 34)
+    for f in range(8):
+        img = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        roll = 1 if f in (2, 3) and f % 2 else 0
+        G.rect(d, 3, 15, 20, 17, wood)
+        for wx in (5, 17):
+            d.ellipse((wx - 3, 16 + roll, wx + 3, 22 + roll), fill=G.rgba(dark))
+            G.px(d, wx, 19 + roll, (200, 180, 140))
+        if cls == "ballista":
+            G.rect(d, 7, 11, 18, 13, wood)
+            d.arc((9, 4, 21, 20), 280, 80, fill=G.rgba(dark), width=2)
+            if f != 5:
+                G.rect(d, 10, 11, 22, 11, (220, 220, 230))
+        else:
+            arm = [(6, 14, 12, 4), (6, 14, 12, 4), (6, 14, 12, 4), (6, 14, 12, 4), (6, 14, 8, 6), (6, 14, 20, 6), (6, 14, 12, 4), (6, 14, 12, 4)][f]
+            d.line(arm, fill=G.rgba(dark), width=2)
+            d.ellipse((arm[2] - 2, arm[3] - 2, arm[2] + 2, arm[3] + 2), fill=G.rgba((90, 90, 95)))
+            G.rect(d, 12, 9, 13, 15, wood)
+        G.rect(d, 3, 13, 5, 15, F["color"])  # faction pennant on the frame
+        img = G.outline(img)
+        if f == 6:
+            img = G.tint(img, (255, 255, 255), 0.45)
+        if f == 7:
+            img = G.tint(img.rotate(20), (60, 60, 70), 0.4)
+        strip.paste(G.rim_shade(img), (f * 24, 0))
+    name = f"{fid}_{cls}"
+    G.save(strip, "army", name + ".png")
+    G.save(G.normal_map(strip), "army", name + "_n.png")
+    return 24
+
+
+def extra_units():
+    """Barricade (static) and the rival general (a dark recolour of the general), as 24px unit strips."""
+    strip = Image.new("RGBA", (24 * 8, 24), (0, 0, 0, 0))
+    for f in range(8):
+        img = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        for k, x in enumerate(range(1, 23, 4)):
+            top = 6 + (k % 2) * 2
+            G.rect(d, x, top, x + 2, 21, (120, 85, 50) if f < 7 else (80, 60, 40))
+            d.polygon([(x, top), (x + 1, top - 3), (x + 2, top)], fill=G.rgba((150, 110, 70)))
+        G.rect(d, 0, 12, 23, 13, (90, 64, 40))
+        img = G.outline(img)
+        if f == 6:
+            img = G.tint(img, (255, 255, 255), 0.45)
+        if f == 7:
+            img = G.tint(img.transform(img.size, Image.AFFINE, (1, 0.4, -4, 0, 1, 0)), (60, 60, 70), 0.4)
+        strip.paste(G.rim_shade(img), (f * 24, 0))
+    G.save(strip, "units", "barricade.png")
+    G.save(G.normal_map(strip), "units", "barricade_n.png")
+    gen = Image.open(os.path.join(G.OUT, "army", "general.png")).convert("RGBA")
+    px = gen.load()
+    for y in range(gen.size[1]):
+        for x in range(gen.size[0]):
+            r, g, b, a = px[x, y]
+            if a and not (r < 40 and g < 40 and b < 50):
+                px[x, y] = (min(255, int(r * 0.55 + 40)), int(g * 0.35), int(b * 0.35), a)
+    G.save(gen, "units", "rival.png")
+    G.save(G.normal_map(gen), "units", "rival_n.png")
 
 
 def general_strip():
@@ -233,6 +300,7 @@ def main():
         for u in F["units"]:
             sizes[f"{fid}_{u['cls']}"] = soldier_strip(fid, F, u)
     general_strip()
+    extra_units()
     os.makedirs(os.path.join(G.OUT, "home"), exist_ok=True)
     home_art()
     card_frames()

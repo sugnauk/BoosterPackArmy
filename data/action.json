@@ -317,6 +317,37 @@
     150
    ],
    "stars": 3
+  },
+  "sealed_aged": {
+   "name": "Aged Sealed Booster",
+   "cost": 0,
+   "cur": "gold",
+   "odds": [
+    2,
+    12,
+    28,
+    30,
+    18,
+    8,
+    2
+   ],
+   "cards": [
+    7,
+    9
+   ],
+   "finish": 2.4,
+   "level": 99,
+   "color": [
+    160,
+    110,
+    60
+   ],
+   "foil": [
+    230,
+    200,
+    150
+   ],
+   "stars": 4
   }
  },
  "traits": {
@@ -659,6 +690,21 @@
    "name": "March of the Dead",
    "cd": 40,
    "desc": "Up to 12 recent kills rise as spectral allies"
+  },
+  "broadside": {
+   "name": "Broadside",
+   "cd": 26,
+   "desc": "A cannon volley rakes the target area"
+  },
+  "steel_tide": {
+   "name": "Steel Tide",
+   "cd": 28,
+   "desc": "Riders charge; monsters they hit flee in fear"
+  },
+  "horns": {
+   "name": "Horns of the Buffalo",
+   "cd": 26,
+   "desc": "The army surrounds the target: +50% flank damage for 8s"
   }
  },
  "commands": {
@@ -845,6 +891,71 @@
    "name": "Deep Leviathan",
    "gold": 20,
    "slam": true
+  },
+  "shield_crab": {
+   "role": "shield",
+   "hp": 120,
+   "dmg": 10,
+   "speed": 40,
+   "cd": 1.3,
+   "range": 16,
+   "armor": 0.3,
+   "size": 24,
+   "name": "Shell Warden",
+   "gold": 5,
+   "sprite": "iron_crab",
+   "tint": [
+    0.7,
+    0.8,
+    1.0
+   ],
+   "shield": 0.85,
+   "desc": "Front shell blocks most damage; hit it from behind"
+  },
+  "burrower": {
+   "role": "burrower",
+   "hp": 70,
+   "dmg": 12,
+   "speed": 70,
+   "cd": 1.0,
+   "range": 14,
+   "armor": 0.1,
+   "size": 24,
+   "name": "Mire Burrower",
+   "gold": 4,
+   "sprite": "bog_lurker",
+   "tint": [
+    0.8,
+    0.6,
+    0.5
+   ],
+   "desc": "Erupts from the ground under your army"
+  },
+  "barricade": {
+   "role": "static",
+   "hp": 420,
+   "dmg": 0,
+   "speed": 0,
+   "cd": 9,
+   "range": 0,
+   "armor": 0.35,
+   "size": 24,
+   "name": "Barricade",
+   "gold": 0,
+   "hidden": true
+  },
+  "rival": {
+   "role": "brute",
+   "hp": 900,
+   "dmg": 20,
+   "speed": 96,
+   "cd": 1.0,
+   "range": 18,
+   "armor": 0.25,
+   "size": 24,
+   "name": "Rival General",
+   "gold": 0,
+   "hidden": true
   }
  },
  "elite_affixes": {
@@ -893,7 +1004,9 @@
     "leap"
    ],
    "drop": "legendary",
-   "renown": 3
+   "renown": 3,
+   "counter": "retreat",
+   "adds": "dire_wolf"
   },
   "thunder_herd": {
    "name": "The Thunder Herd",
@@ -906,7 +1019,9 @@
     "lightning"
    ],
    "drop": "legendary",
-   "renown": 3
+   "renown": 3,
+   "counter": "hold",
+   "adds": "dire_wolf"
   },
   "phoenix": {
    "name": "Bronze Phoenix",
@@ -920,7 +1035,9 @@
     "fireball"
    ],
    "drop": "legendary",
-   "renown": 3
+   "renown": 3,
+   "counter": "retreat",
+   "adds": "sky_hawk"
   },
   "leviathan": {
    "name": "Deep Leviathan",
@@ -934,7 +1051,9 @@
     "summon_crabs"
    ],
    "drop": "mythic",
-   "renown": 4
+   "renown": 4,
+   "counter": "charge",
+   "adds": "iron_crab"
   },
   "colossus": {
    "name": "Clay Colossus",
@@ -948,7 +1067,9 @@
     "leap"
    ],
    "drop": "legendary",
-   "renown": 3
+   "renown": 3,
+   "counter": "hold",
+   "adds": "iron_crab"
   }
  },
  "regions": {
@@ -1241,6 +1362,10 @@
   },
   "rare_pack": {
    "name": "Glinting Booster",
+   "weight": 1
+  },
+  "mercs": {
+   "name": "Mercenary Camp",
    "weight": 1
   }
  },
@@ -1808,6 +1933,661 @@
    "the Grim",
    "Swiftfoot",
    "the Kind"
-  ]
+  ],
+  "raids": {
+   "every_h": [
+    6,
+    12
+   ],
+   "grace_h": 2,
+   "waves": 3,
+   "per_wave": [
+    6,
+    10
+   ],
+   "burn_h": 24,
+   "reward": {
+    "gold": [
+     60,
+     140
+    ],
+    "salvage": [
+     4,
+     10
+    ]
+   },
+   "max_defenders": 30
+  },
+  "managers": {
+   "legendary": 0.5,
+   "mythic": 0.75,
+   "secret": 1.0,
+   "other": 0.25,
+   "special": {
+    "forge": {
+     "desc": "Forges a piece of gear every 12 hours",
+     "every_h": 12
+    },
+    "market": {
+     "desc": "Trades for salvage (+1/h)",
+     "salvage": 1.0
+    },
+    "dock": {
+     "desc": "Pearl divers (+3 gold/h)",
+     "gold": 3.0
+    },
+    "quarry": {
+     "desc": "Gem seams (+0.5 salvage/h)",
+     "salvage": 0.5
+    },
+    "training": {
+     "desc": "Drill master (+4 XP/h)",
+     "xp": 4.0
+    },
+    "watchtower": {
+     "desc": "Raids are 30% weaker",
+     "raid": 0.3
+    },
+    "lumber": {
+     "desc": "Fine timber (+2 gold/h)",
+     "gold": 2.0
+    }
+   }
+  },
+  "decor": {
+   "banner": {
+    "name": "Banner",
+    "cost": 40,
+    "sprite": "home/lamp",
+    "flag": true
+   },
+   "statue": {
+    "name": "Statue",
+    "cost": 150,
+    "sprite": "buildings/statue"
+   },
+   "flowers": {
+    "name": "Flower bed",
+    "cost": 30,
+    "sprite": "props/bush"
+   },
+   "well": {
+    "name": "Well",
+    "cost": 120,
+    "sprite": "props/well"
+   },
+   "lamp": {
+    "name": "Lamp post",
+    "cost": 50,
+    "sprite": "home/lamp",
+    "light": true
+   },
+   "tree": {
+    "name": "Tree",
+    "cost": 25,
+    "sprite": "props/tree_marsh"
+   },
+   "shrine": {
+    "name": "Shrine",
+    "cost": 200,
+    "sprite": "props/bless_shrine",
+    "light": true
+   }
+  },
+  "festival": {
+   "cost": 300,
+   "hours": 1.0,
+   "work": 0.25,
+   "luck": 1
+  },
+  "draft": {
+   "max": 20
+  },
+  "visitors": {
+   "every_h": [
+    4,
+    8
+   ],
+   "stay_h": 6,
+   "kinds": {
+    "trader": {
+     "name": "Travelling Trader",
+     "desc": "Sells one piece of gear at half price"
+    },
+    "bard": {
+     "name": "Wandering Bard",
+     "desc": "Sings of a hidden synergy (reveals one) and leaves 40 XP"
+    },
+    "collector": {
+     "name": "Secret-Card Collector",
+     "desc": "Offers an Aged sealed booster for one of your heroes"
+    }
+   }
+  },
+  "unlocks": {
+   "pack_tiers": {
+    "veteran": 1,
+    "elite": 2,
+    "royal": 3
+   },
+   "regions": {
+    "frostreach": 1,
+    "stormsteppe": 2,
+    "kiln": 3,
+    "drowned": 4
+   }
+  },
+  "seasons": {
+   "winter": {
+    "months": [
+     12,
+     1,
+     2
+    ],
+    "tint": [
+     0.9,
+     0.95,
+     1.08
+    ],
+    "weather": [
+     "snow",
+     "snow",
+     "clear",
+     "fog"
+    ]
+   },
+   "spring": {
+    "months": [
+     3,
+     4,
+     5
+    ],
+    "tint": [
+     1.0,
+     1.04,
+     0.98
+    ],
+    "weather": [
+     "clear",
+     "rain",
+     "clear",
+     "clear"
+    ]
+   },
+   "summer": {
+    "months": [
+     6,
+     7,
+     8
+    ],
+    "tint": [
+     1.06,
+     1.02,
+     0.92
+    ],
+    "weather": [
+     "clear",
+     "clear",
+     "heat",
+     "clear"
+    ]
+   },
+   "autumn": {
+    "months": [
+     9,
+     10,
+     11
+    ],
+    "tint": [
+     1.06,
+     0.96,
+     0.86
+    ],
+    "weather": [
+     "rain",
+     "fog",
+     "clear",
+     "clear"
+    ]
+   }
+  }
+ },
+ "run": {
+  "zones": [
+   {
+    "loot": 1.0,
+    "hp": 1.0,
+    "time": "day"
+   },
+   {
+    "loot": 1.5,
+    "hp": 1.3,
+    "time": "dusk"
+   },
+   {
+    "loot": 2.2,
+    "hp": 1.7,
+    "time": "night"
+   }
+  ],
+  "gate": {
+   "open": 80,
+   "closed": 40
+  },
+  "features": {
+   "cache": "A glinting cache",
+   "merchant": "A wandering merchant",
+   "elite": "An elite war-band (more loot)",
+   "shrine": "An old shrine",
+   "mercs": "A mercenary camp"
+  },
+  "weather": {
+   "greenmarch": [
+    "clear",
+    "clear",
+    "rain",
+    "fog"
+   ],
+   "frostreach": [
+    "clear",
+    "snow",
+    "snow",
+    "fog"
+   ],
+   "stormsteppe": [
+    "clear",
+    "rain",
+    "rain",
+    "clear"
+   ],
+   "kiln": [
+    "clear",
+    "clear",
+    "heat",
+    "fog"
+   ],
+   "drowned": [
+    "rain",
+    "fog",
+    "clear",
+    "rain"
+   ]
+  },
+  "weather_fx": {
+   "rain": {
+    "name": "Rain",
+    "ranged": 0.85
+   },
+   "snow": {
+    "name": "Snow",
+    "speed": 0.9
+   },
+   "fog": {
+    "name": "Fog",
+    "aggro": 0.7
+   },
+   "heat": {
+    "name": "Heat",
+    "stamina": 0.95
+   },
+   "clear": {
+    "name": "Clear"
+   }
+  },
+  "night": {
+   "mon_dmg": 1.15
+  },
+  "styles": {
+   "greenmarch": "marsh",
+   "frostreach": "frost",
+   "stormsteppe": "steppe",
+   "kiln": "kiln",
+   "drowned": "tide"
+  },
+  "heat": {
+   "swift": {
+    "name": "Swift Monsters",
+    "desc": "Monsters move 20% faster",
+    "points": 1,
+    "mon_speed": 0.2
+   },
+   "thick": {
+    "name": "Thick Hides",
+    "desc": "Monsters have 30% more health",
+    "points": 1,
+    "mon_hp": 0.3
+   },
+   "bloodlust": {
+    "name": "Bloodlust",
+    "desc": "Elites appear far more often",
+    "points": 2,
+    "elite": 0.2
+   },
+   "no_merchant": {
+    "name": "No Merchants",
+    "desc": "No merchants or shrines",
+    "points": 1
+   },
+   "fragile": {
+    "name": "Fragile General",
+    "desc": "Your general has 30% less health",
+    "points": 2,
+    "gen_hp": -0.3
+   },
+   "closed_gates": {
+    "name": "Stubborn Gates",
+    "desc": "Extraction gates stay open for half as long",
+    "points": 1
+   }
+  },
+  "heat_loot": 0.15,
+  "contracts": {
+   "elites": {
+    "desc": "Slay %d elites",
+    "n": [
+     3,
+     6
+    ],
+    "reward": 120
+   },
+   "boss": {
+    "desc": "Slay the region's boss",
+    "n": [
+     1,
+     1
+    ],
+    "reward": 250
+   },
+   "soldiers": {
+    "desc": "Extract with at least %d soldiers",
+    "n": [
+     15,
+     30
+    ],
+    "reward": 150
+   },
+   "chests": {
+    "desc": "Open %d chests",
+    "n": [
+     3,
+     6
+    ],
+    "reward": 100
+   },
+   "deep": {
+    "desc": "Extract from zone %d or deeper",
+    "n": [
+     2,
+     3
+    ],
+    "reward": 200
+   },
+   "swift": {
+    "desc": "Extract within %d minutes",
+    "n": [
+     6,
+     9
+    ],
+    "reward": 120
+   }
+  },
+  "waves": {
+   "charge": {
+    "name": "Cavalry charge",
+    "counter": "hold",
+    "every": [
+     70,
+     110
+    ],
+    "from": 180,
+    "roles": [
+     "charger",
+     "flanker"
+    ],
+    "count": [
+     6,
+     10
+    ],
+    "hint": "HOLD to brace"
+   },
+   "archers": {
+    "name": "Archer line",
+    "counter": "charge",
+    "every": [
+     80,
+     120
+    ],
+    "from": 180,
+    "roles": [
+     "ranged",
+     "caster"
+    ],
+    "count": [
+     6,
+     10
+    ],
+    "hint": "CHARGE them"
+   },
+   "swarm": {
+    "name": "Swarm",
+    "counter": "rally",
+    "every": [
+     60,
+     100
+    ],
+    "from": 0,
+    "roles": [
+     "swarm"
+    ],
+    "count": [
+     22,
+     34
+    ],
+    "hint": "RALLY together"
+   },
+   "shields": {
+    "name": "Shield wall",
+    "counter": "flank",
+    "every": [
+     90,
+     140
+    ],
+    "from": 360,
+    "roles": [
+     "shield"
+    ],
+    "count": [
+     5,
+     8
+    ],
+    "hint": "Hit them from the side or behind"
+   },
+   "burrow": {
+    "name": "Burrowers",
+    "counter": "hold",
+    "every": [
+     90,
+     140
+    ],
+    "from": 420,
+    "roles": [
+     "burrower"
+    ],
+    "count": [
+     4,
+     7
+    ],
+    "hint": "HOLD as the ground shakes"
+   }
+  },
+  "rival": {
+   "from_zone": 2,
+   "hp": 900,
+   "dmg": 20,
+   "escort": 6,
+   "gold": 250
+  },
+  "mercs": {
+   "cost": [
+    60,
+    140
+   ],
+   "count": [
+    4,
+    8
+   ]
+  },
+  "barricades": 4
+ },
+ "boss_hints": {
+  "slam_wave": "retreat",
+  "stampede": "hold",
+  "leap": "retreat",
+  "fire_rain": "retreat",
+  "lightning": "retreat",
+  "tail_sweep": "retreat",
+  "spit_fan": "charge",
+  "rock_throw": "charge",
+  "summon_wolves": "rally",
+  "summon_crabs": "rally",
+  "dive": "retreat",
+  "fireball": "retreat"
+ },
+ "stances": {
+  "line": {
+   "name": "Line",
+   "desc": "Balanced",
+   "spacing": 1.0
+  },
+  "wedge": {
+   "name": "Wedge",
+   "desc": "+20% damage, -10% armour",
+   "dmg": 0.2,
+   "armor": -0.1,
+   "spacing": 0.85
+  },
+  "square": {
+   "name": "Square",
+   "desc": "+20% armour, flanks covered, -20% speed",
+   "armor": 0.2,
+   "speed": -0.2,
+   "spacing": 0.75,
+   "no_flank": true
+  },
+  "skirmish": {
+   "name": "Skirmish",
+   "desc": "+15% speed, spread out, archers kite",
+   "speed": 0.15,
+   "spacing": 1.6,
+   "kite": true
+  }
+ },
+ "morale": {
+  "aura_r": 90,
+  "aura_dmg": 0.25,
+  "far": 200,
+  "rout": 0.2,
+  "recover": 0.5
+ },
+ "classes": {
+  "warlord": {
+   "name": "Warlord",
+   "desc": "Hard-hitting combos",
+   "dmg": 1.1,
+   "aura_r": 1.0,
+   "aura_dmg": 1.0,
+   "level": 1
+  },
+  "marshal": {
+   "name": "Marshal",
+   "desc": "Wide banner aura (+60%), commands recharge 25% faster, weaker blows",
+   "dmg": 0.8,
+   "aura_r": 1.6,
+   "aura_dmg": 1.3,
+   "cmd_cd": 0.25,
+   "level": 2
+  },
+  "ranger": {
+   "name": "Ranger",
+   "desc": "Charged attack fires a volley of arrows",
+   "dmg": 0.9,
+   "aura_r": 1.0,
+   "aura_dmg": 1.0,
+   "charged": "volley",
+   "level": 3
+  },
+  "priest": {
+   "name": "Priest",
+   "desc": "Soldiers in your aura heal; charged attack is a healing burst",
+   "dmg": 0.75,
+   "aura_r": 1.2,
+   "aura_dmg": 0.8,
+   "aura_heal": 0.015,
+   "charged": "heal",
+   "level": 4
+  }
+ },
+ "collection": {
+  "max_champions": 2,
+  "champion": {
+   "hp": 4.0,
+   "dmg": 2.5,
+   "scale": 1.35,
+   "cd": 25,
+   "star_bonus": 0.15
+  },
+  "champion_abilities": {
+   "mythic": {
+    "name": "Cataclysm",
+    "desc": "A blast around the champion",
+    "kind": "nova",
+    "dmg": 70,
+    "r": 75
+   },
+   "secret": {
+    "name": "Echo of Ages",
+    "desc": "Raises the fallen nearby and blasts foes",
+    "kind": "echo",
+    "dmg": 60,
+    "r": 90
+   },
+   "legendary": {
+    "name": "Battle Cry",
+    "desc": "Nearby soldiers +30% damage for 6s",
+    "kind": "cry",
+    "r": 110
+   },
+   "other": {
+    "name": "Second Wind",
+    "desc": "Heals nearby soldiers 25%",
+    "kind": "heal",
+    "r": 100
+   }
+  },
+  "max_stars": 5,
+  "star_work": 0.2,
+  "pity": 10,
+  "god_pack": 0.004,
+  "vault_age": 3,
+  "daily": {
+   "streak_tiers": [
+    "recruit",
+    "recruit",
+    "veteran",
+    "veteran",
+    "elite",
+    "elite",
+    "royal"
+   ]
+  },
+  "insurance": {
+   "name": "Warding Charm",
+   "desc": "If your general falls, your best hero card still comes home",
+   "gold": 160,
+   "salvage": 40
+  },
+  "binder_reward": "veteran",
+  "current_set": 2,
+  "set_weight": 2.0
  }
 }

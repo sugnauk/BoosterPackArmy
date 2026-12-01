@@ -36,6 +36,23 @@ var interact_target := -1
 var time := 0.0
 var army: Dictionary
 var heroic := false
+# run structure (zones, gates, heat, contract, weather, journal)
+var zone := 0
+var heat_fx := {}
+var contract := {}
+var journal: Array = []
+var weather := "clear"
+var chests_opened := 0
+var rival_spawned := false
+var terrain: Node2D
+var canvas_mod: CanvasModulate
+var atmos: Atmosphere
+var squad_bar: SquadBar
+var hero_names := {}
+var _order_click := false
+var _rival_t := 0.0
+var champs: Array = []  # {res, unit, si}
+var champ_cd := 0.0
 
 # HUD
 var hud: CanvasLayer
@@ -69,28 +86,54 @@ func _ready() -> void:
 	army = run["army"]
 	rng.seed = int(run["seed"]) + 5
 	heroic = Progress.perk(b, "heroic") > 0
-	region = RegionGen.generate(db, run["region"], int(run["seed"]))
+	heat_fx = RunRules.heat_effects(db, run.get("heat", []))
+	contract = run.get("contract", {})
+	region = RegionGen.generate(db, run["region"], int(run["seed"]), {"no_merchant": heat_fx["no_merchant"]})
 	R = db.act["regions"][run["region"]]
-	loot_mult = float(R["loot"]) * (1.5 if heroic else 1.0)
+	_set_loot_mult()
 	touch_mode = DisplayServer.is_touchscreen_available()
+	var sq := HomeRules.squad_of_cards(army)
+	for ci in army["cards"].size():
+		if HomeRules.is_hero_card(db, army["cards"][ci]):
+			hero_names[ci] = HomeRules.make_name(db, int(run["seed"]) + ci * 13)
 	_build_world()
 	_build_sim()
 	_build_hud()
+	if not Engine.has_meta("headless_test"):
+		atmos = Atmosphere.new()
+		add_child(atmos)
+		atmos.build(self)
+	_apply_zone_env()
 	Sound.music(R["music"])
 	Sound.sfx("horn", -6.0)
 	toast("%s marches into %s." % [army["name"], R["name"]], UIKit.GOLD)
-	toast("Find an extraction point and hold it for %ds. Or push your luck." % int(db.act["region"]["extract_hold"]), UIKit.INK)
+	toast("Hold an open gate for %ds to extract, or push deeper for richer loot." % int(db.act["region"]["extract_hold"]), UIKit.INK)
+	if not contract.is_empty():
+		toast("Contract: %s (+%d gold and a sealed booster)." % [contract["desc"], int(contract["reward"])], Color(0.8, 0.9, 1.0))
+	_log("%s led %d soldiers into %s." % [army["name"], sim.start_soldiers, R["name"]])
+
+
+func _set_loot_mult() -> void:
+	loot_mult = float(R["loot"]) * (1.5 if heroic else 1.0) * float(RunRules.zone_def(db, zone)["loot"]) * float(heat_fx.get("loot", 1.0))
+
+
+func _log(line: String) -> void:
+	journal.append("%d:%02d  %s" % [int(time) / 60, int(time) % 60, line])
 
 
 # ------------------------------------------------------------------ world
 func _build_world() -> void:
-	world = Node2D.new()
-	add_child(world)
-	var cm := CanvasModulate.new()
-	var tnt: Array = R["tint"]
-	cm.color = Color(float(tnt[0]), float(tnt[1]), float(tnt[2])) * (0.78 if UIKit.lights_on() else 1.0)
-	cm.color.a = 1.0
-	add_child(cm)
+	if world == null:
+		world = Node2D.new()
+		add_child(world)
+		canvas_mod = CanvasModulate.new()
+		add_child(canvas_mod)
+	if terrain:
+		terrain.queue_free()
+	terrain = Node2D.new()
+	world.add_child(terrain)
+	world.move_child(terrain, 0)
+	var tw_parent := terrain
 	var ts := TileSet.new()
 	ts.tile_size = Vector2i(16, 12)
 	var src := TileSetAtlasSource.new()
@@ -104,7 +147,7 @@ func _build_world() -> void:
 	var tm := TileMapLayer.new()
 	tm.tile_set = ts
 	tm.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	world.add_child(tm)
+	tw_parent.add_child(tm)
 	var S: int = region["w"]
 	var ground: PackedByteArray = region["ground"]
 	var tree: PackedByteArray = region["tree"]
@@ -128,7 +171,7 @@ func _build_world() -> void:
 	var mmi := MultiMeshInstance2D.new()
 	mmi.multimesh = mm
 	mmi.texture = ttex
-	world.add_child(mmi)
+	tw_parent.add_child(mmi)
 	# points of interest
 	for k in region["pois"].size():
 		var poi: Dictionary = region["pois"][k]
@@ -142,7 +185,11 @@ func _build_world() -> void:
 		spr.position = Vector2(poi["pos"].x, poi["pos"].y * FLAT)
 		if poi["type"] == "caravan":
 			spr.modulate = Color(0.7, 0.6, 0.55)
-		world.add_child(spr)
+		if poi["type"] == "mercs":
+			spr.texture = UIKit.lit_tex("res://assets/gen/props/warlord_tent.png")
+			spr.offset = Vector2(0, -12)
+			spr.modulate = Color(0.7, 0.8, 1.0)
+		tw_parent.add_child(spr)
 		poi["node"] = spr
 		poi["state"] = 0
 		poi["t"] = 0.0
@@ -151,7 +198,7 @@ func _build_world() -> void:
 		sp.texture = UIKit.lit_tex("res://assets/gen/props/signpost.png")
 		sp.offset = Vector2(0, -11)
 		sp.position = Vector2(e.x, e.y * FLAT)
-		world.add_child(sp)
+		tw_parent.add_child(sp)
 		if UIKit.lights_on():
 			var l := PointLight2D.new()
 			l.texture = UIKit.light_texture()
@@ -160,19 +207,19 @@ func _build_world() -> void:
 			l.texture_scale = 1.6
 			l.scale = Vector2(1, FLAT)
 			l.position = sp.position
-			world.add_child(l)
+			tw_parent.add_child(l)
 	var bt := Sprite2D.new()
 	bt.texture = UIKit.lit_tex("res://assets/gen/props/warlord_tent.png")
 	bt.offset = Vector2(0, -12)
 	var bp: Vector2 = region["boss"]
 	bt.position = Vector2(bp.x, bp.y * FLAT - 30)
-	world.add_child(bt)
+	tw_parent.add_child(bt)
 
 
 func _build_sim() -> void:
 	var loadout := Progress.loadout(b)
 	var gstats := GeneralCtl.gear_stats(db, loadout, db.act["general"])
-	gstats["hp"] = float(gstats["hp"]) + 20.0 * Progress.upg(b, "vitality")
+	gstats["hp"] = (float(gstats["hp"]) + 20.0 * Progress.upg(b, "vitality")) * (1.0 + float(heat_fx.get("gen_hp", 0.0)))
 	sim = BattleSim.new(db, region, int(run["seed"]))
 	var built := ArmyGen.build(db, army, GeneralCtl.banner_mods(db, loadout))
 	sim.setup_army(built, region["spawn"], gstats)
@@ -183,15 +230,18 @@ func _build_sim() -> void:
 	gold_mult = 1.0 + float(built["mods"].get("gold", 0.0))
 	sim.update_flow(sim.pos[0])
 	gen = GeneralCtl.new()
-	gen.setup(sim, db, loadout)
+	gen.setup(sim, db, loadout, str(b.get("gen_class", "warlord")))
+	gen.auto_attack = bool(Game.p["settings"].get("auto_attack", touch_mode))
 	director = Director.new()
-	director.setup(db, sim, region, int(run["seed"]), heroic)
+	director.setup(db, sim, region, int(run["seed"]), heroic, heat_fx, float(RunRules.zone_def(db, zone)["hp"]))
+	_spawn_barricades()
 	render = UnitRender.new()
 	world.add_child(render)
 	render.setup(sim)
 	fx = FxLayer.new()
 	fx.sim = sim
 	world.add_child(fx)
+	_spawn_champions()
 	cam = Camera2D.new()
 	cam.zoom = Vector2(2.6, 2.6)
 	cam.limit_left = 0
@@ -310,7 +360,22 @@ func _build_hud() -> void:
 	var cmds := ["rally", "charge", "hold", "retreat"]
 	for k in cmds.size():
 		var c: String = cmds[k]
-		add_btn.call(c, c, db.act["commands"][c]["name"], str(k + 1), 27.0, Vector2(-560 + k * 62, -36))
+		add_btn.call(c, c, db.act["commands"][c]["name"], str(k + 1), 27.0, Vector2(-622 + k * 62, -36))
+	add_btn.call("stance", "shield", "Line", "T", 27.0, Vector2(-374, -36))
+	add_btn.call("champ", "crown", "Champ", "C", 30.0, Vector2(-246, -170))
+	btn["champ"].visible = not champs.is_empty()
+	btn["champ"].tint = UIKit.GOLD
+	btn["champ"].pressed.connect(_champion_ability)
+	btn["stance"].pressed.connect(_cycle_stance)
+	squad_bar = SquadBar.new()
+	bl.add_child(squad_bar)
+	squad_bar.position = Vector2(205, -130)
+	squad_bar.setup(sim, army["faction"])
+	var on_pick := func(si: int) -> void:
+		fx.selected_squad = si
+		if si >= 0:
+			toast("Tap the ground to send that squad. Rally calls everyone back.", Color(0.6, 0.9, 1.0))
+	squad_bar.picked.connect(on_pick)
 	for s in ["relic1", "relic2"]:
 		btn[s].visible = gen.gear.has(s)
 		if gen.gear.has(s):
@@ -350,10 +415,11 @@ func _build_heroes(parent: Control) -> void:
 		var lbl := UIKit.label("", 12, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 		col.add_child(lbl)
 		row.add_child(col)
-		heroes.append({"card": c, "squad": int(sq[ci]), "view": view, "lbl": lbl, "lost": false})
+		heroes.append({"card": c, "squad": int(sq[ci]), "view": view, "lbl": lbl, "lost": false, "name": hero_names.get(ci, "")})
 		if int(sq[ci]) >= 0:
 			rings[int(sq[ci])] = db.arar_color(c["r"]) if str(c.get("fin", "")) == "" else Color(0.7, 1.0, 1.0)
-	fx.hero_squads = rings
+	for k in rings:
+		fx.hero_squads[k] = rings[k]
 
 
 func _squad_alive() -> Array:
@@ -383,6 +449,7 @@ func _hero_tick() -> int:
 			if not sim.general_dead:
 				toast("Your %s are lost." % HomeRules.hero_label(db, h["card"], army["faction"]), UIKit.RED)
 				Sound.sfx("death", -2.0)
+				_log("%s and the %s fell in %s." % [h["name"], HomeRules.hero_label(db, h["card"], army["faction"]), R["name"]])
 	return safe
 
 
@@ -417,6 +484,33 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch and not touch_mode:
 		touch_mode = true
 		stick.visible = true
+	# a selected squad goes where you tap or click on the ground
+	if state == "play" and squad_bar and squad_bar.selected >= 0:
+		var at := Vector2(-1, -1)
+		if touch_mode and e is InputEventScreenTouch and e.pressed and e.index != stick.finger:
+			at = e.position
+		elif not touch_mode and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			at = e.position
+			_order_click = true
+		if at.x >= 0.0:
+			var wp: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * at
+			var gp := Vector2(wp.x, wp.y / FLAT)
+			sim.order_squad(squad_bar.selected, gp)
+			fx.orders[squad_bar.selected] = gp
+			fx.marker(gp, 16.0, Color(0.5, 0.8, 1.0))
+			squad_bar.select(-1)
+			Sound.sfx("drum", -10.0)
+			get_viewport().set_input_as_handled()
+			return
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode >= KEY_5 and e.keycode <= KEY_9 and squad_bar:
+			var si: int = e.keycode - KEY_5
+			if si < sim.army_build["squads"].size():
+				squad_bar.select(si if squad_bar.selected != si else -1)
+		elif e.keycode == KEY_T:
+			_cycle_stance()
+		elif e.keycode == KEY_C:
+			_champion_ability()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		if state == "play":
 			_open_menu()
@@ -503,7 +597,9 @@ func _gather_input() -> Dictionary:
 			aim = (sim.pos[j] - sim.pos[0]).normalized()
 	else:
 		aim = (_mouse_ground() - sim.pos[0])
-		if not _over_hud():
+		if _order_click and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			_order_click = false
+		if not _over_hud() and not _order_click:
 			attack = attack or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 			block = block or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	var dodge := _edge("space", Input.is_physical_key_pressed(KEY_SPACE)) or bool(_key_prev.get("dodge_btn", false))
@@ -533,6 +629,15 @@ func _do_command(c: String) -> void:
 		if c == "charge":
 			fx.marker(p, 30.0, Color(1, 0.6, 0.2))
 		UIKit.buzz(20)
+
+
+func _cycle_stance() -> void:
+	var order := ["line", "wedge", "square", "skirmish"]
+	var nxt: String = order[(order.find(sim.stance) + 1) % order.size()]
+	sim.set_stance(nxt)
+	btn["stance"].label = db.act["stances"][nxt]["name"]
+	btn["stance"].queue_redraw()
+	toast("%s: %s" % [db.act["stances"][nxt]["name"], db.act["stances"][nxt]["desc"]], Color(0.8, 0.9, 1.0))
 
 
 func _do_ability() -> void:
@@ -585,6 +690,13 @@ func _process(delta: float) -> void:
 			"hunter":
 				toast("%s is hunting you!" % ev["name"], Color(1, 0.4, 0.8))
 				Sound.sfx("horn", 0.0)
+			"wave":
+				toast("%s from the %s! %s" % [ev["name"], Director.dir_name(float(ev["dir"])), ev["hint"]], Color(1, 0.55, 0.35))
+				fx.arrow = {"dir": float(ev["dir"]), "t": 6.0}
+				if btn.has(ev["counter"]):
+					btn[ev["counter"]].pulse(7.0)
+				Sound.sfx("horn", -3.0)
+				_log("%s came from the %s." % [ev["name"], Director.dir_name(float(ev["dir"]))])
 	_sim_events()
 	_pois(dt)
 	_extraction(dt)
@@ -594,6 +706,14 @@ func _process(delta: float) -> void:
 	fx.swing_t = gen.swing_t
 	var gp := Vector2(sim.pos[0].x, sim.pos[0].y * FLAT)
 	cam.position = gp
+	if atmos:
+		var tod: String = RunRules.zone_def(db, zone)["time"]
+		atmos.update(gp, cam.zoom.x, {"day": 0.0, "dusk": 0.35, "night": 0.75}.get(tod, 0.0), Color(1, 1, 1), dt)
+	_rival_tick(dt)
+	champ_cd = maxf(0.0, champ_cd - dt)
+	for si in fx.orders.keys():
+		if not sim.squad_order.has(si):
+			fx.orders.erase(si)
 	if light:
 		light.position = gp + Vector2(0, -8)
 	hud_t -= dt
@@ -628,6 +748,8 @@ func _sim_events() -> void:
 					Sound.sfx("coin", -4.0)
 				if ev["boss"]:
 					_boss_down(ev)
+				if ev.get("rival", false):
+					_rival_down(ev)
 			"death":
 				if sounds < 3:
 					Sound.sfx("death", -12.0)
@@ -653,6 +775,34 @@ func _sim_events() -> void:
 					sounds += 1
 			"general_dead":
 				Sound.sfx("defeat", 0.0)
+			"braced":
+				fx.number(ev["pos"], "BRACED", Color(0.7, 0.9, 1.0))
+				if sounds < 2:
+					Sound.sfx("stamp", -4.0)
+					sounds += 1
+			"shielded":
+				fx.number(ev["pos"], "BLOCKED", Color(0.7, 0.7, 0.8))
+			"stagger":
+				toast("%s is staggered! Hit it now." % ev["name"], Color(1, 0.9, 0.4))
+				Sound.sfx("drum", 0.0)
+			"boss_phase":
+				var hint := ""
+				if str(ev["counter"]) != "":
+					hint = " (%s!)" % str(ev["counter"]).to_upper()
+					if btn.has(ev["counter"]):
+						btn[ev["counter"]].pulse(6.0)
+				toast("%s enters phase %d%s" % [ev["name"], int(ev["phase"]), hint], Color(1, 0.4, 0.8))
+			"boss_cast":
+				var h: String = ev.get("hint", "")
+				if h != "" and btn.has(h):
+					btn[h].pulse(2.5)
+			"barricade":
+				fx.marker(ev["pos"], 20.0, Color(1, 0.8, 0.5))
+				_log("The army broke through a barricade.")
+			"rival_claim":
+				_rival_claim(ev["pos"])
+			"order":
+				pass
 	sim.events.clear()
 
 
@@ -721,13 +871,13 @@ func _pois(dt: float) -> void:
 
 
 func _interactable(typ: String, poi: Dictionary) -> bool:
-	return typ in ["chest", "ruins", "caravan", "merchant", "shrine", "rare_pack"]
+	return typ in ["chest", "ruins", "caravan", "merchant", "shrine", "rare_pack", "mercs"]
 
 
 func _interact_name(k: int) -> String:
 	if k >= 1000:
 		return "Extract"
-	return {"chest": "Open", "ruins": "Search", "caravan": "Loot", "merchant": "Trade", "shrine": "Pray", "rare_pack": "Take"}.get(region["pois"][k]["type"], "Use")
+	return {"chest": "Open", "ruins": "Search", "caravan": "Loot", "merchant": "Trade", "shrine": "Pray", "rare_pack": "Take", "mercs": "Hire"}.get(region["pois"][k]["type"], "Use")
 
 
 func _to_chest(poi: Dictionary, msg: String) -> void:
@@ -745,9 +895,14 @@ func _interact() -> void:
 	if state != "play" or interact_target < 0:
 		return
 	if interact_target >= 1000:
-		extract_i = interact_target - 1000
+		var gk := interact_target - 1000
+		var wait := RunRules.gate_wait(db, time, gk, float(heat_fx.get("gate_mult", 1.0)))
+		if wait > 0.0:
+			toast("This gate is closed. It opens in %ds." % int(ceil(wait)), UIKit.RED)
+			return
+		extract_i = gk
 		extract_p = 0.0
-		toast("Hold the extraction point! Stay close.", Color(0.6, 1, 0.7))
+		toast("Hold the gate! Stay close.", Color(0.6, 1, 0.7))
 		Sound.sfx("horn", -2.0)
 		return
 	var poi: Dictionary = region["pois"][interact_target]
@@ -769,6 +924,8 @@ func _interact() -> void:
 			_open_shop()
 		"shrine":
 			_open_shrine(poi)
+		"mercs":
+			_open_mercs(poi)
 		"rare_pack":
 			poi["done"] = true
 			loot["sealed"].append(rng.randi())
@@ -779,6 +936,7 @@ func _interact() -> void:
 
 func _open_chest(poi: Dictionary, odds: String) -> void:
 	poi["done"] = true
+	chests_opened += 1
 	var spr: Sprite2D = poi["node"]
 	if spr.hframes > 1:
 		spr.frame = 1
@@ -816,7 +974,8 @@ func _extraction(dt: float) -> void:
 	var rings: Array = []
 	for k in region["extracts"].size():
 		var p: Vector2 = region["extracts"][k]
-		rings.append([p, 60.0, Color(0.4, 1.0, 0.55, 0.7), extract_p if k == extract_i else 0.0])
+		var open := RunRules.gate_open(db, time, k, float(heat_fx.get("gate_mult", 1.0)))
+		rings.append([p, 60.0, Color(0.4, 1.0, 0.55, 0.7) if open else Color(1.0, 0.35, 0.3, 0.5), extract_p if k == extract_i else 0.0])
 	if not boss_spawned:
 		rings.append([region["boss"], 40.0, Color(0.8, 0.3, 0.8, 0.5)])
 	fx.rings = rings
@@ -836,7 +995,12 @@ func _extraction(dt: float) -> void:
 			toast("Extraction abandoned.", UIKit.DIM)
 			return
 	if extract_p >= 1.0:
-		_finish(true)
+		extract_i = -1
+		extract_p = 0.0
+		if zone < RunRules.max_zones(db) - 1:
+			_gate_choice()
+		else:
+			_finish(true)
 
 
 # ------------------------------------------------------------------ HUD refresh and minimap
@@ -857,9 +1021,19 @@ func _refresh_hud() -> void:
 	var P := director.phase()
 	phase_lbl.text = "%s   %d:%02d" % [P["name"], int(time) / 60, int(time) % 60]
 	if extract_i >= 0:
-		obj_lbl.text = "Extracting... %d%%" % int(extract_p * 100.0)
+		obj_lbl.text = "Holding the gate... %d%%" % int(extract_p * 100.0)
 	else:
-		obj_lbl.text = "Extraction points are green on the map. Danger rises over time."
+		var open_n := 0
+		for k in region["extracts"].size():
+			if RunRules.gate_open(db, time, k, float(heat_fx.get("gate_mult", 1.0))):
+				open_n += 1
+		obj_lbl.text = "Zone %d/%d  %s  Gates open: %d/%d (green on the map)" % [zone + 1, RunRules.max_zones(db), R["name"], open_n, region["extracts"].size()]
+		if not contract.is_empty():
+			obj_lbl.text += "\nContract: " + str(contract["desc"])
+	if squad_bar:
+		squad_bar.refresh()
+	if btn.has("champ") and not champs.is_empty():
+		btn["champ"].set_cooldown(champ_cd / float(db.act["collection"]["champion"]["cd"]))
 	gold_lbl.text = str(int(loot["gold"]))
 	bag_lbl.text = "Bag: %d items, %d salvage%s" % [loot["items"].size(), int(loot["salvage"]),
 		(", %d sealed booster" % loot["sealed"].size()) if loot["sealed"].size() > 0 else ""]
@@ -895,8 +1069,9 @@ func _draw_minimap() -> void:
 		var c := {"chest": UIKit.GOLD, "nest": UIKit.RED, "merchant": UIKit.BLUE, "shrine": Color(0.9, 0.9, 1), "ruins": Color(1, 0.6, 0.3),
 			"caravan": Color(0.8, 0.6, 0.4), "ambush": Color(0.7, 0.7, 0.7), "rare_pack": Color(0.4, 1, 0.9)}.get(poi["type"], Color.WHITE) as Color
 		minimap.draw_rect(Rect2(poi["pos"] * k - Vector2(2, 2), Vector2(4, 4)), c)
-	for e in region["extracts"]:
-		minimap.draw_circle(e * k, 4.0, Color(0.4, 1, 0.5))
+	for ek in region["extracts"].size():
+		var e: Vector2 = region["extracts"][ek]
+		minimap.draw_circle(e * k, 4.0, Color(0.4, 1, 0.5) if RunRules.gate_open(db, time, ek, float(heat_fx.get("gate_mult", 1.0))) else Color(1, 0.35, 0.3))
 	minimap.draw_circle(region["boss"] * k, 4.0, Color(0.85, 0.3, 0.85))
 	var step := maxi(1, sim.n / 150)
 	for i in range(1, sim.n, step):
@@ -949,6 +1124,15 @@ func _open_menu() -> void:
 		+ "1 Rally, 2 Charge, 3 Hold, 4 Retreat, R army ability, Q/E gear, F use. Touch: stick, buttons, auto-aim.", 14, UIKit.DIM)
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(keys)
+	if not contract.is_empty():
+		v.add_child(UIKit.label("Contract: %s" % contract["desc"], 15, Color(0.8, 0.9, 1.0)))
+	var toggle_aa := func() -> void:
+		gen.auto_attack = not gen.auto_attack
+		Game.p["settings"]["auto_attack"] = gen.auto_attack
+		_close_overlay()
+		_open_menu()
+	var aa := UIKit.button("Auto-attack: %s" % ("on" if gen.auto_attack else "off"), toggle_aa, 17)
+	v.add_child(aa)
 	v.add_child(UIKit.button("Resume", _close_overlay, 24))
 	v.add_child(UIKit.button("Fullscreen", func(): UIKit.toggle_fullscreen(), 20))
 	v.add_child(UIKit.button("Abandon expedition (counts as a death)", func(): _close_overlay(); _finish(false), 18))
@@ -1015,8 +1199,12 @@ func _finish(extracted: bool) -> void:
 		return
 	state = "done"
 	var result := {"extracted": extracted, "time": time, "stats": sim.stats, "boss_ids": boss_ids, "kills_by": sim.kills_by,
-		"loot": loot, "army": army, "region": run["region"], "started": sim.start_soldiers, "survivors": sim.soldiers_alive(),
-		"squad_alive": _squad_alive()}
+		"loot": loot, "army": army, "region": region["region"], "started": sim.start_soldiers, "survivors": sim.soldiers_alive(),
+		"squad_alive": _squad_alive(), "zone": zone + 1, "contract": contract, "journal": journal,
+		"champions": run.get("champions", []), "champ_alive": _champ_alive(), "insured": run.get("insured", false)}
+	_log(("Extracted with %d soldiers." % sim.soldiers_alive()) if extracted else "The general fell. The army scattered.")
+	result["contract_done"] = RunRules.contract_done(contract, {"elites": int(sim.stats["elites"]), "bosses": boss_ids.size(),
+		"chests": chests_opened, "zone": zone + 1, "soldiers": sim.soldiers_alive(), "time": time, "extracted": extracted})
 	var summary := Progress.finish_run(db, b, result)
 	Game.save()
 	Sound.sfx("victory" if extracted else "defeat")
@@ -1053,8 +1241,278 @@ func _finish(extracted: bool) -> void:
 		lines.append("%d survivors move into the village." % (int(summary["residents"]) + hh.size()))
 	if not hl.is_empty():
 		lines.append("Lost forever: " + ", ".join(hl))
-	var lab := UIKit.label("\n".join(lines), 18, UIKit.INK)
+	for ch in summary["champs_home"]:
+		lines.append("Champion %s comes home." % ch["name"])
+	for ch in summary["champs_lost"]:
+		lines.append("Champion %s is lost." % ch["name"])
+	lines.append("Deepest zone: %d of %d" % [zone + 1, RunRules.max_zones(db)])
+	if not contract.is_empty():
+		lines.append("Contract: %s (%s)" % [contract["desc"], "done! +%d gold and a sealed booster" % int(contract["reward"]) if result["contract_done"] and extracted else "not done"])
+	var lab := UIKit.label("\n".join(lines), 17, UIKit.INK)
 	lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(lab)
+	var jl := UIKit.label("Journal:\n" + "\n".join(journal.slice(maxi(0, journal.size() - 6))), 13, UIKit.DIM)
+	jl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(jl)
 	v.add_child(UIKit.label("The army is spent either way. Open new boosters at home.", 14, UIKit.DIM))
 	v.add_child(UIKit.button("Return home", func(): ended.emit(summary), 24))
+
+
+# ------------------------------------------------------------------ zones: extract now, or push deeper
+func _gate_choice() -> void:
+	state = "menu"
+	var v := _overlay()
+	var nz := zone + 1
+	var Z := RunRules.zone_def(db, nz)
+	v.add_child(UIKit.label("The gate is held", 30, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	var heroes_safe := _hero_tick()
+	var info := UIKit.label("Extract now and bank everything (%d gold, %d items, %d of %d heroes alive).\nOr push on: zone %d of %d is %s, with loot x%.1f, tougher monsters and better boosters." % [
+		int(loot["gold"]), loot["items"].size(), heroes_safe, heroes.size(), nz + 1, RunRules.max_zones(db), Z["time"], float(Z["loot"])], 16, UIKit.INK)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(info)
+	v.add_child(UIKit.button("Extract now", func(): _close_overlay(); _finish(true), 22))
+	for opt in RunRules.route_options(db, int(b["level"]), int(run["seed"]), nz):
+		var Rg: Dictionary = db.act["regions"][opt["region"]]
+		var feat: String = db.act["run"]["features"][opt["feature"]]
+		var o: Dictionary = opt
+		v.add_child(UIKit.button("Push on to %s: %s" % [Rg["name"], feat], func(): _close_overlay(); _next_zone(o), 17))
+
+
+func _next_zone(opt: Dictionary) -> void:
+	zone += 1
+	var rid: String = opt["region"]
+	R = db.act["regions"][rid]
+	region = RegionGen.generate(db, rid, int(run["seed"]) + zone * 1013, {"feature": opt["feature"], "no_merchant": heat_fx["no_merchant"]})
+	_set_loot_mult()
+	var old_t := director.t
+	var old_wave := director.next_wave
+	_build_world()
+	sim.change_map(region)
+	director = Director.new()
+	director.setup(db, sim, region, int(run["seed"]) + zone, heroic, heat_fx, float(RunRules.zone_def(db, zone)["hp"]))
+	director.t = old_t
+	director.next_wave = old_wave
+	director.hunter_spawned = true
+	boss_spawned = false
+	boss_idx = -1
+	extract_i = -1
+	extract_p = 0.0
+	rival_spawned = false
+	cam.limit_right = int(sim.world_size.x)
+	cam.limit_bottom = int(sim.world_size.y * FLAT)
+	cam.position = Vector2(sim.pos[0].x, sim.pos[0].y * FLAT)
+	cam.reset_smoothing()
+	_spawn_barricades()
+	_apply_zone_env()
+	Sound.music(R["music"])
+	Sound.sfx("horn", -2.0)
+	toast("Zone %d: %s. Loot x%.1f." % [zone + 1, R["name"], float(RunRules.zone_def(db, zone)["loot"])], UIKit.GOLD)
+	_log("Pushed on into %s (zone %d)." % [R["name"], zone + 1])
+	state = "play"
+
+
+func _apply_zone_env() -> void:
+	var tod: String = RunRules.zone_def(db, zone)["time"]
+	weather = RunRules.weather_for(db, region["region"], int(run["seed"]), zone)
+	sim.set_weather(weather, tod == "night")
+	var tnt: Array = R["tint"]
+	var base := Color(float(tnt[0]), float(tnt[1]), float(tnt[2])) * (0.78 if UIKit.lights_on() else 1.0)
+	var dark := {"day": 1.0, "dusk": 0.78, "night": 0.55}.get(tod, 1.0) as float
+	if not UIKit.lights_on():
+		dark = lerpf(1.0, dark, 0.5)
+	canvas_mod.color = Color(base.r * dark, base.g * dark, base.b * dark * (1.15 if tod == "night" else 1.0), 1.0)
+	if light:
+		light.energy = 0.9 if tod == "day" else 1.4
+	if atmos:
+		atmos.set_weather(weather)
+		atmos.set_region(str(db.act["run"]["styles"].get(region["region"], "marsh")))
+	if tod == "night":
+		# glowing caches only show themselves at night
+		for poi in region["pois"]:
+			if poi["type"] == "chest" and not poi["done"]:
+				poi["type"] = "rare_pack"
+				var spr: Sprite2D = poi["node"]
+				spr.texture = UIKit.lit_tex("res://assets/gen/props/ground_pack.png")
+				spr.hframes = 1
+				spr.offset = Vector2(0, -8)
+				spr.modulate = Color(1.2, 1.2, 1.5)
+				break
+	var wname: String = db.act["run"]["weather_fx"].get(weather, {}).get("name", weather)
+	if weather != "clear" or tod != "day":
+		toast("%s, %s." % [tod.capitalize(), wname.to_lower()], Color(0.8, 0.85, 1.0))
+
+
+func _spawn_barricades() -> void:
+	for p in region.get("barricades", []):
+		sim.spawn_monster("barricade", p, {"hp": director.hp_mult})
+
+
+# ------------------------------------------------------------------ the rival general
+func _rival_tick(dt: float) -> void:
+	var RV: Dictionary = db.act["run"]["rival"]
+	if not rival_spawned and zone + 1 >= int(RV["from_zone"]) and time > 20.0:
+		rival_spawned = true
+		var at: Vector2 = region["boss"]
+		var fids: Array = db.factions_a.keys()
+		var fid: String = fids[rng.randi() % fids.size()]
+		var ri := sim.spawn_monster("rival", sim._unstick(at + Vector2(0, 80)), {"hp": director.hp_mult, "rival_hp": float(RV["hp"])})
+		for k in int(RV["escort"]):
+			var cls: String = db.factions_a[fid]["units"][k % db.factions_a[fid]["units"].size()]["cls"]
+			if db.units_a[cls].get("siege", false) or cls == "elephant":
+				cls = "infantry"
+			sim.spawn_enemy_soldier(fid, cls, sim._unstick(sim.pos[ri] + Vector2(rng.randf_range(-30, 30), rng.randf_range(-30, 30))), director.hp_mult)
+		toast("A rival general with the %s is after the same caches!" % db.factions_a[fid]["name"], Color(1, 0.5, 0.4))
+		_log("A rival general marched in with the %s." % db.factions_a[fid]["name"])
+	if not rival_spawned:
+		return
+	_rival_t -= dt
+	if _rival_t > 0.0:
+		return
+	_rival_t = 2.0
+	var ri := -1
+	for i in sim.n:
+		if sim.alive[i] == 1 and (sim.flags[i] & BattleSim.F_RIVAL):
+			ri = i
+	if ri < 0:
+		return
+	var best := 1e9
+	sim.rival_has_goal = false
+	for poi in region["pois"]:
+		if poi["done"] or not (poi["type"] in ["chest", "rare_pack", "ruins"]):
+			continue
+		var d := sim.pos[ri].distance_to(poi["pos"])
+		if d < best:
+			best = d
+			sim.rival_goal = poi["pos"]
+			sim.rival_has_goal = true
+
+
+func _rival_claim(p: Vector2) -> void:
+	for poi in region["pois"]:
+		if not poi["done"] and (poi["pos"] as Vector2).distance_to(p) < 30.0:
+			poi["done"] = true
+			(poi["node"] as Sprite2D).modulate = Color(0.4, 0.3, 0.3)
+			toast("The rival general looted a %s before you!" % str(poi["type"]).replace("_", " "), UIKit.RED)
+			_log("The rival beat us to a %s." % str(poi["type"]).replace("_", " "))
+			return
+
+
+func _rival_down(ev: Dictionary) -> void:
+	var RV: Dictionary = db.act["run"]["rival"]
+	loot["gold"] = float(loot["gold"]) + float(RV["gold"]) * loot_mult
+	loot["sealed"].append(rng.randi())
+	toast("The rival general falls! Their sealed booster is yours.", UIKit.GOLD)
+	_log("We cut down the rival general and took their booster.")
+	Sound.sfx("victory")
+
+
+# ------------------------------------------------------------------ mercenaries
+func _open_mercs(poi: Dictionary) -> void:
+	state = "menu"
+	var M: Dictionary = db.act["run"]["mercs"]
+	if not poi.has("offer"):
+		var fids: Array = db.factions_a.keys()
+		fids.sort()
+		var fid: String = fids[rng.randi() % fids.size()]
+		var u: Dictionary = db.factions_a[fid]["units"][0]
+		poi["offer"] = {"f": fid, "cls": u["cls"], "name": u["name"], "n": rng.randi_range(int(M["count"][0]), int(M["count"][1])),
+			"cost": int(rng.randi_range(int(M["cost"][0]), int(M["cost"][1])) * float(RunRules.zone_def(db, zone)["loot"]))}
+	var o: Dictionary = poi["offer"]
+	var v := _overlay()
+	v.add_child(UIKit.label("Mercenary Camp", 28, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	var t := UIKit.label("%d %s of the %s will fight for you for %d gold (paid from what you carry). They're sellswords: they won't settle in your village." % [
+		int(o["n"]), o["name"], db.factions_a[o["f"]]["name"], int(o["cost"])], 16, UIKit.INK)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(t)
+	var hire := UIKit.button("Hire them", func(): _hire(poi), 20)
+	hire.disabled = float(loot["gold"]) < float(o["cost"])
+	v.add_child(hire)
+	v.add_child(UIKit.button("Leave", _close_overlay, 18))
+
+
+func _hire(poi: Dictionary) -> void:
+	var o: Dictionary = poi["offer"]
+	if float(loot["gold"]) < float(o["cost"]):
+		return
+	loot["gold"] = float(loot["gold"]) - float(o["cost"])
+	var fake := {"faction": o["f"], "cards": [{"k": "faction", "f": o["f"], "r": "common", "fin": ""},
+		{"k": "unit", "cls": o["cls"], "name": o["name"], "n": int(o["n"]), "r": "uncommon", "fin": ""}]}
+	var sq: Dictionary = ArmyGen.build(db, fake)["squads"][0]
+	sq["merc"] = true
+	sq["fid"] = o["f"]
+	sim.add_squad(sq, o["f"])
+	squad_bar.rebuild()
+	poi["done"] = true
+	(poi["node"] as Sprite2D).modulate = Color(0.5, 0.5, 0.5)
+	toast("%d mercenaries join the march." % int(o["n"]), UIKit.GOLD)
+	_log("Hired %d %s at a mercenary camp." % [int(o["n"]), o["name"]])
+	Sound.sfx("coin")
+	_close_overlay()
+
+
+# ------------------------------------------------------------------ champions (heroes risked from the village)
+func _spawn_champions() -> void:
+	var C: Dictionary = db.act["collection"]["champion"]
+	for ch in run.get("champions", []):
+		var card: Dictionary = ch.get("card", {})
+		var cls: String = str(card.get("cls", ch["cls"]))
+		if cls == "" or not db.units_a.has(cls):
+			cls = ch["cls"]
+		var fake := {"faction": ch["f"], "cards": [{"k": "faction", "f": ch["f"], "r": "common", "fin": ""},
+			{"k": "unit", "cls": cls, "name": ch["name"], "n": 1, "r": ch["r"], "fin": ch.get("fin", "")}]}
+		var sq: Dictionary = ArmyGen.build(db, fake)["squads"][0]
+		var star := 1.0 + float(C["star_bonus"]) * (int(ch.get("stars", 1)) - 1)
+		sq["hp"] = float(sq["hp"]) * float(C["hp"]) * star
+		sq["dmg"] = float(sq["dmg"]) * float(C["dmg"]) * star
+		sq["n"] = 1
+		sq["fid"] = ch["f"]
+		sq["champion"] = int(ch["id"])
+		var si := sim.add_squad(sq, ch["f"])
+		var unit := -1
+		for i in sim.n:
+			if sim.squad[i] == si and sim.team[i] == 0:
+				unit = i
+		if unit >= 0:
+			sim.scl[unit] = float(C["scale"])
+			sim.tint[unit] = Color(1.25, 1.15, 0.8)
+		champs.append({"res": ch, "unit": unit, "si": si})
+		fx.hero_squads[si] = UIKit.GOLD
+		_log("Champion %s marched with the army." % ch["name"])
+
+
+func _champ_alive() -> Array:
+	var out: Array = []
+	for c in champs:
+		if int(c["unit"]) >= 0 and sim.alive[int(c["unit"])] == 1:
+			out.append(int(c["res"]["id"]))
+	return out
+
+
+func _champion_ability() -> void:
+	if champs.is_empty() or champ_cd > 0.0 or state != "play":
+		return
+	champ_cd = float(db.act["collection"]["champion"]["cd"])
+	var AB: Dictionary = db.act["collection"]["champion_abilities"]
+	for c in champs:
+		var u := int(c["unit"])
+		if u < 0 or sim.alive[u] == 0:
+			continue
+		var r: String = c["res"]["r"]
+		var a: Dictionary = AB.get(r, AB["other"])
+		var p := sim.pos[u]
+		match str(a["kind"]):
+			"nova", "echo":
+				for j in sim.units_in(p, float(a["r"]), 1):
+					sim.damage(j, float(a["dmg"]) * (1.0 + 0.15 * (int(c["res"].get("stars", 1)) - 1)), u, true)
+				if a["kind"] == "echo":
+					for j in range(1, sim.n):
+						if sim.alive[j] == 0 and sim.team[j] == 0 and not (sim.flags[j] & (BattleSim.F_SPECTRAL | BattleSim.F_GONE)) and sim.pos[j].distance_to(p) < float(a["r"]):
+							sim._revive(j, 0.5)
+			"cry":
+				sim.add_buff("dmg", 6.0, 0.3)
+			"heal":
+				for j in sim.units_in(p, float(a["r"]), 0):
+					sim.hp[j] = minf(sim.mhp[j], sim.hp[j] + sim.mhp[j] * 0.25)
+		fx.boom(p, float(a["r"]), 9)
+		toast("%s: %s!" % [c["res"]["name"], a["name"]], UIKit.GOLD)
+	Sound.sfx("horn", -2.0)

@@ -69,7 +69,8 @@
   "play": "Numbers over quality: let the crowd soak hits while you pick fights.",
   "signature": "Many cheap soldiers; badly wounded ones flee the field.",
   "unlock_level": 0,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "vikings": {
   "name": "Viking Raiders",
@@ -141,7 +142,8 @@
   "play": "Charge in and keep fighting: every fallen brother makes the rest more dangerous.",
   "signature": "Berserkers grow stronger as allies fall.",
   "unlock_level": 0,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "janissaries": {
   "name": "Ottoman Janissaries",
@@ -201,6 +203,18 @@
      "weapon": "spear",
      "helm": "tall"
     }
+   },
+   {
+    "cls": "catapult",
+    "name": "Great Bombard",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "catapult"
+    }
    }
   ],
   "doctrine": {
@@ -212,7 +226,8 @@
   "play": "Line them up, fire a massive volley, then protect them while they reload.",
   "signature": "Musketeers fire together in devastating volleys, then reload.",
   "unlock_level": 0,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "spartans": {
   "name": "Spartan Phalanx",
@@ -272,7 +287,8 @@
   "play": "Face the enemy and advance: the shield wall is nearly unbreakable from the front.",
   "signature": "Huge damage reduction against attacks from the front of the formation.",
   "unlock_level": 0,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "english": {
   "name": "English Expeditionary Force",
@@ -332,6 +348,18 @@
      "shield": true,
      "helm": "full"
     }
+   },
+   {
+    "cls": "catapult",
+    "name": "Trebuchet",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "catapult"
+    }
    }
   ],
   "doctrine": {
@@ -344,7 +372,8 @@
   "play": "Kite and hold chokepoints: longbows out-range everything and hit harder from afar.",
   "signature": "Archers keep their distance, and volleys hit harder the farther they fly.",
   "unlock_level": 0,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "gurkhas": {
   "name": "Gurkha Regiment",
@@ -402,7 +431,8 @@
   "play": "Dive into enemies already engaged: Gurkhas deal huge damage to distracted foes.",
   "signature": "Fast close-quarters specialists with big bonuses against enemies fighting someone else.",
   "unlock_level": 0,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "persians": {
   "name": "Persian Immortals",
@@ -449,6 +479,18 @@
      "weapon": "bow",
      "helm": "cloth"
     }
+   },
+   {
+    "cls": "catapult",
+    "name": "Siege Engine",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "catapult"
+    }
    }
   ],
   "doctrine": {
@@ -460,7 +502,8 @@
   "play": "Fight a long battle: every fallen Immortal is replaced from the reserve, for a while.",
   "signature": "A hidden reserve replaces fallen soldiers until it runs dry.",
   "unlock_level": 0,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "mongols": {
   "name": "Mongol Horde",
@@ -521,7 +564,8 @@
   "play": "Hit and run: keep moving, the horde shoots on the move and never stands still.",
   "signature": "Mounted archers fire while moving; Charge becomes a feigned retreat that wheels and volleys.",
   "unlock_level": 0,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "samurai": {
   "name": "Samurai Retinue",
@@ -580,6 +624,18 @@
      "weapon": "spear",
      "helm": "jingasa"
     }
+   },
+   {
+    "cls": "ballista",
+    "name": "Repeating Ballista",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "ballista"
+    }
    }
   ],
   "doctrine": {
@@ -592,7 +648,8 @@
   "play": "Pick duels carefully: few, elite swordsmen who parry blows and strike back.",
   "signature": "Elite swordsmen parry melee attacks and riposte.",
   "unlock_level": 3,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "teutonic": {
   "name": "Teutonic Knights",
@@ -641,6 +698,18 @@
      "shield": true,
      "helm": "bucket"
     }
+   },
+   {
+    "cls": "catapult",
+    "name": "Mangonel",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "catapult"
+    }
    }
   ],
   "doctrine": {
@@ -652,7 +721,8 @@
   "play": "Line up a charge: the first lance hit is devastating, then pull back and do it again.",
   "signature": "Heavy cavalry whose first lance hit after a charge deals huge damage.",
   "unlock_level": 4,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "elephants": {
   "name": "War Elephant Corps",
@@ -721,7 +791,8 @@
   "play": "Point them at the thickest crowd: elephants trample, scatter and stagger everything.",
   "signature": "Elephants trample and stagger whole groups of enemies.",
   "unlock_level": 5,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "roman": {
   "name": "Roman Imperial Legion",
@@ -782,6 +853,18 @@
      "weapon": "bow",
      "helm": "cap"
     }
+   },
+   {
+    "cls": "ballista",
+    "name": "Scorpio Ballista",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "ballista"
+    }
    }
   ],
   "doctrine": {
@@ -794,7 +877,8 @@
   "play": "Hold ground: Hold forms a testudo that shrugs off damage, and pila fly on contact.",
   "signature": "Hold forms a testudo with huge damage reduction; pila volley when enemies close in.",
   "unlock_level": 0,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "undead": {
   "name": "Undead Legion",
@@ -865,7 +949,8 @@
   "play": "Win long fights: the dead get back up once, and the legion grinds enemies down.",
   "signature": "Fallen soldiers may rise once more.",
   "unlock_level": 6,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "terracotta": {
   "name": "The Terracotta Army",
@@ -938,7 +1023,8 @@
   "play": "Attrition and endurance: fallen soldiers reassemble themselves after a short while.",
   "signature": "Destroyed soldiers reassemble after a delay instead of staying dead.",
   "unlock_level": 0,
-  "prestige": false
+  "prestige": false,
+  "set": 1
  },
  "celestial": {
   "name": "Celestial Guard",
@@ -1010,7 +1096,8 @@
   "play": "Few but radiant: their aura heals allies and burns nearby monsters.",
   "signature": "A radiant aura heals your soldiers and burns nearby monsters.",
   "unlock_level": 0,
-  "prestige": true
+  "prestige": true,
+  "set": 1
  },
  "forgotten": {
   "name": "The Forgotten Legion",
@@ -1070,6 +1157,212 @@
   "play": "Snowball: monsters you kill rise as spectral allies and fight for you for a while.",
   "signature": "Fallen enemies rise as spectral allies for a while.",
   "unlock_level": 0,
-  "prestige": false
+  "prestige": false,
+  "set": 1
+ },
+ "corsairs": {
+  "name": "Pirate Corsairs",
+  "rarity": "rare",
+  "color": [
+   40,
+   60,
+   110
+  ],
+  "dark": [
+   20,
+   25,
+   50
+  ],
+  "light": [
+   230,
+   200,
+   120
+  ],
+  "units": [
+   {
+    "cls": "berserker",
+    "name": "Boarding Cutlass",
+    "count": [
+     8,
+     12
+    ],
+    "weight": 5,
+    "look": {
+     "weapon": "sword",
+     "helm": "tricorn"
+    }
+   },
+   {
+    "cls": "gunner",
+    "name": "Pistoleer",
+    "count": [
+     6,
+     9
+    ],
+    "weight": 3,
+    "look": {
+     "weapon": "gun",
+     "helm": "bandana"
+    }
+   },
+   {
+    "cls": "ballista",
+    "name": "Swivel Gun",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "ballista"
+    }
+   }
+  ],
+  "doctrine": {
+   "formation": "loose",
+   "plunder": 0.6,
+   "aggro": 1.3
+  },
+  "ability": "broadside",
+  "weakness": "Undisciplined: weak when they have to hold a line",
+  "play": "Hunt for loot: every kill pays extra plunder, so fight everything worth fighting.",
+  "signature": "Kills drop 60% more gold (plunder).",
+  "unlock_level": 0,
+  "prestige": false,
+  "set": 2
+ },
+ "conquistadors": {
+  "name": "Conquistadores",
+  "rarity": "epic",
+  "color": [
+   180,
+   160,
+   90
+  ],
+  "dark": [
+   70,
+   60,
+   30
+  ],
+  "light": [
+   240,
+   230,
+   200
+  ],
+  "units": [
+   {
+    "cls": "cavalry",
+    "name": "Caballero",
+    "count": [
+     5,
+     8
+    ],
+    "weight": 5,
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "helm": "morion",
+     "mount": true
+    }
+   },
+   {
+    "cls": "gunner",
+    "name": "Arquebusier",
+    "count": [
+     6,
+     9
+    ],
+    "weight": 3,
+    "look": {
+     "weapon": "gun",
+     "helm": "morion"
+    }
+   },
+   {
+    "cls": "pikemen",
+    "name": "Pikeman",
+    "count": [
+     6,
+     10
+    ],
+    "weight": 2,
+    "look": {
+     "weapon": "spear",
+     "helm": "morion"
+    }
+   }
+  ],
+  "doctrine": {
+   "formation": "line",
+   "fear": 0.3,
+   "lance": 1.8
+  },
+  "ability": "steel_tide",
+  "weakness": "Few soldiers; expensive losses",
+  "play": "Shock and awe: cavalry hits make monsters flee in terror; arquebuses finish them.",
+  "signature": "Cavalry hits can make monsters flee in fear.",
+  "unlock_level": 0,
+  "prestige": false,
+  "set": 2
+ },
+ "zulu": {
+  "name": "Zulu Impi",
+  "rarity": "uncommon",
+  "color": [
+   150,
+   90,
+   50
+  ],
+  "dark": [
+   60,
+   35,
+   20
+  ],
+  "light": [
+   240,
+   220,
+   200
+  ],
+  "units": [
+   {
+    "cls": "infantry",
+    "name": "Iklwa Warrior",
+    "count": [
+     14,
+     20
+    ],
+    "weight": 6,
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "helm": "feather"
+    }
+   },
+   {
+    "cls": "berserker",
+    "name": "Young Regiment",
+    "count": [
+     8,
+     12
+    ],
+    "weight": 3,
+    "look": {
+     "weapon": "spear",
+     "helm": "feather"
+    }
+   }
+  ],
+  "doctrine": {
+   "formation": "skirmish",
+   "flank_bonus": 0.4,
+   "fast": 1.15
+  },
+  "ability": "horns",
+  "weakness": "No ranged support; struggles against flyers",
+  "play": "Surround and strike: fast warriors that deal heavy damage to enemies already engaged.",
+  "signature": "Fast, with bonus damage against distracted enemies.",
+  "unlock_level": 0,
+  "prestige": false,
+  "set": 2
  }
 }

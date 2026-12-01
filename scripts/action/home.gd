@@ -6,6 +6,7 @@ extends Node2D
 ## landmarks and statues. The camp menu sits in a side panel that can be tucked away.
 
 signal deploy(run: Dictionary)
+signal raid_start
 
 const FLAT := 0.75
 const MAX_ACTORS := 240
@@ -41,6 +42,16 @@ var _drag := false
 var _drag_from := Vector2.ZERO
 var _pinch := {}
 var _pinch_d := 0.0
+var placing := ""          # decoration being placed (tap the ground)
+var edit_decor := false    # tap a decoration to remove it
+var memorial_at := Vector2(-80, 46)
+var visitor_at := Vector2.ZERO
+var decor_pos: Array = []
+var raid_btn: Button
+var atmos: Atmosphere
+var season := "spring"
+var festival_on := false
+var popup: PanelContainer
 
 
 func _ready() -> void:
@@ -224,6 +235,7 @@ func _build() -> void:
 	list.sort_custom(func(x, y): return x.get("hero", false) and not y.get("hero", false))
 	for r in list.slice(0, MAX_ACTORS):
 		_add_actor(r)
+	_build_extras()
 	for k in mini(3 + tier * 3, 18):
 		var vs := _spr("res://assets/gen/people/villager.png", Vector2(randf_range(-80, 80), randf_range(-60, 60)), 2)
 		vs.offset = Vector2(0, -8)
@@ -232,6 +244,71 @@ func _build() -> void:
 		vs.set_meta("to", _wander_target())
 		wanderers.append(vs)
 	cam_fit()
+
+
+## The memorial, decorations, burned buildings, festival bunting and visitors.
+func _build_extras() -> void:
+	var now := Time.get_unix_time_from_system()
+	# memorial: a stone for every hero lost (the first 24 shown)
+	_spr("res://assets/gen/buildings/memorial.png", memorial_at)
+	var lost: Array = V["lost"]
+	for k in mini(lost.size(), 24):
+		var a := float(k) * 0.55
+		var gp := memorial_at + Vector2(cos(a) * (16.0 + k), sin(a) * (10.0 + k * 0.6) + 8.0)
+		var st := _spr("res://assets/gen/props/rock.png", gp)
+		st.scale *= 0.5
+		st.modulate = Color(0.7, 0.7, 0.75)
+	# decorations you placed
+	decor_pos.clear()
+	for d in V["decor"]:
+		var D: Dictionary = db.act["home"]["decor"].get(d["id"], {})
+		if D.is_empty():
+			continue
+		var p := Vector2(float(d["x"]), float(d["y"]))
+		decor_pos.append(p)
+		if D.get("flag", false):
+			_banner(p, UIKit.BANNERS[decor_pos.size() % UIKit.BANNERS.size()])
+		else:
+			var ds := _spr("res://assets/gen/%s.png" % D["sprite"], p)
+			if D.get("light", false):
+				_window(ds, 0.8)
+	# burned buildings smoulder
+	for bld in V["burned"]:
+		if HomeRules.burned(b, bld, now) and work.has(bld):
+			var smoke := _spr("res://assets/gen/fx/light_shaft.png", work[bld])
+			smoke.modulate = Color(0.3, 0.3, 0.3, 0.5)
+	# festival bunting around the square
+	festival_on = HomeRules.festival_active(b, now)
+	if festival_on:
+		for k in 16:
+			var a1 := float(k) / 16.0 * TAU
+			var fp := Vector2(cos(a1) * 70.0, sin(a1) * 52.0)
+			var flag := Polygon2D.new()
+			flag.polygon = PackedVector2Array([Vector2(-3, -22), Vector2(3, -22), Vector2(0, -16)])
+			flag.color = UIKit.BANNERS[k % UIKit.BANNERS.size()]
+			flag.position = g(fp)
+			entities.add_child(flag)
+		var conf := CPUParticles2D.new()
+		conf.amount = 40
+		conf.lifetime = 3.0
+		conf.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		conf.emission_rect_extents = Vector2(80, 10)
+		conf.gravity = Vector2(0, 20)
+		conf.initial_velocity_min = 5.0
+		conf.initial_velocity_max = 20.0
+		conf.color_ramp = Gradient.new()
+		conf.color_ramp.set_color(0, Color(1, 0.8, 0.3))
+		conf.color_ramp.set_color(1, Color(0.6, 0.8, 1.0, 0.0))
+		conf.position = Vector2(0, -60)
+		world.add_child(conf)
+	# a visitor waits by the gate
+	var vis: Dictionary = V["visitor"]
+	if not vis.is_empty():
+		visitor_at = Vector2(26, outer_r * 0.78 + 40.0)
+		var who := {"trader": "trader", "bard": "bard", "collector": "elder"}.get(vis["kind"], "trader") as String
+		var vsp := _spr("res://assets/gen/people/%s.png" % who, visitor_at, 2)
+		vsp.offset = Vector2(0, -8)
+		vsp.modulate = Color(1.1, 1.05, 0.9)
 
 
 func _ground(radius: float) -> void:
@@ -390,6 +467,8 @@ func _process(delta: float) -> void:
 		fire.frame = int(anim_t * 4.0) % 2
 	var h := _hour()
 	var phase := "work" if h >= 7.0 and h < 18.0 else ("fire" if h >= 18.0 and h < 22.5 else "sleep")
+	if festival_on and phase != "sleep":
+		phase = "fire"  # everyone dances around the fire during a festival
 	for a in actors:
 		_actor(a, delta, phase)
 	for w in wanderers:
@@ -415,7 +494,10 @@ func _process(delta: float) -> void:
 	var lit := UIKit.lights_on()
 	var day := Color(1, 1, 1) if not lit else Color(0.92, 0.9, 0.88)
 	var deep := Color(0.26, 0.26, 0.45) if lit else Color(0.62, 0.62, 0.8)
-	canvas_mod.color = day.lerp(deep, night)
+	var st: Array = db.act["home"]["seasons"][season]["tint"]
+	canvas_mod.color = day.lerp(deep, night) * Color(float(st[0]), float(st[1]), float(st[2]))
+	if atmos:
+		atmos.update(cam.get_screen_center_position(), cam.zoom.x, night * 0.8, Color(1, 1, 1), delta)
 	for wl in window_lights:
 		wl.energy = float(wl.get_meta("base")) * (0.15 + night * 1.0)
 	# live earnings
@@ -428,6 +510,20 @@ func _process(delta: float) -> void:
 			if camp:
 				camp.refresh_header()
 			_pop_income(got)
+		for ev in HomeRules.tick_events(db, b, Time.get_unix_time_from_system()):
+			match ev:
+				"raid":
+					toast("Monsters are raiding the village! Defend it, or the guards will try alone.", UIKit.RED)
+					Sound.sfx("horn")
+				"raid_won":
+					toast("The guards drove off the raiders on their own.", UIKit.GREEN)
+				"raid_lost":
+					toast("The raiders got through and set a building on fire.", UIKit.RED)
+					_build()
+				"visitor":
+					toast("A visitor has arrived at the gate. See the Village tab.", UIKit.GOLD)
+					_build()
+			save_t = 5.0
 		if save_t >= 5.0:
 			save_t = 0.0
 			Game.save()
@@ -524,7 +620,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			cam.zoom = (cam.zoom / 1.1).clamp(Vector2(0.8, 0.8), Vector2(4, 4))
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			_drag = e.pressed
-			_drag_from = e.position
+			if e.pressed:
+				_drag_from = e.position
+			elif e.position.distance_to(_drag_from) < 8.0:
+				_tap(e.position)
 	elif e is InputEventMouseMotion and _drag and _pinch.size() < 2:
 		cam.position -= e.relative / cam.zoom
 	elif e is InputEventScreenTouch:
@@ -560,7 +659,10 @@ func _build_ui() -> void:
 	camp.offset_left = -panel_w
 	ui.add_child(camp)
 	camp.deploy.connect(func(r): deploy.emit(r))
-	camp.changed.connect(func(): _build(); _arrivals())
+	camp.changed.connect(func(): _build(); _arrivals(); _refresh_info())
+	camp.place_decor.connect(begin_place)
+	camp.edit_decor.connect(begin_edit)
+	camp.raid_start.connect(func(): raid_start.emit())
 	var head := VBoxContainer.new()
 	head.position = Vector2(14, 8)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -572,6 +674,9 @@ func _build_ui() -> void:
 	toast_box = VBoxContainer.new()
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(toast_box)
+	raid_btn = UIKit.button("RAID! Defend the village", func(): raid_start.emit(), 20, Vector2(320, 56))
+	raid_btn.modulate = Color(1.3, 0.7, 0.6)
+	head.add_child(raid_btn)
 	panel_btn = UIKit.button("Hide menu", _toggle_panel, 17, Vector2(130, 48))
 	panel_btn.anchor_top = 1.0
 	panel_btn.anchor_bottom = 1.0
@@ -582,6 +687,15 @@ func _build_ui() -> void:
 	ui.add_child(panel_btn)
 	_refresh_info()
 	cam_fit()
+	season = HomeRules.season(db, Time.get_unix_time_from_system())
+	if not Engine.has_meta("headless_test"):
+		atmos = Atmosphere.new()
+		add_child(atmos)
+		atmos.build(self)
+		var opts: Array = db.act["home"]["seasons"][season]["weather"]
+		var day_n := int(Time.get_unix_time_from_system() / 86400.0)
+		atmos.set_weather(opts[day_n % opts.size()])
+		atmos.set_region("none")
 
 
 func _toggle_panel() -> void:
@@ -593,7 +707,9 @@ func _toggle_panel() -> void:
 func _refresh_info() -> void:
 	var H: Dictionary = db.act["home"]
 	var t := HomeRules.tier(db, b)
-	info.text = "%s  %d people  %d heroes" % [H["tiers"][t]["name"], V["residents"].size(), HomeRules.heroes(b).size()]
+	info.text = "%s  %d people  %d heroes  (%s)" % [H["tiers"][t]["name"], V["residents"].size(), HomeRules.heroes(b).size(), season]
+	if raid_btn:
+		raid_btn.visible = not V["raid"].is_empty()
 	var rt := HomeRules.rates(db, b)
 	rate_lbl.text = "+%.0f gold/h  +%.1f salvage/h  +%.0f XP/h   Gold %d" % [float(rt["gold"]), float(rt["salvage"]), float(rt["xp"]), int(b["gold"])]
 
@@ -611,3 +727,125 @@ func toast(text: String, col: Color = UIKit.INK) -> void:
 	tw.tween_interval(7.0)
 	tw.tween_property(l, "modulate:a", 0.0, 1.0)
 	tw.tween_callback(l.queue_free)
+
+
+# ------------------------------------------------------------------ taps: residents, the memorial, visitors, placing decorations
+func _ground_at(screen: Vector2) -> Vector2:
+	var wp: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * screen
+	return Vector2(wp.x, wp.y / FLAT)
+
+
+func _tap(screen: Vector2) -> void:
+	var gp := _ground_at(screen)
+	if placing != "":
+		if HomeRules.buy_decor(db, b, placing, gp):
+			Sound.sfx("stamp")
+			toast("Placed. Tap again to place another, or press Done.", UIKit.GREEN)
+			Game.save()
+			_build()
+			if camp:
+				camp.refresh_header()
+		else:
+			toast("Not enough gold.", UIKit.RED)
+			placing = ""
+		return
+	if edit_decor:
+		for k in decor_pos.size():
+			if (decor_pos[k] as Vector2).distance_to(gp) < 14.0:
+				HomeRules.remove_decor(db, b, k)
+				Game.save()
+				_build()
+				toast("Removed (half the gold back).", UIKit.DIM)
+				return
+	if gp.distance_to(memorial_at) < 22.0:
+		_show_popup("The Memorial", "%d heroes lost on expeditions and %d villagers fallen in the militia. Their cards are in the Heroes tab." % [
+			V["lost"].size(), int(V.get("fallen_residents", 0))])
+		if camp:
+			camp.visible = true
+			camp._set_tab("heroes")
+		return
+	if not V["visitor"].is_empty() and gp.distance_to(visitor_at) < 16.0:
+		var VK: Dictionary = db.act["home"]["visitors"]["kinds"][V["visitor"]["kind"]]
+		_show_popup(VK["name"], VK["desc"] + ". See the Village tab.")
+		return
+	var best: Dictionary = {}
+	var bd := 14.0
+	for a in actors:
+		var d := (a["pos"] as Vector2).distance_to(gp)
+		if d < bd and (a["spr"] as Sprite2D).visible:
+			bd = d
+			best = a
+	if best.is_empty():
+		return
+	for r in V["residents"]:
+		if int(r["id"]) == int(best["rid"]):
+			_show_popup(str(r["name"]), resident_story(db, r))
+			return
+
+
+static func resident_story(db: DataDB, r: Dictionary) -> String:
+	var F: Dictionary = db.factions_a[r["f"]]
+	var U: Dictionary = db.units_a[r["cls"]]
+	var job: Dictionary = db.act["home"]["jobs"].get(r["job"], {"name": "Resting"})
+	var t := "%s%s of the %s (%s). Now: %s." % ["Hero, " if r.get("hero", false) else "", U["name"].trim_suffix("s"), F["name"], str(r["r"]).capitalize(), job["name"]]
+	if r.get("hero", false):
+		t += " %d star%s." % [int(r.get("stars", 1)), "" if int(r.get("stars", 1)) == 1 else "s"]
+	if int(r.get("run", -1)) >= 0:
+		t += " Came home from expedition %d." % (int(r["run"]) + 1)
+	else:
+		t += " One of the old village's people."
+	if int(r.get("runs_out", 0)) > 0:
+		t += " Marched as a champion %d time%s." % [int(r["runs_out"]), "" if int(r["runs_out"]) == 1 else "s"]
+	return t
+
+
+func _show_popup(title: String, text: String) -> void:
+	if popup:
+		popup.queue_free()
+	popup = PanelContainer.new()
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(320, 0)
+	popup.add_child(v)
+	v.add_child(UIKit.label(title, 20, UIKit.GOLD))
+	var l := UIKit.label(text, 15, UIKit.INK)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	v.add_child(UIKit.button("Close", func(): popup.queue_free(); popup = null, 15, Vector2(100, 40)))
+	popup.position = Vector2(14, 120)
+	ui.add_child(popup)
+
+
+func begin_place(id: String) -> void:
+	placing = id
+	edit_decor = false
+	if camp.visible:
+		_toggle_panel()
+	toast("Tap the ground to place the %s." % db.act["home"]["decor"][id]["name"].to_lower(), UIKit.GOLD)
+	_done_btn(true)
+
+
+func begin_edit() -> void:
+	edit_decor = true
+	placing = ""
+	if camp.visible:
+		_toggle_panel()
+	toast("Tap a decoration to remove it.", UIKit.GOLD)
+	_done_btn(true)
+
+
+var _done: Button
+
+
+func _done_btn(on: bool) -> void:
+	if _done:
+		_done.queue_free()
+		_done = null
+	if on:
+		_done = UIKit.button("Done", func(): placing = ""; edit_decor = false; _done_btn(false), 18, Vector2(120, 48))
+		_done.anchor_top = 1.0
+		_done.anchor_bottom = 1.0
+		_done.offset_left = 160
+		_done.offset_top = -62
+		_done.offset_right = 280
+		_done.offset_bottom = -14
+		ui.add_child(_done)
