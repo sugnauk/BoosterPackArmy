@@ -1,0 +1,1553 @@
+class_name BattleSim
+extends RefCounted
+## Data-oriented real-time battle: every soldier and monster lives in packed arrays, neighbours come from a
+## counting-sort spatial grid, and AI thinks on a staggered schedule. Pure logic, no nodes, so it runs headless.
+## Faction doctrines (data/armies/factions.json) plug in here and change behaviour, not just numbers.
+
+enum { R_MELEE, R_RANGED, R_CAV, R_SUPPORT, R_GENERAL, M_SWARM, M_FLANKER, M_ARMORED, M_FLYER, M_RANGED, M_BRUTE, M_CHARGER, M_CASTER }
+enum Mode { FOLLOW, HOLD, CHARGE, RETREAT, RALLY, FEIGN }
+const F_GENERAL := 1
+const F_ELITE := 2
+const F_BOSS := 4
+const F_SPECTRAL := 8
+const F_FLY := 16
+const F_MOUNTED := 32
+const F_TRAMPLE := 64
+const F_SLAM := 128
+const F_REASM := 512
+const F_RISE := 1024
+const F_RISEN := 2048
+const F_ROUT := 4096
+const F_GONE := 8192
+const F_SUMMONED := 16384
+const MROLES := {"swarm": M_SWARM, "flanker": M_FLANKER, "armored": M_ARMORED, "flyer": M_FLYER, "ranged": M_RANGED,
+	"brute": M_BRUTE, "charger": M_CHARGER, "caster": M_CASTER}
+const PK := {"arrow": 0, "bullet": 1, "bolt": 2, "spit": 3, "fire": 4, "axe": 5, "pilum": 6, "bomb": 7}
+const GS := 32.0
+
+var db: DataDB
+var rng := RandomNumberGenerator.new()
+var t := 0.0
+var frame := 0
+# map
+var mw := 0
+var mh := 0
+var tile := 16
+var blocked := PackedByteArray()
+var world_size := Vector2(2400, 2400)
+var flow := PackedVector2Array()
+var flow_stamp := PackedInt32Array()
+var flow_id := 0
+var _dist := PackedInt32Array()
+
+# units
+var n := 0
+var pos := PackedVector2Array()
+var vel := PackedVector2Array()
+var slot := PackedVector2Array()
+var anchor := PackedVector2Array()
+var sep := PackedVector2Array()
+var hp := PackedFloat32Array()
+var mhp := PackedFloat32Array()
+var dmg := PackedFloat32Array()
+var armor := PackedFloat32Array()
+var speed := PackedFloat32Array()
+var cdmax := PackedFloat32Array()
+var reach := PackedFloat32Array()
+var cd := PackedFloat32Array()
+var stun := PackedFloat32Array()
+var hurt := PackedFloat32Array()
+var atk := PackedFloat32Array()
+var face := PackedFloat32Array()
+var timer := PackedFloat32Array()
+var dead_t := PackedFloat32Array()
+var aoe := PackedFloat32Array()
+var heal := PackedFloat32Array()
+var scl := PackedFloat32Array()
+var rad := PackedFloat32Array()
+var prime := PackedFloat32Array()
+var regen := PackedFloat32Array()
+var aura := PackedFloat32Array()
+var lsteal := PackedFloat32Array()
+var team := PackedByteArray()
+var alive := PackedByteArray()
+var mstate := PackedByteArray()
+var role := PackedInt32Array()
+var flags := PackedInt32Array()
+var target := PackedInt32Array()
+var sheet := PackedInt32Array()
+var squad := PackedInt32Array()
+var mtype := PackedInt32Array()
+var proj := PackedInt32Array()
+var tint := PackedColorArray()
+var cls_name: Array[String] = []
+var free_list: Array[int] = []
+var sheets: Array[String] = []
+var sheet_size: Array[int] = []
+var mtypes: Array[String] = []
+var boss_info := {}
+var blast := {}
+var dash_hits := {}
+
+# grid
+var gw := 0
+var gh := 0
+var cstart := PackedInt32Array()
+var ccount := PackedInt32Array()
+var citems := PackedInt32Array()
+var ccell := PackedInt32Array()
+
+# projectiles
+var ppos := PackedVector2Array()
+var pvel := PackedVector2Array()
+var plife := PackedFloat32Array()
+var pdmg := PackedFloat32Array()
+var paoe := PackedFloat32Array()
+var pteam := PackedByteArray()
+var pkind := PackedByteArray()
+var palive := PackedByteArray()
+var psrc := PackedInt32Array()
+var pfree: Array[int] = []
+
+var telegraphs: Array = []
+var events: Array = []
+var pending: Array = []  # [time_left, kind, idx]
+var corpses: Array[int] = []
+
+# army
+var army_build := {}
+var doc := {}
+var mods := {}
+var mode: int = Mode.FOLLOW
+var mode_t := 0.0
+var charge_pt := Vector2.ZERO
+var fdir := Vector2.RIGHT
+var gen_dir := Vector2.ZERO
+var cmd_cd := {"rally": 0.0, "charge": 0.0, "hold": 0.0, "retreat": 0.0, "ability": 0.0}
+var buffs := {}
+var volley_clock := 0.0
+var volley_now := false
+var reserve := 0
+var spectral := 0
+var fallen := 0
+var start_soldiers := 0
+var field_dmg := 0.0  # run-long bonuses bought in the field (merchant)
+var stats := {"kills": 0, "elites": 0, "bosses": 0, "dealt": 0.0, "lost": 0, "raised": 0, "reassembled": 0, "parries": 0}
+var kills_by := {}
+# general
+var gen_iframes := 0.0
+var gen_block := false
+var gen_block_t := 0.0
+var gen_face := Vector2.RIGHT
+var gen_block_dr := 0.8
+var gen_parry := 0.22
+var general_dead := false
+var difficulty := 1.0
+
+
+func _init(db_: DataDB, map: Dictionary, seed_: int = 1) -> void:
+	db = db_
+	rng.seed = seed_
+	mw = int(map.get("w", 150))
+	mh = int(map.get("h", 150))
+	tile = int(map.get("tile", 16))
+	blocked = map.get("blocked", PackedByteArray())
+	if blocked.size() != mw * mh:
+		blocked = PackedByteArray()
+		blocked.resize(mw * mh)
+	world_size = Vector2(mw * tile, mh * tile)
+	gw = int(ceil(world_size.x / GS)) + 1
+	gh = int(ceil(world_size.y / GS)) + 1
+	cstart.resize(gw * gh + 1)
+	ccount.resize(gw * gh)
+	flow.resize(mw * mh)
+	flow_stamp.resize(mw * mh)
+	_dist.resize(mw * mh)
+	mtypes.assign(db.act["monsters"].keys())
+
+
+# ------------------------------------------------------------------ setup
+func sheet_index(path: String, size: int) -> int:
+	var k := sheets.find(path)
+	if k < 0:
+		sheets.append(path)
+		sheet_size.append(size)
+		k = sheets.size() - 1
+	return k
+
+
+func _new_unit() -> int:
+	var i := n
+	n += 1
+	for a in [pos, vel, slot, anchor, sep]:
+		a.append(Vector2.ZERO)
+	for a in [hp, mhp, dmg, armor, speed, cdmax, reach, cd, stun, hurt, atk, timer, dead_t, aoe, heal, prime, regen, aura, lsteal]:
+		a.append(0.0)
+	face.append(1.0)
+	scl.append(1.0)
+	rad.append(5.0)
+	for a in [team, alive, mstate]:
+		a.append(0)
+	for a in [role, flags, mtype, proj]:
+		a.append(0)
+	target.append(-1)
+	sheet.append(0)
+	squad.append(-1)
+	tint.append(Color.WHITE)
+	cls_name.append("")
+	ccell.append(0)
+	citems.append(0)
+	return i
+
+
+func _reset_unit(i: int) -> void:
+	vel[i] = Vector2.ZERO
+	sep[i] = Vector2.ZERO
+	cd[i] = rng.randf() * 0.5
+	stun[i] = 0.0
+	hurt[i] = 0.0
+	atk[i] = 0.0
+	timer[i] = 0.0
+	dead_t[i] = 0.0
+	prime[i] = 0.0
+	regen[i] = 0.0
+	aura[i] = 0.0
+	lsteal[i] = 0.0
+	aoe[i] = 0.0
+	heal[i] = 0.0
+	mstate[i] = 0
+	target[i] = -1
+	flags[i] = 0
+	scl[i] = 1.0
+	tint[i] = Color.WHITE
+	alive[i] = 1
+
+
+## The general (index 0) plus every soldier of the army, in formation around `at`.
+func setup_army(build: Dictionary, at: Vector2, gen: Dictionary) -> void:
+	army_build = build
+	doc = build.get("doctrine", {})
+	mods = build.get("mods", {})
+	var g := _new_unit()
+	_reset_unit(g)
+	pos[g] = at
+	mhp[g] = float(gen.get("hp", 220))
+	hp[g] = mhp[g]
+	armor[g] = float(gen.get("armor", 0.15))
+	speed[g] = float(gen.get("speed", 118))
+	role[g] = R_GENERAL
+	flags[g] = F_GENERAL
+	rad[g] = 7.0
+	sheet[g] = sheet_index("res://assets/gen/army/general.png", 24)
+	cls_name[g] = "general"
+	var fid: String = build.get("faction", "militia")
+	var groups := {"front": [], "back": [], "flank": [], "mid": []}
+	var squads: Array = build.get("squads", [])
+	for si in squads.size():
+		var s: Dictionary = squads[si]
+		var path := "res://assets/gen/army/%s_%s.png" % [fid, s["cls"]]
+		var sh := sheet_index(path, int(s["size"]))
+		for k in int(s["n"]):
+			var i := _new_unit()
+			_reset_unit(i)
+			squad[i] = si
+			sheet[i] = sh
+			cls_name[i] = s["cls"]
+			mhp[i] = float(s["hp"])
+			hp[i] = mhp[i]
+			dmg[i] = float(s["dmg"])
+			armor[i] = float(s["armor"])
+			speed[i] = float(s["speed"]) * rng.randf_range(0.95, 1.05)
+			cdmax[i] = float(s["cd"])
+			reach[i] = float(s["range"])
+			aoe[i] = float(s["aoe"])
+			heal[i] = float(s["heal"])
+			regen[i] = float(s["regen"])
+			aura[i] = float(s["aura"])
+			lsteal[i] = float(mods.get("lifesteal", 0.0))
+			proj[i] = int(PK.get(s["proj"], -1)) if s["proj"] != "" else -1
+			rad[i] = 5.0 if int(s["size"]) <= 16 else 11.0
+			team[i] = 0
+			match str(s["role"]):
+				"ranged":
+					role[i] = R_RANGED
+				"cavalry":
+					role[i] = R_CAV
+				"support":
+					role[i] = R_SUPPORT
+				_:
+					role[i] = R_MELEE
+			if s["mounted"]:
+				flags[i] |= F_MOUNTED
+			if s["trample"]:
+				flags[i] |= F_TRAMPLE
+			if float(doc.get("radiant", 0.0)) > 0.0 and (s["cls"] == "mage" or s["cls"] == "healer"):
+				aura[i] += float(doc["radiant"]) * 0.3
+			var grp := "front"
+			if role[i] == R_RANGED and not (flags[i] & F_MOUNTED):
+				grp = "back"
+			elif role[i] == R_CAV or (flags[i] & F_MOUNTED):
+				grp = "flank"
+			elif role[i] == R_SUPPORT or s["cls"] == "mage":
+				grp = "mid"
+			groups[grp].append(i)
+			start_soldiers += 1
+	_layout(groups)
+	for i in range(1, n):
+		pos[i] = at + slot[i] + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3))
+		pos[i] = _unstick(pos[i])
+		anchor[i] = pos[i]
+	reserve = int(round(start_soldiers * float(doc.get("reserve", 0.0))))
+
+
+func _layout(groups: Dictionary) -> void:
+	var spacing := {"tight": 9.0, "line": 11.0, "loose": 14.0, "skirmish": 18.0}.get(doc.get("formation", "line"), 11.0) as float
+	var place := func(ids: Array, x0: float, dirx: float, cols: int, yoff: float) -> void:
+		for k in ids.size():
+			var row := k / cols
+			var col := k % cols
+			var y := (col - (mini(cols, ids.size() - row * cols) - 1) / 2.0) * spacing + yoff
+			slot[ids[k]] = Vector2(x0 + dirx * row * spacing, y)
+	var front: Array = groups["front"]
+	var cols := clampi(int(ceil(sqrt(front.size() * 2.5))), 3, 12)
+	place.call(front, 16.0, 1.0, cols, 0.0)
+	var back: Array = groups["back"]
+	place.call(back, -18.0, -1.0, clampi(int(ceil(sqrt(back.size() * 2.5))), 3, 12), 0.0)
+	var mid: Array = groups["mid"]
+	place.call(mid, -6.0, -1.0, 4, 0.0)
+	var flank: Array = groups["flank"]
+	var left: Array = []
+	var right: Array = []
+	for k in flank.size():
+		(left if k % 2 == 0 else right).append(flank[k])
+	var w := cols * spacing * 0.5 + 18.0
+	place.call(left, 4.0, -1.0, 3, -w)
+	place.call(right, 4.0, -1.0, 3, w)
+
+
+func spawn_monster(mid: String, at: Vector2, opts: Dictionary = {}) -> int:
+	var M: Dictionary = db.act["monsters"][mid]
+	var i: int = free_list.pop_back() if not free_list.is_empty() else _new_unit()
+	_reset_unit(i)
+	team[i] = 1
+	pos[i] = _unstick(at)
+	mtype[i] = mtypes.find(mid)
+	cls_name[i] = mid
+	var hpm := float(opts.get("hp", 1.0)) * difficulty
+	var dmm := float(opts.get("dmg", 1.0))
+	mhp[i] = float(M["hp"]) * hpm
+	dmg[i] = float(M["dmg"]) * dmm
+	armor[i] = float(M["armor"])
+	speed[i] = float(M["speed"]) * rng.randf_range(0.92, 1.08)
+	cdmax[i] = float(M["cd"])
+	reach[i] = float(M["range"])
+	aoe[i] = float(M.get("aoe", 0.0))
+	role[i] = MROLES.get(M["role"], M_SWARM)
+	proj[i] = int(PK.get(M.get("proj", ""), -1))
+	var size: int = int(M["size"])
+	scl[i] = float(M.get("scale", 1.0))
+	sheet[i] = sheet_index("res://assets/gen/units/%s.png" % mid, size)
+	if M.get("fly", false):
+		flags[i] |= F_FLY
+	if M.get("slam", false):
+		flags[i] |= F_SLAM
+	if opts.get("summoned", false):
+		flags[i] |= F_SUMMONED
+	if opts.get("elite", false):
+		var E: Dictionary = db.act["elite"]
+		flags[i] |= F_ELITE
+		mhp[i] *= float(E["hp"])
+		dmg[i] *= float(E["dmg"])
+		scl[i] *= float(E["scale"])
+		var aff: String = opts.get("affix", "")
+		if aff != "":
+			var A: Dictionary = db.act["elite_affixes"][aff]
+			armor[i] = minf(0.8, armor[i] + float(A.get("armor", 0.0)))
+			speed[i] *= 1.0 + float(A.get("speed", 0.0))
+			lsteal[i] = float(A.get("lifesteal", 0.0))
+			cdmax[i] /= 1.0 + float(A.get("atk_speed", 0.0))
+			mhp[i] *= 1.0 + float(A.get("hp", 0.0))
+			scl[i] *= 1.0 + float(A.get("scale", 0.0))
+			if A.has("death_blast"):
+				blast[i] = float(A["death_blast"])
+		tint[i] = Color(1.25, 0.9, 0.55)
+	var bid: String = opts.get("boss", "")
+	if bid != "":
+		var B: Dictionary = db.act["bosses"][bid]
+		flags[i] |= F_BOSS
+		mhp[i] = float(B["hp"]) * hpm
+		dmg[i] = float(B["dmg"]) * dmm
+		scl[i] = float(B["scale"])
+		cdmax[i] = 1.6
+		reach[i] = 30.0
+		boss_info[i] = {"id": bid, "patterns": B["patterns"], "pt": 2.5, "name": B["name"]}
+		tint[i] = Color(1.15, 1.05, 1.0)
+	hp[i] = mhp[i]
+	rad[i] = size * 0.35 * scl[i]
+	return i
+
+
+# ------------------------------------------------------------------ helpers
+func _tile_blocked(p: Vector2) -> bool:
+	var x := int(p.x / tile)
+	var y := int(p.y / tile)
+	if x < 0 or y < 0 or x >= mw or y >= mh:
+		return true
+	return blocked[y * mw + x] == 1
+
+
+func _unstick(p: Vector2) -> Vector2:
+	if not _tile_blocked(p):
+		return p
+	for r in range(1, 12):
+		for a in 8:
+			var q := p + Vector2.RIGHT.rotated(a * TAU / 8.0) * r * tile * 0.5
+			if not _tile_blocked(q):
+				return q
+	return p
+
+
+func is_ally(i: int) -> bool:
+	return team[i] == 0
+
+
+func soldiers_alive() -> int:
+	var c := 0
+	for i in range(1, n):
+		if alive[i] == 1 and team[i] == 0 and not (flags[i] & F_SPECTRAL):
+			c += 1
+	return c
+
+
+func monsters_alive() -> int:
+	var c := 0
+	for i in n:
+		if alive[i] == 1 and team[i] == 1:
+			c += 1
+	return c
+
+
+func _buff(name: String) -> float:
+	var b: Array = buffs.get(name, [0.0, 0.0])
+	return float(b[1]) if float(b[0]) > 0.0 else 0.0
+
+
+func add_buff(name: String, time: float, val: float) -> void:
+	buffs[name] = [time, val]
+
+
+func _ev(kind: String, data: Dictionary) -> void:
+	if events.size() < 400:
+		data["k"] = kind
+		events.append(data)
+
+
+# ------------------------------------------------------------------ grid
+func _build_grid() -> void:
+	ccount.fill(0)
+	for i in n:
+		if alive[i] == 1:
+			var c := clampi(int(pos[i].x / GS), 0, gw - 1) + clampi(int(pos[i].y / GS), 0, gh - 1) * gw
+			ccell[i] = c
+			ccount[c] += 1
+	cstart[0] = 0
+	var nc := gw * gh
+	for c in nc:
+		cstart[c + 1] = cstart[c] + ccount[c]
+		ccount[c] = cstart[c]
+	for i in n:
+		if alive[i] == 1:
+			var c := ccell[i]
+			citems[ccount[c]] = i
+			ccount[c] += 1
+
+
+## Nearest living unit of `want` team within r of p. prefer_ranged: allies with ranged/support roles first.
+func nearest(p: Vector2, r: float, want: int, prefer_ranged := false) -> int:
+	var x0 := clampi(int((p.x - r) / GS), 0, gw - 1)
+	var x1 := clampi(int((p.x + r) / GS), 0, gw - 1)
+	var y0 := clampi(int((p.y - r) / GS), 0, gh - 1)
+	var y1 := clampi(int((p.y + r) / GS), 0, gh - 1)
+	var best := -1
+	var bd := r * r
+	var bestp := -1
+	var bdp := r * r
+	for cy in range(y0, y1 + 1):
+		for cx in range(x0, x1 + 1):
+			var c := cy * gw + cx
+			for k in range(cstart[c], cstart[c + 1]):
+				var j := citems[k]
+				if team[j] != want or alive[j] == 0:
+					continue
+				var d := pos[j].distance_squared_to(p)
+				if d < bd:
+					bd = d
+					best = j
+				if prefer_ranged and d < bdp and (role[j] == R_RANGED or role[j] == R_SUPPORT):
+					bdp = d
+					bestp = j
+	return bestp if bestp >= 0 else best
+
+
+func units_in(p: Vector2, r: float, want: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var x0 := clampi(int((p.x - r) / GS), 0, gw - 1)
+	var x1 := clampi(int((p.x + r) / GS), 0, gw - 1)
+	var y0 := clampi(int((p.y - r) / GS), 0, gh - 1)
+	var y1 := clampi(int((p.y + r) / GS), 0, gh - 1)
+	var r2 := r * r
+	for cy in range(y0, y1 + 1):
+		for cx in range(x0, x1 + 1):
+			var c := cy * gw + cx
+			for k in range(cstart[c], cstart[c + 1]):
+				var j := citems[k]
+				if (want < 0 or team[j] == want) and alive[j] == 1 and pos[j].distance_squared_to(p) <= r2 + rad[j] * rad[j]:
+					out.append(j)
+	return out
+
+
+func _separation(i: int) -> Vector2:
+	var p := pos[i]
+	var c := ccell[i]
+	var cx := c % gw
+	var cy := c / gw
+	var push := Vector2.ZERO
+	var checked := 0
+	for oy in range(-1, 2):
+		for ox in range(-1, 2):
+			var x := cx + ox
+			var y := cy + oy
+			if x < 0 or y < 0 or x >= gw or y >= gh:
+				continue
+			var cc := y * gw + x
+			for k in range(cstart[cc], cstart[cc + 1]):
+				var j := citems[k]
+				if j == i:
+					continue
+				var d := p - pos[j]
+				var want := rad[i] + rad[j] + 1.0
+				var l2 := d.length_squared()
+				if l2 < want * want:
+					checked += 1
+					if l2 < 0.01:
+						d = Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+						l2 = 1.0
+					var l := sqrt(l2)
+					push += d / l * (want - l) * (2.0 if team[j] != team[i] else 1.0)
+					if checked > 7:
+						return push
+	return push
+
+
+# ------------------------------------------------------------------ flow field toward the general
+func update_flow(center: Vector2, radius_tiles: int = 32) -> void:
+	flow_id += 1
+	var cx := clampi(int(center.x / tile), 0, mw - 1)
+	var cy := clampi(int(center.y / tile), 0, mh - 1)
+	var x0 := maxi(0, cx - radius_tiles)
+	var x1 := mini(mw - 1, cx + radius_tiles)
+	var y0 := maxi(0, cy - radius_tiles)
+	var y1 := mini(mh - 1, cy + radius_tiles)
+	var q := PackedInt32Array()
+	var start := cy * mw + cx
+	q.append(start)
+	_dist[start] = 0
+	flow_stamp[start] = flow_id
+	flow[start] = Vector2.ZERO
+	var head := 0
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	while head < q.size():
+		var cur := q[head]
+		head += 1
+		var x := cur % mw
+		var y := cur / mw
+		for d in dirs:
+			var nx: int = x + d.x
+			var ny: int = y + d.y
+			if nx < x0 or ny < y0 or nx > x1 or ny > y1:
+				continue
+			var ni := ny * mw + nx
+			if flow_stamp[ni] == flow_id or blocked[ni] == 1:
+				continue
+			flow_stamp[ni] = flow_id
+			_dist[ni] = _dist[cur] + 1
+			flow[ni] = Vector2(-d.x, -d.y)
+			q.append(ni)
+
+
+func _flow_at(p: Vector2) -> Vector2:
+	var x := int(p.x / tile)
+	var y := int(p.y / tile)
+	if x < 0 or y < 0 or x >= mw or y >= mh:
+		return Vector2.ZERO
+	var i := y * mw + x
+	return flow[i] if flow_stamp[i] == flow_id else Vector2.ZERO
+
+
+## Direction toward goal, routing around obstacles with the flow field when the straight way is blocked.
+func _steer(i: int, goal: Vector2) -> Vector2:
+	var d := goal - pos[i]
+	if d.length_squared() < 1.0:
+		return Vector2.ZERO
+	var dir := d.normalized()
+	if flags[i] & F_FLY:
+		return dir
+	if _tile_blocked(pos[i] + dir * 10.0):
+		var f := _flow_at(pos[i])
+		if f != Vector2.ZERO:
+			return f
+		var a := dir.rotated(0.9)
+		if not _tile_blocked(pos[i] + a * 10.0):
+			return a
+		return dir.rotated(-0.9)
+	return dir
+
+
+func _move(i: int, v: Vector2, dt: float) -> void:
+	v += sep[i] * 7.0
+	vel[i] = v
+	var p := pos[i]
+	var np := p + v * dt
+	if not (flags[i] & F_FLY) and _tile_blocked(np):
+		var nx := Vector2(np.x, p.y)
+		var ny := Vector2(p.x, np.y)
+		if not _tile_blocked(nx):
+			np = nx
+		elif not _tile_blocked(ny):
+			np = ny
+		else:
+			np = p
+	np.x = clampf(np.x, 4.0, world_size.x - 4.0)
+	np.y = clampf(np.y, 4.0, world_size.y - 4.0)
+	pos[i] = np
+	if absf(v.x) > 4.0:
+		face[i] = signf(v.x)
+
+
+func move_general(v: Vector2, dt: float) -> void:
+	var s := sep[0]
+	sep[0] = Vector2.ZERO
+	_move(0, v, dt)
+	sep[0] = s
+	if v.length() > 5.0:
+		gen_dir = v.normalized()
+
+
+# ------------------------------------------------------------------ main step
+func step(dt: float) -> void:
+	t += dt
+	frame += 1
+	_build_grid()
+	for k in cmd_cd:
+		cmd_cd[k] = maxf(0.0, float(cmd_cd[k]) - dt)
+	for b in buffs:
+		buffs[b][0] = float(buffs[b][0]) - dt
+	gen_iframes = maxf(0.0, gen_iframes - dt)
+	if gen_block:
+		gen_block_t += dt
+	if mode_t > 0.0:
+		mode_t -= dt
+		if mode_t <= 0.0:
+			if mode == Mode.FEIGN:
+				add_buff("volley2", 3.5, 1.0)
+			if mode != Mode.HOLD:
+				mode = Mode.FOLLOW
+	volley_clock += dt
+	volley_now = false
+	if volley_clock >= 3.0:
+		volley_clock = 0.0
+		volley_now = true
+	var turn := 1.5 if doc.get("turn_slow", false) else 5.0
+	var want_dir := gen_dir if gen_dir != Vector2.ZERO else fdir
+	if mode == Mode.CHARGE:
+		want_dir = (charge_pt - pos[0]).normalized()
+	if mode != Mode.HOLD:
+		fdir = fdir.slerp(want_dir, minf(1.0, dt * turn)).normalized()
+	var dead_allies := 0
+	spectral = 0
+	for i in n:
+		if alive[i] == 0:
+			if team[i] == 0 and not (flags[i] & (F_GENERAL | F_SPECTRAL)):
+				dead_allies += 1
+			_dead_tick(i, dt)
+			continue
+		if hurt[i] > 0.0:
+			hurt[i] -= dt
+		if atk[i] > 0.0:
+			atk[i] -= dt
+		if flags[i] & F_GENERAL:
+			continue
+		if (frame + i) % 4 == 0:
+			sep[i] = _separation(i)
+		if team[i] == 0:
+			if flags[i] & F_SPECTRAL:
+				spectral += 1
+			_ally(i, dt)
+		else:
+			_monster(i, dt)
+	fallen = dead_allies
+	_projectiles(dt)
+	_telegraphs(dt)
+	_pending(dt)
+	if frame % 15 == 0:
+		_aura_tick(0.25)
+
+
+# ------------------------------------------------------------------ allies
+func _slot_pos(i: int) -> Vector2:
+	return pos[0] + slot[i].rotated(fdir.angle())
+
+
+func _ally(i: int, dt: float) -> void:
+	if stun[i] > 0.0:
+		stun[i] -= dt
+		vel[i] = Vector2.ZERO
+		return
+	if flags[i] & F_SPECTRAL:
+		timer[i] -= dt
+		if timer[i] <= 0.0:
+			_kill(i, -1, true)
+			return
+	var rate := 1.0 + float(mods.get("atk_speed", 0.0)) + _buff("atk_speed") + (1.0 if _buff("volley2") > 0.0 and role[i] == R_RANGED else 0.0)
+	cd[i] -= dt * rate
+	if prime[i] > 0.0 and not (flags[i] & F_MOUNTED):
+		prime[i] -= dt  # pila cooldown
+	var spd := speed[i] * (1.0 + _buff("speed"))
+	if _buff("testudo") > 0.0:
+		spd *= 0.65
+	var sl := _slot_pos(i)
+	var home := anchor[i] if mode == Mode.HOLD else sl
+	# routing militia
+	var rout := float(doc.get("rout", 0.0))
+	if rout > 0.0:
+		if hp[i] < mhp[i] * rout:
+			flags[i] |= F_ROUT
+		elif hp[i] > mhp[i] * 0.6:
+			flags[i] &= ~F_ROUT
+	if flags[i] & F_ROUT:
+		hp[i] = minf(mhp[i], hp[i] + mhp[i] * 0.02 * dt)
+		var away := pos[0] - fdir * 40.0
+		_move(i, _steer(i, away) * spd * 1.1, dt)
+		return
+	if (frame + i) % 6 == 0:
+		_think_ally(i, home)
+	var tg := target[i]
+	if tg >= 0 and (alive[tg] == 0 or team[tg] == team[i]) and role[i] != R_SUPPORT:
+		tg = -1
+		target[i] = -1
+	var mounted_archer := role[i] == R_RANGED and (flags[i] & F_MOUNTED) != 0
+	if mode == Mode.RETREAT or mode == Mode.RALLY or mode == Mode.FEIGN:
+		var goal := home
+		if mode == Mode.FEIGN:
+			goal = pos[0] + (pos[0] - charge_pt).normalized() * 60.0 + slot[i] * 0.6
+		_move(i, _steer(i, goal) * spd * 1.35, dt)
+		if mounted_archer and tg >= 0 and pos[tg].distance_to(pos[i]) <= reach[i] and cd[i] <= 0.0:
+			_fire(i, tg)
+		return
+	if role[i] == R_SUPPORT:
+		if tg >= 0 and alive[tg] == 1 and pos[tg].distance_to(pos[i]) <= reach[i]:
+			vel[i] = Vector2.ZERO
+			_move(i, Vector2.ZERO, dt)
+			if cd[i] <= 0.0:
+				hp[tg] = minf(mhp[tg], hp[tg] + heal[i])
+				cd[i] = cdmax[i]
+				atk[i] = 0.3
+				_ev("heal", {"pos": pos[tg]})
+		else:
+			_arrive(i, home, spd, dt)
+		return
+	if tg < 0:
+		if mode == Mode.CHARGE and role[i] != R_RANGED:
+			_arrive(i, charge_pt + slot[i] * 0.5, spd * 1.25, dt)
+		else:
+			_arrive(i, home, spd, dt)
+		if role[i] == R_CAV and vel[i].length() > spd * 0.6:
+			prime[i] += dt
+		return
+	var d := pos[tg] - pos[i]
+	var dist := d.length()
+	var r := reach[i] + rad[tg]
+	if role[i] == R_RANGED:
+		# Roman pila / any thrown opener handled in melee; ranged logic here
+		if dist <= r:
+			var kite: bool = doc.get("kite", false)
+			if mounted_archer and doc.get("move_shoot", false) and mode != Mode.HOLD:
+				var tang := Vector2(-d.y, d.x).normalized() * (1.0 if (i % 2) == 0 else -1.0)
+				var radial := -d.normalized() if dist < r * 0.7 else d.normalized() * 0.3
+				_move(i, (tang * 0.8 + radial).normalized() * spd * 0.85, dt)
+			elif kite and dist < r * 0.5 and mode != Mode.HOLD:
+				_move(i, _steer(i, pos[i] - d) * spd, dt)
+			else:
+				_move(i, Vector2.ZERO, dt)
+				if absf(d.x) > 1.0:
+					face[i] = signf(d.x)
+			var can_fire := cd[i] <= 0.0
+			if doc.get("volley", false) and cls_name[i] == "gunner":
+				can_fire = can_fire and volley_now
+			if can_fire:
+				_fire(i, tg)
+		else:
+			if mode == Mode.HOLD:
+				_arrive(i, home, spd, dt)
+			else:
+				_move(i, _steer(i, pos[tg]) * spd, dt)
+		return
+	# melee / cavalry
+	if doc.get("pila", false) and prime[i] <= 0.0 and dist < 85.0 and dist > 25.0:
+		_spawn_proj(pos[i], pos[tg], dmg[i] * 2.2, 0, PK["pilum"], 0.0, i, 260.0)
+		prime[i] = 10.0
+	if dist <= r:
+		_move(i, Vector2.ZERO, dt)
+		if absf(d.x) > 1.0:
+			face[i] = signf(d.x)
+		if cd[i] <= 0.0:
+			_melee(i, tg)
+	else:
+		if mode == Mode.HOLD and pos[i].distance_to(anchor[i]) > 40.0:
+			_arrive(i, anchor[i], spd, dt)
+		else:
+			_move(i, _steer(i, pos[tg]) * spd * (1.25 if mode == Mode.CHARGE else 1.0), dt)
+			if role[i] == R_CAV or (flags[i] & F_MOUNTED):
+				prime[i] += dt
+	if (flags[i] & F_TRAMPLE) and vel[i].length() > 15.0 and (frame + i) % 20 == 0:
+		_trample(i)
+
+
+func _arrive(i: int, goal: Vector2, spd: float, dt: float) -> void:
+	var d := pos[i].distance_to(goal)
+	if d < 3.0:
+		_move(i, Vector2.ZERO, dt)
+		return
+	# soldiers jog to catch up when they fall behind their place in the formation
+	var k := clampf(d / 24.0, 0.25, 1.0)
+	if d > 40.0:
+		k = minf(2.0, 1.0 + (d - 40.0) / 80.0)
+	_move(i, _steer(i, goal) * spd * k, dt)
+
+
+func _think_ally(i: int, home: Vector2) -> void:
+	if role[i] == R_SUPPORT:
+		var best := -1
+		var br := 0.95
+		for j in units_in(pos[i], reach[i] + 20.0, 0):
+			var ratio := hp[j] / mhp[j]
+			if ratio < br:
+				br = ratio
+				best = j
+		target[i] = best
+		return
+	var engage := 150.0 * float(doc.get("aggro", 1.0))
+	if role[i] == R_RANGED:
+		engage = reach[i] + 20.0
+	if mode == Mode.HOLD:
+		engage = reach[i] + 10.0 if role[i] == R_RANGED else 55.0
+	var center := pos[i]
+	if mode == Mode.CHARGE:
+		center = charge_pt
+		engage = 170.0
+	var tg := target[i]
+	if tg >= 0 and alive[tg] == 1 and team[tg] == 1 and pos[tg].distance_to(home) < engage + 80.0:
+		if pos[tg].distance_to(pos[i]) < reach[i] + rad[tg] + 6.0:
+			return  # keep fighting what we're hitting
+	var j := nearest(center, engage, 1)
+	if j >= 0 and pos[j].distance_to(home) > engage + 90.0 and mode != Mode.CHARGE:
+		j = -1
+	target[i] = j
+
+
+func _dmg_mult(i: int, tg: int) -> float:
+	var m := 1.0 + _buff("dmg") + field_dmg
+	if cls_name[i] == "berserker":
+		m += float(doc.get("berserk_stack", 0.0)) * mini(fallen, 10)
+	var flank := float(doc.get("flank_bonus", 0.0))
+	if flank > 0.0 and target[tg] != i:
+		m += flank
+	if (flags[tg] & (F_ELITE | F_BOSS)) != 0:
+		m += float(mods.get("big", 0.0))
+	if cls_name[i] == "pikemen" and (role[tg] == M_FLANKER or role[tg] == M_CHARGER):
+		m *= 2.0
+	if _buff("rush") > 0.0:
+		m += 1.0
+	return m
+
+
+func _melee(i: int, tg: int) -> void:
+	cd[i] = cdmax[i]
+	atk[i] = 0.3
+	var amount := dmg[i] * _dmg_mult(i, tg)
+	if prime[i] >= 1.2 and (role[i] == R_CAV or (flags[i] & F_MOUNTED)):
+		amount *= float(doc.get("lance", 1.6))
+		prime[i] = 0.0
+		_ev("lance", {"pos": pos[tg]})
+	damage(tg, amount, i, false)
+
+
+func _fire(i: int, tg: int) -> void:
+	cd[i] = cdmax[i] * rng.randf_range(0.9, 1.1)
+	atk[i] = 0.3
+	var d := pos[i].distance_to(pos[tg])
+	var amount := dmg[i] * _dmg_mult(i, tg)
+	var ramp := float(doc.get("range_ramp", 0.0))
+	if ramp > 0.0:
+		amount *= 1.0 + ramp * clampf(d / maxf(1.0, reach[i]), 0.0, 1.0)
+	var spd := 300.0 if proj[i] != PK["bullet"] else 520.0
+	var lead := vel[tg] * (d / spd) * 0.6
+	var miss := Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4))
+	_spawn_proj(pos[i], pos[tg] + lead + miss, amount, team[i], maxi(0, proj[i]), aoe[i], i, spd)
+	if proj[i] == PK["bullet"]:
+		_ev("sfx", {"name": "shot", "pos": pos[i]})
+
+
+func _trample(i: int) -> void:
+	for j in units_in(pos[i] + vel[i].normalized() * 10.0, 20.0, 1 - team[i]):
+		if flags[j] & F_BOSS:
+			continue
+		damage(j, dmg[i] * 0.5, i, false)
+		stun[j] = maxf(stun[j], 0.4)
+		_knock(j, (pos[j] - pos[i]).normalized() * 12.0)
+
+
+func _knock(j: int, v: Vector2) -> void:
+	var np := pos[j] + v
+	if (flags[j] & F_FLY) or not _tile_blocked(np):
+		pos[j] = np
+
+
+# ------------------------------------------------------------------ monsters
+func _monster(i: int, dt: float) -> void:
+	if stun[i] > 0.0:
+		stun[i] -= dt
+		vel[i] = Vector2.ZERO
+		return
+	cd[i] -= dt
+	if flags[i] & F_BOSS:
+		_boss_tick(i, dt)
+	if mstate[i] == 2:  # dashing charger
+		timer[i] -= dt
+		_move(i, Vector2(face[i], 0).rotated(0) if vel[i] == Vector2.ZERO else vel[i].normalized() * speed[i] * 4.0, dt)
+		var hits: Dictionary = dash_hits.get(i, {})
+		for j in units_in(pos[i], rad[i] + 8.0, 0):
+			if not hits.has(j):
+				hits[j] = true
+				damage(j, dmg[i] * 1.4, i, false)
+				if not (flags[j] & F_GENERAL):
+					_knock(j, vel[i].normalized() * 14.0)
+		dash_hits[i] = hits
+		if timer[i] <= 0.0:
+			mstate[i] = 0
+			cd[i] = cdmax[i] * 2.0
+		return
+	if mstate[i] == 1:  # telegraphing a charge
+		timer[i] -= dt
+		vel[i] = Vector2.ZERO
+		if timer[i] <= 0.0:
+			mstate[i] = 2
+			timer[i] = 0.55
+			vel[i] = prime_dir(i) * speed[i] * 4.0
+			dash_hits[i] = {}
+		return
+	if (frame + i) % 8 == 0:
+		_think_monster(i)
+	var tg := target[i]
+	if tg < 0 or alive[tg] == 0:
+		tg = 0 if alive[0] == 1 else -1
+	if tg < 0:
+		_move(i, Vector2.ZERO, dt)
+		return
+	var d := pos[tg] - pos[i]
+	var dist := d.length()
+	var r := reach[i] + rad[tg] + rad[i] * 0.5
+	var spd := speed[i]
+	if role[i] == M_RANGED or role[i] == M_CASTER:
+		if dist <= r:
+			if dist < r * 0.45:
+				_move(i, -d.normalized() * spd * 0.8, dt)
+			else:
+				_move(i, Vector2.ZERO, dt)
+			if cd[i] <= 0.0:
+				cd[i] = cdmax[i] * rng.randf_range(0.85, 1.15)
+				atk[i] = 0.35
+				var kind := PK["fire"] if role[i] == M_CASTER else PK["spit"]
+				_spawn_proj(pos[i], pos[tg] + vel[tg] * 0.3, dmg[i], 1, kind, aoe[i], i, 170.0)
+			if absf(d.x) > 1:
+				face[i] = signf(d.x)
+		else:
+			_move(i, _steer(i, pos[tg]) * spd, dt)
+		return
+	if role[i] == M_CHARGER and dist > 60.0 and dist < 230.0 and cd[i] <= 0.0 and not (flags[i] & F_BOSS):
+		mstate[i] = 1
+		timer[i] = 0.75
+		prime[i] = d.angle()
+		telegraphs.append({"kind": "line", "pos": pos[i], "to": pos[i] + d.normalized() * 230.0, "t": 0.0, "tmax": 0.75, "dmg": 0.0, "team": 0, "r": 12.0, "src": i})
+		return
+	if dist <= r:
+		_move(i, Vector2.ZERO, dt)
+		if absf(d.x) > 1:
+			face[i] = signf(d.x)
+		if cd[i] <= 0.0:
+			cd[i] = cdmax[i]
+			atk[i] = 0.35
+			if (flags[i] & F_SLAM) and rng.randf() < 0.45:
+				cd[i] = cdmax[i] * 1.6
+				telegraphs.append({"kind": "circle", "pos": pos[tg], "t": 0.0, "tmax": 0.7, "dmg": dmg[i] * 1.6, "team": 0, "r": 30.0 * scl[i], "src": i})
+			else:
+				damage(tg, dmg[i], i, false)
+	else:
+		_move(i, _steer(i, pos[tg]) * spd, dt)
+
+
+func prime_dir(i: int) -> Vector2:
+	return Vector2.RIGHT.rotated(prime[i])
+
+
+func _think_monster(i: int) -> void:
+	var prefer := role[i] == M_FLANKER or role[i] == M_FLYER
+	var r := 200.0 if prefer else 110.0
+	if pos[i].distance_squared_to(pos[0]) > 500.0 * 500.0:
+		target[i] = 0
+		return
+	var j := nearest(pos[i], r, 0, prefer)
+	if j < 0:
+		j = 0 if alive[0] == 1 else -1
+	target[i] = j
+
+
+# ------------------------------------------------------------------ bosses
+func _boss_tick(i: int, dt: float) -> void:
+	var B: Dictionary = boss_info[i]
+	B["pt"] = float(B["pt"]) - dt
+	if float(B["pt"]) > 0.0:
+		return
+	B["pt"] = rng.randf_range(3.0, 4.2) * (0.75 if hp[i] < mhp[i] * 0.4 else 1.0)
+	var pats: Array = B["patterns"]
+	var pat: String = pats[rng.randi() % pats.size()]
+	var tg := target[i] if target[i] >= 0 and alive[target[i]] == 1 else 0
+	var tp := pos[tg]
+	var D := dmg[i]
+	_ev("boss_cast", {"name": pat, "pos": pos[i]})
+	match pat:
+		"slam_wave":
+			for k in 3:
+				telegraphs.append({"kind": "ring", "pos": pos[i], "t": -k * 0.35, "tmax": 0.9, "dmg": D, "team": 0, "r": 55.0 + k * 40.0, "src": i})
+		"summon_wolves", "summon_crabs":
+			var mid := "dire_wolf" if pat == "summon_wolves" else "iron_crab"
+			for k in 4:
+				spawn_monster(mid, pos[i] + Vector2.RIGHT.rotated(k * TAU / 4.0) * 40.0, {"summoned": true})
+		"leap", "dive":
+			telegraphs.append({"kind": "leap", "pos": tp, "t": 0.0, "tmax": 1.0, "dmg": D * 1.3, "team": 0, "r": 46.0, "src": i})
+		"stampede":
+			mstate[i] = 1
+			timer[i] = 0.8
+			prime[i] = (tp - pos[i]).angle()
+			telegraphs.append({"kind": "line", "pos": pos[i], "to": pos[i] + (tp - pos[i]).normalized() * 300.0, "t": 0.0, "tmax": 0.8, "dmg": 0.0, "team": 0, "r": 20.0, "src": i})
+		"lightning", "fire_rain":
+			var cnt := 6 if pat == "lightning" else 10
+			for k in cnt:
+				var off := Vector2(rng.randf_range(-100, 100), rng.randf_range(-100, 100))
+				telegraphs.append({"kind": "circle", "pos": tp + off, "t": -rng.randf() * 0.6, "tmax": 1.0, "dmg": D * 0.8, "team": 0, "r": 28.0, "src": i})
+		"fireball":
+			_spawn_proj(pos[i], tp, D * 1.2, 1, PK["fire"], 44.0, i, 200.0)
+		"tail_sweep":
+			telegraphs.append({"kind": "circle", "pos": pos[i], "t": 0.0, "tmax": 0.9, "dmg": D * 1.2, "team": 0, "r": 85.0, "src": i})
+		"spit_fan":
+			var base := (tp - pos[i]).angle()
+			for k in 7:
+				var a := base + (k - 3) * 0.2
+				_spawn_proj(pos[i], pos[i] + Vector2.RIGHT.rotated(a) * 220.0, D * 0.6, 1, PK["spit"], 20.0, i, 190.0)
+		"rock_throw":
+			for k in 3:
+				var j := nearest(tp + Vector2(rng.randf_range(-90, 90), rng.randf_range(-90, 90)), 120.0, 0)
+				var at := pos[j] if j >= 0 else tp
+				_spawn_proj(pos[i], at, D, 1, PK["bomb"], 36.0, i, 180.0)
+
+
+# ------------------------------------------------------------------ damage, death, revival
+func damage(i: int, amount: float, src: int, ranged: bool) -> void:
+	if alive[i] == 0 or amount <= 0.0:
+		return
+	if flags[i] & F_GENERAL:
+		if gen_iframes > 0.0:
+			return
+		if gen_block and src >= 0:
+			var to_src := (pos[src] - pos[i]).normalized()
+			if gen_face.dot(to_src) > 0.1:
+				if gen_block_t <= gen_parry and not ranged:
+					stun[src] = maxf(stun[src], 1.3 if not (flags[src] & F_BOSS) else 0.5)
+					stats["parries"] += 1
+					_ev("parry", {"pos": pos[i]})
+					return
+				amount *= 1.0 - gen_block_dr
+				_ev("block", {"pos": pos[i]})
+	if team[i] == 0 and not (flags[i] & F_GENERAL):
+		if mode == Mode.HOLD:
+			amount *= 1.0 - clampf(float(doc.get("hold_dr", 0.0)) + float(mods.get("hold_dr", 0.0)), 0.0, 0.85)
+		if _buff("testudo") > 0.0:
+			amount *= 0.2
+		var front := float(doc.get("front_arc", 0.0))
+		if front > 0.0 and src >= 0 and fdir.dot((pos[src] - pos[i]).normalized()) > 0.2:
+			amount *= 1.0 - front
+		var parry := float(doc.get("parry", 0.0))
+		if parry > 0.0 and not ranged and src >= 0 and rng.randf() < parry:
+			atk[i] = 0.3
+			damage(src, dmg[i], i, false)
+			_ev("parry", {"pos": pos[i]})
+			return
+	var ar := armor[i]
+	if ar >= 0.4:
+		amount = maxf(amount * (1.0 - ar) - 2.0, amount * 0.15)
+	else:
+		amount *= 1.0 - ar
+	if team[i] == 0 and float(doc.get("brittle", 0.0)) > 0.0 and amount > mhp[i] * float(doc["brittle"]):
+		stun[i] = 0.6
+	hp[i] -= amount
+	hurt[i] = 0.14
+	if src >= 0 and team[src] == 0:
+		stats["dealt"] += amount
+		var ls := lsteal[src] + (0.2 if _buff("berserk") > 0.0 else 0.0)
+		if ls > 0.0 and alive[src] == 1:
+			hp[src] = minf(mhp[src], hp[src] + amount * ls)
+	elif src >= 0 and lsteal[src] > 0.0 and alive[src] == 1:
+		hp[src] = minf(mhp[src], hp[src] + amount * lsteal[src])
+	if (flags[i] & F_GENERAL) or (src == 0) or amount >= 25.0:
+		_ev("hit", {"pos": pos[i], "n": int(round(amount)), "gen": (flags[i] & F_GENERAL) != 0})
+	if hp[i] <= 0.0:
+		_kill(i, src, false)
+
+
+func _kill(i: int, src: int, silent: bool) -> void:
+	alive[i] = 0
+	dead_t[i] = 0.0
+	hp[i] = 0.0
+	vel[i] = Vector2.ZERO
+	if flags[i] & F_GENERAL:
+		general_dead = true
+		_ev("general_dead", {"pos": pos[i]})
+		return
+	if team[i] == 0:
+		if flags[i] & F_SPECTRAL:
+			flags[i] |= F_GONE
+			return
+		_ev("death", {"pos": pos[i], "team": 0})
+		if float(doc.get("reassemble", 0.0)) > 0.0:
+			flags[i] |= F_REASM
+		elif not (flags[i] & F_RISEN) and rng.randf() < float(doc.get("rise_once", 0.0)) + float(mods.get("rise", 0.0)):
+			flags[i] |= F_RISE
+		elif reserve > 0:
+			reserve -= 1
+			pending.append([4.0, "reserve", i])
+		else:
+			stats["lost"] += 1
+		return
+	# monster
+	if silent:
+		flags[i] |= F_GONE
+		return
+	stats["kills"] += 1
+	var mid := cls_name[i]
+	kills_by[mid] = int(kills_by.get(mid, 0)) + 1
+	var elite := (flags[i] & F_ELITE) != 0
+	var boss := (flags[i] & F_BOSS) != 0
+	if elite:
+		stats["elites"] += 1
+	if boss:
+		stats["bosses"] += 1
+	var M: Dictionary = db.act["monsters"][mid]
+	var g := float(M.get("gold", 2)) * (float(db.act["elite"]["gold"]) if elite else 1.0) * (20.0 if boss else 1.0)
+	if flags[i] & F_SUMMONED:
+		g *= 0.3
+	_ev("kill", {"pos": pos[i], "mid": mid, "elite": elite, "boss": boss, "gold": g, "id": boss_info.get(i, {}).get("id", "")})
+	if blast.has(i):
+		telegraphs.append({"kind": "circle", "pos": pos[i], "t": 0.0, "tmax": 0.6, "dmg": float(blast[i]), "team": 0, "r": 40.0, "src": -1})
+		blast.erase(i)
+	boss_info.erase(i)
+	var conv := float(doc.get("convert", 0.0))
+	if not boss and conv > 0.0 and spectral < int(doc.get("convert_cap", 30)) and rng.randf() < conv and nearest(pos[i], 120.0, 0) >= 0:
+		pending.append([0.8, "convert", i])
+	else:
+		corpses.append(i)
+		if corpses.size() > 40:
+			corpses.pop_front()
+
+
+func _dead_tick(i: int, dt: float) -> void:
+	dead_t[i] += dt
+	var f := flags[i]
+	if f & F_REASM:
+		if dead_t[i] >= float(doc.get("reassemble", 9.0)) and nearest(pos[i], 26.0, 1) < 0:
+			_revive(i, 0.6)
+			flags[i] &= ~F_REASM
+			stats["reassembled"] += 1
+			_ev("reassemble", {"pos": pos[i]})
+	elif f & F_RISE:
+		if dead_t[i] >= 3.0:
+			_revive(i, 0.5)
+			flags[i] = (flags[i] & ~F_RISE) | F_RISEN
+			stats["raised"] += 1
+			_ev("rise", {"pos": pos[i]})
+	elif team[i] == 1 and not (f & F_GONE) and dead_t[i] > 3.0 and not _pending_has(i):
+		flags[i] |= F_GONE
+		corpses.erase(i)
+		free_list.append(i)
+
+
+func _pending_has(i: int) -> bool:
+	for p in pending:
+		if int(p[2]) == i:
+			return true
+	return false
+
+
+func _revive(i: int, frac: float) -> void:
+	alive[i] = 1
+	hp[i] = mhp[i] * frac
+	dead_t[i] = 0.0
+	stun[i] = 0.0
+	target[i] = -1
+
+
+func _convert(i: int, life: float) -> void:
+	_revive(i, 0.7)
+	team[i] = 0
+	flags[i] = F_SPECTRAL | (flags[i] & F_FLY)
+	timer[i] = life
+	role[i] = R_RANGED if (role[i] == M_RANGED or role[i] == M_CASTER) else R_MELEE
+	slot[i] = Vector2(rng.randf_range(-40, 40), rng.randf_range(-40, 40))
+	tint[i] = Color(0.55, 1.2, 1.0, 0.8)
+	lsteal[i] = 0.0
+	corpses.erase(i)
+	free_list.erase(i)
+	stats["raised"] += 1
+	_ev("rise", {"pos": pos[i]})
+
+
+func _pending(dt: float) -> void:
+	var k := 0
+	while k < pending.size():
+		var p: Array = pending[k]
+		p[0] = float(p[0]) - dt
+		if float(p[0]) <= 0.0:
+			pending.remove_at(k)
+			var i := int(p[2])
+			match str(p[1]):
+				"reserve":
+					pos[i] = _unstick(pos[0] - fdir * 30.0 + Vector2(rng.randf_range(-15, 15), rng.randf_range(-15, 15)))
+					_revive(i, 1.0)
+					_ev("reserve", {"pos": pos[i]})
+				"convert":
+					if alive[i] == 0 and team[i] == 1:
+						_convert(i, float(doc.get("convert_life", 25.0)))
+		else:
+			k += 1
+
+
+func _aura_tick(dt: float) -> void:
+	var near_gen := float(mods.get("aura", 0.0))
+	var mend := float(mods.get("army_regen", 0.0))
+	for i in range(1, n):
+		if alive[i] == 0 or team[i] != 0:
+			continue
+		var r := regen[i] + (float(mods.get("regen", 0.0)) if target[i] < 0 else 0.0)
+		if r > 0.0:
+			hp[i] = minf(mhp[i], hp[i] + mhp[i] * r * dt)
+		if (near_gen > 0.0 or mend > 0.0) and pos[i].distance_squared_to(pos[0]) < 110.0 * 110.0:
+			hp[i] = minf(mhp[i], hp[i] + (near_gen + mhp[i] * mend) * dt)
+		if aura[i] > 0.0:
+			for j in units_in(pos[i], 60.0, 0):
+				hp[j] = minf(mhp[j], hp[j] + aura[i] * dt * 2.0)
+			var rad_dmg := float(doc.get("radiant", 0.0))
+			if rad_dmg > 0.0:
+				for j in units_in(pos[i], 50.0, 1):
+					damage(j, rad_dmg * dt, i, true)
+
+
+# ------------------------------------------------------------------ projectiles and telegraphs
+func _spawn_proj(from: Vector2, to: Vector2, amount: float, tm: int, kind: int, area: float, src: int, spd: float) -> void:
+	var k: int
+	if not pfree.is_empty():
+		k = pfree.pop_back()
+	else:
+		k = ppos.size()
+		ppos.append(Vector2.ZERO)
+		pvel.append(Vector2.ZERO)
+		plife.append(0.0)
+		pdmg.append(0.0)
+		paoe.append(0.0)
+		pteam.append(0)
+		pkind.append(0)
+		palive.append(0)
+		psrc.append(-1)
+	var d := to - from
+	ppos[k] = from
+	pvel[k] = d.normalized() * spd
+	plife[k] = maxf(0.05, d.length() / spd)
+	pdmg[k] = amount
+	paoe[k] = area
+	pteam[k] = tm
+	pkind[k] = kind
+	palive[k] = 1
+	psrc[k] = src
+
+
+func spawn_projectile(from: Vector2, to: Vector2, amount: float, tm: int, kind: String, area: float, spd: float = 300.0) -> void:
+	_spawn_proj(from, to, amount, tm, int(PK.get(kind, 0)), area, 0 if tm == 0 else -1, spd)
+
+
+func _projectiles(dt: float) -> void:
+	for k in ppos.size():
+		if palive[k] == 0:
+			continue
+		ppos[k] += pvel[k] * dt
+		plife[k] -= dt
+		if plife[k] > 0.0:
+			continue
+		palive[k] = 0
+		pfree.append(k)
+		var hit_team := 1 - pteam[k]
+		var src := psrc[k]
+		if src >= 0 and (alive[src] == 0 or team[src] != pteam[k]):
+			src = -1
+		if paoe[k] > 0.0:
+			_ev("boom", {"pos": ppos[k], "r": paoe[k], "kind": pkind[k]})
+			for j in units_in(ppos[k], paoe[k], hit_team):
+				if flags[j] & F_FLY and pkind[k] == PK["bomb"]:
+					continue
+				damage(j, pdmg[k], src, true)
+		else:
+			var j := nearest(ppos[k], 12.0, hit_team)
+			if j >= 0:
+				damage(j, pdmg[k], src, true)
+
+
+func _telegraphs(dt: float) -> void:
+	var k := 0
+	while k < telegraphs.size():
+		var tg: Dictionary = telegraphs[k]
+		tg["t"] = float(tg["t"]) + dt
+		if float(tg["t"]) < float(tg["tmax"]):
+			k += 1
+			continue
+		telegraphs.remove_at(k)
+		var src := int(tg["src"])
+		if src >= 0 and alive[src] == 0:
+			continue
+		var p: Vector2 = tg["pos"]
+		match str(tg["kind"]):
+			"leap":
+				if src >= 0:
+					pos[src] = _unstick(p)
+				_hit_area(p, float(tg["r"]), int(tg["team"]), float(tg["dmg"]), src)
+			"line":
+				pass  # charge telegraph only; the dash itself hits
+			"ring":
+				_hit_area(p, float(tg["r"]), int(tg["team"]), float(tg["dmg"]), src, float(tg["r"]) - 30.0)
+			_:
+				_hit_area(p, float(tg["r"]), int(tg["team"]), float(tg["dmg"]), src)
+
+
+func _hit_area(p: Vector2, r: float, tm: int, amount: float, src: int, inner: float = -1.0) -> void:
+	_ev("boom", {"pos": p, "r": r, "kind": 8})
+	if amount <= 0.0:
+		return
+	for j in units_in(p, r, tm):
+		if inner > 0.0 and pos[j].distance_to(p) < inner:
+			continue
+		damage(j, amount, src, true)
+
+
+# ------------------------------------------------------------------ general attacks (called by the controller)
+func gen_melee(origin: Vector2, dir: Vector2, rch: float, arc_deg: float, amount: float, knock: float, crit: float, crit_mult: float) -> int:
+	var hits := 0
+	var cosa := cos(deg_to_rad(arc_deg) * 0.5)
+	for j in units_in(origin, rch + 14.0, 1):
+		var d := pos[j] - origin
+		var l := d.length()
+		if l > rch + rad[j]:
+			continue
+		if l > 4.0 and dir.dot(d / l) < cosa:
+			continue
+		var c := rng.randf() < crit
+		var a := amount * (crit_mult if c else 1.0) * (1.0 + float(mods.get("big", 0.0)) * 0.0)
+		damage(j, a, 0, false)
+		if c:
+			_ev("crit", {"pos": pos[j]})
+		if knock > 0.0 and not (flags[j] & F_BOSS):
+			_knock(j, d.normalized() * knock)
+		hits += 1
+	return hits
+
+
+# ------------------------------------------------------------------ commands and army abilities
+func cmd_mult() -> float:
+	return maxf(0.3, 1.0 - float(mods.get("cmd_cd", 0.0)))
+
+
+func command(name: String, point: Vector2 = Vector2.ZERO) -> bool:
+	if float(cmd_cd.get(name, 0.0)) > 0.0:
+		return false
+	var C: Dictionary = db.act["commands"].get(name, {"cd": 1})
+	cmd_cd[name] = float(C["cd"]) * cmd_mult()
+	match name:
+		"rally":
+			mode = Mode.RALLY
+			mode_t = 1.6
+			add_buff("speed", 2.0, 0.15)
+			var rh := float(mods.get("rally_heal", 0.0))
+			for i in range(1, n):
+				if alive[i] == 1 and team[i] == 0:
+					target[i] = -1
+					if rh > 0.0:
+						hp[i] = minf(mhp[i], hp[i] + mhp[i] * rh)
+		"charge":
+			charge_pt = point
+			if doc.get("move_shoot", false):
+				mode = Mode.FEIGN
+				mode_t = 1.6
+			else:
+				mode = Mode.CHARGE
+				mode_t = 6.0
+				add_buff("dmg", 4.0, 0.2)
+				for i in range(1, n):
+					if alive[i] == 1 and (role[i] == R_CAV or (flags[i] & F_MOUNTED)):
+						prime[i] = 2.0
+		"hold":
+			if mode == Mode.HOLD:
+				mode = Mode.FOLLOW
+			else:
+				mode = Mode.HOLD
+				mode_t = 0.0
+				for i in range(1, n):
+					anchor[i] = pos[i]
+		"retreat":
+			mode = Mode.RETREAT
+			mode_t = 2.6
+			add_buff("speed", 2.6, 0.35)
+			for i in range(1, n):
+				target[i] = -1
+	_ev("command", {"name": name})
+	return true
+
+
+func ability_cd_max() -> float:
+	var ab: String = army_build.get("ability", "levy")
+	return float(db.act["abilities"][ab]["cd"]) * maxf(0.3, 1.0 - float(mods.get("ab_cd", 0.0)))
+
+
+func use_ability(point: Vector2) -> bool:
+	if float(cmd_cd["ability"]) > 0.0:
+		return false
+	cmd_cd["ability"] = ability_cd_max()
+	var ab: String = army_build.get("ability", "levy")
+	_ev("ability", {"name": ab, "pos": point})
+	match ab:
+		"levy":
+			for i in _allies():
+				hp[i] = minf(mhp[i], hp[i] + mhp[i] * 0.25)
+			add_buff("dmg", 8.0, 0.3)
+		"berserk":
+			add_buff("atk_speed", 8.0, 0.6)
+			add_buff("berserk", 8.0, 1.0)
+		"grand_volley":
+			for i in _allies():
+				if role[i] == R_RANGED:
+					var j := nearest(pos[i], reach[i] * 1.3, 1)
+					if j >= 0:
+						dmg[i] *= 2.0
+						_fire(i, j)
+						dmg[i] *= 0.5
+		"phalanx_push":
+			for i in _allies():
+				var dir := (point - pos[i]).normalized()
+				for j in units_in(pos[i] + dir * 14.0, 22.0, 1):
+					if not (flags[j] & F_BOSS):
+						_knock(j, dir * 40.0)
+						stun[j] = maxf(stun[j], 0.8)
+					damage(j, dmg[i] * 1.5, i, false)
+			fdir = (point - pos[0]).normalized()
+		"arrow_storm":
+			for k in 36:
+				var at := point + Vector2(rng.randf_range(-80, 80), rng.randf_range(-80, 80))
+				var from := pos[0] + Vector2(rng.randf_range(-30, 30), rng.randf_range(-30, 30))
+				_spawn_proj(from, at, 18.0 * float(army_build["squads"][0]["dmg"]) / 7.0, 0, PK["arrow"], 16.0, -1, rng.randf_range(180, 320))
+		"khukuri_rush":
+			add_buff("rush", 5.0, 1.0)
+			for i in _allies():
+				var j := nearest(pos[i], 160.0, 1)
+				if j >= 0:
+					pos[i] = _unstick(pos[i].lerp(pos[j], 0.8))
+					target[i] = j
+		"immortal_wave":
+			var c := 0
+			for i in range(1, n):
+				if c >= 6 or reserve <= 0:
+					break
+				if alive[i] == 0 and team[i] == 0 and not (flags[i] & (F_SPECTRAL | F_REASM | F_RISE)) and not _pending_has(i):
+					reserve -= 1
+					stats["lost"] = maxi(0, int(stats["lost"]) - 1)
+					pos[i] = _unstick(pos[0] + Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20)))
+					_revive(i, 1.0)
+					c += 1
+		"encircle":
+			add_buff("volley2", 8.0, 1.0)
+			charge_pt = point
+			mode = Mode.CHARGE
+			mode_t = 8.0
+		"iaijutsu":
+			for i in _allies():
+				if cls_name[i] == "infantry":
+					var j := nearest(pos[i], 90.0, 1)
+					if j >= 0:
+						pos[i] = _unstick(pos[j] - (pos[j] - pos[i]).normalized() * 8.0)
+						damage(j, dmg[i] * 4.0, i, false)
+						atk[i] = 0.3
+		"lance_charge", "stampede":
+			charge_pt = point
+			mode = Mode.CHARGE
+			mode_t = 5.0
+			for i in _allies():
+				if role[i] == R_CAV or (flags[i] & (F_MOUNTED | F_TRAMPLE)):
+					prime[i] = 3.0
+					target[i] = nearest(point, 120.0, 1)
+			add_buff("speed", 3.0, 0.5)
+		"testudo_advance":
+			add_buff("testudo", 8.0, 1.0)
+			for i in _allies():
+				prime[i] = 0.0  # pila ready
+		"grave_call":
+			for i in range(1, n):
+				if alive[i] == 0 and team[i] == 0 and not (flags[i] & (F_SPECTRAL | F_GENERAL)):
+					_revive(i, 0.5)
+					flags[i] |= F_RISEN
+					stats["raised"] += 1
+		"kiln_rebirth":
+			for i in range(1, n):
+				if alive[i] == 0 and (flags[i] & F_REASM):
+					flags[i] &= ~F_REASM
+					_revive(i, 0.8)
+					stats["reassembled"] += 1
+		"smite":
+			var hit := 0
+			for j in units_in(point, 160.0, 1):
+				if hit >= 8:
+					break
+				damage(j, 70.0, -1, true)
+				_ev("boom", {"pos": pos[j], "r": 14.0, "kind": 9})
+				hit += 1
+			for i in _allies():
+				hp[i] = minf(mhp[i], hp[i] + mhp[i] * 0.2)
+		"march_of_dead":
+			var c := 0
+			for i in corpses.duplicate():
+				if c >= 12:
+					break
+				if alive[i] == 0 and team[i] == 1:
+					_convert(i, float(doc.get("convert_life", 25.0)))
+					c += 1
+	return true
+
+
+func _allies() -> Array[int]:
+	var out: Array[int] = []
+	for i in range(1, n):
+		if alive[i] == 1 and team[i] == 0:
+			out.append(i)
+	return out

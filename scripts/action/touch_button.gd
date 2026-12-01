@@ -1,0 +1,99 @@
+class_name TouchButton
+extends Control
+## A round action button that tracks its own finger, so it works while the other thumb holds the stick.
+## Mouse clicks work too. Shows an icon, a key hint and a cooldown sweep.
+
+signal pressed
+signal released
+
+var held := false
+var finger := -1
+var icon_tex: Texture2D
+var key_hint := ""
+var label := ""
+var cooldown := 0.0  # 0..1 remaining
+var active := false  # toggled look (e.g. Hold)
+var tint := Color(1, 0.9, 0.7)
+var radius := 40.0
+
+
+func setup(icon_name: String, lbl: String, key: String, r: float = 40.0) -> TouchButton:
+	icon_tex = UIKit.icon(icon_name)
+	label = lbl
+	key_hint = key
+	radius = r
+	custom_minimum_size = Vector2(r * 2, r * 2)
+	size = custom_minimum_size
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	return self
+
+
+func _input(e: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if e is InputEventScreenTouch:
+		if e.pressed and finger < 0 and _inside(e.position):
+			finger = e.index
+			_press()
+			get_viewport().set_input_as_handled()
+		elif not e.pressed and e.index == finger:
+			finger = -1
+			_release()
+
+
+func _inside(p: Vector2) -> bool:
+	return (p - (global_position + size / 2.0)).length() <= radius * get_global_transform().get_scale().x + 6.0
+
+
+func _gui_input(e: InputEvent) -> void:
+	if finger >= 0:
+		accept_event()
+		return
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_press()
+		else:
+			_release()
+		accept_event()
+
+
+func _press() -> void:
+	if held:
+		return
+	held = true
+	queue_redraw()
+	pressed.emit()
+
+
+func _release() -> void:
+	if not held:
+		return
+	held = false
+	queue_redraw()
+	released.emit()
+
+
+func set_cooldown(v: float) -> void:
+	if absf(v - cooldown) > 0.01 or (v == 0.0) != (cooldown == 0.0):
+		cooldown = v
+		queue_redraw()
+
+
+func _draw() -> void:
+	var c := size / 2.0
+	var bg := Color(0, 0, 0, 0.45) if not held else Color(0.3, 0.2, 0.1, 0.7)
+	if active:
+		bg = Color(0.25, 0.35, 0.6, 0.7)
+	draw_circle(c, radius, bg)
+	draw_arc(c, radius, 0, TAU, 40, Color(tint, 0.6 if cooldown == 0.0 else 0.25), 3.0)
+	if cooldown > 0.0:
+		draw_arc(c, radius - 4, -PI / 2, -PI / 2 + TAU * cooldown, 40, Color(0, 0, 0, 0.6), 7.0)
+	if icon_tex:
+		var s := radius * 0.9
+		draw_texture_rect(icon_tex, Rect2(c - Vector2(s, s) / 2.0 - Vector2(0, 6 if label != "" else 0), Vector2(s, s)), false,
+			Color(1, 1, 1, 1.0 if cooldown == 0.0 else 0.45))
+	var f := ThemeDB.fallback_font
+	if label != "":
+		draw_string(f, Vector2(0, c.y + radius * 0.62), label, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(1, 0.95, 0.85))
+	if key_hint != "":
+		draw_string(f, Vector2(c.x + radius * 0.45, c.y - radius * 0.55), key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.85, 0.4))

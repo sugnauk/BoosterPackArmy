@@ -1,0 +1,1586 @@
+{
+ "rarity_order": [
+  "common",
+  "uncommon",
+  "rare",
+  "epic",
+  "legendary",
+  "mythic",
+  "secret"
+ ],
+ "rarities": {
+  "common": {
+   "color": [
+    170,
+    165,
+    155
+   ],
+   "q": 1.0,
+   "count": 0.0,
+   "salvage": 1
+  },
+  "uncommon": {
+   "color": [
+    90,
+    190,
+    100
+   ],
+   "q": 1.08,
+   "count": 0.08,
+   "salvage": 2
+  },
+  "rare": {
+   "color": [
+    80,
+    140,
+    230
+   ],
+   "q": 1.18,
+   "count": 0.15,
+   "salvage": 4
+  },
+  "epic": {
+   "color": [
+    170,
+    90,
+    220
+   ],
+   "q": 1.3,
+   "count": 0.22,
+   "salvage": 8
+  },
+  "legendary": {
+   "color": [
+    240,
+    160,
+    40
+   ],
+   "q": 1.45,
+   "count": 0.3,
+   "salvage": 15
+  },
+  "mythic": {
+   "color": [
+    230,
+    60,
+    70
+   ],
+   "q": 1.6,
+   "count": 0.38,
+   "salvage": 30
+  },
+  "secret": {
+   "color": [
+    60,
+    230,
+    200
+   ],
+   "q": 1.75,
+   "count": 0.45,
+   "salvage": 60
+  }
+ },
+ "finish_order": [
+  "holo",
+  "golden",
+  "prismatic",
+  "corrupted",
+  "ancient",
+  "celestial"
+ ],
+ "finishes": {
+  "holo": {
+   "name": "Holographic",
+   "odds": 0.06,
+   "stat": 0.12,
+   "desc": "+12% stats to this card"
+  },
+  "golden": {
+   "name": "Golden",
+   "odds": 0.025,
+   "stat": 0.08,
+   "gold": 0.15,
+   "desc": "+8% stats, +15% gold found"
+  },
+  "prismatic": {
+   "name": "Prismatic",
+   "odds": 0.012,
+   "stat": 0.25,
+   "desc": "+25% stats to this card"
+  },
+  "corrupted": {
+   "name": "Corrupted",
+   "odds": 0.01,
+   "dmg": 0.45,
+   "hp": -0.25,
+   "desc": "+45% damage but -25% health"
+  },
+  "ancient": {
+   "name": "Ancient",
+   "odds": 0.006,
+   "stat": 0.1,
+   "regen": 0.015,
+   "desc": "+10% stats; soldiers slowly regenerate"
+  },
+  "celestial": {
+   "name": "Celestial",
+   "odds": 0.0025,
+   "stat": 0.35,
+   "aura": 3.0,
+   "desc": "+35% stats and a healing aura"
+  }
+ },
+ "pack_tiers": {
+  "recruit": {
+   "name": "Recruit Booster",
+   "cost": 0,
+   "cur": "gold",
+   "odds": [
+    62,
+    25,
+    9,
+    3.4,
+    0.55,
+    0.05,
+    0.0
+   ],
+   "cards": [
+    5,
+    7
+   ],
+   "finish": 1.0,
+   "level": 1,
+   "color": [
+    150,
+    120,
+    90
+   ],
+   "foil": [
+    200,
+    190,
+    170
+   ],
+   "stars": 1
+  },
+  "veteran": {
+   "name": "Veteran Booster",
+   "cost": 120,
+   "cur": "gold",
+   "odds": [
+    40,
+    30,
+    18,
+    9,
+    2.5,
+    0.45,
+    0.05
+   ],
+   "cards": [
+    6,
+    8
+   ],
+   "finish": 1.3,
+   "level": 2,
+   "color": [
+    90,
+    130,
+    190
+   ],
+   "foil": [
+    200,
+    210,
+    225
+   ],
+   "stars": 2
+  },
+  "elite": {
+   "name": "Elite Booster",
+   "cost": 350,
+   "cur": "gold",
+   "odds": [
+    20,
+    30,
+    26,
+    16,
+    6,
+    1.8,
+    0.2
+   ],
+   "cards": [
+    6,
+    9
+   ],
+   "finish": 1.6,
+   "level": 4,
+   "color": [
+    150,
+    80,
+    200
+   ],
+   "foil": [
+    220,
+    200,
+    235
+   ],
+   "stars": 3
+  },
+  "royal": {
+   "name": "Royal Booster",
+   "cost": 900,
+   "cur": "gold",
+   "odds": [
+    5,
+    18,
+    30,
+    27,
+    14,
+    5,
+    1
+   ],
+   "cards": [
+    7,
+    9
+   ],
+   "finish": 2.0,
+   "level": 7,
+   "color": [
+    220,
+    160,
+    40
+   ],
+   "foil": [
+    250,
+    225,
+    150
+   ],
+   "stars": 4
+  },
+  "relic": {
+   "name": "Relic Booster",
+   "cost": 25,
+   "cur": "renown",
+   "odds": [
+    0,
+    8,
+    24,
+    32,
+    23,
+    10,
+    3
+   ],
+   "cards": [
+    8,
+    9
+   ],
+   "finish": 2.6,
+   "level": 1,
+   "prestige": 1,
+   "color": [
+    40,
+    180,
+    170
+   ],
+   "foil": [
+    170,
+    240,
+    230
+   ],
+   "stars": 5
+  },
+  "sealed": {
+   "name": "Sealed Field Booster",
+   "cost": 0,
+   "cur": "gold",
+   "odds": [
+    10,
+    25,
+    30,
+    22,
+    10,
+    2.6,
+    0.4
+   ],
+   "cards": [
+    6,
+    9
+   ],
+   "finish": 1.8,
+   "level": 99,
+   "color": [
+    120,
+    60,
+    50
+   ],
+   "foil": [
+    210,
+    180,
+    150
+   ],
+   "stars": 3
+  }
+ },
+ "traits": {
+  "veteran": {
+   "name": "Veterans",
+   "desc": "+15% damage",
+   "dmg": 0.15
+  },
+  "swift": {
+   "name": "Swift",
+   "desc": "+15% speed",
+   "speed": 0.15
+  },
+  "ironclad": {
+   "name": "Ironclad",
+   "desc": "+12% armour",
+   "armor": 0.12
+  },
+  "bloodthirsty": {
+   "name": "Bloodthirsty",
+   "desc": "Attacks heal 10% of damage dealt",
+   "lifesteal": 0.1
+  },
+  "disciplined": {
+   "name": "Disciplined",
+   "desc": "Commands recharge 25% faster",
+   "cmd_cd": 0.25
+  },
+  "sharpshooters": {
+   "name": "Sharpshooters",
+   "desc": "+20% range for ranged units",
+   "range": 0.2
+  },
+  "giant_slayers": {
+   "name": "Giant-Slayers",
+   "desc": "+50% damage to elites and bosses",
+   "big": 0.5
+  },
+  "lucky": {
+   "name": "Lucky",
+   "desc": "+20% gold found",
+   "gold": 0.2
+  },
+  "stubborn": {
+   "name": "Stubborn",
+   "desc": "Take 25% less damage while holding",
+   "hold_dr": 0.25
+  },
+  "hardy": {
+   "name": "Hardy",
+   "desc": "+18% health",
+   "hp": 0.18
+  }
+ },
+ "relics": {
+  "regen_totem": {
+   "name": "Troll-Blood Totem",
+   "desc": "Soldiers regenerate out of combat",
+   "regen": 0.02
+  },
+  "second_wind": {
+   "name": "Phoenix Feather",
+   "desc": "10% of fallen soldiers rise once",
+   "rise": 0.1
+  },
+  "war_drums": {
+   "name": "War Drums",
+   "desc": "+15% attack speed",
+   "atk_speed": 0.15
+  },
+  "rally_banner": {
+   "name": "Rallying Standard",
+   "desc": "Rally heals soldiers 20%",
+   "rally_heal": 0.2
+  },
+  "lucky_coin": {
+   "name": "Lucky Coin",
+   "desc": "+30% gold found",
+   "gold": 0.3
+  },
+  "grave_lantern": {
+   "name": "Grave Lantern",
+   "desc": "Fallen soldiers have a 20% chance to rise as spirits",
+   "rise": 0.2
+  }
+ },
+ "gear": {
+  "iron_shields": {
+   "name": "Iron Shields",
+   "desc": "Infantry and heavies +15% armour",
+   "cls": [
+    "infantry",
+    "heavy",
+    "pikemen"
+   ],
+   "armor": 0.15
+  },
+  "fire_arrows": {
+   "name": "Fire Arrows",
+   "desc": "Ranged hits burn (+30% damage)",
+   "cls": [
+    "archer",
+    "horse_archer",
+    "gunner"
+   ],
+   "dmg": 0.3
+  },
+  "long_pikes": {
+   "name": "Long Pikes",
+   "desc": "Pikes reach further and stop charges harder",
+   "cls": [
+    "pikemen"
+   ],
+   "range": 0.4,
+   "dmg": 0.2
+  },
+  "barding": {
+   "name": "Horse Barding",
+   "desc": "Cavalry +35% health",
+   "cls": [
+    "cavalry",
+    "horse_archer",
+    "elephant"
+   ],
+   "hp": 0.35
+  },
+  "whetstones": {
+   "name": "Whetstones",
+   "desc": "Melee +15% damage",
+   "cls": [
+    "infantry",
+    "berserker",
+    "heavy",
+    "cavalry",
+    "pikemen"
+   ],
+   "dmg": 0.15
+  },
+  "field_kits": {
+   "name": "Field Kits",
+   "desc": "Healers +60% healing",
+   "cls": [
+    "healer",
+    "mage"
+   ],
+   "heal": 0.6
+  }
+ },
+ "leaders": {
+  "captain": {
+   "name": "Captain",
+   "desc": "+10% damage, +10% health",
+   "dmg": 0.1,
+   "hp": 0.1
+  },
+  "warlord": {
+   "name": "Warlord",
+   "desc": "Army ability recharges 30% faster",
+   "ab_cd": 0.3
+  },
+  "tactician": {
+   "name": "Tactician",
+   "desc": "Commands recharge 35% faster",
+   "cmd_cd": 0.35
+  },
+  "quartermaster": {
+   "name": "Quartermaster",
+   "desc": "+25% gold and salvage found",
+   "gold": 0.25
+  },
+  "champion": {
+   "name": "Champion",
+   "desc": "Your general gains +30% health",
+   "gen_hp": 0.3
+  },
+  "saint": {
+   "name": "Saint",
+   "desc": "Soldiers near the general heal slowly",
+   "aura": 2.0
+  }
+ },
+ "synergies": [
+  {
+   "id": "hammer_anvil",
+   "name": "Hammer and Anvil",
+   "needs": [
+    "pikemen",
+    "cavalry"
+   ],
+   "dmg": 0.12,
+   "desc": "Pikes pin, cavalry strike: +12% damage"
+  },
+  {
+   "id": "screened_bows",
+   "name": "Screened Bows",
+   "needs": [
+    "archer",
+    "heavy"
+   ],
+   "armor": 0.1,
+   "desc": "Heavies screen the archers: +10% armour"
+  },
+  {
+   "id": "field_surgeons",
+   "name": "Field Surgeons",
+   "needs": [
+    "healer",
+    "berserker"
+   ],
+   "hp": 0.12,
+   "desc": "+12% health"
+  },
+  {
+   "id": "combined_arms",
+   "name": "Combined Arms",
+   "needs": [
+    "infantry",
+    "archer",
+    "cavalry"
+   ],
+   "dmg": 0.08,
+   "hp": 0.08,
+   "desc": "+8% damage and health"
+  },
+  {
+   "id": "powder_and_pike",
+   "name": "Pike and Shot",
+   "needs": [
+    "gunner",
+    "pikemen"
+   ],
+   "dmg": 0.15,
+   "desc": "+15% damage"
+  },
+  {
+   "id": "horse_lords",
+   "name": "Horse Lords",
+   "needs": [
+    "horse_archer",
+    "cavalry"
+   ],
+   "speed": 0.1,
+   "desc": "+10% speed"
+  },
+  {
+   "id": "doctrine_trait",
+   "name": "True to Form",
+   "trait_match": {
+    "mongols": "swift",
+    "english": "sharpshooters",
+    "roman": "disciplined",
+    "vikings": "bloodthirsty",
+    "spartans": "stubborn",
+    "terracotta": "hardy",
+    "samurai": "veteran",
+    "militia": "lucky"
+   },
+   "dmg": 0.1,
+   "hp": 0.1,
+   "desc": "The trait suits the faction: +10% damage and health"
+  }
+ ],
+ "abilities": {
+  "levy": {
+   "name": "Rouse the Levy",
+   "cd": 30,
+   "desc": "Soldiers heal 25% and deal +30% damage for 8s"
+  },
+  "berserk": {
+   "name": "Blood Frenzy",
+   "cd": 32,
+   "desc": "+60% attack speed and 20% lifesteal for 8s"
+  },
+  "grand_volley": {
+   "name": "Grand Volley",
+   "cd": 24,
+   "desc": "Every ranged soldier fires at once for double damage"
+  },
+  "phalanx_push": {
+   "name": "Phalanx Push",
+   "cd": 24,
+   "desc": "The wall surges forward, hurling enemies back"
+  },
+  "arrow_storm": {
+   "name": "Arrow Storm",
+   "cd": 28,
+   "desc": "A rain of arrows on the target area for 3s"
+  },
+  "khukuri_rush": {
+   "name": "Khukuri Rush",
+   "cd": 24,
+   "desc": "Soldiers dash at nearby enemies with double damage for 5s"
+  },
+  "immortal_wave": {
+   "name": "Ten Thousand",
+   "cd": 45,
+   "desc": "Up to 6 fallen are replaced from the reserve at once"
+  },
+  "encircle": {
+   "name": "Encircle",
+   "cd": 30,
+   "desc": "Riders circle the target, firing twice as fast for 8s"
+  },
+  "iaijutsu": {
+   "name": "Iaijutsu",
+   "cd": 28,
+   "desc": "Every samurai strikes the nearest foe for 4x damage"
+  },
+  "lance_charge": {
+   "name": "Crusade",
+   "cd": 24,
+   "desc": "Knights charge the target with primed lances"
+  },
+  "stampede": {
+   "name": "Stampede",
+   "cd": 28,
+   "desc": "Elephants charge to the target, trampling everything"
+  },
+  "testudo_advance": {
+   "name": "Testudo Advance",
+   "cd": 32,
+   "desc": "80% damage reduction for 8s while advancing; pila fly"
+  },
+  "grave_call": {
+   "name": "Grave Call",
+   "cd": 50,
+   "desc": "All fallen soldiers rise again"
+  },
+  "kiln_rebirth": {
+   "name": "Kiln Rebirth",
+   "cd": 50,
+   "desc": "Every shattered warrior reassembles at once"
+  },
+  "smite": {
+   "name": "Smite",
+   "cd": 30,
+   "desc": "Holy light strikes 8 monsters and heals the army 20%"
+  },
+  "march_of_dead": {
+   "name": "March of the Dead",
+   "cd": 40,
+   "desc": "Up to 12 recent kills rise as spectral allies"
+  }
+ },
+ "commands": {
+  "rally": {
+   "name": "Rally",
+   "cd": 6,
+   "key": "1"
+  },
+  "charge": {
+   "name": "Charge",
+   "cd": 12,
+   "key": "2"
+  },
+  "hold": {
+   "name": "Hold",
+   "cd": 1,
+   "key": "3"
+  },
+  "retreat": {
+   "name": "Retreat",
+   "cd": 10,
+   "key": "4"
+  }
+ },
+ "general": {
+  "hp": 220,
+  "armor": 0.15,
+  "speed": 104,
+  "dodge_cd": 1.1,
+  "dodge_time": 0.28,
+  "dodge_speed": 420,
+  "iframes": 0.32,
+  "combo": [
+   16,
+   16,
+   28
+  ],
+  "combo_window": 0.55,
+  "swing_time": 0.32,
+  "arc": 110,
+  "reach": 34,
+  "charge_time": 0.6,
+  "charged_dmg": 55,
+  "charged_reach": 46,
+  "block_dr": 0.8,
+  "parry_window": 0.22,
+  "crit": 0.1,
+  "crit_mult": 1.8,
+  "autoaim": 170
+ },
+ "monsters": {
+  "bog_lurker": {
+   "role": "swarm",
+   "hp": 40,
+   "dmg": 6,
+   "speed": 62,
+   "cd": 1.0,
+   "range": 14,
+   "armor": 0.0,
+   "size": 24,
+   "name": "Bog Lurker",
+   "gold": 2
+  },
+  "dire_wolf": {
+   "role": "flanker",
+   "hp": 34,
+   "dmg": 7,
+   "speed": 112,
+   "cd": 0.8,
+   "range": 14,
+   "armor": 0.0,
+   "size": 24,
+   "name": "Dire Wolf",
+   "gold": 2,
+   "prefers": "ranged",
+   "desc": "Fast flankers that dive your archers"
+  },
+  "iron_crab": {
+   "role": "armored",
+   "hp": 90,
+   "dmg": 9,
+   "speed": 44,
+   "cd": 1.2,
+   "range": 16,
+   "armor": 0.55,
+   "size": 24,
+   "name": "Iron Crab",
+   "gold": 4,
+   "desc": "Heavy shell shrugs off weak blows"
+  },
+  "sky_hawk": {
+   "role": "flyer",
+   "hp": 30,
+   "dmg": 8,
+   "speed": 130,
+   "cd": 0.9,
+   "range": 14,
+   "armor": 0.0,
+   "size": 24,
+   "name": "Sky Hawk",
+   "gold": 3,
+   "prefers": "ranged",
+   "fly": true
+  },
+  "lantern_toad": {
+   "role": "ranged",
+   "hp": 55,
+   "dmg": 9,
+   "speed": 48,
+   "cd": 2.2,
+   "range": 130,
+   "armor": 0.05,
+   "size": 24,
+   "name": "Lantern Toad",
+   "gold": 4,
+   "proj": "spit",
+   "aoe": 22
+  },
+  "frost_troll": {
+   "role": "brute",
+   "hp": 260,
+   "dmg": 22,
+   "speed": 50,
+   "cd": 1.8,
+   "range": 22,
+   "armor": 0.25,
+   "size": 24,
+   "name": "Frost Troll",
+   "gold": 12,
+   "slam": true,
+   "scale": 1.3
+  },
+  "clay_golem": {
+   "role": "armored",
+   "hp": 320,
+   "dmg": 18,
+   "speed": 40,
+   "cd": 2.0,
+   "range": 22,
+   "armor": 0.45,
+   "size": 24,
+   "name": "Clay Golem",
+   "gold": 12,
+   "slam": true,
+   "scale": 1.3
+  },
+  "thunder_herd": {
+   "role": "charger",
+   "hp": 180,
+   "dmg": 20,
+   "speed": 70,
+   "cd": 2.5,
+   "range": 20,
+   "armor": 0.2,
+   "size": 32,
+   "name": "Thunder Herd",
+   "gold": 10,
+   "charge": true
+  },
+  "bronze_phoenix": {
+   "role": "caster",
+   "hp": 150,
+   "dmg": 16,
+   "speed": 80,
+   "cd": 3.0,
+   "range": 170,
+   "armor": 0.1,
+   "size": 32,
+   "name": "Bronze Phoenix",
+   "gold": 14,
+   "fly": true,
+   "proj": "fire",
+   "aoe": 30
+  },
+  "deep_leviathan": {
+   "role": "brute",
+   "hp": 400,
+   "dmg": 26,
+   "speed": 46,
+   "cd": 2.2,
+   "range": 26,
+   "armor": 0.3,
+   "size": 32,
+   "name": "Deep Leviathan",
+   "gold": 20,
+   "slam": true
+  }
+ },
+ "elite_affixes": {
+  "armored": {
+   "name": "Armoured",
+   "armor": 0.25
+  },
+  "swift": {
+   "name": "Swift",
+   "speed": 0.4
+  },
+  "vampiric": {
+   "name": "Vampiric",
+   "lifesteal": 0.4
+  },
+  "frenzied": {
+   "name": "Frenzied",
+   "atk_speed": 0.6
+  },
+  "explosive": {
+   "name": "Explosive",
+   "death_blast": 40
+  },
+  "giant": {
+   "name": "Giant",
+   "hp": 1.0,
+   "scale": 0.3
+  }
+ },
+ "elite": {
+  "hp": 3.2,
+  "dmg": 1.6,
+  "scale": 1.35,
+  "gold": 6
+ },
+ "bosses": {
+  "troll_king": {
+   "name": "Frost Troll King",
+   "base": "frost_troll",
+   "hp": 4200,
+   "dmg": 34,
+   "scale": 2.4,
+   "patterns": [
+    "slam_wave",
+    "summon_wolves",
+    "leap"
+   ],
+   "drop": "legendary",
+   "renown": 3
+  },
+  "thunder_herd": {
+   "name": "The Thunder Herd",
+   "base": "thunder_herd",
+   "hp": 3600,
+   "dmg": 30,
+   "scale": 2.0,
+   "patterns": [
+    "stampede",
+    "lightning"
+   ],
+   "drop": "legendary",
+   "renown": 3
+  },
+  "phoenix": {
+   "name": "Bronze Phoenix",
+   "base": "bronze_phoenix",
+   "hp": 3400,
+   "dmg": 26,
+   "scale": 2.0,
+   "patterns": [
+    "fire_rain",
+    "dive",
+    "fireball"
+   ],
+   "drop": "legendary",
+   "renown": 3
+  },
+  "leviathan": {
+   "name": "Deep Leviathan",
+   "base": "deep_leviathan",
+   "hp": 5200,
+   "dmg": 36,
+   "scale": 2.2,
+   "patterns": [
+    "tail_sweep",
+    "spit_fan",
+    "summon_crabs"
+   ],
+   "drop": "mythic",
+   "renown": 4
+  },
+  "colossus": {
+   "name": "Clay Colossus",
+   "base": "clay_golem",
+   "hp": 4800,
+   "dmg": 38,
+   "scale": 2.6,
+   "patterns": [
+    "slam_wave",
+    "rock_throw",
+    "leap"
+   ],
+   "drop": "legendary",
+   "renown": 3
+  }
+ },
+ "regions": {
+  "greenmarch": {
+   "name": "Greenmarch",
+   "desc": "Bogs and woods. Lurkers, wolves and crabs.",
+   "ground": [
+    "marsh",
+    "home",
+    "path"
+   ],
+   "block": "water",
+   "tree": "tree_marsh",
+   "monsters": [
+    "bog_lurker",
+    "dire_wolf",
+    "iron_crab",
+    "lantern_toad"
+   ],
+   "late": [
+    "frost_troll"
+   ],
+   "boss": "colossus",
+   "level": 1,
+   "mult": 1.0,
+   "loot": 1.0,
+   "music": "music_marsh",
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "frostreach": {
+   "name": "Frostreach",
+   "desc": "Snowfields. Wolves, hawks and trolls.",
+   "ground": [
+    "frost",
+    "frost_rock",
+    "path"
+   ],
+   "block": "frost_rock",
+   "tree": "tree_frost",
+   "monsters": [
+    "dire_wolf",
+    "sky_hawk",
+    "frost_troll",
+    "bog_lurker"
+   ],
+   "late": [
+    "thunder_herd"
+   ],
+   "boss": "troll_king",
+   "level": 3,
+   "mult": 1.3,
+   "loot": 1.3,
+   "music": "music_frost",
+   "tint": [
+    0.88,
+    0.95,
+    1.1
+   ]
+  },
+  "stormsteppe": {
+   "name": "Storm Steppe",
+   "desc": "Open grass and storms. Hawks and the herd.",
+   "ground": [
+    "steppe",
+    "steppe_dirt",
+    "path"
+   ],
+   "block": "kiln_dark",
+   "tree": "tree_steppe",
+   "monsters": [
+    "sky_hawk",
+    "dire_wolf",
+    "thunder_herd",
+    "iron_crab"
+   ],
+   "late": [
+    "bronze_phoenix"
+   ],
+   "boss": "thunder_herd",
+   "level": 5,
+   "mult": 1.6,
+   "loot": 1.6,
+   "music": "music_steppe",
+   "tint": [
+    1.05,
+    1.0,
+    0.9
+   ]
+  },
+  "kiln": {
+   "name": "Kiln Badlands",
+   "desc": "Burnt clay. Golems, crabs and the phoenix.",
+   "ground": [
+    "kiln",
+    "kiln_dark",
+    "sand"
+   ],
+   "block": "kiln_dark",
+   "tree": "tree_kiln",
+   "monsters": [
+    "clay_golem",
+    "iron_crab",
+    "lantern_toad",
+    "bog_lurker"
+   ],
+   "late": [
+    "bronze_phoenix"
+   ],
+   "boss": "phoenix",
+   "level": 7,
+   "mult": 2.0,
+   "loot": 2.0,
+   "music": "music_kiln",
+   "tint": [
+    1.1,
+    0.95,
+    0.85
+   ]
+  },
+  "drowned": {
+   "name": "Drowned Coast",
+   "desc": "Tide pools and wrecks. The Leviathan stirs.",
+   "ground": [
+    "sand",
+    "marsh",
+    "crown"
+   ],
+   "block": "water",
+   "tree": "tree_tide",
+   "monsters": [
+    "iron_crab",
+    "lantern_toad",
+    "bog_lurker",
+    "sky_hawk"
+   ],
+   "late": [
+    "deep_leviathan",
+    "frost_troll"
+   ],
+   "boss": "leviathan",
+   "level": 9,
+   "mult": 2.5,
+   "loot": 2.5,
+   "music": "music_tide",
+   "tint": [
+    0.9,
+    1.0,
+    1.08
+   ]
+  }
+ },
+ "escalation": [
+  {
+   "t": 0,
+   "name": "Scouting",
+   "every": 5.5,
+   "group": [
+    3,
+    5
+   ],
+   "roles": [
+    "swarm",
+    "flanker"
+   ],
+   "elite": 0.0,
+   "hp": 1.0
+  },
+  {
+   "t": 180,
+   "name": "Hunting",
+   "every": 5.0,
+   "group": [
+    5,
+    8
+   ],
+   "roles": [
+    "swarm",
+    "flanker",
+    "ranged",
+    "armored",
+    "flyer"
+   ],
+   "elite": 0.05,
+   "hp": 1.1
+  },
+  {
+   "t": 360,
+   "name": "Pressure",
+   "every": 4.6,
+   "group": [
+    7,
+    11
+   ],
+   "roles": [
+    "swarm",
+    "flanker",
+    "ranged",
+    "armored",
+    "brute",
+    "flyer"
+   ],
+   "elite": 0.15,
+   "hp": 1.25,
+   "ambush": true
+  },
+  {
+   "t": 600,
+   "name": "Siege",
+   "every": 4.0,
+   "group": [
+    9,
+    14
+   ],
+   "roles": [
+    "swarm",
+    "flanker",
+    "ranged",
+    "armored",
+    "brute",
+    "charger",
+    "caster",
+    "flyer"
+   ],
+   "elite": 0.3,
+   "hp": 1.45,
+   "ambush": true
+  },
+  {
+   "t": 900,
+   "name": "Doom",
+   "every": 3.2,
+   "group": [
+    12,
+    18
+   ],
+   "roles": [
+    "swarm",
+    "flanker",
+    "ranged",
+    "armored",
+    "brute",
+    "charger",
+    "caster",
+    "flyer"
+   ],
+   "elite": 0.5,
+   "hp": 1.7,
+   "ambush": true,
+   "hunter_boss": true
+  }
+ ],
+ "region": {
+  "size": 150,
+  "tile": 16,
+  "extract_hold": 20,
+  "extracts": 3,
+  "chests": 10,
+  "nests": 5,
+  "events": 8,
+  "spawn_ring": [
+   360,
+   460
+  ],
+  "max_monsters": 260
+ },
+ "events": {
+  "merchant": {
+   "name": "Wandering Merchant",
+   "weight": 2
+  },
+  "shrine": {
+   "name": "Old Shrine",
+   "weight": 2
+  },
+  "ruins": {
+   "name": "Ruins",
+   "weight": 3
+  },
+  "caravan": {
+   "name": "Wrecked Caravan",
+   "weight": 2
+  },
+  "ambush": {
+   "name": "Quiet Clearing",
+   "weight": 2
+  },
+  "rare_pack": {
+   "name": "Glinting Booster",
+   "weight": 1
+  }
+ },
+ "field_shop": {
+  "heal": {
+   "name": "Bandages (heal general 50%)",
+   "cost": 40
+  },
+  "sharpen": {
+   "name": "Sharpen blades (+15% army damage this run)",
+   "cost": 80
+  },
+  "potion": {
+   "name": "Tonic (soldiers heal 40%)",
+   "cost": 60
+  }
+ },
+ "equipment": {
+  "arming_sword": {
+   "slot": "weapon",
+   "name": "Arming Sword",
+   "desc": "Balanced combo",
+   "dmg": 1.0,
+   "speed": 1.0,
+   "reach": 1.0,
+   "arc": 1.0
+  },
+  "war_axe": {
+   "slot": "weapon",
+   "name": "War Axe",
+   "desc": "Slow, heavy, big crits",
+   "dmg": 1.45,
+   "speed": 0.75,
+   "reach": 1.0,
+   "arc": 0.9,
+   "crit": 0.12
+  },
+  "spear": {
+   "slot": "weapon",
+   "name": "Boar Spear",
+   "desc": "Long reach, narrow arc",
+   "dmg": 1.1,
+   "speed": 0.95,
+   "reach": 1.45,
+   "arc": 0.55
+  },
+  "greatsword": {
+   "slot": "weapon",
+   "name": "Greatsword",
+   "desc": "Wide sweeping arcs",
+   "dmg": 1.25,
+   "speed": 0.8,
+   "reach": 1.2,
+   "arc": 1.5
+  },
+  "sabre": {
+   "slot": "weapon",
+   "name": "Sabre",
+   "desc": "Fast cuts",
+   "dmg": 0.8,
+   "speed": 1.45,
+   "reach": 1.0,
+   "arc": 1.0
+  },
+  "gambeson": {
+   "slot": "armor",
+   "name": "Gambeson",
+   "desc": "Light padding",
+   "hp": 40,
+   "armor": 0.05,
+   "move": 1.0
+  },
+  "chainmail": {
+   "slot": "armor",
+   "name": "Chainmail",
+   "desc": "Solid protection",
+   "hp": 70,
+   "armor": 0.12,
+   "move": 0.97
+  },
+  "plate": {
+   "slot": "armor",
+   "name": "Plate Harness",
+   "desc": "Heavy, slower",
+   "hp": 110,
+   "armor": 0.22,
+   "move": 0.9
+  },
+  "scale": {
+   "slot": "armor",
+   "name": "Scale Coat",
+   "desc": "Good all-round",
+   "hp": 85,
+   "armor": 0.15,
+   "move": 0.95
+  },
+  "banner_valor": {
+   "slot": "banner",
+   "name": "Banner of Valour",
+   "desc": "Army +10% damage",
+   "army_dmg": 0.1
+  },
+  "banner_haste": {
+   "slot": "banner",
+   "name": "Banner of Haste",
+   "desc": "Army +12% speed",
+   "army_speed": 0.12
+  },
+  "banner_iron": {
+   "slot": "banner",
+   "name": "Banner of Iron",
+   "desc": "Army +10% armour",
+   "army_armor": 0.1
+  },
+  "banner_mending": {
+   "slot": "banner",
+   "name": "Banner of Mending",
+   "desc": "Army regenerates near you",
+   "army_regen": 0.012
+  },
+  "war_horn": {
+   "slot": "relic",
+   "name": "War Horn",
+   "desc": "Ability: soldiers +40% attack speed for 6s",
+   "ability": "war_horn",
+   "cd": 22
+  },
+  "firebomb": {
+   "slot": "relic",
+   "name": "Firebomb",
+   "desc": "Ability: throw a fire bomb at the aim point",
+   "ability": "firebomb",
+   "cd": 9
+  },
+  "blink_charm": {
+   "slot": "relic",
+   "name": "Blink Charm",
+   "desc": "Ability: blink a long way",
+   "ability": "blink",
+   "cd": 8
+  },
+  "healing_totem": {
+   "slot": "relic",
+   "name": "Healing Totem",
+   "desc": "Ability: a totem heals you and nearby soldiers",
+   "ability": "totem",
+   "cd": 28
+  },
+  "throwing_axes": {
+   "slot": "relic",
+   "name": "Throwing Axes",
+   "desc": "Ability: hurl a fan of axes",
+   "ability": "axes",
+   "cd": 6
+  },
+  "thunder_stone": {
+   "slot": "relic",
+   "name": "Thunder Stone",
+   "desc": "Ability: stun nearby monsters",
+   "ability": "stun",
+   "cd": 18
+  }
+ },
+ "equip_rarity": {
+  "common": 1.0,
+  "uncommon": 1.12,
+  "rare": 1.25,
+  "epic": 1.4,
+  "legendary": 1.6,
+  "mythic": 1.8,
+  "secret": 2.0
+ },
+ "slots": {
+  "weapon": 1,
+  "armor": 1,
+  "banner": 2,
+  "relic1": 1,
+  "relic2": 4
+ },
+ "progression": {
+  "xp_per_level": [
+   0,
+   200,
+   500,
+   900,
+   1400,
+   2000,
+   2800,
+   3800,
+   5000,
+   6500,
+   8200,
+   10000,
+   12500,
+   15000,
+   18000
+  ],
+  "xp": {
+   "minute": 20,
+   "kill": 1,
+   "elite": 10,
+   "boss": 200,
+   "extract": 150
+  },
+  "death_keep": 0.25,
+  "stash_size": 24,
+  "upgrades": {
+   "luck": {
+    "name": "Lucky Charms",
+    "desc": "Better rarity odds",
+    "cost": [
+     150,
+     350,
+     700,
+     1200,
+     2000
+    ],
+    "cur": "gold"
+   },
+   "extra_choice": {
+    "name": "Third Booster",
+    "desc": "Open 3 boosters instead of 2",
+    "cost": [
+     400
+    ],
+    "cur": "gold"
+   },
+   "finish_hunter": {
+    "name": "Collector's Eye",
+    "desc": "+15% finish chance per level",
+    "cost": [
+     200,
+     450,
+     900
+    ],
+    "cur": "gold"
+   },
+   "vitality": {
+    "name": "General's Vitality",
+    "desc": "+20 general health per level",
+    "cost": [
+     100,
+     250,
+     500,
+     900
+    ],
+    "cur": "gold"
+   },
+   "recruiters": {
+    "name": "Recruiters",
+    "desc": "+6% soldiers per card per level",
+    "cost": [
+     200,
+     500,
+     1000
+    ],
+    "cur": "gold"
+   },
+   "insurance": {
+    "name": "Deep Pockets",
+    "desc": "Keep +10% of loot on death per level",
+    "cost": [
+     250,
+     600
+    ],
+    "cur": "gold"
+   },
+   "salvager": {
+    "name": "Salvager",
+    "desc": "+25% salvage per level",
+    "cost": [
+     150,
+     400
+    ],
+    "cur": "gold"
+   }
+  },
+  "salvage_shop": {
+   "reroll": {
+    "name": "Reroll a booster",
+    "cost": 20
+   },
+   "forge": {
+    "name": "Raise an item's rarity",
+    "cost": [
+     15,
+     30,
+     60,
+     120,
+     240,
+     480
+    ]
+   }
+  },
+  "prestige": {
+   "level": 10,
+   "need_boss": true,
+   "renown_per_level": 2,
+   "renown_per_boss": 3,
+   "perks": {
+    "fortune": {
+     "name": "Fortune",
+     "desc": "Rarity luck +1 permanently",
+     "cost": [
+      5,
+      10,
+      20
+     ]
+    },
+    "gilded": {
+     "name": "Gilded Hands",
+     "desc": "+20% finish chance permanently",
+     "cost": [
+      5,
+      12,
+      24
+     ]
+    },
+    "celestial": {
+     "name": "Celestial Accord",
+     "desc": "Unlocks the Celestial Guard in boosters",
+     "cost": [
+      10
+     ]
+    },
+    "heroic": {
+     "name": "Heroic Difficulty",
+     "desc": "Monsters +40% health, loot +50%",
+     "cost": [
+      8
+     ]
+    },
+    "head_start": {
+     "name": "Head Start",
+     "desc": "Start each prestige with 300 gold",
+     "cost": [
+      6
+     ]
+    }
+   }
+  }
+ }
+}

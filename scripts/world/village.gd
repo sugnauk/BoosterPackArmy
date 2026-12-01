@@ -6,6 +6,7 @@ extends Node2D
 ## and the light turns from dusk to night and back.
 
 signal set_out(army_ids: Array, pack_uids: Array, daily: bool)
+signal to_camp
 
 const FIRE := Vector2(300, 190)
 const PANEL_W := 500.0
@@ -315,6 +316,14 @@ func _build_ui() -> void:
 	gear.offset_top = -68
 	gear.offset_right = 106
 	gear.offset_bottom = -16
+	var camp_btn := UIKit.button("Camp", func(): to_camp.emit(), 18, Vector2(90, 52))
+	root.add_child(camp_btn)
+	camp_btn.anchor_top = 1.0
+	camp_btn.anchor_bottom = 1.0
+	camp_btn.offset_left = 116
+	camp_btn.offset_top = -68
+	camp_btn.offset_right = 206
+	camp_btn.offset_bottom = -16
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	panel.offset_left = -PANEL_W

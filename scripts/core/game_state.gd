@@ -12,6 +12,7 @@ var save_path := "user://profile.json"
 var db: DataDB
 var p: Dictionary = {}
 var muted_saves := false  # demo previews never write
+var bpa_note := ""  # one-time message for the camp (migration, interrupted run)
 
 
 var _tick := 0.0
@@ -47,6 +48,9 @@ func load_or_new() -> void:
 			_ensure_defaults()
 			_fix_types()
 			p["village"]["away"] = int(accrue(now()))
+			bpa_note = Progress.ensure(p, db)
+			if bpa_note != "":
+				save()
 			return
 	new_profile()
 
@@ -165,6 +169,7 @@ func new_profile(hardcore: bool = false) -> void:
 	}
 	_ensure_defaults()
 	p["hardcore"] = hardcore
+	Progress.ensure(p, db)
 	var army := PackRules.starter_army(db, take_uids(10), randi())
 	p["village"]["armies"].append(army)
 	for c in army["cards"]:

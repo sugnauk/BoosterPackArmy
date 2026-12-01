@@ -6,6 +6,10 @@ var cards: Dictionary = {}
 var world: Dictionary = {}
 var types: Dictionary = {}
 var unit_sizes: Dictionary = {}
+## Round 4 (action roguelite) data.
+var act: Dictionary = {}
+var factions_a: Dictionary = {}
+var units_a: Dictionary = {}
 
 const RARITIES: Array[String] = ["common", "uncommon", "rare", "epic", "legendary"]
 const FACTIONS: Array[String] = ["marsh", "frost", "steppe", "kiln"]
@@ -17,6 +21,18 @@ func _init() -> void:
 	types = cards.get("types", {})
 	var manifest: Dictionary = _load_json("res://assets/gen/manifest.json")
 	unit_sizes = manifest.get("unit_sizes", {})
+	act = _load_json("res://data/action.json")
+	factions_a = _load_json("res://data/armies/factions.json")
+	units_a = _load_json("res://data/armies/units.json")
+
+
+func arar_color(r: String) -> Color:
+	var c: Array = act["rarities"].get(r, act["rarities"]["common"])["color"]
+	return Color8(int(c[0]), int(c[1]), int(c[2]))
+
+
+func arar_index(r: String) -> int:
+	return (act["rarity_order"] as Array).find(r)
 
 
 static func _load_json(path: String) -> Dictionary:

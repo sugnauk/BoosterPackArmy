@@ -98,14 +98,32 @@ func show_screen() -> void:
 	if current:
 		current.queue_free()
 		current = null
+	var bpa: Dictionary = Game.p["bpa"]
 	if Game.in_expedition():
+		# a legacy (old village) expedition still in progress
 		var ex := Expedition.new()
 		ex.ended.connect(func(_kind): show_screen.call_deferred())
 		current = ex
-	else:
+	elif Game.p.get("mode", "camp") == "village":
 		var v := Village.new()
 		v.set_out.connect(_on_set_out)
+		v.to_camp.connect(func():
+			Game.p["mode"] = "camp"
+			Game.save()
+			show_screen.call_deferred())
 		current = v
+	elif bpa["run"] is Dictionary:
+		var f := Field.new(bpa["run"])
+		f.ended.connect(func(_s): show_screen.call_deferred())
+		current = f
+	else:
+		var c := Camp.new()
+		c.deploy.connect(func(_r): show_screen.call_deferred())
+		c.to_village.connect(func():
+			Game.p["mode"] = "village"
+			Game.save()
+			show_screen.call_deferred())
+		current = c
 	current.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(current)
 

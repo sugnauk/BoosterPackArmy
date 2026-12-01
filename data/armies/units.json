@@ -1,0 +1,133 @@
+{
+ "infantry": {
+  "name": "Infantry",
+  "hp": 60,
+  "dmg": 8,
+  "armor": 0.2,
+  "speed": 66,
+  "cd": 0.9,
+  "range": 14,
+  "role": "melee",
+  "size": 16
+ },
+ "pikemen": {
+  "name": "Pikemen",
+  "hp": 55,
+  "dmg": 9,
+  "armor": 0.15,
+  "speed": 60,
+  "cd": 1.1,
+  "range": 26,
+  "role": "melee",
+  "anti_charge": 2.0,
+  "size": 16
+ },
+ "archer": {
+  "name": "Archers",
+  "hp": 34,
+  "dmg": 7,
+  "armor": 0.05,
+  "speed": 66,
+  "cd": 1.25,
+  "range": 150,
+  "role": "ranged",
+  "proj": "arrow",
+  "size": 16
+ },
+ "gunner": {
+  "name": "Musketeers",
+  "hp": 40,
+  "dmg": 17,
+  "armor": 0.1,
+  "speed": 60,
+  "cd": 3.0,
+  "range": 170,
+  "role": "ranged",
+  "proj": "bullet",
+  "size": 16
+ },
+ "cavalry": {
+  "name": "Cavalry",
+  "hp": 85,
+  "dmg": 12,
+  "armor": 0.2,
+  "speed": 122,
+  "cd": 1.0,
+  "range": 16,
+  "role": "cavalry",
+  "size": 16
+ },
+ "horse_archer": {
+  "name": "Horse Archers",
+  "hp": 55,
+  "dmg": 6,
+  "armor": 0.1,
+  "speed": 118,
+  "cd": 1.1,
+  "range": 135,
+  "role": "ranged",
+  "proj": "arrow",
+  "mounted": true,
+  "size": 16
+ },
+ "heavy": {
+  "name": "Heavy Infantry",
+  "hp": 135,
+  "dmg": 10,
+  "armor": 0.45,
+  "speed": 48,
+  "cd": 1.2,
+  "range": 16,
+  "role": "melee",
+  "stagger": true,
+  "size": 16
+ },
+ "berserker": {
+  "name": "Berserkers",
+  "hp": 75,
+  "dmg": 14,
+  "armor": 0.05,
+  "speed": 86,
+  "cd": 0.7,
+  "range": 14,
+  "role": "melee",
+  "size": 16
+ },
+ "healer": {
+  "name": "Healers",
+  "hp": 40,
+  "dmg": 3,
+  "heal": 9,
+  "armor": 0.05,
+  "speed": 62,
+  "cd": 1.6,
+  "range": 90,
+  "role": "support",
+  "size": 16
+ },
+ "mage": {
+  "name": "Mages",
+  "hp": 42,
+  "dmg": 18,
+  "aoe": 30,
+  "armor": 0.05,
+  "speed": 60,
+  "cd": 2.4,
+  "range": 160,
+  "role": "ranged",
+  "proj": "bolt",
+  "size": 16
+ },
+ "elephant": {
+  "name": "War Elephants",
+  "hp": 420,
+  "dmg": 30,
+  "armor": 0.3,
+  "speed": 52,
+  "cd": 1.6,
+  "range": 24,
+  "role": "melee",
+  "trample": true,
+  "size": 32
+ }
+}

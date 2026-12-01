@@ -121,6 +121,28 @@ def draw_soldier(look, fac, frame, seed):
         rect(d, bx - 1, by - 1, bx + 3, by + 1, dark); rect(d, bx - 1, by, bx - 1, by + 4, dark)
     elif helm == "fur":
         rect(d, bx - 1, by - 1, bx + 4, by, (200, 190, 170)); px(d, bx, by - 2, (220, 210, 190))
+    elif helm == "crest":
+        rect(d, bx - 1, by - 1, bx + 3, by + 1, (200, 170, 80)); rect(d, bx - 1, by - 3, bx + 2, by - 2, (200, 40, 40))
+    elif helm == "tall":
+        rect(d, bx - 1, by - 4, bx + 3, by, (235, 230, 220)); px(d, bx + 1, by - 5, (200, 160, 60))
+    elif helm == "kabuto":
+        rect(d, bx - 2, by - 1, bx + 4, by, (40, 30, 40)); px(d, bx + 1, by - 2, (230, 190, 60)); px(d, bx + 2, by - 3, (230, 190, 60))
+    elif helm == "jingasa":
+        rect(d, bx - 2, by - 1, bx + 5, by - 1, (60, 50, 40)); rect(d, bx, by - 2, bx + 2, by - 2, (60, 50, 40))
+    elif helm == "skull":
+        rect(d, bx, by, bx + 3, by + 3, (225, 220, 200)); px(d, bx + 2, by + 1, (20, 16, 24)); px(d, bx + 3, by + 1, (120, 255, 160))
+    elif helm == "halo":
+        rect(d, bx - 1, by - 1, bx + 3, by, (240, 235, 220)); rect(d, bx - 1, by - 3, bx + 4, by - 3, (255, 230, 120))
+    elif helm == "topknot":
+        rect(d, bx, by - 1, bx + 3, by - 1, (60, 40, 30)); px(d, bx + 1, by - 2, (60, 40, 30))
+    elif helm == "bucket":
+        rect(d, bx - 1, by - 1, bx + 3, by + 2, (215, 215, 220)); px(d, bx + 3, by + 1, (20, 16, 24)); px(d, bx + 1, by - 2, (20, 20, 20))
+    elif helm == "turban":
+        rect(d, bx - 1, by - 2, bx + 3, by, (240, 230, 200)); px(d, bx + 1, by - 3, (200, 60, 60))
+    elif helm == "hat":
+        rect(d, bx - 2, by - 1, bx + 5, by - 1, (90, 110, 70)); rect(d, bx, by - 2, bx + 3, by - 2, (90, 110, 70))
+    elif helm == "cloth":
+        rect(d, bx - 1, by - 1, bx + 3, by + 1, (230, 210, 160)); rect(d, bx - 1, by + 1, bx - 1, by + 3, (230, 210, 160))
     # weapon
     w = look.get("weapon", "spear")
     atk = frame in (4, 5)
@@ -162,6 +184,22 @@ def draw_soldier(look, fac, frame, seed):
     elif w == "drum":
         rect(d, bx + 3, hy + 1, bx + 6, hy + 3, (170, 60, 50)); rect(d, bx + 3, hy + 1, bx + 6, hy + 1, (230, 220, 190))
         px(d, bx + 4 + (1 if atk else 0), hy - (1 if atk else 0), wood)
+    elif w == "gun":
+        if frame == 5:
+            rect(d, bx + 1, hy, 15, hy, (60, 55, 60)); px(d, 15, hy - 1, (255, 220, 120))
+        else:
+            rect(d, hx, hy - 4, hx, hy + 3, (70, 60, 60)); px(d, hx, hy + 4, wood)
+    elif w in ("katana", "knife"):
+        ln = 5 if w == "katana" else 2
+        if frame == 5:
+            rect(d, hx, hy, min(15, hx + ln), hy, (230, 235, 240))
+        else:
+            rect(d, hx, hy - ln, hx, hy, (230, 235, 240))
+        px(d, hx, hy + 1, (40, 30, 30))
+    elif w == "staff":
+        rect(d, hx, by - 2, hx, 15, wood)
+        orb = (140, 255, 190) if atk else (120, 200, 255)
+        rect(d, hx - 1, by - 4, hx + 1, by - 2, orb)
     elif w == "banner":
         rect(d, hx, by - 4, hx, 15, wood)
         rect(d, hx + 1, by - 4, min(15, hx + 4), by - 1, col); px(d, min(15, hx + 4), by - 1, dark)
