@@ -1,14 +1,15 @@
 # Booster Pack Army
 
-A tile deckbuilder with boosters for armies. Open a booster before every wave, keep two cards, place your squads on a small
+Two games around one village. The **Army Deckbuilder** is the main game: a tile deckbuilder with boosters for armies. Open a booster before every wave, keep two cards, place your squads on a small
 board, and hold your camp against ten waves of armies from history, prehistory, myth and the future. Runs pay your village,
-which grows from a Campfire to a Town, a City, a Metropolis and finally a Megacity.
+which grows from a Campfire to a Town, a City, a Metropolis and finally a Megacity. The **Leader Expedition** is a real-time
+survival extraction game: open boosters, pick one whole army, and lead it into the wild yourself as its general.
 
 **Play in the browser:** https://sugnauk.github.io/BoosterPackArmy/ (best on a phone held sideways).
 
 Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for touch, and playable with a mouse.
 
-## How it plays
+## The Army Deckbuilder
 
 Start a run from the **Play** tab of the home screen. A run is **10 waves**. Each wave goes like this:
 
@@ -54,10 +55,65 @@ Residents work in real time (also while you're away, up to 8 hours), the village
 Huts, Houses, a Town, a City, a Metropolis and a Megacity. The Hall of Fame keeps your best runs and their seeds, so you can
 replay a seed.
 
-**The run isn't saved mid-way:** closing the tab during a run loses it. The earlier real-time expedition mode is retired
-from the menu; its code is still in the repo.
+**The run isn't saved mid-way:** closing the tab during a run loses it.
+
+## The Leader Expedition
+
+Plan one from the **Expedition** tab (or **Plan an expedition** on the Play tab). It shares the village, gold, residents and
+heroes with the deckbuilder.
+
+You are a **general**. Before each expedition you open **2 boosters** (3 with an upgrade), and **each booster is one whole army**.
+Compare them and lead one. The others are broken down for **Salvage**. The army is fixed: you can't edit, merge or reinforce it.
+
+- **Boosters.** 5 to 9 cards: a **faction** card, **unit** cards (class, soldier count, quality), sometimes a **trait**, **gear** or
+  **relic** card, and a **leader** card last (printed bigger). Every card rolls its own rarity: Common, Uncommon, Rare, Epic,
+  Legendary, **Mythic** or **Secret** (Mythic and Secret cards must be *held* to reveal). Any card can roll a **finish**:
+  Holographic, Golden, Prismatic, Corrupted, Ancient or Celestial, each with its own effect. There's a fast mode.
+- **Every faction plays differently.** Factions change how the soldiers behave, not just their numbers:
+
+| Faction | Rarity | How to play | Weakness |
+|---|---|---|---|
+| Medieval Militia | Common | Numbers over quality: let the crowd soak hits while you pick fights. | Breaks and flees when badly hurt |
+| Viking Raiders | Uncommon | Charge in and keep fighting: every fallen brother makes the rest more dangerous. | Little armour; poor at holding ground |
+| Ottoman Janissaries | Uncommon | Line them up, fire a massive volley, then protect them while they reload. | Long reloads leave gaps; weak when rushed |
+| Spartan Phalanx | Uncommon | Face the enemy and advance: the shield wall is nearly unbreakable from the front. | Slow to turn; flanks and the rear are exposed |
+| English Expeditionary Force | Rare | Kite and hold chokepoints: longbows out-range everything and hit harder from afar. | Cavalry and fast flankers shred them; thin melee screen |
+| Gurkha Regiment | Rare | Dive into enemies already engaged: Gurkhas deal huge damage to distracted foes. | Few in number; fragile if surrounded |
+| Persian Immortals | Rare | Fight a long battle: every fallen Immortal is replaced from the reserve, for a while. | Average quality; the reserve runs dry eventually |
+| Mongol Horde | Epic | Hit and run: keep moving, the horde shoots on the move and never stands still. | Low HP; bad in tight chokepoints and when pinned |
+| Samurai Retinue | Epic | Pick duels carefully: few, elite swordsmen who parry blows and strike back. | Very few soldiers; each loss hurts |
+| Teutonic Knights | Epic | Line up a charge: the first lance hit is devastating, then pull back and do it again. | Expensive and few; slow to recover from a failed charge |
+| War Elephant Corps | Epic | Point them at the thickest crowd: elephants trample, scatter and stagger everything. | Elephants panic when badly hurt; tiny army |
+| Roman Imperial Legion | Legendary | Hold ground: Hold forms a testudo that shrugs off damage, and pila fly on contact. | Slow; weak to massed ranged and to flanks when broken |
+| Undead Legion | Legendary | Win long fights: the dead get back up once, and the legion grinds enemies down. | Slow and clumsy; holy and fire damage hurts more |
+| The Terracotta Army | Mythic | Attrition and endurance: fallen soldiers reassemble themselves after a short while. | Low damage; cracks (stunned) when hit hard |
+| Celestial Guard | Mythic | Few but radiant: their aura heals allies and burns nearby monsters. | Tiny army; every loss is felt |
+| The Forgotten Legion | Secret | Snowball: monsters you kill rise as spectral allies and fight for you for a while. | Starts small; spectral allies fade |
+
+  Hidden **synergies** (e.g. pikes and cavalry, pike and shot) add bonuses that the visible power estimate leaves out.
+- **Real-time expeditions.** You steer the general. The soldiers fight on their own around you and follow broad orders:
+  **Rally**, **Charge** (Mongols do a feigned retreat instead), **Hold** (Romans form a testudo), **Retreat**, plus the faction's
+  **army ability**. The general has a 3-hit combo, a charged sweep, block and **parry** (block just before a hit), a dodge with
+  i-frames, and up to two gear abilities.
+- **The region.** A generated map with forests, lakes and chokepoints. It has monster **nests**, guarded **ruins**, **shrines** (pick a
+  blessing), a wandering **merchant**, wrecked **caravans**, **ambush** clearings, sealed **field boosters**, a **boss arena**
+  and **extraction points**. Danger escalates over time (Scouting, Hunting, Pressure, Siege, Doom): new monster roles, bigger
+  groups, elites with affixes, ambushes, and finally a boss that hunts you.
+- **Attrition.** The dead stay dead for the whole expedition, unless the army has a way back (Terracotta reassembly, Undead,
+  Persian reserves, a Phoenix Feather...). There is no hunger or crafting.
+- **Bring your heroes home.** Every **Legendary, Mythic and Secret** card, every card with a **finish**, and the leader are
+  *hero cards*. They join your collection only if you **extract with them alive**. The HUD's **Bringing home** strip shows
+  each hero card's surviving soldiers, hero squads wear a coloured ring so you can protect them, and when a hero squad's last
+  soldier falls it's **lost forever** (the Heroes tab remembers where). If the general dies, every hero card on the run is lost.
+- **Extract or die.** Hold an extraction point for 20 seconds to bank everything you carry. If the general falls you keep only
+  a quarter of the gold and salvage, and lose the gear and sealed boosters you found. The army is spent either way, so the
+  next expedition starts with new boosters. Closing the game mid-expedition counts as a loss.
+- **Loot is for next time.** Gear found on an expedition can be equipped from the **next** expedition on, and sealed boosters
+  open next time. Gear bought from the camp merchant can be used straight away.
 
 ## Controls
+
+Deckbuilder:
 
 | Action | Desktop | Touch |
 |---|---|---|
@@ -65,6 +121,22 @@ from the menu; its code is still in the repo.
 | Move, swap or place | Click a tile | Tap a tile |
 | Bench a stack | Right click, or Bench | Bench button |
 | Speed | 1× / 2× / 4× button | Same |
+
+Expedition:
+
+| Action | Desktop | Touch |
+|---|---|---|
+| Move | WASD / arrows | Left stick |
+| Aim | Mouse | Automatic (nearest monster) |
+| Attack / charged sweep | Left click / hold | Sword button / hold |
+| Block, parry | Right click (tap just before a hit to parry) | Block button |
+| Dodge | Space | Dodge button |
+| Rally, Charge, Hold, Retreat | 1, 2, 3, 4 (Charge aims at the mouse) | Bottom row (Charge aims at the nearest enemy group) |
+| Army ability | R | Army button |
+| Gear abilities | Q, E | Q / E buttons |
+| Use, open, extract | F | Use button (appears when something is close) |
+| Zoom | Mouse wheel | Pinch |
+| Pause | Esc | II |
 
 On short screens (phones held sideways) the interface scales up and the deck screen switches to a compact layout with the
 bench in the side panel. Settings has text size, sound, vibration, **Low effects** (also `?lowfx` in the URL), reduced

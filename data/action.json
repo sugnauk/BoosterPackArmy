@@ -2073,7 +2073,11 @@
    }
   },
   "unlocks": {
-   "pack_tiers": {},
+   "pack_tiers": {
+    "veteran": 1,
+    "elite": 2,
+    "royal": 3
+   },
    "regions": {
     "frostreach": 1,
     "stormsteppe": 2,

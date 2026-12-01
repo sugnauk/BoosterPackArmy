@@ -22,7 +22,7 @@ signal place_decor(id: String)
 signal edit_decor
 signal raid_start
 signal start_run(seed: int)
-const TABS := [["play", "Play"], ["village", "Village"], ["heroes", "Heroes"], ["general", "General"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
+const TABS := [["play", "Play"], ["expedition", "Expedition"], ["village", "Village"], ["heroes", "Heroes"], ["general", "General"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
 	["binder", "Binder"], ["journal", "Journal"], ["hall", "Hall of Fame"], ["prestige", "Prestige"], ["settings", "Settings"]]
 
 
@@ -337,9 +337,11 @@ func _chose(idx: int, armies: Array) -> void:
 
 # ------------------------------------------------------------------ general
 func _tab_play() -> void:
-	_h("Booster Pack Army")
-	_p("Each run: ten waves against armies from history, prehistory, myth and the future. Before each wave you open a booster, keep up to two cards, and arrange your army on the board. Armies grow huge, and troops die for good. Bosses on waves 5 and 10 drop premium boosters.", UIKit.INK, 15)
-	_p("Runs pay the village in gold (more for each wave and boss), and after a victory the survivors on your board move in.", UIKit.DIM, 14)
+	_h("Two ways to play")
+	_p("Both games share this village: gold, residents and heroes from either one build the same town.", UIKit.DIM, 14)
+	_h("Army Deckbuilder")
+	_p("Ten waves against armies from history, prehistory, myth and the future. Before each wave you open a booster, keep up to two cards, and arrange your army on the board. Armies grow huge, and troops die for good. Bosses on waves 5 and 10 drop premium boosters.", UIKit.INK, 15)
+	_p("Pays the village in gold for every wave and boss, and after a victory the survivors on your board move in.", UIKit.DIM, 14)
 	var go := func() -> void:
 		start_run.emit(randi() % 1000000)
 	content.add_child(UIKit.button("START A RUN", go, 26, Vector2(320, 70)))
@@ -352,6 +354,10 @@ func _tab_play() -> void:
 				start_run.emit(sd)
 			_row("%s: waves %d, score %d, seed %d" % ["Victory" if e["won"] else "Fell", int(e["waves"]), int(e["score"]), sd], UIKit.INK,
 				[UIKit.button("Replay seed", again, 14, Vector2(130, 40))])
+	_h("Leader Expedition")
+	_p("Survival extraction: open boosters, pick one whole army and lead it into the wild yourself as its general. Fight, loot, and reach an extraction point alive. Heroes only come home if they survive; if the general falls, the loot is lost.", UIKit.INK, 15)
+	_p("Gear, classes and the merchant live in the General, Merchant and Upgrades tabs.", UIKit.DIM, 14)
+	content.add_child(UIKit.button("PLAN AN EXPEDITION", func(): _set_tab("expedition"), 22, Vector2(320, 60)))
 
 
 func _tab_general() -> void:
