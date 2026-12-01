@@ -7,8 +7,12 @@ signal ended
 
 const T := 56.0
 const FIELD_ROWS := 5.0
-const PANEL_W := 290.0
-const BENCH_H := 104.0
+var PANEL_W := 290.0
+var BENCH_H := 104.0
+## Short screens (phones): narrower panel, the bench lives in the panel, and the camera shows only the near field.
+var compact := false
+var field_view := FIELD_ROWS
+var top_h := 46.0
 const SPEEDS := [1.0, 2.0, 4.0]
 var db: DataDB
 var run: DeckRun
@@ -50,6 +54,13 @@ func _init(seed_value: int = -1) -> void:
 func _ready() -> void:
 	db = Data
 	run = DeckRun.new(db, seed_)
+	var vs0 := get_viewport_rect().size
+	compact = vs0.y < 560.0
+	if compact:
+		PANEL_W = 280.0
+		BENCH_H = 0.0
+		field_view = 2.2
+		top_h = 44.0
 	var bg := ColorRect.new()
 	bg.color = Color(0.09, 0.1, 0.09)
 	bg.size = Vector2(6000, 6000)
@@ -94,12 +105,12 @@ func _fit_camera() -> void:
 	var lanes := run.lanes_for(run.wave)
 	var x0 := mini(0, int(floor((run.board.cols - lanes) / 2.0)))
 	var x1 := maxi(run.board.cols, x0 + lanes)
-	var top := -FIELD_ROWS * T
+	var top := -field_view * T
 	var bottom := (run.board.rows + 0.4) * T
 	var w := (x1 - x0 + 0.6) * T
 	var h := bottom - top
 	# the free area: below the top bar, left of the side panel, above the bench
-	var area := Rect2(Vector2(0, 46), Vector2(vs.x - PANEL_W, vs.y - 46 - BENCH_H))
+	var area := Rect2(Vector2(0, top_h), Vector2(vs.x - PANEL_W, vs.y - top_h - BENCH_H))
 	var z := clampf(minf(area.size.x / w, area.size.y / h), 0.3, 2.4)
 	cam.zoom = Vector2(z, z)
 	var world_c := Vector2((x0 + x1) * 0.5 * T, (top + bottom) * 0.5)
@@ -117,14 +128,15 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root)
 	var topbar := HBoxContainer.new()
-	topbar.position = Vector2(12, 8)
-	topbar.add_theme_constant_override("separation", 12)
+	topbar.position = Vector2(12, 6)
+	topbar.add_theme_constant_override("separation", 8 if compact else 12)
 	root.add_child(topbar)
-	top_lbl = UIKit.label("", 22, UIKit.GOLD)
+	top_lbl = UIKit.label("", 20 if compact else 22, UIKit.GOLD)
 	topbar.add_child(top_lbl)
-	speed_btn = UIKit.button("1x", _cycle_speed, 16, Vector2(60, 40))
+	var bh := 36.0 if compact else 40.0
+	speed_btn = UIKit.button("1x", _cycle_speed, 14 if compact else 16, Vector2(44 if compact else 60, bh))
 	topbar.add_child(speed_btn)
-	topbar.add_child(UIKit.button("Menu", _menu, 16, Vector2(80, 40)))
+	topbar.add_child(UIKit.button("Menu", _menu, 14 if compact else 16, Vector2(60 if compact else 80, bh)))
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	panel.offset_left = -PANEL_W
@@ -137,33 +149,45 @@ func _build_ui() -> void:
 	side.custom_minimum_size = Vector2(PANEL_W - 24, 0)
 	side.add_theme_constant_override("separation", 6)
 	scroll.add_child(side)
-	preview_lbl = UIKit.label("", 15, UIKit.INK)
+	var fs := 14 if compact else 15
+	preview_lbl = UIKit.label("", fs, UIKit.INK)
 	preview_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	preview_lbl.custom_minimum_size = Vector2(PANEL_W - 30, 0)
 	side.add_child(preview_lbl)
-	btn_pack = UIKit.button("Open booster", _open_pack_flow, 17, Vector2(PANEL_W - 30, 46))
+	var bench_scroll := ScrollContainer.new()
+	bench_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	bench_box = HBoxContainer.new()
+	bench_box.add_theme_constant_override("separation", 6)
+	bench_scroll.add_child(bench_box)
+	if compact:
+		bench_scroll.custom_minimum_size = Vector2(PANEL_W - 30, 84 * 0.8 + 8)
+		side.add_child(bench_scroll)
+	btn_pack = UIKit.button("Open booster", _open_pack_flow, 14 if compact else 17, Vector2(PANEL_W - 30, 36 if compact else 46))
 	side.add_child(btn_pack)
-	btn_start = UIKit.button("START WAVE", _start_wave, 22, Vector2(PANEL_W - 30, 56))
+	btn_start = UIKit.button("START WAVE", _start_wave, 18 if compact else 22, Vector2(PANEL_W - 30, 42 if compact else 56))
 	side.add_child(btn_start)
 	side.add_child(UIKit.label("Grow the board", 16, UIKit.GOLD))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	side.add_child(grid)
 	for sd in ["left", "right", "front", "back"]:
-		var b := UIKit.button("", func(): _expand(sd), 13, Vector2((PANEL_W - 36) / 2.0, 40))
+		var b := UIKit.button("", func(): _expand(sd), 13, Vector2((PANEL_W - 36) / 2.0, 34 if compact else 40))
 		b.mouse_entered.connect(func(): exp_preview = sd)
 		b.mouse_exited.connect(func(): exp_preview = "")
 		grid.add_child(b)
 		exp_btns[sd] = b
-	info_lbl = UIKit.label("", 14, UIKit.INK)
+	info_lbl = UIKit.label("", fs - 1, UIKit.INK)
 	info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info_lbl.custom_minimum_size = Vector2(PANEL_W - 30, 0)
 	side.add_child(info_lbl)
 	var sel_row := HBoxContainer.new()
 	side.add_child(sel_row)
-	sel_row.add_child(UIKit.button("Bench it", _bench_selected, 14, Vector2(92, 40)))
-	sel_row.add_child(UIKit.button("Split", _split_selected, 14, Vector2(80, 40)))
-	sel_row.add_child(UIKit.button("Deselect", func(): selected = -1; _refresh(), 14, Vector2(100, 40)))
+	var sw := (PANEL_W - 40) / 3.0
+	sel_row.add_child(UIKit.button("Bench", _bench_selected, 13, Vector2(sw, 34)))
+	sel_row.add_child(UIKit.button("Split", _split_selected, 13, Vector2(sw, 34)))
+	sel_row.add_child(UIKit.button("Deselect", func(): selected = -1; _refresh(), 13, Vector2(sw, 34)))
+	if compact:
+		return
 	# bench along the bottom
 	var bpanel := PanelContainer.new()
 	bpanel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -172,13 +196,8 @@ func _build_ui() -> void:
 	root.add_child(bpanel)
 	var bv := VBoxContainer.new()
 	bpanel.add_child(bv)
-	var bs := ScrollContainer.new()
-	bs.custom_minimum_size = Vector2(0, BENCH_H - 14)
-	bs.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	bv.add_child(bs)
-	bench_box = HBoxContainer.new()
-	bench_box.add_theme_constant_override("separation", 6)
-	bs.add_child(bench_box)
+	bench_scroll.custom_minimum_size = Vector2(0, BENCH_H - 14)
+	bv.add_child(bench_scroll)
 
 
 func _refresh() -> void:
@@ -216,7 +235,7 @@ func _refresh() -> void:
 	for st2 in run.stacks:
 		if run.board.tile_of(int(st2["sid"])) != Vector2i(-1, -1):
 			continue
-		var cv := DeckCardView.new().setup(st2["card"], 0.92)
+		var cv := DeckCardView.new().setup(st2["card"], 0.8 if compact else 0.92)
 		cv.set_picked(int(st2["sid"]) == selected)
 		var sid := int(st2["sid"])
 		cv.clicked.connect(func(): selected = sid; _refresh())
@@ -227,7 +246,8 @@ func _refresh() -> void:
 		cv.add_child(badge)
 		bench_box.add_child(holder)
 	if bench_box.get_child_count() == 0:
-		bench_box.add_child(UIKit.label("Roster: everyone is deployed. Tap a stack on the board to select it, then tap a tile to move it.", 14, UIKit.DIM))
+		var hint := UIKit.label("Bench empty: everyone is deployed." if compact else "Roster: everyone is deployed. Tap a stack on the board to select it, then tap a tile to move it.", 12 if compact else 14, UIKit.DIM)
+		bench_box.add_child(hint)
 	speed_btn.text = "%dx" % int(SPEEDS[speed_i])
 
 
@@ -538,7 +558,7 @@ func _end_wave() -> void:
 	var v := _overlay_panel()
 	var title := "Wave %d cleared" % int(rep.get("wave", run.wave)) if run.state != "over" or run.won_run else "The camp has fallen"
 	v.add_child(UIKit.label(title, 28, UIKit.GOLD if run.camp > 0 else UIKit.RED, HORIZONTAL_ALIGNMENT_CENTER))
-	var head := "Camp -%d (now %d).  Gold +%d.  Troops lost for good: %d." % [int(rep.get("camp_dmg", 0)), run.camp, int(rep.get("gold", 0)), int(rep.get("lost", 0))]
+	var head := "Camp took %d damage (%d HP left).  Gold +%d.  Troops lost for good: %d." % [int(rep.get("camp_dmg", 0)), run.camp, int(rep.get("gold", 0)), int(rep.get("lost", 0))]
 	if rep.has("premium"):
 		head += "\nThe boss dropped a %s premium booster: a Rare or better is guaranteed." % db.deck_f[rep["premium"]]["name"]
 	var hl := UIKit.label(head, 16, UIKit.INK)
