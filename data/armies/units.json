@@ -129,5 +129,32 @@
   "role": "melee",
   "trample": true,
   "size": 32
+ },
+ "ballista": {
+  "name": "Ballista",
+  "hp": 70,
+  "dmg": 42,
+  "armor": 0.15,
+  "speed": 34,
+  "cd": 3.4,
+  "range": 240,
+  "role": "ranged",
+  "proj": "bolt",
+  "size": 24,
+  "siege": true
+ },
+ "catapult": {
+  "name": "Catapult",
+  "hp": 80,
+  "dmg": 30,
+  "aoe": 36,
+  "armor": 0.15,
+  "speed": 30,
+  "cd": 4.6,
+  "range": 270,
+  "role": "ranged",
+  "proj": "bomb",
+  "size": 24,
+  "siege": true
  }
 }

@@ -9,7 +9,10 @@ var numbers: Array = []
 var markers: Array = []  # {pos, r, col, t}
 var rings: Array = []    # persistent ground rings set by the field each frame: [pos, r, col, fill]
 var gen_aim := Vector2.RIGHT
-var hero_squads := {}  # squad index -> ring colour (cards worth bringing home)
+var hero_squads := {}
+var arrow := {}  # incoming wave direction: {dir, t}
+var orders := {}  # squad orders to draw: squad -> pos
+var selected_squad := -1  # squad index -> ring colour (cards worth bringing home)
 var charge_ratio := 0.0
 var swing_t := 0.0
 var font: Font
@@ -45,6 +48,10 @@ func _process(delta: float) -> void:
 	for nm in numbers:
 		nm["t"] = float(nm["t"]) + delta
 	numbers = numbers.filter(func(nm): return float(nm["t"]) < 0.8)
+	if not arrow.is_empty():
+		arrow["t"] = float(arrow["t"]) - delta
+		if float(arrow["t"]) <= 0.0:
+			arrow = {}
 	for m in markers:
 		m["t"] = float(m["t"]) + delta
 	markers = markers.filter(func(m): return float(m["t"]) < 0.9)
@@ -75,6 +82,19 @@ func _draw() -> void:
 		for i in range(1, sim.n):
 			if sim.alive[i] == 1 and sim.team[i] == 0 and hero_squads.has(sim.squad[i]):
 				_ellipse(sim.pos[i], 5.5, Color(hero_squads[sim.squad[i]], 0.85), false, 1.0)
+	if not arrow.is_empty() and sim.alive[0] == 1:
+		var d := Vector2.RIGHT.rotated(float(arrow["dir"]))
+		var base := g(sim.pos[0]) + Vector2(d.x, d.y * FLAT) * 40.0
+		var tip := base + Vector2(d.x, d.y * FLAT) * 22.0
+		var side := Vector2(-d.y, d.x * FLAT) * 7.0
+		var a := 0.5 + 0.5 * sin(float(arrow["t"]) * 9.0)
+		draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), Color(1, 0.25, 0.2, 0.5 + 0.5 * a))
+	for si in orders:
+		_ellipse(orders[si], 14.0, Color(0.5, 0.8, 1.0, 0.8), false, 1.5)
+	if selected_squad >= 0:
+		for i in range(1, sim.n):
+			if sim.alive[i] == 1 and sim.team[i] == 0 and sim.squad[i] == selected_squad:
+				_ellipse(sim.pos[i], 6.0, Color(0.6, 0.9, 1.0, 0.9), false, 1.0)
 	# general marker and aim
 	if sim.alive[0] == 1:
 		var gp := sim.pos[0]

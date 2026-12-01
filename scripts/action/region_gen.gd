@@ -7,7 +7,7 @@ const TERRAINS := ["marsh", "water", "frost", "frost_rock", "steppe", "steppe_di
 	"crown", "crown_bone", "home", "path", "sand", "bridge"]
 
 
-static func generate(db: DataDB, region_id: String, seed_: int) -> Dictionary:
+static func generate(db: DataDB, region_id: String, seed_: int, opts: Dictionary = {}) -> Dictionary:
 	var R: Dictionary = db.act["regions"][region_id]
 	var cfg: Dictionary = db.act["region"]
 	var S: int = int(cfg["size"])
@@ -77,7 +77,21 @@ static func generate(db: DataDB, region_id: String, seed_: int) -> Dictionary:
 			if x <= 0.0:
 				pick = e
 				break
+		if opts.get("no_merchant", false) and (pick == "merchant" or pick == "shrine"):
+			pick = "ruins"
 		plan.append(pick)
+	match str(opts.get("feature", "")):
+		"cache":
+			plan.push_front("rare_pack")
+		"merchant":
+			plan.push_front("merchant")
+		"shrine":
+			plan.push_front("shrine")
+		"mercs":
+			plan.push_front("mercs")
+		"elite":
+			plan.push_front("ruins")
+			plan.push_front("ruins")
 	for kind in plan:
 		for attempt in 60:
 			var p := Vector2i(rng.randi_range(8, S - 9), rng.randi_range(8, S - 9))
@@ -116,6 +130,32 @@ static func generate(db: DataDB, region_id: String, seed_: int) -> Dictionary:
 			ground[t.y * S + t.x] = gblock
 			tree[t.y * S + t.x] = 0
 	var tp := func(t: Vector2i) -> Vector2: return Vector2(t) * T + Vector2(T, T) * 0.5
+	# barricades across a few roads, away from the spawn: chokepoints you break through (or go around)
+	var bars: Array = []
+	var nb := int(db.act["run"].get("barricades", 0))
+	for attempt in 400:
+		if bars.size() >= nb:
+			break
+		var x := rng.randi_range(10, S - 11)
+		var y := rng.randi_range(10, S - 11)
+		var i := y * S + x
+		if ground[i] != gpath or blocked[i] == 1:
+			continue
+		var c := Vector2i(x, y)
+		if (Vector2(c) - Vector2(spawn)).length() < 22.0:
+			continue
+		var near := false
+		for p in pois:
+			if (Vector2(p["tile"]) - Vector2(c)).length() < 8.0:
+				near = true
+		for b in bars:
+			if (Vector2(b) - Vector2(c)).length() < 20.0:
+				near = true
+		if not near:
+			bars.append(c)
+	var bar_px: Array = []
+	for c in bars:
+		bar_px.append(tp.call(c))
 	var ex_px: Array = []
 	for e in extracts:
 		ex_px.append(tp.call(e))
@@ -123,7 +163,7 @@ static func generate(db: DataDB, region_id: String, seed_: int) -> Dictionary:
 		p["pos"] = tp.call(p["tile"])
 		p["done"] = false
 	return {"w": S, "h": S, "tile": T, "ground": ground, "blocked": blocked, "tree": tree, "region": region_id,
-		"spawn": tp.call(spawn), "extracts": ex_px, "boss": tp.call(boss), "pois": pois, "seed": seed_}
+		"spawn": tp.call(spawn), "extracts": ex_px, "boss": tp.call(boss), "pois": pois, "seed": seed_, "barricades": bar_px}
 
 
 static func _road(a: Vector2, b: Vector2, S: int, ground: PackedByteArray, blocked: PackedByteArray, tree: PackedByteArray,

@@ -201,6 +201,18 @@
      "weapon": "spear",
      "helm": "tall"
     }
+   },
+   {
+    "cls": "catapult",
+    "name": "Great Bombard",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "catapult"
+    }
    }
   ],
   "doctrine": {
@@ -332,6 +344,18 @@
      "shield": true,
      "helm": "full"
     }
+   },
+   {
+    "cls": "catapult",
+    "name": "Trebuchet",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "catapult"
+    }
    }
   ],
   "doctrine": {
@@ -448,6 +472,18 @@
     "look": {
      "weapon": "bow",
      "helm": "cloth"
+    }
+   },
+   {
+    "cls": "catapult",
+    "name": "Siege Engine",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "catapult"
     }
    }
   ],
@@ -580,6 +616,18 @@
      "weapon": "spear",
      "helm": "jingasa"
     }
+   },
+   {
+    "cls": "ballista",
+    "name": "Repeating Ballista",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "ballista"
+    }
    }
   ],
   "doctrine": {
@@ -640,6 +688,18 @@
      "weapon": "sword",
      "shield": true,
      "helm": "bucket"
+    }
+   },
+   {
+    "cls": "catapult",
+    "name": "Mangonel",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "catapult"
     }
    }
   ],
@@ -781,6 +841,18 @@
     "look": {
      "weapon": "bow",
      "helm": "cap"
+    }
+   },
+   {
+    "cls": "ballista",
+    "name": "Scorpio Ballista",
+    "count": [
+     1,
+     2
+    ],
+    "weight": 0.6,
+    "look": {
+     "siege": "ballista"
     }
    }
   ],

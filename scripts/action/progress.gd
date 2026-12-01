@@ -404,6 +404,12 @@ static func finish_run(db: DataDB, b: Dictionary, result: Dictionary) -> Diction
 			sealed.append(s)
 		renown = int(loot.get("renown", 0))
 		b["renown"] = int(b["renown"]) + renown
+		if result.get("contract_done", false):
+			var C: Dictionary = result.get("contract", {})
+			b["gold"] = int(b["gold"]) + int(C.get("reward", 0))
+			gold += int(C.get("reward", 0))
+			b["sealed"].append({"seed": randi(), "found": run_idx})
+			sealed.append(0)
 	var st: Dictionary = result["stats"]
 	var J: Dictionary = b["journal"]
 	for mid in result.get("kills_by", {}):
@@ -413,17 +419,19 @@ static func finish_run(db: DataDB, b: Dictionary, result: Dictionary) -> Diction
 	var X: Dictionary = db.act["progression"]["xp"]
 	var minutes := float(result["time"]) / 60.0
 	var xp := int(minutes * float(X["minute"]) + int(st["kills"]) * float(X["kill"]) + int(st["elites"]) * float(X["elite"])
-		+ result.get("boss_ids", []).size() * float(X["boss"]) + (float(X["extract"]) if extracted else 0.0))
+		+ result.get("boss_ids", []).size() * float(X["boss"]) + (float(X["extract"]) if extracted else 0.0)
+		+ (int(result.get("zone", 1)) - 1) * 100)
 	var lv := add_xp(b, db, xp)
 	var R: Dictionary = b["records"]
 	R["extractions" if extracted else "deaths"] = int(R["extractions" if extracted else "deaths"]) + 1
 	R["best_time"] = maxi(int(R["best_time"]), int(result["time"]))
 	R["most_kills"] = maxi(int(R["most_kills"]), int(st["kills"]))
 	R["bosses"] = int(R["bosses"]) + result.get("boss_ids", []).size()
-	var score: int = int(st["kills"]) + int(st["elites"]) * 10 + result.get("boss_ids", []).size() * 150 + int(result["time"]) / 6 + (200 if extracted else 0)
+	var score: int = (int(result.get("zone", 1)) - 1) * 300 + int(st["kills"]) + int(st["elites"]) * 10 + result.get("boss_ids", []).size() * 150 + int(result["time"]) / 6 + (200 if extracted else 0)
 	var entry := {"army": result["army"], "region": result["region"], "time": int(result["time"]), "kills": int(st["kills"]),
 		"extracted": extracted, "score": score, "run": run_idx + 1, "survivors": int(result.get("survivors", 0)),
-		"started": int(result.get("started", 0)), "bosses": result.get("boss_ids", []).size()}
+		"started": int(result.get("started", 0)), "bosses": result.get("boss_ids", []).size(), "zone": int(result.get("zone", 1)),
+		"journal": (result.get("journal", []) as Array).slice(-8)}
 	var hall: Array = b["hall"]
 	hall.append(entry)
 	hall.sort_custom(func(x, y): return int(x["score"]) > int(y["score"]))

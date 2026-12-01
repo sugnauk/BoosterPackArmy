@@ -4,7 +4,7 @@ extends RefCounted
 ## counting-sort spatial grid, and AI thinks on a staggered schedule. Pure logic, no nodes, so it runs headless.
 ## Faction doctrines (data/armies/factions.json) plug in here and change behaviour, not just numbers.
 
-enum { R_MELEE, R_RANGED, R_CAV, R_SUPPORT, R_GENERAL, M_SWARM, M_FLANKER, M_ARMORED, M_FLYER, M_RANGED, M_BRUTE, M_CHARGER, M_CASTER }
+enum { R_MELEE, R_RANGED, R_CAV, R_SUPPORT, R_GENERAL, M_SWARM, M_FLANKER, M_ARMORED, M_FLYER, M_RANGED, M_BRUTE, M_CHARGER, M_CASTER, M_SHIELD, M_BURROW, M_STATIC }
 enum Mode { FOLLOW, HOLD, CHARGE, RETREAT, RALLY, FEIGN }
 const F_GENERAL := 1
 const F_ELITE := 2
@@ -20,8 +20,12 @@ const F_RISEN := 2048
 const F_ROUT := 4096
 const F_GONE := 8192
 const F_SUMMONED := 16384
+const F_SHIELD := 32768
+const F_MERC := 65536
+const F_RIVAL := 131072
+const F_SIEGE := 262144
 const MROLES := {"swarm": M_SWARM, "flanker": M_FLANKER, "armored": M_ARMORED, "flyer": M_FLYER, "ranged": M_RANGED,
-	"brute": M_BRUTE, "charger": M_CHARGER, "caster": M_CASTER}
+	"brute": M_BRUTE, "charger": M_CHARGER, "caster": M_CASTER, "shield": M_SHIELD, "burrower": M_BURROW, "static": M_STATIC}
 const PK := {"arrow": 0, "bullet": 1, "bolt": 2, "spit": 3, "fire": 4, "axe": 5, "pilum": 6, "bomb": 7}
 const GS := 32.0
 
@@ -143,6 +147,23 @@ var gen_block_dr := 0.8
 var gen_parry := 0.22
 var general_dead := false
 var difficulty := 1.0
+# morale, banner aura, squads, stances, weather
+var morale := PackedFloat32Array()
+var aura_in := PackedByteArray()
+var weather_speed := 1.0
+var aura_r := 90.0
+var aura_dmg := 0.25
+var aura_heal := 0.0
+var squad_order := {}  # squad index -> {pos, t}
+var stance := "line"
+var groups := {}
+var weather := "clear"
+var night := false
+var mon_dmg_mult := 1.0
+var mon_speed_mult := 1.0
+var barricade_tiles := {}  # unit -> tile index
+var rival_goal := Vector2.ZERO
+var rival_has_goal := false
 
 
 func _init(db_: DataDB, map: Dictionary, seed_: int = 1) -> void:
@@ -194,6 +215,8 @@ func _new_unit() -> int:
 	sheet.append(0)
 	squad.append(-1)
 	tint.append(Color.WHITE)
+	morale.append(1.0)
+	aura_in.append(0)
 	cls_name.append("")
 	ccell.append(0)
 	citems.append(0)
@@ -220,6 +243,7 @@ func _reset_unit(i: int) -> void:
 	flags[i] = 0
 	scl[i] = 1.0
 	tint[i] = Color.WHITE
+	morale[i] = 1.0
 	alive[i] = 1
 
 
@@ -241,57 +265,13 @@ func setup_army(build: Dictionary, at: Vector2, gen: Dictionary) -> void:
 	sheet[g] = sheet_index("res://assets/gen/army/general.png", 24)
 	cls_name[g] = "general"
 	var fid: String = build.get("faction", "militia")
-	var groups := {"front": [], "back": [], "flank": [], "mid": []}
+	groups = {"front": [], "back": [], "flank": [], "mid": []}
 	var squads: Array = build.get("squads", [])
 	for si in squads.size():
-		var s: Dictionary = squads[si]
-		var path := "res://assets/gen/army/%s_%s.png" % [fid, s["cls"]]
-		var sh := sheet_index(path, int(s["size"]))
-		for k in int(s["n"]):
-			var i := _new_unit()
-			_reset_unit(i)
-			squad[i] = si
-			sheet[i] = sh
-			cls_name[i] = s["cls"]
-			mhp[i] = float(s["hp"])
-			hp[i] = mhp[i]
-			dmg[i] = float(s["dmg"])
-			armor[i] = float(s["armor"])
-			speed[i] = float(s["speed"]) * rng.randf_range(0.95, 1.05)
-			cdmax[i] = float(s["cd"])
-			reach[i] = float(s["range"])
-			aoe[i] = float(s["aoe"])
-			heal[i] = float(s["heal"])
-			regen[i] = float(s["regen"])
-			aura[i] = float(s["aura"])
-			lsteal[i] = float(mods.get("lifesteal", 0.0))
-			proj[i] = int(PK.get(s["proj"], -1)) if s["proj"] != "" else -1
-			rad[i] = 5.0 if int(s["size"]) <= 16 else 11.0
-			team[i] = 0
-			match str(s["role"]):
-				"ranged":
-					role[i] = R_RANGED
-				"cavalry":
-					role[i] = R_CAV
-				"support":
-					role[i] = R_SUPPORT
-				_:
-					role[i] = R_MELEE
-			if s["mounted"]:
-				flags[i] |= F_MOUNTED
-			if s["trample"]:
-				flags[i] |= F_TRAMPLE
-			if float(doc.get("radiant", 0.0)) > 0.0 and (s["cls"] == "mage" or s["cls"] == "healer"):
-				aura[i] += float(doc["radiant"]) * 0.3
-			var grp := "front"
-			if role[i] == R_RANGED and not (flags[i] & F_MOUNTED):
-				grp = "back"
-			elif role[i] == R_CAV or (flags[i] & F_MOUNTED):
-				grp = "flank"
-			elif role[i] == R_SUPPORT or s["cls"] == "mage":
-				grp = "mid"
-			groups[grp].append(i)
+		for k in int(squads[si]["n"]):
+			_make_soldier(squads[si], si, fid)
 			start_soldiers += 1
+	stance = "skirmish" if doc.get("formation", "") == "skirmish" else "line"
 	_layout(groups)
 	for i in range(1, n):
 		pos[i] = at + slot[i] + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3))
@@ -300,8 +280,87 @@ func setup_army(build: Dictionary, at: Vector2, gen: Dictionary) -> void:
 	reserve = int(round(start_soldiers * float(doc.get("reserve", 0.0))))
 
 
+## One soldier of squad `s` (index si). Used at setup and for mercenaries joining mid-run.
+func _make_soldier(s: Dictionary, si: int, fid: String) -> int:
+	var path := "res://assets/gen/army/%s_%s.png" % [fid, s["cls"]]
+	var sh := sheet_index(path, int(s["size"]))
+	var i := _new_unit()
+	_reset_unit(i)
+	squad[i] = si
+	sheet[i] = sh
+	cls_name[i] = s["cls"]
+	mhp[i] = float(s["hp"])
+	hp[i] = mhp[i]
+	dmg[i] = float(s["dmg"])
+	armor[i] = float(s["armor"])
+	speed[i] = float(s["speed"]) * rng.randf_range(0.95, 1.05)
+	cdmax[i] = float(s["cd"])
+	reach[i] = float(s["range"])
+	aoe[i] = float(s["aoe"])
+	heal[i] = float(s["heal"])
+	regen[i] = float(s["regen"])
+	aura[i] = float(s["aura"])
+	lsteal[i] = float(mods.get("lifesteal", 0.0))
+	proj[i] = int(PK.get(s["proj"], -1)) if s["proj"] != "" else -1
+	rad[i] = 5.0 if int(s["size"]) <= 16 else 10.0
+	team[i] = 0
+	match str(s["role"]):
+		"ranged":
+			role[i] = R_RANGED
+		"cavalry":
+			role[i] = R_CAV
+		"support":
+			role[i] = R_SUPPORT
+		_:
+			role[i] = R_MELEE
+	if s["mounted"]:
+		flags[i] |= F_MOUNTED
+	if s["trample"]:
+		flags[i] |= F_TRAMPLE
+	if s.get("siege", false):
+		flags[i] |= F_SIEGE
+	if s.get("merc", false):
+		flags[i] |= F_MERC
+		tint[i] = Color(0.85, 0.85, 1.0)
+	if float(doc.get("radiant", 0.0)) > 0.0 and (s["cls"] == "mage" or s["cls"] == "healer"):
+		aura[i] += float(doc["radiant"]) * 0.3
+	var grp := "front"
+	if role[i] == R_RANGED and not (flags[i] & F_MOUNTED):
+		grp = "back"
+	elif role[i] == R_CAV or (flags[i] & F_MOUNTED):
+		grp = "flank"
+	elif role[i] == R_SUPPORT or s["cls"] == "mage":
+		grp = "mid"
+	if groups.has(grp):
+		groups[grp].append(i)
+	return i
+
+
+## Mercenaries hired mid-run join as a new squad next to the general.
+func add_squad(s: Dictionary, fid: String) -> int:
+	army_build["squads"].append(s)
+	var si: int = army_build["squads"].size() - 1
+	for k in int(s["n"]):
+		var i := _make_soldier(s, si, fid)
+		pos[i] = _unstick(pos[0] + Vector2(rng.randf_range(-30, 30), rng.randf_range(-30, 30)))
+		anchor[i] = pos[i]
+	_layout(groups)
+	return si
+
+
+func set_stance(st: String) -> void:
+	stance = st
+	_layout(groups)
+	_ev("stance", {"name": st})
+
+
+func stance_val(key: String) -> float:
+	return float(db.act["stances"].get(stance, {}).get(key, 0.0))
+
+
 func _layout(groups: Dictionary) -> void:
 	var spacing := {"tight": 9.0, "line": 11.0, "loose": 14.0, "skirmish": 18.0}.get(doc.get("formation", "line"), 11.0) as float
+	spacing *= maxf(0.5, float(db.act["stances"].get(stance, {}).get("spacing", 1.0)))
 	var place := func(ids: Array, x0: float, dirx: float, cols: int, yoff: float) -> void:
 		for k in ids.size():
 			var row := k / cols
@@ -334,11 +393,11 @@ func spawn_monster(mid: String, at: Vector2, opts: Dictionary = {}) -> int:
 	mtype[i] = mtypes.find(mid)
 	cls_name[i] = mid
 	var hpm := float(opts.get("hp", 1.0)) * difficulty
-	var dmm := float(opts.get("dmg", 1.0))
+	var dmm := float(opts.get("dmg", 1.0)) * mon_dmg_mult
 	mhp[i] = float(M["hp"]) * hpm
 	dmg[i] = float(M["dmg"]) * dmm
 	armor[i] = float(M["armor"])
-	speed[i] = float(M["speed"]) * rng.randf_range(0.92, 1.08)
+	speed[i] = float(M["speed"]) * rng.randf_range(0.92, 1.08) * mon_speed_mult * float(opts.get("speed", 1.0))
 	cdmax[i] = float(M["cd"])
 	reach[i] = float(M["range"])
 	aoe[i] = float(M.get("aoe", 0.0))
@@ -346,7 +405,15 @@ func spawn_monster(mid: String, at: Vector2, opts: Dictionary = {}) -> int:
 	proj[i] = int(PK.get(M.get("proj", ""), -1))
 	var size: int = int(M["size"])
 	scl[i] = float(M.get("scale", 1.0))
-	sheet[i] = sheet_index("res://assets/gen/units/%s.png" % mid, size)
+	sheet[i] = sheet_index("res://assets/gen/units/%s.png" % M.get("sprite", mid), size)
+	if M.has("tint"):
+		var tc: Array = M["tint"]
+		tint[i] = Color(float(tc[0]), float(tc[1]), float(tc[2]))
+	if M.get("shield", 0.0) > 0.0:
+		flags[i] |= F_SHIELD
+	if mid == "rival":
+		flags[i] |= F_RIVAL
+		mhp[i] = float(opts.get("rival_hp", M["hp"])) * hpm
 	if M.get("fly", false):
 		flags[i] |= F_FLY
 	if M.get("slam", false):
@@ -384,7 +451,68 @@ func spawn_monster(mid: String, at: Vector2, opts: Dictionary = {}) -> int:
 		tint[i] = Color(1.15, 1.05, 1.0)
 	hp[i] = mhp[i]
 	rad[i] = size * 0.35 * scl[i]
+	if role[i] == M_STATIC:
+		var ti := int(pos[i].y / tile) * mw + int(pos[i].x / tile)
+		if ti >= 0 and ti < blocked.size():
+			barricade_tiles[i] = ti
+			blocked[ti] = 1
+	if role[i] == M_BURROW:
+		stun[i] = 0.6  # erupting
 	return i
+
+
+## Enemy soldiers (the rival's escort) use the army strips but fight on the monster team.
+func spawn_enemy_soldier(fid: String, cls: String, at: Vector2, hp_mult: float) -> int:
+	var U: Dictionary = db.units_a[cls]
+	var i := spawn_monster("bog_lurker", at, {"hp": 1.0})
+	var size := int(U.get("size", 16))
+	sheet[i] = sheet_index("res://assets/gen/army/%s_%s.png" % [fid, cls], size)
+	cls_name[i] = "rival_" + cls
+	mhp[i] = float(U["hp"]) * hp_mult * 1.4
+	hp[i] = mhp[i]
+	dmg[i] = float(U["dmg"]) * 1.2
+	armor[i] = float(U["armor"])
+	speed[i] = float(U["speed"])
+	cdmax[i] = float(U["cd"])
+	reach[i] = float(U["range"])
+	aoe[i] = float(U.get("aoe", 0.0))
+	role[i] = M_RANGED if U["role"] == "ranged" else (M_FLANKER if U["role"] == "cavalry" else M_SWARM)
+	proj[i] = int(PK.get(U.get("proj", ""), -1))
+	tint[i] = Color(1.0, 0.6, 0.6)
+	rad[i] = 5.0
+	scl[i] = 1.0
+	return i
+
+
+## A new zone: swap the map, clear monsters, projectiles and telegraphs, and march the army to the new spawn.
+func change_map(map: Dictionary) -> void:
+	blocked = map["blocked"]
+	mw = int(map["w"])
+	mh = int(map["h"])
+	world_size = Vector2(mw * tile, mh * tile)
+	barricade_tiles.clear()
+	var spawn: Vector2 = map["spawn"]
+	var off := spawn - pos[0]
+	for i in n:
+		if team[i] == 1:
+			alive[i] = 0
+			flags[i] |= F_GONE
+			if not free_list.has(i):
+				free_list.append(i)
+			boss_info.erase(i)
+		elif alive[i] == 1 or (flags[i] & (F_REASM | F_RISE)):
+			pos[i] = _unstick(pos[i] + off)
+			anchor[i] = pos[i]
+			target[i] = -1
+	for k in palive.size():
+		if palive[k] == 1:
+			palive[k] = 0
+			pfree.append(k)
+	telegraphs.clear()
+	corpses.clear()
+	pending = pending.filter(func(p): return str(p[1]) != "convert")
+	squad_order.clear()
+	update_flow(pos[0])
 
 
 # ------------------------------------------------------------------ helpers
@@ -645,6 +773,10 @@ func step(dt: float) -> void:
 	gen_iframes = maxf(0.0, gen_iframes - dt)
 	if gen_block:
 		gen_block_t += dt
+	for si in squad_order.keys():
+		squad_order[si]["t"] = float(squad_order[si]["t"]) - dt
+		if float(squad_order[si]["t"]) <= 0.0:
+			squad_order.erase(si)
 	if mode_t > 0.0:
 		mode_t -= dt
 		if mode_t <= 0.0:
@@ -712,18 +844,34 @@ func _ally(i: int, dt: float) -> void:
 	cd[i] -= dt * rate
 	if prime[i] > 0.0 and not (flags[i] & F_MOUNTED):
 		prime[i] -= dt  # pila cooldown
-	var spd := speed[i] * (1.0 + _buff("speed"))
+	var spd := speed[i] * (1.0 + _buff("speed")) * (1.0 + stance_val("speed")) * weather_speed
 	if _buff("testudo") > 0.0:
 		spd *= 0.65
 	var sl := _slot_pos(i)
 	var home := anchor[i] if mode == Mode.HOLD else sl
-	# routing militia
+	var order: Dictionary = squad_order.get(squad[i], {})
+	if not order.is_empty() and mode != Mode.RALLY and mode != Mode.RETREAT:
+		home = order["pos"] + slot[i] * 0.45
+	# banner aura and morale: close to the general soldiers fight harder and hold their nerve
+	var dg := pos[i].distance_to(pos[0])
+	var MO: Dictionary = db.act["morale"]
+	aura_in[i] = 1 if dg < aura_r and alive[0] == 1 else 0
+	if aura_in[i] == 1:
+		morale[i] = minf(1.0, morale[i] + 0.3 * dt)
+		if aura_heal > 0.0:
+			hp[i] = minf(mhp[i], hp[i] + mhp[i] * aura_heal * dt)
+	elif dg > float(MO["far"]) and order.is_empty():
+		morale[i] = maxf(0.0, morale[i] - 0.03 * dt)
+	else:
+		morale[i] = minf(1.0, morale[i] + 0.01 * dt)
+	if morale[i] < float(MO["rout"]) and not (flags[i] & F_SPECTRAL):
+		flags[i] |= F_ROUT
+	# routing militia (and anyone whose nerve breaks)
 	var rout := float(doc.get("rout", 0.0))
-	if rout > 0.0:
-		if hp[i] < mhp[i] * rout:
-			flags[i] |= F_ROUT
-		elif hp[i] > mhp[i] * 0.6:
-			flags[i] &= ~F_ROUT
+	if rout > 0.0 and hp[i] < mhp[i] * rout:
+		flags[i] |= F_ROUT
+	if (flags[i] & F_ROUT) and morale[i] >= float(MO["recover"]) and (rout <= 0.0 or hp[i] > mhp[i] * 0.6):
+		flags[i] &= ~F_ROUT
 	if flags[i] & F_ROUT:
 		hp[i] = minf(mhp[i], hp[i] + mhp[i] * 0.02 * dt)
 		var away := pos[0] - fdir * 40.0
@@ -770,7 +918,7 @@ func _ally(i: int, dt: float) -> void:
 	if role[i] == R_RANGED:
 		# Roman pila / any thrown opener handled in melee; ranged logic here
 		if dist <= r:
-			var kite: bool = doc.get("kite", false)
+			var kite: bool = doc.get("kite", false) or db.act["stances"].get(stance, {}).get("kite", false)
 			if mounted_archer and doc.get("move_shoot", false) and mode != Mode.HOLD:
 				var tang := Vector2(-d.y, d.x).normalized() * (1.0 if (i % 2) == 0 else -1.0)
 				var radial := -d.normalized() if dist < r * 0.7 else d.normalized() * 0.3
@@ -845,6 +993,9 @@ func _think_ally(i: int, home: Vector2) -> void:
 	if mode == Mode.CHARGE:
 		center = charge_pt
 		engage = 170.0
+	elif squad_order.has(squad[i]):
+		center = squad_order[squad[i]]["pos"]
+		engage = maxf(engage, 150.0)
 	var tg := target[i]
 	if tg >= 0 and alive[tg] == 1 and team[tg] == 1 and pos[tg].distance_to(home) < engage + 80.0:
 		if pos[tg].distance_to(pos[i]) < reach[i] + rad[tg] + 6.0:
@@ -882,6 +1033,12 @@ func _dmg_mult(i: int, tg: int) -> float:
 		m *= 2.0
 	if _buff("rush") > 0.0:
 		m += 1.0
+	if team[i] == 0:
+		if aura_in[i] == 1:
+			m += aura_dmg
+		m += stance_val("dmg") + _buff("riposte")
+		if mode == Mode.CHARGE and (role[tg] == M_RANGED or role[tg] == M_CASTER):
+			m *= 1.6  # charging the archer line is the answer to it
 	return m
 
 
@@ -934,6 +1091,16 @@ func _monster(i: int, dt: float) -> void:
 		vel[i] = Vector2.ZERO
 		return
 	cd[i] -= dt
+	if role[i] == M_STATIC:
+		vel[i] = Vector2.ZERO
+		return
+	if (flags[i] & F_RIVAL) and rival_has_goal and nearest(pos[i], 150.0, 0) < 0:
+		if pos[i].distance_to(rival_goal) < 24.0:
+			rival_has_goal = false
+			_ev("rival_claim", {"pos": rival_goal})
+		else:
+			_move(i, _steer(i, rival_goal) * speed[i], dt)
+			return
 	if flags[i] & F_BOSS:
 		_boss_tick(i, dt)
 	if mstate[i] == 2:  # dashing charger
@@ -1016,7 +1183,7 @@ func prime_dir(i: int) -> Vector2:
 
 func _think_monster(i: int) -> void:
 	var prefer := role[i] == M_FLANKER or role[i] == M_FLYER
-	var r := 200.0 if prefer else 110.0
+	var r := (200.0 if prefer else 110.0) * (0.7 if weather == "fog" else 1.0)
 	if pos[i].distance_squared_to(pos[0]) > 500.0 * 500.0:
 		target[i] = 0
 		return
@@ -1029,7 +1196,8 @@ func _think_monster(i: int) -> void:
 # ------------------------------------------------------------------ bosses
 func _boss_tick(i: int, dt: float) -> void:
 	var B: Dictionary = boss_info[i]
-	B["pt"] = float(B["pt"]) - dt
+	B["vuln"] = maxf(0.0, float(B.get("vuln", 0.0)) - dt)
+	B["pt"] = float(B["pt"]) - dt * (1.35 if int(B.get("phase", 1)) >= 3 else 1.0)
 	if float(B["pt"]) > 0.0:
 		return
 	B["pt"] = rng.randf_range(3.0, 4.2) * (0.75 if hp[i] < mhp[i] * 0.4 else 1.0)
@@ -1038,7 +1206,7 @@ func _boss_tick(i: int, dt: float) -> void:
 	var tg := target[i] if target[i] >= 0 and alive[target[i]] == 1 else 0
 	var tp := pos[tg]
 	var D := dmg[i]
-	_ev("boss_cast", {"name": pat, "pos": pos[i]})
+	_ev("boss_cast", {"name": pat, "pos": pos[i], "hint": db.act["boss_hints"].get(pat, "")})
 	match pat:
 		"slam_wave":
 			for k in 3:
@@ -1088,6 +1256,10 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 				if gen_block_t <= gen_parry and not ranged:
 					stun[src] = maxf(stun[src], 1.3 if not (flags[src] & F_BOSS) else 0.5)
 					stats["parries"] += 1
+					# riposte: nearby soldiers get a free, harder strike
+					add_buff("riposte", 2.0, 0.5)
+					for j in units_in(pos[0], 70.0, 0):
+						cd[j] = 0.0
 					_ev("parry", {"pos": pos[i]})
 					return
 				amount *= 1.0 - gen_block_dr
@@ -1097,6 +1269,16 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 			amount *= 1.0 - clampf(float(doc.get("hold_dr", 0.0)) + float(mods.get("hold_dr", 0.0)), 0.0, 0.85)
 		if _buff("testudo") > 0.0:
 			amount *= 0.2
+		amount *= 1.0 - stance_val("armor")
+		if src >= 0:
+			if mstate[src] == 2 and mode == Mode.HOLD:
+				amount *= 0.3  # braced: the charge breaks on the line
+				stun[src] = maxf(stun[src], 1.5)
+				mstate[src] = 0
+				_ev("braced", {"pos": pos[i]})
+			elif role[src] == M_SWARM and _buff("rallied") > 0.0:
+				amount *= 0.55
+		morale[i] = maxf(0.0, morale[i] - amount / maxf(1.0, mhp[i]) * 0.4)
 		var front := float(doc.get("front_arc", 0.0))
 		if front > 0.0 and src >= 0 and fdir.dot((pos[src] - pos[i]).normalized()) > 0.2:
 			amount *= 1.0 - front
@@ -1106,6 +1288,17 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 			damage(src, dmg[i], i, false)
 			_ev("parry", {"pos": pos[i]})
 			return
+	if (flags[i] & F_SHIELD) and src >= 0:
+		var tt := target[i]
+		var fd := (pos[tt] - pos[i]).normalized() if tt >= 0 and alive[tt] == 1 else Vector2(face[i], 0)
+		if fd.dot((pos[src] - pos[i]).normalized()) > 0.25:
+			amount *= 1.0 - float(db.act["monsters"]["shield_crab"]["shield"])
+			if rng.randf() < 0.1:
+				_ev("shielded", {"pos": pos[i]})
+	if flags[i] & F_BOSS:
+		var B: Dictionary = boss_info.get(i, {})
+		if float(B.get("vuln", 0.0)) > 0.0:
+			amount *= 1.5
 	var ar := armor[i]
 	if ar >= 0.4:
 		amount = maxf(amount * (1.0 - ar) - 2.0, amount * 0.15)
@@ -1124,8 +1317,31 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 		hp[src] = minf(mhp[src], hp[src] + amount * lsteal[src])
 	if (flags[i] & F_GENERAL) or (src == 0) or amount >= 25.0:
 		_ev("hit", {"pos": pos[i], "n": int(round(amount)), "gen": (flags[i] & F_GENERAL) != 0})
+	if (flags[i] & F_BOSS) and hp[i] > 0.0:
+		_boss_hurt(i, amount)
 	if hp[i] <= 0.0:
 		_kill(i, src, false)
+
+
+func _boss_hurt(i: int, amount: float) -> void:
+	var B: Dictionary = boss_info[i]
+	B["stagger"] = float(B.get("stagger", 0.0)) + amount / mhp[i] * 7.0
+	if float(B["stagger"]) >= 1.0:
+		B["stagger"] = 0.0
+		B["vuln"] = 3.0
+		stun[i] = 3.0
+		_ev("stagger", {"pos": pos[i], "name": B["name"]})
+	var ph := int(B.get("phase", 1))
+	var ratio := hp[i] / mhp[i]
+	if (ph == 1 and ratio < 0.66) or (ph == 2 and ratio < 0.33):
+		B["phase"] = ph + 1
+		if ph + 1 == 2:
+			for k in 4:
+				spawn_monster(db.act["bosses"][B["id"]].get("adds", "dire_wolf"), pos[i] + Vector2.RIGHT.rotated(k * TAU / 4.0) * 50.0, {"summoned": true, "hp": 0.4})
+		else:
+			dmg[i] *= 1.3
+		var bid: String = B["id"]
+		_ev("boss_phase", {"phase": ph + 1, "name": B["name"], "counter": db.act["bosses"][bid].get("counter", "")})
 
 
 func _kill(i: int, src: int, silent: bool) -> void:
@@ -1142,6 +1358,8 @@ func _kill(i: int, src: int, silent: bool) -> void:
 			flags[i] |= F_GONE
 			return
 		_ev("death", {"pos": pos[i], "team": 0})
+		for j in units_in(pos[i], 60.0, 0):
+			morale[j] = maxf(0.0, morale[j] - 0.08)
 		if float(doc.get("reassemble", 0.0)) > 0.0:
 			flags[i] |= F_REASM
 		elif not (flags[i] & F_RISEN) and rng.randf() < float(doc.get("rise_once", 0.0)) + float(mods.get("rise", 0.0)):
@@ -1153,6 +1371,12 @@ func _kill(i: int, src: int, silent: bool) -> void:
 			stats["lost"] += 1
 		return
 	# monster
+	if barricade_tiles.has(i):
+		blocked[int(barricade_tiles[i])] = 0
+		barricade_tiles.erase(i)
+		flags[i] |= F_GONE
+		_ev("barricade", {"pos": pos[i]})
+		return
 	if silent:
 		flags[i] |= F_GONE
 		return
@@ -1169,7 +1393,8 @@ func _kill(i: int, src: int, silent: bool) -> void:
 	var g := float(M.get("gold", 2)) * (float(db.act["elite"]["gold"]) if elite else 1.0) * (20.0 if boss else 1.0)
 	if flags[i] & F_SUMMONED:
 		g *= 0.3
-	_ev("kill", {"pos": pos[i], "mid": mid, "elite": elite, "boss": boss, "gold": g, "id": boss_info.get(i, {}).get("id", "")})
+	_ev("kill", {"pos": pos[i], "mid": mid, "elite": elite, "boss": boss, "gold": g, "id": boss_info.get(i, {}).get("id", ""),
+		"rival": (flags[i] & F_RIVAL) != 0})
 	if blast.has(i):
 		telegraphs.append({"kind": "circle", "pos": pos[i], "t": 0.0, "tmax": 0.6, "dmg": float(blast[i]), "team": 0, "r": 40.0, "src": -1})
 		blast.erase(i)
@@ -1352,6 +1577,13 @@ func _telegraphs(dt: float) -> void:
 				_hit_area(p, float(tg["r"]), int(tg["team"]), float(tg["dmg"]), src)
 			"line":
 				pass  # charge telegraph only; the dash itself hits
+			"burrow":
+				var bm := 0.25 if mode == Mode.HOLD else 1.0
+				_hit_area(p, float(tg["r"]), 0, float(tg["dmg"]) * bm, -1)
+				var bi := spawn_monster(str(tg["mid"]), p, {"hp": float(tg.get("hp", 1.0))})
+				if mode == Mode.HOLD:
+					stun[bi] = 2.0
+					_ev("braced", {"pos": p})
 			"ring":
 				_hit_area(p, float(tg["r"]), int(tg["team"]), float(tg["dmg"]), src, float(tg["r"]) - 30.0)
 			_:
@@ -1405,6 +1637,8 @@ func command(name: String, point: Vector2 = Vector2.ZERO) -> bool:
 			mode = Mode.RALLY
 			mode_t = 1.6
 			add_buff("speed", 2.0, 0.15)
+			add_buff("rallied", 4.0, 1.0)
+			squad_order.clear()
 			var rh := float(mods.get("rally_heal", 0.0))
 			for i in range(1, n):
 				if alive[i] == 1 and team[i] == 0:
@@ -1557,6 +1791,25 @@ func use_ability(point: Vector2) -> bool:
 					_convert(i, float(doc.get("convert_life", 25.0)))
 					c += 1
 	return true
+
+
+## Send one squad to a point (it fights there until recalled by Rally, or for 15 seconds).
+func order_squad(si: int, p: Vector2) -> void:
+	squad_order[si] = {"pos": p, "t": 15.0}
+	_ev("order", {"pos": p, "squad": si})
+
+
+func set_weather(w: String, is_night: bool) -> void:
+	weather = w
+	night = is_night
+	var WX: Dictionary = db.act["run"]["weather_fx"].get(w, {})
+	weather_speed = float(WX.get("speed", 1.0))
+	mon_dmg_mult = float(db.act["run"]["night"]["mon_dmg"]) if is_night else 1.0
+	var rm := float(WX.get("ranged", 1.0))
+	for i in range(1, n):
+		if team[i] == 0 and role[i] == R_RANGED:
+			var base := float(army_build["squads"][squad[i]]["range"]) if squad[i] >= 0 and squad[i] < army_build["squads"].size() else reach[i]
+			reach[i] = base * rm
 
 
 func _allies() -> Array[int]:
