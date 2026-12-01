@@ -150,11 +150,12 @@ func _ready() -> void:
 	var armies := Progress.open_all(Data, b, packs)
 	Progress.choose(Data, b, armies, 1, "greenmarch", 9)
 	var g0 := int(b["gold"])
+	var sealed0: int = b["sealed"].size()
 	var res := Progress.finish_run(Data, b, {"extracted": false, "time": 120.0, "stats": {"kills": 10, "elites": 0, "bosses": 0},
 		"loot": {"gold": 400.0, "salvage": 20, "items": [{"id": "plate", "r": "legendary"}], "sealed": [5], "renown": 0},
 		"army": armies[1], "region": "greenmarch", "boss_ids": []})
 	check(int(b["gold"]) - g0 == 100, "death keeps a quarter of the gold (%d)" % (int(b["gold"]) - g0))
-	check(res["items"].is_empty() and b["sealed"].is_empty(), "death loses the gear and sealed boosters")
+	check(res["items"].is_empty() and b["sealed"].size() == sealed0, "death loses the gear and sealed boosters")
 	# an interrupted run (tab closed mid-expedition) counts as lost on the next load
 	b["run"] = {"army": armies[0], "region": "greenmarch", "seed": 1, "n": 0}
 	var deaths := int(b["records"]["deaths"])

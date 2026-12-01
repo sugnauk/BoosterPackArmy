@@ -18,6 +18,9 @@ var booster: BoosterView
 var nav: Container
 var embedded := false
 signal changed
+signal place_decor(id: String)
+signal edit_decor
+signal raid_start
 const TABS := [["expedition", "Expedition"], ["village", "Village"], ["heroes", "Heroes"], ["general", "General"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
 	["binder", "Binder"], ["journal", "Journal"], ["hall", "Hall of Fame"], ["prestige", "Prestige"], ["settings", "Settings"]]
 
@@ -247,6 +250,17 @@ func _tab_expedition() -> void:
 			var tier := Progress.sealed_tier(db, b, s0)
 			var bt := UIKit.button("Included" if on else "Include", func(): (sealed_pick.erase(i) if sealed_pick.has(i) else sealed_pick.append(i)); _refresh(), 16, Vector2(130, 44))
 			_row("%s (sealed %d expeditions ago)" % [db.act["pack_tiers"][tier]["name"], int(b["runs"]) - int(s0.get("found", 0))], Color(0.6, 1, 0.9), [bt])
+	var nonheroes := 0
+	for r in b["village"]["residents"]:
+		if not r.get("hero", false):
+			nonheroes += 1
+	if nonheroes >= 3:
+		var drf := func() -> void:
+			if Progress.start_draft(db, b, b["region"], randi()):
+				Game.save()
+				deploy.emit(b["run"])
+		_row("Short of boosters? Draft the village militia: up to %d villagers march for free, but the ones who fall don't come back." % int(db.act["home"]["draft"]["max"]),
+			UIKit.INK, [UIKit.button("Draft", drf, 15, Vector2(100, 42))])
 	var hs := HomeRules.heroes(b)
 	if not hs.is_empty():
 		_h("Champions: risk your heroes")
@@ -539,6 +553,32 @@ func _tab_village() -> void:
 	var rt := HomeRules.rates(db, b)
 	_p("Earning per hour: %.0f gold, %.1f salvage, %.0f XP. Keeps earning while you're away (up to %d hours)." % [float(rt["gold"]),
 		float(rt["salvage"]), float(rt["xp"]), int(H["offline_cap_h"])], UIKit.GREEN, 15)
+	var now := Time.get_unix_time_from_system()
+	if not V["raid"].is_empty():
+		var left := maxf(0.0, float(V["raid"]["deadline"]) - now)
+		_row("RAID! Monsters at the gates. Defend now, or your guards fight alone in %d min (defence %.0f vs %.0f)." % [int(left / 60.0),
+			HomeRules.defense(db, b), float(V["raid"]["strength"])], UIKit.RED, [UIKit.button("Defend", func(): raid_start.emit(), 16, Vector2(110, 44))])
+	var vis: Dictionary = V["visitor"]
+	if not vis.is_empty():
+		var VK: Dictionary = H["visitors"]["kinds"][vis["kind"]]
+		var vtext: String = VK["name"] + ": " + VK["desc"]
+		var vb := UIKit.button("Accept", func(): _say(HomeRules.visitor_accept(db, b)); _save_refresh(), 15, Vector2(100, 42))
+		match str(vis["kind"]):
+			"trader":
+				vtext += " (%s for %d gold)" % [Progress.item_name(db, vis["item"]), int(vis["price"])]
+				vb.disabled = int(b["gold"]) < int(vis["price"])
+			"collector":
+				for r in V["residents"]:
+					if int(r["id"]) == int(vis.get("rid", -1)):
+						vtext += " (wants %s)" % r["name"]
+		_row(vtext, UIKit.GOLD, [vb])
+	var F2: Dictionary = H["festival"]
+	if HomeRules.festival_active(b, now):
+		_p("A festival is on! Everyone works 25% harder and your next booster opening is luckier.", UIKit.GREEN, 15)
+	else:
+		var fb := UIKit.button("Festival %d" % int(F2["cost"]), func(): HomeRules.start_festival(db, b, now); _save_refresh(), 15, Vector2(130, 42))
+		fb.disabled = int(b["gold"]) < int(F2["cost"])
+		_row("Hold a festival: an hour of +25% work and +1 luck on your next booster opening.", UIKit.INK, [fb])
 	_h("Buildings")
 	for id in H["buildings"]:
 		var B: Dictionary = H["buildings"][id]
@@ -551,6 +591,31 @@ func _tab_village() -> void:
 		var text := "%s (%s)" % [B["name"], ", ".join(jobs)]
 		if built:
 			text += ": built"
+			if HomeRules.burned(b, id, now):
+				text += " (BURNED: idle for a while)"
+			var mg := HomeRules.manager_of(b, id)
+			var hs2 := HomeRules.heroes(b)
+			if not hs2.is_empty():
+				var ob := OptionButton.new()
+				ob.custom_minimum_size = Vector2(170, 40)
+				ob.add_item("No manager", 0)
+				for k in hs2.size():
+					ob.add_item(str(hs2[k]["name"]), k + 1)
+					if not mg.is_empty() and int(hs2[k]["id"]) == int(mg["id"]):
+						ob.select(k + 1)
+				var bid: String = id
+				var on_sel := func(k: int) -> void:
+					if k == 0:
+						V["managers"].erase(bid)
+					else:
+						HomeRules.set_manager(db, b, bid, int(hs2[k - 1]["id"]))
+					_save_refresh()
+				ob.item_selected.connect(on_sel)
+				btns.append(ob)
+				var sp: Dictionary = H["managers"]["special"].get(id, {})
+				text += ". Manager: +%d%% work" % int(HomeRules.manager_bonus(db, b, id) * 100.0)
+				if not sp.is_empty():
+					text += "; a Legendary+ manager adds: " + str(sp["desc"])
 		else:
 			var bt := UIKit.button("Build %d" % int(B["cost"]), func(): HomeRules.build(db, b, id); _save_refresh(), 15, Vector2(120, 42))
 			bt.disabled = not HomeRules.can_build(db, b, id)
@@ -558,6 +623,19 @@ func _tab_village() -> void:
 				text += ": needs %s" % H["tiers"][int(B["tier"])]["name"]
 			btns.append(bt)
 		_row(text, UIKit.INK if built else UIKit.DIM, btns)
+	_h("Decorations")
+	_p("Buy one, then tap the village to place it. Removing one refunds half.", UIKit.DIM, 14)
+	var dflow := HFlowContainer.new()
+	dflow.add_theme_constant_override("h_separation", 6)
+	dflow.add_theme_constant_override("v_separation", 6)
+	content.add_child(dflow)
+	for did in H["decor"]:
+		var D: Dictionary = H["decor"][did]
+		var db_btn := UIKit.button("%s %d" % [D["name"], int(D["cost"])], func(): place_decor.emit(did), 14, Vector2(0, 40))
+		db_btn.disabled = int(b["gold"]) < int(D["cost"])
+		dflow.add_child(db_btn)
+	if not V["decor"].is_empty():
+		dflow.add_child(UIKit.button("Remove...", func(): edit_decor.emit(), 14, Vector2(0, 40)))
 	_h("Residents")
 	if V["residents"].is_empty():
 		_p("Nobody lives here yet. Extract with soldiers alive and they'll move in.", UIKit.DIM)

@@ -109,7 +109,7 @@ static func perk(b: Dictionary, id: String) -> int:
 
 
 static func gen_opts(b: Dictionary) -> Dictionary:
-	return {"level": int(b["level"]), "luck": upg(b, "luck") + perk(b, "fortune"),
+	return {"level": int(b["level"]), "luck": upg(b, "luck") + perk(b, "fortune") + int(b.get("fest_luck", 0)),
 		"finish_bonus": 0.15 * upg(b, "finish_hunter") + 0.2 * perk(b, "gilded"),
 		"recruiters": upg(b, "recruiters"), "perks": b["perks"]}
 
@@ -118,11 +118,13 @@ static func tier_unlocked(db: DataDB, b: Dictionary, tier: String) -> bool:
 	var T: Dictionary = db.act["pack_tiers"][tier]
 	if int(T.get("prestige", 0)) > int(b["prestige"]):
 		return false
-	return int(T["level"]) <= int(b["level"])
+	var vt: int = int(db.act["home"]["unlocks"]["pack_tiers"].get(tier, 99))
+	return int(T["level"]) <= int(b["level"]) or (b.has("village") and HomeRules.tier(db, b) >= vt)
 
 
 static func region_unlocked(db: DataDB, b: Dictionary, rid: String) -> bool:
-	return int(db.act["regions"][rid]["level"]) <= int(b["level"])
+	var vt: int = int(db.act["home"]["unlocks"]["regions"].get(rid, 99))
+	return int(db.act["regions"][rid]["level"]) <= int(b["level"]) or (b.has("village") and HomeRules.tier(db, b) >= vt)
 
 
 static func slot_unlocked(db: DataDB, b: Dictionary, slot: String) -> bool:
@@ -176,6 +178,7 @@ static func sealed_tier(db: DataDB, b: Dictionary, s: Dictionary) -> String:
 
 static func open_all(db: DataDB, b: Dictionary, packs: Array) -> Array:
 	var out: Array = []
+	var fest := int(b.get("fest_luck", 0))
 	var need := int(db.act["collection"]["pity"])
 	for pk in packs:
 		var o := gen_opts(b)
@@ -187,6 +190,8 @@ static func open_all(db: DataDB, b: Dictionary, packs: Array) -> Array:
 		else:
 			b["pity"] = int(b.get("pity", 0)) + 1
 		out.append(a)
+	if fest > 0:
+		b["fest_luck"] = 0  # the festival's luck is spent on this opening
 	return out
 
 
@@ -583,4 +588,15 @@ static func buy_charm(db: DataDB, b: Dictionary, cur: String) -> bool:
 	if not spend(b, cur, int(I[cur])):
 		return false
 	b["charms"] = int(b.get("charms", 0)) + 1
+	return true
+
+
+## March out with the village militia instead of boosters (free, but the drafted villagers can die).
+static func start_draft(db: DataDB, b: Dictionary, region: String, seed_: int) -> bool:
+	var army := HomeRules.draft_army(db, b)
+	if army.is_empty():
+		return false
+	b["run"] = {"army": army, "region": region, "seed": seed_, "n": int(b["runs"]), "heat": b.get("heat_sel", []).duplicate(),
+		"contract": RunRules.roll_contract(db, seed_), "champions": HomeRules.take_champions(db, b), "insured": false}
+	b["region"] = region
 	return true

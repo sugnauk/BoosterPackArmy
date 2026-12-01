@@ -9,7 +9,8 @@ const BIG := ["legendary", "mythic", "secret"]
 
 static func fresh() -> Dictionary:
 	return {"residents": [], "lost": [], "buildings": {"lumber": true}, "last_tick": -1.0, "bank": {"gold": 0.0, "salvage": 0.0, "xp": 0.0},
-		"uid": 1, "arrivals": [], "migrated_old": false, "away": {}}
+		"uid": 1, "arrivals": [], "migrated_old": false, "away": {}, "raid": {}, "next_raid": 0.0, "managers": {}, "decor": [],
+		"festival_until": 0.0, "visitor": {}, "next_visitor": 0.0, "burned": {}, "forge_t": 0.0, "fallen_residents": 0, "raids_won": 0}
 
 
 static func v(b: Dictionary) -> Dictionary:
@@ -155,6 +156,19 @@ static func settle(db: DataDB, b: Dictionary, army: Dictionary, survivors: Array
 		champions: Array = [], champ_alive: Array = [], insured: bool = false) -> Dictionary:
 	var V: Dictionary = b["village"]
 	var fid: String = army["faction"]
+	if army.has("drafted"):
+		var back := 0
+		var groups: Array = army["drafted"]
+		for gi in groups.size():
+			var alive_n := int(survivors[gi]) if extracted and gi < survivors.size() else 0
+			for k in groups[gi].size():
+				if k < alive_n:
+					V["residents"].append(groups[gi][k])
+					back += 1
+				else:
+					V["fallen_residents"] = int(V.get("fallen_residents", 0)) + 1
+		V["arrivals"] = []
+		return {"heroes_home": [], "heroes_lost": [], "residents": 0, "champs_home": [], "champs_lost": [], "drafted_home": back}
 	var sq := squad_of_cards(army)
 	var home: Array = []
 	var lost: Array = []
@@ -284,15 +298,261 @@ static func worker_mult(db: DataDB, r: Dictionary) -> float:
 
 
 ## Per-hour earnings of the whole village: {gold, salvage, xp}.
-static func rates(db: DataDB, b: Dictionary) -> Dictionary:
+static func rates(db: DataDB, b: Dictionary, now: float = -1.0) -> Dictionary:
 	var out := {"gold": 0.0, "salvage": 0.0, "xp": 0.0}
-	var J: Dictionary = db.act["home"]["jobs"]
-	for r in b["village"]["residents"]:
+	var H: Dictionary = db.act["home"]
+	var J: Dictionary = H["jobs"]
+	var V: Dictionary = b["village"]
+	if now < 0.0:
+		now = float(V.get("last_tick", 0.0))
+	var fest := 1.0 + (float(H["festival"]["work"]) if festival_active(b, now) else 0.0)
+	var bmult := {}
+	for bld in H["buildings"]:
+		bmult[bld] = 0.0 if burned(b, bld, now) else fest * (1.0 + manager_bonus(db, b, bld))
+	for r in V["residents"]:
 		var job: Dictionary = J.get(r["job"], J["woodcutting"])
-		var m := worker_mult(db, r)
+		var bm: float = bmult.get(job["building"], 1.0)
+		if bm <= 0.0:
+			continue
+		var m := worker_mult(db, r) * bm
 		for k in out:
 			out[k] += float(job.get(k, 0.0)) * m
+	for bld in V.get("managers", {}):
+		var mg := manager_of(b, bld)
+		if mg.is_empty() or db.arar_index(mg["r"]) < 4 or burned(b, bld, now):
+			continue
+		var sp: Dictionary = H["managers"]["special"].get(bld, {})
+		for k in out:
+			out[k] += float(sp.get(k, 0.0))
 	return out
+
+
+# ------------------------------------------------------------------ managers (heroes running buildings)
+static func manager_of(b: Dictionary, bld: String) -> Dictionary:
+	var rid: int = int(b["village"].get("managers", {}).get(bld, -1))
+	for r in b["village"]["residents"]:
+		if int(r["id"]) == rid:
+			return r
+	return {}
+
+
+static func manager_bonus(db: DataDB, b: Dictionary, bld: String) -> float:
+	var m := manager_of(b, bld)
+	if m.is_empty():
+		return 0.0
+	var M: Dictionary = db.act["home"]["managers"]
+	return float(M.get(m["r"], M["other"]))
+
+
+static func set_manager(db: DataDB, b: Dictionary, bld: String, rid: int) -> bool:
+	var V: Dictionary = b["village"]
+	if not V["buildings"].has(bld):
+		return false
+	var ok := false
+	for r in V["residents"]:
+		if int(r["id"]) == rid and r.get("hero", false):
+			ok = true
+	if not ok:
+		return false
+	for k in V["managers"].keys():
+		if int(V["managers"][k]) == rid:
+			V["managers"].erase(k)
+	V["managers"][bld] = rid
+	return true
+
+
+# ------------------------------------------------------------------ raids
+static func burned(b: Dictionary, bld: String, now: float) -> bool:
+	return float(b["village"].get("burned", {}).get(bld, 0.0)) > now
+
+
+static func defense(db: DataDB, b: Dictionary) -> float:
+	var d := 0.0
+	for r in b["village"]["residents"]:
+		d += worker_mult(db, r) * (3.0 if r["job"] == "guard" else 0.5)
+	return d
+
+
+static func raid_strength(db: DataDB, b: Dictionary) -> float:
+	var s := 6.0 + tier(db, b) * 6.0 + population(db, b) * 0.25
+	var wm := manager_of(b, "watchtower")
+	if not wm.is_empty() and db.arar_index(wm["r"]) >= 4:
+		s *= 1.0 - float(db.act["home"]["managers"]["special"]["watchtower"]["raid"])
+	return s
+
+
+## Schedules raids and visitors against the real clock. Returns event names that happened ("raid", "visitor", "raid_lost"...).
+static func tick_events(db: DataDB, b: Dictionary, now: float) -> Array:
+	var V: Dictionary = b["village"]
+	var H: Dictionary = db.act["home"]
+	var R: Dictionary = H["raids"]
+	var out: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(now / 60.0)
+	if float(V["next_raid"]) <= 0.0:
+		V["next_raid"] = now + rng.randf_range(float(R["every_h"][0]), float(R["every_h"][1])) * 3600.0
+	if V["raid"].is_empty() and now >= float(V["next_raid"]) and V["residents"].size() >= 3:
+		V["raid"] = {"at": now, "deadline": now + float(R["grace_h"]) * 3600.0, "strength": raid_strength(db, b)}
+		out.append("raid")
+	if not V["raid"].is_empty() and now > float(V["raid"]["deadline"]):
+		# nobody defended in time: the guards fight it out on their own
+		var won := defense(db, b) >= float(V["raid"]["strength"])
+		raid_result(db, b, won, now)
+		out.append("raid_won" if won else "raid_lost")
+	var VI: Dictionary = H["visitors"]
+	if float(V["next_visitor"]) <= 0.0:
+		V["next_visitor"] = now + rng.randf_range(float(VI["every_h"][0]), float(VI["every_h"][1])) * 3600.0
+	if not V["visitor"].is_empty() and now > float(V["visitor"]["until"]):
+		V["visitor"] = {}
+	if V["visitor"].is_empty() and now >= float(V["next_visitor"]):
+		V["next_visitor"] = now + rng.randf_range(float(VI["every_h"][0]), float(VI["every_h"][1])) * 3600.0
+		var kinds: Array = VI["kinds"].keys()
+		kinds.sort()
+		var kind: String = kinds[rng.randi() % kinds.size()]
+		var vis := {"kind": kind, "until": now + float(VI["stay_h"]) * 3600.0}
+		match kind:
+			"trader":
+				var it := Progress.roll_item(db, rng, "ruins", 1)
+				vis["item"] = it
+				vis["price"] = int(Progress.PRICES[it["r"]] / 2)
+			"collector":
+				var hs := heroes(b)
+				if hs.is_empty():
+					kind = "bard"
+					vis["kind"] = "bard"
+				else:
+					vis["rid"] = int(hs[rng.randi() % hs.size()]["id"])
+		V["visitor"] = vis
+		out.append("visitor")
+	return out
+
+
+static func raid_result(db: DataDB, b: Dictionary, won: bool, now: float) -> Dictionary:
+	var V: Dictionary = b["village"]
+	var R: Dictionary = db.act["home"]["raids"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(now)
+	var out := {"won": won}
+	if won:
+		var g := rng.randi_range(int(R["reward"]["gold"][0]), int(R["reward"]["gold"][1]))
+		var s := rng.randi_range(int(R["reward"]["salvage"][0]), int(R["reward"]["salvage"][1]))
+		b["gold"] = int(b["gold"]) + g
+		b["salvage"] = int(b["salvage"]) + s
+		V["raids_won"] = int(V.get("raids_won", 0)) + 1
+		out["gold"] = g
+		out["salvage"] = s
+	else:
+		var blds: Array = []
+		for k in V["buildings"]:
+			if k != "lumber":
+				blds.append(k)
+		if blds.is_empty():
+			blds.append("lumber")
+		var hit: String = blds[rng.randi() % blds.size()]
+		V["burned"][hit] = now + float(R["burn_h"]) * 3600.0
+		out["burned"] = hit
+	V["raid"] = {}
+	V["next_raid"] = now + rng.randf_range(float(R["every_h"][0]), float(R["every_h"][1])) * 3600.0
+	return out
+
+
+# ------------------------------------------------------------------ decorations, festivals, visitors, the militia
+static func buy_decor(db: DataDB, b: Dictionary, id: String, at: Vector2) -> bool:
+	var D: Dictionary = db.act["home"]["decor"].get(id, {})
+	if D.is_empty() or not Progress.spend(b, "gold", int(D["cost"])):
+		return false
+	b["village"]["decor"].append({"id": id, "x": at.x, "y": at.y})
+	return true
+
+
+static func remove_decor(db: DataDB, b: Dictionary, idx: int) -> void:
+	var d: Array = b["village"]["decor"]
+	if idx >= 0 and idx < d.size():
+		b["gold"] = int(b["gold"]) + int(db.act["home"]["decor"][d[idx]["id"]]["cost"]) / 2
+		d.remove_at(idx)
+
+
+static func festival_active(b: Dictionary, now: float) -> bool:
+	return float(b["village"].get("festival_until", 0.0)) > now
+
+
+static func start_festival(db: DataDB, b: Dictionary, now: float) -> bool:
+	var F: Dictionary = db.act["home"]["festival"]
+	if festival_active(b, now) or not Progress.spend(b, "gold", int(F["cost"])):
+		return false
+	b["village"]["festival_until"] = now + float(F["hours"]) * 3600.0
+	b["fest_luck"] = int(F["luck"])
+	return true
+
+
+static func visitor_accept(db: DataDB, b: Dictionary) -> String:
+	var V: Dictionary = b["village"]
+	var vis: Dictionary = V["visitor"]
+	if vis.is_empty():
+		return ""
+	match str(vis["kind"]):
+		"trader":
+			if not Progress.spend(b, "gold", int(vis["price"])):
+				return ""
+			Progress.new_item(b, vis["item"]["id"], vis["item"]["r"], int(b["runs"]))
+			V["visitor"] = {}
+			return "Bought %s." % Progress.item_name(db, vis["item"])
+		"bard":
+			var hidden: Array = []
+			for s in db.act["synergies"]:
+				if not b["journal"]["synergies"].has(s["id"]):
+					hidden.append(s)
+			Progress.add_xp(b, db, 40)
+			V["visitor"] = {}
+			if hidden.is_empty():
+				return "The bard sings of your deeds. +40 XP."
+			var s: Dictionary = hidden[0]
+			b["journal"]["synergies"][s["id"]] = 0
+			return "The bard sings of %s: %s. +40 XP." % [s["name"], s["desc"]]
+		"collector":
+			var rid := int(vis.get("rid", -1))
+			for r in V["residents"]:
+				if int(r["id"]) == rid:
+					V["residents"].erase(r)
+					b["sealed"].append({"seed": randi(), "found": int(b["runs"]), "tier": "sealed_aged"})
+					V["visitor"] = {}
+					return "%s leaves with the collector. An Aged sealed booster is in your vault." % r["name"]
+	return ""
+
+
+## The militia: when you can't (or won't) pay for boosters, up to 20 ordinary residents march as an army. They can die.
+static func draft_army(db: DataDB, b: Dictionary) -> Dictionary:
+	var V: Dictionary = b["village"]
+	var picks: Array = []
+	for r in V["residents"]:
+		if not r.get("hero", false) and picks.size() < int(db.act["home"]["draft"]["max"]):
+			picks.append(r)
+	if picks.size() < 3:
+		return {}
+	var groups := {}
+	for r in picks:
+		var key: String = r["cls"]
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(r)
+	var cards: Array = [{"k": "faction", "f": "militia", "r": "common", "fin": ""}]
+	var order: Array = []
+	for key in groups:
+		cards.append({"k": "unit", "cls": key, "name": db.units_a[key]["name"], "n": groups[key].size(), "r": "common", "fin": ""})
+		order.append(groups[key])
+	for r in picks:
+		V["residents"].erase(r)
+	var army := {"seed": randi(), "tier": "recruit", "faction": "militia", "cards": cards, "name": "Village Militia", "drafted": order, "power": 0}
+	army["power"] = ArmyGen.power(db, army)
+	return army
+
+
+static func season(db: DataDB, now: float) -> String:
+	var m := int(Time.get_datetime_dict_from_unix_time(int(now))["month"])
+	for s in db.act["home"]["seasons"]:
+		if (db.act["home"]["seasons"][s]["months"] as Array).has(m):
+			return s
+	return "spring"
 
 
 ## Brings the village up to `now` (offline time capped). Whole units move from the bank into the profile.
@@ -306,6 +566,18 @@ static func accrue(db: DataDB, b: Dictionary, now: float) -> Dictionary:
 		return got
 	var rt := rates(db, b)
 	var bank: Dictionary = V["bank"]
+	# a hero managing the forge (Legendary or better) turns out a piece of gear every 12 hours
+	var fm := manager_of(b, "forge")
+	if not fm.is_empty() and db.arar_index(fm["r"]) >= 4 and V["buildings"].has("forge"):
+		V["forge_t"] = float(V.get("forge_t", 0.0)) + hours
+		var every := float(db.act["home"]["managers"]["special"]["forge"]["every_h"])
+		while float(V["forge_t"]) >= every and b["stash"].size() < int(db.act["progression"]["stash_size"]):
+			V["forge_t"] = float(V["forge_t"]) - every
+			var rng := RandomNumberGenerator.new()
+			rng.seed = int(now) + b["stash"].size()
+			var it := Progress.roll_item(db, rng, "ruins", 1)
+			Progress.new_item(b, it["id"], it["r"], int(b["runs"]))
+			got["forged"] = int(got.get("forged", 0)) + 1
 	for k in rt:
 		bank[k] = float(bank.get(k, 0.0)) + float(rt[k]) * hours
 		var whole := int(floor(float(bank[k])))

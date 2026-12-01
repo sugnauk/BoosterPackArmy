@@ -1933,7 +1933,224 @@
    "the Grim",
    "Swiftfoot",
    "the Kind"
-  ]
+  ],
+  "raids": {
+   "every_h": [
+    6,
+    12
+   ],
+   "grace_h": 2,
+   "waves": 3,
+   "per_wave": [
+    6,
+    10
+   ],
+   "burn_h": 24,
+   "reward": {
+    "gold": [
+     60,
+     140
+    ],
+    "salvage": [
+     4,
+     10
+    ]
+   },
+   "max_defenders": 30
+  },
+  "managers": {
+   "legendary": 0.5,
+   "mythic": 0.75,
+   "secret": 1.0,
+   "other": 0.25,
+   "special": {
+    "forge": {
+     "desc": "Forges a piece of gear every 12 hours",
+     "every_h": 12
+    },
+    "market": {
+     "desc": "Trades for salvage (+1/h)",
+     "salvage": 1.0
+    },
+    "dock": {
+     "desc": "Pearl divers (+3 gold/h)",
+     "gold": 3.0
+    },
+    "quarry": {
+     "desc": "Gem seams (+0.5 salvage/h)",
+     "salvage": 0.5
+    },
+    "training": {
+     "desc": "Drill master (+4 XP/h)",
+     "xp": 4.0
+    },
+    "watchtower": {
+     "desc": "Raids are 30% weaker",
+     "raid": 0.3
+    },
+    "lumber": {
+     "desc": "Fine timber (+2 gold/h)",
+     "gold": 2.0
+    }
+   }
+  },
+  "decor": {
+   "banner": {
+    "name": "Banner",
+    "cost": 40,
+    "sprite": "home/lamp",
+    "flag": true
+   },
+   "statue": {
+    "name": "Statue",
+    "cost": 150,
+    "sprite": "buildings/statue"
+   },
+   "flowers": {
+    "name": "Flower bed",
+    "cost": 30,
+    "sprite": "props/bush"
+   },
+   "well": {
+    "name": "Well",
+    "cost": 120,
+    "sprite": "props/well"
+   },
+   "lamp": {
+    "name": "Lamp post",
+    "cost": 50,
+    "sprite": "home/lamp",
+    "light": true
+   },
+   "tree": {
+    "name": "Tree",
+    "cost": 25,
+    "sprite": "props/tree_marsh"
+   },
+   "shrine": {
+    "name": "Shrine",
+    "cost": 200,
+    "sprite": "props/bless_shrine",
+    "light": true
+   }
+  },
+  "festival": {
+   "cost": 300,
+   "hours": 1.0,
+   "work": 0.25,
+   "luck": 1
+  },
+  "draft": {
+   "max": 20
+  },
+  "visitors": {
+   "every_h": [
+    4,
+    8
+   ],
+   "stay_h": 6,
+   "kinds": {
+    "trader": {
+     "name": "Travelling Trader",
+     "desc": "Sells one piece of gear at half price"
+    },
+    "bard": {
+     "name": "Wandering Bard",
+     "desc": "Sings of a hidden synergy (reveals one) and leaves 40 XP"
+    },
+    "collector": {
+     "name": "Secret-Card Collector",
+     "desc": "Offers an Aged sealed booster for one of your heroes"
+    }
+   }
+  },
+  "unlocks": {
+   "pack_tiers": {
+    "veteran": 1,
+    "elite": 2,
+    "royal": 3
+   },
+   "regions": {
+    "frostreach": 1,
+    "stormsteppe": 2,
+    "kiln": 3,
+    "drowned": 4
+   }
+  },
+  "seasons": {
+   "winter": {
+    "months": [
+     12,
+     1,
+     2
+    ],
+    "tint": [
+     0.9,
+     0.95,
+     1.08
+    ],
+    "weather": [
+     "snow",
+     "snow",
+     "clear",
+     "fog"
+    ]
+   },
+   "spring": {
+    "months": [
+     3,
+     4,
+     5
+    ],
+    "tint": [
+     1.0,
+     1.04,
+     0.98
+    ],
+    "weather": [
+     "clear",
+     "rain",
+     "clear",
+     "clear"
+    ]
+   },
+   "summer": {
+    "months": [
+     6,
+     7,
+     8
+    ],
+    "tint": [
+     1.06,
+     1.02,
+     0.92
+    ],
+    "weather": [
+     "clear",
+     "clear",
+     "heat",
+     "clear"
+    ]
+   },
+   "autumn": {
+    "months": [
+     9,
+     10,
+     11
+    ],
+    "tint": [
+     1.06,
+     0.96,
+     0.86
+    ],
+    "weather": [
+     "rain",
+     "fog",
+     "clear",
+     "clear"
+    ]
+   }
+  }
  },
  "run": {
   "zones": [
