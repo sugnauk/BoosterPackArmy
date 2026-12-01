@@ -86,7 +86,30 @@ static func squad_of_cards(army: Dictionary) -> Array:
 	return out
 
 
+static func faction_name(db: DataDB, f: String) -> String:
+	if db.deck_f.has(f):
+		return db.deck_f[f]["name"]
+	if db.factions_a.has(f):
+		return db.factions_a[f]["name"]
+	return "Monster Host" if f == "monster" else f.capitalize()
+
+
+static func faction_color(db: DataDB, f: String) -> Color:
+	var c: Array = [140, 140, 150]
+	if db.deck_f.has(f):
+		c = db.deck_f[f]["colors"][0]
+	elif db.factions_a.has(f):
+		c = db.factions_a[f]["color"]
+	return Color8(int(c[0]), int(c[1]), int(c[2]))
+
+
+static func unit_name(db: DataDB, cls: String) -> String:
+	return db.units_a[cls]["name"] if db.units_a.has(cls) else cls.capitalize()
+
+
 static func hero_label(db: DataDB, c: Dictionary, fid: String) -> String:
+	if c.has("src"):
+		return "%s %s" % [str(c["r"]).capitalize(), DeckCards.title(db, c)]
 	var fin := ""
 	if str(c.get("fin", "")) != "":
 		fin = db.act["finishes"][c["fin"]]["name"] + " "

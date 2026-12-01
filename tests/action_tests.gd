@@ -356,7 +356,7 @@ func test_home() -> void:
 	var big := _bpa()
 	for k in 400:
 		HomeRules.add_resident(db, big, "militia", "infantry", "common", "", {}, 1)
-	ok(HomeRules.tier(db, big) == 5, "400 residents make a city")
+	ok(db.act["home"]["tiers"][HomeRules.tier(db, big)]["name"] == "Megacity", "400 residents make a Megacity")
 	var t0 := Time.get_ticks_usec()
 	for k in 100:
 		HomeRules.rates(db, big)

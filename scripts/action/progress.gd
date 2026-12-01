@@ -600,3 +600,51 @@ static func start_draft(db: DataDB, b: Dictionary, region: String, seed_: int) -
 		"contract": RunRules.roll_contract(db, seed_), "champions": HomeRules.take_champions(db, b), "insured": false}
 	b["region"] = region
 	return true
+
+
+# ------------------------------------------------------------------ the deckbuilder run pays the village
+## Banks village gold for the run, and after a victory moves the survivors on the board into the village
+## (commanders, Legendary+ and finished cards as heroes). Records the run in the Hall of Fame.
+static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictionary:
+	var P: Dictionary = db.deck_run["village_pay"]
+	var waves := run.claimed.size()
+	var bosses := 0
+	for w in run.claimed:
+		if run.plan[int(w) - 1]["boss"] != "":
+			bosses += 1
+	var gold := waves * int(P["per_wave"]) + bosses * int(P["per_boss"]) + (int(P["win"]) if run.won_run else 0)
+	b["gold"] = int(b["gold"]) + gold
+	var residents := 0
+	var heroes := 0
+	var cards: Array = []
+	for d in run.deployed():
+		cards.append(d["card"])
+	if run.won_run:
+		for d in run.deployed():
+			var c: Dictionary = d["card"]
+			var st := DeckCards.stats(db, c)
+			var f: String = c["id"] if c["src"] != "monster" else "monster"
+			var cls := "archer" if st["role"] == "back" else "infantry"
+			var hero: bool = c["src"] == "commander" or DeckCards.rar_i(c["r"]) >= 4 or str(c.get("fin", "")) != ""
+			var n := mini(12, int(ceil(int(d["troops"]) / 5.0)))
+			for k in n:
+				var r := HomeRules.add_resident(db, b, f, cls, c["r"], str(c.get("fin", "")), c if (hero and k == 0) else {}, int(b["runs"]))
+				r["sprite"] = st["sprite"]
+				r["unit"] = st["name"]
+				residents += 1
+				if hero and k == 0:
+					heroes += 1
+	for fid in run.beaten:
+		b["journal"]["factions"][fid] = int(b["journal"]["factions"].get(fid, 0)) + 1
+	var score := waves * 100 + bosses * 250 + run.kills_total + (500 if run.won_run else 0)
+	var hall: Array = b["hall"]
+	var entry := {"deck": true, "won": run.won_run, "waves": waves, "kills": run.kills_total, "lost": run.lost_total, "score": score,
+		"seed": run.seed, "cards": cards.slice(0, 12), "extracted": run.won_run, "time": 0, "region": ""}
+	hall.append(entry)
+	hall.sort_custom(func(x, y): return int(x["score"]) > int(y["score"]))
+	if hall.size() > 12:
+		hall.resize(12)
+	b["runs"] = int(b["runs"]) + 1
+	b["records"]["extractions" if run.won_run else "deaths"] = int(b["records"]["extractions" if run.won_run else "deaths"]) + 1
+	add_xp(b, db, waves * 40 + bosses * 120)
+	return {"gold": gold, "residents": residents, "heroes": heroes, "score": score}

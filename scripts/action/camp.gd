@@ -8,7 +8,7 @@ signal to_village
 
 var db: DataDB
 var b: Dictionary
-var tab := "expedition"
+var tab := "play"
 var content: VBoxContainer
 var header: Label
 var xp_bar: ProgressBar
@@ -21,7 +21,8 @@ signal changed
 signal place_decor(id: String)
 signal edit_decor
 signal raid_start
-const TABS := [["expedition", "Expedition"], ["village", "Village"], ["heroes", "Heroes"], ["general", "General"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
+signal start_run(seed: int)
+const TABS := [["play", "Play"], ["village", "Village"], ["heroes", "Heroes"], ["general", "General"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
 	["binder", "Binder"], ["journal", "Journal"], ["hall", "Hall of Fame"], ["prestige", "Prestige"], ["settings", "Settings"]]
 
 
@@ -278,7 +279,7 @@ func _tab_expedition() -> void:
 				_save_refresh()
 			var cb := UIKit.button("Marching" if picked else "Take", toggle_c, 15, Vector2(110, 42))
 			_row("%s %s (%s, %d stars)" % [r["name"], HomeRules.hero_label(db, r.get("card", {"k": "unit", "name": r["cls"], "r": r["r"], "fin": r["fin"]}), r["f"]),
-				db.factions_a[r["f"]]["name"], int(r.get("stars", 1))], UIKit.GOLD if picked else db.arar_color(r["r"]), [cb])
+				HomeRules.faction_name(db, r["f"]), int(r.get("stars", 1))], UIKit.GOLD if picked else db.arar_color(r["r"]), [cb])
 	if int(b.get("charms", 0)) > 0:
 		var tc := func() -> void:
 			b["use_charm"] = not b.get("use_charm", false)
@@ -335,6 +336,24 @@ func _chose(idx: int, armies: Array) -> void:
 
 
 # ------------------------------------------------------------------ general
+func _tab_play() -> void:
+	_h("Booster Pack Army")
+	_p("Each run: ten waves against armies from history, prehistory, myth and the future. Before each wave you open a booster, keep up to two cards, and arrange your army on the board. Armies grow huge, and troops die for good. Bosses on waves 5 and 10 drop premium boosters.", UIKit.INK, 15)
+	_p("Runs pay the village in gold (more for each wave and boss), and after a victory the survivors on your board move in.", UIKit.DIM, 14)
+	var go := func() -> void:
+		start_run.emit(randi() % 1000000)
+	content.add_child(UIKit.button("START A RUN", go, 26, Vector2(320, 70)))
+	var deck_runs: Array = b["hall"].filter(func(e): return e.get("deck", false))
+	if not deck_runs.is_empty():
+		_h("Best runs")
+		for e in deck_runs.slice(0, 5):
+			var sd := int(e["seed"])
+			var again := func() -> void:
+				start_run.emit(sd)
+			_row("%s: waves %d, score %d, seed %d" % ["Victory" if e["won"] else "Fell", int(e["waves"]), int(e["score"]), sd], UIKit.INK,
+				[UIKit.button("Replay seed", again, 14, Vector2(130, 40))])
+
+
 func _tab_general() -> void:
 	_h("Class")
 	var cur: String = b.get("gen_class", "warlord")
@@ -480,6 +499,15 @@ func _tab_hall() -> void:
 	if b["hall"].is_empty():
 		_p("No expeditions yet.", UIKit.DIM)
 	for e in b["hall"]:
+		if e.get("deck", false):
+			_p("%s  Waves %d/%d, %d enemies slain, %d troops lost, score %d (seed %d)" % ["VICTORY" if e["won"] else "Fell", int(e["waves"]), int(db.deck_run["waves"]),
+				int(e["kills"]), int(e["lost"]), int(e["score"]), int(e["seed"])], UIKit.GREEN if e["won"] else UIKit.RED, 16)
+			var ds := HFlowContainer.new()
+			ds.add_theme_constant_override("h_separation", 2)
+			for cc in e.get("cards", []):
+				ds.add_child(DeckCardView.new().setup(cc, 0.6))
+			content.add_child(ds)
+			continue
 		var a: Dictionary = e["army"]
 		var Rg: Dictionary = db.act["regions"].get(e["region"], {"name": "?"})
 		_p("%s  %s in %s, %d:%02d, %d kills%s, score %d" % ["EXTRACTED" if e["extracted"] else "Fell", a["name"], Rg["name"], int(e["time"]) / 60,
@@ -663,7 +691,7 @@ func _tab_village() -> void:
 				ob.select(k)
 		var rid := int(r["id"])
 		ob.item_selected.connect(func(k: int): HomeRules.set_job(db, b, rid, job_ids[k]); Game.save(); changed.emit())
-		var who := "%s%s, %s %s" % ["HERO " if r.get("hero", false) else "", r["name"], db.factions_a[r["f"]]["name"], db.units_a[r["cls"]]["name"]]
+		var who := "%s%s, %s %s" % ["HERO " if r.get("hero", false) else "", r["name"], HomeRules.faction_name(db, r["f"]), HomeRules.unit_name(db, r["cls"])]
 		_row(who, db.arar_color(r["r"]) if r.get("hero", false) or db.arar_index(r["r"]) >= 2 else UIKit.INK, [ob])
 
 
@@ -680,7 +708,10 @@ func _tab_heroes() -> void:
 	sorted_h.sort_custom(func(x, y): return db.arar_index(x["r"]) > db.arar_index(y["r"]))
 	for r in sorted_h:
 		var col := VBoxContainer.new()
-		col.add_child(ACard.new().setup(r.get("card", {"k": "unit", "cls": r["cls"], "name": r["name"], "n": 1, "r": r["r"], "fin": r["fin"]}), r["f"], 1.0, true))
+		if r.has("card") and (r["card"] as Dictionary).has("src"):
+			col.add_child(DeckCardView.new().setup(r["card"], 1.0))
+		else:
+			col.add_child(ACard.new().setup(r.get("card", {"k": "unit", "cls": r["cls"], "name": r["name"], "n": 1, "r": r["r"], "fin": r["fin"]}), r["f"], 1.0, true))
 		var nl := UIKit.label(str(r["name"]), 12, db.arar_color(r["r"]), HORIZONTAL_ALIGNMENT_CENTER)
 		nl.custom_minimum_size = Vector2(72, 0)
 		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -695,7 +726,7 @@ func _tab_heroes() -> void:
 	for k in range(lost.size() - 1, maxi(-1, lost.size() - 31), -1):
 		var L: Dictionary = lost[k]
 		var col2 := VBoxContainer.new()
-		var cv := ACard.new().setup(L["card"], L["f"], 0.8, true)
+		var cv: Control = DeckCardView.new().setup(L["card"], 0.8) if (L["card"] as Dictionary).has("src") else ACard.new().setup(L["card"], L["f"], 0.8, true)
 		cv.modulate = Color(0.4, 0.37, 0.37)
 		col2.add_child(cv)
 		var ll := UIKit.label(str(L["why"]), 11, UIKit.RED, HORIZONTAL_ALIGNMENT_CENTER)
