@@ -52,8 +52,8 @@ func setup(army_: Dictionary, player: bool) -> UnitGroup:
 func _representatives() -> Array:
 	var cards: Array = army.get("cards", []).duplicate()
 	cards.sort_custom(func(a, b):
-		if a.get("holo", false) != b.get("holo", false):
-			return a.get("holo", false)
+		if a.get("lead", false) != b.get("lead", false):
+			return a.get("lead", false)
 		return DataDB.RARITIES.find(Data.type_def(a["t"])["rarity"]) > DataDB.RARITIES.find(Data.type_def(b["t"])["rarity"]))
 	return cards.slice(0, OFFSETS.size())
 
@@ -75,6 +75,8 @@ func rebuild() -> void:
 		spr.position = OFFSETS[i]
 		if not is_player:
 			spr.modulate = Color(1.0, 0.82, 0.82)
+		elif c.get("fin", "") == "holo":
+			spr.modulate = Color(1.1, 1.05, 1.2)
 		elif c.get("gild", false):
 			spr.modulate = Color(1.15, 1.05, 0.8)
 		spr.set_meta("vet", int(c.get("sc", 0)))

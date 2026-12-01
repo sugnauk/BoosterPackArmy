@@ -22,7 +22,18 @@ func _ready() -> void:
 	Game.save_path = "user://flow_profile.json"
 	Game.new_profile()
 	var starter := int(Game.p["village"]["armies"][0]["id"])
+	# Village economy: a second army fishes for three hours of simulated time, then supplies are bought.
+	var fisher := PackRules.open_pack(Data, {"uid": 1, "f": "tide", "tier": "field", "seed": 77}, Game.take_uids(20))
+	fisher["job"] = "fishing"
+	Game.p["village"]["armies"].append(fisher)
+	Game.p["silver"] = 0.0
+	Game.p["village"]["last_tick"] = GameState.now() - 3.0 * 3600.0
+	var earned := Game.accrue(GameState.now())
+	check(earned > 30.0, "three hours of fishing earn Silver (%.0f)" % earned)
+	check(Game.buy_supply("rations") and Game.buy_supply("armor"), "Silver buys a rations crate and armour")
 	Game.start_expedition([starter], [], 2285999451)
+	check(int(Game.field_armies()[0]["rations"]) == int(Data.exp_cfg("start_rations")) + 5 and int(Game.field_armies()[0]["armor"]) == 1, "the supplies went out with the army")
+	check(not Game.find_village_army(int(fisher["id"])).is_empty(), "the fishing army stayed home, safe")
 	var ex := Expedition.new()
 	add_child(ex)
 	await get_tree().process_frame

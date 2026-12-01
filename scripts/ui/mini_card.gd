@@ -41,13 +41,15 @@ func setup(f: Dictionary, side_: int, index_: int) -> MiniCard:
 	var gem := UIKit.tex_rect(UIKit.gem(t["rarity"]), 1.6)
 	gem.position = Vector2(SIZE.x - 19, 3)
 	add_child(gem)
-	if f.get("holo", false):
+	var fm := UIKit.finish_material(f.get("src", {}).get("fin", ""))
+	if fm:
 		var h := ColorRect.new()
-		h.material = UIKit.holo_material()
+		h.material = fm
 		h.size = SIZE - Vector2(4, 4)
 		h.position = Vector2(2, 2)
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(h)
+	if f.get("lead", false):
 		var c := UIKit.tex_rect(UIKit.icon("crown"), 1.6)
 		c.position = Vector2(3, 3)
 		add_child(c)

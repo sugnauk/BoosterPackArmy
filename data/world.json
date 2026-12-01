@@ -190,85 +190,84 @@
   "field": {
    "name": "Buried Pack",
    "size": [
-    6,
+    4,
     7
    ],
-   "holo": 0.35,
    "weights": {
     "common": 60,
     "uncommon": 27,
     "rare": 10,
     "epic": 2.5,
     "legendary": 0.5
-   }
+   },
+   "finish_mult": 1.0
   },
   "ruin": {
    "name": "Ruin Pack",
    "size": [
-    7,
+    5,
     8
    ],
-   "holo": 0.45,
    "weights": {
     "common": 50,
     "uncommon": 30,
     "rare": 14,
     "epic": 5,
     "legendary": 1
-   }
+   },
+   "finish_mult": 1.2
   },
   "camp": {
    "name": "War Chest",
    "size": [
-    7,
+    5,
     9
    ],
-   "holo": 0.55,
    "weights": {
     "common": 45,
     "uncommon": 30,
     "rare": 17,
     "epic": 6,
     "legendary": 2
-   }
+   },
+   "finish_mult": 1.3
   },
   "night": {
    "name": "Moonlit Pack",
    "size": [
-    8,
-    9
+    6,
+    10
    ],
-   "holo": 0.7,
    "weights": {
     "common": 35,
     "uncommon": 32,
     "rare": 20,
     "epic": 10,
     "legendary": 3
-   }
+   },
+   "finish_mult": 1.6
   },
   "crown": {
    "name": "Crown Pack",
    "size": [
-    9,
+    8,
     10
    ],
-   "holo": 1.0,
    "weights": {
     "common": 20,
     "uncommon": 30,
     "rare": 28,
     "epic": 15,
     "legendary": 7
-   }
+   },
+   "finish_mult": 2.0
   },
   "cursed": {
    "name": "Cursed Pack",
    "size": [
-    6,
-    7
+    4,
+    6
    ],
-   "holo": 0.5,
    "weights": {
     "common": 30,
     "uncommon": 30,
@@ -277,30 +276,30 @@
     "legendary": 3
    },
    "guarantee": "epic",
-   "cursed": true
+   "cursed": true,
+   "finish_mult": 1.5
   },
   "warlord": {
    "name": "Warlord's Hoard",
    "size": [
-    8,
-    9
+    6,
+    10
    ],
-   "holo": 0.9,
    "weights": {
     "common": 25,
     "uncommon": 32,
     "rare": 25,
     "epic": 13,
     "legendary": 5
-   }
+   },
+   "finish_mult": 1.5
   },
   "legend": {
    "name": "Legend's Pack",
    "size": [
-    8,
-    9
+    7,
+    10
    ],
-   "holo": 1.0,
    "weights": {
     "common": 30,
     "uncommon": 30,
@@ -308,7 +307,8 @@
     "epic": 12,
     "legendary": 3
    },
-   "force_legend": true
+   "force_legend": true,
+   "finish_mult": 2.0
   }
  },
  "village_tiers": [
@@ -338,28 +338,6 @@
    "storage": 8
   }
  ],
- "jobs": {
-  "idle": {
-   "name": "Rest",
-   "text": "Resting by the fire."
-  },
-  "farm": {
-   "name": "Farm",
-   "text": "+4 rations for every army that sets out."
-  },
-  "forge": {
-   "name": "Forge",
-   "text": "1 armour token for a departing army (blocks its first hit)."
-  },
-  "scout": {
-   "name": "Scout",
-   "text": "Reveals 2 buried packs on the next map."
-  },
-  "guard": {
-   "name": "Guard",
-   "text": "+2 storehouse space."
-  }
- },
  "expedition": {
   "max_armies": 4,
   "satchel": 3,
@@ -418,8 +396,8 @@
   },
   "dew": {
    "name": "Moon-dewed",
-   "text": "Dug by moonlight: +15% leader chance.",
-   "holo_add": 0.15
+   "text": "Dug by moonlight: foil and holo are twice as likely.",
+   "finish_mult": 2.0
   }
  },
  "traits": {
@@ -719,5 +697,110 @@
   "Open the pack from the Packs button. Each pack is a whole army.",
   "Enemy armies roam the land. Touch one to fight. Cards that die are gone for good.",
   "Walk an army back to the campfire and send it home to keep it safe forever."
- ]
+ ],
+ "min_pack_size": 4,
+ "finishes": {
+  "foil": {
+   "name": "Foil",
+   "chance": 0.08,
+   "atk": 1,
+   "hp": 0,
+   "text": "+1 ATK"
+  },
+  "holo": {
+   "name": "Holo",
+   "chance": 0.03,
+   "atk": 1,
+   "hp": 2,
+   "text": "+1 ATK, +2 HP"
+  }
+ },
+ "activities": {
+  "idle": {
+   "name": "Rest",
+   "text": "Resting by the fire: +morale, no Silver.",
+   "rate": 0.0,
+   "aff": []
+  },
+  "fishing": {
+   "name": "Fishing",
+   "text": "Fish the rivers and shore. Tide and Marsh armies excel.",
+   "rate": 1.0,
+   "aff": [
+    "tide",
+    "marsh"
+   ]
+  },
+  "gathering": {
+   "name": "Gathering",
+   "text": "Forage herbs and berries. Marsh and Steppe armies excel.",
+   "rate": 1.0,
+   "aff": [
+    "marsh",
+    "steppe"
+   ]
+  },
+  "woodcutting": {
+   "name": "Woodcutting",
+   "text": "Fell timber. Frost armies excel.",
+   "rate": 1.0,
+   "aff": [
+    "frost"
+   ]
+  },
+  "mining": {
+   "name": "Mining",
+   "text": "Dig clay and ore. Kiln armies excel.",
+   "rate": 1.0,
+   "aff": [
+    "kiln"
+   ]
+  },
+  "hunting": {
+   "name": "Hunting",
+   "text": "Hunt game. Steppe and Frost armies excel.",
+   "rate": 1.0,
+   "aff": [
+    "steppe",
+    "frost"
+   ]
+  },
+  "guard": {
+   "name": "Guard",
+   "text": "Watch the storehouse: repels raids, +2 storage, earns a little.",
+   "rate": 0.4,
+   "aff": []
+  }
+ },
+ "economy": {
+  "silver_per_hour": 12.0,
+  "affinity": 1.5,
+  "offline_cap_hours": 8.0,
+  "cards_norm": 6,
+  "building_cost": 40,
+  "building_step": 20,
+  "storage_cost": 25
+ },
+ "supplies": {
+  "rations": {
+   "name": "Rations crate",
+   "text": "+5 rations for every army that sets out.",
+   "cost": 10
+  },
+  "armor": {
+   "name": "Armour token",
+   "text": "Blocks the first hit on one army.",
+   "cost": 15
+  },
+  "camp_kit": {
+   "name": "Camp kit",
+   "text": "Make one camp for free.",
+   "cost": 8
+  },
+  "scout_map": {
+   "name": "Scout's map",
+   "text": "Reveals 2 buried packs on the next map.",
+   "cost": 12
+  }
+ }
 }

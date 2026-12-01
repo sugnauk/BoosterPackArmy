@@ -45,11 +45,14 @@ func _demo(q: String) -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
 	if q.contains("demo=pack"):
-		# Find a seed that rolls a leader, so the holo moment shows.
+		# Find a seed with both a foil and a holo, so every finish shows.
 		var army := {}
-		for s in 200:
+		for s in 400:
 			army = PackRules.open_pack(Data, {"f": "frost", "tier": "night", "seed": 1000 + s}, 1)
-			if not PackRules.leader_of(army).is_empty():
+			var fins := {}
+			for c in army["cards"]:
+				fins[c["fin"]] = true
+			if fins.has("foil") and fins.has("holo"):
 				break
 		var pv := PackView.new()
 		layer.add_child(pv)
@@ -57,7 +60,9 @@ func _demo(q: String) -> void:
 		pv.finished.connect(func(): get_tree().reload_current_scene())
 	else:
 		var mine := PackRules.starter_army(Data, 1, 3)
-		mine["cards"][0]["holo"] = true
+		mine["cards"][0]["lead"] = true
+		mine["cards"][1]["fin"] = "foil"
+		mine["cards"][2]["fin"] = "holo"
 		mine["cards"][1]["sc"] = 2
 		var other := PackRules.open_pack(Data, {"f": "kiln", "tier": "camp", "seed": 77}, 500)
 		other["boss"] = "thorns"

@@ -1,6 +1,7 @@
 class_name PackRules
 extends RefCounted
-## Pure, seeded pack generation. A sealed pack is {uid, f (faction), tier, seed};
+## Pure, seeded pack generation. Every pack's last card is its leader; any card may roll a foil or holo finish.
+## A sealed pack is {uid, f (faction), tier, seed};
 ## opening it with the same seed always yields the same army.
 
 const FIRST := ["Brenna", "Oskar", "Mira", "Tamsin", "Ulf", "Sanna", "Idris", "Kaya", "Bram", "Yara", "Halvar", "Noor",
@@ -37,9 +38,22 @@ static func odds(db: DataDB, faction: String, tier: String, cond: String = "fine
 	return out
 
 
-static func holo_chance(db: DataDB, pack: Dictionary) -> float:
-	var base := float(db.tier(pack["tier"]).get("holo", 0.0))
-	return clampf(base + float(db.world["conditions"].get(pack.get("cond", "fine"), {}).get("holo_add", 0.0)), 0.0, 1.0)
+## Per-card chances of a foil or holo finish in this pack: {foil, holo}.
+static func finish_odds(db: DataDB, pack: Dictionary) -> Dictionary:
+	var mult := float(db.tier(pack.get("tier", "field")).get("finish_mult", 1.0))
+	mult *= float(db.world["conditions"].get(pack.get("cond", "fine"), {}).get("finish_mult", 1.0))
+	var out := {}
+	for f in db.world["finishes"]:
+		out[f] = clampf(float(db.world["finishes"][f]["chance"]) * mult, 0.0, 0.5)
+	return out
+
+
+## Pack size range after its wrapper condition, never below the minimum: [lo, hi].
+static func size_range(db: DataDB, pack: Dictionary) -> Array:
+	var r: Array = db.tier(pack.get("tier", "field")).get("size", [4, 7])
+	var adj := int(db.world["conditions"].get(pack.get("cond", "fine"), {}).get("size", 0))
+	var mn := int(db.world.get("min_pack_size", 4))
+	return [maxi(mn, int(r[0]) + adj), maxi(mn, int(r[1]) + adj)]
 
 
 static func roll_trait(rng: RandomNumberGenerator, db: DataDB) -> String:
@@ -56,8 +70,8 @@ static func card_name(rng: RandomNumberGenerator, db: DataDB, tid: String) -> St
 	return "%s %s" % [FIRST[rng.randi() % FIRST.size()], eps[rng.randi() % eps.size()]]
 
 
-static func make_card(rng: RandomNumberGenerator, db: DataDB, tid: String, uid: int, holo: bool) -> Dictionary:
-	return {"uid": uid, "t": tid, "n": card_name(rng, db, tid), "holo": holo, "sc": 0, "b": 0, "k": 0}
+static func make_card(rng: RandomNumberGenerator, db: DataDB, tid: String, uid: int, lead: bool) -> Dictionary:
+	return {"uid": uid, "t": tid, "n": card_name(rng, db, tid), "lead": lead, "fin": "", "sc": 0, "b": 0, "k": 0}
 
 
 static func army_name(rng: RandomNumberGenerator, db: DataDB, faction: String) -> String:
@@ -74,9 +88,8 @@ static func open_pack(db: DataDB, pack: Dictionary, uid_start: int) -> Dictionar
 	var faction: String = pack["f"]
 	var cond: String = pack.get("cond", "fine")
 	var tier_def: Dictionary = db.tier(pack["tier"])
-	var size_range: Array = tier_def.get("size", [6, 7])
-	var count := rng.randi_range(int(size_range[0]), int(size_range[1]))
-	count = maxi(3, count + int(db.world["conditions"].get(cond, {}).get("size", 0)))
+	var sr := size_range(db, pack)
+	var count := rng.randi_range(int(sr[0]), int(sr[1]))
 	var od := odds(db, faction, pack["tier"], cond)
 	var tids: Array = []
 	for i in count:
@@ -105,24 +118,22 @@ static func open_pack(db: DataDB, pack: Dictionary, uid_start: int) -> Dictionar
 			if pool.is_empty():
 				pool = db.types_for("crown", guarantee)
 			tids[tids.size() - 1] = pool[rng.randi() % pool.size()]
+	# Every pack ends with its leader: the last card, a random pull (or the legend, in a legend's pack).
 	var forced: String = pack.get("legend", "")
 	if forced != "" and db.types.has(forced):
-		tids[0] = forced
-	var holo_index := -1
-	if forced != "":
-		holo_index = 0
-	elif rng.randf() < holo_chance(db, pack):
-		# The rarest card in the pack is the one most likely to be the holo leader.
-		var best := 0
-		for i in tids.size():
-			if DataDB.RARITIES.find(db.type_def(tids[i])["rarity"]) > DataDB.RARITIES.find(db.type_def(tids[best])["rarity"]):
-				best = i
-		holo_index = best if rng.randf() < 0.5 else rng.randi() % tids.size()
+		tids[tids.size() - 1] = forced
+	var lead_index := tids.size() - 1
 	var gild := float(db.world.get("gild_chance", 0.0))
+	var fo := finish_odds(db, pack)
 	var cards: Array = []
 	var used := {}
 	for i in tids.size():
-		var c := make_card(rng, db, tids[i], uid_start + i, i == holo_index)
+		var c := make_card(rng, db, tids[i], uid_start + i, i == lead_index)
+		var froll := rng.randf()
+		if froll < float(fo.get("holo", 0.0)):
+			c["fin"] = "holo"
+		elif froll < float(fo.get("holo", 0.0)) + float(fo.get("foil", 0.0)):
+			c["fin"] = "foil"
 		for attempt in 6:  # no two cards in one army share a name
 			if not used.has(c["n"]):
 				break
@@ -149,7 +160,7 @@ static func open_pack(db: DataDB, pack: Dictionary, uid_start: int) -> Dictionar
 		"armor": 0,
 		"from": pack["tier"],
 		"trait": trait_id,
-		"morale": int(mcfg["start_led"]) if holo_index >= 0 else int(mcfg["start_unled"]),
+		"morale": int(mcfg["start_led"]),
 		"banner": -1,
 	}
 	if cursed:
@@ -164,7 +175,7 @@ static func starter_army(db: DataDB, uid_start: int, seed_value: int) -> Diction
 	var cards: Array = []
 	var list: Array = db.world["starter_army"]
 	for i in list.size():
-		cards.append(make_card(rng, db, list[i], uid_start + i, false))
+		cards.append(make_card(rng, db, list[i], uid_start + i, false))  # the starter muster has no leader yet
 	return {"id": uid_start + 1000000, "name": "The Lantern Muster", "faction": "marsh", "cards": cards,
 		"job": "idle", "rations": 0, "armor": 0, "from": "starter", "trait": "hardy",
 		"morale": int(db.world["morale"]["start_unled"]), "banner": -1}
@@ -172,12 +183,12 @@ static func starter_army(db: DataDB, uid_start: int, seed_value: int) -> Diction
 
 static func leader_of(army: Dictionary) -> Dictionary:
 	for c in army.get("cards", []):
-		if c.get("holo", false):
+		if c.get("lead", false):
 			return c
 	return {}
 
 
-## The holo leader, or an acting leader who stepped up after the leader fell.
+## The acting leader who stepped up after the leader fell.
 static func acting_leader_of(army: Dictionary) -> Dictionary:
 	for c in army.get("cards", []):
 		if c.get("acting", false):

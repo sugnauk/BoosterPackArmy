@@ -2,7 +2,7 @@ class_name PackView
 extends Control
 ## The pack reveal. The army is already saved before this plays, so closing mid-reveal never
 ## loses or duplicates anything: this is purely the show.
-## The leader (holo) is always dealt last, and the final card gets its own "is there a leader?" beat.
+## Every pack's leader is dealt last on a bigger card, and gets its own beat. Any card may be foil or holo.
 
 signal finished
 
@@ -62,8 +62,9 @@ func open(army_: Dictionary, faction_: String, tier_: String, cond_: String = "f
 	var parts: Array = []
 	for r in od:
 		parts.append("%s %.1f%%" % [String(r).capitalize(), float(od[r]) * 100.0])
-	var holo := PackRules.holo_chance(Data, {"tier": tier, "cond": cond})
-	var odds_l := UIKit.label("Odds per card: " + "  ".join(parts) + "  ·  Leader (holo) chance %d%%" % int(holo * 100), 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	var fo := PackRules.finish_odds(Data, {"tier": tier, "cond": cond})
+	var sr := PackRules.size_range(Data, {"tier": tier, "cond": cond})
+	var odds_l := UIKit.label("%d–%d cards · 1 leader  ·  " % [sr[0], sr[1]] + "  ".join(parts) + "  ·  Foil %.0f%% · Holo %.0f%% per card" % [float(fo["foil"]) * 100.0, float(fo["holo"]) * 100.0], 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	odds_l.position = Vector2(0, 50)
 	odds_l.size = Vector2(vp.x, 22)
 	add_child(odds_l)
@@ -159,31 +160,42 @@ func _tear() -> void:
 
 
 func _deal() -> void:
-	# Leaders are dealt last: the suspense of the final card.
+	# The leader is dealt last, on its own bigger card at the right: the pack's final reveal.
 	var list: Array = []
-	var lead: Array = []
+	var lead: Dictionary = {}
 	for c in army["cards"]:
-		if c.get("holo", false):
-			lead.append(c)
+		if c.get("lead", false) and lead.is_empty():
+			lead = c
 		else:
 			list.append(c)
-	list.append_array(lead)
 	var n := list.size()
-	var per_row := n if n <= 6 else int(ceil(n / 2.0))
-	var rows := int(ceil(float(n) / per_row))
-	var s := minf(2.8, minf((vp.x - 80.0) / (per_row * 72.0), (vp.y - 150.0) / (rows * 98.0)))
+	var per_row := n if n <= 5 else int(ceil(n / 2.0))
+	var rows := maxi(1, int(ceil(float(n) / maxi(1, per_row))))
+	var lead_w := 0.0
+	var s := 2.6
+	for k in 6:  # fit regular cards + the oversized leader across the screen
+		lead_w = 60.0 * s * CardView.LEADER_SCALE + 50.0
+		s = minf(2.6, minf((vp.x - 80.0 - lead_w) / (per_row * 72.0), (vp.y - 150.0) / (rows * 98.0)))
 	var cw := 60.0 * s
 	var ch := 84.0 * s
 	var top := (vp.y - rows * (ch + 14)) / 2.0 + 20
-	for i in n:
-		var v: CardView = CardView.new().setup(list[i], s)
+	var area := vp.x - lead_w
+	var order: Array = list.duplicate()
+	if not lead.is_empty():
+		order.append(lead)
+	for i in order.size():
+		var v: CardView = CardView.new().setup(order[i], s)
 		v.set_face_up(false)
 		v.tapped.connect(_on_card)
-		var row := i / per_row
-		var in_row := mini(per_row, n - row * per_row)
-		var col := i - row * per_row
-		var w := in_row * (cw + 12) - 12
-		var dest := Vector2((vp.x - w) / 2.0 + col * (cw + 12), top + row * (ch + 14))
+		var dest := Vector2.ZERO
+		if order[i].get("lead", false):
+			dest = Vector2(area + (lead_w - v.size.x) / 2.0 - 20.0, (vp.y - v.size.y) / 2.0 + 10.0)
+		else:
+			var row := i / per_row
+			var in_row := mini(per_row, n - row * per_row)
+			var col := i - row * per_row
+			var w := in_row * (cw + 12) - 12
+			dest = Vector2((area - w) / 2.0 + col * (cw + 12), top + row * (ch + 14))
 		v.position = (vp - v.size) / 2.0
 		v.scale = Vector2(0.4, 0.4)
 		add_child(v)
@@ -204,6 +216,13 @@ func _deal() -> void:
 func _on_card(v: CardView) -> void:
 	if v.face_up or stage != 1 or suspense:
 		return
+	if v.card.get("lead", false) and _face_down() > 1:
+		hint.text = "The leader is revealed last. Turn the others first."
+		var tw := create_tween()
+		tw.tween_property(v, "rotation", 0.05, 0.06)
+		tw.tween_property(v, "rotation", -0.05, 0.06)
+		tw.tween_property(v, "rotation", 0.0, 0.06)
+		return
 	_flip(v, true)
 
 
@@ -221,16 +240,14 @@ func _flip(v: CardView, dramatic: bool) -> void:
 	# The last card waits a beat: is there a leader in this pack?
 	if _face_down() == 1 and dramatic:
 		suspense = true
-		hint.text = "Is there a leader…?"
+		hint.text = "And leading them…"
 		hint.add_theme_color_override("font_color", UIKit.GOLD)
 		var tw0 := create_tween()
 		tw0.tween_property(v, "scale", Vector2(1.08, 1.08), 0.5).set_trans(Tween.TRANS_SINE)
 		tw0.tween_property(v, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
 		await get_tree().create_timer(1.1).timeout
 		suspense = false
-		if not v.card.get("holo", false):
-			hint.text = "No leader. They'll have to manage on their own."
-			hint.add_theme_color_override("font_color", UIKit.DIM)
+		pass
 	var t: Dictionary = Data.type_def(v.card["t"])
 	var rar: String = t["rarity"]
 	var tw := create_tween()
@@ -251,7 +268,10 @@ func _flip(v: CardView, dramatic: bool) -> void:
 		_shake_screen()
 		UIKit.sfx("holo", -4.0)
 		UIKit.buzz(80)
-	if dramatic and v.card.get("holo", false):
+	if v.card.get("fin", "") != "" and dramatic:
+		UIKit.sfx("holo", -8.0 if v.card["fin"] == "foil" else -2.0)
+		_flash(Color(0.8, 0.9, 1.0) if v.card["fin"] == "foil" else Color(1, 0.8, 1.0), 0.3)
+	if dramatic and v.card.get("lead", false):
 		_leader_moment(v)
 	if revealed >= cards.size():
 		_all_revealed()
@@ -295,7 +315,7 @@ func _reveal_all() -> void:
 	var delay := 0.0
 	for v in cards:
 		if not v.face_up:
-			get_tree().create_timer(delay).timeout.connect(_flip.bind(v, v == cards[-1] or v.card.get("holo", false)))
+			get_tree().create_timer(delay + (0.5 if v.card.get("lead", false) else 0.0)).timeout.connect(_flip.bind(v, v == cards[-1] or v.card.get("lead", false) or v.card.get("fin", "") != ""))
 			delay += 0.12
 
 

@@ -14,10 +14,21 @@ var p: Dictionary = {}
 var muted_saves := false  # demo previews never write
 
 
+var _tick := 0.0
+
+
 func _ready() -> void:
 	if db == null:
 		db = get_node("/root/Data")
 	load_or_new()
+
+
+## Silver keeps flowing while the game is open (and is caught up from the timestamp on the next load).
+func _process(delta: float) -> void:
+	_tick += delta
+	if _tick >= 5.0 and not p.is_empty():
+		_tick = 0.0
+		accrue(now())
 
 
 func load_or_new() -> void:
@@ -35,6 +46,7 @@ func load_or_new() -> void:
 			p = parsed
 			_ensure_defaults()
 			_fix_types()
+			p["village"]["away"] = int(accrue(now()))
 			return
 	new_profile()
 
@@ -45,13 +57,14 @@ func _ensure_defaults() -> void:
 		p["tutorial"] = 99  # veterans of older versions skip the tutorial
 	var defaults := {
 		"season": 0, "hunts": {}, "unlocks": {}, "deserters": [], "daily": {}, "hardcore": false,
-		"tutorial": 0, "first_seen": {}, "renown": 0,
+		"tutorial": 0, "first_seen": {}, "renown": 0, "silver": 0.0,
 	}
 	for k in defaults:
 		if not p.has(k):
 			p[k] = defaults[k]
 	var v: Dictionary = p["village"]
-	var vd := {"buildings": [], "pending_builds": 0, "elders": [], "statues": [], "visitor": {}, "report": [], "respects": false}
+	var vd := {"buildings": [], "pending_builds": 0, "elders": [], "statues": [], "visitor": {}, "report": [], "respects": false,
+		"last_tick": now(), "supplies": {}, "extra_storage": 0, "away": 0}
 	for k in vd:
 		if not v.has(k):
 			v[k] = vd[k]
@@ -90,6 +103,8 @@ func _fix_types() -> void:
 	p["tutorial"] = int(p["tutorial"])
 	p["renown"] = int(p["renown"])
 	p["village"]["pending_builds"] = int(p["village"]["pending_builds"])
+	p["village"]["extra_storage"] = int(p["village"]["extra_storage"])
+	p["silver"] = float(p["silver"])
 	for hid in p["hunts"]:
 		p["hunts"][hid] = int(p["hunts"][hid])
 	for a in _all_armies():
@@ -107,7 +122,21 @@ func _fix_army(a: Dictionary) -> void:
 	a["banner"] = int(a.get("banner", -1))
 	if not a.has("trait"):
 		a["trait"] = "hardy"
+	# Older saves: jobs become activities.
+	var jobmap := {"farm": "gathering", "forge": "mining", "scout": "hunting"}
+	if jobmap.has(a.get("job", "idle")):
+		a["job"] = jobmap[a["job"]]
+	if not db.world["activities"].has(a.get("job", "idle")):
+		a["job"] = "idle"
 	for c in a["cards"]:
+		# Older saves: the holo card was the leader; now leaders are marked "lead" and holo is a finish.
+		if c.has("holo"):
+			if c["holo"]:
+				c["lead"] = true
+				c["fin"] = "holo"
+			c.erase("holo")
+		if not c.has("fin"):
+			c["fin"] = ""
 		c["uid"] = int(c["uid"])
 		c["sc"] = int(c.get("sc", 0))
 		c["b"] = int(c.get("b", 0))
@@ -183,10 +212,12 @@ func setting(key: String) -> Variant:
 func _record(card: Dictionary) -> bool:
 	var col: Dictionary = p["collection"]
 	var is_new := not col.has(card["t"])
-	var e: Dictionary = col.get(card["t"], {"c": 0, "h": 0, "g": 0})
+	var e: Dictionary = col.get(card["t"], {"c": 0, "h": 0, "g": 0, "f": 0})
 	e["c"] = int(e["c"]) + 1
-	if card.get("holo", false):
-		e["h"] = int(e["h"]) + 1
+	if card.get("fin", "") == "holo":
+		e["h"] = int(e.get("h", 0)) + 1
+	if card.get("fin", "") == "foil":
+		e["f"] = int(e.get("f", 0)) + 1
 	if card.get("gild", false):
 		e["g"] = int(e.get("g", 0)) + 1
 	col[card["t"]] = e
@@ -241,12 +272,76 @@ func has_building(id: String) -> bool:
 	return p["village"]["buildings"].has(id)
 
 
-func choose_building(id: String) -> void:
-	if int(p["village"]["pending_builds"]) <= 0 or has_building(id):
-		return
+func building_cost() -> int:
+	var ec: Dictionary = db.world["economy"]
+	return int(ec["building_cost"]) + int(ec["building_step"]) * p["village"]["buildings"].size()
+
+
+## Raises a building: needs a free plot (earned by village growth or renown) and the Silver to pay for it.
+func choose_building(id: String) -> bool:
+	if int(p["village"]["pending_builds"]) <= 0 or has_building(id) or float(p["silver"]) < building_cost():
+		return false
+	p["silver"] = float(p["silver"]) - building_cost()
 	p["village"]["buildings"].append(id)
 	p["village"]["pending_builds"] = int(p["village"]["pending_builds"]) - 1
 	save()
+	return true
+
+
+func storage_cost() -> int:
+	return int(db.world["economy"]["storage_cost"]) * (1 + int(p["village"]["extra_storage"]))
+
+
+func buy_storage() -> bool:
+	if float(p["silver"]) < storage_cost():
+		return false
+	p["silver"] = float(p["silver"]) - storage_cost()
+	p["village"]["extra_storage"] = int(p["village"]["extra_storage"]) + 1
+	save()
+	return true
+
+
+# ------------------------------------------------------------------ silver: activities in real time
+static func now() -> float:
+	return Time.get_unix_time_from_system()
+
+
+## Silver per hour an army at home earns from its activity.
+func activity_rate(a: Dictionary) -> float:
+	var act: Dictionary = db.world["activities"].get(a.get("job", "idle"), {})
+	var ec: Dictionary = db.world["economy"]
+	var r := float(ec["silver_per_hour"]) * float(act.get("rate", 0.0)) * float(a["cards"].size()) / float(ec["cards_norm"])
+	if act.get("aff", []).has(a.get("faction", "")):
+		r *= float(ec["affinity"])
+	return r
+
+
+func silver_per_hour() -> float:
+	var r := 0.0
+	for a in p["village"]["armies"]:
+		r += activity_rate(a)
+	return r
+
+
+## Pays out everything earned since the last tick (also while the game was closed, capped). Returns the amount.
+func accrue(t: float) -> float:
+	var v: Dictionary = p["village"]
+	var last := float(v.get("last_tick", t))
+	var dt := clampf(t - last, 0.0, float(db.world["economy"]["offline_cap_hours"]) * 3600.0)
+	v["last_tick"] = t
+	var earned := silver_per_hour() * dt / 3600.0
+	p["silver"] = float(p["silver"]) + earned
+	return earned
+
+
+func buy_supply(id: String) -> bool:
+	var sup: Dictionary = db.world["supplies"].get(id, {})
+	if sup.is_empty() or float(p["silver"]) < float(sup["cost"]):
+		return false
+	p["silver"] = float(p["silver"]) - float(sup["cost"])
+	p["village"]["supplies"][id] = int(p["village"]["supplies"].get(id, 0)) + 1
+	save()
+	return true
 
 
 func storage_capacity() -> int:
@@ -257,7 +352,7 @@ func storage_capacity() -> int:
 	for el in p["village"]["elders"]:
 		if el.get("kind", "") == "monster":
 			cap += 1
-	return cap
+	return cap + int(p["village"].get("extra_storage", 0))
 
 
 func find_village_army(id: int) -> Dictionary:
@@ -369,7 +464,7 @@ func resolve_visitor(accept: bool, store_uid: int = -1) -> String:
 			if accept:
 				var army := PackRules.open_pack(db, vis["pack"], take_uids(20))
 				for c in army["cards"]:
-					c["holo"] = false
+					c["lead"] = false
 				army["morale"] = 40
 				army["name"] = "The Refugee Band"
 				p["village"]["armies"].append(army)
@@ -419,12 +514,16 @@ func _roll_goal(rng: RandomNumberGenerator) -> Dictionary:
 	return g
 
 
-## Moves the chosen armies and packs out of the village and applies village job output.
+## Moves the chosen armies and packs out of the village and loads the supplies bought with Silver.
 func start_expedition(army_ids: Array, pack_uids: Array, world_seed: int, daily: bool = false) -> void:
 	var cfg: Dictionary = db.world["expedition"]
-	var farm := 0
-	var forge := 0
-	var scout := 0
+	accrue(now())
+	var sup: Dictionary = p["village"]["supplies"]
+	var crates := int(sup.get("rations", 0))
+	var forge := int(sup.get("armor", 0))
+	var scout := int(sup.get("scout_map", 0))
+	var kits := int(sup.get("camp_kit", 0))
+	p["village"]["supplies"] = {}
 	var staying: Array = []
 	var going: Array = []
 	for a in p["village"]["armies"]:
@@ -432,10 +531,6 @@ func start_expedition(army_ids: Array, pack_uids: Array, world_seed: int, daily:
 			going.append(a)
 		else:
 			staying.append(a)
-			match a.get("job", "idle"):
-				"farm": farm += 1
-				"forge": forge += 1
-				"scout": scout += 1
 	var elder_rations := 0
 	for el in p["village"]["elders"]:
 		match el.get("kind", ""):
@@ -444,7 +539,7 @@ func start_expedition(army_ids: Array, pack_uids: Array, world_seed: int, daily:
 	var mcfg: Dictionary = db.world["morale"]
 	for i in going.size():
 		var a: Dictionary = going[i]
-		a["rations"] = int(cfg["start_rations"]) + farm * 4 + elder_rations + (4 if has_building("granary") else 0)
+		a["rations"] = int(cfg["start_rations"]) + crates * 5 + elder_rations + (4 if has_building("granary") else 0)
 		a["armor"] = 0
 		a["pos"] = [0, 0]
 		a["follow"] = i > 0
@@ -486,7 +581,7 @@ func start_expedition(army_ids: Array, pack_uids: Array, world_seed: int, daily:
 		"found": 0, "fallen": 0, "season": season(), "goal": _roll_goal(rng), "nights": 0, "warlords": 0, "moonlit": 0,
 		"rumours": [], "camps": [], "lone": [], "deserters": deserter_band, "caravan": caravan,
 		"infirmary": has_building("infirmary"), "watchtower": has_building("watchtower"), "tavern": has_building("tavern"),
-		"daily": daily_key() if daily else "", "holo_fallen": false, "orders": {}}
+		"daily": daily_key() if daily else "", "holo_fallen": false, "orders": {}, "camp_kits": kits}
 	p["stats"]["expeditions"] = int(p["stats"]["expeditions"]) + 1
 	save()
 
@@ -586,7 +681,7 @@ func caravan_trade(sat_uid: int, offer_uid: int) -> bool:
 	return false
 
 
-## A lone holo leader found in the ruins can lead one leaderless army, once.
+## A lone leader found in the ruins can lead one leaderless army, once.
 func appoint_lone_leader(army_id: int) -> bool:
 	var e := expd()
 	var a := find_field_army(army_id)
@@ -594,7 +689,8 @@ func appoint_lone_leader(army_id: int) -> bool:
 		return false
 	var c: Dictionary = e["lone"].pop_front()
 	c["uid"] = take_uids(1)
-	c["holo"] = true
+	c["lead"] = true
+	c["fin"] = c.get("fin", "")
 	for x in a["cards"]:
 		x.erase("acting")
 	a["cards"].push_front(c)
@@ -632,10 +728,10 @@ func return_home(army_id: int) -> String:
 func _memorial(card: Dictionary, army_name: String, cause: String) -> void:
 	var e := expd()
 	p["memorial"].push_front({"n": card.get("n", "?"), "t": card.get("t", ""), "army": army_name, "cause": cause,
-		"day": expedition_day(), "exp": int(p["stats"]["expeditions"]), "holo": card.get("holo", false)})
+		"day": expedition_day(), "exp": int(p["stats"]["expeditions"]), "lead": card.get("lead", false)})
 	if not e.is_empty():
 		e["fallen"] = int(e.get("fallen", 0)) + 1
-		if card.get("holo", false):
+		if card.get("lead", false):
 			e["holo_fallen"] = true
 
 
@@ -645,7 +741,7 @@ func _remove_card(uid: int, cause: String) -> void:
 		for i in cards.size():
 			if int(cards[i]["uid"]) == uid:
 				_memorial(cards[i], a["name"], cause)
-				var was_leader: bool = cards[i].get("holo", false) or cards[i].get("acting", false)
+				var was_leader: bool = cards[i].get("lead", false) or cards[i].get("acting", false)
 				cards.remove_at(i)
 				add_morale(a, int(db.world["morale"]["death"]))
 				if was_leader:
@@ -725,7 +821,7 @@ func capture(army_id: int, card: Dictionary) -> bool:
 		return false
 	var c := card.duplicate()
 	c["uid"] = take_uids(1)
-	c["holo"] = false
+	c["lead"] = false
 	c["b"] = 0
 	c["sc"] = 0
 	c["k"] = 0
@@ -751,7 +847,7 @@ func starve(army_id: int, rng: RandomNumberGenerator) -> String:
 	var cards: Array = a["cards"]
 	var pick := rng.randi() % cards.size()
 	# The leader is the last to starve.
-	if cards[pick].get("holo", false) and cards.size() > 1:
+	if cards[pick].get("lead", false) and cards.size() > 1:
 		pick = (pick + 1) % cards.size()
 	_memorial(cards[pick], a["name"], "starved")
 	cards.remove_at(pick)
@@ -770,7 +866,7 @@ func lose_card(army_id: int, cause: String, rng: RandomNumberGenerator) -> Strin
 		return "ok"
 	var cards: Array = a["cards"]
 	var pick := rng.randi() % cards.size()
-	if cards[pick].get("holo", false) and cards.size() > 1:
+	if cards[pick].get("lead", false) and cards.size() > 1:
 		pick = (pick + 1) % cards.size()
 	_remove_card(int(cards[pick]["uid"]), cause)
 	if _sweep_dead_armies():
@@ -788,7 +884,7 @@ func dawn_desertion(rng: RandomNumberGenerator) -> Array:
 			continue
 		var pool: Array = []
 		for c in a["cards"]:
-			if not c.get("holo", false):
+			if not c.get("lead", false):
 				pool.append(c)
 		if pool.is_empty():
 			continue
@@ -867,7 +963,7 @@ func _end_expedition(lost: bool) -> void:
 		var hero: Dictionary = {}
 		for m in p["memorial"]:
 			if int(m.get("exp", -1)) == int(p["stats"]["expeditions"]):
-				if hero.is_empty() or (m.get("holo", false) and not hero.get("holo", false)):
+				if hero.is_empty() or (m.get("lead", false) and not hero.get("lead", false)):
 					hero = m
 		if not hero.is_empty():
 			p["village"]["statues"].append(hero)

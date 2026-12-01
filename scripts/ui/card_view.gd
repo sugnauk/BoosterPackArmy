@@ -27,9 +27,13 @@ var _new: TextureRect
 var _gem: TextureRect
 
 
-func setup(card_: Dictionary, scale_: float = 2.0) -> CardView:
+## Leaders are printed on a bigger card. Pass oversize = false where a uniform grid matters.
+const LEADER_SCALE := 1.3
+
+
+func setup(card_: Dictionary, scale_: float = 2.0, oversize: bool = true) -> CardView:
 	card = card_
-	s = scale_
+	s = scale_ * (LEADER_SCALE if card.get("lead", false) and oversize else 1.0)
 	custom_minimum_size = BASE * s
 	size = custom_minimum_size
 	pivot_offset = size / 2.0
@@ -72,18 +76,31 @@ func _build() -> void:
 		ab += " · NIGHT"
 	if t.get("mounted", false):
 		ab += " · MOUNTED"
+	if card.get("fin", "") != "":
+		ab = String(card["fin"]).to_upper() + " · " + ab
 	_ability = _text(ab, int(round(4.2 * s)), Data.rarity_color(rar).darkened(0.45), Vector2(5, 72), 50)
 	var st := BattleRules.card_stats(Data, card)
 	set_stats(int(st["hp"]), int(st["hp"]), int(st["atk"]))
-	if card.get("holo", false):
+	var fm := UIKit.finish_material(card.get("fin", ""))
+	if fm:
 		_holo = ColorRect.new()
-		_holo.material = UIKit.holo_material()
+		_holo.material = fm
 		_holo.position = Vector2(2, 2) * s
 		_holo.size = (BASE - Vector2(4, 4)) * s
 		_holo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_holo)
-		_badge = UIKit.tex_rect(UIKit.icon("crown"), s * 1.2)
-		_badge.position = Vector2(2, 1) * s
+	if card.get("lead", false):
+		var ribbon := ColorRect.new()
+		ribbon.color = Color(0.55, 0.12, 0.1, 0.92)
+		ribbon.position = Vector2(5, 5) * s
+		ribbon.size = Vector2(50, 7) * s
+		ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(ribbon)
+		var rl := _text("LEADER", int(round(4.6 * s)), UIKit.GOLD, Vector2(5, 8.5), 50)
+		rl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		rl.add_theme_constant_override("outline_size", 3)
+		_badge = UIKit.tex_rect(UIKit.icon("crown"), s * 0.9)
+		_badge.position = Vector2(6, 5.5) * s
 		add_child(_badge)
 	_scars = HBoxContainer.new()
 	_scars.add_theme_constant_override("separation", 0)

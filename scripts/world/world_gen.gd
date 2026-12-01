@@ -283,20 +283,22 @@ static func enemy_army(db: DataDB, def: Dictionary, extra_packs: int = 0) -> Dic
 	var cards: Array = army["cards"]
 	cards.sort_custom(func(a, b): return DataDB.RARITIES.find(db.type_def(a["t"])["rarity"]) < DataDB.RARITIES.find(db.type_def(b["t"])["rarity"]))
 	var cap := int(def.get("cap", 8))
-	# Keep the leader (holo) if there is one, then fill up to the cap.
+	# Keep the leader, then fill up to the cap. Two in three small raider bands are a rabble with no leader.
 	var keep: Array = []
+	var rabble := cap <= 4 and (int(def["seed"]) % 3) != 0
 	for c in cards:
-		if c.get("holo", false):
+		if c.get("lead", false) and not rabble:
 			keep.append(c)
 	for c in cards:
 		if keep.size() >= cap:
 			break
-		if not c.get("holo", false):
+		if not keep.has(c):
+			c["lead"] = false
 			keep.append(c)
 	for k in extra_packs:
 		var more := PackRules.open_pack(db, {"f": def["f"], "tier": "field", "seed": int(def["seed"]) + 31 * (k + 1)}, 910000 + k * 20)
 		for c in more["cards"].slice(0, 3):
-			c["holo"] = false
+			c["lead"] = false
 			keep.append(c)
 	army["cards"] = keep.slice(0, 14)
 	army["id"] = -1
@@ -310,7 +312,7 @@ static func deserter_army(cards: Array) -> Dictionary:
 	var cs: Array = []
 	for c in cards:
 		var x: Dictionary = c.duplicate()
-		x["holo"] = false
+		x["lead"] = false
 		cs.append(x)
 	return {"id": -1, "name": "The Deserters", "faction": "marsh", "cards": cs, "boss": "", "morale": 40}
 

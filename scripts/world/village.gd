@@ -270,6 +270,8 @@ func _process(delta: float) -> void:
 	for wl in window_lights:
 		wl.energy = float(wl.get_meta("base")) * (0.4 + night * 0.9)
 	atmos.update(cam.position, 2.5, night * 0.8, Color(1, 1, 1), delta)
+	if int(anim_t / 5.0) != int((anim_t - delta) / 5.0) and sub_label:
+		sub_label.text = _header_text()
 
 
 # ------------------------------------------------------------------ UI
@@ -310,8 +312,8 @@ func _build_ui() -> void:
 	panel.add_child(v)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
-	for t in [["armies", "Armies"], ["store", "Storehouse"], ["memorial", "Memorial"], ["book", "Book"]]:
-		var b := UIKit.button(t[1], _set_tab.bind(t[0]), 17, Vector2(0, 50))
+	for t in [["armies", "Armies"], ["supplies", "Supplies"], ["store", "Store"], ["memorial", "Memorial"], ["book", "Book"]]:
+		var b := UIKit.button(t[1], _set_tab.bind(t[0]), 15, Vector2(0, 50))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.set_meta("tab", t[0])
 		tabs.add_child(b)
@@ -340,6 +342,21 @@ func _set_tab(t: String) -> void:
 	_refresh()
 
 
+func _header_text() -> String:
+	var tier := Game.village_tier()
+	var tiers: Array = Data.world["village_tiers"]
+	var nxt := ""
+	if tier + 1 < tiers.size():
+		nxt = " · %s at %d" % [tiers[tier + 1]["name"], int(tiers[tier + 1]["packs"])]
+	var st: Dictionary = Game.p["stats"]
+	var opened := int(Game.p["packs_opened"])
+	var daily: Dictionary = Game.p["daily"].get(GameState.daily_key(), {})
+	return "Silver %d (+%d/h)  ·  %d pack%s opened%s · %s next\n%d armies at home · %d expeditions · longest: %d day%s · renown %d%s" % [int(Game.p["silver"]), int(round(Game.silver_per_hour())), opened, "" if opened == 1 else "s", nxt,
+		Data.world["seasons"][Game.season()]["name"], Game.p["village"]["armies"].size(), int(st["expeditions"]), int(st["best_day"]),
+		"" if int(st["best_day"]) == 1 else "s", int(Game.p["renown"]),
+		"\nToday's daily world: best %d packs, %d days" % [int(daily["packs"]), int(daily["days"])] if not daily.is_empty() else ""]
+
+
 func _refresh() -> void:
 	var tier := Game.village_tier()
 	var tiers: Array = Data.world["village_tiers"]
@@ -347,19 +364,14 @@ func _refresh() -> void:
 	var nxt := ""
 	if tier + 1 < tiers.size():
 		nxt = " · %s at %d" % [tiers[tier + 1]["name"], int(tiers[tier + 1]["packs"])]
-	var st: Dictionary = Game.p["stats"]
-	var opened := int(Game.p["packs_opened"])
-	var daily: Dictionary = Game.p["daily"].get(GameState.daily_key(), {})
-	sub_label.text = "%d pack%s opened%s · %s next\n%d armies at home · %d expeditions · longest: %d day%s · renown %d%s" % [opened, "" if opened == 1 else "s", nxt,
-		Data.world["seasons"][Game.season()]["name"], Game.p["village"]["armies"].size(), int(st["expeditions"]), int(st["best_day"]),
-		"" if int(st["best_day"]) == 1 else "s", int(Game.p["renown"]),
-		"\nToday's daily world: best %d packs, %d days" % [int(daily["packs"]), int(daily["days"])] if not daily.is_empty() else ""]
+	sub_label.text = _header_text()
 	for b in root.get_meta("tabs").get_children():
 		b.add_theme_color_override("font_color", UIKit.GOLD if b.get_meta("tab") == tab else UIKit.INK)
 	UIKit.clear(panel_body)
 	match tab:
 		"armies": _tab_armies()
 		"store": _tab_store()
+		"supplies": _tab_supplies()
 		"memorial": _tab_memorial()
 		"book": _tab_book()
 	var na := chosen_armies.size()
@@ -372,7 +384,7 @@ func _tab_armies() -> void:
 	var arms: Array = Game.p["village"]["armies"]
 	panel_body.add_child(UIKit.label("Pick up to 4 armies to lead out. The rest work the village.", 16, UIKit.DIM))
 	if int(Game.p["village"]["pending_builds"]) > 0:
-		panel_body.add_child(UIKit.button("Raise a new building (%d)" % int(Game.p["village"]["pending_builds"]), _build_choice, 18, Vector2(0, 54)))
+		panel_body.add_child(UIKit.button("Raise a new building (%d free plot%s)" % [int(Game.p["village"]["pending_builds"]), "" if int(Game.p["village"]["pending_builds"]) == 1 else "s"], _build_choice, 17, Vector2(0, 54)))
 	for a in arms:
 		var id := int(a["id"])
 		var pc := PanelContainer.new()
@@ -406,16 +418,20 @@ func _tab_armies() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		var job := OptionButton.new()
-		var keys: Array = Data.world["jobs"].keys()
+		var keys: Array = Data.world["activities"].keys()
 		for k in keys.size():
-			job.add_item(Data.world["jobs"][keys[k]]["name"], k)
+			var probe: Dictionary = a.duplicate()
+			probe["job"] = keys[k]
+			var rate := Game.activity_rate(probe)
+			job.add_item("%s%s" % [Data.world["activities"][keys[k]]["name"], " +%d/h" % int(round(rate)) if rate > 0.0 else ""], k)
 			if keys[k] == a.get("job", "idle"):
 				job.select(k)
-		job.custom_minimum_size = Vector2(130, 48)
+		job.custom_minimum_size = Vector2(150, 48)
 		job.disabled = chosen_armies.has(id)
-		job.item_selected.connect(func(ix): Game.set_job(id, keys[ix]); _refresh())
+		job.item_selected.connect(func(ix): Game.accrue(GameState.now()); Game.set_job(id, keys[ix]); _refresh())
 		row.add_child(job)
-		var jt := UIKit.label(Data.world["jobs"][a.get("job", "idle")]["text"] if not chosen_armies.has(id) else "Leaving on the expedition.", 13, UIKit.DIM)
+		var act: Dictionary = Data.world["activities"].get(a.get("job", "idle"), {})
+		var jt := UIKit.label(act.get("text", "") if not chosen_armies.has(id) else "Leaving on the expedition.", 13, UIKit.DIM)
 		jt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		jt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(jt)
@@ -454,6 +470,13 @@ func _tab_store() -> void:
 	var store: Array = Game.p["village"]["storehouse"]
 	panel_body.add_child(UIKit.label("Storehouse %d / %d · Take up to %d packs in your satchel" % [store.size(), Game.storage_capacity(), int(Data.exp_cfg("satchel"))], 18))
 	panel_body.add_child(UIKit.label("Sealed packs ripen: after %d expeditions in store, a pack rises a tier." % int(Data.world["aging_expeditions"]), 14, UIKit.DIM))
+	var do_expand := func():
+		if Game.buy_storage():
+			UIKit.sfx("coin")
+		_refresh()
+	var expand := UIKit.button("Expand storehouse +1 (%d Silver)" % Game.storage_cost(), do_expand, 15, Vector2(0, 48))
+	expand.disabled = float(Game.p["silver"]) < Game.storage_cost()
+	panel_body.add_child(expand)
 	if store.is_empty():
 		panel_body.add_child(UIKit.label("No sealed packs. Carry unopened packs home to store them here.", 16, UIKit.DIM))
 	for pk in store:
@@ -476,6 +499,33 @@ func _tab_store() -> void:
 		row.add_child(take)
 		row.add_child(UIKit.button("Open", _open_stored.bind(pk), 18, Vector2(86, 52)))
 		panel_body.add_child(row)
+
+
+func _tab_supplies() -> void:
+	panel_body.add_child(UIKit.label("Quartermaster · Silver %d" % int(Game.p["silver"]), 19, UIKit.GOLD))
+	panel_body.add_child(UIKit.label("Armies at home earn Silver from their activity, even while you're away (up to %d hours). Spend it on supplies for the next expedition." % int(Data.world["economy"]["offline_cap_hours"]), 14, UIKit.DIM))
+	var stock: Dictionary = Game.p["village"]["supplies"]
+	for sid in Data.world["supplies"]:
+		var sup: Dictionary = Data.world["supplies"][sid]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_child(UIKit.label("%s  ×%d" % [sup["name"], int(stock.get(sid, 0))], 18, UIKit.INK))
+		var tl := UIKit.label(sup["text"], 13, UIKit.DIM)
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(tl)
+		row.add_child(info)
+		var buy_id: String = sid
+		var do_buy := func():
+			if Game.buy_supply(buy_id):
+				UIKit.sfx("coin")
+			_refresh()
+		var b := UIKit.button("Buy · %d" % int(sup["cost"]), do_buy, 16, Vector2(110, 50))
+		b.disabled = float(Game.p["silver"]) < float(sup["cost"])
+		row.add_child(b)
+		panel_body.add_child(row)
+	panel_body.add_child(UIKit.label("Supplies go with the next expedition and are used up.", 13, UIKit.DIM))
 
 
 func _toggle_pack(on: bool, uid: int) -> void:
@@ -524,7 +574,7 @@ func _tab_memorial() -> void:
 		panel_body.add_child(UIKit.label("The stone is blank. Keep it that way, if you can.", 16, UIKit.DIM))
 	for m in mem.slice(0, 80):
 		var t := Data.type_def(m["t"])
-		var l := UIKit.label("%s%s — %s, %s. %s." % ["Leader " if m.get("holo", false) else "", m["n"], t.get("name", ""), m["army"], String(m["cause"]).capitalize() if m["cause"] == "starved" else m["cause"]], 15, UIKit.GOLD if m.get("holo", false) else UIKit.INK)
+		var l := UIKit.label("%s%s — %s, %s. %s." % ["Leader " if m.get("lead", m.get("holo", false)) else "", m["n"], t.get("name", ""), m["army"], String(m["cause"]).capitalize() if m["cause"] == "starved" else m["cause"]], 15, UIKit.GOLD if m.get("lead", m.get("holo", false)) else UIKit.INK)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		panel_body.add_child(l)
 	var elders: Array = Game.p["village"]["elders"]
@@ -562,7 +612,8 @@ func _tab_book() -> void:
 		for tid in ids:
 			var box := VBoxContainer.new()
 			var en: Dictionary = col.get(tid, {})
-			var v: CardView = CardView.new().setup({"t": tid, "n": "", "holo": int(en.get("h", 0)) > 0, "gild": int(en.get("g", 0)) > 0}, 1.1)
+			var fin := "holo" if int(en.get("h", 0)) > 0 else ("foil" if int(en.get("f", 0)) > 0 else "")
+			var v: CardView = CardView.new().setup({"t": tid, "n": "", "fin": fin, "gild": int(en.get("g", 0)) > 0}, 1.1)
 			v.set_face_up(not en.is_empty())
 			box.add_child(v)
 			var cap := "?"
@@ -570,6 +621,8 @@ func _tab_book() -> void:
 				cap = "x%d" % int(en.get("c", 0))
 				if int(en.get("h", 0)) > 0:
 					cap += " holo %d" % int(en["h"])
+				if int(en.get("f", 0)) > 0:
+					cap += " foil %d" % int(en["f"])
 				if int(en.get("g", 0)) > 0:
 					cap += " gild"
 			box.add_child(UIKit.label(cap, 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
@@ -614,21 +667,31 @@ func _show_cards(a: Dictionary) -> void:
 			_show_cards(Game.find_village_army(int(a["id"]))))
 		head.add_child(sw)
 	over.add_child(head)
-	var s := 1.7
-	var per := mini(a["cards"].size(), int((vp.x - 40) / (60 * s + 10)))
-	for i: int in a["cards"].size():
-		var c: Dictionary = a["cards"][i]
+	var s := 1.45
+	# The leader stands first, on its bigger card; the rest flow in rows beside it.
+	var ordered: Array = a["cards"].duplicate()
+	ordered.sort_custom(func(x, y): return x.get("lead", false) and not y.get("lead", false))
+	var x0 := 20.0
+	var x := x0
+	var y := 66.0
+	var row_h := 0.0
+	for i: int in ordered.size():
+		var c: Dictionary = ordered[i]
 		var v: CardView = CardView.new().setup(c, s)
-		var row := i / per
-		var colx := i % per
-		var inrow := mini(per, a["cards"].size() - row * per)
-		var w := inrow * (60 * s + 10) - 10
-		v.position = Vector2((vp.x - w) / 2.0 + colx * (60 * s + 10), 72 + row * (84 * s + 52))
+		if x + v.size.x > vp.x - 20.0:
+			x = x0
+			y += row_h + 50.0
+			row_h = 0.0
+		v.position = Vector2(x, y)
+		x += v.size.x + 10.0
+		row_h = maxf(row_h, v.size.y)
+		if c.get("lead", false):
+			x0 = x  # following rows start right of the leader
 		over.add_child(v)
 		var vet := "%d battles · %d kills" % [int(c.get("b", 0)), int(c.get("k", 0))]
 		var l := UIKit.label(vet, 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
-		l.position = v.position + Vector2(0, 84 * s + 2)
-		l.size = Vector2(60 * s, 18)
+		l.position = v.position + Vector2(0, v.size.y + 2)
+		l.size = Vector2(v.size.x, 18)
 		over.add_child(l)
 		if int(c.get("b", 0)) >= 3 and a["cards"].size() > 1:
 			var do_retire := func():
@@ -638,8 +701,8 @@ func _show_cards(a: Dictionary) -> void:
 					_build_scene()
 					_refresh()
 					_show_cards(Game.find_village_army(int(a["id"])))
-			var rb := UIKit.button("Retire as elder", do_retire, 12, Vector2(60 * s, 30))
-			rb.position = v.position + Vector2(0, 84 * s + 20)
+			var rb := UIKit.button("Retire as elder", do_retire, 12, Vector2(v.size.x, 30))
+			rb.position = v.position + Vector2(0, v.size.y + 20)
 			over.add_child(rb)
 	var lead := PackRules.leader_of(a)
 	var lt := "No leader: plays 1 card a round and may hesitate."
@@ -704,6 +767,10 @@ func _queue_events() -> void:
 	var last: Dictionary = Game.p.get("last_expedition", {})
 	if not last.is_empty():
 		queue.append("summary")
+	var away := int(Game.p["village"].get("away", 0))
+	if away > 0:
+		Game.p["village"]["report"].push_front("Your armies earned %d Silver while you were away." % away)
+		Game.p["village"]["away"] = 0
 	if not Game.p["village"]["report"].is_empty():
 		queue.append("report")
 	if not Game.p["village"]["visitor"].is_empty():
@@ -825,7 +892,8 @@ func _build_choice() -> void:
 		v.add_child(tl)
 		var choose_id: String = bid
 		var do_build := func():
-			Game.choose_building(choose_id)
+			if not Game.choose_building(choose_id):
+				return
 			UIKit.sfx("stamp")
 			get_tree().call_group("village_modal", "queue_free")
 			_build_scene()
@@ -833,10 +901,12 @@ func _build_choice() -> void:
 			if int(Game.p["village"]["pending_builds"]) > 0:
 				queue.push_front("build")
 			_next_event()
-		v.add_child(UIKit.button("Build", do_build, 15, Vector2(100, 40)))
+		var bb := UIKit.button("Build · %d" % Game.building_cost(), do_build, 15, Vector2(120, 44))
+		bb.disabled = float(Game.p["silver"]) < Game.building_cost()
+		v.add_child(bb)
 		h.add_child(v)
 		grid.add_child(pc)
-	_modal("Raise a building", ["Your village has grown. Choose one building to raise."], [["Later", _next_event]], grid)
+	_modal("Raise a building", ["Your village has room for a new building. Each costs %d Silver (you have %d)." % [Game.building_cost(), int(Game.p["silver"])]], [["Later", _next_event]], grid)
 	# The last modal added is the build choice; tag it so a Build button can close it.
 	ui.get_child(ui.get_child_count() - 1).add_to_group("village_modal")
 

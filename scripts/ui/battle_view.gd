@@ -231,25 +231,33 @@ func _next_round() -> void:
 			return
 	UIKit.clear(hand_box)
 	hand_views = []
-	var s := 2.3
-	var w := br.hand.size() * (60 * s + 14) - 14
+	var s := 2.1
+	var views: Array = []
+	var w := -14.0
 	for k in br.hand.size():
 		var fi: int = br.hand[k]
 		var f := br.fighter(0, fi)
-		var card: Dictionary = f["src"] if f.has("src") else {"t": f["t"], "n": f["n"], "holo": f["holo"], "sc": 0}
+		var card: Dictionary = f["src"] if f.has("src") else {"t": f["t"], "n": f["n"], "lead": f["lead"], "sc": 0}
 		var v: CardView = CardView.new().setup(card, s)
 		v.set_stats(int(f["hp"]), int(f["max"]), int(f["atk"]) + int(br.sides[0]["rally"]))
-		v.position = Vector2((vp.x - w) / 2.0 + k * (60 * s + 14), 508)
 		v.set_meta("fi", fi)
 		v.tapped.connect(_on_hand)
+		views.append(v)
+		w += v.size.x + 14.0
+	var x := (vp.x - w) / 2.0
+	for k in views.size():
+		var v: CardView = views[k]
+		var y := vp.y - 12.0 - v.size.y
+		v.set_meta("y", y)
+		v.position = Vector2(x, y + 40)
+		x += v.size.x + 14.0
 		hand_box.add_child(v)
 		hand_views.append(v)
 		v.modulate.a = 0.0
-		v.position.y += 40
 		var tw := create_tween()
 		tw.tween_interval(k * 0.08 / speed)
 		tw.tween_property(v, "modulate:a", 1.0, 0.15 / speed)
-		tw.parallel().tween_property(v, "position:y", 508.0, 0.2 / speed).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(v, "position:y", y, 0.2 / speed).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var lines: Array = []
 	for it in br.intents:
 		var ef := br.fighter(1, it["i"])
@@ -340,7 +348,7 @@ func _update_info() -> void:
 	info_label.text = txt
 	var li := br.leader_index(0)
 	if li >= 0 and not br.sides[0]["cmd_used"]:
-		var ld := Data.leader_def(br.fighter(0, li)["lead"])
+		var ld := Data.leader_def(br.fighter(0, li)["lab"])
 		cmd_btn.text = "Leader: " + String(ld.get("name", "Command"))
 		cmd_btn.tooltip_text = ld.get("text", "")
 		cmd_btn.disabled = busy
@@ -365,17 +373,17 @@ func _on_hand(v: CardView) -> void:
 	if selected.has(fi):
 		selected.erase(fi)
 		v.set_selected(false)
-		create_tween().tween_property(v, "position:y", 508.0, 0.1)
+		create_tween().tween_property(v, "position:y", float(v.get_meta("y")), 0.1)
 	else:
 		if selected.size() >= br.plays_allowed():
 			var old: int = selected.pop_front()
 			for hv in hand_views:
 				if hv.get_meta("fi") == old:
 					hv.set_selected(false)
-					create_tween().tween_property(hv, "position:y", 508.0, 0.1)
+					create_tween().tween_property(hv, "position:y", float(hv.get_meta("y")), 0.1)
 		selected.append(fi)
 		v.set_selected(true)
-		create_tween().tween_property(v, "position:y", 488.0, 0.1)
+		create_tween().tween_property(v, "position:y", float(v.get_meta("y")) - 20.0, 0.1)
 	_update_info()
 
 

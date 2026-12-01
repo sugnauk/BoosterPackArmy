@@ -1433,7 +1433,8 @@ func _update_action() -> void:
 					continue
 			best = d
 			action_ref = id
-		if action_kind == "" and not _near_fire(pos) and Game.find_field_army(selected).get("rations", 0) >= int(cfg["camp_cost"]):
+		var kits := int(e.get("camp_kits", 0))
+		if action_kind == "" and not _near_fire(pos) and (kits > 0 or Game.find_field_army(selected).get("rations", 0) >= int(cfg["camp_cost"])):
 			var safe := true
 			for en in enemies:
 				if (en["node"] as Node2D).position.distance_to(pos) < 110.0:
@@ -1441,7 +1442,7 @@ func _update_action() -> void:
 					break
 			if safe and is_night():
 				action_kind = "camp"
-				action_btn.text = "Make camp (-%d)" % int(cfg["camp_cost"])
+				action_btn.text = "Make camp (kit)" if kits > 0 else "Make camp (-%d)" % int(cfg["camp_cost"])
 	action_btn.visible = action_kind != ""
 
 
@@ -1490,7 +1491,10 @@ func _on_action() -> void:
 		"rest":
 			_rest_until_dawn()
 		"camp":
-			a["rations"] = int(a["rations"]) - int(cfg["camp_cost"])
+			if int(e.get("camp_kits", 0)) > 0:
+				e["camp_kits"] = int(e["camp_kits"]) - 1
+			else:
+				a["rations"] = int(a["rations"]) - int(cfg["camp_cost"])
 			var pos: Vector2 = groups[selected].position + Vector2(18, 4)
 			e["camps"].append([pos.x, pos.y])
 			_sprite("res://assets/gen/props/made_camp.png", pos + Vector2(-12, -4))

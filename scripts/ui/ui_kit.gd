@@ -115,6 +115,23 @@ static func light_texture() -> Texture2D:
 	return _light
 
 
+## The overlay material for a card finish ("holo" rainbow or "foil" silver), or null for none.
+static func finish_material(fin: String) -> ShaderMaterial:
+	if fin == "holo":
+		return holo_material()
+	if fin == "foil":
+		var m := ShaderMaterial.new()
+		m.shader = tex_shader("res://shaders/foil.gdshader")
+		return m
+	return null
+
+
+static func tex_shader(path: String) -> Shader:
+	if not _tex_cache.has(path):
+		_tex_cache[path] = load(path)
+	return _tex_cache[path]
+
+
 static func holo_material() -> ShaderMaterial:
 	if _holo == null:
 		_holo = load("res://shaders/holo.gdshader")

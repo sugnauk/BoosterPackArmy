@@ -43,6 +43,9 @@ static func card_stats(db_: DataDB, card: Dictionary) -> Dictionary:
 	if sc >= 1: hp += 2
 	if sc >= 2: atk += 1
 	if sc >= 3: hp += 2
+	var fin: Dictionary = db_.world.get("finishes", {}).get(card.get("fin", ""), {})
+	atk += int(fin.get("atk", 0))
+	hp += int(fin.get("hp", 0))
 	return {"hp": hp, "atk": atk}
 
 
@@ -94,9 +97,9 @@ func _make_side(armies: Array, side: int) -> Dictionary:
 			var hes := 0.0
 			if side == PLAYER and morale < int(mcfg["low"]) and not (brave and morale > 40):
 				hes = float(mcfg["hesitate_low"])
-			fighters.append({"uid": c["uid"], "t": c["t"], "n": c.get("n", t.get("name", "")), "holo": c.get("holo", false),
+			fighters.append({"uid": c["uid"], "t": c["t"], "n": c.get("n", t.get("name", "")), "lead": c.get("lead", false),
 				"acting": c.get("acting", false), "army": int(a.get("id", 0)), "hp": st["hp"], "max": st["hp"],
-				"atk": maxi(1, atk), "ab": t.get("ability", "strike"), "lead": t.get("leader", ""), "alive": true,
+				"atk": maxi(1, atk), "ab": t.get("ability", "strike"), "lab": t.get("leader", ""), "alive": true,
 				"kills": 0, "fac": t.get("faction", ""), "hes": hes, "brave": brave and morale > 40, "src": c})
 	return {"f": fighters, "block": 0, "rally": 0, "cmd_used": false, "armor": armor, "motley": motley,
 		"cowardly": _all_trait(armies, "cowardly")}
@@ -130,7 +133,7 @@ func alive(s: int) -> Array:
 func leader_index(s: int) -> int:
 	for i in sides[s]["f"].size():
 		var f: Dictionary = sides[s]["f"][i]
-		if f["alive"] and f["holo"]:
+		if f["alive"] and f["lead"]:
 			return i
 	return -1
 
@@ -139,7 +142,7 @@ func has_leader(s: int) -> bool:
 	return leader_index(s) >= 0
 
 
-## Led by a holo leader or by an acting leader who stepped up.
+## Led by its leader card or by an acting leader who stepped up.
 func is_led(s: int) -> bool:
 	if has_leader(s):
 		return true
@@ -205,7 +208,7 @@ func use_command(target: int) -> Array:
 	if li < 0 or sides[PLAYER]["cmd_used"] or is_over():
 		return ev
 	sides[PLAYER]["cmd_used"] = true
-	var ab: String = fighter(PLAYER, li)["lead"]
+	var ab: String = fighter(PLAYER, li)["lab"]
 	ev.append({"e": "command", "side": PLAYER, "i": li, "ab": ab})
 	_command(PLAYER, ab, target, ev)
 	_check_wipe(ev)
@@ -271,7 +274,7 @@ func resolve(plays: Array) -> Array:
 	if round_no == 2 and has_leader(ENEMY) and not sides[ENEMY]["cmd_used"]:
 		sides[ENEMY]["cmd_used"] = true
 		var eli := leader_index(ENEMY)
-		var eab: String = fighter(ENEMY, eli)["lead"]
+		var eab: String = fighter(ENEMY, eli)["lab"]
 		ev.append({"e": "command", "side": ENEMY, "i": eli, "ab": eab})
 		_command(ENEMY, eab, _random_alive(PLAYER), ev)
 		if _check_wipe(ev):
@@ -515,7 +518,7 @@ func capturable() -> Array:
 	var pool: Array = []
 	for f in sides[ENEMY]["f"]:
 		var c: Dictionary = f["src"].duplicate()
-		c["holo"] = false
+		c["lead"] = false
 		c.erase("acting")
 		pool.append(c)
 	var out: Array = []
@@ -534,7 +537,7 @@ func outcome() -> Dictionary:
 		if f["alive"]:
 			survivors.append({"uid": f["uid"], "army": f["army"], "kills": f["kills"]})
 		else:
-			dead.append({"uid": f["uid"], "army": f["army"], "n": f["n"], "t": f["t"], "holo": f["holo"]})
+			dead.append({"uid": f["uid"], "army": f["army"], "n": f["n"], "t": f["t"], "lead": f["lead"]})
 	var enemy_dead := 0
 	for f in sides[ENEMY]["f"]:
 		if not f["alive"]:

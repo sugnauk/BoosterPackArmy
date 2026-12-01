@@ -27,6 +27,7 @@ func _init() -> void:
 	test_battle_round2()
 	test_world_round2()
 	test_profile_round2()
+	test_economy()
 	print("%d checks, %d failures" % [checks, failures])
 	db.free()
 	quit(1 if failures > 0 else 0)
@@ -55,17 +56,42 @@ func test_pack_odds_and_determinism() -> void:
 	check(JSON.stringify(a) == JSON.stringify(b), "same pack seed gives the same army")
 	var size: Array = db.tier("night")["size"]
 	check(a["cards"].size() >= int(size[0]) and a["cards"].size() <= int(size[1]), "pack size within range")
-	var holos := 0
-	for c in a["cards"]:
-		if c["holo"]:
-			holos += 1
-	check(holos <= 1, "at most one holo leader per pack")
-	# Leader rate over many packs roughly follows the tier's holo chance.
-	var led := 0
-	for i in 400:
-		if not PackRules.leader_of(PackRules.open_pack(db, {"uid": i, "f": "marsh", "tier": "field", "seed": i * 7919}, 0)).is_empty():
-			led += 1
-	check(led > 100 and led < 190, "field packs have a leader ~35%% of the time (got %d/400)" % led)
+	# Every pack has exactly one leader, and it is the last card.
+	var all_led := true
+	var foil := 0
+	var holo := 0
+	var total := 0
+	var small := 99
+	var big := 0
+	for i in 600:
+		var pk := PackRules.open_pack(db, {"uid": i, "f": "marsh", "tier": "field", "seed": i * 7919}, 0)
+		var leads := 0
+		for c in pk["cards"]:
+			total += 1
+			if c["lead"]:
+				leads += 1
+			if c["fin"] == "foil":
+				foil += 1
+			elif c["fin"] == "holo":
+				holo += 1
+		small = mini(small, pk["cards"].size())
+		big = maxi(big, pk["cards"].size())
+		if leads != 1 or not pk["cards"][-1]["lead"]:
+			all_led = false
+	check(all_led, "every pack has exactly one leader, dealt last")
+	check(small == 4 and big == 7, "buried packs hold 4-7 cards (saw %d-%d)" % [small, big])
+	check(absf(float(foil) / total - 0.08) < 0.025, "about 8%% of cards are foil (%.3f)" % (float(foil) / total))
+	check(absf(float(holo) / total - 0.03) < 0.015, "about 3%% of cards are holo (%.3f)" % (float(holo) / total))
+	var cmax := 0
+	for i in 300:
+		cmax = maxi(cmax, PackRules.open_pack(db, {"uid": i, "f": "crown", "tier": "crown", "seed": i * 31}, 0)["cards"].size())
+	check(cmax == 10, "the best packs reach 10 cards")
+	var plain := {"t": "reed_shield", "fin": ""}
+	var foil_c := {"t": "reed_shield", "fin": "foil"}
+	var holo_c := {"t": "reed_shield", "fin": "holo"}
+	var sp := BattleRules.card_stats(db, plain)
+	check(BattleRules.card_stats(db, foil_c)["atk"] == sp["atk"] + 1, "foil cards get +1 ATK")
+	check(BattleRules.card_stats(db, holo_c)["atk"] == sp["atk"] + 1 and BattleRules.card_stats(db, holo_c)["hp"] == sp["hp"] + 2, "holo cards get +1 ATK and +2 HP")
 
 
 func _greedy(br: BattleRules) -> Array:
@@ -122,7 +148,7 @@ func test_battle_balance() -> void:
 
 func test_leader_rules() -> void:
 	var led := PackRules.starter_army(db, 1, 3)
-	led["cards"][0]["holo"] = true
+	led["cards"][0]["lead"] = true
 	var br := BattleRules.new()
 	br.setup(db, [led], WorldGen.enemy_army(db, {"f": "marsh", "tier": "field", "seed": 5, "cap": 3}), 1)
 	br.start_round()
@@ -211,10 +237,10 @@ func test_profile_flow() -> void:
 
 
 # ------------------------------------------------------------------ round 2
-func _army_of(tids: Array, holo_first := false, extra := {}) -> Dictionary:
+func _army_of(tids: Array, lead_first := false, extra := {}) -> Dictionary:
 	var cards: Array = []
 	for i in tids.size():
-		cards.append({"uid": 500 + i, "t": tids[i], "n": "C%d" % i, "holo": holo_first and i == 0, "sc": 0, "b": 0, "k": 0})
+		cards.append({"uid": 500 + i, "t": tids[i], "n": "C%d" % i, "lead": lead_first and i == 0, "fin": "", "sc": 0, "b": 0, "k": 0})
 	var a := {"id": 77, "name": "Test", "faction": db.type_def(tids[0])["faction"], "cards": cards, "morale": 60, "trait": "hardy"}
 	a.merge(extra, true)
 	return a
@@ -225,11 +251,11 @@ func test_pack_round2() -> void:
 	var fine := PackRules.open_pack(db, base, 0)
 	var torn_pk := base.duplicate()
 	torn_pk["cond"] = "torn"
-	check(PackRules.open_pack(db, torn_pk, 0)["cards"].size() == maxi(3, fine["cards"].size() - 1), "a torn pack holds one card fewer")
+	check(PackRules.open_pack(db, torn_pk, 0)["cards"].size() == maxi(4, fine["cards"].size() - 1), "a torn pack holds one card fewer (never under 4)")
 	check(PackRules.odds(db, "kiln", "camp", "bloodied")["rare"] > PackRules.odds(db, "kiln", "camp")["rare"], "bloodied packs favour rare cards")
 	var dew_pk := base.duplicate()
 	dew_pk["cond"] = "dew"
-	check(absf(PackRules.holo_chance(db, dew_pk) - PackRules.holo_chance(db, base) - 0.15) < 0.001, "moon-dewed packs add 15% leader chance")
+	check(absf(float(PackRules.finish_odds(db, dew_pk)["holo"]) - 2.0 * float(PackRules.finish_odds(db, base)["holo"])) < 0.001, "moon-dewed packs double foil and holo chances")
 	var cursed := PackRules.open_pack(db, {"uid": 2, "f": "marsh", "tier": "cursed", "seed": 99}, 0)
 	var top := 0
 	for c in cursed["cards"]:
@@ -237,7 +263,7 @@ func test_pack_round2() -> void:
 	check(top >= 3, "cursed packs guarantee an epic or better")
 	check(cursed.get("cursed", false) and cursed["trait"] == "cowardly" and int(cursed["morale"]) == 20, "cursed armies arrive cowardly and shaken")
 	var legend := PackRules.open_pack(db, {"uid": 3, "f": "tide", "tier": "legend", "seed": 5, "legend": "deep_leviathan"}, 0)
-	check(legend["cards"][0]["t"] == "deep_leviathan" and legend["cards"][0]["holo"], "a legend's pack holds the legend as its leader")
+	check(legend["cards"][-1]["t"] == "deep_leviathan" and legend["cards"][-1]["lead"], "a legend's pack holds the legend as its leader")
 	var gilded := 0
 	var traits := {}
 	for i in 600:
@@ -414,6 +440,8 @@ func test_profile_round2() -> void:
 	gs.db.world["raid_chance"] = 0.25
 	# Buildings and tier-ups.
 	gs.p["village"]["pending_builds"] = 1
+	check(not gs.choose_building("infirmary"), "a building can't be raised without Silver")
+	gs.p["silver"] = 500.0
 	gs.choose_building("infirmary")
 	check(gs.has_building("infirmary") and int(gs.p["village"]["pending_builds"]) == 0, "a chosen building is raised")
 	gs.start_expedition([sid], [], 52)
@@ -438,7 +466,7 @@ func test_profile_round2() -> void:
 	# Lone leader.
 	gs.expd()["lone"] = [{"t": "drummer", "n": "Lone Halvar"}]
 	for c in a["cards"]:
-		c["holo"] = false
+		c["lead"] = false
 	check(gs.appoint_lone_leader(int(a["id"])) and not PackRules.leader_of(a).is_empty(), "a lone leader takes command of a leaderless army")
 	# Caravan trade.
 	gs.expd()["satchel"] = [{"uid": 777, "f": "marsh", "tier": "field", "seed": 5}]
@@ -496,3 +524,50 @@ func test_profile_round2() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_profile2.json"))
 	gs.free()
 	hc.free()
+
+
+func test_economy() -> void:
+	var gs := _gs()
+	var a: Dictionary = gs.p["village"]["armies"][0]
+	var base_n: int = a["cards"].size()
+	a["job"] = "fishing"   # the starter is a Marsh army: fishing is an affinity
+	var ec: Dictionary = db.world["economy"]
+	var expect := float(ec["silver_per_hour"]) * float(base_n) / float(ec["cards_norm"]) * float(ec["affinity"])
+	check(absf(gs.activity_rate(a) - expect) < 0.01, "Marsh armies fish at the affinity rate")
+	a["job"] = "mining"
+	check(absf(gs.activity_rate(a) - expect / float(ec["affinity"])) < 0.01, "off-affinity activities earn the base rate")
+	a["job"] = "idle"
+	check(gs.activity_rate(a) == 0.0, "resting earns no Silver")
+	a["job"] = "fishing"
+	gs.p["silver"] = 0.0
+	gs.p["village"]["last_tick"] = 1000.0
+	var got := gs.accrue(1000.0 + 3600.0)
+	check(absf(got - expect) < 0.01 and absf(float(gs.p["silver"]) - expect) < 0.01, "an hour of fishing pays an hour of Silver")
+	gs.p["village"]["last_tick"] = 1000.0
+	var capped := gs.accrue(1000.0 + 3600.0 * 48.0)
+	check(absf(capped - expect * float(ec["offline_cap_hours"])) < 0.1, "offline earnings are capped at %d hours" % int(ec["offline_cap_hours"]))
+	gs.p["silver"] = 100.0
+	check(gs.buy_supply("rations") and gs.buy_supply("armor") and gs.buy_supply("camp_kit") and gs.buy_supply("scout_map"), "supplies can be bought with Silver")
+	var spent := 0.0
+	for k in db.world["supplies"]:
+		spent += float(db.world["supplies"][k]["cost"])
+	check(absf(float(gs.p["silver"]) - (100.0 - spent)) < 0.01, "supplies cost what they say")
+	gs.p["silver"] = 0.0
+	check(not gs.buy_supply("rations"), "no Silver, no supplies")
+	var cap0 := gs.storage_capacity()
+	gs.p["silver"] = 1000.0
+	check(gs.buy_storage() and gs.storage_capacity() == cap0 + 1, "Silver buys storehouse space")
+	var id := int(a["id"])
+	gs.start_expedition([id], [], 5)
+	var fa: Dictionary = gs.field_armies()[0]
+	check(int(fa["rations"]) == int(db.exp_cfg("start_rations")) + 5, "a rations crate adds 5 rations per army")
+	check(int(fa["armor"]) == 1, "an armour token goes to a departing army")
+	check(int(gs.expd()["camp_kits"]) == 1 and int(gs.expd()["scout"]) == 2, "camp kits and scout maps go with the expedition")
+	check(gs.p["village"]["supplies"].is_empty(), "supplies are used up when the expedition leaves")
+	# Migration of an older save: holo leaders and old jobs.
+	var old := {"id": 5, "name": "Old", "faction": "frost", "job": "farm", "cards": [{"uid": 1, "t": "raven_raider", "holo": true}, {"uid": 2, "t": "pine_axe", "holo": false}]}
+	gs._fix_army(old)
+	check(old["cards"][0]["lead"] and old["cards"][0]["fin"] == "holo" and not old["cards"][1].get("lead", false), "old holo leaders become leaders with a holo finish")
+	check(old["job"] == "gathering", "old Farm jobs become Gathering")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_profile2.json"))
+	gs.free()
