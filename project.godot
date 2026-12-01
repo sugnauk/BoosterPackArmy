@@ -13,6 +13,7 @@ config/icon="res://icon.svg"
 
 Data="*res://scripts/core/data_db.gd"
 Game="*res://scripts/core/game_state.gd"
+Sound="*res://scripts/core/sound.gd"
 
 [display]
 

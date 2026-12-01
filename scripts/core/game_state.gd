@@ -681,8 +681,10 @@ func apply_battle(outcome: Dictionary, cause: String) -> String:
 				c["k"] = int(c["k"]) + surv[int(c["uid"])]
 				if th.has(int(c["b"])) and int(c["sc"]) < 3:
 					c["sc"] = int(c["sc"]) + 1
-		if outcome["won"] and fought.has(int(a["id"])):
-			add_morale(a, int(db.world["morale"]["victory"]))
+		if fought.has(int(a["id"])):
+			a.erase("blessed")  # a shrine's blessing lasts one battle
+			if outcome["won"]:
+				add_morale(a, int(db.world["morale"]["victory"]))
 		PackRules.succession(a)
 	if outcome["won"]:
 		var gain := int(outcome.get("enemy_dead", 0)) * 2

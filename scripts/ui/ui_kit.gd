@@ -10,6 +10,9 @@ const GREEN := Color(0.5, 0.9, 0.5)
 const BLUE := Color(0.5, 0.75, 1.0)
 const PANEL := Color(0.09, 0.07, 0.1, 0.93)
 const EDGE := Color(0.45, 0.32, 0.22)
+## Banner colours a player can give an army (index stored on the army; -1 = faction colour).
+const BANNERS := [Color(0.85, 0.2, 0.2), Color(0.95, 0.6, 0.15), Color(0.95, 0.85, 0.3), Color(0.35, 0.75, 0.35),
+	Color(0.25, 0.6, 0.9), Color(0.55, 0.35, 0.85), Color(0.9, 0.9, 0.9), Color(0.15, 0.15, 0.2)]
 
 static var _tex_cache := {}
 static var _theme: Theme
@@ -36,6 +39,51 @@ static func unit_frame(tid: String, frame: int, size: int) -> AtlasTexture:
 
 static func icon(name: String) -> Texture2D:
 	return tex("res://assets/gen/icons/%s.png" % name)
+
+
+static func gem(rarity: String) -> Texture2D:
+	return tex("res://assets/gen/cards/gem_%s.png" % rarity)
+
+
+static func portrait(tid: String) -> Texture2D:
+	return tex("res://assets/gen/portraits/%s.png" % tid)
+
+
+## A texture with its generated normal map, so 2D lights wrap around it (falls back to flat).
+static func lit_tex(path: String) -> Texture2D:
+	var key := "lit:" + path
+	if _tex_cache.has(key):
+		return _tex_cache[key]
+	var base: Texture2D = tex(path)
+	var npath := path.replace(".png", "_n.png")
+	var out: Texture2D = base
+	if lights_on() and ResourceLoader.exists(npath):
+		var ct := CanvasTexture.new()
+		ct.diffuse_texture = base
+		ct.normal_texture = tex(npath)
+		ct.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		out = ct
+	_tex_cache[key] = out
+	return out
+
+
+static func army_color(army: Dictionary) -> Color:
+	var b := int(army.get("banner", -1))
+	if b >= 0 and b < BANNERS.size():
+		return BANNERS[b]
+	return (Engine.get_main_loop() as SceneTree).root.get_node("Data").faction_color(army.get("faction", "marsh"))
+
+
+static func sfx(name: String, vol: float = 0.0) -> void:
+	var s = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Sound")
+	if s:
+		s.sfx(name, vol)
+
+
+static func buzz(ms: int = 40) -> void:
+	var s = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Sound")
+	if s:
+		s.buzz(ms)
 
 
 ## Dynamic 2D lights can be switched off for weak devices (Menu at Low effects, or ?lowfx in the URL).
@@ -129,6 +177,7 @@ static func button(text: String, cb: Callable, size: int = 22, min_size := Vecto
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
 	b.custom_minimum_size = min_size
+	b.pressed.connect(func(): sfx("click", -8.0))
 	b.pressed.connect(cb)
 	return b
 

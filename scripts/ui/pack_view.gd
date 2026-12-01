@@ -2,15 +2,17 @@ class_name PackView
 extends Control
 ## The pack reveal. The army is already saved before this plays, so closing mid-reveal never
 ## loses or duplicates anything: this is purely the show.
+## The leader (holo) is always dealt last, and the final card gets its own "is there a leader?" beat.
 
 signal finished
 
 var army: Dictionary
 var faction := "marsh"
 var tier := "field"
+var cond := "fine"
 var vp := Vector2(1280, 720)
 var stage := 0  # 0 wrapper, 1 cards, 2 done
-var wrapper: TextureRect
+var wrapper: Control
 var hint: Label
 var cards: Array = []
 var revealed := 0
@@ -21,25 +23,31 @@ var form_btn: Button
 var flash: ColorRect
 var reduced := false
 var wobble: Tween
+var suspense := false
+var new_types: Array = []
 
 
-func open(army_: Dictionary, faction_: String, tier_: String) -> void:
+func open(army_: Dictionary, faction_: String, tier_: String, cond_: String = "fine") -> void:
 	army = army_
 	faction = faction_
 	tier = tier_
+	cond = cond_
+	new_types = army.get("new_types", [])
 	reduced = bool(Game.p["settings"].get("reduced_flashes", false))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vp = get_viewport_rect().size
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var dm := UIKit.dimmer(0.88)
+	var dm := UIKit.dimmer(0.9)
 	dm.mouse_filter = Control.MOUSE_FILTER_IGNORE  # let swipes reach this control
 	add_child(dm)
-	var title := UIKit.label("%s  ·  %s" % [Data.tier(tier).get("name", "Pack"), Data.faction(faction).get("name", "")], 26, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var title_txt := "%s  ·  %s" % [Data.tier(tier).get("name", "Pack"), Data.faction(faction).get("name", "")]
+	if cond != "fine":
+		title_txt += "  ·  " + String(Data.world["conditions"][cond]["name"])
+	var title := UIKit.label(title_txt, 26, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	title.position = Vector2(0, 14)
 	title.size = Vector2(vp.x, 34)
 	add_child(title)
-	var wf := faction if Data.faction(faction).size() > 0 else "crown"
-	wrapper = UIKit.tex_rect(UIKit.tex("res://assets/gen/packs/wrapper_%s.png" % wf), 4.0)
+	wrapper = _wrapper(4.0)
 	wrapper.position = (vp - wrapper.size) / 2.0 + Vector2(0, 10)
 	wrapper.pivot_offset = wrapper.size / 2.0
 	add_child(wrapper)
@@ -50,11 +58,12 @@ func open(army_: Dictionary, faction_: String, tier_: String) -> void:
 	hint.position = Vector2(0, vp.y - 60)
 	hint.size = Vector2(vp.x, 30)
 	add_child(hint)
-	var od := PackRules.odds(Data, faction, tier)
+	var od := PackRules.odds(Data, faction, tier, cond)
 	var parts: Array = []
 	for r in od:
 		parts.append("%s %.1f%%" % [String(r).capitalize(), float(od[r]) * 100.0])
-	var odds_l := UIKit.label("Odds per card: " + "  ".join(parts) + "  ·  Leader (holo) chance %d%%" % int(float(Data.tier(tier).get("holo", 0)) * 100), 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	var holo := PackRules.holo_chance(Data, {"tier": tier, "cond": cond})
+	var odds_l := UIKit.label("Odds per card: " + "  ".join(parts) + "  ·  Leader (holo) chance %d%%" % int(holo * 100), 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	odds_l.position = Vector2(0, 50)
 	odds_l.size = Vector2(vp.x, 22)
 	add_child(odds_l)
@@ -66,6 +75,24 @@ func open(army_: Dictionary, faction_: String, tier_: String) -> void:
 	flash.color = Color(1, 1, 1, 0)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(flash)
+
+
+func _wrapper(sc: float) -> Control:
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var key := faction if Data.faction(faction).size() > 0 else "crown"
+	if tier in ["cursed", "warlord", "legend"]:
+		key = tier
+	var base := UIKit.tex_rect(UIKit.tex("res://assets/gen/packs/wrapper_%s.png" % key), sc)
+	box.size = base.size
+	box.custom_minimum_size = base.size
+	box.add_child(base)
+	if cond != "fine":
+		box.add_child(UIKit.tex_rect(UIKit.tex("res://assets/gen/packs/cond_%s.png" % cond), sc))
+	if Game.set_complete(faction):
+		box.add_child(UIKit.tex_rect(UIKit.tex("res://assets/gen/packs/gold_trim.png"), sc))
+	box.set_meta("tex", base.texture)
+	return box
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -95,7 +122,9 @@ func _tear() -> void:
 		return
 	stage = 1
 	hint.text = ""
-	var base := wrapper.texture
+	UIKit.sfx("tear")
+	UIKit.buzz(60)
+	var base: Texture2D = wrapper.get_meta("tex")
 	var pos := wrapper.position
 	if wobble:
 		wobble.kill()
@@ -130,7 +159,15 @@ func _tear() -> void:
 
 
 func _deal() -> void:
-	var list: Array = army["cards"]
+	# Leaders are dealt last: the suspense of the final card.
+	var list: Array = []
+	var lead: Array = []
+	for c in army["cards"]:
+		if c.get("holo", false):
+			lead.append(c)
+		else:
+			list.append(c)
+	list.append_array(lead)
 	var n := list.size()
 	var per_row := n if n <= 6 else int(ceil(n / 2.0))
 	var rows := int(ceil(float(n) / per_row))
@@ -153,6 +190,7 @@ func _deal() -> void:
 		cards.append(v)
 		var tw := create_tween()
 		tw.tween_interval(0.25 + i * 0.06)
+		tw.tween_callback(func(): UIKit.sfx("flip", -10.0))
 		tw.tween_property(v, "position", dest, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(v, "scale", Vector2.ONE, 0.3)
 	move_child(flash, -1)
@@ -164,24 +202,55 @@ func _deal() -> void:
 
 
 func _on_card(v: CardView) -> void:
-	if v.face_up or stage != 1:
+	if v.face_up or stage != 1 or suspense:
 		return
 	_flip(v, true)
 
 
+func _face_down() -> int:
+	var n := 0
+	for c in cards:
+		if not c.face_up:
+			n += 1
+	return n
+
+
 func _flip(v: CardView, dramatic: bool) -> void:
-	if v.face_up:
+	if v.face_up or suspense:
 		return
+	# The last card waits a beat: is there a leader in this pack?
+	if _face_down() == 1 and dramatic:
+		suspense = true
+		hint.text = "Is there a leader…?"
+		hint.add_theme_color_override("font_color", UIKit.GOLD)
+		var tw0 := create_tween()
+		tw0.tween_property(v, "scale", Vector2(1.08, 1.08), 0.5).set_trans(Tween.TRANS_SINE)
+		tw0.tween_property(v, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
+		await get_tree().create_timer(1.1).timeout
+		suspense = false
+		if not v.card.get("holo", false):
+			hint.text = "No leader. They'll have to manage on their own."
+			hint.add_theme_color_override("font_color", UIKit.DIM)
 	var t: Dictionary = Data.type_def(v.card["t"])
 	var rar: String = t["rarity"]
 	var tw := create_tween()
 	tw.tween_property(v, "scale:x", 0.0, 0.1)
 	tw.tween_callback(v.set_face_up.bind(true))
 	tw.tween_property(v, "scale:x", 1.0, 0.12)
+	UIKit.sfx("flip")
 	revealed += 1
+	if new_types.has(v.card["t"]):
+		new_types.erase(v.card["t"])  # one stamp per new type
+		get_tree().create_timer(0.25).timeout.connect(func():
+			v.show_new()
+			UIKit.sfx("stamp"))
+	if v.card.get("gild", false):
+		UIKit.sfx("coin")
 	if dramatic and rar in ["epic", "legendary"]:
 		_flash(Data.rarity_color(rar), 0.55)
 		_shake_screen()
+		UIKit.sfx("holo", -4.0)
+		UIKit.buzz(80)
 	if dramatic and v.card.get("holo", false):
 		_leader_moment(v)
 	if revealed >= cards.size():
@@ -198,21 +267,24 @@ func _shake_screen() -> void:
 
 
 func _leader_moment(v: CardView) -> void:
-	var banner := UIKit.label("LEADER", 40, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var banner := UIKit.label("", 28, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	var ld := Data.leader_def(Data.type_def(v.card["t"])["leader"])
 	banner.text = "A LEADER: %s\n%s — %s" % [v.card["n"], ld.get("name", ""), ld.get("text", "")]
-	banner.add_theme_font_size_override("font_size", 28)
 	banner.position = Vector2(0, vp.y * 0.5 - 60)
 	banner.size = Vector2(vp.x, 120)
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(banner)
 	_flash(UIKit.GOLD, 0.7)
+	UIKit.sfx("holo")
+	UIKit.sfx("swell", -4.0)
+	UIKit.buzz(120)
+	hint.text = ""
 	var home := v.position
 	move_child(v, -1)
 	var tw := create_tween()
 	tw.tween_property(v, "position", (vp - v.size) / 2.0 - Vector2(0, 120), 0.25)
 	tw.parallel().tween_property(v, "scale", Vector2(1.5, 1.5), 0.25)
-	tw.tween_interval(1.4)
+	tw.tween_interval(1.6)
 	tw.tween_property(v, "position", home, 0.25)
 	tw.parallel().tween_property(v, "scale", Vector2.ONE, 0.25)
 	tw.parallel().tween_property(banner, "modulate:a", 0.0, 0.3)
@@ -223,7 +295,7 @@ func _reveal_all() -> void:
 	var delay := 0.0
 	for v in cards:
 		if not v.face_up:
-			get_tree().create_timer(delay).timeout.connect(_flip.bind(v, v.card.get("holo", false)))
+			get_tree().create_timer(delay).timeout.connect(_flip.bind(v, v == cards[-1] or v.card.get("holo", false)))
 			delay += 0.12
 
 
@@ -233,7 +305,10 @@ func _all_revealed() -> void:
 	if reveal_btn:
 		reveal_btn.visible = false
 	var lead := PackRules.leader_of(army)
-	hint.text = "%s — %d cards, %s" % [army["name"], army["cards"].size(), "led by " + lead["n"] if not lead.is_empty() else "no leader"]
+	var tr: String = Data.world["traits"].get(army.get("trait", ""), {}).get("name", "")
+	await get_tree().create_timer(0.6).timeout
+	hint.add_theme_color_override("font_color", UIKit.INK)
+	hint.text = "%s — %d cards, %s · %s" % [army["name"], army["cards"].size(), "led by " + lead["n"] if not lead.is_empty() else "no leader", tr]
 	form_btn = UIKit.button("Form up!", _form_up, 24, Vector2(220, 60))
 	form_btn.position = Vector2(vp.x - 240, vp.y - 76)
 	add_child(form_btn)
@@ -242,6 +317,7 @@ func _all_revealed() -> void:
 func _form_up() -> void:
 	stage = 2
 	form_btn.disabled = true
+	UIKit.sfx("whoosh")
 	var i := 0
 	for v in cards:
 		var tw := create_tween()

@@ -38,6 +38,9 @@ func setup(f: Dictionary, side_: int, index_: int) -> MiniCard:
 	if side == 1:
 		_sprite.flip_h = true
 	add_child(_sprite)
+	var gem := UIKit.tex_rect(UIKit.gem(t["rarity"]), 1.6)
+	gem.position = Vector2(SIZE.x - 19, 3)
+	add_child(gem)
 	if f.get("holo", false):
 		var h := ColorRect.new()
 		h.material = UIKit.holo_material()

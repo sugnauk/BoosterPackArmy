@@ -72,11 +72,14 @@ func _make_side(armies: Array, side: int) -> Dictionary:
 			motley += 1
 		var morale := int(a.get("morale", 60))
 		var brave: bool = a.get("trait", "") == "brave"
+		var blessed: bool = a.get("blessed", false)
 		for c in a.get("cards", []):
 			var st := card_stats(db, c)
 			var t := db.type_def(c["t"])
 			var atk := int(st["atk"])
 			if comp == "motley":
+				atk += 1
+			if blessed:
 				atk += 1
 			if side == ENEMY:
 				atk += int(opts.get("night_bonus", 0)) + int(opts.get("enemy_bonus", 0))

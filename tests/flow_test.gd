@@ -78,7 +78,38 @@ func _ready() -> void:
 	check(Game.p["memorial"].size() == before_mem + out["dead"].size(), "every fallen card is carved on the memorial")
 	if out["won"]:
 		check(Game.expd()["defeated"].has(en["id"]), "a beaten army stays beaten (saved)")
+	if not out.get("capturable", []).is_empty() and out["won"]:
+		check(ex.paused, "a crushing win pauses for the prisoner choice")
+		var cap_root: Control = ex.overlay.get_child(ex.overlay.get_child_count() - 1)
+		ex._close_panel(cap_root.get_child(1))
 	check(not ex.paused, "world resumes after the battle")
+
+	# Round 2 glue: weather, rumours, wells, nightfall and dawn, the go-home order.
+	check(Data.world["weather"].has(ex.weather), "the day has weather (%s)" % ex.weather)
+	ex._rumour("Test rumour of")
+	check(not Game.expd()["rumours"].is_empty(), "a rumour pins an unclaimed pack")
+	var well: Dictionary = {}
+	for st in ex.world["sites"]:
+		if st["kind"] == "well":
+			well = st
+			break
+	var gsel: UnitGroup = ex.groups[ex.selected]
+	gsel.position = Vector2(well["pos"][0], well["pos"][1]) + Vector2(4, 0)
+	ex._update_action()
+	check(ex.action_kind == "well", "standing at a well offers water")
+	var r0 := int(Game.find_field_army(ex.selected)["rations"])
+	ex._on_action()
+	check(int(Game.find_field_army(ex.selected)["rations"]) == r0 + int(Data.world["expedition"]["well_rations"]), "the well refills rations")
+	var n_enemies := ex.enemies.size()
+	var dl := float(Data.world["expedition"]["day_length"])
+	Game.expd()["time"] = dl * 0.7
+	ex._process(0.05)
+	check(ex.is_night() and ex.enemies.size() > n_enemies, "night falls and stalkers spawn")
+	Game.expd()["time"] = dl * 1.05
+	ex._process(0.05)
+	check(int(Game.expd()["nights"]) >= 1, "surviving the night counts toward goals")
+	check(ex.pathing.path(gsel.position, ex.home_pos).size() > 2, "A* finds a road home")
+
 
 	# Send one army home (if the fight left more than one standing).
 	if Game.field_armies().size() < 2:
@@ -88,8 +119,15 @@ func _ready() -> void:
 		var army := Game.open_satchel_pack(int(Game.expd()["satchel"][0]["uid"]), ex.home_pos)
 		ex._add_group(army, ex.home_pos)
 	var home_id := int(Game.field_armies()[-1]["id"])
-	ex.selected = home_id
-	ex._send_home()
+	ex._order_home(home_id)
+	check(ex.orders.has(home_id), "an army can be ordered home")
+	ex.groups[home_id].position = ex.home_pos + Vector2(40, 0)
+	ex.orders[home_id] = PackedVector2Array([ex.home_pos])
+	ex.paused = false
+	for k in 20:
+		ex._process(0.1)
+		if not Game.find_village_army(home_id).is_empty():
+			break
 	check(not Game.find_village_army(home_id).is_empty(), "army sent home is safe in the village")
 	check(Game.in_expedition(), "the expedition goes on with the armies still out")
 

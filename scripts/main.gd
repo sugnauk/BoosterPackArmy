@@ -7,6 +7,7 @@ var current: Node
 
 func _ready() -> void:
 	get_tree().root.theme = UIKit.theme()
+	get_tree().root.content_scale_factor = float(Game.p["settings"].get("ui_scale", 1.0))
 	if OS.has_feature("web"):
 		var q := str(JavaScriptBridge.eval("location.search", true))
 		if q.contains("demo="):
@@ -30,12 +31,13 @@ func show_screen() -> void:
 	add_child(current)
 
 
-func _on_set_out(army_ids: Array, pack_uids: Array) -> void:
-	Game.start_expedition(army_ids, pack_uids, randi())
+func _on_set_out(army_ids: Array, pack_uids: Array, daily: bool = false) -> void:
+	Game.start_expedition(army_ids, pack_uids, GameState.daily_seed() if daily else randi(), daily)
 	show_screen.call_deferred()
 
 
 func _demo(q: String) -> void:
+	Game.muted_saves = true
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var bg := ColorRect.new()
