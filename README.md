@@ -48,11 +48,22 @@ Compare them and lead one. The others are broken down for **Salvage**. The army 
   groups, elites with affixes, ambushes, and finally a boss that hunts you.
 - **Attrition.** The dead stay dead for the whole expedition, unless the army has a way back (Terracotta reassembly, Undead,
   Persian reserves, a Phoenix Feather...). There is no hunger or crafting.
+- **Bring your heroes home.** Every **Legendary, Mythic and Secret** card, every card with a **finish**, and the leader are
+  *hero cards*. They join your collection only if you **extract with them alive**. The HUD's **Bringing home** strip shows
+  each hero card's surviving soldiers, hero squads wear a coloured ring so you can protect them, and when a hero squad's last
+  soldier falls it's **lost forever** (the Heroes tab remembers where). If the general dies, every hero card on the run is lost.
 - **Extract or die.** Hold an extraction point for 20 seconds to bank everything you carry. If the general falls you keep only
   a quarter of the gold and salvage, and lose the gear and sealed boosters you found. The army is spent either way, so the
   next expedition starts with new boosters. Closing the game mid-expedition counts as a loss.
 - **Loot is for next time.** Gear found on an expedition can be equipped from the **next** expedition on, and sealed boosters
   open next time. Gear bought from the camp merchant can be used straight away.
+- **Home is a live village.** The home screen is your village, with the menu in a side panel you can tuck away. Survivors
+  you bring home move in (1 resident for every 3 soldiers; heroes always), live in their faction's quarter and work in real
+  time, also while you're away (up to 8 hours): woodcutting, fishing, mining, smithing, trading, drilling and guard duty earn
+  Gold, Salvage and XP. Build the dock, watchtower, training yard, quarry, forge and market with Gold. The village grows from a
+  Campfire to Tents, Huts, Houses, a Town (palisade) and a City (stone walls) as people move in (heroes count triple).
+  Mythic and Secret heroes get their own landmark houses, Legendary heroes get statues on the square, and slain bosses leave
+  trophies. Residents work by day, gather at the fire in the evening and go home at night, following your real clock.
 - **Camp.** Spend **Gold** on better boosters (Recruit, Veteran, Elite, Royal), the merchant and upgrades (luck, a third
   booster, finish chance, general health, recruiters, insurance, salvage). **Salvage** rerolls a booster or forges gear
   up a rarity. Bosses give **Renown**. Levels unlock regions (Greenmarch, Frostreach, Storm Steppe, Kiln Badlands,
@@ -60,8 +71,9 @@ Compare them and lead one. The others are broken down for **Salvage**. The army 
   and stash for Renown perks: Fortune, Gilded Hands, the Celestial Guard, Heroic difficulty and Relic Boosters.
 - **Journal and Hall of Fame.** Factions, units, finishes, rarities, synergies, gear, the bestiary, bosses and records,
   plus your best expeditions with their full card lists.
-- **The old village.** Saves from the earlier version convert: its Silver becomes Gold and its collection book goes into
-  the Journal. The village itself is kept and can be visited from Settings (it still plays the old card-battle mode).
+- **Old saves.** Saves from the earlier version convert: Silver becomes Gold, the collection book goes into the Journal, and
+  the old village's soldiers settle in as residents (holo, foil, legendary and leader cards become heroes). The old
+  card-battle mode is retired (its code is still in the repo).
 
 ## Controls
 
@@ -114,13 +126,14 @@ godot --headless --path . --script tests/run_tests.gd
 godot --headless --path . res://tests/flow_test.tscn
 ```
 
-`action_tests.gd` covers the new game's rules: seeded booster generation (determinism, pack shapes, finish rates, luck,
+`action_tests.gd` covers the new game's rules (including heroes coming home only with survivors, lost heroes, residents,
+village tiers, buildings, jobs online and offline with the 8-hour cap, and converting old villages): seeded booster generation (determinism, pack shapes, finish rates, luck,
 faction rarity and unlocks), army building, that every point of interest in a region is reachable, the army fighting on its own,
 each signature mechanic (Terracotta reassembly, Forgotten Legion raising kills, the Roman testudo, English archers keeping
 their distance, Mongols firing on the move, Viking berserkers, the Persian reserve, Samurai parries), commands and cooldowns,
 the general's parry and block, and a 600-unit benchmark. `action_flow.tscn` drives the real scenes: camp, boosters,
 the reveal, compare and pick, deploy, a fight, extraction, banking, the next-expedition gear rule, death rewards,
-an interrupted expedition, old-save conversion and prestige. `run_tests.gd` and `flow_test.tscn` still cover the old village mode.
+an interrupted expedition, old-save conversion and prestige. `run_tests.gd` and `flow_test.tscn` still cover the retired card-battle mode's rules.
 GitHub Actions runs all four on every push and then publishes the web build to GitHub Pages.
 
 Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?demo=battle`.
@@ -133,7 +146,8 @@ data/action.json        rarities, finishes, booster tiers, traits/gear/relics/le
 data/armies/            factions.json (16 factions: units, doctrine, ability, weakness, how to play), units.json (classes)
 scripts/action/         army_gen.gd (seeded boosters, army build), sim.gd (data-oriented battle sim and doctrines),
                         unit_render.gd (MultiMesh drawing), fx_layer.gd, general.gd, director.gd (escalation),
-                        region_gen.gd, field.gd (an expedition), booster_view.gd, acard.gd, camp.gd, progress.gd, touch_button.gd
+                        region_gen.gd, field.gd (an expedition), booster_view.gd, acard.gd, camp.gd (menu panel), progress.gd,
+                        touch_button.gd, home.gd (the live village home screen), home_rules.gd (heroes, residents, jobs, growth)
 scripts/core/           data_db.gd, game_state.gd (profile and saves), sound.gd
 scripts/world, rules    the old village mode (village, expedition, card battle), kept as a keepsake
 shaders/                unit_mm.gdshader (sprite-strip frames for MultiMesh), holo/foil (card finishes), postfx, fog
