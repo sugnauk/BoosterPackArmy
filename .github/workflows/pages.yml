@@ -2,7 +2,8 @@ name: Build and publish web game
 
 on:
   push:
-    branches: [main, claude/gallant-dirac-ixjz1u]
+    branches: [main, claude/gallant-dirac-ixjz1u, develop]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -11,7 +12,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -68,7 +69,9 @@ jobs:
         with:
           path: build/web
 
+  # develop (and pull requests) only build and test; publishing happens from the release branches
   deploy:
+    if: github.event_name != 'pull_request' && github.ref != 'refs/heads/develop'
     needs: build
     runs-on: ubuntu-latest
     environment:
