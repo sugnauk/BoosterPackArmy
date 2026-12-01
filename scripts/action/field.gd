@@ -275,10 +275,13 @@ func _build_hud() -> void:
 	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tr.add_child(minimap)
 	# bottom-left stick
+	var bl := Control.new()
+	bl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bl)
 	stick = Joystick.new()
-	root.add_child(stick)
-	stick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	stick.position = Vector2(24, -stick.size.y - 20)
+	bl.add_child(stick)
+	stick.position = Vector2(16, -stick.size.y - 8)
 	stick.visible = touch_mode
 	# bottom-right cluster
 	var br := Control.new()
@@ -291,13 +294,13 @@ func _build_hud() -> void:
 		br.add_child(t)
 		btn[id] = t
 		return t
-	add_btn.call("attack", "attack", "", "LMB", 54.0, Vector2(-90, -96))
-	add_btn.call("block", "block", "Block", "RMB", 36.0, Vector2(-200, -60))
-	add_btn.call("dodge", "dodge", "Dodge", "Spc", 36.0, Vector2(-90, -215))
-	add_btn.call("relic1", "ability", "Q", "Q", 30.0, Vector2(-190, -150))
-	add_btn.call("relic2", "ability", "E", "E", 30.0, Vector2(-250, -110))
-	add_btn.call("ability", "ability", "Army", "R", 36.0, Vector2(-200, -240))
-	add_btn.call("interact", "interact", "Use", "F", 34.0, Vector2(-300, -40))
+	add_btn.call("attack", "attack", "", "LMB", 52.0, Vector2(-78, -82))
+	add_btn.call("block", "block", "Block", "RMB", 34.0, Vector2(-182, -46))
+	add_btn.call("dodge", "dodge", "Dodge", "Spc", 34.0, Vector2(-70, -186))
+	add_btn.call("relic1", "ability", "Q", "Q", 28.0, Vector2(-166, -126))
+	add_btn.call("relic2", "ability", "E", "E", 28.0, Vector2(-232, -98))
+	add_btn.call("ability", "ability", "Army", "R", 34.0, Vector2(-160, -206))
+	add_btn.call("interact", "interact", "Use", "F", 32.0, Vector2(-278, -42))
 	btn["interact"].visible = false
 	var ab: Dictionary = db.act["abilities"][sim.army_build["ability"]]
 	btn["ability"].label = ab["name"].split(" ")[0]
@@ -305,7 +308,7 @@ func _build_hud() -> void:
 	var cmds := ["rally", "charge", "hold", "retreat"]
 	for k in cmds.size():
 		var c: String = cmds[k]
-		add_btn.call(c, c, db.act["commands"][c]["name"], str(k + 1), 28.0, Vector2(-40, -300 - k * 66))
+		add_btn.call(c, c, db.act["commands"][c]["name"], str(k + 1), 27.0, Vector2(-560 + k * 62, -36))
 	for s in ["relic1", "relic2"]:
 		btn[s].visible = gen.gear.has(s)
 		if gen.gear.has(s):
@@ -358,6 +361,34 @@ func _unhandled_input(e: InputEvent) -> void:
 		cam.zoom = (cam.zoom * 1.1).clamp(Vector2(1.6, 1.6), Vector2(3.6, 3.6))
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
 		cam.zoom = (cam.zoom / 1.1).clamp(Vector2(1.6, 1.6), Vector2(3.6, 3.6))
+
+
+var _pinch := {}
+var _pinch_d := 0.0
+
+
+## Two free fingers (not on the stick or a button) pinch to zoom.
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		var claimed: bool = e.index == stick.finger
+		for k in btn:
+			if btn[k].finger == e.index:
+				claimed = true
+		if e.pressed and not claimed:
+			_pinch[e.index] = e.position
+		else:
+			_pinch.erase(e.index)
+		_pinch_d = 0.0
+	elif e is InputEventScreenDrag and _pinch.has(e.index):
+		_pinch[e.index] = e.position
+		if _pinch.size() == 2:
+			var ps: Array = _pinch.values()
+			var d: float = (ps[0] as Vector2).distance_to(ps[1])
+			if _pinch_d > 0.0:
+				cam.zoom = (cam.zoom * (d / _pinch_d)).clamp(Vector2(1.6, 1.6), Vector2(3.6, 3.6))
+			_pinch_d = d
+	elif e is InputEventMagnifyGesture:
+		cam.zoom = (cam.zoom * e.factor).clamp(Vector2(1.6, 1.6), Vector2(3.6, 3.6))
 
 
 func _edge(key: String, down: bool) -> bool:

@@ -32,6 +32,7 @@ func _rect(t: Texture2D, pos: Vector2, sz: Vector2) -> TextureRect:
 	r.texture = t
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.position = pos
 	r.size = sz
 	r.custom_minimum_size = Vector2.ZERO
@@ -80,7 +81,8 @@ func _build() -> void:
 		var ic := {"trait": "star", "relic": "ability", "gear": "armor", "leader": "crown"}.get(kind, "star") as String
 		var s := 26.0 * k
 		_rect(UIKit.icon(ic), Vector2(30 * k - s / 2.0, 12 * k), Vector2(s, s))
-	var title := UIKit.label(ArmyGen.card_title(db, card), int(6.5 * k), Color(0.12, 0.1, 0.1) if rar != "secret" else UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	var ttl := ArmyGen.card_title(db, card)
+	var title := UIKit.label(ttl, int((6.5 if ttl.length() <= 13 else 5.2) * k), Color(0.12, 0.1, 0.1) if rar != "secret" else UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	title.add_theme_constant_override("outline_size", 0)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.position = Vector2(6, 50) * k

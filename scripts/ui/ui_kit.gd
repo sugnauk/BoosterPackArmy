@@ -74,6 +74,17 @@ static func army_color(army: Dictionary) -> Color:
 	return (Engine.get_main_loop() as SceneTree).root.get_node("Data").faction_color(army.get("faction", "marsh"))
 
 
+## Phones held sideways are short: scale the whole UI up so text stays readable (about 480 px of layout height).
+static func auto_scale() -> float:
+	if OS.has_feature("web"):
+		var h: Variant = JavaScriptBridge.eval("Math.min(window.innerHeight, window.innerWidth)", true)
+		if h != null and float(h) > 0.0 and float(h) < 560.0:
+			return 1.45
+	elif OS.has_feature("mobile"):
+		return 1.45
+	return 1.0
+
+
 static func toggle_fullscreen() -> void:
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)

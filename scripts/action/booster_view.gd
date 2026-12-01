@@ -195,7 +195,7 @@ func _reveal_next(quick: bool) -> void:
 	var c: Dictionary = cards[card_i]
 	card_i += 1
 	var ri: int = Data.arar_index(c["r"])
-	var scale := 2.0 if cards.size() <= 8 else 1.8
+	var scale := clampf(((get_viewport_rect().size.x - 40.0) / cards.size() - 8.0) / 60.0 / 1.04, 0.9, 2.0)
 	var view := ACard.new().setup(c, a["faction"], scale, true)
 	row.add_child(view)
 	if not quick:
@@ -289,6 +289,7 @@ func _column(i: int, w: float) -> Control:
 		strip.add_child(ACard.new().setup(c, a["faction"], 0.62, true))
 	v.add_child(strip)
 	v.add_child(UIKit.label(a["name"], 21, db.arar_color(F["rarity"])))
+	v.add_child(UIKit.button("Lead this army", func(): chosen.emit(i), 22, Vector2(0, 54)))
 	v.add_child(UIKit.label("%s faction   Power %d   %d soldiers" % [str(F["rarity"]).capitalize(), int(a["power"]), ArmyGen.soldier_count(a)], 14, UIKit.DIM))
 	var how := UIKit.label("How to play: " + F["play"], 15, UIKit.INK)
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -315,7 +316,6 @@ func _column(i: int, w: float) -> Control:
 	var ll := UIKit.label("\n".join(lines), 13, UIKit.INK)
 	ll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(ll)
-	v.add_child(UIKit.button("Lead this army", func(): chosen.emit(i), 22, Vector2(0, 58)))
 	if reroll_cb.is_valid():
 		var cost: int = int(db.act["progression"]["salvage_shop"]["reroll"]["cost"])
 		var rb := UIKit.button("Reroll this booster (%d salvage)" % cost, func(): _reroll(i), 15, Vector2(0, 44))

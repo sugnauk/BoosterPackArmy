@@ -28,7 +28,8 @@ func _ready() -> void:
 	bg.color = Color(0.07, 0.06, 0.09)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	_scenery()
+	if get_viewport_rect().size.y >= 600.0:
+		_scenery()
 	var outer := VBoxContainer.new()
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	outer.offset_left = 12
@@ -57,12 +58,16 @@ func _ready() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 12)
 	outer.add_child(body)
+	var nav_scroll := ScrollContainer.new()
+	nav_scroll.custom_minimum_size = Vector2(196, 0)
+	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(nav_scroll)
 	nav = VBoxContainer.new()
-	nav.custom_minimum_size = Vector2(190, 0)
-	nav.add_theme_constant_override("separation", 6)
-	body.add_child(nav)
+	nav.custom_minimum_size = Vector2(186, 0)
+	nav.add_theme_constant_override("separation", 5)
+	nav_scroll.add_child(nav)
 	for t in TABS:
-		nav.add_child(UIKit.button(t[1], _set_tab.bind(t[0]), 19, Vector2(190, 50)))
+		nav.add_child(UIKit.button(t[1], _set_tab.bind(t[0]), 19, Vector2(186, 46)))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -425,6 +430,15 @@ func _tab_settings() -> void:
 			_save_refresh()
 		_row("%s: %s" % [pair[1], "on" if on else "off"], UIKit.INK, [UIKit.button("Toggle", tog, 15, Vector2(110, 44))])
 	_row("Fullscreen", UIKit.INK, [UIKit.button("Toggle", func(): UIKit.toggle_fullscreen(), 15, Vector2(110, 44))])
+	var sizes: Array = []
+	for opt in [[1.0, "Normal"], [1.15, "Large"], [1.3, "Huge"]]:
+		var f: float = opt[0]
+		var set_size := func() -> void:
+			S["ui_scale"] = f
+			get_tree().root.content_scale_factor = f * UIKit.auto_scale()
+			_save_refresh()
+		sizes.append(UIKit.button(opt[1], set_size, 15, Vector2(90, 44)))
+	_row("Text size", UIKit.INK, sizes)
 	_h("The old village")
 	_p("Your village from the earlier version of the game is kept as it was. Visit it for old times' sake (it plays the old card-battle mode).", UIKit.DIM, 15)
 	content.add_child(UIKit.button("Visit the old village", func(): to_village.emit(), 18, Vector2(280, 50)))

@@ -1,71 +1,87 @@
 # Booster Pack Army
 
-Sealed booster packs lie buried across a wild land, and each one holds a whole army.
-Dig them up, tear them open, and lead your squadrons across a world that wants them dead.
-Bring them home alive and your village grows around them.
+Every booster pack is a whole army. Open a few, pick one, and lead it into a monster-filled wild as its general.
+Fight, loot, and get out alive, or lose everything you carried. The army is spent either way: open new boosters and go again.
 
 **Play in the browser:** https://sugnauk.github.io/BoosterPackArmy/ — best on a phone held sideways.
 
-Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for touch.
+Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for touch, and playable with mouse and keyboard.
 
-## How it plays
+## How it plays (Booster Pack Armies)
 
-- **A pack is an army.** Opening one gives a fixed squad of **4–10 cards** (better packs run bigger): soldiers, with monsters and legendary beasts as the rarer pulls.
-  You can't edit an army; you get what you pulled. Each army also rolls a **trait**: Brave, Greedy, Cowardly, Pious, Hardy or Swift.
-- **Every pack's last card is its leader**, printed on a bigger card and revealed last. A led army plays 2 cards a round and has a once-per-battle command. If the leader falls,
-  the most seasoned survivor becomes an **acting leader**. A leaderless army plays 1, and its cards sometimes hesitate.
-- **Packs have character.** A **Moon-dewed** pack is dug at night (+leader chance). A **Torn** pack is dug with enemies close
-  (one card fewer). A **Bloodied** pack is taken in battle (rarer cards, one fewer). **Cursed** packs have a black seal: an epic or
-  better is guaranteed, but the army arrives starving and cowardly. About 1 in 100 cards is **gilded**, and a card type you've never
-  seen gets a **NEW!** stamp. Any card can come out **foil** (+1 ATK, about 8%) or **holo** (+1 ATK and +2 HP, about 3%).
-- **Expeditions.** Take up to 4 armies and a satchel of sealed packs into a newly generated world with six territories (Marshlands,
-  Frost North, Steppe, Kiln Lands, the **Tide Coast** and the Crown Wastes). Every expedition has a **season** and a **goal**,
-  and each day has **weather** (rain, snow, heat, fog) that changes speed, rations and how far you can see. **Danger** rises
-  each day you stay out.
-- **The land:** buried caches, moonlit packs (night only), ruins, cursed caches, **wells**, **forts**, blessing **shrines**,
-  **map scraps**, rickety **bridges**, a **trading caravan**, rival collectors, **warlords** with their own battle rules, a
-  patrol in the Crown Wastes, and **legend hunts** (clues across expeditions lead to a legend's lair). Enemies leave **tracks**.
-  You can **make camp** anywhere at night, and **rumours** point you at hidden packs.
-- **Morale** drops with hunger, losses and nightfall, and rises with victories, rest and prayer. Armies at very low morale
-  lose **deserters** at dawn, and the deserters come back later as an enemy band.
-- **Quick card battles.** A preview shows the **threat** (Easy, Even or Deadly) and which of your cards are likely to be hit. Then
-  3 rounds of drawing 3 and playing 1 or 2. Terrain, night, **ambushes** (hit them from behind, or get caught holding still),
-  **combos** (e.g. Shield and Bow), pure-blood and motley armies, and warlord rules all matter. 1×/2× speed and Auto are available.
-  A crushing win lets you **take a prisoner** or ransom one.
-- **If it dies, it dies.** Fallen cards go on the memorial. Survivors earn scars. If every army on the expedition falls, the
-  expedition is lost. In **Hardcore**, the village falls with it.
-- **The village is home base.** Armies you aren't using wait there safely and work an **activity** (Fishing, Gathering,
-  Woodcutting, Mining, Hunting or Guard) that earns **Silver** in real time, even while you're away or the game is closed
-  (up to 8 hours). Each faction is better at some activities. Silver buys **supplies** for the next expedition (rations,
-  armour, camp kits, scout's maps), **buildings** and **storehouse space**. It never buys packs: packs come only from
-  expeditions, so when you run out you go back out with the armies you have.
-- **The village grows** from a campfire to a walled town as you open packs. Each tier lets you **raise a building**
-  (Tavern, Infirmary, Watchtower, Training Yard, Granary, Lantern Shrine), paid for in Silver. Retire veterans as **elders**, **pay respects** at the memorial, and visit the **statues** of the great dead. Between
-  expeditions you may get **visitors** (a trader, a bard, refugees) or **raids** on the storehouse, and sealed packs in store
-  **ripen** into better tiers. Rename armies and pick their **banner colour**. Completing a faction's page in the **book**
-  raises its landmark and gilds its wrappers. Try the **Daily world**: same map for everyone today, with your local best kept.
+You are a **general**. Before each expedition you open **2 boosters** (3 with an upgrade), and **each booster is one whole army**.
+Compare them and lead one. The others are broken down for **Salvage**. The army is fixed: you can't edit, merge or reinforce it.
+
+- **Boosters.** 5 to 9 cards: a **faction** card, **unit** cards (class, soldier count, quality), sometimes a **trait**, **gear** or
+  **relic** card, and a **leader** card last (printed bigger). Every card rolls its own rarity: Common, Uncommon, Rare, Epic,
+  Legendary, **Mythic** or **Secret** (Mythic and Secret cards must be *held* to reveal). Any card can roll a **finish**:
+  Holographic, Golden, Prismatic, Corrupted, Ancient or Celestial, each with its own effect. There's a fast mode.
+- **Every faction plays differently.** Factions change how the soldiers behave, not just their numbers:
+
+| Faction | Rarity | How to play | Weakness |
+|---|---|---|---|
+| Medieval Militia | Common | Numbers over quality: let the crowd soak hits while you pick fights. | Breaks and flees when badly hurt |
+| Viking Raiders | Uncommon | Charge in and keep fighting: every fallen brother makes the rest more dangerous. | Little armour; poor at holding ground |
+| Ottoman Janissaries | Uncommon | Line them up, fire a massive volley, then protect them while they reload. | Long reloads leave gaps; weak when rushed |
+| Spartan Phalanx | Uncommon | Face the enemy and advance: the shield wall is nearly unbreakable from the front. | Slow to turn; flanks and the rear are exposed |
+| English Expeditionary Force | Rare | Kite and hold chokepoints: longbows out-range everything and hit harder from afar. | Cavalry and fast flankers shred them; thin melee screen |
+| Gurkha Regiment | Rare | Dive into enemies already engaged: Gurkhas deal huge damage to distracted foes. | Few in number; fragile if surrounded |
+| Persian Immortals | Rare | Fight a long battle: every fallen Immortal is replaced from the reserve, for a while. | Average quality; the reserve runs dry eventually |
+| Mongol Horde | Epic | Hit and run: keep moving, the horde shoots on the move and never stands still. | Low HP; bad in tight chokepoints and when pinned |
+| Samurai Retinue | Epic | Pick duels carefully: few, elite swordsmen who parry blows and strike back. | Very few soldiers; each loss hurts |
+| Teutonic Knights | Epic | Line up a charge: the first lance hit is devastating, then pull back and do it again. | Expensive and few; slow to recover from a failed charge |
+| War Elephant Corps | Epic | Point them at the thickest crowd: elephants trample, scatter and stagger everything. | Elephants panic when badly hurt; tiny army |
+| Roman Imperial Legion | Legendary | Hold ground: Hold forms a testudo that shrugs off damage, and pila fly on contact. | Slow; weak to massed ranged and to flanks when broken |
+| Undead Legion | Legendary | Win long fights: the dead get back up once, and the legion grinds enemies down. | Slow and clumsy; holy and fire damage hurts more |
+| The Terracotta Army | Mythic | Attrition and endurance: fallen soldiers reassemble themselves after a short while. | Low damage; cracks (stunned) when hit hard |
+| Celestial Guard | Mythic | Few but radiant: their aura heals allies and burns nearby monsters. | Tiny army; every loss is felt |
+| The Forgotten Legion | Secret | Snowball: monsters you kill rise as spectral allies and fight for you for a while. | Starts small; spectral allies fade |
+
+  Hidden **synergies** (e.g. pikes and cavalry, pike and shot) add bonuses that the visible power estimate leaves out.
+- **Real-time expeditions.** You steer the general. The soldiers fight on their own around you and follow broad orders:
+  **Rally**, **Charge** (Mongols do a feigned retreat instead), **Hold** (Romans form a testudo), **Retreat**, plus the faction's
+  **army ability**. The general has a 3-hit combo, a charged sweep, block and **parry** (block just before a hit), a dodge with
+  i-frames, and up to two gear abilities.
+- **The region.** A generated map with forests, lakes and chokepoints. It has monster **nests**, guarded **ruins**, **shrines** (pick a
+  blessing), a wandering **merchant**, wrecked **caravans**, **ambush** clearings, sealed **field boosters**, a **boss arena**
+  and **extraction points**. Danger escalates over time (Scouting, Hunting, Pressure, Siege, Doom): new monster roles, bigger
+  groups, elites with affixes, ambushes, and finally a boss that hunts you.
+- **Attrition.** The dead stay dead for the whole expedition, unless the army has a way back (Terracotta reassembly, Undead,
+  Persian reserves, a Phoenix Feather...). There is no hunger or crafting.
+- **Extract or die.** Hold an extraction point for 20 seconds to bank everything you carry. If the general falls you keep only
+  a quarter of the gold and salvage, and lose the gear and sealed boosters you found. The army is spent either way, so the
+  next expedition starts with new boosters. Closing the game mid-expedition counts as a loss.
+- **Loot is for next time.** Gear found on an expedition can be equipped from the **next** expedition on, and sealed boosters
+  open next time. Gear bought from the camp merchant can be used straight away.
+- **Camp.** Spend **Gold** on better boosters (Recruit, Veteran, Elite, Royal), the merchant and upgrades (luck, a third
+  booster, finish chance, general health, recruiters, insurance, salvage). **Salvage** rerolls a booster or forges gear
+  up a rarity. Bosses give **Renown**. Levels unlock regions (Greenmarch, Frostreach, Storm Steppe, Kiln Badlands,
+  Drowned Coast), booster tiers, gear slots and factions. **Prestige** (level 10 and a boss kill) resets gold, upgrades
+  and stash for Renown perks: Fortune, Gilded Hands, the Celestial Guard, Heroic difficulty and Relic Boosters.
+- **Journal and Hall of Fame.** Factions, units, finishes, rarities, synergies, gear, the bestiary, bosses and records,
+  plus your best expeditions with their full card lists.
+- **The old village.** Saves from the earlier version convert: its Silver becomes Gold and its collection book goes into
+  the Journal. The village itself is kept and can be visited from Settings (it still plays the old card-battle mode).
 
 ## Controls
 
-| Action | Touch | Desktop |
+| Action | Desktop | Touch |
 |---|---|---|
-| Move the selected army | Thumb stick (bottom left) or tap the ground. Keep a thumb on the stick and tap the action button or an army card with the other | WASD / arrows, or click |
-| Switch army | Tap its card (top left) or its banner | Click |
-| Zoom | Pinch, or double-tap | Mouse wheel, or double-click |
-| Send an army home on its own | "Home" on its army card | Same |
-| Full map | Tap the minimap | Click |
-| Dig / forage / rest / send home | Big action button (bottom right) | Click |
-| Open a sealed pack | Packs button → Open, then swipe across the wrapper | Same, drag or click |
-| Battle | Tap cards in your hand, tap an enemy to aim, FIGHT | Same |
+| Move | WASD / arrows | Left stick |
+| Aim | Mouse | Automatic (nearest monster) |
+| Attack / charged sweep | Left click / hold | Sword button / hold |
+| Block, parry | Right click (tap just before a hit to parry) | Block button |
+| Dodge | Space | Dodge button |
+| Rally, Charge, Hold, Retreat | 1, 2, 3, 4 (Charge aims at the mouse) | Bottom row (Charge aims at the nearest enemy group) |
+| Army ability | R | Army button |
+| Gear abilities | Q, E | Q / E buttons |
+| Use, open, extract | F | Use button (appears when something is close) |
+| Zoom | Mouse wheel | Pinch |
+| Pause | Esc | II |
 
-Menu → **Low effects** turns off the dynamic lights for weaker phones (or add `?lowfx` to the URL).
-On phones: play **sideways** (held upright, the game pauses and asks you to turn it). The title screen has **Play fullscreen**,
-and the menus have a Fullscreen toggle. On iPhone, Share → Add to Home Screen installs it as a fullscreen landscape app
-(it's a web app with an offline cache). On its first map the game measures its frame rate and turns on **Low effects**
-automatically if the phone struggles.
-
-Menu → **Reduced flashes** tones down the pack-reveal flashes. The village Menu also has **Text size** (Normal, Large, Huge),
-Music, Sound effects, Vibration, and **Auto-battle easy fights**. Rarity is shown by gem **shape** as well as colour.
+On short screens (phones held sideways) the whole interface scales up automatically. Settings has text size, sound, vibration,
+**Low effects** (no dynamic lights; also `?lowfx` in the URL), reduced flashes and fullscreen. On iPhone, Share, then Add to Home
+Screen, installs it as a fullscreen landscape app.
 
 ## Run it locally
 
@@ -83,6 +99,14 @@ Serve `build/web/` with any static server. The build has threads off, so it need
 ### Tests
 
 ```bash
+godot --headless --path . --script tests/action_tests.gd
+```
+
+```bash
+godot --headless --path . res://tests/action_flow.tscn
+```
+
+```bash
 godot --headless --path . --script tests/run_tests.gd
 ```
 
@@ -90,43 +114,49 @@ godot --headless --path . --script tests/run_tests.gd
 godot --headless --path . res://tests/flow_test.tscn
 ```
 
-`run_tests.gd` (about 550 checks) covers the rules: pack odds and determinism, battle determinism and balance, leader rules,
-world generation, save/reload, and that a pack can't be opened twice. `flow_test.tscn` drives the real scenes:
-dig, open in the field, fight, send home, and lose everything. GitHub Actions runs both on every push and then
-publishes the web build to GitHub Pages.
+`action_tests.gd` covers the new game's rules: seeded booster generation (determinism, pack shapes, finish rates, luck,
+faction rarity and unlocks), army building, that every point of interest in a region is reachable, the army fighting on its own,
+each signature mechanic (Terracotta reassembly, Forgotten Legion raising kills, the Roman testudo, English archers keeping
+their distance, Mongols firing on the move, Viking berserkers, the Persian reserve, Samurai parries), commands and cooldowns,
+the general's parry and block, and a 600-unit benchmark. `action_flow.tscn` drives the real scenes: camp, boosters,
+the reveal, compare and pick, deploy, a fight, extraction, banking, the next-expedition gear rule, death rewards,
+an interrupted expedition, old-save conversion and prestige. `run_tests.gd` and `flow_test.tscn` still cover the old village mode.
+GitHub Actions runs all four on every push and then publishes the web build to GitHub Pages.
 
-Preview hooks for the web build (they never touch your save): `?demo=pack`, `?demo=battle`.
+Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?demo=battle`.
 
 ## Project layout
 
 ```
-data/            cards.json (24 card types, abilities, leaders), world.json (factions, pack tiers, village, expedition tuning)
-scripts/core/    data_db.gd (loads data), game_state.gd (profile, saves, village and expedition rules)
-scripts/rules/   pack_rules.gd (seeded pack opening), battle_rules.gd (deterministic quick battle)
-scripts/world/   world_gen.gd, expedition.gd, unit_group.gd, village.gd, atmosphere.gd (fog/rain/grade), pathing.gd (A*)
-scripts/ui/      battle_view.gd, pack_view.gd, card_view.gd, mini_card.gd, joystick.gd, pointers.gd, minimap.gd, ui_kit.gd
-scripts/core/sound.gd  music crossfades, ambience, sound effects, haptics
-shaders/         holo.gdshader (leader foil), postfx.gdshader (grade), fog.gdshader (drifting fog)
-tools/gen_art.py   placeholder pixel art, normal maps, portraits (writes assets/gen/)
-tools/gen_audio.py placeholder sound effects and music (writes assets/audio/)
-tests/           run_tests.gd, flow_test.tscn
+data/action.json        rarities, finishes, booster tiers, traits/gear/relics/leaders, synergies, army abilities, commands,
+                        the general, monsters, elites, bosses, regions, escalation, events, equipment, progression, prestige
+data/armies/            factions.json (16 factions: units, doctrine, ability, weakness, how to play), units.json (classes)
+scripts/action/         army_gen.gd (seeded boosters, army build), sim.gd (data-oriented battle sim and doctrines),
+                        unit_render.gd (MultiMesh drawing), fx_layer.gd, general.gd, director.gd (escalation),
+                        region_gen.gd, field.gd (an expedition), booster_view.gd, acard.gd, camp.gd, progress.gd, touch_button.gd
+scripts/core/           data_db.gd, game_state.gd (profile and saves), sound.gd
+scripts/world, rules    the old village mode (village, expedition, card battle), kept as a keepsake
+shaders/                unit_mm.gdshader (sprite-strip frames for MultiMesh), holo/foil (card finishes), postfx, fog
+tools/gen_army_art.py   faction soldier strips, the general, elephants, card frames for all 7 rarities, booster wrappers, icons
+tools/gen_art.py        older placeholder art (monsters, tiles, props, village); tools/gen_audio.py sound and music
+tests/                  action_tests.gd, action_flow.tscn, run_tests.gd, flow_test.tscn
 ```
 
-Every number (odds, sizes, stats, ration timings, village thresholds) lives in `data/*.json`.
+Every number (odds, stats, costs, escalation, doctrines) lives in `data/`.
 
 ## Saves
 
-Desktop: `user://profile.json`, written to a temp file then renamed. Web: browser `localStorage`, one synchronous
-write per change. A pack's contents come from its stored seed, and it is turned into an army and saved *before*
-the reveal plays, so closing mid-reveal never loses or duplicates anything.
+Desktop: `user://profile.json`, written to a temp file then renamed. Web: browser `localStorage`. The new game lives under
+`bpa` in the same profile. A run is saved when it starts (the army is spent at that moment) and settled when it ends;
+an expedition that was interrupted counts as a loss on the next load, so closing the tab can't duplicate an army.
 
 ## Performance notes
 
-Measured in this repo's CI-style environment: headless Chromium with **software** WebGL (SwiftShader, no GPU),
-1040×480 viewport. That gives about 3 FPS with dynamic lights and about 12 FPS with Low effects. These numbers only show
-that lights are the main GPU cost. They are not representative of phones with a real GPU, which have not been measured yet.
-The world uses one TileMapLayer (150×150), about 900 decoration sprites, at most 6 representative sprites per army,
-and no physics bodies.
+The battle sim keeps every unit in packed arrays with a counting-sort spatial grid, staggers AI thinking, routes around
+obstacles with a flow field toward the general, and draws all units through one MultiMesh per sprite strip plus one for
+shadows. Headless (native, this repo's CI-style machine) a step with 600 units takes about 5-6 ms. A normal expedition runs
+100-250 units at once (the director caps monsters at 260). Web builds run slower than native, and real phone frame rates
+haven't been measured yet. The browser screenshots in development came from headless Chromium with software WebGL.
 
 ## Look and sound
 
@@ -144,7 +174,9 @@ looping ambience (fire, rain, wind) and a music loop per territory plus night, v
 
 ## Art placeholders
 
-All art is original and generated by `tools/gen_art.py`. Every image is a placeholder meant to be replaced by hand-made
+All art is original and generated by `tools/gen_army_art.py` (the new game's soldiers, general, card frames and wrappers:
+`assets/gen/army/`, `assets/gen/cards/aframe_*.png`, `agem_*.png`, `assets/gen/packs/booster_*.png`, command icons) and
+`tools/gen_art.py`. Every image is a placeholder meant to be replaced by hand-made
 pixel art at the same sizes; no code changes are needed.
 
 - `assets/gen/units/*.png`: 24 unit sprite strips, 8 frames each (idle ×2, walk ×2, attack ×2, hurt, die).

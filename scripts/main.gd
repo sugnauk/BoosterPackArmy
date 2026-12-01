@@ -10,7 +10,7 @@ var splash: CanvasLayer
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().root.theme = UIKit.theme()
-	get_tree().root.content_scale_factor = float(Game.p["settings"].get("ui_scale", 1.0))
+	get_tree().root.content_scale_factor = float(Game.p["settings"].get("ui_scale", 1.0)) * UIKit.auto_scale()
 	if OS.has_feature("web"):
 		var q := str(JavaScriptBridge.eval("location.search", true))
 		if q.contains("demo="):

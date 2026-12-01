@@ -962,7 +962,7 @@ func _settings() -> void:
 		var set_size := func():
 			Game.p["settings"]["ui_scale"] = f
 			Game.save()
-			get_tree().root.content_scale_factor = f
+			get_tree().root.content_scale_factor = f * UIKit.auto_scale()
 		sizes.add_child(UIKit.button(opt[1], set_size, 15, Vector2(90, 44)))
 	var box := VBoxContainer.new()
 	box.add_child(grid)

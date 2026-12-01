@@ -849,10 +849,24 @@ func _think_ally(i: int, home: Vector2) -> void:
 	if tg >= 0 and alive[tg] == 1 and team[tg] == 1 and pos[tg].distance_to(home) < engage + 80.0:
 		if pos[tg].distance_to(pos[i]) < reach[i] + rad[tg] + 6.0:
 			return  # keep fighting what we're hitting
-	var j := nearest(center, engage, 1)
+	var j := -1
+	if role[i] == R_RANGED:
+		j = _spread_target(center, engage)
+	else:
+		j = nearest(center, engage, 1)
 	if j >= 0 and pos[j].distance_to(home) > engage + 90.0 and mode != Mode.CHARGE:
 		j = -1
 	target[i] = j
+
+
+## Ranged soldiers spread their fire: a random pick among nearby enemies, biased toward the closer of two.
+func _spread_target(center: Vector2, r: float) -> int:
+	var c := units_in(center, r, 1)
+	if c.is_empty():
+		return -1
+	var a := c[rng.randi() % c.size()]
+	var b := c[rng.randi() % c.size()]
+	return a if pos[a].distance_squared_to(center) < pos[b].distance_squared_to(center) else b
 
 
 func _dmg_mult(i: int, tg: int) -> float:
