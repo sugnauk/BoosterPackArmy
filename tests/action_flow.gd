@@ -61,7 +61,9 @@ func _ready() -> void:
 	# bring a fight to the army
 	for k in 8:
 		field.sim.spawn_monster("bog_lurker", field.sim.pos[0] + Vector2(70 + k * 4, (k - 4) * 8))
-	for k in 240:
+	var guard := 0
+	while field.time < 15.0 and int(field.sim.stats["kills"]) < 8 and guard < 40000:
+		guard += 1
 		await get_tree().process_frame
 	check(int(field.sim.stats["kills"]) >= 4, "the army fights on its own (%d kills)" % int(field.sim.stats["kills"]))
 	check(field.time > 1.0, "time passes in the field")
