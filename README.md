@@ -10,14 +10,14 @@ Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for tou
 
 ## How it plays
 
-- **A pack is an army.** Opening one gives a fixed squad of 6–10 cards: soldiers, with monsters and legendary beasts as the rarer pulls.
+- **A pack is an army.** Opening one gives a fixed squad of **4–10 cards** (better packs run bigger): soldiers, with monsters and legendary beasts as the rarer pulls.
   You can't edit an army; you get what you pulled. Each army also rolls a **trait**: Brave, Greedy, Cowardly, Pious, Hardy or Swift.
-- **The holo card is the leader.** A led army plays 2 cards a round and has a once-per-battle command. If the leader falls,
+- **Every pack's last card is its leader**, printed on a bigger card and revealed last. A led army plays 2 cards a round and has a once-per-battle command. If the leader falls,
   the most seasoned survivor becomes an **acting leader**. A leaderless army plays 1, and its cards sometimes hesitate.
 - **Packs have character.** A **Moon-dewed** pack is dug at night (+leader chance). A **Torn** pack is dug with enemies close
   (one card fewer). A **Bloodied** pack is taken in battle (rarer cards, one fewer). **Cursed** packs have a black seal: an epic or
   better is guaranteed, but the army arrives starving and cowardly. About 1 in 100 cards is **gilded**, and a card type you've never
-  seen gets a **NEW!** stamp. The leader is always revealed last.
+  seen gets a **NEW!** stamp. Any card can come out **foil** (+1 ATK, about 8%) or **holo** (+1 ATK and +2 HP, about 3%).
 - **Expeditions.** Take up to 4 armies and a satchel of sealed packs into a newly generated world with six territories (Marshlands,
   Frost North, Steppe, Kiln Lands, the **Tide Coast** and the Crown Wastes). Every expedition has a **season** and a **goal**,
   and each day has **weather** (rain, snow, heat, fog) that changes speed, rations and how far you can see. **Danger** rises
@@ -34,9 +34,13 @@ Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for tou
   A crushing win lets you **take a prisoner** or ransom one.
 - **If it dies, it dies.** Fallen cards go on the memorial. Survivors earn scars. If every army on the expedition falls, the
   expedition is lost. In **Hardcore**, the village falls with it.
-- **The village** grows from a campfire to a walled town as you open packs. Each tier lets you **raise a building**
-  (Tavern, Infirmary, Watchtower, Training Yard, Granary, Lantern Shrine). Armies at home are safe and can Farm, Forge, Scout
-  or Guard. Retire veterans as **elders**, **pay respects** at the memorial, and visit the **statues** of the great dead. Between
+- **The village is home base.** Armies you aren't using wait there safely and work an **activity** (Fishing, Gathering,
+  Woodcutting, Mining, Hunting or Guard) that earns **Silver** in real time, even while you're away or the game is closed
+  (up to 8 hours). Each faction is better at some activities. Silver buys **supplies** for the next expedition (rations,
+  armour, camp kits, scout's maps), **buildings** and **storehouse space**. It never buys packs: packs come only from
+  expeditions, so when you run out you go back out with the armies you have.
+- **The village grows** from a campfire to a walled town as you open packs. Each tier lets you **raise a building**
+  (Tavern, Infirmary, Watchtower, Training Yard, Granary, Lantern Shrine), paid for in Silver. Retire veterans as **elders**, **pay respects** at the memorial, and visit the **statues** of the great dead. Between
   expeditions you may get **visitors** (a trader, a bard, refugees) or **raids** on the storehouse, and sealed packs in store
   **ripen** into better tiers. Rename armies and pick their **banner colour**. Completing a faction's page in the **book**
   raises its landmark and gilds its wrappers. Try the **Daily world**: same map for everyone today, with your local best kept.
@@ -45,7 +49,7 @@ Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for tou
 
 | Action | Touch | Desktop |
 |---|---|---|
-| Move the selected army | Thumb stick (bottom left) or tap the ground | WASD / arrows, or click |
+| Move the selected army | Thumb stick (bottom left) or tap the ground. Keep a thumb on the stick and tap the action button or an army card with the other | WASD / arrows, or click |
 | Switch army | Tap its card (top left) or its banner | Click |
 | Zoom | Pinch, or double-tap | Mouse wheel, or double-click |
 | Send an army home on its own | "Home" on its army card | Same |
@@ -55,6 +59,11 @@ Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for tou
 | Battle | Tap cards in your hand, tap an enemy to aim, FIGHT | Same |
 
 Menu → **Low effects** turns off the dynamic lights for weaker phones (or add `?lowfx` to the URL).
+On phones: play **sideways** (held upright, the game pauses and asks you to turn it). The title screen has **Play fullscreen**,
+and the menus have a Fullscreen toggle. On iPhone, Share → Add to Home Screen installs it as a fullscreen landscape app
+(it's a web app with an offline cache). On its first map the game measures its frame rate and turns on **Low effects**
+automatically if the phone struggles.
+
 Menu → **Reduced flashes** tones down the pack-reveal flashes. The village Menu also has **Text size** (Normal, Large, Huge),
 Music, Sound effects, Vibration, and **Auto-battle easy fights**. Rarity is shown by gem **shape** as well as colour.
 

@@ -74,6 +74,11 @@ static func army_color(army: Dictionary) -> Color:
 	return (Engine.get_main_loop() as SceneTree).root.get_node("Data").faction_color(army.get("faction", "marsh"))
 
 
+static func toggle_fullscreen() -> void:
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
 static func sfx(name: String, vol: float = 0.0) -> void:
 	var s = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Sound")
 	if s:

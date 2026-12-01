@@ -711,7 +711,7 @@ func return_home(army_id: int) -> String:
 			arms.remove_at(i)
 			a.erase("pos")
 			a.erase("follow")
-			a["job"] = "idle"
+			a["job"] = a.get("job", "gathering")  # back to their old activity
 			a["armor"] = 0
 			var g: Dictionary = e.get("goal", {})
 			if g.get("kind", "") == "leader_home" and not PackRules.leader_of(a).is_empty() and a["faction"] == g.get("fac", ""):

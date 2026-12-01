@@ -82,6 +82,13 @@ func _particles(parent: Node, is_rain: bool) -> CPUParticles2D:
 	return p
 
 
+func set_post(on: bool) -> void:
+	if post_rect:
+		post_rect.visible = on
+	if not on:
+		post_mat = null
+
+
 func set_weather(w: String) -> void:
 	weather = w
 	rain.emitting = w == "rain"

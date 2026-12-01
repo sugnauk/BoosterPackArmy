@@ -3,9 +3,12 @@ extends Node
 ## Web-only preview hooks (never touch the save): ?demo=pack, ?demo=battle
 
 var current: Node
+var portrait_layer: CanvasLayer
+var splash: CanvasLayer
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().root.theme = UIKit.theme()
 	get_tree().root.content_scale_factor = float(Game.p["settings"].get("ui_scale", 1.0))
 	if OS.has_feature("web"):
@@ -14,6 +17,81 @@ func _ready() -> void:
 			_demo(q)
 			return
 	show_screen()
+	_build_portrait_guard()
+	if OS.has_feature("web") and not Engine.has_meta("splashed"):
+		_build_splash()
+
+
+## Phones held upright get a "turn sideways" card and the game pauses until they do.
+func _build_portrait_guard() -> void:
+	portrait_layer = CanvasLayer.new()
+	portrait_layer.layer = 100
+	portrait_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	portrait_layer.visible = false
+	add_child(portrait_layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.06, 0.05, 0.08)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	portrait_layer.add_child(bg)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 30)
+	portrait_layer.add_child(v)
+	var phone := Panel.new()
+	phone.custom_minimum_size = Vector2(220, 120)
+	phone.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	phone.add_theme_stylebox_override("panel", UIKit.box(Color(0.15, 0.12, 0.1), UIKit.GOLD, 6, 18, 0))
+	v.add_child(phone)
+	v.add_child(UIKit.label("Turn your phone sideways", 64, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UIKit.label("Booster Pack Army is played in landscape.", 40, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
+
+
+func _process(_d: float) -> void:
+	if portrait_layer == null:
+		return
+	var sz := get_viewport().get_visible_rect().size
+	var upright := sz.y > sz.x * 1.05
+	if upright != portrait_layer.visible:
+		portrait_layer.visible = upright
+		get_tree().paused = upright or splash != null
+
+
+## A title card on the web: the first tap unlocks audio and can go fullscreen.
+func _build_splash() -> void:
+	get_tree().paused = true
+	splash = CanvasLayer.new()
+	splash.layer = 90
+	splash.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(splash)
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.04, 0.07, 0.96)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	splash.add_child(bg)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 18)
+	splash.add_child(v)
+	v.add_child(UIKit.label("BOOSTER PACK ARMY", 56, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UIKit.label("Every pack is an army. Bring them home alive.", 22, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	row.add_child(UIKit.button("Play", _start.bind(false), 28, Vector2(220, 80)))
+	row.add_child(UIKit.button("Play fullscreen", _start.bind(true), 24, Vector2(260, 80)))
+	v.add_child(row)
+	v.add_child(UIKit.label("Tip: on iPhone, tap Share, then Add to Home Screen, to play fullscreen.", 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+
+
+func _start(fullscreen: bool) -> void:
+	if fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	Engine.set_meta("splashed", true)
+	get_tree().paused = false
+	Sound.refresh_music()
+	splash.queue_free()
+	splash = null
 
 
 func show_screen() -> void:
@@ -28,6 +106,7 @@ func show_screen() -> void:
 		var v := Village.new()
 		v.set_out.connect(_on_set_out)
 		current = v
+	current.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(current)
 
 

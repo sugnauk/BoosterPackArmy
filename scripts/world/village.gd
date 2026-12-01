@@ -503,7 +503,10 @@ func _tab_store() -> void:
 
 func _tab_supplies() -> void:
 	panel_body.add_child(UIKit.label("Quartermaster · Silver %d" % int(Game.p["silver"]), 19, UIKit.GOLD))
-	panel_body.add_child(UIKit.label("Armies at home earn Silver from their activity, even while you're away (up to %d hours). Spend it on supplies for the next expedition." % int(Data.world["economy"]["offline_cap_hours"]), 14, UIKit.DIM))
+	var intro := UIKit.label("Armies at home earn Silver from their activity, even while you're away (up to %d hours). Spend it on supplies for the next expedition." % int(Data.world["economy"]["offline_cap_hours"]), 14, UIKit.DIM)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.custom_minimum_size = Vector2(440, 0)
+	panel_body.add_child(intro)
 	var stock: Dictionary = Game.p["village"]["supplies"]
 	for sid in Data.world["supplies"]:
 		var sup: Dictionary = Data.world["supplies"][sid]
@@ -511,9 +514,10 @@ func _tab_supplies() -> void:
 		row.add_theme_constant_override("separation", 10)
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_child(UIKit.label("%s  ×%d" % [sup["name"], int(stock.get(sid, 0))], 18, UIKit.INK))
+		info.add_child(UIKit.label("%s  x%d" % [sup["name"], int(stock.get(sid, 0))], 18, UIKit.INK))
 		var tl := UIKit.label(sup["text"], 13, UIKit.DIM)
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tl.custom_minimum_size = Vector2(300, 0)
 		info.add_child(tl)
 		row.add_child(info)
 		var buy_id: String = sid
@@ -939,6 +943,7 @@ func _settings() -> void:
 	var box := VBoxContainer.new()
 	box.add_child(grid)
 	box.add_child(sizes)
+	box.add_child(UIKit.button("Fullscreen on/off", UIKit.toggle_fullscreen, 16, Vector2(0, 48)))
 	_modal("Settings", [], [
 		["New village", func(): _modal("Start over?", ["This erases your village, armies and memorial.", "Hardcore: if an expedition falls, the whole village falls with it."],
 			[["Normal", func(): Game.new_profile(false); _rebuild_all()], ["Hardcore", func(): Game.new_profile(true); _rebuild_all()], ["Keep", func(): pass]])],

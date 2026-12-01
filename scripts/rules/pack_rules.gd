@@ -155,7 +155,7 @@ static func open_pack(db: DataDB, pack: Dictionary, uid_start: int) -> Dictionar
 		"name": army_name(rng, db, army_faction),
 		"faction": army_faction,
 		"cards": cards,
-		"job": "idle",
+		"job": "gathering",
 		"rations": 0,
 		"armor": 0,
 		"from": pack["tier"],
@@ -177,7 +177,7 @@ static func starter_army(db: DataDB, uid_start: int, seed_value: int) -> Diction
 	for i in list.size():
 		cards.append(make_card(rng, db, list[i], uid_start + i, false))  # the starter muster has no leader yet
 	return {"id": uid_start + 1000000, "name": "The Lantern Muster", "faction": "marsh", "cards": cards,
-		"job": "idle", "rations": 0, "armor": 0, "from": "starter", "trait": "hardy",
+		"job": "gathering", "rations": 0, "armor": 0, "from": "starter", "trait": "hardy",
 		"morale": int(db.world["morale"]["start_unled"]), "banner": -1}
 
 

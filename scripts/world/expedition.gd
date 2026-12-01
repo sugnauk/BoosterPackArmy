@@ -65,6 +65,9 @@ var caravan_node: Node2D
 var caravan_target := Vector2.ZERO
 var weather := "clear"
 var tutorial_moved := 0.0
+var fx_probe := false
+var fx_t := 0.0
+var fx_frames := 0
 # HUD
 var army_bar: HBoxContainer
 var day_label: Label
@@ -132,6 +135,38 @@ func _ready() -> void:
 		if e.get("tavern", false):
 			_rumour("The tavern keeper whispered of")
 	_update_tutorial()
+	# On a first run with full effects, measure the frame rate and fall back to Low effects if the device struggles.
+	fx_probe = lights_on and not bool(Game.p["settings"].get("fx_checked", false))
+
+
+func _probe_fx(delta: float) -> void:
+	fx_t += delta
+	fx_frames += 1
+	if fx_t < 6.0:
+		return
+	fx_probe = false
+	Game.p["settings"]["fx_checked"] = true
+	var fps := fx_frames / fx_t
+	if fps < 24.0:
+		Game.p["settings"]["low_fx"] = true
+		_apply_low_fx()
+		_toast("This device runs slowly with full lighting, so Low effects is on (Menu to change).", 4.0)
+	Game.save()
+
+
+## Switch to Low effects on the spot (no reload): drop the dynamic lights, shafts and the colour grade.
+func _apply_low_fx() -> void:
+	lights_on = false
+	for n in find_children("*", "PointLight2D", true, false):
+		n.queue_free()
+	for n in find_children("*", "Sprite2D", true, false):
+		if n.has_meta("shaft"):
+			n.visible = false
+	for g in groups.values():
+		g.light = null
+	for id in sites:
+		sites[id]["light"] = null
+	atmos.set_post(false)
 
 
 # ------------------------------------------------------------------ building
@@ -672,18 +707,18 @@ func _refresh_hud() -> void:
 		var brow := HBoxContainer.new()
 		brow.add_theme_constant_override("separation", 4)
 		if orders.has(id):
-			brow.add_child(UIKit.button("Homebound", _cancel_order.bind(id), 13, Vector2(0, 34)))
+			brow.add_child(UIKit.button("Homebound", _cancel_order.bind(id), 14, Vector2(0, 44)))
 		elif id == selected:
-			var fb := UIKit.button("Leading", func(): pass, 13, Vector2(0, 34))
+			var fb := UIKit.button("Leading", func(): pass, 14, Vector2(0, 44))
 			fb.disabled = true
 			brow.add_child(fb)
 		else:
-			brow.add_child(UIKit.button("Following" if a.get("follow", false) else "Holding", _toggle_follow.bind(id), 13, Vector2(0, 34)))
+			brow.add_child(UIKit.button("Following" if a.get("follow", false) else "Holding", _toggle_follow.bind(id), 14, Vector2(0, 44)))
 		if not orders.has(id):
-			brow.add_child(UIKit.button("Home", _order_home.bind(id, true), 13, Vector2(0, 34)))
+			brow.add_child(UIKit.button("Home", _order_home.bind(id, true), 14, Vector2(0, 44)))
 		v.add_child(brow)
 		if lone_ready and lead.is_empty():
-			v.add_child(UIKit.button("Appoint leader", _appoint.bind(id), 13, Vector2(0, 34)))
+			v.add_child(UIKit.button("Appoint leader", _appoint.bind(id), 14, Vector2(0, 44)))
 		army_bar.add_child(pc)
 	satchel_btn.text = "Packs %d/%d" % [e["satchel"].size(), int(cfg["satchel"])]
 	var g: Dictionary = e.get("goal", {})
@@ -762,14 +797,32 @@ func _skip_tutorial() -> void:
 func _input(ev: InputEvent) -> void:
 	if paused:
 		return
-	# Pinch zoom with two fingers.
+	var stick := joystick.finger if joystick else -1
 	if ev is InputEventScreenTouch:
+		# While a thumb holds the stick, the browser only turns that first finger into mouse events,
+		# so a second finger's taps on the action button and army cards are handled here.
+		if ev.pressed and stick >= 0 and ev.index != stick:
+			if action_btn.visible and action_btn.get_global_rect().has_point(ev.position):
+				_on_action()
+				get_viewport().set_input_as_handled()
+				return
+			for card in army_bar.get_children():
+				if card is Control and card.get_global_rect().has_point(ev.position):
+					var i := card.get_index()
+					var arms := Game.field_armies()
+					if i < arms.size():
+						_select(int(arms[i]["id"]))
+					get_viewport().set_input_as_handled()
+					return
+		if ev.index == stick:
+			return
 		if ev.pressed:
 			touches[ev.index] = ev.position
 		else:
 			touches.erase(ev.index)
 		pinch_d = 0.0
-	elif ev is InputEventScreenDrag and touches.size() >= 2:
+	elif ev is InputEventScreenDrag and ev.index != stick and touches.size() >= 2:
+		# Pinch zoom with two fingers (never counting the one on the stick).
 		touches[ev.index] = ev.position
 		var pts: Array = touches.values()
 		var d: float = pts[0].distance_to(pts[1])
@@ -950,6 +1003,8 @@ func _rumour(prefix: String) -> void:
 # ------------------------------------------------------------------ loop
 func _process(delta: float) -> void:
 	anim_t += delta
+	if fx_probe:
+		_probe_fx(delta)
 	var fr := int(anim_t * 4.0) % 2
 	for f in fire_nodes:
 		f.frame = fr
@@ -1377,7 +1432,7 @@ func _update_action() -> void:
 		return
 	var pos: Vector2 = groups[selected].position
 	var today := Game.expedition_day()
-	if pos.distance_to(home_pos) < 40.0:
+	if pos.distance_to(home_pos) < 50.0:
 		action_kind = "home"
 		action_btn.text = "Send army home"
 	elif caravan_node.visible and pos.distance_to(caravan_node.position) < 34.0:
@@ -1889,6 +1944,7 @@ func _open_menu() -> void:
 	v.add_child(UIKit.label("Goal: %s %s" % [g.get("text", ""), "(done!)" if Game.goal_done() else ""], 17, UIKit.GREEN if Game.goal_done() else UIKit.INK))
 	v.add_child(UIKit.label("%d packs found · %d fallen · %d nights survived" % [int(e.get("found", 0)), int(e.get("fallen", 0)), int(e.get("nights", 0))], 16, UIKit.DIM))
 	v.add_child(UIKit.label("Walk an army to the campfire by the signpost (west) to send it home, or give it the Home order.", 15, UIKit.DIM))
+	v.add_child(UIKit.button("Fullscreen on/off", UIKit.toggle_fullscreen, 16, Vector2(0, 48)))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	for item in [["reduced_flashes", "Reduced flashes"], ["low_fx", "Low effects (next map)"], ["music", "Music"], ["sfx", "Sound effects"], ["haptics", "Vibration"], ["auto", "Auto-battle easy fights"]]:
