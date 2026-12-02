@@ -9,7 +9,8 @@ Every pack is drawn at native pixel size (W x H) as two layers, so the game can 
   <id>.png        both together (previews, cards)
 
 Packs come from PACKS below: an era pack per campaign age and a boss pack per featured boss, each naming its foil
-colour and its hero sprite (from design/art/wNNN/).
+colour and its hero sprite (from design/art/wNNN/). A pack's hero is always a boss or a big troop (a war beast,
+chariot, cavalry or elite), never a regular soldier.
 Usage: python3 tools/gen_packs.py [id ...]       (all packs whose hero art exists, or just these)
 """
 import json
@@ -52,12 +53,11 @@ SCENES = {  # inside the window: sky top, sky bottom, ground
 
 # id: name, foil, scene, hero (wave, sprite name), crop ("front": keep the front part of a wide hero), kind
 PACKS = {
+    # era packs: an age's big troop
     "age_1": {"name": "Ancient Legends", "foil": "ochre", "scene": "cave", "hero": (1, "cave_bear"), "kind": "era", "age": 1},
-    # style previews (the same family in other foils), until the boss art arrives
-    "_test_blue": {"name": "Test", "foil": "blue", "scene": "snow", "hero": (1, "spear_band"), "kind": "test"},
-    "_test_green": {"name": "Test", "foil": "green", "scene": "day", "hero": (1, "shaman"), "kind": "test"},
-    "_test_red": {"name": "Test", "foil": "red", "scene": "fire", "hero": (1, "club_warriors"), "kind": "test"},
-    "_test_purple": {"name": "Test", "foil": "purple", "scene": "night", "hero": (1, "tribal_drummer"), "kind": "test"},
+    # boss packs: the boss breaking out; inside, troops from the boss's army
+    "boss_3": {"name": "Hector's Pack", "foil": "red", "scene": "fire", "hero": (3, "boss_hector"), "kind": "boss", "wave": 3},
+    "boss_5": {"name": "Achilles' Pack", "foil": "blue", "scene": "day", "hero": (5, "boss_achilles"), "kind": "boss", "wave": 5},
 }
 
 
@@ -340,9 +340,12 @@ def main():
     meta = {}
     for pid in ids:
         P = PACKS[pid]
-        if load_hero(*P["hero"]) is None:
+        h = load_hero(*P["hero"])
+        if h is None:
             print("skip %s: no hero art yet" % pid)
             continue
+        if not (str(P["hero"][1]).startswith("boss_") or h.height >= 28 or h.width >= 40):
+            raise SystemExit("%s: a pack's hero must be a boss or a big troop, not %s" % (pid, P["hero"][1]))
         make(pid, P)
         meta[pid] = {k: v for k, v in P.items() if k != "hero"}
         meta[pid]["hero"] = list(P["hero"])

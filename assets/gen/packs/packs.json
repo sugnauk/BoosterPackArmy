@@ -15,6 +15,28 @@
     1,
     "cave_bear"
    ]
+  },
+  "boss_3": {
+   "name": "Hector's Pack",
+   "foil": "red",
+   "scene": "fire",
+   "kind": "boss",
+   "wave": 3,
+   "hero": [
+    3,
+    "boss_hector"
+   ]
+  },
+  "boss_5": {
+   "name": "Achilles' Pack",
+   "foil": "blue",
+   "scene": "day",
+   "kind": "boss",
+   "wave": 5,
+   "hero": [
+    5,
+    "boss_achilles"
+   ]
   }
  },
  "ages": [
