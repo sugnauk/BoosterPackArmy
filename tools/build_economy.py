@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""The army's economy: the village decides how many soldiers you can support, the settlement camp how long they stay
-effective away from home. Writes data/economy.json (read by scripts/deck/supply.gd).
+"""The village economy: its stores, the army buildings, what an expedition brings home and the king's leadership. Writes
+data/economy.json (read by scripts/deck/supply.gd and scripts/deck/deck_run.gd).
 
-Game units, not history: one food crate feeds 100 soldiers for one wave.
-- Food is CONSUMED (village granary -> supply route -> the settlement's field reserve -> eaten each wave).
-- Village support, camp space, route reach and the horse herd are CAPACITIES.
-Exceeding a capacity is never blocked: the army fights underpowered (hunger, overstretched command, fatigue, no
-mounts) and doesn't heal between waves.
+The village does not restrict the army: there is no support cap, and no food, tents, horses or supply route an
+expedition can run short of. Every army fights at full strength whatever the village has built; the buildings grow
+the village itself (its granary, herd and the army quarter you see at home).
 Usage: python3 tools/build_economy.py
 """
 import json
@@ -15,58 +13,51 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 ECON = {
-    "crate_feeds": 100,
-    # the main village's army buildings: base (level 0) values and what each level adds; cost = gold + materials
+    # the village's army buildings: base (level 0) values and what each level adds; cost = gold + materials.
+    # They grow the village (and its stores); none of them limits the army.
     "buildings": {
-        "farms": {"name": "Farms", "desc": "+3 food crates produced every wave.", "max": 8,
+        "farms": {"name": "Farms", "desc": "More fields around the village.", "max": 8,
                   "base": {"produce": 3}, "per": {"produce": 3}, "cost": {"gold": [80, 60], "materials": [6, 5]}},
-        "granary": {"name": "Granary & Depot", "desc": "+9 crates of storage and +3 crates delivered per wave.", "max": 8,
+        "granary": {"name": "Granary & Depot", "desc": "+9 crates of storage in the village granary and a bigger depot.", "max": 8,
                     "base": {"storage": 9, "delivery": 3}, "per": {"storage": 9, "delivery": 3}, "cost": {"gold": [90, 70], "materials": [8, 6]}},
-        "barracks": {"name": "Barracks & Command Hall", "desc": "+250 village support: lead a larger force without command penalties.", "max": 8,
+        "barracks": {"name": "Barracks & Command Hall", "desc": "A busier muster yard, hung with more banners.", "max": 8,
                      "base": {"support": 250}, "per": {"support": 250}, "cost": {"gold": [120, 90], "materials": [10, 8]}},
-        "tentwright": {"name": "Tentwright", "desc": "Tents for +250 soldiers to rest in field camps.", "max": 8,
+        "tentwright": {"name": "Tentwright", "desc": "More rows of tents by the village.", "max": 8,
                        "base": {"camp": 250}, "per": {"camp": 250}, "cost": {"gold": [70, 60], "materials": [6, 6]}},
-        "stables": {"name": "Stables", "desc": "Breeds +20 horses per expedition; +40 herd capacity. Horses mount cavalry and pull supply wagons.", "max": 8,
+        "stables": {"name": "Stables", "desc": "Breeds +20 horses per expedition; +40 herd capacity.", "max": 8,
                     "base": {"breed": 5, "herd": 20}, "per": {"breed": 20, "herd": 40}, "cost": {"gold": [100, 70], "materials": [8, 6]}},
-        "roads": {"name": "Roads & Waystations", "desc": "+1 stage of supply-route reach, so food reaches settlements further from home.", "max": 10,
+        "roads": {"name": "Roads & Waystations", "desc": "Another waystation along the road from the village.", "max": 10,
                   "base": {"reach": 2}, "per": {"reach": 1}, "cost": {"gold": [110, 80], "materials": [12, 8]}},
-        "workshop": {"name": "Workshop", "desc": "Each level: choose one equipment or supply upgrade.", "max": 5,
+        "workshop": {"name": "Workshop", "desc": "Each level: choose one workshop upgrade.", "max": 5,
                      "base": {}, "per": {}, "cost": {"gold": [150, 100], "materials": [12, 10]}},
     },
     "workshop_perks": {
-        "fodder": {"name": "Fodder carts", "desc": "Mounted companies eat normal rations instead of double."},
-        "foraging": {"name": "Foraging kit", "desc": "Forage brings +2 more crates."},
-        "rations": {"name": "Emergency rations", "desc": "The field reserve holds 5 more crates."},
-        "wagons": {"name": "Heavy wagons", "desc": "+2 crates delivered per wave."},
-        "drill": {"name": "Drill yard", "desc": "New companies are ready at once, even over village support."},
+        "fodder": {"name": "Fodder carts", "desc": "Carts of fodder for the stables."},
+        "foraging": {"name": "Foraging kit", "desc": "Packs and baskets for the village's foragers."},
+        "rations": {"name": "Emergency rations", "desc": "A store of hard tack in the granary."},
+        "wagons": {"name": "Heavy wagons", "desc": "Heavy wagons for the departure caravan."},
+        "drill": {"name": "Drill yard", "desc": "A drill yard beside the muster ground."},
     },
     "start": {"food": 9, "horses": 10, "materials": 0},
-    # village jobs also produce for the army (per worker per hour, like the jobs' gold in data/action.json)
+    # village jobs also produce for the village stores (per worker per hour, like the jobs' gold in data/action.json)
     "jobs": {"woodcutting": {"materials": 0.4}, "mining": {"materials": 0.5}, "fishing": {"food": 0.5}},
-    # the supply route: base porters carry this much; every free horse pulls one more crate
-    "convoy": {"porters": 3, "per_horse": 1},
-    "horse_per": 10,  # mounted companies need one horse per 10 soldiers
-    "reserve_waves": 3,  # the field reserve holds up to 3 waves of need
-    # the front moves across the world: 10 legs of 10 waves, each further from home (distance in route stages)
+    "horse_per": 10,  # every 10 riders lost costs the village a horse
+    # the front moves across the world: 10 legs of 10 waves (the settlement moves with it)
     "legs": [
-        {"name": "the Ice Age steppe", "dist": 1}, {"name": "the Fertile Crescent", "dist": 2}, {"name": "the Chinese heartland", "dist": 3},
-        {"name": "Southeast Asia", "dist": 4}, {"name": "the Indies and Africa", "dist": 5}, {"name": "Europe", "dist": 6},
-        {"name": "Japan and the Ming", "dist": 7}, {"name": "the colonial frontiers", "dist": 8}, {"name": "the mythic lands", "dist": 9},
-        {"name": "the stars", "dist": 10}],
+        {"name": "the Ice Age steppe"}, {"name": "the Fertile Crescent"}, {"name": "the Chinese heartland"},
+        {"name": "Southeast Asia"}, {"name": "the Indies and Africa"}, {"name": "Europe"},
+        {"name": "Japan and the Ming"}, {"name": "the colonial frontiers"}, {"name": "the mythic lands"},
+        {"name": "the stars"}],
     "leg_waves": 10,
-    # over-expansion: underpowered and no healing (never blocked)
-    "penalty": {"hunger": 0.4, "morale_step": 0.05, "morale_cap": 0.3, "command_floor": 0.6, "green": 0.7, "fatigue": 0.1,
-                "fatigue_max": 3, "dismounted": 0.8, "fortify_hp": 1.15},
-    "heal": 0.5,  # sheltered, fed companies recover this share of a wave's losses
+    "heal": 0.5,  # every company recovers this share of a wave's losses
+    "fortify_hp": 1.15,  # a palisade: x HP for the next wave
     "camp_actions": {
-        "press": {"name": "Press on", "desc": "+10% cash and haul from the next wave. Fatigued companies stay fatigued."},
-        "rest": {"name": "Rest", "desc": "Sheltered companies shed their fatigue and heal 25% more. Eats an extra wave of food; the enemy gathers (+10% troops)."},
-        "forage": {"name": "Forage", "desc": "+2 to 4 crates for the field reserve. 25% chance of an ambush (+15% enemy troops); morale drops if overused."},
-        "improve": {"name": "Improve the settlement", "desc": "Build a waystation (+1 route reach for this run), a palisade (fortified positions next wave) or shelters (+100 camp space)."},
+        "press": {"name": "Press on", "desc": "+10% cash and haul from the next wave."},
+        "rest": {"name": "Rest", "desc": "The wounded heal 25% more. The enemy gathers (+10% troops)."},
+        "improve": {"name": "Improve the settlement", "desc": "Raise a palisade: fortified positions next wave."},
         "home": {"name": "Return home", "desc": "End the expedition and bank the whole haul. Gives up the rest of the route."},
     },
-    "improve": {"waystation": {"cash": 6, "reach": 1}, "palisade": {"cash": 4}, "shelters": {"cash": 5, "camp": 100}},
-    "forage": {"min": 2, "max": 4, "ambush": 0.25, "troops": 0.15},
+    "improve": {"palisade": {"cash": 4}},
     "rest": {"troops": 0.1, "heal": 0.25},
     "press": {"bonus": 0.1},
     # what the expedition brings home (banked at the end: 100% on Return home or victory, 50% on a defeat)
@@ -74,6 +65,7 @@ ECON = {
     # leadership: deeds earn XP; each level is a point to spend on a branch (5 ranks each)
     "leadership": {
         "xp_level": 100, "xp_growth": 1.25,
+        "large_army": 250,  # the logistics deed: a wave cleared with at least this many soldiers
         "deeds": {"logistics": 30, "tactics": 40, "recovery": 25, "fieldcraft": 15},
         "branches": {
             "logistics": {"name": "Logistics", "desc": "-10% food per rank; +1 delivery at ranks 3 and 5."},
