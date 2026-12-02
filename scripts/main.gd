@@ -1,6 +1,6 @@
 extends Node
 ## Routes between the village and the running expedition.
-## Web-only preview hooks (never touch the save): ?demo=pack, ?demo=battle, and the layout previews ?demo=plan,
+## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), ?demo=oldpack, ?demo=battle, and the layout previews ?demo=plan,
 ## ?demo=fight, ?demo=home
 
 var current: Node
@@ -208,6 +208,27 @@ func _demo(q: String) -> void:
 			ds._tally_done()
 		return
 	if q.contains("demo=pack"):
+		# the deck booster opening, with an Epic and a Mythic inside so every celebration shows
+		layer.queue_free()
+		if not Game.p["bpa"].has("king") or not Game.p["bpa"]["king"].get("created", false):
+			var k2 := KingLook.random(Data, 3)
+			k2["created"] = true
+			Game.p["bpa"]["king"] = k2
+		var ds2 := DeckScreen.new(4242)
+		add_child(ds2)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		ds2._close_overlay()
+		var pk: Dictionary = ds2.run.pack
+		if pk.is_empty():
+			return
+		pk["offers"][1]["r"] = "rare"
+		pk["offers"][2]["r"] = "epic"
+		pk["offers"][3]["r"] = "mythic"
+		ds2.pack_seq_total = 0
+		ds2._reveal(pk)
+		return
+	if q.contains("demo=oldpack"):
 		# Find a seed with both a foil and a holo, so every finish shows.
 		var army := {}
 		for s in 400:

@@ -30,7 +30,7 @@ prehistoric tribes and beasts, the myths, the far future). **Every 5th wave** th
 Beat wave 100 and the run is won, then it carries on into **Endless**: every wave a random mix of armies, a little
 stronger each time. Each wave:
 
-1. **Open your free booster and keep up to 2 of its 4 cards,** then visit the **shop**, which sells boosters only: Attack,
+1. **Open your free booster and keep up to 2 of its 4 cards.** Opening is a show: the pack floats in under god-rays (and strains, leaking light at the seam, when something big is inside); drag across its top to tear it; the cards slide out into a fan with their backs glowing in their rarity colour; flip each one for a celebration that grows with rarity (Epic and Legendary get rays, a banner and a shake; Mythic and Secret must be **held** to reveal, then burst); the keepers fly to your bench and the rest burn away. **Fast** speeds it up, and Reduced flashes tones it down. Then visit the **shop**, which sells boosters only: Attack,
    Support, Economy, Style (every card from one style), Elite (Rare+) and, late on, Mythic. Three are on offer each
    round; rerolling costs 2 gold, +1 each time. Bosses drop a premium booster (Rare or better). You can sell a stack for
    gold.

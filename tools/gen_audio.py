@@ -423,6 +423,64 @@ def all_music():
          [("taiko", [0, 0.5, 2, 2.5], 0.6), ("snare", [1, 3], 0.4), ("tom", [3.5], 0.4)], melody_density=0.65, verb=0.3, peak=0.55)
     # "music_battle" (used by the raid) is an alias of music_battle_hist in scripts/core/sound.gd
 
+# ------------------------------------------------------------------ booster opening (own RNG: the sounds above stay identical)
+def pack_sfx():
+    r = np.random.default_rng(404)
+
+    def nz(n):
+        return r.standard_normal(n)
+
+    # the wrapper rustling as it strains in your hands
+    n = int(0.35 * SR)
+    am = np.abs(bq(nz(n), "lp", 18)) * 2.0
+    write("pack_rustle", bq(nz(n), "bp", 3800, 0.8) * am * env(n, 0.03, 0.2), peak=0.22)
+    # the long rip: a crackling tear that rises in pitch
+    n = int(0.55 * SR)
+    tt = t(0.55)
+    crack = (r.random(n) < 0.012).astype(float) * r.standard_normal(n) * 0.8
+    sweep = np.zeros(n)
+    for k, f in enumerate(np.linspace(1400, 4200, 8)):
+        a, b = int(k * n / 8), int((k + 1) * n / 8)
+        sweep[a:b] = bq(nz(b - a), "bp", f, 1.4)
+    rip = (sweep * (0.5 + 0.5 * np.abs(bq(nz(n), "lp", 40))) + bq(crack, "hp", 1500)) * env(n, 0.02, 0.25, s=0.6, r=0.12)
+    write("rip", rip + osc(90, 0.55) * env(n, 0.001, 0.08) * 0.4, peak=0.4)
+    # a card sliding out of the pack
+    n = int(0.12 * SR)
+    write("deal", bq(nz(n), "bp", 5200, 1.0) * env(n, 0.004, 0.06) + bq(nz(n), "lp", 700) * env(n, 0.001, 0.02) * 0.4, peak=0.26)
+    # a rare: a bright two-note sparkle
+    sp = np.zeros(int(0.9 * SR))
+    for i, m in enumerate((88, 95)):
+        b = fm_bell(note(m), 0.8, ratio=2.0, index=1.4, decay=0.3)
+        s0 = int(i * 0.07 * SR)
+        sp[s0:s0 + len(b)] += b
+    write("reveal_rare", reverb(sp, mix=0.3), peak=0.32)
+    # an epic: a whoosh into a low boom and a rising arpeggio
+    n = int(1.6 * SR)
+    tt = t(1.6)
+    whoosh = bq(nz(n), "bp", 900 + 2000 * np.clip(tt / 0.25, 0, 1).mean(), 0.7) * env(n, 0.2, 0.15)
+    boom = np.sin(2 * np.pi * np.cumsum(48 + 70 * np.exp(-tt * 18)) / SR) * env(n, 0.001, 0.5)
+    arp = np.zeros(n)
+    for i, m in enumerate((76, 80, 83, 88, 92)):
+        b = fm_bell(note(m), 0.9, ratio=2.0, index=1.2, decay=0.35)
+        s0 = int((0.12 + i * 0.06) * SR)
+        arp[s0:s0 + len(b)] += b[:max(0, n - s0)] * 0.6
+    write("reveal_epic", reverb(pad_to(whoosh * 0.5, n) + boom * 0.9 + arp, mix=0.3, size=1.3), peak=0.45)
+    # a mythic: a slam, a shimmering choir tail
+    n = int(2.4 * SR)
+    tt = t(2.4)
+    slam = np.sin(2 * np.pi * np.cumsum(38 + 120 * np.exp(-tt * 14)) / SR) * env(n, 0.001, 0.7)
+    slam += bq(nz(n), "lp", 2500) * env(n, 0.001, 0.08) * 0.8
+    shim = np.zeros(n)
+    for i, m in enumerate((72, 79, 84, 88, 91, 96)):
+        shim += osc(note(m), 2.4, vib=0.004, vib_rate=5.5 + i * 0.3) * env(n, 0.25, 1.4, s=0.0) * (0.35 - i * 0.03)
+    write("reveal_mythic", reverb(slam + shim, mix=0.4, size=1.6), peak=0.5)
+    # holding a mythic: a rising riser (about a second)
+    n = int(1.0 * SR)
+    tt = t(1.0)
+    f = 200 + 900 * tt ** 2
+    riser = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.4 + bq(nz(n), "bp", 2500, 1.0) * tt * 0.6
+    write("pack_charge", riser * env(n, 0.3, 0.05, s=1.0, r=0.03) * (0.3 + 0.7 * tt), peak=0.32)
+
 
 def check():
     import glob
@@ -453,5 +511,6 @@ if __name__ == "__main__":
                 os.remove(p)
     sfx()
     all_music()
+    pack_sfx()
     check()
     print("audio written to", OUT)

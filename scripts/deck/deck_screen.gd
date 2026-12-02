@@ -60,6 +60,8 @@ var seed_ := 1
 var army_lbl: RichTextLabel  # styles (set progress) and next wave's income
 var supply_lbl: RichTextLabel  # the supply forecast: food (consumed) and the capacities
 var btn_shop: Button
+var pack_seq_no := 0
+var pack_seq_total := 0
 var shop_after := false   # reopen the shop once the boosters bought there are opened
 var tally: Array = []     # the pre-battle count-up: steps shown one after another
 var tally_t := -1.0       # >= 0 while the tally plays
@@ -1339,63 +1341,36 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 func _reveal(pk: Dictionary) -> void:
 	if pk.is_empty():
 		return
-	Sound.sfx("tear")
-	var v := _overlay_panel(str(pk.get("name", "Booster")).to_upper())
-	var hint := UIKit.label("Tap each card to flip it, then pick up to 2 to keep.", 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.custom_minimum_size = Vector2(minf(1000.0, get_viewport_rect().size.x - 80.0), 0)
-	v.add_child(hint)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 10)
-	v.add_child(row)
-	var vs := get_viewport_rect().size
-	var scale := clampf((vs.x - 120.0) / float(maxi(4, pk["offers"].size())) / 64.0, 1.0, 3.0)
-	var views: Array = []
-	for i in pk["offers"].size():
-		var cv := DeckCardView.new().setup(pk["offers"][i], scale, false)
-		row.add_child(cv)
-		views.append(cv)
-		var idx: int = i
-		cv.clicked.connect(func(): _card_tap(views, idx))
-	var done := UIKit.style(UIKit.button("Keep the selected (0/2)", func(): _finish_pack(views), 20, Vector2(340, 56)), "primary")
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	done.name = "Done"
-	done.set_meta("foot", true)
-	v.add_child(done)
-	v.set_meta("done", done)
-	v.set_meta("picks", [])
-	v.set_meta("hint", hint)
+	_close_overlay()
+	if pack_seq_total == 0 or pack_seq_no >= pack_seq_total:
+		pack_seq_total = 1 + run.pending.size()
+		pack_seq_no = 0
+	pack_seq_no += 1
+	var bench_at := Vector2.ZERO
+	if is_instance_valid(bench_box) and bench_box.is_visible_in_tree():
+		bench_at = bench_box.get_global_rect().position + Vector2(60, 30)
+	var po := PackOpening.new()
+	top_ui.add_child(po)
+	overlay = po
+	po.open(pk, {"keep": int(db.deck_run["pack"]["keep"]), "impact": _impact_text, "bench": bench_at,
+		"no": pack_seq_no, "total": pack_seq_total})
+	po.finished.connect(_pack_done)
 
 
-func _card_tap(views: Array, i: int) -> void:
-	var cv: DeckCardView = views[i]
-	var v: VBoxContainer = overlay.get_meta("v")
-	var picks: Array = v.get_meta("picks")
-	if not cv.face_up:
-		cv.set_face(true)
-		var ri := DeckCards.rar_i(cv.card["r"])
-		Sound.sfx("flip", -4.0, 0.0, 1.0 + ri * 0.09)
-		if ri >= 3:
-			Sound.sfx("holo" if ri >= 5 else "chime", -2.0)
-		return
-	if picks.has(i):
-		picks.erase(i)
-		cv.set_picked(false)
-	elif picks.size() < int(db.deck_run["pack"]["keep"]):
-		picks.append(i)
-		cv.set_picked(true)
-	(v.get_meta("done") as Button).text = "Keep the selected (%d/%d)" % [picks.size(), int(db.deck_run["pack"]["keep"])]
-	var chosen: Array = []
-	for pi in picks:
-		chosen.append((views[int(pi)] as DeckCardView).card)
-	if not chosen.is_empty() and v.has_meta("hint"):
-		(v.get_meta("hint") as Label).text = _impact_text(chosen)
+## Tap a booster card (flip it, or pick it once face up). Tests and bots call this.
+func _card_tap(_views: Array, i: int) -> void:
+	if overlay is PackOpening:
+		(overlay as PackOpening).tap(i)
 
 
-func _finish_pack(views: Array) -> void:
-	var v: VBoxContainer = overlay.get_meta("v")
-	for i in v.get_meta("picks"):
+## Keep the picked cards. Tests and bots call this; the Keep button goes through PackOpening.finish().
+func _finish_pack(_views: Array) -> void:
+	if overlay is PackOpening:
+		(overlay as PackOpening).finish()
+
+
+func _pack_done(picks: Array) -> void:
+	for i in picks:
 		run.keep(int(i))
 	run.close_pack()
 	Sound.sfx("stamp")
@@ -1403,8 +1378,10 @@ func _finish_pack(views: Array) -> void:
 	_changed()
 	if not run.pending.is_empty():
 		_open_pack_flow()
-	elif shop_after:
-		_open_shop()
+	else:
+		pack_seq_total = 0
+		if shop_after:
+			_open_shop()
 
 
 # ------------------------------------------------------------------ overlays, menu, the end

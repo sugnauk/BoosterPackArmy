@@ -1,0 +1,880 @@
+class_name PackOpening
+extends Control
+## Opening a deck booster, as a show: the pack floats in under god-rays and strains if something big is inside; drag
+## across its top to tear it (or tap); the cards slide out into a fan, their backs glowing with a hint of their rarity;
+## flip them one by one with a celebration that grows with the rarity (Mythic and Secret cards must be held to reveal);
+## pick the keepers, which fly to the bench while the rest burn away.
+## The rules stay in DeckRun: this only reports which cards were picked (finished). Tests and bots drive it through
+## tap(i) and finish(); with Engine meta "headless_test" every animation completes at once.
+
+signal finished(picks: Array)
+
+const RCOL := {"common": Color(0.78, 0.74, 0.66), "uncommon": Color(0.45, 0.85, 0.45), "rare": Color(0.4, 0.65, 1.0),
+	"epic": Color(0.75, 0.45, 1.0), "legendary": Color(1.0, 0.78, 0.25), "mythic": Color(1.0, 0.36, 0.25),
+	"secret": Color(0.55, 1.0, 0.95)}
+const KIND_COL := {"free": Color(1.0, 0.86, 0.55), "attack": Color(1.0, 0.45, 0.35), "support": Color(0.55, 0.85, 1.0),
+	"economy": Color(1.0, 0.85, 0.3), "style": Color(0.9, 0.7, 1.0), "elite": Color(1.0, 0.78, 0.3),
+	"mythic": Color(1.0, 0.4, 0.3), "premium": Color(1.0, 0.82, 0.35)}
+const STRIP := 18  # wrapper rows above the tear (art px)
+const HOLD := 0.85
+
+var db: DataDB
+var pk: Dictionary
+var keep_n := 2
+var impact: Callable
+var bench_target := Vector2.ZERO
+var pack_no := 1
+var pack_total := 1
+
+var state := "present"  # present, deal, reveal, done
+var views: Array = []
+var picks: Array = []
+var instant := false
+var fast := false
+var reduced := false
+var vp := Vector2(1280, 720)
+var best := 0
+var tint := Color.WHITE
+var t := 0.0
+var sp := 1.0  # animation time multiplier (0.55 when fast)
+
+var bg: ColorRect
+var rays: TextureRect
+var halo: TextureRect
+var cards_layer: Control
+var fx_layer: Control
+var pack_box: Control
+var strip: TextureRect
+var body: TextureRect
+var seam: ColorRect
+var tear_line: ColorRect
+var title: Label
+var sub: Label
+var hint: Label
+var foot: HBoxContainer
+var keep_btn: Button
+var flip_btn: Button
+var fast_btn: Button
+var flash: ColorRect
+var ps := 4.0  # pack art scale
+var pack_home := Vector2.ZERO
+var k := 2.0  # card scale
+
+var dragging := false
+var drag_x0 := 0.0
+var drag_moved := 0.0
+var tear_p := 0.0
+var tore_snd := false
+var strain_t := 1.5
+
+var home_pos: Array = []
+var home_rot: Array = []
+var lift: Array = []
+var busy: Array = []
+var glows: Array = []
+var crays: Array = []
+var tags: Array = []
+var hover_i := -1
+var hold_i := -1
+var hold_t := 0.0
+var ring: TextureRect
+var spark_t := 0.0
+var shake_amt := 0.0
+
+
+func open(pk_: Dictionary, ctx: Dictionary) -> PackOpening:
+	db = Data
+	pk = pk_
+	keep_n = int(ctx.get("keep", 2))
+	impact = ctx.get("impact", Callable())
+	bench_target = ctx.get("bench", Vector2.ZERO)
+	pack_no = int(ctx.get("no", 1))
+	pack_total = int(ctx.get("total", 1))
+	instant = Engine.has_meta("headless_test")
+	fast = bool(Game.p["settings"].get("pack_fast", false))
+	reduced = bool(Game.p["settings"].get("reduced_flashes", false))
+	sp = 0.55 if fast else 1.0
+	for c in pk["offers"]:
+		best = maxi(best, DeckCards.rar_i(c["r"]))
+	tint = KIND_COL.get(str(pk.get("kind", "free")), KIND_COL["free"])
+	if str(pk.get("style", "")) != "":
+		var col: Array = db.deck_rec["styles"][pk["style"]]["colors"][0]
+		tint = Color8(int(col[0]), int(col[1]), int(col[2])).lightened(0.3)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	set_meta("picks", picks)
+	set_meta("v", self)
+	_build()
+	resized.connect(_relayout)
+	if instant:
+		_tear()
+	else:
+		_present()
+	return self
+
+
+# ------------------------------------------------------------------ building
+func _ignore(c: Control) -> Control:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+func _tr(path: String, sc: float) -> TextureRect:
+	var r := UIKit.tex_rect(UIKit.tex(path), sc)
+	r.pivot_offset = r.size / 2.0
+	return r
+
+
+func _build() -> void:
+	vp = get_viewport_rect().size
+	bg = UIKit.dimmer(0.9)
+	_ignore(bg)
+	add_child(bg)
+	ps = clampf(vp.y * 0.5 / 100.0, 2.4, 5.0)
+	rays = _tr("res://assets/gen/fx/pack_rays.png", ps * 0.9)
+	rays.modulate = Color(tint.r, tint.g, tint.b, 0.22 + 0.06 * best)
+	add_child(rays)
+	halo = _tr("res://assets/gen/fx/pack_glow.png", ps * 0.75)
+	halo.modulate = Color(tint.r, tint.g, tint.b, 0.35)
+	add_child(halo)
+	cards_layer = _ignore(Control.new())
+	cards_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(cards_layer)
+	# the pack: the body, the strip above the tear, the seam (light leaks out of it when something big is inside)
+	pack_box = _ignore(Control.new())
+	pack_box.size = Vector2(72, 100) * ps
+	pack_box.pivot_offset = pack_box.size / 2.0
+	add_child(pack_box)
+	var wrap_tex: Texture2D = UIKit.tex("res://assets/gen/packs/%s.png" % str(pk.get("wrap", _wrap_for(str(pk.get("kind", "free"))))))
+	var ab := AtlasTexture.new()
+	ab.atlas = wrap_tex
+	ab.region = Rect2(0, STRIP, 72, 100 - STRIP)
+	body = UIKit.tex_rect(ab, ps)
+	body.position = Vector2(0, STRIP * ps)
+	pack_box.add_child(body)
+	var at := AtlasTexture.new()
+	at.atlas = wrap_tex
+	at.region = Rect2(0, 0, 72, STRIP)
+	strip = UIKit.tex_rect(at, ps)
+	strip.pivot_offset = Vector2(0, STRIP * ps)
+	pack_box.add_child(strip)
+	if str(pk.get("style", "")) != "":
+		body.modulate = tint.lightened(0.2)
+		strip.modulate = body.modulate
+	seam = ColorRect.new()
+	seam.color = Color(RCOL[DeckCards.RAR[best]], 0.0)
+	seam.position = Vector2(2 * ps, STRIP * ps - ps)
+	seam.size = Vector2(68 * ps, ps * 2)
+	pack_box.add_child(_ignore(seam))
+	tear_line = ColorRect.new()
+	tear_line.color = Color(1.0, 0.95, 0.75)
+	tear_line.position = Vector2(0, STRIP * ps - ps * 0.5)
+	tear_line.size = Vector2(0, ps)
+	pack_box.add_child(_ignore(tear_line))
+	fx_layer = _ignore(Control.new())
+	fx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(fx_layer)
+	# words
+	title = UIKit.label(str(pk.get("name", "Booster")).to_upper(), 34, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	title.add_theme_font_override("font", UIKit.font("title"))
+	add_child(_ignore(title))
+	var inside := "%d cards · keep %d" % [pk["offers"].size(), keep_n]
+	var kind := str(pk.get("kind", "free"))
+	if kind in ["premium", "elite"]:
+		inside += " · Rare or better guaranteed"
+	elif kind == "mythic":
+		inside += " · Epic or better"
+	if pack_total > 1:
+		inside = "Pack %d of %d  ·  " % [pack_no, pack_total] + inside
+	sub = UIKit.label(inside, 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	add_child(_ignore(sub))
+	hint = UIKit.label("Drag across the top to tear it open  ·  or tap", 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_ignore(hint))
+	foot = HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot.add_theme_constant_override("separation", 12)
+	add_child(foot)
+	fast_btn = UIKit.button("", _toggle_fast, 15, Vector2(130, 48))
+	fast_btn.name = "Fast"
+	foot.add_child(fast_btn)
+	flip_btn = UIKit.button("Flip all", flip_all, 18, Vector2(150, 52))
+	flip_btn.name = "FlipAll"
+	flip_btn.visible = false
+	foot.add_child(flip_btn)
+	keep_btn = UIKit.style(UIKit.button("", finish, 20, Vector2(300, 56)), "primary")
+	keep_btn.name = "Done"
+	keep_btn.visible = false
+	foot.add_child(keep_btn)
+	_label_buttons()
+	flash = ColorRect.new()
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	flash.color = Color(1, 1, 1, 0)
+	add_child(_ignore(flash))
+	ring = _tr("res://assets/gen/fx/pack_ring.png", 1.0)
+	ring.visible = false
+	fx_layer.add_child(ring)
+	_relayout()
+
+
+func _wrap_for(kind: String) -> String:
+	return {"attack": "wrapper_warlord", "elite": "wrapper_legend", "style": "wrapper_legend", "economy": "wrapper_cursed",
+		"premium": "wrapper_legend"}.get(kind, "wrapper_crown")
+
+
+func _label_buttons() -> void:
+	fast_btn.text = "Fast: on" if fast else "Fast: off"
+	keep_btn.text = "Keep the selected (%d/%d)" % [picks.size(), keep_n]
+
+
+func _relayout() -> void:
+	vp = get_viewport_rect().size
+	var compact := vp.y < 600.0
+	title.position = Vector2(0, 10 if compact else 22)
+	title.size = Vector2(vp.x, 40)
+	title.add_theme_font_size_override("font_size", 26 if compact else 36)
+	sub.position = Vector2(0, title.position.y + (34 if compact else 44))
+	sub.size = Vector2(vp.x, 22)
+	foot.position = Vector2(0, vp.y - (62 if compact else 78))
+	foot.size = Vector2(vp.x, 56)
+	hint.position = Vector2(40, foot.position.y - 34)
+	hint.size = Vector2(vp.x - 80, 28)
+	pack_home = (vp - pack_box.size) / 2.0 + Vector2(0, 6)
+	rays.position = vp / 2.0 - rays.size / 2.0
+	halo.position = vp / 2.0 - halo.size / 2.0
+	if state == "present" and pack_box.get_meta("in", false):
+		pack_box.position = pack_home
+	if not views.is_empty():
+		_fan()
+		for i in views.size():
+			if not busy[i]:
+				(views[i] as Control).position = home_pos[i]
+				(views[i] as Control).rotation = home_rot[i]
+
+
+# ------------------------------------------------------------------ present and tear
+func _present() -> void:
+	pack_box.position = pack_home + Vector2(0, vp.y)
+	pack_box.scale = Vector2(0.6, 0.6)
+	pack_box.rotation = -0.3
+	var tw := create_tween().set_parallel()
+	tw.tween_property(pack_box, "position", pack_home, 0.5 * sp).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(pack_box, "scale", Vector2.ONE, 0.5 * sp).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(pack_box, "rotation", 0.0, 0.5 * sp).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_callback(func(): pack_box.set_meta("in", true))
+	Sound.sfx("pack_rustle", -2.0)
+	rays.scale = Vector2(0.2, 0.2)
+	create_tween().tween_property(rays, "scale", Vector2.ONE, 0.8 * sp).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if fast:
+		get_tree().create_timer(0.45).timeout.connect(func(): if state == "present": _tear())
+
+
+func _tear() -> void:
+	if state != "present":
+		return
+	state = "deal"
+	dragging = false
+	if not instant:
+		Sound.sfx("rip", 0.0, 0.03)
+		UIKit.buzz(60)
+		_shake(10.0)
+		_flash(Color(1, 0.95, 0.8), 0.45)
+		tear_line.size.x = 72 * ps
+		var sg := strip.global_position
+		var tw := create_tween().set_parallel()
+		tw.tween_property(strip, "position", strip.position + Vector2(vp.x * 0.35, -vp.y * 0.45), 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(strip, "rotation", 2.4, 0.6)
+		tw.tween_property(strip, "modulate:a", 0.0, 0.6).set_delay(0.2)
+		tw.tween_property(tear_line, "modulate:a", 0.0, 0.3)
+		var mouth := sg + Vector2(36 * ps, STRIP * ps)
+		_burst(mouth, [Color(0.95, 0.9, 0.78), tint, RCOL[DeckCards.RAR[best]]], 22, 360.0, "res://assets/gen/fx/pack_scrap.png", 0.9, 3.0)
+		_burst(mouth, [Color(1, 0.95, 0.7)], 12, 260.0, "res://assets/gen/fx/pack_spark.png", 0.6, 2.0)
+	_deal()
+
+
+func _deal() -> void:
+	var offers: Array = pk["offers"]
+	var n := offers.size()
+	k = clampf(minf((vp.x - 60.0) / (n * 68.0), (_band().y - _band().x - 30.0) / 84.0), 1.0, 3.4)
+	_fan()
+	var mouth := pack_home + Vector2(36 * ps, STRIP * ps + 10)
+	for i in n:
+		var cv := DeckCardView.new().setup(offers[i], k, false)
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		views.append(cv)
+		lift.append(0.0)
+		busy.append(false)
+		tags.append(null)
+		crays.append(null)
+		var ri := DeckCards.rar_i(offers[i]["r"])
+		var gl: Panel = null
+		if ri >= 2:
+			gl = _back_glow(RCOL[offers[i]["r"]], Vector2(60, 84) * k)
+			cards_layer.add_child(gl)
+		glows.append(gl)
+		cards_layer.add_child(cv)
+		if instant:
+			cv.position = home_pos[i]
+			cv.rotation = home_rot[i]
+			continue
+		busy[i] = true
+		cv.position = mouth - cv.size / 2.0
+		cv.scale = Vector2(0.35, 0.35)
+		var d := (0.35 + i * 0.13) * sp
+		var tw := create_tween()
+		tw.tween_interval(d)
+		tw.tween_callback(Sound.sfx.bind("deal", -3.0, 0.02, 1.0 + i * 0.07))
+		tw.tween_property(cv, "position", mouth - cv.size / 2.0 - Vector2(0, 70 + 40 * k), 0.14 * sp).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(cv, "scale", Vector2(0.7, 0.7), 0.14 * sp)
+		tw.tween_property(cv, "position", home_pos[i], 0.3 * sp).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(cv, "scale", Vector2.ONE, 0.3 * sp)
+		tw.parallel().tween_property(cv, "rotation", home_rot[i], 0.3 * sp)
+		var idx := i
+		tw.tween_callback(func(): busy[idx] = false)
+		if gl:
+			var tg := create_tween()
+			tg.tween_interval(d + 0.4 * sp)
+			tg.tween_property(gl, "modulate:a", 0.9 if ri >= 3 else 0.6, 0.3)
+	if instant:
+		_to_reveal()
+		return
+	var tot := (0.35 + n * 0.13 + 0.5) * sp
+	var tp := create_tween()
+	tp.tween_interval(tot)
+	tp.tween_property(pack_box, "position", pack_home + Vector2(0, vp.y), 0.45 * sp).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tp.parallel().tween_property(pack_box, "rotation", 0.35, 0.45 * sp)
+	tp.parallel().tween_property(halo, "modulate:a", 0.0, 0.45 * sp)
+	tp.parallel().tween_property(rays, "modulate:a", 0.1, 0.6 * sp)
+	tp.tween_callback(_to_reveal)
+
+
+func _to_reveal() -> void:
+	if state == "reveal" or state == "done":
+		return
+	state = "reveal"
+	pack_box.visible = false
+	for i in views.size():
+		busy[i] = false
+		(views[i] as Control).position = home_pos[i]
+		(views[i] as Control).rotation = home_rot[i]
+		(views[i] as Control).scale = Vector2.ONE
+		if glows[i] != null:
+			(glows[i] as Panel).modulate.a = 0.9 if DeckCards.rar_i(views[i].card["r"]) >= 3 else 0.6
+	flip_btn.visible = true
+	keep_btn.visible = true
+	hint.text = "Tap a card to flip it" + ("  ·  hold the burning ones to reveal them" if best >= 5 else "")
+
+
+## The rarity tell on a card back: a frame in the rarity colour with a soft outer glow (Rare and up).
+func _back_glow(col: Color, sz: Vector2) -> Panel:
+	var p := Panel.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.draw_center = false
+	sb.set_border_width_all(int(maxf(2.0, k * 1.5)))
+	sb.border_color = col.lightened(0.25)
+	sb.shadow_color = Color(col, 0.75)
+	sb.shadow_size = int(k * 7.0)
+	sb.set_corner_radius_all(int(k * 2.0))
+	sb.set_expand_margin_all(k * 1.0)
+	p.add_theme_stylebox_override("panel", sb)
+	p.size = sz
+	p.pivot_offset = sz / 2.0
+	p.modulate.a = 0.0
+	return p
+
+
+## The free band for the cards: from under the title lines to above the hint (y from, y to).
+func _band() -> Vector2:
+	return Vector2(sub.position.y + (44.0 if vp.y < 600.0 else 56.0), hint.position.y - 4.0)
+
+
+## A slightly arced fan across the middle of the screen.
+func _fan() -> void:
+	var n: int = pk["offers"].size()
+	var cw := 60.0 * k
+	var ch := 84.0 * k
+	var gap := minf(14.0 * k * 0.5, 18.0)
+	var w := n * cw + (n - 1) * gap
+	var x0 := (vp.x - w) / 2.0
+	var b := _band()
+	var top := (b.x + b.y - ch) / 2.0
+	home_pos.resize(n)
+	home_rot.resize(n)
+	var mid := (n - 1) / 2.0
+	for i in n:
+		var o := i - mid
+		home_pos[i] = Vector2(x0 + i * (cw + gap), top + o * o * 4.0 * k / 2.0)
+		home_rot[i] = o * 0.035
+
+
+# ------------------------------------------------------------------ flips
+func _card_at(p: Vector2) -> int:
+	for i in range(views.size() - 1, -1, -1):
+		var cv: Control = views[i]
+		if Rect2(cv.position, cv.size).grow(4).has_point(p):
+			return i
+	return -1
+
+
+## Tap a card: flip it, or (face up) pick or unpick it. Also the test and bot entry point.
+func tap(i: int) -> void:
+	if state == "present":
+		_tear()
+	if state == "deal":
+		_to_reveal()
+	if i < 0 or i >= views.size() or state != "reveal":
+		return
+	var cv: DeckCardView = views[i]
+	if not cv.face_up:
+		_flip(i)
+		return
+	if picks.has(i):
+		picks.erase(i)
+		cv.set_picked(false)
+		_tag(i, false)
+		Sound.sfx("click", -4.0)
+	elif picks.size() < keep_n:
+		picks.append(i)
+		cv.set_picked(true)
+		_tag(i, true)
+		Sound.sfx("coin", -6.0, 0.03, 1.2)
+	_label_buttons()
+	if impact.is_valid():
+		var chosen: Array = []
+		for pi in picks:
+			chosen.append((views[int(pi)] as DeckCardView).card)
+		hint.text = impact.call(chosen) if not chosen.is_empty() else "Pick up to %d to keep" % keep_n
+
+
+func _flip(i: int) -> void:
+	var cv: DeckCardView = views[i]
+	if cv.face_up:
+		return
+	var r: String = cv.card["r"]
+	var ri := DeckCards.rar_i(r)
+	if instant:
+		cv.set_face(true)
+		_after_flips()
+		return
+	busy[i] = true
+	var big := ri >= 3
+	var tw := create_tween()
+	if ri >= 5:
+		tw.tween_interval(0.06)  # a beat of silence before the slam
+	tw.tween_property(cv, "scale", Vector2(0.0, 1.08), 0.09 * sp).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		cv.set_face(true)
+		_celebrate(i, ri))
+	if big:
+		tw.tween_interval(0.08)  # hit-stop
+	tw.tween_property(cv, "scale", Vector2(1.18 if big else (1.1 if ri >= 2 else 1.04), 1.18 if big else (1.1 if ri >= 2 else 1.04)), 0.12 * sp).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cv, "scale", Vector2.ONE, 0.25 * sp).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(func():
+		busy[i] = false
+		_after_flips())
+	Sound.sfx("flip", -4.0, 0.0, 1.0 + ri * 0.09)
+
+
+func _celebrate(i: int, ri: int) -> void:
+	var cv: DeckCardView = views[i]
+	var c := cv.position + cv.size / 2.0
+	var col: Color = RCOL[cv.card["r"]]
+	if glows[i] != null:
+		create_tween().tween_property(glows[i], "modulate:a", 0.0, 0.4)
+	if ri <= 1:
+		_burst(c + Vector2(0, cv.size.y * 0.4), [Color(0.8, 0.75, 0.65, 0.8)], 7, 90.0, "res://assets/gen/fx/pack_spark.png", 0.4, 1.0)
+		return
+	_burst(c, [col, col.lightened(0.4), Color.WHITE], 10 + ri * 6, 160.0 + ri * 50.0, "res://assets/gen/fx/pack_spark.png", 0.7, 2.0)
+	if ri == 2:
+		Sound.sfx("reveal_rare", -2.0)
+		return
+	# epic and up: rays behind the card, a banner, a shake, a holo sheen
+	var rr := _tr("res://assets/gen/fx/pack_rays.png", k * 0.9)
+	rr.modulate = Color(col, 0.0)
+	rr.position = c - rr.size / 2.0
+	rr.scale = Vector2(0.2, 0.2)
+	cards_layer.add_child(rr)
+	cards_layer.move_child(rr, 0)
+	crays[i] = rr
+	var tw := create_tween().set_parallel()
+	tw.tween_property(rr, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(rr, "modulate:a", 0.55 if ri < 5 else 0.8, 0.3)
+	_banner(cv, str(DeckCards.RAR[ri]).to_upper() + "!", col)
+	_sheen(cv)
+	_shake(8.0 if ri < 5 else 18.0)
+	if ri >= 5:
+		Sound.sfx("reveal_mythic")
+		UIKit.buzz(140)
+		_flash(col.lightened(0.5), 0.85)
+		ring.visible = true
+		ring.position = c - ring.size / 2.0
+		ring.scale = Vector2(0.2, 0.2)
+		ring.modulate = Color(col.lightened(0.3), 1.0)
+		var tr := create_tween().set_parallel()
+		tr.tween_property(ring, "scale", Vector2(9, 9), 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tr.tween_property(ring, "modulate:a", 0.0, 0.7)
+		_burst(c, [Color(1, 0.3, 0.3), Color(1, 0.85, 0.3), Color(0.4, 0.9, 1), Color(0.8, 0.5, 1), Color.WHITE], 46, 520.0, "res://assets/gen/fx/pack_scrap.png", 1.3, 2.4)
+	else:
+		Sound.sfx("reveal_epic")
+		UIKit.buzz(70)
+		_flash(col, 0.3)
+
+
+func _after_flips() -> void:
+	for cv in views:
+		if not (cv as DeckCardView).face_up:
+			return
+	flip_btn.visible = false
+	if picks.is_empty():
+		hint.text = "Pick up to %d to keep" % keep_n
+
+
+func flip_all() -> void:
+	if state == "present":
+		_tear()
+	if state == "deal":
+		_to_reveal()
+	var d := 0.0
+	for i in views.size():
+		if not (views[i] as DeckCardView).face_up:
+			if instant:
+				_flip(i)
+			else:
+				get_tree().create_timer(d).timeout.connect(_flip.bind(i))
+				d += 0.16 * sp
+	flip_btn.visible = false
+
+
+# ------------------------------------------------------------------ keep
+func finish() -> void:
+	if state == "done":
+		return
+	state = "done"
+	keep_btn.disabled = true
+	flip_btn.visible = false
+	fast_btn.visible = false
+	if instant:
+		finished.emit(picks.duplicate())
+		return
+	hint.text = ""
+	for i in views.size():
+		var cv: DeckCardView = views[i]
+		busy[i] = true
+		if tags[i] != null:
+			(tags[i] as Control).queue_free()
+			tags[i] = null
+		if crays[i] != null:
+			create_tween().tween_property(crays[i], "modulate:a", 0.0, 0.3)
+		if glows[i] != null:
+			(glows[i] as Control).visible = false
+		if picks.has(i):
+			var dest := bench_target - cv.size * 0.15
+			if bench_target == Vector2.ZERO:
+				dest = Vector2(vp.x * 0.3, vp.y + 40)
+			var up := cv.position + Vector2(0, -40)
+			var tw := create_tween()
+			tw.tween_interval(picks.find(i) * 0.12)
+			tw.tween_property(cv, "position", up, 0.15).set_ease(Tween.EASE_OUT)
+			tw.tween_property(cv, "position", dest, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(cv, "scale", Vector2(0.3, 0.3), 0.4)
+			tw.parallel().tween_property(cv, "rotation", -0.3, 0.4)
+			tw.tween_callback(func(): Sound.sfx("stamp", -2.0))
+			tw.tween_property(cv, "modulate:a", 0.0, 0.1)
+		else:
+			# burn away: darken, embers rise, fade
+			var c := cv.position + cv.size / 2.0
+			var tw := create_tween().set_parallel()
+			tw.tween_property(cv, "modulate", Color(0.6, 0.25, 0.15, 0.0), 0.5)
+			tw.tween_property(cv, "scale", Vector2(0.9, 0.9), 0.5)
+			_burst(c, [Color(1, 0.55, 0.2), Color(1, 0.8, 0.3), Color(0.5, 0.2, 0.1)], 12, 120.0, "res://assets/gen/fx/pack_spark.png", 0.8, -1.5)
+	if not picks.is_empty():
+		Sound.sfx("tear", -10.0, 0.05, 1.6)
+	create_tween().tween_property(bg, "color:a", 0.0, 0.6)
+	create_tween().tween_property(rays, "modulate:a", 0.0, 0.4)
+	var tf := create_tween()
+	tf.tween_interval(0.75)
+	tf.tween_callback(func(): finished.emit(picks.duplicate()))
+
+
+func _toggle_fast() -> void:
+	fast = not fast
+	sp = 0.55 if fast else 1.0
+	Game.p["settings"]["pack_fast"] = fast
+	Game.save()
+	_label_buttons()
+	if fast and state == "present":
+		_tear()
+
+
+# ------------------------------------------------------------------ input and motion
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_press(e.position)
+		else:
+			_release(e.position)
+		accept_event()
+	elif e is InputEventMouseMotion:
+		if dragging:
+			_drag(e.position)
+		hover_i = _card_at(e.position) if state == "reveal" else -1
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not (e is InputEventKey and e.pressed and not e.echo):
+		return
+	if e.keycode in [KEY_SPACE, KEY_ENTER]:
+		if state == "present":
+			_tear()
+		elif state == "deal":
+			_to_reveal()
+		elif state == "reveal":
+			finish()
+		get_viewport().set_input_as_handled()
+
+
+func _press(p: Vector2) -> void:
+	match state:
+		"present":
+			dragging = true
+			drag_x0 = p.x
+			drag_moved = 0.0
+			tear_p = 0.0
+			tore_snd = false
+		"deal":
+			_to_reveal()
+		"reveal":
+			var i := _card_at(p)
+			if i < 0:
+				return
+			var cv: DeckCardView = views[i]
+			if not cv.face_up and DeckCards.rar_i(cv.card["r"]) >= 5 and not fast:
+				hold_i = i
+				hold_t = 0.0
+				Sound.sfx("pack_charge", -2.0)
+				ring.visible = true
+				return
+			tap(i)
+
+
+func _drag(p: Vector2) -> void:
+	drag_moved = maxf(drag_moved, absf(p.x - drag_x0))
+	tear_p = clampf(drag_moved / (pack_box.size.x * 0.9), 0.0, 1.0)
+	tear_line.size.x = tear_p * pack_box.size.x
+	tear_line.position.x = 0.0 if p.x >= drag_x0 else pack_box.size.x * (1.0 - tear_p)
+	strip.rotation = -0.18 * tear_p
+	if tear_p > 0.15 and not tore_snd:
+		tore_snd = true
+		Sound.sfx("tear", -6.0, 0.05, 1.3)
+	if tear_p >= 1.0:
+		_tear()
+
+
+func _release(_p: Vector2) -> void:
+	if state == "present" and dragging:
+		dragging = false
+		if tear_p >= 0.6 or drag_moved < 12.0:
+			_tear()
+		else:
+			var tw := create_tween().set_parallel()
+			tw.tween_property(tear_line, "size:x", 0.0, 0.2)
+			tw.tween_property(strip, "rotation", 0.0, 0.25).set_trans(Tween.TRANS_BACK)
+			tear_p = 0.0
+	if hold_i >= 0:
+		var i := hold_i
+		hold_i = -1
+		ring.visible = false
+		if hold_t < HOLD and i < views.size():
+			hint.text = "Keep holding to reveal it!"
+			(views[i] as Control).position = home_pos[i]
+
+
+func _process(delta: float) -> void:
+	t += delta
+	rays.rotation += delta * 0.12
+	if shake_amt > 0.0:
+		shake_amt = maxf(0.0, shake_amt - delta * 60.0)
+		position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake_amt
+	elif position != Vector2.ZERO:
+		position = Vector2.ZERO
+	if state == "present" and pack_box.get_meta("in", false):
+		pack_box.position = pack_home + Vector2(0, sin(t * 2.2) * 6.0)
+		pack_box.rotation = sin(t * 1.4) * 0.025
+		# the tell: a pack with something big inside strains and leaks light at the seam
+		if best >= 3:
+			strain_t -= delta
+			var strain := clampf(0.25 - absf(strain_t), 0.0, 0.25) / 0.25 if strain_t < 0.25 else 0.0
+			pack_box.rotation += randf_range(-1, 1) * 0.012 * (best - 2) * strain
+			if strain_t < -0.25:
+				strain_t = randf_range(0.9, 1.6)
+				Sound.sfx("pack_rustle", -6.0, 0.1)
+			seam.color.a = 0.25 + 0.2 * (best - 2) * (0.5 + 0.5 * sin(t * 7.0))
+			if best >= 5:
+				spark_t -= delta
+				if spark_t <= 0.0:
+					spark_t = 0.07
+					var sp0 := pack_box.position + Vector2(randf_range(4.0, 68.0) * ps, STRIP * ps)
+					_burst(sp0, [RCOL[DeckCards.RAR[best]], Color(1, 0.9, 0.5)], 1, 70.0, "res://assets/gen/fx/pack_spark.png", 0.6, -1.0)
+		halo.modulate.a = 0.3 + 0.08 * best + 0.06 * sin(t * 3.0)
+	# card backs: rarity glow pulses; mythic and secret backs throw sparks
+	if state == "reveal" or state == "deal":
+		spark_t -= delta
+		for i in views.size():
+			var cv: DeckCardView = views[i]
+			var gl = glows[i]
+			if gl != null and not cv.face_up:
+				(gl as Panel).position = cv.position
+				(gl as Panel).rotation = cv.rotation
+				(gl as Panel).scale = cv.scale
+				if state == "reveal" and DeckCards.rar_i(cv.card["r"]) >= 3:
+					(gl as Panel).modulate.a = 0.7 + 0.3 * sin(t * 4.0 + i)
+			if spark_t <= 0.0 and not cv.face_up and DeckCards.rar_i(cv.card["r"]) >= 5:
+				var p := cv.position + Vector2(randf() * cv.size.x, randf_range(0.1, 0.4) * cv.size.y)
+				_burst(p, [RCOL[cv.card["r"]], Color(1, 0.9, 0.5)], 1, 40.0, "res://assets/gen/fx/pack_spark.png", 0.7, -1.2)
+		if spark_t <= 0.0:
+			spark_t = 0.09
+	if state == "reveal":
+		for i in views.size():
+			if busy[i] or i == hold_i:
+				continue
+			var cv: DeckCardView = views[i]
+			var want := (-26.0 if picks.has(i) else (-12.0 if i == hover_i and cv.face_up else 0.0)) * clampf(k / 2.5, 0.5, 1.4)
+			if vp.y < 600.0:
+				want *= 0.5
+			lift[i] = lerpf(float(lift[i]), want, minf(1.0, delta * 14.0))
+			cv.position = home_pos[i] + Vector2(0, lift[i])
+			var tilt := 0.0
+			if i == hover_i and cv.face_up:
+				tilt = clampf((get_local_mouse_position().x - (cv.position.x + cv.size.x / 2.0)) / cv.size.x, -0.5, 0.5) * 0.08
+			cv.rotation = lerpf(cv.rotation, float(home_rot[i]) + tilt, minf(1.0, delta * 12.0))
+			if tags[i] != null:
+				(tags[i] as Control).position = cv.position + Vector2(cv.size.x / 2.0 - (tags[i] as Control).size.x / 2.0, -(tags[i] as Control).size.y * 0.3)
+			if crays[i] != null:
+				(crays[i] as TextureRect).position = cv.position + cv.size / 2.0 - (crays[i] as TextureRect).size / 2.0
+		if hold_i >= 0:
+			hold_t += delta
+			var cv2: DeckCardView = views[hold_i]
+			var a := hold_t / HOLD
+			cv2.position = home_pos[hold_i] + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (2.0 + a * 9.0)
+			ring.visible = true
+			ring.scale = Vector2.ONE * lerpf(7.0, 1.2, clampf(a, 0.0, 1.0)) * k / 2.5
+			ring.position = cv2.position + cv2.size / 2.0 - ring.size / 2.0
+			ring.modulate = Color(RCOL[cv2.card["r"]], clampf(a, 0.2, 1.0))
+			if hold_t >= HOLD:
+				var i2 := hold_i
+				hold_i = -1
+				cv2.position = home_pos[i2]
+				_flip(i2)
+
+
+# ------------------------------------------------------------------ effects
+func _shake(amt: float) -> void:
+	if instant:
+		return
+	shake_amt = maxf(shake_amt, amt * (0.3 if reduced else 1.0))
+
+
+func _flash(col: Color, amount: float) -> void:
+	if instant:
+		return
+	if reduced:
+		amount *= 0.25
+	flash.color = Color(col.r, col.g, col.b, amount)
+	create_tween().tween_property(flash, "color:a", 0.0, 0.45)
+
+
+## Bits flying out of a point: up and out, then falling (gravity > 0) or rising (gravity < 0) as they fade.
+func _burst(at: Vector2, cols: Array, n: int, speed: float, tex: String, life: float, gravity: float) -> void:
+	if instant:
+		return
+	var tx: Texture2D = UIKit.tex(tex)
+	for j in n:
+		var b := TextureRect.new()
+		b.texture = tx
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var s := randf_range(0.7, 1.4)
+		b.size = tx.get_size() * s
+		b.pivot_offset = b.size / 2.0
+		b.position = at - b.size / 2.0
+		b.modulate = cols[j % cols.size()]
+		fx_layer.add_child(b)
+		var ang := randf_range(-PI, 0.0) if gravity >= 0.0 else randf_range(-PI * 0.85, -PI * 0.15)
+		var v := Vector2.from_angle(ang) * randf_range(0.4, 1.0) * speed
+		var l := life * randf_range(0.7, 1.2)
+		var mid := at + v * l * 0.5
+		var end := at + v * l + Vector2(0, gravity * 60.0 * l)
+		var tw := create_tween()
+		tw.tween_property(b, "position", mid - b.size / 2.0, l * 0.45).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(b, "rotation", randf_range(-6, 6), l)
+		tw.tween_property(b, "position", end - b.size / 2.0, l * 0.55).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(b, "modulate:a", 0.0, l * 0.55)
+		tw.tween_callback(b.queue_free)
+
+
+func _banner(cv: Control, text: String, col: Color) -> void:
+	var bx := Control.new()
+	bx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bt := UIKit.tex_rect(UIKit.tex("res://assets/gen/fx/pack_banner.png"), clampf(k * 0.42, 0.7, 1.4))
+	bt.modulate = col
+	bx.add_child(bt)
+	bx.size = bt.size
+	var l := UIKit.label(text, int(clampf(k * 9.0, 14.0, 30.0)), Color(0.1, 0.06, 0.1), HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_theme_font_override("font", UIKit.font("title"))
+	l.add_theme_constant_override("outline_size", 0)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size = Vector2(bt.size.x, bt.size.y * 0.8)
+	bx.add_child(l)
+	bx.pivot_offset = bx.size / 2.0
+	bx.position = cv.position + Vector2(cv.size.x / 2.0 - bx.size.x / 2.0, cv.size.y * 0.08)
+	bx.scale = Vector2(2.6, 2.6)
+	bx.modulate.a = 0.0
+	fx_layer.add_child(bx)
+	var tw := create_tween()
+	tw.tween_property(bx, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(bx, "modulate:a", 1.0, 0.12)
+	tw.tween_callback(Sound.sfx.bind("stamp", -4.0))
+	tw.tween_interval(1.1)
+	tw.tween_property(bx, "position:y", bx.position.y - 20, 0.4)
+	tw.parallel().tween_property(bx, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(bx.queue_free)
+
+
+func _sheen(cv: Control) -> void:
+	var ov := ColorRect.new()
+	ov.position = Vector2(2, 2) * k
+	ov.size = Vector2(56, 80) * k
+	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.material = UIKit.finish_material("holo")
+	cv.add_child(ov)
+	var tw := create_tween()
+	tw.tween_interval(0.6)
+	tw.tween_property(ov, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(ov.queue_free)
+
+
+func _tag(i: int, on: bool) -> void:
+	if tags[i] != null:
+		(tags[i] as Control).queue_free()
+		tags[i] = null
+	if not on or instant:
+		return
+	var bx := Control.new()
+	bx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bt := UIKit.tex_rect(UIKit.tex("res://assets/gen/fx/pack_banner.png"), clampf(k * 0.3, 0.6, 1.0))
+	bt.modulate = UIKit.GOLD
+	bx.add_child(bt)
+	bx.size = bt.size
+	var l := UIKit.label("KEEP", int(clampf(k * 6.0, 12.0, 20.0)), Color(0.12, 0.08, 0.04), HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_theme_font_override("font", UIKit.font("title"))
+	l.add_theme_constant_override("outline_size", 0)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size = Vector2(bt.size.x, bt.size.y * 0.8)
+	bx.add_child(l)
+	bx.pivot_offset = bx.size / 2.0
+	fx_layer.add_child(bx)
+	tags[i] = bx
+	bx.scale = Vector2(1.6, 1.6)
+	create_tween().tween_property(bx, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK)
