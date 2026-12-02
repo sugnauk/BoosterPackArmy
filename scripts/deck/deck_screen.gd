@@ -63,7 +63,7 @@ var shop_after := false   # reopen the shop once the boosters bought there are o
 var tally: Array = []     # the pre-battle count-up: steps shown one after another
 var tally_t := -1.0       # >= 0 while the tally plays
 var tally_res := {}
-const TALLY_STEP := 0.22
+const TALLY_STEP := 0.3
 
 
 func _init(seed_value: int = -1) -> void:
@@ -581,17 +581,17 @@ func _draw_tally(layer: Node2D) -> void:
 		var txt := ("x%s" % DeckCardView._num(float(stp["v"]))) if stp["op"] == "mult" else ("+%s" % DeckCardView._num(float(stp["v"])))
 		txt += " " + str(stp["stat"]).to_upper()
 		var y := r.position.y - 2.0 - age * 14.0
-		layer.draw_string_outline(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color(0, 0, 0, 1.0 - age))
-		layer.draw_string(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(col, 1.0 - age * 0.8))
+		layer.draw_string_outline(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 1.0 - age))
+		layer.draw_string(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(col, 1.0 - age * 0.8))
 	# the totals, once the buffs have played
 	if tally_t >= TALLY_STEP * tally.size():
 		for sid in tally_res["stacks"]:
 			var R: Dictionary = tally_res["stacks"][sid]
 			var rr := field.trect(R["tile"], 0.0)
-			var tt := "%s/%s" % [DeckCardView._num(float(R["atk"])), DeckCardView._num(float(R["hp"]))]
-			var p := Vector2(rr.position.x - 2.0, rr.position.y + rr.size.y + 9.0)
-			layer.draw_string_outline(f, p, tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, Color(0, 0, 0))
-			layer.draw_string(f, p, tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, UIKit.GOLD)
+			var tt := "%s ATK %s HP" % [DeckCardView._num(float(R["atk"])), DeckCardView._num(float(R["hp"]))]
+			var p := Vector2(rr.position.x - 8.0, rr.position.y + rr.size.y + 12.0)
+			layer.draw_string_outline(f, p, tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, Color(0, 0, 0))
+			layer.draw_string(f, p, tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UIKit.GOLD)
 
 
 func _unhandled_input(e: InputEvent) -> void:
