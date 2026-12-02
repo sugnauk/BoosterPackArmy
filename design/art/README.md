@@ -1,0 +1,36 @@
+# Campaign art: the standard
+
+One folder per stage: `design/art/wNNN/` (w001 ... w100). Each holds the stage's six enemy units, and its boss
+when the stage has one. `tools/cut_sprites.py` cuts a whole sheet into units; `tools/halve_sprites.py` halves
+oversized art.
+
+## Size: classic (about 24 px soldiers)
+
+| Unit | Frame | Figure |
+|---|---|---|
+| Soldier (infantry, archers, support) | 16 x 24 or 24 x 32 | about 20-24 px tall |
+| Elite / guard | 24 x 32 | about 26-30 px tall |
+| Boss | 32 x 32 to 48 x 48 | about 32-46 px tall |
+| Cavalry, chariot, war beast | 48 x 48 to 64 x 64 | about 32-40 px tall |
+| Big beast, vehicle, siege engine | 64 x 64 to 96 x 64 | up to 48 px tall |
+
+Every pixel is a true pixel: one colour, fully opaque or fully transparent, no soft edges. Sprites face right,
+feet on the bottom row, transparent background (PNG). A dark outline, light from the upper left.
+
+All soldiers in a stage share one scale, and every stage shares the same scale, so a soldier is the same height
+in every army.
+
+## Naming
+
+`wNNN/<unit>.png` in the roster's order (front, reach, ranged, support, elite, sixth), and `boss_<name>.png`.
+For example, wave 3:
+`shieldbearers.png`, `spearmen.png`, `archers.png`, `signalers.png`, `chariots.png`, `royal_guard.png`,
+`boss_hector.png`.
+
+## What's in
+
+| Wave | Army | State |
+|---|---|---|
+| 1 | Neanderthal Tribe | Supplied at HD size (46 px). A half-size set made by `halve_sprites.py` is in `w001/half/`. A 24 px redraw would look better. |
+| 2 | Bronze Age Tribe | Waiting for the file (pasted images don't reach the tools; attach the file or add it here). |
+| 3 | Trojan Army + Hector | Supplied at classic size. The spearman is drawn smaller (14 px) than the others (16-21 px). |
