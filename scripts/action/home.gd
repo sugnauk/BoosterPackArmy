@@ -342,21 +342,10 @@ func _build_extras() -> void:
 
 
 func _ground(radius: float) -> void:
-	var ts := TileSet.new()
-	ts.tile_size = Vector2i(16, 12)
-	var src := TileSetAtlasSource.new()
-	src.texture = UIKit.tex("res://assets/gen/tiles_flat.png")
-	src.texture_region_size = Vector2i(16, 12)
-	for row in src.texture.get_height() / 12:
-		for col in 4:
-			src.create_tile(Vector2i(col, row))
-	ts.add_source(src, 0)
-	var tm := TileMapLayer.new()
-	tm.tile_set = ts
-	world.add_child(tm)
 	var R := int(radius / 16.0) + 12
 	var dock := Vector2(cos(deg_to_rad(150.0)), sin(deg_to_rad(150.0)) * 0.78) * (outer_r + 80.0)
 	var quarry := Vector2(cos(deg_to_rad(330.0)), sin(deg_to_rad(330.0)) * 0.78) * (outer_r + 80.0)
+	var gl := GroundLayer.new(-R - 10, -R, 2 * R + 21, 2 * R + 1)
 	for y in range(-R, R + 1):
 		for x in range(-R - 10, R + 11):
 			var p := Vector2(x * 16 + 8, y * 16 + 8)
@@ -370,9 +359,10 @@ func _ground(radius: float) -> void:
 				row = 3
 			elif d > radius:
 				row = 0
-			tm.set_cell(Vector2i(x, y), 0, Vector2i((x * 7 + y * 3) & 3, row))
-	tm.position = Vector2(0, 0)
-	tm.scale = Vector2(1, 1)  # tiles are already foreshortened (16x12)
+			gl.set_cell(x, y, row)
+	var gs := gl.build(R)
+	world.add_child(gs)
+	world.move_child(gs, 0)
 
 
 func _spr(path: String, ground: Vector2, hframes := 1) -> Sprite2D:

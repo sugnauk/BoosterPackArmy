@@ -171,26 +171,15 @@ func _build_terrain() -> void:
 		c.queue_free()
 	torches.clear()
 	var R: Dictionary = db.act["regions"][map.region]
-	var ts := TileSet.new()
-	ts.tile_size = Vector2i(16, 12)
-	var src := TileSetAtlasSource.new()
-	src.texture = UIKit.tex("res://assets/gen/tiles_flat.png")
-	src.texture_region_size = Vector2i(16, 12)
-	for y in RegionGen.TERRAINS.size():
-		for x in 4:
-			src.create_tile(Vector2i(x, y))
-	ts.add_source(src, 0)
-	var tm := TileMapLayer.new()
-	tm.tile_set = ts
-	tm.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	terrain.add_child(tm)
+	var gl := GroundLayer.new(0, 0, map.w, map.h)
 	var tree_pos := PackedVector2Array()
 	for y in map.h:
 		for x in map.w:
 			var i := y * map.w + x
-			tm.set_cell(Vector2i(x, y), 0, Vector2i((x * 7 + y * 13) % 4, map.ground[i]))
+			gl.set_cell(x, y, map.ground[i])
 			if map.tree[i] == 1:
 				tree_pos.append(Vector2(x * 16 + 8 + ((x * 5 + y) % 5) - 2, y * 16 + 14))
+	terrain.add_child(gl.build(map.w * 7 + map.h))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_2D
 	mm.mesh = UnitRender._quad(Vector2(16, 24), false)

@@ -340,6 +340,13 @@ The map and village use a **low 3/4 camera**: the ground is drawn at 75% height 
 crisp) while soldiers, trees and buildings stand upright with soft contact shadows. Light pools and fog lie flat on the ground,
 fog drifts in horizontal banks, and the top of the screen fades into a horizon haze, so the 2D world reads as a 3D stage.
 
+**The ground** is one shader (`shaders/ground.gdshader`, built by `scripts/world/ground_layer.gd`) over a map of terrain
+cells, not a tile grid: each terrain has a seamless, detailed swatch (grass blades, pebbles, cracks, ripples, snow sparkle,
+embers) and a set of scatter decals (tufts, flowers, stones, shrubs, crystals, bones, shells), all from
+`tools/gen_ground.py`. Terrains meet along wobbly, frayed edges with a small lip, decals gather in clumps, repeats are hidden
+by offsetting the swatch per patch, and dithered cloud-shade drifts across the field. The battlefield, village, raids and
+the field all use it. The planning plots are see-through chalk lines with corner stakes, so the ground shows through.
+
 The art aims at a REPLACED-like mood using generated placeholders: sprites are shaded with a rim light and carry **normal maps**,
 so campfires, lanterns and moonlight wrap around them. A post-process pass adds a soft bloom, cool shadows and warm highlights,
 a vignette and film grain. Drifting fog, rain and snow layers and a dark foreground foliage layer that parallaxes faster than the
@@ -348,7 +355,7 @@ ground add depth, and light shafts rise over fires. **Low effects** turns the li
 **Interface.** The UI is a pixel-art kit: 9-slice panels with brass trim, chunky buttons with a lip that sinks when pressed
 (gold for the main action, red for danger, green for go), tabs, resource chips, pixel bars, ribbons and dividers, all generated
 by `tools/gen_ui_art.py` into `assets/gen/ui/` and assembled in `scripts/ui/ui_kit.gd` (`UIKit.install` applies the theme
-everywhere). The deckbuilder's battlefield (grass, dirt lanes, fenced plots, the camp palisade) comes from the same script.
+everywhere). The deckbuilder's plots and the camp palisade come from the same script.
 Text uses two open-licence pixel fonts in `assets/fonts/`: **Pixelify Sans** for body text and **Jersey 10** for titles
 (SIL Open Font License; the licence files sit next to the fonts).
 
@@ -369,7 +376,7 @@ pixel art at the same sizes; no code changes are needed.
 
 - `assets/gen/units/*.png`: 24 unit sprite strips, 8 frames each (idle ×2, walk ×2, attack ×2, hurt, die).
   Soldiers 16 px, monsters 24 px, legends 32 px.
-- `assets/gen/tiles.png`: 12 terrain rows × 4 variants, 16 px.
+- `assets/gen/tiles.png`: 12 terrain rows × 4 variants, 16 px (older; the ground now uses `assets/gen/ground/`).
 - `assets/gen/props/`: trees per territory, rocks, reeds, bones, berry bush (full/empty), ruin, shrine, war-camp tent,
   signpost, campfire and big fire (2 frames), buried and moonlit caches (2 frames), ground pack.
 - `assets/gen/buildings/`: tents, huts and houses for 4 factions (stilt house, longhouse, yurt, clay hut), landmark hall,

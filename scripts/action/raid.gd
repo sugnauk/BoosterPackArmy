@@ -42,22 +42,12 @@ func _ready() -> void:
 	var map := {"w": S, "h": S, "tile": 16, "blocked": blocked}
 	var ground := Node2D.new()
 	add_child(ground)
-	var ts := TileSet.new()
-	ts.tile_size = Vector2i(16, 12)
-	var src := TileSetAtlasSource.new()
-	src.texture = UIKit.tex("res://assets/gen/tiles_flat.png")
-	src.texture_region_size = Vector2i(16, 12)
-	for row in src.texture.get_height() / 12:
-		for col in 4:
-			src.create_tile(Vector2i(col, row))
-	ts.add_source(src, 0)
-	var tm := TileMapLayer.new()
-	tm.tile_set = ts
-	ground.add_child(tm)
+	var gl := GroundLayer.new(0, 0, S, S)
 	for y in S:
 		for x in S:
 			var d := Vector2(x - S / 2.0, y - S / 2.0).length()
-			tm.set_cell(Vector2i(x, y), 0, Vector2i((x * 7 + y * 3) & 3, 11 if d < 3.0 else 10))
+			gl.set_cell(x, y, 11 if d < 3.0 else 10)
+	ground.add_child(gl.build(S))
 	var center := Vector2(S * 8, S * 8)
 	# a ring of houses around the square
 	for k in 10:
