@@ -399,8 +399,23 @@ func open_pack(_choice: Dictionary = {}) -> Dictionary:
 		nm = REC["shop"]["kinds"][kind]["name"]
 		if kind == "style":
 			nm = "%s Booster" % REC["styles"][style]["name"]
-	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "offers": offers, "kept": [], "name": nm}
+	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "offers": offers, "kept": [], "name": nm,
+		"art": str(p.get("art", pack_art(wave)))}
 	return pack
+
+
+## The pack art for a wave: its campaign age's era pack (tools/gen_packs.py), "" when that age has none yet.
+static func pack_art(w: int) -> String:
+	var f := FileAccess.open("res://assets/gen/packs/packs.json", FileAccess.READ)
+	if f == null:
+		return ""
+	var P: Dictionary = JSON.parse_string(f.get_as_text())
+	var ages: Array = P.get("ages", [])
+	for k in ages.size():
+		if w >= int(ages[k]["first"]) and w <= int(ages[k]["last"]):
+			var id := "age_%d" % (k + 1)
+			return id if (P.get("packs", {}) as Dictionary).has(id) else ""
+	return ""
 
 
 func keep(i: int) -> bool:

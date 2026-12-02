@@ -48,6 +48,14 @@ var strip: TextureRect
 var body: TextureRect
 var seam: ColorRect
 var tear_line: ColorRect
+# the pack art: the campaign's layered packs (tools/gen_packs.py: wrapper + the hero breaking out of the tear) or
+# the older single wrappers; PW x PH art pixels, the top `strip_n` rows tear off, drawn at `pps` screen px per pixel
+var PW := 72
+var PH := 100
+var strip_n := STRIP
+var pps := 1.0
+var pop: TextureRect  # the hero breaking out (3D: it shifts with the tilt more than the wrapper does)
+var pop_home := Vector2.ZERO
 var title: Label
 var sub: Label
 var hint: Label
@@ -142,34 +150,49 @@ func _build() -> void:
 	add_child(cards_layer)
 	# the pack: the body, the strip above the tear, the seam (light leaks out of it when something big is inside)
 	pack_box = _ignore(Control.new())
-	pack_box.size = Vector2(72, 100) * ps
+	var art := str(pk.get("art", ""))
+	var wrap_tex: Texture2D
+	var pop_tex: Texture2D = null
+	if art != "" and ResourceLoader.exists("res://assets/gen/packs/%s_back.png" % art):
+		wrap_tex = UIKit.tex("res://assets/gen/packs/%s_back.png" % art)
+		pop_tex = UIKit.tex("res://assets/gen/packs/%s_pop.png" % art)
+		PW = wrap_tex.get_width()
+		PH = wrap_tex.get_height()
+		strip_n = 11
+	else:
+		wrap_tex = UIKit.tex("res://assets/gen/packs/%s.png" % str(pk.get("wrap", _wrap_for(str(pk.get("kind", "free"))))))
+	pps = ps * 100.0 / float(PH)  # the pack stands as tall on screen whatever its art size
+	pack_box.size = Vector2(PW, PH) * pps
 	pack_box.pivot_offset = pack_box.size / 2.0
 	add_child(pack_box)
-	var wrap_tex: Texture2D = UIKit.tex("res://assets/gen/packs/%s.png" % str(pk.get("wrap", _wrap_for(str(pk.get("kind", "free"))))))
 	var ab := AtlasTexture.new()
 	ab.atlas = wrap_tex
-	ab.region = Rect2(0, STRIP, 72, 100 - STRIP)
-	body = UIKit.tex_rect(ab, ps)
-	body.position = Vector2(0, STRIP * ps)
+	ab.region = Rect2(0, strip_n, PW, PH - strip_n)
+	body = UIKit.tex_rect(ab, pps)
+	body.position = Vector2(0, strip_n * pps)
 	pack_box.add_child(body)
+	if pop_tex:
+		pop = UIKit.tex_rect(pop_tex, pps)
+		pop.pivot_offset = pop.size * Vector2(0.5, 0.6)
+		pack_box.add_child(pop)
 	var at := AtlasTexture.new()
 	at.atlas = wrap_tex
-	at.region = Rect2(0, 0, 72, STRIP)
-	strip = UIKit.tex_rect(at, ps)
-	strip.pivot_offset = Vector2(0, STRIP * ps)
+	at.region = Rect2(0, 0, PW, strip_n)
+	strip = UIKit.tex_rect(at, pps)
+	strip.pivot_offset = Vector2(0, strip_n * pps)
 	pack_box.add_child(strip)
 	if str(pk.get("style", "")) != "":
 		body.modulate = tint.lightened(0.2)
 		strip.modulate = body.modulate
 	seam = ColorRect.new()
 	seam.color = Color(RCOL[DeckCards.RAR[best]], 0.0)
-	seam.position = Vector2(2 * ps, STRIP * ps - ps)
-	seam.size = Vector2(68 * ps, ps * 2)
+	seam.position = Vector2(2 * pps, strip_n * pps - pps)
+	seam.size = Vector2((PW - 4) * pps, pps * 2)
 	pack_box.add_child(_ignore(seam))
 	tear_line = ColorRect.new()
 	tear_line.color = Color(1.0, 0.95, 0.75)
-	tear_line.position = Vector2(0, STRIP * ps - ps * 0.5)
-	tear_line.size = Vector2(0, ps)
+	tear_line.position = Vector2(0, strip_n * pps - pps * 0.5)
+	tear_line.size = Vector2(0, pps)
 	pack_box.add_child(_ignore(tear_line))
 	fx_layer = _ignore(Control.new())
 	fx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -283,14 +306,19 @@ func _tear() -> void:
 		UIKit.buzz(60)
 		_shake(10.0)
 		_flash(Color(1, 0.95, 0.8), 0.45)
-		tear_line.size.x = 72 * ps
+		tear_line.size.x = PW * pps
 		var sg := strip.global_position
 		var tw := create_tween().set_parallel()
 		tw.tween_property(strip, "position", strip.position + Vector2(vp.x * 0.35, -vp.y * 0.45), 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(strip, "rotation", 2.4, 0.6)
 		tw.tween_property(strip, "modulate:a", 0.0, 0.6).set_delay(0.2)
 		tw.tween_property(tear_line, "modulate:a", 0.0, 0.3)
-		var mouth := sg + Vector2(36 * ps, STRIP * ps)
+		var mouth := sg + Vector2(PW * 0.5 * pps, strip_n * pps)
+		if pop:
+			# the hero lunges out at you as the pack bursts
+			var pt := create_tween()
+			pt.tween_property(pop, "scale", Vector2(1.18, 1.18), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			pt.tween_property(pop, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_QUAD)
 		_burst(mouth, [Color(0.95, 0.9, 0.78), tint, RCOL[DeckCards.RAR[best]]], 22, 360.0, "res://assets/gen/fx/pack_scrap.png", 0.9, 3.0)
 		_burst(mouth, [Color(1, 0.95, 0.7)], 12, 260.0, "res://assets/gen/fx/pack_spark.png", 0.6, 2.0)
 	_deal()
@@ -301,7 +329,7 @@ func _deal() -> void:
 	var n := offers.size()
 	k = clampf(minf((vp.x - 60.0) / (n * 68.0), (_band().y - _band().x - 30.0) / 84.0), 1.0, 3.4)
 	_fan()
-	var mouth := pack_home + Vector2(36 * ps, STRIP * ps + 10)
+	var mouth := pack_home + Vector2(PW * 0.5 * pps, strip_n * pps + 10)
 	for i in n:
 		var cv := DeckCardView.new().setup(offers[i], k, false)
 		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -754,6 +782,15 @@ func _process(delta: float) -> void:
 		position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake_amt
 	elif position != Vector2.ZERO:
 		position = Vector2.ZERO
+	if pop:
+		# depth: the hero leans out toward the cursor (or sways on its own on touch) more than the wrapper does
+		var c := pack_box.position + pack_box.size / 2.0
+		var m := get_local_mouse_position()
+		var tl := Vector2(clampf((m.x - c.x) / (vp.x * 0.5), -1.0, 1.0), clampf((m.y - c.y) / (vp.y * 0.5), -1.0, 1.0))
+		if DisplayServer.is_touchscreen_available():
+			tl = Vector2(sin(t * 0.9), sin(t * 1.3) * 0.6)
+		var want := tl * pps * 3.0 + Vector2(0, sin(t * 2.6) * pps * 0.6)
+		pop.position = pop.position.lerp(want, minf(1.0, delta * 8.0))
 	if state == "present" and pack_box.get_meta("in", false):
 		pack_box.position = pack_home + Vector2(0, sin(t * 2.2) * 6.0)
 		pack_box.rotation = sin(t * 1.4) * 0.025
@@ -770,7 +807,7 @@ func _process(delta: float) -> void:
 				spark_t -= delta
 				if spark_t <= 0.0:
 					spark_t = 0.07
-					var sp0 := pack_box.position + Vector2(randf_range(4.0, 68.0) * ps, STRIP * ps)
+					var sp0 := pack_box.position + Vector2(randf_range(4.0, PW - 4.0) * pps, strip_n * pps)
 					_burst(sp0, [RCOL[DeckCards.RAR[best]], Color(1, 0.9, 0.5)], 1, 70.0, "res://assets/gen/fx/pack_spark.png", 0.6, -1.0)
 		halo.modulate.a = 0.3 + 0.08 * best + 0.06 * sin(t * 3.0)
 	# card backs: rarity glow pulses; mythic and secret backs throw sparks
