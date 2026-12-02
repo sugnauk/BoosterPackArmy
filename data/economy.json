@@ -176,6 +176,17 @@
   "horses": 10,
   "materials": 0
  },
+ "jobs": {
+  "woodcutting": {
+   "materials": 0.4
+  },
+  "mining": {
+   "materials": 0.5
+  },
+  "fishing": {
+   "food": 0.5
+  }
+ },
  "convoy": {
   "porters": 3,
   "per_horse": 1

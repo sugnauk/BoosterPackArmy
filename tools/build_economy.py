@@ -41,6 +41,8 @@ ECON = {
         "drill": {"name": "Drill yard", "desc": "New companies are ready at once, even over village support."},
     },
     "start": {"food": 9, "horses": 10, "materials": 0},
+    # village jobs also produce for the army (per worker per hour, like the jobs' gold in data/action.json)
+    "jobs": {"woodcutting": {"materials": 0.4}, "mining": {"materials": 0.5}, "fishing": {"food": 0.5}},
     # the supply route: base porters carry this much; every free horse pulls one more crate
     "convoy": {"porters": 3, "per_horse": 1},
     "horse_per": 10,  # mounted companies need one horse per 10 soldiers

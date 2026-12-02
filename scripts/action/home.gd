@@ -238,6 +238,7 @@ func _build() -> void:
 			_window(bs, 0.6)
 		if id == "market":
 			_spr("res://assets/gen/props/caravan.png", bp + Vector2(34, 10))
+	_army_quarter()
 	# walls, lamps and banners grow with the tier
 	if tier >= 2:
 		for k in 8:
@@ -920,3 +921,33 @@ func _done_btn(on: bool) -> void:
 		_done.offset_right = 280
 		_done.offset_bottom = -14
 		ui.add_child(_done)
+
+
+## The army's infrastructure, growing with every upgrade (data/economy.json, Supply): more cultivated land, a bigger
+## granary, a busier muster ground, rows of tents, stables and horses, a workshop, waystations along the road and a
+## larger departure caravan.
+func _army_quarter() -> void:
+	var E := Supply.acct(db, b)
+	var o := outer_r
+	var farms := 2 + 2 * Supply.level(E, "farms")
+	for k in farms:
+		_spr("res://assets/gen/home/farm.png", Vector2(-o - 70.0 - (k % 3) * 40.0, o * 0.15 + (k / 3) * 26.0))
+	var gr := _spr("res://assets/gen/buildings/b_granary.png", Vector2(o + 60.0, o * 0.25))
+	gr.scale = Vector2.ONE * (1.0 + 0.08 * Supply.level(E, "granary"))
+	var mu := _spr("res://assets/gen/home/muster.png", Vector2(-o - 150.0, -o * 0.9))
+	for k in Supply.level(E, "barracks") * 2:
+		_banner(mu.position / Vector2(1.0, FLAT) + Vector2(-20.0 + k * 6.0, -18.0), HomeRules.faction_color(db, "monster"))
+	var tents := 1 + 2 * Supply.level(E, "tentwright")
+	for k in tents:
+		_spr("res://assets/gen/buildings/tent_steppe.png", Vector2(o + 40.0 + (k % 4) * 22.0, -o * 0.45 - (k / 4) * 20.0))
+	_spr("res://assets/gen/home/stables.png", Vector2(o + 110.0, o * 0.95))
+	for k in mini(8, int(E["horses"]) / 10):
+		_spr("res://assets/gen/home/horse.png", Vector2(o + 80.0 + (k % 4) * 18.0, o * 0.95 + 18.0 + (k / 4) * 12.0))
+	if Supply.level(E, "workshop") > 0:
+		var ws := _spr("res://assets/gen/home/workshop.png", Vector2(o + 150.0, o * 0.35))
+		_light(ws, Color(1.0, 0.6, 0.3), 0.8, 0.7, Vector2(0, -10))
+	var road_y := (o + 150.0) + 30.0
+	for k in Supply.level(E, "roads") + 1:
+		_spr("res://assets/gen/home/waystation.png", Vector2(26.0, road_y + k * 38.0))
+	for k in 1 + Supply.level(E, "granary") / 2:
+		_spr("res://assets/gen/home/wagon.png", Vector2(-34.0 - k * 34.0, road_y - 6.0))

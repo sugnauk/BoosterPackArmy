@@ -322,9 +322,10 @@ static func worker_mult(db: DataDB, r: Dictionary) -> float:
 
 ## Per-hour earnings of the whole village: {gold, salvage, xp}.
 static func rates(db: DataDB, b: Dictionary, now: float = -1.0) -> Dictionary:
-	var out := {"gold": 0.0, "salvage": 0.0, "xp": 0.0}
+	var out := {"gold": 0.0, "salvage": 0.0, "xp": 0.0, "materials": 0.0, "food": 0.0}
 	var H: Dictionary = db.act["home"]
 	var J: Dictionary = H["jobs"]
+	var EJ: Dictionary = db.econ.get("jobs", {})
 	var V: Dictionary = b["village"]
 	if now < 0.0:
 		now = float(V.get("last_tick", 0.0))
@@ -340,6 +341,9 @@ static func rates(db: DataDB, b: Dictionary, now: float = -1.0) -> Dictionary:
 		var m := worker_mult(db, r) * bm
 		for k in out:
 			out[k] += float(job.get(k, 0.0)) * m
+		var ej: Dictionary = EJ.get(str(r["job"]), {})
+		for k in ej:
+			out[k] += float(ej[k]) * m
 	for bld in V.get("managers", {}):
 		var mg := manager_of(b, bld)
 		if mg.is_empty() or db.arar_index(mg["r"]) < 4 or burned(b, bld, now):
@@ -584,7 +588,7 @@ static func accrue(db: DataDB, b: Dictionary, now: float) -> Dictionary:
 	var last := float(V["last_tick"])
 	var hours := clampf((now - last) / 3600.0, 0.0, float(db.act["home"]["offline_cap_h"]))
 	V["last_tick"] = now
-	var got := {"gold": 0, "salvage": 0, "xp": 0}
+	var got := {"gold": 0, "salvage": 0, "xp": 0, "materials": 0, "food": 0}
 	if hours <= 0.0:
 		return got
 	var rt := rates(db, b)
@@ -609,6 +613,9 @@ static func accrue(db: DataDB, b: Dictionary, now: float) -> Dictionary:
 			got[k] = whole
 	b["gold"] = int(b["gold"]) + int(got["gold"])
 	b["salvage"] = int(b["salvage"]) + int(got["salvage"])
+	var E := Supply.acct(db, b)
+	E["materials"] = int(E["materials"]) + int(got["materials"])
+	E["food"] = mini(int(Supply.caps(db, E)["storage"]), int(E["food"]) + int(got["food"]))
 	if int(got["xp"]) > 0:
 		Progress.add_xp(b, db, int(got["xp"]))
 	return got

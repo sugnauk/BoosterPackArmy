@@ -158,6 +158,15 @@ func _ready() -> void:
 		home2.camp._set_tab(t[0])
 		await frames(1)
 	check(true, "every menu tab opens with deck residents and heroes")
+	# the village's army buildings: upgrade the barracks from the Village tab
+	b["gold"] = 1000
+	Supply.acct(Data, b)["materials"] = 100
+	home2.camp._set_tab("village")
+	await frames(1)
+	var sup0 := int(Supply.caps(Data, b["econ"])["support"])
+	home2.camp._build_army("barracks")
+	await frames(1)
+	check(int(Supply.caps(Data, b["econ"])["support"]) == sup0 + 250, "upgrading the barracks in the Village tab raises village support")
 	printerr("deck flow: %d failures" % failures)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://deck_flow_profile.json"))
 	get_tree().quit(1 if failures > 0 else 0)
