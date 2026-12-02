@@ -289,17 +289,21 @@ monsters = {
 }
 
 run = {
- "waves": 10, "boss_waves": [5, 10], "camp_hp": 10, "gold_clear": 4, "gold_boss": 3, "start_gold": 0,
+ "waves": 100, "boss_every": 5, "camp_hp": 10, "camp_repair": {"every": 10, "hp": 3}, "gold_clear": 4, "gold_boss": 3, "start_gold": 0,
  "board": {"cols": 3, "rows": 2}, "expand_costs": [6, 10, 15], "expand_step": 6,
  "pack": {"open": 4, "keep": 2},
  "starter": ["shield_husk", "blade_goblin", "bone_archer"],
  "lanes": {"base": 3, "every": 3, "max": 9},
  "boss_escort": 0.6,
  "camp_dmg_per": 10,
- "enemy_troops": {"base": 10, "growth": 1.36},
- "recruit_growth": 0.45,
+ "enemy_troops": {"base": 10, "lin": 0.07, "pow": 1.5},
+ "recruit_growth": 0.06,
  "enemy_speed": 0.7, "wave_timeout": 120,
- "wave_rarity": ["common", "common", "common", "uncommon", "rare", "uncommon", "rare", "rare", "epic", "legendary"],
+ # one wave per army, in the roster order (the user's list 1-100); rarity climbs in bands of waves
+ "rarity_bands": [15, 30, 45, 60, 75, 90],
+ "tier_bands": {"recruit": 20, "veteran": 50, "elite": 80},
+ # after wave 100 (the win) the run goes on forever: each wave mixes random armies and keeps getting harder
+ "endless": {"mix": [2, 3], "stat_step": 0.03, "troop_step": 0.03},
  "enemy_stat": 0.7, "charge_cap": 2.5,
  "tier_odds": {"wave": [55, 28, 12, 4, 0.9, 0.09, 0.01], "premium": [0, 0, 55, 30, 12, 2.5, 0.5]},
  "monster_share": 0.35,
@@ -309,6 +313,24 @@ run = {
   "lane": {"name": "Lane Charge", "desc": "The commander charges down the telegraphed lane, crushing the first stacks it meets.", "commanders": ["carthage", "poland", "egypt", "france", "seleucid"]},
   "area": {"name": "Barrage", "desc": "Every few seconds the telegraphed tiles are blasted.", "commanders": ["grandearmee", "olympian", "machine", "ottoman", "sweden"]}},
  "boss_stats": {"hp": 900, "dmg": 30, "area_every": 5.0, "area_dmg": 4, "area_tiles": 4},
+ # real-time battles on the survival engine (scripts/deck/deck_field.gd): how a card becomes soldiers
+ "battle": {
+  "hp_k": 6.0, "dmg_k": 2.7, "enemy_k": 1.0,
+  "reach": [14, 14, 28, 120, 150, 165, 180],
+  "speed": {"soldier": 62, "caveman": 64, "robot": 58, "mounted": 112, "cat": 104, "raptor": 108, "chariot": 98,
+            "elephant": 52, "mammoth": 50, "trex": 60, "sauropod": 40, "stego": 46, "trike": 58, "ankylo": 40,
+            "bug": 72, "rhino": 66, "bear": 66, "giant": 46, "flyer": 84, "jackal": 90, "hound": 92, "drone": 86,
+            "tank": 40, "alien": 74, "titan": 42, "siege": 34, "cannon": 34, "wagon": 36, "monster": 62},
+  "big": ["elephant", "mammoth", "trex", "sauropod", "stego", "trike", "ankylo", "rhino", "giant", "titan", "tank", "wagon", "hound"],
+  "dmg_fx": {"combined": 0.15, "fury": 0.15, "ramp": 0.15, "swarm": 0.15, "flank": 0.2, "breaker": 0.15, "bonus_vs_mark": 0.2,
+             "mark": 0.1, "ambush": 0.2, "anti_charge": 0.15, "volley": 0.25, "numbers": 0.0, "pierce": 0.2, "burn": 0.15,
+             "slow": 0.1, "horn": 0.1, "knockback": 0.1, "sweep": 0.1, "cleave": 0.15},
+  "armor_fx": {"formation": 0.1, "row_shield": 0.1, "wall": 0.15, "cover": 0.1, "hold": 0.08, "thorns": 0.1},
+  "cap_ally": 340, "cap_enemy": 300,
+  "spawn_time": 26.0, "groups": 6, "timeout": 150.0,
+  "lane_w": 48, "row_h": 40, "field_rows": 13, "margin_cols": 5,
+  "boss_hp": 1400, "boss_dmg": 34, "boss_speed": 34, "boss_leak": 3, "king_hp": 1.0
+ },
 }
 os.makedirs(OUT, exist_ok=True)
 json.dump(factions, open(os.path.join(OUT, "factions.json"), "w"), indent=1)

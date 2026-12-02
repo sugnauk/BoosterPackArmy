@@ -1,0 +1,1099 @@
+class_name DeckField
+extends Node2D
+## The deckbuilder's battlefield on the survival engine. Between waves it shows your formation standing on its plots in
+## front of the palisade; during a wave you play the KING: walk, fight, block, parry and dodge, and command your retinue
+## (one squad that marches with you). Every other squad holds its plot and fights whatever comes into reach. Enemies of
+## the wave's army march down their lanes toward the camp; any that cross the palisade cost camp HP. If the king falls,
+## the run is lost.
+
+signal finished(out: Dictionary)
+signal menu_requested
+
+const FLAT := 0.75
+var db: DataDB
+var run: DeckRun
+var B: Dictionary
+var map: DeckMap
+var map_key := ""
+var sim: BattleSim
+var gen: GeneralCtl
+var render: UnitRender
+var fx: FxLayer
+var terrain: Node2D
+var plan_layer: Node2D
+var top_layer: Node2D
+var cam: Camera2D
+var canvas_mod: CanvasModulate
+var atmos: Atmosphere
+var light: PointLight2D
+var draw_hook: Callable  # the planning overlay (DeckScreen): func(layer: Node2D) -> void
+var state := "plan"  # plan, intro, battle, done
+var squads := {}  # sim squad index -> {sid, count, troops, per, name}
+var groups: Array = []  # enemy spawn plan, sorted by time: {t, lane, card, n}
+var enemy_per := 1.0
+var enemy_soldiers := 0
+var spawned := 0
+var t := 0.0
+var leaked := 0.0
+var boss := -1
+var boss_due := -1.0
+var boss_name := ""
+var wave_info: Dictionary = {}
+var intro_t := 0.0
+var hitstop := 0.0
+var shake := 0.0
+var slowmo := 0.0
+var end_t := -1.0
+var autopilot := false
+var fixed_dt := 0.0  # tests: step by a fixed time each frame
+var paused := false
+var touch_mode := false
+var view_rect := Rect2(0, 0, 800, 600)  # screen area the planning camera fits the field into
+var king_dead := false
+var torches: Array = []
+# HUD
+var hud: CanvasLayer
+var hud_root: Control
+var king_bar: ProgressBar
+var king_lbl: Label
+var ret_lbl: Label
+var wave_lbl: Label
+var foes_chip: PanelContainer
+var camp_chip: PanelContainer
+var boss_box: VBoxContainer
+var boss_lbl: Label
+var boss_bar: ProgressBar
+var toast_box: VBoxContainer
+var banner: PanelContainer
+var vignette: TextureRect
+var btn := {}
+var stick: Joystick
+var _key_prev := {}
+var _flow_t := 0.0
+var _hud_t := 0.0
+var _rng := RandomNumberGenerator.new()
+
+
+func setup(run_: DeckRun) -> DeckField:
+	run = run_
+	db = Data
+	B = db.deck_run["battle"]
+	return self
+
+
+func _ready() -> void:
+	touch_mode = DisplayServer.is_touchscreen_available()
+	canvas_mod = CanvasModulate.new()
+	add_child(canvas_mod)
+	terrain = Node2D.new()
+	terrain.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	add_child(terrain)
+	plan_layer = Node2D.new()
+	plan_layer.z_index = 1
+	plan_layer.draw.connect(_draw_plan)
+	add_child(plan_layer)
+	top_layer = Node2D.new()
+	top_layer.z_index = 4
+	top_layer.draw.connect(_draw_top)
+	add_child(top_layer)
+	cam = Camera2D.new()
+	add_child(cam)
+	if not Engine.has_meta("headless_test"):
+		atmos = Atmosphere.new()
+		add_child(atmos)
+		atmos.build(self)
+	_build_hud()
+	rebuild()
+
+
+# ------------------------------------------------------------------ geometry for the planning screen
+## A board tile's rectangle on screen-world (foreshortened) coordinates, shrunk by `inset` pixels.
+func trect(tile: Vector2i, inset: float = 2.0) -> Rect2:
+	var c := map.post(tile)
+	var hw := map.colw * 0.5 - inset
+	var hh := map.rowh * 0.5 - inset
+	return Rect2(Vector2(c.x - hw, (c.y - hh) * FLAT), Vector2(hw * 2.0, hh * 2.0 * FLAT))
+
+
+func ground_mouse() -> Vector2:
+	var m := get_local_mouse_position()
+	return Vector2(m.x, m.y / FLAT)
+
+
+func mouse_tile() -> Vector2i:
+	return map.tile_at(ground_mouse())
+
+
+func g(p: Vector2) -> Vector2:
+	return Vector2(p.x, p.y * FLAT)
+
+
+# ------------------------------------------------------------------ building
+## Rebuild the map (if the board or lanes changed) and the army standing on its plots. Call after any planning change.
+func rebuild() -> void:
+	map = DeckMap.build(db, run, run.seed * 31 + run.wave)
+	wave_info = run.next_wave()
+	if map.key() != map_key:
+		map_key = map.key()
+		_build_terrain()
+	_build_sim()
+	_env()
+	if state == "plan":
+		fit_plan_camera()
+	plan_layer.queue_redraw()
+
+
+func _build_terrain() -> void:
+	for c in terrain.get_children():
+		c.queue_free()
+	torches.clear()
+	var R: Dictionary = db.act["regions"][map.region]
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 12)
+	var src := TileSetAtlasSource.new()
+	src.texture = UIKit.tex("res://assets/gen/tiles_flat.png")
+	src.texture_region_size = Vector2i(16, 12)
+	for y in RegionGen.TERRAINS.size():
+		for x in 4:
+			src.create_tile(Vector2i(x, y))
+	ts.add_source(src, 0)
+	var tm := TileMapLayer.new()
+	tm.tile_set = ts
+	tm.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	terrain.add_child(tm)
+	var tree_pos := PackedVector2Array()
+	for y in map.h:
+		for x in map.w:
+			var i := y * map.w + x
+			tm.set_cell(Vector2i(x, y), 0, Vector2i((x * 7 + y * 13) % 4, map.ground[i]))
+			if map.tree[i] == 1:
+				tree_pos.append(Vector2(x * 16 + 8 + ((x * 5 + y) % 5) - 2, y * 16 + 14))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_2D
+	mm.mesh = UnitRender._quad(Vector2(16, 24), false)
+	mm.instance_count = tree_pos.size()
+	for k in tree_pos.size():
+		var p := tree_pos[k]
+		var s := 0.9 + ((int(p.x) * 13 + int(p.y)) % 5) * 0.06
+		mm.set_instance_transform_2d(k, Transform2D(0.0, Vector2(s, s), 0.0, Vector2(p.x, p.y * FLAT)))
+	var mmi := MultiMeshInstance2D.new()
+	mmi.multimesh = mm
+	mmi.texture = UIKit.lit_tex("res://assets/gen/props/%s.png" % R["tree"])
+	mmi.z_index = 3
+	terrain.add_child(mmi)
+	# the palisade across the field, the camp behind it, the enemy's banners at the far end
+	var pal := Node2D.new()
+	pal.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	pal.z_index = 2
+	var py := map.march_y * FLAT
+	var pw := map.size_px().x
+	pal.draw.connect(func(): pal.draw_texture_rect(UIKit.tex("res://assets/gen/ui/field_palisade.png"), Rect2(Vector2(0, py - 10), Vector2(pw, 16)), true, Color(0.9, 0.85, 0.8)))
+	terrain.add_child(pal)
+	var gate := map.gate()
+	for k in 3:
+		var tent := Sprite2D.new()
+		tent.texture = UIKit.lit_tex("res://assets/gen/buildings/tent_steppe.png") if ResourceLoader.exists("res://assets/gen/buildings/tent_steppe.png") else UIKit.lit_tex("res://assets/gen/props/warlord_tent.png")
+		tent.offset = Vector2(0, -tent.texture.get_height() / 2.0)
+		tent.position = g(gate + Vector2((k - 1) * 70.0, 34.0 + (k % 2) * 10.0))
+		tent.z_index = 2
+		terrain.add_child(tent)
+	var Fe: Dictionary = db.deck_f[wave_info["army"]]
+	var fc: Array = Fe["colors"][0]
+	for l in map.lanes:
+		var ban := Sprite2D.new()
+		ban.texture = UIKit.lit_tex("res://assets/gen/props/warlord_tent.png")
+		ban.offset = Vector2(0, -12)
+		ban.position = g(Vector2(map.col_x(int(l)), map.rowh * 0.2))
+		ban.modulate = Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.3)
+		ban.z_index = 2
+		terrain.add_child(ban)
+	if UIKit.lights_on():
+		for k in 4:
+			var lt := PointLight2D.new()
+			lt.texture = UIKit.light_texture()
+			lt.color = Color(1.0, 0.7, 0.4)
+			lt.energy = 0.8
+			lt.texture_scale = 1.4
+			lt.scale = Vector2(1, FLAT)
+			lt.position = g(Vector2(map.col_x(map.c_min) + (map.col_x(map.c_max) - map.col_x(map.c_min)) * k / 3.0, map.march_y + 6))
+			terrain.add_child(lt)
+			torches.append(lt)
+
+
+func _gen_stats() -> Dictionary:
+	var b: Dictionary = Game.p["bpa"]
+	var loadout := Progress.loadout(b)
+	var gs := GeneralCtl.gear_stats(db, loadout, db.act["general"])
+	gs["hp"] = (float(gs["hp"]) + 20.0 * Progress.upg(b, "vitality")) * float(B.get("king_hp", 1.0))
+	return gs
+
+
+func _build_sim() -> void:
+	if render:
+		render.queue_free()
+	if fx:
+		fx.queue_free()
+	var b: Dictionary = Game.p["bpa"]
+	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
+	sim.march_y = map.march_y
+	var dep := run.deployed()
+	var total := 0
+	for d in dep:
+		total += int(d["troops"])
+	var per := maxf(1.0, ceil(float(total) / float(B["cap_ally"])))
+	var ret := run.retinue_sid()
+	var build := {"squads": [], "doctrine": {}, "mods": {}, "faction": "militia", "ability": "levy"}
+	squads.clear()
+	for d in dep:
+		var troops := int(d["troops"])
+		var count := maxi(1, int(ceil(troops / per)))
+		var s := DeckCards.sim_squad(db, d["card"], float(troops) / count)
+		s["n"] = count
+		var si: int = build["squads"].size()
+		build["squads"].append(s)
+		squads[si] = {"sid": int(d["sid"]), "count": count, "troops": troops, "per": float(troops) / count, "name": DeckCards.title(db, d["card"]),
+			"tile": d["tile"], "card": d["card"]}
+	sim.setup_army(build, map.gate() + Vector2(0, -6), _gen_stats())
+	sim.gen_block_dr = float(db.act["general"]["block_dr"])
+	sim.gen_parry = float(db.act["general"]["parry_window"])
+	sim.sheet[0] = sim.sheet_index(_king_sprite(), 24)
+	# posted squads: a tidy block on their plot; the retinue forms up around the king
+	var by_squad := {}
+	for i in range(1, sim.n):
+		var si := sim.squad[i]
+		if not by_squad.has(si):
+			by_squad[si] = []
+		by_squad[si].append(i)
+	var ret_ids: Array = []
+	for si in by_squad:
+		var S: Dictionary = squads[si]
+		var ids: Array = by_squad[si]
+		if int(S["sid"]) == ret and ret >= 0:
+			ret_ids.append_array(ids)
+			continue
+		sim.posted[si] = true
+		var c := map.post(S["tile"])
+		var cols := clampi(int(ceil(sqrt(ids.size() * 1.6))), 1, 7)
+		var rws := int(ceil(ids.size() / float(cols)))
+		var sx := minf(7.0, (map.colw - 8.0) / maxf(1.0, cols))
+		var sy := minf(6.0, (map.rowh - 8.0) / maxf(1.0, rws))
+		for k in ids.size():
+			var i: int = ids[k]
+			var off := Vector2((k % cols - (cols - 1) / 2.0) * sx, (k / cols - (rws - 1) / 2.0) * sy)
+			sim.anchor[i] = c + off
+			sim.pos[i] = c + off
+	# the retinue's formation is laid out around the king only
+	var grp := {"front": [], "back": [], "flank": [], "mid": []}
+	for key in sim.groups:
+		for i in sim.groups[key]:
+			if ret_ids.has(i):
+				grp[key].append(i)
+	sim.groups = grp
+	sim._layout(grp)
+	sim.fdir = Vector2.UP
+	for i in ret_ids:
+		sim.pos[i] = sim._unstick(sim.pos[0] + sim.slot[i].rotated(sim.fdir.angle()))
+		sim.anchor[i] = sim.pos[i]
+	sim.update_flow(map.gate())
+	gen = GeneralCtl.new()
+	gen.setup(sim, db, Progress.loadout(b), str(b.get("gen_class", "warlord")))
+	gen.auto_attack = bool(Game.p["settings"].get("auto_attack", touch_mode))
+	render = UnitRender.new()
+	add_child(render)
+	render.setup(sim)
+	render.z_index = 2
+	fx = FxLayer.new()
+	fx.sim = sim
+	add_child(fx)
+	fx.z_index = 3
+	if UIKit.lights_on() and light == null:
+		light = PointLight2D.new()
+		light.texture = UIKit.light_texture()
+		light.color = Color(1.0, 0.85, 0.6)
+		light.energy = 0.9
+		light.texture_scale = 3.0
+		light.scale = Vector2(1, FLAT)
+		add_child(light)
+	enemy_soldiers = 0
+	spawned = 0
+	leaked = 0.0
+	boss = -1
+	king_dead = false
+
+
+func _king_sprite() -> String:
+	var p := "res://assets/gen/army/king_%s.png" % str(Game.p["bpa"].get("gen_class", "warlord"))
+	if ResourceLoader.exists(p):
+		return p
+	return "res://assets/gen/army/king.png" if ResourceLoader.exists("res://assets/gen/army/king.png") else "res://assets/gen/army/general.png"
+
+
+func _env() -> void:
+	var R: Dictionary = db.act["regions"][map.region]
+	var tn: Array = R["tint"]
+	var tod := "day"
+	if run.wave >= 9:
+		tod = "night"
+	elif run.wave >= 6:
+		tod = "dusk"
+	var dark := {"day": 1.0, "dusk": 0.82, "night": 0.62}[tod] as float
+	if not UIKit.lights_on():
+		dark = lerpf(1.0, dark, 0.5)
+	var base := Color(float(tn[0]), float(tn[1]), float(tn[2])) * (0.85 if UIKit.lights_on() else 1.0)
+	canvas_mod.color = Color(base.r * dark, base.g * dark, base.b * dark * (1.12 if tod == "night" else 1.0), 1.0)
+	set_meta("tod", tod)
+	if atmos:
+		var wx := "clear"
+		if map.region == "frostreach":
+			wx = "snow"
+		elif run.wave % 4 == 3:
+			wx = "rain"
+		atmos.set_weather(wx)
+		atmos.set_region(str(db.act["run"]["styles"].get(map.region, "marsh")))
+	if light:
+		light.energy = 0.9 if tod == "day" else 1.4
+
+
+## Frame the whole field, from the enemy's banners to the camp, inside `view_rect` (screen space).
+func fit_plan_camera() -> void:
+	var vs := get_viewport_rect().size
+	var top := map.rowh * 0.0
+	var bottom := map.march_y + map.rowh * 2.2
+	var x0 := map.col_x(map.c_min) - map.colw * 1.4
+	var x1 := map.col_x(map.c_max) + map.colw * 1.4
+	var wpx := x1 - x0
+	var hpx := (bottom - top) * FLAT
+	var z := clampf(minf(view_rect.size.x / wpx, view_rect.size.y / hpx), 0.5, 3.2)
+	cam.zoom = Vector2(z, z)
+	var world_c := Vector2((x0 + x1) * 0.5, (top + bottom) * 0.5 * FLAT)
+	var off := view_rect.get_center() - vs / 2.0
+	cam.position = world_c - off / z
+
+
+# ------------------------------------------------------------------ the wave
+func start_battle() -> void:
+	state = "intro"
+	intro_t = 2.6
+	t = 0.0
+	sim.march = true
+	squads_start_snapshot()
+	_plan_spawns()
+	var Fe: Dictionary = db.deck_f[wave_info["army"]]
+	var ri := DeckCards.rar_i(wave_info["rarity"])
+	_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
+	hud.visible = true
+	_refresh_hud()
+	Sound.sfx("horn", -2.0)
+	Sound.music("music_battle")
+
+
+var _start_alive := {}
+
+
+func squads_start_snapshot() -> void:
+	_start_alive.clear()
+	for si in squads:
+		_start_alive[si] = int(squads[si]["count"])
+
+
+## The enemy army split into groups by unit, arriving lane by lane over the spawn window. Mirrors the tile resolver's mix.
+func _plan_spawns() -> void:
+	groups.clear()
+	var RUN: Dictionary = db.deck_run
+	var W := wave_info
+	var lanes: Array = W["lanes"]
+	var total := int(W["troops"])
+	var per_chunk := maxi(1, int(ceil(float(total) / maxf(1.0, lanes.size() * 1.5))))
+	var made := 0
+	var k := 0
+	var troop_sum := 0
+	var raw: Array = []
+	var armies: Array = W.get("mix", []) if not (W.get("mix", []) as Array).is_empty() else [W["army"]]
+	while made < total and k < 400:
+		var aid: String = armies[k % armies.size()]
+		var au: Array = db.deck_f[aid]["units"]
+		var ui := (k / armies.size()) % au.size()
+		var A: Dictionary = RUN["arch"][au[ui]["arch"]]
+		var chunk := mini(per_chunk, total - made)
+		var n := maxi(1, int(round(chunk * clampf(float(A["n"]) / 8.0, 0.15, 3.0))))
+		raw.append({"u": ui, "n": n, "lane": int(lanes[k % lanes.size()]), "k": k, "army": aid})
+		troop_sum += n
+		made += chunk
+		k += 1
+	enemy_per = maxf(1.0, ceil(float(troop_sum) / float(B["cap_enemy"])))
+	var span := float(B["spawn_time"])
+	var ng := maxi(1, raw.size())
+	for r in raw:
+		var card := {"src": "faction", "id": r["army"], "u": int(r["u"]), "r": W["rarity"], "fin": ""}
+		var cnt := maxi(1, int(ceil(int(r["n"]) / enemy_per)))
+		groups.append({"t": 1.0 + span * float(int(r["k"]) / maxi(1, lanes.size())) / maxf(1.0, ceil(ng / float(lanes.size()))), "lane": int(r["lane"]), "card": card,
+			"count": cnt, "per": float(int(r["n"])) / cnt})
+		enemy_soldiers += cnt
+	groups.sort_custom(func(a, b2): return float(a["t"]) < float(b2["t"]))
+	boss_due = span * 0.45 if str(W.get("boss", "")) != "" else -1.0
+
+
+func _spawn_tick() -> void:
+	var stat := float(db.deck_run.get("enemy_stat", 1.0)) * float(B.get("enemy_k", 1.0)) * float(wave_info.get("stat", 1.0))
+	while not groups.is_empty() and float(groups[0]["t"]) <= t:
+		var gp: Dictionary = groups.pop_front()
+		var s := DeckCards.sim_squad(db, gp["card"], float(gp["per"]), stat)
+		s["speed"] = float(s["speed"]) * float(db.deck_run["enemy_speed"]) * 1.25
+		for k in int(gp["count"]):
+			var i := sim.spawn_deck_enemy(s, map.spawn_pos(int(gp["lane"]), k) + Vector2(0, -float(k / 5) * 9.0))
+			sim.face[i] = 1.0
+			sim.set_meta("per_%d" % i, float(gp["per"]))
+			spawned += 1
+		if gp == null:
+			break
+		fx.marker(Vector2(map.col_x(int(gp["lane"])), map.rowh * 1.2), 18.0, Color(1, 0.4, 0.3))
+		if (spawned % 3) == 0:
+			Sound.sfx("drum", -10.0)
+	if boss_due >= 0.0 and t >= boss_due and boss < 0:
+		_spawn_boss()
+
+
+func _spawn_boss() -> void:
+	var W := wave_info
+	var F: Dictionary = db.deck_f[W["army"]]
+	var BS: Dictionary = db.deck_run["boss_stats"]
+	var card := {"src": "commander", "id": W["army"], "u": 0, "r": "legendary", "fin": ""}
+	var s := DeckCards.sim_squad(db, card, 1.0)
+	s["hp"] = float(B["boss_hp"]) * float(W.get("boss_mult", 1.0))
+	s["dmg"] = float(B["boss_dmg"])
+	s["speed"] = float(B["boss_speed"])
+	s["scale"] = 2.2
+	s["role"] = "melee"
+	s["tint"] = Color(1.2, 1.05, 0.9)
+	var lane: int = int(W.get("boss_lane", W["lanes"][W["lanes"].size() / 2]))
+	var pats: Array = ["lane_charge"] if W["boss"] == "lane" else ["barrage"]
+	boss_name = str(F["commander"])
+	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), map.rowh * 1.0), pats, boss_name)
+	if W["boss"] == "area":
+		var areas: Array = []
+		for a in W.get("area", []):
+			areas.append(map.post(Vector2i(int(a[0]), int(a[1]))))
+		sim.boss_info[boss]["areas"] = areas
+		sim.boss_info[boss]["pt"] = 4.0
+	enemy_soldiers += 1
+	spawned += 1
+	_toast("%s takes the field!" % boss_name, Color(1, 0.5, 0.4))
+	Sound.sfx("horn", 0.0)
+	shake = maxf(shake, 6.0)
+
+
+func _all_spawned() -> bool:
+	return groups.is_empty() and (boss_due < 0.0 or boss >= 0)
+
+
+func _process(delta: float) -> void:
+	if paused:
+		return
+	if fixed_dt > 0.0:
+		delta = fixed_dt
+	var dt := minf(delta, 1.0 / 20.0)
+	if state == "plan":
+		sim.step(dt)
+		sim.events.clear()
+		_follow_cam(dt, false)
+		plan_layer.queue_redraw()
+		top_layer.queue_redraw()
+		_atmos(dt)
+		return
+	if state == "intro":
+		intro_t -= dt
+		var k := clampf(1.0 - intro_t / 2.6, 0.0, 1.0)
+		var top := g(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.rowh * 3.0))
+		var kp := g(sim.pos[0])
+		cam.zoom = cam.zoom.lerp(Vector2(2.1, 2.1), dt * 2.0)
+		cam.position = top.lerp(kp, smoothstep(0.25, 1.0, k))
+		sim.step(dt)
+		sim.events.clear()
+		_atmos(dt)
+		top_layer.queue_redraw()
+		if intro_t <= 0.0:
+			state = "battle"
+			_toast("Lead your retinue (1-4). Everyone else holds the line. If the king falls, all is lost." if run.retinue_sid() >= 0 else "You lead alone. Your squads hold the line. If the king falls, all is lost.", UIKit.GOLD)
+		return
+	if state != "battle":
+		return
+	# the slow-motion finish
+	if end_t >= 0.0:
+		end_t -= delta
+		dt *= 0.3
+		if end_t < 0.0:
+			_finish()
+			return
+	if hitstop > 0.0:
+		hitstop -= delta
+		_follow_cam(delta, true)
+		return
+	t += dt
+	var inp := _auto_input() if autopilot else _gather_input()
+	gen.update(dt, inp)
+	for ev in gen.events:
+		match ev:
+			"swing", "charged":
+				Sound.sfx("whoosh", -10.0)
+			"swing_hit":
+				Sound.sfx("hit", -4.0)
+				hitstop = 0.035
+			"charged_hit":
+				Sound.sfx("hit", -2.0)
+				hitstop = 0.07
+				shake = maxf(shake, 4.0)
+			"dodge":
+				Sound.sfx("whoosh", -8.0, 0.2)
+	_spawn_tick()
+	sim.step(dt)
+	_flow_t -= dt
+	if _flow_t <= 0.0:
+		_flow_t = 0.5
+		sim.update_flow(sim.pos[0], 24)
+	for i in sim.leaks:
+		var per := float(sim.get_meta("per_%d" % i, enemy_per)) if sim.has_meta("per_%d" % i) else enemy_per
+		if i == boss:
+			per = float(B["boss_leak"]) * float(db.deck_run["camp_dmg_per"])
+			boss = -2
+		leaked += per
+		fx.number(sim.pos[i], "-CAMP", UIKit.RED)
+		Sound.sfx("stamp", -2.0)
+		shake = maxf(shake, 3.0)
+	sim.leaks.clear()
+	_events()
+	render.gen_frame = gen.frame
+	fx.gen_aim = gen.aim
+	fx.charge_ratio = gen.charge_ratio()
+	fx.swing_t = gen.swing_t
+	_follow_cam(dt, true)
+	_atmos(dt)
+	top_layer.queue_redraw()
+	_hud_t -= dt
+	if _hud_t <= 0.0:
+		_hud_t = 0.1
+		_refresh_hud()
+	# the end of the wave
+	if sim.general_dead and not king_dead:
+		king_dead = true
+		_toast("THE KING HAS FALLEN", UIKit.RED)
+		Sound.sfx("defeat", 0.0)
+		end_t = 1.2
+	elif run.camp - camp_damage() <= 0 and end_t < 0.0:
+		_toast("The camp is overrun!", UIKit.RED)
+		end_t = 1.0
+	elif _all_spawned() and sim.monsters_alive() == 0 and end_t < 0.0:
+		end_t = 0.9
+		Sound.sfx("victory", -2.0)
+	elif t > float(B["timeout"]) and end_t < 0.0:
+		for i in sim.n:
+			if sim.team[i] == 1 and sim.alive[i] == 1:
+				sim.leaks.append(i)
+		_toast("Out of time: the rest storm the palisade.", UIKit.RED)
+		end_t = 0.5
+
+
+func camp_damage() -> int:
+	return int(ceil(leaked / float(db.deck_run["camp_dmg_per"]) - 0.0001))
+
+
+func _finish() -> void:
+	state = "done"
+	hud.visible = false
+	finished.emit(results())
+
+
+## Per-stack outcome in the shape DeckRun.finish_wave expects (the same as the tile resolver's).
+func results() -> Dictionary:
+	var alive_n := {}
+	for i in range(1, sim.n):
+		if sim.team[i] != 0:
+			continue
+		var si := sim.squad[i]
+		if si < 0:
+			continue
+		if sim.alive[i] == 1 or (sim.flags[i] & (BattleSim.F_REASM | BattleSim.F_RISE)):
+			alive_n[si] = int(alive_n.get(si, 0)) + 1
+	var out := {}
+	for si in squads:
+		var S: Dictionary = squads[si]
+		var per := float(S["per"])
+		var start := int(S["troops"])
+		var n := mini(start, int(round(int(alive_n.get(si, 0)) * per)))
+		var lost := start - n
+		var kills := int(round(int(sim.squad_kills.get(si, 0)) * enemy_per))
+		var fxd := {}
+		for e in DeckCards.stats(db, S["card"])["fx"]:
+			fxd[str(e["k"])] = e
+		if fxd.has("reserve"):
+			n += int(round(lost * float(fxd["reserve"].get("v", 0.2))))
+		if fxd.has("capture"):
+			n += int(round(kills * float(fxd["capture"].get("v", 0.1))))
+		if fxd.has("replicate") and n > 0:
+			n = int(ceil(n * (1.0 + float(fxd["replicate"].get("v", 0.1)))))
+		out[int(S["sid"])] = {"troops": maxi(0, n), "lost": lost, "kills": kills,
+			"stat": {"dmg": float(sim.squad_dealt.get(si, 0.0)), "heal": float(sim.squad_heal.get(si, 0.0)), "absorbed": 0.0, "horn": {}},
+			"name": S["name"]}
+	return {"stacks": out, "camp_dmg": camp_damage(), "king_dead": king_dead, "king_kills": sim.gen_kills, "time": t}
+
+
+# ------------------------------------------------------------------ events and feel
+func _events() -> void:
+	var sounds := 0
+	for ev in sim.events:
+		match str(ev["k"]):
+			"hit":
+				if ev.get("gen", false):
+					fx.number(ev["pos"], str(ev["n"]), UIKit.RED)
+					shake = maxf(shake, clampf(float(ev["n"]) / 6.0, 1.5, 6.0))
+					UIKit.buzz(25)
+					if sounds < 2:
+						Sound.sfx("hit", -6.0)
+						sounds += 1
+				elif int(ev["n"]) >= 12:
+					fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
+			"boom":
+				fx.boom(ev["pos"], float(ev["r"]), int(ev["kind"]))
+				shake = maxf(shake, 2.0)
+			"death":
+				if sounds < 3:
+					Sound.sfx("death", -12.0)
+					sounds += 1
+			"kill":
+				if int(ev.get("src", -1)) == 0:
+					fx.number(ev["pos"], "+1", UIKit.GOLD)
+				if ev.get("boss", false):
+					_toast("%s is slain!" % boss_name, UIKit.GOLD)
+					Sound.sfx("victory", -4.0)
+					shake = maxf(shake, 8.0)
+			"parry":
+				fx.number(ev["pos"], "PARRY", Color(0.7, 0.9, 1.0))
+				Sound.sfx("chime", -6.0)
+				hitstop = 0.08
+			"block":
+				if sounds < 2:
+					Sound.sfx("stamp", -10.0)
+					sounds += 1
+			"reassemble", "rise":
+				fx.marker(ev["pos"], 10.0, Color(0.5, 1.0, 0.8))
+			"stagger":
+				_toast("%s is staggered! Strike now." % ev["name"], Color(1, 0.9, 0.4))
+				Sound.sfx("drum", 0.0)
+			"boss_cast":
+				if str(ev["name"]) == "lane_charge":
+					_toast("%s lowers the charge: get out of the red lane!" % boss_name, Color(1, 0.5, 0.4))
+					Sound.sfx("horn", -2.0)
+				elif str(ev["name"]) == "barrage":
+					_toast("Barrage incoming on the red marks!", Color(1, 0.5, 0.4))
+			"braced":
+				fx.number(ev["pos"], "BRACED", Color(0.7, 0.9, 1.0))
+	sim.events.clear()
+
+
+func _follow_cam(dt: float, battle: bool) -> void:
+	var base := cam.position
+	if battle and not king_dead:
+		var kp := g(sim.pos[0])
+		cam.zoom = cam.zoom.lerp(Vector2(2.1, 2.1), dt * 2.0)
+		base = base.lerp(kp, minf(1.0, dt * 8.0))
+	if shake > 0.0:
+		shake = maxf(0.0, shake - dt * 24.0)
+		cam.offset = Vector2(_rng.randf_range(-shake, shake), _rng.randf_range(-shake, shake)) / maxf(1.0, cam.zoom.x * 0.6)
+	else:
+		cam.offset = Vector2.ZERO
+	cam.position = base
+	if light:
+		light.position = g(sim.pos[0]) + Vector2(0, -8)
+
+
+func _atmos(dt: float) -> void:
+	if atmos:
+		var tod: String = get_meta("tod", "day")
+		atmos.update(cam.position, cam.zoom.x, {"day": 0.0, "dusk": 0.3, "night": 0.65}.get(tod, 0.0) * (0.4 if state == "plan" else 1.0), Color(1, 1, 1), dt)
+	for k in torches.size():
+		(torches[k] as PointLight2D).energy = 0.75 + 0.15 * sin(Time.get_ticks_msec() / 160.0 + k * 1.7)
+
+
+# ------------------------------------------------------------------ drawing: plots, banners, guides
+func _draw_plan() -> void:
+	if map == null:
+		return
+	var p1: Texture2D = UIKit.tex("res://assets/gen/ui/field_plot.png")
+	var p2: Texture2D = UIKit.tex("res://assets/gen/ui/field_plot2.png")
+	var vis := 1.0 if state == "plan" else 0.45
+	for tile in run.board.tiles():
+		plan_layer.draw_texture_rect(p1 if (tile.x + tile.y) % 2 == 0 else p2, trect(tile, 1.0), false, Color(1, 1, 1, vis))
+	if state == "plan":
+		# open lanes beside the board leak straight into the camp
+		for l in wave_info.get("lanes", []):
+			if int(l) < 0 or int(l) >= run.board.cols:
+				for r in run.board.rows:
+					plan_layer.draw_rect(trect(Vector2i(int(l), r), 3.0), Color(0.9, 0.2, 0.1, 0.25))
+		if wave_info.get("boss", "") == "lane" and wave_info.has("boss_lane"):
+			var bx: int = wave_info["boss_lane"]
+			var x := map.col_x(bx)
+			plan_layer.draw_rect(Rect2(Vector2(x - map.colw * 0.45, 0), Vector2(map.colw * 0.9, map.march_y * FLAT)), Color(1, 0.15, 0.1, 0.18))
+		if wave_info.get("boss", "") == "area":
+			for a in wave_info.get("area", []):
+				plan_layer.draw_rect(trect(Vector2i(int(a[0]), int(a[1])), 3.0), Color(1, 0.2, 0.15, 0.35))
+		if draw_hook.is_valid():
+			draw_hook.call(plan_layer)
+
+
+func _draw_top() -> void:
+	if sim == null:
+		return
+	var f := UIKit.font("bold")
+	# a banner over each squad: troops left (the retinue's is gold)
+	var cen := {}
+	var cnt := {}
+	for i in range(1, sim.n):
+		if sim.team[i] != 0 or sim.alive[i] == 0:
+			continue
+		var si := sim.squad[i]
+		if si < 0:
+			continue
+		cen[si] = (cen.get(si, Vector2.ZERO) as Vector2) + sim.pos[i]
+		cnt[si] = int(cnt.get(si, 0)) + 1
+	var ret := run.retinue_sid()
+	for si in cen:
+		var S: Dictionary = squads.get(si, {})
+		if S.is_empty():
+			continue
+		var c: Vector2 = g((cen[si] as Vector2) / float(cnt[si])) + Vector2(0, -22)
+		var troops := int(round(int(cnt[si]) * float(S["per"])))
+		var is_ret := int(S["sid"]) == ret
+		var txt := ("★ %d" % troops) if is_ret else str(troops)
+		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+		var r := Rect2(c - Vector2(tw / 2.0 + 3, 9), Vector2(tw + 6, 11))
+		top_layer.draw_rect(r, Color(0.06, 0.04, 0.09, 0.85))
+		top_layer.draw_rect(r, UIKit.GOLD if is_ret else Color(0.4, 0.7, 0.4), false, 1.0)
+		top_layer.draw_string(f, Vector2(r.position.x + 3, r.position.y + 9), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UIKit.GOLD if is_ret else Color(0.9, 1, 0.9))
+	# the king's crown marker
+	if sim.alive[0] == 1:
+		var kp := g(sim.pos[0]) + Vector2(0, -30)
+		var cr := UIKit.icon("crown")
+		top_layer.draw_texture_rect(cr, Rect2(kp - Vector2(6, 6), Vector2(12, 12)), false)
+	# boss lane telegraph during the battle
+	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
+		var bx := sim.pos[boss].x
+		top_layer.draw_rect(Rect2(Vector2(bx - 14, sim.pos[boss].y * FLAT), Vector2(28, (map.march_y - sim.pos[boss].y) * FLAT)), Color(1, 0.1, 0.05, 0.08))
+
+
+# ------------------------------------------------------------------ input (the king)
+func _gather_input() -> Dictionary:
+	var mv := Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+		mv.x -= 1
+	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+		mv.x += 1
+	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+		mv.y -= 1
+	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+		mv.y += 1
+	if mv != Vector2.ZERO:
+		mv = mv.normalized()
+	if stick and stick.vector != Vector2.ZERO:
+		mv = stick.vector
+	var aim := Vector2.ZERO
+	var attack: bool = btn.has("attack") and btn["attack"].held
+	var block: bool = btn.has("block") and btn["block"].held
+	if touch_mode:
+		var j := sim.nearest(sim.pos[0], float(db.act["general"]["autoaim"]), 1)
+		if j >= 0:
+			aim = (sim.pos[j] - sim.pos[0]).normalized()
+	else:
+		aim = ground_mouse() - sim.pos[0]
+		if not _over_hud():
+			attack = attack or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+			block = block or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var dodge := _edge("space", Input.is_physical_key_pressed(KEY_SPACE)) or bool(_key_prev.get("dodge_btn", false))
+	_key_prev["dodge_btn"] = false
+	if _edge("q", Input.is_physical_key_pressed(KEY_Q)):
+		gen.use_ability("relic1", _aim_point())
+	if _edge("e", Input.is_physical_key_pressed(KEY_E)):
+		gen.use_ability("relic2", _aim_point())
+	var keys := [KEY_1, KEY_2, KEY_3, KEY_4]
+	var cmds := ["rally", "charge", "hold", "retreat"]
+	for k in 4:
+		if _edge("c%d" % k, Input.is_physical_key_pressed(keys[k])):
+			command(cmds[k])
+	return {"move": mv, "aim": aim, "attack": attack, "block": block, "dodge": dodge}
+
+
+## The scripted king for tests and bots: holds near the middle of the line, fights what comes close, falls back when hurt.
+func _auto_input() -> Dictionary:
+	var kp := sim.pos[0]
+	var home := Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.row_y(run.board.rows) + 8.0)
+	var mv := Vector2.ZERO
+	var aim := Vector2.ZERO
+	var tap := false
+	if sim.hp[0] < sim.mhp[0] * 0.35:
+		mv = (map.gate() - kp).limit_length(1.0)
+	else:
+		var j := sim.nearest(kp, 120.0, 1)
+		if j >= 0 and sim.pos[j].distance_to(home) < 170.0:
+			var d := sim.pos[j] - kp
+			aim = d.normalized()
+			if d.length() > 22.0:
+				mv = d.normalized()
+			tap = true
+		elif kp.distance_to(home) > 10.0:
+			mv = (home - kp).normalized()
+	return {"move": mv, "aim": aim, "attack": false, "tap_attack": tap, "block": false, "dodge": false}
+
+
+func _edge(key: String, down: bool) -> bool:
+	var was: bool = _key_prev.get(key, false)
+	_key_prev[key] = down
+	return down and not was
+
+
+func _over_hud() -> bool:
+	var c := get_viewport().gui_get_hovered_control()
+	return c != null and c.mouse_filter == Control.MOUSE_FILTER_STOP
+
+
+func _aim_point() -> Vector2:
+	if not touch_mode:
+		return ground_mouse()
+	var j := sim.nearest(sim.pos[0], 260.0, 1)
+	return sim.pos[j] if j >= 0 else sim.pos[0] + gen.aim * 150.0
+
+
+## Rally, Charge, Hold, Retreat: they only move the retinue. The other squads keep their plots.
+func command(c: String) -> void:
+	if state != "battle":
+		return
+	if run.retinue_sid() < 0:
+		_toast("You lead alone: pick a retinue squad while planning.", UIKit.DIM)
+		return
+	var p := _aim_point()
+	if sim.command(c, p):
+		Sound.sfx("drum" if c != "charge" else "horn", -6.0)
+		if c == "charge":
+			fx.marker(p, 30.0, Color(1, 0.6, 0.2))
+		UIKit.buzz(20)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and not touch_mode:
+		touch_mode = true
+		if stick:
+			stick.visible = state == "battle"
+	if state != "battle":
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+		menu_requested.emit()
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			cam.zoom = (cam.zoom * 1.1).clamp(Vector2(1.4, 1.4), Vector2(3.4, 3.4))
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			cam.zoom = (cam.zoom / 1.1).clamp(Vector2(1.4, 1.4), Vector2(3.4, 3.4))
+
+
+# ------------------------------------------------------------------ the battle HUD
+func _build_hud() -> void:
+	hud = CanvasLayer.new()
+	hud.layer = 12
+	hud.visible = false
+	add_child(hud)
+	hud_root = Control.new()
+	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(hud_root)
+	# a red edge when the king is badly hurt
+	vignette = TextureRect.new()
+	var gt := GradientTexture2D.new()
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.8, 0.0, 0.0, 0.0))
+	gr.set_color(1, Color(0.7, 0.0, 0.0, 0.75))
+	gr.add_point(0.55, Color(0.8, 0.0, 0.0, 0.0))
+	gt.gradient = gr
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	vignette.texture = gt
+	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vignette.modulate.a = 0.0
+	hud_root.add_child(vignette)
+	# top left: the king
+	var kp := UIKit.framed("dark", 10)
+	kp.position = Vector2(8, 8)
+	kp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root.add_child(kp)
+	var kv := VBoxContainer.new()
+	kv.add_theme_constant_override("separation", 3)
+	kv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kp.add_child(kv)
+	var kh := HBoxContainer.new()
+	kh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kv.add_child(kh)
+	var crown := UIKit.tex_rect(UIKit.icon("crown"), 2.0)
+	crown.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	kh.add_child(crown)
+	king_lbl = UIKit.label("THE KING", 20, UIKit.GOLD)
+	king_lbl.add_theme_font_override("font", UIKit.font("title"))
+	kh.add_child(king_lbl)
+	king_bar = UIKit.bar("red", 18)
+	king_bar.custom_minimum_size.x = 250
+	kv.add_child(king_bar)
+	ret_lbl = UIKit.label("", 13, UIKit.INK)
+	kv.add_child(ret_lbl)
+	# top centre: the wave
+	var tc := VBoxContainer.new()
+	tc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	tc.position = Vector2(-230, 8)
+	tc.custom_minimum_size = Vector2(460, 0)
+	tc.add_theme_constant_override("separation", 6)
+	tc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root.add_child(tc)
+	var wp := UIKit.framed("dark", 8)
+	wp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tc.add_child(wp)
+	var wh := HBoxContainer.new()
+	wh.add_theme_constant_override("separation", 8)
+	wh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wp.add_child(wh)
+	wave_lbl = UIKit.label("", 22, UIKit.GOLD)
+	wave_lbl.add_theme_font_override("font", UIKit.font("title"))
+	wh.add_child(wave_lbl)
+	foes_chip = UIKit.chip("skull", "", 15)
+	wh.add_child(foes_chip)
+	camp_chip = UIKit.chip("heart", "", 15)
+	wh.add_child(camp_chip)
+	boss_box = VBoxContainer.new()
+	boss_box.visible = false
+	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tc.add_child(boss_box)
+	boss_lbl = UIKit.label("", 16, Color(1, 0.6, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
+	boss_box.add_child(boss_lbl)
+	boss_bar = UIKit.bar("violet", 14)
+	boss_bar.custom_minimum_size.x = 440
+	boss_box.add_child(boss_bar)
+	toast_box = VBoxContainer.new()
+	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tc.add_child(toast_box)
+	# top right: pause
+	var pb := UIKit.button("II", func(): menu_requested.emit(), 18, Vector2(48, 44))
+	pb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	pb.position = Vector2(-60, 10)
+	hud_root.add_child(pb)
+	# the intro banner
+	banner = PanelContainer.new()
+	banner.visible = false
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	hud_root.add_child(banner)
+	# bottom: stick, combat and retinue buttons
+	var bl := Control.new()
+	bl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root.add_child(bl)
+	stick = Joystick.new()
+	bl.add_child(stick)
+	stick.position = Vector2(16, -stick.size.y - 8)
+	stick.visible = touch_mode
+	var br := Control.new()
+	br.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	br.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root.add_child(br)
+	var add_btn := func(id: String, icon_name: String, lbl: String, key: String, r: float, at: Vector2) -> TouchButton:
+		var tb := TouchButton.new().setup(icon_name, lbl, key, r)
+		tb.position = at - Vector2(r, r)
+		br.add_child(tb)
+		btn[id] = tb
+		return tb
+	add_btn.call("attack", "attack", "", "LMB", 52.0, Vector2(-78, -82))
+	add_btn.call("block", "block", "Block", "RMB", 34.0, Vector2(-182, -46))
+	add_btn.call("dodge", "dodge", "Dodge", "Spc", 34.0, Vector2(-70, -186))
+	btn["dodge"].pressed.connect(func(): _key_prev["dodge_btn"] = true)
+	var cmds := ["rally", "charge", "hold", "retreat"]
+	for k in cmds.size():
+		var c: String = cmds[k]
+		add_btn.call(c, c, db.act["commands"][c]["name"], str(k + 1), 27.0, Vector2(-520 + k * 62, -36))
+		btn[c].pressed.connect(command.bind(c))
+
+
+func _refresh_hud() -> void:
+	if sim == null:
+		return
+	king_bar.max_value = sim.mhp[0]
+	king_bar.value = maxf(0.0, sim.hp[0])
+	var ret := run.retinue_sid()
+	if ret >= 0:
+		var n := 0
+		var si_r := -1
+		for si in squads:
+			if int(squads[si]["sid"]) == ret:
+				si_r = si
+		for i in range(1, sim.n):
+			if sim.squad[i] == si_r and sim.alive[i] == 1 and sim.team[i] == 0:
+				n += 1
+		ret_lbl.text = "Retinue: %s  (%d)" % [squads[si_r]["name"] if si_r >= 0 else "?", int(round(n * float(squads[si_r]["per"]))) if si_r >= 0 else 0]
+	else:
+		ret_lbl.text = "No retinue: you lead alone"
+	for c in ["rally", "charge", "hold", "retreat"]:
+		btn[c].visible = ret >= 0
+	wave_lbl.text = "WAVE %d" % run.wave
+	var left := sim.monsters_alive()
+	for gp in groups:
+		left += int(gp["count"])
+	UIKit.chip_set(foes_chip, "%d foes" % int(round(left * enemy_per)))
+	UIKit.chip_set(camp_chip, "Camp %d" % maxi(0, run.camp - camp_damage()))
+	boss_box.visible = boss >= 0 and sim.alive[boss] == 1
+	if boss_box.visible:
+		boss_lbl.text = boss_name
+		boss_bar.max_value = sim.mhp[boss]
+		boss_bar.value = sim.hp[boss]
+	var hpf := sim.hp[0] / maxf(1.0, sim.mhp[0])
+	vignette.modulate.a = clampf((0.45 - hpf) / 0.3, 0.0, 1.0)
+	if stick:
+		stick.visible = touch_mode
+	for id in ["attack", "block", "dodge"]:
+		btn[id].visible = touch_mode or not OS.has_feature("web") or true
+
+
+func _toast(text: String, col: Color = UIKit.INK) -> void:
+	var l := PanelContainer.new()
+	l.add_theme_stylebox_override("panel", UIKit.sbt("chip_dark", 3, Vector4(12, 4, 12, 6)))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var tl := UIKit.label(text, 16, col, HORIZONTAL_ALIGNMENT_CENTER)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size = Vector2(minf(440.0, UIKit.font("body").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 6), 0)
+	l.add_child(tl)
+	toast_box.add_child(l)
+	while toast_box.get_child_count() > 3:
+		var c := toast_box.get_child(0)
+		toast_box.remove_child(c)
+		c.queue_free()
+	var tw := l.create_tween()
+	tw.tween_interval(3.5)
+	tw.tween_property(l, "modulate:a", 0.0, 0.7)
+	tw.tween_callback(l.queue_free)
+
+
+func _banner(title: String, sub: String) -> void:
+	UIKit.clear(banner)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 4)
+	banner.add_child(v)
+	var rb := UIKit.ribbon(title, 28)
+	v.add_child(rb)
+	var sl := UIKit.label(sub, 16, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sl.custom_minimum_size = Vector2(560, 0)
+	v.add_child(sl)
+	banner.visible = true
+	banner.modulate.a = 0.0
+	banner.position = -Vector2(300, 60)
+	var tw := banner.create_tween()
+	tw.tween_property(banner, "modulate:a", 1.0, 0.3)
+	tw.tween_interval(2.2)
+	tw.tween_property(banner, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(func(): banner.visible = false)

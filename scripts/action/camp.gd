@@ -25,7 +25,7 @@ signal place_decor(id: String)
 signal edit_decor
 signal raid_start
 signal start_run(seed: int)
-const TABS := [["play", "Play"], ["expedition", "Expedition"], ["village", "Village"], ["heroes", "Heroes"], ["general", "General"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
+const TABS := [["play", "Play"], ["village", "Village"], ["heroes", "Heroes"], ["general", "General"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
 	["binder", "Binder"], ["journal", "Journal"], ["hall", "Hall of Fame"], ["prestige", "Prestige"], ["settings", "Settings"]]
 
 
@@ -125,7 +125,7 @@ func _ready() -> void:
 		_say(Game.bpa_note)
 		Game.bpa_note = ""
 	elif int(b["runs"]) == 0:
-		_say("Welcome, General. Start a deckbuilder run, or plan an expedition and lead an army yourself. Both build this village. (Tap to dismiss.)")
+		_say("Welcome, General. Start a run: build an army from boosters, then lead it on the field yourself. Every run builds this village. (Tap to dismiss.)")
 	_refresh()
 
 
@@ -364,11 +364,9 @@ func _chose(idx: int, armies: Array) -> void:
 
 # ------------------------------------------------------------------ general
 func _tab_play() -> void:
-	_h("Two ways to play")
-	_p("Both games share this village: gold, residents and heroes from either one build the same town.", UIKit.DIM, 14)
 	_h("Army Deckbuilder")
-	_p("Ten waves against armies from history, prehistory, myth and the future. Before each wave you open a booster, keep up to two cards, and arrange your army on the board. Armies grow huge, and troops die for good. Bosses on waves 5 and 10 drop premium boosters.", UIKit.INK, 15)
-	_p("Pays the village in gold for every wave and boss, and after a victory the survivors on your board move in.", UIKit.DIM, 14)
+	_p("Ten waves against armies from history, prehistory, myth and the future. Before each wave you open a booster, keep up to two cards, and set your formation in front of the camp. Then you take the field as the general: lead one squad as your retinue while the rest hold the line, level up mid-run, and break the wave. Troops die for good. Bosses on waves 5 and 10 drop premium boosters.", UIKit.INK, 15)
+	_p("Pays the village in gold for every wave and boss, and after a victory the survivors on your board move in. Your class and gear (General tab) go with you.", UIKit.DIM, 14)
 	var go := func() -> void:
 		start_run.emit(randi() % 1000000)
 	content.add_child(UIKit.style(UIKit.button("START A RUN", go, 26, Vector2(320, 70)), "primary"))
@@ -381,10 +379,6 @@ func _tab_play() -> void:
 				start_run.emit(sd)
 			_row("%s: waves %d, score %d, seed %d" % ["Victory" if e["won"] else "Fell", int(e["waves"]), int(e["score"]), sd], UIKit.INK,
 				[UIKit.button("Replay seed", again, 14, Vector2(130, 40))])
-	_h("Leader Expedition")
-	_p("Survival extraction: open boosters, pick one whole army and lead it into the wild yourself as its general. Fight, loot, and reach an extraction point alive. Heroes only come home if they survive; if the general falls, the loot is lost.", UIKit.INK, 15)
-	_p("Gear, classes and the merchant live in the General, Merchant and Upgrades tabs.", UIKit.DIM, 14)
-	content.add_child(UIKit.style(UIKit.button("PLAN AN EXPEDITION", func(): _set_tab("expedition"), 22, Vector2(320, 60)), "good"))
 
 
 func _tab_general() -> void:
@@ -397,7 +391,7 @@ func _tab_general() -> void:
 		cb.disabled = not ok or cid == cur
 		_row("%s: %s" % [C["name"], C["desc"]], UIKit.GOLD if cid == cur else UIKit.INK, [cb])
 	_h("Loadout")
-	_p("Gear found on an expedition can be used from the next expedition on. Bought gear can be used straight away.", UIKit.DIM, 14)
+	_p("Your general wears this gear on every run. Bought gear can be used straight away.", UIKit.DIM, 14)
 	var lo := Progress.loadout(b)
 	for s in Progress.SLOTS:
 		var text := ""
@@ -458,7 +452,7 @@ func _tab_merchant() -> void:
 	cs.disabled = int(b["salvage"]) < int(I["salvage"])
 	_row("", UIKit.INK, [cg, cs])
 	_h("Merchant")
-	_p("New stock after every expedition.", UIKit.DIM, 14)
+	_p("New stock after every run.", UIKit.DIM, 14)
 	var stock := Progress.shop_stock(db, b)
 	for i in stock.size():
 		var it: Dictionary = stock[i]
@@ -467,7 +461,7 @@ func _tab_merchant() -> void:
 		bt.disabled = int(b["gold"]) < int(it["price"])
 		_row("%s [%s]: %s" % [Progress.item_name(db, it), E["slot"], E["desc"]], db.arar_color(it["r"]), [bt])
 	if stock.is_empty():
-		_p("Sold out until the next expedition.", UIKit.DIM)
+		_p("Sold out until the next run.", UIKit.DIM)
 
 
 func _tab_upgrades() -> void:

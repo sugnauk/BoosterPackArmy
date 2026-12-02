@@ -75,14 +75,17 @@ func _ready() -> void:
 			arch = int(s["sid"])
 	var A := ds.affect(ds.run.stack(arch)["card"], ds.run.board.tile_of(arch), arch)
 	check(A["reach"].size() > 0, "a selected archer shows its attack reach")
-	ds.speed_i = 2
+	ds.field.autopilot = true
+	ds.field.fixed_dt = 0.05
 	ds._start_wave()
-	check(ds.run.state == "combat" and ds.sim != null, "the wave starts")
+	check(ds.run.state == "combat" and ds.field.state != "plan", "the wave starts on the battlefield")
+	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
 	var guard := 0
 	while ds.overlay == null and guard < 20000:
 		guard += 1
 		await get_tree().process_frame
-	check(ds.overlay != null and ds.run.wave == 2, "the wave resolves into a report and the next wave")
+	check(ds.overlay != null and (ds.run.wave == 2 or ds.run.state == "over"), "the wave resolves into a report")
+	printerr("  wave 1 result: state %s, camp %d, troops %d, king %s" % [ds.run.state, ds.run.camp, ds.run.troops_total(), "fell" if ds.field.king_dead else "lives"])
 	# finish the run quickly with the rules, then end through the screen
 	ds._close_overlay()
 	ds.run.state = "over"

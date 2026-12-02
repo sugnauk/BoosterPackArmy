@@ -94,3 +94,107 @@ static func describe(db: DataDB, c: Dictionary, fx: Array) -> String:
 
 static func is_front(db: DataDB, c: Dictionary) -> bool:
 	return stats(db, c)["role"] == "front"
+
+
+## The body type a card's soldiers use (speed and size class in battle).
+static func body(db: DataDB, c: Dictionary) -> String:
+	match str(c["src"]):
+		"monster":
+			return "monster"
+		"commander":
+			return "soldier"
+	return str(db.deck_f[c["id"]]["units"][int(c["u"])]["body"])
+
+
+## One soldier of this card for the real-time battle (BattleSim): stats scaled from the card, its keywords mapped to sim
+## features by data/deck/run.json "battle". `per` = how many troops this soldier stands for (big armies stay cheap).
+static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: float = 1.0) -> Dictionary:
+	var B: Dictionary = db.deck_run["battle"]
+	var st := stats(db, c)
+	var bd := body(db, c)
+	var fx := {}
+	for e in st["fx"]:
+		fx[str(e["k"])] = e
+	var rng_t := int(st["rng"]) + int(fx.get("range", {}).get("v", 0) if fx.has("range") else 0)
+	var reach_tbl: Array = B["reach"]
+	var reach := float(reach_tbl[clampi(rng_t, 0, reach_tbl.size() - 1)])
+	var ranged := rng_t >= 3
+	var hp := float(st["hp"]) * float(B["hp_k"])
+	var dmg := float(st["dmg"]) * float(B["dmg_k"])
+	var armor := 0.05
+	var shield := float(st["shield"])
+	if shield > 0.0:
+		armor += shield / (float(st["hp"]) + shield) * 0.7
+	var speed := float(B["speed"].get(bd, 62))
+	var cd := float(st["iv"])
+	var role := "ranged" if ranged else "melee"
+	var proj := ""
+	var aoe := 0.0
+	var s := {"name": st["name"], "cls": str(st["group"]), "sprite": st["sprite"], "n": 1, "heal": 0.0, "regen": 0.0, "aura": 0.0,
+		"mounted": bd == "mounted", "trample": (B["big"] as Array).has(bd), "siege": bd in ["siege", "cannon"], "rise": 0.0}
+	if ranged:
+		proj = "arrow"
+		var look: Dictionary = {}
+		if c["src"] == "faction":
+			look = db.deck_f[c["id"]]["units"][int(c["u"])].get("look", {})
+		if bd in ["siege", "cannon", "tank"]:
+			proj = "bomb"
+			aoe = 30.0
+		elif str(look.get("weapon", "")) == "gun" or fx.has("volley"):
+			proj = "bullet"
+		elif fx.has("chain"):
+			proj = "bolt"
+			aoe = 22.0
+	if fx.has("splash") and ranged:
+		aoe = maxf(aoe, 30.0)
+	if fx.has("burn") and ranged:
+		proj = "fire"
+	for k in B["dmg_fx"]:
+		if fx.has(k):
+			dmg *= 1.0 + float(B["dmg_fx"][k])
+	for k in B["armor_fx"]:
+		if fx.has(k):
+			armor += float(B["armor_fx"][k])
+	if fx.has("charge"):
+		role = "cavalry"
+		dmg *= 1.0 + minf(float(fx["charge"].get("dmg", 2.0)), float(db.deck_run["charge_cap"])) * 0.1
+	if fx.has("mobility"):
+		speed *= 1.3
+	if fx.has("haste"):
+		speed *= 1.0 + float(fx["haste"].get("v", 0.3))
+		cd *= 1.0 - float(fx["haste"].get("v", 0.3)) * 0.5
+	if fx.has("regen"):
+		s["regen"] = float(fx["regen"].get("v", 0.03))
+	if fx.has("raise"):
+		s["rise"] = minf(0.6, float(fx["raise"].get("v", 0.15)) * 2.0)
+	if fx.has("reassemble"):
+		s["rise"] = maxf(float(s["rise"]), float(fx["reassemble"].get("v", 0.3)))
+	if fx.has("last_stand"):
+		hp *= 1.2
+	if fx.has("banner") or fx.has("horn"):
+		s["aura"] = 1.5
+	if fx.has("heal_adjacent"):
+		role = "support"
+		s["heal"] = maxf(6.0, dmg * 1.5)
+		reach = maxf(reach, 40.0)
+	if fx.has("command"):
+		s["aura"] = 2.5
+		s["scale"] = 1.3
+		s["tint"] = Color(1.15, 1.05, 0.8)
+	if fx.has("wall"):
+		s["shield_front"] = true
+	var tn: Array = st["tint"]
+	if not s.has("tint"):
+		s["tint"] = Color(float(tn[0]), float(tn[1]), float(tn[2]))
+	var tex: Texture2D = UIKit.tex(st["sprite"]) if ResourceLoader.exists(st["sprite"]) else null
+	s["size"] = tex.get_height() if tex else 16
+	s["hp"] = hp * per * enemy_mult
+	s["dmg"] = dmg * per * enemy_mult
+	s["armor"] = clampf(armor, 0.0, 0.65)
+	s["speed"] = speed
+	s["cd"] = cd
+	s["range"] = reach
+	s["aoe"] = aoe
+	s["proj"] = proj
+	s["role"] = role
+	return s

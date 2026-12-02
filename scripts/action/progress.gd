@@ -72,7 +72,7 @@ static func ensure(p: Dictionary, db: DataDB) -> String:
 		b["run"] = null
 		b["records"]["deaths"] = int(b["records"]["deaths"]) + 1
 		b["runs"] = int(b["runs"]) + 1
-		note = "Your last expedition was interrupted and its army is lost."
+		note = "Your last expedition was interrupted and its army is lost. Expeditions are retired: every battle is now fought in the Army Deckbuilder."
 	return note
 
 

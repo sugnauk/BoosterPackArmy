@@ -23,6 +23,7 @@ var won_run := false
 var history: Array = []  # per-wave reports
 var lost_total := 0
 var kills_total := 0
+var retinue := -1  # sid of the stack that marches with the king (-1: the king leads alone)
 var RUN: Dictionary
 
 
@@ -54,38 +55,75 @@ func lanes_for(w: int) -> int:
 	return mini(int(L["max"]), int(L["base"]) + (w - 1) / int(L["every"]))
 
 
+## The campaign: one wave per army, in roster order (the user's list, 1 to 100). Every 5th wave the army's commander
+## leads it as a boss, alternating a lane charge and a barrage. Waves past the last are Endless (see wave_def).
 func _plan_waves() -> void:
-	var prng := RandomNumberGenerator.new()
-	prng.seed = seed * 13 + 1
-	var fids: Array = db.deck_f.keys()
-	fids.sort()
-	var used := {}
+	plan.clear()
 	for w in range(1, int(RUN["waves"]) + 1):
-		var boss := ""
-		var army := ""
-		var bw: Array = []
-		for x in RUN["boss_waves"]:
-			bw.append(int(x))
-		if bw.has(w):
-			boss = "lane" if w == int(RUN["boss_waves"][0]) else "area"
-			var cands: Array = RUN["bosses"][boss]["commanders"]
-			army = cands[prng.randi() % cands.size()]
-		else:
-			for k in 50:
-				army = fids[prng.randi() % fids.size()]
-				if not used.has(army):
-					break
-		used[army] = true
-		var troops := int(round(float(RUN["enemy_troops"]["base"]) * pow(float(RUN["enemy_troops"]["growth"]), w - 1)))
-		if boss != "":
-			troops = int(round(troops * float(RUN.get("boss_escort", 1.0))))
-		plan.append({"wave": w, "army": army, "rarity": RUN["wave_rarity"][w - 1], "boss": boss, "troops": troops,
-			"boss_mult": 1.0 + (w - 5) * 0.25 if boss != "" else 1.0})
+		plan.append(_wave_entry(w))
+
+
+func is_boss_wave(w: int) -> bool:
+	return w % int(RUN["boss_every"]) == 0
+
+
+func is_endless(w: int = -1) -> bool:
+	return (wave if w < 0 else w) > int(RUN["waves"])
+
+
+func rarity_for(w: int) -> String:
+	var bands: Array = RUN["rarity_bands"]
+	for i in bands.size():
+		if w <= int(bands[i]):
+			return DeckCards.RAR[i]
+	return DeckCards.RAR[mini(bands.size(), DeckCards.RAR.size() - 1)]
+
+
+func troops_for(w: int) -> int:
+	var E: Dictionary = RUN["enemy_troops"]
+	var n := float(E["base"]) * pow(1.0 + float(E["lin"]) * (w - 1), float(E["pow"]))
+	if is_endless(w):
+		n *= 1.0 + float(RUN["endless"]["troop_step"]) * (w - int(RUN["waves"]))
+	return int(round(n))
+
+
+func _wave_entry(w: int) -> Dictionary:
+	var fids: Array = db.deck_f.keys()
+	var army: String
+	var mix: Array = []
+	var stat := 1.0
+	if not is_endless(w):
+		army = fids[(w - 1) % fids.size()]
+	else:
+		var prng := RandomNumberGenerator.new()
+		prng.seed = seed * 17 + w * 131
+		var mr: Array = RUN["endless"]["mix"]
+		var k := prng.randi_range(int(mr[0]), int(mr[1]))
+		while mix.size() < k:
+			var f: String = fids[prng.randi() % fids.size()]
+			if not mix.has(f):
+				mix.append(f)
+		army = mix[0]
+		stat = 1.0 + float(RUN["endless"]["stat_step"]) * (w - int(RUN["waves"]))
+	var boss := ""
+	var troops := troops_for(w)
+	if is_boss_wave(w):
+		boss = "lane" if (w / int(RUN["boss_every"])) % 2 == 1 else "area"
+		troops = int(round(troops * float(RUN.get("boss_escort", 1.0))))
+	return {"wave": w, "army": army, "mix": mix, "rarity": rarity_for(w), "boss": boss, "troops": troops, "stat": stat,
+		"boss_mult": 1.0 + (w / int(RUN["boss_every"]) - 1) * 0.15 if boss != "" else 1.0}
+
+
+## The plan entry for wave w, generating Endless waves on demand.
+func wave_def(w: int) -> Dictionary:
+	while plan.size() < w:
+		plan.append(_wave_entry(plan.size() + 1))
+	return plan[w - 1]
 
 
 ## The wave about to be fought, with lanes and boss telegraphs worked out for the current board.
 func next_wave() -> Dictionary:
-	var W: Dictionary = plan[wave - 1].duplicate(true)
+	var W: Dictionary = wave_def(wave).duplicate(true)
 	var L := lanes_for(wave)
 	var x0 := int(floor((board.cols - L) / 2.0))
 	var lanes: Array = []
@@ -205,12 +243,10 @@ func expand(side: String) -> bool:
 
 # ------------------------------------------------------------------ packs
 func tier_for_wave(w: int) -> String:
-	if w <= 3:
-		return "recruit"
-	if w <= 6:
-		return "veteran"
-	if w <= 8:
-		return "elite"
+	var TB: Dictionary = RUN["tier_bands"]
+	for tid in ["recruit", "veteran", "elite"]:
+		if w <= int(TB[tid]):
+			return tid
 	return "royal"
 
 
@@ -309,6 +345,21 @@ func close_pack() -> void:
 
 
 # ------------------------------------------------------------------ combat
+## The retinue, if it still exists and is deployed.
+func retinue_sid() -> int:
+	if retinue >= 0 and not stack(retinue).is_empty() and board.tile_of(retinue) != Vector2i(-1, -1):
+		return retinue
+	return -1
+
+
+## Start a real-time battle (DeckField). Returns false if a booster is still open or a wave is already running.
+func begin_battle() -> bool:
+	if state != "plan" or not pack.is_empty():
+		return false
+	state = "combat"
+	return true
+
+
 func start_wave() -> DeckSim:
 	if state != "plan" or not pack.is_empty():
 		return null
@@ -322,10 +373,21 @@ func start_wave() -> DeckSim:
 
 
 ## Apply a finished wave. Rewards are paid once per wave.
-func finish_wave(sim: DeckSim) -> Dictionary:
+## Settle a wave. `out` is a result from the real-time battle (DeckField.results(): stacks, camp_dmg, king_dead) or,
+## for the older tile resolver, a DeckSim.
+func finish_wave(out) -> Dictionary:
 	if state != "combat":
 		return {}
-	var res := sim.results()
+	var res: Dictionary
+	var camp_hit := 0
+	var king_dead := false
+	if out is DeckSim:
+		res = (out as DeckSim).results()
+		camp_hit = (out as DeckSim).camp_dmg
+	else:
+		res = out["stacks"]
+		camp_hit = int(out.get("camp_dmg", 0))
+		king_dead = bool(out.get("king_dead", false))
 	var lost := 0
 	for sid in res:
 		var s := stack(int(sid))
@@ -340,13 +402,12 @@ func finish_wave(sim: DeckSim) -> Dictionary:
 		if int(s["troops"]) <= 0:
 			board.bench(int(s["sid"]))
 			stacks.erase(s)
-	camp -= sim.camp_dmg
-	var W: Dictionary = plan[wave - 1]
-	var report := {"wave": wave, "army": W["army"], "boss": W["boss"], "camp_dmg": sim.camp_dmg, "lost": lost, "stacks": res, "gold": 0}
-	if camp <= 0:
-		camp = 0
-		state = "over"
-		won_run = false
+	camp -= camp_hit
+	var W: Dictionary = wave_def(wave)
+	var report := {"wave": wave, "army": W["army"], "boss": W["boss"], "camp_dmg": camp_hit, "lost": lost, "stacks": res, "gold": 0, "king_dead": king_dead}
+	if camp <= 0 or king_dead:
+		camp = maxi(0, camp)
+		state = "over"  # won_run stays true if the campaign was already won (a fall in Endless)
 		history.append(report)
 		return report
 	if not claimed.has(wave):
@@ -360,10 +421,13 @@ func finish_wave(sim: DeckSim) -> Dictionary:
 			pending.append({"kind": "premium", "army": W["army"]})
 			report["premium"] = W["army"]
 	history.append(report)
-	if wave >= int(RUN["waves"]):
-		state = "over"
-		won_run = true
-		return report
+	if wave == int(RUN["waves"]) and not won_run:
+		won_run = true  # the campaign is won; the run carries on into Endless
+		report["victory"] = true
+	var CR: Dictionary = RUN["camp_repair"]
+	if wave % int(CR["every"]) == 0 and camp < int(RUN["camp_hp"]):
+		camp = mini(int(RUN["camp_hp"]), camp + int(CR["hp"]))
+		report["repaired"] = int(CR["hp"])
 	wave += 1
 	state = "plan"
 	pending.push_front({"kind": "choice", "tier": tier_for_wave(wave)})

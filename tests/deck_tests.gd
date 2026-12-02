@@ -23,6 +23,7 @@ func _init() -> void:
 	test_rewards()
 	test_scale()
 	test_bots()
+	test_campaign()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -273,7 +274,7 @@ func bot_run(seed_: int, strategy: String, verbose: bool = false) -> DeckRun:
 	var prefs: Array = {
 		"horn": ["warhorn_caller", "storm_harrier", "bone_archer", "shield_husk", "bone_chirurgeon", "grave_marshal"],
 		"wall": ["shield_husk", "banner_wight", "ash_hexer", "bog_spear", "bone_chirurgeon", "grave_marshal"]}[strategy]
-	while r.state != "over":
+	while r.state != "over" and r.wave <= 30:
 		while not r.pending.is_empty():
 			var choice: Dictionary = r.pack_choices()[0 if strategy == "horn" else mini(1, r.pack_choices().size() - 1)]
 			var p := r.open_pack(choice)
@@ -350,6 +351,38 @@ func test_bots() -> void:
 	for strat in ["horn", "wall"]:
 		var r := bot_run(1234 if strat == "horn" else 5678, strat, true)
 		print("bot %s: %s at wave %d, camp %d, troops %d, lost %d, board %dx%d" % [strat, "WON" if r.won_run else "lost", r.wave, r.camp, r.troops_total(), r.lost_total, r.board.cols, r.board.rows])
-		if r.won_run:
+		if r.wave > 10:
 			wins += 1
-	ok(wins == 2, "both bot formations clear all ten waves")
+	# the tile resolver is now only a rules check; real balance is the battlefield bot (deck_flow)
+	ok(wins == 2, "both bot formations get past the first ten waves of the campaign")
+
+
+## 100 waves, one per army in roster order; bosses every 5th; then Endless mixes armies and keeps climbing.
+func test_campaign() -> void:
+	var r := DeckRun.new(db, 77)
+	var fids: Array = db.deck_f.keys()
+	ok(r.plan.size() == 100, "the campaign is 100 waves")
+	var in_order := true
+	for w in 100:
+		if r.plan[w]["army"] != fids[w]:
+			in_order = false
+	ok(in_order, "each of the 100 armies is one wave, in list order")
+	ok(r.plan[4]["boss"] == "lane" and r.plan[9]["boss"] == "area" and r.plan[3]["boss"] == "", "bosses every 5th wave, alternating lane and barrage")
+	ok(r.plan[0]["rarity"] == "common" and r.plan[99]["rarity"] == "secret", "rarity climbs from Common to Secret")
+	ok(int(r.plan[99]["troops"]) > int(r.plan[0]["troops"]) * 10, "wave 100 is far bigger than wave 1")
+	var e1 := r.wave_def(101)
+	var e2 := r.wave_def(140)
+	ok((e1["mix"] as Array).size() >= 2 and float(e2["stat"]) > float(e1["stat"]) and int(e2["troops"]) > int(e1["troops"]), "Endless waves mix armies and keep growing")
+	ok(r.wave_def(101)["mix"] == e1["mix"], "Endless waves are seeded")
+	# clearing wave 100 wins the run without ending it
+	r.wave = 100
+	r.state = "combat"
+	var rep := r.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	ok(r.won_run and r.state == "plan" and r.wave == 101 and rep.get("victory", false), "clearing wave 100 wins and the run carries on into Endless")
+	r.state = "combat"
+	r.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": true})
+	ok(r.state == "over" and r.won_run, "the king falling in Endless ends the run, still a victory")
+	var r2 := DeckRun.new(db, 78)
+	r2.state = "combat"
+	r2.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": true})
+	ok(r2.state == "over" and not r2.won_run, "the king falling ends the run")
