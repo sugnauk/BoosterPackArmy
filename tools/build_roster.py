@@ -435,7 +435,9 @@ run = {
   # the king on the deck battlefield is a chess king: slow, a short sidestep instead of a dash, steady melee without
   # burst (no crits, a modest charged blow); he decides the last few fights and the early waves, not the whole battle
   "king": {"dmg": 0.5, "charged": 0.4, "crit": 0.0, "swing": 1.3, "speed": 0.72,
-           "dodge_speed": 0.5, "dodge_time": 0.8, "dodge_cd": 2.6, "reach": 0.9, "arc": 0.85},
+           "dodge_speed": 0.5, "dodge_time": 0.8, "dodge_cd": 2.6, "reach": 0.9, "arc": 0.85,
+           # his aura: a small circle (px) where soldiers hit harder and take less, so it pays to push with them
+           "aura_r": 90, "aura_dmg": 0.3, "aura_def": 0.1},
   # the stand-off: two lines face each other (yours at the bottom); fast units on the outer quarter of a line flank
   # round its end and hit from the side or rear; everyone is aggressive, and after hunt_t everything hunts everything
   "flankers": ["mounted", "chariot", "camel", "cat", "raptor", "jackal", "hound", "flyer", "dragon", "drone"],

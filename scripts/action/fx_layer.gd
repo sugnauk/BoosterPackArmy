@@ -25,6 +25,8 @@ var font: Font
 var bits: Array = []    # {p: Vector2 (sim), z, v: Vector2, vz, col, sz, t, life, stain, tex}
 var skulls: Array = []  # {p, col, t, big}
 var angels: Array = []  # {p, t, sway}
+var aura_r := 0.0  # the commander's aura on the ground around him (0 = not drawn)
+var _ft := 0.0
 var puffs: Array = []   # dust kicked up where a body lands: {p, t, s, col}
 var stains: StainLayer
 var low := false
@@ -116,6 +118,7 @@ func marker(p: Vector2, r: float, col: Color) -> void:
 
 
 func _process(delta: float) -> void:
+	_ft += delta
 	for b in booms:
 		b["t"] = float(b["t"]) + delta
 	booms = booms.filter(func(b): return float(b["t"]) < 0.45)
@@ -219,6 +222,19 @@ func _draw_flat() -> void:
 		for i in range(1, sim.n):
 			if sim.alive[i] == 1 and sim.team[i] == 0 and sim.squad[i] == selected_squad:
 				_ellipse(sim.pos[i], 6.0, Color(0.6, 0.9, 1.0, 0.9), false, 1.0)
+	# the commander's aura: a soft golden circle with a slowly turning dashed rim and a pulse rolling outward, so it
+	# is plain which soldiers are fighting under his eye
+	if aura_r > 0.0 and sim.alive[0] == 1:
+		var ap := g(sim.pos[0])
+		draw_set_transform(ap, 0, Vector2(1, flat))
+		draw_circle(Vector2.ZERO, aura_r, Color(1.0, 0.82, 0.35, 0.07))
+		var nd := 28
+		for q in nd:
+			var a0 := float(q) / nd * TAU + _ft * 0.35
+			draw_arc(Vector2.ZERO, aura_r, a0, a0 + TAU / nd * 0.55, 4, Color(1.0, 0.85, 0.4, 0.75), 1.5)
+		var pu := fmod(_ft * 0.6, 1.0)
+		draw_arc(Vector2.ZERO, aura_r * pu, 0, TAU, 40, Color(1.0, 0.9, 0.55, 0.35 * (1.0 - pu)), 1.0)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	# general marker and aim
 	if sim.alive[0] == 1:
 		var gp := sim.pos[0]

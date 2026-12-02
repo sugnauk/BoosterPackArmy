@@ -53,8 +53,11 @@ stronger each time. Each wave:
    your line or dropping a barrage on telegraphed plots.
    **You are the king, and only his fall ends the run.** He is a chess king: slow, a short sidestep rather than a dash,
    steady melee without burst; he tips the last few fights and the early waves. If your whole army falls he fights on
-   alone, and a king who survives rebuilds from his cash. Every battalion (yours and theirs) carries a plate: its
-   category, troops left and an HP bar whose white ghost shows the damage it just took.
+   alone, and a king who survives rebuilds from his cash. **His aura** is a golden circle on the ground around
+   him (dashed rim, a pulse rolling outward): soldiers inside it hit harder and take less damage, so it pays to push
+   with your troops rather than hang back. A small ring under every soldier shows its side (blue yours, gold while
+   inside the aura, red the enemy). While planning, each of your battalions carries a plate (category, troops, HP);
+   in the fight the plates are gone so nothing hides the action.
    **Every death is felt.** Your soldiers die slowly enough to see it: a flash as the blow lands, a stagger back, the
    knees buckling, a heavy topple and a thud with a puff of dust, the colour draining from them as they fall; a helmet
    or sword flies off and lies on the ground a moment. They bleed in the colour you chose in the King
@@ -186,8 +189,11 @@ sideways. Every screen re-lays itself out live when the window is resized or the
   and a bottom tray with the bench and an always-visible **Booster, Shop and START WAVE**. Phones start with the panels
   closed so the field gets the screen; selecting a company opens Unit. Boosters, the shop, camp and the report are modals
   with a fixed footer, so their buttons never scroll away.
-- **Battle:** the king plate top left with Rally, Charge, Hold and Retreat under it; a battle bar top centre with a
-  tug-of-war of your troops against theirs and the flank counter; toasts queue under it and fade.
+- **Battle:** the king plate top left with Rally, Charge, Hold and Retreat under it; top centre the wave and flank
+  counter over the **tug of war** (`scripts/deck/battle_tug.gd`): one wide bar the two armies push across, weighted
+  by health still standing, with each side's troops on its ends, a sparking clash line that slides smoothly, a pale
+  strip for ground just lost, chevrons scrolling across the side that is gaining, an even-point notch and a verdict
+  under it (EVEN, GAINING, WINNING, ROUTING THEM, LOSING, ON THE BRINK); toasts queue under it and fade.
 
 ### The village
 
@@ -365,7 +371,8 @@ pixel texture is sampled with pixel-art anti-aliasing (texel centres held, only 
 texels blended), so sprites and ground stay crisp and steady while the camera moves, with no shimmer or crawl. The
 battlefield's ground is HD: twice the texels per pixel of the 2D maps (`swatches_hd.png`, `decals_hd.png`, finer grass,
 pebbles, cracks and bevelled decals), painted once; the live layer (stains, plots, rings) is drawn over it in the ground
-shader. Each wave opens on an establishing shot over the enemy line under a painted sky (`shaders/battle_sky.gdshader`:
+shader. Starting a wave is one unbroken camera move from the planning view (a curve through three poses, eased at
+both ends, no cuts): up and over the field to an establishing shot over the enemy line under a painted sky (`shaders/battle_sky.gdshader`:
 a dithered gradient, the sun's glow and pixel clouds lit from its side), with a conifer treeline and two mountain
 ranges on the horizon (`shaders/ridge.gdshader`: ridged peaks, faces lit or shaded by where the sun sits, gullies, rock
 strata, snowcaps, mist pooling at their feet, hazing with distance), then sweeps down to the king; the fight camera is low (about 29

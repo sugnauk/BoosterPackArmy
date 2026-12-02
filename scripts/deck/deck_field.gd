@@ -50,6 +50,8 @@ var siege_t := 0.0
 var boss_name := ""
 var wave_info: Dictionary = {}
 var intro_t := 0.0
+const INTRO_T := 3.2
+var _intro_from: Array = []  # the planning camera when the wave starts: [target, dist, pitch, yaw]
 var hitstop := 0.0
 var shake := 0.0
 var slowmo := 0.0
@@ -112,7 +114,7 @@ var king_lbl: Label
 var ret_lbl: Label
 var wave_lbl: Label
 var foes_chip: PanelContainer
-var tug_bar: ProgressBar
+var tug: BattleTug  # the tug of war: your strength against theirs
 var flank_chip: PanelContainer
 var camp_chip: PanelContainer
 var boss_box: VBoxContainer
@@ -702,7 +704,8 @@ func fit_plan_camera(all := false) -> void:
 # ------------------------------------------------------------------ the wave
 func start_battle() -> void:
 	state = "intro"
-	intro_t = 2.6
+	intro_t = INTRO_T
+	_intro_from = [cam.target, cam.dist, cam.pitch, cam.yaw]
 	t = 0.0
 	sim.march = false
 	squads_start_snapshot()
@@ -836,15 +839,18 @@ func _process(delta: float) -> void:
 		return
 	if state == "intro":
 		intro_t -= dt
-		var k := clampf(1.0 - intro_t / 2.6, 0.0, 1.0)
-		# the establishing shot: low over the enemy's line, the far ridges and the sky beyond; then down to the king
+		var k := clampf(1.0 - intro_t / INTRO_T, 0.0, 1.0)
+		# one unbroken move from the planning view: up and over the field to an establishing shot low over the enemy's
+		# line (the far ridges and the sky beyond), then down behind the king. A curve through the three poses, eased
+		# at both ends, so the camera never jumps
 		var top := BattleCamera.to3d(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh * 2.0))
 		var kp := BattleCamera.to3d(sim.pos[0])
-		var e := smoothstep(0.3, 1.0, k)
-		cam.target = top.lerp(kp, e)
-		cam.dist = lerpf(30.0, BATTLE_DIST, e)
-		cam.pitch = lerpf(0.13, BATTLE_PITCH, e)
-		cam.yaw = lerpf(0.12, 0.0, e)
+		var u := k * k * (3.0 - 2.0 * k)
+		var A: Array = _intro_from if not _intro_from.is_empty() else [top, 30.0, 0.13, 0.12]
+		cam.target = _thru(A[0], top, kp, u)
+		cam.dist = _thru(float(A[1]), 30.0, BATTLE_DIST, u)
+		cam.pitch = _thru(float(A[2]), 0.13, BATTLE_PITCH, u)
+		cam.yaw = _thru(float(A[3]), 0.12, 0.0, u)
 		cam.apply()
 		_place_overlay()
 		sim.step(dt)
@@ -853,6 +859,8 @@ func _process(delta: float) -> void:
 		top_layer.queue_redraw()
 		if intro_t <= 0.0:
 			state = "battle"
+			_vel_t = Vector3.ZERO
+			_vel_d = 0.0
 			sim.line_freeze = false
 			_toast("CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. If the king falls, all is lost.", UIKit.GOLD)
 		return
@@ -873,6 +881,7 @@ func _process(delta: float) -> void:
 	streak_t -= dt
 	grief = maxf(0.0, grief - dt * 1.1)
 	_death_fx()
+	fx.aura_r = sim.aura_r if not king_dead else 0.0
 	var inp := _auto_input() if autopilot else _gather_input()
 	gen.update(dt, inp)
 	for ev in gen.events:
@@ -1715,6 +1724,13 @@ func _battle_cam(dt: float) -> void:
 	cam.pitch = lerpf(cam.pitch, pitch_goal, 1.0 - exp(-dt * 3.0))
 
 
+## A quadratic curve from a to c that passes through b halfway (u = 0.5): for the wave's opening camera move.
+static func _thru(a: Variant, b: Variant, c: Variant, u: float) -> Variant:
+	var ctl: Variant = b * 2.0 - (a + c) * 0.5
+	var v := 1.0 - u
+	return a * (v * v) + ctl * (2.0 * v * u) + c * (u * u)
+
+
 ## Where the fighting is: the middle of every unit swinging or being hit right now (the king if nothing is).
 func _action_point() -> Vector3:
 	var c := Vector2.ZERO
@@ -1817,9 +1833,9 @@ func _draw_top() -> void:
 	if sim == null:
 		return
 	var f := UIKit.font("bold")
-	# a plate over each battalion (yours and theirs): its category, troops left, and an HP bar with a damage ghost
-	# (not during the establishing shot: let the scene breathe)
-	var groups3: Array = [] if state == "intro" else _battalions()
+	# while planning, a plate over each of your battalions: its category, troops and HP. Not in the fight: there the
+	# plates hid the action (the strength bar at the top tells the story)
+	var groups3: Array = _battalions() if state == "plan" else []
 	var bk: float = top_layer.get_meta("bk", 1.0)
 	var ret := run.retinue_sid()
 	for G3 in groups3:
@@ -2215,33 +2231,20 @@ func _build_hud() -> void:
 	wave_lbl = UIKit.label("", 22, UIKit.GOLD)
 	wave_lbl.add_theme_font_override("font", UIKit.font("title"))
 	wh.add_child(wave_lbl)
-	# the tug of war: your troops against theirs
+	# the troop counters live on the ends of the tug of war now (kept, hidden, for their pop animations' callers)
 	camp_chip = UIKit.chip("crown", "", 15, Color(0.6, 1.0, 0.6))
+	camp_chip.visible = false
 	wh.add_child(camp_chip)
-	var tug := Control.new()
-	tug.custom_minimum_size = Vector2(170, 16)
-	tug.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tug.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wh.add_child(tug)
-	var tug_bg := ColorRect.new()
-	tug_bg.color = Color(0.75, 0.2, 0.18)
-	tug_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tug_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tug.add_child(tug_bg)
-	tug_bar = ProgressBar.new()
-	tug_bar.show_percentage = false
-	tug_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tug_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
-	var tf := StyleBoxFlat.new()
-	tf.bg_color = Color(0.35, 0.75, 0.35)
-	tug_bar.add_theme_stylebox_override("fill", tf)
-	tug_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tug_bar.max_value = 1.0
-	tug.add_child(tug_bar)
 	foes_chip = UIKit.chip("skull", "", 15, Color(1.0, 0.65, 0.6))
+	foes_chip.visible = false
 	wh.add_child(foes_chip)
 	flank_chip = UIKit.chip("charge", "", 13, UIKit.GOLD)
 	wh.add_child(flank_chip)
+	# the tug of war: one wide bar the two armies push across
+	tug = BattleTug.new()
+	tug.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tug.custom_minimum_size = Vector2(500, 46)
+	tc.add_child(tug)
 	boss_box = VBoxContainer.new()
 	boss_box.visible = false
 	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2341,7 +2344,20 @@ func _refresh_hud() -> void:
 	var ours := _army_troops()
 	UIKit.chip_set(foes_chip, str(foes))
 	UIKit.chip_set(camp_chip, str(ours))
-	tug_bar.value = float(ours) / maxf(1.0, float(ours + foes))
+	# strength: health still standing, each unit weighted by the troops it stands for
+	var so := 0.0
+	var st := 0.0
+	for i in range(1, sim.n):
+		if sim.alive[i] == 1:
+			if sim.team[i] == 0:
+				var sq: Dictionary = squads.get(sim.squad[i], {})
+				so += maxf(0.0, sim.hp[i]) * float(sq.get("per", 1.0))
+			else:
+				st += maxf(0.0, sim.hp[i]) * enemy_per
+	tug.ours = so
+	tug.theirs = st
+	tug.ours_n = ours
+	tug.theirs_n = foes
 	UIKit.chip_set(flank_chip, "Flank %d" % int(sim.flank_hits[0]))
 	flank_chip.visible = int(sim.flank_hits[0]) > 0
 	boss_box.visible = boss >= 0 and sim.alive[boss] == 1

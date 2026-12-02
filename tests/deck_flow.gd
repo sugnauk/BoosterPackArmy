@@ -164,7 +164,16 @@ func _ready() -> void:
 	var Kt: Dictionary = Data.deck_run["battle"]["king"]
 	check(is_equal_approx(ds.field.gen.dmg_mult, float(Kt["dmg"])) or ds.field.gen.dmg_mult < 1.0, "the king hits softly: a melee leader, not a hero")
 	check(float(ds.field.gen.G["dodge_cd"]) >= 2.0 and ds.field.sim.speed[0] < float(Data.act["general"]["speed"]), "the king is slow and his step is short")
-	check(ds.field._battalions().size() > 0, "every battalion gets a plate (troops and HP)")
+	check(ds.field._battalions().size() > 0, "every battalion is known (plates while planning; none in the fight)")
+	check(ds.field.tug != null and ds.field.tug.ours > 0.0 and ds.field.tug.theirs > 0.0 and ds.field.tug.share() > 0.0 and ds.field.tug.share() < 1.0, "the tug of war weighs both armies' strength")
+	check(ds.field.sim.aura_r > 0.0 and ds.field.sim.aura_r <= float(Data.act["morale"]["aura_r"]) and ds.field.sim.aura_def > 0.0, "the king's aura is a small circle that hardens the soldiers in it")
+	check(ds.field.fx.aura_r == ds.field.sim.aura_r or ds.field.king_dead or ds.field.state == "intro", "the aura is drawn on the ground around him")
+	var sides := {}
+	var C: Dictionary = ds.field.render.core.collect(0.0)
+	var L: PackedFloat32Array = C["items"]
+	for q in L.size() / UnitRender.IT:
+		sides[int(L[q * UnitRender.IT + 15])] = true
+	check(sides.has(0) and sides.has(1), "each soldier carries its side (the ring under it)")
 	ds.field.free_off = Vector3(6, 0, 0)
 	ds.field.recentre()
 	check(ds.field.free_off == Vector3.ZERO, "Recentre brings the camera back to the fight")

@@ -191,8 +191,8 @@ func _fall_offset(i: int, dt: float) -> Vector2:
 
 ## One drawable per unit or corpse, worked out once per frame and written by the 2D renderer here or by UnitRender3D:
 ## [x, y (sim space), lift (px up), rot, sx, sy, r, g, b, a, frame, face, flash, shadow (1 = draw a contact shadow),
-## sheet].
-const IT := 15
+## sheet, side (-1 none: bodies and the king; 0 yours, 2 yours inside the king's aura, 1 enemy)].
+const IT := 16
 
 
 ## An enemy's death, dt seconds in: [frame, rot, sx, sy, lift, flash]. Frame 7 with no contact shadow lies flat.
@@ -261,7 +261,7 @@ func collect(delta: float) -> Dictionary:
 			cc.a *= left / 1.5
 		var cp: Vector2 = c["p"]
 		var cs: float = c["s"]
-		items.append_array(PackedFloat32Array([cp.x, cp.y, 0.0, 0.0, cs, cs, cc.r, cc.g, cc.b, cc.a, 7.0, c["face"], 0.0, 0.0, k]))
+		items.append_array(PackedFloat32Array([cp.x, cp.y, 0.0, 0.0, cs, cs, cc.r, cc.g, cc.b, cc.a, 7.0, c["face"], 0.0, 0.0, k, -1.0]))
 		counts[k] += 1
 	for i in n:
 		if not _visible(i):
@@ -299,7 +299,8 @@ func collect(delta: float) -> Dictionary:
 			else:
 				col.a *= clampf(2.5 - sim.dead_t[i], 0.0, 1.0)
 		items.append_array(PackedFloat32Array([p.x, p.y, lift, rot, sx, sy, col.r, col.g, col.b, col.a,
-			frame, sim.face[i], flash, 1.0 if (al or (falls.has(i) and frame != 7.0)) else 0.0, k]))
+			frame, sim.face[i], flash, 1.0 if (al or (falls.has(i) and frame != 7.0)) else 0.0, k,
+			_side(i) if al else -1.0]))
 		counts[k] += 1
 	var total := items.size() / IT
 	var start := PackedInt32Array()
@@ -381,6 +382,14 @@ func _process(delta: float) -> void:
 	shadow_mmi.multimesh.visible_instance_count = sc
 	if shadow_cap > 0:
 		shadow_mmi.multimesh.buffer = sb
+
+
+func _side(i: int) -> float:
+	if i == 0 or (sim.flags[i] & BattleSim.F_GENERAL):
+		return -1.0
+	if sim.team[i] == 1:
+		return 1.0
+	return 2.0 if sim.aura_in[i] == 1 else 0.0
 
 
 func _visible(i: int) -> bool:

@@ -154,6 +154,7 @@ var weather_speed := 1.0
 var aura_r := 90.0
 var aura_dmg := 0.25
 var aura_heal := 0.0
+var aura_def := 0.0  # damage taken cut for your soldiers inside the aura (the deck king's)
 var squad_order := {}  # squad index -> {pos, t}
 var stance := "line"
 var groups := {}
@@ -1423,6 +1424,8 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 				amount *= 1.0 - gen_block_dr
 				_ev("block", {"pos": pos[i]})
 	if team[i] == 0 and not (flags[i] & F_GENERAL):
+		if aura_in[i] == 1 and aura_def > 0.0:
+			amount *= 1.0 - aura_def
 		if mode == Mode.HOLD:
 			amount *= 1.0 - clampf(float(doc.get("hold_dr", 0.0)) + float(mods.get("hold_dr", 0.0)), 0.0, 0.85)
 		if _buff("testudo") > 0.0:
