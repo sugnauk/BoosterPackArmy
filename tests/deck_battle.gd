@@ -87,6 +87,7 @@ func _ready() -> void:
 				bn = int(s["troops"])
 				best = int(s["sid"])
 		r.retinue = best
+		r.scout()
 		ds._changed()
 		ds._start_wave()
 		ds._tally_done()

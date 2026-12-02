@@ -31,6 +31,7 @@ func _init() -> void:
 	test_enemy_waves()
 	test_leaders()
 	test_supply()
+	test_standoff()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -362,6 +363,11 @@ func bot_place(r: DeckRun, strategy: String) -> void:
 
 
 func test_bots() -> void:
+	# the tile resolver is tuned for the old trickle-in enemy sizes; the stand-off scale is checked by deck_battle
+	var et: Dictionary = db.deck_run["enemy_troops"]
+	db.deck_run["enemy_troops"] = {"base": 10, "lin": 0.07, "pow": 1.5}
+	var es: float = db.deck_run["enemy_stat"]
+	db.deck_run["enemy_stat"] = 0.7
 	var wins := 0
 	for strat in ["horn", "wall"]:
 		var r := bot_run(1234 if strat == "horn" else 5678, strat, true)
@@ -370,6 +376,8 @@ func test_bots() -> void:
 			wins += 1
 	# the tile resolver is now only a rules check; real balance is the battlefield bot (deck_flow)
 	ok(wins >= 1, "a resolver bot formation gets past the first ten waves of the campaign")
+	db.deck_run["enemy_troops"] = et
+	db.deck_run["enemy_stat"] = es
 
 
 ## 100 waves, one per army in roster order; bosses every 5th; then Endless mixes armies and keeps climbing.
@@ -830,4 +838,72 @@ func test_supply() -> void:
 	rl.acct = Supply.acct(db, bl)
 	var outl := Progress.finish_deck_run(db, bl, rl)
 	ok(int(outl["lead_xp"]) > 0 and int(bl["econ"]["lead"]["xp"]) + int(bl["econ"]["lead"]["level"]) > 0, "an expedition's deeds are banked as leadership XP")
+
+
+# ------------------------------------------------------------------ the stand-off (two lines, flanks, fog of war)
+func test_standoff() -> void:
+	var r := DeckRun.new(db, 21)
+	var found := false
+	var F := {}
+	for w in range(1, 40):
+		r.wave = w
+		F = r.enemy_formation(r.next_wave())
+		for c in F["companies"]:
+			if str(c["plan"]).begins_with("flank"):
+				found = true
+		if found:
+			break
+	ok(found, "fast enemy units stand on the edge columns to flank")
+	var order_ok := true
+	var maxf_ := -1
+	var minb := 99
+	for c in F["companies"]:
+		var p := str(c["plan"])
+		if p.begins_with("flank"):
+			order_ok = order_ok and (int(c["tile"].x) == 0 or int(c["tile"].x) == int(F["cols"]) - 1)
+		elif p == "advance":
+			maxf_ = maxi(maxf_, int(c["tile"].y))
+		else:
+			minb = mini(minb, int(c["tile"].y))
+	ok(order_ok and (minb == 99 or maxf_ < minb), "melee in the front ranks, ranged and support behind, flankers on the edges")
+	ok(JSON.stringify(r.enemy_formation(r.next_wave())) == JSON.stringify(F), "the enemy formation is seeded")
+	# scouting
+	var rs := DeckRun.new(db, 22)
+	rs.gold = 0
+	ok(not rs.scout(), "a scout costs cash")
+	rs.gold = 20
+	var g0 := rs.gold
+	ok(rs.scout() and rs.scouted and rs.gold == g0 - rs.scout_cost() and not rs.scout(), "a scout reveals the enemy once per wave")
+	rs.state = "combat"
+	rs.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	ok(not rs.scouted, "the fog returns for the next wave")
+	# last army standing: a wiped army ends the run; there is no camp damage
+	var ra := _army(50, 23)
+	ra.state = "combat"
+	var sid: int = ra.stacks[0]["sid"]
+	var rep := ra.finish_wave({"stacks": {sid: {"troops": 0, "lost": 50, "kills": 0, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
+	ok(ra.state == "over" and rep["army_lost"], "your army wiped out ends the run")
+	var rh := DeckRun.new(db, 24)
+	rh.apply_origin("holy")
+	ok(rh.origin_heal > 0.0, "the Holy See heals the wounded more")
+	# directional attacks: the same hit from the front, side and rear
+	var n := 40 * 40
+	var blk := PackedByteArray()
+	blk.resize(n)
+	var sim := BattleSim.new(db, {"w": 40, "h": 40, "tile": 16, "blocked": blk}, 1)
+	sim.line_mode = true
+	var sq := {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 100.0, "dmg": 5.0, "armor": 0.0, "speed": 50.0,
+		"cd": 1.0, "range": 14.0, "aoe": 0.0, "proj": "", "role": "melee"}
+	var d := sim.spawn_deck_enemy(sq, Vector2(300, 300))
+	var front := sim.spawn_deck_enemy(sq, Vector2(300, 330))  # the defender faces down (toward this foe)
+	var side := sim.spawn_deck_enemy(sq, Vector2(330, 300))
+	var rear := sim.spawn_deck_enemy(sq, Vector2(300, 270))
+	sim.target[d] = front
+	var mf: float = sim._facing_mult(d, front)
+	var other := sim.spawn_deck_enemy(sq, Vector2(301, 331))
+	var ms: float = sim._facing_mult(d, side)
+	var mr: float = sim._facing_mult(d, rear)
+	var mf2: float = sim._facing_mult(d, other)
+	ok(is_equal_approx(mf, 1.0) and is_equal_approx(mf2, 1.0) and is_equal_approx(ms, 1.4) and is_equal_approx(mr, 1.8), "hits from the side x1.4 and rear x1.8 (front x1)")
+	ok(int(sim.flank_hits[1]) >= 2, "side and rear hits are counted")
 

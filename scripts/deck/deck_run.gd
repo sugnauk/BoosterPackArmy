@@ -47,6 +47,8 @@ var forage_streak := 0
 var last_food := {}
 var last_losses := {}      # sid -> troops lost in the last wave (for resting)
 var site_leg := 0
+var scouted := false       # paid a scout this wave: the enemy formation is visible
+var origin_heal := 0.0     # Holy See: the wounded heal more
 var deeds := {}            # leadership deeds this expedition: logistics, tactics, recovery, fieldcraft
 
 
@@ -102,7 +104,7 @@ func apply_origin(oid: String) -> void:
 		"coastal":
 			gold += 5
 		"holy":
-			camp += 1
+			origin_heal = 0.1
 		"merchant":
 			if not pending.is_empty():
 				pending[0] = {"kind": "premium"}
@@ -768,6 +770,65 @@ func enemy_groups(W: Dictionary) -> Dictionary:
 	return {"groups": out, "bonus": bonus, "supports": supports}
 
 
+## The stand-off: the enemy army drawn up as companies on a grid as wide as yours, facing your line. Melee in the front
+## ranks, ranged and support behind, fast units on the edge columns (they flank). Seeded.
+## Returns {companies: [{card, n, tile (x = column, y = rank from their front), plan}], rows, cols, bonus, supports}.
+func enemy_formation(W: Dictionary) -> Dictionary:
+	var EG := enemy_groups(W)
+	var cols := maxi(6, board.cols)
+	var FL: Array = RUN["battle"]["flankers"]
+	var front: Array = []
+	var back: Array = []
+	var flank: Array = []
+	for g in EG["groups"]:
+		var c: Dictionary = g["card"]
+		var cat := DeckCards.cat(db, c)
+		if (FL as Array).has(DeckCards.body(db, c)):
+			flank.append(g)
+		elif cat in ["ranged", "support"]:
+			back.append(g)
+		else:
+			front.append(g)
+	var out: Array = []
+	var inner := maxi(2, cols - 4)
+	var per_row := maxi(1, inner / 2)
+	var rows := 0
+	for pass_ in [[front, "advance"], [back, "skirmish"]]:
+		var L: Array = pass_[0]
+		var k := 0
+		while k < L.size():
+			var n := mini(per_row, L.size() - k)
+			for j in n:
+				var g2: Dictionary = L[k + j]
+				var x := 2 + int(floor((j + 0.5) * inner / float(n)))
+				var plan: String = pass_[1]
+				if DeckCards.cat(db, g2["card"]) == "support":
+					plan = "support"
+				out.append({"card": g2["card"], "n": int(g2["n"]), "tile": Vector2i(clampi(x, 0, cols - 1), rows), "plan": plan})
+			k += n
+			rows += 1
+	for j in flank.size():
+		var left := j % 2 == 0
+		var rr := j / 2
+		out.append({"card": flank[j]["card"], "n": int(flank[j]["n"]), "tile": Vector2i(0 if left else cols - 1, rr), "plan": "flank_l" if left else "flank_r"})
+		rows = maxi(rows, rr + 1)
+	return {"companies": out, "rows": maxi(1, rows), "cols": cols, "bonus": EG["bonus"], "supports": EG["supports"]}
+
+
+## A scout reveals the enemy formation for this wave (run cash). Fieldcraft makes scouting cheaper.
+func scout_cost() -> int:
+	var SC: Dictionary = RUN["scout"]
+	return maxi(1, int(SC["base"]) + int(SC["per_10"]) * ((wave - 1) / 10) - Supply.rank(acct, "fieldcraft"))
+
+
+func scout() -> bool:
+	if scouted or state != "plan" or gold < scout_cost():
+		return false
+	gold -= scout_cost()
+	scouted = true
+	return true
+
+
 func _weighted(prng: RandomNumberGenerator, units: Array, w: Dictionary, ri: int) -> int:
 	var ws: Array = []
 	var tot := 0.0
@@ -858,7 +919,7 @@ func finish_wave(out) -> Dictionary:
 		king_dead = bool(out.get("king_dead", false))
 	var lost := 0
 	var shel := Supply.sheltered(db, acct, self)
-	var heal_k := float(Supply.caps(db, acct)["heal"])
+	var heal_k := float(Supply.caps(db, acct)["heal"]) + origin_heal
 	var healed := 0
 	last_losses.clear()
 	for sid in res:
@@ -889,10 +950,12 @@ func finish_wave(out) -> Dictionary:
 			board.bench(int(s["sid"]))
 			stacks.erase(s)
 	camp -= camp_hit
+	var army_lost := troops_total() <= 0 and not (out is DeckSim)
 	var W: Dictionary = wave_def(wave)
 	var report := {"wave": wave, "army": W["army"], "boss": W["boss"], "camp_dmg": camp_hit, "lost": lost, "stacks": res, "gold": 0, "king_dead": king_dead,
 		"healed": healed, "food": last_food.duplicate(), "unsheltered": stacks.size() - shel.size()}
-	if camp <= 0 or king_dead:
+	report["army_lost"] = army_lost
+	if camp <= 0 or king_dead or army_lost:
 		camp = maxi(0, camp)
 		state = "over"  # won_run stays true if the campaign was already won (a fall in Endless)
 		history.append(report)
@@ -939,6 +1002,7 @@ func finish_wave(out) -> Dictionary:
 	_roll_shop()
 	press = false
 	next_mult = 1.0
+	scouted = false
 	pending_camp = true
 	return report
 

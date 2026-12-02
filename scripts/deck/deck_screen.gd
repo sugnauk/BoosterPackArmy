@@ -159,10 +159,10 @@ func _build_ui() -> void:
 	camp_box.add_theme_constant_override("separation", 2)
 	camp_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ph.add_child(camp_box)
-	hud["camp"] = UIKit.chip("heart", "", 17)
+	hud["camp"] = UIKit.chip("crown", "", 17)
 	camp_box.add_child(hud["camp"])
 	camp_bar = UIKit.bar("red", 9)
-	camp_bar.max_value = float(db.deck_run["camp_hp"])
+	camp_bar.visible = false
 	camp_box.add_child(camp_bar)
 	hud["troops"] = UIKit.chip("sword", "", 17)
 	ph.add_child(hud["troops"])
@@ -241,6 +241,10 @@ func _build_ui() -> void:
 	fr.add_child(hud["foes"])
 	hud["lanes"] = UIKit.chip("danger", "", 14)
 	fr.add_child(hud["lanes"])
+	var scb := UIKit.style(UIKit.button("Scout", _scout, 14, Vector2(inner, 40)), "good")
+	scb.name = "Scout"
+	hud["scout"] = scb
+	nv.add_child(scb)
 	boss_box = PanelContainer.new()
 	boss_box.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(10, 6, 10, 8), Color(1.0, 0.55, 0.5)))
 	nv.add_child(boss_box)
@@ -350,7 +354,7 @@ func _refresh() -> void:
 	var W := run.next_wave()
 	var F: Dictionary = db.deck_f[W["army"]]
 	var ri := DeckCards.rar_i(W["rarity"])
-	top_lbl.text = "Wave %d/%d   Cash $%d   Camp %d/%d   Troops %d" % [run.wave, int(db.deck_run["waves"]), run.gold, run.camp, int(db.deck_run["camp_hp"]), run.troops_total()]
+	top_lbl.text = "Wave %d/%d   Cash $%d   Army %d" % [run.wave, int(db.deck_run["waves"]), run.gold, run.troops_total()]
 	var t := "NEXT: %s (%s, %s)\n%s. %s: %s\nAbout %d troops in %d lanes." % [F["variants"][ri], F["name"], W["rarity"], F["commander"] if W["boss"] != "" else F["era"].capitalize(),
 		F["mech_name"], F["mech_desc"], int(W["troops"]), W["lanes"].size()]
 	if W["boss"] == "lane":
@@ -374,8 +378,7 @@ func _refresh() -> void:
 			kind = "boss"
 		(pip_rects[i] as TextureRect).texture = UIKit.tex("res://assets/gen/ui/pip_%s.png" % kind)
 	UIKit.chip_set(hud["gold"], "$%d" % run.gold)
-	UIKit.chip_set(hud["camp"], "%d / %d" % [run.camp, int(db.deck_run["camp_hp"])])
-	camp_bar.value = run.camp
+	UIKit.chip_set(hud["camp"], "Army %d" % run.troops_total())
 	UIKit.chip_set(hud["troops"], str(run.troops_total()))
 	var cmd_path := "res://assets/gen/deck/%s_cmd.png" % W["army"]
 	if ResourceLoader.exists(cmd_path):
@@ -395,8 +398,29 @@ func _refresh() -> void:
 			names.append(db.deck_f[a]["name"])
 		foe_sub.text = "Endless host: " + ", ".join(names)
 	foe_mech.text = "[color=#f2c860][b]%s.[/b][/color] %s" % [F["mech_name"], F["mech_desc"]]
-	UIKit.chip_set(hud["foes"], "%d troops" % int(W["troops"]))
-	UIKit.chip_set(hud["lanes"], "%d lanes" % W["lanes"].size())
+	if run.scouted:
+		var EF := run.enemy_formation(W)
+		var cats := {}
+		var flanks := 0
+		for c in EF["companies"]:
+			var ct := DeckCards.cat(db, c["card"])
+			cats[ct] = int(cats.get(ct, 0)) + int(c["n"])
+			if str(c["plan"]).begins_with("flank"):
+				flanks += 1
+		var parts: Array = []
+		for ct in cats:
+			parts.append("%d %s" % [int(cats[ct]), ct])
+		UIKit.chip_set(hud["foes"], "%d troops" % int(W["troops"]))
+		UIKit.chip_set(hud["lanes"], "%d flanking" % flanks)
+		foe_mech.text += "\n[color=#9a9488]Scouted: %s. Supports: +%d%% ATK/HP.[/color]" % [", ".join(parts), int(round((float(EF["bonus"]) - 1.0) * 100))]
+		(hud["scout"] as Button).visible = false
+	else:
+		UIKit.chip_set(hud["foes"], "? troops")
+		UIKit.chip_set(hud["lanes"], "fog of war")
+		var sb: Button = hud["scout"]
+		sb.visible = true
+		sb.text = "Send a scout ($%d)" % run.scout_cost()
+		sb.disabled = run.gold < run.scout_cost() or run.state != "plan"
 	boss_box.visible = W["boss"] != ""
 	if W["boss"] == "lane":
 		boss_lbl.text = "%s charges down the red lane. Wall it off." % F["commander"]
@@ -738,7 +762,7 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	var fell := run.state == "over"
 	var title := "WAVE %d CLEARED" % int(rep.get("wave", run.wave))
 	if fell:
-		title = "THE KING HAS FALLEN" if rep.get("king_dead", false) else "THE CAMP HAS FALLEN"
+		title = "THE KING HAS FALLEN" if rep.get("king_dead", false) else "YOUR ARMY IS DESTROYED"
 	elif rep.get("victory", false):
 		title = "THE CAMPAIGN IS WON"
 	var v := _overlay_panel(title, 900.0, Color(0.55, 0.55, 0.6) if fell else Color(-1, 0, 0))
@@ -747,7 +771,8 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	chips.add_theme_constant_override("separation", 6)
 	v.add_child(chips)
 	var cd := int(rep.get("camp_dmg", 0))
-	chips.add_child(UIKit.chip("heart", ("-%d camp  (%d left)" % [cd, run.camp]) if cd > 0 else "Camp unharmed", 16, UIKit.RED if cd > 0 else UIKit.GREEN))
+	if int(out.get("flank_hits", 0)) > 0 or int(out.get("flanked", 0)) > 0:
+		chips.add_child(UIKit.chip("danger", "Flank hits %d / taken %d" % [int(out.get("flank_hits", 0)), int(out.get("flanked", 0))], 16, UIKit.GOLD))
 	chips.add_child(UIKit.chip("gold", "+$%d cash" % int(rep.get("gold", 0)), 16, UIKit.GOLD, "gold"))
 	chips.add_child(UIKit.chip("skull", "%d troops lost" % int(rep.get("lost", 0)), 16, UIKit.DIM))
 	chips.add_child(UIKit.chip("crown", "King: %d kills" % int(out.get("king_kills", 0)), 16, UIKit.GOLD))
@@ -780,8 +805,7 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 		var gl := UIKit.label("Growth: " + ", ".join(rep["growth"].slice(0, 6)), 13, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
 		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(gl)
-	if int(rep.get("repaired", 0)) > 0:
-		v.add_child(UIKit.label("Your engineers repair the palisade: camp +%d." % int(rep["repaired"]), 14, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
+
 	if not sids.is_empty():
 		var mvp: Dictionary = res[sids[0]]
 		v.add_child(UIKit.label("MVP: %s, %d damage, %d kills" % [mvp["name"], int(mvp["stat"]["dmg"]), int(mvp["kills"])], 15, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
@@ -892,6 +916,13 @@ func _leave_shop() -> void:
 		_open_camp()
 	else:
 		_open_pack_flow()
+
+
+func _scout() -> void:
+	if run.scout():
+		Sound.sfx("horn", -8.0)
+		_toast("Your scouts return: the enemy line is mapped.")
+		_changed()
 
 
 func _toggle_shelter() -> void:

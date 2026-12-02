@@ -1,10 +1,10 @@
 class_name DeckField
 extends Node2D
-## The deckbuilder's battlefield on the survival engine. Between waves it shows your formation standing on its plots in
-## front of the palisade; during a wave you play the KING: walk, fight, block, parry and dodge, and command your retinue
-## (one squad that marches with you). Every other squad holds its plot and fights whatever comes into reach. Enemies of
-## the wave's army march down their lanes toward the camp; any that cross the palisade cost camp HP. If the king falls,
-## the run is lost.
+## The deckbuilder's battlefield on the survival engine: a stand-off. Between waves your formation stands on its plots
+## facing the enemy line across no-man's-land (hidden in fog unless you paid a scout). When the wave starts the grid
+## fades away and both armies go all out: companies advance, archers skirmish, fast units on the ends of a line ride
+## round the flank and hit from the side or rear (sim.gd line mode). You play the KING and command your retinue. The
+## wave is won when the enemy army is destroyed; the run is lost if the king falls or your whole army is wiped out.
 
 signal finished(out: Dictionary)
 signal menu_requested
@@ -59,6 +59,8 @@ var paused := false
 var touch_mode := false
 var view_rect := Rect2(0, 0, 800, 600)  # screen area the planning camera fits the field into
 var king_dead := false
+var army_lost := false
+var enemy_comp_info: Array = []  # for the planning preview: {card, n, post, plan}
 var torches: Array = []
 # HUD
 var hud: CanvasLayer
@@ -154,6 +156,9 @@ func rebuild() -> void:
 	if state == "plan" and map_key_fit != map_key:
 		map_key_fit = map_key
 		fit_plan_camera()
+	if state == "plan":
+		plots_layer.modulate.a = 1.0
+		plan_layer.modulate.a = 1.0
 	plots_layer.queue_redraw()
 	plan_layer.queue_redraw()
 
@@ -196,14 +201,7 @@ func _build_terrain() -> void:
 	mmi.texture = UIKit.lit_tex("res://assets/gen/props/%s.png" % R["tree"])
 	mmi.z_index = 3
 	terrain.add_child(mmi)
-	# the palisade across the field, the camp behind it, the enemy's banners at the far end
-	var pal := Node2D.new()
-	pal.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	pal.z_index = 2
-	var py := map.march_y * FLAT
-	var pw := map.size_px().x
-	pal.draw.connect(func(): pal.draw_texture_rect(UIKit.tex("res://assets/gen/ui/field_palisade.png"), Rect2(Vector2(0, py - 10), Vector2(pw, 16)), true, Color(0.9, 0.85, 0.8)))
-	terrain.add_child(pal)
+	# the king's command post and tents behind your line; the enemy's banners along their rear
 	var gate := map.gate()
 	for k in 3:
 		var tent := Sprite2D.new()
@@ -214,11 +212,12 @@ func _build_terrain() -> void:
 		terrain.add_child(tent)
 	var Fe: Dictionary = db.deck_f[wave_info["army"]]
 	var fc: Array = Fe["colors"][0]
-	for l in map.lanes:
+	var nb := maxi(2, map.cols / 5)
+	for k in nb:
 		var ban := Sprite2D.new()
 		ban.texture = UIKit.lit_tex("res://assets/gen/props/warlord_tent.png")
 		ban.offset = Vector2(0, -12)
-		ban.position = g(Vector2(map.col_x(int(l)), 14.0))
+		ban.position = g(Vector2(map.col_x(map.c_min + (map.cols - 1) * (k + 0.5) / nb), maxf(16.0, map.top_pad - 14.0)))
 		ban.modulate = Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.3)
 		ban.z_index = 2
 		terrain.add_child(ban)
@@ -319,7 +318,6 @@ func _build_sim() -> void:
 		sim.anchor[i] = sim.pos[i]
 		if steppe:
 			sim.speed[i] *= 1.1
-	sim.update_flow(map.gate())
 	gen = GeneralCtl.new()
 	gen.setup(sim, db, Progress.loadout(b), str(b.get("gen_class", "warlord")))
 	gen.auto_attack = bool(Game.p["settings"].get("auto_attack", touch_mode))
@@ -345,6 +343,8 @@ func _build_sim() -> void:
 	boss = -1
 	boss_spawned = false
 	king_dead = false
+	army_lost = false
+	_preview_enemy()
 
 
 func _king_sprite() -> String:
@@ -380,10 +380,10 @@ func _env() -> void:
 ## Frame the whole field, from the enemy's banners to the camp, inside `view_rect` (screen space).
 func fit_plan_camera() -> void:
 	var vs := get_viewport_rect().size
-	var top := maxf(0.0, map.field_px - 140.0)
+	var top := maxf(0.0, map.top_pad - 30.0)
 	var bottom := map.march_y + 70.0
-	var x0 := map.col_x(map.c_min) - map.colw * 2.0
-	var x1 := map.col_x(map.c_max) + map.colw * 2.0
+	var x0 := map.flank_x(true) - map.colw
+	var x1 := map.flank_x(false) + map.colw
 	var wpx := x1 - x0
 	var hpx := (bottom - top) * FLAT
 	var z := clampf(minf(view_rect.size.x / wpx, view_rect.size.y / hpx), 0.35, 3.2)
@@ -398,9 +398,13 @@ func start_battle() -> void:
 	state = "intro"
 	intro_t = 2.6
 	t = 0.0
-	sim.march = true
+	sim.march = false
 	squads_start_snapshot()
-	_plan_spawns()
+	_deploy_lines()
+	# the grid fades away: just the field and the two armies
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(plots_layer, "modulate:a", 0.0, 0.4)
+	tw.tween_property(plan_layer, "modulate:a", 0.0, 0.4)
 	var Fe: Dictionary = db.deck_f[wave_info["army"]]
 	var ri := DeckCards.rar_i(wave_info["rarity"])
 	_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
@@ -522,7 +526,7 @@ func _process(delta: float) -> void:
 	if state == "intro":
 		intro_t -= dt
 		var k := clampf(1.0 - intro_t / 2.6, 0.0, 1.0)
-		var top := g(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), 80.0))
+		var top := g(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh))
 		var kp := g(sim.pos[0])
 		cam.zoom = cam.zoom.lerp(Vector2(2.1, 2.1), dt * 2.0)
 		cam.position = top.lerp(kp, smoothstep(0.25, 1.0, k))
@@ -532,7 +536,8 @@ func _process(delta: float) -> void:
 		top_layer.queue_redraw()
 		if intro_t <= 0.0:
 			state = "battle"
-			_toast("Lead your retinue (1-4). Everyone else holds the line. If the king falls, all is lost." if run.retinue_sid() >= 0 else "You lead alone. Your squads hold the line. If the king falls, all is lost.", UIKit.GOLD)
+			sim.line_freeze = false
+			_toast("CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. If the king falls, all is lost.", UIKit.GOLD)
 		return
 	if state != "battle":
 		return
@@ -563,31 +568,11 @@ func _process(delta: float) -> void:
 				shake = maxf(shake, 4.0)
 			"dodge":
 				Sound.sfx("whoosh", -8.0, 0.2)
-	_spawn_tick()
 	sim.step(dt)
 	_flow_t -= dt
 	if _flow_t <= 0.0:
 		_flow_t = 0.5
 		sim.update_flow(sim.pos[0], 24)
-	# a boss at the palisade batters it: 1 camp HP every 5 seconds
-	if boss >= 0 and sim.alive[boss] == 1 and sim.boss_info.get(boss, {}).get("siege", false):
-		siege_t += dt
-		if siege_t >= 5.0:
-			siege_t = 0.0
-			leaked += float(db.deck_run["camp_dmg_per"])
-			fx.number(sim.pos[boss], "-1 CAMP", UIKit.RED)
-			Sound.sfx("drum", 0.0)
-			shake = maxf(shake, 4.0)
-			_toast("%s batters the palisade!" % boss_name, UIKit.RED)
-	for i in sim.leaks:
-		var per := float(sim.get_meta("per_%d" % i, enemy_per)) if sim.has_meta("per_%d" % i) else enemy_per
-		if i == boss:
-			per = float(B["boss_leak"]) * float(db.deck_run["camp_dmg_per"])
-			boss = -2
-		leaked += per
-		fx.number(sim.pos[i], "-CAMP", UIKit.RED)
-		Sound.sfx("alarm", -4.0)
-		shake = maxf(shake, 3.0)
 	sim.leaks.clear()
 	_events()
 	render.gen_frame = gen.frame
@@ -601,35 +586,43 @@ func _process(delta: float) -> void:
 	if _hud_t <= 0.0:
 		_hud_t = 0.1
 		_refresh_hud()
-	# the end of the wave
+	# the end of the wave: last army standing
 	if sim.general_dead and not king_dead:
 		king_dead = true
 		_toast("THE KING HAS FALLEN", UIKit.RED)
 		Sound.sfx("defeat", 0.0)
 		end_t = 1.2
-	elif run.camp - camp_damage() <= 0 and end_t < 0.0:
-		_toast("The camp is overrun!", UIKit.RED)
-		end_t = 1.0
-	elif _all_spawned() and sim.monsters_alive() == 0 and end_t < 0.0:
+	elif end_t < 0.0 and t > 1.0 and allies_alive() == 0:
+		army_lost = true
+		_toast("YOUR ARMY IS DESTROYED", UIKit.RED)
+		Sound.sfx("defeat", 0.0)
+		end_t = 1.2
+	elif end_t < 0.0 and sim.monsters_alive() == 0:
 		end_t = 0.9
 		Sound.sfx("victory", -2.0)
-	elif t > float(B["timeout"]) and end_t < 0.0:
-		# out of time: stragglers near the palisade storm it; the rest, stuck far out on the field, withdraw
-		var stormed := 0
+	elif not sim.line_hunt and t > float(B.get("hunt_t", 45.0)):
+		sim.line_hunt = true
+		_toast("ALL-OUT ATTACK! Every company hunts the enemy.", UIKit.GOLD)
+		Sound.sfx("horn", -2.0)
+	elif end_t < 0.0 and t > float(B.get("line_timeout", 240.0)):
 		for i in sim.n:
 			if sim.team[i] == 1 and sim.alive[i] == 1:
-				if sim.pos[i].y >= sim.march_y - 140.0 or i == boss:
-					sim.leaks.append(i)
-					stormed += 1
-				else:
-					sim.alive[i] = 0
-					sim.flags[i] |= BattleSim.F_GONE
-		_toast("Out of time: the rest storm the palisade." if stormed > 0 else "Out of time: the last stragglers withdraw.", UIKit.RED if stormed > 0 else UIKit.INK)
+				sim.alive[i] = 0
+				sim.flags[i] |= BattleSim.F_GONE
+		_toast("The last of the enemy flee the field.", UIKit.INK)
 		end_t = 0.5
 
 
+func allies_alive() -> int:
+	var c := 0
+	for i in range(1, sim.n):
+		if sim.team[i] == 0 and (sim.alive[i] == 1 or (sim.flags[i] & (BattleSim.F_REASM | BattleSim.F_RISE)) and not (sim.flags[i] & BattleSim.F_GONE)):
+			c += 1
+	return c
+
+
 func camp_damage() -> int:
-	return int(ceil(leaked / float(db.deck_run["camp_dmg_per"]) - 0.0001))
+	return 0  # stand-off battles don't touch the camp
 
 
 func _finish() -> void:
@@ -669,7 +662,8 @@ func results() -> Dictionary:
 		out[int(S["sid"])] = {"troops": maxi(0, n), "lost": lost, "kills": kills,
 			"stat": {"dmg": float(sim.squad_dealt.get(si, 0.0)), "heal": float(sim.squad_heal.get(si, 0.0)), "absorbed": 0.0, "horn": {}},
 			"name": S["name"]}
-	return {"stacks": out, "camp_dmg": camp_damage(), "king_dead": king_dead, "king_kills": sim.gen_kills, "time": t}
+	return {"stacks": out, "camp_dmg": camp_damage(), "king_dead": king_dead, "army_lost": army_lost, "king_kills": sim.gen_kills, "time": t,
+		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1]}
 
 
 # ------------------------------------------------------------------ events and feel
@@ -692,6 +686,9 @@ func _events() -> void:
 			"boom":
 				fx.boom(ev["pos"], float(ev["r"]), int(ev["kind"]))
 				shake = maxf(shake, 2.0)
+			"flanked":
+				fx.number(ev["pos"], "FLANKED!", UIKit.GOLD if int(ev["team"]) == 1 else UIKit.RED)
+				Sound.sfx("horn", -12.0, 0.1, 1.3)
 			"death":
 				if sounds < 3:
 					Sound.sfx("death", -12.0)
@@ -779,22 +776,16 @@ func _draw_plots() -> void:
 func _draw_plan() -> void:
 	if map == null:
 		return
-	plots_layer.modulate.a = 1.0 if state == "plan" else 0.45
 	if state == "plan":
-		# where each enemy lane comes in
-		for l in wave_info.get("lanes", []):
-			var lx := map.col_x(int(l))
-			plan_layer.draw_rect(Rect2(Vector2(lx - map.colw, 0), Vector2(map.colw * 2.0, map.field_px * FLAT)), Color(1, 0.3, 0.2, 0.07))
-			plan_layer.draw_rect(Rect2(Vector2(lx - 1.5, map.field_px * FLAT - 14), Vector2(3, 10)), Color(1, 0.35, 0.25, 0.8))
-		# open lanes beside the board leak straight into the camp
-		for l in wave_info.get("lanes", []):
-			if int(l) < 0 or int(l) >= run.board.cols:
-				for r in run.board.rows:
-					plan_layer.draw_rect(trect(Vector2i(int(l), r), 3.0), Color(0.9, 0.2, 0.1, 0.25))
+		_draw_routes()
+		if run.scouted:
+			_draw_enemy_preview()
+		else:
+			_draw_fog()
 		if wave_info.get("boss", "") == "lane" and wave_info.has("boss_lane"):
 			var bx: int = wave_info["boss_lane"]
 			var x := map.col_x(bx)
-			plan_layer.draw_rect(Rect2(Vector2(x - map.colw * 1.0, 0), Vector2(map.colw * 2.0, map.march_y * FLAT)), Color(1, 0.15, 0.1, 0.18))
+			plan_layer.draw_rect(Rect2(Vector2(x - map.colw * 1.0, map.top_pad * FLAT), Vector2(map.colw * 2.0, (map.march_y - map.top_pad) * FLAT)), Color(1, 0.15, 0.1, 0.18))
 		if wave_info.get("boss", "") == "area":
 			for a in wave_info.get("area", []):
 				plan_layer.draw_rect(trect(Vector2i(int(a[0]), int(a[1])), 3.0), Color(1, 0.2, 0.15, 0.35))
@@ -888,7 +879,16 @@ func _gather_input() -> Dictionary:
 ## The scripted king for tests and bots: holds near the middle of the line, fights what comes close, falls back when hurt.
 func _auto_input() -> Dictionary:
 	var kp := sim.pos[0]
+	# the autopilot king rides just behind his army's centre
 	var home := Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.row_y(run.board.rows) + 8.0)
+	var cen := Vector2.ZERO
+	var nc := 0
+	for i in range(1, sim.n):
+		if sim.team[i] == 0 and sim.alive[i] == 1:
+			cen += sim.pos[i]
+			nc += 1
+	if nc > 0:
+		home = cen / nc + Vector2(0, 50.0)
 	var mv := Vector2.ZERO
 	var aim := Vector2.ZERO
 	var tap := false
@@ -1170,10 +1170,8 @@ func _refresh_hud() -> void:
 		btn[c].visible = ret >= 0
 	wave_lbl.text = "WAVE %d" % run.wave
 	var left := sim.monsters_alive()
-	for gp in groups:
-		left += int(gp["count"])
 	UIKit.chip_set(foes_chip, "%d foes" % int(round(left * enemy_per)))
-	UIKit.chip_set(camp_chip, "Camp %d" % maxi(0, run.camp - camp_damage()))
+	UIKit.chip_set(camp_chip, "Army %d" % _army_troops())
 	boss_box.visible = boss >= 0 and sim.alive[boss] == 1
 	if boss_box.visible:
 		boss_lbl.text = boss_name
@@ -1267,3 +1265,198 @@ func _banner(title: String, sub: String) -> void:
 	tw.tween_interval(2.2)
 	tw.tween_property(banner, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(func(): banner.visible = false)
+
+
+# ------------------------------------------------------------------ the stand-off: both lines, plans, routes, fog
+## How a company fights, from its unit type and where it stands: fast units on the outer quarter of the line ride round
+## that flank; archers skirmish; supports follow the melee; everyone else advances.
+func plan_of(card: Dictionary, tile_x: int, cols: int) -> String:
+	var FL: Array = B.get("flankers", [])
+	if FL.has(DeckCards.body(db, card)):
+		var q := maxi(1, int(ceil(cols * 0.25)))
+		if tile_x < q:
+			return "flank_l"
+		if tile_x >= cols - q:
+			return "flank_r"
+		return "advance"
+	if DeckCards.cat(db, card) in ["support", "economy"]:
+		return "support"
+	if int(DeckCards.stats(db, card)["rng"]) >= 3:
+		return "skirmish"
+	return "advance"
+
+
+## A flank ride: out to the open ground past the end of the lines, forward past the enemy's rear rank, then in.
+func route(tm: int, plan: String, from: Vector2) -> Array:
+	if not plan.begins_with("flank"):
+		return []
+	var left := plan == "flank_l"
+	var fx_ := map.flank_x(left)
+	var back := (map.top_pad - 8.0) if tm == 0 else (map.march_y + 12.0)
+	var inner := map.col_x(map.c_min + 1) if left else map.col_x(map.c_max - 1)
+	return [Vector2(fx_, from.y + (-24.0 if tm == 0 else 24.0)), Vector2(fx_, back), Vector2(inner, back)]
+
+
+## The enemy formation as it will stand (for the scouted preview and for deployment).
+func _preview_enemy() -> void:
+	enemy_comp_info.clear()
+	var F: Dictionary = map.formation
+	for c in F.get("companies", []):
+		enemy_comp_info.append({"card": c["card"], "n": int(c["n"]), "post": map.enemy_post(c["tile"]), "plan": str(c["plan"])})
+
+
+## Both armies take the field as companies: yours from your plots, theirs from their formation.
+func _deploy_lines() -> void:
+	sim.line_mode = true
+	sim.line_hunt = false
+	sim.line_freeze = true
+	sim.line_engage = float(B.get("line_engage", 160.0))
+	sim.facing = B.get("facing", sim.facing)
+	sim.comps.clear()
+	sim.unit_comp.clear()
+	sim.flank_hits = [0, 0]
+	# your companies (the retinue stays with the king)
+	var by_squad := {}
+	for i in range(1, sim.n):
+		if sim.team[i] == 0 and sim.squad[i] >= 0 and sim.posted.has(sim.squad[i]):
+			if not by_squad.has(sim.squad[i]):
+				by_squad[sim.squad[i]] = []
+			by_squad[sim.squad[i]].append(i)
+	for si in by_squad:
+		var S: Dictionary = squads[si]
+		var post := map.post(S["tile"])
+		var plan := plan_of(S["card"], int(S["tile"].x), map.cols)
+		sim.add_company(0, by_squad[si], plan, route(0, plan, post), post)
+	# the enemy line
+	var stat := float(db.deck_run.get("enemy_stat", 1.0)) * float(B.get("enemy_k", 1.0)) * float(wave_info.get("stat", 1.0))
+	var F: Dictionary = map.formation
+	enemy_bonus = float(F.get("bonus", 1.0))
+	stat *= enemy_bonus
+	var troop_sum := 0
+	for c in F.get("companies", []):
+		troop_sum += int(c["n"])
+	enemy_per = maxf(1.0, ceil(float(troop_sum) / float(B["cap_enemy"])))
+	groups.clear()
+	for ci in enemy_comp_info:
+		var cnt := maxi(1, int(ceil(int(ci["n"]) / enemy_per)))
+		var per := float(int(ci["n"])) / cnt
+		var sq := DeckCards.sim_squad(db, ci["card"], per, stat)
+		sq["speed"] = float(sq["speed"]) * float(db.deck_run["enemy_speed"]) * 1.25
+		var post: Vector2 = ci["post"]
+		var cols := clampi(int(ceil(sqrt(cnt * 1.6))), 1, 7)
+		var rws := int(ceil(cnt / float(cols)))
+		var ids: Array = []
+		for k in cnt:
+			var off := Vector2((k % cols - (cols - 1) / 2.0) * 6.0, (k / cols - (rws - 1) / 2.0) * 5.0)
+			var i := sim.spawn_deck_enemy(sq, post + off)
+			sim.face[i] = 1.0
+			sim.set_meta("per_%d" % i, per)
+			ids.append(i)
+			spawned += 1
+		enemy_soldiers += cnt
+		sim.add_company(1, ids, str(ci["plan"]), route(1, str(ci["plan"]), post), post)
+	boss_due = -1.0
+	if str(wave_info.get("boss", "")) != "":
+		_spawn_boss()
+
+
+func _army_troops() -> int:
+	var n := 0.0
+	for si in squads:
+		var S: Dictionary = squads[si]
+		for i in range(1, sim.n):
+			if sim.team[i] == 0 and sim.squad[i] == si and sim.alive[i] == 1:
+				n += float(S["per"])
+	return int(round(n))
+
+
+func _arrow(pts: Array, col: Color, dashed := false) -> void:
+	if pts.size() < 2:
+		return
+	for k in pts.size() - 1:
+		var a: Vector2 = g(pts[k])
+		var b2: Vector2 = g(pts[k + 1])
+		if dashed:
+			var L := a.distance_to(b2)
+			var n := int(L / 8.0)
+			for j in n:
+				if j % 2 == 0:
+					plan_layer.draw_line(a.lerp(b2, j / float(maxi(1, n))), a.lerp(b2, (j + 1) / float(maxi(1, n))), col, 2.0)
+		else:
+			plan_layer.draw_line(a, b2, col, 2.0)
+	var e: Vector2 = g(pts[-1])
+	var d: Vector2 = (e - g(pts[-2])).normalized()
+	plan_layer.draw_colored_polygon(PackedVector2Array([e + d * 5.0, e - d * 3.0 + d.orthogonal() * 4.0, e - d * 3.0 - d.orthogonal() * 4.0]), col)
+
+
+## Your companies' routes: straight at the enemy, or round the flank.
+func _draw_routes() -> void:
+	var ret := run.retinue_sid()
+	for d in run.deployed():
+		if int(d["sid"]) == ret:
+			continue
+		var post := map.post(d["tile"])
+		var plan := plan_of(d["card"], int(d["tile"].x), map.cols)
+		var pts: Array = [post]
+		var col := Color(0.6, 0.95, 0.6, 0.55)
+		match plan:
+			"flank_l", "flank_r":
+				pts.append_array(route(0, plan, post))
+				col = Color(1.0, 0.85, 0.3, 0.8)
+			"skirmish":
+				pts.append(Vector2(post.x, map.field_px - map.gap * 0.45))
+				col = Color(0.6, 0.85, 1.0, 0.5)
+			"support":
+				pts.append(post + Vector2(0, -28.0))
+				col = Color(0.8, 0.8, 0.8, 0.4)
+			_:
+				pts.append(Vector2(post.x, map.enemy_front + 6.0))
+		_arrow(pts, col)
+
+
+## The fog over the enemy's side of the field (pay a scout to lift it).
+func _draw_fog() -> void:
+	var w := map.size_px().x
+	var bot := map.enemy_front + map.gap * 0.35
+	plan_layer.draw_rect(Rect2(Vector2(0, 0), Vector2(w, bot * FLAT)), Color(0.72, 0.74, 0.78, 0.82))
+	var tt := Time.get_ticks_msec() / 1000.0
+	for k in 60:
+		var x := fposmod(k * 97.3 + tt * (6.0 + k % 5), w + 80.0) - 40.0
+		var y := fposmod(k * 53.1, bot) * FLAT
+		plan_layer.draw_circle(Vector2(x, y), 18.0 + (k % 4) * 6.0, Color(0.85, 0.87, 0.9, 0.35))
+	for k in 20:
+		var x2 := fposmod(k * 131.7 - tt * 5.0, w + 80.0) - 40.0
+		plan_layer.draw_circle(Vector2(x2, bot * FLAT), 26.0, Color(0.8, 0.82, 0.86, 0.5))
+	var f := UIKit.font("bold")
+	var txt := "FOG OF WAR: send a scout to see their army"
+	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var p := Vector2(w / 2.0 - tw / 2.0, (map.enemy_front - map.rowh) * FLAT)
+	plan_layer.draw_string_outline(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
+	plan_layer.draw_string(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.95, 0.85))
+
+
+## Scouted: the enemy companies standing in their formation, and their flank routes.
+func _draw_enemy_preview() -> void:
+	var f := UIKit.font("bold")
+	for ci in enemy_comp_info:
+		var st := DeckCards.stats(db, ci["card"])
+		var path: String = st["sprite"]
+		var post: Vector2 = ci["post"]
+		if ResourceLoader.exists(path):
+			var tex: Texture2D = UIKit.tex(path)
+			var hh := float(tex.get_height())
+			var tn: Array = st["tint"]
+			var tc := Color(float(tn[0]), float(tn[1]), float(tn[2]))
+			for k in mini(6, maxi(1, int(ci["n"]) / 3)):
+				var off := Vector2((k % 3 - 1) * 7.0, (k / 3) * 5.0 - 3.0)
+				var gp := g(post + off)
+				plan_layer.draw_texture_rect_region(tex, Rect2(gp - Vector2(hh / 2.0, hh), Vector2(-hh, hh)), Rect2(0, 0, hh, hh), tc)
+		var txt := str(int(ci["n"]))
+		var gp2 := g(post) + Vector2(-6, -20)
+		plan_layer.draw_string_outline(f, gp2, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color(0, 0, 0))
+		plan_layer.draw_string(f, gp2, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 0.75, 0.7))
+		if str(ci["plan"]).begins_with("flank"):
+			var pts: Array = [post]
+			pts.append_array(route(1, str(ci["plan"]), post))
+			_arrow(pts, Color(1.0, 0.35, 0.3, 0.8), true)
+

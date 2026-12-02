@@ -77,6 +77,10 @@ func _ready() -> void:
 			arch = int(s["sid"])
 	var A := ds.affect(ds.run.stack(arch)["card"], ds.run.board.tile_of(arch), arch)
 	check(A["reach"].size() > 0, "a selected archer shows its attack reach")
+	ds.run.gold = 20
+	ds._scout()
+	await frames(1)
+	check(ds.run.scouted and ds.field.enemy_comp_info.size() > 0, "a scout reveals the enemy formation")
 	# the styles panel and the shop
 	check(ds.army_lbl.text.find("Cash next wave") >= 0, "the panel shows next wave's cash")
 	check(ds.supply_lbl.text.find("FOOD") >= 0 and ds.supply_lbl.text.find("CAPACITY") >= 0, "the supply forecast shows food (consumed) and the capacities")
@@ -115,7 +119,15 @@ func _ready() -> void:
 	ds.field.fixed_dt = 0.05
 	ds._start_wave()
 	check(ds.tally_t >= 0.0, "START WAVE plays the tally first")
+	check(ds.field.enemy_comp_info.size() > 0, "the enemy army is drawn up across the field")
 	ds._tally_done()
+	check(ds.field.sim.line_mode and ds.field.sim.comps.size() > 1, "both armies take the field as companies")
+	var teams := {}
+	for C in ds.field.sim.comps:
+		teams[int(C["team"])] = true
+	check(teams.size() == 2, "the two lines face each other")
+	await get_tree().create_timer(0.6).timeout
+	check(ds.field.plots_layer.modulate.a < 0.5, "the grid disappears when the fight starts")
 	check(ds.run.state == "combat" and ds.field.state != "plan", "the wave starts on the battlefield")
 	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
 	var guard := 0

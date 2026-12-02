@@ -168,6 +168,16 @@ var rival_has_goal := false
 var posted := {}  # squad index -> true: holds its post (anchor) and ignores the general's commands
 var march := false  # enemies march toward the camp line instead of hunting the general
 var march_y := 0.0  # the camp line (world y); an enemy that crosses it leaks
+# ---- line battles (the deckbuilder's stand-off): both armies fight as companies that march, flank and charge
+var line_mode := false
+var line_hunt := false      # after a while every company hunts the nearest enemy anywhere
+var line_freeze := false    # both lines stand still (the wave's intro)
+var line_engage := 160.0    # how close an enemy must be before a soldier breaks ranks to fight it (aggressive)
+var comps: Array = []       # {team, ids, plan, wps, anchor, offs, speed, lock}
+var unit_comp := {}         # unit -> company index
+var facing := {"side": 1.4, "rear": 1.8, "front_dot": 0.35, "rear_morale": 0.06}
+var flank_hits := [0, 0]    # side and rear hits landed, by the attacking team
+var _flank_ev_t := 0.0
 var leaks: Array[int] = []  # enemies that reached the camp this step (cleared by the caller)
 var squad_dealt := {}
 var squad_kills := {}
@@ -832,6 +842,8 @@ func step(dt: float) -> void:
 	t += dt
 	frame += 1
 	_build_grid()
+	if line_mode:
+		_line_tick(dt)
 	for k in cmd_cd:
 		cmd_cd[k] = maxf(0.0, float(cmd_cd[k]) - dt)
 	for b in buffs:
@@ -1060,6 +1072,8 @@ func _think_ally(i: int, home: Vector2, md: int = -1) -> void:
 		engage = reach[i] + 20.0
 	if md == Mode.HOLD:
 		engage = reach[i] + 10.0 if role[i] == R_RANGED else (110.0 if posted.has(squad[i]) else 55.0)
+		if line_mode and posted.has(squad[i]):
+			engage = _line_r(i)
 	var center := pos[i]
 	if md == Mode.CHARGE:
 		center = charge_pt
@@ -1210,6 +1224,14 @@ func _monster(i: int, dt: float) -> void:
 	if (frame + i) % 8 == 0:
 		_think_monster(i)
 	var tg := target[i]
+	if line_mode and not (flags[i] & F_BOSS) and (tg < 0 or alive[tg] == 0):
+		# no enemy close enough: keep station in the company as it marches
+		var goal := anchor[i]
+		if pos[i].distance_to(goal) > 3.0:
+			_move(i, _steer(i, goal) * speed[i], dt)
+		else:
+			_move(i, Vector2.ZERO, dt)
+		return
 	if march:
 		if pos[i].y >= march_y - 6.0 and (flags[i] & F_BOSS):
 			# a boss doesn't slip through: it stops at the palisade and batters it until it's killed
@@ -1283,6 +1305,9 @@ func prime_dir(i: int) -> Vector2:
 
 
 func _think_monster(i: int) -> void:
+	if line_mode:
+		target[i] = nearest(pos[i], _line_r(i), 0)
+		return
 	var prefer := role[i] == M_FLANKER or role[i] == M_FLYER
 	var r := (200.0 if prefer else 110.0) * (0.7 if weather == "fog" else 1.0)
 	if march:
@@ -1428,6 +1453,8 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 			amount *= 1.0 - float(db.act["monsters"]["shield_crab"]["shield"])
 			if rng.randf() < 0.1:
 				_ev("shielded", {"pos": pos[i]})
+	if line_mode and src >= 0 and src != i and not (flags[i] & F_GENERAL):
+		amount *= _facing_mult(i, src)
 	if flags[i] & F_BOSS:
 		var B: Dictionary = boss_info.get(i, {})
 		if float(B.get("vuln", 0.0)) > 0.0:
@@ -1983,3 +2010,125 @@ func _allies() -> Array[int]:
 		if alive[i] == 1 and team[i] == 0:
 			out.append(i)
 	return out
+
+
+# ------------------------------------------------------------------ line battles (stand-off)
+## A company: its soldiers keep station on a moving anchor. plan: advance, skirmish, support, flank_l, flank_r.
+## `wps` are waypoints the anchor marches through first (a flank ride); after them it seeks the nearest enemy.
+func add_company(tm: int, ids: Array, plan: String, wps: Array, anchor_: Vector2) -> int:
+	var offs := {}
+	var sp := 9999.0
+	for i in ids:
+		offs[i] = pos[i] - anchor_
+		sp = minf(sp, speed[i])
+		anchor[i] = pos[i]
+		unit_comp[i] = comps.size()
+	comps.append({"team": tm, "ids": ids, "plan": plan, "wps": wps.duplicate(), "anchor": anchor_, "offs": offs,
+		"speed": maxf(20.0, sp * 0.95), "lock": plan.begins_with("flank") and not wps.is_empty()})
+	return comps.size() - 1
+
+
+## How close an enemy must be before this soldier breaks ranks: aggressive by default, short while riding a flank.
+func _line_r(i: int) -> float:
+	if line_hunt:
+		return 900.0
+	var ci: int = unit_comp.get(i, -1)
+	if ci >= 0 and bool(comps[ci]["lock"]):
+		return 30.0
+	if role[i] == R_RANGED or (team[i] == 1 and (role[i] == M_RANGED or role[i] == M_CASTER)):
+		return reach[i] + 40.0
+	return line_engage
+
+
+func _line_tick(dt: float) -> void:
+	for ci in comps.size():
+		var C: Dictionary = comps[ci]
+		var ids: Array = C["ids"]
+		var live: Array = []
+		for i in ids:
+			if alive[i] == 1:
+				live.append(i)
+		if live.is_empty():
+			continue
+		var engaged := false
+		var cen := Vector2.ZERO
+		for i in live:
+			cen += pos[i]
+			var tg := target[i]
+			if tg >= 0 and alive[tg] == 1 and pos[i].distance_to(pos[tg]) < reach[i] + 30.0:
+				engaged = true
+		cen /= live.size()
+		var tm := int(C["team"])
+		var foe := 1 - tm
+		var a: Vector2 = C["anchor"]
+		if line_freeze:
+			continue
+		if engaged and not bool(C["lock"]):
+			a = a.lerp(cen, minf(1.0, dt * 2.0))
+		else:
+			var wps: Array = C["wps"]
+			var goal := a
+			var go := true
+			if not wps.is_empty():
+				goal = wps[0]
+				if a.distance_to(goal) < 10.0:
+					wps.pop_front()
+					if wps.is_empty():
+						C["lock"] = false
+			else:
+				var j := nearest(a, 2000.0, foe)
+				if j < 0:
+					go = false
+				else:
+					goal = pos[j]
+					var plan := str(C["plan"])
+					if plan == "skirmish":
+						var rr := 9999.0
+						for i in live:
+							rr = minf(rr, reach[i])
+						if a.distance_to(goal) < rr * 0.85:
+							go = false
+					elif plan == "support":
+						var best := -1
+						var bd := 1e9
+						for k in comps.size():
+							var D: Dictionary = comps[k]
+							if int(D["team"]) == tm and str(D["plan"]) == "advance" and k != ci:
+								var dd := (D["anchor"] as Vector2).distance_squared_to(a)
+								if dd < bd:
+									bd = dd
+									best = k
+						if best >= 0:
+							goal = (comps[best]["anchor"] as Vector2) + Vector2(0, 40.0 if tm == 0 else -40.0)
+			if go:
+				a = a.move_toward(goal, float(C["speed"]) * dt)
+		C["anchor"] = a
+		for i in live:
+			anchor[i] = a + (C["offs"][i] as Vector2)
+
+
+## Hits from the side and rear hurt more: compare the attacker's direction with where the defender is facing (its
+## target, or its army's front when it has none).
+func _facing_mult(i: int, src: int) -> float:
+	var tg := target[i]
+	var fr: Vector2
+	if tg >= 0 and alive[tg] == 1 and tg != src:
+		fr = (pos[tg] - pos[i]).normalized()
+	elif tg == src:
+		return 1.0
+	else:
+		fr = Vector2(0, -1) if team[i] == 0 else Vector2(0, 1)
+	var dv := (pos[src] - pos[i]).normalized()
+	var d := fr.dot(dv)
+	var fd := float(facing["front_dot"])
+	if d >= fd:
+		return 1.0
+	flank_hits[team[src]] += 1
+	if d < -fd:
+		morale[i] = maxf(0.0, morale[i] - float(facing["rear_morale"]))
+		if t - _flank_ev_t > 0.7:
+			_flank_ev_t = t
+			_ev("flanked", {"pos": pos[i], "team": team[i]})
+		return float(facing["rear"])
+	return float(facing["side"])
+

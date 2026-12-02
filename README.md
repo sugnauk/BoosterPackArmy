@@ -34,21 +34,25 @@ stronger each time. Each wave:
    Support, Economy, Style (every card from one style), Elite (Rare+) and, late on, Mythic. Three are on offer each
    round; rerolling costs 2 gold, +1 each time. Bosses drop a premium booster (Rare or better). You can sell a stack for
    gold.
-2. **Set your formation.** The battle line in front of the palisade is a grid of plots: **20 wide by 10 deep** at the start,
+2. **Set your formation.** Your battle line is a grid of plots facing the enemy's line across no-man's-land: **20 wide by 10 deep** at the start,
    bought bigger 4 columns or 2 rows at a time (60 by 30 by the end game, and no cap in Endless). Every card is a squad;
    the same unit and rarity merges into one stack with no cap. Selecting a stack lights up the plots and allies it
    affects and its attack reach. Pick one stack as your **retinue**: it marches with the king and obeys Rally, Charge,
-   Hold and Retreat; every other squad holds its plot and fights whatever comes into reach. Or lead alone.
+   Hold and Retreat. Or lead alone. Arrows show each company's plan: straight at the enemy, or, for fast units
+   (cavalry, chariots, beasts) on the outer quarter of your line, a ride round the flank. The enemy is hidden in
+   **fog of war**: pay a **scout** (run cash) to see their formation and their flank riders before you commit.
 3. **The tally.** Press START WAVE and every effect is worked out, Balatro-style, into a final **Attack and Health** per
    troop for each stack: base card and rarity, then scaling (veterans), then buffer cards' **adds**, then their
    **multipliers**, then **style sets**, in board order. Each support card pulses and floats "+2 ATK" or "x1.5" over the
    stacks it boosts, then every stack shows its totals (tap to skip). The troops then spawn with exactly those numbers
    and simply fight.
-4. **Take the field.** The camera sweeps from the enemy's banners down to your line and you play the king in real time,
-   on the survival engine: hundreds of soldiers fight on their own around you, enemies march down their lanes, and any
-   that cross the palisade cost camp HP. Bosses charge down a telegraphed lane or drop a barrage on telegraphed plots.
+4. **The stand-off.** The grid fades away and the two lines go all out: companies charge, archers skirmish, supports
+   follow the melee, and flankers ride round the end of the enemy line to hit it from the side or rear. **Hits from the
+   side do 1.4x and from the rear 1.8x** (and shake morale), and the enemy's fast units do the same to you. After 45
+   seconds everyone hunts the nearest foe. You play the king in real time. Bosses lead from the rear, charging through
+   your line or dropping a barrage on telegraphed plots.
 5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
-   breakdown and what grew. The palisade is repaired every 5 waves.
+   breakdown, flank hits landed and taken, and what grew.
 
 ### Supply: the village feeds the expedition
 
@@ -75,7 +79,7 @@ Boosters decide **which** troops you recruit; the village decides **how many** y
   - **the wounded only heal (half of a wave's losses) in tents with a fed army.** You choose who gets the tents.
 - **Break camp** once between waves: **Press on** (+10% cash and haul), **Rest** (clear fatigue, heal more, but eat an
   extra wave and the enemy gathers), **Forage** (crates, with a risk of ambush), **Improve the settlement**
-  (a waystation, a palisade or shelters, for cash) or **Return home**.
+  (a waystation, fortified positions or shelters, for cash) or **Return home**.
 
 ### Building the village for war
 
@@ -125,7 +129,7 @@ toughen, Undead rise, Constructs regenerate, Pirates plunder gold). The planning
 wave's income. **Gold:** a clear pays 5 (more every 10 waves and on bosses) plus **interest**, +1 per 10 gold held, up to
 3, so saving pays. Gold buys boosters, rerolls and board expansions.
 
-The run ends when the **king falls** or the **camp is overrun** (or you abandon it from the menu).
+The run ends when the **king falls** or **your whole army is wiped out** (or you abandon it, or return home).
 
 ### 100 armies, 7 variants each
 

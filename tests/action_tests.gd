@@ -677,9 +677,8 @@ func test_king() -> void:
 	r.apply_origin("coastal")
 	ok(r.gold == g0 + 5, "Coastal origin: +5 gold")
 	var r2 := DeckRun.new(db, 5)
-	var c0 := r2.camp
 	r2.apply_origin("holy")
-	ok(r2.camp == c0 + 1, "Holy origin: +1 camp HP")
+	ok(r2.origin_heal > 0.0, "Holy origin: the wounded heal more")
 	var r3 := DeckRun.new(db, 5)
 	var n0 := r3.stacks.size()
 	r3.apply_origin("highland")
