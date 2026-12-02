@@ -772,6 +772,8 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	if int(rep.get("unsheltered", 0)) > 0:
 		heal_t += " %d companies had no tent: they grow fatigued and don't heal." % int(rep["unsheltered"])
 	v.add_child(UIKit.label(heal_t, 14, UIKit.GREEN if int(rep.get("unsheltered", 0)) == 0 else UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	if not (rep.get("deeds", []) as Array).is_empty():
+		v.add_child(UIKit.label("Leadership deeds: " + ", ".join(rep["deeds"]) + ".", 14, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
 	if rep.has("haul"):
 		v.add_child(UIKit.label("Haul for the village: +%d gold, +%d materials (banked when you return home)." % [int(rep["haul"]["gold"]), int(rep["haul"]["materials"])], 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	if not (rep.get("growth", []) as Array).is_empty():
@@ -1240,6 +1242,7 @@ func _end_run() -> void:
 	var lines := [("Campaign won! Endless waves survived: %d" % maxi(0, run.claimed.size() - int(db.deck_run["waves"]))) if run.won_run else "Waves cleared: %d of %d" % [run.claimed.size(), int(db.deck_run["waves"])],
 		"Troops lost along the way: %d. Enemies slain: %d." % [run.lost_total, run.kills_total],
 		"The haul banked at home (%d%%): %d gold, %d materials." % [int(round(float(out["banked"]) * 100)), int(out["gold"]), int(out["materials"])]]
+	lines.append("Leadership: +%d XP%s." % [int(out["lead_xp"]), (", %d new point%s to spend in the King tab" % [int(out["lead_levels"]), "" if int(out["lead_levels"]) == 1 else "s"]) if int(out["lead_levels"]) > 0 else ""])
 	if int(out["residents"]) > 0:
 		lines.append("%d survivors (%d heroes) march home and move into the village." % [int(out["residents"]), int(out["heroes"])])
 	var l := UIKit.label("\n".join(lines), 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)

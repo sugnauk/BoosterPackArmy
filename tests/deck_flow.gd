@@ -167,6 +167,11 @@ func _ready() -> void:
 	home2.camp._build_army("barracks")
 	await frames(1)
 	check(int(Supply.caps(Data, b["econ"])["support"]) == sup0 + 250, "upgrading the barracks in the Village tab raises village support")
+	b["econ"]["lead"]["points"] = 1
+	home2.camp._set_tab("general")
+	await frames(1)
+	home2.camp._lead_point("logistics")
+	check(Supply.rank(b["econ"], "logistics") == 1, "a leadership point is spent in the King tab")
 	printerr("deck flow: %d failures" % failures)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://deck_flow_profile.json"))
 	get_tree().quit(1 if failures > 0 else 0)

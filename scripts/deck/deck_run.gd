@@ -47,6 +47,7 @@ var forage_streak := 0
 var last_food := {}
 var last_losses := {}      # sid -> troops lost in the last wave (for resting)
 var site_leg := 0
+var deeds := {}            # leadership deeds this expedition: logistics, tactics, recovery, fieldcraft
 
 
 func _init(db_: DataDB, seed_: int) -> void:
@@ -914,6 +915,7 @@ func finish_wave(out) -> Dictionary:
 		haul["gold"] = int(haul["gold"]) + hg
 		haul["materials"] = int(haul["materials"]) + hm
 		report["haul"] = {"gold": hg, "materials": hm}
+		report["deeds"] = _deeds(W, lost, res)
 		report["income"] = inc
 		report["growth"] = _grow_after_wave()
 		if not beaten.has(W["army"]):
@@ -939,6 +941,27 @@ func finish_wave(out) -> Dictionary:
 	next_mult = 1.0
 	pending_camp = true
 	return report
+
+
+## The leadership deeds a cleared wave earns.
+func _deeds(W: Dictionary, lost: int, res: Dictionary) -> Array:
+	var got: Array = []
+	var K := Supply.counts(db, self)
+	var C := Supply.caps(db, acct)
+	if short <= 0.0 and int(K["soldiers"]) >= int(int(C["support"]) * 0.75):
+		got.append("logistics")  # a large army, fully supplied
+	var before := 0
+	for sid in res:
+		before += int(res[sid]["troops"]) + int(res[sid]["lost"])
+	if before > 0 and before < int(W["troops"]):
+		got.append("tactics")  # won while outnumbered
+	if before > 0 and lost * 10 < before:
+		got.append("recovery")  # few casualties
+	if wave > 10:
+		got.append("fieldcraft")  # long away from home
+	for d in got:
+		deeds[d] = int(deeds.get(d, 0)) + 1
+	return got
 
 
 # ------------------------------------------------------------------ camp actions (one between waves)
@@ -994,5 +1017,7 @@ func camp_action(kind: String, opt: String = "") -> Dictionary:
 		_:
 			return {}
 	forage_streak = forage_streak + 1 if kind == "forage" else 0
+	if kind in ["forage", "rest"]:
+		deeds["fieldcraft"] = int(deeds.get("fieldcraft", 0)) + 1
 	pending_camp = false
 	return out

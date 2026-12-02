@@ -326,3 +326,37 @@ static func breed(db: DataDB, E: Dictionary) -> int:
 	var before := int(E["horses"])
 	E["horses"] = mini(int(C["herd"]), before + int(C["breed"]))
 	return int(E["horses"]) - before
+
+
+# ------------------------------------------------------------------ leadership (deeds -> XP -> points -> branch ranks)
+static func xp_to_next(db: DataDB, E: Dictionary) -> int:
+	var L: Dictionary = db.econ["leadership"]
+	return int(round(float(L["xp_level"]) * pow(float(L["xp_growth"]), int(E["lead"]["level"]))))
+
+
+## XP for the deeds of an expedition: {logistics: n, ...} -> levels gained (each level is a point to spend).
+static func add_deeds(db: DataDB, E: Dictionary, deeds: Dictionary) -> Dictionary:
+	var L: Dictionary = E["lead"]
+	var D: Dictionary = db.econ["leadership"]["deeds"]
+	var xp := 0
+	for k in deeds:
+		xp += int(deeds[k]) * int(D.get(k, 0))
+		L["deeds"][k] = int(L["deeds"].get(k, 0)) + int(deeds[k])
+	L["xp"] = int(L["xp"]) + xp
+	var levels := 0
+	while int(L["xp"]) >= xp_to_next(db, E):
+		L["xp"] = int(L["xp"]) - xp_to_next(db, E)
+		L["level"] = int(L["level"]) + 1
+		L["points"] = int(L["points"]) + 1
+		levels += 1
+	return {"xp": xp, "levels": levels}
+
+
+static func spend_point(db: DataDB, E: Dictionary, branch: String) -> bool:
+	var L: Dictionary = E["lead"]
+	if int(L["points"]) <= 0 or not db.econ["leadership"]["branches"].has(branch) or rank(E, branch) >= int(db.econ["leadership"]["max_rank"]):
+		return false
+	L["points"] = int(L["points"]) - 1
+	L["ranks"][branch] = rank(E, branch) + 1
+	return true
+

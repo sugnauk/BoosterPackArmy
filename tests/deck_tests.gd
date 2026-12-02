@@ -815,3 +815,19 @@ func test_supply() -> void:
 	for k in 4:
 		_put(rc, ["cadet", "cadet_brawler", "cadet_marksman", "drill_sergeant"][k], Vector2i(2 + k * 2, 0))
 	ok(int(rc.sets()[0]["tier"]) == 2 and rc.resolve()["stacks"].size() == 4, "a Cadets 4-set resolves")
+	# leadership: deeds -> XP -> points -> ranks
+	var El2 := Supply.fresh(db)
+	var got := Supply.add_deeds(db, El2, {"logistics": 4})
+	ok(int(got["xp"]) == 120 and int(got["levels"]) == 1 and int(El2["lead"]["points"]) == 1, "deeds earn leadership XP; a level gives a point")
+	ok(Supply.spend_point(db, El2, "tactics") and Supply.rank(El2, "tactics") == 1 and not Supply.spend_point(db, El2, "tactics"), "points buy branch ranks")
+	var rl := _army(300, 15)
+	rl.state = "combat"
+	var rep2 := rl.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	ok((rep2["deeds"] as Array).has("logistics"), "a large, fully supplied army earns a logistics deed")
+	rl.camp_action("forage")
+	ok(int(rl.deeds.get("fieldcraft", 0)) >= 1, "foraging earns fieldcraft")
+	var bl := Progress.fresh()
+	rl.acct = Supply.acct(db, bl)
+	var outl := Progress.finish_deck_run(db, bl, rl)
+	ok(int(outl["lead_xp"]) > 0 and int(bl["econ"]["lead"]["xp"]) + int(bl["econ"]["lead"]["level"]) > 0, "an expedition's deeds are banked as leadership XP")
+

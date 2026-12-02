@@ -622,6 +622,7 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 	E["materials"] = int(E["materials"]) + materials
 	E["horses"] = maxi(0, int(E["horses"]) - int(run.horses_lost))
 	var bred: int = Supply.breed(db, E)
+	var lead: Dictionary = Supply.add_deeds(db, E, run.deeds)
 	var residents := 0
 	var heroes := 0
 	var cards: Array = []
@@ -655,5 +656,5 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 	b["runs"] = int(b["runs"]) + 1
 	b["records"]["extractions" if run.won_run else "deaths"] = int(b["records"]["extractions" if run.won_run else "deaths"]) + 1
 	add_xp(b, db, waves * 40 + bosses * 120)
-	return {"gold": gold, "materials": materials, "horses_lost": int(run.horses_lost), "bred": bred, "banked": keep,
+	return {"gold": gold, "materials": materials, "horses_lost": int(run.horses_lost), "bred": bred, "banked": keep, "lead_xp": int(lead["xp"]), "lead_levels": int(lead["levels"]),
 		"residents": residents, "heroes": heroes, "score": score}

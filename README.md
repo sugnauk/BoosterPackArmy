@@ -77,6 +77,33 @@ Boosters decide **which** troops you recruit; the village decides **how many** y
   extra wave and the enemy gathers), **Forage** (crates, with a risk of ambush), **Improve the settlement**
   (a waystation, a palisade or shelters, for cash) or **Return home**.
 
+### Building the village for war
+
+The Village tab's **Army infrastructure** section turns gold and materials into a bigger army for every future run:
+
+| Building | Each level |
+|---|---|
+| Farms | +3 crates a wave |
+| Granary & Depot | +9 storage, +3 delivered a wave |
+| Barracks & Command Hall | +250 village support |
+| Tentwright | tents for +250 |
+| Stables | more horses bred, a bigger herd |
+| Roads & Waystations | +1 stage of route reach |
+| Workshop | pick an upgrade: fodder carts, a foraging kit, emergency rations, heavy wagons or a drill yard |
+
+Woodcutters and miners also bring in materials, and fishermen bring food crates. The village visibly grows with each
+upgrade: more fields, a busier muster yard, rows of tents, stables and horses, a workshop, waystations along the road and
+a larger caravan.
+
+**Leadership:** deeds on expeditions earn the king leadership XP:
+- keeping a large army fully supplied;
+- winning while outnumbered;
+- bringing companies through with few casualties;
+- long campaigns, foraging and resting.
+
+Each level is a point to spend in the King tab on Logistics (e.g. 1,000 soldiers eat 9 crates, not 10), Tactics,
+Recovery or Fieldcraft.
+
 ### Your army: a deck of soldiers
 
 Your boosters draw from **your own pool, never the enemy armies**: 87 soldiers in **16 styles**: Cadets, Militia,
