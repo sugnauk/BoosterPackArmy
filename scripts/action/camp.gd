@@ -402,6 +402,7 @@ func _tab_general() -> void:
 	ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(ol)
 	info.add_child(UIKit.style(UIKit.button("Edit your king", func(): edit_king.emit(), 17, Vector2(200, 46)), "primary"))
+	_leadership()
 	_h("Class")
 	var cur: String = b.get("gen_class", "warlord")
 	for cid in db.act["classes"]:
@@ -675,6 +676,7 @@ func _tab_village() -> void:
 		var fb := UIKit.button("Festival %d" % int(F2["cost"]), func(): HomeRules.start_festival(db, b, now); _save_refresh(), 15, Vector2(130, 42))
 		fb.disabled = int(b["gold"]) < int(F2["cost"])
 		_row("Hold a festival: an hour of +25% work and +1 luck on your next booster opening.", UIKit.INK, [fb])
+	_army_section()
 	_h("Buildings")
 	for id in H["buildings"]:
 		var B: Dictionary = H["buildings"][id]
@@ -831,3 +833,80 @@ func _tab_binder() -> void:
 				cv.modulate = Color(0.15, 0.15, 0.18)
 			strip.add_child(cv)
 		content.add_child(strip)
+
+
+## The army's infrastructure: the village decides how many soldiers you can support, feed and shelter on an
+## expedition (data/economy.json, scripts/deck/supply.gd). Gold and materials build it.
+func _army_section() -> void:
+	var E := Supply.acct(db, b)
+	var C := Supply.caps(db, E)
+	_h("Army infrastructure")
+	_p("Gold %d · Materials %d · Food %d/%d crates in the granary · Horses %d/%d" % [int(b["gold"]), int(E["materials"]), int(E["food"]),
+		int(C["storage"]), int(E["horses"]), int(C["herd"])], UIKit.GOLD, 15)
+	_p("Each expedition can field %d soldiers without command penalties and shelter %d in tents. The farms make %d crates a wave and the depot delivers up to %d, as far as %d stages from home (the front moves up to 10 stages away)." % [
+		int(C["support"]), int(C["camp"]), int(C["produce"]), int(C["delivery"]), int(C["reach"])], UIKit.INK, 14)
+	var BL: Dictionary = db.econ["buildings"]
+	for id in BL:
+		var Bd: Dictionary = BL[id]
+		var lv := Supply.level(E, id)
+		var cst := Supply.cost(db, E, id)
+		var maxed := lv >= int(Bd["max"])
+		var text := "%s (level %d): %s" % [Bd["name"], lv, Bd["desc"]]
+		if not maxed:
+			text += " Next: %d gold, %d materials." % [int(cst["gold"]), int(cst["materials"])]
+		var btns: Array = []
+		if id == "workshop" and not maxed:
+			for perk in Supply.workshop_offer(db, E):
+				var pk: String = perk
+				var pb := UIKit.button(str(db.econ["workshop_perks"][pk]["name"]), func(): _build_army(id, pk), 13, Vector2(150, 42))
+				pb.tooltip_text = str(db.econ["workshop_perks"][pk]["desc"])
+				pb.disabled = not Supply.can_build(db, b, id)
+				btns.append(pb)
+		elif not maxed:
+			var bid: String = id
+			var ub := UIKit.button("Upgrade", func(): _build_army(bid), 15, Vector2(120, 42))
+			ub.disabled = not Supply.can_build(db, b, id)
+			btns.append(ub)
+		_row(text, UIKit.INK if not maxed else UIKit.DIM, btns)
+	if not (E["workshop"] as Array).is_empty():
+		var names: Array = []
+		for pk in E["workshop"]:
+			names.append(db.econ["workshop_perks"][pk]["name"])
+		_p("Workshop upgrades: " + ", ".join(names) + ".", UIKit.GREEN, 14)
+
+
+func _build_army(id: String, perk: String = "") -> void:
+	if Supply.build(db, b, id, perk):
+		Sound.sfx("stamp")
+		_say("%s upgraded." % db.econ["buildings"][id]["name"])
+		_save_refresh()
+
+
+## Leadership: deeds on expeditions earn XP; each level is a point to spend on a branch (data/economy.json).
+func _leadership() -> void:
+	var E := Supply.acct(db, b)
+	var L: Dictionary = E["lead"]
+	var LD: Dictionary = db.econ["leadership"]
+	_h("Leadership (level %d)" % int(L["level"]))
+	_p("XP %d / %d. Earned on expeditions: a large army kept fully supplied (logistics), winning outnumbered (tactics), few casualties (recovery), long campaigns, foraging and resting (fieldcraft)." % [
+		int(L["xp"]), Supply.xp_to_next(db, E)], UIKit.DIM, 14)
+	if int(L["points"]) > 0:
+		_p("%d point%s to spend." % [int(L["points"]), "" if int(L["points"]) == 1 else "s"], UIKit.GREEN, 15)
+	for br in LD["branches"]:
+		var B: Dictionary = LD["branches"][br]
+		var r := Supply.rank(E, br)
+		var pips := ""
+		for k in int(LD["max_rank"]):
+			pips += "#" if k < r else "-"
+		var bb: String = br
+		var btn := UIKit.button("+1", func(): _lead_point(bb), 15, Vector2(70, 40))
+		btn.disabled = int(L["points"]) <= 0 or r >= int(LD["max_rank"])
+		_row("%s [%s] %s" % [B["name"], pips, B["desc"]], UIKit.INK, [btn])
+
+
+func _lead_point(branch: String) -> void:
+	if Supply.spend_point(db, Supply.acct(db, b), branch):
+		Sound.sfx("chime")
+		_say("%s rank up." % db.econ["leadership"]["branches"][branch]["name"])
+		_save_refresh()
+

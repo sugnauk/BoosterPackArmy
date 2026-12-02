@@ -18,7 +18,7 @@ static func fresh() -> Dictionary:
 			"synergies": {}, "legacy": {}},
 		"records": {"extractions": 0, "deaths": 0, "best_time": 0, "most_kills": 0, "bosses": 0, "boosters": 0, "legacy": {}},
 		"hall": [], "migrated": false, "tutorial": 0, "pity": 0, "champ_sel": [], "charms": 0, "use_charm": false,
-		"daily": {"day": "", "streak": 0}, "binder_claimed": {}, "heat_sel": [], "gen_class": "warlord"}
+		"daily": {"day": "", "streak": 0}, "binder_claimed": {}, "heat_sel": [], "gen_class": "warlord", "econ": {}}
 	_starter_gear(b)
 	return b
 
@@ -45,6 +45,7 @@ static func ensure(p: Dictionary, db: DataDB) -> String:
 			b["journal"][k] = {}
 	for k in ["gold", "salvage", "renown", "xp", "level", "runs", "prestige", "uid_next", "tutorial"]:
 		b[k] = int(b[k])
+	Supply.acct(db, b)  # the army's economy: materials, the granary, the herd, building levels, leadership
 	for it in b["stash"]:
 		it["uid"] = int(it["uid"])
 		it["avail"] = int(it["avail"])
@@ -612,8 +613,16 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 	for w in run.claimed:
 		if run.plan[int(w) - 1]["boss"] != "":
 			bosses += 1
-	var gold := waves * int(P["per_wave"]) + bosses * int(P["per_boss"]) + (int(P["win"]) if run.won_run else 0)
+	# the expedition's haul: all of it if you came home (or won), half after a defeat
+	var E := Supply.acct(db, b)
+	var keep := 1.0 if (run.returned_home or run.won_run) else float(db.econ["haul"]["defeat"])
+	var gold := int(round(int(run.haul["gold"]) * keep)) + (int(P["win"]) if run.won_run else 0)
+	var materials := int(round(int(run.haul["materials"]) * keep))
 	b["gold"] = int(b["gold"]) + gold
+	E["materials"] = int(E["materials"]) + materials
+	E["horses"] = maxi(0, int(E["horses"]) - int(run.horses_lost))
+	var bred: int = Supply.breed(db, E)
+	var lead: Dictionary = Supply.add_deeds(db, E, run.deeds)
 	var residents := 0
 	var heroes := 0
 	var cards: Array = []
@@ -647,4 +656,5 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 	b["runs"] = int(b["runs"]) + 1
 	b["records"]["extractions" if run.won_run else "deaths"] = int(b["records"]["extractions" if run.won_run else "deaths"]) + 1
 	add_xp(b, db, waves * 40 + bosses * 120)
-	return {"gold": gold, "residents": residents, "heroes": heroes, "score": score}
+	return {"gold": gold, "materials": materials, "horses_lost": int(run.horses_lost), "bred": bred, "banked": keep, "lead_xp": int(lead["xp"]), "lead_levels": int(lead["levels"]),
+		"residents": residents, "heroes": heroes, "score": score}

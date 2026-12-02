@@ -2842,7 +2842,7 @@
    },
    "holy": {
     "name": "Holy See",
-    "desc": "The camp starts each run with 1 extra HP."
+    "desc": "Blessed tents: your wounded heal 10% more between waves."
    },
    "merchant": {
     "name": "Merchant Princes",

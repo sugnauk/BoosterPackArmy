@@ -34,21 +34,79 @@ stronger each time. Each wave:
    Support, Economy, Style (every card from one style), Elite (Rare+) and, late on, Mythic. Three are on offer each
    round; rerolling costs 2 gold, +1 each time. Bosses drop a premium booster (Rare or better). You can sell a stack for
    gold.
-2. **Set your formation.** The battle line in front of the palisade is a grid of plots: **20 wide by 10 deep** at the start,
+2. **Set your formation.** Your battle line is a grid of plots facing the enemy's line across no-man's-land: **20 wide by 10 deep** at the start,
    bought bigger 4 columns or 2 rows at a time (60 by 30 by the end game, and no cap in Endless). Every card is a squad;
    the same unit and rarity merges into one stack with no cap. Selecting a stack lights up the plots and allies it
    affects and its attack reach. Pick one stack as your **retinue**: it marches with the king and obeys Rally, Charge,
-   Hold and Retreat; every other squad holds its plot and fights whatever comes into reach. Or lead alone.
+   Hold and Retreat. Or lead alone. Arrows show each company's plan: straight at the enemy, or, for fast units
+   (cavalry, chariots, beasts) on the outer quarter of your line, a ride round the flank. The enemy is hidden in
+   **fog of war**: pay a **scout** (run cash) to see their formation and their flank riders before you commit.
 3. **The tally.** Press START WAVE and every effect is worked out, Balatro-style, into a final **Attack and Health** per
    troop for each stack: base card and rarity, then scaling (veterans), then buffer cards' **adds**, then their
    **multipliers**, then **style sets**, in board order. Each support card pulses and floats "+2 ATK" or "x1.5" over the
    stacks it boosts, then every stack shows its totals (tap to skip). The troops then spawn with exactly those numbers
    and simply fight.
-4. **Take the field.** The camera sweeps from the enemy's banners down to your line and you play the king in real time,
-   on the survival engine: hundreds of soldiers fight on their own around you, enemies march down their lanes, and any
-   that cross the palisade cost camp HP. Bosses charge down a telegraphed lane or drop a barrage on telegraphed plots.
+4. **The stand-off.** The grid fades away and the two lines go all out: companies charge, archers skirmish, supports
+   follow the melee, and flankers ride round the end of the enemy line to hit it from the side or rear. **Hits from the
+   side do 1.4x and from the rear 1.8x** (and shake morale), and the enemy's fast units do the same to you. After 45
+   seconds everyone hunts the nearest foe. You play the king in real time. Bosses lead from the rear, charging through
+   your line or dropping a barrage on telegraphed plots.
 5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
-   breakdown and what grew. The palisade is repaired every 5 waves.
+   breakdown, flank hits landed and taken, and what grew.
+
+### Supply: the village feeds the expedition
+
+Boosters decide **which** troops you recruit; the village decides **how many** you can support; the field camp decides
+**how long** they stay effective. A great pull is always usable, but going over your infrastructure is a gamble.
+
+- **Two economies.** In the run you spend Balatro-style **cash ($)** on boosters, rerolls and the grid. Each wave also
+  adds to the expedition's **haul** of village **gold** and **materials**, banked when you get home: all of it if you
+  return home (or win), half after a defeat.
+- **Every run founds a settlement camp** that draws food from the main village. As you conquer, the front moves across
+  the world in 10 legs (the Ice Age steppe ... the stars). Each leg is further from home, so the **supply route**
+  matters more: deliveries per wave are limited by the depot, the convoy (porters, plus a crate per free horse) and the
+  route's reach against its distance. Waystations and Roads extend the reach.
+- **Food is consumed:** one crate feeds 100 soldiers for a wave, and riders eat double. Each wave the farms fill the
+  granary, the route moves crates to the settlement's field reserve, and the army eats.
+- **The capacities:** village support (250 to start), tents (camp space, 250), the horse herd and route reach. The
+  planning panel shows the forecast, e.g. *Army 1,000 · needs 10/wave · farms +12 · route 6 · lasts 2 waves*, and
+  names the bottleneck. A booster's cards preview their effect before you keep them.
+- **Over-expansion is never blocked, but it hurts.** Each penalty shows in the pre-battle tally:
+  - hunger and low morale weaken the army;
+  - an army over village support fights with an overstretched command, and new companies arrive green;
+  - companies without tents grow **fatigued**;
+  - cavalry without horses fight dismounted;
+  - **the wounded only heal (half of a wave's losses) in tents with a fed army.** You choose who gets the tents.
+- **Break camp** once between waves: **Press on** (+10% cash and haul), **Rest** (clear fatigue, heal more, but eat an
+  extra wave and the enemy gathers), **Forage** (crates, with a risk of ambush), **Improve the settlement**
+  (a waystation, fortified positions or shelters, for cash) or **Return home**.
+
+### Building the village for war
+
+The Village tab's **Army infrastructure** section turns gold and materials into a bigger army for every future run:
+
+| Building | Each level |
+|---|---|
+| Farms | +3 crates a wave |
+| Granary & Depot | +9 storage, +3 delivered a wave |
+| Barracks & Command Hall | +250 village support |
+| Tentwright | tents for +250 |
+| Stables | more horses bred, a bigger herd |
+| Roads & Waystations | +1 stage of route reach |
+| Workshop | pick an upgrade: fodder carts, a foraging kit, emergency rations, heavy wagons or a drill yard |
+
+Woodcutters and miners also bring in materials, and fishermen bring food crates. The village visibly grows with each
+upgrade: more fields, a busier muster yard, rows of tents, stables and horses, a workshop, waystations along the road and
+a larger caravan.
+
+**Leadership:** deeds on expeditions earn the king leadership XP:
+- keeping a large army fully supplied;
+- winning while outnumbered;
+- bringing companies through with few casualties;
+- long campaigns, foraging and resting.
+
+Each level is a point to spend in the King tab on Logistics (e.g. 1,000 soldiers eat 9 crates, not 10), Tactics,
+Recovery or Fieldcraft.
 
 ### Your army: a deck of soldiers
 
@@ -71,7 +129,14 @@ toughen, Undead rise, Constructs regenerate, Pirates plunder gold). The planning
 wave's income. **Gold:** a clear pays 5 (more every 10 waves and on bosses) plus **interest**, +1 per 10 gold held, up to
 3, so saving pays. Gold buys boosters, rerolls and board expansions.
 
-The run ends when the **king falls** or the **camp is overrun** (or you abandon it from the menu).
+The run ends when the **king falls** or **your whole army is wiped out** (or you abandon it, or return home).
+
+**Difficulty.** Enemy armies grow to roughly match a well-run army: about 60 at wave 1, 300 by wave 6 and 600 by
+wave 12. That's past what a fresh village can support (250), so your first expedition shows you what to build. In the
+battle-bot tests, a **careful** king clears about 13 waves on a fresh village: quality over quantity, staying near
+support, supports behind the melee, fast units on the flanks, scouting, and resting before bosses. A **greedy** king
+who takes every big company and over-expands falls first. With three levels in each core building, the same careful
+king clears 25 waves and more.
 
 ### 100 armies, 7 variants each
 
@@ -174,7 +239,7 @@ grid (contiguous growth from 20x10 to 60x30 with placements kept), rewards that 
 pack, the 100-wave campaign (one army per wave in order, bosses every 5th, rarity climbing, Endless mixes and growth,
 winning at 100 without ending, the king's fall ending a run), all 100 armies having 7 variants and a mechanic, and a
 benchmark. `deck_flow.tscn` drives the real screens from the home Play tab through packs, a wave on the battlefield and the
-end of the run, including the shop and the tally. `deck_battle.tscn` is a **battle bot**: it buys boosters and a scripted king plays 12 waves on the real battlefield (both early
+end of the run, including the shop and the tally. `deck_battle.tscn` runs two **battle bots** (careful and greedy). Each buys boosters, and a scripted king plays 15 waves on the real battlefield (both early
 bosses included) and must clear at least 6.
 
 `action_tests.gd` covers the expedition-era rules (including heroes coming home only with survivors, lost heroes, residents,
@@ -204,6 +269,8 @@ Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?dem
 ## Project layout
 
 ```
+data/economy.json       the army's economy: buildings, food, route legs, penalties, camp actions, leadership
+                        (written by tools/build_economy.py; rules in scripts/deck/supply.gd)
 data/deck/              factions.json (the 100 armies: 5 units each, 7 variants), recruits.json (your pool: soldiers,
                         styles and set bonuses, the shop, interest, selling), monsters.json (the Warband's stats),
                         run.json (every other number: waves, gold, board costs, era basics, bosses, mechanics)

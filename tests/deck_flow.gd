@@ -77,8 +77,13 @@ func _ready() -> void:
 			arch = int(s["sid"])
 	var A := ds.affect(ds.run.stack(arch)["card"], ds.run.board.tile_of(arch), arch)
 	check(A["reach"].size() > 0, "a selected archer shows its attack reach")
+	ds.run.gold = 20
+	ds._scout()
+	await frames(1)
+	check(ds.run.scouted and ds.field.enemy_comp_info.size() > 0, "a scout reveals the enemy formation")
 	# the styles panel and the shop
-	check(ds.army_lbl.text.find("Income") >= 0, "the panel shows next wave's income")
+	check(ds.army_lbl.text.find("Cash next wave") >= 0, "the panel shows next wave's cash")
+	check(ds.supply_lbl.text.find("FOOD") >= 0 and ds.supply_lbl.text.find("CAPACITY") >= 0, "the supply forecast shows food (consumed) and the capacities")
 	ds._open_shop()
 	await frames(2)
 	check(ds.overlay != null and ds.run.shop.size() == 3, "the shop offers three boosters")
@@ -114,7 +119,15 @@ func _ready() -> void:
 	ds.field.fixed_dt = 0.05
 	ds._start_wave()
 	check(ds.tally_t >= 0.0, "START WAVE plays the tally first")
+	check(ds.field.enemy_comp_info.size() > 0, "the enemy army is drawn up across the field")
 	ds._tally_done()
+	check(ds.field.sim.line_mode and ds.field.sim.comps.size() > 1, "both armies take the field as companies")
+	var teams := {}
+	for C in ds.field.sim.comps:
+		teams[int(C["team"])] = true
+	check(teams.size() == 2, "the two lines face each other")
+	await get_tree().create_timer(0.6).timeout
+	check(ds.field.plots_layer.modulate.a < 0.5, "the grid disappears when the fight starts")
 	check(ds.run.state == "combat" and ds.field.state != "plan", "the wave starts on the battlefield")
 	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
 	var guard := 0
@@ -123,8 +136,19 @@ func _ready() -> void:
 		await get_tree().process_frame
 	check(ds.overlay != null and (ds.run.wave == 2 or ds.run.state == "over"), "the wave resolves into a report")
 	printerr("  wave 1 result: state %s, camp %d, troops %d, king %s" % [ds.run.state, ds.run.camp, ds.run.troops_total(), "fell" if ds.field.king_dead else "lives"])
+	# after the report: the shop, then the camp action
+	ds._after_report()
+	await frames(2)
+	ds._leave_shop()
+	await frames(2)
+	check(ds.overlay != null and ds.run.pending_camp, "breaking camp comes after the shop")
+	ds._camp("forage")
+	await frames(2)
+	check(not ds.run.pending_camp, "the chosen camp action is applied")
 	# finish the run quickly with the rules, then end through the screen
 	ds._close_overlay()
+	ds.run.close_pack()
+	ds.run.pack = {}
 	ds.run.state = "over"
 	ds.run.won_run = true
 	var g0 := int(b["gold"])
@@ -146,6 +170,20 @@ func _ready() -> void:
 		home2.camp._set_tab(t[0])
 		await frames(1)
 	check(true, "every menu tab opens with deck residents and heroes")
+	# the village's army buildings: upgrade the barracks from the Village tab
+	b["gold"] = 1000
+	Supply.acct(Data, b)["materials"] = 100
+	home2.camp._set_tab("village")
+	await frames(1)
+	var sup0 := int(Supply.caps(Data, b["econ"])["support"])
+	home2.camp._build_army("barracks")
+	await frames(1)
+	check(int(Supply.caps(Data, b["econ"])["support"]) == sup0 + 250, "upgrading the barracks in the Village tab raises village support")
+	b["econ"]["lead"]["points"] = 1
+	home2.camp._set_tab("general")
+	await frames(1)
+	home2.camp._lead_point("logistics")
+	check(Supply.rank(b["econ"], "logistics") == 1, "a leadership point is spent in the King tab")
 	printerr("deck flow: %d failures" % failures)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://deck_flow_profile.json"))
 	get_tree().quit(1 if failures > 0 else 0)

@@ -380,7 +380,9 @@ run = {
  "lanes": {"base": 3, "every": 4, "max": 15},
  "boss_escort": 0.6,
  "camp_dmg_per": 10,
- "enemy_troops": {"base": 10, "lin": 0.07, "pow": 1.5},
+ # stand-off armies, tuned with the careful/greedy battle bots (tests/deck_battle.gd) so choices matter: ~60 at wave 1,
+ # ~300 at 6, ~620 at 12 (past a fresh village's 250 support: you need to build up between expeditions), ~3,000 at 50
+ "enemy_troops": {"base": 60, "lin": 0.6, "pow": 1.15},
  "recruit_growth": 0.06,
  "enemy_speed": 0.7, "wave_timeout": 120,
  # one wave per army, in the roster order (the user's list 1-100); rarity climbs in bands of waves
@@ -396,13 +398,15 @@ run = {
  "cats": CATS,
  # enemy supports: each support group in a wave adds this to the whole wave's ATK and HP (resolved before the battle)
  "enemy_support": {"atk": 0.08, "hp": 0.08, "cap": 0.4},
+ # fog of war: pay a scout (run cash) to see the enemy's formation before the battle
+ "scout": {"base": 3, "per_10": 1},
  # how often an enemy group is one of the army's signature units rather than the era's shared basics, by wave rarity
  "sig_share": [0.3, 0.45, 0.6, 0.7, 0.8, 0.9, 0.95],
  "sig_w": {"brawler": 1.0, "reach": 1.2, "ranged": 1.0, "support": 0.6, "elite": 0.5}, "basic_w": {"brawler": 1.0, "reach": 1.2, "ranged": 1.0, "support": 0.4},
  "tier_bands": {"recruit": 20, "veteran": 50, "elite": 80},
  # after wave 100 (the win) the run goes on forever: each wave mixes random armies and keeps getting harder
  "endless": {"mix": [2, 3], "stat_step": 0.03, "troop_step": 0.03},
- "enemy_stat": 0.7, "charge_cap": 2.5,
+ "enemy_stat": 1.0, "charge_cap": 2.5,
  "tier_odds": {"wave": [55, 28, 12, 4, 0.9, 0.09, 0.01], "premium": [0, 0, 55, 30, 12, 2.5, 0.5]},
  "monster_share": 0.35,
  "village_pay": {"per_wave": 15, "per_boss": 60, "win": 150},
@@ -427,7 +431,12 @@ run = {
   "cap_ally": 340, "cap_enemy": 300,
   "spawn_time": 26.0, "groups": 6, "timeout": 150.0,
   "lane_w": 24, "row_h": 20, "field_px": 520, "margin_cols": 6,
-  "boss_hp": 1400, "boss_dmg": 34, "boss_speed": 34, "boss_leak": 3, "king_hp": 1.0
+  "boss_hp": 1400, "boss_dmg": 34, "boss_speed": 34, "boss_leak": 3, "king_hp": 1.0,
+  # the stand-off: two lines face each other (yours at the bottom); fast units on the outer quarter of a line flank
+  # round its end and hit from the side or rear; everyone is aggressive, and after hunt_t everything hunts everything
+  "flankers": ["mounted", "chariot", "camel", "cat", "raptor", "jackal", "hound", "flyer", "dragon", "drone"],
+  "facing": {"side": 1.4, "rear": 1.8, "front_dot": 0.35, "rear_morale": 0.06},
+  "flank_px": 210, "gap_px": 260, "line_engage": 160, "hunt_t": 45.0, "line_timeout": 240.0
  },
 }
 os.makedirs(OUT, exist_ok=True)

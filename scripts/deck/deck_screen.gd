@@ -58,6 +58,7 @@ var barrage_t := 0.0
 var report_rows: Array = []
 var seed_ := 1
 var army_lbl: RichTextLabel  # styles (set progress) and next wave's income
+var supply_lbl: RichTextLabel  # the supply forecast: food (consumed) and the capacities
 var btn_shop: Button
 var shop_after := false   # reopen the shop once the boosters bought there are opened
 var tally: Array = []     # the pre-battle count-up: steps shown one after another
@@ -73,6 +74,7 @@ func _init(seed_value: int = -1) -> void:
 func _ready() -> void:
 	db = Data
 	run = DeckRun.new(db, seed_)
+	run.acct = Supply.acct(db, Game.p["bpa"])  # the real village feeds this expedition
 	run.apply_origin(str(KingLook.ensure(db, Game.p["bpa"]).get("origin", "")))
 	var vs0 := get_viewport_rect().size
 	compact = vs0.y < 560.0
@@ -157,10 +159,10 @@ func _build_ui() -> void:
 	camp_box.add_theme_constant_override("separation", 2)
 	camp_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ph.add_child(camp_box)
-	hud["camp"] = UIKit.chip("heart", "", 17)
+	hud["camp"] = UIKit.chip("crown", "", 17)
 	camp_box.add_child(hud["camp"])
 	camp_bar = UIKit.bar("red", 9)
-	camp_bar.max_value = float(db.deck_run["camp_hp"])
+	camp_bar.visible = false
 	camp_box.add_child(camp_bar)
 	hud["troops"] = UIKit.chip("sword", "", 17)
 	ph.add_child(hud["troops"])
@@ -239,6 +241,10 @@ func _build_ui() -> void:
 	fr.add_child(hud["foes"])
 	hud["lanes"] = UIKit.chip("danger", "", 14)
 	fr.add_child(hud["lanes"])
+	var scb := UIKit.style(UIKit.button("Scout", _scout, 14, Vector2(inner, 40)), "good")
+	scb.name = "Scout"
+	hud["scout"] = scb
+	nv.add_child(scb)
 	boss_box = PanelContainer.new()
 	boss_box.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(10, 6, 10, 8), Color(1.0, 0.55, 0.5)))
 	nv.add_child(boss_box)
@@ -270,7 +276,7 @@ func _build_ui() -> void:
 	btn_start = UIKit.style(UIKit.button("START WAVE", _start_wave, 24, Vector2(PANEL_W - 36, 58)), "primary")
 	side.add_child(btn_start)
 	var asec := UIKit.section(side, "", "dark")
-	asec.add_child(UIKit.label("STYLES & GOLD", 12, UIKit.DIM))
+	asec.add_child(UIKit.label("STYLES & CASH", 12, UIKit.DIM))
 	army_lbl = RichTextLabel.new()
 	army_lbl.bbcode_enabled = true
 	army_lbl.fit_content = true
@@ -283,6 +289,10 @@ func _build_ui() -> void:
 	army_lbl.add_theme_color_override("default_color", UIKit.INK)
 	army_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	asec.add_child(army_lbl)
+	var ssec2 := UIKit.section(side, "", "dark")
+	ssec2.add_child(UIKit.label("SUPPLY & CAMP", 12, UIKit.DIM))
+	supply_lbl = army_lbl.duplicate()
+	ssec2.add_child(supply_lbl)
 	var gsec := UIKit.section(side, "", "dark")
 	var gh := HBoxContainer.new()
 	gsec.add_child(gh)
@@ -312,13 +322,16 @@ func _build_ui() -> void:
 	var sel_row := HBoxContainer.new()
 	sel_row.add_theme_constant_override("separation", 4)
 	ssec.add_child(sel_row)
-	var sw := (inner - 12) / 4.0
-	sel_row.add_child(UIKit.button("Bench", _bench_selected, 12, Vector2(sw, 36)))
-	sel_row.add_child(UIKit.button("Split", _split_selected, 12, Vector2(sw, 36)))
-	var sell_b := UIKit.style(UIKit.button("Sell", _sell_selected, 12, Vector2(sw, 36)), "danger")
+	var sw := (inner - 16) / 5.0
+	sel_row.add_child(UIKit.button("Bench", _bench_selected, 11, Vector2(sw, 36)))
+	sel_row.add_child(UIKit.button("Split", _split_selected, 11, Vector2(sw, 36)))
+	var shb := UIKit.button("Tent", _toggle_shelter, 11, Vector2(sw, 36))
+	shb.name = "Shelter"
+	sel_row.add_child(shb)
+	var sell_b := UIKit.style(UIKit.button("Sell", _sell_selected, 11, Vector2(sw, 36)), "danger")
 	sell_b.name = "Sell"
 	sel_row.add_child(sell_b)
-	sel_row.add_child(UIKit.button("Close", func(): selected = -1; _refresh(), 12, Vector2(sw, 36)))
+	sel_row.add_child(UIKit.button("Close", func(): selected = -1; _refresh(), 11, Vector2(sw, 36)))
 	sel_btns = sel_row
 	ret_btn = UIKit.style(UIKit.button("Lead this squad (retinue)", _toggle_retinue, 13, Vector2(inner, 36)), "good")
 	ssec.add_child(ret_btn)
@@ -341,7 +354,7 @@ func _refresh() -> void:
 	var W := run.next_wave()
 	var F: Dictionary = db.deck_f[W["army"]]
 	var ri := DeckCards.rar_i(W["rarity"])
-	top_lbl.text = "Wave %d/%d   Gold %d   Camp %d/%d   Troops %d" % [run.wave, int(db.deck_run["waves"]), run.gold, run.camp, int(db.deck_run["camp_hp"]), run.troops_total()]
+	top_lbl.text = "Wave %d/%d   Cash $%d   Army %d" % [run.wave, int(db.deck_run["waves"]), run.gold, run.troops_total()]
 	var t := "NEXT: %s (%s, %s)\n%s. %s: %s\nAbout %d troops in %d lanes." % [F["variants"][ri], F["name"], W["rarity"], F["commander"] if W["boss"] != "" else F["era"].capitalize(),
 		F["mech_name"], F["mech_desc"], int(W["troops"]), W["lanes"].size()]
 	if W["boss"] == "lane":
@@ -364,9 +377,8 @@ func _refresh() -> void:
 		elif run.is_boss_wave(w):
 			kind = "boss"
 		(pip_rects[i] as TextureRect).texture = UIKit.tex("res://assets/gen/ui/pip_%s.png" % kind)
-	UIKit.chip_set(hud["gold"], str(run.gold))
-	UIKit.chip_set(hud["camp"], "%d / %d" % [run.camp, int(db.deck_run["camp_hp"])])
-	camp_bar.value = run.camp
+	UIKit.chip_set(hud["gold"], "$%d" % run.gold)
+	UIKit.chip_set(hud["camp"], "Army %d" % run.troops_total())
 	UIKit.chip_set(hud["troops"], str(run.troops_total()))
 	var cmd_path := "res://assets/gen/deck/%s_cmd.png" % W["army"]
 	if ResourceLoader.exists(cmd_path):
@@ -386,8 +398,29 @@ func _refresh() -> void:
 			names.append(db.deck_f[a]["name"])
 		foe_sub.text = "Endless host: " + ", ".join(names)
 	foe_mech.text = "[color=#f2c860][b]%s.[/b][/color] %s" % [F["mech_name"], F["mech_desc"]]
-	UIKit.chip_set(hud["foes"], "%d troops" % int(W["troops"]))
-	UIKit.chip_set(hud["lanes"], "%d lanes" % W["lanes"].size())
+	if run.scouted:
+		var EF := run.enemy_formation(W)
+		var cats := {}
+		var flanks := 0
+		for c in EF["companies"]:
+			var ct := DeckCards.cat(db, c["card"])
+			cats[ct] = int(cats.get(ct, 0)) + int(c["n"])
+			if str(c["plan"]).begins_with("flank"):
+				flanks += 1
+		var parts: Array = []
+		for ct in cats:
+			parts.append("%d %s" % [int(cats[ct]), ct])
+		UIKit.chip_set(hud["foes"], "%d troops" % int(W["troops"]))
+		UIKit.chip_set(hud["lanes"], "%d flanking" % flanks)
+		foe_mech.text += "\n[color=#9a9488]Scouted: %s. Supports: +%d%% ATK/HP.[/color]" % [", ".join(parts), int(round((float(EF["bonus"]) - 1.0) * 100))]
+		(hud["scout"] as Button).visible = false
+	else:
+		UIKit.chip_set(hud["foes"], "? troops")
+		UIKit.chip_set(hud["lanes"], "fog of war")
+		var sb: Button = hud["scout"]
+		sb.visible = true
+		sb.text = "Send a scout ($%d)" % run.scout_cost()
+		sb.disabled = run.gold < run.scout_cost() or run.state != "plan"
 	boss_box.visible = W["boss"] != ""
 	if W["boss"] == "lane":
 		boss_lbl.text = "%s charges down the red lane. Wall it off." % F["commander"]
@@ -406,6 +439,7 @@ func _refresh() -> void:
 	btn_shop.text = "Shop (%d)" % on_sale
 	btn_shop.disabled = run.state != "plan"
 	army_lbl.text = _army_text()
+	supply_lbl.text = _supply_text()
 	btn_start.disabled = run.state != "plan" or not run.pack.is_empty()
 	UIKit.chip_set(hud["cost"], str(cost))
 	# selection info
@@ -423,7 +457,8 @@ func _refresh() -> void:
 		info_lbl.text = "Select a stack to see its stats, and the tiles and allies it affects."
 	else:
 		info_lbl.text = _stack_text(s)
-		(sel_btns.get_node("Sell") as Button).text = "Sell %d" % run.sell_value(selected)
+		(sel_btns.get_node("Sell") as Button).text = "Sell $%d" % run.sell_value(selected)
+		(sel_btns.get_node("Shelter") as Button).text = "Tent: yes" if bool(s.get("shelter", true)) else "Tent: no"
 	# bench cards
 	UIKit.clear(bench_box)
 	for st2 in run.stacks:
@@ -580,6 +615,9 @@ func _draw_tally(layer: Node2D) -> void:
 			layer.draw_rect(src, Color(col, 0.9 - age), false, 2.0)
 		var txt := ("x%s" % DeckCardView._num(float(stp["v"]))) if stp["op"] == "mult" else ("+%s" % DeckCardView._num(float(stp["v"])))
 		txt += " " + str(stp["stat"]).to_upper()
+		if stp.has("label"):
+			txt = "%s %s" % [stp["label"], txt]
+			col = Color(1.0, 0.45, 0.35) if float(stp["v"]) < 1.0 else Color(0.55, 0.85, 1.0)
 		var y := r.position.y - 2.0 - age * 14.0
 		layer.draw_string_outline(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 1.0 - age))
 		layer.draw_string(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(col, 1.0 - age * 0.8))
@@ -724,7 +762,7 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	var fell := run.state == "over"
 	var title := "WAVE %d CLEARED" % int(rep.get("wave", run.wave))
 	if fell:
-		title = "THE KING HAS FALLEN" if rep.get("king_dead", false) else "THE CAMP HAS FALLEN"
+		title = "THE KING HAS FALLEN" if rep.get("king_dead", false) else "YOUR ARMY IS DESTROYED"
 	elif rep.get("victory", false):
 		title = "THE CAMPAIGN IS WON"
 	var v := _overlay_panel(title, 900.0, Color(0.55, 0.55, 0.6) if fell else Color(-1, 0, 0))
@@ -733,8 +771,9 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	chips.add_theme_constant_override("separation", 6)
 	v.add_child(chips)
 	var cd := int(rep.get("camp_dmg", 0))
-	chips.add_child(UIKit.chip("heart", ("-%d camp  (%d left)" % [cd, run.camp]) if cd > 0 else "Camp unharmed", 16, UIKit.RED if cd > 0 else UIKit.GREEN))
-	chips.add_child(UIKit.chip("gold", "+%d gold" % int(rep.get("gold", 0)), 16, UIKit.GOLD, "gold"))
+	if int(out.get("flank_hits", 0)) > 0 or int(out.get("flanked", 0)) > 0:
+		chips.add_child(UIKit.chip("danger", "Flank hits %d / taken %d" % [int(out.get("flank_hits", 0)), int(out.get("flanked", 0))], 16, UIKit.GOLD))
+	chips.add_child(UIKit.chip("gold", "+$%d cash" % int(rep.get("gold", 0)), 16, UIKit.GOLD, "gold"))
 	chips.add_child(UIKit.chip("skull", "%d troops lost" % int(rep.get("lost", 0)), 16, UIKit.DIM))
 	chips.add_child(UIKit.chip("crown", "King: %d kills" % int(out.get("king_kills", 0)), 16, UIKit.GOLD))
 	if rep.get("victory", false):
@@ -743,17 +782,30 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 		v.add_child(vl)
 	if rep.has("income"):
 		var I: Dictionary = rep["income"]
-		var it := "Gold: wave %d" % int(I["base"])
+		var it := "Cash: wave $%d" % int(I["base"])
 		for pr in [["boss", "boss"], ["interest", "interest"], ["cards", "economy cards"], ["kills", "plunder"]]:
 			if int(I[pr[0]]) > 0:
 				it += " + %s %d" % [pr[1], int(I[pr[0]])]
 		v.add_child(UIKit.label(it, 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	if rep.has("food") and not (rep["food"] as Dictionary).is_empty():
+		var F2: Dictionary = rep["food"]
+		var ft := "Food: farms +%d, the route delivered %d, the army ate %d of %d." % [int(F2["produced"]), int(F2["delivered"]), int(F2["eaten"]), int(F2["need"])]
+		if float(F2["short"]) > 0.0:
+			ft += " HUNGRY: the army fought weakened and the wounded could not heal."
+		v.add_child(UIKit.label(ft, 14, UIKit.RED if float(F2["short"]) > 0.0 else UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	var heal_t := "%d wounded recovered in the tents." % int(rep.get("healed", 0))
+	if int(rep.get("unsheltered", 0)) > 0:
+		heal_t += " %d companies had no tent: they grow fatigued and don't heal." % int(rep["unsheltered"])
+	v.add_child(UIKit.label(heal_t, 14, UIKit.GREEN if int(rep.get("unsheltered", 0)) == 0 else UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	if not (rep.get("deeds", []) as Array).is_empty():
+		v.add_child(UIKit.label("Leadership deeds: " + ", ".join(rep["deeds"]) + ".", 14, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
+	if rep.has("haul"):
+		v.add_child(UIKit.label("Haul for the village: +%d gold, +%d materials (banked when you return home)." % [int(rep["haul"]["gold"]), int(rep["haul"]["materials"])], 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	if not (rep.get("growth", []) as Array).is_empty():
 		var gl := UIKit.label("Growth: " + ", ".join(rep["growth"].slice(0, 6)), 13, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
 		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(gl)
-	if int(rep.get("repaired", 0)) > 0:
-		v.add_child(UIKit.label("Your engineers repair the palisade: camp +%d." % int(rep["repaired"]), 14, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
+
 	if not sids.is_empty():
 		var mvp: Dictionary = res[sids[0]]
 		v.add_child(UIKit.label("MVP: %s, %d damage, %d kills" % [mvp["name"], int(mvp["stat"]["dmg"]), int(mvp["kills"])], 15, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
@@ -816,7 +868,7 @@ func _open_shop() -> void:
 		return
 	var v := _overlay_panel("WAR CAMP SHOP", 940.0)
 	var inc := run.income()
-	v.add_child(UIKit.label("Gold %d. Boosters only: pick the kind you need. Next wave pays about %d (interest %d of %d)." % [run.gold, int(inc["total"]),
+	v.add_child(UIKit.label("Cash $%d. Boosters only: pick the kind you need. Next wave pays about $%d (interest %d of %d)." % [run.gold, int(inc["total"]),
 		int(inc["interest"]), int(inc["interest_cap"])], 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -827,7 +879,7 @@ func _open_shop() -> void:
 		var e: Dictionary = run.shop[i]
 		var idx := i
 		var c := e.duplicate()
-		c["desc"] = "%s\n%s" % [e["desc"], "SOLD" if bool(e["sold"]) else "%d gold" % int(e["price"])]
+		c["desc"] = "%s\n%s" % [e["desc"], "SOLD" if bool(e["sold"]) else "$%d" % int(e["price"])]
 		var tile := _pack_tile(c, tile_w, func(): _buy(idx))
 		tile.disabled = bool(e["sold"]) or run.gold < int(e["price"])
 		if tile.disabled:
@@ -838,7 +890,7 @@ func _open_shop() -> void:
 	brow.add_theme_constant_override("separation", 12)
 	v.add_child(brow)
 	var rc := run.reroll_cost()
-	var rb := UIKit.button("Reroll (%s)" % ("free" if rc == 0 else "%d gold" % rc), func(): if run.reroll(): Sound.sfx("coin"); _open_shop(), 18, Vector2(220, 54))
+	var rb := UIKit.button("Reroll (%s)" % ("free" if rc == 0 else "$%d" % rc), func(): if run.reroll(): Sound.sfx("coin"); _open_shop(), 18, Vector2(220, 54))
 	rb.disabled = run.gold < rc
 	brow.add_child(rb)
 	var cb := UIKit.style(UIKit.button("Continue", _leave_shop, 20, Vector2(260, 54)), "primary")
@@ -860,7 +912,124 @@ func _leave_shop() -> void:
 	shop_after = false
 	_close_overlay()
 	_refresh()
+	if run.pending_camp:
+		_open_camp()
+	else:
+		_open_pack_flow()
+
+
+func _scout() -> void:
+	if run.scout():
+		Sound.sfx("horn", -8.0)
+		_toast("Your scouts return: the enemy line is mapped.")
+		_changed()
+
+
+func _toggle_shelter() -> void:
+	var s := run.stack(selected)
+	if s.is_empty():
+		return
+	s["shelter"] = not bool(s.get("shelter", true))
+	_refresh()
+
+
+# ------------------------------------------------------------------ the settlement camp between waves
+func _open_camp() -> void:
+	if run.state != "plan":
+		return
+	var v := _overlay_panel("BREAK CAMP", 900.0)
+	var f := Supply.forecast(db, run.acct, run)
+	var info := UIKit.label("Settlement in %s. Army %d soldiers, %d without tents. Field reserve %d crates (lasts %d waves). Choose one action." % [f["leg"],
+		int(f["soldiers"]), int(f["unsheltered"]), int(f["reserve"]), int(f["lasts"])], 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.custom_minimum_size = Vector2(820, 0)
+	v.add_child(info)
+	var A: Dictionary = db.econ["camp_actions"]
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
+	for k in ["press", "rest", "forage", "home"]:
+		var kk: String = k
+		var b := UIKit.button("%s\n%s" % [A[k]["name"], A[k]["desc"]], func(): _camp(kk), 13, Vector2(420, 74))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if k == "home":
+			UIKit.style(b, "danger")
+		elif k == "press":
+			UIKit.style(b, "primary")
+		grid.add_child(b)
+	var I: Dictionary = db.econ["improve"]
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	v.add_child(UIKit.label(str(A["improve"]["name"]).to_upper() + ": " + str(A["improve"]["desc"]), 13, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(row)
+	for o in ["waystation", "palisade", "shelters"]:
+		var oo: String = o
+		var lbl: String = {"waystation": "Waystation (+1 reach)", "palisade": "Palisade (fortify)", "shelters": "Shelters (+100 tents)"}[o]
+		var b2 := UIKit.button("%s  $%d" % [lbl, int(I[o]["cash"])], func(): _camp("improve", oo), 13, Vector2(276, 46))
+		b2.disabled = run.gold < int(I[o]["cash"])
+		row.add_child(b2)
+
+
+func _camp(kind: String, opt: String = "") -> void:
+	var r := run.camp_action(kind, opt)
+	if r.is_empty():
+		return
+	_close_overlay()
+	if kind == "home":
+		_end_run()
+		return
+	var msg: String = {"press": "You press on: +10% cash and haul next wave.", "rest": "The army rests: %d wounded return to the ranks." % int(r.get("healed", 0)),
+		"forage": "Foragers bring back %d crates.%s" % [int(r.get("crates", 0)), " An ambush is gathering!" if r.get("ambush", false) else ""],
+		"improve": "The settlement is improved: %s." % str(r.get("opt", ""))}[kind]
+	Sound.sfx("stamp")
+	_changed()
+	_toast(msg)
 	_open_pack_flow()
+
+
+## The supply forecast: food is consumed; support, tents, the route and the herd are capacities.
+func _supply_text() -> String:
+	var f := Supply.forecast(db, run.acct, run)
+	var red := "#e86a5a"
+	var ok := "#8fd27a"
+	var t := "[b]Army %d[/b] · settlement in %s\n" % [int(f["soldiers"]), f["leg"]]
+	var lc := red if int(f["lasts"]) < 2 else ok
+	t += "[color=#f2c860]FOOD[/color] needs %d/wave · farms +%d · route %d [color=#9a9488](%d stages, reach %d: %d%%)[/color] · reserve %d · granary %d/%d · [color=%s]lasts %d waves[/color]\n" % [
+		int(f["need"]), int(f["produce"]), int(f["moves"]), int(f["dist"]), int(f["reach"]), int(round(float(f["eff"]) * 100)), int(f["reserve"]),
+		int(f["granary"]), int(f["storage"]), lc, int(f["lasts"])]
+	t += "[color=#f2c860]CAPACITY[/color] support [color=%s]%d/%d[/color] · tents [color=%s]%d/%d[/color] · horses [color=%s]%d/%d[/color]" % [
+		red if int(f["over_support"]) > 0 else ok, int(f["soldiers"]), int(f["support"]), red if int(f["unsheltered"]) > 0 else ok,
+		mini(int(f["soldiers"]), int(f["camp"])), int(f["camp"]), red if int(f["horses"]) < int(f["horse_need"]) else ok, int(f["horse_need"]), int(f["horses"])]
+	var hint: String = {"route": "the route is too long: build Roads or a waystation", "convoy": "too few horses pull the convoy: build Stables",
+		"depot": "the depot can't deliver enough: build a Granary & Depot", "farms": "the farms can't keep up: build Farms"}.get(str(f["bottleneck"]), "")
+	if hint != "":
+		t += "\n[color=%s]Bottleneck: %s.[/color]" % [red, hint]
+	if run.morale > 0.0:
+		t += "\n[color=%s]Morale is low: -%d%% ATK.[/color]" % [red, int(round(run.morale * 100))]
+	return t
+
+
+## What keeping these booster cards would do to the supply line.
+func _impact_text(cards: Array) -> String:
+	var n := 0
+	var m := 0
+	for c in cards:
+		n += int(c["n"])
+		if Supply.is_mounted(db, c):
+			m += int(c["n"])
+	var f := Supply.forecast(db, run.acct, run, n, m)
+	var parts: Array = ["+%d soldiers: army %d" % [n, int(f["soldiers"])]]
+	parts.append("food lasts %d waves" % int(f["lasts"]))
+	if int(f["over_support"]) > 0:
+		parts.append("%d over village support" % int(f["over_support"]))
+	if int(f["unsheltered"]) > 0:
+		parts.append("%d without tents" % int(f["unsheltered"]))
+	if int(f["horses"]) < int(f["horse_need"]):
+		parts.append("needs %d horses (%d in the herd)" % [int(f["horse_need"]), int(f["horses"])])
+	return ", ".join(parts) + "."
 
 
 func _sell_selected() -> void:
@@ -873,7 +1042,7 @@ func _sell_selected() -> void:
 		_changed()
 
 
-## The Styles & Gold panel: set progress (2/4/6) and the income breakdown for the next wave.
+## The Styles & Cash panel: set progress (2/4/6) and the income breakdown for the next wave.
 func _army_text() -> String:
 	var t := ""
 	for S in run.sets():
@@ -883,7 +1052,7 @@ func _army_text() -> String:
 	if t == "":
 		t = "[color=#9a9488]Field 2, 4 or 6 stacks of one style for its set bonus.[/color]\n"
 	var inc := run.income()
-	t += "Income: [b]+%d[/b] (wave %d" % [int(inc["total"]), int(inc["base"])]
+	t += "Cash next wave: [b]+$%d[/b] ($%d" % [int(inc["total"]), int(inc["base"])]
 	if int(inc["boss"]) > 0:
 		t += ", boss %d" % int(inc["boss"])
 	t += ", interest %d/%d" % [int(inc["interest"]), int(inc["interest_cap"])]
@@ -920,6 +1089,8 @@ func _stack_text(s: Dictionary) -> String:
 				"grow":
 					who = "veteran"
 				"keyword":
+					who = str(L["name"])
+				"supply":
 					who = str(L["name"])
 			parts.append("%s %s (%s)" % [tag, str(L["stat"]).to_upper(), who])
 		if not parts.is_empty():
@@ -968,6 +1139,8 @@ func _reveal(pk: Dictionary) -> void:
 	Sound.sfx("tear")
 	var v := _overlay_panel(str(pk.get("name", "Booster")).to_upper())
 	var hint := UIKit.label("Tap each card to flip it, then pick up to 2 to keep.", 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size = Vector2(minf(1000.0, get_viewport_rect().size.x - 80.0), 0)
 	v.add_child(hint)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -988,6 +1161,7 @@ func _reveal(pk: Dictionary) -> void:
 	v.add_child(done)
 	v.set_meta("done", done)
 	v.set_meta("picks", [])
+	v.set_meta("hint", hint)
 
 
 func _card_tap(views: Array, i: int) -> void:
@@ -1008,6 +1182,11 @@ func _card_tap(views: Array, i: int) -> void:
 		picks.append(i)
 		cv.set_picked(true)
 	(v.get_meta("done") as Button).text = "Keep the selected (%d/%d)" % [picks.size(), int(db.deck_run["pack"]["keep"])]
+	var chosen: Array = []
+	for pi in picks:
+		chosen.append((views[int(pi)] as DeckCardView).card)
+	if not chosen.is_empty() and v.has_meta("hint"):
+		(v.get_meta("hint") as Label).text = _impact_text(chosen)
 
 
 func _finish_pack(views: Array) -> void:
@@ -1093,7 +1272,8 @@ func _end_run() -> void:
 	var v := _overlay_panel("VICTORY" if run.won_run else "THE RUN IS OVER", 760.0, Color(0.6, 1.2, 0.6) if run.won_run else Color(0.55, 0.55, 0.6))
 	var lines := [("Campaign won! Endless waves survived: %d" % maxi(0, run.claimed.size() - int(db.deck_run["waves"]))) if run.won_run else "Waves cleared: %d of %d" % [run.claimed.size(), int(db.deck_run["waves"])],
 		"Troops lost along the way: %d. Enemies slain: %d." % [run.lost_total, run.kills_total],
-		"The village earns %d gold." % int(out["gold"])]
+		"The haul banked at home (%d%%): %d gold, %d materials." % [int(round(float(out["banked"]) * 100)), int(out["gold"]), int(out["materials"])]]
+	lines.append("Leadership: +%d XP%s." % [int(out["lead_xp"]), (", %d new point%s to spend in the King tab" % [int(out["lead_levels"]), "" if int(out["lead_levels"]) == 1 else "s"]) if int(out["lead_levels"]) > 0 else ""])
 	if int(out["residents"]) > 0:
 		lines.append("%d survivors (%d heroes) march home and move into the village." % [int(out["residents"]), int(out["heroes"])])
 	var l := UIKit.label("\n".join(lines), 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
