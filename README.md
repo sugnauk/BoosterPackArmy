@@ -50,6 +50,33 @@ stronger each time. Each wave:
 5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
    breakdown and what grew. The palisade is repaired every 5 waves.
 
+### Supply: the village feeds the expedition
+
+Boosters decide **which** troops you recruit; the village decides **how many** you can support; the field camp decides
+**how long** they stay effective. A great pull is always usable, but going over your infrastructure is a gamble.
+
+- **Two economies.** In the run you spend Balatro-style **cash ($)** on boosters, rerolls and the grid. Each wave also
+  adds to the expedition's **haul** of village **gold** and **materials**, banked when you get home: all of it if you
+  return home (or win), half after a defeat.
+- **Every run founds a settlement camp** that draws food from the main village. As you conquer, the front moves across
+  the world in 10 legs (the Ice Age steppe ... the stars). Each leg is further from home, so the **supply route**
+  matters more: deliveries per wave are limited by the depot, the convoy (porters, plus a crate per free horse) and the
+  route's reach against its distance. Waystations and Roads extend the reach.
+- **Food is consumed:** one crate feeds 100 soldiers for a wave, and riders eat double. Each wave the farms fill the
+  granary, the route moves crates to the settlement's field reserve, and the army eats.
+- **The capacities:** village support (250 to start), tents (camp space, 250), the horse herd and route reach. The
+  planning panel shows the forecast, e.g. *Army 1,000 · needs 10/wave · farms +12 · route 6 · lasts 2 waves*, and
+  names the bottleneck. A booster's cards preview their effect before you keep them.
+- **Over-expansion is never blocked, but it hurts.** Each penalty shows in the pre-battle tally:
+  - hunger and low morale weaken the army;
+  - an army over village support fights with an overstretched command, and new companies arrive green;
+  - companies without tents grow **fatigued**;
+  - cavalry without horses fight dismounted;
+  - **the wounded only heal (half of a wave's losses) in tents with a fed army.** You choose who gets the tents.
+- **Break camp** once between waves: **Press on** (+10% cash and haul), **Rest** (clear fatigue, heal more, but eat an
+  extra wave and the enemy gathers), **Forage** (crates, with a risk of ambush), **Improve the settlement**
+  (a waystation, a palisade or shelters, for cash) or **Return home**.
+
 ### Your army: a deck of soldiers
 
 Your boosters draw from **your own pool, never the enemy armies**: 87 soldiers in **16 styles**: Cadets, Militia,
@@ -204,6 +231,8 @@ Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?dem
 ## Project layout
 
 ```
+data/economy.json       the army's economy: buildings, food, route legs, penalties, camp actions, leadership
+                        (written by tools/build_economy.py; rules in scripts/deck/supply.gd)
 data/deck/              factions.json (the 100 armies: 5 units each, 7 variants), recruits.json (your pool: soldiers,
                         styles and set bonuses, the shop, interest, selling), monsters.json (the Warband's stats),
                         run.json (every other number: waves, gold, board costs, era basics, bosses, mechanics)

@@ -78,7 +78,8 @@ func _ready() -> void:
 	var A := ds.affect(ds.run.stack(arch)["card"], ds.run.board.tile_of(arch), arch)
 	check(A["reach"].size() > 0, "a selected archer shows its attack reach")
 	# the styles panel and the shop
-	check(ds.army_lbl.text.find("Income") >= 0, "the panel shows next wave's income")
+	check(ds.army_lbl.text.find("Cash next wave") >= 0, "the panel shows next wave's cash")
+	check(ds.supply_lbl.text.find("FOOD") >= 0 and ds.supply_lbl.text.find("CAPACITY") >= 0, "the supply forecast shows food (consumed) and the capacities")
 	ds._open_shop()
 	await frames(2)
 	check(ds.overlay != null and ds.run.shop.size() == 3, "the shop offers three boosters")
@@ -123,8 +124,19 @@ func _ready() -> void:
 		await get_tree().process_frame
 	check(ds.overlay != null and (ds.run.wave == 2 or ds.run.state == "over"), "the wave resolves into a report")
 	printerr("  wave 1 result: state %s, camp %d, troops %d, king %s" % [ds.run.state, ds.run.camp, ds.run.troops_total(), "fell" if ds.field.king_dead else "lives"])
+	# after the report: the shop, then the camp action
+	ds._after_report()
+	await frames(2)
+	ds._leave_shop()
+	await frames(2)
+	check(ds.overlay != null and ds.run.pending_camp, "breaking camp comes after the shop")
+	ds._camp("forage")
+	await frames(2)
+	check(not ds.run.pending_camp, "the chosen camp action is applied")
 	# finish the run quickly with the rules, then end through the screen
 	ds._close_overlay()
+	ds.run.close_pack()
+	ds.run.pack = {}
 	ds.run.state = "over"
 	ds.run.won_run = true
 	var g0 := int(b["gold"])

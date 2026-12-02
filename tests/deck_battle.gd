@@ -43,6 +43,9 @@ func _ready() -> void:
 		# the shop: buy attack and support boosters while there's gold, keeping some back for interest late on
 		ds._close_overlay()
 		r.close_pack()
+		# break camp: rest before a boss wave, otherwise press on
+		if r.pending_camp:
+			r.camp_action("rest" if r.is_boss_wave(r.wave) else "press")
 		for i in r.shop.size():
 			var e: Dictionary = r.shop[i]
 			if e["kind"] in ["attack", "support", "style", "elite", "mythic"] and r.gold - int(e["price"]) >= (10 if r.wave > 8 else 0):
@@ -92,6 +95,8 @@ func _ready() -> void:
 			guard += 1
 			await get_tree().process_frame
 		var rep: Dictionary = r.history[-1] if not r.history.is_empty() else {}
+		var fc := Supply.forecast(Data, r.acct, r)
+		printerr("    supply: army %d / support %d / tents %d, food lasts %d, granary %d, reserve %d, morale -%d%%" % [int(fc["soldiers"]), int(fc["support"]), int(fc["camp"]), int(fc["lasts"]), int(fc["granary"]), int(fc["reserve"]), int(r.morale * 100)])
 		printerr("  wave %d vs %s (%s%s): camp %d, lost %d, troops %d, king %s, board %dx%d, gold %d" % [rep.get("wave", 0), rep.get("army", "?"), r.wave_def(int(rep.get("wave", 1)))["rarity"],
 			", BOSS" if str(rep.get("boss", "")) != "" else "", r.camp, int(rep.get("lost", 0)), r.troops_total(), "FELL" if rep.get("king_dead", false) else "lives", r.board.cols, r.board.rows, r.gold])
 		if r.state == "over":

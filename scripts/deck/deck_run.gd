@@ -29,6 +29,24 @@ var rerolls := 0         # paid rerolls this round (each costs one more)
 var free_rerolls := 0
 var RUN: Dictionary
 var REC: Dictionary
+# ---- the settlement camp and the supply line (scripts/deck/supply.gd)
+var acct: Dictionary       # the village's economy state (profile bpa.econ), or a stand-in for tests
+var reserve := 0           # crates in the settlement's field reserve
+var morale := 0.0          # 0 = steady; each hungry wave in a row costs morale (an ATK penalty)
+var short := 0.0           # this wave's food shortfall (0..1)
+var waystations := 0       # route reach built during this run
+var shelters := 0          # extra camp space built at this site
+var fortified := false     # a palisade raised for the next wave
+var haul := {"gold": 0, "materials": 0}  # what the expedition brings home (banked at the end)
+var horses_lost := 0
+var next_mult := 1.0       # the next wave's troop multiplier (rest, ambush)
+var press := false
+var pending_camp := false  # a camp action is due before the next wave
+var returned_home := false
+var forage_streak := 0
+var last_food := {}
+var last_losses := {}      # sid -> troops lost in the last wave (for resting)
+var site_leg := 0
 
 
 func _init(db_: DataDB, seed_: int) -> void:
@@ -37,6 +55,7 @@ func _init(db_: DataDB, seed_: int) -> void:
 	rng.seed = seed_
 	RUN = db.deck_run
 	REC = db.deck_rec
+	acct = Supply.fresh(db)
 	camp = int(RUN["camp_hp"])
 	gold = int(RUN["start_gold"])
 	board = DeckBoard.new(int(RUN["board"]["cols"]), int(RUN["board"]["rows"]))
@@ -151,6 +170,7 @@ func wave_def(w: int) -> Dictionary:
 ## The wave about to be fought, with lanes and boss telegraphs worked out for the current board.
 func next_wave() -> Dictionary:
 	var W: Dictionary = wave_def(wave).duplicate(true)
+	W["troops"] = int(round(int(W["troops"]) * next_mult))
 	var L := mini(lanes_for(wave), board.cols)
 	var lanes: Array = []
 	for k in L:
@@ -197,7 +217,8 @@ func add_card(c: Dictionary) -> int:
 			return int(s["sid"])
 	var sid := next_sid
 	next_sid += 1
-	stacks.append({"sid": sid, "card": c, "troops": int(c["n"])})
+	var green: bool = wave > 1 and int(Supply.counts(db, self)["soldiers"]) + int(c["n"]) > int(Supply.caps(db, acct)["support"])
+	stacks.append({"sid": sid, "card": c, "troops": int(c["n"]), "fatigue": 0, "shelter": true, "green": green})
 	return sid
 
 
@@ -622,7 +643,7 @@ func resolve() -> Dictionary:
 			var T: Dictionary = out[sid]
 			if str(T["style"]) != stl:
 				continue
-			if e.has("stat"):
+			if e.has("stat") and e.has("op"):
 				_apply(T, str(e["stat"]), str(e["op"]), float(e["v"]))
 				var step2 := {"k": "set", "style": stl, "to": int(sid), "stat": str(e["stat"]), "op": str(e["op"]), "v": float(e["v"])}
 				T["log"].append(step2)
@@ -636,6 +657,20 @@ func resolve() -> Dictionary:
 				fx = fx.filter(func(x): return str(x["k"]) != str(e["k"]))
 				fx.append(e)
 				T["fx"] = fx
+	# the supply line: hunger, morale, overstretched command, fatigue, green recruits, horses, a palisade
+	var sh := short if state == "combat" else float(Supply.forecast(db, acct, self)["short_next"])
+	var tagged := {}
+	for pen in Supply.penalties(db, acct, self, sh):
+		var tgt := int(pen["to"])
+		for sid in out:
+			if tgt >= 0 and int(sid) != tgt:
+				continue
+			_apply(out[sid], str(pen["stat"]), "mult", float(pen["v"]))
+			out[sid]["log"].append({"k": "supply", "name": str(pen["label"]), "stat": str(pen["stat"]), "op": "mult", "v": float(pen["v"])})
+			var tk := "%s|%s" % [pen["label"], pen["stat"]]
+			if not tagged.has(tk):
+				tagged[tk] = true
+				tally.append({"k": "supply", "label": str(pen["label"]), "to": int(sid), "stat": str(pen["stat"]), "op": "mult", "v": float(pen["v"])})
 	for sid in out:
 		out[sid]["atk"] = snappedf(float(out[sid]["atk"]), 0.1)
 		out[sid]["hp"] = snappedf(float(out[sid]["hp"]), 0.1)
@@ -766,13 +801,35 @@ func retinue_sid() -> int:
 func begin_battle() -> bool:
 	if state != "plan" or not pack.is_empty():
 		return false
+	_pre_wave()
 	state = "combat"
 	return true
+
+
+## The start of a wave: a camp action you skipped counts as pressing on; a new leg moves the settlement; then the
+## food step (farms -> granary -> route -> the field reserve -> the army eats).
+func _pre_wave() -> void:
+	if pending_camp:
+		camp_action("press")
+	var lg := Supply.leg(db, wave)
+	if lg != site_leg:
+		site_leg = lg
+		fortified = false
+		shelters = 0  # a new site: the waystations along the road stay, the palisade and shelters don't
+	last_food = Supply.wave_food(db, acct, self)
+	short = float(last_food["short"])
+	var P: Dictionary = db.econ["penalty"]
+	var step := float(P["morale_step"]) * (0.5 if bool(Supply.caps(db, acct)["morale_half"]) else 1.0)
+	if short > 0.0:
+		morale = minf(float(P["morale_cap"]), morale + step)
+	else:
+		morale = maxf(0.0, morale - float(P["morale_step"]))
 
 
 func start_wave() -> DeckSim:
 	if state != "plan" or not pack.is_empty():
 		return null
+	_pre_wave()
 	state = "combat"
 	var sim := DeckSim.new(db, seed * 1000 + wave)
 	sim.timeout = float(RUN["wave_timeout"])
@@ -799,13 +856,31 @@ func finish_wave(out) -> Dictionary:
 		camp_hit = int(out.get("camp_dmg", 0))
 		king_dead = bool(out.get("king_dead", false))
 	var lost := 0
+	var shel := Supply.sheltered(db, acct, self)
+	var heal_k := float(Supply.caps(db, acct)["heal"])
+	var healed := 0
+	last_losses.clear()
 	for sid in res:
 		var s := stack(int(sid))
 		if s.is_empty():
 			continue
-		lost += int(res[sid]["lost"])
+		var l := int(res[sid]["lost"])
+		lost += l
 		kills_total += int(res[sid]["kills"])
 		s["troops"] = int(res[sid]["troops"])
+		last_losses[int(sid)] = l
+		if Supply.is_mounted(db, s["card"]):
+			horses_lost += int(ceil(l / float(db.econ["horse_per"])))
+		# the wounded recover only in shelter, and only if the army was fed
+		if l > 0 and shel.has(int(sid)) and short <= 0.0 and int(s["troops"]) > 0:
+			var h := int(round(l * heal_k))
+			s["troops"] = int(s["troops"]) + h
+			healed += h
+	for s in stacks:
+		s["green"] = false
+		if not shel.has(int(s["sid"])):
+			s["fatigue"] = mini(int(Supply.caps(db, acct)["fatigue_max"]), int(s.get("fatigue", 0)) + 1)
+	fortified = false
 	lost_total += lost
 	# empty stacks leave the roster and the board
 	for s in stacks.duplicate():
@@ -814,7 +889,8 @@ func finish_wave(out) -> Dictionary:
 			stacks.erase(s)
 	camp -= camp_hit
 	var W: Dictionary = wave_def(wave)
-	var report := {"wave": wave, "army": W["army"], "boss": W["boss"], "camp_dmg": camp_hit, "lost": lost, "stacks": res, "gold": 0, "king_dead": king_dead}
+	var report := {"wave": wave, "army": W["army"], "boss": W["boss"], "camp_dmg": camp_hit, "lost": lost, "stacks": res, "gold": 0, "king_dead": king_dead,
+		"healed": healed, "food": last_food.duplicate(), "unsheltered": stacks.size() - shel.size()}
 	if camp <= 0 or king_dead:
 		camp = maxi(0, camp)
 		state = "over"  # won_run stays true if the campaign was already won (a fall in Endless)
@@ -826,8 +902,18 @@ func finish_wave(out) -> Dictionary:
 		for sid in res:
 			wk += int(res[sid]["kills"])
 		var inc := income(wk)
-		gold += int(inc["total"])
-		report["gold"] = int(inc["total"])
+		var cash := int(inc["total"])
+		if press:
+			cash = int(round(cash * (1.0 + float(db.econ["press"]["bonus"]))))
+		gold += cash
+		report["gold"] = cash
+		var H: Dictionary = db.econ["haul"]
+		var hk := 1.0 + (float(db.econ["press"]["bonus"]) if press else 0.0)
+		var hg := int(round((int(H["gold"]) + (int(H["gold_boss"]) if W["boss"] != "" else 0)) * hk))
+		var hm := int(round((int(H["materials"]) + (int(H["materials_boss"]) if W["boss"] != "" else 0)) * hk))
+		haul["gold"] = int(haul["gold"]) + hg
+		haul["materials"] = int(haul["materials"]) + hm
+		report["haul"] = {"gold": hg, "materials": hm}
 		report["income"] = inc
 		report["growth"] = _grow_after_wave()
 		if not beaten.has(W["army"]):
@@ -849,4 +935,64 @@ func finish_wave(out) -> Dictionary:
 	rerolls = 0
 	free_rerolls = int(econ()["reroll_free"])
 	_roll_shop()
+	press = false
+	next_mult = 1.0
+	pending_camp = true
 	return report
+
+
+# ------------------------------------------------------------------ camp actions (one between waves)
+## kind: press, rest, forage, improve (opt: waystation, palisade, shelters) or home. Returns a short result.
+func camp_action(kind: String, opt: String = "") -> Dictionary:
+	if state != "plan":
+		return {}
+	var out := {"kind": kind}
+	match kind:
+		"press":
+			press = true
+		"rest":
+			var shel := Supply.sheltered(db, acct, self)
+			var extra := 0
+			for s in stacks:
+				if shel.has(int(s["sid"])):
+					s["fatigue"] = 0
+					var l := int(last_losses.get(int(s["sid"]), 0))
+					var h := int(round(l * float(db.econ["rest"]["heal"])))
+					s["troops"] = int(s["troops"]) + h
+					extra += h
+			out["short"] = Supply.eat_extra(db, acct, self)
+			out["healed"] = extra
+			next_mult *= 1.0 + float(db.econ["rest"]["troops"])
+		"forage":
+			var F: Dictionary = db.econ["forage"]
+			var crates := rng.randi_range(int(F["min"]), int(F["max"])) + int(Supply.caps(db, acct)["forage_bonus"])
+			reserve += crates
+			out["crates"] = crates
+			if rng.randf() < float(F["ambush"]):
+				next_mult *= 1.0 + float(F["troops"])
+				out["ambush"] = true
+			if forage_streak >= 1:
+				morale = minf(float(db.econ["penalty"]["morale_cap"]), morale + float(db.econ["penalty"]["morale_step"]))
+				out["morale"] = true
+		"improve":
+			var I: Dictionary = db.econ["improve"].get(opt, {})
+			if I.is_empty() or gold < int(I["cash"]):
+				return {}
+			gold -= int(I["cash"])
+			match opt:
+				"waystation":
+					waystations += int(I["reach"])
+				"palisade":
+					fortified = true
+					camp = mini(int(RUN["camp_hp"]) + 2, camp + 1)
+				"shelters":
+					shelters += int(I["camp"])
+			out["opt"] = opt
+		"home":
+			returned_home = true
+			state = "over"
+		_:
+			return {}
+	forage_streak = forage_streak + 1 if kind == "forage" else 0
+	pending_camp = false
+	return out
