@@ -158,7 +158,11 @@ def darken(a, k):
     return out
 
 
-def frames(img):
+VEHICLE = ("chariot", "wagon", "cart", "siege", "engine", "tank", "artillery", "cannon", "bombard", "car", "truck",
+           "halftrack", "carrier", "battery", "catapult", "ram", "tower", "ship", "boat", "barge")
+
+
+def frames(img, name=""):
     """The 8 frames of one unit from its single pose: parts turn about real joints (tools/units_rig.py)."""
     src = np.array(img.convert("RGBA"))
     t0, b0, l0, r0 = art(src)
@@ -187,8 +191,9 @@ def frames(img):
             front = parts[1:] if len(parts) > 1 else []
             # the original pixels around the waist sit underneath, so a turning part never opens a gap
             filler = np.zeros_like(base)
-            filler[hip - 3:hip + 3] = base[hip - 3:hip + 3]
+            filler[hip - 3:hip + 2] = base[hip - 3:hip + 2]  # the body side of the hip only (no leg ghosts)
             out = R.over(filler, back, pelvis, u, *front)
+            out = R.fill_joint(out, base, hip - 4, hip + 4)
             return R.shift(out, 0, all_dy) if all_dy else out
 
         F.append(base)                                                   # idle
@@ -201,7 +206,15 @@ def frames(img):
     else:
         belly = top + int(h * 0.62)
         cx, cy = ox + w / 2.0, top + h * 0.45
-        body, legs = R.split_beast(base, top, bot, belly)
+        vehicle = any(v in name.lower() for v in VEHICLE)
+        body, legs = R.split_beast(base, top, bot, belly, vehicle)
+        heavy = not vehicle and len(legs) <= 3  # a thick-legged animal (a bear): a slower, rolling gait
+        if heavy:
+            # thick legs are short under a deep body: split lower so fur and harness stay on the body
+            belly = top + int(h * 0.72)
+            body, legs = R.split_beast(base, top, bot, belly, vehicle)
+        amp_walk = 10.0 if heavy else 18.0
+        nod = 2.5 if heavy else 0.0
 
         def pose(body_deg=0.0, dx=0, dy=0, phase=0.0, amp=0.0, front_kick=0.0):
             parts = []
@@ -212,13 +225,14 @@ def frames(img):
                 parts.append(R.rotsprite(L, (hx, belly), d))
             b2 = R.shift(R.rotsprite(body, (cx, cy), body_deg), dx, dy)
             filler = np.zeros_like(base)
-            filler[belly - 2:belly + 3] = base[belly - 2:belly + 3]
-            return R.over(R.shift(filler, dx, dy), *parts, b2)
+            filler[belly - 2:belly + 1] = base[belly - 2:belly + 1]  # the body side of the joint only (no leg ghosts)
+            out = R.over(R.shift(filler, dx, dy), *parts, b2)
+            return R.fill_joint(out, R.shift(base, dx, dy), belly - 3 + dy, belly + 5 + dy)
 
         F.append(base)
         F.append(pose(dy=1))
-        F.append(pose(phase=1.0, amp=18.0))
-        F.append(pose(phase=-1.0, amp=18.0, dy=1))
+        F.append(pose(phase=1.0, amp=amp_walk, body_deg=-nod))
+        F.append(pose(phase=-1.0, amp=amp_walk, dy=1, body_deg=nod))
         F.append(pose(body_deg=7.0, dx=-1, front_kick=20.0))   # rear up
         F.append(pose(body_deg=-6.0, dx=2, front_kick=-10.0))  # lunge
         F.append(pose(body_deg=5.0, dx=-2, dy=1))              # recoil
@@ -265,7 +279,9 @@ def stage(wave):
             if not os.path.exists(os.path.join(folder, nm + ".png")):
                 continue
             got = drawn_frames(folder, nm)
-            F, S = got if got else frames(Image.open(os.path.join(folder, nm + ".png")))
+            F, S = got if got else frames(Image.open(os.path.join(folder, nm + ".png")), sp["unit"] + " " + name)
+            if not got:
+                F = [R.drop_specks(f, 4 if S < 40 else 10) for f in F]
             strip = np.concatenate(F, axis=1)
             Image.fromarray(strip, "RGBA").save(os.path.join(od, nm + ".png"))
             views.append(v)

@@ -114,8 +114,9 @@ def split_humanoid(a, top, bot, hip):
     return upper, pelvis, legs
 
 
-def split_beast(a, top, bot, belly):
-    """-> (body, legs[list of (layer, hip_x)])."""
+def split_beast(a, top, bot, belly, vehicle=False):
+    """-> (body, legs[list of (layer, hip_x)]). On a vehicle, wide runs (wheels, a wagon bed) stay put; on an
+    animal every run on the ground is a leg, however thick."""
     body = a.copy()
     body[belly + 1:] = 0
     lower = a.copy()
@@ -131,7 +132,7 @@ def split_beast(a, top, bot, belly):
         for i, r in enumerate(runs):
             L = np.zeros_like(a)
             L[:, edges[i]:edges[i + 1]] = lower[:, edges[i]:edges[i + 1]]
-            if r[1] - r[0] + 1 <= 5:
+            if not vehicle or r[1] - r[0] + 1 <= 5:
                 legs.append((L, (r[0] + r[1]) / 2.0))  # a hoof or paw: it swings
             else:
                 static = over(static, L)  # a wheel or a wide base: it stays
@@ -139,3 +140,52 @@ def split_beast(a, top, bot, belly):
         static = lower
     body = over(body, static)
     return body, legs
+
+
+def drop_specks(a, min_px=4):
+    """Remove tiny islands of pixels (left by a turned part): connected groups smaller than min_px."""
+    op = a[..., 3] > 0
+    H, W = op.shape
+    seen = np.zeros_like(op)
+    out = a.copy()
+    for y in range(H):
+        for x in range(W):
+            if not op[y, x] or seen[y, x]:
+                continue
+            stack = [(y, x)]
+            comp = []
+            seen[y, x] = True
+            while stack:
+                cy, cx = stack.pop()
+                comp.append((cy, cx))
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        ny, nx = cy + dy, cx + dx
+                        if 0 <= ny < H and 0 <= nx < W and op[ny, nx] and not seen[ny, nx]:
+                            seen[ny, nx] = True
+                            stack.append((ny, nx))
+            if len(comp) < min_px:
+                for cy, cx in comp:
+                    out[cy, cx] = 0
+    return out
+
+
+def fill_joint(out, base, y0, y1, passes=3):
+    """Close holes a turned part opened at a joint: in rows y0..y1, a pixel that was solid in the original drawing
+    and now sits between solid pixels takes the colour of its neighbour above (else beside)."""
+    o = out.copy()
+    H, W = o.shape[:2]
+    for _ in range(passes):
+        changed = False
+        for y in range(max(1, y0), min(H - 1, y1 + 1)):
+            for x in range(1, W - 1):
+                if o[y, x, 3] or not base[y, x, 3]:
+                    continue
+                n = [o[y - 1, x], o[y, x - 1], o[y, x + 1], o[y + 1, x]]
+                solid = [c for c in n if c[3]]
+                if len(solid) >= 2:
+                    o[y, x] = n[0] if n[0][3] else solid[0]
+                    changed = True
+        if not changed:
+            break
+    return o
