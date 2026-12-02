@@ -236,6 +236,8 @@ func _gen_stats() -> Dictionary:
 	var loadout := Progress.loadout(b)
 	var gs := GeneralCtl.gear_stats(db, loadout, db.act["general"])
 	gs["hp"] = (float(gs["hp"]) + 20.0 * Progress.upg(b, "vitality")) * float(B.get("king_hp", 1.0))
+	if str(KingLook.ensure(db, b).get("origin", "")) == "oldblood":
+		gs["hp"] = float(gs["hp"]) * 1.1
 	return gs
 
 
@@ -302,9 +304,12 @@ func _build_sim() -> void:
 	sim.groups = grp
 	sim._layout(grp)
 	sim.fdir = Vector2.UP
+	var steppe := str(KingLook.ensure(db, b).get("origin", "")) == "steppe"
 	for i in ret_ids:
 		sim.pos[i] = sim._unstick(sim.pos[0] + sim.slot[i].rotated(sim.fdir.angle()))
 		sim.anchor[i] = sim.pos[i]
+		if steppe:
+			sim.speed[i] *= 1.1
 	sim.update_flow(map.gate())
 	gen = GeneralCtl.new()
 	gen.setup(sim, db, Progress.loadout(b), str(b.get("gen_class", "warlord")))
@@ -333,10 +338,7 @@ func _build_sim() -> void:
 
 
 func _king_sprite() -> String:
-	var p := "res://assets/gen/army/king_%s.png" % str(Game.p["bpa"].get("gen_class", "warlord"))
-	if ResourceLoader.exists(p):
-		return p
-	return "res://assets/gen/army/king.png" if ResourceLoader.exists("res://assets/gen/army/king.png") else "res://assets/gen/army/general.png"
+	return KingLook.sprite_key(db, KingLook.ensure(db, Game.p["bpa"]))
 
 
 func _env() -> void:
@@ -805,11 +807,13 @@ func _draw_top() -> void:
 		top_layer.draw_rect(r, Color(0.06, 0.04, 0.09, 0.85))
 		top_layer.draw_rect(r, UIKit.GOLD if is_ret else Color(0.4, 0.7, 0.4), false, 1.0)
 		top_layer.draw_string(f, Vector2(r.position.x + 3, r.position.y + 9), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UIKit.GOLD if is_ret else Color(0.9, 1, 0.9))
-	# the king's crown marker
+	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:
-		var kp := g(sim.pos[0]) + Vector2(0, -30)
-		var cr := UIKit.icon("crown")
-		top_layer.draw_texture_rect(cr, Rect2(kp - Vector2(6, 6), Vector2(12, 12)), false)
+		var kp := g(sim.pos[0])
+		var K := KingLook.ensure(db, Game.p["bpa"])
+		var bx := kp + Vector2(-9 * sim.face[0], -30)
+		top_layer.draw_line(bx + Vector2(0, 2), bx + Vector2(0, 28), Color(0.35, 0.25, 0.15), 1.0)
+		top_layer.draw_texture_rect(Heraldry.texture(db, K["arms"]), Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
 	# boss lane telegraph during the battle
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
 		var bx := sim.pos[boss].x
@@ -1029,7 +1033,7 @@ func _build_hud() -> void:
 	var crown := UIKit.tex_rect(UIKit.icon("crown"), 2.0)
 	crown.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	kh.add_child(crown)
-	king_lbl = UIKit.label("THE KING", 20, UIKit.GOLD)
+	king_lbl = UIKit.label(KingLook.full_name(KingLook.ensure(db, Game.p["bpa"])).to_upper(), 20, UIKit.GOLD)
 	king_lbl.add_theme_font_override("font", UIKit.font("title"))
 	kh.add_child(king_lbl)
 	king_bar = UIKit.bar("red", 18)

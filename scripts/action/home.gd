@@ -79,6 +79,18 @@ func _ready() -> void:
 		toast("While you were away the village earned %d gold and %d salvage." % [int(away["gold"]), int(away["salvage"])], UIKit.GREEN)
 		Game.home_away = {}
 	_arrivals()
+	if not bool(KingLook.ensure(db, b).get("created", false)) and not Engine.has_meta("headless_test"):
+		open_king_creator.call_deferred()
+
+
+## The King creator, full screen over the village; the menu refreshes when it closes.
+func open_king_creator() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 30
+	add_child(layer)
+	var kc := KingCreator.new()
+	layer.add_child(kc)
+	kc.done.connect(func(): layer.queue_free(); camp._refresh())
 
 
 func g(p: Vector2) -> Vector2:
@@ -145,6 +157,21 @@ func _build() -> void:
 	for k in 12:
 		var a := float(k) / 12.0 * TAU
 		square.append(Vector2(cos(a) * 34.0, sin(a) * 26.0))
+	# the king holds court by the fire, under his banner
+	var K := KingLook.ensure(db, b)
+	var ks := Sprite2D.new()
+	ks.texture = KingLook.texture(db, K)
+	ks.hframes = 10
+	ks.offset = Vector2(0, -12)
+	ks.position = g(Vector2(0, 30))
+	ks.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	entities.add_child(ks)
+	var pole := Sprite2D.new()
+	pole.texture = Heraldry.texture(db, K["arms"])
+	pole.offset = Vector2(0, -26)
+	pole.position = g(Vector2(14, 28))
+	pole.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	entities.add_child(pole)
 	# hero statues around the square, boss trophies beside them
 	for k in statues.size():
 		var a := PI * 1.15 + k * 0.42
@@ -667,6 +694,7 @@ func _build_ui() -> void:
 	camp.edit_decor.connect(begin_edit)
 	camp.raid_start.connect(func(): raid_start.emit())
 	camp.start_run.connect(func(sd: int): start_run.emit(sd))
+	camp.edit_king.connect(open_king_creator)
 	var head := VBoxContainer.new()
 	head.position = Vector2(12, 10)
 	head.add_theme_constant_override("separation", 8)

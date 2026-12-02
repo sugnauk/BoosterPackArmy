@@ -25,7 +25,8 @@ signal place_decor(id: String)
 signal edit_decor
 signal raid_start
 signal start_run(seed: int)
-const TABS := [["play", "Play"], ["village", "Village"], ["heroes", "Heroes"], ["general", "General"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
+signal edit_king
+const TABS := [["play", "Play"], ["village", "Village"], ["heroes", "Heroes"], ["general", "King"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
 	["binder", "Binder"], ["journal", "Journal"], ["hall", "Hall of Fame"], ["prestige", "Prestige"], ["settings", "Settings"]]
 
 
@@ -382,6 +383,25 @@ func _tab_play() -> void:
 
 
 func _tab_general() -> void:
+	var K := KingLook.ensure(db, b)
+	_h(KingLook.full_name(K))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	content.add_child(row)
+	var a := AtlasTexture.new()
+	a.atlas = KingLook.texture(db, K)
+	a.region = Rect2(0, 0, 24, 24)
+	var tr := UIKit.tex_rect(a, 4.0)
+	row.add_child(tr)
+	row.add_child(UIKit.tex_rect(Heraldry.texture(db, K["arms"]), 4.0))
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	var O: Dictionary = db.act["king"]["origins"].get(K["origin"], {})
+	var ol := UIKit.label("Origin: %s. %s" % [O.get("name", "?"), O.get("desc", "")], 14, UIKit.INK)
+	ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_child(ol)
+	info.add_child(UIKit.style(UIKit.button("Edit your king", func(): edit_king.emit(), 17, Vector2(200, 46)), "primary"))
 	_h("Class")
 	var cur: String = b.get("gen_class", "warlord")
 	for cid in db.act["classes"]:

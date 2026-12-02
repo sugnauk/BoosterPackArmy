@@ -1,0 +1,471 @@
+{
+ "frames": 10,
+ "size": 24,
+ "parts": {
+  "build": {
+   "slim": [
+    {
+     "file": "body_slim",
+     "tint": "skin",
+     "z": 20
+    }
+   ],
+   "normal": [
+    {
+     "file": "body_normal",
+     "tint": "skin",
+     "z": 20
+    }
+   ],
+   "broad": [
+    {
+     "file": "body_broad",
+     "tint": "skin",
+     "z": 20
+    }
+   ]
+  },
+  "cape": {
+   "none": [
+    {
+     "file": "cape_none",
+     "tint": "secondary",
+     "z": 10
+    },
+    {
+     "file": "cape_none_trim",
+     "tint": "none",
+     "z": 31
+    }
+   ],
+   "short": [
+    {
+     "file": "cape_short",
+     "tint": "secondary",
+     "z": 10
+    },
+    {
+     "file": "cape_short_trim",
+     "tint": "none",
+     "z": 31
+    }
+   ],
+   "royal": [
+    {
+     "file": "cape_royal",
+     "tint": "secondary",
+     "z": 10
+    },
+    {
+     "file": "cape_royal_trim",
+     "tint": "none",
+     "z": 31
+    }
+   ],
+   "fur": [
+    {
+     "file": "cape_fur",
+     "tint": "secondary",
+     "z": 10
+    },
+    {
+     "file": "cape_fur_trim",
+     "tint": "none",
+     "z": 31
+    }
+   ]
+  },
+  "armour": {
+   "robe": [
+    {
+     "file": "armour_robe",
+     "tint": "primary",
+     "z": 30
+    },
+    {
+     "file": "armour_robe_trim",
+     "tint": "metal",
+     "z": 32
+    }
+   ],
+   "leather": [
+    {
+     "file": "armour_leather",
+     "tint": "primary",
+     "z": 30
+    },
+    {
+     "file": "armour_leather_trim",
+     "tint": "metal",
+     "z": 32
+    }
+   ],
+   "mail": [
+    {
+     "file": "armour_mail",
+     "tint": "primary",
+     "z": 30
+    },
+    {
+     "file": "armour_mail_trim",
+     "tint": "metal",
+     "z": 32
+    }
+   ],
+   "plate": [
+    {
+     "file": "armour_plate",
+     "tint": "primary",
+     "z": 30
+    },
+    {
+     "file": "armour_plate_trim",
+     "tint": "metal",
+     "z": 32
+    }
+   ]
+  },
+  "face": {
+   "plain": [
+    {
+     "file": "face_plain",
+     "tint": "none",
+     "z": 40
+    }
+   ],
+   "scarred": [
+    {
+     "file": "face_scarred",
+     "tint": "none",
+     "z": 40
+    }
+   ],
+   "stern": [
+    {
+     "file": "face_stern",
+     "tint": "none",
+     "z": 40
+    }
+   ],
+   "painted": [
+    {
+     "file": "face_painted",
+     "tint": "none",
+     "z": 40
+    }
+   ]
+  },
+  "hair": {
+   "bald": [
+    {
+     "file": "hair_bald",
+     "tint": "hair",
+     "z": 44
+    }
+   ],
+   "short": [
+    {
+     "file": "hair_short",
+     "tint": "hair",
+     "z": 44
+    }
+   ],
+   "long": [
+    {
+     "file": "hair_long",
+     "tint": "hair",
+     "z": 44
+    }
+   ],
+   "ponytail": [
+    {
+     "file": "hair_ponytail",
+     "tint": "hair",
+     "z": 44
+    }
+   ],
+   "braids": [
+    {
+     "file": "hair_braids",
+     "tint": "hair",
+     "z": 44
+    }
+   ],
+   "wild": [
+    {
+     "file": "hair_wild",
+     "tint": "hair",
+     "z": 44
+    }
+   ],
+   "topknot": [
+    {
+     "file": "hair_topknot",
+     "tint": "hair",
+     "z": 44
+    }
+   ],
+   "mohawk": [
+    {
+     "file": "hair_mohawk",
+     "tint": "hair",
+     "z": 44
+    }
+   ]
+  },
+  "beard": {
+   "none": [
+    {
+     "file": "beard_none",
+     "tint": "hair",
+     "z": 42
+    }
+   ],
+   "stubble": [
+    {
+     "file": "beard_stubble",
+     "tint": "hair",
+     "z": 42
+    }
+   ],
+   "short": [
+    {
+     "file": "beard_short",
+     "tint": "hair",
+     "z": 42
+    }
+   ],
+   "long": [
+    {
+     "file": "beard_long",
+     "tint": "hair",
+     "z": 42
+    }
+   ],
+   "braided": [
+    {
+     "file": "beard_braided",
+     "tint": "hair",
+     "z": 42
+    }
+   ],
+   "moustache": [
+    {
+     "file": "beard_moustache",
+     "tint": "hair",
+     "z": 42
+    }
+   ]
+  },
+  "head": {
+   "crown": [
+    {
+     "file": "head_crown",
+     "tint": "metal",
+     "z": 50
+    },
+    {
+     "file": "head_crown_detail",
+     "tint": "none",
+     "z": 51
+    }
+   ],
+   "circlet": [
+    {
+     "file": "head_circlet",
+     "tint": "metal",
+     "z": 50
+    },
+    {
+     "file": "head_circlet_detail",
+     "tint": "none",
+     "z": 51
+    }
+   ],
+   "plume": [
+    {
+     "file": "head_plume",
+     "tint": "metal",
+     "z": 50
+    },
+    {
+     "file": "head_plume_detail",
+     "tint": "primary",
+     "z": 51
+    }
+   ],
+   "horned": [
+    {
+     "file": "head_horned",
+     "tint": "metal",
+     "z": 50
+    },
+    {
+     "file": "head_horned_detail",
+     "tint": "none",
+     "z": 51
+    }
+   ],
+   "hood": [
+    {
+     "file": "head_hood",
+     "tint": "secondary",
+     "z": 50
+    },
+    {
+     "file": "head_hood_detail",
+     "tint": "none",
+     "z": 51
+    }
+   ],
+   "laurel": [
+    {
+     "file": "head_laurel",
+     "tint": "none",
+     "z": 50
+    },
+    {
+     "file": "head_laurel_detail",
+     "tint": "none",
+     "z": 51
+    }
+   ],
+   "none": [
+    {
+     "file": "head_none",
+     "tint": "metal",
+     "z": 50
+    },
+    {
+     "file": "head_none_detail",
+     "tint": "none",
+     "z": 51
+    }
+   ]
+  },
+  "weapon": {
+   "sword": [
+    {
+     "file": "weapon_sword_wood",
+     "tint": "none",
+     "z": 60
+    },
+    {
+     "file": "weapon_sword",
+     "tint": "metal",
+     "z": 61
+    }
+   ],
+   "axe": [
+    {
+     "file": "weapon_axe_wood",
+     "tint": "none",
+     "z": 60
+    },
+    {
+     "file": "weapon_axe",
+     "tint": "metal",
+     "z": 61
+    }
+   ],
+   "spear": [
+    {
+     "file": "weapon_spear_wood",
+     "tint": "none",
+     "z": 60
+    },
+    {
+     "file": "weapon_spear",
+     "tint": "metal",
+     "z": 61
+    }
+   ],
+   "mace": [
+    {
+     "file": "weapon_mace_wood",
+     "tint": "none",
+     "z": 60
+    },
+    {
+     "file": "weapon_mace",
+     "tint": "metal",
+     "z": 61
+    }
+   ],
+   "bow": [
+    {
+     "file": "weapon_bow_wood",
+     "tint": "none",
+     "z": 60
+    },
+    {
+     "file": "weapon_bow",
+     "tint": "metal",
+     "z": 61
+    }
+   ],
+   "staff": [
+    {
+     "file": "weapon_staff_wood",
+     "tint": "none",
+     "z": 60
+    },
+    {
+     "file": "weapon_staff",
+     "tint": "metal",
+     "z": 61
+    }
+   ]
+  },
+  "shield": {
+   "none": [
+    {
+     "file": "shield_none",
+     "tint": "secondary",
+     "z": 34
+    },
+    {
+     "file": "shield_none_rim",
+     "tint": "metal",
+     "z": 35
+    }
+   ],
+   "round": [
+    {
+     "file": "shield_round",
+     "tint": "secondary",
+     "z": 34
+    },
+    {
+     "file": "shield_round_rim",
+     "tint": "metal",
+     "z": 35
+    }
+   ],
+   "kite": [
+    {
+     "file": "shield_kite",
+     "tint": "secondary",
+     "z": 34
+    },
+    {
+     "file": "shield_kite_rim",
+     "tint": "metal",
+     "z": 35
+    }
+   ],
+   "tower": [
+    {
+     "file": "shield_tower",
+     "tint": "secondary",
+     "z": 34
+    },
+    {
+     "file": "shield_tower_rim",
+     "tint": "metal",
+     "z": 35
+    }
+   ]
+  }
+ }
+}

@@ -64,6 +64,24 @@ func _plan_waves() -> void:
 		plan.append(_wave_entry(w))
 
 
+## The king's origin: a small edge at the start of the run (data/action.json king.origins).
+func apply_origin(oid: String) -> void:
+	match oid:
+		"highland":
+			var sid := add_card(DeckCards.make(db, "monster", "bog_spear", 0, db.deck_m["bog_spear"]["r"]))
+			for t in board.tiles():
+				if board.at(t) < 0 and t.y == 1:
+					board.put(sid, t)
+					break
+		"coastal":
+			gold += 5
+		"holy":
+			camp += 1
+		"merchant":
+			if not pending.is_empty():
+				pending[0] = {"kind": "premium", "army": wave_def(1)["army"]}
+
+
 func is_boss_wave(w: int) -> bool:
 	return w % int(RUN["boss_every"]) == 0
 

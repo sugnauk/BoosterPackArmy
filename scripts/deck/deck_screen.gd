@@ -66,6 +66,7 @@ func _init(seed_value: int = -1) -> void:
 func _ready() -> void:
 	db = Data
 	run = DeckRun.new(db, seed_)
+	run.apply_origin(str(KingLook.ensure(db, Game.p["bpa"]).get("origin", "")))
 	var vs0 := get_viewport_rect().size
 	compact = vs0.y < 560.0
 	if compact:
