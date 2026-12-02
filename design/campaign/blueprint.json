@@ -1,0 +1,2863 @@
+{
+  "title": "Booster Pack Armies — 100-Level Campaign Blueprint",
+  "version": "1.0 proposed 2026-12-02",
+  "source": "Pasted markdown.md",
+  "counts": {
+    "stages": 100,
+    "requested_iconic_bosses": 40,
+    "extra_future_bosses": 2,
+    "historical_era_grand_bosses": 8,
+    "unique_legacy_source_factions_referenced": 50,
+    "new_faction_concepts": 49
+  },
+  "ages": [
+    {
+      "name": "I · Ancient Legends",
+      "first_wave": 1,
+      "last_wave": 12,
+      "theme": "Prehistory to Persia"
+    },
+    {
+      "name": "II · Classical Empires",
+      "first_wave": 13,
+      "last_wave": 24,
+      "theme": "Macedon to Ptolemaic Egypt"
+    },
+    {
+      "name": "III · Age of Legends",
+      "first_wave": 25,
+      "last_wave": 35,
+      "theme": "Mulan, Camelot, Franks and Vikings"
+    },
+    {
+      "name": "IV · Medieval Warfare",
+      "first_wave": 36,
+      "last_wave": 46,
+      "theme": "Normans, Crusaders, Mongols and England"
+    },
+    {
+      "name": "V · Exploration and Gunpowder",
+      "first_wave": 47,
+      "last_wave": 57,
+      "theme": "Conquistadors, early guns, navy and pirates"
+    },
+    {
+      "name": "VI · Revolution and Empire",
+      "first_wave": 58,
+      "last_wave": 68,
+      "theme": "Continental, Napoleonic, naval and Civil War"
+    },
+    {
+      "name": "VII · The World Wars",
+      "first_wave": 69,
+      "last_wave": 79,
+      "theme": "Trenches, aircraft, armour and amphibious war"
+    },
+    {
+      "name": "VIII · Cold War and Modern",
+      "first_wave": 80,
+      "last_wave": 90,
+      "theme": "China, Korea, Cuba, Vietnam and Iraq"
+    },
+    {
+      "name": "IX · The Far Future",
+      "first_wave": 91,
+      "last_wave": 100,
+      "theme": "Cybernetics, extraterrestrials and machines"
+    }
+  ],
+  "formation_templates": {
+    "horde": {
+      "name": "Dispersed rush",
+      "plan": "Light units come from both sides, weak centre draws attention.",
+      "counter": "Area damage and reserve protection"
+    },
+    "screen": {
+      "name": "Ranged screen",
+      "plan": "Light frontline, spears behind, ranged troops on rear high ground.",
+      "counter": "Disrupt ranged firing line"
+    },
+    "fort": {
+      "name": "Fortified hold",
+      "plan": "Obstacles front; shields at gate; ranged units and commander behind cover.",
+      "counter": "Open one flank or breach gate"
+    },
+    "cavalry": {
+      "name": "Mounted sweep",
+      "plan": "Infantry holds centre while riders attack the outer columns.",
+      "counter": "Brace reach units on flanks"
+    },
+    "chariot": {
+      "name": "Chariot corridor",
+      "plan": "Light infantry pins the centre while chariots run side corridors.",
+      "counter": "Avoid marked wheel tracks"
+    },
+    "wedge": {
+      "name": "Shock wedge",
+      "plan": "Elite tip first, shield ranks diagonal behind, support on rear.",
+      "counter": "Break edge of wedge"
+    },
+    "ambush": {
+      "name": "False centre",
+      "plan": "Small visible screen conceals delayed flank entrants.",
+      "counter": "Keep rear reserve"
+    },
+    "siege": {
+      "name": "Siege battery",
+      "plan": "Shield screen protects rear engines and forward spotters.",
+      "counter": "Disable spotter or engine"
+    },
+    "wall": {
+      "name": "Shieldwall",
+      "plan": "Contiguous shields and spears; rear archers in corners.",
+      "counter": "Flank and prevent reformation"
+    },
+    "reserve": {
+      "name": "Rotating ranks",
+      "plan": "Initial central ranks plus signalling-triggered rear reserves.",
+      "counter": "Eliminate signalling units"
+    },
+    "flank": {
+      "name": "Double envelopment",
+      "plan": "Centre holds while fast elites attack both outer lanes.",
+      "counter": "Guard both wings"
+    },
+    "skirmish": {
+      "name": "Harassing ring",
+      "plan": "Mobile ranged spread around weak central anchor.",
+      "counter": "Pin kiting units against terrain"
+    },
+    "river": {
+      "name": "River crossing",
+      "plan": "Two shallow fords, rear ranged support across water.",
+      "counter": "Own one ford"
+    },
+    "forest": {
+      "name": "Concealed archery",
+      "plan": "Hidden archers behind forest and brush cover.",
+      "counter": "Scout or destroy cover"
+    },
+    "beach": {
+      "name": "Amphibious pressure",
+      "plan": "Landing parties on shore, offboard guns mark shore tiles.",
+      "counter": "Stop boarding captain and move between salvos"
+    },
+    "ship": {
+      "name": "Deck battle",
+      "plan": "Boarding troops on deck with cannon strips from offboard vessels.",
+      "counter": "Disable mast signal during cannon cooldown"
+    },
+    "trench": {
+      "name": "Entrenched lines",
+      "plan": "Rifle cells, machine-gun nests, covered rows and artillery markers.",
+      "counter": "Use cover and disable spotters"
+    },
+    "air": {
+      "name": "Airfield defence",
+      "plan": "Ground crews defend AA/radar; planes create telegraphed attack strips.",
+      "counter": "Disable support objective and dodge passes"
+    },
+    "mechanized": {
+      "name": "Armoured combined arms",
+      "plan": "Vehicles in wide lanes, infantry screen, signal staff in back.",
+      "counter": "Isolate armour from radio support"
+    },
+    "guerrilla": {
+      "name": "Concealed mobility",
+      "plan": "Thin visible line; squads enter trees, side trails or tunnel mouths.",
+      "counter": "Control entry points"
+    },
+    "relay": {
+      "name": "Network defence",
+      "plan": "Robots link shields and repairs to rear power nodes.",
+      "counter": "Break relays before attacking core"
+    },
+    "swarm": {
+      "name": "Swarm pressure",
+      "plan": "Numerous small entrants protect producer/repairer at rear.",
+      "counter": "Suppress the producer"
+    },
+    "titan": {
+      "name": "Final core",
+      "plan": "Large boss behind screen, cyclical flank nodes and repair units.",
+      "counter": "Remove nodes during exposed phase"
+    }
+  },
+  "stages": [
+    {
+      "wave": 1,
+      "age": "I · Ancient Legends",
+      "army": "Neanderthal Tribe",
+      "legacy_source_wave": 1,
+      "featured_boss": null,
+      "formation": "horde",
+      "arena": "rocky pass",
+      "tactic": "Pack hunters exploit isolated targets",
+      "enemy_types": [
+        "Club Warriors",
+        "Neanderthal Spear Band",
+        "Hunters",
+        "Neanderthal Shaman",
+        "Neanderthal Cave Bear",
+        "Tribal Drummer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 2,
+      "age": "I · Ancient Legends",
+      "army": "Bronze Age Tribe",
+      "legacy_source_wave": 3,
+      "featured_boss": null,
+      "formation": "screen",
+      "arena": "muddy ford",
+      "tactic": "Stone slingers outrange primitive melee",
+      "enemy_types": [
+        "Bronze Age Bruisers",
+        "Primitive Spearmen",
+        "Slingers",
+        "Bronze Age Shaman",
+        "Bronze Age Cave Bear",
+        "Tribesman"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 3,
+      "age": "I · Ancient Legends",
+      "army": "Trojan Army",
+      "legacy_source_wave": 81,
+      "featured_boss": "Hector",
+      "formation": "fort",
+      "arena": "Trojan gate",
+      "tactic": "Chariots emerge through a single breached gate",
+      "enemy_types": [
+        "Trojan Shieldbearers",
+        "Trojan Spearmen",
+        "Trojan Archers",
+        "Trojan Signalers",
+        "Trojan Chariots",
+        "Trojan Royal Guard"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 3,
+        "leader": "Hector",
+        "phase_one": "Lock Trojan shields across the gate",
+        "phase_two": "Chariot countercharge through centre",
+        "player_counterplay": "Flank shieldwall and brace on charge marker",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 4,
+      "age": "I · Ancient Legends",
+      "army": "Hittite Empire",
+      "legacy_source_wave": 6,
+      "featured_boss": null,
+      "formation": "cavalry",
+      "arena": "dry plain",
+      "tactic": "Heavy chariots sweep the unguarded flank",
+      "enemy_types": [
+        "Hittite Brawlers",
+        "Hittite Spearmen",
+        "Hittite Skirmishers",
+        "Hittite War Drummers",
+        "Heavy Chariots",
+        "Levy Archer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 5,
+      "age": "I · Ancient Legends",
+      "army": "Achaean Army",
+      "legacy_source_wave": 82,
+      "featured_boss": "Achilles",
+      "formation": "wedge",
+      "arena": "beachhead",
+      "tactic": "Myrmidon spear wedge opens a champion duel",
+      "enemy_types": [
+        "Achaean Swordsmen",
+        "Myrmidon Spearmen",
+        "Achaean Archers",
+        "War Standard Bearer",
+        "Myrmidon Champions",
+        "Greek Chariot Guard"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 5,
+        "leader": "Achilles",
+        "phase_one": "Myrmidon duel challenges strongest melee unit",
+        "phase_two": "Fury dash down telegraphed lane",
+        "player_counterplay": "Redeploy duel target and strike during recovery",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 6,
+      "age": "I · Ancient Legends",
+      "army": "Egyptian New Kingdom",
+      "legacy_source_wave": 5,
+      "featured_boss": null,
+      "formation": "chariot",
+      "arena": "Nile delta",
+      "tactic": "Archers pin troops before chariot drive-bys",
+      "enemy_types": [
+        "Egyptian Brawlers",
+        "Egyptian Spearmen",
+        "Archers",
+        "Egyptian War Drummers",
+        "Chariots",
+        "Levy Spearman"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 7,
+      "age": "I · Ancient Legends",
+      "army": "Eastern Zhou Warbands",
+      "legacy_source_wave": null,
+      "featured_boss": "Sun Tzu",
+      "formation": "ambush",
+      "arena": "bamboo ravine",
+      "tactic": "False retreat reveals hidden archer line",
+      "enemy_types": [
+        "Shield Infantry",
+        "Long-Spear Line",
+        "Composite Bowmen",
+        "Signal Drummers",
+        "Chariot Scouts",
+        "War Banner"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 7,
+        "leader": "Sun Tzu",
+        "phase_one": "False retreat opens hidden archer volley",
+        "phase_two": "Decoy banners lure attacks while flank appears",
+        "player_counterplay": "Keep reserve and destroy real signal banner",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 8,
+      "age": "I · Ancient Legends",
+      "army": "Neo-Assyrian Empire",
+      "legacy_source_wave": 9,
+      "featured_boss": null,
+      "formation": "siege",
+      "arena": "walled camp",
+      "tactic": "Siege engineers target strongest lane",
+      "enemy_types": [
+        "Neo-Assyrian Brawlers",
+        "Heavy Infantry",
+        "Neo-Assyrian Skirmishers",
+        "Neo-Assyrian War Drummers",
+        "Siege Engineers",
+        "Levy Spearman"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 9,
+      "age": "I · Ancient Legends",
+      "army": "Kingdom of Kush",
+      "legacy_source_wave": 7,
+      "featured_boss": null,
+      "formation": "screen",
+      "arena": "desert ridge",
+      "tactic": "Nubian longbows punish stationary groups",
+      "enemy_types": [
+        "Kush Brawlers",
+        "Kush Spearmen",
+        "Nubian Archers",
+        "Kush War Drummers",
+        "Chariots",
+        "Levy Brawler"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 10,
+      "age": "I · Ancient Legends",
+      "army": "Spartan Army",
+      "legacy_source_wave": 15,
+      "featured_boss": "Leonidas",
+      "formation": "fort",
+      "arena": "Thermopylae pass",
+      "tactic": "Narrow front forces shieldwall engagement",
+      "enemy_types": [
+        "Spartan Brawlers",
+        "Spartan Hoplites",
+        "Helot Skirmishers",
+        "Spartan War Drummers",
+        "Spartan Champions",
+        "Spartan Shield Captain"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false,
+      "boss_design": {
+        "wave": 10,
+        "leader": "Leonidas",
+        "phase_one": "Shieldwall blocks narrow pass",
+        "phase_two": "Spearwall advances after taking repeated hits",
+        "player_counterplay": "Attack an exposed flank rather than shield front",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 11,
+      "age": "I · Ancient Legends",
+      "army": "Neo-Babylonian Empire",
+      "legacy_source_wave": 10,
+      "featured_boss": null,
+      "formation": "wall",
+      "arena": "city walls",
+      "tactic": "Rotating spear lines preserve shield frontage",
+      "enemy_types": [
+        "Neo-Babylonian Brawlers",
+        "Spearmen",
+        "Archers",
+        "Neo-Babylonian War Drummers",
+        "Neo-Babylonian Champions",
+        "Levy Archer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 12,
+      "age": "I · Ancient Legends",
+      "army": "Achaemenid Persian Empire",
+      "legacy_source_wave": 11,
+      "featured_boss": "Xerxes I",
+      "formation": "reserve",
+      "arena": "imperial encampment",
+      "tactic": "Immortals enter in disciplined reserves",
+      "enemy_types": [
+        "Achaemenid Persian Brawlers",
+        "Persian Immortals",
+        "Persian Archers",
+        "Achaemenid Persian War Drummers",
+        "Achaemenid Persian Champions",
+        "Persian Standard Bearer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false,
+      "boss_design": {
+        "wave": 12,
+        "leader": "Xerxes I",
+        "phase_one": "Immortal reserves reinforce frontline",
+        "phase_two": "Royal standard revives fallen guards once",
+        "player_counterplay": "Destroy signal standard before second wave",
+        "grand_boss": true
+      }
+    },
+    {
+      "wave": 13,
+      "age": "II · Classical Empires",
+      "army": "Greek City-State Coalition",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "wall",
+      "arena": "rocky olive fields",
+      "tactic": "Hoplites advance in compact blocks",
+      "enemy_types": [
+        "Hoplites",
+        "Spear Militia",
+        "Slingers",
+        "Flute Caller",
+        "Heavy Cavalry",
+        "Greek Peltast"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 14,
+      "age": "II · Classical Empires",
+      "army": "Macedonian Empire",
+      "legacy_source_wave": 20,
+      "featured_boss": "Alexander the Great",
+      "formation": "wedge",
+      "arena": "wide plain",
+      "tactic": "Phalanx pins targets for companion flank",
+      "enemy_types": [
+        "Macedonian Brawlers",
+        "Phalangites",
+        "Macedonian Skirmishers",
+        "Macedonian War Drummers",
+        "Companion Cavalry",
+        "Companion Scout"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false,
+      "boss_design": {
+        "wave": 14,
+        "leader": "Alexander the Great",
+        "phase_one": "Phalanx pins enemy front",
+        "phase_two": "Companion cavalry charges exposed wing",
+        "player_counterplay": "Disrupt spear wall and brace against riders",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 15,
+      "age": "II · Classical Empires",
+      "army": "Qin Dynasty",
+      "legacy_source_wave": 25,
+      "featured_boss": "Qin Shi Huang",
+      "formation": "wall",
+      "arena": "imperial drill square",
+      "tactic": "Crossbow volleys synchronise with spear ranks",
+      "enemy_types": [
+        "Qin Brawlers",
+        "Qin Spearmen",
+        "Crossbowmen",
+        "Qin War Drummers",
+        "Qin Chariots",
+        "Qin Banner Guard"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false,
+      "boss_design": {
+        "wave": 15,
+        "leader": "Qin Shi Huang",
+        "phase_one": "Crossbows and spears rotate rows",
+        "phase_two": "War drums call simultaneous arrow volleys",
+        "player_counterplay": "Disable drums and leave marked firing strip",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 16,
+      "age": "II · Classical Empires",
+      "army": "Mauryan Empire",
+      "legacy_source_wave": 13,
+      "featured_boss": null,
+      "formation": "cavalry",
+      "arena": "river floodplain",
+      "tactic": "Elephant charges split a defensive line",
+      "enemy_types": [
+        "Mauryan Brawlers",
+        "Mauryan Spearmen",
+        "Mauryan Archers",
+        "Mauryan War Drummers",
+        "Armoured War Elephants",
+        "Levy Spearman"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 17,
+      "age": "II · Classical Empires",
+      "army": "Seleucid Empire",
+      "legacy_source_wave": 16,
+      "featured_boss": null,
+      "formation": "wedge",
+      "arena": "steppe highway",
+      "tactic": "Phalangites screen cataphract charge",
+      "enemy_types": [
+        "Seleucid Brawlers",
+        "Phalangites",
+        "Seleucid Skirmishers",
+        "Seleucid War Drummers",
+        "Cataphracts",
+        "Levy Archer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 18,
+      "age": "II · Classical Empires",
+      "army": "Carthaginian Army",
+      "legacy_source_wave": 30,
+      "featured_boss": "Hannibal Barca",
+      "formation": "flank",
+      "arena": "Italian valley",
+      "tactic": "Centre yields while cavalry closes both sides",
+      "enemy_types": [
+        "Carthaginian Brawlers",
+        "Carthaginian Spearmen",
+        "Numidian Cavalry",
+        "Carthaginian War Drummers",
+        "War Elephants",
+        "Carthaginian Veteran"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false,
+      "boss_design": {
+        "wave": 18,
+        "leader": "Hannibal Barca",
+        "phase_one": "Centrefold feigned retreat",
+        "phase_two": "Elephants breach line while cavalry surrounds",
+        "player_counterplay": "Hold reserve and do not chase retreating centre",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 19,
+      "age": "II · Classical Empires",
+      "army": "Gallic Confederation",
+      "legacy_source_wave": 18,
+      "featured_boss": null,
+      "formation": "horde",
+      "arena": "wooded hill",
+      "tactic": "Charging warriors gain momentum across open ground",
+      "enemy_types": [
+        "Celtic Warriors",
+        "Gallic Spearmen",
+        "Gallic Skirmishers",
+        "Gallic War Drummers",
+        "Gallic Cavalry",
+        "Levy Archer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 20,
+      "age": "II · Classical Empires",
+      "army": "Roman Republic",
+      "legacy_source_wave": 35,
+      "featured_boss": "Julius Caesar",
+      "formation": "wall",
+      "arena": "fortified Roman camp",
+      "tactic": "Testudo shifts into pilum volleys",
+      "enemy_types": [
+        "Roman Brawlers",
+        "Legionaries",
+        "Roman Skirmishers",
+        "Roman War Drummers",
+        "Centurions",
+        "Roman Standard Bearer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false,
+      "boss_design": {
+        "wave": 20,
+        "leader": "Julius Caesar",
+        "phase_one": "Testudo advance shields legionaries",
+        "phase_two": "Pilum volley precedes formation break",
+        "player_counterplay": "Use flanking damage while shields face forwards",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 21,
+      "age": "II · Classical Empires",
+      "army": "Han Dynasty",
+      "legacy_source_wave": 17,
+      "featured_boss": null,
+      "formation": "screen",
+      "arena": "walled frontier",
+      "tactic": "Crossbow screen protects fast elite horsemen",
+      "enemy_types": [
+        "Han Brawlers",
+        "Han Spearmen",
+        "Han Crossbowmen",
+        "Han War Drummers",
+        "Elite Cavalry",
+        "Levy Spearman"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 22,
+      "age": "II · Classical Empires",
+      "army": "Numidian Kingdom",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "skirmish",
+      "arena": "North African plain",
+      "tactic": "Javelin riders kite spear formations",
+      "enemy_types": [
+        "Tribal Spearmen",
+        "Javelin Cavalry",
+        "Desert Slingers",
+        "Horn Caller",
+        "Royal Horse Guard",
+        "Light Horse Archer"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 23,
+      "age": "II · Classical Empires",
+      "army": "Ptolemaic Royal Guard",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "fort",
+      "arena": "Alexandrian palace",
+      "tactic": "Guard lines protect the palace signal posts",
+      "enemy_types": [
+        "Palace Shieldguard",
+        "Sarissa Guard",
+        "Cretan Archer",
+        "Court Standard Bearer",
+        "Royal Companion",
+        "Royal Chariot"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 24,
+      "age": "II · Classical Empires",
+      "army": "Ptolemaic Egypt",
+      "legacy_source_wave": null,
+      "featured_boss": "Cleopatra",
+      "formation": "river",
+      "arena": "Nile palace quay",
+      "tactic": "River crossings and court guard reserves",
+      "enemy_types": [
+        "Egyptian Guards",
+        "Royal Pikemen",
+        "Nubian Archers",
+        "Court Healer",
+        "Ptolemaic Cataphracts",
+        "Royal Barge Guard"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 24,
+        "leader": "Cleopatra",
+        "phase_one": "Nile guard holds crossings",
+        "phase_two": "Royal barge relocates backline support",
+        "player_counterplay": "Control ford and interrupt barge signal",
+        "grand_boss": true
+      }
+    },
+    {
+      "wave": 25,
+      "age": "III · The Age of Legends",
+      "army": "Northern Wei Army",
+      "legacy_source_wave": null,
+      "featured_boss": "Mulan",
+      "formation": "ambush",
+      "arena": "windy grassland",
+      "tactic": "Cavalry hides among withdrawing infantry",
+      "enemy_types": [
+        "Northern Wei Swordsmen",
+        "Border Spearmen",
+        "Mounted Bowmen",
+        "Field Drummer",
+        "Armoured Horse Guard",
+        "Mounted Scout"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 25,
+        "leader": "Mulan",
+        "phase_one": "Captain disguises herself in cavalry line",
+        "phase_two": "Decoy patrols split into three squads",
+        "player_counterplay": "Use scouting to reveal command banner",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 26,
+      "age": "III · The Age of Legends",
+      "army": "Sasanian Frontier",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "cavalry",
+      "arena": "Persian border",
+      "tactic": "Horse archers soften targets for armoured riders",
+      "enemy_types": [
+        "Shield Infantry",
+        "Long Spearmen",
+        "Composite Bowmen",
+        "Zoroastrian Standard Bearer",
+        "Cataphracts",
+        "Sasanian Scout"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 27,
+      "age": "III · The Age of Legends",
+      "army": "Camelot",
+      "legacy_source_wave": 83,
+      "featured_boss": "King Arthur",
+      "formation": "fort",
+      "arena": "round table courtyard",
+      "tactic": "Knights mutually defend an oath banner",
+      "enemy_types": [
+        "Camelot Men-at-Arms",
+        "Round Table Squires",
+        "Crossbowmen",
+        "Royal Herald",
+        "Legendary Knights",
+        "Grail Standard Bearer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 27,
+        "leader": "King Arthur",
+        "phase_one": "Round Table oath protects adjacent knights",
+        "phase_two": "Excalibur sweep hits flagged front zone",
+        "player_counterplay": "Isolate knights and remove oath standard",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 28,
+      "age": "III · The Age of Legends",
+      "army": "Goguryeo Kingdom",
+      "legacy_source_wave": 22,
+      "featured_boss": null,
+      "formation": "cavalry",
+      "arena": "mountain valley",
+      "tactic": "Armoured cavalry advances through a pass",
+      "enemy_types": [
+        "Goguryeo Brawlers",
+        "Goguryeo Spearmen",
+        "Archers",
+        "Goguryeo War Drummers",
+        "Armoured Cavalry",
+        "Levy Archer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 29,
+      "age": "III · The Age of Legends",
+      "army": "Knights Errant",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "wedge",
+      "arena": "tournament field",
+      "tactic": "Independent champions seek your strongest unit",
+      "enemy_types": [
+        "Squires",
+        "Foot Sergeants",
+        "Crossbowmen",
+        "Page Healer",
+        "Errant Knights",
+        "Knight Herald"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 30,
+      "age": "III · The Age of Legends",
+      "army": "Round Table Champions",
+      "legacy_source_wave": 83,
+      "featured_boss": "Lancelot",
+      "formation": "wedge",
+      "arena": "stone causeway",
+      "tactic": "Lancelot isolates a frontline champion",
+      "enemy_types": [
+        "Knight Errants",
+        "Lance Guard",
+        "Crossbow Squires",
+        "Herald",
+        "Champion Knights",
+        "Champion Squire"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 30,
+        "leader": "Lancelot",
+        "phase_one": "Champion challenge singles out best fighter",
+        "phase_two": "Three-column lance charge",
+        "player_counterplay": "Withdraw marked target and strike during recovery",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 31,
+      "age": "III · The Age of Legends",
+      "army": "Eastern Roman Empire",
+      "legacy_source_wave": 24,
+      "featured_boss": null,
+      "formation": "wall",
+      "arena": "Byzantine walls",
+      "tactic": "Skutatoi hold while bucellarii countercharge",
+      "enemy_types": [
+        "Eastern Roman Brawlers",
+        "Skutatoi",
+        "Eastern Roman Skirmishers",
+        "Eastern Roman War Drummers",
+        "Bucellarii",
+        "Levy Archer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 32,
+      "age": "III · The Age of Legends",
+      "army": "Frankish Marches",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "cavalry",
+      "arena": "forest border",
+      "tactic": "Frankish cavalry joins after infantry contact",
+      "enemy_types": [
+        "Frankish Axemen",
+        "Spear Levies",
+        "Javelinmen",
+        "Royal Chaplain",
+        "Mounted Retainers",
+        "Frankish Bowman"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 33,
+      "age": "III · The Age of Legends",
+      "army": "Carolingian Empire",
+      "legacy_source_wave": null,
+      "featured_boss": "Charlemagne",
+      "formation": "reserve",
+      "arena": "imperial court",
+      "tactic": "Imperial banners sustain two reinforcing blocks",
+      "enemy_types": [
+        "Frankish Infantry",
+        "Mail Spearmen",
+        "Frankish Archers",
+        "Imperial Chaplain",
+        "Frankish Heavy Cavalry",
+        "Imperial Herald"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 33,
+        "leader": "Charlemagne",
+        "phase_one": "Imperial banners grant linked armour",
+        "phase_two": "Frankish heavy cavalry reinforces weak flank",
+        "player_counterplay": "Sever linked standard posts",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 34,
+      "age": "III · The Age of Legends",
+      "army": "Viking Great Heathen Army",
+      "legacy_source_wave": 28,
+      "featured_boss": null,
+      "formation": "horde",
+      "arena": "raided village",
+      "tactic": "Berserkers grow stronger as lines collapse",
+      "enemy_types": [
+        "Viking Brawlers",
+        "Norse Axemen",
+        "Viking Skirmishers",
+        "Viking War Drummers",
+        "Shield Warriors",
+        "Shieldmaiden"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 35,
+      "age": "III · The Age of Legends",
+      "army": "Viking Kingsguard",
+      "legacy_source_wave": null,
+      "featured_boss": "Ragnar Lothbrok",
+      "formation": "flank",
+      "arena": "longship landing",
+      "tactic": "Axemen land on alternating flanks",
+      "enemy_types": [
+        "Norse Axemen",
+        "Shieldwall Warriors",
+        "Axe Throwers",
+        "War Drummers",
+        "Berserkers",
+        "Norse Skald"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 35,
+        "leader": "Ragnar Lothbrok",
+        "phase_one": "Fallen raiders empower surviving berserkers",
+        "phase_two": "Longship flank landings alternate",
+        "player_counterplay": "Eliminate skald and keep both wings guarded",
+        "grand_boss": true
+      }
+    },
+    {
+      "wave": 36,
+      "age": "IV · Medieval Warfare",
+      "army": "Norman Advance Guard",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "cavalry",
+      "arena": "English pasture",
+      "tactic": "Norman horses attack the open wing",
+      "enemy_types": [
+        "Norman Infantry",
+        "Kite-Shield Spearmen",
+        "Crossbowmen",
+        "Horn Blower",
+        "Norman Knights",
+        "Norman Bowman"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 37,
+      "age": "IV · Medieval Warfare",
+      "army": "Norman Conquest",
+      "legacy_source_wave": null,
+      "featured_boss": "William the Conqueror",
+      "formation": "flank",
+      "arena": "Hastings ridge",
+      "tactic": "Feigned cavalry withdrawal pulls troops from cover",
+      "enemy_types": [
+        "Norman Swordsmen",
+        "Norman Spearmen",
+        "Norman Archers",
+        "Bishop's Banner",
+        "Norman Heavy Knights",
+        "Norman Standard Bearer"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 37,
+        "leader": "William the Conqueror",
+        "phase_one": "Norman riders stage false withdrawal",
+        "phase_two": "Knights return from opposite flank",
+        "player_counterplay": "Stay in formation; do not over-pursue",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 38,
+      "age": "IV · Medieval Warfare",
+      "army": "Holy Roman Empire",
+      "legacy_source_wave": 32,
+      "featured_boss": null,
+      "formation": "wall",
+      "arena": "stone bridge",
+      "tactic": "Imperial guards defend a narrow crossing",
+      "enemy_types": [
+        "Imperial Footmen",
+        "Mail Spearmen",
+        "German Crossbowmen",
+        "Imperial Drummer",
+        "Imperial Knights",
+        "Imperial Footman"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 39,
+      "age": "IV · Medieval Warfare",
+      "army": "Knights Templar",
+      "legacy_source_wave": 34,
+      "featured_boss": null,
+      "formation": "wedge",
+      "arena": "crusader redoubt",
+      "tactic": "Templar cavalry launch a disciplined push",
+      "enemy_types": [
+        "Knights Templar Brawlers",
+        "Sergeants",
+        "Knights Templar Skirmishers",
+        "Knights Templar War Drummers",
+        "Templar Knights",
+        "Levy Archer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 40,
+      "age": "IV · Medieval Warfare",
+      "army": "Crusader Army",
+      "legacy_source_wave": null,
+      "featured_boss": "Richard the Lionheart",
+      "formation": "wedge",
+      "arena": "desert fortress",
+      "tactic": "Heavy cavalry charges through a marked lane",
+      "enemy_types": [
+        "Crusader Footmen",
+        "Sergeant Spearmen",
+        "Crossbowmen",
+        "Crusader Chaplain",
+        "Crusader Knights",
+        "Crusader Crossbowman"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 40,
+        "leader": "Richard the Lionheart",
+        "phase_one": "Heavy knights mark straight charge lane",
+        "phase_two": "Follow-up charge targets crowded row",
+        "player_counterplay": "Brace pikes and relocate archers",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 41,
+      "age": "IV · Medieval Warfare",
+      "army": "Ayyubid Sultanate",
+      "legacy_source_wave": 33,
+      "featured_boss": null,
+      "formation": "skirmish",
+      "arena": "desert dunes",
+      "tactic": "Mounted archers keep moving beyond spear range",
+      "enemy_types": [
+        "Ayyubid Brawlers",
+        "Ayyubid Spearmen",
+        "Mounted Archers",
+        "Ayyubid War Drummers",
+        "Heavy Cavalry",
+        "Levy Spearman"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 42,
+      "age": "IV · Medieval Warfare",
+      "army": "Sherwood Outlaws",
+      "legacy_source_wave": null,
+      "featured_boss": "Robin Hood",
+      "formation": "forest",
+      "arena": "Sherwood grove",
+      "tactic": "Longbowmen attack from disguised tree lines",
+      "enemy_types": [
+        "Outlaw Brawlers",
+        "Staff Fighters",
+        "Sherwood Longbowmen",
+        "Forest Trapper",
+        "Outlaw Champion",
+        "Merry Men Scout"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 42,
+        "leader": "Robin Hood",
+        "phase_one": "Longbows concealed in Sherwood trees",
+        "phase_two": "Merry Men redirect volleys towards support units",
+        "player_counterplay": "Scout forest spotters and remove cover",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 43,
+      "age": "IV · Medieval Warfare",
+      "army": "Mongol Vanguard",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "skirmish",
+      "arena": "Eurasian steppe",
+      "tactic": "Horse archers orbit beyond reach",
+      "enemy_types": [
+        "Steppe Spearmen",
+        "Horse Archers",
+        "Light Lancers",
+        "War Standard Bearer",
+        "Kheshig Riders",
+        "Mongol Scout"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 44,
+      "age": "IV · Medieval Warfare",
+      "army": "Mongol Empire",
+      "legacy_source_wave": 40,
+      "featured_boss": "Genghis Khan",
+      "formation": "flank",
+      "arena": "open steppe",
+      "tactic": "Horse archers and cavalry execute a mobile encirclement",
+      "enemy_types": [
+        "Mongol Brawlers",
+        "Mongol Spearmen",
+        "Horse Archers",
+        "Mongol War Drummers",
+        "Kheshig",
+        "Mongol Scout"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false,
+      "boss_design": {
+        "wave": 44,
+        "leader": "Genghis Khan",
+        "phase_one": "Horse archers circle at maximum range",
+        "phase_two": "Kheshig outflank weakest side",
+        "player_counterplay": "Pin cavalry against terrain and keep reach reserves",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 45,
+      "age": "IV · Medieval Warfare",
+      "army": "English Medieval Army",
+      "legacy_source_wave": 45,
+      "featured_boss": "Henry V",
+      "formation": "fort",
+      "arena": "Agincourt field",
+      "tactic": "Stakes and longbow volleys defend a muddy lane",
+      "enemy_types": [
+        "English Medieval Brawlers",
+        "English Medieval Spearmen",
+        "English Longbowmen",
+        "English Medieval War Drummers",
+        "Men-at-Arms",
+        "English Shieldman"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false,
+      "boss_design": {
+        "wave": 45,
+        "leader": "Henry V",
+        "phase_one": "Agincourt stakes obstruct cavalry",
+        "phase_two": "Concentrated arrow rain attacks static units",
+        "player_counterplay": "Move around palings between volley warnings",
+        "grand_boss": true
+      }
+    },
+    {
+      "wave": 46,
+      "age": "IV · Medieval Warfare",
+      "army": "Hussite Army",
+      "legacy_source_wave": 44,
+      "featured_boss": null,
+      "formation": "fort",
+      "arena": "wagon-fort",
+      "tactic": "War wagons become destructible cover",
+      "enemy_types": [
+        "Hussite Brawlers",
+        "Flail Infantry",
+        "Hussite Skirmishers",
+        "Hussite War Drummers",
+        "War Wagons",
+        "Levy Archer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 47,
+      "age": "V · Exploration and Gunpowder",
+      "army": "Inca Empire",
+      "legacy_source_wave": 49,
+      "featured_boss": null,
+      "formation": "ambush",
+      "arena": "Andean terraces",
+      "tactic": "High ground lengthens slinger range",
+      "enemy_types": [
+        "Inca Brawlers",
+        "Mace Warriors",
+        "Slingers",
+        "Inca War Drummers",
+        "Inca Champions",
+        "Levy Spearman"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 48,
+      "age": "V · Exploration and Gunpowder",
+      "army": "Tudor England",
+      "legacy_source_wave": null,
+      "featured_boss": "Henry VIII",
+      "formation": "siege",
+      "arena": "royal arsenal",
+      "tactic": "Powder wagons feed slow devastating cannons",
+      "enemy_types": [
+        "Billmen",
+        "Tudor Pikemen",
+        "Longbowmen",
+        "Armoury Sergeant",
+        "Demi-Lancers",
+        "Tudor Bombardier"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 48,
+        "leader": "Henry VIII",
+        "phase_one": "Powder wagons feed artillery battery",
+        "phase_two": "Royal guard protects final heavy bombard",
+        "player_counterplay": "Destroy powder supply before cannon salvo",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 49,
+      "age": "V · Exploration and Gunpowder",
+      "army": "Aztec Empire",
+      "legacy_source_wave": 53,
+      "featured_boss": null,
+      "formation": "horde",
+      "arena": "temple causeway",
+      "tactic": "Jaguar warriors pressure weakened targets",
+      "enemy_types": [
+        "Eagle Warriors",
+        "Aztec Spearmen",
+        "Aztec Skirmishers",
+        "Aztec War Drummers",
+        "Jaguar Warriors",
+        "Aztec Slingers"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 50,
+      "age": "V · Exploration and Gunpowder",
+      "army": "Spanish Conquistadors",
+      "legacy_source_wave": null,
+      "featured_boss": "Hernán Cortés",
+      "formation": "wedge",
+      "arena": "stone causeway",
+      "tactic": "Conquistador pike-and-shot supported by allied warriors",
+      "enemy_types": [
+        "Sword-and-Buckler Men",
+        "Spanish Pikemen",
+        "Arquebusiers",
+        "Field Chaplain",
+        "Mounted Conquistadors",
+        "Tlaxcalan Allied Spearmen"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 50,
+        "leader": "Hernán Cortés",
+        "phase_one": "Pike-and-shot alternate attack ranks",
+        "phase_two": "Mounted men and Tlaxcalan allies attack wing",
+        "player_counterplay": "Disrupt firearm reload cycle; protect flanks",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 51,
+      "age": "V · Exploration and Gunpowder",
+      "army": "Ottoman Empire",
+      "legacy_source_wave": 50,
+      "featured_boss": null,
+      "formation": "siege",
+      "arena": "fortress approach",
+      "tactic": "Janissary volleys protect heavy guns",
+      "enemy_types": [
+        "Ottoman Brawlers",
+        "Ottoman Spearmen",
+        "Janissaries",
+        "Ottoman War Drummers",
+        "Siege Artillery",
+        "Levy Spearman"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 52,
+      "age": "V · Exploration and Gunpowder",
+      "army": "Elizabethan Fleet",
+      "legacy_source_wave": null,
+      "featured_boss": "Elizabeth I",
+      "formation": "beach",
+      "arena": "English coast",
+      "tactic": "Ship-borne fire and royal militia contest the landing",
+      "enemy_types": [
+        "Royal Marines",
+        "Billmen",
+        "English Longbowmen",
+        "Signal Officers",
+        "Ship Gunners",
+        "Sea Dog Musketeers"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 52,
+        "leader": "Elizabeth I",
+        "phase_one": "Shore guns mark landing sectors",
+        "phase_two": "Royal signal tower orders two-part broadside",
+        "player_counterplay": "Disable signal tower and reposition",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 53,
+      "age": "V · Exploration and Gunpowder",
+      "army": "Oda Clan",
+      "legacy_source_wave": 55,
+      "featured_boss": null,
+      "formation": "screen",
+      "arena": "Japanese castle plain",
+      "tactic": "Matchlock volley fires behind spear wall",
+      "enemy_types": [
+        "Oda Brawlers",
+        "Oda Spearmen",
+        "Matchlock Ashigaru",
+        "Oda War Drummers",
+        "Samurai",
+        "Levy Archer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 54,
+      "age": "V · Exploration and Gunpowder",
+      "army": "Joseon Korea",
+      "legacy_source_wave": 59,
+      "featured_boss": null,
+      "formation": "beach",
+      "arena": "rocky shore",
+      "tactic": "Archers and coastal cannon protect landing points",
+      "enemy_types": [
+        "Joseon Korea Brawlers",
+        "Naval Marines",
+        "Archers",
+        "Joseon Korea War Drummers",
+        "Joseon Korea Champions",
+        "Joseon Cannon Crew"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 55,
+      "age": "V · Exploration and Gunpowder",
+      "army": "Tokugawa Clan",
+      "legacy_source_wave": 60,
+      "featured_boss": "Tokugawa Ieyasu",
+      "formation": "reserve",
+      "arena": "Sekigahara field",
+      "tactic": "Reserve samurai enter when ashigaru standards fall",
+      "enemy_types": [
+        "Tokugawa Brawlers",
+        "Tokugawa Spearmen",
+        "Matchlock Infantry",
+        "Tokugawa War Drummers",
+        "Samurai",
+        "Tokugawa Banner Guard"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false,
+      "boss_design": {
+        "wave": 55,
+        "leader": "Tokugawa Ieyasu",
+        "phase_one": "Ashigaru matchlock and spear ranks rotate",
+        "phase_two": "Samurai reserves enter when standards fall",
+        "player_counterplay": "Exploit reload windows and prepare anti-charge",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 56,
+      "age": "V · Exploration and Gunpowder",
+      "army": "Caribbean Privateers",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "beach",
+      "arena": "island harbour",
+      "tactic": "Smokescreens hide boarding cutlass units",
+      "enemy_types": [
+        "Deckhands",
+        "Pike Boarders",
+        "Musketeers",
+        "Shanty Drummer",
+        "Cutlass Captains",
+        "Privateer Gunner"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 57,
+      "age": "V · Exploration and Gunpowder",
+      "army": "Blackbeard's Fleet",
+      "legacy_source_wave": null,
+      "featured_boss": "Blackbeard",
+      "formation": "ship",
+      "arena": "pirate flagship",
+      "tactic": "Smoke clouds precede a mass boarding attack",
+      "enemy_types": [
+        "Buccaneers",
+        "Pike Boarders",
+        "Flintlock Pistoleers",
+        "Boatswain",
+        "Elite Corsairs",
+        "Cannon Gunner"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 57,
+        "leader": "Blackbeard",
+        "phase_one": "Smoke cloud conceals gunners",
+        "phase_two": "Cutlass boarding boats arrive in waves",
+        "player_counterplay": "Disable ship gun and break out of smoke",
+        "grand_boss": true
+      }
+    },
+    {
+      "wave": 58,
+      "age": "VI · Revolution and Empire",
+      "army": "Prussian Army",
+      "legacy_source_wave": 67,
+      "featured_boss": null,
+      "formation": "wall",
+      "arena": "Prussian parade ground",
+      "tactic": "Line infantry fire in timed ranks",
+      "enemy_types": [
+        "Prussian Fusiliers",
+        "Line Infantry",
+        "Grenadiers",
+        "Military Drummers",
+        "Veteran Grenadiers",
+        "Prussian Officer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 59,
+      "age": "VI · Revolution and Empire",
+      "army": "Continental Army",
+      "legacy_source_wave": null,
+      "featured_boss": "George Washington",
+      "formation": "reserve",
+      "arena": "winter encampment",
+      "tactic": "Militia retreat then rally behind regulars",
+      "enemy_types": [
+        "Continental Militia",
+        "Continental Regulars",
+        "Riflemen",
+        "Drum Major",
+        "Light Dragoons",
+        "Continental Artillerist"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 59,
+        "leader": "George Washington",
+        "phase_one": "Militia retreat towards Continental regulars",
+        "phase_two": "Rally drum reconstitutes volley line",
+        "player_counterplay": "Interrupt drummer and refuse to overextend",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 60,
+      "age": "VI · Revolution and Empire",
+      "army": "French Grande Armée",
+      "legacy_source_wave": 70,
+      "featured_boss": "Napoleon Bonaparte",
+      "formation": "siege",
+      "arena": "Napoleonic battlefield",
+      "tactic": "Artillery prepares a push by the Imperial Guard",
+      "enemy_types": [
+        "Cuirassiers",
+        "Voltigeurs",
+        "Imperial Guard",
+        "Artillery Drummers",
+        "Grand Battery",
+        "Imperial Guard Grenadier"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 60,
+        "leader": "Napoleon Bonaparte",
+        "phase_one": "Artillery salvos target marked tiles",
+        "phase_two": "Imperial Guard advances under rolling fire",
+        "player_counterplay": "Disable observer and move between impacts",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 61,
+      "age": "VI · Revolution and Empire",
+      "army": "Russian Empire",
+      "legacy_source_wave": 68,
+      "featured_boss": null,
+      "formation": "flank",
+      "arena": "snowbound plain",
+      "tactic": "Cossacks harass while grenadiers advance",
+      "enemy_types": [
+        "Russian Brawlers",
+        "Russian Spearmen",
+        "Grenadiers",
+        "Russian War Drummers",
+        "Cossacks",
+        "Levy Archer"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 62,
+      "age": "VI · Revolution and Empire",
+      "army": "French Naval Escort",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "ship",
+      "arena": "Atlantic shipping lane",
+      "tactic": "Frigate guns protect a boarding team",
+      "enemy_types": [
+        "French Marines",
+        "Pike Marines",
+        "Deck Musketeers",
+        "Naval Signalman",
+        "Boarding Grenadiers",
+        "Marine Sharpshooter"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 63,
+      "age": "VI · Revolution and Empire",
+      "army": "Royal Navy",
+      "legacy_source_wave": null,
+      "featured_boss": "Horatio Nelson",
+      "formation": "ship",
+      "arena": "fleet battle",
+      "tactic": "Crossfire broadsides sweep two sea lanes",
+      "enemy_types": [
+        "Royal Marines",
+        "Boarding Pikemen",
+        "Ship Riflemen",
+        "Signal Midshipman",
+        "Royal Navy Gun Crew",
+        "Royal Marine Gunner"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 63,
+        "leader": "Horatio Nelson",
+        "phase_one": "Broadside strips cross the deck",
+        "phase_two": "Elite boarding party enters cannon cover",
+        "player_counterplay": "Use deck cover and destroy signal mast",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 64,
+      "age": "VI · Revolution and Empire",
+      "army": "British Army",
+      "legacy_source_wave": 72,
+      "featured_boss": null,
+      "formation": "wall",
+      "arena": "continental ridge",
+      "tactic": "Redcoats punish frontal approaches",
+      "enemy_types": [
+        "British Redcoats",
+        "Highland Infantry",
+        "Riflemen",
+        "Military Drummers",
+        "Light Dragoons",
+        "British Light Cavalry"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 65,
+      "age": "VI · Revolution and Empire",
+      "army": "Anglo-Allied Army",
+      "legacy_source_wave": null,
+      "featured_boss": "Duke of Wellington",
+      "formation": "fort",
+      "arena": "reverse-slope hill",
+      "tactic": "Hidden riflemen fire after crest is crossed",
+      "enemy_types": [
+        "British Redcoats",
+        "Highland Pikemen",
+        "Riflemen",
+        "Artillery Officers",
+        "British Dragoons",
+        "Highland Infantry"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 65,
+        "leader": "Duke of Wellington",
+        "phase_one": "Riflemen concealed on reverse slope",
+        "phase_two": "Redcoats fire as players crest hill",
+        "player_counterplay": "Scout crest and maneuver to hill flank",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 66,
+      "age": "VI · Revolution and Empire",
+      "army": "Zulu Kingdom",
+      "legacy_source_wave": 71,
+      "featured_boss": null,
+      "formation": "horde",
+      "arena": "African grassland",
+      "tactic": "Fast impi wings envelop a stationary centre",
+      "enemy_types": [
+        "Young Regiments",
+        "Impi Warriors",
+        "Zulu Skirmishers",
+        "Zulu War Drummers",
+        "Zulu Champions",
+        "Zulu Scout"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 67,
+      "age": "VI · Revolution and Empire",
+      "army": "Union Army",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "trench",
+      "arena": "American farmland",
+      "tactic": "Rifle volleys and fixed artillery protect trenches",
+      "enemy_types": [
+        "Union Infantry",
+        "Union Bayonet Line",
+        "Union Sharpshooters",
+        "Field Surgeons",
+        "Union Artillery",
+        "Union Cavalry"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 68,
+      "age": "VI · Revolution and Empire",
+      "army": "Union High Command",
+      "legacy_source_wave": null,
+      "featured_boss": "Abraham Lincoln",
+      "formation": "reserve",
+      "arena": "railway supply depot",
+      "tactic": "Reinforcements arrive unless railway signals fall",
+      "enemy_types": [
+        "Union Infantry",
+        "Union Guards",
+        "Sharpshooters",
+        "Field Medics",
+        "Union Cavalry",
+        "Telegraph Operator"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 68,
+        "leader": "Abraham Lincoln",
+        "phase_one": "Union telegraph calls reinforcements",
+        "phase_two": "Rail supply restores an exhausted line",
+        "player_counterplay": "Disable relays and rail wagons; HQ objective not fistfight",
+        "grand_boss": true
+      }
+    },
+    {
+      "wave": 69,
+      "age": "VII · The World Wars",
+      "army": "Western Front Trenches",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "trench",
+      "arena": "No Man's Land",
+      "tactic": "Artillery forces movement between cover pockets",
+      "enemy_types": [
+        "Trench Infantry",
+        "Bayonet Assault Troops",
+        "Machine-Gun Teams",
+        "Field Medics",
+        "Mortar Crew",
+        "Trench Runner"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 70,
+      "age": "VII · The World Wars",
+      "army": "Imperial Flying Corps",
+      "legacy_source_wave": null,
+      "featured_boss": "The Red Baron",
+      "formation": "air",
+      "arena": "airfield",
+      "tactic": "Biplane strafing runs alternate with ground squadron waves",
+      "enemy_types": [
+        "German Field Guards",
+        "Trench Riflemen",
+        "Airfield Machine Gunners",
+        "Ground Signalmen",
+        "Fighter Pilots",
+        "Anti-Aircraft Crew"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 70,
+        "leader": "The Red Baron",
+        "phase_one": "Biplane strafes telegraphed air corridor",
+        "phase_two": "Faster repeated passes defend airfield",
+        "player_counterplay": "Use anti-air objective and leave dive lanes",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 71,
+      "age": "VII · The World Wars",
+      "army": "Interwar Armoured Corps",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "mechanized",
+      "arena": "motor pool",
+      "tactic": "Light tanks breach barricades",
+      "enemy_types": [
+        "Armoured Infantry",
+        "Anti-Tank Riflemen",
+        "Mobile Machine Gunners",
+        "Radio Crew",
+        "Early Light Tanks",
+        "Scout Car"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 72,
+      "age": "VII · The World Wars",
+      "army": "Nazi German Army",
+      "legacy_source_wave": null,
+      "featured_boss": "Adolf Hitler",
+      "formation": "mechanized",
+      "arena": "command bunker",
+      "tactic": "Armour advances according to bunker radio orders",
+      "enemy_types": [
+        "Regular Infantry",
+        "Panzergrenadiers",
+        "Machine-Gun Teams",
+        "Radio Operators",
+        "Medium Tanks",
+        "Armoured Halftrack"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 72,
+        "leader": "Adolf Hitler",
+        "phase_one": "Bunker radio directs mechanised formations",
+        "phase_two": "Final reserve moves when relay activates",
+        "player_counterplay": "Cut radio network and breach bunker; no superhuman duel",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 73,
+      "age": "VII · The World Wars",
+      "army": "British Expeditionary Force",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "trench",
+      "arena": "continental hedgerow",
+      "tactic": "Anti-tank infantry hold behind dug-in riflemen",
+      "enemy_types": [
+        "Rifle Sections",
+        "Bayonet Infantry",
+        "Bren Gun Teams",
+        "Field Medics",
+        "Anti-Tank Crews",
+        "Universal Carrier"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 74,
+      "age": "VII · The World Wars",
+      "army": "RAF Air Defence",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "air",
+      "arena": "airfield radar station",
+      "tactic": "Radar-guided aircraft force movement into shelter",
+      "enemy_types": [
+        "Home Guard",
+        "Airfield Defenders",
+        "Anti-Aircraft Guns",
+        "Radar Operators",
+        "Fighter Squadrons",
+        "RAF Ground Crew"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 75,
+      "age": "VII · The World Wars",
+      "army": "British Wartime Command",
+      "legacy_source_wave": null,
+      "featured_boss": "Winston Churchill",
+      "formation": "fort",
+      "arena": "coastal command centre",
+      "tactic": "Radar stations summon fighter interceptors",
+      "enemy_types": [
+        "Home Guard",
+        "Royal Marines",
+        "Bren Gun Teams",
+        "Radar Technicians",
+        "RAF Fighter Squadron",
+        "Royal Engineers"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 75,
+        "leader": "Winston Churchill",
+        "phase_one": "Radar stations coordinate defensive fighters",
+        "phase_two": "Coastal garrison rallies around command post",
+        "player_counterplay": "Disable radar and exploit fighter cooldown",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 76,
+      "age": "VII · The World Wars",
+      "army": "Eastern Front Assault",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "mechanized",
+      "arena": "ruined city",
+      "tactic": "Tanks move through rubble while snipers cover streets",
+      "enemy_types": [
+        "Rifle Squads",
+        "Sappers",
+        "Snipers",
+        "Field Medics",
+        "Medium Tanks",
+        "Rocket Artillery"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 77,
+      "age": "VII · The World Wars",
+      "army": "Soviet Red Army",
+      "legacy_source_wave": null,
+      "featured_boss": "Joseph Stalin",
+      "formation": "reserve",
+      "arena": "Eastern Front command post",
+      "tactic": "Layered armoured reserves deploy after timed signals",
+      "enemy_types": [
+        "Red Army Infantry",
+        "Anti-Tank Riflemen",
+        "Machine-Gun Teams",
+        "Signals Officers",
+        "T-34 Tanks",
+        "Katyusha Rocket Team"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 77,
+        "leader": "Joseph Stalin",
+        "phase_one": "Layered tanks and infantry counterattack",
+        "phase_two": "Rocket artillery opens defensive barrage",
+        "player_counterplay": "Eliminate spotters and split armour from support",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 78,
+      "age": "VII · The World Wars",
+      "army": "Allied Landing Forces",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "beach",
+      "arena": "Normandy beach",
+      "tactic": "Landing craft unload infantry behind naval bombardment",
+      "enemy_types": [
+        "Landing Infantry",
+        "Combat Engineers",
+        "Machine-Gun Teams",
+        "Combat Medics",
+        "Sherman Tanks",
+        "Armoured Engineer"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 79,
+      "age": "VII · The World Wars",
+      "army": "Allied Supreme Headquarters",
+      "legacy_source_wave": null,
+      "featured_boss": "Dwight D. Eisenhower",
+      "formation": "mechanized",
+      "arena": "Allied forward HQ",
+      "tactic": "Combined-arms reserves converge on designated targets",
+      "enemy_types": [
+        "Allied Riflemen",
+        "Combat Engineers",
+        "Tank Destroyers",
+        "Signal Officers",
+        "Sherman Tanks",
+        "Artillery Forward Observer"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 79,
+        "leader": "Dwight D. Eisenhower",
+        "phase_one": "Combined artillery and armour mark priority target",
+        "phase_two": "Landing forces reinforce forward HQ",
+        "player_counterplay": "Disable forward observers and isolate vehicles",
+        "grand_boss": true
+      }
+    },
+    {
+      "wave": 80,
+      "age": "VIII · Cold War and Modern",
+      "army": "Chinese Revolutionary Army",
+      "legacy_source_wave": null,
+      "featured_boss": "Mao Zedong",
+      "formation": "guerrilla",
+      "arena": "Chinese countryside",
+      "tactic": "Mobile columns hide behind ridges and disrupt supplies",
+      "enemy_types": [
+        "Revolutionary Infantry",
+        "Light Machine Gunners",
+        "Rifle Scouts",
+        "Field Organisers",
+        "Mobile Artillery",
+        "Political Commissar"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 80,
+        "leader": "Mao Zedong",
+        "phase_one": "Mobile columns redeploy behind hills",
+        "phase_two": "Interdiction slows friendly reinforcements",
+        "player_counterplay": "Secure routes and remove relay squads",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 81,
+      "age": "VIII · Cold War and Modern",
+      "army": "Korean Border Forces",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "trench",
+      "arena": "Korean mountains",
+      "tactic": "High-ground artillery supports dug-in riflemen",
+      "enemy_types": [
+        "Border Infantry",
+        "Mountain Rifles",
+        "Mortar Teams",
+        "Field Medics",
+        "Light Artillery",
+        "Supply Truck"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 82,
+      "age": "VIII · Cold War and Modern",
+      "army": "North Korean Armoured Corps",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "mechanized",
+      "arena": "valley road",
+      "tactic": "Armoured columns force anti-tank positioning",
+      "enemy_types": [
+        "Korean Infantry",
+        "Anti-Tank Teams",
+        "Machine-Gun Teams",
+        "Radio Operators",
+        "T-34 Tanks",
+        "Heavy Mortar"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 83,
+      "age": "VIII · Cold War and Modern",
+      "army": "Korean People's Army",
+      "legacy_source_wave": null,
+      "featured_boss": "Kim Il-sung",
+      "formation": "mechanized",
+      "arena": "Korean War battlefront",
+      "tactic": "Tanks advance under coordinated artillery signals",
+      "enemy_types": [
+        "Korean Riflemen",
+        "Assault Infantry",
+        "Heavy Machine Gunners",
+        "Forward Observers",
+        "Armoured Tanks",
+        "Recon Squad"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 83,
+        "leader": "Kim Il-sung",
+        "phase_one": "Tanks advance through narrow road",
+        "phase_two": "Artillery coordinates with tank spearhead",
+        "player_counterplay": "Block tank lane and remove forward spotters",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 84,
+      "age": "VIII · Cold War and Modern",
+      "army": "Cuban Revolutionary Front",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "guerrilla",
+      "arena": "mountain foothills",
+      "tactic": "Rebels use concealed paths to relocate their firing line",
+      "enemy_types": [
+        "Guerrilla Infantry",
+        "Rifle Militia",
+        "Light Machine Gunners",
+        "Field Medics",
+        "Mobile Rifle Teams",
+        "Rebel Scout"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 85,
+      "age": "VIII · Cold War and Modern",
+      "army": "Cuban Revolutionary Army",
+      "legacy_source_wave": null,
+      "featured_boss": "Fidel Castro",
+      "formation": "guerrilla",
+      "arena": "Sierra Maestra",
+      "tactic": "Ambushers emerge after supply truck feints",
+      "enemy_types": [
+        "Guerrilla Fighters",
+        "Rifle Militia",
+        "Marksmen",
+        "Radio Organisers",
+        "Mobile Assault Teams",
+        "Ambush Rifleman"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 85,
+        "leader": "Fidel Castro",
+        "phase_one": "Concealed mountain rifle cells ambush",
+        "phase_two": "Guerrillas feint retreat then switch flanks",
+        "player_counterplay": "Reveal cover and guard valley sides",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 86,
+      "age": "VIII · Cold War and Modern",
+      "army": "Viet Minh Forces",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "guerrilla",
+      "arena": "forest approach",
+      "tactic": "Camouflaged riflemen guard concealed logistics",
+      "enemy_types": [
+        "Rifle Infantry",
+        "Sapper Teams",
+        "Rifle Scouts",
+        "Field Medics",
+        "Mortar Squads",
+        "Bicycle Supply Team"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 87,
+      "age": "VIII · Cold War and Modern",
+      "army": "Vietnamese Jungle Army",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "guerrilla",
+      "arena": "jungle ridge",
+      "tactic": "Tunnel entries allow concealed reinforcement flanks",
+      "enemy_types": [
+        "Infantry Squads",
+        "Bamboo Trap Teams",
+        "Snipers",
+        "Signal Scouts",
+        "Mortar Teams",
+        "Tunnel Runner"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 88,
+      "age": "VIII · Cold War and Modern",
+      "army": "North Vietnamese Command",
+      "legacy_source_wave": null,
+      "featured_boss": "Ho Chi Minh",
+      "formation": "guerrilla",
+      "arena": "jungle headquarters",
+      "tactic": "Tunnel network redeploys infantry between lanes",
+      "enemy_types": [
+        "Infantry Squads",
+        "Sapper Units",
+        "Rifle Snipers",
+        "Communications Teams",
+        "Rocket Teams",
+        "Tunnel Engineer"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 88,
+        "leader": "Ho Chi Minh",
+        "phase_one": "Tunnel exits spawn relocated squads",
+        "phase_two": "Mortar barrage screens second tunnel push",
+        "player_counterplay": "Block tunnels and target communications post",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 89,
+      "age": "VIII · Cold War and Modern",
+      "army": "Iraqi Republican Guard",
+      "legacy_source_wave": null,
+      "featured_boss": null,
+      "formation": "mechanized",
+      "arena": "desert highway",
+      "tactic": "Armoured reserves advance through dust and smoke",
+      "enemy_types": [
+        "Infantry Sections",
+        "Anti-Tank Teams",
+        "Heavy Machine Gunners",
+        "Radio Crews",
+        "Main Battle Tanks",
+        "Air Defence Truck"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true
+    },
+    {
+      "wave": 90,
+      "age": "VIII · Cold War and Modern",
+      "army": "Iraqi High Command",
+      "legacy_source_wave": null,
+      "featured_boss": "Saddam Hussein",
+      "formation": "fort",
+      "arena": "desert bunker",
+      "tactic": "Defensive artillery follows active command relays",
+      "enemy_types": [
+        "Republican Guard Infantry",
+        "Anti-Tank Teams",
+        "Heavy Machine Gunners",
+        "Bunker Signalmen",
+        "Armoured Tanks",
+        "Air Defence Missile Crew"
+      ],
+      "sixth_enemy_art": "new or reusable basic",
+      "sprite_rework_required": true,
+      "boss_design": {
+        "wave": 90,
+        "leader": "Saddam Hussein",
+        "phase_one": "Republican Guard tanks protect bunker",
+        "phase_two": "Artillery shifts towards active command stations",
+        "player_counterplay": "Disable HQ relays and anti-air emplacements",
+        "grand_boss": true
+      }
+    },
+    {
+      "wave": 91,
+      "age": "IX · The Far Future",
+      "army": "Cybernetic Legion",
+      "legacy_source_wave": 91,
+      "featured_boss": null,
+      "formation": "mechanized",
+      "arena": "neon ruin",
+      "tactic": "Recon drones mark targets for augmented infantry",
+      "enemy_types": [
+        "Cybernetic Legion Shock Troops",
+        "Augmented Infantry",
+        "Recon Drones",
+        "Cybernetic Legion Relay Drone",
+        "Cybernetic Legion Battle Tank",
+        "Security Bot"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 92,
+      "age": "IX · The Far Future",
+      "army": "Autonomous Republic",
+      "legacy_source_wave": 92,
+      "featured_boss": null,
+      "formation": "relay",
+      "arena": "robot assembly floor",
+      "tactic": "Battle robots repair near an active relay drone",
+      "enemy_types": [
+        "Autonomous Shock Troops",
+        "Combat Robots",
+        "Drones",
+        "Autonomous Relay Drone",
+        "Autonomous Battle Tank",
+        "Patrol Bot"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 93,
+      "age": "IX · The Far Future",
+      "army": "Genetic Supremacy",
+      "legacy_source_wave": 93,
+      "featured_boss": null,
+      "formation": "horde",
+      "arena": "bio-lab perimeter",
+      "tactic": "Gene hounds leap over screens into backline",
+      "enemy_types": [
+        "Genetic Supremacy Shock Troops",
+        "Engineered Super-Soldiers",
+        "Genetic Supremacy Riflemen",
+        "Genetic Supremacy Relay Drone",
+        "Gene Hounds",
+        "Gun Drone"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 94,
+      "age": "IX · The Far Future",
+      "army": "Martian Dominion",
+      "legacy_source_wave": 94,
+      "featured_boss": null,
+      "formation": "mechanized",
+      "arena": "red desert",
+      "tactic": "Hover tanks fire while moving over obstacles",
+      "enemy_types": [
+        "Martian Dominion Shock Troops",
+        "Martian Infantry",
+        "Martian Dominion Riflemen",
+        "Martian Dominion Relay Drone",
+        "Hover Tanks",
+        "Relay Drone"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 95,
+      "age": "IX · The Far Future",
+      "army": "Solar Empire",
+      "legacy_source_wave": 95,
+      "featured_boss": "Emperor Sol",
+      "formation": "relay",
+      "arena": "solar citadel",
+      "tactic": "Plasma columns rotate around an energy core",
+      "enemy_types": [
+        "Solar Shock Troops",
+        "Plasma Knights",
+        "Sun Priests",
+        "Solar Relay Drone",
+        "Solar Battle Tank",
+        "Security Bot"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false,
+      "boss_design": {
+        "wave": 95,
+        "leader": "Emperor Sol",
+        "phase_one": "Plasma lanes connect solar pylons",
+        "phase_two": "Overheated core sends rotating pulse ring",
+        "player_counterplay": "Break pylons to expose safe attack window",
+        "grand_boss": false
+      }
+    },
+    {
+      "wave": 96,
+      "age": "IX · The Far Future",
+      "army": "Nanite Collective",
+      "legacy_source_wave": 96,
+      "featured_boss": null,
+      "formation": "swarm",
+      "arena": "nanite foundry",
+      "tactic": "Assembler drones replicate unless interrupted",
+      "enemy_types": [
+        "Self-Replicating Machines",
+        "Nanite Collective Enforcers",
+        "Assembler Drones",
+        "Nanite Collective Relay Drone",
+        "Nanite Collective Battle Tank",
+        "Gun Drone"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 97,
+      "age": "IX · The Far Future",
+      "army": "Interstellar Expedition",
+      "legacy_source_wave": 97,
+      "featured_boss": null,
+      "formation": "siege",
+      "arena": "orbital landing pad",
+      "tactic": "Orbital drones designate artillery strikes",
+      "enemy_types": [
+        "Interstellar Expedition Shock Troops",
+        "Space Marines",
+        "Orbital Drones",
+        "Interstellar Expedition Relay Drone",
+        "Interstellar Expedition Battle Tank",
+        "Security Bot"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 98,
+      "age": "IX · The Far Future",
+      "army": "Extraterrestrial Hive",
+      "legacy_source_wave": 98,
+      "featured_boss": null,
+      "formation": "swarm",
+      "arena": "alien hive",
+      "tactic": "Swarm units protect regenerating brood nodes",
+      "enemy_types": [
+        "Alien Swarm",
+        "Extraterrestrial Hive Enforcers",
+        "Extraterrestrial Hive Riflemen",
+        "Extraterrestrial Hive Relay Drone",
+        "Brood Warriors",
+        "Patrol Bot"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 99,
+      "age": "IX · The Far Future",
+      "army": "Chronological Order",
+      "legacy_source_wave": 99,
+      "featured_boss": null,
+      "formation": "ambush",
+      "arena": "time fractured arena",
+      "tactic": "Temporal units repeat their last attack pattern",
+      "enemy_types": [
+        "Chronological Shock Troops",
+        "Temporal Warriors",
+        "Paradox Drones",
+        "Chronological Relay Drone",
+        "Chronological Battle Tank",
+        "Security Bot"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false
+    },
+    {
+      "wave": 100,
+      "age": "IX · The Far Future",
+      "army": "Galactic Machine Empire",
+      "legacy_source_wave": 100,
+      "featured_boss": "Omega",
+      "formation": "titan",
+      "arena": "galactic foundry",
+      "tactic": "Titan robots protect a self-repairing command core",
+      "enemy_types": [
+        "Galactic Machine Shock Troops",
+        "Autonomous Legions",
+        "Galactic Machine Riflemen",
+        "Galactic Machine Relay Drone",
+        "Titan Robots",
+        "Relay Drone"
+      ],
+      "sixth_enemy_art": "existing basic/variant",
+      "sprite_rework_required": false,
+      "boss_design": {
+        "wave": 100,
+        "leader": "Omega",
+        "phase_one": "Self-repair nodes shield machine core",
+        "phase_two": "Titan robots emerge on core transformation",
+        "player_counterplay": "Destroy repair relays and attack downtime window",
+        "grand_boss": true
+      }
+    }
+  ],
+  "bosses": [
+    {
+      "wave": 3,
+      "leader": "Hector",
+      "phase_one": "Lock Trojan shields across the gate",
+      "phase_two": "Chariot countercharge through centre",
+      "player_counterplay": "Flank shieldwall and brace on charge marker",
+      "grand_boss": false
+    },
+    {
+      "wave": 5,
+      "leader": "Achilles",
+      "phase_one": "Myrmidon duel challenges strongest melee unit",
+      "phase_two": "Fury dash down telegraphed lane",
+      "player_counterplay": "Redeploy duel target and strike during recovery",
+      "grand_boss": false
+    },
+    {
+      "wave": 7,
+      "leader": "Sun Tzu",
+      "phase_one": "False retreat opens hidden archer volley",
+      "phase_two": "Decoy banners lure attacks while flank appears",
+      "player_counterplay": "Keep reserve and destroy real signal banner",
+      "grand_boss": false
+    },
+    {
+      "wave": 10,
+      "leader": "Leonidas",
+      "phase_one": "Shieldwall blocks narrow pass",
+      "phase_two": "Spearwall advances after taking repeated hits",
+      "player_counterplay": "Attack an exposed flank rather than shield front",
+      "grand_boss": false
+    },
+    {
+      "wave": 12,
+      "leader": "Xerxes I",
+      "phase_one": "Immortal reserves reinforce frontline",
+      "phase_two": "Royal standard revives fallen guards once",
+      "player_counterplay": "Destroy signal standard before second wave",
+      "grand_boss": true
+    },
+    {
+      "wave": 14,
+      "leader": "Alexander the Great",
+      "phase_one": "Phalanx pins enemy front",
+      "phase_two": "Companion cavalry charges exposed wing",
+      "player_counterplay": "Disrupt spear wall and brace against riders",
+      "grand_boss": false
+    },
+    {
+      "wave": 15,
+      "leader": "Qin Shi Huang",
+      "phase_one": "Crossbows and spears rotate rows",
+      "phase_two": "War drums call simultaneous arrow volleys",
+      "player_counterplay": "Disable drums and leave marked firing strip",
+      "grand_boss": false
+    },
+    {
+      "wave": 18,
+      "leader": "Hannibal Barca",
+      "phase_one": "Centrefold feigned retreat",
+      "phase_two": "Elephants breach line while cavalry surrounds",
+      "player_counterplay": "Hold reserve and do not chase retreating centre",
+      "grand_boss": false
+    },
+    {
+      "wave": 20,
+      "leader": "Julius Caesar",
+      "phase_one": "Testudo advance shields legionaries",
+      "phase_two": "Pilum volley precedes formation break",
+      "player_counterplay": "Use flanking damage while shields face forwards",
+      "grand_boss": false
+    },
+    {
+      "wave": 24,
+      "leader": "Cleopatra",
+      "phase_one": "Nile guard holds crossings",
+      "phase_two": "Royal barge relocates backline support",
+      "player_counterplay": "Control ford and interrupt barge signal",
+      "grand_boss": true
+    },
+    {
+      "wave": 25,
+      "leader": "Mulan",
+      "phase_one": "Captain disguises herself in cavalry line",
+      "phase_two": "Decoy patrols split into three squads",
+      "player_counterplay": "Use scouting to reveal command banner",
+      "grand_boss": false
+    },
+    {
+      "wave": 27,
+      "leader": "King Arthur",
+      "phase_one": "Round Table oath protects adjacent knights",
+      "phase_two": "Excalibur sweep hits flagged front zone",
+      "player_counterplay": "Isolate knights and remove oath standard",
+      "grand_boss": false
+    },
+    {
+      "wave": 30,
+      "leader": "Lancelot",
+      "phase_one": "Champion challenge singles out best fighter",
+      "phase_two": "Three-column lance charge",
+      "player_counterplay": "Withdraw marked target and strike during recovery",
+      "grand_boss": false
+    },
+    {
+      "wave": 33,
+      "leader": "Charlemagne",
+      "phase_one": "Imperial banners grant linked armour",
+      "phase_two": "Frankish heavy cavalry reinforces weak flank",
+      "player_counterplay": "Sever linked standard posts",
+      "grand_boss": false
+    },
+    {
+      "wave": 35,
+      "leader": "Ragnar Lothbrok",
+      "phase_one": "Fallen raiders empower surviving berserkers",
+      "phase_two": "Longship flank landings alternate",
+      "player_counterplay": "Eliminate skald and keep both wings guarded",
+      "grand_boss": true
+    },
+    {
+      "wave": 37,
+      "leader": "William the Conqueror",
+      "phase_one": "Norman riders stage false withdrawal",
+      "phase_two": "Knights return from opposite flank",
+      "player_counterplay": "Stay in formation; do not over-pursue",
+      "grand_boss": false
+    },
+    {
+      "wave": 40,
+      "leader": "Richard the Lionheart",
+      "phase_one": "Heavy knights mark straight charge lane",
+      "phase_two": "Follow-up charge targets crowded row",
+      "player_counterplay": "Brace pikes and relocate archers",
+      "grand_boss": false
+    },
+    {
+      "wave": 42,
+      "leader": "Robin Hood",
+      "phase_one": "Longbows concealed in Sherwood trees",
+      "phase_two": "Merry Men redirect volleys towards support units",
+      "player_counterplay": "Scout forest spotters and remove cover",
+      "grand_boss": false
+    },
+    {
+      "wave": 44,
+      "leader": "Genghis Khan",
+      "phase_one": "Horse archers circle at maximum range",
+      "phase_two": "Kheshig outflank weakest side",
+      "player_counterplay": "Pin cavalry against terrain and keep reach reserves",
+      "grand_boss": false
+    },
+    {
+      "wave": 45,
+      "leader": "Henry V",
+      "phase_one": "Agincourt stakes obstruct cavalry",
+      "phase_two": "Concentrated arrow rain attacks static units",
+      "player_counterplay": "Move around palings between volley warnings",
+      "grand_boss": true
+    },
+    {
+      "wave": 48,
+      "leader": "Henry VIII",
+      "phase_one": "Powder wagons feed artillery battery",
+      "phase_two": "Royal guard protects final heavy bombard",
+      "player_counterplay": "Destroy powder supply before cannon salvo",
+      "grand_boss": false
+    },
+    {
+      "wave": 50,
+      "leader": "Hernán Cortés",
+      "phase_one": "Pike-and-shot alternate attack ranks",
+      "phase_two": "Mounted men and Tlaxcalan allies attack wing",
+      "player_counterplay": "Disrupt firearm reload cycle; protect flanks",
+      "grand_boss": false
+    },
+    {
+      "wave": 52,
+      "leader": "Elizabeth I",
+      "phase_one": "Shore guns mark landing sectors",
+      "phase_two": "Royal signal tower orders two-part broadside",
+      "player_counterplay": "Disable signal tower and reposition",
+      "grand_boss": false
+    },
+    {
+      "wave": 55,
+      "leader": "Tokugawa Ieyasu",
+      "phase_one": "Ashigaru matchlock and spear ranks rotate",
+      "phase_two": "Samurai reserves enter when standards fall",
+      "player_counterplay": "Exploit reload windows and prepare anti-charge",
+      "grand_boss": false
+    },
+    {
+      "wave": 57,
+      "leader": "Blackbeard",
+      "phase_one": "Smoke cloud conceals gunners",
+      "phase_two": "Cutlass boarding boats arrive in waves",
+      "player_counterplay": "Disable ship gun and break out of smoke",
+      "grand_boss": true
+    },
+    {
+      "wave": 59,
+      "leader": "George Washington",
+      "phase_one": "Militia retreat towards Continental regulars",
+      "phase_two": "Rally drum reconstitutes volley line",
+      "player_counterplay": "Interrupt drummer and refuse to overextend",
+      "grand_boss": false
+    },
+    {
+      "wave": 60,
+      "leader": "Napoleon Bonaparte",
+      "phase_one": "Artillery salvos target marked tiles",
+      "phase_two": "Imperial Guard advances under rolling fire",
+      "player_counterplay": "Disable observer and move between impacts",
+      "grand_boss": false
+    },
+    {
+      "wave": 63,
+      "leader": "Horatio Nelson",
+      "phase_one": "Broadside strips cross the deck",
+      "phase_two": "Elite boarding party enters cannon cover",
+      "player_counterplay": "Use deck cover and destroy signal mast",
+      "grand_boss": false
+    },
+    {
+      "wave": 65,
+      "leader": "Duke of Wellington",
+      "phase_one": "Riflemen concealed on reverse slope",
+      "phase_two": "Redcoats fire as players crest hill",
+      "player_counterplay": "Scout crest and maneuver to hill flank",
+      "grand_boss": false
+    },
+    {
+      "wave": 68,
+      "leader": "Abraham Lincoln",
+      "phase_one": "Union telegraph calls reinforcements",
+      "phase_two": "Rail supply restores an exhausted line",
+      "player_counterplay": "Disable relays and rail wagons; HQ objective not fistfight",
+      "grand_boss": true
+    },
+    {
+      "wave": 70,
+      "leader": "The Red Baron",
+      "phase_one": "Biplane strafes telegraphed air corridor",
+      "phase_two": "Faster repeated passes defend airfield",
+      "player_counterplay": "Use anti-air objective and leave dive lanes",
+      "grand_boss": false
+    },
+    {
+      "wave": 72,
+      "leader": "Adolf Hitler",
+      "phase_one": "Bunker radio directs mechanised formations",
+      "phase_two": "Final reserve moves when relay activates",
+      "player_counterplay": "Cut radio network and breach bunker; no superhuman duel",
+      "grand_boss": false
+    },
+    {
+      "wave": 75,
+      "leader": "Winston Churchill",
+      "phase_one": "Radar stations coordinate defensive fighters",
+      "phase_two": "Coastal garrison rallies around command post",
+      "player_counterplay": "Disable radar and exploit fighter cooldown",
+      "grand_boss": false
+    },
+    {
+      "wave": 77,
+      "leader": "Joseph Stalin",
+      "phase_one": "Layered tanks and infantry counterattack",
+      "phase_two": "Rocket artillery opens defensive barrage",
+      "player_counterplay": "Eliminate spotters and split armour from support",
+      "grand_boss": false
+    },
+    {
+      "wave": 79,
+      "leader": "Dwight D. Eisenhower",
+      "phase_one": "Combined artillery and armour mark priority target",
+      "phase_two": "Landing forces reinforce forward HQ",
+      "player_counterplay": "Disable forward observers and isolate vehicles",
+      "grand_boss": true
+    },
+    {
+      "wave": 80,
+      "leader": "Mao Zedong",
+      "phase_one": "Mobile columns redeploy behind hills",
+      "phase_two": "Interdiction slows friendly reinforcements",
+      "player_counterplay": "Secure routes and remove relay squads",
+      "grand_boss": false
+    },
+    {
+      "wave": 83,
+      "leader": "Kim Il-sung",
+      "phase_one": "Tanks advance through narrow road",
+      "phase_two": "Artillery coordinates with tank spearhead",
+      "player_counterplay": "Block tank lane and remove forward spotters",
+      "grand_boss": false
+    },
+    {
+      "wave": 85,
+      "leader": "Fidel Castro",
+      "phase_one": "Concealed mountain rifle cells ambush",
+      "phase_two": "Guerrillas feint retreat then switch flanks",
+      "player_counterplay": "Reveal cover and guard valley sides",
+      "grand_boss": false
+    },
+    {
+      "wave": 88,
+      "leader": "Ho Chi Minh",
+      "phase_one": "Tunnel exits spawn relocated squads",
+      "phase_two": "Mortar barrage screens second tunnel push",
+      "player_counterplay": "Block tunnels and target communications post",
+      "grand_boss": false
+    },
+    {
+      "wave": 90,
+      "leader": "Saddam Hussein",
+      "phase_one": "Republican Guard tanks protect bunker",
+      "phase_two": "Artillery shifts towards active command stations",
+      "player_counterplay": "Disable HQ relays and anti-air emplacements",
+      "grand_boss": true
+    },
+    {
+      "wave": 95,
+      "leader": "Emperor Sol",
+      "phase_one": "Plasma lanes connect solar pylons",
+      "phase_two": "Overheated core sends rotating pulse ring",
+      "player_counterplay": "Break pylons to expose safe attack window",
+      "grand_boss": false
+    },
+    {
+      "wave": 100,
+      "leader": "Omega",
+      "phase_one": "Self-repair nodes shield machine core",
+      "phase_two": "Titan robots emerge on core transformation",
+      "player_counterplay": "Destroy repair relays and attack downtime window",
+      "grand_boss": true
+    }
+  ],
+  "unused_legacy_content_policy": "Retain unused original armies, commanders and graphics in optional Rift Challenges and Endless. Do not delete."
+}

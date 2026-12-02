@@ -1,0 +1,17 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://d4ebciohtx8oh"
+
+[deps]
+
+files=["res://design/campaign/roster.age.translation", "res://design/campaign/roster.army.translation", "res://design/campaign/roster.legacy.translation", "res://design/campaign/roster.sprite.translation", "res://design/campaign/roster.boss.translation", "res://design/campaign/roster.formation.translation", "res://design/campaign/roster.arena.translation", "res://design/campaign/roster.tactic.translation", "res://design/campaign/roster.unit1.translation", "res://design/campaign/roster.unit2.translation", "res://design/campaign/roster.unit3.translation", "res://design/campaign/roster.unit4.translation", "res://design/campaign/roster.unit5.translation", "res://design/campaign/roster.unit6.translation"]
+
+source_file="res://design/campaign/roster.csv"
+dest_files=["res://design/campaign/roster.age.translation", "res://design/campaign/roster.army.translation", "res://design/campaign/roster.legacy.translation", "res://design/campaign/roster.sprite.translation", "res://design/campaign/roster.boss.translation", "res://design/campaign/roster.formation.translation", "res://design/campaign/roster.arena.translation", "res://design/campaign/roster.tactic.translation", "res://design/campaign/roster.unit1.translation", "res://design/campaign/roster.unit2.translation", "res://design/campaign/roster.unit3.translation", "res://design/campaign/roster.unit4.translation", "res://design/campaign/roster.unit5.translation", "res://design/campaign/roster.unit6.translation"]
+
+[params]
+
+compress=true
+delimiter=0

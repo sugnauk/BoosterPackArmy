@@ -1,0 +1,48 @@
+{
+ "wave": 1,
+ "source": "_supplied.png",
+ "grid": {
+  "px": 3.999999999999968,
+  "py": 3.999999999999968,
+  "ox": 6.020158579798926e-12,
+  "oy": 1.5879558734406132e-12
+ },
+ "sprites": [
+  {
+   "name": "club_warriors",
+   "w": 39,
+   "h": 46,
+   "colours": 12
+  },
+  {
+   "name": "spear_band",
+   "w": 34,
+   "h": 46,
+   "colours": 15
+  },
+  {
+   "name": "hunters",
+   "w": 46,
+   "h": 38,
+   "colours": 15
+  },
+  {
+   "name": "shaman",
+   "w": 44,
+   "h": 46,
+   "colours": 16
+  },
+  {
+   "name": "cave_bear",
+   "w": 94,
+   "h": 70,
+   "colours": 13
+  },
+  {
+   "name": "tribal_drummer",
+   "w": 38,
+   "h": 46,
+   "colours": 15
+  }
+ ]
+}

@@ -169,7 +169,7 @@ func _process(delta: float) -> void:
 			continue
 		var b := PackedFloat32Array()
 		b.resize(caps[k] * STRIDE)
-		var wsz: float = float(sim.sheet_size[k]) / U  # sprite size in world units
+		var wsz: float = float(sim.sheet_world[k] if k < sim.sheet_world.size() else sim.sheet_size[k]) / U  # frame size in world units
 		for q in need:
 			var a := order[start[k] + q] * IT
 			var o := q * STRIDE

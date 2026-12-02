@@ -344,7 +344,7 @@ func _process(delta: float) -> void:
 			continue
 		var b := PackedFloat32Array()
 		b.resize(caps[k] * STRIDE)
-		var ss: float = sim.sheet_size[k] / 16.0
+		var ss: float = (sim.sheet_world[k] if k < sim.sheet_world.size() else float(sim.sheet_size[k])) / 16.0
 		for q in need:
 			var a := order[start[k] + q] * IT
 			var o := q * STRIDE
