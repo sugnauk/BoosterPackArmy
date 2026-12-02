@@ -75,6 +75,12 @@ The run ends when the **king falls** or the **camp is overrun** (or you abandon 
 
 ### 100 armies, 7 variants each
 
+**Every army has its own leader**, drawn as a detailed 40–56 px sprite. Some examples: Alexander on Bucephalus, Hannibal
+with an eyepatch on a war elephant, Ramesses in his chariot, Qin Shi Huang in his bead-strung crown, Sobieski with hussar
+wings, Napoleon on a white horse, Odin on eight-legged Sleipnir with his ravens, Sun Wukong on his cloud, Ravana's ten
+heads, Emperor Sol's sun halo, the Brood Queen and the Omega titan. Each leader has an animated aura (lightning, fire,
+frost, holy light, void, plasma, time...). When a boss takes the field, a portrait card slides in with their name.
+
 Every wave is one of **100 armies**: 70 historical, 10 prehistoric, 10 mythological and 10 futuristic, each with its own
 units, a commander and a **signature mechanic** (Roman formations, Mongol mobility, Hannibal's elephant charge, Terracotta
 reassembly, Aztec captures, nanite self-replication, dinosaur knockback...). **Rarity is separate from identity:** every army
@@ -189,9 +195,11 @@ Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?dem
   but it doesn't change the live game.
 - **Publishing:** merging `develop` into the release branch (`claude/gallant-dirac-ixjz1u`, the repository's default; `main` also
   publishes) builds, tests and deploys to GitHub Pages.
-- **Version numbers are automatic.** `VERSION` holds MAJOR.MINOR (now `0.0`). Each published build gets the next patch number,
-  starting at **0.0.1**, and is tagged `v0.0.1`, `v0.0.2`... Develop builds are labelled like `0.0.3-dev+abc1234`. To start a new
-  series, change `VERSION` (e.g. to `0.1`) and the next release is `0.1.1`. The game shows its version on the title screen and in Settings.
+- **Every update has a version number.** `VERSION` holds the full number, and each update (every commit pushed to
+  `develop` or the release branch) bumps it once with `python3 tools/bump_version.py`: 0.0.1, 0.0.2, ... **0.0.100**, then
+  **0.1.0**, 0.1.1, ... 0.1.100, then 0.2.0. Commit messages start with the version (`v0.0.4: ...`). CI builds the game
+  with exactly that number (it fails on a malformed `VERSION`), and published builds are tagged `v<version>`. The game
+  shows its version on the title screen and in Settings. The rule is in `CLAUDE.md`, so every Claude session follows it.
 
 ## Project layout
 
@@ -207,6 +215,7 @@ scripts/action/         king_look.gd (the king's paper doll), king_creator.gd, h
 tools/gen_ui_art.py     the pixel UI kit and the deckbuilder battlefield textures
 tools/gen_king_parts.py the King creator's paper-doll parts (assets/gen/king)
 tools/build_roster.py   writes data/deck (armies and run); tools/build_recruits.py writes recruits.json;
+                        tools/gen_leaders.py draws the 100 unique army leaders (40-56 px, mounts, beasts, auras);
                         tools/gen_deck_art.py generates every deck sprite (500 enemy units, 100 commanders, 16 basics,
                         77 recruits incl. dragons, golems, mechs and power armour) and the category icons
 data/action.json        rarities, finishes, booster tiers, traits/gear/relics/leaders, synergies, army abilities, commands,

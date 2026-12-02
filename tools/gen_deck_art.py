@@ -369,7 +369,8 @@ def main():
         for ui, u in enumerate(Fd["units"]):
             strip(fid, ui, u, Fd["colors"])
             n += 1
-        commander(fid, Fd["colors"])
+    import gen_leaders
+    gen_leaders.main()  # the 100 unique leaders (replaces the old generic commander strip)
     cat_icons()
     nb = basics()
     nr = recruits()

@@ -29,6 +29,7 @@ func _init() -> void:
 	test_economy()
 	test_shop()
 	test_enemy_waves()
+	test_leaders()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -651,3 +652,30 @@ func test_enemy_waves() -> void:
 			sup_bonus = true
 	ok(sup_bonus, "an enemy support raises its wave's ATK and HP")
 	ok(JSON.stringify(r.enemy_groups(W)) == JSON.stringify(late), "enemy waves are seeded")
+
+
+## The 100 leaders: each has its own detailed strip (40, 48 or 56 px frames, 8 frames) and no two look alike.
+func test_leaders() -> void:
+	var ok_size := true
+	var seen := {}
+	var unique := true
+	for fid in db.deck_f:
+		var path := "res://assets/gen/deck/%s_cmd.png" % fid
+		if not ResourceLoader.exists(path):
+			ok_size = false
+			print("no leader strip for ", fid)
+			continue
+		var img: Image = (load(path) as Texture2D).get_image()
+		var h := img.get_height()
+		if not h in [40, 48, 56] or img.get_width() != h * 8:
+			ok_size = false
+			print("bad leader strip ", fid, " ", img.get_size())
+		var key := img.get_region(Rect2i(0, 0, h, h)).get_data().hex_encode().sha256_text()
+		if seen.has(key):
+			unique = false
+			print("leaders look identical: ", fid, " and ", seen[key])
+		seen[key] = fid
+	ok(ok_size, "every army's leader has an 8-frame strip at 40, 48 or 56 px")
+	ok(unique, "all 100 leaders are unique")
+	var boss := DeckCards.sim_squad(db, {"src": "commander", "id": "macedon", "u": 0, "r": "legendary", "fin": ""})
+	ok(int(boss["size"]) >= 40, "the leader's sprite size reaches the battle sim")
