@@ -102,12 +102,21 @@ def draw_soldier(look, fac, frame, seed):
             rect(d, bx + 1, 12 + bob, bx + 1, 14, dark); rect(d, bx + 2, 12 + bob, bx + 2, 15, dark)
         else:
             rect(d, bx, 12 + bob, bx, 15, dark); rect(d, bx + 2, 12 + bob, bx + 2, 15, dark)
-    # torso
+    # torso: two-tone cloth (shadow side at the back), belt with a buckle
     rect(d, bx - 1, by + 4, bx + 3, by + 8, col)
+    rect(d, bx - 1, by + 5, bx - 1, by + 7, shade(col, 0.72))
+    px(d, bx + 2, by + 4, shade(col, 1.25))
     rect(d, bx - 1, by + 8, bx + 3, by + 8, dark)  # belt
+    px(d, bx + 1, by + 8, (230, 190, 70))
     px(d, bx + 3, by + 5, light)
-    # head
+    # boots
+    if not mount:
+        px(d, bx, 15, (70, 50, 36))
+        px(d, bx + (3 if frame != 3 else 2), 15 if frame != 3 else 15, (70, 50, 36))
+    # head: shaded jaw and a proper eye
     rect(d, bx, by, bx + 3, by + 3, skin)
+    px(d, bx + 1, by + 3, shade(skin, 0.8))
+    px(d, bx, by + 1, shade(skin, 0.85))
     px(d, bx + 3, by + 1, OUTLINE[:3])  # eye
     helm = look.get("helm", "none")
     if helm == "cap":
@@ -155,6 +164,8 @@ def draw_soldier(look, fac, frame, seed):
         rect(d, bx - 1, by - 1, bx + 3, by - 1, (240, 200, 70)); px(d, bx - 1, by - 2, (240, 200, 70)); px(d, bx + 1, by - 2, (240, 200, 70)); px(d, bx + 3, by - 2, (240, 200, 70))
     elif helm == "cloth":
         rect(d, bx - 1, by - 1, bx + 3, by + 1, (230, 210, 160)); rect(d, bx - 1, by + 1, bx - 1, by + 3, (230, 210, 160))
+    if helm in ("full", "cap", "horn", "bucket", "morion", "kabuto", "combat"):
+        px(d, bx, by - 1, (240, 240, 250))
     # weapon
     w = look.get("weapon", "spear")
     atk = frame in (4, 5)

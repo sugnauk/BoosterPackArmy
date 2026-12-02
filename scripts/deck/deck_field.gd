@@ -476,7 +476,8 @@ func _spawn_boss() -> void:
 	s["hp"] = float(B["boss_hp"]) * float(W.get("boss_mult", 1.0))
 	s["dmg"] = float(B["boss_dmg"])
 	s["speed"] = float(B["boss_speed"])
-	s["scale"] = 2.2
+	# leaders are drawn at 40-56 px: scale them to stand about 64-80 px tall on the field
+	s["scale"] = clampf(64.0 / maxf(16.0, float(s.get("size", 24))), 1.1, 2.2)
 	s["role"] = "melee"
 	s["tint"] = Color(1.2, 1.05, 0.9)
 	var lane: int = int(W.get("boss_lane", W["lanes"][W["lanes"].size() / 2]))
@@ -493,6 +494,7 @@ func _spawn_boss() -> void:
 	enemy_soldiers += 1
 	spawned += 1
 	_toast("%s takes the field!" % boss_name, Color(1, 0.5, 0.4))
+	_boss_card(F, str(W["army"]))
 	Sound.sfx("boss_roar", 0.0)
 	Sound.music("music_boss", 0.8)
 	shake = maxf(shake, 6.0)
@@ -1203,6 +1205,47 @@ func _toast(text: String, col: Color = UIKit.INK) -> void:
 	tw.tween_interval(3.5)
 	tw.tween_property(l, "modulate:a", 0.0, 0.7)
 	tw.tween_callback(l.queue_free)
+
+
+## The boss's entrance: a portrait card with the leader at 4x slides in from the right, then slides away.
+func _boss_card(F: Dictionary, fid: String) -> void:
+	var path := "res://assets/gen/deck/%s_cmd.png" % fid
+	if not ResourceLoader.exists(path) or banner == null:
+		return
+	var tex: Texture2D = UIKit.tex(path)
+	var h := tex.get_height()
+	var at := AtlasTexture.new()
+	at.atlas = tex
+	at.region = Rect2(0, 0, h, h)
+	var card := UIKit.framed("main", 12)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(row)
+	var art := UIKit.tex_rect(at, clampf(176.0 / h, 2.0, 5.0))
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(art)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(v)
+	v.add_child(UIKit.label("BOSS", 16, UIKit.RED))
+	var nm := UIKit.label(str(F["commander"]).to_upper(), 26, UIKit.GOLD)
+	nm.add_theme_font_override("font", UIKit.font("title"))
+	v.add_child(nm)
+	v.add_child(UIKit.label(str(F["name"]), 15, UIKit.INK))
+	v.add_child(UIKit.label("%s: %s" % [F["mech_name"], F["mech_desc"]], 13, UIKit.DIM))
+	banner.get_parent().add_child(card)
+	var vs := get_viewport_rect().size
+	await get_tree().process_frame
+	var w := card.size.x
+	card.position = Vector2(vs.x + 10, vs.y * 0.28)
+	var tw := card.create_tween()
+	tw.tween_property(card, "position:x", vs.x - w - 16, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.0)
+	tw.tween_property(card, "position:x", vs.x + 10, 0.3)
+	tw.tween_callback(card.queue_free)
 
 
 func _banner(title: String, sub: String) -> void:
