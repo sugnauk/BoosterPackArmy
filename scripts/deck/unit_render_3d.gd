@@ -20,6 +20,12 @@ static var _flat_mesh: ArrayMesh
 var corpses: Array:
 	get:
 		return core.corpses
+var landed: Array:
+	get:
+		return core.landed
+var flung: Array:
+	get:
+		return core.flung
 var gen_frame: int:
 	get:
 		return core.gen_frame

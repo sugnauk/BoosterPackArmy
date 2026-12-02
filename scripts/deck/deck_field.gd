@@ -64,6 +64,7 @@ var army_lost := false
 var last_out := {}  # the last battle's results (kept after the field rebuilds)
 var enemy_comp_info: Array = []  # for the planning preview: {card, n, post, plan}
 var torches: Array = []
+var ridges: Array = []  # [ShaderMaterial, base colour, the quad's +x axis] per backdrop layer, lit by _light_3d
 # the 3D battlefield (v0.0.15): flat things draw top-down into ground_vp (its texture is the 3D ground); units, trees
 # and tents stand in world3d; upright 2D drawings (banners, numbers, skulls, angels, projectiles) go on the overlay
 var world_vp: SubViewport     # the 3D world, rendered small (see _fit_world_vp)
@@ -72,6 +73,7 @@ var world_rect: TextureRect
 var pixel := 2.0              # screen pixels per rendered 3D pixel
 var terrain_vp: SubViewport   # the painted terrain, rendered once per map
 var ground_vp: SubViewport    # terrain + stains + plots + planning marks + rings, every frame
+var gres := 1                 # ground texels per sim px: 2 = the HD ground (full effects), 1 on Low effects
 var ground: Node2D
 var world3d: Node3D
 var ground_mesh: MeshInstance3D
@@ -122,6 +124,8 @@ var vignette: TextureRect
 # deaths and kills (v0.0.14): blood colours, stains, grief pulse, company tracking, the king's kill streak
 var blood_mine := Color(0.92, 0.75, 0.16)
 var blood_foe := Color(0.72, 0.08, 0.1)
+var dust_col := Color(0.66, 0.6, 0.5)  # the dust a falling body kicks up (by region)
+var _gear_tex: Array = []  # helmet, sword, spear, shield: knocked off in a death
 var stains: StainLayer
 var grief := 0.0
 var sq_alive := {}
@@ -156,7 +160,7 @@ func _ready() -> void:
 	terrain_vp.add_child(terrain)
 	ground_vp = SubViewport.new()
 	ground_vp.disable_3d = true
-	ground_vp.transparent_bg = false
+	ground_vp.transparent_bg = true  # the live layer over the painted terrain (the ground shader lays one over the other)
 	ground_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	ground_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(ground_vp)
@@ -164,10 +168,6 @@ func _ready() -> void:
 	ground_vp.add_child(ground)
 	canvas_mod = CanvasModulate.new()
 	ground.add_child(canvas_mod)
-	var paint := Sprite2D.new()
-	paint.centered = false
-	paint.texture = terrain_vp.get_texture()
-	ground.add_child(paint)
 	plots_layer = Node2D.new()
 	plots_layer.z_index = 1
 	plots_layer.draw.connect(_draw_plots)
@@ -201,6 +201,7 @@ func _ready() -> void:
 	var gm := ShaderMaterial.new()
 	gm.shader = load("res://shaders/ground3d.gdshader")
 	gm.set_shader_parameter("ground_tex", ground_vp.get_texture())
+	gm.set_shader_parameter("terrain_tex", terrain_vp.get_texture())
 	ground_mesh.material_override = gm
 	world3d.add_child(ground_mesh)
 	props3d = Node3D.new()
@@ -329,14 +330,23 @@ func _build_terrain() -> void:
 	torches.clear()
 	var R: Dictionary = db.act["regions"][map.region]
 	var mp := map.size_px()
+	dust_col = {"frost": Color(0.86, 0.9, 0.95), "steppe": Color(0.72, 0.66, 0.48), "kiln": Color(0.62, 0.46, 0.38),
+		"sand": Color(0.82, 0.76, 0.6)}.get(R["ground"][0], Color(0.6, 0.56, 0.46))
+	_gear_tex = []
+	for nm in ["helmet", "sword_stuck", "spear_stuck", "shield_down"]:
+		_gear_tex.append(UIKit.tex("res://assets/gen/field/%s.png" % nm))
 	# the valley floor: from behind the enemy's banners to behind your camp, flank to flank
 	var x0 := (map.flank_x(true) - map.colw * 0.5) / U
 	var x1 := (map.flank_x(false) + map.colw * 0.5) / U
 	play_rect = Rect2(Vector2(x0, 0.0), Vector2(x1 - x0, (map.march_y + 50.0) / U))
-	# the painted terrain, top-down (16x16 cells), rendered once into its viewport
-	terrain_vp.size = Vector2i(int(mp.x), int(mp.y))
-	ground_vp.size = terrain_vp.size
+	# the painted terrain, top-down (16x16 cells), rendered once into its viewport; the HD ground has two texels per
+	# sim px (finer swatches and decals). The live layer (stains, plots, rings) is separate and drawn over it in 3D.
+	gres = 2 if UIKit.lights_on() else 1
+	terrain_vp.size = Vector2i(int(mp.x) * gres, int(mp.y) * gres)
+	ground_vp.size = Vector2i(int(mp.x), int(mp.y))  # the live layer stays at 1x: it redraws every frame
+	terrain.scale = Vector2.ONE * gres
 	var gl := GroundLayer.new(0, 0, map.w, map.h, 0, Vector2(16, 16))
+	gl.res = gres
 	var tree_pos := PackedVector2Array()
 	for y in map.h:
 		for x in map.w:
@@ -344,7 +354,7 @@ func _build_terrain() -> void:
 			gl.set_cell(x, y, map.ground[i])
 			if map.tree[i] == 1:
 				tree_pos.append(Vector2(x * 16 + 8 + ((x * 5 + y) % 5) - 2, y * 16 + 12))
-	terrain.add_child(gl.build(map.w * 7 + map.h))
+	terrain.add_child(gl.build(map.w * 7 + map.h))  # the terrain node's scale gives the shader gres texels per px
 	terrain_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	# the 3D ground: a subdivided plane the size of the map, hills outside the valley floor
 	var pm := PlaneMesh.new()
@@ -357,7 +367,12 @@ func _build_terrain() -> void:
 	var gmat: ShaderMaterial = ground_mesh.material_override
 	gmat.set_shader_parameter("play", Vector4(play_rect.position.x, play_rect.position.y, play_rect.end.x, play_rect.end.y))
 	gmat.set_shader_parameter("map_size", mp / U)
-	gmat.set_shader_parameter("swatches", UIKit.tex("res://assets/gen/ground/swatches.png"))
+	var GM := GroundLayer.meta()
+	var hd_sw: bool = gres > 1 and GM.has("hd")
+	gmat.set_shader_parameter("swatches", UIKit.tex("res://assets/gen/ground/swatches%s.png" % ("_hd" if hd_sw else "")))
+	var swp: Array = GM["hd"]["swatch"] if hd_sw else GM.get("swatch", [64, 48])
+	gmat.set_shader_parameter("swatch_px", Vector2(swp[0], swp[1]))
+	gmat.set_shader_parameter("swatch_res", 32.0 if hd_sw else 16.0)
 	gmat.set_shader_parameter("swatch_row", float(RegionGen.TERRAINS.find(R["ground"][1])))
 	_build_backdrop(mp / U)
 	# trees on the hills (one multimesh of billboards)
@@ -584,6 +599,7 @@ func _env() -> void:
 		dark = lerpf(1.0, dark, 0.5)
 	var base := Color(float(tn[0]), float(tn[1]), float(tn[2]))
 	canvas_mod.color = base.lerp(Color.WHITE, 0.35)  # the region's tint on the painted ground; light does the rest
+	(ground_mesh.material_override as ShaderMaterial).set_shader_parameter("terrain_tint", canvas_mod.color)
 	set_meta("tod", tod)
 	_light_3d(tod, dark, base)
 	if atmos:
@@ -603,7 +619,21 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	var E: Environment = env.environment
 	var sky_c := {"day": Color(0.62, 0.72, 0.86), "dusk": Color(0.78, 0.52, 0.42), "night": Color(0.12, 0.14, 0.26)}[tod] as Color
 	sky_c = sky_c.lerp(tint, 0.15)
-	E.background_mode = Environment.BG_COLOR
+	# a painted sky: dithered gradient, the sun's glow, pixel clouds (the horizon shows in the establishing shot)
+	var top_c := {"day": Color(0.3, 0.45, 0.74), "dusk": Color(0.3, 0.26, 0.45), "night": Color(0.04, 0.05, 0.12)}[tod] as Color
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = load("res://shaders/battle_sky.gdshader")
+	sky_mat.set_shader_parameter("top", top_c.lerp(tint, 0.1))
+	sky_mat.set_shader_parameter("horizon", sky_c.lightened(0.08))
+	sky_mat.set_shader_parameter("sun_col", {"day": Color(1.0, 0.95, 0.8), "dusk": Color(1.0, 0.62, 0.38), "night": Color(0.7, 0.75, 0.95)}[tod])
+	sky_mat.set_shader_parameter("cloud_col", {"day": Color(0.97, 0.97, 1.0), "dusk": Color(1.0, 0.78, 0.66), "night": Color(0.3, 0.32, 0.45)}[tod])
+	sky_mat.set_shader_parameter("clouds", 0.75 if dark < 0.9 else 0.5)
+	sky_mat.set_shader_parameter("seed", float(map.w * 3 + map.h))
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	E.sky = sky
+	E.background_mode = Environment.BG_SKY
 	E.background_color = sky_c
 	E.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	E.ambient_light_color = sky_c.lerp(Color(0.5, 0.5, 0.55), 0.4)
@@ -613,9 +643,9 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	E.fog_light_color = sky_c
 	E.fog_density = 1.0
 	E.fog_depth_begin = 45.0
-	E.fog_depth_end = 190.0
+	E.fog_depth_end = 300.0
 	E.fog_depth_curve = 1.3
-	E.fog_sky_affect = 1.0
+	E.fog_sky_affect = 0.0
 	E.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	E.tonemap_exposure = 0.9
 	if UIKit.lights_on() and not Engine.has_meta("deck_3d_light"):
@@ -625,6 +655,15 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	sun.rotation = Vector3(deg_to_rad({"day": -55.0, "dusk": -22.0, "night": -40.0}[tod]), deg_to_rad(-35.0), 0.0)
 	sun.light_color = {"day": Color(1.0, 0.95, 0.85), "dusk": Color(1.0, 0.68, 0.45), "night": Color(0.55, 0.62, 0.95)}[tod]
 	sun.light_energy = {"day": 0.72, "dusk": 0.6, "night": 0.3}[tod] * lerpf(1.0, dark, 0.3)
+	# the backdrop: lit from the sun's side, hazed toward the horizon, darker at dusk and night
+	var to_sun := sun.transform.basis.z
+	var shade: float = {"day": 1.0, "dusk": 0.78, "night": 0.42}[tod]
+	for rg in ridges:
+		var m: ShaderMaterial = rg[0]
+		m.set_shader_parameter("haze", sky_c.lightened(0.05))
+		m.set_shader_parameter("col", (rg[1] as Color).lerp(tint, 0.1) * Color(shade, shade, shade))
+		m.set_shader_parameter("snow_col", Color(0.93, 0.95, 1.0) * (sun.light_color * 0.5 + Color(0.5, 0.5, 0.5)) * Color(shade, shade, shade))
+		m.set_shader_parameter("sun_x", 1.0 if to_sun.dot(rg[2]) >= 0.0 else -1.0)
 	for lt in torches:
 		(lt as OmniLight3D).light_energy = {"day": 0.0, "dusk": 0.8, "night": 1.6}[tod]
 		(lt as OmniLight3D).visible = tod != "day" and UIKit.lights_on()  # unlit torches cost as much as lit ones
@@ -833,6 +872,7 @@ func _process(delta: float) -> void:
 	t += dt
 	streak_t -= dt
 	grief = maxf(0.0, grief - dt * 1.1)
+	_death_fx()
 	var inp := _auto_input() if autopilot else _gather_input()
 	gen.update(dt, inp)
 	for ev in gen.events:
@@ -1021,7 +1061,7 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 	_pool_under(p, from, blood_mine, 6.0)
 	fx.angel(p)
 	if loud:
-		Sound.sfx("fall", -7.0, 0.08)
+		Sound.sfx("hit", -10.0, 0.06, 0.85)
 	grief = minf(1.0, grief + 0.1)
 	_pop(camp_chip, Color(1.0, 0.4, 0.35))
 	var sq := int(ev.get("sq", -1))
@@ -1034,6 +1074,35 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 		if squads.has(sq) and int(squads[sq]["sid"]) == run.retinue_sid() and king_plate:
 			king_plate.modulate = Color(1.0, 0.55, 0.5)
 			create_tween().tween_property(king_plate, "modulate", Color.WHITE, 0.4)
+
+
+## The death animations' beats (UnitRender): gear flies off at the blow; when a body hits the ground, a puff of dust,
+## a little spatter and a thud (heavier for yours).
+func _death_fx() -> void:
+	if render == null:
+		return
+	for L in render.landed:
+		var p: Vector2 = L["p"]
+		var s := clampf(float(L["s"]), 0.6, 2.5)
+		var mine: bool = L["mine"]
+		fx.puff(p, s, dust_col)
+		var bc := blood_mine if mine else blood_foe
+		fx.splash(p, p - (L["dir"] as Vector2) * 4.0, [bc, bc.darkened(0.3)], 5, 35.0)
+		if mine:
+			Sound.sfx("fall", -8.0, 0.08, 0.82)
+			shake = maxf(shake, 0.8)
+		else:
+			Sound.sfx("fall", -13.0, 0.1, 1.08)
+	render.landed.clear()
+	for F in render.flung:
+		var r := (int(F["i"]) * 13 + 5) % 10
+		var tex: Texture2D = null
+		if F["mine"]:
+			tex = _gear_tex[0] if r < 6 else _gear_tex[1]
+		elif r < 4:
+			tex = _gear_tex[1 + r % 3]
+		fx.debris(F["p"], F["dir"], tex, clampf(float(F["s"]), 0.8, 1.6))
+	render.flung.clear()
 
 
 ## Blood spreading under a body, where it came to rest (knocked back from the blow).
@@ -1497,11 +1566,12 @@ func _particles(fires: Array, nml: Rect2) -> void:
 ## The far distance: layers of ridges behind the enemy's hills and along both flanks (fewer on Low effects).
 func _build_backdrop(sz: Vector2) -> void:
 	var sh: Shader = load("res://shaders/ridge.gdshader")
+	ridges.clear()
 	var layers := [
-		# [distance past the map edge, height, base, roughness, wooded, colour]
-		[30.0, 14.0, 0.5, 0.22, 1.0, Color(0.14, 0.17, 0.14)],
-		[60.0, 26.0, 0.45, 0.3, 0.0, Color(0.2, 0.22, 0.28)],
-		[105.0, 46.0, 0.42, 0.35, 0.0, Color(0.28, 0.3, 0.38)],
+		# [distance past the map edge, height, base, roughness, wooded, colour, snow, aerial, mist, peak width]
+		[30.0, 12.0, 0.5, 0.25, 1.0, Color(0.13, 0.17, 0.13), 0.0, 0.0, 0.3, 60.0],
+		[70.0, 40.0, 0.5, 0.4, 0.0, Color(0.25, 0.26, 0.32), 0.35, 0.08, 0.35, 90.0],
+		[125.0, 84.0, 0.52, 0.46, 0.0, Color(0.34, 0.36, 0.48), 0.8, 0.22, 0.35, 150.0],
 	]
 	if not UIKit.lights_on():
 		layers = layers.slice(0, 2)
@@ -1525,10 +1595,15 @@ func _build_backdrop(sz: Vector2) -> void:
 			mat.set_shader_parameter("base", L[2])
 			mat.set_shader_parameter("rough", L[3])
 			mat.set_shader_parameter("trees", L[4])
-			mat.set_shader_parameter("px", Vector2(span * 2.0, h * 2.0))
+			mat.set_shader_parameter("snow", L[6])
+			mat.set_shader_parameter("aerial", L[7])
+			mat.set_shader_parameter("mist", L[8])
+			mat.set_shader_parameter("peak_w", L[9])
+			var dens: float = 6.0 if k == 0 else 3.0  # pixels per world unit: crisp up close, coarser far off
+			mat.set_shader_parameter("px", Vector2(span * dens, h * dens))
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var y := h / 2.0 + 1.0
+			var y := h / 2.0 + 1.0 - (h * 0.12 if k > 0 else 0.0)
 			match side:
 				0:
 					mi.position = Vector3(cx, y, -d)
@@ -1539,21 +1614,33 @@ func _build_backdrop(sz: Vector2) -> void:
 					mi.position = Vector3(sz.x + d, y, sz.y / 2.0)
 					mi.rotation.y = -PI / 2.0
 			props3d.add_child(mi)
+			ridges.append([mat, L[5], mi.transform.basis.x])
 
 
-## A weak device keeps the 3D look but drops the costly parts: sun shadows and glow.
+## A weak device keeps the 3D look but drops the costly parts: first sun shadows and glow, then (still slow) it renders
+## the 3D at a lower resolution, a step at a time.
+var _res_drop := 1.0  # extra render scale from the performance guard (1 = full resolution)
+
+
 func _perf_guard(delta: float) -> void:
-	if fixed_dt > 0.0 or not sun.shadow_enabled:
+	if fixed_dt > 0.0 or _res_drop >= 2.0:
 		return
 	_slow_t = _slow_t + delta if Engine.get_frames_per_second() < 35 else maxf(0.0, _slow_t - delta)
-	if _slow_t > 4.0:
+	if _slow_t <= 4.0:
+		return
+	_slow_t = 0.0
+	if sun.shadow_enabled:
 		sun.shadow_enabled = false
 		env.environment.glow_enabled = false
 		Engine.set_meta("deck_3d_light", true)
+	else:
+		_res_drop = minf(2.0, _res_drop + 0.5)
+		_fit_world_vp()
 
 
-## Size the 3D viewport: about 360 rendered rows (so a sprite pixel stays a chunky screen pixel on any display),
-## fewer on Low effects. The camera maps between those pixels and the UI's (logical) coordinates.
+## Size the 3D viewport: full resolution (the pixel textures are sampled with pixel-art anti-aliasing, so they stay
+## crisp and steady as the camera moves); coarser on Low effects or a struggling device. The camera maps between those
+## pixels and the UI's (logical) coordinates.
 func _fit_world_vp() -> void:
 	var L := get_viewport().get_visible_rect().size
 	var phys := Vector2(get_viewport().size)
@@ -1562,10 +1649,14 @@ func _fit_world_vp() -> void:
 	# planning looks at the whole board from afar: full resolution keeps the plots and arrows clean; the fight is close
 	# up, where chunky pixels read as the HD-2D look
 	var chunky := state != "plan"
-	pixel = maxf(1.0, roundf(phys.y / 360.0)) * (1.0 if UIKit.lights_on() else 1.5) if chunky else 1.0
+	# full resolution (the textures sample with pixel-art anti-aliasing, so pixels stay crisp without crawling as the
+	# camera moves); Low effects renders the fight a little coarser for speed
+	pixel = ((1.0 if UIKit.lights_on() else 1.5) if chunky else 1.0) * _res_drop
 	var S := Vector2i(maxi(16, int(ceil(phys.x / pixel))), maxi(16, int(ceil(phys.y / pixel))))
 	world_vp.size = S
 	cam.view_scale = L / Vector2(S)
+	# whole-pixel scales stay hard-edged; in-between ones are smoothed rather than drawn with uneven pixels
+	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if is_zero_approx(fmod(pixel, 1.0)) else CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 ## The fight's camera: frames between the king and where the fighting is (keeping him in shot), eased with smooth

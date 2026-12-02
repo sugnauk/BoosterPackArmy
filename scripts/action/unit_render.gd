@@ -79,12 +79,20 @@ func _ensure_sheets() -> void:
 		caps.append(0)
 
 
-## The fall: how long a body takes to topple, and the corpses it leaves (drawn from copies, so a recycled enemy slot
+## The fall: how long a body takes to go down, and the corpses it leaves (drawn from copies, so a recycled enemy slot
 ## never drags its body along). Your dead stay for the wave; enemy dead fade after a while.
-const FALL_T := 0.55
+## An enemy kill is a hit that lands: a white flash and squash, launched into the air spinning, slammed into the dirt.
+## One of yours dies slowly enough to feel it: a flash and recoil, the knees go, a heavy topple, a thud.
+const FALL_T := 0.7       # an enemy
+const FALL_T_MINE := 1.0  # one of yours
+const E_LAND := 0.46      # an enemy hits the ground
+const M_LAND := 0.72      # one of yours hits the ground
 const CORPSE_CAP := 500
-var falls := {}  # unit index -> {"dir": Vector2 (sim space, away from the killer), "done": bool}
+var falls := {}  # unit index -> {"dir": Vector2 (sim space, away from the killer), "done", "landed", "flung", "spin"}
 var corpses: Array = []  # {k: sheet, p: Vector2 (sim space), col: Color, face, s, t, life}
+# what happened this frame, for the field's effects (it clears them): bodies hitting the ground, gear flung off
+var landed: Array = []  # {p, mine, s, dir}
+var flung: Array = []   # {p, mine, s, dir, i}
 
 
 ## Where the killing blow came from (set by the field from the sim's death and kill events).
@@ -92,12 +100,34 @@ func set_fall(i: int, from: Vector2) -> void:
 	var d := sim.pos[i] - from
 	if d.length_squared() < 0.01:
 		d = Vector2(-sim.face[i], 0.0)
-	falls[i] = {"dir": d.normalized(), "done": false}
+	falls[i] = _new_fall(i, d.normalized())
+
+
+func _new_fall(i: int, dir: Vector2) -> Dictionary:
+	# about a third of the enemies go over in a full spin (by index: the same unit always falls the same way)
+	return {"dir": dir, "done": false, "landed": false, "flung": false, "spin": (i * 7 + 3) % 10 < 3}
 
 
 func clear_corpses() -> void:
 	corpses.clear()
 	falls.clear()
+	landed.clear()
+	flung.clear()
+
+
+func fall_time(i: int) -> float:
+	return FALL_T_MINE if sim.team[i] == 0 else FALL_T
+
+
+## The colour a body settles to: yours drain of colour, enemies darken a little.
+static func dead_col(col: Color, mine: bool, t := 1.0) -> Color:
+	var to: Color
+	if mine:
+		var l := col.r * 0.3 + col.g * 0.59 + col.b * 0.11
+		to = Color(lerpf(col.r, l, 0.55) * 0.7, lerpf(col.g, l, 0.55) * 0.68, lerpf(col.b, l, 0.55) * 0.72, col.a)
+	else:
+		to = Color(col.r * 0.85, col.g * 0.82, col.b * 0.82, col.a)
+	return col.lerp(to, clampf(t, 0.0, 1.0))
 
 
 func _update_falls(delta: float) -> void:
@@ -106,14 +136,23 @@ func _update_falls(delta: float) -> void:
 			falls.erase(i)
 			continue
 		var F: Dictionary = falls[i]
-		if not F["done"] and sim.dead_t[i] >= FALL_T:
+		var mine: bool = sim.team[i] == 0
+		var dt: float = sim.dead_t[i]
+		var skip: bool = sim.flags[i] & (BattleSim.F_REASM | BattleSim.F_RISE | BattleSim.F_GONE)
+		if not F["flung"]:
+			F["flung"] = true
+			if not skip:
+				flung.append({"p": sim.pos[i], "mine": mine, "s": sim.scl[i], "dir": F["dir"], "i": i})
+		if not F["landed"] and dt >= (M_LAND if mine else E_LAND):
+			F["landed"] = true
+			if not skip:
+				landed.append({"p": sim.pos[i] + _fall_offset(i, dt), "mine": mine, "s": sim.scl[i], "dir": F["dir"]})
+		if not F["done"] and dt >= fall_time(i):
 			F["done"] = true
-			if sim.flags[i] & (BattleSim.F_REASM | BattleSim.F_RISE | BattleSim.F_GONE):
+			if skip:
 				continue
-			var mine: bool = sim.team[i] == 0
-			var col: Color = sim.tint[i]
-			col = Color(col.r * 0.72, col.g * 0.68, col.b * 0.68, col.a) if mine else Color(col.r * 0.85, col.g * 0.82, col.b * 0.82, col.a)
-			var p := _fall_offset(i, 1.0) + sim.pos[i]
+			var col: Color = dead_col(sim.tint[i], mine)
+			var p := _fall_offset(i, 9.0) + sim.pos[i]
 			corpses.append({"k": sim.sheet[i], "p": p, "col": col, "face": sim.face[i], "s": sim.scl[i], "t": 0.0,
 				"life": 9999.0 if mine else 7.0})
 			if corpses.size() > CORPSE_CAP:
@@ -124,23 +163,78 @@ func _update_falls(delta: float) -> void:
 						drop = q
 						break
 				corpses.remove_at(drop)
+	if landed.size() > 64:
+		landed = landed.slice(landed.size() - 64)
+	if flung.size() > 64:
+		flung = flung.slice(flung.size() - 64)
 	for c in corpses:
 		c["t"] = float(c["t"]) + delta
 	corpses = corpses.filter(func(c): return float(c["t"]) < float(c["life"]))
 
 
-func _fall_offset(i: int, t: float) -> Vector2:
+## How far the body has been carried from where it died, `dt` seconds in (sim space).
+func _fall_offset(i: int, dt: float) -> Vector2:
 	var F: Dictionary = falls.get(i, {})
 	var dir: Vector2 = F.get("dir", Vector2(-sim.face[i], 0.0))
-	var knock := (16.0 if sim.team[i] == 1 else 9.0) * clampf(sim.scl[i], 0.6, 2.0)
-	var e := 1.0 - pow(1.0 - clampf(t, 0.0, 1.0), 2.0)
-	return dir * knock * e  # sim space
+	var s := clampf(sim.scl[i], 0.6, 2.0)
+	if sim.team[i] == 1:
+		# launched: most of the distance in the air, then a short skid
+		var a := clampf(dt / E_LAND, 0.0, 1.0)
+		var e := 1.0 - pow(1.0 - a, 1.6)
+		var skid := clampf((dt - E_LAND) / (FALL_T - E_LAND), 0.0, 1.0)
+		return dir * s * (17.0 * e + 3.0 * (1.0 - pow(1.0 - skid, 2.0)))
+	# a stagger back from the blow, then the body goes over
+	var r := clampf(dt / 0.1, 0.0, 1.0)
+	var o := clampf((dt - 0.42) / (M_LAND - 0.42), 0.0, 1.0)
+	return dir * s * (3.0 * r + 6.0 * o * o)
 
 
 ## One drawable per unit or corpse, worked out once per frame and written by the 2D renderer here or by UnitRender3D:
 ## [x, y (sim space), lift (px up), rot, sx, sy, r, g, b, a, frame, face, flash, shadow (1 = draw a contact shadow),
 ## sheet].
 const IT := 15
+
+
+## An enemy's death, dt seconds in: [frame, rot, sx, sy, lift, flash]. Frame 7 with no contact shadow lies flat.
+static func _enemy_fall(dt: float, side: float, s: float, spin: bool) -> Array:
+	var k := clampf(s, 0.6, 2.0)
+	if dt < 0.07:
+		# the hit lands: a white flash, squashed by the blow
+		var q := dt / 0.07
+		return [6.0, side * 0.12 * q, s * (1.32 - 0.1 * q), s * (0.74 + 0.08 * q), 0.0, 1.0]
+	if dt < E_LAND:
+		# launched: an arc through the air, turning over (a full spin for some), stretched by the speed
+		var a := (dt - 0.07) / (E_LAND - 0.07)
+		var turn := PI * 0.5 + (TAU if spin else 0.0)
+		var e := 1.0 - pow(1.0 - a, 1.4)
+		return [6.0, side * turn * e, s * (0.9 + 0.1 * a), s * (1.14 - 0.14 * a), 4.0 * a * (1.0 - a) * 15.0 * k,
+			maxf(0.0, 0.8 - a * 3.0)]
+	# slammed into the dirt: lying flat, a squash and a little bounce
+	var b := clampf((dt - E_LAND) / (FALL_T - E_LAND), 0.0, 1.0)
+	var sq := (1.0 - b) * cos(b * PI * 1.5)
+	return [7.0, 0.0, s * (1.0 + 0.32 * sq), s * (1.0 - 0.3 * sq), sin(b * PI) * (1.0 - b) * 3.0 * k, 0.0]
+
+
+## One of yours, dt seconds in: [frame, rot, sx, sy, lift, flash].
+static func _mine_fall(dt: float, side: float, s: float) -> Array:
+	var k := clampf(s, 0.6, 2.0)
+	if dt < 0.1:
+		# struck: a flash, the body snaps back from the blow
+		var r := dt / 0.1
+		return [6.0, side * 0.22 * sin(r * PI * 0.5), s * 1.06, s * 0.96, 0.0, 1.0 if dt < 0.06 else 0.0]
+	if dt < 0.42:
+		# the knees go: sinking, swaying
+		var b := (dt - 0.1) / 0.32
+		var e := 1.0 - pow(1.0 - b, 2.0)
+		return [6.0, side * (0.22 - 0.1 * e) + sin(b * PI * 3.0) * 0.05 * (1.0 - b), s * (1.06 + 0.06 * e), s * (0.96 - 0.17 * e), 0.0, 0.0]
+	if dt < M_LAND:
+		# the topple: slow to start, then the whole weight goes over
+		var c := (dt - 0.42) / (M_LAND - 0.42)
+		return [6.0, side * (0.12 + (PI * 0.5 - 0.12) * c * c), s * 1.1, s * (0.79 + 0.11 * c), 0.0, 0.0]
+	# down: lying flat, a heavy bump
+	var b := clampf((dt - M_LAND) / (FALL_T_MINE - M_LAND), 0.0, 1.0)
+	var sq := (1.0 - b) * cos(b * PI * 1.5)
+	return [7.0, 0.0, s * (1.0 + 0.22 * sq), s * (1.0 - 0.2 * sq), sin(b * PI) * (1.0 - b) * 1.5 * k, 0.0]
 
 
 ## Everything to draw this frame: {items (IT floats each, corpses first so the living stand over them), order (item
@@ -151,8 +245,8 @@ func collect(delta: float) -> Dictionary:
 	var n := sim.n
 	# newly dead units without an event still get a fall (away from where they faced)
 	for i in n:
-		if sim.alive[i] == 0 and not falls.has(i) and sim.dead_t[i] < FALL_T and not (sim.flags[i] & BattleSim.F_GONE):
-			falls[i] = {"dir": Vector2(-sim.face[i], 0.0), "done": false}
+		if sim.alive[i] == 0 and not falls.has(i) and sim.dead_t[i] < fall_time(i) and not (sim.flags[i] & BattleSim.F_GONE):
+			falls[i] = _new_fall(i, Vector2(-sim.face[i], 0.0))
 	_update_falls(delta)
 	var items := PackedFloat32Array()
 	var counts := PackedInt32Array()
@@ -178,7 +272,7 @@ func collect(delta: float) -> Dictionary:
 		var col: Color = sim.tint[i]
 		var al := sim.alive[i] == 1
 		var frame := float(_frame(i))
-		var flash := 0.7 if sim.hurt[i] > 0.07 else 0.0
+		var flash := 0.32 if sim.hurt[i] > 0.07 else 0.0
 		var rot := 0.0
 		var sx := s
 		var sy := s
@@ -189,33 +283,23 @@ func collect(delta: float) -> Dictionary:
 			elif sim.flags[i] & BattleSim.F_RISE:
 				col.a *= 0.7
 			elif falls.has(i):
-				# the topple: knocked back from the blow, a small hop, rotating over; then lying (frame 7)
 				var dt: float = sim.dead_t[i]
-				var t := clampf(dt / FALL_T, 0.0, 1.0)
-				var foe: bool = sim.team[i] == 1
 				var side := signf((falls[i]["dir"] as Vector2).x)
 				if side == 0.0:
 					side = -sim.face[i]
-				p += _fall_offset(i, t)
-				lift = sin(PI * minf(t * 1.3, 1.0)) * (9.0 if foe else 5.0) * clampf(s, 0.6, 2.0)
-				flash = 1.0 if dt < 0.07 else 0.0
-				if t < 0.75:
-					frame = 0.0
-					rot = side * 1.35 * (t / 0.75) + (side * sin(t * PI * 2.0) * 0.5 if foe else 0.0)
-					var sq := pow(1.0 - t, 3.0) if foe else 0.0
-					sx = s * (1.0 + 0.4 * sq)
-					sy = s * (1.0 - 0.25 * sq)
-				else:
-					frame = 7.0
-					var bounce := sin((t - 0.75) / 0.25 * PI) * 0.15
-					sx = s * (1.0 + bounce)
-					sy = s * (1.0 - bounce)
-				if not foe:
-					col = col.lerp(Color(col.r * 0.72, col.g * 0.68, col.b * 0.68, col.a), t)
+				p += _fall_offset(i, dt)
+				var A: Array = _enemy_fall(dt, side, s, falls[i]["spin"]) if sim.team[i] == 1 else _mine_fall(dt, side, s)
+				frame = A[0]
+				rot = A[1]
+				sx = A[2]
+				sy = A[3]
+				lift = A[4]
+				flash = A[5]
+				col = dead_col(col, sim.team[i] == 0, dt / FALL_T_MINE) if sim.team[i] == 0 else col
 			else:
 				col.a *= clampf(2.5 - sim.dead_t[i], 0.0, 1.0)
 		items.append_array(PackedFloat32Array([p.x, p.y, lift, rot, sx, sy, col.r, col.g, col.b, col.a,
-			frame, sim.face[i], flash, 1.0 if al else 0.0, k]))
+			frame, sim.face[i], flash, 1.0 if (al or (falls.has(i) and frame != 7.0)) else 0.0, k]))
 		counts[k] += 1
 	var total := items.size() / IT
 	var start := PackedInt32Array()

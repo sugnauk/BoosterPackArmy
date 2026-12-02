@@ -21,6 +21,9 @@ import gen_art as G  # noqa: E402
 
 SW, SH = 64, 48  # swatch size (seamless)
 DW, DH = 12, 10  # decal cell
+K = 1  # detail scale: 2 for the HD set (twice the texels per sim px, top-down; the 3D battlefield)
+PERIODS = ((4, 3), (8, 6), (16, 12))
+WEIGHTS = (0.55, 0.3, 0.15)
 ND = 6  # decals per terrain
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 
@@ -35,8 +38,10 @@ def ramp(a, b):
     return [dark, G.shade(b, 0.9), mix(a, b, 0.35), a, mix(G.shade(a, 1.16), (255, 240, 200), 0.08)]
 
 
-def tnoise(seed, periods=((4, 3), (8, 6), (16, 12)), weights=(0.55, 0.3, 0.15)):
+def tnoise(seed, periods=None, weights=None):
     """Tileable value noise on the swatch (lattice periods divide the swatch size)."""
+    periods = periods or PERIODS
+    weights = weights or WEIGHTS
     rng = np.random.default_rng(seed)
     out = np.zeros((SH, SW))
     ys, xs = np.mgrid[0:SH, 0:SW]
@@ -92,6 +97,8 @@ class Swatch:
 # ---------------------------------------------------------------- terrain features (all wrap around the swatch)
 def blades(s, n, tall=3):
     R = s.R
+    n *= K * K - (1 if K > 1 else 0)  # HD: three times as many, finer blades
+    tall *= K
 
     def one(x, y):
         h = s.rng.randint(1, tall)
@@ -105,17 +112,21 @@ def pebbles(s, n, light=(214, 204, 184)):
     R = s.R
 
     def one(x, y):
-        w = s.rng.randint(1, 3)
+        w = s.rng.randint(1, 3) * K
         base = mix(R[2], light, 0.35)
+        for j in range(K):
+            for k in range(w - (1 if j == 0 and K > 1 else 0)):
+                s.set(x + k + (1 if j == 0 and K > 1 else 0), y + j, base if j < K - 1 or K == 1 else mix(base, R[1], 0.3))
         for k in range(w):
-            s.set(x + k, y, base)
-            s.set(x + k, y + 1, R[0])
-        s.set(x, y, mix(base, (255, 255, 255), 0.35))
-    s.scatter(n, one)
+            s.set(x + k, y + K, R[0])
+        s.set(x + (1 if K > 1 else 0), y, mix(base, (255, 255, 255), 0.35))
+    s.scatter(n * K * K, one)
 
 
 def cracks(s, n, length=(4, 9)):
     R = s.R
+    length = (length[0] * K, length[1] * K)
+    n *= K * K
 
     def one(x, y):
         for _ in range(s.rng.randint(*length)):
@@ -127,19 +138,25 @@ def cracks(s, n, length=(4, 9)):
 
 
 def ripples(s, n, col, length=(4, 10)):
+    length = (length[0] * K, length[1] * K)
+    n *= K * K
+
     def one(x, y):
         L = s.rng.randint(*length)
         for k in range(L):
-            s.set(x + k, y + (1 if k in (0, L - 1) else 0), col)
+            s.set(x + k, y + (1 if k < K or k >= L - K else 0), col)
     s.scatter(n, one)
 
 
 def sparkle(s, n, col=(255, 255, 255)):
-    s.scatter(n, lambda x, y: s.set(x, y, col))
+    s.scatter(n * (3 if K > 1 else 1), lambda x, y: s.set(x, y, col))
 
 
 def clumps(s, n, col, r=(2, 4)):
     """Soft blotches (mud, snow drifts, ash): a dithered disc."""
+    r = (r[0] * K, r[1] * K)
+    n *= K * K
+
     def one(x, y):
         rr = s.rng.randint(*r)
         for dy in range(-rr, rr + 1):
@@ -154,16 +171,17 @@ def planks(s):
     R = s.R
     for y in range(SH):
         for x in range(SW):
-            row = y // 6
+            row = y // (6 * K)
+            yy = y % (6 * K)
             c = R[2] if row % 2 == 0 else R[3]
-            if y % 6 == 0:
+            if yy < K:
                 c = R[0]
-            elif y % 6 == 1:
+            elif yy < 2 * K:
                 c = R[4]
-            seam = (row * 23) % 32
-            if (x - seam) % 32 == 0:
+            seam = (row * 23 * K) % (32 * K)
+            if (x - seam) % (32 * K) < K:
                 c = R[0]
-            if (x - seam) % 32 == 2 and y % 6 == 3:
+            if 2 * K <= (x - seam) % (32 * K) < 3 * K and yy == 3 * K:
                 c = (180, 180, 170)
             if c not in (R[0], R[4]) and s.rng.random() < 0.15:
                 c = R[1]
@@ -238,10 +256,17 @@ def decal_img():
 
 
 def finish(img):
-    """A dark outline and a little contact shadow under the decal."""
+    """Mark the decal for a dark outline (added at the sheet's own resolution, so the HD set gets a fine one)."""
+    img.info["outline"] = True
+    return img
+
+
+def outline(img):
+    """A dark outline around the decal."""
     a = np.array(img)
     al = a[..., 3] > 0
     out = a.copy()
+    DH, DW = al.shape
     for y in range(DH):
         for x in range(DW):
             if al[y, x]:
@@ -406,21 +431,60 @@ DECALS = {
 }
 
 
-def main():
+def hd_decal(img):
+    """The HD decal: the art at twice the texels, with a one-texel bevel (lit top edge, shaded bottom edge) and a fine
+    outline, so it sits crisply in the HD ground."""
+    big = img.resize((img.width * 2, img.height * 2), Image.NEAREST)
+    a = np.array(big).astype(int)
+    al = a[..., 3] > 0
+    out = a.copy()
+    H, W = al.shape
+    for y in range(H):
+        for x in range(W):
+            if not al[y, x]:
+                continue
+            up = y > 0 and al[y - 1, x]
+            dn = y < H - 1 and al[y + 1, x]
+            lf = x > 0 and al[y, x - 1]
+            if not up or not lf:
+                out[y, x, :3] = np.minimum(255, a[y, x, :3] * 1.18 + 10)
+            elif not dn:
+                out[y, x, :3] = a[y, x, :3] * 0.72
+    big = Image.fromarray(out.clip(0, 255).astype(np.uint8), "RGBA")
+    return outline(big) if img.info.get("outline") else big
+
+
+def write_set(hd):
+    global SW, SH, K, PERIODS, WEIGHTS
+    if hd:
+        SW, SH, K = 128, 128, 2
+        PERIODS = ((4, 4), (8, 8), (16, 16), (32, 32))
+        WEIGHTS = (0.5, 0.27, 0.15, 0.08)
+    dw, dh = (DW * 2, DH * 2) if hd else (DW, DH)
     names = [t[0] for t in G.TERRAINS]
     sw = Image.new("RGBA", (SW, SH * len(names)))
-    dc = Image.new("RGBA", (DW * ND, DH * len(names)), (0, 0, 0, 0))
+    dc = Image.new("RGBA", (dw * ND, dh * len(names)), (0, 0, 0, 0))
     dens = []
     for row, (name, a, b) in enumerate(G.TERRAINS):
         sw.paste(build(name, a, b, 1000 + row * 17), (0, row * SH))
         imgs, d = DECALS[name]
         for k, im in enumerate(imgs[:ND]):
-            dc.paste(im, (k * DW, row * DH))
+            im = hd_decal(im) if hd else (outline(im) if im.info.get("outline") else im)
+            dc.paste(im, (k * dw, row * dh))
         dens.append(round(d * 0.5, 3) if imgs else 0.0)
-    G.save(sw, "ground", "swatches.png")
-    G.save(dc, "ground", "decals.png")
-    meta = {"terrains": names, "swatch": [SW, SH], "decal": [DW, DH], "decals": ND, "density": dens,
-            "count": [max(1, len(DECALS[n][0])) for n in names]}
+    sfx = "_hd" if hd else ""
+    G.save(sw, "ground", "swatches%s.png" % sfx)
+    G.save(dc, "ground", "decals%s.png" % sfx)
+    return {"swatch": [SW, SH], "decal": [dw, dh], "density": dens}
+
+
+def main():
+    names = [t[0] for t in G.TERRAINS]
+    lo = write_set(False)
+    hi = write_set(True)
+    meta = {"terrains": names, "swatch": lo["swatch"], "decal": lo["decal"], "decals": ND, "density": lo["density"],
+            "count": [max(1, len(DECALS[n][0])) for n in names],
+            "hd": {"swatch": hi["swatch"], "decal": hi["decal"], "res": 2}}
     with open(os.path.join(G.OUT, "ground", "ground.json"), "w") as f:
         json.dump(meta, f, indent=1)
     print("ground:", len(names), "terrains")

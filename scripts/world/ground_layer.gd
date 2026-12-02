@@ -7,6 +7,7 @@ extends RefCounted
 
 const CELL := Vector2(16, 12)
 var cell := CELL  # 16x16 for a top-down ground (the 3D battlefield)
+var res := 1  # texels per px: 2 draws the HD swatches and decals (the 3D battlefield; the sprite must be scaled by 1/res)
 
 var x0 := 0
 var y0 := 0
@@ -53,9 +54,12 @@ func build(seed_ := 0) -> Sprite2D:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/ground.gdshader")
 	mat.set_shader_parameter("idx", s.texture)
-	mat.set_shader_parameter("swatches", UIKit.tex("res://assets/gen/ground/swatches.png"))
-	mat.set_shader_parameter("decals", UIKit.tex("res://assets/gen/ground/decals.png"))
-	mat.set_shader_parameter("map_px", Vector2(w, h) * cell)
+	var hd: bool = res > 1 and M.has("hd")
+	var sfx := "_hd" if hd else ""
+	mat.set_shader_parameter("swatches", UIKit.tex("res://assets/gen/ground/swatches%s.png" % sfx))
+	mat.set_shader_parameter("decals", UIKit.tex("res://assets/gen/ground/decals%s.png" % sfx))
+	mat.set_shader_parameter("res", float(res if hd else 1))
+	mat.set_shader_parameter("map_px", Vector2(w, h) * cell * float(res if hd else 1))
 	mat.set_shader_parameter("cell_px", cell)
 	mat.set_shader_parameter("cells", Vector2(w, h))
 	mat.set_shader_parameter("seed", float(seed_ % 997))
@@ -70,8 +74,9 @@ func build(seed_ := 0) -> Sprite2D:
 		cnt[i] = float(C[i])
 	mat.set_shader_parameter("dens", dens)
 	mat.set_shader_parameter("dcount", cnt)
-	if M.has("swatch"):
-		mat.set_shader_parameter("swatch", Vector2(M["swatch"][0], M["swatch"][1]))
-		mat.set_shader_parameter("decal", Vector2(M["decal"][0], M["decal"][1]))
+	var MS: Dictionary = M["hd"] if hd else M
+	if MS.has("swatch"):
+		mat.set_shader_parameter("swatch", Vector2(MS["swatch"][0], MS["swatch"][1]))
+		mat.set_shader_parameter("decal", Vector2(MS["decal"][0], MS["decal"][1]))
 	s.material = mat
 	return s
