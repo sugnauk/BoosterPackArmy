@@ -31,7 +31,7 @@ For example, wave 3:
 
 | Wave | Army | State |
 |---|---|---|
-| 1 | Neanderthal Tribe | Supplied at HD size (46 px). A half-size set made by `halve_sprites.py` is in `w001/half/`. A 24 px redraw would look better. |
+| 1 | Neanderthal Tribe | Supplied at classic size (soldiers 13-22 px, cave bear 64 x 64). The earlier HD originals are kept in `w001/hd/`. |
 | 2 | Bronze Age Tribe | Supplied at classic size (soldiers 14-24 px, cave bear 64 x 64). |
 | 3 | Trojan Army + Hector | Supplied at classic size. The spearman is drawn smaller (14 px) than the others (16-21 px). |
 | 4 | Hittite Empire | Supplied at classic size (soldiers 19-24 px, heavy chariot 64 x 64). |

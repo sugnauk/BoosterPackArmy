@@ -71,7 +71,10 @@ def mix(a, b, t):
 
 def load_hero(wave, name):
     p = os.path.join(ART, "w%03d" % wave, name + ".png")
-    return Image.open(p).convert("RGBA") if os.path.exists(p) else None
+    if not os.path.exists(p):
+        return None
+    im = Image.open(p).convert("RGBA")
+    return im.crop(im.getbbox())  # the art itself, without the frame's empty margin
 
 
 def wrapper(F, rng):
@@ -269,7 +272,7 @@ def pop_layer(hero, rows, crop):
         img = hero.crop((max(0, hw - maxw), 0, hw, min(hh, maxh)))
     a = np.array(img).astype(np.float32)
     hx = (x0 + x1) // 2 - img.width // 2 + (2 if img.width >= maxw - 2 else 0)
-    hy = y0 - 10  # the top breaks out over the tear; anything below the hole stays inside the pack
+    hy = y1 - 4 - img.height  # feet near the bottom of the tear; the top breaks out over its upper edge
     # shadow first
     for y in range(img.height):
         for x in range(img.width):
@@ -299,7 +302,20 @@ def pop_layer(hero, rows, crop):
 def make(pid, P):
     rng = random.Random(pid)
     F = FOILS[P["foil"]]
+    global WIN
     hero = load_hero(*P["hero"])
+    big = hero
+    if hero is not None:
+        # small (classic) heroes are drawn at a whole-number scale, as big as the window allows
+        k = 1
+        for s_ in (2, 3):
+            if hero.height * s_ <= 72 and hero.width * s_ <= 66:
+                k = s_
+        big = hero.resize((hero.width * k, hero.height * k), Image.NEAREST) if k > 1 else hero
+        # the tear fits the hero: feet near its bottom, the top 10 rows breaking out over its edge
+        y1 = 110
+        y0 = max(50, min(84, y1 - 4 - min(big.height, 72) + 10))
+        WIN = (11, y0, 73, y1)
     back = wrapper(F, rng)
     rows = window_shape(rng)
     scene(back, rows, SCENES[P.get("scene", "dusk")], rng)
@@ -307,7 +323,7 @@ def make(pid, P):
     emblem_field(back, F)
     silhouette_emblem(back, hero, F)
     gem(back, F)
-    pop = pop_layer(hero, rows, P.get("crop", "front"))
+    pop = pop_layer(big, rows, P.get("crop", "front"))
     os.makedirs(OUT, exist_ok=True)
     b = Image.fromarray(back.clip(0, 255).astype(np.uint8), "RGBA")
     p = Image.fromarray(pop.clip(0, 255).astype(np.uint8), "RGBA")
