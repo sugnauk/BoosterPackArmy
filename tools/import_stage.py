@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Import a stage's art from a zip: units/*.png plus roster.csv (level, army, unit, role, file, width_px, height_px,
+"""Import a stage's art from a zip: units/*.png (side views, plus optional <unit>_front.png and <unit>_back.png)
+and roster.csv (level, army, unit, role, file, width_px, height_px,
 anchor). Copies the sprites to design/art/wNNN/ (the featured boss as boss_<name>.png), writes sprites.json in the
 roster's order and adds the stage to design/art/README.md.
 
@@ -43,10 +44,18 @@ def main():
         boss = "boss" in r["role"].lower()
         name = ("boss_" if boss else "") + slug(r["unit"] if boss else os.path.splitext(os.path.basename(r["file"]))[0])
         im.save(os.path.join(od, name + ".png"))
+        # the front and back views, when supplied (<file>_front.png, <file>_back.png)
+        views = []
+        for v in ("front", "back"):
+            stem, ext = os.path.splitext(r["file"])
+            key = os.path.normpath(os.path.join(base, stem + "_" + v + ext))
+            if key in names:
+                Image.open(io.BytesIO(z.read(names[key]))).convert("RGBA").save(os.path.join(od, "%s_%s.png" % (name, v)))
+                views.append(v)
         bb = im.getbbox()
         meta["sprites"].append({"name": name, "unit": ("BOSS: " if boss else "") + r["unit"], "role": r["role"],
-                                "w": im.width, "h": im.height, "art_h": bb[3] - bb[1]})
-        print("%-22s %-28s %dx%d" % (name, r["unit"], im.width, im.height))
+                                "w": im.width, "h": im.height, "art_h": bb[3] - bb[1], "views": ["side"] + views})
+        print("%-22s %-28s %dx%d  %s" % (name, r["unit"], im.width, im.height, " ".join(["side"] + views)))
     with open(os.path.join(od, "sprites.json"), "w") as f:
         json.dump(meta, f, indent=1)
     # the art README's table

@@ -6,42 +6,54 @@
    "unit": "Bronze Age Bruisers",
    "frame": 24,
    "art_h": 16,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "spearmen",
    "unit": "Primitive Spearmen",
    "frame": 24,
    "art_h": 14,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "slingers",
    "unit": "Slingers",
    "frame": 32,
    "art_h": 24,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "shaman",
    "unit": "Bronze Age Shaman",
    "frame": 31,
    "art_h": 23,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "cave_bear",
    "unit": "Bronze Age Cave Bear",
    "frame": 72,
    "art_h": 44,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "tribesman",
    "unit": "Tribesman",
    "frame": 24,
    "art_h": 16,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   }
  ]
 }

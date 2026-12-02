@@ -225,12 +225,21 @@ def stage(wave):
     units = []
     for sp in meta["sprites"]:
         name = sp["name"]
-        got = drawn_frames(folder, name)
-        F, S = got if got else frames(Image.open(os.path.join(folder, name + ".png")))
-        strip = np.concatenate(F, axis=1)
-        Image.fromarray(strip, "RGBA").save(os.path.join(od, name + ".png"))
-        units.append({"name": name, "unit": sp["unit"], "frame": S, "art_h": sp.get("art_h", S), "drawn": bool(got)})
-        strips.append((sp["unit"], strip))
+        views = []
+        # the side view, then the front and back views when drawn (each animated the same way)
+        for v, nm in (("side", name), ("front", name + "_front"), ("back", name + "_back")):
+            if not os.path.exists(os.path.join(folder, nm + ".png")):
+                continue
+            got = drawn_frames(folder, nm)
+            F, S = got if got else frames(Image.open(os.path.join(folder, nm + ".png")))
+            strip = np.concatenate(F, axis=1)
+            Image.fromarray(strip, "RGBA").save(os.path.join(od, nm + ".png"))
+            views.append(v)
+            strips.append((sp["unit"] + ("" if v == "side" else " (%s)" % v), strip))
+            if v == "side":
+                side_S = S
+        units.append({"name": name, "unit": sp["unit"], "frame": side_S, "art_h": sp.get("art_h", side_S),
+                      "views": views})
     with open(os.path.join(od, "units.json"), "w") as f:
         json.dump({"wave": wave, "units": units}, f, indent=1)
     # preview: each strip at 3x on a ground colour

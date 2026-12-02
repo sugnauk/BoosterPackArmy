@@ -20,6 +20,16 @@ feet on the bottom row, transparent background (PNG). A dark outline, light from
 All soldiers in a stage share one scale, and every stage shares the same scale, so a soldier is the same height
 in every army.
 
+## Directions
+
+Each unit has three drawings: the side view (facing right; the game mirrors it for left), the front view (facing
+the camera) and the back view (back to the camera). Same frame size, same scale, feet on the bottom row:
+
+`<unit>.png` (side), `<unit>_front.png`, `<unit>_back.png`, for example `shield_infantry_front.png`.
+In a stage zip, put them next to the side view in `units/`; roster.csv keeps one row per unit (the side view).
+The game turns each unit to face the way it's moving. A unit without front and back drawings uses its side view
+for every direction.
+
 ## Naming
 
 `wNNN/<unit>.png` in the roster's order (front, reach, ranged, support, elite, sixth), and `boss_<name>.png`.
@@ -38,3 +48,4 @@ For example, wave 3:
 | 5 | Achaean Army + Achilles | Supplied at classic size (soldiers 16-20 px, champions 28, Achilles 48 x 48, chariot 64 x 64). |
 | 6 | Egyptian New Kingdom | Supplied at classic size (soldiers 15-24 px, chariot 64 x 64). |
 | 7 | Eastern Zhou Warbands + Sun Tzu | Imported from c9a53a91-Eastern_Zhou_Warbands_Level_07.zip (soldiers 14-24 px). |
+| 8 | Neo-Assyrian Empire | Imported from 12b0bc32-Neo_Assyrian_Empire_Level_08.zip (soldiers 16-32 px). |

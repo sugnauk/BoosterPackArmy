@@ -6,42 +6,54 @@
    "unit": "Club Warriors",
    "frame": 27,
    "art_h": 19,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "spear_band",
    "unit": "Neanderthal Spear Band",
    "frame": 30,
    "art_h": 22,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "hunters",
    "unit": "Hunters",
    "frame": 24,
    "art_h": 13,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "shaman",
    "unit": "Neanderthal Shaman",
    "frame": 25,
    "art_h": 17,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "cave_bear",
    "unit": "Neanderthal Cave Bear",
    "frame": 72,
    "art_h": 48,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "tribal_drummer",
    "unit": "Tribal Drummer",
    "frame": 27,
    "art_h": 19,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   }
  ]
 }

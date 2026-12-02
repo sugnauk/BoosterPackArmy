@@ -6,49 +6,63 @@
    "unit": "Shield Infantry",
    "frame": 29,
    "art_h": 21,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "long_spear_line",
    "unit": "Long-Spear Line",
    "frame": 25,
    "art_h": 17,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "composite_bowmen",
    "unit": "Composite Bowmen",
    "frame": 23,
    "art_h": 14,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "signal_drummers",
    "unit": "Signal Drummers",
    "frame": 32,
    "art_h": 24,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "chariot_scouts",
    "unit": "Chariot Scouts",
    "frame": 72,
    "art_h": 38,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "war_banner",
    "unit": "War Banner",
    "frame": 32,
    "art_h": 24,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   },
   {
    "name": "boss_sun_tzu",
    "unit": "BOSS: Sun Tzu",
    "frame": 56,
    "art_h": 48,
-   "drawn": false
+   "views": [
+    "side"
+   ]
   }
  ]
 }

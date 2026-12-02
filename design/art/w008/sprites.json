@@ -1,0 +1,73 @@
+{
+ "wave": 8,
+ "army": "Neo-Assyrian Empire",
+ "source": "12b0bc32-Neo_Assyrian_Empire_Level_08.zip",
+ "sprites": [
+  {
+   "name": "neo_assyrian_brawlers",
+   "unit": "Neo-Assyrian Brawlers",
+   "role": "Melee infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 23,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "heavy_infantry",
+   "unit": "Heavy Infantry",
+   "role": "Elite infantry",
+   "w": 24,
+   "h": 32,
+   "art_h": 32,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "neo_assyrian_skirmishers",
+   "unit": "Neo-Assyrian Skirmishers",
+   "role": "Skirmisher",
+   "w": 16,
+   "h": 24,
+   "art_h": 22,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "neo_assyrian_war_drummers",
+   "unit": "Neo-Assyrian War Drummers",
+   "role": "Signal support",
+   "w": 16,
+   "h": 24,
+   "art_h": 24,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "siege_engineers",
+   "unit": "Siege Engineers",
+   "role": "Engineer",
+   "w": 16,
+   "h": 24,
+   "art_h": 16,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "levy_spearman",
+   "unit": "Levy Spearman",
+   "role": "Spear infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 24,
+   "views": [
+    "side"
+   ]
+  }
+ ]
+}
