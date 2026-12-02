@@ -1,146 +1,120 @@
 # Booster Pack Army
 
-Two games around one village. The **Army Deckbuilder** is the main game: a tile deckbuilder with boosters for armies. Open a booster before every wave, keep two cards, place your squads on a small
-board, and hold your camp against ten waves of armies from history, prehistory, myth and the future. Runs pay your village,
-which grows from a Campfire to a Town, a City, a Metropolis and finally a Megacity. The **Leader Expedition** is a real-time
-survival extraction game: open boosters, pick one whole army, and lead it into the wild yourself as its general.
+You are the king. Build an army out of booster packs, set it out on a battlefield in front of your camp, then take the field
+yourself and hold the line against a hundred armies from history, prehistory, myth and the future. If the king falls, the
+run is over. Every run pays your village, which grows from a Campfire to a Megacity.
 
 **Play in the browser:** https://sugnauk.github.io/BoosterPackArmy/ (best on a phone held sideways).
 
-Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for touch, and playable with a mouse.
+Built with Godot 4.4 (GDScript, Compatibility renderer), landscape-first for touch, and playable with mouse and keyboard.
 
-## The Army Deckbuilder
+## Your king
 
-Start a run from the **Play** tab of the home screen. A run is **10 waves**. Each wave goes like this:
+On first launch the **King creator** opens (and the **King** tab reopens it any time):
 
-1. **Preview the wave.** The side panel names the enemy army, its rarity, its mechanic, how many troops are coming and in
-   how many lanes. On boss waves it shows the boss's telegraph too.
-2. **Open a booster and keep up to 2 of its 4 cards.** Choose the pack: the **Monster Pack** (10 neutral recruits), the
-   **army you just beat**, or a **Mixed** pack. The rest are discarded. You start with Shield Husk, Blade Goblin and Bone Archer
-   squads, so wave 1 is always playable.
-3. **Deploy.** Every card is a **squad of troops**. A card of the same unit and rarity merges into the existing stack, with no
-   cap, so armies grow into the hundreds and beyond. Tap a stack, then a tile, to move or swap it; bench it, or split it in
-   two. A selected stack lights up exactly the tiles and allies it affects (horn auras, banners, healing, attack reach).
-4. **Grow the board.** The board starts 3 wide and 2 deep. Spend gold on a column left or right or a row front or back:
-   6, then 10, then 15, then +6 each, with no size cap. Hover a button to preview the new tiles.
-5. **The wave fights on its own** (1×, 2× or 4× speed). Enemies march down their lanes. Melee squads hit adjacent enemies and
-   ranged squads fire over your rows. Every enemy that reaches the camp costs camp HP (10 troops per point, double for a boss).
-6. **After the wave:** a per-stack report (damage, healing, shield absorbed, troops lost), **+4 gold** (+3 more for a boss).
-   **Dead troops are gone for good;** survivors heal. The camp has 10 HP, and the run ends at 0.
+- **Looks:** build, skin, face, hair and beard, headgear (a crown, circlet, plumed or horned helm, hood or laurel), armour,
+  cape, weapon and shield, in your own colours and metal. It's a layered pixel paper doll, and it *is* the sprite you play.
+- **Name and heraldry:** a name and epithet ("Aldric the Bold"), and a coat of arms (division, colours, charge) carried
+  on your banner in battle and flown by the village fire.
+- **Origin and class:** an origin gives a small edge every run (an extra squad, gold, a faster retinue, more health, a
+  sturdier camp or a premium first booster); the class (Warlord, Marshal, Ranger, Priest) shapes how the king fights.
+- **Voice:** a battle cry and pitch, heard at the start of every wave and when you rally or charge.
 
-**Bosses** come on waves 5 and 10 and drop a **premium pack** (Rare or better):
+The king doesn't level up: the army is what wins. He fights with a 3-hit combo, a charged sweep, block and **parry**
+(block just before a hit) and a dodge, and wears the gear from the Merchant.
 
-- **Wave 5:** a lane-charge commander (Hannibal, Sobieski, Ramesses II, ...) charges down a red lane shown in the preview. Wall it off.
-- **Wave 10:** an area commander (Napoleon, Zeus, Omega of the Machine Empire, ...) pounds telegraphed tiles. Spread out, but keep
-  your auras overlapping.
+## A run
+
+A campaign is **100 waves, one for each army** in the roster, in order (Macedon, Rome, Sparta, Carthage... the
+prehistoric tribes and beasts, the myths, the far future). **Every 5th wave** the army's commander leads it as a boss.
+Beat wave 100 and the run is won, then it carries on into **Endless**: every wave a random mix of armies, a little
+stronger each time. Each wave:
+
+1. **Open your free booster and keep up to 2 of its 4 cards,** then visit the **shop**, which sells boosters only: Attack,
+   Support, Economy, Style (every card from one style), Elite (Rare+) and, late on, Mythic. Three are on offer each
+   round; rerolling costs 2 gold, +1 each time. Bosses drop a premium booster (Rare or better). You can sell a stack for
+   gold.
+2. **Set your formation.** The battle line in front of the palisade is a grid of plots: **20 wide by 10 deep** at the start,
+   bought bigger 4 columns or 2 rows at a time (60 by 30 by the end game, and no cap in Endless). Every card is a squad;
+   the same unit and rarity merges into one stack with no cap. Selecting a stack lights up the plots and allies it
+   affects and its attack reach. Pick one stack as your **retinue**: it marches with the king and obeys Rally, Charge,
+   Hold and Retreat; every other squad holds its plot and fights whatever comes into reach. Or lead alone.
+3. **The tally.** Press START WAVE and every effect is worked out, Balatro-style, into a final **Attack and Health** per
+   troop for each stack: base card and rarity, then scaling (veterans), then buffer cards' **adds**, then their
+   **multipliers**, then **style sets**, in board order. Each support card pulses and floats "+2 ATK" or "x1.5" over the
+   stacks it boosts, then every stack shows its totals (tap to skip). The troops then spawn with exactly those numbers
+   and simply fight.
+4. **Take the field.** The camera sweeps from the enemy's banners down to your line and you play the king in real time,
+   on the survival engine: hundreds of soldiers fight on their own around you, enemies march down their lanes, and any
+   that cross the palisade cost camp HP. Bosses charge down a telegraphed lane or drop a barrage on telegraphed plots.
+5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
+   breakdown and what grew. The palisade is repaired every 5 waves.
+
+### Your army: a deck of soldiers
+
+Your boosters draw from **your own pool, never the enemy armies**: 87 soldiers in **16 styles**: Cadets, Militia,
+Knights, Samurai, Vikings, **Terracotta**, Legion, **Marines**, **Space Marines**, Pirates, Arcane, Undead, **Dragons**
+(whelps up to the Elder Dragon), Constructs, Beasts, and the Warband (the old Monster recruits). Every soldier has a
+**category**:
+
+- **Brawler** (fists, claws, clubs: short reach, fast and tough), **Reach** (spears and swords), **Ranged** (bows, guns,
+  fire);
+- **Support**, buffer cards that boost the plots around them, e.g. "Drill Sergeant: Cadets within 3 plots x1.5 ATK",
+  "Signifer: adjacent stacks +2 ATK, +4 HP", "Field Medic: x1.4 HP within 2". Some boost everyone, some only a style;
+- **Economy:** Tax Collectors (gold per wave), Royal Treasurers (raise the interest cap), Quartermasters (+1 card in every
+  booster), Logistics Officers (a free reroll), Forge Masters (better rarities), Recruiting Officers (neighbours gain
+  troops every wave), Pirates (gold per kill). Economy cards pay only while they're on the board.
+
+**Scaling cards** grow for the rest of the run (Cadets +ATK every wave they survive, the Gear Mint +HP). **Style sets:**
+field 2, 4 or 6 stacks of one style for its bonus (Terracotta reassembles, Dragons burn, Marines gain range, Space Marines
+toughen, Undead rise, Constructs regenerate, Pirates plunder gold). The planning panel lists your sets and the next
+wave's income. **Gold:** a clear pays 5 (more every 10 waves and on bosses) plus **interest**, +1 per 10 gold held, up to
+3, so saving pays. Gold buys boosters, rerolls and board expansions.
+
+The run ends when the **king falls** or the **camp is overrun** (or you abandon it from the menu).
 
 ### 100 armies, 7 variants each
 
-Every wave is one of **100 armies**: 70 historical, 10 prehistoric, 10 mythological and 10 futuristic. Each has its own units,
-a commander and a **signature mechanic** (Roman formations, Mongol mobility, Hannibal's elephant charge, Terracotta
-reassembly, Aztec captures, nanite self-replication, dinosaur knockback, and so on). **Rarity is separate from identity:**
-every army has 7 named variants, from Common to Secret, for example Roman Militia → Auxiliary Cohort → Legionary Cohort →
-Praetorian Guard → Caesar's Legion → Eternal Roman Legion → Holographic Caesar's Legion. Higher variants field better
-troops and switch on the mechanic; Legendary and up can bring the commander, whose aura boosts the same army nearby.
+Every wave is one of **100 armies**: 70 historical, 10 prehistoric, 10 mythological and 10 futuristic, each with its own
+units, a commander and a **signature mechanic** (Roman formations, Mongol mobility, Hannibal's elephant charge, Terracotta
+reassembly, Aztec captures, nanite self-replication, dinosaur knockback...). **Rarity is separate from identity:** every army
+has 7 named variants, from Common to Secret (Roman Militia → ... → Holographic Caesar's Legion). The campaign climbs from
+Common to Secret over the 100 waves.
 
-Beat an army and its cards can turn up in your next booster. Ten flagship legendaries (Genghis Khan, Alexander, Caesar,
-Leonidas, Hannibal, Qin Shi Huang, Oda Nobunaga, Sobieski, Ramesses II and Napoleon) have the most elaborate showcases.
-The prehistoric and future commanders are fictional, and the historical roster is a game roster, not a history lesson.
+Each army brings **5 signature units**, one per category, each with its own sprite: a brawler, a reach unit, a ranged
+unit, a **support** and an **elite** (Phalangites, Companion Cavalry, War Drummers, Cyclopes, Battle Tanks...), plus its
+era's **shared basics** (16 in all: levy, tribesmen, thralls and patrol bots). Early, low-rarity waves are mostly basics;
+higher rarities bring more signatures and elites. Enemies resolve the same way you do: each support group in a wave
+raises the whole wave's ATK and HP (+8% each, up to +40%). Enemies have no economy.
 
 ### The village
 
-Each run pays **village Gold**: 15 per wave cleared, 60 per boss and 150 for winning. After a **win**, the squads still on
-your board **move into the village** as residents, and commanders, Legendary-or-better and finished cards become heroes.
-Residents work in real time (also while you're away, up to 8 hours), the village builds up, and it grows through Tents,
-Huts, Houses, a Town, a City, a Metropolis and a Megacity. The Hall of Fame keeps your best runs and their seeds, so you can
-replay a seed.
+Each run pays **village Gold** (per wave, per boss, and a bonus for a win). After a **win**, the squads still on your board
+move into the village; commanders, Legendary-or-better and finished cards become heroes. Residents work in real time
+(also while you're away, up to 8 hours), the village builds up through Tents, Huts, Houses, a Town, a City, a Metropolis
+and a Megacity, and your king holds court by the fire. The Hall of Fame keeps your best runs and their seeds.
 
-**The run isn't saved mid-way:** closing the tab during a run loses it.
-
-## The Leader Expedition
-
-Plan one from the **Expedition** tab (or **Plan an expedition** on the Play tab). It shares the village, gold, residents and
-heroes with the deckbuilder.
-
-You are a **general**. Before each expedition you open **2 boosters** (3 with an upgrade), and **each booster is one whole army**.
-Compare them and lead one. The others are broken down for **Salvage**. The army is fixed: you can't edit, merge or reinforce it.
-
-- **Boosters.** 5 to 9 cards: a **faction** card, **unit** cards (class, soldier count, quality), sometimes a **trait**, **gear** or
-  **relic** card, and a **leader** card last (printed bigger). Every card rolls its own rarity: Common, Uncommon, Rare, Epic,
-  Legendary, **Mythic** or **Secret** (Mythic and Secret cards must be *held* to reveal). Any card can roll a **finish**:
-  Holographic, Golden, Prismatic, Corrupted, Ancient or Celestial, each with its own effect. There's a fast mode.
-- **Every faction plays differently.** Factions change how the soldiers behave, not just their numbers:
-
-| Faction | Rarity | How to play | Weakness |
-|---|---|---|---|
-| Medieval Militia | Common | Numbers over quality: let the crowd soak hits while you pick fights. | Breaks and flees when badly hurt |
-| Viking Raiders | Uncommon | Charge in and keep fighting: every fallen brother makes the rest more dangerous. | Little armour; poor at holding ground |
-| Ottoman Janissaries | Uncommon | Line them up, fire a massive volley, then protect them while they reload. | Long reloads leave gaps; weak when rushed |
-| Spartan Phalanx | Uncommon | Face the enemy and advance: the shield wall is nearly unbreakable from the front. | Slow to turn; flanks and the rear are exposed |
-| English Expeditionary Force | Rare | Kite and hold chokepoints: longbows out-range everything and hit harder from afar. | Cavalry and fast flankers shred them; thin melee screen |
-| Gurkha Regiment | Rare | Dive into enemies already engaged: Gurkhas deal huge damage to distracted foes. | Few in number; fragile if surrounded |
-| Persian Immortals | Rare | Fight a long battle: every fallen Immortal is replaced from the reserve, for a while. | Average quality; the reserve runs dry eventually |
-| Mongol Horde | Epic | Hit and run: keep moving, the horde shoots on the move and never stands still. | Low HP; bad in tight chokepoints and when pinned |
-| Samurai Retinue | Epic | Pick duels carefully: few, elite swordsmen who parry blows and strike back. | Very few soldiers; each loss hurts |
-| Teutonic Knights | Epic | Line up a charge: the first lance hit is devastating, then pull back and do it again. | Expensive and few; slow to recover from a failed charge |
-| War Elephant Corps | Epic | Point them at the thickest crowd: elephants trample, scatter and stagger everything. | Elephants panic when badly hurt; tiny army |
-| Roman Imperial Legion | Legendary | Hold ground: Hold forms a testudo that shrugs off damage, and pila fly on contact. | Slow; weak to massed ranged and to flanks when broken |
-| Undead Legion | Legendary | Win long fights: the dead get back up once, and the legion grinds enemies down. | Slow and clumsy; holy and fire damage hurts more |
-| The Terracotta Army | Mythic | Attrition and endurance: fallen soldiers reassemble themselves after a short while. | Low damage; cracks (stunned) when hit hard |
-| Celestial Guard | Mythic | Few but radiant: their aura heals allies and burns nearby monsters. | Tiny army; every loss is felt |
-| The Forgotten Legion | Secret | Snowball: monsters you kill rise as spectral allies and fight for you for a while. | Starts small; spectral allies fade |
-
-  Hidden **synergies** (e.g. pikes and cavalry, pike and shot) add bonuses that the visible power estimate leaves out.
-- **Real-time expeditions.** You steer the general. The soldiers fight on their own around you and follow broad orders:
-  **Rally**, **Charge** (Mongols do a feigned retreat instead), **Hold** (Romans form a testudo), **Retreat**, plus the faction's
-  **army ability**. The general has a 3-hit combo, a charged sweep, block and **parry** (block just before a hit), a dodge with
-  i-frames, and up to two gear abilities.
-- **The region.** A generated map with forests, lakes and chokepoints. It has monster **nests**, guarded **ruins**, **shrines** (pick a
-  blessing), a wandering **merchant**, wrecked **caravans**, **ambush** clearings, sealed **field boosters**, a **boss arena**
-  and **extraction points**. Danger escalates over time (Scouting, Hunting, Pressure, Siege, Doom): new monster roles, bigger
-  groups, elites with affixes, ambushes, and finally a boss that hunts you.
-- **Attrition.** The dead stay dead for the whole expedition, unless the army has a way back (Terracotta reassembly, Undead,
-  Persian reserves, a Phoenix Feather...). There is no hunger or crafting.
-- **Bring your heroes home.** Every **Legendary, Mythic and Secret** card, every card with a **finish**, and the leader are
-  *hero cards*. They join your collection only if you **extract with them alive**. The HUD's **Bringing home** strip shows
-  each hero card's surviving soldiers, hero squads wear a coloured ring so you can protect them, and when a hero squad's last
-  soldier falls it's **lost forever** (the Heroes tab remembers where). If the general dies, every hero card on the run is lost.
-- **Extract or die.** Hold an extraction point for 20 seconds to bank everything you carry. If the general falls you keep only
-  a quarter of the gold and salvage, and lose the gear and sealed boosters you found. The army is spent either way, so the
-  next expedition starts with new boosters. Closing the game mid-expedition counts as a loss.
-- **Loot is for next time.** Gear found on an expedition can be equipped from the **next** expedition on, and sealed boosters
-  open next time. Gear bought from the camp merchant can be used straight away.
+**A run isn't saved mid-way:** closing the tab during a run loses it. The earlier expedition mode is retired; its engine now
+runs the battles.
 
 ## Controls
 
-Deckbuilder:
-
 | Action | Desktop | Touch |
 |---|---|---|
-| Select a stack | Click it (board or bench) | Tap it |
-| Move, swap or place | Click a tile | Tap a tile |
+| Select a stack / move it | Click it, then click a plot | Tap, then tap a plot |
 | Bench a stack | Right click, or Bench | Bench button |
-| Speed | 1× / 2× / 4× button | Same |
-
-Expedition:
-
-| Action | Desktop | Touch |
-|---|---|---|
-| Move | WASD / arrows | Left stick |
-| Aim | Mouse | Automatic (nearest monster) |
-| Attack / charged sweep | Left click / hold | Sword button / hold |
-| Block, parry | Right click (tap just before a hit to parry) | Block button |
-| Dodge | Space | Dodge button |
-| Rally, Charge, Hold, Retreat | 1, 2, 3, 4 (Charge aims at the mouse) | Bottom row (Charge aims at the nearest enemy group) |
-| Army ability | R | Army button |
-| Gear abilities | Q, E | Q / E buttons |
-| Use, open, extract | F | Use button (appears when something is close) |
-| Zoom | Mouse wheel | Pinch |
+| Move the planning view | Mouse wheel zooms, middle-drag or WASD pans, Fit | Pinch, two-finger drag, Fit |
+| King: move | WASD / arrows | Left stick |
+| King: attack / charged sweep | Left click / hold | Sword button / hold |
+| King: block, parry | Right click (just before a hit to parry) | Block button |
+| King: dodge | Space | Dodge button |
+| Retinue: Rally, Charge, Hold, Retreat | 1, 2, 3, 4 | Bottom row |
+| Gear abilities | Q, E | |
 | Pause | Esc | II |
 
-On short screens (phones held sideways) the interface scales up and the deck screen switches to a compact layout with the
-bench in the side panel. Settings has text size, sound, vibration, **Low effects** (also `?lowfx` in the URL), reduced
-flashes and fullscreen. On iPhone, Share, then Add to Home Screen, installs it as a fullscreen landscape app.
+On short screens (phones held sideways) the interface scales up and the deck screen switches to a compact layout. Settings
+has volume sliders (music, effects, ambience), text size, vibration, **Low effects** (no dynamic lights; also `?lowfx` in
+the URL), reduced flashes and fullscreen. On iPhone, Share, then Add to Home Screen, installs it as a fullscreen app.
 
 ## Run it locally
 
@@ -166,6 +140,10 @@ godot --headless --path . res://tests/deck_flow.tscn
 ```
 
 ```bash
+godot --headless --path . res://tests/deck_battle.tscn
+```
+
+```bash
 godot --headless --path . --script tests/action_tests.gd
 ```
 
@@ -181,11 +159,17 @@ godot --headless --path . --script tests/run_tests.gd
 godot --headless --path . res://tests/flow_test.tscn
 ```
 
-`deck_tests.gd` covers the deckbuilder: packs and keep-2, merging and placement, no edits during a wave, aura reach and
-highlights, Mark, once-per-wave effects, contiguous expansion past 6×5, rewards that can't be claimed twice, the boss premium
-pack, permanent deaths, determinism, all 100 armies having 7 variants and a mechanic, a 1000-versus-500 troop benchmark, and
-two playtest bots (horn and arrows, shield wall) that must win a seeded 10-wave run. `deck_flow.tscn` drives the real
-screens from the home Play tab through packs, a wave and the end of the run.
+`deck_tests.gd` covers the deckbuilder rules: the two pools (5 categorised units and sprites per army, 16 basics, 70+
+player soldiers in 14+ styles, no enemy cards or economy in the wrong pool), the tally (adds before multipliers, filters,
+moving a support, sets, determinism, soldiers spawning with exactly the tallied numbers), interest and its cap, economy
+cards, scaling, the shop (kinds, prices, rerolls, free rerolls), selling, enemy waves mixing signatures and basics, packs
+and keep-2, merging and placement, no edits during a wave, the big
+grid (contiguous growth from 20x10 to 60x30 with placements kept), rewards that can't be claimed twice, the boss premium
+pack, the 100-wave campaign (one army per wave in order, bosses every 5th, rarity climbing, Endless mixes and growth,
+winning at 100 without ending, the king's fall ending a run), all 100 armies having 7 variants and a mechanic, and a
+benchmark. `deck_flow.tscn` drives the real screens from the home Play tab through packs, a wave on the battlefield and the
+end of the run, including the shop and the tally. `deck_battle.tscn` is a **battle bot**: it buys boosters and a scripted king plays 12 waves on the real battlefield (both early
+bosses included) and must clear at least 6.
 
 `action_tests.gd` covers the expedition-era rules (including heroes coming home only with survivors, lost heroes, residents,
 village tiers, buildings, jobs online and offline with the 8-hour cap, and converting old villages): seeded booster generation (determinism, pack shapes, finish rates, luck,
@@ -195,13 +179,13 @@ their distance, Mongols firing on the move, Viking berserkers, the Persian reser
 the general's parry and block, and a 600-unit benchmark. `action_flow.tscn` drives the real scenes: camp, boosters,
 the reveal, compare and pick, deploy, a fight, extraction, banking, the next-expedition gear rule, death rewards,
 an interrupted expedition, old-save conversion and prestige. `run_tests.gd` and `flow_test.tscn` still cover the retired card-battle mode's rules.
-GitHub Actions runs all six on every push and then publishes the web build to GitHub Pages.
+GitHub Actions runs all seven on every push and then publishes the web build to GitHub Pages.
 
 Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?demo=battle`.
 
 ## Branches and versions
 
-- **`develop`** is where new work goes. Every push to it (and every pull request) is built and runs all six test suites,
+- **`develop`** is where new work goes. Every push to it (and every pull request) is built and runs all seven test suites,
   but it doesn't change the live game.
 - **Publishing:** merging `develop` into the release branch (`claude/gallant-dirac-ixjz1u`, the repository's default; `main` also
   publishes) builds, tests and deploys to GitHub Pages.
@@ -212,12 +196,19 @@ Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?dem
 ## Project layout
 
 ```
-data/deck/              factions.json (the 100 armies, 7 variants each), monsters.json (the Monster Pack), run.json (every
-                        deckbuilder number: waves, gold, board costs, scaling, bosses, mechanics)
-scripts/deck/           deck_cards.gd, deck_board.gd, deck_sim.gd (stack-level combat and the keyword engine), deck_run.gd
-                        (the run), deck_screen.gd, deck_card_view.gd, deck_render.gd (MultiMesh troops)
+data/deck/              factions.json (the 100 armies: 5 units each, 7 variants), recruits.json (your pool: soldiers,
+                        styles and set bonuses, the shop, interest, selling), monsters.json (the Warband's stats),
+                        run.json (every other number: waves, gold, board costs, era basics, bosses, mechanics)
+scripts/deck/           deck_run.gd (the run: 100 waves + Endless, resolve(): the pre-battle tally, gold, the shop), deck_board.gd (the grid), deck_cards.gd (cards, and
+                        sim_squad: a card becomes real soldiers), deck_field.gd (the battlefield: the king, squads on
+                        their plots, the retinue, marching enemies, bosses, the battle HUD), deck_map.gd (its terrain),
+                        deck_screen.gd (planning and the run's screens), deck_sim.gd (the older tile resolver, tests only)
+scripts/action/         king_look.gd (the king's paper doll), king_creator.gd, heraldry.gd, plus the battle engine below
 tools/gen_ui_art.py     the pixel UI kit and the deckbuilder battlefield textures
-tools/build_roster.py   writes data/deck; tools/gen_deck_art.py generates the 100 armies' placeholder sprites
+tools/gen_king_parts.py the King creator's paper-doll parts (assets/gen/king)
+tools/build_roster.py   writes data/deck (armies and run); tools/build_recruits.py writes recruits.json;
+                        tools/gen_deck_art.py generates every deck sprite (500 enemy units, 100 commanders, 16 basics,
+                        77 recruits incl. dragons, golems, mechs and power armour) and the category icons
 data/action.json        rarities, finishes, booster tiers, traits/gear/relics/leaders, synergies, army abilities, commands,
                         the general, monsters, elites, bosses, regions, escalation, events, equipment, progression, prestige
 data/armies/            factions.json (16 factions: units, doctrine, ability, weakness, how to play), units.json (classes)
@@ -230,7 +221,7 @@ scripts/world, rules    the old village mode (village, expedition, card battle),
 shaders/                unit_mm.gdshader (sprite-strip frames for MultiMesh), holo/foil (card finishes), postfx, fog
 tools/gen_army_art.py   faction soldier strips, the general, elephants, card frames for all 7 rarities, booster wrappers, icons
 tools/gen_art.py        older placeholder art (monsters, tiles, props, village); tools/gen_audio.py sound and music
-tests/                  deck_tests.gd, deck_flow.tscn, action_tests.gd, action_flow.tscn, run_tests.gd, flow_test.tscn
+tests/                  deck_tests.gd, deck_flow.tscn, deck_battle.tscn, action_tests.gd, action_flow.tscn, run_tests.gd, flow_test.tscn
 ```
 
 Every number (odds, stats, costs, escalation, doctrines) lives in `data/`.
@@ -267,8 +258,13 @@ everywhere). The deckbuilder's battlefield (grass, dirt lanes, fenced plots, the
 Text uses two open-licence pixel fonts in `assets/fonts/`: **Pixelify Sans** for body text and **Jersey 10** for titles
 (SIL Open Font License; the licence files sit next to the fonts).
 
-All audio is original and synthesised by `tools/gen_audio.py`: sound effects (paper tear, flips, holo chime, hits, horns),
-looping ambience (fire, rain, wind) and a music loop per territory plus night, village and battle.
+All audio is original and synthesised by `tools/gen_audio.py` (numpy + scipy): band-limited sources through biquad
+filters, click-free envelopes, a light reverb and a loudness target per sound, so nothing hisses or clips. Effects (sword
+clashes, shields, arrows, war drums, brass horns, battle cries, the camp alarm, a boss roar, UI ticks and chimes) are
+44.1 kHz; music and ambient loops are 32 kHz with crossfaded seams: the village, the war table, a battle theme per era
+(historical, prehistoric, myth, future) and the boss. `--check` reports peak, loudness, clipping and loop seams. In game
+(`scripts/core/sound.gd`) everything plays through Music, Effects and Ambience buses into a compressor and limiter
+(`default_bus_layout.tres`), with per-sound throttling so a melee of hundreds can't stack up noise.
 
 ## Art placeholders
 

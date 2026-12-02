@@ -1,7 +1,7 @@
 class_name DeckScreen
 extends Node2D
-## The deckbuilder run: plan your formation on the board, open boosters (keep two), then watch the wave fight it out.
-## Selecting a stack highlights every tile and ally it affects, and previews that live as you move it.
+## The deckbuilder run: plan your formation on the battlefield in front of your camp, open boosters (keep two), then take
+## the field as the king (DeckField). Selecting a stack highlights every tile and ally it affects, live as you move it.
 
 signal ended
 
@@ -16,13 +16,10 @@ var top_h := 46.0
 const SPEEDS := [1.0, 2.0, 4.0]
 var db: DataDB
 var run: DeckRun
-var sim: DeckSim
 var speed_i := 0
 var acc := 0.0
-var world: Node2D
-var draw_layer: Node2D
-var render: DeckRender
-var cam: Camera2D
+var field: DeckField
+var top_ui: CanvasLayer
 var ui: CanvasLayer
 var top_lbl: Label
 var preview_lbl: Label
@@ -42,6 +39,7 @@ var boss_lbl: Label
 var sel_kicker: Label
 var sel_btns: HBoxContainer
 var bench_sec: Control
+var ret_btn: Button
 var side: VBoxContainer
 var btn_pack: Button
 var btn_start: Button
@@ -59,6 +57,13 @@ var flash_t := {}
 var barrage_t := 0.0
 var report_rows: Array = []
 var seed_ := 1
+var army_lbl: RichTextLabel  # styles (set progress) and next wave's income
+var btn_shop: Button
+var shop_after := false   # reopen the shop once the boosters bought there are opened
+var tally: Array = []     # the pre-battle count-up: steps shown one after another
+var tally_t := -1.0       # >= 0 while the tally plays
+var tally_res := {}
+const TALLY_STEP := 0.3
 
 
 func _init(seed_value: int = -1) -> void:
@@ -68,6 +73,7 @@ func _init(seed_value: int = -1) -> void:
 func _ready() -> void:
 	db = Data
 	run = DeckRun.new(db, seed_)
+	run.apply_origin(str(KingLook.ensure(db, Game.p["bpa"]).get("origin", "")))
 	var vs0 := get_viewport_rect().size
 	compact = vs0.y < 560.0
 	if compact:
@@ -75,62 +81,35 @@ func _ready() -> void:
 		BENCH_H = 0.0
 		field_view = 2.2
 		top_h = 44.0
-	var bg := ColorRect.new()
-	bg.color = Color(0.09, 0.1, 0.09)
-	bg.size = Vector2(6000, 6000)
-	bg.position = Vector2(-3000, -3000)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	world = Node2D.new()
-	add_child(world)
-	draw_layer = Node2D.new()
-	draw_layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	draw_layer.draw.connect(_draw_world)
-	world.add_child(draw_layer)
-	render = DeckRender.new()
-	render.T = T
-	world.add_child(render)
-	var top := Node2D.new()
-	top.z_index = 5
-	top.draw.connect(_draw_overlay_world)
-	world.add_child(top)
-	top.set_meta("is_top", true)
-	cam = Camera2D.new()
-	world.add_child(cam)
+	field = DeckField.new().setup(run)
+	add_child(field)
+	field.draw_hook = _draw_plan
+	field.finished.connect(_on_battle_done)
+	field.menu_requested.connect(_menu)
 	_build_ui()
 	_fit_camera()
 	_refresh()
-	Sound.music("music_battle")
+	Sound.music("music_plan")
 	if not run.pending.is_empty():
 		_open_pack_flow()
 
 
 # ------------------------------------------------------------------ geometry
-func tile_center(x: float, y: float) -> Vector2:
-	return Vector2(x * T + T * 0.5, y * T + T * 0.5)
-
-
 func mouse_tile() -> Vector2i:
-	var m := world.get_local_mouse_position()
-	return Vector2i(int(floor(m.x / T)), int(floor(m.y / T)))
+	return field.mouse_tile()
 
 
+## The planning camera frames the field inside the free screen area (below the top bar, left of the panel, above the bench).
 func _fit_camera() -> void:
 	var vs := get_viewport_rect().size
-	var lanes := run.lanes_for(run.wave)
-	var x0 := mini(0, int(floor((run.board.cols - lanes) / 2.0)))
-	var x1 := maxi(run.board.cols, x0 + lanes)
-	var top := -field_view * T
-	var bottom := (run.board.rows + 0.4) * T
-	var w := (x1 - x0 + 0.6) * T
-	var h := bottom - top
-	# the free area: below the top bar, left of the side panel, above the bench
-	var area := Rect2(Vector2(0, top_h), Vector2(vs.x - PANEL_W, vs.y - top_h - BENCH_H))
-	var z := clampf(minf(area.size.x / w, area.size.y / h), 0.3, 2.4)
-	cam.zoom = Vector2(z, z)
-	var world_c := Vector2((x0 + x1) * 0.5 * T, (top + bottom) * 0.5)
-	var off := area.get_center() - vs / 2.0
-	cam.position = world_c - off / z
+	field.view_rect = Rect2(Vector2(0, top_h), Vector2(vs.x - PANEL_W, vs.y - top_h - BENCH_H))
+	field.fit_plan_camera()
+
+
+## The board, roster or retinue changed: rebuild the army on the field, then the panel.
+func _changed() -> void:
+	field.rebuild()
+	_refresh()
 
 
 # ------------------------------------------------------------------ UI
@@ -138,6 +117,9 @@ func _build_ui() -> void:
 	ui = CanvasLayer.new()
 	ui.layer = 10
 	add_child(ui)
+	top_ui = CanvasLayer.new()
+	top_ui.layer = 20
+	add_child(top_ui)
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -165,7 +147,7 @@ func _build_ui() -> void:
 	pips.add_theme_constant_override("separation", 2)
 	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wv.add_child(pips)
-	for i in int(db.deck_run["waves"]):
+	for i in 10:  # one block of ten waves at a time
 		var pr := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/pip_off.png"), 1.0)
 		pips.add_child(pr)
 		pip_rects.append(pr)
@@ -187,8 +169,12 @@ func _build_ui() -> void:
 	ph.add_child(top_lbl)
 	var bh := 40.0
 	speed_btn = UIKit.button("1x", _cycle_speed, 16, Vector2(54, bh))
+	speed_btn.visible = false
 	speed_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	topbar.add_child(speed_btn)
+	var fb := UIKit.button("Fit", _fit_camera, 16, Vector2(56, bh))
+	fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	topbar.add_child(fb)
 	var mb := UIKit.button("Menu", _menu, 16, Vector2(76, bh))
 	mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	topbar.add_child(mb)
@@ -274,10 +260,29 @@ func _build_ui() -> void:
 		bsec.add_child(UIKit.label("BENCH", 12, UIKit.DIM))
 		bench_scroll.custom_minimum_size = Vector2(inner, 84 * 0.8 + 8)
 		bsec.add_child(bench_scroll)
-	btn_pack = UIKit.button("Open booster", _open_pack_flow, 16, Vector2(PANEL_W - 36, 44))
-	side.add_child(btn_pack)
+	var prow := HBoxContainer.new()
+	prow.add_theme_constant_override("separation", 4)
+	side.add_child(prow)
+	btn_pack = UIKit.button("Open booster", _open_pack_flow, 14, Vector2((PANEL_W - 40) * 0.58, 44))
+	prow.add_child(btn_pack)
+	btn_shop = UIKit.button("Shop", _open_shop, 14, Vector2((PANEL_W - 40) * 0.42, 44))
+	prow.add_child(btn_shop)
 	btn_start = UIKit.style(UIKit.button("START WAVE", _start_wave, 24, Vector2(PANEL_W - 36, 58)), "primary")
 	side.add_child(btn_start)
+	var asec := UIKit.section(side, "", "dark")
+	asec.add_child(UIKit.label("STYLES & GOLD", 12, UIKit.DIM))
+	army_lbl = RichTextLabel.new()
+	army_lbl.bbcode_enabled = true
+	army_lbl.fit_content = true
+	army_lbl.scroll_active = false
+	army_lbl.custom_minimum_size = Vector2(inner, 0)
+	army_lbl.add_theme_font_override("normal_font", UIKit.font("body"))
+	army_lbl.add_theme_font_override("bold_font", UIKit.font("bold"))
+	army_lbl.add_theme_font_size_override("normal_font_size", fs - 2)
+	army_lbl.add_theme_font_size_override("bold_font_size", fs - 2)
+	army_lbl.add_theme_color_override("default_color", UIKit.INK)
+	army_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	asec.add_child(army_lbl)
 	var gsec := UIKit.section(side, "", "dark")
 	var gh := HBoxContainer.new()
 	gsec.add_child(gh)
@@ -307,11 +312,17 @@ func _build_ui() -> void:
 	var sel_row := HBoxContainer.new()
 	sel_row.add_theme_constant_override("separation", 4)
 	ssec.add_child(sel_row)
-	var sw := (inner - 8) / 3.0
-	sel_row.add_child(UIKit.button("Bench", _bench_selected, 13, Vector2(sw, 36)))
-	sel_row.add_child(UIKit.button("Split", _split_selected, 13, Vector2(sw, 36)))
-	sel_row.add_child(UIKit.button("Deselect", func(): selected = -1; _refresh(), 13, Vector2(sw, 36)))
+	var sw := (inner - 12) / 4.0
+	sel_row.add_child(UIKit.button("Bench", _bench_selected, 12, Vector2(sw, 36)))
+	sel_row.add_child(UIKit.button("Split", _split_selected, 12, Vector2(sw, 36)))
+	var sell_b := UIKit.style(UIKit.button("Sell", _sell_selected, 12, Vector2(sw, 36)), "danger")
+	sell_b.name = "Sell"
+	sel_row.add_child(sell_b)
+	sel_row.add_child(UIKit.button("Close", func(): selected = -1; _refresh(), 12, Vector2(sw, 36)))
 	sel_btns = sel_row
+	ret_btn = UIKit.style(UIKit.button("Lead this squad (retinue)", _toggle_retinue, 13, Vector2(inner, 36)), "good")
+	ssec.add_child(ret_btn)
+	ssec.move_child(ret_btn, 1)
 	if compact:
 		return
 	# bench along the bottom
@@ -341,15 +352,16 @@ func _refresh() -> void:
 		t += "\n" + str(F["story"])
 	preview_lbl.text = t
 	var waves := int(db.deck_run["waves"])
-	wave_lbl.text = "WAVE %d / %d" % [run.wave, waves]
+	wave_lbl.text = ("WAVE %d / %d" % [run.wave, waves]) if not run.is_endless() else "ENDLESS %d" % run.wave
+	var block := (run.wave - 1) / pip_rects.size() * pip_rects.size()
 	for i in pip_rects.size():
-		var bw: Array = db.deck_run["boss_waves"]
+		var w := block + i + 1
 		var kind := "off"
-		if i + 1 < run.wave:
+		if w < run.wave:
 			kind = "on"
-		elif i + 1 == run.wave:
+		elif w == run.wave:
 			kind = "now"
-		elif bw.has(float(i + 1)) or bw.has(i + 1):
+		elif run.is_boss_wave(w):
 			kind = "boss"
 		(pip_rects[i] as TextureRect).texture = UIKit.tex("res://assets/gen/ui/pip_%s.png" % kind)
 	UIKit.chip_set(hud["gold"], str(run.gold))
@@ -368,6 +380,11 @@ func _refresh() -> void:
 	foe_name.text = str(F["variants"][ri])
 	foe_name.add_theme_color_override("font_color", db.rarity_color(W["rarity"]).lightened(0.2))
 	foe_sub.text = "%s · %s · %s" % [F["name"], str(W["rarity"]).capitalize(), F["commander"] if W["boss"] != "" else str(F["era"]).capitalize()]
+	if not (W.get("mix", []) as Array).is_empty():
+		var names: Array = []
+		for a in W["mix"]:
+			names.append(db.deck_f[a]["name"])
+		foe_sub.text = "Endless host: " + ", ".join(names)
 	foe_mech.text = "[color=#f2c860][b]%s.[/b][/color] %s" % [F["mech_name"], F["mech_desc"]]
 	UIKit.chip_set(hud["foes"], "%d troops" % int(W["troops"]))
 	UIKit.chip_set(hud["lanes"], "%d lanes" % W["lanes"].size())
@@ -378,22 +395,35 @@ func _refresh() -> void:
 		boss_lbl.text = "%s's barrage pounds the red tiles. Spread out, but keep your auras overlapping." % F["commander"]
 	var cost := run.expand_cost()
 	for sd in exp_btns:
-		exp_btns[sd].text = {"left": "< Column", "right": "Column >", "front": "Row front", "back": "Row back"}[sd]
+		exp_btns[sd].text = {"left": "< +%d cols", "right": "+%d cols >", "front": "+%d rows front", "back": "+%d rows back"}[sd] % run.expand_n(sd)
 		exp_btns[sd].disabled = run.gold < cost or run.state != "plan"
-	btn_pack.text = "Open booster (%d waiting)" % run.pending.size() if not run.pending.is_empty() else "No boosters waiting"
+	btn_pack.text = "Open booster (%d)" % run.pending.size() if not run.pending.is_empty() else "No boosters"
 	btn_pack.disabled = run.pending.is_empty() or run.state != "plan"
+	var on_sale := 0
+	for e in run.shop:
+		if not bool(e["sold"]):
+			on_sale += 1
+	btn_shop.text = "Shop (%d)" % on_sale
+	btn_shop.disabled = run.state != "plan"
+	army_lbl.text = _army_text()
 	btn_start.disabled = run.state != "plan" or not run.pack.is_empty()
 	UIKit.chip_set(hud["cost"], str(cost))
 	# selection info
 	var s := run.stack(selected)
 	sel_btns.visible = not s.is_empty()
+	var placed := not s.is_empty() and run.board.tile_of(selected) != Vector2i(-1, -1)
+	ret_btn.visible = placed or run.retinue_sid() >= 0
+	if placed and run.retinue_sid() == selected:
+		ret_btn.text = "Leading: tap to lead alone"
+	elif placed:
+		ret_btn.text = "Lead this squad (retinue)"
+	else:
+		ret_btn.text = "Lead alone (no retinue)"
 	if s.is_empty():
 		info_lbl.text = "Select a stack to see its stats, and the tiles and allies it affects."
 	else:
-		var st := DeckCards.stats(db, s["card"])
-		var desc: String = st["desc"] if s["card"]["src"] != "monster" else db.deck_m[s["card"]["id"]]["desc"]
-		info_lbl.text = "%s (%s)\n%d troops. Each: HP %d, DMG %d every %.2fs, range %d.\n%s" % [DeckCards.title(db, s["card"]), s["card"]["r"], int(s["troops"]),
-			int(st["hp"]), int(st["dmg"]), float(st["iv"]), int(st["rng"]), desc]
+		info_lbl.text = _stack_text(s)
+		(sel_btns.get_node("Sell") as Button).text = "Sell %d" % run.sell_value(selected)
 	# bench cards
 	UIKit.clear(bench_box)
 	for st2 in run.stacks:
@@ -445,6 +475,32 @@ func affect(card: Dictionary, at: Vector2i, sid: int) -> Dictionary:
 		same_row = true
 	elif fx.has("cover"):
 		behind = true
+	if r > 0 and r < 99:
+		r *= int(db.deck_run.get("plot_scale", 1))
+	# buffer cards (the pre-battle tally): their radius in plots and who they boost
+	var buffs: Array = (st["fx"] as Array).filter(func(e): return str(e["k"]) in ["buff", "feed"])
+	if not buffs.is_empty():
+		r = 0
+		for e in buffs:
+			r = maxi(r, int(e.get("r", 1)))
+		var my_style := DeckCards.style(db, card)
+		for t in run.board.tiles():
+			var d := DeckRun._cheb(t, at)
+			if d > r or d == 0:
+				continue
+			tiles.append(t)
+			var o := run.board.at(t)
+			if o < 0 or o == sid:
+				continue
+			var oc: Dictionary = run.stack(o)["card"]
+			for e in buffs:
+				var to := str(e.get("to", "all"))
+				var ok2 := to == "all" or (to == "style" and DeckCards.style(db, oc) == my_style) \
+					or (to.begins_with("style:") and DeckCards.style(db, oc) == to.substr(6)) or (to.begins_with("cat:") and DeckCards.cat(db, oc) == to.substr(4))
+				if ok2 and int(e.get("r", 1)) >= d:
+					allies.append(o)
+					break
+		r = 0
 	if r > 0 or behind:
 		for t in run.board.tiles():
 			var d := DeckBoard.dist(t, at)
@@ -456,51 +512,36 @@ func affect(card: Dictionary, at: Vector2i, sid: int) -> Dictionary:
 				var o := run.board.at(t)
 				if o >= 0 and o != sid:
 					allies.append(o)
+	# attack reach in plots, from the real battle reach in pixels
 	var reach: Array = []
-	var rng := int(st["rng"])
-	if rng > 0 and float(st["dmg"]) > 0.0:
-		var mob := fx.has("mobility")
+	var B: Dictionary = db.deck_run["battle"]
+	var rt: Array = B["reach"]
+	var rpx := float(rt[clampi(int(st["rng"]), 0, rt.size() - 1)])
+	var rng := clampi(int(ceil(rpx / float(B["row_h"]))), 1, 10)
+	if float(st["dmg"]) > 0.0:
 		for x in range(at.x - rng, at.x + rng + 1):
-			for y in range(-rng, 0):
-				var d2 := (0 if mob else absi(x - at.x)) + (at.y - y)
-				if d2 <= rng:
+			for y in range(at.y - rng, at.y):
+				var dx := absi(x - at.x) * float(B["lane_w"])
+				var dy := (at.y - y) * float(B["row_h"])
+				if dx * dx + dy * dy <= rpx * rpx + 100.0:
 					reach.append(Vector2i(x, y))
 	return {"tiles": tiles, "allies": allies, "reach": reach}
 
 
-# ------------------------------------------------------------------ drawing
-func _draw_world() -> void:
-	var W := run.next_wave() if run.state != "over" else {}
-	var lanes: Array = W.get("lanes", []) if sim == null else []
-	if sim != null:
-		lanes = run.next_wave()["lanes"]
-	# grass everywhere, then dirt lanes the enemy will use
-	var g0 := -40.0 * T
-	draw_layer.draw_texture_rect(UIKit.tex("res://assets/gen/ui/field_grass.png"), Rect2(Vector2(g0, -24 * T), Vector2(80 * T, 48 * T)), true)
-	var lane_t: Texture2D = UIKit.tex("res://assets/gen/ui/field_lane.png")
-	for x in lanes:
-		draw_layer.draw_texture_rect(lane_t, Rect2(x * T, -FIELD_ROWS * T - 12 * T, T, (FIELD_ROWS + 12) * T), true)
-		draw_layer.draw_rect(Rect2(x * T, -FIELD_ROWS * T - 12 * T, T, (FIELD_ROWS + 12) * T), Color(0, 0, 0, 0.12))
-		if x < 0 or x >= run.board.cols:
-			draw_layer.draw_texture_rect(lane_t, Rect2(x * T, 0, T, run.board.rows * T), true)
-			draw_layer.draw_rect(Rect2(x * T, 0, T, run.board.rows * T), Color(0.6, 0.12, 0.08, 0.3))  # an open lane: leaks to camp
-	if W.get("boss", "") == "lane" and W.has("boss_lane"):
-		var bx: int = W["boss_lane"]
-		draw_layer.draw_rect(Rect2(bx * T, -FIELD_ROWS * T, T, (FIELD_ROWS + run.board.rows) * T), Color(1, 0.15, 0.1, 0.18))
-	# camp line: a palisade
-	draw_layer.draw_texture_rect(UIKit.tex("res://assets/gen/ui/field_palisade.png"), Rect2(-40 * T, run.board.rows * T + 2, 80 * T, 32), true)
-	# board tiles: fenced plots
-	var p1: Texture2D = UIKit.tex("res://assets/gen/ui/field_plot.png")
-	var p2: Texture2D = UIKit.tex("res://assets/gen/ui/field_plot2.png")
-	for t in run.board.tiles():
-		draw_layer.draw_texture_rect(p1 if (t.x + t.y) % 2 == 0 else p2, Rect2(t.x * T, t.y * T, T, T), false)
-	if W.get("boss", "") == "area":
-		for a in W.get("area", []):
-			draw_layer.draw_rect(Rect2(int(a[0]) * T + 2, int(a[1]) * T + 2, T - 4, T - 4), Color(1, 0.2, 0.15, 0.35 + 0.3 * (1.0 if barrage_t > 0.0 else 0.0)))
+# ------------------------------------------------------------------ drawing (on the battlefield's planning layer)
+func _draw_plan(layer: Node2D) -> void:
+	if tally_t >= 0.0:
+		_draw_tally(layer)
+		return
 	# expansion preview
 	if exp_preview != "" and run.state == "plan":
-		for t in run.board.preview(exp_preview):
-			draw_layer.draw_rect(Rect2(t.x * T + 4, t.y * T + 4, T - 8, T - 8), Color(0.5, 1, 0.6, 0.35))
+		for t in run.board.preview(exp_preview, run.expand_n(exp_preview)):
+			layer.draw_rect(field.trect(t, 4.0), Color(0.5, 1, 0.6, 0.35))
+	# the retinue's plot carries a star
+	var rs := run.retinue_sid()
+	if rs >= 0:
+		var rt := field.trect(run.board.tile_of(rs), 1.0)
+		layer.draw_rect(rt, UIKit.GOLD, false, 2.0)
 	# selection and highlights (live preview at the hovered tile)
 	if selected >= 0 and run.state == "plan":
 		var s := run.stack(selected)
@@ -511,76 +552,53 @@ func _draw_world() -> void:
 			if run.board.inside(at):
 				var A := affect(s["card"], at, selected)
 				for t in A["reach"]:
-					draw_layer.draw_rect(Rect2(t.x * T + 6, t.y * T + 6, T - 12, T - 12), Color(1, 0.6, 0.3, 0.18))
+					layer.draw_rect(field.trect(t, 7.0), Color(1, 0.6, 0.3, 0.2))
 				for t in A["tiles"]:
-					draw_layer.draw_rect(Rect2(t.x * T + 3, t.y * T + 3, T - 6, T - 6), Color(0.5, 0.8, 1.0, 0.28))
+					layer.draw_rect(field.trect(t, 3.0), Color(0.5, 0.8, 1.0, 0.3))
 				for o in A["allies"]:
-					var ot := run.board.tile_of(int(o))
-					draw_layer.draw_rect(Rect2(ot.x * T + 1, ot.y * T + 1, T - 2, T - 2), Color(0.6, 1.0, 1.0), false, 3.0)
-				draw_layer.draw_rect(Rect2(at.x * T, at.y * T, T, T), UIKit.GOLD, false, 3.0)
+					layer.draw_rect(field.trect(run.board.tile_of(int(o)), 1.0), Color(0.6, 1.0, 1.0), false, 2.0)
+				layer.draw_rect(field.trect(at, 0.0), UIKit.GOLD, false, 2.5)
 
 
-func _squad_list() -> Array:
-	var out: Array = []
-	if sim != null:
-		for s in sim.squads:
-			if int(s["troops"]) > 0 and not s.get("gone", false):
-				out.append({"sprite": s["sprite"], "tint": s["tint"], "x": s["x"], "y": s["y"], "troops": s["troops"], "team": s["team"],
-					"atk": float(atk_t.get(s["id"], 0.0)), "moving": s["team"] == 1 and float(s["speed"]) > 0.0 and atk_t.get(s["id"], 0.0) <= 0.0,
-					"flash": 0.6 if float(flash_t.get(s["id"], 0.0)) > 0.0 else 0.0, "id": s["id"]})
-	else:
-		for d in run.deployed():
-			var st := DeckCards.stats(db, d["card"])
-			out.append({"sprite": st["sprite"], "tint": st["tint"], "x": d["tile"].x, "y": d["tile"].y, "troops": d["troops"], "team": 0})
-	return out
+## The tally: each buff pulses its source and floats "+2 ATK" / "x1.5" over the stack it boosts; then every stack
+## shows its final ATK and HP.
+func _draw_tally(layer: Node2D) -> void:
+	var f := UIKit.font("bold")
+	var shown := mini(tally.size(), int(tally_t / TALLY_STEP) + 1)
+	for i in shown:
+		var stp: Dictionary = tally[i]
+		var age := tally_t - i * TALLY_STEP
+		if age > 0.9:
+			continue
+		var to := run.board.tile_of(int(stp["to"]))
+		var r := field.trect(to, 0.0)
+		var col := UIKit.GOLD if stp["op"] == "mult" else Color(0.5, 1.0, 0.6)
+		if str(stp["stat"]) == "hp":
+			col = Color(0.55, 0.85, 1.0)
+		if stp["k"] == "buff":
+			var src := field.trect(run.board.tile_of(int(stp["from"])), -2.0 * (1.0 - age))
+			layer.draw_rect(src, Color(col, 0.9 - age), false, 2.0)
+		var txt := ("x%s" % DeckCardView._num(float(stp["v"]))) if stp["op"] == "mult" else ("+%s" % DeckCardView._num(float(stp["v"])))
+		txt += " " + str(stp["stat"]).to_upper()
+		var y := r.position.y - 2.0 - age * 14.0
+		layer.draw_string_outline(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 1.0 - age))
+		layer.draw_string(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(col, 1.0 - age * 0.8))
+	# the totals, once the buffs have played
+	if tally_t >= TALLY_STEP * tally.size():
+		for sid in tally_res["stacks"]:
+			var R: Dictionary = tally_res["stacks"][sid]
+			var rr := field.trect(R["tile"], 0.0)
+			var tt := "%s ATK %s HP" % [DeckCardView._num(float(R["atk"])), DeckCardView._num(float(R["hp"]))]
+			var p := Vector2(rr.position.x - 8.0, rr.position.y + rr.size.y + 12.0)
+			layer.draw_string_outline(f, p, tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, Color(0, 0, 0))
+			layer.draw_string(f, p, tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UIKit.GOLD)
 
 
-func _draw_overlay_world() -> void:
-	var canvas: CanvasItem = null
-	for c in world.get_children():
-		if c.has_meta("is_top"):
-			canvas = c
-	if canvas == null:
-		return
-	var f := ThemeDB.fallback_font
-	# count badges, health bars, buffs and marks
-	for q in _squad_list():
-		var c := tile_center(float(q["x"]), float(q["y"]))
-		var badge := "x%d" % int(q["troops"])
-		var bw := f.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		var bp := c + Vector2(-T * 0.5 + 1, -T * 0.5 + 1)
-		canvas.draw_rect(Rect2(bp, Vector2(bw + 8, 14)), Color(0.07, 0.05, 0.1, 0.9))
-		canvas.draw_rect(Rect2(bp, Vector2(bw + 8, 14)), Color(0.35, 0.6, 0.35) if int(q["team"]) == 0 else Color(0.7, 0.3, 0.25), false, 1.0)
-		canvas.draw_string(f, bp + Vector2(4, 11), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1) if int(q["team"]) == 0 else Color(1, 0.7, 0.62))
-		if sim != null:
-			for s in sim.squads:
-				if s["id"] == q.get("id", -1):
-					var hpfrac := float(s["troops"]) / maxf(1.0, float(s["start"]))
-					canvas.draw_rect(Rect2(c.x - T * 0.4 - 1, c.y + T * 0.38 - 1, T * 0.8 + 2, 6), Color(0.05, 0.03, 0.06))
-					canvas.draw_rect(Rect2(c.x - T * 0.4, c.y + T * 0.38, T * 0.8 * clampf(hpfrac, 0, 1), 4), Color(0.3, 0.9, 0.35) if int(s["team"]) == 0 else Color(0.95, 0.4, 0.3))
-					canvas.draw_rect(Rect2(c.x - T * 0.4, c.y + T * 0.38, T * 0.8 * clampf(hpfrac, 0, 1), 1), Color(0.7, 1, 0.7, 0.6) if int(s["team"]) == 0 else Color(1, 0.75, 0.65, 0.6))
-					if float(s["shield"]) > 0.0:
-						canvas.draw_rect(Rect2(c.x - T * 0.4, c.y + T * 0.38 - 4, T * 0.8 * clampf(float(s["shield"]) / maxf(1.0, float(s["mhp"]) * int(s["troops"])), 0, 1), 3), Color(0.6, 0.8, 1.0))
-					if float(s["haste"]) > 0.0:
-						canvas.draw_string(f, c + Vector2(T * 0.22, -T * 0.32), ">>", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.85, 0.3))
-					if float(s["marked"]) > 0.0:
-						canvas.draw_circle(c + Vector2(T * 0.32, -T * 0.08), 6, Color(1, 0.2, 0.25))
-						canvas.draw_circle(c + Vector2(T * 0.32, -T * 0.08), 2.5, Color(1, 1, 1))
-	for r in fx_rings:
-		var k := 1.0 - float(r["t"]) / 0.9
-		canvas.draw_arc(tile_center(float(r["x"]), float(r["y"])), float(r["r"]) * T * (0.4 + 0.6 * k), 0, TAU, 48, Color(r["col"], 1.0 - k), 3.0)
-	for l in fx_lines:
-		var a: Vector2 = l["a"]
-		var b: Vector2 = l["b"]
-		canvas.draw_line(a, b, Color(1, 0.95, 0.7, float(l["t"]) * 3.0) if int(l["team"]) == 0 else Color(1, 0.5, 0.4, float(l["t"]) * 3.0), 1.5)
-	for tx in fx_text:
-		var tp := tile_center(float(tx["x"]), float(tx["y"])) + Vector2(-20, -T * 0.5 - (1.0 - float(tx["t"])) * 16.0)
-		canvas.draw_string_outline(f, tp, tx["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0.05, 0.03, 0.08, float(tx["t"])))
-		canvas.draw_string(f, tp, tx["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(tx["col"], float(tx["t"])))
-
-
-# ------------------------------------------------------------------ input
 func _unhandled_input(e: InputEvent) -> void:
+	if tally_t >= 0.0:
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+			_tally_done()
+		return
 	if overlay != null or run.state != "plan":
 		return
 	if e is InputEventMouseMotion:
@@ -592,7 +610,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if selected >= 0 and run.stack(selected).size() > 0 and run.board.at(t) != selected:
 			if run.place(selected, t):
 				Sound.sfx("stamp", -8.0)
-			_refresh()
+			_changed()
 		elif run.board.at(t) >= 0:
 			selected = run.board.at(t)
 			_refresh()
@@ -603,7 +621,9 @@ func _unhandled_input(e: InputEvent) -> void:
 func _bench_selected() -> void:
 	if selected >= 0:
 		run.bench(selected)
-		_refresh()
+		if run.retinue == selected:
+			run.retinue = -1
+		_changed()
 
 
 func _split_selected() -> void:
@@ -611,95 +631,29 @@ func _split_selected() -> void:
 		var n := run.split(selected)
 		if n > 0:
 			selected = n
-		_refresh()
+		_changed()
 
 
 func _expand(sd: String) -> void:
 	if run.expand(sd):
 		Sound.sfx("stamp")
+		field.rebuild()
 		_fit_camera()
 	_refresh()
+
+
+func _toggle_retinue() -> void:
+	if selected >= 0 and run.board.tile_of(selected) != Vector2i(-1, -1) and run.retinue_sid() != selected:
+		run.retinue = selected
+		Sound.sfx("horn", -10.0)
+	else:
+		run.retinue = -1
+	_changed()
 
 
 func _cycle_speed() -> void:
 	speed_i = (speed_i + 1) % SPEEDS.size()
 	_refresh()
-
-
-# ------------------------------------------------------------------ the frame
-func _process(delta: float) -> void:
-	for arr in [fx_rings, fx_lines, fx_text]:
-		for x in arr:
-			x["t"] = float(x["t"]) - delta
-	fx_rings = fx_rings.filter(func(x): return float(x["t"]) > 0.0)
-	fx_lines = fx_lines.filter(func(x): return float(x["t"]) > 0.0)
-	fx_text = fx_text.filter(func(x): return float(x["t"]) > 0.0)
-	barrage_t = maxf(0.0, barrage_t - delta)
-	for k in atk_t.keys():
-		atk_t[k] = float(atk_t[k]) - delta
-	for k in flash_t.keys():
-		flash_t[k] = float(flash_t[k]) - delta
-	if sim != null and run.state == "combat":
-		acc += delta * float(SPEEDS[speed_i])
-		var steps := 0
-		while acc >= DeckSim.DT and steps < 40 and not sim.done:
-			acc -= DeckSim.DT
-			sim.step()
-			steps += 1
-		_sim_events()
-		if sim.done:
-			_end_wave()
-	render.draw_squads(_squad_list(), delta)
-	draw_layer.queue_redraw()
-	for c in world.get_children():
-		if c.has_meta("is_top"):
-			(c as Node2D).queue_redraw()
-
-
-func _squad_pos(id: int) -> Vector2:
-	for s in sim.squads:
-		if int(s["id"]) == id:
-			return tile_center(float(s["x"]), float(s["y"]))
-	return Vector2.ZERO
-
-
-func _sim_events() -> void:
-	var sounds := 0
-	for ev in sim.events:
-		match str(ev["k"]):
-			"attack":
-				atk_t[ev["from"]] = 0.25
-				flash_t[ev["to"]] = 0.08
-				if fx_lines.size() < 60:
-					fx_lines.append({"a": _squad_pos(int(ev["from"])), "b": _squad_pos(int(ev["to"])), "t": 0.18, "team": ev["team"]})
-				if sounds < 2 and randf() < 0.2:
-					Sound.sfx("hit", -14.0)
-					sounds += 1
-			"horn":
-				fx_rings.append({"x": ev["x"], "y": ev["y"], "r": ev["r"], "t": 0.9, "col": Color(1, 0.85, 0.35)})
-				fx_text.append({"x": ev["x"], "y": ev["y"], "text": "HORN +%d" % int(ev["n"]), "t": 1.0, "col": Color(1, 0.85, 0.35)})
-				Sound.sfx("horn", -10.0)
-			"chain":
-				fx_rings.append({"x": ev["x"], "y": ev["y"], "r": 1.0, "t": 0.5, "col": Color(0.6, 0.8, 1.0)})
-			"heal":
-				fx_text.append({"x": ev["x"], "y": ev["y"], "text": "+heal", "t": 0.8, "col": UIKit.GREEN})
-			"last_stand", "hold":
-				fx_text.append({"x": ev["x"], "y": ev["y"], "text": "HOLDS!", "t": 1.2, "col": Color(0.7, 0.9, 1.0)})
-				Sound.sfx("chime", -6.0)
-			"reassemble":
-				fx_text.append({"x": ev["x"], "y": ev["y"], "text": "+%d back" % int(ev["n"]), "t": 1.0, "col": Color(0.6, 1, 0.8)})
-			"charge":
-				fx_rings.append({"x": ev["x"], "y": ev["y"], "r": 0.8, "t": 0.5, "col": Color(1, 0.6, 0.2)})
-			"barrage":
-				barrage_t = 0.5
-				Sound.sfx("hit", -2.0)
-			"leak":
-				fx_text.append({"x": ev["x"], "y": float(run.board.rows), "text": "-%d camp" % int(ev["n"]), "t": 1.4, "col": UIKit.RED})
-				Sound.sfx("death", -6.0)
-			"wiped":
-				if int(ev["team"]) == 0:
-					Sound.sfx("death", -4.0)
-	sim.events.clear()
 
 
 # ------------------------------------------------------------------ waves
@@ -708,32 +662,71 @@ func _start_wave() -> void:
 		if run.deployed().is_empty():
 			_toast("Deploy at least one stack first.")
 		return
-	sim = run.start_wave()
-	if sim == null:
+	if run.state != "plan" or not run.pack.is_empty() or tally_t >= 0.0:
 		return
 	selected = -1
-	Sound.sfx("horn", -2.0)
-	_refresh()
+	# the tally: every buff, set and keyword resolves into final ATK/HP before anyone moves
+	tally_res = run.resolve()
+	tally = tally_res["tally"]
+	tally_t = 0.0
+	ui.visible = false
+	field.fit_plan_camera()
+	Sound.sfx("drum", -6.0)
 
 
-func _end_wave() -> void:
+func _process(delta: float) -> void:
+	if tally_t < 0.0:
+		return
+	var before := int(tally_t / TALLY_STEP)
+	tally_t += delta
+	var now := int(tally_t / TALLY_STEP)
+	if now > before and now <= tally.size():
+		var stp: Dictionary = tally[now - 1]
+		Sound.sfx("coin" if stp["op"] == "add" else "chime", -12.0, 0.0, 1.0 + minf(now, 12) * 0.04)
+	if tally_t >= _tally_len():
+		_tally_done()
+
+
+func _tally_len() -> float:
+	return TALLY_STEP * tally.size() + 1.1
+
+
+## Skip or finish the tally and take the field.
+func _tally_done() -> void:
+	if tally_t < 0.0:
+		return
+	tally_t = -1.0
+	if not run.begin_battle():
+		ui.visible = true
+		return
+	field.start_battle()
+
+
+func _on_battle_done(out: Dictionary) -> void:
 	var before := {}
-	for s in sim.squads:
-		if s["team"] == 0:
-			before[int(s["sid"])] = int(s["start"])
-	var rep := run.finish_wave(sim)
-	var lines: Array = []
+	for si in field.squads:
+		before[int(field.squads[si]["sid"])] = int(field.squads[si]["troops"])
+	var rep := run.finish_wave(out)
+	ui.visible = true
+	field.state = "plan"
+	if run.state != "over":
+		field.rebuild()
+		_fit_camera()
+	Sound.music("music_plan")
+	_end_wave(rep, before, out)
+
+
+func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	var res: Dictionary = rep.get("stacks", {})
 	var sids: Array = res.keys()
 	sids.sort_custom(func(a, b): return float(res[a]["stat"]["dmg"]) > float(res[b]["stat"]["dmg"]))
-	for sid in sids:
-		var R: Dictionary = res[sid]
-		var horn: int = (R["stat"]["horn"] as Dictionary).size()
-		lines.append("%s: %d > %d troops. Damage %d, healed %d, shield absorbed %d%s" % [R["name"], int(before.get(sid, 0)), int(R["troops"]),
-			int(R["stat"]["dmg"]), int(R["stat"]["heal"]), int(R["stat"]["absorbed"]), (", horn reached %d allies" % horn) if horn > 0 else ""])
-	sim = null
-	var fell := run.state == "over" and not run.won_run
-	var title := "THE CAMP HAS FALLEN" if fell else "WAVE %d CLEARED" % int(rep.get("wave", run.wave))
+	var lines: Array = []
+	var fell := run.state == "over"
+	var title := "WAVE %d CLEARED" % int(rep.get("wave", run.wave))
+	if fell:
+		title = "THE KING HAS FALLEN" if rep.get("king_dead", false) else "THE CAMP HAS FALLEN"
+	elif rep.get("victory", false):
+		title = "THE CAMPAIGN IS WON"
 	var v := _overlay_panel(title, 900.0, Color(0.55, 0.55, 0.6) if fell else Color(-1, 0, 0))
 	var chips := HBoxContainer.new()
 	chips.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -743,8 +736,29 @@ func _end_wave() -> void:
 	chips.add_child(UIKit.chip("heart", ("-%d camp  (%d left)" % [cd, run.camp]) if cd > 0 else "Camp unharmed", 16, UIKit.RED if cd > 0 else UIKit.GREEN))
 	chips.add_child(UIKit.chip("gold", "+%d gold" % int(rep.get("gold", 0)), 16, UIKit.GOLD, "gold"))
 	chips.add_child(UIKit.chip("skull", "%d troops lost" % int(rep.get("lost", 0)), 16, UIKit.DIM))
+	chips.add_child(UIKit.chip("crown", "King: %d kills" % int(out.get("king_kills", 0)), 16, UIKit.GOLD))
+	if rep.get("victory", false):
+		var vl := UIKit.label("All 100 armies are beaten. The run carries on into ENDLESS: every wave a random mix of armies, stronger each time. The village pays out whenever you stop.", 16, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
+		vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(vl)
+	if rep.has("income"):
+		var I: Dictionary = rep["income"]
+		var it := "Gold: wave %d" % int(I["base"])
+		for pr in [["boss", "boss"], ["interest", "interest"], ["cards", "economy cards"], ["kills", "plunder"]]:
+			if int(I[pr[0]]) > 0:
+				it += " + %s %d" % [pr[1], int(I[pr[0]])]
+		v.add_child(UIKit.label(it, 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	if not (rep.get("growth", []) as Array).is_empty():
+		var gl := UIKit.label("Growth: " + ", ".join(rep["growth"].slice(0, 6)), 13, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
+		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(gl)
+	if int(rep.get("repaired", 0)) > 0:
+		v.add_child(UIKit.label("Your engineers repair the palisade: camp +%d." % int(rep["repaired"]), 14, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
+	if not sids.is_empty():
+		var mvp: Dictionary = res[sids[0]]
+		v.add_child(UIKit.label("MVP: %s, %d damage, %d kills" % [mvp["name"], int(mvp["stat"]["dmg"]), int(mvp["kills"])], 15, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	if rep.has("premium"):
-		var pl := UIKit.label("The boss dropped a %s premium booster: Rare or better guaranteed." % db.deck_f[rep["premium"]]["name"], 16, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		var pl := UIKit.label("%s's defeat drops a premium booster: Rare or better guaranteed." % db.deck_f[rep["premium"]]["commander"], 16, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(pl)
 	var tsec := UIKit.section(v, "", "dark")
@@ -753,7 +767,7 @@ func _end_wave() -> void:
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 3)
 	tsec.add_child(grid)
-	for h in ["STACK", "TROOPS", "DAMAGE", "HEALED", "SHIELDED"]:
+	for h in ["STACK", "TROOPS", "DAMAGE", "HEALED", "KILLS"]:
 		grid.add_child(UIKit.label(h, 12, UIKit.DIM))
 	var n := 0
 	for sid in sids:
@@ -770,10 +784,7 @@ func _end_wave() -> void:
 		grid.add_child(UIKit.label("%d > %d" % [b0, b1], 14, UIKit.RED if b1 < b0 else UIKit.GREEN))
 		grid.add_child(UIKit.label(str(int(R["stat"]["dmg"])), 14, UIKit.GOLD))
 		grid.add_child(UIKit.label(str(int(R["stat"]["heal"])), 14, UIKit.GREEN if int(R["stat"]["heal"]) > 0 else UIKit.DIM))
-		grid.add_child(UIKit.label(str(int(R["stat"]["absorbed"])), 14, UIKit.BLUE if int(R["stat"]["absorbed"]) > 0 else UIKit.DIM))
-	var tl := UIKit.label("\n".join(lines.slice(0, 12)), 1, UIKit.DIM)
-	tl.visible = false
-	v.add_child(tl)
+		grid.add_child(UIKit.label(str(int(R["kills"])), 14, UIKit.INK))
 	var nb: Button
 	if run.state == "over":
 		nb = UIKit.button("See the result", _end_run, 22, Vector2(320, 58))
@@ -782,36 +793,140 @@ func _end_wave() -> void:
 	UIKit.style(nb, "primary")
 	nb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(nb)
-	Sound.sfx("victory" if run.camp > 0 else "defeat")
+	Sound.sfx("defeat" if fell else "victory")
 
 
 func _after_report() -> void:
 	_close_overlay()
 	_fit_camera()
 	_refresh()
-	if not run.pending.is_empty():
-		_open_pack_flow()
+	_open_shop()
 
 
 # ------------------------------------------------------------------ boosters
 func _open_pack_flow() -> void:
 	if run.pending.is_empty() or run.state != "plan" or overlay != null:
 		return
-	var p: Dictionary = run.pending[0]
-	if p["kind"] == "premium":
-		_reveal(run.open_pack())
+	_reveal(run.open_pack())
+
+
+# ------------------------------------------------------------------ the shop: boosters only
+func _open_shop() -> void:
+	if run.state != "plan":
 		return
-	var v := _overlay_panel("CHOOSE A BOOSTER", 900.0)
-	v.add_child(UIKit.label("%s tier. Open 4 cards, keep up to 2; the rest are discarded." % db.act["pack_tiers"][p["tier"]]["name"], 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	var v := _overlay_panel("WAR CAMP SHOP", 940.0)
+	var inc := run.income()
+	v.add_child(UIKit.label("Gold %d. Boosters only: pick the kind you need. Next wave pays about %d (interest %d of %d)." % [run.gold, int(inc["total"]),
+		int(inc["interest"]), int(inc["interest_cap"])], 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 12)
 	v.add_child(row)
-	var choices := run.pack_choices()
-	var tile_w := minf(250.0, (minf(900.0, get_viewport_rect().size.x - 60.0) - 60.0) / float(choices.size()))
-	for ch in choices:
-		var c: Dictionary = ch
-		row.add_child(_pack_tile(c, tile_w, func(): _close_overlay(); _reveal(run.open_pack(c))))
+	var tile_w := minf(250.0, (minf(940.0, get_viewport_rect().size.x - 60.0) - 60.0) / maxf(1.0, run.shop.size()))
+	for i in run.shop.size():
+		var e: Dictionary = run.shop[i]
+		var idx := i
+		var c := e.duplicate()
+		c["desc"] = "%s\n%s" % [e["desc"], "SOLD" if bool(e["sold"]) else "%d gold" % int(e["price"])]
+		var tile := _pack_tile(c, tile_w, func(): _buy(idx))
+		tile.disabled = bool(e["sold"]) or run.gold < int(e["price"])
+		if tile.disabled:
+			tile.modulate = Color(1, 1, 1, 0.5)
+		row.add_child(tile)
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.add_theme_constant_override("separation", 12)
+	v.add_child(brow)
+	var rc := run.reroll_cost()
+	var rb := UIKit.button("Reroll (%s)" % ("free" if rc == 0 else "%d gold" % rc), func(): if run.reroll(): Sound.sfx("coin"); _open_shop(), 18, Vector2(220, 54))
+	rb.disabled = run.gold < rc
+	brow.add_child(rb)
+	var cb := UIKit.style(UIKit.button("Continue", _leave_shop, 20, Vector2(260, 54)), "primary")
+	cb.name = "Continue"
+	brow.add_child(cb)
+
+
+func _buy(i: int) -> void:
+	if run.buy(i):
+		Sound.sfx("coin")
+		shop_after = true
+		_close_overlay()
+		_refresh()
+		# open the new booster straight away (after any older ones still waiting)
+		_open_pack_flow()
+
+
+func _leave_shop() -> void:
+	shop_after = false
+	_close_overlay()
+	_refresh()
+	_open_pack_flow()
+
+
+func _sell_selected() -> void:
+	if selected < 0:
+		return
+	var v := run.sell(selected)
+	if v > 0:
+		Sound.sfx("coin")
+		selected = -1
+		_changed()
+
+
+## The Styles & Gold panel: set progress (2/4/6) and the income breakdown for the next wave.
+func _army_text() -> String:
+	var t := ""
+	for S in run.sets():
+		var nxt := "" if int(S["next"]) < 0 else " (next at %d)" % int(S["next"])
+		var col := "#f2c860" if int(S["tier"]) > 0 else "#9a9488"
+		t += "[color=%s][b]%s[/b] %d%s[/color]\n" % [col, S["name"], int(S["n"]), nxt]
+	if t == "":
+		t = "[color=#9a9488]Field 2, 4 or 6 stacks of one style for its set bonus.[/color]\n"
+	var inc := run.income()
+	t += "Income: [b]+%d[/b] (wave %d" % [int(inc["total"]), int(inc["base"])]
+	if int(inc["boss"]) > 0:
+		t += ", boss %d" % int(inc["boss"])
+	t += ", interest %d/%d" % [int(inc["interest"]), int(inc["interest_cap"])]
+	if int(inc["cards"]) > 0:
+		t += ", cards %d" % int(inc["cards"])
+	t += ")"
+	return t
+
+
+## A stack's resolved numbers and how they were reached (the tally's breakdown).
+func _stack_text(s: Dictionary) -> String:
+	var c: Dictionary = s["card"]
+	var st := DeckCards.stats(db, c)
+	var cat := DeckCards.cat(db, c)
+	var stl := DeckCards.style(db, c)
+	var head := "%s (%s %s%s)" % [DeckCards.title(db, c), str(c["r"]).capitalize(), "" if stl == "" else db.deck_rec["styles"][stl]["name"] + " ",
+		db.deck_rec["cat_names"].get(cat, cat)]
+	var R: Dictionary = run.resolve()["stacks"].get(int(s["sid"]), {})
+	var t := head + "\n"
+	if R.is_empty():
+		t += "%d troops (benched). Each: ATK %s, HP %s." % [int(s["troops"]), DeckCardView._num(float(st["dmg"])), DeckCardView._num(float(st["hp"]))]
+	else:
+		t += "%d troops. Each: ATK %s, HP %s" % [int(R["troops"]), DeckCardView._num(float(R["atk"])), DeckCardView._num(float(R["hp"]))]
+		var parts: Array = []
+		for L in R["log"]:
+			var v := float(L["v"])
+			var tag := ("x%s" % DeckCardView._num(v)) if L["op"] == "mult" else ("+%s" % DeckCardView._num(v))
+			var who := ""
+			match str(L["k"]):
+				"buff":
+					who = DeckCards.title(db, run.stack(int(L["from"]))["card"])
+				"set":
+					who = str(db.deck_rec["styles"][L["style"]]["name"]) + " set"
+				"grow":
+					who = "veteran"
+				"keyword":
+					who = str(L["name"])
+			parts.append("%s %s (%s)" % [tag, str(L["stat"]).to_upper(), who])
+		if not parts.is_empty():
+			t += "\n" + ", ".join(parts)
+	if str(st["desc"]) != "":
+		t += "\n" + str(st["desc"])
+	return t
 
 
 ## A booster you can pick: its wrapper art, name and what's inside.
@@ -827,11 +942,11 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 	v.add_theme_constant_override("separation", 4)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
-	var wrap: String = {"monster": "wrapper_cursed", "army": "wrapper_warlord", "mixed": "wrapper_legend"}.get(c["kind"], "wrapper_crown")
+	var wrap: String = str(c.get("wrap", "wrapper_crown"))
 	var art := UIKit.tex_rect(UIKit.tex("res://assets/gen/packs/%s.png" % wrap), clampf(w / 72.0 * 0.55, 1.0, 2.0))
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if c["kind"] == "army":
-		var col: Array = db.deck_f[c["army"]]["colors"][0]
+	if str(c.get("style", "")) != "":
+		var col: Array = db.deck_rec["styles"][c["style"]]["colors"][0]
 		art.modulate = Color8(int(col[0]), int(col[1]), int(col[2])).lightened(0.35)
 	v.add_child(art)
 	var n := UIKit.label(str(c["name"]).to_upper(), 20, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
@@ -859,7 +974,7 @@ func _reveal(pk: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
 	var vs := get_viewport_rect().size
-	var scale := clampf((vs.x - 120.0) / 4.0 / 64.0, 1.2, 3.0)
+	var scale := clampf((vs.x - 120.0) / float(maxi(4, pk["offers"].size())) / 64.0, 1.0, 3.0)
 	var views: Array = []
 	for i in pk["offers"].size():
 		var cv := DeckCardView.new().setup(pk["offers"][i], scale, false)
@@ -902,9 +1017,11 @@ func _finish_pack(views: Array) -> void:
 	run.close_pack()
 	Sound.sfx("stamp")
 	_close_overlay()
-	_refresh()
+	_changed()
 	if not run.pending.is_empty():
 		_open_pack_flow()
+	elif shop_after:
+		_open_shop()
 
 
 # ------------------------------------------------------------------ overlays, menu, the end
@@ -912,7 +1029,7 @@ func _overlay_panel(title: String = "", width: float = 1100.0, title_col: Color 
 	_close_overlay()
 	overlay = Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ui.add_child(overlay)
+	top_ui.add_child(overlay)
 	overlay.add_child(UIKit.dimmer(0.72))
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -952,6 +1069,8 @@ func _close_overlay() -> void:
 	if overlay:
 		overlay.queue_free()
 		overlay = null
+	if field:
+		field.paused = false
 
 
 func _toast(t: String) -> void:
@@ -960,10 +1079,11 @@ func _toast(t: String) -> void:
 
 func _menu() -> void:
 	var v := _overlay_panel("PAUSED", 460.0)
+	field.paused = true
 	v.add_child(UIKit.label("Run seed %d" % run.seed, 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UIKit.style(UIKit.button("Resume", _close_overlay, 22), "primary"))
 	v.add_child(UIKit.button("Fullscreen", func(): UIKit.toggle_fullscreen(), 18, Vector2(0, 50)))
-	v.add_child(UIKit.style(UIKit.button("Abandon the run", func(): run.state = "over"; run.won_run = false; _end_run(), 18, Vector2(0, 50)), "danger"))
+	v.add_child(UIKit.style(UIKit.button("Abandon the run", func(): run.state = "over"; field.state = "done"; field.hud.visible = false; _end_run(), 18, Vector2(0, 50)), "danger"))
 	v.add_child(UIKit.label("You keep what the village earned so far.", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 
 
@@ -971,7 +1091,7 @@ func _end_run() -> void:
 	var out := Progress.finish_deck_run(db, Game.p["bpa"], run)
 	Game.save()
 	var v := _overlay_panel("VICTORY" if run.won_run else "THE RUN IS OVER", 760.0, Color(0.6, 1.2, 0.6) if run.won_run else Color(0.55, 0.55, 0.6))
-	var lines := ["Waves cleared: %d of %d" % [run.claimed.size(), int(db.deck_run["waves"])],
+	var lines := [("Campaign won! Endless waves survived: %d" % maxi(0, run.claimed.size() - int(db.deck_run["waves"]))) if run.won_run else "Waves cleared: %d of %d" % [run.claimed.size(), int(db.deck_run["waves"])],
 		"Troops lost along the way: %d. Enemies slain: %d." % [run.lost_total, run.kills_total],
 		"The village earns %d gold." % int(out["gold"])]
 	if int(out["residents"]) > 0:

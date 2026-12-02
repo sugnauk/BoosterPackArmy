@@ -1,211 +1,457 @@
 #!/usr/bin/env python3
-"""Procedural, original sound effects and ambient music loops for Booster Pack Army.
+"""Original, procedural sound for Booster Pack Army (no third-party samples).
 
-Everything is synthesised from sines, noise and plucked strings (Karplus-Strong), so there are
-no third-party samples. Usage: python3 tools/gen_audio.py   (writes assets/audio/*.wav)
+Usage: python3 tools/gen_audio.py        (needs numpy and scipy; writes assets/audio/*.wav)
+       python3 tools/gen_audio.py --check (prints peak / RMS / clipping / loop-seam for every file)
+
+Built to be clean: band-limited sources through proper biquad filters, click-free envelopes (every sound starts and ends
+at zero), a light reverb, gentle soft-clipping and a loudness target per sound instead of slamming everything to full
+scale. Effects are 44.1 kHz; music and ambient loops 32 kHz with crossfaded seams.
 """
 import os
+import sys
 import wave
 import numpy as np
+from scipy import signal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "audio")
-SR = 22050
-MSR = 16000  # music sample rate (smaller files for the web build)
-rng = np.random.default_rng(7)
+SR = 44100
+MSR = 32000
+rng = np.random.default_rng(11)
 
 
-def write(name, x, sr=SR):
+# ------------------------------------------------------------------ basics
+def t(dur, sr=SR):
+    return np.arange(int(dur * sr)) / sr
+
+
+def write(name, x, sr=SR, peak=0.5):
     x = np.asarray(x, dtype=np.float64)
-    peak = np.max(np.abs(x)) or 1.0
-    x = np.clip(x / peak * 0.85, -1, 1)
+    x = x - np.mean(x)
+    m = np.max(np.abs(x)) or 1.0
+    x = np.tanh(x / m * 1.15) / np.tanh(1.15) * peak  # gentle soft-clip to the target peak
+    n = len(x)
+    fade = min(int(0.004 * sr), n // 4)
+    if fade > 0:
+        x[:fade] *= np.linspace(0, 1, fade)
+        x[-fade:] *= np.linspace(1, 0, fade)
     os.makedirs(OUT, exist_ok=True)
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(sr)
-        w.writeframes((x * 32767).astype(np.int16).tobytes())
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
 
 
-def t(dur, sr=SR):
-    return np.arange(int(dur * sr)) / sr
+def write_loop(name, x, sr=MSR, peak=0.5, xf=1.0):
+    """A seamless loop: the tail crossfades into the head (equal power)."""
+    n = int(xf * sr)
+    a = np.linspace(0, np.pi / 2, n)
+    head = x[:n] * np.sin(a) + x[-n:] * np.cos(a)
+    y = np.concatenate([head, x[n:-n]])
+    y = y - np.mean(y)
+    m = np.max(np.abs(y)) or 1.0
+    y = np.tanh(y / m * 1.1) / np.tanh(1.1) * peak
+    os.makedirs(OUT, exist_ok=True)
+    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes((np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes())
 
 
-def env(n, a=0.005, r=0.2, sr=SR, total=None):
-    e = np.ones(n)
-    na = max(1, int(a * sr))
-    e[:na] = np.linspace(0, 1, na)
+def env(n, a=0.005, d=0.2, sr=SR, s=0.0, r=None):
+    """Attack, then exponential decay toward sustain s; optional release ramp at the end."""
     tt = np.arange(n) / sr
-    e *= np.exp(-tt / max(r, 1e-3))
+    e = np.minimum(1.0, tt / max(a, 1e-4))
+    dec = s + (1 - s) * np.exp(-np.maximum(0, tt - a) / max(d, 1e-4))
+    e = e * dec
+    if r:
+        nr = min(n, int(r * sr))
+        e[-nr:] *= np.linspace(1, 0, nr)
     return e
 
 
+def bq(x, kind, f, q=0.7, sr=SR):
+    f = min(f, sr * 0.45)
+    if kind == "lp":
+        b, a = signal.butter(2, f / (sr / 2), "low")
+    elif kind == "hp":
+        b, a = signal.butter(2, f / (sr / 2), "high")
+    else:
+        lo, hi = f / (1 + 0.5 / q), f * (1 + 0.5 / q)
+        b, a = signal.butter(2, [lo / (sr / 2), min(hi / (sr / 2), 0.99)], "band")
+    return signal.lfilter(b, a, x)
+
+
 def noise(n):
-    return rng.uniform(-1, 1, n)
+    return rng.standard_normal(n)
 
 
-def lowpass(x, k):
-    y = np.empty_like(x)
-    acc = 0.0
-    for i, v in enumerate(x):
-        acc += k * (v - acc)
-        y[i] = acc
-    return y
+def pink(n):
+    w = rng.standard_normal(n)
+    b = [0.049922035, -0.095993537, 0.050612699, -0.004408786]
+    a = [1, -2.494956002, 2.017265875, -0.522189400]
+    return signal.lfilter(b, a, w) * 3.0
 
 
-def pluck(freq, dur, sr=SR, bright=0.5):
+def brown(n):
+    x = np.cumsum(rng.standard_normal(n))
+    return bq(x - np.convolve(x, np.ones(512) / 512, "same"), "hp", 20) * 0.05
+
+
+def osc(freq, dur, kind="sine", sr=SR, vib=0.0, vib_rate=5.0):
+    tt = t(dur, sr)
+    f = np.broadcast_to(np.asarray(freq, dtype=np.float64), tt.shape) * (1 + vib * np.sin(2 * np.pi * vib_rate * tt))
+    ph = 2 * np.pi * np.cumsum(f) / sr
+    if kind == "sine":
+        return np.sin(ph)
+    if kind == "saw":  # band-limited-ish: a few harmonics
+        return sum(np.sin(ph * k) / k for k in range(1, 9))
+    if kind == "square":
+        return sum(np.sin(ph * k) / k for k in range(1, 12, 2))
+    if kind == "tri":
+        return sum(((-1) ** ((k - 1) // 2)) * np.sin(ph * k) / (k * k) for k in range(1, 12, 2))
+    return np.sin(ph)
+
+
+def fm_bell(f, dur, sr=SR, ratio=3.5, index=2.5, decay=1.2):
+    tt = t(dur, sr)
+    e = np.exp(-tt / decay)
+    mod = np.sin(2 * np.pi * f * ratio * tt) * index * np.exp(-tt / (decay * 0.5))
+    return np.sin(2 * np.pi * f * tt + mod) * e * np.minimum(1, tt / 0.003)
+
+
+def pluck(f, dur, sr=SR, bright=0.6, decay=0.996):
     n = int(dur * sr)
-    period = max(2, int(sr / freq))
-    buf = rng.uniform(-1, 1, period) * bright + lowpass(rng.uniform(-1, 1, period), 0.3) * (1 - bright)
-    out = np.empty(n)
-    for i in range(n):
-        out[i] = buf[i % period]
-        buf[i % period] = 0.996 * 0.5 * (buf[i % period] + buf[(i + 1) % period])
-    return out
+    p = max(2, int(round(sr / f)))
+    burst = np.zeros(n)
+    exc = bq(rng.uniform(-1, 1, p), "lp", 1500 + 5000 * bright, sr=sr)
+    burst[:p] = exc
+    a = np.zeros(p + 2)
+    a[0] = 1
+    a[p] = -decay * 0.5
+    a[p + 1] = -decay * 0.5
+    y = signal.lfilter([1.0], a, burst)
+    return y * np.minimum(1, np.arange(n) / (0.002 * sr))
 
 
-def sine(freq, dur, sr=SR):
-    return np.sin(2 * np.pi * freq * t(dur, sr))
+def formant(f0, dur, vowel="a", sr=SR, glide=0.0):
+    F = {"a": (800, 1150, 2900), "o": (450, 800, 2830), "e": (400, 1700, 2600), "u": (350, 600, 2700)}[vowel]
+    tt = t(dur, sr)
+    src = osc(f0 * (1 + glide * tt / max(dur, 1e-3)), dur, "saw", sr, vib=0.012, vib_rate=6)
+    return sum(bq(src, "bp", fv, q=6.0, sr=sr) * g for fv, g in zip(F, (1.0, 0.6, 0.25)))
+
+
+def reverb(x, sr=SR, mix=0.25, size=1.0):
+    out = np.zeros(len(x))
+    for d, g in ((0.0297, 0.77), (0.0371, 0.74), (0.0411, 0.72), (0.0437, 0.70)):
+        k = int(d * size * sr)
+        a = np.zeros(k + 1)
+        a[0] = 1
+        a[k] = -g
+        out += signal.lfilter([1.0], a, x)
+    for d, g in ((0.005, 0.7), (0.0017, 0.7)):
+        k = int(d * sr)
+        b = np.zeros(k + 1)
+        b[0] = -g
+        b[k] = 1
+        a = np.zeros(k + 1)
+        a[0] = 1
+        a[k] = -g
+        out = signal.lfilter(b, a, out)
+    out = bq(out, "lp", 5000, sr=sr)
+    return x * (1 - mix) + out * mix * 0.35
+
+
+def pad_to(x, n):
+    return np.pad(x, (0, max(0, n - len(x))))[:n]
 
 
 def note(m):
     return 440.0 * 2 ** ((m - 69) / 12.0)
 
 
-# ------------------------------------------------------------------ SFX
+# ------------------------------------------------------------------ effects
 def sfx():
-    # paper tear: band-limited noise bursts with a rising crackle
-    n = int(0.55 * SR)
-    x = noise(n) * env(n, 0.01, 0.25)
-    crack = (rng.random(n) < 0.02) * rng.uniform(0.5, 1.0, n)
-    write("tear", lowpass(x, 0.6) * 0.7 + crack * env(n, 0.001, 0.3))
-    write("flip", lowpass(noise(int(0.12 * SR)), 0.35) * env(int(0.12 * SR), 0.002, 0.04))
-    tt = t(1.6)
-    chime = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt * d) for f, d in ((1318, 2.0), (1760, 2.5), (2637, 3.5), (3520, 4.0)))
-    write("holo", chime * (1 - np.exp(-tt * 60)))
-    n = int(0.18 * SR)
-    write("hit", (lowpass(noise(n), 0.5) + sine(110, 0.18) * 0.8) * env(n, 0.001, 0.05))
-    tt = t(0.6)
-    write("death", np.sin(2 * np.pi * (220 * np.exp(-tt * 2)) * tt) * np.exp(-tt * 4) + lowpass(noise(len(tt)), 0.2) * np.exp(-tt * 6) * 0.5)
-    n = int(0.3 * SR)
-    write("dig", lowpass(noise(n), 0.15) * env(n, 0.01, 0.1) + (rng.random(n) < 0.01) * 0.6)
-    tt = t(0.5)
-    write("drum", np.sin(2 * np.pi * (90 * np.exp(-tt * 6) + 45) * tt) * np.exp(-tt * 7) + lowpass(noise(len(tt)), 0.4) * np.exp(-tt * 30) * 0.4)
-    tt = t(1.4)
-    fan = sum(np.sin(2 * np.pi * note(m) * tt) * (tt > i * 0.12) * np.exp(-(tt - i * 0.12).clip(0) * 2.5) for i, m in enumerate((60, 64, 67, 72)))
-    write("victory", fan)
-    tt = t(1.4)
-    write("defeat", sum(np.sin(2 * np.pi * note(m) * tt) * (tt > i * 0.2) * np.exp(-(tt - i * 0.2).clip(0) * 2) for i, m in enumerate((57, 55, 52))))
+    # UI: soft and short
     n = int(0.05 * SR)
-    write("click", sine(1800, 0.05) * env(n, 0.001, 0.012))
-    tt = t(0.4)
-    write("coin", (np.sin(2 * np.pi * 1975 * tt) + np.sin(2 * np.pi * 2637 * tt) * (tt > 0.07)) * np.exp(-tt * 9))
-    tt = t(1.8)
-    write("horn", (np.sin(2 * np.pi * 110 * tt) + 0.5 * np.sin(2 * np.pi * 220 * tt) + 0.2 * np.sin(2 * np.pi * 330 * tt)) * np.minimum(1, tt * 4) * np.exp(-tt * 1.2))
-    tt = t(1.0)
-    write("chime", (np.sin(2 * np.pi * 988 * tt) + np.sin(2 * np.pi * 1480 * tt) * 0.6) * np.exp(-tt * 3))
-    n = int(0.35 * SR)
-    write("whoosh", lowpass(noise(n), 0.08) * np.sin(np.linspace(0, np.pi, n)))
+    write("click", (osc(1250, 0.05) * 0.7 + osc(2500, 0.05) * 0.2) * env(n, 0.001, 0.009), peak=0.28)
+    n = int(0.09 * SR)
+    write("flip", bq(noise(n), "bp", 3200, 1.2) * env(n, 0.002, 0.025) + osc(180, 0.09) * env(n, 0.001, 0.02) * 0.6, peak=0.3)
+    n = int(0.5 * SR)
+    tear = bq(noise(n), "bp", 2400, 0.9) * (0.4 + 0.6 * np.abs(bq(noise(n), "lp", 30))) * env(n, 0.01, 0.2)
+    write("tear", tear, peak=0.35)
+    coin = fm_bell(1976, 0.5, ratio=2.0, index=1.2, decay=0.12)
+    c2 = np.concatenate([np.zeros(int(0.06 * SR)), fm_bell(2637, 0.44, ratio=2.0, index=1.0, decay=0.12)])
+    write("coin", pad_to(coin, len(c2)) + c2 * 0.8, peak=0.3)
+    write("chime", reverb(fm_bell(988, 1.2, ratio=2.0, index=1.5, decay=0.5) + fm_bell(1480, 1.2, ratio=2.0, index=1.0, decay=0.4) * 0.5), peak=0.33)
+    holo = np.zeros(int(1.6 * SR))
+    for i, m in enumerate((84, 88, 91, 96)):
+        b = fm_bell(note(m), 1.6 - i * 0.08, ratio=2.0, index=1.3, decay=0.45)
+        s = int(i * 0.08 * SR)
+        holo[s:s + len(b)] += b * 0.7
+    write("holo", reverb(holo, mix=0.35), peak=0.33)
+    n = int(0.22 * SR)
+    tt = t(0.22)
+    write("stamp", np.sin(2 * np.pi * np.cumsum(55 + 50 * np.exp(-tt * 30)) / SR) * env(n, 0.001, 0.06) + bq(noise(n), "lp", 900) * env(n, 0.001, 0.015) * 0.5, peak=0.42)
+    # combat: sword clashes (inharmonic metal partials), three variants
+    for k, parts in enumerate(((1180, 2870, 4130), (1340, 3120, 4560), (990, 2650, 3790))):
+        n = int(0.3 * SR)
+        tt = t(0.3)
+        metal = sum(np.sin(2 * np.pi * f * tt + rng.uniform(0, 6)) * np.exp(-tt * (12 + i * 6)) * (0.9 ** i) for i, f in enumerate(parts))
+        hit = metal * 0.6 + bq(noise(n), "bp", 1800, 1.0) * env(n, 0.0005, 0.012) * 0.8 + osc(140, 0.3) * env(n, 0.001, 0.03) * 0.5
+        write("hit_%d" % (k + 1), hit, peak=0.4)
+        if k == 0:
+            write("hit", hit, peak=0.4)
     n = int(0.25 * SR)
-    write("stamp", (sine(70, 0.25) + lowpass(noise(n), 0.5) * 0.6) * env(n, 0.001, 0.06))
-    n = int(0.8 * SR)
-    write("splash", lowpass(noise(n), 0.4) * env(n, 0.005, 0.25))
-    n = int(1.2 * SR)
-    crowd = sum(lowpass(noise(n), 0.05 + 0.02 * k) * np.sin(np.linspace(0, np.pi, n)) for k in range(4))
-    write("cheer", crowd + sine(392, 1.2) * 0.1 * np.sin(np.linspace(0, np.pi, n)))
-    # footsteps
-    for name, k, ln in (("step_grass", 0.25, 0.08), ("step_snow", 0.12, 0.12), ("step_sand", 0.18, 0.1), ("step_stone", 0.6, 0.05)):
+    write("shield", osc(170, 0.25) * env(n, 0.001, 0.05) + bq(noise(n), "bp", 700, 1.5) * env(n, 0.001, 0.03) * 0.8
+          + np.sin(2 * np.pi * 2100 * t(0.25)) * np.exp(-t(0.25) * 25) * 0.25, peak=0.4)
+    n = int(0.2 * SR)
+    tt = t(0.2)
+    sweep = bq(noise(n), "bp", 2500, 1.0) * np.exp(-tt * 14)
+    write("arrow", sweep * 0.6 + osc(900 * np.exp(-tt * 3), 0.2) * env(n, 0.002, 0.03) * 0.3, peak=0.26)
+    write("death", formant(130, 0.32, "o", glide=-0.35) * env(int(0.32 * SR), 0.01, 0.15), peak=0.3)
+    write("king_hurt", formant(115, 0.28, "a", glide=-0.25) * env(int(0.28 * SR), 0.005, 0.12), peak=0.42)
+    n = int(0.6 * SR)
+    tt = t(0.6)
+    kick = np.sin(2 * np.pi * np.cumsum(44 + 60 * np.exp(-tt * 18)) / SR) * env(n, 0.001, 0.25)
+    skin = bq(noise(n), "bp", 260, 1.5) * env(n, 0.001, 0.07) * 0.5
+    write("drum", reverb(kick + skin, mix=0.2), peak=0.48)
+    # brass horn: harmonics with vibrato, a slow swell, filtered
+    tt = t(1.9)
+    n = len(tt)
+    brass = osc(110, 1.9, "saw", vib=0.006, vib_rate=5.2) + osc(110 * 1.003, 1.9, "saw") * 0.6
+    brass = bq(brass, "lp", 900 + 1400 * np.minimum(1, tt[-1]), q=0.8)
+    write("horn", reverb(brass * env(n, 0.18, 2.0, s=0.7, r=0.5), mix=0.3), peak=0.45)
+    a = osc(note(50), 0.45, "saw", vib=0.005) * env(int(0.45 * SR), 0.05, 1, s=0.8, r=0.1)
+    b = osc(note(57), 0.9, "saw", vib=0.008) * env(int(0.9 * SR), 0.05, 1, s=0.8, r=0.4)
+    write("charge", reverb(bq(np.concatenate([a, b]), "lp", 1800), mix=0.3), peak=0.45)
+    al = np.zeros(int(1.2 * SR))
+    for s in (0.0, 0.45):
+        bl = fm_bell(660, 0.75, ratio=1.4, index=2.0, decay=0.35)
+        i0 = int(s * SR)
+        al[i0:i0 + len(bl)] += bl
+    write("alarm", reverb(al), peak=0.4)
+    tt = t(1.4)
+    n = len(tt)
+    growl = formant(72, 1.4, "o", glide=-0.2) * (1 + 0.4 * np.sin(2 * np.pi * 23 * tt)) + bq(noise(n), "bp", 350, 1.0) * 0.4
+    write("boss_roar", reverb(growl * env(n, 0.08, 0.9, r=0.3), mix=0.35), peak=0.5)
+    n = int(0.32 * SR)
+    tt = t(0.32)
+    wh = bq(noise(n), "bp", 900, 1.2) * np.sin(np.pi * tt / 0.32) ** 2
+    write("whoosh", wh, peak=0.2)
+    # stings
+    fan = np.zeros(int(2.0 * SR))
+    for i, m in enumerate((60, 64, 67, 72)):
+        s = int(i * 0.14 * SR)
+        x = bq(osc(note(m), 2.0 - i * 0.14, "saw", vib=0.004), "lp", 2200) * env(int((2.0 - i * 0.14) * SR), 0.02, 0.9, s=0.3, r=0.3)
+        fan[s:s + len(x)] += x
+    write("victory", reverb(fan, mix=0.3), peak=0.42)
+    dfe = np.zeros(int(2.2 * SR))
+    for i, m in enumerate((57, 55, 52, 45)):
+        s = int(i * 0.3 * SR)
+        x = bq(osc(note(m), 2.2 - i * 0.3, "saw"), "lp", 1100) * env(int((2.2 - i * 0.3) * SR), 0.05, 0.8, s=0.2, r=0.3)
+        dfe[s:s + len(x)] += x
+    write("defeat", reverb(dfe, mix=0.35), peak=0.4)
+    n = int(1.4 * SR)
+    crowd = sum(formant(rng.uniform(150, 260), 1.4, rng.choice(["a", "o", "e"]), glide=rng.uniform(-0.1, 0.2)) for _ in range(10))
+    write("cheer", reverb(crowd * np.sin(np.pi * t(1.4) / 1.4) ** 1.5, mix=0.4), peak=0.35)
+    tt = t(3.0)
+    sw = sum(bq(osc(note(m), 3.0, "saw"), "lp", 1600) for m in (62, 66, 69, 74)) * np.minimum(1, tt / 1.2) * np.exp(-np.maximum(0, tt - 1.6) * 2)
+    write("swell", reverb(sw, mix=0.35), peak=0.4)
+    n = int(0.6 * SR)
+    write("splash", bq(noise(n), "bp", 1200, 0.8) * env(n, 0.005, 0.18), peak=0.3)
+    n = int(0.25 * SR)
+    write("dig", bq(noise(n), "lp", 700) * env(n, 0.003, 0.06), peak=0.3)
+    for name, f, ln in (("step_grass", 700, 0.07), ("step_snow", 1100, 0.1), ("step_sand", 900, 0.08), ("step_stone", 1600, 0.05)):
         n = int(ln * SR)
-        write(name, lowpass(noise(n), k) * env(n, 0.002, ln / 3))
-    # loops
-    n = int(4.0 * SR)
-    fire = lowpass(noise(n), 0.04) * 0.6 + (rng.random(n) < 0.004) * rng.uniform(-1, 1, n)
-    write("loop_fire", fire)
-    write("loop_rain", lowpass(noise(n), 0.5) * 0.5 + lowpass(noise(n), 0.05) * 0.5)
-    write("loop_wind", lowpass(noise(n), 0.015) * (0.6 + 0.4 * np.sin(np.linspace(0, 4 * np.pi, n))))
+        write(name, bq(noise(n), "bp", f, 1.2) * env(n, 0.002, ln / 4), peak=0.18)
+    # battle cries: four voices, played at the king's pitch
+    for k, (f0, vow, gl, dur) in enumerate(((150, "a", 0.25, 0.7), (190, "o", -0.15, 0.6), (120, "a", 0.1, 0.9), (210, "e", 0.35, 0.55))):
+        n = int(dur * SR)
+        cry = formant(f0, dur, vow, glide=gl) * env(n, 0.03, dur * 0.7, s=0.3, r=0.12)
+        write("cry_%d" % k, reverb(cry, mix=0.3), peak=0.45)
+    # ambient loops: soft textures, no hiss
+    n = int(8.0 * MSR)
+    rumble = bq(brown(n), "lp", 160, sr=MSR) * 2.0
+    crack = np.zeros(n)
+    for i in rng.integers(0, n - 400, 70):
+        c = bq(rng.uniform(-1, 1, 300), "bp", rng.uniform(1500, 3500), 2.0, sr=MSR) * np.exp(-np.arange(300) / 40)
+        crack[i:i + 300] += c * rng.uniform(0.2, 0.7)
+    write_loop("loop_fire", rumble + crack * 0.5, peak=0.3)
+    rain = bq(pink(n), "bp", 1400, 0.5, sr=MSR) * 0.5 + bq(pink(n), "lp", 400, sr=MSR) * 0.4
+    write_loop("loop_rain", rain, peak=0.25)
+    wind = bq(brown(n), "lp", 450, sr=MSR) * (0.6 + 0.4 * np.sin(np.linspace(0, 4 * np.pi, n)))
+    write_loop("loop_wind", wind, peak=0.25)
 
 
 # ------------------------------------------------------------------ music
-def pad(freqs, dur, sr=MSR, lfo=0.1):
-    tt = t(dur, sr)
-    x = sum(np.sin(2 * np.pi * f * tt + 0.3 * np.sin(2 * np.pi * lfo * tt)) + 0.5 * np.sin(2 * np.pi * f * 1.003 * tt) for f in freqs)
-    fade = np.minimum(1, np.minimum(tt / 1.0, (dur - tt) / 1.0)).clip(0)
-    return x * fade / len(freqs)
+class Song:
+    def __init__(self, bpm, bars, beats=4, sr=MSR):
+        self.sr = sr
+        self.beat = 60.0 / bpm
+        self.n = int(bars * beats * self.beat * sr)
+        self.out = np.zeros(self.n + sr * 3)
+        self.bars = bars
+        self.beats = beats
+
+    def put(self, x, at_beats, gain=1.0):
+        s = int(at_beats * self.beat * self.sr)
+        e = min(len(self.out), s + len(x))
+        self.out[s:e] += x[:e - s] * gain
+
+    def done(self, name, verb=0.25, peak=0.55):
+        y = reverb(self.out, self.sr, mix=verb, size=1.2)
+        # wrap the reverb tail onto the start, then crossfade the seam
+        tail = y[self.n:]
+        y = y[:self.n].copy()
+        y[:len(tail)] += tail
+        write_loop(name, np.concatenate([y, y[:int(0.6 * self.sr)]]), self.sr, peak=peak, xf=0.6)
 
 
-def music(name, root, scale, chords, bpm, voice="pluck", extra=None, dur=16.0):
-    sr = MSR
+def chord(root, scale, deg):
+    return [root + scale[(deg + k) % len(scale)] + 12 * ((deg + k) // len(scale)) for k in (0, 2, 4)]
+
+
+def inst(kind, m, dur, sr=MSR):
+    f = note(m)
     n = int(dur * sr)
-    out = np.zeros(n)
-    beat = 60.0 / bpm
-    bar = dur / len(chords)
-    for ci, ch in enumerate(chords):
-        freqs = [note(root + scale[(ch + k) % len(scale)] + 12 * ((ch + k) // len(scale))) for k in (0, 2, 4)]
-        seg = pad([f / 2 for f in freqs], bar + 1.0, sr) * 0.5
-        s0 = int(ci * bar * sr)
-        e0 = min(n, s0 + len(seg))
-        out[s0:e0] += seg[:e0 - s0]
-        steps = int(bar / beat)
-        for k in range(steps):
-            if voice == "pluck" and rng.random() < 0.7:
-                f = freqs[rng.integers(0, 3)] * (2 if rng.random() < 0.4 else 1)
-                p = pluck(f, beat * 2.5, sr, 0.6) * 0.35
-            elif voice == "bell" and rng.random() < 0.35:
-                f = freqs[rng.integers(0, 3)] * 2
-                tt = t(beat * 3, sr)
-                p = (np.sin(2 * np.pi * f * tt) + 0.4 * np.sin(2 * np.pi * f * 2.76 * tt)) * np.exp(-tt * 2.5) * 0.25
-            elif voice == "drone":
-                continue
-            else:
-                continue
-            st = s0 + int(k * beat * sr)
-            en = min(n, st + len(p))
-            out[st:en] += p[:en - st]
-    if extra == "waves":
-        out += lowpass(noise(n), 0.02) * (0.5 + 0.5 * np.sin(np.linspace(0, 6 * np.pi, n))) * 0.8
-    elif extra == "drums":
-        for k in range(int(dur / beat)):
-            st = int(k * beat * sr)
-            tt = t(0.4, sr)
-            hit = np.sin(2 * np.pi * (80 * np.exp(-tt * 6) + 40) * tt) * np.exp(-tt * 8) * (0.9 if k % 4 == 0 else 0.45)
-            en = min(n, st + len(hit))
-            out[st:en] += hit[:en - st]
-    elif extra == "anvil":
-        for k in range(0, int(dur / beat), 4):
-            st = int(k * beat * sr)
-            tt = t(0.8, sr)
-            hit = (np.sin(2 * np.pi * 1200 * tt) + np.sin(2 * np.pi * 1730 * tt)) * np.exp(-tt * 6) * 0.15
-            en = min(n, st + len(hit))
-            out[st:en] += hit[:en - st]
-    # seamless loop: crossfade the tail into the head
-    xf = int(0.8 * sr)
-    out[:xf] = out[:xf] * np.linspace(0, 1, xf) + out[-xf:] * np.linspace(1, 0, xf)
-    write(name, out[:-xf], sr)
+    if kind == "lute":
+        return pluck(f, dur, sr, 0.55) * 0.8
+    if kind == "bell":
+        return fm_bell(f, dur, sr, ratio=2.0, index=1.4, decay=dur * 0.45) * 0.6
+    if kind == "pad":
+        x = sum(bq(osc(f * d, dur, "saw", sr), "lp", 900, sr=sr) for d in (1.0, 1.006, 0.994)) / 3
+        return x * env(n, dur * 0.3, 10, sr=sr, s=1.0, r=dur * 0.3)
+    if kind == "choir":
+        x = sum(formant(f * d, dur, "a", sr) for d in (1.0, 1.005, 0.996)) / 3
+        return x * env(n, dur * 0.35, 10, sr=sr, s=1.0, r=dur * 0.3) * 1.5
+    if kind == "bass":
+        return bq(osc(f, dur, "saw", sr), "lp", 400, sr=sr) * env(n, 0.01, dur * 0.6, sr=sr, s=0.5, r=0.05)
+    if kind == "brass":
+        return bq(osc(f, dur, "saw", sr, vib=0.005), "lp", 1500, sr=sr) * env(n, 0.06, 1.0, sr=sr, s=0.75, r=0.08)
+    if kind == "lead":
+        return bq(osc(f, dur, "square", sr, vib=0.006), "lp", 2200, sr=sr) * env(n, 0.02, 0.5, sr=sr, s=0.6, r=0.06) * 0.6
+    if kind == "flute":
+        return bq(osc(f, dur, "tri", sr, vib=0.01), "lp", 3000, sr=sr) * env(n, 0.06, 1.0, sr=sr, s=0.8, r=0.1)
+    if kind == "arp":
+        return bq(osc(f, dur, "square", sr), "lp", 1800 + 1200 * rng.random(), sr=sr) * env(n, 0.003, dur * 0.4, sr=sr) * 0.5
+    return osc(f, dur, "sine", sr)
+
+
+def drum(kind, sr=MSR):
+    if kind == "kick":
+        tt = t(0.5, sr)
+        return np.sin(2 * np.pi * np.cumsum(46 + 70 * np.exp(-tt * 22)) / sr) * env(len(tt), 0.001, 0.22, sr=sr)
+    if kind == "taiko":
+        tt = t(0.8, sr)
+        return (np.sin(2 * np.pi * np.cumsum(62 + 40 * np.exp(-tt * 10)) / sr) + bq(noise(len(tt)), "bp", 220, 2.0, sr=sr) * 0.3) * env(len(tt), 0.001, 0.3, sr=sr)
+    if kind == "snare":
+        n = int(0.3 * sr)
+        return bq(noise(n), "bp", 1800, 0.8, sr=sr) * env(n, 0.001, 0.07, sr=sr) * 0.6 + osc(190, 0.3, sr=sr) * env(n, 0.001, 0.04, sr=sr) * 0.4
+    if kind == "frame":
+        n = int(0.35 * sr)
+        return bq(noise(n), "bp", 420, 2.5, sr=sr) * env(n, 0.001, 0.06, sr=sr) + osc(110, 0.35, sr=sr) * env(n, 0.001, 0.08, sr=sr) * 0.5
+    if kind == "shaker":
+        n = int(0.12 * sr)
+        return bq(noise(n), "hp", 5000, sr=sr) * env(n, 0.005, 0.03, sr=sr) * 0.25
+    if kind == "tom":
+        tt = t(0.5, sr)
+        return np.sin(2 * np.pi * np.cumsum(95 + 40 * np.exp(-tt * 12)) / sr) * env(len(tt), 0.001, 0.2, sr=sr)
+    return np.zeros(10)
+
+
+def song(name, root, scale, prog, bpm, lead, comp, kit, bass=True, bars_per=2, melody_density=0.55, verb=0.25, peak=0.5, extra=None):
+    S = Song(bpm, len(prog) * bars_per)
+    bt = S.beats
+    rng_m = np.random.default_rng(abs(hash(name)) % 1000)
+    for ci, deg in enumerate(prog):
+        ch = chord(root, scale, deg)
+        bar0 = ci * bars_per * bt
+        span = bars_per * bt * S.beat
+        if comp:
+            for m in ch:
+                S.put(inst(comp, m, span + 0.5), bar0, 0.22)
+        if bass:
+            for k in range(bars_per * bt // 2):
+                S.put(inst("bass", ch[0] - 12, S.beat * 1.9), bar0 + k * 2, 0.5)
+        # melody: a stepwise line on chord tones
+        pos = 0.0
+        last = ch[2] + 12
+        while pos < bars_per * bt and lead:
+            dur = rng_m.choice([0.5, 1.0, 1.0, 1.5, 2.0])
+            if rng_m.random() < melody_density:
+                cand = [m + 12 for m in ch] + [root + 12 + s for s in scale]
+                cand.sort(key=lambda m: abs(m - last) + rng_m.random() * 3)
+                last = cand[0]
+                S.put(inst(lead, last, dur * S.beat + 0.3), bar0 + pos, 0.32)
+            pos += dur
+    for b in range(S.bars):
+        for k, (kind, beats, gain) in enumerate(kit):
+            for bb in beats:
+                S.put(drum(kind), b * bt + bb, gain)
+    if extra:
+        extra(S)
+    S.done(name, verb=verb, peak=peak)
 
 
 def all_music():
+    major = [0, 2, 4, 5, 7, 9, 11]
     dorian = [0, 2, 3, 5, 7, 9, 10]
     aeolian = [0, 2, 3, 5, 7, 8, 10]
-    penta = [0, 2, 4, 7, 9]
     phryg = [0, 1, 3, 5, 7, 8, 10]
-    lydian = [0, 2, 4, 6, 7, 9, 11]
-    major = [0, 2, 4, 5, 7, 9, 11]
-    music("music_marsh", 57, dorian, [0, 3, 4, 0], 84, "pluck")
-    music("music_frost", 50, aeolian, [0, 5, 3, 4], 60, "bell")
-    music("music_steppe", 52, penta, [0, 2, 3, 0], 96, "pluck", "drums")
-    music("music_kiln", 45, phryg, [0, 1, 0, 6], 72, "pluck", "anvil")
-    music("music_tide", 60, lydian, [0, 1, 4, 3], 70, "bell", "waves")
-    music("music_crown", 43, [0, 1, 6, 7, 8], [0, 1, 2, 1], 50, "bell")
-    music("music_night", 50, aeolian, [0, 5, 0, 3], 48, "bell")
-    music("music_village", 55, major, [0, 3, 4, 0], 80, "pluck")
-    music("music_battle", 50, aeolian, [0, 5, 6, 4], 120, "pluck", "drums", dur=12.0)
-    # leader reveal swell (one shot)
-    tt = t(3.0, MSR)
-    sw = sum(np.sin(2 * np.pi * note(m) * tt) for m in (62, 66, 69, 74, 78)) * np.minimum(1, tt / 1.2) * np.exp(-np.maximum(0, tt - 1.6) * 2)
-    write("swell", sw, MSR)
+    penta = [0, 3, 5, 7, 10]
+    song("music_village", 55, major, [0, 3, 4, 0, 5, 3, 4, 4], 88, "lute", "pad", [("frame", [0, 2], 0.25), ("shaker", [1, 3], 0.5)], melody_density=0.6)
+    song("music_night", 50, aeolian, [0, 5, 3, 4], 60, "bell", "pad", [], bass=False, melody_density=0.35, verb=0.4, peak=0.42)
+    song("music_plan", 50, dorian, [0, 3, 0, 4, 5, 3, 4, 0], 72, "bell", "pad", [("frame", [0], 0.25)], melody_density=0.4, verb=0.35, peak=0.45)
+    song("music_battle_hist", 50, aeolian, [0, 5, 6, 4, 0, 5, 3, 4], 118, "brass", "pad",
+         [("taiko", [0, 2.5], 0.6), ("snare", [1, 3], 0.35), ("frame", [1.5, 3.5], 0.3)], melody_density=0.6)
+    song("music_battle_pre", 45, penta, [0, 2, 0, 3, 0, 2, 4, 3], 108, "flute", "choir",
+         [("taiko", [0, 1.5, 2, 3], 0.55), ("tom", [2.5, 3.5], 0.4), ("shaker", [0.5, 1, 2.5, 3], 0.6)], melody_density=0.45)
+    song("music_battle_myth", 52, dorian, [0, 4, 3, 0, 5, 4, 6, 4], 100, "bell", "choir",
+         [("taiko", [0, 2], 0.55), ("snare", [3], 0.3), ("frame", [1, 1.5, 3.5], 0.3)], melody_density=0.55, verb=0.4)
+
+    def arps(S):
+        for b in range(S.bars):
+            for k in range(8):
+                S.put(inst("arp", 57 + [0, 3, 7, 12, 15, 12, 7, 3][k], S.beat * 0.45), b * 4 + k * 0.5, 0.35)
+    song("music_battle_future", 45, aeolian, [0, 5, 3, 4, 0, 6, 5, 4], 128, "lead", "pad",
+         [("kick", [0, 1, 2, 3], 0.55), ("snare", [1, 3], 0.4), ("shaker", [0.5, 1.5, 2.5, 3.5], 0.5)], melody_density=0.5, extra=arps)
+    song("music_boss", 47, phryg, [0, 1, 0, 6, 0, 1, 3, 1], 138, "brass", "choir",
+         [("taiko", [0, 0.5, 2, 2.5], 0.6), ("snare", [1, 3], 0.4), ("tom", [3.5], 0.4)], melody_density=0.65, verb=0.3, peak=0.55)
+    # "music_battle" (used by the raid) is an alias of music_battle_hist in scripts/core/sound.gd
+
+
+def check():
+    import glob
+    bad = 0
+    for f in sorted(glob.glob(os.path.join(OUT, "*.wav"))):
+        with wave.open(f) as w:
+            sr = w.getframerate()
+            x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16) / 32767.0
+        peak = np.max(np.abs(x))
+        rms = np.sqrt(np.mean(x ** 2))
+        clip = int(np.sum(np.abs(x) > 0.99))
+        seam = abs(x[0] - x[-1])
+        loop = os.path.basename(f).startswith(("loop_", "music_"))
+        flag = clip > 0 or (loop and seam > 0.05) or (not loop and (abs(x[0]) > 0.01 or abs(x[-1]) > 0.01))
+        bad += 1 if flag else 0
+        print("%-24s %5d Hz  %5.1fs  peak %.2f  rms %.3f  clip %d  seam %.3f %s" % (os.path.basename(f), sr, len(x) / sr, peak, rms, clip, seam, "BAD" if flag else ""))
+    print("problems:", bad)
+    return bad
 
 
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        sys.exit(1 if check() else 0)
+    for old in ("music_marsh", "music_frost", "music_steppe", "music_kiln", "music_tide", "music_crown"):
+        for ext in (".wav", ".wav.import"):
+            p = os.path.join(OUT, old + ext)
+            if os.path.exists(p):
+                os.remove(p)
     sfx()
     all_music()
+    check()
     print("audio written to", OUT)

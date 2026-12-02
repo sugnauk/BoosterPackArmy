@@ -72,8 +72,69 @@ ARCH = {
  "nanite":      dict(hp=6, dmg=2, iv=0.8, rng=1, n=14, role="front", body="robot", fx=[{"k": "replicate", "v": 0.15}]),
  "supersoldier":dict(hp=22, dmg=6, iv=0.9, rng=2, n=5, role="front", body="robot", look={"weapon": "gun"}),
  "alien":       dict(hp=6, dmg=2, iv=0.6, rng=1, n=26, role="front", body="alien"),
+ # category templates (brawlers fight with fists, supports drum or chant; see CATS below)
+ "brawler":     dict(hp=12, dmg=3, iv=0.8, rng=0, n=10, role="front", body="soldier", look={"weapon": "fist"}),
+ "drummer":     dict(hp=9, dmg=1, iv=1.2, rng=1, n=5, role="back", body="soldier", look={"weapon": "drum"}),
+ "standard":    dict(hp=10, dmg=1, iv=1.2, rng=1, n=5, role="back", body="soldier", look={"weapon": "banner"}),
+ "cave_fist":   dict(hp=12, dmg=3, iv=0.8, rng=0, n=10, role="front", body="caveman", look={"weapon": "fist"}),
+ "cave_spear":  dict(hp=9, dmg=3, iv=1.0, rng=2, n=9, role="front", body="caveman", look={"weapon": "spear"}),
+ "shaman":      dict(hp=8, dmg=1, iv=1.3, rng=1, n=4, role="back", body="caveman", look={"weapon": "staff"}),
+ "oracle":      dict(hp=8, dmg=1, iv=1.3, rng=1, n=4, role="back", body="soldier", look={"weapon": "staff", "helm": "halo"}),
+ "bot_fist":    dict(hp=14, dmg=3, iv=0.8, rng=0, n=9, role="front", body="robot", look={"weapon": "fist"}),
+ "laser":       dict(hp=8, dmg=3, iv=1.1, rng=4, n=8, role="back", body="robot", look={"weapon": "gun"}),
+ "relay_drone": dict(hp=6, dmg=1, iv=1.2, rng=1, n=4, role="back", body="drone"),
  "titan":       dict(hp=160, dmg=20, iv=2.4, rng=2, n=1, role="front", body="titan", fx=[{"k": "splash", "r": 1}, {"k": "regen", "v": 0.02}]),
 }
+
+# ------------------------------------------------------------------ categories
+# brawler (fists, claws, clubs), reach (spears, swords), ranged, support (buffs its own wave before the battle), elite
+CATS = ["brawler", "reach", "ranged", "support", "elite"]
+CAT_OF = {}
+for _c, _l in {
+    "brawler": "brawler cave_fist bot_fist club sabretooth raptor arthropod alien nanite monk beastman jackal bear berserker",
+    "reach": "infantry axe spear pike shield naval divine undead triton cyborg robot plasma flail supersoldier cave_spear",
+    "ranged": "archer crossbow slinger gunner horse_archer hunter mage drone valkyrie laser",
+    "support": "drummer standard shaman oracle relay_drone",
+    "elite": "elite cavalry heavy_cav knight camel elephant chariot siege cannon wagon mammoth trex sauropod stego trike ankylo rhino cyclops hound tank titan",
+}.items():
+    for _a in _l.split():
+        CAT_OF[_a] = _c
+assert all(a in CAT_OF for a in ARCH), [a for a in ARCH if a not in CAT_OF]
+# the army's own names for slots its signature units don't fill ({s} = the army's short name)
+TEMPLATE = {
+ "historical": {"brawler": ("{s} Brawlers", "brawler"), "reach": ("{s} Spearmen", "spear"), "ranged": ("{s} Skirmishers", "slinger"),
+                "support": ("{s} War Drummers", "drummer"), "elite": ("{s} Champions", "elite")},
+ "prehistoric": {"brawler": ("{s} Bruisers", "cave_fist"), "reach": ("{s} Spear Band", "cave_spear"), "ranged": ("{s} Stone Hunters", "hunter"),
+                 "support": ("{s} Shaman", "shaman"), "elite": ("{s} Cave Bear", "bear")},
+ "myth": {"brawler": ("{s} Beastmen", "beastman"), "reach": ("{s} Guardians", "divine"), "ranged": ("{s} Sorcerers", "mage"),
+          "support": ("{s} Oracle", "oracle"), "elite": ("{s} Giant", "cyclops")},
+ "future": {"brawler": ("{s} Shock Troops", "bot_fist"), "reach": ("{s} Enforcers", "cyborg"), "ranged": ("{s} Riflemen", "laser"),
+            "support": ("{s} Relay Drone", "relay_drone"), "elite": ("{s} Battle Tank", "tank")},
+}
+# shared basics per era: the rank and file every army of that era brings (tinted in the army's colours)
+BASICS = {
+ "historical": [("Levy Brawler", "brawler"), ("Levy Spearman", "spear"), ("Levy Archer", "archer"), ("Levy Drummer", "drummer")],
+ "prehistoric": [("Tribesman", "cave_fist"), ("Spear Tribesman", "cave_spear"), ("Stone Thrower", "hunter"), ("Tribal Drummer", "shaman")],
+ "myth": [("Thrall", "beastman"), ("Thrall Spearman", "triton"), ("Thrall Archer", "archer"), ("Thrall Chanter", "oracle")],
+ "future": [("Patrol Bot", "bot_fist"), ("Security Bot", "robot"), ("Gun Drone", "drone"), ("Relay Drone", "relay_drone")],
+}
+
+
+def five(era, s, units):
+    """Exactly one unit per category: the signature units take their own slot (or elite, then brawler); era templates fill the rest."""
+    slot = {}
+    for (un, arch) in units:
+        c = CAT_OF[arch]
+        for want in (c, "elite", "brawler", "reach", "ranged"):
+            if want not in slot:
+                slot[want] = (un, arch, True)
+                break
+    for c in CATS:
+        if c not in slot:
+            nm, arch = TEMPLATE[era][c]
+            slot[c] = (nm.format(s=s), arch, False)
+    return [(c,) + slot[c] for c in CATS]
+
 
 # ------------------------------------------------------------------ faction mechanics (signature effects)
 MECH = {
@@ -241,6 +302,8 @@ PATTERN = {
  "myth": ["{s} Followers", "{s} Initiates", "{u} Band", "Chosen of {c}", "{c}'s Host", "Immortal {s}", "Holographic {c}'s Host"],
  "future": ["{s} Prototypes", "{s} Units", "{u} Squadron", "{s} Elite", "{c}'s Fleet", "Ascended {s}", "Holographic {c}'s Fleet"],
 }
+WAVE_ORDER = ["neanderthal", "sabretooth", "bronzeage", "sumer", "egypt", "hittite", "kush", "mammoth", "assyria", "babylon", "persia", "iceage", "maurya", "epirus", "sparta", "seleucid", "han", "gaul", "shuhan", "macedon", "caowei", "goguryeo", "huns", "byzantium", "qin", "tibet", "tang", "viking", "chola", "carthage", "khmer", "hre", "ayyubid", "templar", "rome", "daiviet", "mamluk", "scotland", "mali", "mongol", "majapahit", "timurid", "teutonic", "hussite", "england", "france", "wallachia", "songhai", "inca", "ottoman", "swiss", "blackarmy", "aztec", "tercios", "oda", "mughal", "burma", "takeda", "joseon", "tokugawa", "ming", "siam", "mapuche", "sweden", "poland", "maratha", "prussia", "russia", "gurkha", "grandearmee", "zulu", "britain", "sikh", "comanche", "ethiopia", "raptors", "primordial", "ceratopsian", "jurassic", "cretaceous", "troy", "achaea", "camelot", "monkey", "olympian", "atlantis", "lanka", "asgard", "duat", "underworld", "cyberlegion", "autonomous", "genetic", "martian", "solar", "nanite", "interstellar", "hive", "chrono", "machine"]
+
 QUAL = {"common": (1.3, 0.85), "uncommon": (1.15, 1.0), "rare": (1.0, 1.2), "epic": (0.9, 1.45), "legendary": (0.8, 1.8), "mythic": (0.75, 2.2), "secret": (0.75, 2.6)}
 # (troop count multiplier, per-troop quality) per variant rarity: commons bring many weak troops
 
@@ -249,8 +312,29 @@ def short(name):
     for pre in ["Kingdom of ", "Army of ", "Army of the ", "Knights of the "]:
         if name.startswith(pre):
             name = name[len(pre):]
-    words = [w for w in name.split() if w not in ("Empire", "Army", "Dynasty", "Clan", "Sultanate", "Confederation", "Confederacy", "Order", "Nation", "Tribe", "Republic", "the", "of", "Kingdom")]
+    words = [w for w in name.split() if w not in ("Empire", "Army", "Dynasty", "Clan", "Sultanate", "Confederation", "Confederacy", "Order", "Nation", "Tribe", "Republic", "the", "of", "Kingdom", "New")]
+    if len(words) > 2:
+        words = words[:1]
     return " ".join(words[:2]) if words else name
+
+
+CSHORT = {"Julius Caesar": "Caesar", "Napoleon Bonaparte": "Napoleon", "Hannibal Barca": "Hannibal", "Oda Nobunaga": "Nobunaga",
+          "Takeda Shingen": "Shingen", "Tokugawa Ieyasu": "Ieyasu", "Duke of Alba": "Alba", "Duke of Wellington": "Wellington",
+          "Frederick Barbarossa": "Barbarossa", "Robert the Bruce": "the Bruce", "Vlad the Impaler": "Vlad"}
+ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII"}
+
+
+def cshort(cmd):
+    """How a commander is named in a variant ("Caesar's Legion", "Sobieski's Host")."""
+    if cmd in CSHORT:
+        return CSHORT[cmd]
+    if " the " in cmd and not cmd.startswith("The "):
+        return cmd.split(" the ")[0]
+    w = cmd.split()
+    for i, x in enumerate(w):
+        if x in ROMAN:
+            return w[i + 1] if i + 1 < len(w) else " ".join(w[:i])
+    return cmd
 
 
 def color(fid):
@@ -265,11 +349,11 @@ factions = {}
 for (fid, name, era, cmd, units, mech, flag) in R:
     s = short(name)
     u0 = units[0][0]
-    names = VARIANTS.get(fid) or [p.format(s=s, u=u0, c=cmd.split(" the ")[0].split(" I")[0]) for p in PATTERN[era]]
+    names = VARIANTS.get(fid) or [p.format(s=s, u=u0, c=cshort(cmd)) for p in PATTERN[era]]
     us = []
-    for (un, arch) in units:
+    for (cat, un, arch, sig) in five(era, s, units):
         A = ARCH[arch]
-        us.append({"name": un, "arch": arch, "body": A["body"], "look": A.get("look", {}), "role": A["role"]})
+        us.append({"name": un, "arch": arch, "cat": cat, "sig": sig, "body": A["body"], "look": A.get("look", {}), "role": A["role"]})
     M = MECH[mech]
     factions[fid] = {"name": name, "era": era, "commander": cmd, "units": us, "mechanic": mech, "mech_name": M[0], "mech_desc": M[1],
                      "flagship": flag, "variants": names, "colors": color(fid), "story": ""}
@@ -289,17 +373,35 @@ monsters = {
 }
 
 run = {
- "waves": 10, "boss_waves": [5, 10], "camp_hp": 10, "gold_clear": 4, "gold_boss": 3, "start_gold": 0,
- "board": {"cols": 3, "rows": 2}, "expand_costs": [6, 10, 15], "expand_step": 6,
+ "waves": 100, "boss_every": 5, "camp_hp": 10, "camp_repair": {"every": 5, "hp": 2}, "gold_clear": 5, "gold_per_10": 1, "gold_boss": 5, "start_gold": 0,
+ # a wide battle line: start 20 wide x 10 deep, buy 4 columns or 2 rows at a time; 60x30 by the end game, no cap in Endless
+ "board": {"cols": 20, "rows": 10}, "expand": {"cols": 4, "rows": 2, "base": 5, "step": 3}, "plot_scale": 2,
  "pack": {"open": 4, "keep": 2},
- "starter": ["shield_husk", "blade_goblin", "bone_archer"],
- "lanes": {"base": 3, "every": 3, "max": 9},
+ "lanes": {"base": 3, "every": 4, "max": 15},
  "boss_escort": 0.6,
  "camp_dmg_per": 10,
- "enemy_troops": {"base": 10, "growth": 1.36},
- "recruit_growth": 0.45,
+ "enemy_troops": {"base": 10, "lin": 0.07, "pow": 1.5},
+ "recruit_growth": 0.06,
  "enemy_speed": 0.7, "wave_timeout": 120,
- "wave_rarity": ["common", "common", "common", "uncommon", "rare", "uncommon", "rare", "rare", "epic", "legendary"],
+ # one wave per army, in the roster order (the user's list 1-100); rarity climbs in bands of waves
+ "rarity_bands": [15, 30, 45, 60, 75, 90],
+ # the campaign order: roughly chronological, weak early peoples first; the dinosaurs come late as a strong "primeval"
+ # block (76-80), then myth (81-90) and the far future (91-100). The ten legendary commanders all lead boss waves.
+ "wave_order": WAVE_ORDER,
+ # bosses whose army fights at range drop a barrage on your plots; the rest charge down a lane
+ "boss_area_mechs": ["artillery", "gunpowder", "longbow", "slings", "numbers", "pikeshot", "drill", "supernatural", "burn",
+                     "selfrepair", "siege", "timewarp", "horsebow", "undying"],
+ "basics": {era: [{"name": n, "arch": a, "cat": CAT_OF[a], "body": ARCH[a]["body"], "look": ARCH[a].get("look", {}), "role": ARCH[a]["role"]}
+                   for (n, a) in L] for era, L in BASICS.items()},
+ "cats": CATS,
+ # enemy supports: each support group in a wave adds this to the whole wave's ATK and HP (resolved before the battle)
+ "enemy_support": {"atk": 0.08, "hp": 0.08, "cap": 0.4},
+ # how often an enemy group is one of the army's signature units rather than the era's shared basics, by wave rarity
+ "sig_share": [0.3, 0.45, 0.6, 0.7, 0.8, 0.9, 0.95],
+ "sig_w": {"brawler": 1.0, "reach": 1.2, "ranged": 1.0, "support": 0.6, "elite": 0.5}, "basic_w": {"brawler": 1.0, "reach": 1.2, "ranged": 1.0, "support": 0.4},
+ "tier_bands": {"recruit": 20, "veteran": 50, "elite": 80},
+ # after wave 100 (the win) the run goes on forever: each wave mixes random armies and keeps getting harder
+ "endless": {"mix": [2, 3], "stat_step": 0.03, "troop_step": 0.03},
  "enemy_stat": 0.7, "charge_cap": 2.5,
  "tier_odds": {"wave": [55, 28, 12, 4, 0.9, 0.09, 0.01], "premium": [0, 0, 55, 30, 12, 2.5, 0.5]},
  "monster_share": 0.35,
@@ -309,6 +411,24 @@ run = {
   "lane": {"name": "Lane Charge", "desc": "The commander charges down the telegraphed lane, crushing the first stacks it meets.", "commanders": ["carthage", "poland", "egypt", "france", "seleucid"]},
   "area": {"name": "Barrage", "desc": "Every few seconds the telegraphed tiles are blasted.", "commanders": ["grandearmee", "olympian", "machine", "ottoman", "sweden"]}},
  "boss_stats": {"hp": 900, "dmg": 30, "area_every": 5.0, "area_dmg": 4, "area_tiles": 4},
+ # real-time battles on the survival engine (scripts/deck/deck_field.gd): how a card becomes soldiers
+ "battle": {
+  "hp_k": 6.0, "dmg_k": 2.7, "enemy_k": 1.0,
+  "reach": [10, 14, 28, 120, 150, 165, 180],
+  "speed": {"soldier": 62, "caveman": 64, "robot": 58, "mounted": 112, "cat": 104, "raptor": 108, "chariot": 98,
+            "elephant": 52, "mammoth": 50, "trex": 60, "sauropod": 40, "stego": 46, "trike": 58, "ankylo": 40,
+            "bug": 72, "rhino": 66, "bear": 66, "giant": 46, "flyer": 84, "jackal": 90, "hound": 92, "drone": 86,
+            "tank": 40, "alien": 74, "titan": 42, "dragon": 88, "golem": 44, "mech": 46, "armour": 56, "siege": 34, "cannon": 34, "wagon": 36, "monster": 62},
+  "big": ["dragon", "golem", "mech", "elephant", "mammoth", "trex", "sauropod", "stego", "trike", "ankylo", "rhino", "giant", "titan", "tank", "wagon", "hound"],
+  "dmg_fx": {"combined": 0.15, "fury": 0.15, "ramp": 0.15, "swarm": 0.15, "flank": 0.2, "breaker": 0.15, "bonus_vs_mark": 0.2,
+             "mark": 0.1, "ambush": 0.2, "anti_charge": 0.15, "volley": 0.25, "numbers": 0.0, "pierce": 0.2, "burn": 0.15,
+             "slow": 0.1, "horn": 0.1, "knockback": 0.1, "sweep": 0.1, "cleave": 0.15},
+  "armor_fx": {"formation": 0.1, "row_shield": 0.1, "wall": 0.15, "cover": 0.1, "hold": 0.08, "thorns": 0.1},
+  "cap_ally": 340, "cap_enemy": 300,
+  "spawn_time": 26.0, "groups": 6, "timeout": 150.0,
+  "lane_w": 24, "row_h": 20, "field_px": 520, "margin_cols": 6,
+  "boss_hp": 1400, "boss_dmg": 34, "boss_speed": 34, "boss_leak": 3, "king_hp": 1.0
+ },
 }
 os.makedirs(OUT, exist_ok=True)
 json.dump(factions, open(os.path.join(OUT, "factions.json"), "w"), indent=1)

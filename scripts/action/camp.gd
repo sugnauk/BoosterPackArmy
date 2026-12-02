@@ -25,7 +25,8 @@ signal place_decor(id: String)
 signal edit_decor
 signal raid_start
 signal start_run(seed: int)
-const TABS := [["play", "Play"], ["expedition", "Expedition"], ["village", "Village"], ["heroes", "Heroes"], ["general", "General"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
+signal edit_king
+const TABS := [["play", "Play"], ["village", "Village"], ["heroes", "Heroes"], ["general", "King"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
 	["binder", "Binder"], ["journal", "Journal"], ["hall", "Hall of Fame"], ["prestige", "Prestige"], ["settings", "Settings"]]
 
 
@@ -125,7 +126,7 @@ func _ready() -> void:
 		_say(Game.bpa_note)
 		Game.bpa_note = ""
 	elif int(b["runs"]) == 0:
-		_say("Welcome, General. Start a deckbuilder run, or plan an expedition and lead an army yourself. Both build this village. (Tap to dismiss.)")
+		_say("Welcome, Your Majesty. Start a run: build an army from boosters, then lead it on the field yourself. Every run builds this village. (Tap to dismiss.)")
 	_refresh()
 
 
@@ -364,11 +365,9 @@ func _chose(idx: int, armies: Array) -> void:
 
 # ------------------------------------------------------------------ general
 func _tab_play() -> void:
-	_h("Two ways to play")
-	_p("Both games share this village: gold, residents and heroes from either one build the same town.", UIKit.DIM, 14)
 	_h("Army Deckbuilder")
-	_p("Ten waves against armies from history, prehistory, myth and the future. Before each wave you open a booster, keep up to two cards, and arrange your army on the board. Armies grow huge, and troops die for good. Bosses on waves 5 and 10 drop premium boosters.", UIKit.INK, 15)
-	_p("Pays the village in gold for every wave and boss, and after a victory the survivors on your board move in.", UIKit.DIM, 14)
+	_p("You are the king. A campaign is 100 waves, one for each army from history, prehistory, myth and the future. Before each wave you open a free booster (keep up to two cards), buy more in the shop (attack, support, economy, style...), and set your formation in front of the camp. Every buff and set bonus is tallied into final Attack and Health, then you take the field: one squad marches with you as your retinue while the rest hold their plots. Troops die for good, and if the king falls the run is over. Every 5th wave a commander leads the army as a boss.", UIKit.INK, 15)
+	_p("Beat wave 100 to win, then keep going in Endless: random mixes of armies, stronger every wave. Every run pays the village in gold, and after a win the survivors on your board move in. Your class and gear (General tab) go with you.", UIKit.DIM, 14)
 	var go := func() -> void:
 		start_run.emit(randi() % 1000000)
 	content.add_child(UIKit.style(UIKit.button("START A RUN", go, 26, Vector2(320, 70)), "primary"))
@@ -381,13 +380,28 @@ func _tab_play() -> void:
 				start_run.emit(sd)
 			_row("%s: waves %d, score %d, seed %d" % ["Victory" if e["won"] else "Fell", int(e["waves"]), int(e["score"]), sd], UIKit.INK,
 				[UIKit.button("Replay seed", again, 14, Vector2(130, 40))])
-	_h("Leader Expedition")
-	_p("Survival extraction: open boosters, pick one whole army and lead it into the wild yourself as its general. Fight, loot, and reach an extraction point alive. Heroes only come home if they survive; if the general falls, the loot is lost.", UIKit.INK, 15)
-	_p("Gear, classes and the merchant live in the General, Merchant and Upgrades tabs.", UIKit.DIM, 14)
-	content.add_child(UIKit.style(UIKit.button("PLAN AN EXPEDITION", func(): _set_tab("expedition"), 22, Vector2(320, 60)), "good"))
 
 
 func _tab_general() -> void:
+	var K := KingLook.ensure(db, b)
+	_h(KingLook.full_name(K))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	content.add_child(row)
+	var a := AtlasTexture.new()
+	a.atlas = KingLook.texture(db, K)
+	a.region = Rect2(0, 0, 24, 24)
+	var tr := UIKit.tex_rect(a, 4.0)
+	row.add_child(tr)
+	row.add_child(UIKit.tex_rect(Heraldry.texture(db, K["arms"]), 4.0))
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	var O: Dictionary = db.act["king"]["origins"].get(K["origin"], {})
+	var ol := UIKit.label("Origin: %s. %s" % [O.get("name", "?"), O.get("desc", "")], 14, UIKit.INK)
+	ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_child(ol)
+	info.add_child(UIKit.style(UIKit.button("Edit your king", func(): edit_king.emit(), 17, Vector2(200, 46)), "primary"))
 	_h("Class")
 	var cur: String = b.get("gen_class", "warlord")
 	for cid in db.act["classes"]:
@@ -397,7 +411,7 @@ func _tab_general() -> void:
 		cb.disabled = not ok or cid == cur
 		_row("%s: %s" % [C["name"], C["desc"]], UIKit.GOLD if cid == cur else UIKit.INK, [cb])
 	_h("Loadout")
-	_p("Gear found on an expedition can be used from the next expedition on. Bought gear can be used straight away.", UIKit.DIM, 14)
+	_p("Your general wears this gear on every run. Bought gear can be used straight away.", UIKit.DIM, 14)
 	var lo := Progress.loadout(b)
 	for s in Progress.SLOTS:
 		var text := ""
@@ -458,7 +472,7 @@ func _tab_merchant() -> void:
 	cs.disabled = int(b["salvage"]) < int(I["salvage"])
 	_row("", UIKit.INK, [cg, cs])
 	_h("Merchant")
-	_p("New stock after every expedition.", UIKit.DIM, 14)
+	_p("New stock after every run.", UIKit.DIM, 14)
 	var stock := Progress.shop_stock(db, b)
 	for i in stock.size():
 		var it: Dictionary = stock[i]
@@ -467,7 +481,7 @@ func _tab_merchant() -> void:
 		bt.disabled = int(b["gold"]) < int(it["price"])
 		_row("%s [%s]: %s" % [Progress.item_name(db, it), E["slot"], E["desc"]], db.arar_color(it["r"]), [bt])
 	if stock.is_empty():
-		_p("Sold out until the next expedition.", UIKit.DIM)
+		_p("Sold out until the next run.", UIKit.DIM)
 
 
 func _tab_upgrades() -> void:
@@ -587,6 +601,27 @@ func _tab_settings() -> void:
 			Sound.refresh_music()
 			_save_refresh()
 		_row("%s: %s" % [pair[1], "on" if on else "off"], UIKit.INK, [UIKit.button("Toggle", tog, 15, Vector2(110, 44))])
+	_h("Volume")
+	for vp in [["vol_music", "Music"], ["vol_sfx", "Effects"], ["vol_amb", "Ambience"]]:
+		var vkey: String = vp[0]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var vl := UIKit.label(vp[1], 15, UIKit.INK)
+		vl.custom_minimum_size = Vector2(110, 0)
+		row.add_child(vl)
+		var sl := HSlider.new()
+		sl.min_value = 0.0
+		sl.max_value = 1.0
+		sl.step = 0.05
+		sl.value = float(S.get(vkey, 0.8))
+		sl.custom_minimum_size = Vector2(240, 32)
+		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var pct := UIKit.label("%d%%" % int(sl.value * 100), 14, UIKit.DIM)
+		sl.value_changed.connect(func(v: float): S[vkey] = v; pct.text = "%d%%" % int(v * 100); Sound.apply_volumes())
+		sl.drag_ended.connect(func(_c): Game.save(); Sound.sfx("click"))
+		row.add_child(sl)
+		row.add_child(pct)
+		content.add_child(row)
 	_row("Fullscreen", UIKit.INK, [UIKit.button("Toggle", func(): UIKit.toggle_fullscreen(), 15, Vector2(110, 44))])
 	var sizes: Array = []
 	for opt in [[1.0, "Normal"], [1.15, "Large"], [1.3, "Huge"]]:
@@ -599,7 +634,7 @@ func _tab_settings() -> void:
 	_row("Text size", UIKit.INK, sizes)
 	_p("Booster Pack Army " + UIKit.version(), UIKit.DIM, 14)
 	_h("Controls")
-	_p("Desktop: WASD move, mouse aim, LMB attack (hold for a charged sweep), RMB block (just before a hit: parry), Space dodge, Q/E gear abilities, R army ability, 1 Rally, 2 Charge, 3 Hold, 4 Retreat, F use, Esc pause.\nTouch: left stick to move; buttons on the right. Attacks auto-aim at the nearest monster; commands aim at the nearest enemy group.", UIKit.INK, 14)
+	_p("Planning: click a stack, then a plot to move it; right click benches; mouse wheel zooms, middle-drag or WASD pans, Fit reframes.\nBattle (you are the king): WASD move, mouse aim, LMB attack (hold for a charged sweep), RMB block (just before a hit: parry), Space dodge, Q/E gear abilities, 1-4 Rally/Charge/Hold/Retreat for your retinue, Esc pause.\nTouch: left stick to move; buttons on the right; attacks auto-aim; pinch and two-finger drag move the planning view.", UIKit.INK, 14)
 
 
 # ------------------------------------------------------------------ village and heroes

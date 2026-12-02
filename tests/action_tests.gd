@@ -27,6 +27,8 @@ func _init() -> void:
 	test_batch1()
 	test_batch2()
 	test_benchmark()
+	test_king()
+	test_sound()
 	print("action tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -632,3 +634,76 @@ func test_benchmark() -> void:
 	var per := (Time.get_ticks_usec() - t0) / 60.0 / 1000.0
 	print("benchmark: %d units, %.2f ms per step" % [sim.n, per])
 	ok(per < 30.0, "600-unit step under 30 ms headless (%.2f)" % per)
+
+
+## The King creator: every part has 10 frames, looks compose into one strip, arms render, origins apply, old saves migrate.
+func test_king() -> void:
+	var man := KingLook.manifest()
+	var frames_ok := true
+	for cat in man["parts"]:
+		for opt in man["parts"][cat]:
+			for L in man["parts"][cat][opt]:
+				var tex: Texture2D = load("res://assets/gen/king/%s.png" % L["file"])
+				if tex == null or tex.get_width() != 240 or tex.get_height() != 24:
+					frames_ok = false
+	ok(frames_ok, "every king part is a 10-frame 24px strip")
+	var shapes_ok := true
+	for s in 6:
+		var k := KingLook.random(db, 100 + s)
+		var img := KingLook.compose(db, k)
+		if img.get_width() != 240 or img.get_height() != 24 or img.is_invisible():
+			shapes_ok = false
+	ok(shapes_ok, "random kings compose into a visible 240x24 strip")
+	var k1 := KingLook.random(db, 7)
+	var key := KingLook.sprite_key(db, k1)
+	ok(key.begins_with("king://") and UIKit.tex(key) != null and UIKit.lit_tex(key) != null, "the composed king is a texture the renderer can load by key")
+	var arms_ok := true
+	for div in db.act["king"]["heraldry"]["divisions"]:
+		for ch in db.act["king"]["heraldry"]["charges"]:
+			var im := Heraldry.image(db, {"division": div, "field": 0, "field2": 5, "charge": ch, "tincture": 0})
+			if im.get_width() != 16 or im.get_pixel(8, 10).a == 0.0:
+				arms_ok = false
+	ok(arms_ok, "every division and charge renders a coat of arms")
+	var b := {}
+	var kk := KingLook.ensure(db, b)
+	ok(b.has("king") and not bool(kk["created"]) and kk.has("arms") and kk.has("origin"), "a profile without a king gets an uncreated random one (the creator opens)")
+	var old := {"king": {"name": "Old", "build": "slim"}}
+	var k2 := KingLook.ensure(db, old)
+	ok(k2["name"] == "Old" and k2.has("arms") and k2.has("voice"), "an older king gains the new fields and keeps his name")
+	var r := DeckRun.new(db, 5)
+	var g0 := r.gold
+	r.apply_origin("coastal")
+	ok(r.gold == g0 + 5, "Coastal origin: +5 gold")
+	var r2 := DeckRun.new(db, 5)
+	var c0 := r2.camp
+	r2.apply_origin("holy")
+	ok(r2.camp == c0 + 1, "Holy origin: +1 camp HP")
+	var r3 := DeckRun.new(db, 5)
+	var n0 := r3.stacks.size()
+	r3.apply_origin("highland")
+	ok(r3.stacks.size() == n0 + 1 and r3.deployed().size() == n0 + 1, "Highland origin: an extra Bog Spear squad, deployed")
+	var r4 := DeckRun.new(db, 5)
+	r4.apply_origin("merchant")
+	ok(r4.pending[0]["kind"] == "premium", "Merchant origin: the first booster is premium")
+
+
+## The mixer: a busy melee can't pile up copies of one sound; new and old effect names exist; buses are set up.
+func test_sound() -> void:
+	var snd: Node = load("res://scripts/core/sound.gd").new()
+	var started := 0
+	for k in 60:
+		if snd.allow("hit", 10.0 + k * 0.0005, 0):
+			started += 1
+	ok(started == 1, "60 hits in the same instant start only one sound")
+	ok(snd.allow("hit", 10.2, 0) and not snd.allow("hit", 10.4, 3), "a hit can play again after the gap, but never past its live-copy cap")
+	snd.free()
+	var names_ok := true
+	for n in ["click", "flip", "tear", "coin", "chime", "holo", "stamp", "hit_1", "hit_2", "hit_3", "shield", "arrow", "death", "king_hurt",
+			"drum", "horn", "charge", "alarm", "boss_roar", "whoosh", "victory", "defeat", "cheer", "cry_0", "cry_3", "loop_fire",
+			"music_plan", "music_village", "music_battle_hist", "music_battle_pre", "music_battle_myth", "music_battle_future", "music_boss"]:
+		if not ResourceLoader.exists("res://assets/audio/%s.wav" % n):
+			names_ok = false
+			print("  missing sound ", n)
+	ok(names_ok, "every effect, battle cry and music track exists")
+	var layout: AudioBusLayout = load("res://default_bus_layout.tres")
+	ok(layout != null, "the bus layout (music, effects, ambience, limiter) loads")

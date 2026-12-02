@@ -164,6 +164,17 @@ var mon_speed_mult := 1.0
 var barricade_tiles := {}  # unit -> tile index
 var rival_goal := Vector2.ZERO
 var rival_has_goal := false
+# deckbuilder battles: squads pinned to board posts, enemies marching on the camp, per-squad stats
+var posted := {}  # squad index -> true: holds its post (anchor) and ignores the general's commands
+var march := false  # enemies march toward the camp line instead of hunting the general
+var march_y := 0.0  # the camp line (world y); an enemy that crosses it leaks
+var leaks: Array[int] = []  # enemies that reached the camp this step (cleared by the caller)
+var squad_dealt := {}
+var squad_kills := {}
+var squad_heal := {}
+var unit_rise := {}  # unit -> chance to rise once
+var unit_reasm := {}  # unit -> seconds to reassemble
+var gen_kills := 0
 
 
 func _init(db_: DataDB, map: Dictionary, seed_: int = 1) -> void:
@@ -282,7 +293,7 @@ func setup_army(build: Dictionary, at: Vector2, gen: Dictionary) -> void:
 
 ## One soldier of squad `s` (index si). Used at setup and for mercenaries joining mid-run.
 func _make_soldier(s: Dictionary, si: int, fid: String) -> int:
-	var path := "res://assets/gen/army/%s_%s.png" % [fid, s["cls"]]
+	var path: String = s.get("sprite", "res://assets/gen/army/%s_%s.png" % [fid, s["cls"]])
 	var sh := sheet_index(path, int(s["size"]))
 	var i := _new_unit()
 	_reset_unit(i)
@@ -322,6 +333,16 @@ func _make_soldier(s: Dictionary, si: int, fid: String) -> int:
 	if s.get("merc", false):
 		flags[i] |= F_MERC
 		tint[i] = Color(0.85, 0.85, 1.0)
+	if s.has("tint"):
+		tint[i] = s["tint"]
+	if s.has("scale"):
+		scl[i] = float(s["scale"])
+	if float(s.get("rise", 0.0)) > 0.0:
+		unit_rise[i] = float(s["rise"])
+	if float(s.get("reasm", 0.0)) > 0.0:
+		unit_reasm[i] = float(s["reasm"])
+	if s.get("shield_front", false):
+		flags[i] |= F_SHIELD
 	if float(doc.get("radiant", 0.0)) > 0.0 and (s["cls"] == "mage" or s["cls"] == "healer"):
 		aura[i] += float(doc["radiant"]) * 0.3
 	var grp := "front"
@@ -481,6 +502,51 @@ func spawn_enemy_soldier(fid: String, cls: String, at: Vector2, hp_mult: float) 
 	tint[i] = Color(1.0, 0.6, 0.6)
 	rad[i] = 5.0
 	scl[i] = 1.0
+	return i
+
+
+## A deckbuilder enemy: an army soldier on the enemy team, with stats from the card mapping (DeckCards.sim_squad).
+func spawn_deck_enemy(s: Dictionary, at: Vector2) -> int:
+	var i: int = free_list.pop_back() if not free_list.is_empty() else _new_unit()
+	_reset_unit(i)
+	team[i] = 1
+	squad[i] = -1
+	pos[i] = _unstick(at)
+	mtype[i] = -1
+	cls_name[i] = str(s.get("name", "enemy"))
+	sheet[i] = sheet_index(str(s["sprite"]), int(s["size"]))
+	mhp[i] = float(s["hp"]) * difficulty
+	hp[i] = mhp[i]
+	dmg[i] = float(s["dmg"]) * mon_dmg_mult
+	armor[i] = float(s["armor"])
+	speed[i] = float(s["speed"]) * rng.randf_range(0.92, 1.08) * mon_speed_mult
+	cdmax[i] = float(s["cd"])
+	reach[i] = float(s["range"])
+	aoe[i] = float(s["aoe"])
+	proj[i] = int(PK.get(s["proj"], -1)) if str(s["proj"]) != "" else -1
+	match str(s["role"]):
+		"ranged":
+			role[i] = M_RANGED
+		"cavalry":
+			role[i] = M_FLANKER
+		_:
+			role[i] = M_SWARM
+	if s.get("shield_front", false):
+		flags[i] |= F_SHIELD
+	if s.has("tint"):
+		tint[i] = s["tint"]
+	scl[i] = float(s.get("scale", 1.0))
+	rad[i] = (5.0 if int(s["size"]) <= 16 else 9.0) * scl[i]
+	return i
+
+
+## A deckbuilder boss: a big commander on the enemy team with "lane_charge" or "barrage" patterns.
+func spawn_deck_boss(s: Dictionary, at: Vector2, patterns: Array, boss_name: String) -> int:
+	var i := spawn_deck_enemy(s, at)
+	flags[i] |= F_BOSS
+	cdmax[i] = 1.6
+	reach[i] = maxf(reach[i], 30.0)
+	boss_info[i] = {"id": "", "patterns": patterns, "pt": 3.0, "name": boss_name}
 	return i
 
 
@@ -847,10 +913,11 @@ func _ally(i: int, dt: float) -> void:
 	var spd := speed[i] * (1.0 + _buff("speed")) * (1.0 + stance_val("speed")) * weather_speed
 	if _buff("testudo") > 0.0:
 		spd *= 0.65
+	var md: int = Mode.HOLD if posted.has(squad[i]) else mode
 	var sl := _slot_pos(i)
-	var home := anchor[i] if mode == Mode.HOLD else sl
+	var home := anchor[i] if md == Mode.HOLD else sl
 	var order: Dictionary = squad_order.get(squad[i], {})
-	if not order.is_empty() and mode != Mode.RALLY and mode != Mode.RETREAT:
+	if not order.is_empty() and md != Mode.RALLY and md != Mode.RETREAT:
 		home = order["pos"] + slot[i] * 0.45
 	# banner aura and morale: close to the general soldiers fight harder and hold their nerve
 	var dg := pos[i].distance_to(pos[0])
@@ -860,7 +927,7 @@ func _ally(i: int, dt: float) -> void:
 		morale[i] = minf(1.0, morale[i] + 0.3 * dt)
 		if aura_heal > 0.0:
 			hp[i] = minf(mhp[i], hp[i] + mhp[i] * aura_heal * dt)
-	elif dg > float(MO["far"]) and order.is_empty():
+	elif dg > float(MO["far"]) and order.is_empty() and not posted.has(squad[i]):
 		morale[i] = maxf(0.0, morale[i] - 0.03 * dt)
 	else:
 		morale[i] = minf(1.0, morale[i] + 0.01 * dt)
@@ -878,15 +945,15 @@ func _ally(i: int, dt: float) -> void:
 		_move(i, _steer(i, away) * spd * 1.1, dt)
 		return
 	if (frame + i) % 6 == 0:
-		_think_ally(i, home)
+		_think_ally(i, home, md)
 	var tg := target[i]
 	if tg >= 0 and (alive[tg] == 0 or team[tg] == team[i]) and role[i] != R_SUPPORT:
 		tg = -1
 		target[i] = -1
 	var mounted_archer := role[i] == R_RANGED and (flags[i] & F_MOUNTED) != 0
-	if mode == Mode.RETREAT or mode == Mode.RALLY or mode == Mode.FEIGN:
+	if md == Mode.RETREAT or md == Mode.RALLY or md == Mode.FEIGN:
 		var goal := home
-		if mode == Mode.FEIGN:
+		if md == Mode.FEIGN:
 			goal = pos[0] + (pos[0] - charge_pt).normalized() * 60.0 + slot[i] * 0.6
 		_move(i, _steer(i, goal) * spd * 1.35, dt)
 		if mounted_archer and tg >= 0 and pos[tg].distance_to(pos[i]) <= reach[i] and cd[i] <= 0.0:
@@ -897,7 +964,9 @@ func _ally(i: int, dt: float) -> void:
 			vel[i] = Vector2.ZERO
 			_move(i, Vector2.ZERO, dt)
 			if cd[i] <= 0.0:
+				var healed := minf(mhp[tg] - hp[tg], heal[i])
 				hp[tg] = minf(mhp[tg], hp[tg] + heal[i])
+				squad_heal[squad[i]] = float(squad_heal.get(squad[i], 0.0)) + maxf(0.0, healed)
 				cd[i] = cdmax[i]
 				atk[i] = 0.3
 				_ev("heal", {"pos": pos[tg]})
@@ -905,7 +974,7 @@ func _ally(i: int, dt: float) -> void:
 			_arrive(i, home, spd, dt)
 		return
 	if tg < 0:
-		if mode == Mode.CHARGE and role[i] != R_RANGED:
+		if md == Mode.CHARGE and role[i] != R_RANGED:
 			_arrive(i, charge_pt + slot[i] * 0.5, spd * 1.25, dt)
 		else:
 			_arrive(i, home, spd, dt)
@@ -919,11 +988,11 @@ func _ally(i: int, dt: float) -> void:
 		# Roman pila / any thrown opener handled in melee; ranged logic here
 		if dist <= r:
 			var kite: bool = doc.get("kite", false) or db.act["stances"].get(stance, {}).get("kite", false)
-			if mounted_archer and doc.get("move_shoot", false) and mode != Mode.HOLD:
+			if mounted_archer and doc.get("move_shoot", false) and md != Mode.HOLD:
 				var tang := Vector2(-d.y, d.x).normalized() * (1.0 if (i % 2) == 0 else -1.0)
 				var radial := -d.normalized() if dist < r * 0.7 else d.normalized() * 0.3
 				_move(i, (tang * 0.8 + radial).normalized() * spd * 0.85, dt)
-			elif kite and dist < r * 0.5 and mode != Mode.HOLD:
+			elif kite and dist < r * 0.5 and md != Mode.HOLD:
 				_move(i, _steer(i, pos[i] - d) * spd, dt)
 			else:
 				_move(i, Vector2.ZERO, dt)
@@ -935,7 +1004,7 @@ func _ally(i: int, dt: float) -> void:
 			if can_fire:
 				_fire(i, tg)
 		else:
-			if mode == Mode.HOLD:
+			if md == Mode.HOLD:
 				_arrive(i, home, spd, dt)
 			else:
 				_move(i, _steer(i, pos[tg]) * spd, dt)
@@ -951,10 +1020,10 @@ func _ally(i: int, dt: float) -> void:
 		if cd[i] <= 0.0:
 			_melee(i, tg)
 	else:
-		if mode == Mode.HOLD and pos[i].distance_to(anchor[i]) > 40.0:
+		if md == Mode.HOLD and pos[i].distance_to(anchor[i]) > 40.0:
 			_arrive(i, anchor[i], spd, dt)
 		else:
-			_move(i, _steer(i, pos[tg]) * spd * (1.25 if mode == Mode.CHARGE else 1.0), dt)
+			_move(i, _steer(i, pos[tg]) * spd * (1.25 if md == Mode.CHARGE else 1.0), dt)
 			if role[i] == R_CAV or (flags[i] & F_MOUNTED):
 				prime[i] += dt
 	if (flags[i] & F_TRAMPLE) and vel[i].length() > 15.0 and (frame + i) % 20 == 0:
@@ -973,7 +1042,9 @@ func _arrive(i: int, goal: Vector2, spd: float, dt: float) -> void:
 	_move(i, _steer(i, goal) * spd * k, dt)
 
 
-func _think_ally(i: int, home: Vector2) -> void:
+func _think_ally(i: int, home: Vector2, md: int = -1) -> void:
+	if md < 0:
+		md = mode
 	if role[i] == R_SUPPORT:
 		var best := -1
 		var br := 0.95
@@ -987,10 +1058,10 @@ func _think_ally(i: int, home: Vector2) -> void:
 	var engage := 150.0 * float(doc.get("aggro", 1.0))
 	if role[i] == R_RANGED:
 		engage = reach[i] + 20.0
-	if mode == Mode.HOLD:
-		engage = reach[i] + 10.0 if role[i] == R_RANGED else 55.0
+	if md == Mode.HOLD:
+		engage = reach[i] + 10.0 if role[i] == R_RANGED else (110.0 if posted.has(squad[i]) else 55.0)
 	var center := pos[i]
-	if mode == Mode.CHARGE:
+	if md == Mode.CHARGE:
 		center = charge_pt
 		engage = 170.0
 	elif squad_order.has(squad[i]):
@@ -1005,7 +1076,7 @@ func _think_ally(i: int, home: Vector2) -> void:
 		j = _spread_target(center, engage)
 	else:
 		j = nearest(center, engage, 1)
-	if j >= 0 and pos[j].distance_to(home) > engage + 90.0 and mode != Mode.CHARGE:
+	if j >= 0 and pos[j].distance_to(home) > engage + 90.0 and md != Mode.CHARGE:
 		j = -1
 	target[i] = j
 
@@ -1074,6 +1145,8 @@ func _fire(i: int, tg: int) -> void:
 	_spawn_proj(pos[i], pos[tg] + lead + miss, amount, team[i], maxi(0, proj[i]), aoe[i], i, spd)
 	if proj[i] == PK["bullet"]:
 		_ev("sfx", {"name": "shot", "pos": pos[i]})
+	elif rng.randf() < 0.25:
+		_ev("sfx", {"name": "arrow", "pos": pos[i]})
 
 
 func _trample(i: int) -> void:
@@ -1130,13 +1203,34 @@ func _monster(i: int, dt: float) -> void:
 		vel[i] = Vector2.ZERO
 		if timer[i] <= 0.0:
 			mstate[i] = 2
-			timer[i] = 0.55
+			timer[i] = float(boss_info.get(i, {}).get("dash", 0.55))
 			vel[i] = prime_dir(i) * speed[i] * 4.0
 			dash_hits[i] = {}
 		return
 	if (frame + i) % 8 == 0:
 		_think_monster(i)
 	var tg := target[i]
+	if march:
+		if pos[i].y >= march_y - 6.0 and (flags[i] & F_BOSS):
+			# a boss doesn't slip through: it stops at the palisade and batters it until it's killed
+			pos[i].y = march_y - 6.0
+			boss_info[i]["siege"] = true
+			if tg < 0 or alive[tg] == 0:
+				vel[i] = Vector2.ZERO
+				return
+		elif pos[i].y >= march_y:
+			leaks.append(i)
+			alive[i] = 0
+			flags[i] |= F_GONE
+			dead_t[i] = 99.0
+			if not free_list.has(i):
+				free_list.append(i)
+			boss_info.erase(i)
+			return
+		if tg < 0 or alive[tg] == 0:
+			var goal := Vector2(pos[i].x, march_y + 30.0)
+			_move(i, _steer(i, goal) * speed[i] * (1.0 if not (flags[i] & F_BOSS) else 0.6), dt)
+			return
 	if tg < 0 or alive[tg] == 0:
 		tg = 0 if alive[0] == 1 else -1
 	if tg < 0:
@@ -1191,6 +1285,14 @@ func prime_dir(i: int) -> Vector2:
 func _think_monster(i: int) -> void:
 	var prefer := role[i] == M_FLANKER or role[i] == M_FLYER
 	var r := (200.0 if prefer else 110.0) * (0.7 if weather == "fog" else 1.0)
+	if march:
+		if role[i] == M_RANGED:
+			r = reach[i] + 30.0
+		var jm := nearest(pos[i], r, 0, prefer)
+		if jm == 0 and general_dead:
+			jm = -1
+		target[i] = jm
+		return
 	if pos[i].distance_squared_to(pos[0]) > 500.0 * 500.0:
 		target[i] = 0
 		return
@@ -1243,6 +1345,30 @@ func _boss_tick(i: int, dt: float) -> void:
 			for k in 7:
 				var a := base + (k - 3) * 0.2
 				_spawn_proj(pos[i], pos[i] + Vector2.RIGHT.rotated(a) * 220.0, D * 0.6, 1, PK["spit"], 20.0, i, 190.0)
+		"lane_charge":
+			# telegraph straight down its lane toward the camp, then thunder through it
+			mstate[i] = 1
+			timer[i] = 1.1
+			# it ploughs through the formation but pulls up short of the palisade
+			var stop_y := march_y - 40.0
+			B["dash"] = clampf((stop_y - pos[i].y) / maxf(1.0, speed[i] * 4.0), 0.3, 2.2)
+			var to := Vector2(pos[i].x, stop_y)
+			prime[i] = (to - pos[i]).angle()
+			telegraphs.append({"kind": "line", "pos": pos[i], "to": to, "t": 0.0, "tmax": 1.1, "dmg": 0.0, "team": 0, "r": 22.0, "src": i})
+		"barrage":
+			# shells on 2x2 patches of the enemy line, aimed at random soldiers
+			var picks: Array = (B.get("areas", []) as Array).duplicate()
+			for k in (0 if not picks.is_empty() else 4):
+				var j := rng.randi_range(1, maxi(1, n - 1))
+				for tries in 12:
+					if alive[j] == 1 and team[j] == 0:
+						break
+					j = rng.randi_range(1, maxi(1, n - 1))
+				picks.append(pos[j] if alive[j] == 1 and team[j] == 0 else tp)
+			for c in picks:
+				for k in 4:
+					var off := Vector2((k % 2) * 30.0 - 15.0, (k / 2) * 30.0 - 15.0)
+					telegraphs.append({"kind": "circle", "pos": (c as Vector2) + off, "t": -rng.randf() * 0.5, "tmax": 1.3, "dmg": D * 0.9, "team": 0, "r": 22.0, "src": i})
 		"rock_throw":
 			for k in 3:
 				var j := nearest(tp + Vector2(rng.randf_range(-90, 90), rng.randf_range(-90, 90)), 120.0, 0)
@@ -1317,6 +1443,8 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 	hurt[i] = 0.14
 	if src >= 0 and team[src] == 0:
 		stats["dealt"] += amount
+		if src > 0 and squad[src] >= 0:
+			squad_dealt[squad[src]] = float(squad_dealt.get(squad[src], 0.0)) + amount
 		var ls := lsteal[src] + (0.2 if _buff("berserk") > 0.0 else 0.0)
 		if ls > 0.0 and alive[src] == 1:
 			hp[src] = minf(mhp[src], hp[src] + amount * ls)
@@ -1338,6 +1466,8 @@ func _boss_hurt(i: int, amount: float) -> void:
 		B["vuln"] = 3.0
 		stun[i] = 3.0
 		_ev("stagger", {"pos": pos[i], "name": B["name"]})
+	if str(B.get("id", "")) == "" or not db.act["bosses"].has(B["id"]):
+		return
 	var ph := int(B.get("phase", 1))
 	var ratio := hp[i] / mhp[i]
 	if (ph == 1 and ratio < 0.66) or (ph == 2 and ratio < 0.33):
@@ -1367,7 +1497,11 @@ func _kill(i: int, src: int, silent: bool) -> void:
 		_ev("death", {"pos": pos[i], "team": 0})
 		for j in units_in(pos[i], 60.0, 0):
 			morale[j] = maxf(0.0, morale[j] - 0.08)
-		if float(doc.get("reassemble", 0.0)) > 0.0:
+		if unit_reasm.has(i):
+			flags[i] |= F_REASM
+		elif unit_rise.has(i) and not (flags[i] & F_RISEN) and rng.randf() < float(unit_rise[i]):
+			flags[i] |= F_RISE
+		elif float(doc.get("reassemble", 0.0)) > 0.0:
 			flags[i] |= F_REASM
 		elif not (flags[i] & F_RISEN) and rng.randf() < float(doc.get("rise_once", 0.0)) + float(mods.get("rise", 0.0)):
 			flags[i] |= F_RISE
@@ -1396,12 +1530,17 @@ func _kill(i: int, src: int, silent: bool) -> void:
 		stats["elites"] += 1
 	if boss:
 		stats["bosses"] += 1
-	var M: Dictionary = db.act["monsters"][mid]
+	var M: Dictionary = db.act["monsters"].get(mid, {})
 	var g := float(M.get("gold", 2)) * (float(db.act["elite"]["gold"]) if elite else 1.0) * (20.0 if boss else 1.0)
 	if flags[i] & F_SUMMONED:
 		g *= 0.3
 	g *= 1.0 + float(doc.get("plunder", 0.0))
-	_ev("kill", {"pos": pos[i], "mid": mid, "elite": elite, "boss": boss, "gold": g, "id": boss_info.get(i, {}).get("id", ""),
+	if src >= 0 and src < n and team[src] == 0:
+		if src == 0:
+			gen_kills += 1
+		elif squad[src] >= 0:
+			squad_kills[squad[src]] = int(squad_kills.get(squad[src], 0)) + 1
+	_ev("kill", {"pos": pos[i], "mid": mid, "elite": elite, "boss": boss, "gold": g, "id": boss_info.get(i, {}).get("id", ""), "src": src,
 		"rival": (flags[i] & F_RIVAL) != 0})
 	if blast.has(i):
 		telegraphs.append({"kind": "circle", "pos": pos[i], "t": 0.0, "tmax": 0.6, "dmg": float(blast[i]), "team": 0, "r": 40.0, "src": -1})
@@ -1420,7 +1559,7 @@ func _dead_tick(i: int, dt: float) -> void:
 	dead_t[i] += dt
 	var f := flags[i]
 	if f & F_REASM:
-		if dead_t[i] >= float(doc.get("reassemble", 9.0)) and nearest(pos[i], 26.0, 1) < 0:
+		if dead_t[i] >= float(unit_reasm.get(i, doc.get("reassemble", 9.0))) and nearest(pos[i], 26.0, 1) < 0:
 			_revive(i, 0.6)
 			flags[i] &= ~F_REASM
 			stats["reassembled"] += 1
@@ -1672,7 +1811,8 @@ func command(name: String, point: Vector2 = Vector2.ZERO) -> bool:
 				mode = Mode.HOLD
 				mode_t = 0.0
 				for i in range(1, n):
-					anchor[i] = pos[i]
+					if not posted.has(squad[i]):
+						anchor[i] = pos[i]
 		"retreat":
 			mode = Mode.RETREAT
 			mode_t = 2.6

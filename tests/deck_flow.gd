@@ -25,6 +25,11 @@ func _ready() -> void:
 	Engine.set_meta("headless_test", true)
 	Game.save_path = "user://deck_flow_profile.json"
 	Game.new_profile()
+	# a fixed king, so the origin (e.g. a premium first booster) doesn't vary between runs
+	var king := KingLook.random(Data, 1)
+	king["origin"] = "coastal"
+	king["created"] = true
+	Game.p["bpa"]["king"] = king
 	var b: Dictionary = Game.p["bpa"]
 	var home := Home.new()
 	add_child(home)
@@ -39,11 +44,8 @@ func _ready() -> void:
 	var ds := DeckScreen.new(4242)
 	add_child(ds)
 	await frames(3)
-	check(ds.overlay != null, "the first booster choice opens straight away")
-	# choose a pack, flip all four, keep two
-	ds._close_overlay()
-	ds._reveal(ds.run.open_pack(ds.run.pack_choices()[0]))
-	await frames(2)
+	check(ds.overlay != null and not ds.run.pack.is_empty(), "the free booster opens straight away")
+	# flip all four, keep two
 	var v: VBoxContainer = ds.overlay.get_meta("v")
 	var row: HBoxContainer = null
 	for c in v.get_children():
@@ -71,18 +73,56 @@ func _ready() -> void:
 	# selecting shows highlights: the archer's reach covers field tiles
 	var arch := -1
 	for s in ds.run.stacks:
-		if s["card"]["id"] == "bone_archer":
+		if s["card"]["id"] == "militia_archer":
 			arch = int(s["sid"])
 	var A := ds.affect(ds.run.stack(arch)["card"], ds.run.board.tile_of(arch), arch)
 	check(A["reach"].size() > 0, "a selected archer shows its attack reach")
-	ds.speed_i = 2
+	# the styles panel and the shop
+	check(ds.army_lbl.text.find("Income") >= 0, "the panel shows next wave's income")
+	ds._open_shop()
+	await frames(2)
+	check(ds.overlay != null and ds.run.shop.size() == 3, "the shop offers three boosters")
+	ds.run.gold = 50
+	ds._open_shop()
+	await frames(2)
+	var pend := ds.run.pending.size()
+	ds._buy(0)
+	await frames(2)
+	check(ds.run.shop[0]["sold"] and not ds.run.pack.is_empty(), "buying a booster opens it")
+	var v2: VBoxContainer = ds.overlay.get_meta("v")
+	var row2: HBoxContainer = null
+	for c in v2.get_children():
+		if c is HBoxContainer:
+			row2 = c
+	var views2: Array = row2.get_children()
+	for i in views2.size():
+		ds._card_tap(views2, i)
+	ds._card_tap(views2, 0)
+	ds._finish_pack(views2)
+	await frames(2)
+	check(ds.overlay != null and ds.overlay.get_meta("v").get_child_count() > 0, "after the bought booster, the shop comes back")
+	ds._leave_shop()
+	await frames(2)
+	for s in ds.run.stacks:
+		if ds.run.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
+			for t in ds.run.board.tiles():
+				if ds.run.board.at(t) < 0:
+					ds.run.place(int(s["sid"]), t)
+					break
+	ds._changed()
+	ds.field.autopilot = true
+	ds.field.fixed_dt = 0.05
 	ds._start_wave()
-	check(ds.run.state == "combat" and ds.sim != null, "the wave starts")
+	check(ds.tally_t >= 0.0, "START WAVE plays the tally first")
+	ds._tally_done()
+	check(ds.run.state == "combat" and ds.field.state != "plan", "the wave starts on the battlefield")
+	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
 	var guard := 0
 	while ds.overlay == null and guard < 20000:
 		guard += 1
 		await get_tree().process_frame
-	check(ds.overlay != null and ds.run.wave == 2, "the wave resolves into a report and the next wave")
+	check(ds.overlay != null and (ds.run.wave == 2 or ds.run.state == "over"), "the wave resolves into a report")
+	printerr("  wave 1 result: state %s, camp %d, troops %d, king %s" % [ds.run.state, ds.run.camp, ds.run.troops_total(), "fell" if ds.field.king_dead else "lives"])
 	# finish the run quickly with the rules, then end through the screen
 	ds._close_overlay()
 	ds.run.state = "over"

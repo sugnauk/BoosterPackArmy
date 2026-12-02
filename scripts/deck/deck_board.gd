@@ -63,7 +63,12 @@ func bench(sid: int) -> void:
 
 
 ## side: "left", "right", "back" or "front". Existing placements move with the grid so nobody loses their spot.
-func expand(side: String) -> void:
+func expand(side: String, n: int = 1) -> void:
+	for k in n:
+		_expand1(side)
+
+
+func _expand1(side: String) -> void:
 	var moved := {}
 	match side:
 		"left":
@@ -82,22 +87,23 @@ func expand(side: String) -> void:
 			rows += 1
 
 
-## The tiles an expansion would add (for the preview).
-func preview(side: String) -> Array:
+## The tiles an expansion of n would add (for the preview).
+func preview(side: String, n: int = 1) -> Array:
 	var out: Array = []
-	match side:
-		"left":
-			for y in rows:
-				out.append(Vector2i(-1, y))
-		"right":
-			for y in rows:
-				out.append(Vector2i(cols, y))
-		"front":
-			for x in cols:
-				out.append(Vector2i(x, -1))
-		"back":
-			for x in cols:
-				out.append(Vector2i(x, rows))
+	for k in n:
+		match side:
+			"left":
+				for y in rows:
+					out.append(Vector2i(-1 - k, y))
+			"right":
+				for y in rows:
+					out.append(Vector2i(cols + k, y))
+			"front":
+				for x in cols:
+					out.append(Vector2i(x, -1 - k))
+			"back":
+				for x in cols:
+					out.append(Vector2i(x, rows + k))
 	return out
 
 

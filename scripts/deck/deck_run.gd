@@ -17,13 +17,18 @@ var pack: Dictionary = {}  # the pack being opened: {kind, tier, offers, kept: [
 var pending: Array = []  # packs waiting to be opened (one standard per round + boss premiums)
 var claimed := {}        # wave -> true once its reward is paid
 var expansions := 0
-var beaten: Array = []   # armies defeated (their cards turn up in packs)
+var beaten: Array = []   # armies defeated (the village journal records them)
 var state := "plan"      # plan, combat, over
 var won_run := false
 var history: Array = []  # per-wave reports
 var lost_total := 0
 var kills_total := 0
+var retinue := -1  # sid of the stack that marches with the king (-1: the king leads alone)
+var shop: Array = []     # boosters on sale this round: {kind, style, name, desc, price, sold}
+var rerolls := 0         # paid rerolls this round (each costs one more)
+var free_rerolls := 0
 var RUN: Dictionary
+var REC: Dictionary
 
 
 func _init(db_: DataDB, seed_: int) -> void:
@@ -31,21 +36,24 @@ func _init(db_: DataDB, seed_: int) -> void:
 	seed = seed_
 	rng.seed = seed_
 	RUN = db.deck_run
+	REC = db.deck_rec
 	camp = int(RUN["camp_hp"])
 	gold = int(RUN["start_gold"])
 	board = DeckBoard.new(int(RUN["board"]["cols"]), int(RUN["board"]["rows"]))
-	for mid in RUN["starter"]:
-		var sid := add_card(DeckCards.make(db, "monster", mid, 0, db.deck_m[mid]["r"]))
-	# starter formation: husk and goblin in front, archer behind
+	for rid in REC["starter"]:
+		add_card(DeckCards.make(db, "recruit", rid, 0, REC["units"][rid]["r"]))
+	# starter formation: the melee stacks in front, the archers behind
+	var mid := board.cols / 2
 	var front := 0
 	for s in stacks:
 		if DeckCards.is_front(db, s["card"]):
-			board.put(int(s["sid"]), Vector2i(mini(front, board.cols - 1), 0))
+			board.put(int(s["sid"]), Vector2i(clampi(mid - 1 + front, 0, board.cols - 1), 0))
 			front += 1
 		else:
-			board.put(int(s["sid"]), Vector2i(1, 1))
+			board.put(int(s["sid"]), Vector2i(mid, 1))
 	_plan_waves()
-	pending.append({"kind": "choice", "tier": tier_for_wave(wave)})
+	pending.append({"kind": "free", "tier": tier_for_wave(wave)})
+	_roll_shop()
 
 
 # ------------------------------------------------------------------ waves
@@ -54,43 +62,100 @@ func lanes_for(w: int) -> int:
 	return mini(int(L["max"]), int(L["base"]) + (w - 1) / int(L["every"]))
 
 
+## The campaign: one wave per army, in roster order (the user's list, 1 to 100). Every 5th wave the army's commander
+## leads it as a boss, alternating a lane charge and a barrage. Waves past the last are Endless (see wave_def).
 func _plan_waves() -> void:
-	var prng := RandomNumberGenerator.new()
-	prng.seed = seed * 13 + 1
-	var fids: Array = db.deck_f.keys()
-	fids.sort()
-	var used := {}
+	plan.clear()
 	for w in range(1, int(RUN["waves"]) + 1):
-		var boss := ""
-		var army := ""
-		var bw: Array = []
-		for x in RUN["boss_waves"]:
-			bw.append(int(x))
-		if bw.has(w):
-			boss = "lane" if w == int(RUN["boss_waves"][0]) else "area"
-			var cands: Array = RUN["bosses"][boss]["commanders"]
-			army = cands[prng.randi() % cands.size()]
-		else:
-			for k in 50:
-				army = fids[prng.randi() % fids.size()]
-				if not used.has(army):
+		plan.append(_wave_entry(w))
+
+
+## The king's origin: a small edge at the start of the run (data/action.json king.origins).
+func apply_origin(oid: String) -> void:
+	match oid:
+		"highland":
+			var sid := add_card(DeckCards.make(db, "monster", "bog_spear", 0, db.deck_m["bog_spear"]["r"]))
+			for t in board.tiles():
+				if board.at(t) < 0 and t.y == 1:
+					board.put(sid, t)
 					break
-		used[army] = true
-		var troops := int(round(float(RUN["enemy_troops"]["base"]) * pow(float(RUN["enemy_troops"]["growth"]), w - 1)))
-		if boss != "":
-			troops = int(round(troops * float(RUN.get("boss_escort", 1.0))))
-		plan.append({"wave": w, "army": army, "rarity": RUN["wave_rarity"][w - 1], "boss": boss, "troops": troops,
-			"boss_mult": 1.0 + (w - 5) * 0.25 if boss != "" else 1.0})
+		"coastal":
+			gold += 5
+		"holy":
+			camp += 1
+		"merchant":
+			if not pending.is_empty():
+				pending[0] = {"kind": "premium"}
+
+
+func is_boss_wave(w: int) -> bool:
+	return w % int(RUN["boss_every"]) == 0
+
+
+func is_endless(w: int = -1) -> bool:
+	return (wave if w < 0 else w) > int(RUN["waves"])
+
+
+func rarity_for(w: int) -> String:
+	var bands: Array = RUN["rarity_bands"]
+	for i in bands.size():
+		if w <= int(bands[i]):
+			return DeckCards.RAR[i]
+	return DeckCards.RAR[mini(bands.size(), DeckCards.RAR.size() - 1)]
+
+
+func troops_for(w: int) -> int:
+	var E: Dictionary = RUN["enemy_troops"]
+	var n := float(E["base"]) * pow(1.0 + float(E["lin"]) * (w - 1), float(E["pow"]))
+	if is_endless(w):
+		n *= 1.0 + float(RUN["endless"]["troop_step"]) * (w - int(RUN["waves"]))
+	return int(round(n))
+
+
+func _wave_entry(w: int) -> Dictionary:
+	var fids: Array = db.deck_f.keys()
+	var army: String
+	var mix: Array = []
+	var stat := 1.0
+	if not is_endless(w):
+		var order: Array = RUN.get("wave_order", fids)
+		army = order[(w - 1) % order.size()]
+	else:
+		var prng := RandomNumberGenerator.new()
+		prng.seed = seed * 17 + w * 131
+		var mr: Array = RUN["endless"]["mix"]
+		var k := prng.randi_range(int(mr[0]), int(mr[1]))
+		while mix.size() < k:
+			var f: String = fids[prng.randi() % fids.size()]
+			if not mix.has(f):
+				mix.append(f)
+		army = mix[0]
+		stat = 1.0 + float(RUN["endless"]["stat_step"]) * (w - int(RUN["waves"]))
+	var boss := ""
+	var troops := troops_for(w)
+	if is_boss_wave(w):
+		# ranged armies drop a barrage; everyone else charges down a lane
+		boss = "area" if (RUN.get("boss_area_mechs", []) as Array).has(db.deck_f[army]["mechanic"]) else "lane"
+		troops = int(round(troops * float(RUN.get("boss_escort", 1.0))))
+	return {"wave": w, "army": army, "mix": mix, "rarity": rarity_for(w), "boss": boss, "troops": troops, "stat": stat,
+		"boss_mult": 1.0 + (w / int(RUN["boss_every"]) - 1) * 0.15 if boss != "" else 1.0}
+
+
+## The plan entry for wave w, generating Endless waves on demand.
+func wave_def(w: int) -> Dictionary:
+	while plan.size() < w:
+		plan.append(_wave_entry(plan.size() + 1))
+	return plan[w - 1]
 
 
 ## The wave about to be fought, with lanes and boss telegraphs worked out for the current board.
 func next_wave() -> Dictionary:
-	var W: Dictionary = plan[wave - 1].duplicate(true)
-	var L := lanes_for(wave)
-	var x0 := int(floor((board.cols - L) / 2.0))
+	var W: Dictionary = wave_def(wave).duplicate(true)
+	var L := mini(lanes_for(wave), board.cols)
 	var lanes: Array = []
 	for k in L:
-		lanes.append(x0 + k)
+		# spread evenly across the width of the battle line
+		lanes.append(clampi(int(floor((k + 0.5) * board.cols / float(L))), 0, board.cols - 1))
 	W["lanes"] = lanes
 	if W["boss"] == "lane":
 		var prng := RandomNumberGenerator.new()
@@ -105,11 +170,11 @@ func next_wave() -> Dictionary:
 func area_tiles() -> Array:
 	var prng := RandomNumberGenerator.new()
 	prng.seed = seed * 11 + wave * 101 + board.cols * 7 + board.rows
-	var x := prng.randi_range(0, maxi(0, board.cols - 2))
-	var y := prng.randi_range(0, maxi(0, board.rows - 2))
+	var x := prng.randi_range(0, maxi(0, board.cols - 4))
+	var y := prng.randi_range(0, maxi(0, board.rows - 4))
 	var out: Array = []
-	for dy in 2:
-		for dx in 2:
+	for dy in 4:
+		for dx in 4:
 			if x + dx < board.cols and y + dy < board.rows:
 				out.append([x + dx, y + dy])
 	return out
@@ -187,10 +252,13 @@ func troops_total() -> int:
 
 # ------------------------------------------------------------------ board expansion
 func expand_cost() -> int:
-	var costs: Array = RUN["expand_costs"]
-	if expansions < costs.size():
-		return int(costs[expansions])
-	return int(costs[-1]) + int(RUN["expand_step"]) * (expansions - costs.size() + 1)
+	var E: Dictionary = RUN["expand"]
+	return int(E["base"]) + int(E["step"]) * expansions
+
+
+## How many columns or rows one purchase adds on this side.
+func expand_n(side: String) -> int:
+	return int(RUN["expand"]["cols"]) if side in ["left", "right"] else int(RUN["expand"]["rows"])
 
 
 func expand(side: String) -> bool:
@@ -199,29 +267,22 @@ func expand(side: String) -> bool:
 		return false
 	gold -= c
 	expansions += 1
-	board.expand(side)
+	board.expand(side, expand_n(side))
 	return true
 
 
 # ------------------------------------------------------------------ packs
 func tier_for_wave(w: int) -> String:
-	if w <= 3:
-		return "recruit"
-	if w <= 6:
-		return "veteran"
-	if w <= 8:
-		return "elite"
+	var TB: Dictionary = RUN["tier_bands"]
+	for tid in ["recruit", "veteran", "elite"]:
+		if w <= int(TB[tid]):
+			return tid
 	return "royal"
 
 
-## The pack kinds you can choose between this round.
+## Kept for the screens: the free booster is a single general pack now (the shop sells the rest).
 func pack_choices() -> Array:
-	var out: Array = [{"kind": "monster", "name": "Monster Pack", "desc": "Neutral recruits: goblins, archers, hexers, horns..."}]
-	if not beaten.is_empty():
-		var f: String = beaten[-1]
-		out.append({"kind": "army", "army": f, "name": "%s Pack" % db.deck_f[f]["name"], "desc": "Recruits from the army you just beat."})
-	out.append({"kind": "mixed", "name": "Mixed Pack", "desc": "Any army from the roster, plus monsters."})
-	return out
+	return [{"kind": "free", "name": "Recruit Booster", "desc": "Any soldier from your pool."}]
 
 
 func _roll_rarity(odds: Array) -> String:
@@ -236,61 +297,93 @@ func _roll_rarity(odds: Array) -> String:
 	return "common"
 
 
-func _offer(kind: String, army: String, odds: Array, want_front: bool) -> Dictionary:
-	for attempt in 40:
-		var c := {}
-		var use_monster := kind == "monster" or (kind == "mixed" and rng.randf() < float(RUN["monster_share"]))
-		if use_monster:
-			var mids: Array = db.deck_m.keys()
-			mids.sort()
-			var mr := _roll_rarity(odds)
-			var pool: Array = []
-			for mid in mids:
-				if DeckCards.rar_i(db.deck_m[mid]["r"]) <= DeckCards.rar_i(mr):
-					pool.append(mid)
-			var mid2: String = pool[rng.randi() % pool.size()]
-			c = DeckCards.make(db, "monster", mid2, 0, db.deck_m[mid2]["r"])
-		else:
-			var fid := army
-			if fid == "":
-				var pool2: Array = beaten.duplicate() if not beaten.is_empty() and rng.randf() < 0.5 else db.deck_f.keys()
-				pool2.sort()
-				fid = pool2[rng.randi() % pool2.size()]
-			var r := _roll_rarity(odds)
-			if DeckCards.rar_i(r) >= 4 and rng.randf() < 0.4:
-				c = DeckCards.make(db, "commander", fid, 0, r)
-			else:
-				c = DeckCards.make(db, "faction", fid, rng.randi() % db.deck_f[fid]["units"].size(), r)
-		if not want_front or DeckCards.is_front(db, c):
-			return c
-	return DeckCards.make(db, "monster", "shield_husk", 0, "common")
+## The soldiers a booster of this kind can contain: [[id, src, base rarity], ...]. Enemy armies never appear here.
+func pool(kind: String, style: String = "") -> Array:
+	var out: Array = []
+	for id in REC["units"]:
+		var U: Dictionary = REC["units"][id]
+		var src := str(U.get("src", "recruit"))
+		var base: String = U["r"] if src == "recruit" else db.deck_m[id]["r"]
+		var c := str(U["cat"])
+		var ok := true
+		match kind:
+			"attack":
+				ok = c in ["brawler", "reach", "ranged"]
+			"support":
+				ok = c == "support"
+			"economy":
+				ok = c == "economy"
+			"style":
+				ok = str(U["style"]) == style
+		if ok:
+			out.append([id, src, base])
+	return out
 
 
-## Open the next pending pack. choice: one of pack_choices() for a standard pack.
-func open_pack(choice: Dictionary = {}) -> Dictionary:
+## Odds for a booster kind (rarity weights, common..secret).
+func odds_for(kind: String, tier: String = "") -> Array:
+	match kind:
+		"premium", "elite":
+			return RUN["tier_odds"]["premium"]
+		"mythic":
+			return [0, 0, 0, 60, 30, 8, 2]
+	var t := tier if tier != "" else tier_for_wave(wave)
+	return db.act["pack_tiers"][t]["odds"]
+
+
+func _offer(kind: String, style: String, odds: Array) -> Dictionary:
+	var P := pool(kind, style)
+	if P.is_empty():
+		P = pool("free")
+	var r := _roll_rarity(odds)
+	# Forge Masters and the like: a chance to roll one step better
+	var up := int(econ()["rarity_up"])
+	for k in up:
+		if rng.randf() < 0.3:
+			r = DeckCards.RAR[mini(DeckCards.rar_i(r) + 1, 6)]
+	var ri := DeckCards.rar_i(r)
+	var fit: Array = P.filter(func(e): return DeckCards.rar_i(e[2]) <= ri)
+	if fit.is_empty():
+		fit = P
+	var e: Array = fit[rng.randi() % fit.size()]
+	if e[1] == "monster":
+		return DeckCards.make(db, "monster", e[0], 0, e[2])
+	return DeckCards.make(db, "recruit", e[0], 0, DeckCards.RAR[maxi(ri, DeckCards.rar_i(e[2]))])
+
+
+## How many cards a booster shows (Quartermasters and Trappers add one each).
+func pack_size() -> int:
+	return int(RUN["pack"]["open"]) + int(econ()["pack_extra"])
+
+
+## Open the next pending booster. (`choice` is ignored; kept for older callers.)
+func open_pack(_choice: Dictionary = {}) -> Dictionary:
 	if pending.is_empty() or state != "plan" or not pack.is_empty():
 		return {}
 	var p: Dictionary = pending.pop_front()
-	var n := int(RUN["pack"]["open"])
+	var kind := str(p.get("kind", "free"))
+	var style := str(p.get("style", ""))
+	var odds := odds_for(kind, str(p.get("tier", "")))
 	var offers: Array = []
-	if p["kind"] == "premium":
-		var odds: Array = RUN["tier_odds"]["premium"]
-		for k in n:
-			offers.append(scale_card(_offer("army", p["army"], odds, k == 0)))
+	for k in pack_size():
+		offers.append(scale_card(_offer(kind, style, odds)))
+	if kind in ["premium", "elite"]:
 		# guarantee: at least one Rare or better
 		var best := 0
 		for c in offers:
 			best = maxi(best, DeckCards.rar_i(c["r"]))
 		if best < 2:
-			offers[n - 1] = scale_card(DeckCards.make(db, "faction", p["army"], 0, "rare"))
-		pack = {"kind": "premium", "army": p["army"], "offers": offers, "kept": [], "name": "%s Premium Pack" % db.deck_f[p["army"]]["name"]}
-	else:
-		var kind: String = choice.get("kind", "mixed")
-		var odds2: Array = db.act["pack_tiers"][p["tier"]]["odds"]
-		for k in n:
-			# every standard pack seeds one frontline-capable offer
-			offers.append(scale_card(_offer(kind, choice.get("army", ""), odds2, k == 0)))
-		pack = {"kind": kind, "tier": p["tier"], "offers": offers, "kept": [], "name": choice.get("name", "Pack")}
+			var c0: Dictionary = offers[-1]
+			if c0["src"] == "recruit":
+				c0["r"] = "rare"
+	var nm := "Recruit Booster"
+	if kind == "premium":
+		nm = "Boss Premium Booster"
+	elif REC["shop"]["kinds"].has(kind):
+		nm = REC["shop"]["kinds"][kind]["name"]
+		if kind == "style":
+			nm = "%s Booster" % REC["styles"][style]["name"]
+	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "offers": offers, "kept": [], "name": nm}
 	return pack
 
 
@@ -308,7 +401,375 @@ func close_pack() -> void:
 	pack = {}
 
 
+# ------------------------------------------------------------------ the shop (boosters only)
+func _roll_shop() -> void:
+	shop.clear()
+	var SH: Dictionary = REC["shop"]
+	var kinds: Array = []
+	var tot := 0.0
+	for k in SH["kinds"]:
+		if wave >= int(SH["kinds"][k]["from"]):
+			kinds.append(k)
+			tot += float(SH["kinds"][k]["w"])
+	var styles: Array = REC["styles"].keys()
+	for i in int(SH["slots"]):
+		var r := rng.randf() * tot
+		var pick: String = kinds[0]
+		for k in kinds:
+			r -= float(SH["kinds"][k]["w"])
+			if r <= 0.0:
+				pick = k
+				break
+		var K: Dictionary = SH["kinds"][pick]
+		var e := {"kind": pick, "style": "", "name": K["name"], "desc": K["desc"], "wrap": K.get("wrap", "wrapper_crown"),
+			"price": int(K["price"]) + wave / int(SH["per_wave"]), "sold": false}
+		if pick == "style":
+			e["style"] = styles[rng.randi() % styles.size()]
+			e["name"] = "%s Booster" % REC["styles"][e["style"]]["name"]
+			e["desc"] = REC["styles"][e["style"]]["desc"]
+		shop.append(e)
+
+
+func reroll_cost() -> int:
+	return 0 if free_rerolls > 0 else int(REC["shop"]["reroll"]) + rerolls
+
+
+func reroll() -> bool:
+	var c := reroll_cost()
+	if state != "plan" or gold < c:
+		return false
+	if free_rerolls > 0:
+		free_rerolls -= 1
+	else:
+		gold -= c
+		rerolls += 1
+	_roll_shop()
+	return true
+
+
+## Buy booster i from the shop: it joins the pending boosters (opened like the free one).
+func buy(i: int) -> bool:
+	if state != "plan" or i < 0 or i >= shop.size():
+		return false
+	var e: Dictionary = shop[i]
+	if bool(e["sold"]) or gold < int(e["price"]):
+		return false
+	gold -= int(e["price"])
+	e["sold"] = true
+	pending.append({"kind": e["kind"], "style": e["style"]})
+	return true
+
+
+func sell_value(sid: int) -> int:
+	var s := stack(sid)
+	if s.is_empty():
+		return 0
+	var SL: Dictionary = REC["sell"]
+	return int(SL["rarity"][maxi(0, DeckCards.rar_i(s["card"]["r"]))]) + int(s["troops"]) / int(SL["per_troops"])
+
+
+## Sell a stack for gold (it leaves the roster and the board). The last stack can't be sold.
+func sell(sid: int) -> int:
+	var s := stack(sid)
+	if s.is_empty() or state != "plan" or stacks.size() <= 1:
+		return 0
+	var v := sell_value(sid)
+	board.bench(sid)
+	stacks.erase(s)
+	if retinue == sid:
+		retinue = -1
+	gold += v
+	return v
+
+
+# ------------------------------------------------------------------ styles, economy and the pre-battle tally
+## Deployed stacks per style (distinct stacks on the board).
+func style_counts() -> Dictionary:
+	var out := {}
+	for d in deployed():
+		var st := DeckCards.style(db, d["card"])
+		if st != "":
+			out[st] = int(out.get(st, 0)) + 1
+	return out
+
+
+## Every style on the board with its progress: {style, name, n, tier (how many thresholds reached), next}.
+func sets() -> Array:
+	var out: Array = []
+	var cnt := style_counts()
+	for st in cnt:
+		var tiers: Array = REC["styles"][st]["tiers"]
+		var reached := 0
+		for T in tiers:
+			if int(cnt[st]) >= int(T["n"]):
+				reached += 1
+		out.append({"style": st, "name": REC["styles"][st]["name"], "n": int(cnt[st]), "tier": reached,
+			"next": int(tiers[reached]["n"]) if reached < tiers.size() else -1})
+	out.sort_custom(func(a, b): return int(a["n"]) > int(b["n"]))
+	return out
+
+
+## Effects from active set tiers: [[style, fx], ...]
+func _set_fx() -> Array:
+	var out: Array = []
+	for S in sets():
+		var tiers: Array = REC["styles"][S["style"]]["tiers"]
+		for i in int(S["tier"]):
+			for e in tiers[i]["fx"]:
+				out.append([S["style"], e])
+	return out
+
+
+## Economy and pack perks from deployed cards (and Pirate sets).
+func econ() -> Dictionary:
+	var out := {"gold_wave": 0, "interest": 0, "gold_kill": 0, "pack_extra": 0, "reroll_free": 0, "rarity_up": 0, "cards": []}
+	for d in deployed():
+		for e in DeckCards.stats(db, d["card"])["fx"]:
+			var k := str(e["k"])
+			if out.has(k) and k != "cards":
+				out[k] = int(out[k]) + int(e.get("v", 1))
+				if k == "gold_wave":
+					out["cards"].append([DeckCards.title(db, d["card"]), int(e.get("v", 1))])
+	for pe in _set_fx():
+		if str(pe[1].get("k", "")) == "gold_kill":
+			out["gold_kill"] = int(out["gold_kill"]) + int(pe[1]["v"])
+	return out
+
+
+## Gold paid after the wave: clear + per 10 waves + boss, interest on gold held, economy cards, kills.
+func income(kills: int = 0, w: int = -1) -> Dictionary:
+	var ww := wave if w < 0 else w
+	var E := econ()
+	var I: Dictionary = REC["interest"]
+	var base := int(RUN["gold_clear"]) + int(RUN.get("gold_per_10", 0)) * (ww / 10)
+	var boss := int(RUN["gold_boss"]) if is_boss_wave(ww) else 0
+	var interest := mini(int(I["cap"]) + int(E["interest"]), gold / int(I["per"]))
+	var kg := int(E["gold_kill"]) * (kills / 10)
+	return {"base": base, "boss": boss, "interest": interest, "interest_cap": int(I["cap"]) + int(E["interest"]),
+		"cards": int(E["gold_wave"]), "card_list": E["cards"], "kills": kg,
+		"total": base + boss + interest + int(E["gold_wave"]) + kg}
+
+
+static func _cheb(a: Vector2i, b: Vector2i) -> int:
+	return maxi(absi(a.x - b.x), absi(a.y - b.y))
+
+
+func _matches(to: String, src_style: String, tgt: Dictionary) -> bool:
+	if to == "all":
+		return true
+	if to == "style":
+		return str(tgt["style"]) == src_style
+	if to.begins_with("style:"):
+		return str(tgt["style"]) == to.substr(6)
+	if to.begins_with("cat:"):
+		return str(tgt["cat"]) == to.substr(4)
+	return false
+
+
+static func _apply(R: Dictionary, stat: String, op: String, v: float) -> void:
+	var key := "atk" if stat == "atk" else "hp"
+	if op == "mult":
+		R[key] = float(R[key]) * v
+	else:
+		R[key] = float(R[key]) + v
+
+
+## The Balatro-style tally: every effect is worked out BEFORE the battle into a final Attack and Health per troop (and a
+## troop count) for each deployed stack. Order: base (card, rarity, keywords) -> scaling (grow) -> buffer cards' adds ->
+## buffer cards' multipliers -> style sets. Sources are taken in board order (front row first, left to right).
+## Returns {stacks: {sid: {atk, hp, troops, base_atk, base_hp, fx, cat, style, tile, log}}, tally: [steps], sets}.
+func resolve() -> Dictionary:
+	var dep := deployed()
+	dep.sort_custom(func(a, b): return a["tile"].y < b["tile"].y or (a["tile"].y == b["tile"].y and a["tile"].x < b["tile"].x))
+	var out := {}
+	var tally: Array = []
+	for d in dep:
+		var st := DeckCards.stats(db, d["card"])
+		var s := stack(int(d["sid"]))
+		var R := {"atk": float(st["dmg"]), "hp": float(st["hp"]), "troops": int(d["troops"]), "fx": [], "tile": d["tile"],
+			"cat": DeckCards.cat(db, d["card"]), "style": DeckCards.style(db, d["card"]), "log": []}
+		R["base_atk"] = R["atk"]
+		R["base_hp"] = R["hp"]
+		for km in DeckCards.keyword_mult(db, st["fx"]):
+			R["atk"] = float(R["atk"]) * float(km[1])
+			R["log"].append({"k": "keyword", "name": str(km[0]), "stat": "atk", "op": "mult", "v": float(km[1])})
+		var g: Dictionary = s.get("grow", {})
+		for stat in ["atk", "hp"]:
+			if float(g.get(stat, 0.0)) != 0.0:
+				_apply(R, stat, "add", float(g[stat]))
+				R["log"].append({"k": "grow", "stat": stat, "op": "add", "v": float(g[stat])})
+		out[int(d["sid"])] = R
+	for op in ["add", "mult"]:
+		for d in dep:
+			var src_style := DeckCards.style(db, d["card"])
+			for e in DeckCards.stats(db, d["card"])["fx"]:
+				if str(e["k"]) != "buff" or str(e["op"]) != op:
+					continue
+				for d2 in dep:
+					if int(d2["sid"]) == int(d["sid"]) or _cheb(d["tile"], d2["tile"]) > int(e["r"]):
+						continue
+					var T: Dictionary = out[int(d2["sid"])]
+					if not _matches(str(e["to"]), src_style, T):
+						continue
+					_apply(T, str(e["stat"]), op, float(e["v"]))
+					var step := {"k": "buff", "from": int(d["sid"]), "to": int(d2["sid"]), "stat": str(e["stat"]), "op": op, "v": float(e["v"])}
+					T["log"].append(step)
+					tally.append(step)
+	for pe in _set_fx():
+		var stl: String = pe[0]
+		var e: Dictionary = pe[1]
+		for sid in out:
+			var T: Dictionary = out[sid]
+			if str(T["style"]) != stl:
+				continue
+			if e.has("stat"):
+				_apply(T, str(e["stat"]), str(e["op"]), float(e["v"]))
+				var step2 := {"k": "set", "style": stl, "to": int(sid), "stat": str(e["stat"]), "op": str(e["op"]), "v": float(e["v"])}
+				T["log"].append(step2)
+				tally.append(step2)
+			elif str(e.get("k", "")) == "troops_pct":
+				T["troops"] = int(round(int(T["troops"]) * (1.0 + float(e["v"]))))
+				T["log"].append({"k": "set", "style": stl, "stat": "troops", "op": "mult", "v": 1.0 + float(e["v"])})
+			elif not str(e.get("k", "")) in ["grow_all", "gold_kill"]:
+				# a battle keyword (reassemble, burn, regen...): the later tier replaces the earlier
+				var fx: Array = T["fx"]
+				fx = fx.filter(func(x): return str(x["k"]) != str(e["k"]))
+				fx.append(e)
+				T["fx"] = fx
+	for sid in out:
+		out[sid]["atk"] = snappedf(float(out[sid]["atk"]), 0.1)
+		out[sid]["hp"] = snappedf(float(out[sid]["hp"]), 0.1)
+	return {"stacks": out, "tally": tally, "sets": sets()}
+
+
+## After a cleared wave: scaling cards grow, recruiters feed their neighbours, sets that grow do so.
+func _grow_after_wave() -> Array:
+	var notes: Array = []
+	var dep := deployed()
+	var add_troops := {}
+	for d in dep:
+		var s := stack(int(d["sid"]))
+		for e in DeckCards.stats(db, d["card"])["fx"]:
+			match str(e["k"]):
+				"grow":
+					var stat := str(e["stat"])
+					if stat == "troops":
+						add_troops[int(d["sid"])] = float(add_troops.get(int(d["sid"]), 0.0)) + float(e["v"])
+					else:
+						var g: Dictionary = s.get("grow", {})
+						g[stat] = float(g.get(stat, 0.0)) + float(e["v"])
+						s["grow"] = g
+						notes.append("%s +%s %s" % [DeckCards.title(db, d["card"]), str(e["v"]), stat.to_upper()])
+				"feed":
+					for d2 in dep:
+						if int(d2["sid"]) != int(d["sid"]) and _cheb(d["tile"], d2["tile"]) <= 1:
+							add_troops[int(d2["sid"])] = float(add_troops.get(int(d2["sid"]), 0.0)) + float(e["v"])
+				"grow_style":
+					var stl := DeckCards.style(db, d["card"])
+					for d3 in dep:
+						if DeckCards.style(db, d3["card"]) == stl:
+							add_troops[int(d3["sid"])] = float(add_troops.get(int(d3["sid"]), 0.0)) + float(e["v"])
+	for pe in _set_fx():
+		if str(pe[1].get("k", "")) == "grow_all":
+			for d4 in dep:
+				if DeckCards.style(db, d4["card"]) == str(pe[0]):
+					var s4 := stack(int(d4["sid"]))
+					var g4: Dictionary = s4.get("grow", {})
+					g4[str(pe[1]["stat"])] = float(g4.get(str(pe[1]["stat"]), 0.0)) + float(pe[1]["v"])
+					s4["grow"] = g4
+	for sid in add_troops:
+		var s5 := stack(int(sid))
+		if s5.is_empty() or int(s5["troops"]) <= 0:
+			continue
+		var add := maxi(1, int(round(int(s5["troops"]) * float(add_troops[sid]) / 100.0)))
+		s5["troops"] = int(s5["troops"]) + add
+		notes.append("%s +%d troops" % [DeckCards.title(db, s5["card"]), add])
+	return notes
+
+
+# ------------------------------------------------------------------ enemy waves
+## The enemy army as groups: each group is one unit (a signature unit of the army, or one of its era's shared basics),
+## a lane and a troop count. Enemy supports raise the whole wave's ATK and HP before the battle (same tally idea).
+## Returns {groups: [{card, n, lane, k}], bonus: x, supports: n}.
+func enemy_groups(W: Dictionary) -> Dictionary:
+	var lanes: Array = W.get("lanes", [0])
+	var total := int(W["troops"])
+	var per_chunk := maxi(1, int(ceil(float(total) / maxf(1.0, lanes.size() * 1.5))))
+	var armies: Array = W.get("mix", []) if not (W.get("mix", []) as Array).is_empty() else [W["army"]]
+	var prng := RandomNumberGenerator.new()
+	prng.seed = seed * 31 + int(W["wave"]) * 7
+	var ri := DeckCards.rar_i(W["rarity"])
+	var share := float(RUN["sig_share"][clampi(ri, 0, 6)])
+	var out: Array = []
+	var made := 0
+	var k := 0
+	var supports := 0
+	while made < total and k < 400:
+		var aid: String = armies[k % armies.size()]
+		var F: Dictionary = db.deck_f[aid]
+		var card: Dictionary
+		var arch: String
+		if k < 1 or prng.randf() < share:
+			# the first group is always one of the army's own
+			var ui := _weighted(prng, F["units"], RUN["sig_w"], ri)
+			card = {"src": "faction", "id": aid, "u": ui, "r": W["rarity"], "fin": ""}
+			arch = F["units"][ui]["arch"]
+		else:
+			var BL: Array = RUN["basics"][F["era"]]
+			var bi := _weighted(prng, BL, RUN["basic_w"], 0)
+			card = {"src": "basic", "id": F["era"], "u": bi, "r": W["rarity"], "fin": "", "tint": _army_tint(F)}
+			arch = BL[bi]["arch"]
+		var A: Dictionary = RUN["arch"][arch]
+		var chunk := mini(per_chunk, total - made)
+		var n := maxi(1, int(round(chunk * clampf(float(A["n"]) / 8.0, 0.15, 3.0))))
+		if DeckCards.cat(db, card) == "support":
+			supports += 1
+		out.append({"card": card, "n": n, "lane": int(lanes[k % lanes.size()]), "k": k, "army": aid})
+		made += chunk
+		k += 1
+	var ES: Dictionary = RUN["enemy_support"]
+	var bonus := 1.0 + minf(float(ES["cap"]), float(ES["atk"]) * supports)
+	return {"groups": out, "bonus": bonus, "supports": supports}
+
+
+func _weighted(prng: RandomNumberGenerator, units: Array, w: Dictionary, ri: int) -> int:
+	var ws: Array = []
+	var tot := 0.0
+	for u in units:
+		var x := float(w.get(str(u["cat"]), 1.0))
+		if str(u["cat"]) == "elite":
+			x += 0.15 * ri
+		ws.append(x)
+		tot += x
+	var r := prng.randf() * tot
+	for i in ws.size():
+		r -= float(ws[i])
+		if r <= 0.0:
+			return i
+	return ws.size() - 1
+
+
+static func _army_tint(F: Dictionary) -> Array:
+	var c: Array = F["colors"][0]
+	return [0.55 + float(c[0]) / 255.0 * 0.6, 0.55 + float(c[1]) / 255.0 * 0.6, 0.55 + float(c[2]) / 255.0 * 0.6]
+
+
 # ------------------------------------------------------------------ combat
+## The retinue, if it still exists and is deployed.
+func retinue_sid() -> int:
+	if retinue >= 0 and not stack(retinue).is_empty() and board.tile_of(retinue) != Vector2i(-1, -1):
+		return retinue
+	return -1
+
+
+## Start a real-time battle (DeckField). Returns false if a booster is still open or a wave is already running.
+func begin_battle() -> bool:
+	if state != "plan" or not pack.is_empty():
+		return false
+	state = "combat"
+	return true
+
+
 func start_wave() -> DeckSim:
 	if state != "plan" or not pack.is_empty():
 		return null
@@ -322,10 +783,21 @@ func start_wave() -> DeckSim:
 
 
 ## Apply a finished wave. Rewards are paid once per wave.
-func finish_wave(sim: DeckSim) -> Dictionary:
+## Settle a wave. `out` is a result from the real-time battle (DeckField.results(): stacks, camp_dmg, king_dead) or,
+## for the older tile resolver, a DeckSim.
+func finish_wave(out) -> Dictionary:
 	if state != "combat":
 		return {}
-	var res := sim.results()
+	var res: Dictionary
+	var camp_hit := 0
+	var king_dead := false
+	if out is DeckSim:
+		res = (out as DeckSim).results()
+		camp_hit = (out as DeckSim).camp_dmg
+	else:
+		res = out["stacks"]
+		camp_hit = int(out.get("camp_dmg", 0))
+		king_dead = bool(out.get("king_dead", false))
 	var lost := 0
 	for sid in res:
 		var s := stack(int(sid))
@@ -340,31 +812,41 @@ func finish_wave(sim: DeckSim) -> Dictionary:
 		if int(s["troops"]) <= 0:
 			board.bench(int(s["sid"]))
 			stacks.erase(s)
-	camp -= sim.camp_dmg
-	var W: Dictionary = plan[wave - 1]
-	var report := {"wave": wave, "army": W["army"], "boss": W["boss"], "camp_dmg": sim.camp_dmg, "lost": lost, "stacks": res, "gold": 0}
-	if camp <= 0:
-		camp = 0
-		state = "over"
-		won_run = false
+	camp -= camp_hit
+	var W: Dictionary = wave_def(wave)
+	var report := {"wave": wave, "army": W["army"], "boss": W["boss"], "camp_dmg": camp_hit, "lost": lost, "stacks": res, "gold": 0, "king_dead": king_dead}
+	if camp <= 0 or king_dead:
+		camp = maxi(0, camp)
+		state = "over"  # won_run stays true if the campaign was already won (a fall in Endless)
 		history.append(report)
 		return report
 	if not claimed.has(wave):
 		claimed[wave] = true
-		var g := int(RUN["gold_clear"]) + (int(RUN["gold_boss"]) if W["boss"] != "" else 0)
-		gold += g
-		report["gold"] = g
+		var wk := 0
+		for sid in res:
+			wk += int(res[sid]["kills"])
+		var inc := income(wk)
+		gold += int(inc["total"])
+		report["gold"] = int(inc["total"])
+		report["income"] = inc
+		report["growth"] = _grow_after_wave()
 		if not beaten.has(W["army"]):
 			beaten.append(W["army"])
 		if W["boss"] != "":
-			pending.append({"kind": "premium", "army": W["army"]})
+			pending.append({"kind": "premium"})
 			report["premium"] = W["army"]
 	history.append(report)
-	if wave >= int(RUN["waves"]):
-		state = "over"
-		won_run = true
-		return report
+	if wave == int(RUN["waves"]) and not won_run:
+		won_run = true  # the campaign is won; the run carries on into Endless
+		report["victory"] = true
+	var CR: Dictionary = RUN["camp_repair"]
+	if wave % int(CR["every"]) == 0 and camp < int(RUN["camp_hp"]):
+		camp = mini(int(RUN["camp_hp"]), camp + int(CR["hp"]))
+		report["repaired"] = int(CR["hp"])
 	wave += 1
 	state = "plan"
-	pending.push_front({"kind": "choice", "tier": tier_for_wave(wave)})
+	pending.push_front({"kind": "free", "tier": tier_for_wave(wave)})
+	rerolls = 0
+	free_rerolls = int(econ()["reroll_free"])
+	_roll_shop()
 	return report

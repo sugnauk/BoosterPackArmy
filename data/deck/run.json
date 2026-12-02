@@ -1,58 +1,386 @@
 {
- "waves": 10,
- "boss_waves": [
-  5,
-  10
- ],
+ "waves": 100,
+ "boss_every": 5,
  "camp_hp": 10,
- "gold_clear": 4,
- "gold_boss": 3,
+ "camp_repair": {
+  "every": 5,
+  "hp": 2
+ },
+ "gold_clear": 5,
+ "gold_per_10": 1,
+ "gold_boss": 5,
  "start_gold": 0,
  "board": {
-  "cols": 3,
-  "rows": 2
+  "cols": 20,
+  "rows": 10
  },
- "expand_costs": [
-  6,
-  10,
-  15
- ],
- "expand_step": 6,
+ "expand": {
+  "cols": 4,
+  "rows": 2,
+  "base": 5,
+  "step": 3
+ },
+ "plot_scale": 2,
  "pack": {
   "open": 4,
   "keep": 2
  },
- "starter": [
-  "shield_husk",
-  "blade_goblin",
-  "bone_archer"
- ],
  "lanes": {
   "base": 3,
-  "every": 3,
-  "max": 9
+  "every": 4,
+  "max": 15
  },
  "boss_escort": 0.6,
  "camp_dmg_per": 10,
  "enemy_troops": {
   "base": 10,
-  "growth": 1.36
+  "lin": 0.07,
+  "pow": 1.5
  },
- "recruit_growth": 0.45,
+ "recruit_growth": 0.06,
  "enemy_speed": 0.7,
  "wave_timeout": 120,
- "wave_rarity": [
-  "common",
-  "common",
-  "common",
-  "uncommon",
-  "rare",
-  "uncommon",
-  "rare",
-  "rare",
-  "epic",
-  "legendary"
+ "rarity_bands": [
+  15,
+  30,
+  45,
+  60,
+  75,
+  90
  ],
+ "wave_order": [
+  "neanderthal",
+  "sabretooth",
+  "bronzeage",
+  "sumer",
+  "egypt",
+  "hittite",
+  "kush",
+  "mammoth",
+  "assyria",
+  "babylon",
+  "persia",
+  "iceage",
+  "maurya",
+  "epirus",
+  "sparta",
+  "seleucid",
+  "han",
+  "gaul",
+  "shuhan",
+  "macedon",
+  "caowei",
+  "goguryeo",
+  "huns",
+  "byzantium",
+  "qin",
+  "tibet",
+  "tang",
+  "viking",
+  "chola",
+  "carthage",
+  "khmer",
+  "hre",
+  "ayyubid",
+  "templar",
+  "rome",
+  "daiviet",
+  "mamluk",
+  "scotland",
+  "mali",
+  "mongol",
+  "majapahit",
+  "timurid",
+  "teutonic",
+  "hussite",
+  "england",
+  "france",
+  "wallachia",
+  "songhai",
+  "inca",
+  "ottoman",
+  "swiss",
+  "blackarmy",
+  "aztec",
+  "tercios",
+  "oda",
+  "mughal",
+  "burma",
+  "takeda",
+  "joseon",
+  "tokugawa",
+  "ming",
+  "siam",
+  "mapuche",
+  "sweden",
+  "poland",
+  "maratha",
+  "prussia",
+  "russia",
+  "gurkha",
+  "grandearmee",
+  "zulu",
+  "britain",
+  "sikh",
+  "comanche",
+  "ethiopia",
+  "raptors",
+  "primordial",
+  "ceratopsian",
+  "jurassic",
+  "cretaceous",
+  "troy",
+  "achaea",
+  "camelot",
+  "monkey",
+  "olympian",
+  "atlantis",
+  "lanka",
+  "asgard",
+  "duat",
+  "underworld",
+  "cyberlegion",
+  "autonomous",
+  "genetic",
+  "martian",
+  "solar",
+  "nanite",
+  "interstellar",
+  "hive",
+  "chrono",
+  "machine"
+ ],
+ "boss_area_mechs": [
+  "artillery",
+  "gunpowder",
+  "longbow",
+  "slings",
+  "numbers",
+  "pikeshot",
+  "drill",
+  "supernatural",
+  "burn",
+  "selfrepair",
+  "siege",
+  "timewarp",
+  "horsebow",
+  "undying"
+ ],
+ "basics": {
+  "historical": [
+   {
+    "name": "Levy Brawler",
+    "arch": "brawler",
+    "cat": "brawler",
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Levy Spearman",
+    "arch": "spear",
+    "cat": "reach",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Levy Archer",
+    "arch": "archer",
+    "cat": "ranged",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Levy Drummer",
+    "arch": "drummer",
+    "cat": "support",
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   }
+  ],
+  "prehistoric": [
+   {
+    "name": "Tribesman",
+    "arch": "cave_fist",
+    "cat": "brawler",
+    "body": "caveman",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Spear Tribesman",
+    "arch": "cave_spear",
+    "cat": "reach",
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Stone Thrower",
+    "arch": "hunter",
+    "cat": "ranged",
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Tribal Drummer",
+    "arch": "shaman",
+    "cat": "support",
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   }
+  ],
+  "myth": [
+   {
+    "name": "Thrall",
+    "arch": "beastman",
+    "cat": "brawler",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe",
+     "helm": "horn"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Thrall Spearman",
+    "arch": "triton",
+    "cat": "reach",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "helm": "fur"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Thrall Archer",
+    "arch": "archer",
+    "cat": "ranged",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Thrall Chanter",
+    "arch": "oracle",
+    "cat": "support",
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "halo"
+    },
+    "role": "back"
+   }
+  ],
+  "future": [
+   {
+    "name": "Patrol Bot",
+    "arch": "bot_fist",
+    "cat": "brawler",
+    "body": "robot",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Security Bot",
+    "arch": "robot",
+    "cat": "reach",
+    "body": "robot",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Gun Drone",
+    "arch": "drone",
+    "cat": "ranged",
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   }
+  ]
+ },
+ "cats": [
+  "brawler",
+  "reach",
+  "ranged",
+  "support",
+  "elite"
+ ],
+ "enemy_support": {
+  "atk": 0.08,
+  "hp": 0.08,
+  "cap": 0.4
+ },
+ "sig_share": [
+  0.3,
+  0.45,
+  0.6,
+  0.7,
+  0.8,
+  0.9,
+  0.95
+ ],
+ "sig_w": {
+  "brawler": 1.0,
+  "reach": 1.2,
+  "ranged": 1.0,
+  "support": 0.6,
+  "elite": 0.5
+ },
+ "basic_w": {
+  "brawler": 1.0,
+  "reach": 1.2,
+  "ranged": 1.0,
+  "support": 0.4
+ },
+ "tier_bands": {
+  "recruit": 20,
+  "veteran": 50,
+  "elite": 80
+ },
+ "endless": {
+  "mix": [
+   2,
+   3
+  ],
+  "stat_step": 0.03,
+  "troop_step": 0.03
+ },
  "enemy_stat": 0.7,
  "charge_cap": 2.5,
  "tier_odds": {
@@ -901,6 +1229,124 @@
    "role": "front",
    "body": "alien"
   },
+  "brawler": {
+   "hp": 12,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "fist"
+   }
+  },
+  "drummer": {
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "role": "back",
+   "body": "soldier",
+   "look": {
+    "weapon": "drum"
+   }
+  },
+  "standard": {
+   "hp": 10,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "role": "back",
+   "body": "soldier",
+   "look": {
+    "weapon": "banner"
+   }
+  },
+  "cave_fist": {
+   "hp": 12,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "role": "front",
+   "body": "caveman",
+   "look": {
+    "weapon": "fist"
+   }
+  },
+  "cave_spear": {
+   "hp": 9,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "role": "front",
+   "body": "caveman",
+   "look": {
+    "weapon": "spear"
+   }
+  },
+  "shaman": {
+   "hp": 8,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "role": "back",
+   "body": "caveman",
+   "look": {
+    "weapon": "staff"
+   }
+  },
+  "oracle": {
+   "hp": 8,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "role": "back",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff",
+    "helm": "halo"
+   }
+  },
+  "bot_fist": {
+   "hp": 14,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 9,
+   "role": "front",
+   "body": "robot",
+   "look": {
+    "weapon": "fist"
+   }
+  },
+  "laser": {
+   "hp": 8,
+   "dmg": 3,
+   "iv": 1.1,
+   "rng": 4,
+   "n": 8,
+   "role": "back",
+   "body": "robot",
+   "look": {
+    "weapon": "gun"
+   }
+  },
+  "relay_drone": {
+   "hp": 6,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 4,
+   "role": "back",
+   "body": "drone"
+  },
   "titan": {
    "hp": 160,
    "dmg": 20,
@@ -1391,5 +1837,115 @@
   "area_every": 5.0,
   "area_dmg": 4,
   "area_tiles": 4
+ },
+ "battle": {
+  "hp_k": 6.0,
+  "dmg_k": 2.7,
+  "enemy_k": 1.0,
+  "reach": [
+   10,
+   14,
+   28,
+   120,
+   150,
+   165,
+   180
+  ],
+  "speed": {
+   "soldier": 62,
+   "caveman": 64,
+   "robot": 58,
+   "mounted": 112,
+   "cat": 104,
+   "raptor": 108,
+   "chariot": 98,
+   "elephant": 52,
+   "mammoth": 50,
+   "trex": 60,
+   "sauropod": 40,
+   "stego": 46,
+   "trike": 58,
+   "ankylo": 40,
+   "bug": 72,
+   "rhino": 66,
+   "bear": 66,
+   "giant": 46,
+   "flyer": 84,
+   "jackal": 90,
+   "hound": 92,
+   "drone": 86,
+   "tank": 40,
+   "alien": 74,
+   "titan": 42,
+   "dragon": 88,
+   "golem": 44,
+   "mech": 46,
+   "armour": 56,
+   "siege": 34,
+   "cannon": 34,
+   "wagon": 36,
+   "monster": 62
+  },
+  "big": [
+   "dragon",
+   "golem",
+   "mech",
+   "elephant",
+   "mammoth",
+   "trex",
+   "sauropod",
+   "stego",
+   "trike",
+   "ankylo",
+   "rhino",
+   "giant",
+   "titan",
+   "tank",
+   "wagon",
+   "hound"
+  ],
+  "dmg_fx": {
+   "combined": 0.15,
+   "fury": 0.15,
+   "ramp": 0.15,
+   "swarm": 0.15,
+   "flank": 0.2,
+   "breaker": 0.15,
+   "bonus_vs_mark": 0.2,
+   "mark": 0.1,
+   "ambush": 0.2,
+   "anti_charge": 0.15,
+   "volley": 0.25,
+   "numbers": 0.0,
+   "pierce": 0.2,
+   "burn": 0.15,
+   "slow": 0.1,
+   "horn": 0.1,
+   "knockback": 0.1,
+   "sweep": 0.1,
+   "cleave": 0.15
+  },
+  "armor_fx": {
+   "formation": 0.1,
+   "row_shield": 0.1,
+   "wall": 0.15,
+   "cover": 0.1,
+   "hold": 0.08,
+   "thorns": 0.1
+  },
+  "cap_ally": 340,
+  "cap_enemy": 300,
+  "spawn_time": 26.0,
+  "groups": 6,
+  "timeout": 150.0,
+  "lane_w": 24,
+  "row_h": 20,
+  "field_px": 520,
+  "margin_cols": 6,
+  "boss_hp": 1400,
+  "boss_dmg": 34,
+  "boss_speed": 34,
+  "boss_leak": 3,
+  "king_hp": 1.0
  }
 }
