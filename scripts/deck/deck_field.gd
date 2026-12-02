@@ -9,7 +9,8 @@ extends Node2D
 signal finished(out: Dictionary)
 signal menu_requested
 
-const FLAT := 0.75
+const FLAT := 1.0  # the ground is drawn top-down, into a texture laid on the 3D ground (see _ready)
+const U := 16.0    # sim px per 3D world unit
 var db: DataDB
 var run: DeckRun
 var B: Dictionary
@@ -18,7 +19,7 @@ var map_key := ""
 var map_key_fit := ""
 var sim: BattleSim
 var gen: GeneralCtl
-var render: UnitRender
+var render: UnitRender3D
 var fx: FxLayer
 var terrain: Node2D
 var plan_layer: Node2D
@@ -27,10 +28,10 @@ var _drag := false
 var _touches := {}
 var _pinch0 := 0.0
 var top_layer: Node2D
-var cam: Camera2D
+var cam: BattleCamera
 var canvas_mod: CanvasModulate
 var atmos: Atmosphere
-var light: PointLight2D
+var light: OmniLight3D
 var draw_hook: Callable  # the planning overlay (DeckScreen): func(layer: Node2D) -> void
 var state := "plan"  # plan, intro, battle, done
 var squads := {}  # sim squad index -> {sid, count, troops, per, name}
@@ -63,6 +64,26 @@ var army_lost := false
 var last_out := {}  # the last battle's results (kept after the field rebuilds)
 var enemy_comp_info: Array = []  # for the planning preview: {card, n, post, plan}
 var torches: Array = []
+# the 3D battlefield (v0.0.15): flat things draw top-down into ground_vp (its texture is the 3D ground); units, trees
+# and tents stand in world3d; upright 2D drawings (banners, numbers, skulls, angels, projectiles) go on the overlay
+var terrain_vp: SubViewport   # the painted terrain, rendered once per map
+var ground_vp: SubViewport    # terrain + stains + plots + planning marks + rings, every frame
+var ground: Node2D
+var world3d: Node3D
+var ground_mesh: MeshInstance3D
+var props3d: Node3D
+var sun: DirectionalLight3D
+var env: WorldEnvironment
+var overlay: CanvasLayer
+var over: Node2D
+var ov_k := 1.0
+var play_rect := Rect2()      # the flat valley floor, in world units
+var _orbit_drag := false
+var plan_dist := 30.0
+var _slow_t := 0.0  # seconds spent under 35 FPS: past 4, sun shadows and glow switch off for the session
+var battle_dist := 24.0
+const BATTLE_DIST := 24.0
+const BATTLE_PITCH := 0.62  # radians (about 41 degrees): lower and closer than planning, for the fight
 # HUD
 var hud: CanvasLayer
 var hud_root: Control
@@ -106,34 +127,81 @@ func setup(run_: DeckRun) -> DeckField:
 
 func _ready() -> void:
 	touch_mode = DisplayServer.is_touchscreen_available()
-	canvas_mod = CanvasModulate.new()
-	add_child(canvas_mod)
+	# the ground canvas: painted terrain (static) under stains, plots, planning marks and rings (live), top-down
+	terrain_vp = SubViewport.new()
+	terrain_vp.disable_3d = true
+	terrain_vp.transparent_bg = false
+	terrain_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	terrain_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(terrain_vp)
 	terrain = Node2D.new()
-	terrain.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	add_child(terrain)
+	terrain_vp.add_child(terrain)
+	ground_vp = SubViewport.new()
+	ground_vp.disable_3d = true
+	ground_vp.transparent_bg = false
+	ground_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	ground_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(ground_vp)
+	ground = Node2D.new()
+	ground_vp.add_child(ground)
+	canvas_mod = CanvasModulate.new()
+	ground.add_child(canvas_mod)
+	var paint := Sprite2D.new()
+	paint.centered = false
+	paint.texture = terrain_vp.get_texture()
+	ground.add_child(paint)
 	plots_layer = Node2D.new()
 	plots_layer.z_index = 1
 	plots_layer.draw.connect(_draw_plots)
-	add_child(plots_layer)
+	ground.add_child(plots_layer)
 	plan_layer = Node2D.new()
-	plan_layer.z_index = 1
+	plan_layer.z_index = 3
 	plan_layer.draw.connect(_draw_plan)
-	add_child(plan_layer)
+	ground.add_child(plan_layer)
+	# the 3D world
+	world3d = Node3D.new()
+	add_child(world3d)
+	ground_mesh = MeshInstance3D.new()
+	var gm := ShaderMaterial.new()
+	gm.shader = load("res://shaders/ground3d.gdshader")
+	gm.set_shader_parameter("ground_tex", ground_vp.get_texture())
+	ground_mesh.material_override = gm
+	world3d.add_child(ground_mesh)
+	props3d = Node3D.new()
+	world3d.add_child(props3d)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = UIKit.lights_on() and not Engine.has_meta("deck_3d_light")
+	sun.directional_shadow_max_distance = 90.0
+	sun.shadow_blur = 1.5
+	world3d.add_child(sun)
+	env = WorldEnvironment.new()
+	env.environment = Environment.new()
+	world3d.add_child(env)
+	cam = BattleCamera.new()
+	world3d.add_child(cam)
+	cam.current = true
+	# Low effects: render the 3D at a lower resolution (the HUD and overlay stay sharp)
+	get_viewport().scaling_3d_scale = 1.0 if UIKit.lights_on() else 0.6
+	# upright drawings over the 3D scene, scaled to the world's size on screen
+	overlay = CanvasLayer.new()
+	overlay.layer = 5
+	add_child(overlay)
+	over = Node2D.new()
+	overlay.add_child(over)
 	top_layer = Node2D.new()
-	top_layer.z_index = 4
 	top_layer.draw.connect(_draw_top)
-	add_child(top_layer)
-	cam = Camera2D.new()
-	add_child(cam)
+	over.add_child(top_layer)
 	if not Engine.has_meta("headless_test"):
 		atmos = Atmosphere.new()
 		add_child(atmos)
 		atmos.build(self)
+		if atmos.post_mat:
+			atmos.post_mat.set_shader_parameter("horizon_haze", 0.0)
+			atmos.post_mat.set_shader_parameter("tilt_shift", 1.0)
 	_build_hud()
 	rebuild()
 
 
-# ------------------------------------------------------------------ geometry for the planning screen
 ## A board tile's rectangle on screen-world (foreshortened) coordinates, shrunk by `inset` pixels.
 func trect(tile: Vector2i, inset: float = 2.0) -> Rect2:
 	var c := map.post(tile)
@@ -143,16 +211,49 @@ func trect(tile: Vector2i, inset: float = 2.0) -> Rect2:
 
 
 func ground_mouse() -> Vector2:
-	var m := get_local_mouse_position()
-	return Vector2(m.x, m.y / FLAT)
+	return cam.ground_at(get_viewport().get_mouse_position())
 
 
 func mouse_tile() -> Vector2i:
 	return map.tile_at(ground_mouse())
 
 
+## A sim point on the top-down ground canvas (sim px = canvas px).
 func g(p: Vector2) -> Vector2:
 	return Vector2(p.x, p.y * FLAT)
+
+
+## A sim point on the overlay (screen, divided by the overlay's scale so world-sized drawings keep their size).
+func gs(p: Vector2) -> Vector2:
+	return cam.screen_of(p) / ov_k
+
+
+## The hills around the valley floor, in world units (the same function as shaders/ground3d.gdshader).
+func hill_h(x: float, z: float) -> float:
+	var dx := maxf(play_rect.position.x - x, x - play_rect.end.x)
+	var dz := maxf(play_rect.position.y - z, z - play_rect.end.y)
+	var out_d := Vector2(maxf(dx, 0.0), maxf(dz, 0.0)).length()
+	var k := smoothstep(0.0, 7.0, out_d)
+	var wave := 0.65 + 0.35 * sin(x * 0.37 + 1.3) * cos(z * 0.29 - 0.7) + 0.15 * sin(x * 1.1 + z * 0.8)
+	return k * 3.0 * wave
+
+
+## A sprite standing in the 3D world (a cylindrical billboard), feet at sim point p.
+func _billboard(parent: Node3D, tex: Texture2D, p: Vector2, sc := 1.0, tint := Color.WHITE, frames := 1) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = UnitRender3D.quad()
+	var mat := UnitRender3D.billboard_material(tex, frames)
+	mi.material_override = mat
+	var w := float(tex.get_width()) / frames / U * sc
+	var h := float(tex.get_height()) / U * sc
+	var x := p.x / U
+	var z := p.y / U
+	mi.transform = Transform3D(Basis(Vector3(w, 0, 0), Vector3(0, h, 0), Vector3(0, 0, 1)), Vector3(x, hill_h(x, z), z))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if UIKit.lights_on() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if tint != Color.WHITE:
+		mat.set_shader_parameter("tint", tint)
+	parent.add_child(mi)
+	return mi
 
 
 # ------------------------------------------------------------------ building
@@ -178,61 +279,113 @@ func rebuild() -> void:
 func _build_terrain() -> void:
 	for c in terrain.get_children():
 		c.queue_free()
+	for c in props3d.get_children():
+		c.queue_free()
 	torches.clear()
 	var R: Dictionary = db.act["regions"][map.region]
-	var gl := GroundLayer.new(0, 0, map.w, map.h)
+	var mp := map.size_px()
+	# the valley floor: from behind the enemy's banners to behind your camp, flank to flank
+	var x0 := (map.flank_x(true) - map.colw * 0.5) / U
+	var x1 := (map.flank_x(false) + map.colw * 0.5) / U
+	play_rect = Rect2(Vector2(x0, 0.0), Vector2(x1 - x0, (map.march_y + 50.0) / U))
+	# the painted terrain, top-down (16x16 cells), rendered once into its viewport
+	terrain_vp.size = Vector2i(int(mp.x), int(mp.y))
+	ground_vp.size = terrain_vp.size
+	var gl := GroundLayer.new(0, 0, map.w, map.h, 0, Vector2(16, 16))
 	var tree_pos := PackedVector2Array()
 	for y in map.h:
 		for x in map.w:
 			var i := y * map.w + x
 			gl.set_cell(x, y, map.ground[i])
 			if map.tree[i] == 1:
-				tree_pos.append(Vector2(x * 16 + 8 + ((x * 5 + y) % 5) - 2, y * 16 + 14))
+				tree_pos.append(Vector2(x * 16 + 8 + ((x * 5 + y) % 5) - 2, y * 16 + 12))
 	terrain.add_child(gl.build(map.w * 7 + map.h))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_2D
-	mm.mesh = UnitRender._quad(Vector2(16, 24), false)
-	mm.instance_count = tree_pos.size()
-	for k in tree_pos.size():
-		var p := tree_pos[k]
-		var s := 0.9 + ((int(p.x) * 13 + int(p.y)) % 5) * 0.06
-		mm.set_instance_transform_2d(k, Transform2D(0.0, Vector2(s, s), 0.0, Vector2(p.x, p.y * FLAT)))
-	var mmi := MultiMeshInstance2D.new()
-	mmi.multimesh = mm
-	mmi.texture = UIKit.lit_tex("res://assets/gen/props/%s.png" % R["tree"])
-	mmi.z_index = 3
-	terrain.add_child(mmi)
+	terrain_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	# the 3D ground: a subdivided plane the size of the map, hills outside the valley floor
+	var pm := PlaneMesh.new()
+	var EXT := 70.0  # the land runs this far past the map, into the hills
+	pm.size = Vector2(mp.x / U + EXT * 2.0, mp.y / U + EXT * 2.0)
+	pm.subdivide_width = int(pm.size.x * 0.5)
+	pm.subdivide_depth = int(pm.size.y * 0.5)
+	ground_mesh.mesh = pm
+	ground_mesh.position = Vector3(mp.x / U / 2.0, 0.0, mp.y / U / 2.0)
+	var gmat: ShaderMaterial = ground_mesh.material_override
+	gmat.set_shader_parameter("play", Vector4(play_rect.position.x, play_rect.position.y, play_rect.end.x, play_rect.end.y))
+	gmat.set_shader_parameter("map_size", mp / U)
+	gmat.set_shader_parameter("swatches", UIKit.tex("res://assets/gen/ground/swatches.png"))
+	gmat.set_shader_parameter("swatch_row", float(RegionGen.TERRAINS.find(R["ground"][1])))
+	# trees on the hills (one multimesh of billboards)
+	var ttex: Texture2D = UIKit.tex("res://assets/gen/props/%s.png" % R["tree"])
+	var mm := UnitRender3D._make_mm(UnitRender3D.quad())
+	mm.instance_count = tree_pos.size() + 160
+	var n := 0
+	var tw := float(ttex.get_width()) / U
+	var th := float(ttex.get_height()) / U
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map.w * 131 + map.h
+	var all_pos: Array = []
+	for p in tree_pos:
+		all_pos.append(p)
+	# extra woods on the far hills behind the enemy and past the flanks
+	for k in 160:
+		var side := k % 3
+		var p2 := Vector2.ZERO
+		if side == 0:
+			p2 = Vector2(rng.randf() * mp.x, rng.randf_range(4.0, maxf(8.0, map.top_pad - 40.0)))
+		elif side == 1:
+			p2 = Vector2(rng.randf_range(4.0, maxf(8.0, x0 * U - 30.0)), rng.randf() * mp.y)
+		else:
+			p2 = Vector2(rng.randf_range(minf(mp.x - 8.0, x1 * U + 30.0), mp.x - 4.0), rng.randf() * mp.y)
+		all_pos.append(p2)
+	var b := PackedFloat32Array()
+	b.resize(all_pos.size() * UnitRender3D.STRIDE)
+	for p in all_pos:
+		var x := (p as Vector2).x / U
+		var z := (p as Vector2).y / U
+		var s := 0.9 + rng.randf() * 0.45
+		var o := n * UnitRender3D.STRIDE
+		b[o] = tw * s
+		b[o + 3] = x
+		b[o + 5] = th * s
+		b[o + 7] = hill_h(x, z)
+		b[o + 10] = 1.0
+		b[o + 11] = z
+		var shade := 0.85 + rng.randf() * 0.2
+		b[o + 12] = shade
+		b[o + 13] = shade
+		b[o + 14] = shade
+		b[o + 15] = 1.0
+		b[o + 17] = 1.0 if rng.randf() < 0.5 else -1.0
+		n += 1
+	mm.instance_count = n
+	mm.buffer = b
+	var trees := MultiMeshInstance3D.new()
+	trees.multimesh = mm
+	trees.material_override = UnitRender3D.billboard_material(ttex, 1)
+	trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if UIKit.lights_on() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	props3d.add_child(trees)
 	# the king's command post and tents behind your line; the enemy's banners along their rear
 	var gate := map.gate()
+	var tent_path := "res://assets/gen/buildings/tent_steppe.png" if ResourceLoader.exists("res://assets/gen/buildings/tent_steppe.png") else "res://assets/gen/props/warlord_tent.png"
 	for k in 3:
-		var tent := Sprite2D.new()
-		tent.texture = UIKit.lit_tex("res://assets/gen/buildings/tent_steppe.png") if ResourceLoader.exists("res://assets/gen/buildings/tent_steppe.png") else UIKit.lit_tex("res://assets/gen/props/warlord_tent.png")
-		tent.offset = Vector2(0, -tent.texture.get_height() / 2.0)
-		tent.position = g(gate + Vector2((k - 1) * 70.0, 34.0 + (k % 2) * 10.0))
-		tent.z_index = 2
-		terrain.add_child(tent)
+		_billboard(props3d, UIKit.tex(tent_path), gate + Vector2((k - 1) * 70.0, 34.0 + (k % 2) * 10.0))
 	var Fe: Dictionary = db.deck_f[wave_info["army"]]
 	var fc: Array = Fe["colors"][0]
 	var nb := maxi(2, map.cols / 5)
 	for k in nb:
-		var ban := Sprite2D.new()
-		ban.texture = UIKit.lit_tex("res://assets/gen/props/warlord_tent.png")
-		ban.offset = Vector2(0, -12)
-		ban.position = g(Vector2(map.col_x(map.c_min + (map.cols - 1) * (k + 0.5) / nb), maxf(16.0, map.top_pad - 14.0)))
-		ban.modulate = Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.3)
-		ban.z_index = 2
-		terrain.add_child(ban)
-	if UIKit.lights_on():
-		for k in 4:
-			var lt := PointLight2D.new()
-			lt.texture = UIKit.light_texture()
-			lt.color = Color(1.0, 0.7, 0.4)
-			lt.energy = 0.55
-			lt.texture_scale = 1.2
-			lt.scale = Vector2(1, FLAT)
-			lt.position = g(Vector2(map.col_x(map.c_min) + (map.col_x(map.c_max) - map.col_x(map.c_min)) * k / 3.0, map.march_y + 6))
-			terrain.add_child(lt)
-			torches.append(lt)
+		var bp := Vector2(map.col_x(map.c_min + (map.cols - 1) * (k + 0.5) / nb), maxf(16.0, map.top_pad - 14.0))
+		var bm := _billboard(props3d, UIKit.tex("res://assets/gen/props/warlord_tent.png"), bp)
+		(bm.material_override as ShaderMaterial).set_shader_parameter("tint", Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.3))
+	# torches along your camp
+	for k in 4:
+		var tp := Vector2(map.col_x(map.c_min) + (map.col_x(map.c_max) - map.col_x(map.c_min)) * k / 3.0, map.march_y + 6)
+		var lt := OmniLight3D.new()
+		lt.light_color = Color(1.0, 0.7, 0.4)
+		lt.light_energy = 0.0
+		lt.omni_range = 7.0
+		lt.position = BattleCamera.to3d(tp, 1.2)
+		props3d.add_child(lt)
+		torches.append(lt)
 
 
 func _gen_stats() -> Dictionary:
@@ -322,19 +475,22 @@ func _build_sim() -> void:
 	gen = GeneralCtl.new()
 	gen.setup(sim, db, Progress.loadout(b), str(b.get("gen_class", "warlord")))
 	gen.auto_attack = bool(Game.p["settings"].get("auto_attack", touch_mode))
-	render = UnitRender.new()
-	add_child(render)
+	render = UnitRender3D.new()
+	world3d.add_child(render)
 	render.setup(sim)
-	render.z_index = 2
 	fx = FxLayer.new()
 	fx.sim = sim
-	add_child(fx)
-	fx.z_index = 3
+	fx.flat = FLAT
+	fx.upright = over
+	fx.proj = gs
+	ground.add_child(fx)
+	fx.z_index = 4
 	if stains:
 		stains.queue_free()
 	stains = StainLayer.new()
-	stains.z_index = 1
-	add_child(stains)
+	stains.flat = FLAT
+	stains.z_index = 2
+	ground.add_child(stains)
 	fx.stains = stains
 	var BC := KingLook.blood_colors(db, b)
 	blood_mine = BC["mine"]
@@ -346,13 +502,11 @@ func _build_sim() -> void:
 	streak = 0
 	grief = 0.0
 	if UIKit.lights_on() and light == null:
-		light = PointLight2D.new()
-		light.texture = UIKit.light_texture()
-		light.color = Color(1.0, 0.85, 0.6)
-		light.energy = 0.9
-		light.texture_scale = 3.0
-		light.scale = Vector2(1, FLAT)
-		add_child(light)
+		light = OmniLight3D.new()
+		light.light_color = Color(1.0, 0.85, 0.6)
+		light.light_energy = 0.0
+		light.omni_range = 9.0
+		world3d.add_child(light)
 	enemy_soldiers = 0
 	spawned = 0
 	leaked = 0.0
@@ -378,9 +532,10 @@ func _env() -> void:
 	var dark := {"day": 1.0, "dusk": 0.82, "night": 0.62}[tod] as float
 	if not UIKit.lights_on():
 		dark = lerpf(1.0, dark, 0.5)
-	var base := Color(float(tn[0]), float(tn[1]), float(tn[2])) * (0.85 if UIKit.lights_on() else 1.0)
-	canvas_mod.color = Color(base.r * dark, base.g * dark, base.b * dark * (1.12 if tod == "night" else 1.0), 1.0)
+	var base := Color(float(tn[0]), float(tn[1]), float(tn[2]))
+	canvas_mod.color = base.lerp(Color.WHITE, 0.35)  # the region's tint on the painted ground; light does the rest
 	set_meta("tod", tod)
+	_light_3d(tod, dark, base)
 	if atmos:
 		var wx := "clear"
 		if map.region == "frostreach":
@@ -390,13 +545,45 @@ func _env() -> void:
 		atmos.set_weather(wx)
 		atmos.set_region(str(db.act["run"]["styles"].get(map.region, "marsh")))
 	if light:
-		light.energy = 0.9 if tod == "day" else 1.4
+		light.light_energy = 0.4 if tod == "day" else 1.6
+
+
+## Sun, sky, fog and firelight for the time of day (day, dusk, night) and the region's tint.
+func _light_3d(tod: String, dark: float, tint: Color) -> void:
+	var E: Environment = env.environment
+	var sky_c := {"day": Color(0.62, 0.72, 0.86), "dusk": Color(0.78, 0.52, 0.42), "night": Color(0.12, 0.14, 0.26)}[tod] as Color
+	sky_c = sky_c.lerp(tint, 0.15)
+	E.background_mode = Environment.BG_COLOR
+	E.background_color = sky_c
+	E.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	E.ambient_light_color = sky_c.lerp(Color(0.5, 0.5, 0.55), 0.4)
+	E.ambient_light_energy = {"day": 0.45, "dusk": 0.4, "night": 0.35}[tod]
+	E.fog_enabled = true
+	E.fog_mode = Environment.FOG_MODE_DEPTH
+	E.fog_light_color = sky_c
+	E.fog_density = 1.0
+	E.fog_depth_begin = 45.0
+	E.fog_depth_end = 190.0
+	E.fog_depth_curve = 1.3
+	E.fog_sky_affect = 1.0
+	E.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	E.tonemap_exposure = 0.9
+	if UIKit.lights_on() and not Engine.has_meta("deck_3d_light"):
+		E.glow_enabled = true
+		E.glow_intensity = 0.6
+		E.glow_bloom = 0.05
+	sun.rotation = Vector3(deg_to_rad({"day": -55.0, "dusk": -22.0, "night": -40.0}[tod]), deg_to_rad(-35.0), 0.0)
+	sun.light_color = {"day": Color(1.0, 0.95, 0.85), "dusk": Color(1.0, 0.68, 0.45), "night": Color(0.55, 0.62, 0.95)}[tod]
+	sun.light_energy = {"day": 0.72, "dusk": 0.6, "night": 0.3}[tod] * lerpf(1.0, dark, 0.3)
+	for lt in torches:
+		(lt as OmniLight3D).light_energy = {"day": 0.0, "dusk": 0.8, "night": 1.6}[tod]
+		(lt as OmniLight3D).visible = tod != "day" and UIKit.lights_on()  # unlit torches cost as much as lit ones
+
 
 
 ## Frame the whole field, from the enemy's banners to the camp, inside `view_rect` (screen space).
 ## all = true frames the whole field; otherwise your grid plus the enemy's front ranks, so the board gets the space.
 func fit_plan_camera(all := false) -> void:
-	var vs := get_viewport_rect().size
 	var top := maxf(0.0, map.top_pad - 30.0)
 	var bottom := map.march_y + 70.0
 	var x0 := map.flank_x(true) - map.colw
@@ -406,13 +593,10 @@ func fit_plan_camera(all := false) -> void:
 		bottom = map.march_y + 40.0
 		x0 = map.col_x(map.c_min) - map.colw * 2.5
 		x1 = map.col_x(map.c_max) + map.colw * 2.5
-	var wpx := x1 - x0
-	var hpx := (bottom - top) * FLAT
-	var z := clampf(minf(view_rect.size.x / wpx, view_rect.size.y / hpx), 0.35, 3.2)
-	cam.zoom = Vector2(z, z)
-	var world_c := Vector2((x0 + x1) * 0.5, (top + bottom) * 0.5 * FLAT)
-	var off := view_rect.get_center() - vs / 2.0
-	cam.position = world_c - off / z
+	cam.yaw = 0.0
+	cam.pitch = deg_to_rad(46.0)
+	cam.fit(Rect2(Vector2(x0, top), Vector2(x1 - x0, bottom - top)), view_rect)
+	plan_dist = cam.dist
 
 
 # ------------------------------------------------------------------ the wave
@@ -548,10 +732,14 @@ func _process(delta: float) -> void:
 	if state == "intro":
 		intro_t -= dt
 		var k := clampf(1.0 - intro_t / 2.6, 0.0, 1.0)
-		var top := g(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh))
-		var kp := g(sim.pos[0])
-		cam.zoom = cam.zoom.lerp(Vector2(2.1, 2.1), dt * 2.0)
-		cam.position = top.lerp(kp, smoothstep(0.25, 1.0, k))
+		var top := BattleCamera.to3d(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh))
+		var kp := BattleCamera.to3d(sim.pos[0])
+		cam.target = top.lerp(kp, smoothstep(0.25, 1.0, k))
+		cam.dist = lerpf(cam.dist, BATTLE_DIST, dt * 1.5)
+		cam.pitch = lerpf(cam.pitch, BATTLE_PITCH, dt * 1.5)
+		cam.yaw = lerpf(cam.yaw, 0.0, dt * 2.0)
+		cam.apply()
+		_place_overlay()
 		sim.step(dt)
 		sim.events.clear()
 		_atmos(dt)
@@ -606,6 +794,7 @@ func _process(delta: float) -> void:
 	_follow_cam(dt, true)
 	_atmos(dt)
 	top_layer.queue_redraw()
+	_perf_guard(delta)
 	_hud_t -= dt
 	if _hud_t <= 0.0:
 		_hud_t = 0.1
@@ -835,41 +1024,49 @@ func _pop(chip: Control, col: Color) -> void:
 
 
 func _follow_cam(dt: float, battle: bool) -> void:
-	var base := cam.position
 	if battle and not king_dead:
-		var kp := g(sim.pos[0])
-		cam.zoom = cam.zoom.lerp(Vector2(2.1, 2.1), dt * 2.0)
-		base = base.lerp(kp, minf(1.0, dt * 8.0))
+		var kp := BattleCamera.to3d(sim.pos[0])
+		cam.target = cam.target.lerp(kp, minf(1.0, dt * 6.0))
+		cam.dist = lerpf(cam.dist, battle_dist, minf(1.0, dt * 2.0))
+		cam.pitch = lerpf(cam.pitch, BATTLE_PITCH, minf(1.0, dt * 2.0))
+	if not _orbit_drag:
+		cam.yaw = lerpf(cam.yaw, 0.0, minf(1.0, dt * (1.5 if battle else 0.6)))
 	if shake > 0.0:
 		shake = maxf(0.0, shake - dt * 24.0)
-		cam.offset = Vector2(_rng.randf_range(-shake, shake), _rng.randf_range(-shake, shake)) / maxf(1.0, cam.zoom.x * 0.6)
-	else:
-		cam.offset = Vector2.ZERO
-	# keep the view on the map (battle only: the planning camera frames the field beside the panel)
-	if battle:
-		_clamp_cam(base)
-		base = cam.position
-	cam.position = base
-	if light:
-		light.position = g(sim.pos[0]) + Vector2(0, -8)
+	cam.shake = shake
+	cam.apply()
+	_place_overlay()
+	if light and sim.alive[0] == 1:
+		light.position = BattleCamera.to3d(sim.pos[0], 14.0)
 
 
-func _clamp_cam(base: Vector2) -> void:
-	var vs := get_viewport_rect().size / cam.zoom
-	var mp := map.size_px()
-	var lo := vs / 2.0
-	var hi := Vector2(mp.x, mp.y * FLAT) - vs / 2.0
-	base.x = clampf(base.x, lo.x, maxf(lo.x, hi.x)) if hi.x > lo.x else mp.x / 2.0
-	base.y = clampf(base.y, lo.y, maxf(lo.y, hi.y)) if hi.y > lo.y else mp.y * FLAT / 2.0
-	cam.position = base
+## A weak device keeps the 3D look but drops the costly parts: sun shadows and glow.
+func _perf_guard(delta: float) -> void:
+	if fixed_dt > 0.0 or not sun.shadow_enabled:
+		return
+	_slow_t = _slow_t + delta if Engine.get_frames_per_second() < 35 else maxf(0.0, _slow_t - delta)
+	if _slow_t > 4.0:
+		sun.shadow_enabled = false
+		env.environment.glow_enabled = false
+		Engine.set_meta("deck_3d_light", true)
+
+
+## The overlay draws in world-sized pixels: scale it by how big a sim px is on screen around the camera's target.
+func _place_overlay() -> void:
+	ov_k = cam.px_per_sim(Vector2(cam.target.x, cam.target.z) * U)
+	over.scale = Vector2(ov_k, ov_k)
+	# squad banners are labels: keep them readable but small, whatever the zoom
+	top_layer.set_meta("bk", clampf(2.2 / ov_k, 0.45, 1.0))
+	top_layer.queue_redraw()
 
 
 func _atmos(dt: float) -> void:
 	if atmos:
 		var tod: String = get_meta("tod", "day")
-		atmos.update(cam.position, cam.zoom.x, {"day": 0.0, "dusk": 0.3, "night": 0.65}.get(tod, 0.0) * (0.4 if state == "plan" else 1.0), Color(1, 1, 1), dt)
+		atmos.update(Vector2(cam.target.x, cam.target.z) * U, 60.0 / maxf(4.0, cam.dist), {"day": 0.0, "dusk": 0.3, "night": 0.65}.get(tod, 0.0) * (0.4 if state == "plan" else 1.0), Color(1, 1, 1), dt)
 	for k in torches.size():
-		(torches[k] as PointLight2D).energy = 0.75 + 0.15 * sin(Time.get_ticks_msec() / 160.0 + k * 1.7)
+		var base_e := {"day": 0.0, "dusk": 0.8, "night": 1.6}.get(str(get_meta("tod", "day")), 0.0) as float
+		(torches[k] as OmniLight3D).light_energy = base_e * (0.85 + 0.15 * sin(Time.get_ticks_msec() / 160.0 + k * 1.7))
 
 
 # ------------------------------------------------------------------ drawing: plots, banners, guides
@@ -923,18 +1120,21 @@ func _draw_top() -> void:
 		var S: Dictionary = squads.get(si, {})
 		if S.is_empty():
 			continue
-		var c: Vector2 = g((cen[si] as Vector2) / float(cnt[si])) + Vector2(0, -22)
+		var bk: float = top_layer.get_meta("bk", 1.0)
+		var c: Vector2 = gs((cen[si] as Vector2) / float(cnt[si])) + Vector2(0, -22)
 		var troops := int(round(int(cnt[si]) * float(S["per"])))
 		var is_ret := int(S["sid"]) == ret
 		var txt := ("★ %d" % troops) if is_ret else str(troops)
 		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-		var r := Rect2(c - Vector2(tw / 2.0 + 3, 9), Vector2(tw + 6, 11))
+		top_layer.draw_set_transform(c, 0.0, Vector2(bk, bk))
+		var r := Rect2(-Vector2(tw / 2.0 + 3, 9), Vector2(tw + 6, 11))
 		top_layer.draw_rect(r, Color(0.06, 0.04, 0.09, 0.85))
 		top_layer.draw_rect(r, UIKit.GOLD if is_ret else Color(0.4, 0.7, 0.4), false, 1.0)
 		top_layer.draw_string(f, Vector2(r.position.x + 3, r.position.y + 9), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UIKit.GOLD if is_ret else Color(0.9, 1, 0.9))
+		top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:
-		var kp := g(sim.pos[0])
+		var kp := gs(sim.pos[0])
 		var K := KingLook.ensure(db, Game.p["bpa"])
 		var bx := kp + Vector2(-9 * sim.face[0], -30)
 		top_layer.draw_line(bx + Vector2(0, 2), bx + Vector2(0, 28), Color(0.35, 0.25, 0.15), 1.0)
@@ -942,7 +1142,8 @@ func _draw_top() -> void:
 	# boss lane telegraph during the battle
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
 		var bx := sim.pos[boss].x
-		top_layer.draw_rect(Rect2(Vector2(bx - 14, sim.pos[boss].y * FLAT), Vector2(28, (map.march_y - sim.pos[boss].y) * FLAT)), Color(1, 0.1, 0.05, 0.08))
+		var y0 := sim.pos[boss].y
+		top_layer.draw_colored_polygon(PackedVector2Array([gs(Vector2(bx - 14, y0)), gs(Vector2(bx + 14, y0)), gs(Vector2(bx + 14, map.march_y)), gs(Vector2(bx - 14, map.march_y))]), Color(1, 0.1, 0.05, 0.08))
 
 
 # ------------------------------------------------------------------ input (the king)
@@ -1067,12 +1268,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		menu_requested.emit()
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			cam.zoom = (cam.zoom * 1.1).clamp(Vector2(1.4, 1.4), Vector2(3.4, 3.4))
+			battle_dist = clampf(battle_dist / 1.1, 9.0, 34.0)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			cam.zoom = (cam.zoom / 1.1).clamp(Vector2(1.4, 1.4), Vector2(3.4, 3.4))
+			battle_dist = clampf(battle_dist * 1.1, 9.0, 34.0)
 
 
-## Planning view: wheel zooms, middle-drag pans, two fingers pan and pinch. WASD/arrows pan (in _process).
+## Planning view: wheel zooms toward the cursor, middle-drag pans, right-drag (or Q/E) turns the view around the field;
+## two fingers pan, pinch and twist. WASD/arrows pan (in plan_pan).
 func _plan_cam_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -1081,36 +1283,68 @@ func _plan_cam_input(e: InputEvent) -> void:
 			_zoom_at(1.0 / 1.12, e.position)
 		elif e.button_index == MOUSE_BUTTON_MIDDLE:
 			_drag = e.pressed
+		elif e.button_index == MOUSE_BUTTON_RIGHT:
+			_orbit_drag = e.pressed
 	elif e is InputEventMouseMotion and _drag:
-		cam.position -= e.relative / cam.zoom
+		_pan_screen(e.position - e.relative, e.position)
+	elif e is InputEventMouseMotion and _orbit_drag:
+		cam.yaw -= e.relative.x * 0.006
+		cam.apply()
 	elif e is InputEventMagnifyGesture:
 		_zoom_at(e.factor, e.position)
 	elif e is InputEventPanGesture:
-		cam.position += e.delta * 8.0 / cam.zoom
+		_pan_screen(e.position, e.position - e.delta * 8.0)
 	elif e is InputEventScreenTouch:
 		if e.pressed:
 			_touches[e.index] = e.position
 		else:
 			_touches.erase(e.index)
 		_pinch0 = 0.0
+		_orbit_drag = _touches.size() >= 2
 	elif e is InputEventScreenDrag and _touches.has(e.index):
+		var prev: Vector2 = _touches[e.index]
 		_touches[e.index] = e.position
 		if _touches.size() == 2:
 			var ps: Array = _touches.values()
-			var d: float = (ps[0] as Vector2).distance_to(ps[1])
+			var a: Vector2 = ps[0]
+			var b2: Vector2 = ps[1]
+			var d: float = a.distance_to(b2)
+			var ang := (b2 - a).angle()
 			if _pinch0 > 0.0:
-				_zoom_at(d / _pinch0, ((ps[0] as Vector2) + (ps[1] as Vector2)) / 2.0)
+				_zoom_at(d / _pinch0, (a + b2) / 2.0)
+				cam.yaw -= wrapf(ang - float(get_meta("twist", ang)), -PI, PI)
 			_pinch0 = d
-			cam.position -= e.relative / cam.zoom / 2.0
+			set_meta("twist", ang)
+			_pan_screen(prev, e.position, 0.5)
 			get_viewport().set_input_as_handled()
 
 
+## Drag the ground under the cursor from screen point a to b (factor < 1 for two-finger drags, each finger half).
+func _pan_screen(a: Vector2, b: Vector2, factor := 1.0) -> void:
+	var ga := cam.ground_at(a)
+	var gb := cam.ground_at(b)
+	var d := (ga - gb) * factor / U
+	cam.target += Vector3(d.x, 0.0, d.y)
+	_clamp_target()
+	cam.apply()
+
+
+## Zoom toward a screen point: the ground under it stays put.
 func _zoom_at(f: float, screen_p: Vector2) -> void:
-	var before := get_canvas_transform().affine_inverse() * screen_p
-	cam.zoom = (cam.zoom * f).clamp(Vector2(0.3, 0.3), Vector2(4.0, 4.0))
-	cam.force_update_scroll()
-	var after := get_canvas_transform().affine_inverse() * screen_p
-	cam.position += before - after
+	var before := cam.ground_at(screen_p)
+	cam.dist = clampf(cam.dist / f, 6.0, 140.0)
+	cam.apply()
+	var after := cam.ground_at(screen_p)
+	var d := (before - after) / U
+	cam.target += Vector3(d.x, 0.0, d.y)
+	_clamp_target()
+	cam.apply()
+
+
+func _clamp_target() -> void:
+	var mp := map.size_px() / U
+	cam.target.x = clampf(cam.target.x, 0.0, mp.x)
+	cam.target.z = clampf(cam.target.z, 0.0, mp.y)
 
 
 func plan_pan(dt: float) -> void:
@@ -1123,8 +1357,20 @@ func plan_pan(dt: float) -> void:
 		mv.y -= 1
 	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
 		mv.y += 1
+	var turn := 0.0
+	if Input.is_physical_key_pressed(KEY_Q):
+		turn += 1.0
+	if Input.is_physical_key_pressed(KEY_E):
+		turn -= 1.0
+	_orbit_drag = _orbit_drag or turn != 0.0
+	if turn != 0.0:
+		cam.yaw += turn * 1.2 * dt
+	elif not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and _touches.size() < 2:
+		_orbit_drag = false
 	if mv != Vector2.ZERO:
-		cam.position += mv * 420.0 * dt / cam.zoom.x
+		var m := mv.rotated(-cam.yaw) * 26.0 * dt * cam.dist / 30.0
+		cam.target += Vector3(m.x, 0.0, m.y)
+		_clamp_target()
 
 
 # ------------------------------------------------------------------ the battle HUD

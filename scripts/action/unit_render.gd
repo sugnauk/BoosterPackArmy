@@ -84,7 +84,7 @@ func _ensure_sheets() -> void:
 const FALL_T := 0.55
 const CORPSE_CAP := 500
 var falls := {}  # unit index -> {"dir": Vector2 (sim space, away from the killer), "done": bool}
-var corpses: Array = []  # {k: sheet, p: Vector2 (screen), col: Color, face, s, t, life}
+var corpses: Array = []  # {k: sheet, p: Vector2 (sim space), col: Color, face, s, t, life}
 
 
 ## Where the killing blow came from (set by the field from the sim's death and kill events).
@@ -113,8 +113,8 @@ func _update_falls(delta: float) -> void:
 			var mine: bool = sim.team[i] == 0
 			var col: Color = sim.tint[i]
 			col = Color(col.r * 0.72, col.g * 0.68, col.b * 0.68, col.a) if mine else Color(col.r * 0.85, col.g * 0.82, col.b * 0.82, col.a)
-			var p := _fall_offset(i, 1.0) + Vector2(sim.pos[i].x, sim.pos[i].y * FLAT)
-			corpses.append({"k": sim.sheet[i], "p": p.round(), "col": col, "face": sim.face[i], "s": sim.scl[i], "t": 0.0,
+			var p := _fall_offset(i, 1.0) + sim.pos[i]
+			corpses.append({"k": sim.sheet[i], "p": p, "col": col, "face": sim.face[i], "s": sim.scl[i], "t": 0.0,
 				"life": 9999.0 if mine else 7.0})
 			if corpses.size() > CORPSE_CAP:
 				# drop the oldest enemy body first, then the oldest of yours
@@ -134,56 +134,115 @@ func _fall_offset(i: int, t: float) -> Vector2:
 	var dir: Vector2 = F.get("dir", Vector2(-sim.face[i], 0.0))
 	var knock := (16.0 if sim.team[i] == 1 else 9.0) * clampf(sim.scl[i], 0.6, 2.0)
 	var e := 1.0 - pow(1.0 - clampf(t, 0.0, 1.0), 2.0)
-	return Vector2(dir.x, dir.y * FLAT) * knock * e
+	return dir * knock * e  # sim space
 
 
-func _process(delta: float) -> void:
-	if sim == null:
-		return
+## One drawable per unit or corpse, worked out once per frame and written by the 2D renderer here or by UnitRender3D:
+## [x, y (sim space), lift (px up), rot, sx, sy, r, g, b, a, frame, face, flash, shadow (1 = draw a contact shadow),
+## sheet].
+const IT := 15
+
+
+## Everything to draw this frame: {items (IT floats each, corpses first so the living stand over them), order (item
+## indices sorted by sheet, stable), start and counts per sheet}. Advances the falls and corpses by `delta`.
+func collect(delta: float) -> Dictionary:
 	_t += delta
-	_ensure_sheets()
-	var ns := mmis.size()
+	var ns: int = sim.sheets.size()
 	var n := sim.n
 	# newly dead units without an event still get a fall (away from where they faced)
 	for i in n:
 		if sim.alive[i] == 0 and not falls.has(i) and sim.dead_t[i] < FALL_T and not (sim.flags[i] & BattleSim.F_GONE):
 			falls[i] = {"dir": Vector2(-sim.face[i], 0.0), "done": false}
 	_update_falls(delta)
-	# counting sort of visible units (and corpses) by sheet
+	var items := PackedFloat32Array()
 	var counts := PackedInt32Array()
 	counts.resize(ns + 1)
-	var ccount := PackedInt32Array()
-	ccount.resize(ns + 1)
-	var vis := PackedByteArray()
-	vis.resize(n)
-	var total := 0
-	for i in n:
-		if _visible(i):
-			vis[i] = 1
-			counts[sim.sheet[i]] += 1
-			total += 1
 	for c in corpses:
-		if int(c["k"]) < ns:
-			ccount[int(c["k"])] += 1
+		var k: int = c["k"]
+		if k >= ns:
+			continue
+		var cc: Color = c["col"]
+		var left := float(c["life"]) - float(c["t"])
+		if left < 1.5:
+			cc.a *= left / 1.5
+		var cp: Vector2 = c["p"]
+		var cs: float = c["s"]
+		items.append_array(PackedFloat32Array([cp.x, cp.y, 0.0, 0.0, cs, cs, cc.r, cc.g, cc.b, cc.a, 7.0, c["face"], 0.0, 0.0, k]))
+		counts[k] += 1
+	for i in n:
+		if not _visible(i):
+			continue
+		var k: int = sim.sheet[i]
+		var p := sim.pos[i]
+		var s: float = sim.scl[i]
+		var col: Color = sim.tint[i]
+		var al := sim.alive[i] == 1
+		var frame := float(_frame(i))
+		var flash := 0.7 if sim.hurt[i] > 0.07 else 0.0
+		var rot := 0.0
+		var sx := s
+		var sy := s
+		var lift := 0.0
+		if not al:
+			if sim.flags[i] & BattleSim.F_REASM:
+				col = Color(0.8, 0.6, 0.5, 0.8)
+			elif sim.flags[i] & BattleSim.F_RISE:
+				col.a *= 0.7
+			elif falls.has(i):
+				# the topple: knocked back from the blow, a small hop, rotating over; then lying (frame 7)
+				var dt: float = sim.dead_t[i]
+				var t := clampf(dt / FALL_T, 0.0, 1.0)
+				var foe: bool = sim.team[i] == 1
+				var side := signf((falls[i]["dir"] as Vector2).x)
+				if side == 0.0:
+					side = -sim.face[i]
+				p += _fall_offset(i, t)
+				lift = sin(PI * minf(t * 1.3, 1.0)) * (9.0 if foe else 5.0) * clampf(s, 0.6, 2.0)
+				flash = 1.0 if dt < 0.07 else 0.0
+				if t < 0.75:
+					frame = 0.0
+					rot = side * 1.35 * (t / 0.75) + (side * sin(t * PI * 2.0) * 0.5 if foe else 0.0)
+					var sq := pow(1.0 - t, 3.0) if foe else 0.0
+					sx = s * (1.0 + 0.4 * sq)
+					sy = s * (1.0 - 0.25 * sq)
+				else:
+					frame = 7.0
+					var bounce := sin((t - 0.75) / 0.25 * PI) * 0.15
+					sx = s * (1.0 + bounce)
+					sy = s * (1.0 - bounce)
+				if not foe:
+					col = col.lerp(Color(col.r * 0.72, col.g * 0.68, col.b * 0.68, col.a), t)
+			else:
+				col.a *= clampf(2.5 - sim.dead_t[i], 0.0, 1.0)
+		items.append_array(PackedFloat32Array([p.x, p.y, lift, rot, sx, sy, col.r, col.g, col.b, col.a,
+			frame, sim.face[i], flash, 1.0 if al else 0.0, k]))
+		counts[k] += 1
+	var total := items.size() / IT
 	var start := PackedInt32Array()
 	start.resize(ns + 1)
 	for k in ns:
 		start[k + 1] = start[k] + counts[k]
+	var cur := start.duplicate()
 	var order := PackedInt32Array()
 	order.resize(total)
-	var cur := start.duplicate()
-	for i in n:
-		if vis[i] == 1:
-			var k: int = sim.sheet[i]
-			order[cur[k]] = i
-			cur[k] += 1
-	var by_sheet: Array = []
-	by_sheet.resize(ns)
-	for k in ns:
-		by_sheet[k] = []
-	for c in corpses:
-		if int(c["k"]) < ns:
-			(by_sheet[int(c["k"])] as Array).append(c)
+	for q in total:
+		var k := int(items[q * IT + 14])
+		order[cur[k]] = q
+		cur[k] += 1
+	return {"items": items, "order": order, "start": start, "counts": counts}
+
+
+func _process(delta: float) -> void:
+	if sim == null:
+		return
+	_ensure_sheets()
+	var C := collect(delta)
+	var L: PackedFloat32Array = C["items"]
+	var order: PackedInt32Array = C["order"]
+	var start: PackedInt32Array = C["start"]
+	var counts: PackedInt32Array = C["counts"]
+	var ns := mmis.size()
+	var total := L.size() / IT
 	if total > shadow_cap:
 		shadow_cap = total + 64
 		shadow_mmi.multimesh.instance_count = shadow_cap
@@ -191,7 +250,7 @@ func _process(delta: float) -> void:
 	sb.resize(shadow_cap * STRIDE)
 	var sc := 0
 	for k in ns:
-		var need := counts[k] + ccount[k]
+		var need := counts[k] if k < counts.size() else 0
 		if need > caps[k]:
 			caps[k] = maxi(need + 32, caps[k] * 2)
 			mmis[k].multimesh.instance_count = caps[k]
@@ -201,101 +260,41 @@ func _process(delta: float) -> void:
 		var b := PackedFloat32Array()
 		b.resize(caps[k] * STRIDE)
 		var ss: float = sim.sheet_size[k] / 16.0
-		# corpses first, so the living stand over them
-		var q0 := 0
-		for c in by_sheet[k]:
-			var o0 := q0 * STRIDE
-			q0 += 1
-			var cs: float = c["s"]
-			var cc: Color = c["col"]
-			var left := float(c["life"]) - float(c["t"])
-			if left < 1.5:
-				cc.a *= left / 1.5
-			b[o0] = cs
-			b[o0 + 3] = (c["p"] as Vector2).x
-			b[o0 + 5] = cs
-			b[o0 + 7] = (c["p"] as Vector2).y
-			b[o0 + 8] = cc.r
-			b[o0 + 9] = cc.g
-			b[o0 + 10] = cc.b
-			b[o0 + 11] = cc.a
-			b[o0 + 12] = 7.0
-			b[o0 + 13] = c["face"]
-			b[o0 + 14] = 0.0
-		for q in counts[k]:
-			var i := order[start[k] + q]
-			var o := (q0 + q) * STRIDE
-			var p := sim.pos[i]
-			var s: float = sim.scl[i]
-			var rx := roundf(p.x)
-			var ry := roundf(p.y * FLAT)
-			var col: Color = sim.tint[i]
-			var al := sim.alive[i] == 1
-			var frame := float(_frame(i))
-			var flash := 0.7 if sim.hurt[i] > 0.07 else 0.0
-			var rot := 0.0
-			var sx := s
-			var sy := s
-			if not al:
-				if sim.flags[i] & BattleSim.F_REASM:
-					col = Color(0.8, 0.6, 0.5, 0.8)
-				elif sim.flags[i] & BattleSim.F_RISE:
-					col.a *= 0.7
-				elif falls.has(i):
-					# the topple: knocked back from the blow, a small hop, rotating over; then lying (frame 7)
-					var dt: float = sim.dead_t[i]
-					var t := clampf(dt / FALL_T, 0.0, 1.0)
-					var off := _fall_offset(i, t)
-					var foe: bool = sim.team[i] == 1
-					var side := signf((falls[i]["dir"] as Vector2).x)
-					if side == 0.0:
-						side = -sim.face[i]
-					rx = roundf(p.x + off.x)
-					ry = roundf(p.y * FLAT + off.y - sin(PI * minf(t * 1.3, 1.0)) * (9.0 if foe else 5.0) * clampf(s, 0.6, 2.0))
-					flash = 1.0 if dt < 0.07 else 0.0
-					if t < 0.75:
-						frame = 0.0
-						rot = side * 1.35 * (t / 0.75) + (side * sin(t * PI * 2.0) * 0.5 if foe else 0.0)
-						var sq := pow(1.0 - t, 3.0) if foe else 0.0
-						sx = s * (1.0 + 0.4 * sq)
-						sy = s * (1.0 - 0.25 * sq)
-					else:
-						frame = 7.0
-						var bounce := sin((t - 0.75) / 0.25 * PI) * 0.15
-						sx = s * (1.0 + bounce)
-						sy = s * (1.0 - bounce)
-					if not foe:
-						col = col.lerp(Color(col.r * 0.72, col.g * 0.68, col.b * 0.68, col.a), t)
-				else:
-					col.a *= clampf(2.5 - sim.dead_t[i], 0.0, 1.0)
+		for q in need:
+			var a := order[start[k] + q] * IT
+			var o := q * STRIDE
+			var rx := roundf(L[a])
+			var ry := roundf(L[a + 1] * FLAT - L[a + 2])
+			var rot := L[a + 3]
 			var cr := cos(rot)
 			var sr := sin(rot)
-			b[o] = cr * sx
-			b[o + 1] = -sr * sy
+			b[o] = cr * L[a + 4]
+			b[o + 1] = -sr * L[a + 5]
 			b[o + 3] = rx
-			b[o + 4] = sr * sx
-			b[o + 5] = cr * sy
+			b[o + 4] = sr * L[a + 4]
+			b[o + 5] = cr * L[a + 5]
 			b[o + 7] = ry
-			b[o + 8] = col.r
-			b[o + 9] = col.g
-			b[o + 10] = col.b
-			b[o + 11] = col.a
-			b[o + 12] = frame
-			b[o + 13] = sim.face[i]
-			b[o + 14] = flash
-			var so := sc * STRIDE
-			sc += 1
-			var sh := s * ss
-			sb[so] = sh
-			sb[so + 3] = rx
-			sb[so + 5] = sh
-			sb[so + 7] = ry
-			sb[so + 8] = 1.0
-			sb[so + 9] = 1.0
-			sb[so + 10] = 1.0
-			sb[so + 11] = 1.0 if al else 0.0
+			b[o + 8] = L[a + 6]
+			b[o + 9] = L[a + 7]
+			b[o + 10] = L[a + 8]
+			b[o + 11] = L[a + 9]
+			b[o + 12] = L[a + 10]
+			b[o + 13] = L[a + 11]
+			b[o + 14] = L[a + 12]
+			if L[a + 13] > 0.0:
+				var so := sc * STRIDE
+				sc += 1
+				var sh := L[a + 4] * ss
+				sb[so] = sh
+				sb[so + 3] = rx
+				sb[so + 5] = sh
+				sb[so + 7] = roundf(L[a + 1] * FLAT)
+				sb[so + 8] = 1.0
+				sb[so + 9] = 1.0
+				sb[so + 10] = 1.0
+				sb[so + 11] = 1.0
 		mmis[k].multimesh.buffer = b
-	shadow_mmi.multimesh.visible_instance_count = total
+	shadow_mmi.multimesh.visible_instance_count = sc
 	if shadow_cap > 0:
 		shadow_mmi.multimesh.buffer = sb
 

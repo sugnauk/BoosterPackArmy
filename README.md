@@ -342,7 +342,16 @@ haven't been measured yet. The browser screenshots in development came from head
 
 ## Look and sound
 
-The map and village use a **low 3/4 camera**: the ground is drawn at 75% height (foreshortened 16×12 tiles, so pixels stay
+**The battlefield is HD-2D, in real 3D** (`scripts/deck/deck_field.gd`): a perspective camera (`battle_camera.gd`)
+looks down on a valley floor that rises into hills; soldiers, tents and trees are pixel sprites standing as billboards
+(`unit_render_3d.gd`, `shaders/unit_billboard.gdshader`) that cast sun shadows, and bodies lie flat where they fell. Flat
+things (the painted terrain, stains, plots, planning arrows, rings) draw top-down into a texture laid on the 3D ground
+(`shaders/ground3d.gdshader`); numbers, skulls, angels, projectiles and squad banners draw over the scene. A sun by time
+of day, torches at dusk and night, depth haze and a tilt-shift blur finish it. Planning: right-drag or Q/E turns the
+view, the wheel zooms toward the cursor, middle-drag pans (two fingers twist, pinch and pan on phones). Low effects
+renders the 3D at a lower resolution without shadows; on a slow device shadows and glow switch off by themselves.
+
+The village and raids use a **low 3/4 camera**: the ground is drawn at 75% height (foreshortened 16×12 tiles, so pixels stay
 crisp) while soldiers, trees and buildings stand upright with soft contact shadows. Light pools and fog lie flat on the ground,
 fog drifts in horizontal banks, and the top of the screen fades into a horizon haze, so the 2D world reads as a 3D stage.
 

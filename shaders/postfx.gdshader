@@ -11,10 +11,29 @@ uniform float darkness = 0.0;
 // 3/4 camera depth: the top of the screen is farther away, so it fades into an atmospheric haze.
 uniform float horizon_haze = 0.32;
 uniform vec3 haze_color = vec3(0.62, 0.66, 0.78);
+// HD-2D tilt-shift (the 3D battlefield): the top and bottom of the screen soften, like a miniature in focus.
+uniform float tilt_shift = 0.0;
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	vec3 c = texture(screen_tex, uv).rgb;
+	if (tilt_shift > 0.0) {
+		float band = smoothstep(0.42, 0.0, uv.y) * 0.8 + smoothstep(0.72, 1.0, uv.y);
+		float r = band * tilt_shift * 2.5;
+		if (r > 0.05) {
+			vec2 px0 = SCREEN_PIXEL_SIZE * r;
+			vec3 acc = c;
+			acc += texture(screen_tex, uv + vec2(px0.x, 0.0)).rgb;
+			acc += texture(screen_tex, uv - vec2(px0.x, 0.0)).rgb;
+			acc += texture(screen_tex, uv + vec2(0.0, px0.y)).rgb;
+			acc += texture(screen_tex, uv - vec2(0.0, px0.y)).rgb;
+			acc += texture(screen_tex, uv + px0 * 0.7).rgb;
+			acc += texture(screen_tex, uv - px0 * 0.7).rgb;
+			acc += texture(screen_tex, uv + vec2(px0.x, -px0.y) * 0.7).rgb;
+			acc += texture(screen_tex, uv + vec2(-px0.x, px0.y) * 0.7).rgb;
+			c = acc / 9.0;
+		}
+	}
 	vec2 px = SCREEN_PIXEL_SIZE * 4.0;
 	vec3 b = vec3(0.0);
 	b += max(texture(screen_tex, uv + vec2(px.x, 0.0)).rgb - 0.62, 0.0);

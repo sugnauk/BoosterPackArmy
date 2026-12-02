@@ -96,6 +96,17 @@ func _ready() -> void:
 			on_screen = false
 			printerr("  off screen or missing: ", nm, " ", c.get_global_rect() if c else "", " in ", vr)
 	check(on_screen, "START WAVE, Booster, Shop, Menu and the panel buttons are all on screen")
+	# the 3D battlefield: a board tile seen on screen picks back to the same tile, and sits inside the free view
+	var F := ds.field
+	var picks_ok := true
+	var tiles: Array = ds.run.board.tiles()
+	for t in [tiles[0], tiles[tiles.size() / 2], tiles[-1]]:
+		var sp := F.cam.screen_of(F.map.post(t))
+		if F.map.tile_at(F.cam.ground_at(sp)) != t or not F.view_rect.grow(4.0).has_point(sp):
+			picks_ok = false
+			printerr("  pick mismatch: ", t, " -> ", sp, " -> ", F.map.tile_at(F.cam.ground_at(sp)), " view ", F.view_rect)
+	check(picks_ok, "3D picking: a tile on screen maps back to that tile, inside the planning view")
+	check(F.world3d != null and F.ground_vp.size.x > 0, "the battlefield is a 3D scene with a painted ground")
 	ds._toggle_panel("supply")
 	await frames(1)
 	check(ds.right_panel == "supply" and ds.right_sections["supply"].visible and not ds.right_sections["company"].visible, "each panel button opens its own panel")

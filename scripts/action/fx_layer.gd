@@ -2,8 +2,12 @@ class_name FxLayer
 extends Node2D
 ## Projectiles, boss telegraphs, impact rings, damage numbers and ground markers, all drawn in one canvas item.
 
-const FLAT := 0.75
+var flat := 0.75  # ground foreshortening (1.0 when drawn top-down onto the 3D battlefield's ground)
 var sim: BattleSim
+# 3D battlefield: upright things (projectiles, numbers, splashes, skulls, angels) draw on another canvas item,
+# placed by `proj` (sim position -> that item's local position); flat things stay on this layer (the ground)
+var upright: CanvasItem
+var proj: Callable
 var booms: Array = []
 var numbers: Array = []
 var markers: Array = []  # {pos, r, col, t}
@@ -69,7 +73,11 @@ func angel(p: Vector2) -> void:
 
 
 func g(p: Vector2) -> Vector2:
-	return Vector2(p.x, p.y * FLAT)
+	return Vector2(p.x, p.y * flat)
+
+
+func gu(p: Vector2) -> Vector2:
+	return proj.call(p) if proj.is_valid() else g(p)
 
 
 func boom(p: Vector2, r: float, kind: int) -> void:
@@ -125,10 +133,12 @@ func _process(delta: float) -> void:
 		an["t"] = float(an["t"]) + delta
 	angels = angels.filter(func(an): return float(an["t"]) < 1.8)
 	queue_redraw()
+	if upright:
+		upright.queue_redraw()
 
 
 func _ellipse(c: Vector2, r: float, col: Color, filled: bool, width: float = 1.0) -> void:
-	draw_set_transform(g(c), 0, Vector2(1, FLAT))
+	draw_set_transform(g(c), 0, Vector2(1, flat))
 	if filled:
 		draw_circle(Vector2.ZERO, r, col)
 	else:
@@ -139,12 +149,18 @@ func _ellipse(c: Vector2, r: float, col: Color, filled: bool, width: float = 1.0
 func _draw() -> void:
 	if sim == null:
 		return
+	_draw_flat()
+	if upright == null:
+		_draw_upright(self)
+
+
+func _draw_flat() -> void:
 	for rg in rings:
 		var col: Color = rg[2]
 		_ellipse(rg[0], rg[1], Color(col, col.a * 0.25), true)
 		_ellipse(rg[0], rg[1], col, false, 1.5)
 		if rg.size() > 3 and float(rg[3]) > 0.0:
-			draw_set_transform(g(rg[0]), 0, Vector2(1, FLAT))
+			draw_set_transform(g(rg[0]), 0, Vector2(1, flat))
 			draw_arc(Vector2.ZERO, float(rg[1]) + 4.0, -PI / 2, -PI / 2 + TAU * float(rg[3]), 40, Color(0.6, 1, 0.7), 3.0)
 			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if not hero_squads.is_empty():
@@ -153,9 +169,9 @@ func _draw() -> void:
 				_ellipse(sim.pos[i], 5.5, Color(hero_squads[sim.squad[i]], 0.85), false, 1.0)
 	if not arrow.is_empty() and sim.alive[0] == 1:
 		var d := Vector2.RIGHT.rotated(float(arrow["dir"]))
-		var base := g(sim.pos[0]) + Vector2(d.x, d.y * FLAT) * 40.0
-		var tip := base + Vector2(d.x, d.y * FLAT) * 22.0
-		var side := Vector2(-d.y, d.x * FLAT) * 7.0
+		var base := g(sim.pos[0]) + Vector2(d.x, d.y * flat) * 40.0
+		var tip := base + Vector2(d.x, d.y * flat) * 22.0
+		var side := Vector2(-d.y, d.x * flat) * 7.0
 		var a := 0.5 + 0.5 * sin(float(arrow["t"]) * 9.0)
 		draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), Color(1, 0.25, 0.2, 0.5 + 0.5 * a))
 	for si in orders:
@@ -168,15 +184,15 @@ func _draw() -> void:
 	if sim.alive[0] == 1:
 		var gp := sim.pos[0]
 		_ellipse(gp, 9.0, Color(1, 0.85, 0.4, 0.8), false, 1.0)
-		var a := g(gp) + Vector2(gen_aim.x, gen_aim.y * FLAT) * 16.0
-		draw_line(g(gp) + Vector2(gen_aim.x, gen_aim.y * FLAT) * 10.0, a, Color(1, 0.9, 0.6, 0.7), 1.0)
+		var a := g(gp) + Vector2(gen_aim.x, gen_aim.y * flat) * 16.0
+		draw_line(g(gp) + Vector2(gen_aim.x, gen_aim.y * flat) * 10.0, a, Color(1, 0.9, 0.6, 0.7), 1.0)
 		if charge_ratio > 0.0:
-			draw_set_transform(g(gp), 0, Vector2(1, FLAT))
+			draw_set_transform(g(gp), 0, Vector2(1, flat))
 			draw_arc(Vector2.ZERO, 14.0, -PI / 2, -PI / 2 + TAU * charge_ratio, 24, Color(1, 0.6, 0.2) if charge_ratio < 1.0 else Color(1, 1, 0.5), 2.0)
 			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 		if swing_t > 0.0:
 			var ang := gen_aim.angle()
-			draw_set_transform(g(gp) + Vector2(0, -8), 0, Vector2(1, FLAT))
+			draw_set_transform(g(gp) + Vector2(0, -8), 0, Vector2(1, flat))
 			draw_arc(Vector2.ZERO, 28.0, ang - 0.9, ang + 0.9, 12, Color(1, 1, 0.9, minf(1.0, swing_t * 5.0)), 2.0)
 			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	# telegraphs
@@ -195,30 +211,6 @@ func _draw() -> void:
 			_:
 				_ellipse(tg["pos"], float(tg["r"]), Color(1, 0.2, 0.15, 0.55), false, 1.5)
 				_ellipse(tg["pos"], float(tg["r"]) * k, Color(1, 0.25, 0.15, 0.28), true)
-	# projectiles
-	for k in sim.ppos.size():
-		if sim.palive[k] == 0:
-			continue
-		var p := g(sim.ppos[k]) + Vector2(0, -6)
-		var v := sim.pvel[k].normalized()
-		var vv := Vector2(v.x, v.y * FLAT)
-		match sim.pkind[k]:
-			0, 6:
-				draw_line(p - vv * (5.0 if sim.pkind[k] == 0 else 8.0), p, Color(0.95, 0.9, 0.75), 1.0)
-			1:
-				draw_line(p - vv * 3.0, p, Color(1, 0.95, 0.6), 1.0)
-			2:
-				draw_circle(p, 2.0, Color(0.5, 0.8, 1.0))
-			3:
-				draw_circle(p, 2.5, Color(0.6, 0.9, 0.3))
-			4:
-				draw_circle(p, 3.0, Color(1.0, 0.55, 0.15))
-				draw_circle(p, 1.5, Color(1.0, 0.95, 0.6))
-			5:
-				draw_line(p - vv.orthogonal() * 2.0, p + vv.orthogonal() * 2.0, Color(0.85, 0.85, 0.9), 2.0)
-			7:
-				draw_circle(p, 2.5, Color(0.3, 0.3, 0.3))
-				draw_circle(p - vv * 2.0, 1.2, Color(1, 0.6, 0.2))
 	# impacts
 	for b in booms:
 		var k := float(b["t"]) / 0.45
@@ -234,24 +226,54 @@ func _draw() -> void:
 	for m in markers:
 		var k := float(m["t"]) / 0.9
 		_ellipse(m["pos"], float(m["r"]) * (1.0 + k * 0.3), Color(m["col"], 1.0 - k), false, 2.0)
+
+
+## Upright things, on `ci` (this layer in 2D scenes; the 3D battlefield's overlay).
+func _draw_upright(ci: CanvasItem) -> void:
+	if sim == null:
+		return
+	# projectiles
+	for k in sim.ppos.size():
+		if sim.palive[k] == 0:
+			continue
+		var p := gu(sim.ppos[k]) + Vector2(0, -6)
+		var v := sim.pvel[k].normalized()
+		var vv := Vector2(v.x, v.y * flat)
+		match sim.pkind[k]:
+			0, 6:
+				ci.draw_line(p - vv * (5.0 if sim.pkind[k] == 0 else 8.0), p, Color(0.95, 0.9, 0.75), 1.0)
+			1:
+				ci.draw_line(p - vv * 3.0, p, Color(1, 0.95, 0.6), 1.0)
+			2:
+				ci.draw_circle(p, 2.0, Color(0.5, 0.8, 1.0))
+			3:
+				ci.draw_circle(p, 2.5, Color(0.6, 0.9, 0.3))
+			4:
+				ci.draw_circle(p, 3.0, Color(1.0, 0.55, 0.15))
+				ci.draw_circle(p, 1.5, Color(1.0, 0.95, 0.6))
+			5:
+				ci.draw_line(p - vv.orthogonal() * 2.0, p + vv.orthogonal() * 2.0, Color(0.85, 0.85, 0.9), 2.0)
+			7:
+				ci.draw_circle(p, 2.5, Color(0.3, 0.3, 0.3))
+				ci.draw_circle(p - vv * 2.0, 1.2, Color(1, 0.6, 0.2))
 	# splashes and coins
 	for bt in bits:
-		var bp := g(bt["p"]) + Vector2(0, -float(bt["z"]))
+		var bp := gu(bt["p"]) + Vector2(0, -float(bt["z"]))
 		if bt["tex"] != null:
 			var tx: Texture2D = bt["tex"]
-			draw_texture(tx, (bp - tx.get_size() / 2.0).round())
+			ci.draw_texture(tx, (bp - tx.get_size() / 2.0).round())
 		else:
-			draw_rect(Rect2(bp.round(), Vector2(bt["sz"], bt["sz"])), bt["col"])
+			ci.draw_rect(Rect2(bp.round(), Vector2(bt["sz"], bt["sz"])), bt["col"])
 	# angels: rise, sway, flap; fade in then out
 	if _angel_tex:
 		var aw := _angel_tex.get_width() / 2.0
 		var ah := float(_angel_tex.get_height())
 		for an in angels:
 			var t := float(an["t"])
-			var ap := g(an["p"]) + Vector2(sin(t * 3.0 + float(an["sway"])) * 3.0, -14.0 - t * 26.0)
+			var ap := gu(an["p"]) + Vector2(sin(t * 3.0 + float(an["sway"])) * 3.0, -14.0 - t * 26.0)
 			var a := minf(1.0, t / 0.15) * clampf((1.8 - t) / 0.6, 0.0, 1.0)
 			var fr := 0 if fmod(t * 7.0, 2.0) < 1.0 else 1
-			draw_texture_rect_region(_angel_tex, Rect2((ap - Vector2(aw, ah) / 2.0).round(), Vector2(aw, ah)), Rect2(fr * aw, 0, aw, ah), Color(1, 1, 1, a * 0.95))
+			ci.draw_texture_rect_region(_angel_tex, Rect2((ap - Vector2(aw, ah) / 2.0).round(), Vector2(aw, ah)), Rect2(fr * aw, 0, aw, ah), Color(1, 1, 1, a * 0.95))
 	# skull and crossbones: pops up with a bounce, floats, fades
 	if _skull_tex:
 		var sz := _skull_tex.get_size()
@@ -259,11 +281,11 @@ func _draw() -> void:
 			var t := float(sk["t"])
 			var pop := 1.0 + 0.6 * maxf(0.0, 1.0 - t / 0.12) if t > 0.06 else t / 0.06
 			var sc := float(sk["big"]) * 1.25 * (pop if t < 0.2 else 1.0)
-			var spos := g(sk["p"]) + Vector2(0, -20.0 - t * 16.0)
+			var spos := gu(sk["p"]) + Vector2(0, -20.0 - t * 16.0)
 			var a := clampf((1.1 - t) / 0.4, 0.0, 1.0)
 			var dsz := (sz * sc).round()
-			draw_texture_rect(_skull_tex, Rect2((spos - dsz / 2.0).round(), dsz), false, Color(sk["col"], a))
+			ci.draw_texture_rect(_skull_tex, Rect2((spos - dsz / 2.0).round(), dsz), false, Color(sk["col"], a))
 	for nm in numbers:
 		var k := float(nm["t"]) / 0.8
-		var p := g(nm["pos"]) + Vector2(-10, -22 - k * 14.0)
-		draw_string(font, p, nm["text"], HORIZONTAL_ALIGNMENT_CENTER, 20, 8, Color(nm["col"], 1.0 - k * k))
+		var p := gu(nm["pos"]) + Vector2(-10, -22 - k * 14.0)
+		ci.draw_string(font, p, nm["text"], HORIZONTAL_ALIGNMENT_CENTER, 20, 8, Color(nm["col"], 1.0 - k * k))

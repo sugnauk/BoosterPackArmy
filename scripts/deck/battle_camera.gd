@@ -1,0 +1,114 @@
+class_name BattleCamera
+extends Camera3D
+## The 3D battlefield's camera: an orbit rig around a target on the ground (world units; 1 unit = 16 sim px).
+## yaw turns around the field (kept within a gentle arc so the two lines stay readable), pitch tilts down at it,
+## dist pulls back. Shake jitters the lens offsets. Helpers project sim points to the screen and screen points to the
+## ground, and fit a sim-space rectangle into a screen rectangle (the free area between the planning drawers).
+
+const U := 16.0
+var target := Vector3.ZERO
+var yaw := 0.0
+var pitch := deg_to_rad(52.0)
+var dist := 30.0
+var yaw_limit := deg_to_rad(28.0)
+var shake := 0.0
+var _rng := RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	fov = 36.0
+	near = 0.5
+	far = 400.0
+
+
+func apply() -> void:
+	yaw = clampf(yaw, -yaw_limit, yaw_limit)
+	var b := Basis.from_euler(Vector3(-pitch, yaw, 0.0))
+	transform = Transform3D(b, target + b * Vector3(0, 0, dist))
+	if shake > 0.0:
+		h_offset = _rng.randf_range(-shake, shake) * 0.02 * dist / 30.0
+		v_offset = _rng.randf_range(-shake, shake) * 0.02 * dist / 30.0
+	else:
+		h_offset = 0.0
+		v_offset = 0.0
+
+
+static func to3d(p: Vector2, h := 0.0) -> Vector3:
+	return Vector3(p.x / U, h, p.y / U)
+
+
+## A sim point (on the ground, `lift` sim px above it) on screen.
+func screen_of(p: Vector2, lift := 0.0) -> Vector2:
+	return unproject_position(to3d(p, lift / U))
+
+
+## Screen pixels per sim px around a sim point (for sizing overlay drawings like the world they sit on).
+func px_per_sim(p: Vector2) -> float:
+	var a := screen_of(p)
+	var b := screen_of(p + Vector2(16, 0))
+	return maxf(0.05, a.distance_to(b) / 16.0)
+
+
+## The sim point on the ground (y = 0) under a screen point.
+func ground_at(screen_p: Vector2) -> Vector2:
+	var o := project_ray_origin(screen_p)
+	var d := project_ray_normal(screen_p)
+	if absf(d.y) < 1e-5:
+		return Vector2(o.x, o.z) * U
+	var k := -o.y / d.y
+	var hit := o + d * k
+	return Vector2(hit.x, hit.z) * U
+
+
+## Frame the sim rectangle `r` inside the screen rectangle `view`: the shortest distance at which all four corners
+## fit, with the rectangle's centre at the view's centre.
+func fit(r: Rect2, view: Rect2) -> void:
+	var c := r.get_center()
+	target = to3d(c)
+	var lo := 3.0
+	var hi := 260.0
+	for it in 22:
+		dist = (lo + hi) * 0.5
+		apply()
+		_recenter(c, view.get_center())
+		if _fits(r, view):
+			hi = dist
+		else:
+			lo = dist
+	dist = hi
+	apply()
+	_recenter(c, view.get_center())
+
+
+func _fits(r: Rect2, view: Rect2) -> bool:
+	for q in [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]:
+		if is_position_behind(to3d(q)) or not view.grow(1.0).has_point(screen_of(q)):
+			return false
+	return true
+
+
+## Move the target on the ground so that sim point `c` lands on screen point `want` (two Newton steps on a 2x2).
+func _recenter(c: Vector2, want: Vector2) -> void:
+	for it in 3:
+		var s0 := screen_of(c)
+		var err := want - s0
+		if err.length() < 0.5:
+			return
+		var e := 0.5
+		target.x += e
+		apply()
+		var sx := screen_of(c) - s0
+		target.x -= e
+		target.z += e
+		apply()
+		var sz := screen_of(c) - s0
+		target.z -= e
+		var det := sx.x * sz.y - sx.y * sz.x
+		if absf(det) < 1e-6:
+			apply()
+			return
+		var ax := (err.x * sz.y - err.y * sz.x) / det
+		var az := (sx.x * err.y - sx.y * err.x) / det
+		target.x += ax * e
+		target.z += az * e
+		apply()
