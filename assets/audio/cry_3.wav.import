@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://8rsu0oak03w"
-path="res://.godot/imported/music_marsh.wav-4a075d1f0d2e2ce4f04604bc87e2e3a5.sample"
+uid="uid://bebu4qk7o1qw0"
+path="res://.godot/imported/cry_3.wav-4996b71d02884e3b5863aa8abe80de88.sample"
 
 [deps]
 
-source_file="res://assets/audio/music_marsh.wav"
-dest_files=["res://.godot/imported/music_marsh.wav-4a075d1f0d2e2ce4f04604bc87e2e3a5.sample"]
+source_file="res://assets/audio/cry_3.wav"
+dest_files=["res://.godot/imported/cry_3.wav-4996b71d02884e3b5863aa8abe80de88.sample"]
 
 [params]
 

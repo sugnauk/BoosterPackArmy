@@ -1145,6 +1145,8 @@ func _fire(i: int, tg: int) -> void:
 	_spawn_proj(pos[i], pos[tg] + lead + miss, amount, team[i], maxi(0, proj[i]), aoe[i], i, spd)
 	if proj[i] == PK["bullet"]:
 		_ev("sfx", {"name": "shot", "pos": pos[i]})
+	elif rng.randf() < 0.25:
+		_ev("sfx", {"name": "arrow", "pos": pos[i]})
 
 
 func _trample(i: int) -> void:

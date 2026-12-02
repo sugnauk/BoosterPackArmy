@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://cm4uaf1l27bbb"
-path="res://.godot/imported/music_kiln.wav-091005e18cca01eb2a53ebae7050cb48.sample"
+uid="uid://cd51puqhawcmf"
+path="res://.godot/imported/charge.wav-ffc4f06ae916ca41abd901c150a776f2.sample"
 
 [deps]
 
-source_file="res://assets/audio/music_kiln.wav"
-dest_files=["res://.godot/imported/music_kiln.wav-091005e18cca01eb2a53ebae7050cb48.sample"]
+source_file="res://assets/audio/charge.wav"
+dest_files=["res://.godot/imported/charge.wav-ffc4f06ae916ca41abd901c150a776f2.sample"]
 
 [params]
 

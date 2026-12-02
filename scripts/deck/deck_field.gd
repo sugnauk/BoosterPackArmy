@@ -397,7 +397,10 @@ func start_battle() -> void:
 	hud.visible = true
 	_refresh_hud()
 	Sound.sfx("horn", -2.0)
-	Sound.music("music_battle")
+	var era: String = db.deck_f[wave_info["army"]]["era"]
+	Sound.music({"historical": "music_battle_hist", "prehistoric": "music_battle_pre", "myth": "music_battle_myth", "future": "music_battle_future"}.get(era, "music_battle_hist"))
+	var K := KingLook.ensure(db, Game.p["bpa"])
+	get_tree().create_timer(0.7).timeout.connect(func(): Sound.sfx("cry_%d" % int(K.get("voice", 0)), 0.0, 0.0, float(K.get("pitch", 1.0))))
 
 
 var _start_alive := {}
@@ -491,7 +494,8 @@ func _spawn_boss() -> void:
 	enemy_soldiers += 1
 	spawned += 1
 	_toast("%s takes the field!" % boss_name, Color(1, 0.5, 0.4))
-	Sound.sfx("horn", 0.0)
+	Sound.sfx("boss_roar", 0.0)
+	Sound.music("music_boss", 0.8)
 	shake = maxf(shake, 6.0)
 
 
@@ -571,7 +575,7 @@ func _process(delta: float) -> void:
 			boss = -2
 		leaked += per
 		fx.number(sim.pos[i], "-CAMP", UIKit.RED)
-		Sound.sfx("stamp", -2.0)
+		Sound.sfx("alarm", -4.0)
 		shake = maxf(shake, 3.0)
 	sim.leaks.clear()
 	_events()
@@ -660,9 +664,11 @@ func _events() -> void:
 					fx.number(ev["pos"], str(ev["n"]), UIKit.RED)
 					shake = maxf(shake, clampf(float(ev["n"]) / 6.0, 1.5, 6.0))
 					UIKit.buzz(25)
-					if sounds < 2:
-						Sound.sfx("hit", -6.0)
-						sounds += 1
+					var KP := KingLook.ensure(db, Game.p["bpa"])
+					Sound.sfx("king_hurt", -4.0, 0.03, float(KP.get("pitch", 1.0)))
+				elif sounds < 3 and randf() < 0.35:
+					Sound.sfx("hit", -10.0)
+					sounds += 1
 				elif int(ev["n"]) >= 12:
 					fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
 			"boom":
@@ -684,9 +690,9 @@ func _events() -> void:
 				Sound.sfx("chime", -6.0)
 				hitstop = 0.08
 			"block":
-				if sounds < 2:
-					Sound.sfx("stamp", -10.0)
-					sounds += 1
+				Sound.sfx("shield", -6.0)
+			"sfx":
+				Sound.sfx("arrow" if str(ev.get("name", "")) == "arrow" else "stamp", -12.0 if str(ev.get("name", "")) == "arrow" else -14.0)
 			"reassemble", "rise":
 				fx.marker(ev["pos"], 10.0, Color(0.5, 1.0, 0.8))
 			"stagger":
@@ -910,7 +916,10 @@ func command(c: String) -> void:
 		return
 	var p := _aim_point()
 	if sim.command(c, p):
-		Sound.sfx("drum" if c != "charge" else "horn", -6.0)
+		var KC := KingLook.ensure(db, Game.p["bpa"])
+		if c == "charge" or c == "rally":
+			Sound.sfx("cry_%d" % int(KC.get("voice", 0)), -2.0, 0.0, float(KC.get("pitch", 1.0)))
+		Sound.sfx("charge" if c == "charge" else "drum", -6.0)
 		if c == "charge":
 			fx.marker(p, 30.0, Color(1, 0.6, 0.2))
 		UIKit.buzz(20)

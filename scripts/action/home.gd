@@ -73,7 +73,6 @@ func _ready() -> void:
 	_build()
 	_build_ui()
 	Sound.music("music_village")
-	Sound.ambient("loop_fire")
 	var away: Dictionary = Game.home_away
 	if int(away.get("gold", 0)) + int(away.get("salvage", 0)) >= 10:
 		toast("While you were away the village earned %d gold and %d salvage." % [int(away["gold"]), int(away["salvage"])], UIKit.GREEN)
@@ -521,6 +520,8 @@ func _process(delta: float) -> void:
 		night = 1.0 - (h - 6.0) / 2.0
 	elif h >= 18.0:
 		night = (h - 18.0) / 3.0
+	# the fire crackles only once the village gathers round it in the evening
+	Sound.ambient("loop_fire" if night > 0.3 else "")
 	var lit := UIKit.lights_on()
 	var day := Color(1, 1, 1) if not lit else Color(0.92, 0.9, 0.88)
 	var deep := Color(0.26, 0.26, 0.45) if lit else Color(0.62, 0.62, 0.8)

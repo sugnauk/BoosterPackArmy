@@ -28,6 +28,7 @@ func _init() -> void:
 	test_batch2()
 	test_benchmark()
 	test_king()
+	test_sound()
 	print("action tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -684,3 +685,25 @@ func test_king() -> void:
 	var r4 := DeckRun.new(db, 5)
 	r4.apply_origin("merchant")
 	ok(r4.pending[0]["kind"] == "premium", "Merchant origin: the first booster is premium")
+
+
+## The mixer: a busy melee can't pile up copies of one sound; new and old effect names exist; buses are set up.
+func test_sound() -> void:
+	var snd: Node = load("res://scripts/core/sound.gd").new()
+	var started := 0
+	for k in 60:
+		if snd.allow("hit", 10.0 + k * 0.0005, 0):
+			started += 1
+	ok(started == 1, "60 hits in the same instant start only one sound")
+	ok(snd.allow("hit", 10.2, 0) and not snd.allow("hit", 10.4, 3), "a hit can play again after the gap, but never past its live-copy cap")
+	snd.free()
+	var names_ok := true
+	for n in ["click", "flip", "tear", "coin", "chime", "holo", "stamp", "hit_1", "hit_2", "hit_3", "shield", "arrow", "death", "king_hurt",
+			"drum", "horn", "charge", "alarm", "boss_roar", "whoosh", "victory", "defeat", "cheer", "cry_0", "cry_3", "loop_fire",
+			"music_plan", "music_village", "music_battle_hist", "music_battle_pre", "music_battle_myth", "music_battle_future", "music_boss"]:
+		if not ResourceLoader.exists("res://assets/audio/%s.wav" % n):
+			names_ok = false
+			print("  missing sound ", n)
+	ok(names_ok, "every effect, battle cry and music track exists")
+	var layout: AudioBusLayout = load("res://default_bus_layout.tres")
+	ok(layout != null, "the bus layout (music, effects, ambience, limiter) loads")

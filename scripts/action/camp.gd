@@ -601,6 +601,27 @@ func _tab_settings() -> void:
 			Sound.refresh_music()
 			_save_refresh()
 		_row("%s: %s" % [pair[1], "on" if on else "off"], UIKit.INK, [UIKit.button("Toggle", tog, 15, Vector2(110, 44))])
+	_h("Volume")
+	for vp in [["vol_music", "Music"], ["vol_sfx", "Effects"], ["vol_amb", "Ambience"]]:
+		var vkey: String = vp[0]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var vl := UIKit.label(vp[1], 15, UIKit.INK)
+		vl.custom_minimum_size = Vector2(110, 0)
+		row.add_child(vl)
+		var sl := HSlider.new()
+		sl.min_value = 0.0
+		sl.max_value = 1.0
+		sl.step = 0.05
+		sl.value = float(S.get(vkey, 0.8))
+		sl.custom_minimum_size = Vector2(240, 32)
+		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var pct := UIKit.label("%d%%" % int(sl.value * 100), 14, UIKit.DIM)
+		sl.value_changed.connect(func(v: float): S[vkey] = v; pct.text = "%d%%" % int(v * 100); Sound.apply_volumes())
+		sl.drag_ended.connect(func(_c): Game.save(); Sound.sfx("click"))
+		row.add_child(sl)
+		row.add_child(pct)
+		content.add_child(row)
 	_row("Fullscreen", UIKit.INK, [UIKit.button("Toggle", func(): UIKit.toggle_fullscreen(), 15, Vector2(110, 44))])
 	var sizes: Array = []
 	for opt in [[1.0, "Normal"], [1.15, "Large"], [1.3, "Huge"]]:
@@ -613,7 +634,7 @@ func _tab_settings() -> void:
 	_row("Text size", UIKit.INK, sizes)
 	_p("Booster Pack Army " + UIKit.version(), UIKit.DIM, 14)
 	_h("Controls")
-	_p("Desktop: WASD move, mouse aim, LMB attack (hold for a charged sweep), RMB block (just before a hit: parry), Space dodge, Q/E gear abilities, R army ability, 1 Rally, 2 Charge, 3 Hold, 4 Retreat, F use, Esc pause.\nTouch: left stick to move; buttons on the right. Attacks auto-aim at the nearest monster; commands aim at the nearest enemy group.", UIKit.INK, 14)
+	_p("Planning: click a stack, then a plot to move it; right click benches; mouse wheel zooms, middle-drag or WASD pans, Fit reframes.\nBattle (you are the king): WASD move, mouse aim, LMB attack (hold for a charged sweep), RMB block (just before a hit: parry), Space dodge, Q/E gear abilities, 1-4 Rally/Charge/Hold/Retreat for your retinue, Esc pause.\nTouch: left stick to move; buttons on the right; attacks auto-aim; pinch and two-finger drag move the planning view.", UIKit.INK, 14)
 
 
 # ------------------------------------------------------------------ village and heroes
