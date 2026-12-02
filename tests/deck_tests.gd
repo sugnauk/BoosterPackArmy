@@ -24,6 +24,11 @@ func _init() -> void:
 	test_scale()
 	test_bots()
 	test_campaign()
+	test_pools()
+	test_resolve()
+	test_economy()
+	test_shop()
+	test_enemy_waves()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -55,7 +60,11 @@ func test_packs() -> void:
 	ok(r.stacks.size() == 3 and r.deployed().size() == 3, "a starter shield, melee attacker and archer, deployed")
 	var p := r.open_pack(r.pack_choices()[0])
 	ok(p["offers"].size() == 4, "a pack opens four cards")
-	ok(DeckCards.is_front(db, p["offers"][0]), "every standard pack seeds a frontline offer")
+	var only_pool := true
+	for c in p["offers"]:
+		if not str(c["src"]) in ["recruit", "monster"]:
+			only_pool = false
+	ok(only_pool, "boosters only hold soldiers from your own pool, never enemy armies")
 	var before := r.stacks.size()
 	ok(r.keep(1) and r.keep(2), "keep two")
 	ok(not r.keep(3), "but not a third")
@@ -404,3 +413,241 @@ func test_campaign() -> void:
 	r2.state = "combat"
 	r2.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": true})
 	ok(r2.state == "over" and not r2.won_run, "the king falling ends the run")
+
+
+# ------------------------------------------------------------------ the two pools, the tally, gold and the shop
+func test_pools() -> void:
+	var five := true
+	var sprites := true
+	for fid in db.deck_f:
+		var cats: Array = []
+		for u in db.deck_f[fid]["units"]:
+			cats.append(u["cat"])
+		if cats != ["brawler", "reach", "ranged", "support", "elite"]:
+			five = false
+			print("bad roster ", fid, cats)
+		for ui in 5:
+			if not ResourceLoader.exists("res://assets/gen/deck/%s_%d.png" % [fid, ui]):
+				sprites = false
+	ok(five, "every enemy army has 5 units: brawler, reach, ranged, support, elite")
+	ok(sprites, "every enemy unit has its own sprite")
+	var nb := 0
+	var bsp := true
+	for era in db.deck_run["basics"]:
+		for i in db.deck_run["basics"][era].size():
+			nb += 1
+			bsp = bsp and ResourceLoader.exists("res://assets/gen/deck/basic_%s_%d.png" % [era, i])
+	ok(nb == 16 and bsp, "16 shared basics (4 per era), each with a sprite")
+	var U: Dictionary = db.deck_rec["units"]
+	var per_style := {}
+	var cats2 := {}
+	var rs := true
+	for id in U:
+		per_style[U[id]["style"]] = int(per_style.get(U[id]["style"], 0)) + 1
+		cats2[U[id]["cat"]] = true
+		if U[id].get("src", "recruit") == "recruit" and not ResourceLoader.exists("res://assets/gen/deck/rec_%s.png" % id):
+			rs = false
+	ok(U.size() >= 70, "70+ soldiers in the player's pool")
+	var four := true
+	for st in per_style:
+		four = four and int(per_style[st]) >= 4
+	ok(four and per_style.size() >= 14, "14+ styles, each with 4+ soldiers")
+	ok(cats2.size() == 5, "the pool covers brawler, reach, ranged, support and economy")
+	ok(rs, "every recruit has a sprite")
+	for st in ["dragons", "terracotta", "marines", "spacemarines", "cadets"]:
+		ok(per_style.has(st), "the pool has %s" % st)
+	var econ_enemy := false
+	for fid in db.deck_f:
+		for u in db.deck_f[fid]["units"]:
+			econ_enemy = econ_enemy or u["cat"] == "economy"
+	ok(not econ_enemy, "enemies have no economy units")
+	var r := DeckRun.new(db, 5)
+	var enemy_in := false
+	for k in 30:
+		r.pending = [{"kind": "free", "tier": "recruit"}]
+		r.pack = {}
+		var p := r.open_pack()
+		for c in p["offers"]:
+			enemy_in = enemy_in or str(c["src"]) in ["faction", "basic", "commander"]
+		r.close_pack()
+	ok(not enemy_in, "enemy units never appear in the player's boosters")
+
+
+## A clean run with an empty board, for placing exact cards.
+func _blank(seed_: int = 3) -> DeckRun:
+	var r := DeckRun.new(db, seed_)
+	for s in r.stacks.duplicate():
+		r.board.bench(int(s["sid"]))
+	r.stacks.clear()
+	return r
+
+
+func _put(r: DeckRun, id: String, t: Vector2i, rar: String = "") -> int:
+	var c := DeckCards.make(db, "recruit", id, 0, rar if rar != "" else db.deck_rec["units"][id]["r"])
+	c["split"] = r.next_sid  # keep copies apart
+	var sid := r.add_card(c)
+	r.place(sid, t)
+	return sid
+
+
+func test_resolve() -> void:
+	var r := _blank()
+	var a := _put(r, "cadet", Vector2i(5, 0))
+	var base := float(DeckCards.stats(db, r.stack(a)["card"])["dmg"])
+	var R0: Dictionary = r.resolve()["stacks"][a]
+	ok(is_equal_approx(float(R0["atk"]), snappedf(base, 0.1)), "a lone stack's Attack is its card's")
+	var sg := _put(r, "drill_sergeant", Vector2i(7, 0))
+	var R1: Dictionary = r.resolve()["stacks"][a]
+	ok(is_equal_approx(float(R1["atk"]), snappedf(base * 1.5 + 1.0, 0.1)), "the Drill Sergeant: Cadets within 3 plots x1.5 ATK (then the Cadets 2-set: +1)")
+	r.place(sg, Vector2i(15, 5))
+	ok(is_equal_approx(float(r.resolve()["stacks"][a]["atk"]), snappedf(base + 1.0, 0.1)), "moving the support out of range removes its buff (the set stays)")
+	# filters: the Drill Sergeant only buffs Cadets
+	var m := _put(r, "militia_spear", Vector2i(14, 5))
+	var mb := float(DeckCards.stats(db, r.stack(m)["card"])["dmg"])
+	ok(is_equal_approx(float(r.resolve()["stacks"][m]["atk"]), snappedf(mb, 0.1)), "style-filtered buffs skip other styles")
+	# adds before multipliers: signifer (+2 ATK adjacent) and taiko drummer (x1.25 within 2)
+	var r2 := _blank()
+	var t := _put(r2, "militia_spear", Vector2i(5, 1))
+	var b2 := float(DeckCards.stats(db, r2.stack(t)["card"])["dmg"])
+	_put(r2, "taiko_drummer", Vector2i(4, 1))
+	_put(r2, "signifer", Vector2i(6, 1))
+	var R2: Dictionary = r2.resolve()["stacks"][t]
+	ok(is_equal_approx(float(R2["atk"]), snappedf((b2 + 2.0) * 1.25, 0.1)), "adds apply before multipliers: (base + 2) x 1.25")
+	ok(r2.resolve()["tally"].size() >= 2, "the tally lists each buff for the animation")
+	ok(JSON.stringify(r2.resolve()) == JSON.stringify(r2.resolve()), "the tally is deterministic")
+	# style sets: two Space Marine stacks x1.25 HP
+	var r3 := _blank()
+	var s1 := _put(r3, "space_marine", Vector2i(2, 0))
+	var h1 := float(DeckCards.stats(db, r3.stack(s1)["card"])["hp"])
+	ok(r3.sets().is_empty() or int(r3.sets()[0]["tier"]) == 0, "one stack doesn't make a set")
+	_put(r3, "assault_marine", Vector2i(12, 6))
+	ok(int(r3.sets()[0]["tier"]) == 1 and int(r3.sets()[0]["next"]) == 4, "two stacks of a style reach the first set tier")
+	ok(is_equal_approx(float(r3.resolve()["stacks"][s1]["hp"]), snappedf(h1 * 1.25, 0.1)), "Space Marines 2-set: x1.25 HP")
+	# set keywords go to battle: Terracotta reassemble
+	var r4 := _blank()
+	var c1 := _put(r4, "clay_brawler", Vector2i(2, 0))
+	_put(r4, "terracotta_spear", Vector2i(4, 0))
+	var fxk: Array = r4.resolve()["stacks"][c1]["fx"]
+	ok(fxk.size() == 1 and str(fxk[0]["k"]) == "reassemble", "Terracotta 2-set gives reassemble in battle")
+	# the battle uses exactly the resolved numbers
+	var RR: Dictionary = r2.resolve()["stacks"][t]
+	var sq := DeckCards.sim_squad(db, r2.stack(t)["card"], 1.0, 1.0, RR)
+	var B: Dictionary = db.deck_run["battle"]
+	ok(is_equal_approx(float(sq["dmg"]), float(RR["atk"]) * float(B["dmg_k"])) and is_equal_approx(float(sq["hp"]), float(RR["hp"]) * float(B["hp_k"])), "soldiers spawn with exactly the tallied ATK and HP")
+	# brawlers fight at fist range
+	var br := DeckCards.sim_squad(db, DeckCards.make(db, "recruit", "cadet_brawler", 0, "common"))
+	var rg := DeckCards.sim_squad(db, DeckCards.make(db, "recruit", "cadet_marksman", 0, "common"))
+	ok(float(br["range"]) < 14.0 and float(rg["range"]) >= 120.0 and rg["role"] == "ranged", "brawlers fight at fist range; ranged soldiers shoot")
+
+
+func test_economy() -> void:
+	var r := _blank()
+	_put(r, "cadet", Vector2i(5, 0))
+	r.gold = 25
+	var inc := r.income()
+	ok(int(inc["interest"]) == 2, "interest: +1 per 10 gold held")
+	r.gold = 90
+	ok(int(r.income()["interest"]) == 3, "interest is capped at 3")
+	_put(r, "royal_treasurer", Vector2i(5, 3))
+	ok(int(r.income()["interest"]) == 5, "a Royal Treasurer raises the interest cap by 2")
+	_put(r, "tax_collector", Vector2i(8, 3))
+	ok(int(r.income()["cards"]) == 2, "a Tax Collector pays 2 gold a wave")
+	r.board.bench(r.stacks[-1]["sid"])
+	ok(int(r.income()["cards"]) == 0, "economy cards only pay from the board")
+	# pack perks
+	var base_n := r.pack_size()
+	_put(r, "quartermaster", Vector2i(10, 3))
+	ok(r.pack_size() == base_n + 1, "a Quartermaster adds a card to every booster")
+	# scaling across waves
+	var r2 := _blank()
+	var c := _put(r2, "cadet", Vector2i(5, 0))
+	var a0 := float(r2.resolve()["stacks"][c]["atk"])
+	r2.state = "combat"
+	r2.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	ok(float(r2.resolve()["stacks"][c]["atk"]) > a0, "Cadets grow +ATK every wave they survive")
+	var o := _put(r2, "recruiting_officer", Vector2i(6, 0))
+	var tr := int(r2.stack(c)["troops"])
+	r2.state = "combat"
+	r2.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	ok(int(r2.stack(c)["troops"]) > tr, "a Recruiting Officer feeds adjacent stacks troops each wave")
+	ok(o > 0, "")
+	var g0 := r2.gold
+	r2.state = "combat"
+	r2.wave = 3
+	var rep := r2.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	ok(r2.gold == g0 + int(rep["income"]["total"]) and rep["income"]["total"] >= 5, "the wave pays its income breakdown")
+
+
+func test_shop() -> void:
+	var r := _blank(21)
+	_put(r, "cadet", Vector2i(5, 0))
+	ok(r.shop.size() == 3, "three boosters on sale")
+	var kinds_ok := true
+	for e in r.shop:
+		kinds_ok = kinds_ok and db.deck_rec["shop"]["kinds"].has(e["kind"])
+	ok(kinds_ok, "the shop sells boosters only")
+	r.gold = 3
+	ok(not r.buy(0) or int(r.shop[0]["price"]) <= 3, "can't buy without the gold")
+	r.gold = 100
+	var pend := r.pending.size()
+	ok(r.buy(0) and r.pending.size() == pend + 1 and not r.buy(0), "buying a booster queues it; each sells once")
+	var c1 := r.reroll_cost()
+	ok(r.reroll() and r.reroll_cost() == c1 + 1, "rerolls cost 1 more each time")
+	_put(r, "logistics_officer", Vector2i(6, 3))
+	r.state = "combat"
+	r.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	ok(r.reroll_cost() == 0, "a Logistics Officer gives a free reroll each wave")
+	# kinds filter their contents
+	var only := true
+	for k in 10:
+		r.pending = [{"kind": "support"}]
+		r.pack = {}
+		for c in r.open_pack()["offers"]:
+			only = only and DeckCards.cat(db, c) == "support"
+	ok(only, "a Support Booster holds only support soldiers")
+	r.pack = {}
+	r.pending = [{"kind": "style", "style": "dragons"}]
+	var dr := true
+	for c in r.open_pack()["offers"]:
+		dr = dr and DeckCards.style(db, c) == "dragons"
+	ok(dr, "a Dragons booster holds only dragons")
+	r.pack = {}
+	# selling
+	var sid := _put(r, "knight", Vector2i(9, 2))
+	var v := r.sell_value(sid)
+	var g := r.gold
+	ok(v > 0 and r.sell(sid) == v and r.gold == g + v and r.stack(sid).is_empty(), "selling a stack returns its gold value")
+
+
+func test_enemy_waves() -> void:
+	var r := DeckRun.new(db, 8)
+	var early := r.enemy_groups(r.next_wave())
+	var srcs := {}
+	for g in early["groups"]:
+		srcs[g["card"]["src"]] = true
+	ok(srcs.has("faction"), "waves bring the army's signature units")
+	r.wave = 60
+	var W := r.next_wave()
+	var late := r.enemy_groups(W)
+	var sig := 0
+	for g in late["groups"]:
+		if g["card"]["src"] == "faction":
+			sig += 1
+	ok(float(sig) / late["groups"].size() > 0.5, "later waves are mostly signature units")
+	var all_basic := true
+	var rr := DeckRun.new(db, 8)
+	for w in range(1, 30):
+		rr.wave = w
+		for g in rr.enemy_groups(rr.next_wave())["groups"]:
+			if g["card"]["src"] == "basic":
+				all_basic = false
+	ok(not all_basic, "early waves mix in the era's shared basics")
+	ok(float(late["bonus"]) >= 1.0 and float(late["bonus"]) <= 1.4 + 0.001, "enemy supports add up to +40% to their wave")
+	var sup_bonus := false
+	for w in range(1, 40):
+		rr.wave = w
+		var EG := rr.enemy_groups(rr.next_wave())
+		if int(EG["supports"]) > 0 and float(EG["bonus"]) > 1.0:
+			sup_bonus = true
+	ok(sup_bonus, "an enemy support raises its wave's ATK and HP")
+	ok(JSON.stringify(r.enemy_groups(W)) == JSON.stringify(late), "enemy waves are seeded")

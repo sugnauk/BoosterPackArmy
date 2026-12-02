@@ -57,6 +57,13 @@ var flash_t := {}
 var barrage_t := 0.0
 var report_rows: Array = []
 var seed_ := 1
+var army_lbl: RichTextLabel  # styles (set progress) and next wave's income
+var btn_shop: Button
+var shop_after := false   # reopen the shop once the boosters bought there are opened
+var tally: Array = []     # the pre-battle count-up: steps shown one after another
+var tally_t := -1.0       # >= 0 while the tally plays
+var tally_res := {}
+const TALLY_STEP := 0.22
 
 
 func _init(seed_value: int = -1) -> void:
@@ -253,10 +260,29 @@ func _build_ui() -> void:
 		bsec.add_child(UIKit.label("BENCH", 12, UIKit.DIM))
 		bench_scroll.custom_minimum_size = Vector2(inner, 84 * 0.8 + 8)
 		bsec.add_child(bench_scroll)
-	btn_pack = UIKit.button("Open booster", _open_pack_flow, 16, Vector2(PANEL_W - 36, 44))
-	side.add_child(btn_pack)
+	var prow := HBoxContainer.new()
+	prow.add_theme_constant_override("separation", 4)
+	side.add_child(prow)
+	btn_pack = UIKit.button("Open booster", _open_pack_flow, 14, Vector2((PANEL_W - 40) * 0.58, 44))
+	prow.add_child(btn_pack)
+	btn_shop = UIKit.button("Shop", _open_shop, 14, Vector2((PANEL_W - 40) * 0.42, 44))
+	prow.add_child(btn_shop)
 	btn_start = UIKit.style(UIKit.button("START WAVE", _start_wave, 24, Vector2(PANEL_W - 36, 58)), "primary")
 	side.add_child(btn_start)
+	var asec := UIKit.section(side, "", "dark")
+	asec.add_child(UIKit.label("STYLES & GOLD", 12, UIKit.DIM))
+	army_lbl = RichTextLabel.new()
+	army_lbl.bbcode_enabled = true
+	army_lbl.fit_content = true
+	army_lbl.scroll_active = false
+	army_lbl.custom_minimum_size = Vector2(inner, 0)
+	army_lbl.add_theme_font_override("normal_font", UIKit.font("body"))
+	army_lbl.add_theme_font_override("bold_font", UIKit.font("bold"))
+	army_lbl.add_theme_font_size_override("normal_font_size", fs - 2)
+	army_lbl.add_theme_font_size_override("bold_font_size", fs - 2)
+	army_lbl.add_theme_color_override("default_color", UIKit.INK)
+	army_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	asec.add_child(army_lbl)
 	var gsec := UIKit.section(side, "", "dark")
 	var gh := HBoxContainer.new()
 	gsec.add_child(gh)
@@ -286,10 +312,13 @@ func _build_ui() -> void:
 	var sel_row := HBoxContainer.new()
 	sel_row.add_theme_constant_override("separation", 4)
 	ssec.add_child(sel_row)
-	var sw := (inner - 8) / 3.0
-	sel_row.add_child(UIKit.button("Bench", _bench_selected, 13, Vector2(sw, 36)))
-	sel_row.add_child(UIKit.button("Split", _split_selected, 13, Vector2(sw, 36)))
-	sel_row.add_child(UIKit.button("Deselect", func(): selected = -1; _refresh(), 13, Vector2(sw, 36)))
+	var sw := (inner - 12) / 4.0
+	sel_row.add_child(UIKit.button("Bench", _bench_selected, 12, Vector2(sw, 36)))
+	sel_row.add_child(UIKit.button("Split", _split_selected, 12, Vector2(sw, 36)))
+	var sell_b := UIKit.style(UIKit.button("Sell", _sell_selected, 12, Vector2(sw, 36)), "danger")
+	sell_b.name = "Sell"
+	sel_row.add_child(sell_b)
+	sel_row.add_child(UIKit.button("Close", func(): selected = -1; _refresh(), 12, Vector2(sw, 36)))
 	sel_btns = sel_row
 	ret_btn = UIKit.style(UIKit.button("Lead this squad (retinue)", _toggle_retinue, 13, Vector2(inner, 36)), "good")
 	ssec.add_child(ret_btn)
@@ -368,8 +397,15 @@ func _refresh() -> void:
 	for sd in exp_btns:
 		exp_btns[sd].text = {"left": "< +%d cols", "right": "+%d cols >", "front": "+%d rows front", "back": "+%d rows back"}[sd] % run.expand_n(sd)
 		exp_btns[sd].disabled = run.gold < cost or run.state != "plan"
-	btn_pack.text = "Open booster (%d waiting)" % run.pending.size() if not run.pending.is_empty() else "No boosters waiting"
+	btn_pack.text = "Open booster (%d)" % run.pending.size() if not run.pending.is_empty() else "No boosters"
 	btn_pack.disabled = run.pending.is_empty() or run.state != "plan"
+	var on_sale := 0
+	for e in run.shop:
+		if not bool(e["sold"]):
+			on_sale += 1
+	btn_shop.text = "Shop (%d)" % on_sale
+	btn_shop.disabled = run.state != "plan"
+	army_lbl.text = _army_text()
 	btn_start.disabled = run.state != "plan" or not run.pack.is_empty()
 	UIKit.chip_set(hud["cost"], str(cost))
 	# selection info
@@ -386,10 +422,8 @@ func _refresh() -> void:
 	if s.is_empty():
 		info_lbl.text = "Select a stack to see its stats, and the tiles and allies it affects."
 	else:
-		var st := DeckCards.stats(db, s["card"])
-		var desc: String = st["desc"] if s["card"]["src"] != "monster" else db.deck_m[s["card"]["id"]]["desc"]
-		info_lbl.text = "%s (%s)\n%d troops. Each: HP %d, DMG %d every %.2fs, range %d.\n%s" % [DeckCards.title(db, s["card"]), s["card"]["r"], int(s["troops"]),
-			int(st["hp"]), int(st["dmg"]), float(st["iv"]), int(st["rng"]), desc]
+		info_lbl.text = _stack_text(s)
+		(sel_btns.get_node("Sell") as Button).text = "Sell %d" % run.sell_value(selected)
 	# bench cards
 	UIKit.clear(bench_box)
 	for st2 in run.stacks:
@@ -443,6 +477,30 @@ func affect(card: Dictionary, at: Vector2i, sid: int) -> Dictionary:
 		behind = true
 	if r > 0 and r < 99:
 		r *= int(db.deck_run.get("plot_scale", 1))
+	# buffer cards (the pre-battle tally): their radius in plots and who they boost
+	var buffs: Array = (st["fx"] as Array).filter(func(e): return str(e["k"]) in ["buff", "feed"])
+	if not buffs.is_empty():
+		r = 0
+		for e in buffs:
+			r = maxi(r, int(e.get("r", 1)))
+		var my_style := DeckCards.style(db, card)
+		for t in run.board.tiles():
+			var d := DeckRun._cheb(t, at)
+			if d > r or d == 0:
+				continue
+			tiles.append(t)
+			var o := run.board.at(t)
+			if o < 0 or o == sid:
+				continue
+			var oc: Dictionary = run.stack(o)["card"]
+			for e in buffs:
+				var to := str(e.get("to", "all"))
+				var ok2 := to == "all" or (to == "style" and DeckCards.style(db, oc) == my_style) \
+					or (to.begins_with("style:") and DeckCards.style(db, oc) == to.substr(6)) or (to.begins_with("cat:") and DeckCards.cat(db, oc) == to.substr(4))
+				if ok2 and int(e.get("r", 1)) >= d:
+					allies.append(o)
+					break
+		r = 0
 	if r > 0 or behind:
 		for t in run.board.tiles():
 			var d := DeckBoard.dist(t, at)
@@ -472,6 +530,9 @@ func affect(card: Dictionary, at: Vector2i, sid: int) -> Dictionary:
 
 # ------------------------------------------------------------------ drawing (on the battlefield's planning layer)
 func _draw_plan(layer: Node2D) -> void:
+	if tally_t >= 0.0:
+		_draw_tally(layer)
+		return
 	# expansion preview
 	if exp_preview != "" and run.state == "plan":
 		for t in run.board.preview(exp_preview, run.expand_n(exp_preview)):
@@ -499,7 +560,45 @@ func _draw_plan(layer: Node2D) -> void:
 				layer.draw_rect(field.trect(at, 0.0), UIKit.GOLD, false, 2.5)
 
 
+## The tally: each buff pulses its source and floats "+2 ATK" / "x1.5" over the stack it boosts; then every stack
+## shows its final ATK and HP.
+func _draw_tally(layer: Node2D) -> void:
+	var f := UIKit.font("bold")
+	var shown := mini(tally.size(), int(tally_t / TALLY_STEP) + 1)
+	for i in shown:
+		var stp: Dictionary = tally[i]
+		var age := tally_t - i * TALLY_STEP
+		if age > 0.9:
+			continue
+		var to := run.board.tile_of(int(stp["to"]))
+		var r := field.trect(to, 0.0)
+		var col := UIKit.GOLD if stp["op"] == "mult" else Color(0.5, 1.0, 0.6)
+		if str(stp["stat"]) == "hp":
+			col = Color(0.55, 0.85, 1.0)
+		if stp["k"] == "buff":
+			var src := field.trect(run.board.tile_of(int(stp["from"])), -2.0 * (1.0 - age))
+			layer.draw_rect(src, Color(col, 0.9 - age), false, 2.0)
+		var txt := ("x%s" % DeckCardView._num(float(stp["v"]))) if stp["op"] == "mult" else ("+%s" % DeckCardView._num(float(stp["v"])))
+		txt += " " + str(stp["stat"]).to_upper()
+		var y := r.position.y - 2.0 - age * 14.0
+		layer.draw_string_outline(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color(0, 0, 0, 1.0 - age))
+		layer.draw_string(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(col, 1.0 - age * 0.8))
+	# the totals, once the buffs have played
+	if tally_t >= TALLY_STEP * tally.size():
+		for sid in tally_res["stacks"]:
+			var R: Dictionary = tally_res["stacks"][sid]
+			var rr := field.trect(R["tile"], 0.0)
+			var tt := "%s/%s" % [DeckCardView._num(float(R["atk"])), DeckCardView._num(float(R["hp"]))]
+			var p := Vector2(rr.position.x - 2.0, rr.position.y + rr.size.y + 9.0)
+			layer.draw_string_outline(f, p, tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, Color(0, 0, 0))
+			layer.draw_string(f, p, tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, UIKit.GOLD)
+
+
 func _unhandled_input(e: InputEvent) -> void:
+	if tally_t >= 0.0:
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+			_tally_done()
+		return
 	if overlay != null or run.state != "plan":
 		return
 	if e is InputEventMouseMotion:
@@ -563,10 +662,43 @@ func _start_wave() -> void:
 		if run.deployed().is_empty():
 			_toast("Deploy at least one stack first.")
 		return
-	if not run.begin_battle():
+	if run.state != "plan" or not run.pack.is_empty() or tally_t >= 0.0:
 		return
 	selected = -1
+	# the tally: every buff, set and keyword resolves into final ATK/HP before anyone moves
+	tally_res = run.resolve()
+	tally = tally_res["tally"]
+	tally_t = 0.0
 	ui.visible = false
+	field.fit_plan_camera()
+	Sound.sfx("drum", -6.0)
+
+
+func _process(delta: float) -> void:
+	if tally_t < 0.0:
+		return
+	var before := int(tally_t / TALLY_STEP)
+	tally_t += delta
+	var now := int(tally_t / TALLY_STEP)
+	if now > before and now <= tally.size():
+		var stp: Dictionary = tally[now - 1]
+		Sound.sfx("coin" if stp["op"] == "add" else "chime", -12.0, 0.0, 1.0 + minf(now, 12) * 0.04)
+	if tally_t >= _tally_len():
+		_tally_done()
+
+
+func _tally_len() -> float:
+	return TALLY_STEP * tally.size() + 1.1
+
+
+## Skip or finish the tally and take the field.
+func _tally_done() -> void:
+	if tally_t < 0.0:
+		return
+	tally_t = -1.0
+	if not run.begin_battle():
+		ui.visible = true
+		return
 	field.start_battle()
 
 
@@ -609,13 +741,24 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 		var vl := UIKit.label("All 100 armies are beaten. The run carries on into ENDLESS: every wave a random mix of armies, stronger each time. The village pays out whenever you stop.", 16, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
 		vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(vl)
+	if rep.has("income"):
+		var I: Dictionary = rep["income"]
+		var it := "Gold: wave %d" % int(I["base"])
+		for pr in [["boss", "boss"], ["interest", "interest"], ["cards", "economy cards"], ["kills", "plunder"]]:
+			if int(I[pr[0]]) > 0:
+				it += " + %s %d" % [pr[1], int(I[pr[0]])]
+		v.add_child(UIKit.label(it, 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	if not (rep.get("growth", []) as Array).is_empty():
+		var gl := UIKit.label("Growth: " + ", ".join(rep["growth"].slice(0, 6)), 13, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
+		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(gl)
 	if int(rep.get("repaired", 0)) > 0:
 		v.add_child(UIKit.label("Your engineers repair the palisade: camp +%d." % int(rep["repaired"]), 14, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
 	if not sids.is_empty():
 		var mvp: Dictionary = res[sids[0]]
 		v.add_child(UIKit.label("MVP: %s, %d damage, %d kills" % [mvp["name"], int(mvp["stat"]["dmg"]), int(mvp["kills"])], 15, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	if rep.has("premium"):
-		var pl := UIKit.label("The boss dropped a %s premium booster: Rare or better guaranteed." % db.deck_f[rep["premium"]]["name"], 16, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		var pl := UIKit.label("%s's defeat drops a premium booster: Rare or better guaranteed." % db.deck_f[rep["premium"]]["commander"], 16, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(pl)
 	var tsec := UIKit.section(v, "", "dark")
@@ -657,29 +800,133 @@ func _after_report() -> void:
 	_close_overlay()
 	_fit_camera()
 	_refresh()
-	if not run.pending.is_empty():
-		_open_pack_flow()
+	_open_shop()
 
 
 # ------------------------------------------------------------------ boosters
 func _open_pack_flow() -> void:
 	if run.pending.is_empty() or run.state != "plan" or overlay != null:
 		return
-	var p: Dictionary = run.pending[0]
-	if p["kind"] == "premium":
-		_reveal(run.open_pack())
+	_reveal(run.open_pack())
+
+
+# ------------------------------------------------------------------ the shop: boosters only
+func _open_shop() -> void:
+	if run.state != "plan":
 		return
-	var v := _overlay_panel("CHOOSE A BOOSTER", 900.0)
-	v.add_child(UIKit.label("%s tier. Open 4 cards, keep up to 2; the rest are discarded." % db.act["pack_tiers"][p["tier"]]["name"], 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	var v := _overlay_panel("WAR CAMP SHOP", 940.0)
+	var inc := run.income()
+	v.add_child(UIKit.label("Gold %d. Boosters only: pick the kind you need. Next wave pays about %d (interest %d of %d)." % [run.gold, int(inc["total"]),
+		int(inc["interest"]), int(inc["interest_cap"])], 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 12)
 	v.add_child(row)
-	var choices := run.pack_choices()
-	var tile_w := minf(250.0, (minf(900.0, get_viewport_rect().size.x - 60.0) - 60.0) / float(choices.size()))
-	for ch in choices:
-		var c: Dictionary = ch
-		row.add_child(_pack_tile(c, tile_w, func(): _close_overlay(); _reveal(run.open_pack(c))))
+	var tile_w := minf(250.0, (minf(940.0, get_viewport_rect().size.x - 60.0) - 60.0) / maxf(1.0, run.shop.size()))
+	for i in run.shop.size():
+		var e: Dictionary = run.shop[i]
+		var idx := i
+		var c := e.duplicate()
+		c["desc"] = "%s\n%s" % [e["desc"], "SOLD" if bool(e["sold"]) else "%d gold" % int(e["price"])]
+		var tile := _pack_tile(c, tile_w, func(): _buy(idx))
+		tile.disabled = bool(e["sold"]) or run.gold < int(e["price"])
+		if tile.disabled:
+			tile.modulate = Color(1, 1, 1, 0.5)
+		row.add_child(tile)
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.add_theme_constant_override("separation", 12)
+	v.add_child(brow)
+	var rc := run.reroll_cost()
+	var rb := UIKit.button("Reroll (%s)" % ("free" if rc == 0 else "%d gold" % rc), func(): if run.reroll(): Sound.sfx("coin"); _open_shop(), 18, Vector2(220, 54))
+	rb.disabled = run.gold < rc
+	brow.add_child(rb)
+	var cb := UIKit.style(UIKit.button("Continue", _leave_shop, 20, Vector2(260, 54)), "primary")
+	cb.name = "Continue"
+	brow.add_child(cb)
+
+
+func _buy(i: int) -> void:
+	if run.buy(i):
+		Sound.sfx("coin")
+		shop_after = true
+		_close_overlay()
+		_refresh()
+		# open the new booster straight away (after any older ones still waiting)
+		_open_pack_flow()
+
+
+func _leave_shop() -> void:
+	shop_after = false
+	_close_overlay()
+	_refresh()
+	_open_pack_flow()
+
+
+func _sell_selected() -> void:
+	if selected < 0:
+		return
+	var v := run.sell(selected)
+	if v > 0:
+		Sound.sfx("coin")
+		selected = -1
+		_changed()
+
+
+## The Styles & Gold panel: set progress (2/4/6) and the income breakdown for the next wave.
+func _army_text() -> String:
+	var t := ""
+	for S in run.sets():
+		var nxt := "" if int(S["next"]) < 0 else " (next at %d)" % int(S["next"])
+		var col := "#f2c860" if int(S["tier"]) > 0 else "#9a9488"
+		t += "[color=%s][b]%s[/b] %d%s[/color]\n" % [col, S["name"], int(S["n"]), nxt]
+	if t == "":
+		t = "[color=#9a9488]Field 2, 4 or 6 stacks of one style for its set bonus.[/color]\n"
+	var inc := run.income()
+	t += "Income: [b]+%d[/b] (wave %d" % [int(inc["total"]), int(inc["base"])]
+	if int(inc["boss"]) > 0:
+		t += ", boss %d" % int(inc["boss"])
+	t += ", interest %d/%d" % [int(inc["interest"]), int(inc["interest_cap"])]
+	if int(inc["cards"]) > 0:
+		t += ", cards %d" % int(inc["cards"])
+	t += ")"
+	return t
+
+
+## A stack's resolved numbers and how they were reached (the tally's breakdown).
+func _stack_text(s: Dictionary) -> String:
+	var c: Dictionary = s["card"]
+	var st := DeckCards.stats(db, c)
+	var cat := DeckCards.cat(db, c)
+	var stl := DeckCards.style(db, c)
+	var head := "%s (%s %s%s)" % [DeckCards.title(db, c), str(c["r"]).capitalize(), "" if stl == "" else db.deck_rec["styles"][stl]["name"] + " ",
+		db.deck_rec["cat_names"].get(cat, cat)]
+	var R: Dictionary = run.resolve()["stacks"].get(int(s["sid"]), {})
+	var t := head + "\n"
+	if R.is_empty():
+		t += "%d troops (benched). Each: ATK %s, HP %s." % [int(s["troops"]), DeckCardView._num(float(st["dmg"])), DeckCardView._num(float(st["hp"]))]
+	else:
+		t += "%d troops. Each: ATK %s, HP %s" % [int(R["troops"]), DeckCardView._num(float(R["atk"])), DeckCardView._num(float(R["hp"]))]
+		var parts: Array = []
+		for L in R["log"]:
+			var v := float(L["v"])
+			var tag := ("x%s" % DeckCardView._num(v)) if L["op"] == "mult" else ("+%s" % DeckCardView._num(v))
+			var who := ""
+			match str(L["k"]):
+				"buff":
+					who = DeckCards.title(db, run.stack(int(L["from"]))["card"])
+				"set":
+					who = str(db.deck_rec["styles"][L["style"]]["name"]) + " set"
+				"grow":
+					who = "veteran"
+				"keyword":
+					who = str(L["name"])
+			parts.append("%s %s (%s)" % [tag, str(L["stat"]).to_upper(), who])
+		if not parts.is_empty():
+			t += "\n" + ", ".join(parts)
+	if str(st["desc"]) != "":
+		t += "\n" + str(st["desc"])
+	return t
 
 
 ## A booster you can pick: its wrapper art, name and what's inside.
@@ -695,11 +942,11 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 	v.add_theme_constant_override("separation", 4)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
-	var wrap: String = {"monster": "wrapper_cursed", "army": "wrapper_warlord", "mixed": "wrapper_legend"}.get(c["kind"], "wrapper_crown")
+	var wrap: String = str(c.get("wrap", "wrapper_crown"))
 	var art := UIKit.tex_rect(UIKit.tex("res://assets/gen/packs/%s.png" % wrap), clampf(w / 72.0 * 0.55, 1.0, 2.0))
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if c["kind"] == "army":
-		var col: Array = db.deck_f[c["army"]]["colors"][0]
+	if str(c.get("style", "")) != "":
+		var col: Array = db.deck_rec["styles"][c["style"]]["colors"][0]
 		art.modulate = Color8(int(col[0]), int(col[1]), int(col[2])).lightened(0.35)
 	v.add_child(art)
 	var n := UIKit.label(str(c["name"]).to_upper(), 20, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
@@ -727,7 +974,7 @@ func _reveal(pk: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
 	var vs := get_viewport_rect().size
-	var scale := clampf((vs.x - 120.0) / 4.0 / 64.0, 1.2, 3.0)
+	var scale := clampf((vs.x - 120.0) / float(maxi(4, pk["offers"].size())) / 64.0, 1.0, 3.0)
 	var views: Array = []
 	for i in pk["offers"].size():
 		var cv := DeckCardView.new().setup(pk["offers"][i], scale, false)
@@ -773,6 +1020,8 @@ func _finish_pack(views: Array) -> void:
 	_changed()
 	if not run.pending.is_empty():
 		_open_pack_flow()
+	elif shop_after:
+		_open_shop()
 
 
 # ------------------------------------------------------------------ overlays, menu, the end

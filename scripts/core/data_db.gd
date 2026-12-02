@@ -14,6 +14,7 @@ var units_a: Dictionary = {}
 var deck_f: Dictionary = {}
 var deck_m: Dictionary = {}
 var deck_run: Dictionary = {}
+var deck_rec: Dictionary = {}
 
 const RARITIES: Array[String] = ["common", "uncommon", "rare", "epic", "legendary"]
 const FACTIONS: Array[String] = ["marsh", "frost", "steppe", "kiln"]
@@ -31,6 +32,7 @@ func _init() -> void:
 	deck_f = _load_json("res://data/deck/factions.json")
 	deck_m = _load_json("res://data/deck/monsters.json")
 	deck_run = _load_json("res://data/deck/run.json")
+	deck_rec = _load_json("res://data/deck/recruits.json")
 
 
 func arar_color(r: String) -> Color:

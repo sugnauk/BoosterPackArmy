@@ -1,7 +1,8 @@
 extends Node
 ## Battle bot: the scripted king plays the opening waves of a campaign on the real battlefield (DeckField), headless.
 ##   godot --headless --path . res://tests/deck_battle.tscn
-## Opens every booster (keeps the best two), deploys new stacks near the lanes, picks a retinue, fights each wave.
+## Buys boosters in the shop, opens every booster (keeps the best two), deploys new stacks near the lanes, picks a retinue,
+## plays the tally and fights each wave.
 
 const WAVES := 12
 var failures := 0
@@ -39,14 +40,24 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	for w in WAVES:
 		var r := ds.run
-		# boosters: keep the two best offers
+		# the shop: buy attack and support boosters while there's gold, keeping some back for interest late on
 		ds._close_overlay()
+		r.close_pack()
+		for i in r.shop.size():
+			var e: Dictionary = r.shop[i]
+			if e["kind"] in ["attack", "support", "style", "elite", "mythic"] and r.gold - int(e["price"]) >= (10 if r.wave > 8 else 0):
+				r.buy(i)
+		# boosters: keep the two strongest offers (supports count for what they'd add)
 		while not r.pending.is_empty():
-			var p := r.open_pack(r.pack_choices()[mini(1, r.pack_choices().size() - 1)]) if r.pending[0]["kind"] != "premium" else r.open_pack()
+			var p := r.open_pack()
 			var sc: Array = []
 			for i in p["offers"].size():
 				var c: Dictionary = p["offers"][i]
-				sc.append([DeckCards.rar_i(c["r"]) * 10 + int(c["n"]), i])
+				var st := DeckCards.stats(Data, c)
+				var val := float(st["dmg"]) * float(st["hp"]) * int(c["n"])
+				if DeckCards.cat(Data, c) in ["support", "economy"]:
+					val = 400.0 + DeckCards.rar_i(c["r"]) * 100.0
+				sc.append([val, i])
 			sc.sort_custom(func(a, b): return a[0] > b[0])
 			r.keep(sc[0][1])
 			r.keep(sc[1][1])
@@ -75,6 +86,7 @@ func _ready() -> void:
 		r.retinue = best
 		ds._changed()
 		ds._start_wave()
+		ds._tally_done()
 		var guard := 0
 		while ds.overlay == null and guard < 30000:
 			guard += 1

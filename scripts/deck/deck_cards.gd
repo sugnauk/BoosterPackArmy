@@ -14,7 +14,9 @@ static func rar_i(r: String) -> int:
 	return RAR.find(r)
 
 
-## Make a card. src: "monster" (id = monster id), "faction" (id = faction id, u = unit index) or "commander".
+## Make a card. src: "recruit" (id = a soldier from your pool, data/deck/recruits.json), "monster" (a Warband recruit),
+## "faction" (an enemy army's unit: id = faction id, u = unit index 0-4), "basic" (an era's shared enemy: id = era) or
+## "commander".
 static func make(db: DataDB, src: String, id: String, u: int, r: String, fin: String = "") -> Dictionary:
 	var c := {"src": src, "id": id, "u": u, "r": r, "fin": fin}
 	c["n"] = troops_per_card(db, c)
@@ -28,6 +30,11 @@ static func troops_per_card(db: DataDB, c: Dictionary) -> int:
 			return int(db.deck_m[c["id"]]["n"])
 		"commander":
 			return 1
+		"recruit":
+			return maxi(1, int(round(float(db.deck_rec["units"][c["id"]]["n"]) * (1.25 if str(c.get("fin", "")) != "" else 1.0))))
+		"basic":
+			var Ab: Dictionary = RUN["arch"][RUN["basics"][c["id"]][int(c["u"])]["arch"]]
+			return maxi(1, int(round(float(Ab["n"]) * float(RUN["qual"][c["r"]][0]))))
 	var F: Dictionary = db.deck_f[c["id"]]
 	var A: Dictionary = RUN["arch"][F["units"][int(c["u"])]["arch"]]
 	var q: Array = RUN["qual"][c["r"]]
@@ -57,6 +64,21 @@ static func stats(db: DataDB, c: Dictionary) -> Dictionary:
 				"role": "front", "sprite": "res://assets/gen/deck/%s_cmd.png" % c["id"], "tint": [1, 1, 1],
 				"desc": "Commander. %s: %s. Allies of the %s within 2 tiles deal +25%% damage." % [F["mech_name"], F["mech_desc"], F["name"]],
 				"group": "cmd_" + str(c["id"]), "faction": c["id"]}
+		"recruit":
+			var U: Dictionary = db.deck_rec["units"][c["id"]]
+			var m := pow(float(db.deck_rec["rarity_step"]), maxi(0, rar_i(c["r"]) - rar_i(U["r"]))) * (1.15 if str(c.get("fin", "")) != "" else 1.0)
+			return {"name": U["name"], "hp": float(U["hp"]) * m, "dmg": float(U["dmg"]) * m, "iv": float(U["iv"]), "rng": int(U["rng"]),
+				"shield": 0.0, "fx": (U["fx"] as Array).duplicate(true), "role": "back" if str(U["cat"]) in ["ranged", "support", "economy"] else "front",
+				"sprite": "res://assets/gen/deck/rec_%s.png" % c["id"], "tint": [1, 1, 1], "desc": U["desc"], "group": "rec_" + str(c["id"]),
+				"faction": "recruit"}
+		"basic":
+			var BU: Dictionary = RUN["basics"][c["id"]][int(c["u"])]
+			var BA: Dictionary = RUN["arch"][BU["arch"]]
+			var bq := float(RUN["qual"][c["r"]][1])
+			return {"name": BU["name"], "hp": float(BA["hp"]) * bq, "dmg": float(BA["dmg"]) * bq, "iv": float(BA["iv"]), "rng": int(BA["rng"]),
+				"shield": float(BA.get("shield", 0)) * bq, "fx": (BA.get("fx", []) as Array).duplicate(true), "role": BA["role"],
+				"sprite": "res://assets/gen/deck/basic_%s_%d.png" % [c["id"], int(c["u"])], "tint": c.get("tint", [1, 1, 1]), "desc": "",
+				"group": "basic_%s_%d" % [c["id"], int(c["u"])], "faction": "basic"}
 	var F2: Dictionary = db.deck_f[c["id"]]
 	var U: Dictionary = F2["units"][int(c["u"])]
 	var A: Dictionary = RUN["arch"][U["arch"]]
@@ -76,11 +98,17 @@ static func title(db: DataDB, c: Dictionary) -> String:
 			return db.deck_m[c["id"]]["name"]
 		"commander":
 			return db.deck_f[c["id"]]["commander"]
+		"recruit":
+			return db.deck_rec["units"][c["id"]]["name"]
+		"basic":
+			return db.deck_run["basics"][c["id"]][int(c["u"])]["name"]
 	var F: Dictionary = db.deck_f[c["id"]]
 	return "%s: %s" % [F["variants"][rar_i(c["r"])], F["units"][int(c["u"])]["name"]]
 
 
 static func describe(db: DataDB, c: Dictionary, fx: Array) -> String:
+	if c["src"] == "recruit":
+		return str(db.deck_rec["units"][c["id"]]["desc"])
 	if c["src"] == "faction":
 		var F: Dictionary = db.deck_f[c["id"]]
 		var t: String = F["name"] + "."
@@ -103,18 +131,75 @@ static func body(db: DataDB, c: Dictionary) -> String:
 			return "monster"
 		"commander":
 			return "soldier"
+		"recruit":
+			return str(db.deck_rec["units"][c["id"]]["body"])
+		"basic":
+			return str(db.deck_run["basics"][c["id"]][int(c["u"])]["body"])
 	return str(db.deck_f[c["id"]]["units"][int(c["u"])]["body"])
+
+
+## The card's category: brawler, reach, ranged, support, economy (player only) or elite (enemy only).
+static func cat(db: DataDB, c: Dictionary) -> String:
+	match str(c["src"]):
+		"recruit", "monster":
+			return str(db.deck_rec["units"].get(c["id"], {}).get("cat", "reach"))
+		"commander":
+			return "elite"
+		"basic":
+			return str(db.deck_run["basics"][c["id"]][int(c["u"])]["cat"])
+	return str(db.deck_f[c["id"]]["units"][int(c["u"])].get("cat", "reach"))
+
+
+## The card's style (a set: cadets, dragons, terracotta...); enemy cards have none.
+static func style(db: DataDB, c: Dictionary) -> String:
+	if str(c["src"]) in ["recruit", "monster"]:
+		return str(db.deck_rec["units"].get(c["id"], {}).get("style", ""))
+	return ""
+
+
+## The look dictionary (weapon, helm...) used to pick projectiles.
+static func look(db: DataDB, c: Dictionary) -> Dictionary:
+	match str(c["src"]):
+		"faction":
+			return db.deck_f[c["id"]]["units"][int(c["u"])].get("look", {})
+		"recruit":
+			return db.deck_rec["units"][c["id"]].get("look", {})
+		"basic":
+			return db.deck_run["basics"][c["id"]][int(c["u"])].get("look", {})
+	return {}
+
+
+## Battle keywords that change damage, folded into a card's Attack before the battle (see DeckRun.resolve()).
+static func keyword_mult(db: DataDB, fx_list: Array) -> Array:
+	var B: Dictionary = db.deck_run["battle"]
+	var out: Array = []
+	var seen := {}
+	for e in fx_list:
+		var k := str(e["k"])
+		if seen.has(k):
+			continue
+		seen[k] = true
+		if B["dmg_fx"].has(k) and float(B["dmg_fx"][k]) > 0.0:
+			out.append([k, 1.0 + float(B["dmg_fx"][k])])
+		elif k == "charge":
+			out.append([k, 1.0 + minf(float(e.get("dmg", 2.0)), float(db.deck_run["charge_cap"])) * 0.1])
+	return out
 
 
 ## One soldier of this card for the real-time battle (BattleSim): stats scaled from the card, its keywords mapped to sim
 ## features by data/deck/run.json "battle". `per` = how many troops this soldier stands for (big armies stay cheap).
-static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: float = 1.0) -> Dictionary:
+## `res` = this stack's resolved numbers from DeckRun.resolve() ({atk, hp, fx}): when given, the soldier fights with exactly
+## that Attack and Health (keyword damage bonuses were already folded in) plus any style-set battle keywords.
+static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: float = 1.0, res: Dictionary = {}) -> Dictionary:
 	var B: Dictionary = db.deck_run["battle"]
 	var st := stats(db, c)
 	var bd := body(db, c)
 	var fx := {}
 	for e in st["fx"]:
 		fx[str(e["k"])] = e
+	for e in res.get("fx", []):
+		fx[str(e["k"])] = e
+	var resolved := res.has("atk")
 	var rng_t := int(st["rng"]) + int(fx.get("range", {}).get("v", 0) if fx.has("range") else 0)
 	var reach_tbl: Array = B["reach"]
 	var reach := float(reach_tbl[clampi(rng_t, 0, reach_tbl.size() - 1)])
@@ -134,13 +219,11 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 		"mounted": bd == "mounted", "trample": (B["big"] as Array).has(bd), "siege": bd in ["siege", "cannon"], "rise": 0.0}
 	if ranged:
 		proj = "arrow"
-		var look: Dictionary = {}
-		if c["src"] == "faction":
-			look = db.deck_f[c["id"]]["units"][int(c["u"])].get("look", {})
+		var lk := look(db, c)
 		if bd in ["siege", "cannon", "tank"]:
 			proj = "bomb"
 			aoe = 30.0
-		elif str(look.get("weapon", "")) == "gun" or fx.has("volley"):
+		elif str(lk.get("weapon", "")) == "gun" or fx.has("volley"):
 			proj = "bullet"
 		elif fx.has("chain"):
 			proj = "bolt"
@@ -149,15 +232,17 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 		aoe = maxf(aoe, 30.0)
 	if fx.has("burn") and ranged:
 		proj = "fire"
-	for k in B["dmg_fx"]:
-		if fx.has(k):
-			dmg *= 1.0 + float(B["dmg_fx"][k])
+	if resolved:
+		hp = float(res["hp"]) * float(B["hp_k"])
+		dmg = float(res["atk"]) * float(B["dmg_k"])
+	else:
+		for km in keyword_mult(db, st["fx"]):
+			dmg *= float(km[1])
 	for k in B["armor_fx"]:
 		if fx.has(k):
 			armor += float(B["armor_fx"][k])
 	if fx.has("charge"):
 		role = "cavalry"
-		dmg *= 1.0 + minf(float(fx["charge"].get("dmg", 2.0)), float(db.deck_run["charge_cap"])) * 0.1
 	if fx.has("mobility"):
 		speed *= 1.3
 	if fx.has("haste"):
@@ -167,6 +252,8 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 		s["regen"] = float(fx["regen"].get("v", 0.03))
 	if fx.has("raise"):
 		s["rise"] = minf(0.6, float(fx["raise"].get("v", 0.15)) * 2.0)
+	if fx.has("rise"):
+		s["rise"] = maxf(float(s["rise"]), float(fx["rise"].get("v", 0.2)))
 	if fx.has("reassemble"):
 		s["rise"] = maxf(float(s["rise"]), float(fx["reassemble"].get("v", 0.3)))
 	if fx.has("last_stand"):

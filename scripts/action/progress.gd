@@ -623,7 +623,7 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 		for d in run.deployed():
 			var c: Dictionary = d["card"]
 			var st := DeckCards.stats(db, c)
-			var f: String = c["id"] if c["src"] != "monster" else "monster"
+			var f: String = c["id"] if c["src"] in ["faction", "commander"] else ("monster" if c["src"] == "monster" else DeckCards.style(db, c))
 			var cls := "archer" if st["role"] == "back" else "infantry"
 			var hero: bool = c["src"] == "commander" or DeckCards.rar_i(c["r"]) >= 4 or str(c.get("fin", "")) != ""
 			var n := mini(12, int(ceil(int(d["troops"]) / 5.0)))

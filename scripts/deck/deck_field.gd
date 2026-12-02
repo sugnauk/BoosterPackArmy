@@ -36,6 +36,8 @@ var state := "plan"  # plan, intro, battle, done
 var squads := {}  # sim squad index -> {sid, count, troops, per, name}
 var groups: Array = []  # enemy spawn plan, sorted by time: {t, lane, card, n}
 var enemy_per := 1.0
+var enemy_bonus := 1.0  # the enemy supports' tally: x ATK and HP for the whole wave
+var resolved := {}      # DeckRun.resolve() for this battle
 var enemy_soldiers := 0
 var spawned := 0
 var t := 0.0
@@ -259,14 +261,19 @@ func _build_sim() -> void:
 	var ret := run.retinue_sid()
 	var build := {"squads": [], "doctrine": {}, "mods": {}, "faction": "militia", "ability": "levy"}
 	squads.clear()
+	# every effect is tallied before the battle: the soldiers spawn with exactly these Attack and Health numbers
+	resolved = run.resolve()
+	var RS: Dictionary = resolved["stacks"]
 	for d in dep:
 		var troops := int(d["troops"])
-		var count := maxi(1, int(ceil(troops / per)))
-		var s := DeckCards.sim_squad(db, d["card"], float(troops) / count)
+		var R: Dictionary = RS.get(int(d["sid"]), {})
+		var fielded := int(R.get("troops", troops))
+		var count := maxi(1, int(ceil(fielded / per)))
+		var s := DeckCards.sim_squad(db, d["card"], float(fielded) / count, 1.0, R)
 		s["n"] = count
 		var si: int = build["squads"].size()
 		build["squads"].append(s)
-		squads[si] = {"sid": int(d["sid"]), "count": count, "troops": troops, "per": float(troops) / count, "name": DeckCards.title(db, d["card"]),
+		squads[si] = {"sid": int(d["sid"]), "count": count, "troops": troops, "per": float(fielded) / count, "name": DeckCards.title(db, d["card"]),
 			"tile": d["tile"], "card": d["card"]}
 	sim.setup_army(build, map.gate() + Vector2(0, -6), _gen_stats())
 	sim.gen_block_dr = float(db.act["general"]["block_dr"])
@@ -421,29 +428,17 @@ func _plan_spawns() -> void:
 	var RUN: Dictionary = db.deck_run
 	var W := wave_info
 	var lanes: Array = W["lanes"]
-	var total := int(W["troops"])
-	var per_chunk := maxi(1, int(ceil(float(total) / maxf(1.0, lanes.size() * 1.5))))
-	var made := 0
-	var k := 0
+	var EG := run.enemy_groups(W)
+	enemy_bonus = float(EG["bonus"])
+	var raw: Array = EG["groups"]
 	var troop_sum := 0
-	var raw: Array = []
-	var armies: Array = W.get("mix", []) if not (W.get("mix", []) as Array).is_empty() else [W["army"]]
-	while made < total and k < 400:
-		var aid: String = armies[k % armies.size()]
-		var au: Array = db.deck_f[aid]["units"]
-		var ui := (k / armies.size()) % au.size()
-		var A: Dictionary = RUN["arch"][au[ui]["arch"]]
-		var chunk := mini(per_chunk, total - made)
-		var n := maxi(1, int(round(chunk * clampf(float(A["n"]) / 8.0, 0.15, 3.0))))
-		raw.append({"u": ui, "n": n, "lane": int(lanes[k % lanes.size()]), "k": k, "army": aid})
-		troop_sum += n
-		made += chunk
-		k += 1
+	for r in raw:
+		troop_sum += int(r["n"])
 	enemy_per = maxf(1.0, ceil(float(troop_sum) / float(B["cap_enemy"])))
 	var span := float(B["spawn_time"])
 	var ng := maxi(1, raw.size())
 	for r in raw:
-		var card := {"src": "faction", "id": r["army"], "u": int(r["u"]), "r": W["rarity"], "fin": ""}
+		var card: Dictionary = r["card"]
 		var cnt := maxi(1, int(ceil(int(r["n"]) / enemy_per)))
 		groups.append({"t": 1.0 + span * float(int(r["k"]) / maxi(1, lanes.size())) / maxf(1.0, ceil(ng / float(lanes.size()))), "lane": int(r["lane"]), "card": card,
 			"count": cnt, "per": float(int(r["n"])) / cnt})
@@ -453,7 +448,7 @@ func _plan_spawns() -> void:
 
 
 func _spawn_tick() -> void:
-	var stat := float(db.deck_run.get("enemy_stat", 1.0)) * float(B.get("enemy_k", 1.0)) * float(wave_info.get("stat", 1.0))
+	var stat := float(db.deck_run.get("enemy_stat", 1.0)) * float(B.get("enemy_k", 1.0)) * float(wave_info.get("stat", 1.0)) * enemy_bonus
 	while not groups.is_empty() and float(groups[0]["t"]) <= t:
 		var gp: Dictionary = groups.pop_front()
 		var s := DeckCards.sim_squad(db, gp["card"], float(gp["per"]), stat)
@@ -617,10 +612,17 @@ func _process(delta: float) -> void:
 		end_t = 0.9
 		Sound.sfx("victory", -2.0)
 	elif t > float(B["timeout"]) and end_t < 0.0:
+		# out of time: stragglers near the palisade storm it; the rest, stuck far out on the field, withdraw
+		var stormed := 0
 		for i in sim.n:
 			if sim.team[i] == 1 and sim.alive[i] == 1:
-				sim.leaks.append(i)
-		_toast("Out of time: the rest storm the palisade.", UIKit.RED)
+				if sim.pos[i].y >= sim.march_y - 140.0 or i == boss:
+					sim.leaks.append(i)
+					stormed += 1
+				else:
+					sim.alive[i] = 0
+					sim.flags[i] |= BattleSim.F_GONE
+		_toast("Out of time: the rest storm the palisade." if stormed > 0 else "Out of time: the last stragglers withdraw.", UIKit.RED if stormed > 0 else UIKit.INK)
 		end_t = 0.5
 
 

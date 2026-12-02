@@ -30,18 +30,46 @@ prehistoric tribes and beasts, the myths, the far future). **Every 5th wave** th
 Beat wave 100 and the run is won, then it carries on into **Endless**: every wave a random mix of armies, a little
 stronger each time. Each wave:
 
-1. **Open a booster and keep up to 2 of its 4 cards.** Choose the Monster Pack, the army you just beat, or a Mixed pack.
-   Bosses drop premium boosters (Rare or better).
+1. **Open your free booster and keep up to 2 of its 4 cards,** then visit the **shop**, which sells boosters only: Attack,
+   Support, Economy, Style (every card from one style), Elite (Rare+) and, late on, Mythic. Three are on offer each
+   round; rerolling costs 2 gold, +1 each time. Bosses drop a premium booster (Rare or better). You can sell a stack for
+   gold.
 2. **Set your formation.** The battle line in front of the palisade is a grid of plots: **20 wide by 10 deep** at the start,
    bought bigger 4 columns or 2 rows at a time (60 by 30 by the end game, and no cap in Endless). Every card is a squad;
    the same unit and rarity merges into one stack with no cap. Selecting a stack lights up the plots and allies it
    affects and its attack reach. Pick one stack as your **retinue**: it marches with the king and obeys Rally, Charge,
    Hold and Retreat; every other squad holds its plot and fights whatever comes into reach. Or lead alone.
-3. **Take the field.** The camera sweeps from the enemy's banners down to your line and you play the king in real time,
+3. **The tally.** Press START WAVE and every effect is worked out, Balatro-style, into a final **Attack and Health** per
+   troop for each stack: base card and rarity, then scaling (veterans), then buffer cards' **adds**, then their
+   **multipliers**, then **style sets**, in board order. Each support card pulses and floats "+2 ATK" or "x1.5" over the
+   stacks it boosts, then every stack shows its totals (tap to skip). The troops then spawn with exactly those numbers
+   and simply fight.
+4. **Take the field.** The camera sweeps from the enemy's banners down to your line and you play the king in real time,
    on the survival engine: hundreds of soldiers fight on their own around you, enemies march down their lanes, and any
    that cross the palisade cost camp HP. Bosses charge down a telegraphed lane or drop a barrage on telegraphed plots.
-4. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, gold. The
-   palisade is repaired every 5 waves.
+5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
+   breakdown and what grew. The palisade is repaired every 5 waves.
+
+### Your army: a deck of soldiers
+
+Your boosters draw from **your own pool, never the enemy armies**: 87 soldiers in **16 styles**: Cadets, Militia,
+Knights, Samurai, Vikings, **Terracotta**, Legion, **Marines**, **Space Marines**, Pirates, Arcane, Undead, **Dragons**
+(whelps up to the Elder Dragon), Constructs, Beasts, and the Warband (the old Monster recruits). Every soldier has a
+**category**:
+
+- **Brawler** (fists, claws, clubs: short reach, fast and tough), **Reach** (spears and swords), **Ranged** (bows, guns,
+  fire);
+- **Support**, buffer cards that boost the plots around them, e.g. "Drill Sergeant: Cadets within 3 plots x1.5 ATK",
+  "Signifer: adjacent stacks +2 ATK, +4 HP", "Field Medic: x1.4 HP within 2". Some boost everyone, some only a style;
+- **Economy:** Tax Collectors (gold per wave), Royal Treasurers (raise the interest cap), Quartermasters (+1 card in every
+  booster), Logistics Officers (a free reroll), Forge Masters (better rarities), Recruiting Officers (neighbours gain
+  troops every wave), Pirates (gold per kill). Economy cards pay only while they're on the board.
+
+**Scaling cards** grow for the rest of the run (Cadets +ATK every wave they survive, the Gear Mint +HP). **Style sets:**
+field 2, 4 or 6 stacks of one style for its bonus (Terracotta reassembles, Dragons burn, Marines gain range, Space Marines
+toughen, Undead rise, Constructs regenerate, Pirates plunder gold). The planning panel lists your sets and the next
+wave's income. **Gold:** a clear pays 5 (more every 10 waves and on bosses) plus **interest**, +1 per 10 gold held, up to
+3, so saving pays. Gold buys boosters, rerolls and board expansions.
 
 The run ends when the **king falls** or the **camp is overrun** (or you abandon it from the menu).
 
@@ -51,7 +79,13 @@ Every wave is one of **100 armies**: 70 historical, 10 prehistoric, 10 mythologi
 units, a commander and a **signature mechanic** (Roman formations, Mongol mobility, Hannibal's elephant charge, Terracotta
 reassembly, Aztec captures, nanite self-replication, dinosaur knockback...). **Rarity is separate from identity:** every army
 has 7 named variants, from Common to Secret (Roman Militia → ... → Holographic Caesar's Legion). The campaign climbs from
-Common to Secret over the 100 waves. Cards from the armies you beat turn up in your boosters.
+Common to Secret over the 100 waves.
+
+Each army brings **5 signature units**, one per category, each with its own sprite: a brawler, a reach unit, a ranged
+unit, a **support** and an **elite** (Phalangites, Companion Cavalry, War Drummers, Cyclopes, Battle Tanks...), plus its
+era's **shared basics** (16 in all: levy, tribesmen, thralls and patrol bots). Early, low-rarity waves are mostly basics;
+higher rarities bring more signatures and elites. Enemies resolve the same way you do: each support group in a wave
+raises the whole wave's ATK and HP (+8% each, up to +40%). Enemies have no economy.
 
 ### The village
 
@@ -125,12 +159,16 @@ godot --headless --path . --script tests/run_tests.gd
 godot --headless --path . res://tests/flow_test.tscn
 ```
 
-`deck_tests.gd` covers the deckbuilder rules: packs and keep-2, merging and placement, no edits during a wave, the big
+`deck_tests.gd` covers the deckbuilder rules: the two pools (5 categorised units and sprites per army, 16 basics, 70+
+player soldiers in 14+ styles, no enemy cards or economy in the wrong pool), the tally (adds before multipliers, filters,
+moving a support, sets, determinism, soldiers spawning with exactly the tallied numbers), interest and its cap, economy
+cards, scaling, the shop (kinds, prices, rerolls, free rerolls), selling, enemy waves mixing signatures and basics, packs
+and keep-2, merging and placement, no edits during a wave, the big
 grid (contiguous growth from 20x10 to 60x30 with placements kept), rewards that can't be claimed twice, the boss premium
 pack, the 100-wave campaign (one army per wave in order, bosses every 5th, rarity climbing, Endless mixes and growth,
 winning at 100 without ending, the king's fall ending a run), all 100 armies having 7 variants and a mechanic, and a
 benchmark. `deck_flow.tscn` drives the real screens from the home Play tab through packs, a wave on the battlefield and the
-end of the run. `deck_battle.tscn` is a **battle bot**: a scripted king plays 12 waves on the real battlefield (both early
+end of the run, including the shop and the tally. `deck_battle.tscn` is a **battle bot**: it buys boosters and a scripted king plays 12 waves on the real battlefield (both early
 bosses included) and must clear at least 6.
 
 `action_tests.gd` covers the expedition-era rules (including heroes coming home only with survivors, lost heroes, residents,
@@ -158,16 +196,19 @@ Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?dem
 ## Project layout
 
 ```
-data/deck/              factions.json (the 100 armies, 7 variants each), monsters.json (the Monster Pack), run.json (every
-                        deckbuilder number: waves, gold, board costs, scaling, bosses, mechanics)
-scripts/deck/           deck_run.gd (the run: 100 waves + Endless), deck_board.gd (the grid), deck_cards.gd (cards, and
+data/deck/              factions.json (the 100 armies: 5 units each, 7 variants), recruits.json (your pool: soldiers,
+                        styles and set bonuses, the shop, interest, selling), monsters.json (the Warband's stats),
+                        run.json (every other number: waves, gold, board costs, era basics, bosses, mechanics)
+scripts/deck/           deck_run.gd (the run: 100 waves + Endless, resolve(): the pre-battle tally, gold, the shop), deck_board.gd (the grid), deck_cards.gd (cards, and
                         sim_squad: a card becomes real soldiers), deck_field.gd (the battlefield: the king, squads on
                         their plots, the retinue, marching enemies, bosses, the battle HUD), deck_map.gd (its terrain),
                         deck_screen.gd (planning and the run's screens), deck_sim.gd (the older tile resolver, tests only)
 scripts/action/         king_look.gd (the king's paper doll), king_creator.gd, heraldry.gd, plus the battle engine below
 tools/gen_ui_art.py     the pixel UI kit and the deckbuilder battlefield textures
 tools/gen_king_parts.py the King creator's paper-doll parts (assets/gen/king)
-tools/build_roster.py   writes data/deck; tools/gen_deck_art.py generates the 100 armies' placeholder sprites
+tools/build_roster.py   writes data/deck (armies and run); tools/build_recruits.py writes recruits.json;
+                        tools/gen_deck_art.py generates every deck sprite (500 enemy units, 100 commanders, 16 basics,
+                        77 recruits incl. dragons, golems, mechs and power armour) and the category icons
 data/action.json        rarities, finishes, booster tiers, traits/gear/relics/leaders, synergies, army abilities, commands,
                         the general, monsters, elites, bosses, regions, escalation, events, equipment, progression, prestige
 data/armies/            factions.json (16 factions: units, doctrine, ability, weakness, how to play), units.json (classes)

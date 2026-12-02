@@ -74,9 +74,13 @@ func _build() -> void:
 	var st := DeckCards.stats(db, card)
 	var win := ColorRect.new()
 	win.color = Color(0.16, 0.14, 0.2)
-	if card["src"] != "monster":
-		var c: Array = db.deck_f[card["id"]]["colors"][1]
-		win.color = Color8(int(c[0]), int(c[1]), int(c[2]))
+	var wc: Array = []
+	if card["src"] in ["faction", "commander"]:
+		wc = db.deck_f[card["id"]]["colors"][1]
+	elif card["src"] == "recruit":
+		wc = db.deck_rec["styles"][DeckCards.style(db, card)]["colors"][1]
+	if not wc.is_empty():
+		win.color = Color8(int(wc[0]), int(wc[1]), int(wc[2]))
 	win.position = Vector2(5, 5) * k
 	win.size = Vector2(50, 43) * k
 	win.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -94,14 +98,28 @@ func _build() -> void:
 		tr.modulate = Color(float(tn[0]), float(tn[1]), float(tn[2]))
 	var dark := Color(0.12, 0.1, 0.1) if r != "secret" else UIKit.INK
 	_lbl(DeckCards.title(db, card), 4.4, dark, Vector2(5, 49.5), Vector2(50, 10))
-	var line := "x%d  HP %d  DMG %d" % [int(card["n"]), int(st["hp"]), int(st["dmg"])]
-	if int(st["rng"]) > 1:
-		line += "  R%d" % int(st["rng"])
+	var line := "x%d  ATK %s  HP %s" % [int(card["n"]), _num(float(st["dmg"])), _num(float(st["hp"]))]
 	_lbl(line, 3.8, Color(0.45, 0.2, 0.1) if r != "secret" else UIKit.GOLD, Vector2(4, 59), Vector2(52, 6))
 	var desc: String = st["desc"]
 	if card["src"] == "monster":
 		desc = db.deck_m[card["id"]]["desc"]
 	_lbl(desc, 3.1, Color(0.2, 0.18, 0.18) if r != "secret" else UIKit.DIM, Vector2(5, 65), Vector2(50, 14), HORIZONTAL_ALIGNMENT_LEFT)
+	# category icon (top left) and style chip (bottom of the art window)
+	var ct := DeckCards.cat(db, card)
+	var ip := "res://assets/gen/ui/cat_%s.png" % ct
+	if ResourceLoader.exists(ip):
+		var is_ := 7.0 * k
+		_rect(UIKit.tex(ip), Vector2(4 * k, 3 * k), Vector2(is_, is_))
+	var stl := DeckCards.style(db, card)
+	if stl != "":
+		var chip := ColorRect.new()
+		var sc: Array = db.deck_rec["styles"][stl]["colors"][0]
+		chip.color = Color8(int(sc[0]), int(sc[1]), int(sc[2]), 220)
+		chip.position = Vector2(5, 42) * k
+		chip.size = Vector2(50, 6) * k
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(chip)
+		_lbl("%s %s" % [str(db.deck_rec["styles"][stl]["name"]).to_upper(), str(db.deck_rec["cat_names"].get(ct, ct)).to_upper()], 3.4, Color(1, 0.97, 0.9), Vector2(5, 42.6), Vector2(50, 6))
 	var gs := 7.0 * k
 	_rect(UIKit.tex("res://assets/gen/cards/agem_%s.png" % r), Vector2(53 * k - gs / 2.0, 3 * k), Vector2(gs, gs))
 	if str(card.get("fin", "")) != "" or r == "secret":
@@ -112,6 +130,10 @@ func _build() -> void:
 		ov.material = UIKit.finish_material("holo")
 		add_child(ov)
 	queue_redraw()
+
+
+static func _num(v: float) -> String:
+	return str(int(round(v))) if absf(v - round(v)) < 0.05 or v >= 20.0 else "%.1f" % v
 
 
 func _draw() -> void:

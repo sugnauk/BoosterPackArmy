@@ -1,0 +1,2816 @@
+{
+ "units": {
+  "cadet_brawler": {
+   "name": "Boot-Camp Brawler",
+   "style": "cadets",
+   "cat": "brawler",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "fist",
+    "helm": "cap"
+   },
+   "hp": 13,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "cadet": {
+   "name": "Cadet",
+   "style": "cadets",
+   "cat": "reach",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "spear",
+    "helm": "cap"
+   },
+   "hp": 11,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "fx": [
+    {
+     "k": "grow",
+     "on": "wave",
+     "stat": "atk",
+     "v": 0.5
+    }
+   ],
+   "desc": "+0.5 ATK every wave it survives.",
+   "src": "recruit"
+  },
+  "cadet_marksman": {
+   "name": "Cadet Marksman",
+   "style": "cadets",
+   "cat": "ranged",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "gun",
+    "helm": "cap"
+   },
+   "hp": 7,
+   "dmg": 3,
+   "iv": 1.3,
+   "rng": 4,
+   "n": 8,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "drill_sergeant": {
+   "name": "Drill Sergeant",
+   "style": "cadets",
+   "cat": "support",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "fist",
+    "helm": "cap"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "mult",
+     "v": 1.5,
+     "r": 3,
+     "to": "style:cadets"
+    }
+   ],
+   "desc": "Cadets within 3 plots: x1.5 ATK.",
+   "src": "recruit"
+  },
+  "recruiting_officer": {
+   "name": "Recruiting Officer",
+   "style": "cadets",
+   "cat": "economy",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "none",
+    "helm": "cap"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "feed",
+     "v": 10
+    }
+   ],
+   "desc": "Adjacent stacks gain 10% troops every wave.",
+   "src": "recruit"
+  },
+  "pitchfork_brawler": {
+   "name": "Pitchfork Brawler",
+   "style": "militia",
+   "cat": "brawler",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "club"
+   },
+   "hp": 13,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "militia_spear": {
+   "name": "Militia Spears",
+   "style": "militia",
+   "cat": "reach",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "spear"
+   },
+   "hp": 11,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 12,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "militia_archer": {
+   "name": "Militia Archers",
+   "style": "militia",
+   "cat": "ranged",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "bow"
+   },
+   "hp": 7,
+   "dmg": 3,
+   "iv": 1.3,
+   "rng": 4,
+   "n": 8,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "village_priest": {
+   "name": "Village Priest",
+   "style": "militia",
+   "cat": "support",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff",
+    "helm": "hood"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "hp",
+     "op": "mult",
+     "v": 1.2,
+     "r": 1,
+     "to": "all"
+    }
+   ],
+   "desc": "Adjacent stacks: x1.2 HP.",
+   "src": "recruit"
+  },
+  "tax_collector": {
+   "name": "Tax Collector",
+   "style": "militia",
+   "cat": "economy",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "none",
+    "helm": "cap"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "gold_wave",
+     "v": 2
+    }
+   ],
+   "desc": "+2 gold after each wave.",
+   "src": "recruit"
+  },
+  "mace_brother": {
+   "name": "Mace Brother",
+   "style": "knights",
+   "cat": "brawler",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "club",
+    "helm": "bucket"
+   },
+   "hp": 16,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "knight": {
+   "name": "Knight",
+   "style": "knights",
+   "cat": "reach",
+   "r": "rare",
+   "body": "mounted",
+   "look": {
+    "weapon": "spear",
+    "shield": true,
+    "mount": true,
+    "helm": "bucket"
+   },
+   "hp": 22,
+   "dmg": 5,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 5,
+   "fx": [
+    {
+     "k": "charge",
+     "dmg": 3.0
+    }
+   ],
+   "desc": "Charges into the first enemy it meets.",
+   "src": "recruit"
+  },
+  "crossbow_squire": {
+   "name": "Crossbow Squire",
+   "style": "knights",
+   "cat": "ranged",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "bow",
+    "helm": "bucket"
+   },
+   "hp": 7,
+   "dmg": 4,
+   "iv": 1.8,
+   "rng": 4,
+   "n": 8,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "herald": {
+   "name": "Herald",
+   "style": "knights",
+   "cat": "support",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "banner",
+    "helm": "bucket"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "add",
+     "v": 3,
+     "r": 3,
+     "to": "style:knights"
+    }
+   ],
+   "desc": "Knights within 3 plots: +3 ATK.",
+   "src": "recruit"
+  },
+  "royal_treasurer": {
+   "name": "Royal Treasurer",
+   "style": "knights",
+   "cat": "economy",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "none",
+    "helm": "crown"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "interest",
+     "v": 2
+    }
+   ],
+   "desc": "Interest cap +2.",
+   "src": "recruit"
+  },
+  "sumo": {
+   "name": "Sumo Wrestler",
+   "style": "samurai",
+   "cat": "brawler",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "fist"
+   },
+   "hp": 20,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 6,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "samurai": {
+   "name": "Samurai",
+   "style": "samurai",
+   "cat": "reach",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "sword",
+    "helm": "full"
+   },
+   "hp": 11,
+   "dmg": 5,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "yumi_archer": {
+   "name": "Yumi Archer",
+   "style": "samurai",
+   "cat": "ranged",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "bow",
+    "helm": "full"
+   },
+   "hp": 7,
+   "dmg": 3,
+   "iv": 1.3,
+   "rng": 4,
+   "n": 8,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "taiko_drummer": {
+   "name": "Taiko Drummer",
+   "style": "samurai",
+   "cat": "support",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "drum"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "mult",
+     "v": 1.25,
+     "r": 2,
+     "to": "all"
+    }
+   ],
+   "desc": "All stacks within 2 plots: x1.25 ATK.",
+   "src": "recruit"
+  },
+  "rice_merchant": {
+   "name": "Rice Merchant",
+   "style": "samurai",
+   "cat": "economy",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "none",
+    "helm": "hood"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "gold_wave",
+     "v": 1
+    },
+    {
+     "k": "interest",
+     "v": 1
+    }
+   ],
+   "desc": "+1 gold per wave; interest cap +1.",
+   "src": "recruit"
+  },
+  "berserker": {
+   "name": "Berserker",
+   "style": "vikings",
+   "cat": "brawler",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "axe",
+    "helm": "horn"
+   },
+   "hp": 13,
+   "dmg": 5,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "fx": [
+    {
+     "k": "fury",
+     "v": 1.0
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "shieldmaiden": {
+   "name": "Shieldmaiden",
+   "style": "vikings",
+   "cat": "reach",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "spear",
+    "shield": true,
+    "helm": "horn"
+   },
+   "hp": 14,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "axe_thrower": {
+   "name": "Axe Thrower",
+   "style": "vikings",
+   "cat": "ranged",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "axe",
+    "helm": "horn"
+   },
+   "hp": 7,
+   "dmg": 4,
+   "iv": 1.3,
+   "rng": 3,
+   "n": 8,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "skald": {
+   "name": "Skald",
+   "style": "vikings",
+   "cat": "support",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "drum",
+    "helm": "fur"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "mult",
+     "v": 1.3,
+     "r": 2,
+     "to": "style:vikings"
+    }
+   ],
+   "desc": "Vikings within 2 plots: x1.3 ATK.",
+   "src": "recruit"
+  },
+  "raider_chief": {
+   "name": "Raider Chief",
+   "style": "vikings",
+   "cat": "economy",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "axe",
+    "helm": "horn"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "gold_kill",
+     "v": 2
+    }
+   ],
+   "desc": "+2 gold per 10 kills by your army.",
+   "src": "recruit"
+  },
+  "clay_brawler": {
+   "name": "Clay Brawler",
+   "style": "terracotta",
+   "cat": "brawler",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "fist",
+    "helm": "topknot"
+   },
+   "hp": 13,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "fx": [
+    {
+     "k": "reassemble",
+     "v": 0.15
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "terracotta_spear": {
+   "name": "Terracotta Spearman",
+   "style": "terracotta",
+   "cat": "reach",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "spear",
+    "helm": "topknot"
+   },
+   "hp": 11,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "fx": [
+    {
+     "k": "reassemble",
+     "v": 0.25
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "terracotta_xbow": {
+   "name": "Terracotta Crossbowman",
+   "style": "terracotta",
+   "cat": "ranged",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "bow",
+    "helm": "topknot"
+   },
+   "hp": 7,
+   "dmg": 4,
+   "iv": 1.7,
+   "rng": 4,
+   "n": 8,
+   "fx": [
+    {
+     "k": "reassemble",
+     "v": 0.2
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "kiln_master": {
+   "name": "Kiln Master",
+   "style": "terracotta",
+   "cat": "support",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff",
+    "helm": "topknot"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "hp",
+     "op": "mult",
+     "v": 1.4,
+     "r": 3,
+     "to": "style:terracotta"
+    }
+   ],
+   "desc": "Terracotta within 3 plots: x1.4 HP.",
+   "src": "recruit"
+  },
+  "imperial_potter": {
+   "name": "Imperial Potter",
+   "style": "terracotta",
+   "cat": "economy",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "none",
+    "helm": "topknot"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "grow_style",
+     "v": 5
+    }
+   ],
+   "desc": "Every Terracotta stack gains 5% troops each wave.",
+   "src": "recruit"
+  },
+  "gladiator": {
+   "name": "Gladiator",
+   "style": "legion",
+   "cat": "brawler",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "sword",
+    "helm": "full"
+   },
+   "hp": 13,
+   "dmg": 5,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 6,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "legionary": {
+   "name": "Legionary",
+   "style": "legion",
+   "cat": "reach",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "sword",
+    "shield": true,
+    "helm": "full"
+   },
+   "hp": 14,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "pilum_thrower": {
+   "name": "Pilum Thrower",
+   "style": "legion",
+   "cat": "ranged",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "spear",
+    "helm": "full"
+   },
+   "hp": 7,
+   "dmg": 4,
+   "iv": 1.3,
+   "rng": 3,
+   "n": 8,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "signifer": {
+   "name": "Signifer",
+   "style": "legion",
+   "cat": "support",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "banner",
+    "helm": "fur"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "add",
+     "v": 2,
+     "r": 1,
+     "to": "all"
+    },
+    {
+     "k": "buff",
+     "stat": "hp",
+     "op": "add",
+     "v": 4,
+     "r": 1,
+     "to": "all"
+    }
+   ],
+   "desc": "Adjacent stacks: +2 ATK, +4 HP.",
+   "src": "recruit"
+  },
+  "quartermaster": {
+   "name": "Quartermaster",
+   "style": "legion",
+   "cat": "economy",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "none",
+    "helm": "full"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "pack_extra",
+     "v": 1
+    }
+   ],
+   "desc": "Every booster shows one extra card.",
+   "src": "recruit"
+  },
+  "cqb_marine": {
+   "name": "CQB Marine",
+   "style": "marines",
+   "cat": "brawler",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "fist",
+    "helm": "combat"
+   },
+   "hp": 15,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "bayonet_marine": {
+   "name": "Bayonet Marine",
+   "style": "marines",
+   "cat": "reach",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "spear",
+    "helm": "combat"
+   },
+   "hp": 11,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "marine_sniper": {
+   "name": "Marine Sniper",
+   "style": "marines",
+   "cat": "ranged",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "gun",
+    "helm": "combat"
+   },
+   "hp": 7,
+   "dmg": 8,
+   "iv": 2.5,
+   "rng": 6,
+   "n": 4,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "field_medic": {
+   "name": "Field Medic",
+   "style": "marines",
+   "cat": "support",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "none",
+    "helm": "combat"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "hp",
+     "op": "mult",
+     "v": 1.4,
+     "r": 2,
+     "to": "all"
+    }
+   ],
+   "desc": "All stacks within 2 plots: x1.4 HP.",
+   "src": "recruit"
+  },
+  "logistics_officer": {
+   "name": "Logistics Officer",
+   "style": "marines",
+   "cat": "economy",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "none",
+    "helm": "combat"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "reroll_free",
+     "v": 1
+    }
+   ],
+   "desc": "One free shop reroll every wave.",
+   "src": "recruit"
+  },
+  "assault_marine": {
+   "name": "Assault Marine",
+   "style": "spacemarines",
+   "cat": "brawler",
+   "r": "epic",
+   "body": "armour",
+   "look": {
+    "weapon": "fist"
+   },
+   "hp": 30,
+   "dmg": 7,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 4,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "space_marine": {
+   "name": "Space Marine",
+   "style": "spacemarines",
+   "cat": "reach",
+   "r": "epic",
+   "body": "armour",
+   "look": {
+    "weapon": "sword"
+   },
+   "hp": 32,
+   "dmg": 6,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 4,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "heavy_bolter": {
+   "name": "Heavy Gunner",
+   "style": "spacemarines",
+   "cat": "ranged",
+   "r": "epic",
+   "body": "armour",
+   "look": {
+    "weapon": "gun"
+   },
+   "hp": 26,
+   "dmg": 8,
+   "iv": 1.0,
+   "rng": 4,
+   "n": 3,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "chaplain": {
+   "name": "Chaplain",
+   "style": "spacemarines",
+   "cat": "support",
+   "r": "legendary",
+   "body": "armour",
+   "look": {
+    "weapon": "staff"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 2,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "mult",
+     "v": 1.5,
+     "r": 3,
+     "to": "style:spacemarines"
+    }
+   ],
+   "desc": "Space Marines within 3 plots: x1.5 ATK.",
+   "src": "recruit"
+  },
+  "forge_master": {
+   "name": "Forge Master",
+   "style": "spacemarines",
+   "cat": "economy",
+   "r": "epic",
+   "body": "armour",
+   "look": {
+    "weapon": "none"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 2,
+   "fx": [
+    {
+     "k": "rarity_up",
+     "v": 1
+    }
+   ],
+   "desc": "Boosters roll one rarity step better more often.",
+   "src": "recruit"
+  },
+  "buccaneer": {
+   "name": "Buccaneer",
+   "style": "pirates",
+   "cat": "brawler",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "fist",
+    "helm": "bandana"
+   },
+   "hp": 13,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "cutlass_pirate": {
+   "name": "Cutlass Pirate",
+   "style": "pirates",
+   "cat": "reach",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "sword",
+    "helm": "tricorn"
+   },
+   "hp": 11,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "musket_pirate": {
+   "name": "Musket Pirate",
+   "style": "pirates",
+   "cat": "ranged",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "gun",
+    "helm": "tricorn"
+   },
+   "hp": 7,
+   "dmg": 5,
+   "iv": 2.2,
+   "rng": 4,
+   "n": 8,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "shanty_singer": {
+   "name": "Shanty Singer",
+   "style": "pirates",
+   "cat": "support",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "drum",
+    "helm": "bandana"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "mult",
+     "v": 1.15,
+     "r": 2,
+     "to": "all"
+    }
+   ],
+   "desc": "All stacks within 2 plots: x1.15 ATK.",
+   "src": "recruit"
+  },
+  "treasure_hunter": {
+   "name": "Treasure Hunter",
+   "style": "pirates",
+   "cat": "economy",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "none",
+    "helm": "tricorn"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "gold_kill",
+     "v": 1
+    },
+    {
+     "k": "gold_wave",
+     "v": 1
+    }
+   ],
+   "desc": "+1 gold per wave and +1 per 10 kills.",
+   "src": "recruit"
+  },
+  "battle_monk": {
+   "name": "Battle Monk",
+   "style": "arcane",
+   "cat": "brawler",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "fist",
+    "helm": "hood"
+   },
+   "hp": 13,
+   "dmg": 3,
+   "iv": 0.6,
+   "rng": 0,
+   "n": 10,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "spellblade": {
+   "name": "Spellblade",
+   "style": "arcane",
+   "cat": "reach",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "sword",
+    "helm": "hood"
+   },
+   "hp": 11,
+   "dmg": 5,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "fx": [
+    {
+     "k": "burn",
+     "v": 0.2
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "fire_mage": {
+   "name": "Fire Mage",
+   "style": "arcane",
+   "cat": "ranged",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff",
+    "helm": "hood"
+   },
+   "hp": 7,
+   "dmg": 6,
+   "iv": 2.0,
+   "rng": 4,
+   "n": 4,
+   "fx": [
+    {
+     "k": "splash",
+     "r": 1
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "enchanter": {
+   "name": "Enchanter",
+   "style": "arcane",
+   "cat": "support",
+   "r": "epic",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff",
+    "helm": "hood"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 3,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "mult",
+     "v": 1.35,
+     "r": 2,
+     "to": "all"
+    }
+   ],
+   "desc": "All stacks within 2 plots: x1.35 ATK.",
+   "src": "recruit"
+  },
+  "alchemist": {
+   "name": "Alchemist",
+   "style": "arcane",
+   "cat": "economy",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff",
+    "helm": "hood"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "gold_wave",
+     "v": 1
+    },
+    {
+     "k": "interest",
+     "v": 1
+    }
+   ],
+   "desc": "+1 gold per wave; interest cap +1.",
+   "src": "recruit"
+  },
+  "ghoul": {
+   "name": "Ghoul",
+   "style": "undead",
+   "cat": "brawler",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "fist",
+    "helm": "skull"
+   },
+   "hp": 13,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "fx": [
+    {
+     "k": "rise",
+     "v": 0.15
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "skeleton": {
+   "name": "Skeleton Warrior",
+   "style": "undead",
+   "cat": "reach",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "sword",
+    "helm": "skull"
+   },
+   "hp": 8,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 12,
+   "fx": [
+    {
+     "k": "rise",
+     "v": 0.2
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "skeleton_archer": {
+   "name": "Skeleton Archer",
+   "style": "undead",
+   "cat": "ranged",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "bow",
+    "helm": "skull"
+   },
+   "hp": 7,
+   "dmg": 3,
+   "iv": 1.3,
+   "rng": 4,
+   "n": 8,
+   "fx": [
+    {
+     "k": "rise",
+     "v": 0.15
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "necromancer": {
+   "name": "Necromancer",
+   "style": "undead",
+   "cat": "support",
+   "r": "epic",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff",
+    "helm": "hood"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 3,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "hp",
+     "op": "add",
+     "v": 6,
+     "r": 3,
+     "to": "style:undead"
+    },
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "add",
+     "v": 2,
+     "r": 3,
+     "to": "style:undead"
+    }
+   ],
+   "desc": "Undead within 3 plots: +2 ATK, +6 HP.",
+   "src": "recruit"
+  },
+  "grave_robber": {
+   "name": "Grave Robber",
+   "style": "undead",
+   "cat": "economy",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "none",
+    "helm": "hood"
+   },
+   "hp": 5,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "gold_wave",
+     "v": 3
+    }
+   ],
+   "desc": "+3 gold after each wave.",
+   "src": "recruit"
+  },
+  "whelp": {
+   "name": "Dragon Whelp",
+   "style": "dragons",
+   "cat": "brawler",
+   "r": "rare",
+   "body": "dragon",
+   "look": {
+    "size": 0
+   },
+   "hp": 24,
+   "dmg": 6,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 4,
+   "fx": [
+    {
+     "k": "burn",
+     "v": 0.2
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "drake_rider": {
+   "name": "Drake Rider",
+   "style": "dragons",
+   "cat": "reach",
+   "r": "epic",
+   "body": "dragon",
+   "look": {
+    "size": 1
+   },
+   "hp": 45,
+   "dmg": 9,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 2,
+   "fx": [
+    {
+     "k": "charge",
+     "dmg": 3.0
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "fire_drake": {
+   "name": "Fire Drake",
+   "style": "dragons",
+   "cat": "ranged",
+   "r": "epic",
+   "body": "dragon",
+   "look": {
+    "size": 1
+   },
+   "hp": 40,
+   "dmg": 10,
+   "iv": 2.0,
+   "rng": 4,
+   "n": 2,
+   "fx": [
+    {
+     "k": "splash",
+     "r": 1
+    },
+    {
+     "k": "burn",
+     "v": 0.3
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "dragon_priest": {
+   "name": "Dragon Priest",
+   "style": "dragons",
+   "cat": "support",
+   "r": "epic",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff",
+    "helm": "horn"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 3,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "hp",
+     "op": "mult",
+     "v": 1.5,
+     "r": 3,
+     "to": "style:dragons"
+    },
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "mult",
+     "v": 1.2,
+     "r": 3,
+     "to": "style:dragons"
+    }
+   ],
+   "desc": "Dragons within 3 plots: x1.5 HP, x1.2 ATK.",
+   "src": "recruit"
+  },
+  "dragon_hoard": {
+   "name": "Dragon's Hoard",
+   "style": "dragons",
+   "cat": "economy",
+   "r": "legendary",
+   "body": "dragon",
+   "look": {
+    "size": 0
+   },
+   "hp": 30,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 1,
+   "fx": [
+    {
+     "k": "interest",
+     "v": 3
+    }
+   ],
+   "desc": "Interest cap +3: a hoard that grows.",
+   "src": "recruit"
+  },
+  "elder_dragon": {
+   "name": "Elder Dragon",
+   "style": "dragons",
+   "cat": "reach",
+   "r": "legendary",
+   "body": "dragon",
+   "look": {
+    "size": 2
+   },
+   "hp": 160,
+   "dmg": 22,
+   "iv": 1.8,
+   "rng": 2,
+   "n": 1,
+   "fx": [
+    {
+     "k": "burn",
+     "v": 0.4
+    },
+    {
+     "k": "splash",
+     "r": 1
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "golem": {
+   "name": "Stone Golem",
+   "style": "constructs",
+   "cat": "brawler",
+   "r": "rare",
+   "body": "golem",
+   "look": {},
+   "hp": 60,
+   "dmg": 8,
+   "iv": 1.4,
+   "rng": 0,
+   "n": 2,
+   "fx": [
+    {
+     "k": "regen",
+     "v": 0.02
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "clockwork": {
+   "name": "Clockwork Soldier",
+   "style": "constructs",
+   "cat": "reach",
+   "r": "uncommon",
+   "body": "robot",
+   "look": {
+    "weapon": "spear"
+   },
+   "hp": 11,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "fx": [
+    {
+     "k": "regen",
+     "v": 0.03
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "ballista_auto": {
+   "name": "Ballista Automaton",
+   "style": "constructs",
+   "cat": "ranged",
+   "r": "rare",
+   "body": "mech",
+   "look": {},
+   "hp": 30,
+   "dmg": 9,
+   "iv": 2.4,
+   "rng": 5,
+   "n": 2,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "tinker": {
+   "name": "Tinker",
+   "style": "constructs",
+   "cat": "support",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff",
+    "helm": "cap"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "hp",
+     "op": "mult",
+     "v": 1.35,
+     "r": 2,
+     "to": "style:constructs"
+    },
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "add",
+     "v": 2,
+     "r": 2,
+     "to": "style:constructs"
+    }
+   ],
+   "desc": "Constructs within 2 plots: x1.35 HP, +2 ATK.",
+   "src": "recruit"
+  },
+  "gear_mint": {
+   "name": "Gear Mint",
+   "style": "constructs",
+   "cat": "economy",
+   "r": "rare",
+   "body": "mech",
+   "look": {},
+   "hp": 40,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 1,
+   "fx": [
+    {
+     "k": "gold_wave",
+     "v": 2
+    },
+    {
+     "k": "grow",
+     "on": "wave",
+     "stat": "hp",
+     "v": 2
+    }
+   ],
+   "desc": "+2 gold per wave; gains 2 HP every wave.",
+   "src": "recruit"
+  },
+  "wolf_pack": {
+   "name": "Wolf Pack",
+   "style": "beasts",
+   "cat": "brawler",
+   "r": "common",
+   "body": "hound",
+   "look": {
+    "size": 0
+   },
+   "hp": 10,
+   "dmg": 4,
+   "iv": 0.7,
+   "rng": 0,
+   "n": 8,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "boar_rider": {
+   "name": "Boar Rider",
+   "style": "beasts",
+   "cat": "reach",
+   "r": "uncommon",
+   "body": "mounted",
+   "look": {
+    "weapon": "spear",
+    "mount": true
+   },
+   "hp": 16,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "fx": [
+    {
+     "k": "charge",
+     "dmg": 2.0
+    }
+   ],
+   "desc": "",
+   "src": "recruit"
+  },
+  "beast_hunter": {
+   "name": "Beast Hunter",
+   "style": "beasts",
+   "cat": "ranged",
+   "r": "common",
+   "body": "soldier",
+   "look": {
+    "weapon": "bow",
+    "helm": "fur"
+   },
+   "hp": 7,
+   "dmg": 3,
+   "iv": 1.3,
+   "rng": 4,
+   "n": 8,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "beastmaster": {
+   "name": "Beastmaster",
+   "style": "beasts",
+   "cat": "support",
+   "r": "rare",
+   "body": "soldier",
+   "look": {
+    "weapon": "drum",
+    "helm": "fur"
+   },
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "mult",
+     "v": 1.4,
+     "r": 3,
+     "to": "style:beasts"
+    }
+   ],
+   "desc": "Beasts within 3 plots: x1.4 ATK.",
+   "src": "recruit"
+  },
+  "trapper": {
+   "name": "Trapper",
+   "style": "beasts",
+   "cat": "economy",
+   "r": "uncommon",
+   "body": "soldier",
+   "look": {
+    "weapon": "none",
+    "helm": "fur"
+   },
+   "hp": 7,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "fx": [
+    {
+     "k": "gold_kill",
+     "v": 1
+    },
+    {
+     "k": "pack_extra",
+     "v": 1
+    }
+   ],
+   "desc": "+1 gold per 10 kills; boosters show one extra card.",
+   "src": "recruit"
+  },
+  "cave_bear": {
+   "name": "Cave Bear",
+   "style": "beasts",
+   "cat": "brawler",
+   "r": "rare",
+   "body": "bear",
+   "look": {},
+   "hp": 45,
+   "dmg": 8,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 2,
+   "fx": [],
+   "desc": "",
+   "src": "recruit"
+  },
+  "blade_goblin": {
+   "style": "warband",
+   "cat": "brawler",
+   "fx": [],
+   "src": "monster"
+  },
+  "shield_husk": {
+   "style": "warband",
+   "cat": "reach",
+   "fx": [],
+   "src": "monster"
+  },
+  "bog_spear": {
+   "style": "warband",
+   "cat": "reach",
+   "fx": [],
+   "src": "monster"
+  },
+  "grave_marshal": {
+   "style": "warband",
+   "cat": "reach",
+   "fx": [],
+   "src": "monster"
+  },
+  "bone_archer": {
+   "style": "warband",
+   "cat": "ranged",
+   "fx": [],
+   "src": "monster"
+  },
+  "ash_hexer": {
+   "style": "warband",
+   "cat": "ranged",
+   "fx": [],
+   "src": "monster"
+  },
+  "storm_harrier": {
+   "style": "warband",
+   "cat": "ranged",
+   "fx": [],
+   "src": "monster"
+  },
+  "warhorn_caller": {
+   "style": "warband",
+   "cat": "support",
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "atk",
+     "op": "mult",
+     "v": 1.25,
+     "r": 2,
+     "to": "all"
+    }
+   ],
+   "src": "monster"
+  },
+  "banner_wight": {
+   "style": "warband",
+   "cat": "support",
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "hp",
+     "op": "add",
+     "v": 4,
+     "r": 1,
+     "to": "all"
+    }
+   ],
+   "src": "monster"
+  },
+  "bone_chirurgeon": {
+   "style": "warband",
+   "cat": "support",
+   "fx": [
+    {
+     "k": "buff",
+     "stat": "hp",
+     "op": "mult",
+     "v": 1.2,
+     "r": 1,
+     "to": "all"
+    }
+   ],
+   "src": "monster"
+  }
+ },
+ "styles": {
+  "cadets": {
+   "name": "Cadets",
+   "desc": "Raw recruits who get better every wave.",
+   "colors": [
+    [
+     60,
+     80,
+     120
+    ],
+    [
+     30,
+     40,
+     60
+    ],
+    [
+     200,
+     190,
+     150
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "add",
+       "v": 1
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "k": "grow_all",
+       "stat": "atk",
+       "v": 1
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "mult",
+       "v": 1.5
+      }
+     ]
+    }
+   ]
+  },
+  "militia": {
+   "name": "Militia",
+   "desc": "Cheap, many, and paid for by the village.",
+   "colors": [
+    [
+     140,
+     100,
+     60
+    ],
+    [
+     70,
+     50,
+     30
+    ],
+    [
+     220,
+     200,
+     160
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "add",
+       "v": 3
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "k": "troops_pct",
+       "v": 0.2
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "mult",
+       "v": 1.4
+      }
+     ]
+    }
+   ]
+  },
+  "knights": {
+   "name": "Knights",
+   "desc": "Heavy horse and the heralds who drive them.",
+   "colors": [
+    [
+     150,
+     160,
+     180
+    ],
+    [
+     60,
+     70,
+     90
+    ],
+    [
+     230,
+     210,
+     120
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "k": "charge",
+       "dmg": 2.0
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "mult",
+       "v": 1.3
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "mult",
+       "v": 1.5
+      }
+     ]
+    }
+   ]
+  },
+  "samurai": {
+   "name": "Samurai",
+   "desc": "Disciplined blades and drums.",
+   "colors": [
+    [
+     170,
+     40,
+     40
+    ],
+    [
+     70,
+     20,
+     20
+    ],
+    [
+     230,
+     220,
+     200
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "add",
+       "v": 2
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "k": "haste",
+       "v": 0.2
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "mult",
+       "v": 1.6
+      }
+     ]
+    }
+   ]
+  },
+  "vikings": {
+   "name": "Vikings",
+   "desc": "The more they lose, the harder they hit.",
+   "colors": [
+    [
+     110,
+     80,
+     60
+    ],
+    [
+     50,
+     40,
+     30
+    ],
+    [
+     200,
+     190,
+     170
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "k": "fury",
+       "v": 1.0
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "mult",
+       "v": 1.3
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "mult",
+       "v": 1.6
+      }
+     ]
+    }
+   ]
+  },
+  "terracotta": {
+   "name": "Terracotta",
+   "desc": "Clay soldiers that reassemble.",
+   "colors": [
+    [
+     190,
+     110,
+     70
+    ],
+    [
+     110,
+     60,
+     40
+    ],
+    [
+     230,
+     190,
+     150
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "k": "reassemble",
+       "v": 0.2
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "mult",
+       "v": 1.3
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "k": "reassemble",
+       "v": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  "legion": {
+   "name": "Legion",
+   "desc": "Shields, javelins and standards.",
+   "colors": [
+    [
+     170,
+     50,
+     50
+    ],
+    [
+     90,
+     30,
+     30
+    ],
+    [
+     230,
+     200,
+     120
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "add",
+       "v": 4
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "k": "formation",
+       "v": 2
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "mult",
+       "v": 1.6
+      }
+     ]
+    }
+   ]
+  },
+  "marines": {
+   "name": "Marines",
+   "desc": "Modern riflemen, medics and logistics.",
+   "colors": [
+    [
+     80,
+     100,
+     60
+    ],
+    [
+     40,
+     50,
+     30
+    ],
+    [
+     200,
+     200,
+     170
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "k": "range",
+       "v": 1
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "mult",
+       "v": 1.3
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "k": "range",
+       "v": 2
+      }
+     ]
+    }
+   ]
+  },
+  "spacemarines": {
+   "name": "Space Marines",
+   "desc": "Power armour from the far future.",
+   "colors": [
+    [
+     50,
+     70,
+     150
+    ],
+    [
+     20,
+     30,
+     70
+    ],
+    [
+     220,
+     200,
+     90
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "mult",
+       "v": 1.25
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "mult",
+       "v": 1.3
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "mult",
+       "v": 1.6
+      }
+     ]
+    }
+   ]
+  },
+  "pirates": {
+   "name": "Pirates",
+   "desc": "Every kill pays.",
+   "colors": [
+    [
+     60,
+     60,
+     70
+    ],
+    [
+     25,
+     25,
+     30
+    ],
+    [
+     220,
+     190,
+     80
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "k": "gold_kill",
+       "v": 1
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "add",
+       "v": 3
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "k": "gold_kill",
+       "v": 3
+      }
+     ]
+    }
+   ]
+  },
+  "arcane": {
+   "name": "Arcane",
+   "desc": "Spellcasters and their enchantments.",
+   "colors": [
+    [
+     100,
+     60,
+     170
+    ],
+    [
+     50,
+     30,
+     90
+    ],
+    [
+     220,
+     200,
+     255
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "add",
+       "v": 2
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "k": "chain",
+       "every": 3,
+       "n": 2
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "mult",
+       "v": 1.7
+      }
+     ]
+    }
+   ]
+  },
+  "undead": {
+   "name": "Undead",
+   "desc": "The fallen rise again.",
+   "colors": [
+    [
+     150,
+     160,
+     140
+    ],
+    [
+     60,
+     70,
+     60
+    ],
+    [
+     200,
+     230,
+     200
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "k": "rise",
+       "v": 0.2
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "add",
+       "v": 5
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "k": "rise",
+       "v": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  "dragons": {
+   "name": "Dragons",
+   "desc": "Few, huge, and on fire.",
+   "colors": [
+    [
+     180,
+     60,
+     40
+    ],
+    [
+     90,
+     30,
+     20
+    ],
+    [
+     250,
+     200,
+     80
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "k": "burn",
+       "v": 0.3
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "mult",
+       "v": 1.4
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "mult",
+       "v": 1.8
+      }
+     ]
+    }
+   ]
+  },
+  "constructs": {
+   "name": "Constructs",
+   "desc": "Golems and clockwork that repair themselves.",
+   "colors": [
+    [
+     150,
+     130,
+     100
+    ],
+    [
+     80,
+     70,
+     50
+    ],
+    [
+     220,
+     210,
+     170
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "k": "regen",
+       "v": 0.03
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "mult",
+       "v": 1.4
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "k": "regen",
+       "v": 0.08
+      }
+     ]
+    }
+   ]
+  },
+  "beasts": {
+   "name": "Beasts",
+   "desc": "Packs, bears and their masters.",
+   "colors": [
+    [
+     120,
+     100,
+     70
+    ],
+    [
+     60,
+     50,
+     35
+    ],
+    [
+     210,
+     190,
+     150
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "k": "flank",
+       "v": 0.3
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "mult",
+       "v": 1.3
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "k": "haste",
+       "v": 0.3
+      }
+     ]
+    }
+   ]
+  },
+  "warband": {
+   "name": "Warband",
+   "desc": "The old monster recruits: goblins, wights and hexers.",
+   "colors": [
+    [
+     90,
+     120,
+     80
+    ],
+    [
+     40,
+     60,
+     40
+    ],
+    [
+     200,
+     220,
+     180
+    ]
+   ],
+   "tiers": [
+    {
+     "n": 2,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "add",
+       "v": 1
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "fx": [
+      {
+       "stat": "hp",
+       "op": "mult",
+       "v": 1.2
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "fx": [
+      {
+       "stat": "atk",
+       "op": "mult",
+       "v": 1.4
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "starter": [
+  "cadet",
+  "militia_spear",
+  "militia_archer"
+ ],
+ "cats": [
+  "brawler",
+  "reach",
+  "ranged",
+  "support",
+  "economy"
+ ],
+ "shop": {
+  "slots": 3,
+  "per_wave": 10,
+  "reroll": 2,
+  "kinds": {
+   "attack": {
+    "name": "Attack Booster",
+    "desc": "Brawlers, reach and ranged soldiers.",
+    "price": 4,
+    "w": 3,
+    "from": 1,
+    "wrap": "wrapper_warlord"
+   },
+   "support": {
+    "name": "Support Booster",
+    "desc": "Drummers, medics, priests: cards that buff the stacks around them.",
+    "price": 5,
+    "w": 2,
+    "from": 1,
+    "wrap": "wrapper_crown"
+   },
+   "economy": {
+    "name": "Economy Booster",
+    "desc": "Tax collectors, treasurers, quartermasters: gold, interest and pack perks.",
+    "price": 5,
+    "w": 2,
+    "from": 1,
+    "wrap": "wrapper_cursed"
+   },
+   "style": {
+    "name": "Style Booster",
+    "desc": "Every card from one style: build toward its set bonus.",
+    "price": 6,
+    "w": 2,
+    "from": 2,
+    "wrap": "wrapper_legend"
+   },
+   "elite": {
+    "name": "Elite Booster",
+    "desc": "Rare or better, any style.",
+    "price": 9,
+    "w": 1,
+    "from": 8,
+    "wrap": "wrapper_legend"
+   },
+   "mythic": {
+    "name": "Mythic Booster",
+    "desc": "Epic or better: dragons, space marines, the legendary few.",
+    "price": 16,
+    "w": 1,
+    "from": 30,
+    "wrap": "wrapper_crown"
+   }
+  }
+ },
+ "interest": {
+  "per": 10,
+  "cap": 3
+ },
+ "sell": {
+  "rarity": [
+   1,
+   2,
+   3,
+   5,
+   8,
+   12,
+   20
+  ],
+  "per_troops": 10
+ },
+ "rarity_step": 1.2,
+ "cat_names": {
+  "brawler": "Brawler",
+  "reach": "Reach",
+  "ranged": "Ranged",
+  "support": "Support",
+  "economy": "Economy"
+ }
+}

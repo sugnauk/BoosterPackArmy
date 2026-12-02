@@ -149,6 +149,10 @@ def draw_soldier(look, fac, frame, seed):
         rect(d, bx - 1, by - 2, bx + 3, by, (240, 230, 200)); px(d, bx + 1, by - 3, (200, 60, 60))
     elif helm == "hat":
         rect(d, bx - 2, by - 1, bx + 5, by - 1, (90, 110, 70)); rect(d, bx, by - 2, bx + 3, by - 2, (90, 110, 70))
+    elif helm == "combat":
+        rect(d, bx - 2, by - 1, bx + 4, by, (90, 100, 60)); rect(d, bx - 1, by - 2, bx + 3, by - 2, (90, 100, 60))
+    elif helm == "crown":
+        rect(d, bx - 1, by - 1, bx + 3, by - 1, (240, 200, 70)); px(d, bx - 1, by - 2, (240, 200, 70)); px(d, bx + 1, by - 2, (240, 200, 70)); px(d, bx + 3, by - 2, (240, 200, 70))
     elif helm == "cloth":
         rect(d, bx - 1, by - 1, bx + 3, by + 1, (230, 210, 160)); rect(d, bx - 1, by + 1, bx - 1, by + 3, (230, 210, 160))
     # weapon
@@ -211,6 +215,14 @@ def draw_soldier(look, fac, frame, seed):
     elif w == "banner":
         rect(d, hx, by - 4, hx, 15, wood)
         rect(d, hx + 1, by - 4, min(15, hx + 4), by - 1, col); px(d, min(15, hx + 4), by - 1, dark)
+    elif w == "fist":
+        ext = 2 if frame == 5 else (1 if frame == 4 else 0)
+        rect(d, bx + 3, hy, min(15, hx + ext), hy, skin); px(d, min(15, hx + ext), hy - 1, shade(skin, 0.8))
+    elif w == "club":
+        if frame == 5:
+            rect(d, hx, hy, min(15, hx + 3), hy + 1, wood)
+        else:
+            rect(d, hx, hy - 4, hx + 1, hy, wood); px(d, hx, hy + 1, shade(wood, 0.7))
     if look.get("shield", False):
         sx = bx - 2
         rect(d, sx, by + 4, sx + 1, by + 8, shade(col, 0.8)); px(d, sx, by + 6, light)

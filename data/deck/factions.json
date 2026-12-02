@@ -5,22 +5,59 @@
   "commander": "Alexander the Great",
   "units": [
    {
-    "name": "Companion Cavalry",
-    "arch": "heavy_cav",
-    "body": "mounted",
+    "name": "Macedonian Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
     "look": {
-     "weapon": "spear",
-     "shield": true,
-     "mount": true
+     "weapon": "fist"
     },
     "role": "front"
    },
    {
     "name": "Phalangites",
     "arch": "pike",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Macedonian Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Macedonian War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Companion Cavalry",
+    "arch": "heavy_cav",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
     },
     "role": "front"
    }
@@ -63,8 +100,21 @@
   "commander": "Julius Caesar",
   "units": [
    {
+    "name": "Roman Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Legionaries",
     "arch": "shield",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -73,8 +123,32 @@
     "role": "front"
    },
    {
+    "name": "Roman Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Roman War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Centurions",
     "arch": "elite",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -121,8 +195,21 @@
   "commander": "Leonidas I",
   "units": [
    {
+    "name": "Spartan Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Spartan Hoplites",
     "arch": "shield",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -133,11 +220,36 @@
    {
     "name": "Helot Skirmishers",
     "arch": "slinger",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sling"
     },
     "role": "back"
+   },
+   {
+    "name": "Spartan War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Spartan Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
    }
   ],
   "mechanic": "resilience",
@@ -178,21 +290,59 @@
   "commander": "Hannibal Barca",
   "units": [
    {
-    "name": "War Elephants",
-    "arch": "elephant",
-    "body": "elephant",
-    "look": {},
+    "name": "Carthaginian Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Carthaginian Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
     "role": "front"
    },
    {
     "name": "Numidian Cavalry",
     "arch": "horse_archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "bow",
      "mount": true
     },
     "role": "back"
+   },
+   {
+    "name": "Carthaginian War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "War Elephants",
+    "arch": "elephant",
+    "cat": "elite",
+    "sig": true,
+    "body": "elephant",
+    "look": {},
+    "role": "front"
    }
   ],
   "mechanic": "elephants",
@@ -233,20 +383,58 @@
   "commander": "Ramesses II",
   "units": [
    {
-    "name": "Chariots",
-    "arch": "chariot",
-    "body": "chariot",
-    "look": {},
+    "name": "Egyptian Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Egyptian Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
     "role": "front"
    },
    {
     "name": "Archers",
     "arch": "archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
     },
     "role": "back"
+   },
+   {
+    "name": "Egyptian War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Chariots",
+    "arch": "chariot",
+    "cat": "elite",
+    "sig": true,
+    "body": "chariot",
+    "look": {},
+    "role": "front"
    }
   ],
   "mechanic": "chariots",
@@ -287,8 +475,21 @@
   "commander": "Xerxes I",
   "units": [
    {
+    "name": "Achaemenid Persian Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Persian Immortals",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
@@ -299,11 +500,36 @@
    {
     "name": "Persian Archers",
     "arch": "archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
     },
     "role": "back"
+   },
+   {
+    "name": "Achaemenid Persian War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Achaemenid Persian Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
    }
   ],
   "mechanic": "immortals",
@@ -344,8 +570,33 @@
   "commander": "Qin Shi Huang",
   "units": [
    {
+    "name": "Qin Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Qin Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Crossbowmen",
     "arch": "crossbow",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
@@ -353,8 +604,21 @@
     "role": "back"
    },
    {
+    "name": "Qin War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Qin Chariots",
     "arch": "chariot",
+    "cat": "elite",
+    "sig": true,
     "body": "chariot",
     "look": {},
     "role": "front"
@@ -398,21 +662,58 @@
   "commander": "Ashurbanipal",
   "units": [
    {
-    "name": "Siege Engineers",
-    "arch": "siege",
-    "body": "siege",
-    "look": {},
-    "role": "back"
+    "name": "Neo-Assyrian Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
    },
    {
     "name": "Heavy Infantry",
     "arch": "shield",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
      "shield": true
     },
     "role": "front"
+   },
+   {
+    "name": "Neo-Assyrian Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Neo-Assyrian War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Siege Engineers",
+    "arch": "siege",
+    "cat": "elite",
+    "sig": true,
+    "body": "siege",
+    "look": {},
+    "role": "back"
    }
   ],
   "mechanic": "siege",
@@ -453,8 +754,21 @@
   "commander": "Nebuchadnezzar II",
   "units": [
    {
+    "name": "Neo-Babylonian Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Spearmen",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
@@ -465,11 +779,36 @@
    {
     "name": "Archers",
     "arch": "archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
     },
     "role": "back"
+   },
+   {
+    "name": "Neo-Babylonian War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Neo-Babylonian Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
    }
   ],
   "mechanic": "discipline",
@@ -510,8 +849,33 @@
   "commander": "Attila the Hun",
   "units": [
    {
+    "name": "Hunnic Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Hunnic Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Mounted Archers",
     "arch": "horse_archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "bow",
@@ -520,8 +884,21 @@
     "role": "back"
    },
    {
+    "name": "Hunnic War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Hunnic Lancers",
     "arch": "cavalry",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -568,20 +945,58 @@
   "commander": "Chandragupta Maurya",
   "units": [
    {
-    "name": "Armoured War Elephants",
-    "arch": "elephant",
-    "body": "elephant",
-    "look": {},
+    "name": "Mauryan Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mauryan Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
     "role": "front"
    },
    {
     "name": "Mauryan Archers",
     "arch": "archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
     },
     "role": "back"
+   },
+   {
+    "name": "Mauryan War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Armoured War Elephants",
+    "arch": "elephant",
+    "cat": "elite",
+    "sig": true,
+    "body": "elephant",
+    "look": {},
+    "role": "front"
    }
   ],
   "mechanic": "elephants",
@@ -622,8 +1037,21 @@
   "commander": "Pyrrhus",
   "units": [
    {
+    "name": "Epirus Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Pikemen",
     "arch": "pike",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
@@ -631,8 +1059,32 @@
     "role": "front"
    },
    {
+    "name": "Epirus Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Epirus War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "War Elephants",
     "arch": "elephant",
+    "cat": "elite",
+    "sig": true,
     "body": "elephant",
     "look": {},
     "role": "front"
@@ -676,22 +1128,59 @@
   "commander": "Antiochus III",
   "units": [
    {
-    "name": "Cataphracts",
-    "arch": "heavy_cav",
-    "body": "mounted",
+    "name": "Seleucid Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
     "look": {
-     "weapon": "spear",
-     "shield": true,
-     "mount": true
+     "weapon": "fist"
     },
     "role": "front"
    },
    {
     "name": "Phalangites",
     "arch": "pike",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Seleucid Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Seleucid War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Cataphracts",
+    "arch": "heavy_cav",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
     },
     "role": "front"
    }
@@ -736,6 +1225,8 @@
    {
     "name": "Celtic Warriors",
     "arch": "berserker",
+    "cat": "brawler",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "axe"
@@ -743,8 +1234,44 @@
     "role": "front"
    },
    {
+    "name": "Gallic Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Gallic Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Gallic War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Gallic Cavalry",
     "arch": "cavalry",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -791,23 +1318,60 @@
   "commander": "Belisarius",
   "units": [
    {
-    "name": "Bucellarii",
-    "arch": "heavy_cav",
-    "body": "mounted",
+    "name": "Eastern Roman Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
     "look": {
-     "weapon": "spear",
-     "shield": true,
-     "mount": true
+     "weapon": "fist"
     },
     "role": "front"
    },
    {
     "name": "Skutatoi",
     "arch": "shield",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
      "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Eastern Roman Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Eastern Roman War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Bucellarii",
+    "arch": "heavy_cav",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
     },
     "role": "front"
    }
@@ -850,8 +1414,33 @@
   "commander": "Genghis Khan",
   "units": [
    {
+    "name": "Mongol Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mongol Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Horse Archers",
     "arch": "horse_archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "bow",
@@ -860,8 +1449,21 @@
     "role": "back"
    },
    {
+    "name": "Mongol War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Kheshig",
     "arch": "heavy_cav",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -909,8 +1511,21 @@
   "commander": "Ivar the Boneless",
   "units": [
    {
+    "name": "Viking Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Norse Axemen",
     "arch": "axe",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "axe"
@@ -918,8 +1533,32 @@
     "role": "front"
    },
    {
+    "name": "Viking Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Viking War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Shield Warriors",
     "arch": "shield",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -966,8 +1605,33 @@
   "commander": "Henry V",
   "units": [
    {
+    "name": "English Medieval Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "English Medieval Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "English Longbowmen",
     "arch": "archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
@@ -975,8 +1639,21 @@
     "role": "back"
    },
    {
+    "name": "English Medieval War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Men-at-Arms",
     "arch": "elite",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -1023,24 +1700,62 @@
   "commander": "Joan of Arc",
   "units": [
    {
+    "name": "Men-at-Arms",
+    "arch": "elite",
+    "cat": "brawler",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "French Royal Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "French Royal Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "French Royal War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Knights",
     "arch": "knight",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "sword",
      "shield": true,
      "mount": true,
      "helm": "bucket"
-    },
-    "role": "front"
-   },
-   {
-    "name": "Men-at-Arms",
-    "arch": "elite",
-    "body": "soldier",
-    "look": {
-     "weapon": "sword",
-     "shield": true
     },
     "role": "front"
    }
@@ -1083,8 +1798,33 @@
   "commander": "Saladin",
   "units": [
    {
+    "name": "Ayyubid Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Ayyubid Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Mounted Archers",
     "arch": "horse_archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "bow",
@@ -1093,8 +1833,21 @@
     "role": "back"
    },
    {
+    "name": "Ayyubid War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Heavy Cavalry",
     "arch": "heavy_cav",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -1142,24 +1895,61 @@
   "commander": "Jacques de Molay",
   "units": [
    {
-    "name": "Templar Knights",
-    "arch": "knight",
-    "body": "mounted",
+    "name": "Knights Templar Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
     "look": {
-     "weapon": "sword",
-     "shield": true,
-     "mount": true,
-     "helm": "bucket"
+     "weapon": "fist"
     },
     "role": "front"
    },
    {
     "name": "Sergeants",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
      "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Knights Templar Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Knights Templar War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Templar Knights",
+    "arch": "knight",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "mount": true,
+     "helm": "bucket"
     },
     "role": "front"
    }
@@ -1202,23 +1992,60 @@
   "commander": "Frederick Barbarossa",
   "units": [
    {
-    "name": "Imperial Knights",
-    "arch": "knight",
-    "body": "mounted",
+    "name": "Holy Roman Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
     "look": {
-     "weapon": "sword",
-     "shield": true,
-     "mount": true,
-     "helm": "bucket"
+     "weapon": "fist"
     },
     "role": "front"
    },
    {
     "name": "Landsknechts",
     "arch": "pike",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Holy Roman Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Holy Roman War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Imperial Knights",
+    "arch": "knight",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "mount": true,
+     "helm": "bucket"
     },
     "role": "front"
    }
@@ -1261,8 +2088,55 @@
   "commander": "Ulrich von Jungingen",
   "units": [
    {
+    "name": "Teutonic Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Teutonic Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Crossbowmen",
+    "arch": "crossbow",
+    "cat": "ranged",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Teutonic War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Teutonic Knights",
     "arch": "knight",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "sword",
@@ -1271,15 +2145,6 @@
      "helm": "bucket"
     },
     "role": "front"
-   },
-   {
-    "name": "Crossbowmen",
-    "arch": "crossbow",
-    "body": "soldier",
-    "look": {
-     "weapon": "bow"
-    },
-    "role": "back"
    }
   ],
   "mechanic": "zeal",
@@ -1320,8 +2185,21 @@
   "commander": "Robert the Bruce",
   "units": [
    {
+    "name": "Highlanders",
+    "arch": "berserker",
+    "cat": "brawler",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   },
+   {
     "name": "Schiltron Spearmen",
     "arch": "pike",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
@@ -1329,11 +2207,36 @@
     "role": "front"
    },
    {
-    "name": "Highlanders",
-    "arch": "berserker",
+    "name": "Scottish Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
     "body": "soldier",
     "look": {
-     "weapon": "axe"
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Scottish War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Scottish Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
     },
     "role": "front"
    }
@@ -1376,8 +2279,56 @@
   "commander": "Timur",
   "units": [
    {
+    "name": "Timurid Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Timurid Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mounted Archers",
+    "arch": "horse_archer",
+    "cat": "ranged",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "bow",
+     "mount": true
+    },
+    "role": "back"
+   },
+   {
+    "name": "Timurid War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Armoured Cavalry",
     "arch": "heavy_cav",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -1385,16 +2336,6 @@
      "mount": true
     },
     "role": "front"
-   },
-   {
-    "name": "Mounted Archers",
-    "arch": "horse_archer",
-    "body": "mounted",
-    "look": {
-     "weapon": "bow",
-     "mount": true
-    },
-    "role": "back"
    }
   ],
   "mechanic": "terror",
@@ -1435,8 +2376,56 @@
   "commander": "Baybars",
   "units": [
    {
+    "name": "Mamluk Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mamluk Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mamluk Archers",
+    "arch": "horse_archer",
+    "cat": "ranged",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "bow",
+     "mount": true
+    },
+    "role": "back"
+   },
+   {
+    "name": "Mamluk War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Elite Mamluk Cavalry",
     "arch": "heavy_cav",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -1444,16 +2433,6 @@
      "mount": true
     },
     "role": "front"
-   },
-   {
-    "name": "Mamluk Archers",
-    "arch": "horse_archer",
-    "body": "mounted",
-    "look": {
-     "weapon": "bow",
-     "mount": true
-    },
-    "role": "back"
    }
   ],
   "mechanic": "horsebow",
@@ -1494,8 +2473,21 @@
   "commander": "Matthias Corvinus",
   "units": [
    {
-    "name": "Mercenaries",
-    "arch": "elite",
+    "name": "Hungarian Black Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Armoured Infantry",
+    "arch": "shield",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -1504,8 +2496,32 @@
     "role": "front"
    },
    {
-    "name": "Armoured Infantry",
-    "arch": "shield",
+    "name": "Hungarian Black Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Hungarian Black War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Mercenaries",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -1552,20 +2568,57 @@
   "commander": "Jayavarman VII",
   "units": [
    {
-    "name": "War Elephants",
-    "arch": "elephant",
-    "body": "elephant",
-    "look": {},
+    "name": "Khmer Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
     "role": "front"
    },
    {
     "name": "Khmer Infantry",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
      "shield": true
     },
+    "role": "front"
+   },
+   {
+    "name": "Khmer Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Khmer War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "War Elephants",
+    "arch": "elephant",
+    "cat": "elite",
+    "sig": true,
+    "body": "elephant",
+    "look": {},
     "role": "front"
    }
   ],
@@ -1607,23 +2660,61 @@
   "commander": "Mansa Musa",
   "units": [
    {
-    "name": "Mande Cavalry",
-    "arch": "cavalry",
-    "body": "mounted",
+    "name": "Mali Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mali Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
     "look": {
      "weapon": "spear",
-     "mount": true
+     "shield": true
     },
     "role": "front"
    },
    {
     "name": "Archers",
     "arch": "archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
     },
     "role": "back"
+   },
+   {
+    "name": "Mali War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Mande Cavalry",
+    "arch": "cavalry",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
+    },
+    "role": "front"
    }
   ],
   "mechanic": "mercenary",
@@ -1664,8 +2755,33 @@
   "commander": "Mehmed II",
   "units": [
    {
+    "name": "Ottoman Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Ottoman Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Janissaries",
     "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "gun"
@@ -1673,8 +2789,21 @@
     "role": "back"
    },
    {
+    "name": "Ottoman War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Siege Artillery",
     "arch": "cannon",
+    "cat": "elite",
+    "sig": true,
     "body": "cannon",
     "look": {},
     "role": "back"
@@ -1718,8 +2847,33 @@
   "commander": "Oda Nobunaga",
   "units": [
    {
+    "name": "Oda Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Oda Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Matchlock Ashigaru",
     "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "gun"
@@ -1727,8 +2881,21 @@
     "role": "back"
    },
    {
+    "name": "Oda War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Samurai",
     "arch": "elite",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -1775,21 +2942,58 @@
   "commander": "Takeda Shingen",
   "units": [
    {
-    "name": "Samurai Cavalry",
-    "arch": "cavalry",
-    "body": "mounted",
+    "name": "Takeda Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
     "look": {
-     "weapon": "spear",
-     "mount": true
+     "weapon": "fist"
     },
     "role": "front"
    },
    {
     "name": "Ashigaru Spears",
     "arch": "pike",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Takeda Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Takeda War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Samurai Cavalry",
+    "arch": "cavalry",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
     },
     "role": "front"
    }
@@ -1832,11 +3036,24 @@
   "commander": "Tokugawa Ieyasu",
   "units": [
    {
-    "name": "Samurai",
-    "arch": "elite",
+    "name": "Tokugawa Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
     "body": "soldier",
     "look": {
-     "weapon": "sword",
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Tokugawa Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
      "shield": true
     },
     "role": "front"
@@ -1844,11 +3061,36 @@
    {
     "name": "Matchlock Infantry",
     "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "gun"
     },
     "role": "back"
+   },
+   {
+    "name": "Tokugawa War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Samurai",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
    }
   ],
   "mechanic": "discipline",
@@ -1889,8 +3131,21 @@
   "commander": "Qi Jiguang",
   "units": [
    {
+    "name": "Ming Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Mandarin Duck Spearmen",
     "arch": "pike",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
@@ -1900,11 +3155,36 @@
    {
     "name": "Gunpowder Infantry",
     "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "gun"
     },
     "role": "back"
+   },
+   {
+    "name": "Ming War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Ming Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
    }
   ],
   "mechanic": "pikeshot",
@@ -1945,11 +3225,24 @@
   "commander": "Liu Bei",
   "units": [
    {
-    "name": "Elite Infantry",
-    "arch": "elite",
+    "name": "Shu Han Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
     "body": "soldier",
     "look": {
-     "weapon": "sword",
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Shu Han Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
      "shield": true
     },
     "role": "front"
@@ -1957,11 +3250,36 @@
    {
     "name": "Repeating Crossbowmen",
     "arch": "crossbow",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
     },
     "role": "back"
+   },
+   {
+    "name": "Shu Han War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Elite Infantry",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
    }
   ],
   "mechanic": "drill",
@@ -2002,23 +3320,60 @@
   "commander": "Cao Cao",
   "units": [
    {
-    "name": "Tiger Leopard Cavalry",
-    "arch": "heavy_cav",
-    "body": "mounted",
+    "name": "Cao Wei Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
     "look": {
-     "weapon": "spear",
-     "shield": true,
-     "mount": true
+     "weapon": "fist"
     },
     "role": "front"
    },
    {
     "name": "Spearmen",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
      "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Cao Wei Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Cao Wei War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Tiger Leopard Cavalry",
+    "arch": "heavy_cav",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
     },
     "role": "front"
    }
@@ -2061,8 +3416,32 @@
   "commander": "Yi Sun-sin",
   "units": [
    {
+    "name": "Joseon Korea Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Naval Marines",
+    "arch": "naval",
+    "cat": "reach",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
     "name": "Archers",
     "arch": "archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
@@ -2070,11 +3449,25 @@
     "role": "back"
    },
    {
-    "name": "Naval Marines",
-    "arch": "naval",
+    "name": "Joseon Korea War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
     "body": "soldier",
     "look": {
-     "weapon": "spear"
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Joseon Korea Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
     },
     "role": "front"
    }
@@ -2117,20 +3510,58 @@
   "commander": "Akbar the Great",
   "units": [
    {
-    "name": "War Elephants",
-    "arch": "elephant",
-    "body": "elephant",
-    "look": {},
-    "role": "front"
-   },
-   {
     "name": "Mughal Cavalry",
     "arch": "cavalry",
+    "cat": "brawler",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
      "mount": true
     },
+    "role": "front"
+   },
+   {
+    "name": "Mughal Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mughal Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Mughal War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "War Elephants",
+    "arch": "elephant",
+    "cat": "elite",
+    "sig": true,
+    "body": "elephant",
+    "look": {},
     "role": "front"
    }
   ],
@@ -2172,21 +3603,59 @@
   "commander": "Moctezuma II",
   "units": [
    {
-    "name": "Jaguar Warriors",
-    "arch": "elite",
+    "name": "Eagle Warriors",
+    "arch": "berserker",
+    "cat": "brawler",
+    "sig": true,
     "body": "soldier",
     "look": {
-     "weapon": "sword",
+     "weapon": "axe"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Aztec Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
      "shield": true
     },
     "role": "front"
    },
    {
-    "name": "Eagle Warriors",
-    "arch": "berserker",
+    "name": "Aztec Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
     "body": "soldier",
     "look": {
-     "weapon": "axe"
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Aztec War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Jaguar Warriors",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
     },
     "role": "front"
    }
@@ -2229,8 +3698,33 @@
   "commander": "Pachacuti",
   "units": [
    {
+    "name": "Inca Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mace Warriors",
+    "arch": "infantry",
+    "cat": "reach",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Slingers",
     "arch": "slinger",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sling"
@@ -2238,8 +3732,21 @@
     "role": "back"
    },
    {
-    "name": "Mace Warriors",
-    "arch": "infantry",
+    "name": "Inca War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Inca Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -2286,20 +3793,57 @@
   "commander": "Bayinnaung",
   "units": [
    {
-    "name": "War Elephants",
-    "arch": "elephant",
-    "body": "elephant",
-    "look": {},
+    "name": "Burmese Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
     "role": "front"
    },
    {
     "name": "Royal Infantry",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
      "shield": true
     },
+    "role": "front"
+   },
+   {
+    "name": "Burmese Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Burmese War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "War Elephants",
+    "arch": "elephant",
+    "cat": "elite",
+    "sig": true,
+    "body": "elephant",
+    "look": {},
     "role": "front"
    }
   ],
@@ -2341,20 +3885,57 @@
   "commander": "Naresuan",
   "units": [
    {
-    "name": "Elephant Cavalry",
-    "arch": "elephant",
-    "body": "elephant",
-    "look": {},
+    "name": "Siamese Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
     "role": "front"
    },
    {
     "name": "Swordsmen",
     "arch": "infantry",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
      "shield": true
     },
+    "role": "front"
+   },
+   {
+    "name": "Siamese Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Siamese War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Elephant Cavalry",
+    "arch": "elephant",
+    "cat": "elite",
+    "sig": true,
+    "body": "elephant",
+    "look": {},
     "role": "front"
    }
   ],
@@ -2396,8 +3977,55 @@
   "commander": "John III Sobieski",
   "units": [
    {
+    "name": "Polish-Lithuanian Commonwealth Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Polish-Lithuanian Commonwealth Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Haiduks",
+    "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Polish-Lithuanian Commonwealth War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Winged Hussars",
     "arch": "knight",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "sword",
@@ -2406,15 +4034,6 @@
      "helm": "bucket"
     },
     "role": "front"
-   },
-   {
-    "name": "Haiduks",
-    "arch": "gunner",
-    "body": "soldier",
-    "look": {
-     "weapon": "gun"
-    },
-    "role": "back"
    }
   ],
   "mechanic": "hussar",
@@ -2455,8 +4074,21 @@
   "commander": "Duke of Alba",
   "units": [
    {
+    "name": "Spanish Tercios Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Pikemen",
     "arch": "pike",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
@@ -2466,11 +4098,36 @@
    {
     "name": "Arquebusiers",
     "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "gun"
     },
     "role": "back"
+   },
+   {
+    "name": "Spanish Tercios War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Spanish Tercios Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
    }
   ],
   "mechanic": "pikeshot",
@@ -2511,8 +4168,33 @@
   "commander": "Gustavus Adolphus",
   "units": [
    {
+    "name": "Swedish Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Swedish Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Musketeers",
     "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "gun"
@@ -2520,8 +4202,21 @@
     "role": "back"
    },
    {
+    "name": "Swedish War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Mobile Artillery",
     "arch": "cannon",
+    "cat": "elite",
+    "sig": true,
     "body": "cannon",
     "look": {},
     "role": "back"
@@ -2565,8 +4260,33 @@
   "commander": "Frederick the Great",
   "units": [
    {
+    "name": "Prussian Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Line Infantry",
+    "arch": "infantry",
+    "cat": "reach",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Grenadiers",
     "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "gun"
@@ -2574,8 +4294,21 @@
     "role": "back"
    },
    {
-    "name": "Line Infantry",
-    "arch": "infantry",
+    "name": "Prussian War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Prussian Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -2622,24 +4355,10 @@
   "commander": "Napoleon Bonaparte",
   "units": [
    {
-    "name": "Imperial Guard",
-    "arch": "gunner",
-    "body": "soldier",
-    "look": {
-     "weapon": "gun"
-    },
-    "role": "back"
-   },
-   {
-    "name": "Grand Battery",
-    "arch": "cannon",
-    "body": "cannon",
-    "look": {},
-    "role": "back"
-   },
-   {
     "name": "Cuirassiers",
     "arch": "heavy_cav",
+    "cat": "brawler",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -2647,6 +4366,49 @@
      "mount": true
     },
     "role": "front"
+   },
+   {
+    "name": "French Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Imperial Guard",
+    "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "French War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Grand Battery",
+    "arch": "cannon",
+    "cat": "elite",
+    "sig": true,
+    "body": "cannon",
+    "look": {},
+    "role": "back"
    }
   ],
   "mechanic": "artillery",
@@ -2687,8 +4449,33 @@
   "commander": "Duke of Wellington",
   "units": [
    {
+    "name": "British Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "British Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Redcoats",
     "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "gun"
@@ -2696,8 +4483,21 @@
     "role": "back"
    },
    {
+    "name": "British War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Riflemen",
     "arch": "archer",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
@@ -2743,8 +4543,21 @@
   "commander": "Shaka Zulu",
   "units": [
    {
+    "name": "Young Regiments",
+    "arch": "berserker",
+    "cat": "brawler",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   },
+   {
     "name": "Impi Warriors",
     "arch": "shield",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -2753,11 +4566,36 @@
     "role": "front"
    },
    {
-    "name": "Young Regiments",
-    "arch": "berserker",
+    "name": "Zulu Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
     "body": "soldier",
     "look": {
-     "weapon": "axe"
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Zulu War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Zulu Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
     },
     "role": "front"
    }
@@ -2800,19 +4638,56 @@
   "commander": "Jan Zizka",
   "units": [
    {
-    "name": "War Wagons",
-    "arch": "wagon",
-    "body": "wagon",
-    "look": {},
+    "name": "Hussite Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
     "role": "front"
    },
    {
     "name": "Flail Infantry",
     "arch": "flail",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "axe"
     },
+    "role": "front"
+   },
+   {
+    "name": "Hussite Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Hussite War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "War Wagons",
+    "arch": "wagon",
+    "cat": "elite",
+    "sig": true,
+    "body": "wagon",
+    "look": {},
     "role": "front"
    }
   ],
@@ -2856,6 +4731,8 @@
    {
     "name": "Club Warriors",
     "arch": "club",
+    "cat": "brawler",
+    "sig": true,
     "body": "caveman",
     "look": {
      "weapon": "club"
@@ -2863,13 +4740,46 @@
     "role": "front"
    },
    {
+    "name": "Neanderthal Spear Band",
+    "arch": "cave_spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
     "name": "Hunters",
     "arch": "hunter",
+    "cat": "ranged",
+    "sig": true,
     "body": "caveman",
     "look": {
      "weapon": "spear"
     },
     "role": "back"
+   },
+   {
+    "name": "Neanderthal Shaman",
+    "arch": "shaman",
+    "cat": "support",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Neanderthal Cave Bear",
+    "arch": "bear",
+    "cat": "elite",
+    "sig": false,
+    "body": "bear",
+    "look": {},
+    "role": "front"
    }
   ],
   "mechanic": "packhunt",
@@ -2910,20 +4820,57 @@
   "commander": "The Mammoth King",
   "units": [
    {
-    "name": "Mammoths",
-    "arch": "mammoth",
-    "body": "mammoth",
-    "look": {},
+    "name": "Mammoth Dominion Bruisers",
+    "arch": "cave_fist",
+    "cat": "brawler",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Mammoth Dominion Spear Band",
+    "arch": "cave_spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
     "role": "front"
    },
    {
     "name": "Mammoth Riders",
     "arch": "hunter",
+    "cat": "ranged",
+    "sig": true,
     "body": "caveman",
     "look": {
      "weapon": "spear"
     },
     "role": "back"
+   },
+   {
+    "name": "Mammoth Dominion Shaman",
+    "arch": "shaman",
+    "cat": "support",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Mammoths",
+    "arch": "mammoth",
+    "cat": "elite",
+    "sig": true,
+    "body": "mammoth",
+    "look": {},
+    "role": "front"
    }
   ],
   "mechanic": "knockback",
@@ -2966,18 +4913,53 @@
    {
     "name": "Sabretooth Tigers",
     "arch": "sabretooth",
+    "cat": "brawler",
+    "sig": true,
     "body": "cat",
     "look": {},
     "role": "front"
    },
    {
+    "name": "Sabretooth Spear Band",
+    "arch": "cave_spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
     "name": "Tribal Hunters",
     "arch": "hunter",
+    "cat": "ranged",
+    "sig": true,
     "body": "caveman",
     "look": {
      "weapon": "spear"
     },
     "role": "back"
+   },
+   {
+    "name": "Sabretooth Shaman",
+    "arch": "shaman",
+    "cat": "support",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Sabretooth Cave Bear",
+    "arch": "bear",
+    "cat": "elite",
+    "sig": false,
+    "body": "bear",
+    "look": {},
+    "role": "front"
    }
   ],
   "mechanic": "packhunt",
@@ -3018,16 +5000,53 @@
   "commander": "Tyrannosaurus Rex",
   "units": [
    {
-    "name": "Tyrannosaurs",
-    "arch": "trex",
-    "body": "trex",
+    "name": "Velociraptors",
+    "arch": "raptor",
+    "cat": "brawler",
+    "sig": true,
+    "body": "raptor",
     "look": {},
     "role": "front"
    },
    {
-    "name": "Velociraptors",
-    "arch": "raptor",
-    "body": "raptor",
+    "name": "Cretaceous Spear Band",
+    "arch": "cave_spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Cretaceous Stone Hunters",
+    "arch": "hunter",
+    "cat": "ranged",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Cretaceous Shaman",
+    "arch": "shaman",
+    "cat": "support",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Tyrannosaurs",
+    "arch": "trex",
+    "cat": "elite",
+    "sig": true,
+    "body": "trex",
     "look": {},
     "role": "front"
    }
@@ -3070,16 +5089,53 @@
   "commander": "The Ancient Titan",
   "units": [
    {
-    "name": "Brachiosaurs",
-    "arch": "sauropod",
-    "body": "sauropod",
+    "name": "Stegosaurs",
+    "arch": "stego",
+    "cat": "brawler",
+    "sig": true,
+    "body": "stego",
     "look": {},
     "role": "front"
    },
    {
-    "name": "Stegosaurs",
-    "arch": "stego",
-    "body": "stego",
+    "name": "Jurassic Colossus Spear Band",
+    "arch": "cave_spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Jurassic Colossus Stone Hunters",
+    "arch": "hunter",
+    "cat": "ranged",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Jurassic Colossus Shaman",
+    "arch": "shaman",
+    "cat": "support",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Brachiosaurs",
+    "arch": "sauropod",
+    "cat": "elite",
+    "sig": true,
+    "body": "sauropod",
     "look": {},
     "role": "front"
    }
@@ -3124,13 +5180,50 @@
    {
     "name": "Pack Hunters",
     "arch": "raptor",
+    "cat": "brawler",
+    "sig": true,
     "body": "raptor",
     "look": {},
     "role": "front"
    },
    {
+    "name": "Raptor Swarm Spear Band",
+    "arch": "cave_spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Raptor Swarm Stone Hunters",
+    "arch": "hunter",
+    "cat": "ranged",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Raptor Swarm Shaman",
+    "arch": "shaman",
+    "cat": "support",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   },
+   {
     "name": "Swift Stalkers",
     "arch": "raptor",
+    "cat": "elite",
+    "sig": true,
     "body": "raptor",
     "look": {},
     "role": "front"
@@ -3174,16 +5267,53 @@
   "commander": "Ironhorn",
   "units": [
    {
-    "name": "Triceratops",
-    "arch": "trike",
-    "body": "trike",
+    "name": "Ankylosaurs",
+    "arch": "ankylo",
+    "cat": "brawler",
+    "sig": true,
+    "body": "ankylo",
     "look": {},
     "role": "front"
    },
    {
-    "name": "Ankylosaurs",
-    "arch": "ankylo",
-    "body": "ankylo",
+    "name": "Ceratopsian Guard Spear Band",
+    "arch": "cave_spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Ceratopsian Guard Stone Hunters",
+    "arch": "hunter",
+    "cat": "ranged",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Ceratopsian Guard Shaman",
+    "arch": "shaman",
+    "cat": "support",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Triceratops",
+    "arch": "trike",
+    "cat": "elite",
+    "sig": true,
+    "body": "trike",
     "look": {},
     "role": "front"
    }
@@ -3228,13 +5358,50 @@
    {
     "name": "Giant Arthropods",
     "arch": "arthropod",
+    "cat": "brawler",
+    "sig": true,
     "body": "bug",
     "look": {},
     "role": "front"
    },
    {
+    "name": "Primordial Swarm Spear Band",
+    "arch": "cave_spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Primordial Swarm Stone Hunters",
+    "arch": "hunter",
+    "cat": "ranged",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Primordial Swarm Shaman",
+    "arch": "shaman",
+    "cat": "support",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   },
+   {
     "name": "Chitin Stalkers",
     "arch": "arthropod",
+    "cat": "elite",
+    "sig": true,
     "body": "bug",
     "look": {},
     "role": "front"
@@ -3278,16 +5445,53 @@
   "commander": "The Frost Chieftain",
   "units": [
    {
-    "name": "Woolly Rhinoceroses",
-    "arch": "rhino",
-    "body": "rhino",
+    "name": "Cave Bears",
+    "arch": "bear",
+    "cat": "brawler",
+    "sig": true,
+    "body": "bear",
     "look": {},
     "role": "front"
    },
    {
-    "name": "Cave Bears",
-    "arch": "bear",
-    "body": "bear",
+    "name": "Ice Spear Band",
+    "arch": "cave_spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Ice Stone Hunters",
+    "arch": "hunter",
+    "cat": "ranged",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Ice Shaman",
+    "arch": "shaman",
+    "cat": "support",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Woolly Rhinoceroses",
+    "arch": "rhino",
+    "cat": "elite",
+    "sig": true,
+    "body": "rhino",
     "look": {},
     "role": "front"
    }
@@ -3330,8 +5534,21 @@
   "commander": "The Copper King",
   "units": [
    {
+    "name": "Bronze Age Bruisers",
+    "arch": "cave_fist",
+    "cat": "brawler",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Primitive Spearmen",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
@@ -3342,11 +5559,33 @@
    {
     "name": "Slingers",
     "arch": "slinger",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sling"
     },
     "role": "back"
+   },
+   {
+    "name": "Bronze Age Shaman",
+    "arch": "shaman",
+    "cat": "support",
+    "sig": false,
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Bronze Age Cave Bear",
+    "arch": "bear",
+    "cat": "elite",
+    "sig": false,
+    "body": "bear",
+    "look": {},
+    "role": "front"
    }
   ],
   "mechanic": "slings",
@@ -3387,8 +5626,33 @@
   "commander": "Piye",
   "units": [
    {
+    "name": "Kush Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Kush Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Nubian Archers",
     "arch": "archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
@@ -3396,8 +5660,21 @@
     "role": "back"
    },
    {
+    "name": "Kush War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Chariots",
     "arch": "chariot",
+    "cat": "elite",
+    "sig": true,
     "body": "chariot",
     "look": {},
     "role": "front"
@@ -3441,8 +5718,21 @@
   "commander": "Sargon of Akkad",
   "units": [
    {
+    "name": "Sumerian Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Spear Formations",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
@@ -3451,8 +5741,32 @@
     "role": "front"
    },
    {
+    "name": "Sumerian Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Sumerian War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "War Carts",
     "arch": "chariot",
+    "cat": "elite",
+    "sig": true,
     "body": "chariot",
     "look": {},
     "role": "front"
@@ -3496,20 +5810,57 @@
   "commander": "Muwatalli II",
   "units": [
    {
-    "name": "Heavy Chariots",
-    "arch": "chariot",
-    "body": "chariot",
-    "look": {},
+    "name": "Hittite Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
     "role": "front"
    },
    {
     "name": "Hittite Spearmen",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
      "shield": true
     },
+    "role": "front"
+   },
+   {
+    "name": "Hittite Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Hittite War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Heavy Chariots",
+    "arch": "chariot",
+    "cat": "elite",
+    "sig": true,
+    "body": "chariot",
+    "look": {},
     "role": "front"
    }
   ],
@@ -3551,8 +5902,21 @@
   "commander": "Songtsen Gampo",
   "units": [
    {
+    "name": "Tibetan Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Mountain Infantry",
     "arch": "infantry",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -3561,8 +5925,32 @@
     "role": "front"
    },
    {
+    "name": "Tibetan Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Tibetan War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Tibetan Cavalry",
     "arch": "cavalry",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -3609,8 +5997,55 @@
   "commander": "Huo Qubing",
   "units": [
    {
+    "name": "Han Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Han Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Han Crossbowmen",
+    "arch": "crossbow",
+    "cat": "ranged",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Han War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Elite Cavalry",
     "arch": "heavy_cav",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -3618,15 +6053,6 @@
      "mount": true
     },
     "role": "front"
-   },
-   {
-    "name": "Han Crossbowmen",
-    "arch": "crossbow",
-    "body": "soldier",
-    "look": {
-     "weapon": "bow"
-    },
-    "role": "back"
    }
   ],
   "mechanic": "mobility",
@@ -3667,8 +6093,33 @@
   "commander": "Emperor Taizong",
   "units": [
    {
+    "name": "Tang Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Heavy Infantry",
+    "arch": "shield",
+    "cat": "reach",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Mounted Archers",
     "arch": "horse_archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "bow",
@@ -3677,8 +6128,21 @@
     "role": "back"
    },
    {
-    "name": "Heavy Infantry",
-    "arch": "shield",
+    "name": "Tang War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Tang Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -3725,8 +6189,55 @@
   "commander": "Gwanggaeto the Great",
   "units": [
    {
+    "name": "Goguryeo Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Goguryeo Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Archers",
+    "arch": "archer",
+    "cat": "ranged",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Goguryeo War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Armoured Cavalry",
     "arch": "heavy_cav",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -3734,15 +6245,6 @@
      "mount": true
     },
     "role": "front"
-   },
-   {
-    "name": "Archers",
-    "arch": "archer",
-    "body": "soldier",
-    "look": {
-     "weapon": "bow"
-    },
-    "role": "back"
    }
   ],
   "mechanic": "chivalry",
@@ -3783,20 +6285,57 @@
   "commander": "Rajendra Chola I",
   "units": [
    {
-    "name": "Elephant Corps",
-    "arch": "elephant",
-    "body": "elephant",
-    "look": {},
+    "name": "Chola Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
     "role": "front"
    },
    {
     "name": "Swordsmen",
     "arch": "infantry",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
      "shield": true
     },
+    "role": "front"
+   },
+   {
+    "name": "Chola Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Chola War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Elephant Corps",
+    "arch": "elephant",
+    "cat": "elite",
+    "sig": true,
+    "body": "elephant",
+    "look": {},
     "role": "front"
    }
   ],
@@ -3838,22 +6377,59 @@
   "commander": "Shivaji",
   "units": [
    {
-    "name": "Light Cavalry",
-    "arch": "cavalry",
-    "body": "mounted",
+    "name": "Maratha Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
     "look": {
-     "weapon": "spear",
-     "mount": true
+     "weapon": "fist"
     },
     "role": "front"
    },
    {
     "name": "Guerrilla Infantry",
     "arch": "infantry",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
      "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Maratha Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Maratha War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Light Cavalry",
+    "arch": "cavalry",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
     },
     "role": "front"
    }
@@ -3896,21 +6472,59 @@
   "commander": "Ranjit Singh",
   "units": [
    {
+    "name": "Artillery",
+    "arch": "cannon",
+    "cat": "brawler",
+    "sig": true,
+    "body": "cannon",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Sikh Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Sikh Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Sikh War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Khalsa Infantry",
     "arch": "elite",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
      "shield": true
     },
     "role": "front"
-   },
-   {
-    "name": "Artillery",
-    "arch": "cannon",
-    "body": "cannon",
-    "look": {},
-    "role": "back"
    }
   ],
   "mechanic": "zeal",
@@ -3953,6 +6567,8 @@
    {
     "name": "Kukri Warriors",
     "arch": "berserker",
+    "cat": "brawler",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "axe"
@@ -3962,6 +6578,42 @@
    {
     "name": "Mountain Infantry",
     "arch": "infantry",
+    "cat": "reach",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Gurkha Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Gurkha War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Gurkha Champions",
+    "arch": "elite",
+    "cat": "elite",
+    "sig": false,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -4008,8 +6660,21 @@
   "commander": "Tran Hung Dao",
   "units": [
    {
+    "name": "Vietnamese Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Spearmen",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
@@ -4018,8 +6683,32 @@
     "role": "front"
    },
    {
+    "name": "Vietnamese Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Vietnamese War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Ambush Infantry",
     "arch": "infantry",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -4066,8 +6755,21 @@
   "commander": "Gajah Mada",
   "units": [
    {
+    "name": "Majapahit Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Javanese Infantry",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
@@ -4076,8 +6778,32 @@
     "role": "front"
    },
    {
+    "name": "Majapahit Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Majapahit War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Naval Warriors",
     "arch": "naval",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
@@ -4123,8 +6849,33 @@
   "commander": "Menelik II",
   "units": [
    {
+    "name": "Ethiopian Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Ethiopian Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Riflemen",
     "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "gun"
@@ -4132,8 +6883,21 @@
     "role": "back"
    },
    {
+    "name": "Ethiopian War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Cavalry",
     "arch": "cavalry",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -4180,21 +6944,58 @@
   "commander": "Sunni Ali",
   "units": [
    {
-    "name": "Cavalry",
-    "arch": "cavalry",
-    "body": "mounted",
+    "name": "Songhai Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
     "look": {
-     "weapon": "spear",
-     "mount": true
+     "weapon": "fist"
     },
     "role": "front"
    },
    {
     "name": "River Warriors",
     "arch": "naval",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Songhai Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Songhai War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Cavalry",
+    "arch": "cavalry",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "mount": true
     },
     "role": "front"
    }
@@ -4237,8 +7038,33 @@
   "commander": "Quanah Parker",
   "units": [
    {
+    "name": "Comanche Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Comanche Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Mounted Warriors",
     "arch": "horse_archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "bow",
@@ -4247,8 +7073,21 @@
     "role": "back"
    },
    {
+    "name": "Comanche War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Lancers",
     "arch": "cavalry",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -4295,8 +7134,21 @@
   "commander": "Lautaro",
   "units": [
    {
+    "name": "Mapuche Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Spearmen",
     "arch": "pike",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
@@ -4304,8 +7156,32 @@
     "role": "front"
    },
    {
+    "name": "Mapuche Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Mapuche War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Cavalry",
     "arch": "cavalry",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "spear",
@@ -4352,8 +7228,33 @@
   "commander": "Alexander Suvorov",
   "units": [
    {
+    "name": "Russian Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Russian Spearmen",
+    "arch": "spear",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
     "name": "Grenadiers",
     "arch": "gunner",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "gun"
@@ -4361,8 +7262,21 @@
     "role": "back"
    },
    {
+    "name": "Russian War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Cossacks",
     "arch": "horse_archer",
+    "cat": "elite",
+    "sig": true,
     "body": "mounted",
     "look": {
      "weapon": "bow",
@@ -4409,23 +7323,60 @@
   "commander": "Vlad the Impaler",
   "units": [
    {
-    "name": "Heavy Cavalry",
-    "arch": "heavy_cav",
-    "body": "mounted",
+    "name": "Romanian Wallachia Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
     "look": {
-     "weapon": "spear",
-     "shield": true,
-     "mount": true
+     "weapon": "fist"
     },
     "role": "front"
    },
    {
     "name": "Ambush Infantry",
     "arch": "infantry",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
      "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Romanian Wallachia Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Romanian Wallachia War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Heavy Cavalry",
+    "arch": "heavy_cav",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "spear",
+     "shield": true,
+     "mount": true
     },
     "role": "front"
    }
@@ -4468,8 +7419,21 @@
   "commander": "Hans Waldmann",
   "units": [
    {
+    "name": "Swiss Brawlers",
+    "arch": "brawler",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Pikemen",
     "arch": "pike",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear"
@@ -4477,8 +7441,32 @@
     "role": "front"
    },
    {
+    "name": "Swiss Skirmishers",
+    "arch": "slinger",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sling"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Swiss War Drummers",
+    "arch": "drummer",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   },
+   {
     "name": "Halberdiers",
     "arch": "flail",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "axe"
@@ -4524,21 +7512,61 @@
   "commander": "Zeus",
   "units": [
    {
-    "name": "Cyclopes",
-    "arch": "cyclops",
-    "body": "giant",
-    "look": {},
+    "name": "Olympian Beastmen",
+    "arch": "beastman",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "axe",
+     "helm": "horn"
+    },
     "role": "front"
    },
    {
     "name": "Divine Warriors",
     "arch": "divine",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
      "shield": true,
      "helm": "halo"
     },
+    "role": "front"
+   },
+   {
+    "name": "Olympian Sorcerers",
+    "arch": "mage",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "hood"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Olympian Oracle",
+    "arch": "oracle",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "halo"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Cyclopes",
+    "arch": "cyclops",
+    "cat": "elite",
+    "sig": true,
+    "body": "giant",
+    "look": {},
     "role": "front"
    }
   ],
@@ -4580,19 +7608,57 @@
   "commander": "Odin",
   "units": [
    {
+    "name": "Einherjar",
+    "arch": "berserker",
+    "cat": "brawler",
+    "sig": true,
+    "body": "soldier",
+    "look": {
+     "weapon": "axe"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Asgard Guardians",
+    "arch": "divine",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "helm": "halo"
+    },
+    "role": "front"
+   },
+   {
     "name": "Valkyries",
     "arch": "valkyrie",
+    "cat": "ranged",
+    "sig": true,
     "body": "flyer",
     "look": {},
     "role": "back"
    },
    {
-    "name": "Einherjar",
-    "arch": "berserker",
+    "name": "Asgard Oracle",
+    "arch": "oracle",
+    "cat": "support",
+    "sig": false,
     "body": "soldier",
     "look": {
-     "weapon": "axe"
+     "weapon": "staff",
+     "helm": "halo"
     },
+    "role": "back"
+   },
+   {
+    "name": "Asgard Giant",
+    "arch": "cyclops",
+    "cat": "elite",
+    "sig": false,
+    "body": "giant",
+    "look": {},
     "role": "front"
    }
   ],
@@ -4636,6 +7702,8 @@
    {
     "name": "Jackal Guardians",
     "arch": "jackal",
+    "cat": "brawler",
+    "sig": true,
     "body": "jackal",
     "look": {},
     "role": "front"
@@ -4643,11 +7711,46 @@
    {
     "name": "Mummies",
     "arch": "undead",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
      "helm": "skull"
     },
+    "role": "front"
+   },
+   {
+    "name": "Egyptian Underworld Sorcerers",
+    "arch": "mage",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "hood"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Egyptian Underworld Oracle",
+    "arch": "oracle",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "halo"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Egyptian Underworld Giant",
+    "arch": "cyclops",
+    "cat": "elite",
+    "sig": false,
+    "body": "giant",
+    "look": {},
     "role": "front"
    }
   ],
@@ -4689,20 +7792,61 @@
   "commander": "Hector",
   "units": [
    {
+    "name": "Chariots",
+    "arch": "chariot",
+    "cat": "brawler",
+    "sig": true,
+    "body": "chariot",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Trojan Guardians",
+    "arch": "divine",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "helm": "halo"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Trojan Sorcerers",
+    "arch": "mage",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "hood"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Trojan Oracle",
+    "arch": "oracle",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "halo"
+    },
+    "role": "back"
+   },
+   {
     "name": "Trojan Champions",
     "arch": "elite",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
      "shield": true
     },
-    "role": "front"
-   },
-   {
-    "name": "Chariots",
-    "arch": "chariot",
-    "body": "chariot",
-    "look": {},
     "role": "front"
    }
   ],
@@ -4744,8 +7888,22 @@
   "commander": "Achilles",
   "units": [
    {
+    "name": "Achaean Beastmen",
+    "arch": "beastman",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "axe",
+     "helm": "horn"
+    },
+    "role": "front"
+   },
+   {
     "name": "Myrmidons",
     "arch": "shield",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -4756,11 +7914,34 @@
    {
     "name": "Achaean Archers",
     "arch": "archer",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "bow"
     },
     "role": "back"
+   },
+   {
+    "name": "Achaean Oracle",
+    "arch": "oracle",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "halo"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Achaean Giant",
+    "arch": "cyclops",
+    "cat": "elite",
+    "sig": false,
+    "body": "giant",
+    "look": {},
+    "role": "front"
    }
   ],
   "mechanic": "formation",
@@ -4801,24 +7982,64 @@
   "commander": "King Arthur",
   "units": [
    {
-    "name": "Legendary Knights",
-    "arch": "knight",
-    "body": "mounted",
+    "name": "Round Table Beastmen",
+    "arch": "beastman",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
     "look": {
-     "weapon": "sword",
-     "shield": true,
-     "mount": true,
-     "helm": "bucket"
+     "weapon": "axe",
+     "helm": "horn"
     },
     "role": "front"
    },
    {
     "name": "Squires",
     "arch": "spear",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
      "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Round Table Sorcerers",
+    "arch": "mage",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "hood"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Round Table Oracle",
+    "arch": "oracle",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "halo"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Legendary Knights",
+    "arch": "knight",
+    "cat": "elite",
+    "sig": true,
+    "body": "mounted",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "mount": true,
+     "helm": "bucket"
     },
     "role": "front"
    }
@@ -4863,6 +8084,8 @@
    {
     "name": "Monkey Warriors",
     "arch": "monk",
+    "cat": "brawler",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "staff"
@@ -4870,8 +8093,47 @@
     "role": "front"
    },
    {
+    "name": "Celestial Monkey Guardians",
+    "arch": "divine",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "helm": "halo"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Celestial Monkey Sorcerers",
+    "arch": "mage",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "hood"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Celestial Monkey Oracle",
+    "arch": "oracle",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "halo"
+    },
+    "role": "back"
+   },
+   {
     "name": "Magical Clones",
     "arch": "monk",
+    "cat": "elite",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "staff"
@@ -4919,6 +8181,8 @@
    {
     "name": "Rakshasa Warriors",
     "arch": "beastman",
+    "cat": "brawler",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "axe",
@@ -4927,14 +8191,50 @@
     "role": "front"
    },
    {
+    "name": "Lanka Guardians",
+    "arch": "divine",
+    "cat": "reach",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "sword",
+     "shield": true,
+     "helm": "halo"
+    },
+    "role": "front"
+   },
+   {
     "name": "Rakshasa Mages",
     "arch": "mage",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "staff",
      "helm": "hood"
     },
     "role": "back"
+   },
+   {
+    "name": "Lanka Oracle",
+    "arch": "oracle",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "halo"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Lanka Giant",
+    "arch": "cyclops",
+    "cat": "elite",
+    "sig": false,
+    "body": "giant",
+    "look": {},
+    "role": "front"
    }
   ],
   "mechanic": "supernatural",
@@ -4975,8 +8275,22 @@
   "commander": "Poseidon",
   "units": [
    {
+    "name": "Atlantean Beastmen",
+    "arch": "beastman",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "axe",
+     "helm": "horn"
+    },
+    "role": "front"
+   },
+   {
     "name": "Tritons",
     "arch": "triton",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "spear",
@@ -4985,8 +8299,34 @@
     "role": "front"
    },
    {
+    "name": "Atlantean Sorcerers",
+    "arch": "mage",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "hood"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Atlantean Oracle",
+    "arch": "oracle",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "halo"
+    },
+    "role": "back"
+   },
+   {
     "name": "Sea Creatures",
     "arch": "hound",
+    "cat": "elite",
+    "sig": true,
     "body": "hound",
     "look": {},
     "role": "front"
@@ -5030,8 +8370,22 @@
   "commander": "Hades",
   "units": [
    {
+    "name": "Underworld Beastmen",
+    "arch": "beastman",
+    "cat": "brawler",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "axe",
+     "helm": "horn"
+    },
+    "role": "front"
+   },
+   {
     "name": "Skeleton Warriors",
     "arch": "undead",
+    "cat": "reach",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "sword",
@@ -5040,8 +8394,34 @@
     "role": "front"
    },
    {
+    "name": "Underworld Sorcerers",
+    "arch": "mage",
+    "cat": "ranged",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "hood"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Underworld Oracle",
+    "arch": "oracle",
+    "cat": "support",
+    "sig": false,
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "halo"
+    },
+    "role": "back"
+   },
+   {
     "name": "Cerberus",
     "arch": "hound",
+    "cat": "elite",
+    "sig": true,
     "body": "hound",
     "look": {},
     "role": "front"
@@ -5085,8 +8465,21 @@
   "commander": "Commander Zero",
   "units": [
    {
+    "name": "Cybernetic Legion Shock Troops",
+    "arch": "bot_fist",
+    "cat": "brawler",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Augmented Infantry",
     "arch": "cyborg",
+    "cat": "reach",
+    "sig": true,
     "body": "robot",
     "look": {},
     "role": "front"
@@ -5094,7 +8487,27 @@
    {
     "name": "Recon Drones",
     "arch": "drone",
+    "cat": "ranged",
+    "sig": true,
     "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Cybernetic Legion Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "sig": false,
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Cybernetic Legion Battle Tank",
+    "arch": "tank",
+    "cat": "elite",
+    "sig": false,
+    "body": "tank",
     "look": {},
     "role": "back"
    }
@@ -5137,8 +8550,21 @@
   "commander": "Prime Directive",
   "units": [
    {
+    "name": "Autonomous Shock Troops",
+    "arch": "bot_fist",
+    "cat": "brawler",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Combat Robots",
     "arch": "robot",
+    "cat": "reach",
+    "sig": true,
     "body": "robot",
     "look": {},
     "role": "front"
@@ -5146,7 +8572,27 @@
    {
     "name": "Drones",
     "arch": "drone",
+    "cat": "ranged",
+    "sig": true,
     "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Autonomous Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "sig": false,
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Autonomous Battle Tank",
+    "arch": "tank",
+    "cat": "elite",
+    "sig": false,
+    "body": "tank",
     "look": {},
     "role": "back"
    }
@@ -5189,8 +8635,21 @@
   "commander": "The Red Marshal",
   "units": [
    {
+    "name": "Martian Dominion Shock Troops",
+    "arch": "bot_fist",
+    "cat": "brawler",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Martian Infantry",
     "arch": "supersoldier",
+    "cat": "reach",
+    "sig": true,
     "body": "robot",
     "look": {
      "weapon": "gun"
@@ -5198,8 +8657,30 @@
     "role": "front"
    },
    {
+    "name": "Martian Dominion Riflemen",
+    "arch": "laser",
+    "cat": "ranged",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Martian Dominion Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "sig": false,
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
     "name": "Hover Tanks",
     "arch": "tank",
+    "cat": "elite",
+    "sig": true,
     "body": "tank",
     "look": {},
     "role": "back"
@@ -5243,8 +8724,21 @@
   "commander": "Emperor Sol",
   "units": [
    {
+    "name": "Solar Shock Troops",
+    "arch": "bot_fist",
+    "cat": "brawler",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Plasma Knights",
     "arch": "plasma",
+    "cat": "reach",
+    "sig": true,
     "body": "robot",
     "look": {
      "weapon": "sword"
@@ -5254,11 +8748,31 @@
    {
     "name": "Sun Priests",
     "arch": "mage",
+    "cat": "ranged",
+    "sig": true,
     "body": "soldier",
     "look": {
      "weapon": "staff",
      "helm": "hood"
     },
+    "role": "back"
+   },
+   {
+    "name": "Solar Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "sig": false,
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Solar Battle Tank",
+    "arch": "tank",
+    "cat": "elite",
+    "sig": false,
+    "body": "tank",
+    "look": {},
     "role": "back"
    }
   ],
@@ -5302,6 +8816,17 @@
    {
     "name": "Self-Replicating Machines",
     "arch": "nanite",
+    "cat": "brawler",
+    "sig": true,
+    "body": "robot",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Nanite Collective Enforcers",
+    "arch": "cyborg",
+    "cat": "reach",
+    "sig": false,
     "body": "robot",
     "look": {},
     "role": "front"
@@ -5309,7 +8834,27 @@
    {
     "name": "Assembler Drones",
     "arch": "drone",
+    "cat": "ranged",
+    "sig": true,
     "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Nanite Collective Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "sig": false,
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Nanite Collective Battle Tank",
+    "arch": "tank",
+    "cat": "elite",
+    "sig": false,
+    "body": "tank",
     "look": {},
     "role": "back"
    }
@@ -5352,8 +8897,21 @@
   "commander": "The Progenitor",
   "units": [
    {
+    "name": "Genetic Supremacy Shock Troops",
+    "arch": "bot_fist",
+    "cat": "brawler",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Engineered Super-Soldiers",
     "arch": "supersoldier",
+    "cat": "reach",
+    "sig": true,
     "body": "robot",
     "look": {
      "weapon": "gun"
@@ -5361,8 +8919,30 @@
     "role": "front"
    },
    {
+    "name": "Genetic Supremacy Riflemen",
+    "arch": "laser",
+    "cat": "ranged",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Genetic Supremacy Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "sig": false,
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
     "name": "Gene Hounds",
     "arch": "hound",
+    "cat": "elite",
+    "sig": true,
     "body": "hound",
     "look": {},
     "role": "front"
@@ -5406,8 +8986,21 @@
   "commander": "Admiral Orion",
   "units": [
    {
+    "name": "Interstellar Expedition Shock Troops",
+    "arch": "bot_fist",
+    "cat": "brawler",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Space Marines",
     "arch": "supersoldier",
+    "cat": "reach",
+    "sig": true,
     "body": "robot",
     "look": {
      "weapon": "gun"
@@ -5417,7 +9010,27 @@
    {
     "name": "Orbital Drones",
     "arch": "drone",
+    "cat": "ranged",
+    "sig": true,
     "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Interstellar Expedition Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "sig": false,
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Interstellar Expedition Battle Tank",
+    "arch": "tank",
+    "cat": "elite",
+    "sig": false,
+    "body": "tank",
     "look": {},
     "role": "back"
    }
@@ -5462,13 +9075,46 @@
    {
     "name": "Alien Swarm",
     "arch": "alien",
+    "cat": "brawler",
+    "sig": true,
     "body": "alien",
     "look": {},
     "role": "front"
    },
    {
+    "name": "Extraterrestrial Hive Enforcers",
+    "arch": "cyborg",
+    "cat": "reach",
+    "sig": false,
+    "body": "robot",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Extraterrestrial Hive Riflemen",
+    "arch": "laser",
+    "cat": "ranged",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Extraterrestrial Hive Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "sig": false,
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
     "name": "Brood Warriors",
     "arch": "alien",
+    "cat": "elite",
+    "sig": true,
     "body": "alien",
     "look": {},
     "role": "front"
@@ -5512,8 +9158,21 @@
   "commander": "The Timekeeper",
   "units": [
    {
+    "name": "Chronological Shock Troops",
+    "arch": "bot_fist",
+    "cat": "brawler",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
     "name": "Temporal Warriors",
     "arch": "plasma",
+    "cat": "reach",
+    "sig": true,
     "body": "robot",
     "look": {
      "weapon": "sword"
@@ -5523,7 +9182,27 @@
    {
     "name": "Paradox Drones",
     "arch": "drone",
+    "cat": "ranged",
+    "sig": true,
     "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Chronological Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "sig": false,
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Chronological Battle Tank",
+    "arch": "tank",
+    "cat": "elite",
+    "sig": false,
+    "body": "tank",
     "look": {},
     "role": "back"
    }
@@ -5566,16 +9245,51 @@
   "commander": "Omega",
   "units": [
    {
-    "name": "Titan Robots",
-    "arch": "titan",
-    "body": "titan",
-    "look": {},
+    "name": "Galactic Machine Shock Troops",
+    "arch": "bot_fist",
+    "cat": "brawler",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "fist"
+    },
     "role": "front"
    },
    {
     "name": "Autonomous Legions",
     "arch": "robot",
+    "cat": "reach",
+    "sig": true,
     "body": "robot",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Galactic Machine Riflemen",
+    "arch": "laser",
+    "cat": "ranged",
+    "sig": false,
+    "body": "robot",
+    "look": {
+     "weapon": "gun"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Galactic Machine Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "sig": false,
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Titan Robots",
+    "arch": "titan",
+    "cat": "elite",
+    "sig": true,
+    "body": "titan",
     "look": {},
     "role": "front"
    }

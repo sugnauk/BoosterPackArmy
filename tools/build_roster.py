@@ -72,8 +72,69 @@ ARCH = {
  "nanite":      dict(hp=6, dmg=2, iv=0.8, rng=1, n=14, role="front", body="robot", fx=[{"k": "replicate", "v": 0.15}]),
  "supersoldier":dict(hp=22, dmg=6, iv=0.9, rng=2, n=5, role="front", body="robot", look={"weapon": "gun"}),
  "alien":       dict(hp=6, dmg=2, iv=0.6, rng=1, n=26, role="front", body="alien"),
+ # category templates (brawlers fight with fists, supports drum or chant; see CATS below)
+ "brawler":     dict(hp=12, dmg=3, iv=0.8, rng=0, n=10, role="front", body="soldier", look={"weapon": "fist"}),
+ "drummer":     dict(hp=9, dmg=1, iv=1.2, rng=1, n=5, role="back", body="soldier", look={"weapon": "drum"}),
+ "standard":    dict(hp=10, dmg=1, iv=1.2, rng=1, n=5, role="back", body="soldier", look={"weapon": "banner"}),
+ "cave_fist":   dict(hp=12, dmg=3, iv=0.8, rng=0, n=10, role="front", body="caveman", look={"weapon": "fist"}),
+ "cave_spear":  dict(hp=9, dmg=3, iv=1.0, rng=2, n=9, role="front", body="caveman", look={"weapon": "spear"}),
+ "shaman":      dict(hp=8, dmg=1, iv=1.3, rng=1, n=4, role="back", body="caveman", look={"weapon": "staff"}),
+ "oracle":      dict(hp=8, dmg=1, iv=1.3, rng=1, n=4, role="back", body="soldier", look={"weapon": "staff", "helm": "halo"}),
+ "bot_fist":    dict(hp=14, dmg=3, iv=0.8, rng=0, n=9, role="front", body="robot", look={"weapon": "fist"}),
+ "laser":       dict(hp=8, dmg=3, iv=1.1, rng=4, n=8, role="back", body="robot", look={"weapon": "gun"}),
+ "relay_drone": dict(hp=6, dmg=1, iv=1.2, rng=1, n=4, role="back", body="drone"),
  "titan":       dict(hp=160, dmg=20, iv=2.4, rng=2, n=1, role="front", body="titan", fx=[{"k": "splash", "r": 1}, {"k": "regen", "v": 0.02}]),
 }
+
+# ------------------------------------------------------------------ categories
+# brawler (fists, claws, clubs), reach (spears, swords), ranged, support (buffs its own wave before the battle), elite
+CATS = ["brawler", "reach", "ranged", "support", "elite"]
+CAT_OF = {}
+for _c, _l in {
+    "brawler": "brawler cave_fist bot_fist club sabretooth raptor arthropod alien nanite monk beastman jackal bear berserker",
+    "reach": "infantry axe spear pike shield naval divine undead triton cyborg robot plasma flail supersoldier cave_spear",
+    "ranged": "archer crossbow slinger gunner horse_archer hunter mage drone valkyrie laser",
+    "support": "drummer standard shaman oracle relay_drone",
+    "elite": "elite cavalry heavy_cav knight camel elephant chariot siege cannon wagon mammoth trex sauropod stego trike ankylo rhino cyclops hound tank titan",
+}.items():
+    for _a in _l.split():
+        CAT_OF[_a] = _c
+assert all(a in CAT_OF for a in ARCH), [a for a in ARCH if a not in CAT_OF]
+# the army's own names for slots its signature units don't fill ({s} = the army's short name)
+TEMPLATE = {
+ "historical": {"brawler": ("{s} Brawlers", "brawler"), "reach": ("{s} Spearmen", "spear"), "ranged": ("{s} Skirmishers", "slinger"),
+                "support": ("{s} War Drummers", "drummer"), "elite": ("{s} Champions", "elite")},
+ "prehistoric": {"brawler": ("{s} Bruisers", "cave_fist"), "reach": ("{s} Spear Band", "cave_spear"), "ranged": ("{s} Stone Hunters", "hunter"),
+                 "support": ("{s} Shaman", "shaman"), "elite": ("{s} Cave Bear", "bear")},
+ "myth": {"brawler": ("{s} Beastmen", "beastman"), "reach": ("{s} Guardians", "divine"), "ranged": ("{s} Sorcerers", "mage"),
+          "support": ("{s} Oracle", "oracle"), "elite": ("{s} Giant", "cyclops")},
+ "future": {"brawler": ("{s} Shock Troops", "bot_fist"), "reach": ("{s} Enforcers", "cyborg"), "ranged": ("{s} Riflemen", "laser"),
+            "support": ("{s} Relay Drone", "relay_drone"), "elite": ("{s} Battle Tank", "tank")},
+}
+# shared basics per era: the rank and file every army of that era brings (tinted in the army's colours)
+BASICS = {
+ "historical": [("Levy Brawler", "brawler"), ("Levy Spearman", "spear"), ("Levy Archer", "archer"), ("Levy Drummer", "drummer")],
+ "prehistoric": [("Tribesman", "cave_fist"), ("Spear Tribesman", "cave_spear"), ("Stone Thrower", "hunter"), ("Tribal Drummer", "shaman")],
+ "myth": [("Thrall", "beastman"), ("Thrall Spearman", "triton"), ("Thrall Archer", "archer"), ("Thrall Chanter", "oracle")],
+ "future": [("Patrol Bot", "bot_fist"), ("Security Bot", "robot"), ("Gun Drone", "drone"), ("Relay Drone", "relay_drone")],
+}
+
+
+def five(era, s, units):
+    """Exactly one unit per category: the signature units take their own slot (or elite, then brawler); era templates fill the rest."""
+    slot = {}
+    for (un, arch) in units:
+        c = CAT_OF[arch]
+        for want in (c, "elite", "brawler", "reach", "ranged"):
+            if want not in slot:
+                slot[want] = (un, arch, True)
+                break
+    for c in CATS:
+        if c not in slot:
+            nm, arch = TEMPLATE[era][c]
+            slot[c] = (nm.format(s=s), arch, False)
+    return [(c,) + slot[c] for c in CATS]
+
 
 # ------------------------------------------------------------------ faction mechanics (signature effects)
 MECH = {
@@ -290,9 +351,9 @@ for (fid, name, era, cmd, units, mech, flag) in R:
     u0 = units[0][0]
     names = VARIANTS.get(fid) or [p.format(s=s, u=u0, c=cshort(cmd)) for p in PATTERN[era]]
     us = []
-    for (un, arch) in units:
+    for (cat, un, arch, sig) in five(era, s, units):
         A = ARCH[arch]
-        us.append({"name": un, "arch": arch, "body": A["body"], "look": A.get("look", {}), "role": A["role"]})
+        us.append({"name": un, "arch": arch, "cat": cat, "sig": sig, "body": A["body"], "look": A.get("look", {}), "role": A["role"]})
     M = MECH[mech]
     factions[fid] = {"name": name, "era": era, "commander": cmd, "units": us, "mechanic": mech, "mech_name": M[0], "mech_desc": M[1],
                      "flagship": flag, "variants": names, "colors": color(fid), "story": ""}
@@ -316,7 +377,6 @@ run = {
  # a wide battle line: start 20 wide x 10 deep, buy 4 columns or 2 rows at a time; 60x30 by the end game, no cap in Endless
  "board": {"cols": 20, "rows": 10}, "expand": {"cols": 4, "rows": 2, "base": 5, "step": 3}, "plot_scale": 2,
  "pack": {"open": 4, "keep": 2},
- "starter": ["shield_husk", "blade_goblin", "bone_archer"],
  "lanes": {"base": 3, "every": 4, "max": 15},
  "boss_escort": 0.6,
  "camp_dmg_per": 10,
@@ -331,6 +391,14 @@ run = {
  # bosses whose army fights at range drop a barrage on your plots; the rest charge down a lane
  "boss_area_mechs": ["artillery", "gunpowder", "longbow", "slings", "numbers", "pikeshot", "drill", "supernatural", "burn",
                      "selfrepair", "siege", "timewarp", "horsebow", "undying"],
+ "basics": {era: [{"name": n, "arch": a, "cat": CAT_OF[a], "body": ARCH[a]["body"], "look": ARCH[a].get("look", {}), "role": ARCH[a]["role"]}
+                   for (n, a) in L] for era, L in BASICS.items()},
+ "cats": CATS,
+ # enemy supports: each support group in a wave adds this to the whole wave's ATK and HP (resolved before the battle)
+ "enemy_support": {"atk": 0.08, "hp": 0.08, "cap": 0.4},
+ # how often an enemy group is one of the army's signature units rather than the era's shared basics, by wave rarity
+ "sig_share": [0.3, 0.45, 0.6, 0.7, 0.8, 0.9, 0.95],
+ "sig_w": {"brawler": 1.0, "reach": 1.2, "ranged": 1.0, "support": 0.6, "elite": 0.5}, "basic_w": {"brawler": 1.0, "reach": 1.2, "ranged": 1.0, "support": 0.4},
  "tier_bands": {"recruit": 20, "veteran": 50, "elite": 80},
  # after wave 100 (the win) the run goes on forever: each wave mixes random armies and keeps getting harder
  "endless": {"mix": [2, 3], "stat_step": 0.03, "troop_step": 0.03},
@@ -346,12 +414,12 @@ run = {
  # real-time battles on the survival engine (scripts/deck/deck_field.gd): how a card becomes soldiers
  "battle": {
   "hp_k": 6.0, "dmg_k": 2.7, "enemy_k": 1.0,
-  "reach": [14, 14, 28, 120, 150, 165, 180],
+  "reach": [10, 14, 28, 120, 150, 165, 180],
   "speed": {"soldier": 62, "caveman": 64, "robot": 58, "mounted": 112, "cat": 104, "raptor": 108, "chariot": 98,
             "elephant": 52, "mammoth": 50, "trex": 60, "sauropod": 40, "stego": 46, "trike": 58, "ankylo": 40,
             "bug": 72, "rhino": 66, "bear": 66, "giant": 46, "flyer": 84, "jackal": 90, "hound": 92, "drone": 86,
-            "tank": 40, "alien": 74, "titan": 42, "siege": 34, "cannon": 34, "wagon": 36, "monster": 62},
-  "big": ["elephant", "mammoth", "trex", "sauropod", "stego", "trike", "ankylo", "rhino", "giant", "titan", "tank", "wagon", "hound"],
+            "tank": 40, "alien": 74, "titan": 42, "dragon": 88, "golem": 44, "mech": 46, "armour": 56, "siege": 34, "cannon": 34, "wagon": 36, "monster": 62},
+  "big": ["dragon", "golem", "mech", "elephant", "mammoth", "trex", "sauropod", "stego", "trike", "ankylo", "rhino", "giant", "titan", "tank", "wagon", "hound"],
   "dmg_fx": {"combined": 0.15, "fury": 0.15, "ramp": 0.15, "swarm": 0.15, "flank": 0.2, "breaker": 0.15, "bonus_vs_mark": 0.2,
              "mark": 0.1, "ambush": 0.2, "anti_charge": 0.15, "volley": 0.25, "numbers": 0.0, "pierce": 0.2, "burn": 0.15,
              "slow": 0.1, "horn": 0.1, "knockback": 0.1, "sweep": 0.1, "cleave": 0.15},

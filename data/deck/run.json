@@ -25,11 +25,6 @@
   "open": 4,
   "keep": 2
  },
- "starter": [
-  "shield_husk",
-  "blade_goblin",
-  "bone_archer"
- ],
  "lanes": {
   "base": 3,
   "every": 4,
@@ -171,6 +166,208 @@
   "horsebow",
   "undying"
  ],
+ "basics": {
+  "historical": [
+   {
+    "name": "Levy Brawler",
+    "arch": "brawler",
+    "cat": "brawler",
+    "body": "soldier",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Levy Spearman",
+    "arch": "spear",
+    "cat": "reach",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "shield": true
+    },
+    "role": "front"
+   },
+   {
+    "name": "Levy Archer",
+    "arch": "archer",
+    "cat": "ranged",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Levy Drummer",
+    "arch": "drummer",
+    "cat": "support",
+    "body": "soldier",
+    "look": {
+     "weapon": "drum"
+    },
+    "role": "back"
+   }
+  ],
+  "prehistoric": [
+   {
+    "name": "Tribesman",
+    "arch": "cave_fist",
+    "cat": "brawler",
+    "body": "caveman",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Spear Tribesman",
+    "arch": "cave_spear",
+    "cat": "reach",
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Stone Thrower",
+    "arch": "hunter",
+    "cat": "ranged",
+    "body": "caveman",
+    "look": {
+     "weapon": "spear"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Tribal Drummer",
+    "arch": "shaman",
+    "cat": "support",
+    "body": "caveman",
+    "look": {
+     "weapon": "staff"
+    },
+    "role": "back"
+   }
+  ],
+  "myth": [
+   {
+    "name": "Thrall",
+    "arch": "beastman",
+    "cat": "brawler",
+    "body": "soldier",
+    "look": {
+     "weapon": "axe",
+     "helm": "horn"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Thrall Spearman",
+    "arch": "triton",
+    "cat": "reach",
+    "body": "soldier",
+    "look": {
+     "weapon": "spear",
+     "helm": "fur"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Thrall Archer",
+    "arch": "archer",
+    "cat": "ranged",
+    "body": "soldier",
+    "look": {
+     "weapon": "bow"
+    },
+    "role": "back"
+   },
+   {
+    "name": "Thrall Chanter",
+    "arch": "oracle",
+    "cat": "support",
+    "body": "soldier",
+    "look": {
+     "weapon": "staff",
+     "helm": "halo"
+    },
+    "role": "back"
+   }
+  ],
+  "future": [
+   {
+    "name": "Patrol Bot",
+    "arch": "bot_fist",
+    "cat": "brawler",
+    "body": "robot",
+    "look": {
+     "weapon": "fist"
+    },
+    "role": "front"
+   },
+   {
+    "name": "Security Bot",
+    "arch": "robot",
+    "cat": "reach",
+    "body": "robot",
+    "look": {},
+    "role": "front"
+   },
+   {
+    "name": "Gun Drone",
+    "arch": "drone",
+    "cat": "ranged",
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   },
+   {
+    "name": "Relay Drone",
+    "arch": "relay_drone",
+    "cat": "support",
+    "body": "drone",
+    "look": {},
+    "role": "back"
+   }
+  ]
+ },
+ "cats": [
+  "brawler",
+  "reach",
+  "ranged",
+  "support",
+  "elite"
+ ],
+ "enemy_support": {
+  "atk": 0.08,
+  "hp": 0.08,
+  "cap": 0.4
+ },
+ "sig_share": [
+  0.3,
+  0.45,
+  0.6,
+  0.7,
+  0.8,
+  0.9,
+  0.95
+ ],
+ "sig_w": {
+  "brawler": 1.0,
+  "reach": 1.2,
+  "ranged": 1.0,
+  "support": 0.6,
+  "elite": 0.5
+ },
+ "basic_w": {
+  "brawler": 1.0,
+  "reach": 1.2,
+  "ranged": 1.0,
+  "support": 0.4
+ },
  "tier_bands": {
   "recruit": 20,
   "veteran": 50,
@@ -1032,6 +1229,124 @@
    "role": "front",
    "body": "alien"
   },
+  "brawler": {
+   "hp": 12,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "role": "front",
+   "body": "soldier",
+   "look": {
+    "weapon": "fist"
+   }
+  },
+  "drummer": {
+   "hp": 9,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "role": "back",
+   "body": "soldier",
+   "look": {
+    "weapon": "drum"
+   }
+  },
+  "standard": {
+   "hp": 10,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 5,
+   "role": "back",
+   "body": "soldier",
+   "look": {
+    "weapon": "banner"
+   }
+  },
+  "cave_fist": {
+   "hp": 12,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 10,
+   "role": "front",
+   "body": "caveman",
+   "look": {
+    "weapon": "fist"
+   }
+  },
+  "cave_spear": {
+   "hp": 9,
+   "dmg": 3,
+   "iv": 1.0,
+   "rng": 2,
+   "n": 9,
+   "role": "front",
+   "body": "caveman",
+   "look": {
+    "weapon": "spear"
+   }
+  },
+  "shaman": {
+   "hp": 8,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "role": "back",
+   "body": "caveman",
+   "look": {
+    "weapon": "staff"
+   }
+  },
+  "oracle": {
+   "hp": 8,
+   "dmg": 1,
+   "iv": 1.3,
+   "rng": 1,
+   "n": 4,
+   "role": "back",
+   "body": "soldier",
+   "look": {
+    "weapon": "staff",
+    "helm": "halo"
+   }
+  },
+  "bot_fist": {
+   "hp": 14,
+   "dmg": 3,
+   "iv": 0.8,
+   "rng": 0,
+   "n": 9,
+   "role": "front",
+   "body": "robot",
+   "look": {
+    "weapon": "fist"
+   }
+  },
+  "laser": {
+   "hp": 8,
+   "dmg": 3,
+   "iv": 1.1,
+   "rng": 4,
+   "n": 8,
+   "role": "back",
+   "body": "robot",
+   "look": {
+    "weapon": "gun"
+   }
+  },
+  "relay_drone": {
+   "hp": 6,
+   "dmg": 1,
+   "iv": 1.2,
+   "rng": 1,
+   "n": 4,
+   "role": "back",
+   "body": "drone"
+  },
   "titan": {
    "hp": 160,
    "dmg": 20,
@@ -1528,7 +1843,7 @@
   "dmg_k": 2.7,
   "enemy_k": 1.0,
   "reach": [
-   14,
+   10,
    14,
    28,
    120,
@@ -1562,12 +1877,19 @@
    "tank": 40,
    "alien": 74,
    "titan": 42,
+   "dragon": 88,
+   "golem": 44,
+   "mech": 46,
+   "armour": 56,
    "siege": 34,
    "cannon": 34,
    "wagon": 36,
    "monster": 62
   },
   "big": [
+   "dragon",
+   "golem",
+   "mech",
    "elephant",
    "mammoth",
    "trex",

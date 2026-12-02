@@ -1059,7 +1059,7 @@ func _think_ally(i: int, home: Vector2, md: int = -1) -> void:
 	if role[i] == R_RANGED:
 		engage = reach[i] + 20.0
 	if md == Mode.HOLD:
-		engage = reach[i] + 10.0 if role[i] == R_RANGED else (85.0 if posted.has(squad[i]) else 55.0)
+		engage = reach[i] + 10.0 if role[i] == R_RANGED else (110.0 if posted.has(squad[i]) else 55.0)
 	var center := pos[i]
 	if md == Mode.CHARGE:
 		center = charge_pt
