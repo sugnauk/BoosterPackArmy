@@ -131,6 +131,13 @@ wave's income. **Gold:** a clear pays 5 (more every 10 waves and on bosses) plus
 
 The run ends when the **king falls** or **your whole army is wiped out** (or you abandon it, or return home).
 
+**Difficulty.** Enemy armies grow to roughly match a well-run army: about 60 at wave 1, 300 by wave 6 and 600 by
+wave 12. That's past what a fresh village can support (250), so your first expedition shows you what to build. In the
+battle-bot tests, a **careful** king clears about 13 waves on a fresh village: quality over quantity, staying near
+support, supports behind the melee, fast units on the flanks, scouting, and resting before bosses. A **greedy** king
+who takes every big company and over-expands falls first. With three levels in each core building, the same careful
+king clears 25 waves and more.
+
 ### 100 armies, 7 variants each
 
 **Every army has its own leader**, drawn as a detailed 40–56 px sprite. Some examples: Alexander on Bucephalus, Hannibal
@@ -232,7 +239,7 @@ grid (contiguous growth from 20x10 to 60x30 with placements kept), rewards that 
 pack, the 100-wave campaign (one army per wave in order, bosses every 5th, rarity climbing, Endless mixes and growth,
 winning at 100 without ending, the king's fall ending a run), all 100 armies having 7 variants and a mechanic, and a
 benchmark. `deck_flow.tscn` drives the real screens from the home Play tab through packs, a wave on the battlefield and the
-end of the run, including the shop and the tally. `deck_battle.tscn` is a **battle bot**: it buys boosters and a scripted king plays 12 waves on the real battlefield (both early
+end of the run, including the shop and the tally. `deck_battle.tscn` runs two **battle bots** (careful and greedy). Each buys boosters, and a scripted king plays 15 waves on the real battlefield (both early
 bosses included) and must clear at least 6.
 
 `action_tests.gd` covers the expedition-era rules (including heroes coming home only with survivors, lost heroes, residents,

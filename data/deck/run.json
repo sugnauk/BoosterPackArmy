@@ -33,9 +33,9 @@
  "boss_escort": 0.6,
  "camp_dmg_per": 10,
  "enemy_troops": {
-  "base": 40,
-  "lin": 0.5,
-  "pow": 1.1
+  "base": 60,
+  "lin": 0.6,
+  "pow": 1.15
  },
  "recruit_growth": 0.06,
  "enemy_speed": 0.7,

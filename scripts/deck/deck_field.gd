@@ -60,6 +60,7 @@ var touch_mode := false
 var view_rect := Rect2(0, 0, 800, 600)  # screen area the planning camera fits the field into
 var king_dead := false
 var army_lost := false
+var last_out := {}  # the last battle's results (kept after the field rebuilds)
 var enemy_comp_info: Array = []  # for the planning preview: {card, n, post, plan}
 var torches: Array = []
 # HUD
@@ -628,7 +629,8 @@ func camp_damage() -> int:
 func _finish() -> void:
 	state = "done"
 	hud.visible = false
-	finished.emit(results())
+	last_out = results()
+	finished.emit(last_out)
 
 
 ## Per-stack outcome in the shape DeckRun.finish_wave expects (the same as the tile resolver's).

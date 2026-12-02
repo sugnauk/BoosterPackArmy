@@ -380,9 +380,9 @@ run = {
  "lanes": {"base": 3, "every": 4, "max": 15},
  "boss_escort": 0.6,
  "camp_dmg_per": 10,
- # stand-off armies: the enemy line grows with the campaign roughly as fast as a player's army (40 at wave 1, ~300 at 12,
- # ~1,400 at 50, ~3,000 at 100)
- "enemy_troops": {"base": 40, "lin": 0.5, "pow": 1.1},
+ # stand-off armies, tuned with the careful/greedy battle bots (tests/deck_battle.gd) so choices matter: ~60 at wave 1,
+ # ~300 at 6, ~620 at 12 (past a fresh village's 250 support: you need to build up between expeditions), ~3,000 at 50
+ "enemy_troops": {"base": 60, "lin": 0.6, "pow": 1.15},
  "recruit_growth": 0.06,
  "enemy_speed": 0.7, "wave_timeout": 120,
  # one wave per army, in the roster order (the user's list 1-100); rarity climbs in bands of waves
