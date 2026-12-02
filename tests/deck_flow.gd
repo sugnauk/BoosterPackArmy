@@ -52,6 +52,9 @@ func _ready() -> void:
 	var v: Control = po
 	var views: Array = po.views
 	check(views.size() == 4, "four cards in the booster")
+	po.finish()
+	check(po.has_node("Confirm") and po.state == "reveal", "keeping fewer cards than allowed asks first")
+	po.get_node("Confirm").free()
 	for i in 4:
 		ds._card_tap(views, i)
 	var up := 0
@@ -155,6 +158,10 @@ func _ready() -> void:
 	check(ds.field.plots_layer.modulate.a < 0.5, "the grid disappears when the fight starts")
 	check(ds.run.state == "combat" and ds.field.state != "plan", "the wave starts on the battlefield")
 	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
+	var Kt: Dictionary = Data.deck_run["battle"]["king"]
+	check(is_equal_approx(ds.field.gen.dmg_mult, float(Kt["dmg"])) or ds.field.gen.dmg_mult < 1.0, "the king hits softly: a melee leader, not a hero")
+	check(float(ds.field.gen.G["dodge_cd"]) >= 2.0 and ds.field.sim.speed[0] < float(Data.act["general"]["speed"]), "the king is slow and his step is short")
+	check(ds.field._battalions().size() > 0, "every battalion gets a plate (troops and HP)")
 	var guard := 0
 	while ds.overlay == null and guard < 20000:
 		guard += 1

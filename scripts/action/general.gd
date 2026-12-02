@@ -56,6 +56,24 @@ func setup(sim_: BattleSim, db: DataDB, loadout: Dictionary, class_id: String = 
 				move_mult = float(E["move"])
 
 
+## Retune the general for a mode (the deck battlefield's "chess king"): multipliers on damage, the charged blow,
+## swing time, reach and arc, and the dodge's speed, length and cooldown; `crit` replaces the crit chance.
+func tune(K: Dictionary) -> void:
+	if K.is_empty():
+		return
+	G = G.duplicate()
+	dmg_mult *= float(K.get("dmg", 1.0))
+	reach_mult *= float(K.get("reach", 1.0))
+	arc_mult *= float(K.get("arc", 1.0))
+	atk_speed /= float(K.get("swing", 1.0))
+	if K.has("crit"):
+		crit = float(K["crit"])
+	G["charged_dmg"] = float(G["charged_dmg"]) * float(K.get("charged", 1.0)) / float(K.get("dmg", 1.0))
+	G["dodge_speed"] = float(G["dodge_speed"]) * float(K.get("dodge_speed", 1.0))
+	G["dodge_time"] = float(G["dodge_time"]) * float(K.get("dodge_time", 1.0))
+	G["dodge_cd"] = float(K.get("dodge_cd", G["dodge_cd"]))
+
+
 ## Health/armour bonuses from gear, applied before the sim's general is created.
 static func gear_stats(db: DataDB, loadout: Dictionary, base: Dictionary) -> Dictionary:
 	var out := base.duplicate()

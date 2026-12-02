@@ -80,6 +80,7 @@ var ov_k := 1.0
 var play_rect := Rect2()      # the flat valley floor, in world units
 var _orbit_drag := false
 var plan_dist := 30.0
+var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
 var _slow_t := 0.0  # seconds spent under 35 FPS: past 4, sun shadows and glow switch off for the session
 var battle_dist := 24.0
 const BATTLE_DIST := 24.0
@@ -395,6 +396,7 @@ func _gen_stats() -> Dictionary:
 	gs["hp"] = (float(gs["hp"]) + 20.0 * Progress.upg(b, "vitality")) * float(B.get("king_hp", 1.0))
 	if str(KingLook.ensure(db, b).get("origin", "")) == "oldblood":
 		gs["hp"] = float(gs["hp"]) * 1.1
+	gs["speed"] = float(gs["speed"]) * float(B.get("king", {}).get("speed", 1.0))
 	return gs
 
 
@@ -474,6 +476,7 @@ func _build_sim() -> void:
 			sim.speed[i] *= 1.1
 	gen = GeneralCtl.new()
 	gen.setup(sim, db, Progress.loadout(b), str(b.get("gen_class", "warlord")))
+	gen.tune(B.get("king", {}))
 	gen.auto_attack = bool(Game.p["settings"].get("auto_attack", touch_mode))
 	render = UnitRender3D.new()
 	world3d.add_child(render)
@@ -805,11 +808,12 @@ func _process(delta: float) -> void:
 		_toast("THE KING HAS FALLEN", UIKit.RED)
 		Sound.sfx("defeat", 0.0)
 		end_t = 1.2
-	elif end_t < 0.0 and t > 1.0 and allies_alive() == 0:
+	elif not army_lost and t > 1.0 and allies_alive() == 0:
+		# the army is gone, but the run is lost only when the king falls: he fights on alone
 		army_lost = true
-		_toast("YOUR ARMY IS DESTROYED", UIKit.RED)
-		Sound.sfx("defeat", 0.0)
-		end_t = 1.2
+		_toast("YOUR ARMY IS DESTROYED. The king fights on alone!", UIKit.RED)
+		Sound.sfx("toll", -2.0)
+		shake = maxf(shake, 4.0)
 	elif end_t < 0.0 and sim.monsters_alive() == 0:
 		end_t = 0.9
 		Sound.sfx("victory", -2.0)
@@ -1040,6 +1044,73 @@ func _follow_cam(dt: float, battle: bool) -> void:
 		light.position = BattleCamera.to3d(sim.pos[0], 14.0)
 
 
+var _ghost := {}  # battalion key -> the trailing "recent damage" fraction (white) behind its HP bar
+
+
+## Battalions to label: in battle the sim's companies (both sides) plus the retinue; while planning, your squads.
+## Each {key, team, ids, per, mhp (the battalion's full HP), cat, sid}.
+func _battalions() -> Array:
+	var out: Array = []
+	var by_sq := {}
+	for i in range(1, sim.n):
+		if sim.team[i] == 0 and sim.squad[i] >= 0:
+			if not by_sq.has(sim.squad[i]):
+				by_sq[sim.squad[i]] = []
+			by_sq[sim.squad[i]].append(i)
+	for si in by_sq:
+		var S: Dictionary = squads.get(si, {})
+		if S.is_empty():
+			continue
+		var ids: Array = by_sq[si]
+		var mhp := 0.0
+		for i in ids:
+			mhp += sim.mhp[i]
+		out.append({"key": "s%d" % si, "team": 0, "ids": ids, "per": float(S["per"]), "mhp": mhp,
+			"cat": DeckCards.cat(db, S["card"]), "sid": int(S["sid"])})
+	if state != "plan":
+		for k in sim.comps.size():
+			var C: Dictionary = sim.comps[k]
+			if int(C["team"]) != 1:
+				continue
+			var ids2: Array = C["ids"]
+			if ids2.is_empty():
+				continue
+			var mhp2 := 0.0
+			for i in ids2:
+				mhp2 += sim.mhp[i]
+			var info: Dictionary = comp_meta.get(k, {})
+			out.append({"key": "e%d" % k, "team": 1, "ids": ids2, "per": float(info.get("per", 1.0)), "mhp": mhp2,
+				"cat": DeckCards.cat(db, info["card"]) if info.has("card") else ""})
+	return out
+
+
+## One battalion plate, centred on (0, 0): [category icon | troops] over an HP bar; gold edge for the retinue,
+## green for yours, red for theirs.
+func _plate(f: Font, txt: String, cat: String, frac: float, ghost: float, mine: bool, is_ret: bool) -> void:
+	var edge := UIKit.GOLD if is_ret else (Color(0.45, 0.8, 0.45) if mine else Color(0.95, 0.4, 0.35))
+	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	var icon_w := 9.0 if cat != "" else 0.0
+	var w := maxf(30.0, tw + icon_w + 8.0)
+	var r := Rect2(Vector2(-w / 2.0, -14.0), Vector2(w, 15.0))
+	top_layer.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.6))
+	top_layer.draw_rect(r, Color(0.06, 0.04, 0.09, 0.88))
+	top_layer.draw_rect(r, edge, false, 1.0)
+	if cat != "":
+		var ip := "res://assets/gen/ui/cat_%s.png" % cat
+		if ResourceLoader.exists(ip):
+			top_layer.draw_texture_rect(UIKit.tex(ip), Rect2(r.position + Vector2(2, 1), Vector2(8, 8)), false)
+	top_layer.draw_string(f, Vector2(r.position.x + 3 + icon_w, r.position.y + 9), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9,
+		UIKit.GOLD if is_ret else Color(1, 1, 1))
+	# the HP bar: dark trough, white ghost of recent damage, then the colour of the battalion's health
+	var bar := Rect2(r.position + Vector2(2, 10), Vector2(w - 4, 3))
+	top_layer.draw_rect(bar, Color(0.12, 0.05, 0.05))
+	top_layer.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ghost, bar.size.y)), Color(1, 0.95, 0.85, 0.85))
+	var hc := Color(0.35, 0.85, 0.35) if frac > 0.6 else (Color(0.95, 0.8, 0.25) if frac > 0.3 else Color(0.95, 0.3, 0.25))
+	if not mine:
+		hc = Color(0.9, 0.3, 0.25) if frac > 0.3 else Color(0.6, 0.15, 0.12)
+	top_layer.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hc)
+
+
 ## A weak device keeps the 3D look but drops the costly parts: sun shadows and glow.
 func _perf_guard(delta: float) -> void:
 	if fixed_dt > 0.0 or not sun.shadow_enabled:
@@ -1056,7 +1127,7 @@ func _place_overlay() -> void:
 	ov_k = cam.px_per_sim(Vector2(cam.target.x, cam.target.z) * U)
 	over.scale = Vector2(ov_k, ov_k)
 	# squad banners are labels: keep them readable but small, whatever the zoom
-	top_layer.set_meta("bk", clampf(2.2 / ov_k, 0.45, 1.0))
+	top_layer.set_meta("bk", clampf(1.8 / ov_k, 0.38, 1.0))
 	top_layer.queue_redraw()
 
 
@@ -1104,33 +1175,41 @@ func _draw_top() -> void:
 	if sim == null:
 		return
 	var f := UIKit.font("bold")
-	# a banner over each squad: troops left (the retinue's is gold)
-	var cen := {}
-	var cnt := {}
-	for i in range(1, sim.n):
-		if sim.team[i] != 0 or sim.alive[i] == 0:
-			continue
-		var si := sim.squad[i]
-		if si < 0:
-			continue
-		cen[si] = (cen.get(si, Vector2.ZERO) as Vector2) + sim.pos[i]
-		cnt[si] = int(cnt.get(si, 0)) + 1
+	# a plate over each battalion (yours and theirs): its category, troops left, and an HP bar with a damage ghost
+	var groups3: Array = _battalions()
+	var bk: float = top_layer.get_meta("bk", 1.0)
 	var ret := run.retinue_sid()
-	for si in cen:
-		var S: Dictionary = squads.get(si, {})
-		if S.is_empty():
+	for G3 in groups3:
+		var ids: Array = G3["ids"]
+		var cen := Vector2.ZERO
+		var alive_n := 0
+		var hp_sum := 0.0
+		for i in ids:
+			if sim.alive[i] == 1:
+				cen += sim.pos[i]
+				alive_n += 1
+				hp_sum += maxf(0.0, sim.hp[i])
+		if alive_n == 0:
 			continue
-		var bk: float = top_layer.get_meta("bk", 1.0)
-		var c: Vector2 = gs((cen[si] as Vector2) / float(cnt[si])) + Vector2(0, -22)
-		var troops := int(round(int(cnt[si]) * float(S["per"])))
-		var is_ret := int(S["sid"]) == ret
-		var txt := ("★ %d" % troops) if is_ret else str(troops)
-		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+		var key: String = G3["key"]
+		var full := maxf(1.0, float(G3["mhp"]))
+		var frac := clampf(hp_sum / full, 0.0, 1.0)
+		# the ghost holds a moment after each hit, then drains down to the bar: [ghost, last frac, hold time]
+		var prev: Array = _ghost.get(key, [frac, frac, 0.0])
+		var ghost: float = float(prev[0])
+		var hold: float = float(prev[2]) - get_process_delta_time()
+		if frac < float(prev[1]) - 0.0001:
+			hold = 0.35
+		if hold <= 0.0:
+			ghost = ghost - get_process_delta_time() * 0.5
+		ghost = maxf(ghost, frac)
+		_ghost[key] = [ghost, frac, hold]
+		var mine: bool = G3["team"] == 0
+		var is_ret: bool = mine and int(G3.get("sid", -1)) == ret
+		var troops := int(round(alive_n * float(G3["per"])))
+		var c: Vector2 = gs(cen / float(alive_n)) + Vector2(0, -22)
 		top_layer.draw_set_transform(c, 0.0, Vector2(bk, bk))
-		var r := Rect2(-Vector2(tw / 2.0 + 3, 9), Vector2(tw + 6, 11))
-		top_layer.draw_rect(r, Color(0.06, 0.04, 0.09, 0.85))
-		top_layer.draw_rect(r, UIKit.GOLD if is_ret else Color(0.4, 0.7, 0.4), false, 1.0)
-		top_layer.draw_string(f, Vector2(r.position.x + 3, r.position.y + 9), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UIKit.GOLD if is_ret else Color(0.9, 1, 0.9))
+		_plate(f, str(troops), str(G3.get("cat", "")), frac, ghost, mine, is_ret)
 		top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:
@@ -1714,6 +1793,8 @@ func _deploy_lines() -> void:
 	sim.facing = B.get("facing", sim.facing)
 	sim.comps.clear()
 	sim.unit_comp.clear()
+	comp_meta.clear()
+	_ghost.clear()
 	sim.flank_hits = [0, 0]
 	# your companies (the retinue stays with the king)
 	var by_squad := {}
@@ -1754,7 +1835,8 @@ func _deploy_lines() -> void:
 			ids.append(i)
 			spawned += 1
 		enemy_soldiers += cnt
-		sim.add_company(1, ids, str(ci["plan"]), route(1, str(ci["plan"]), post), post)
+		var cidx := sim.add_company(1, ids, str(ci["plan"]), route(1, str(ci["plan"]), post), post)
+		comp_meta[cidx] = {"card": ci["card"], "per": per}
 	boss_due = -1.0
 	if str(wave_info.get("boss", "")) != "":
 		_spawn_boss()

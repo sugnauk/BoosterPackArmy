@@ -224,7 +224,11 @@ func _wrap_for(kind: String) -> String:
 
 func _label_buttons() -> void:
 	fast_btn.text = "Fast: on" if fast else "Fast: off"
-	keep_btn.text = "Keep the selected (%d/%d)" % [picks.size(), keep_n]
+	var can := mini(keep_n, maxi(1, views.size()) if not views.is_empty() else keep_n)
+	if picks.size() >= can:
+		keep_btn.text = "Keep %d card%s" % [picks.size(), "" if picks.size() == 1 else "s"]
+	else:
+		keep_btn.text = "Pick %d more (%d/%d)" % [can - picks.size(), picks.size(), can]
 
 
 func _relayout() -> void:
@@ -548,8 +552,14 @@ func flip_all() -> void:
 
 
 # ------------------------------------------------------------------ keep
-func finish() -> void:
-	if state == "done":
+## Keep the picked cards. Keeping fewer than you may asks first (unless switched off); `force` skips the question
+## (bots and tests).
+func finish(force := false) -> void:
+	if state == "done" or has_node("Confirm"):
+		return
+	var can := mini(keep_n, views.size()) if not views.is_empty() else keep_n
+	if not force and picks.size() < can and bool(Game.p["settings"].get("pack_warn", true)):
+		_confirm_fewer(can)
 		return
 	state = "done"
 	keep_btn.disabled = true
@@ -596,6 +606,51 @@ func finish() -> void:
 	var tf := create_tween()
 	tf.tween_interval(0.75)
 	tf.tween_callback(func(): finished.emit(picks.duplicate()))
+
+
+## "You can keep N": choose more (default), or keep fewer anyway; a box switches the question off for good.
+func _confirm_fewer(can: int) -> void:
+	var dim := UIKit.dimmer(0.55)
+	dim.name = "Confirm"
+	add_child(dim)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(cc)
+	var panel := UIKit.framed("main", 18)
+	cc.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	panel.add_child(v)
+	var left := can - picks.size()
+	var t := UIKit.label("You can keep %d card%s." % [can, "" if can == 1 else "s"], 24, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	t.add_theme_font_override("font", UIKit.font("title"))
+	v.add_child(t)
+	var msg := "You've picked none yet." if picks.is_empty() else "You've picked %d: %d more is free." % [picks.size(), left]
+	v.add_child(UIKit.label(msg + " Cards you leave are gone.", 16, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
+	var more := UIKit.style(UIKit.button("Choose %d more" % left, func(): dim.queue_free(), 18, Vector2(200, 52)), "primary")
+	more.name = "ChooseMore"
+	row.add_child(more)
+	var anyway := UIKit.button("Take none" if picks.is_empty() else "Keep %d anyway" % picks.size(), func():
+		dim.queue_free()
+		await get_tree().process_frame
+		finish(true), 16, Vector2(200, 52))
+	anyway.name = "KeepAnyway"
+	row.add_child(anyway)
+	var cb := CheckBox.new()
+	cb.text = "Don't ask me again"
+	cb.add_theme_font_size_override("font_size", 14)
+	cb.toggled.connect(func(on: bool):
+		Game.p["settings"]["pack_warn"] = not on
+		Game.save())
+	var cbw := CenterContainer.new()
+	cbw.add_child(cb)
+	v.add_child(cbw)
+	more.grab_focus()
+	Sound.sfx("click", -4.0)
 
 
 func _toggle_fast() -> void:

@@ -1366,7 +1366,7 @@ func _card_tap(_views: Array, i: int) -> void:
 ## Keep the picked cards. Tests and bots call this; the Keep button goes through PackOpening.finish().
 func _finish_pack(_views: Array) -> void:
 	if overlay is PackOpening:
-		(overlay as PackOpening).finish()
+		(overlay as PackOpening).finish(true)
 
 
 func _pack_done(picks: Array) -> void:

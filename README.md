@@ -30,7 +30,7 @@ prehistoric tribes and beasts, the myths, the far future). **Every 5th wave** th
 Beat wave 100 and the run is won, then it carries on into **Endless**: every wave a random mix of armies, a little
 stronger each time. Each wave:
 
-1. **Open your free booster and keep up to 2 of its 4 cards.** Opening is a show: the pack floats in under god-rays (and strains, leaking light at the seam, when something big is inside); drag across its top to tear it; the cards slide out into a fan with their backs glowing in their rarity colour; flip each one for a celebration that grows with rarity (Epic and Legendary get rays, a banner and a shake; Mythic and Secret must be **held** to reveal, then burst); the keepers fly to your bench and the rest burn away. **Fast** speeds it up, and Reduced flashes tones it down. Then visit the **shop**, which sells boosters only: Attack,
+1. **Open your free booster and keep up to 2 of its 4 cards.** Opening is a show: the pack floats in under god-rays (and strains, leaking light at the seam, when something big is inside); drag across its top to tear it; the cards slide out into a fan with their backs glowing in their rarity colour; flip each one for a celebration that grows with rarity (Epic and Legendary get rays, a banner and a shake; Mythic and Secret must be **held** to reveal, then burst); the keepers fly to your bench and the rest burn away. **Fast** speeds it up, and Reduced flashes tones it down. Keeping fewer cards than you may asks first (switch that off in the prompt or in Settings). Then visit the **shop**, which sells boosters only: Attack,
    Support, Economy, Style (every card from one style), Elite (Rare+) and, late on, Mythic. Three are on offer each
    round; rerolling costs 2 gold, +1 each time. Bosses drop a premium booster (Rare or better). You can sell a stack for
    gold.
@@ -51,6 +51,10 @@ stronger each time. Each wave:
    side do 1.4x and from the rear 1.8x** (and shake morale), and the enemy's fast units do the same to you. After 45
    seconds everyone hunts the nearest foe. You play the king in real time. Bosses lead from the rear, charging through
    your line or dropping a barrage on telegraphed plots.
+   **You are the king, and only his fall ends the run.** He is a chess king: slow, a short sidestep rather than a dash,
+   steady melee without burst; he tips the last few fights and the early waves. If your whole army falls he fights on
+   alone, and a king who survives rebuilds from his cash. Every battalion (yours and theirs) carries a plate: its
+   category, troops left and an HP bar whose white ghost shows the damage it just took.
    **Every death is felt.** Your soldiers are knocked back and topple, bleed in the colour you chose in the King
    creator (enemies bleed red, or blue if yours is too close to red), and a small angel rises from each one; the bodies
    stay on the field for the wave, the troop count blinks and the screen's edge reddens when many fall at once, and a
@@ -135,7 +139,7 @@ toughen, Undead rise, Constructs regenerate, Pirates plunder gold). The planning
 wave's income. **Gold:** a clear pays 5 (more every 10 waves and on bosses) plus **interest**, +1 per 10 gold held, up to
 3, so saving pays. Gold buys boosters, rerolls and board expansions.
 
-The run ends when the **king falls** or **your whole army is wiped out** (or you abandon it, or return home).
+The run ends when the **king falls** (or you abandon it, or return home); losing your whole army does not end it.
 
 **Difficulty.** Enemy armies grow to roughly match a well-run army: about 60 at wave 1, 300 by wave 6 and 600 by
 wave 12. That's past what a fresh village can support (250), so your first expedition shows you what to build. In the
