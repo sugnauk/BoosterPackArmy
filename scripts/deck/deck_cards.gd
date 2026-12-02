@@ -23,13 +23,17 @@ static func make(db: DataDB, src: String, id: String, u: int, r: String, fin: St
 	return c
 
 
+## A boss from a boss pack leads this many of their army's troops (one company, on one plot).
+const SQUADRON := 6
+
+
 static func troops_per_card(db: DataDB, c: Dictionary) -> int:
 	var RUN: Dictionary = db.deck_run
 	match str(c["src"]):
 		"monster":
 			return int(db.deck_m[c["id"]]["n"])
 		"commander":
-			return 1
+			return 1 + (SQUADRON if c.has("skin") else 0)  # a beaten boss leads a squadron of their own troops
 		"recruit":
 			return maxi(1, int(round(float(db.deck_rec["units"][c["id"]]["n"]) * (1.25 if str(c.get("fin", "")) != "" else 1.0))))
 		"basic":
@@ -46,8 +50,45 @@ static func troops_per_card(db: DataDB, c: Dictionary) -> int:
 	return maxi(1, int(round(n)))
 
 
+## A campaign stage's look over a card (c["skin"] = the wave): its unit's name and sprites, or {} when none.
+## Faction unit u (0-4) wears the stage's unit u, an era basic wears its sixth type, a commander its boss.
+static func skin_of(db: DataDB, c: Dictionary) -> Dictionary:
+	if not c.has("skin"):
+		return {}
+	var SK: Dictionary = (db.campaign.get("waves", {}) as Dictionary).get(str(int(c["skin"])), {})
+	if SK.is_empty():
+		return {}
+	match str(c["src"]):
+		"commander":
+			return SK["boss"] if SK.get("boss") != null else {}
+		"basic":
+			var U6: Array = SK["units"]
+			return U6[5] if U6.size() > 5 else {}
+		"faction":
+			var U: Array = SK["units"]
+			var u := int(c.get("u", 0))
+			return U[u] if u < U.size() else {}
+	return {}
+
+
 ## Combat stats for one troop of this card, plus its effects.
 static func stats(db: DataDB, c: Dictionary) -> Dictionary:
+	var st := _stats(db, c)
+	var S := skin_of(db, c)
+	if not S.is_empty():
+		st["name"] = str(S["name"])
+		st["sprite"] = str(S["sprite"])
+		st["tint"] = [1, 1, 1]
+		st["group"] = "w%d_%s" % [int(c["skin"]), str(S["name"])]
+		var views := {}
+		for v in ["se", "ne", "front", "back"]:
+			if S.has(v):
+				views[v] = str(S[v])
+		st["views"] = views
+	return st
+
+
+static func _stats(db: DataDB, c: Dictionary) -> Dictionary:
 	var RUN: Dictionary = db.deck_run
 	match str(c["src"]):
 		"monster":
@@ -59,10 +100,16 @@ static func stats(db: DataDB, c: Dictionary) -> Dictionary:
 			var F: Dictionary = db.deck_f[c["id"]]
 			var q: Array = RUN["qual"][c["r"]]
 			var fx: Array = RUN["mechanics"][F["mechanic"]]["fx"].duplicate(true)
-			fx.append({"k": "command", "r": 2, "v": 0.25})
+			var desc := "Commander. %s: %s. Allies of the %s within 2 tiles deal +25%% damage." % [F["mech_name"], F["mech_desc"], F["name"]]
+			if c.has("skin"):
+				# a beaten boss: no command aura; their squadron fights smarter instead
+				fx.append({"k": "tactics"})
+				desc = "Leads a squadron of %d of their own troops, who fight smarter: they gang up on the wounded, pull back when hurt and keep their distance when they shoot." % SQUADRON
+			else:
+				fx.append({"k": "command", "r": 2, "v": 0.25})
 			return {"name": F["commander"], "hp": 45.0 * float(q[1]), "dmg": 8.0 * float(q[1]), "iv": 1.0, "rng": 2, "shield": 10.0, "fx": fx,
 				"role": "front", "sprite": "res://assets/gen/deck/%s_cmd.png" % c["id"], "tint": [1, 1, 1],
-				"desc": "Commander. %s: %s. Allies of the %s within 2 tiles deal +25%% damage." % [F["mech_name"], F["mech_desc"], F["name"]],
+				"desc": desc,
 				"group": "cmd_" + str(c["id"]), "faction": c["id"]}
 		"recruit":
 			var U: Dictionary = db.deck_rec["units"][c["id"]]
@@ -93,6 +140,9 @@ static func stats(db: DataDB, c: Dictionary) -> Dictionary:
 
 
 static func title(db: DataDB, c: Dictionary) -> String:
+	var S := skin_of(db, c)
+	if not S.is_empty():
+		return str(S["name"])
 	match str(c["src"]):
 		"monster":
 			return db.deck_m[c["id"]]["name"]
@@ -215,7 +265,7 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 	var role := "ranged" if ranged else "melee"
 	var proj := ""
 	var aoe := 0.0
-	var s := {"name": st["name"], "cls": str(st["group"]), "sprite": st["sprite"], "n": 1, "heal": 0.0, "regen": 0.0, "aura": 0.0,
+	var s := {"name": st["name"], "cls": str(st["group"]), "sprite": st["sprite"], "views": st.get("views", {}), "n": 1, "heal": 0.0, "regen": 0.0, "aura": 0.0,
 		"mounted": bd == "mounted", "trample": (B["big"] as Array).has(bd), "siege": bd in ["siege", "cannon"], "rise": 0.0}
 	if ranged:
 		proj = "arrow"
@@ -279,6 +329,27 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 		dmg *= 0.45
 	var tex: Texture2D = UIKit.tex(st["sprite"]) if ResourceLoader.exists(st["sprite"]) else null
 	s["size"] = tex.get_height() if tex else 16
+	if fx.has("tactics"):
+		s["smart"] = true
+	if str(c["src"]) == "commander" and c.has("skin") and enemy_mult == 1.0:
+		# a beaten boss leading your troops: the first soldier is the boss as a mini figure, the rest their army's
+		# front-line troops (in their own art), a little weaker than the boss
+		s["lead_scale"] = 0.7
+		var SK: Dictionary = (db.campaign.get("waves", {}) as Dictionary).get(str(int(c["skin"])), {})
+		var U: Array = SK.get("units", [])
+		if not U.is_empty() and ResourceLoader.exists(str(U[0]["sprite"])):
+			var ev := {}
+			for v in ["se", "ne", "front", "back"]:
+				if U[0].has(v) and ResourceLoader.exists(str(U[0][v])):
+					ev[v] = [str(U[0][v]), UIKit.tex(str(U[0][v])).get_height()]
+			s["escort"] = {"sprite": str(U[0]["sprite"]), "views": ev, "size": UIKit.tex(str(U[0]["sprite"])).get_height(), "k": 0.55}
+	# the three-quarter views (toward and away from the camera), each with its own frame size
+	var vw := {}
+	for v in (s.get("views", {}) as Dictionary):
+		var vp := str(s["views"][v])
+		if ResourceLoader.exists(vp):
+			vw[v] = [vp, UIKit.tex(vp).get_height()]
+	s["views"] = vw
 	s["hp"] = hp * per * enemy_mult
 	s["dmg"] = dmg * per * enemy_mult
 	s["armor"] = clampf(armor, 0.0, 0.65)

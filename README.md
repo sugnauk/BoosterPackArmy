@@ -27,6 +27,20 @@ The king doesn't level up: the army is what wins. He fights with a 3-hit combo, 
 
 A campaign is **100 waves, one for each army** in the roster, in order (Macedon, Rome, Sparta, Carthage... the
 prehistoric tribes and beasts, the myths, the far future). **Every 5th wave** the army's commander leads it as a boss.
+
+The campaign is being rebuilt as **100 stages** (design/campaign/blueprint.md), each with its own hand-drawn army
+(design/art/). Stages with art so far (1-11: the Neanderthal Tribe to the Neo-Babylonian Empire) fight with those units, animated and turning
+through their three-quarter views, and their boss appears on the blueprint's boss waves (Hector on 3, Achilles on 5,
+Sun Tzu on 7, Leonidas on 10). Beating a boss gives **their pack**: the boss as a mini figure leading a **squadron** of
+their own troops on one plot (no aura: the squadron has **fight IQ** instead: it gangs up on the wounded, pulls back to
+catch its breath when hurt, and its shooters keep their distance), plus Rare-or-better troops of that army. Later waves
+keep the older armies' look (but fight under their roster name and boss) until their art arrives. The level roster
+(design/campaign/level_roster_13_100.csv, plus the blueprint for 1-12) is the authority: tools/build_campaign.py stops if
+the blueprint and the roster ever disagree.
+
+Your **general stands on the grid** too: he starts each round on his own plot (the gold frame). Click his plot, then
+another, to move him; a company on that plot swaps with him. The planning camera always frames the whole placing area.
+Enemy archers and casters stand their ground when you close in (they no longer back away).
 Beat wave 100 and the run is won, then it carries on into **Endless**: every wave a random mix of armies, a little
 stronger each time. Each wave:
 

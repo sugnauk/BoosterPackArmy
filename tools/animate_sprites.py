@@ -7,6 +7,8 @@ whole rows and columns of the drawing (never resampling), so every frame stays t
   4   wind-up  the upper body leans back
   5   strike   it lunges forward
   6   hurt     a recoil: leaning back and sinking
+  views    side (E; the game mirrors it for W), se and ne three-quarter views (turned from the side view by
+           tools/directions.py unless drawn as <unit>_se.png / <unit>_ne.png), front and back (toward / away from the camera, turned the same way unless drawn)
   7   dead     knocked over: the drawing on its back (beasts and chariots collapse in place; the 3D battlefield
            lays this frame flat)
 
@@ -25,6 +27,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import units_rig as R  # noqa: E402
+import directions as D  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, "design", "art")
@@ -162,7 +165,7 @@ VEHICLE = ("chariot", "wagon", "cart", "siege", "engine", "tank", "artillery", "
            "halftrack", "carrier", "battery", "catapult", "ram", "tower", "ship", "boat", "barge")
 
 
-def frames(img, name=""):
+def frames(img, name="", beast=None):
     """The 8 frames of one unit from its single pose: parts turn about real joints (tools/units_rig.py)."""
     src = np.array(img.convert("RGBA"))
     t0, b0, l0, r0 = art(src)
@@ -174,7 +177,8 @@ def frames(img, name=""):
     oy = S - h
     base[oy:, ox:ox + w] = src
     top, bot = oy, S - 1
-    beast = w > h * 1.15  # wide units (beasts, chariots, cavalry)
+    if beast is None:
+        beast = w > h * 1.15  # wide units (beasts, chariots, cavalry); a turned view says what its side view is
     F = []
     if not beast:
         hip = top + int(h * 0.6)
@@ -275,11 +279,23 @@ def stage(wave):
         name = sp["name"]
         views = []
         # the side view, then the front and back views when drawn (each animated the same way)
-        for v, nm in (("side", name), ("front", name + "_front"), ("back", name + "_back")):
-            if not os.path.exists(os.path.join(folder, nm + ".png")):
-                continue
+        side_img = Image.open(os.path.join(folder, name + ".png")).convert("RGBA")
+        sa = D.crop(np.array(side_img))
+        kind = "humanoid"
+        if sa.shape[1] > sa.shape[0] * 1.15:
+            kind = "vehicle" if any(k in (sp["unit"] + " " + name).lower() for k in VEHICLE) else "beast"
+        for v, nm in (("side", name), ("se", name + "_se"), ("ne", name + "_ne"), ("front", name + "_front"),
+                      ("back", name + "_back")):
             got = drawn_frames(folder, nm)
-            F, S = got if got else frames(Image.open(os.path.join(folder, nm + ".png")), sp["unit"] + " " + name)
+            if os.path.exists(os.path.join(folder, nm + ".png")):
+                pose_img = Image.open(os.path.join(folder, nm + ".png"))
+            elif not got:
+                # turned from the side view (tools/directions.py), unless drawn: the three-quarter views, and toward
+                # (front) and away from (back) the camera
+                a = D.crop(np.array(side_img))
+                pose_img = Image.fromarray({"se": D.se, "ne": D.ne, "front": lambda x: D.front(x, kind),
+                                            "back": lambda x: D.back(x, kind)}[v](a), "RGBA")
+            F, S = got if got else frames(pose_img, sp["unit"] + " " + name, beast=kind != "humanoid")
             if not got:
                 F = [R.drop_specks(f, 4 if S < 40 else 10) for f in F]
             strip = np.concatenate(F, axis=1)

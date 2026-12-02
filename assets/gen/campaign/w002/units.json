@@ -7,7 +7,11 @@
    "frame": 28,
    "art_h": 16,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne",
+    "front",
+    "back"
    ]
   },
   {
@@ -16,7 +20,11 @@
    "frame": 28,
    "art_h": 14,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne",
+    "front",
+    "back"
    ]
   },
   {
@@ -25,7 +33,11 @@
    "frame": 36,
    "art_h": 24,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne",
+    "front",
+    "back"
    ]
   },
   {
@@ -34,7 +46,11 @@
    "frame": 35,
    "art_h": 23,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne",
+    "front",
+    "back"
    ]
   },
   {
@@ -43,7 +59,11 @@
    "frame": 76,
    "art_h": 44,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne",
+    "front",
+    "back"
    ]
   },
   {
@@ -52,7 +72,11 @@
    "frame": 28,
    "art_h": 16,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne",
+    "front",
+    "back"
    ]
   }
  ]

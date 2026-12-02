@@ -14,6 +14,7 @@ var units_a: Dictionary = {}
 var deck_f: Dictionary = {}
 var deck_m: Dictionary = {}
 var deck_run: Dictionary = {}
+var campaign: Dictionary = {}  # the 100-stage campaign: boss waves, and each stage's skin (tools/build_campaign.py)
 var deck_rec: Dictionary = {}
 var econ: Dictionary = {}
 
@@ -33,6 +34,7 @@ func _init() -> void:
 	deck_f = _load_json("res://data/deck/factions.json")
 	deck_m = _load_json("res://data/deck/monsters.json")
 	deck_run = _load_json("res://data/deck/run.json")
+	campaign = _load_json("res://data/deck/campaign.json")
 	deck_rec = _load_json("res://data/deck/recruits.json")
 	econ = _load_json("res://data/economy.json")
 

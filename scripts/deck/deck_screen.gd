@@ -46,6 +46,8 @@ var exp_btns := {}
 var speed_btn: Button
 var overlay: Control
 var selected := -1        # stack id
+## The general is picked up (click his plot, then another plot to move him there).
+var king_sel := false
 var hover := Vector2i(-99, -99)
 var exp_preview := ""
 var fx_rings: Array = []  # {x, y, r, t, col}
@@ -467,6 +469,7 @@ func _layout() -> void:
 ## Select a company: the Unit panel opens to show it.
 func _select(sid: int) -> void:
 	selected = sid
+	king_sel = false
 	if right_panel != "company":
 		right_panel = "company"
 		_apply_panels()
@@ -511,13 +514,17 @@ func _refresh() -> void:
 	var W := run.next_wave()
 	var F: Dictionary = db.deck_f[W["army"]]
 	var ri := DeckCards.rar_i(W["rarity"])
+	# a campaign stage with its own art shows its own army, boss and portrait
+	var SK := run.skin(run.wave) if W.has("skin") else {}
+	var army_nm := str(W.get("army_name", F["variants"][ri]))
+	var boss_nm := run.boss_name(run.wave)
 	top_lbl.text = "Wave %d/%d   Cash $%d   Army %d" % [run.wave, int(db.deck_run["waves"]), run.gold, run.troops_total()]
-	var t := "NEXT: %s (%s, %s)\n%s. %s: %s\nAbout %d troops in %d lanes." % [F["variants"][ri], F["name"], W["rarity"], F["commander"] if W["boss"] != "" else F["era"].capitalize(),
+	var t := "NEXT: %s (%s, %s)\n%s. %s: %s\nAbout %d troops in %d lanes." % [army_nm, F["name"] if SK.is_empty() else str(W["rarity"]).capitalize(), W["rarity"], boss_nm if W["boss"] != "" else F["era"].capitalize(),
 		F["mech_name"], F["mech_desc"], int(W["troops"]), W["lanes"].size()]
 	if W["boss"] == "lane":
-		t += "\nBOSS: %s charges down the red lane. Wall it off." % F["commander"]
+		t += "\nBOSS: %s charges down the red lane. Wall it off." % boss_nm
 	elif W["boss"] == "area":
-		t += "\nBOSS: %s's barrage pounds the red tiles. Spread out, but keep your auras overlapping." % F["commander"]
+		t += "\nBOSS: %s's barrage pounds the red tiles. Spread out, but keep your auras overlapping." % boss_nm
 	if str(F.get("story", "")) != "":
 		t += "\n" + str(F["story"])
 	preview_lbl.text = t
@@ -538,6 +545,9 @@ func _refresh() -> void:
 	UIKit.chip_set(hud["camp"], "Army %d" % int(Supply.counts(db, run)["soldiers"]))
 	(hud["leg"] as Label).text = Supply.leg_name(db, run.wave).capitalize()
 	var cmd_path := "res://assets/gen/deck/%s_cmd.png" % W["army"]
+	if not SK.is_empty():
+		var U4: Array = SK["units"]
+		cmd_path = str((SK["boss"] as Dictionary)["sprite"]) if (W["boss"] != "" and SK.get("boss") != null) else str(U4[mini(4, U4.size() - 1)]["sprite"])
 	if ResourceLoader.exists(cmd_path):
 		var ct: Texture2D = UIKit.tex(cmd_path)
 		var at := AtlasTexture.new()
@@ -546,9 +556,9 @@ func _refresh() -> void:
 		foe_art.texture = at
 	foe_kicker.text = "BOSS WAVE" if W["boss"] != "" else "NEXT WAVE"
 	foe_kicker.add_theme_color_override("font_color", UIKit.RED if W["boss"] != "" else UIKit.DIM)
-	foe_name.text = str(F["variants"][ri])
+	foe_name.text = army_nm
 	foe_name.add_theme_color_override("font_color", db.rarity_color(W["rarity"]).lightened(0.2))
-	foe_sub.text = "%s · %s · %s" % [F["name"], str(W["rarity"]).capitalize(), F["commander"] if W["boss"] != "" else str(F["era"]).capitalize()]
+	foe_sub.text = "%s · %s · %s" % [str(W.get("army_name", F["name"])), str(W["rarity"]).capitalize(), boss_nm if W["boss"] != "" else str(F["era"]).capitalize()]
 	if not (W.get("mix", []) as Array).is_empty():
 		var names: Array = []
 		for a in W["mix"]:
@@ -729,7 +739,15 @@ func _draw_plan(layer: Node2D) -> void:
 	if exp_preview != "" and run.state == "plan":
 		for t in run.board.preview(exp_preview, run.expand_n(exp_preview)):
 			layer.draw_rect(field.trect(t, 4.0), Color(0.5, 1, 0.6, 0.35))
-	# the retinue's plot carries a star
+	# the general's plot: a gold frame (bolder while he's picked up, with where he'd go under the pointer)
+	if run.board.inside(run.board.king):
+		var kr := field.trect(run.board.king, 1.0)
+		var pul := 1.0
+		layer.draw_rect(kr, Color(1.0, 0.85, 0.3, 0.12 * pul), true)
+		layer.draw_rect(kr, Color(1.0, 0.85, 0.3, pul), false, 3.0 if king_sel else 2.0)
+		if king_sel and run.board.inside(hover) and hover != run.board.king:
+			layer.draw_rect(field.trect(hover, 1.0), Color(1.0, 0.85, 0.3, 0.6), false, 2.0)
+		# the retinue's plot carries a star
 	var rs := run.retinue_sid()
 	if rs >= 0:
 		var rt := field.trect(run.board.tile_of(rs), 1.0)
@@ -802,6 +820,20 @@ func _unhandled_input(e: InputEvent) -> void:
 		var t := mouse_tile()
 		if not run.board.inside(t):
 			return
+		# the general stands on the grid too: pick him up from his plot, set him down on another (a company there
+		# swaps to his old plot)
+		if king_sel:
+			king_sel = false
+			if t != run.board.king and run.board.put_king(t):
+				Sound.sfx("stamp", -8.0)
+			_changed()
+			return
+		if t == run.board.king:
+			king_sel = true
+			selected = -1
+			Sound.sfx("click", -10.0)
+			_changed()
+			return
 		if selected >= 0 and run.stack(selected).size() > 0 and run.board.at(t) != selected:
 			if run.place(selected, t):
 				Sound.sfx("stamp", -8.0)
@@ -809,6 +841,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif run.board.at(t) >= 0:
 			_select(run.board.at(t))
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
+		if king_sel:
+			king_sel = false
+			_changed()
+			return
 		_bench_selected()
 
 
@@ -963,7 +999,8 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 		var mvp: Dictionary = res[sids[0]]
 		v.add_child(UIKit.label("MVP: %s, %d damage, %d kills" % [mvp["name"], int(mvp["stat"]["dmg"]), int(mvp["kills"])], 15, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	if rep.has("premium"):
-		var pl := UIKit.label("%s's defeat drops a premium booster: Rare or better guaranteed." % db.deck_f[rep["premium"]]["commander"], 16, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		var who := str(rep.get("boss_pack", db.deck_f[rep["premium"]]["commander"]))
+		var pl := UIKit.label(("%s's defeat drops their own pack: troops from their army, Rare or better." if rep.has("boss_pack") else "%s's defeat drops a premium booster: Rare or better guaranteed.") % who, 16, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(pl)
 	var tsec := UIKit.section(v, "", "dark")

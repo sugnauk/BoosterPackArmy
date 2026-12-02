@@ -1,0 +1,2060 @@
+{
+ "bosses": {
+  "3": "Hector",
+  "5": "Achilles",
+  "7": "Sun Tzu",
+  "10": "Leonidas",
+  "12": "Xerxes I",
+  "14": "Alexander the Great",
+  "15": "Qin Shi Huang",
+  "18": "Hannibal Barca",
+  "20": "Julius Caesar",
+  "24": "Cleopatra",
+  "25": "Mulan",
+  "27": "King Arthur",
+  "30": "Lancelot",
+  "33": "Charlemagne",
+  "35": "Ragnar Lothbrok",
+  "37": "William the Conqueror",
+  "40": "Richard the Lionheart",
+  "42": "Robin Hood",
+  "44": "Genghis Khan",
+  "45": "Henry V",
+  "48": "Henry VIII",
+  "50": "Hern\u00e1n Cort\u00e9s",
+  "52": "Elizabeth I",
+  "55": "Tokugawa Ieyasu",
+  "57": "Blackbeard",
+  "59": "George Washington",
+  "60": "Napoleon Bonaparte",
+  "63": "Horatio Nelson",
+  "65": "Duke of Wellington",
+  "68": "Abraham Lincoln",
+  "70": "The Red Baron",
+  "72": "Adolf Hitler",
+  "75": "Winston Churchill",
+  "77": "Joseph Stalin",
+  "79": "Dwight D. Eisenhower",
+  "80": "Mao Zedong",
+  "83": "Kim Il-sung",
+  "85": "Fidel Castro",
+  "88": "Ho Chi Minh",
+  "90": "Saddam Hussein",
+  "95": "Emperor Sol",
+  "100": "Omega"
+ },
+ "boss_kinds": {
+  "14": "Featured boss",
+  "15": "Featured boss",
+  "18": "Featured boss",
+  "20": "Featured boss",
+  "24": "Age climax boss",
+  "25": "Featured boss",
+  "27": "Featured boss",
+  "30": "Featured boss",
+  "33": "Featured boss",
+  "35": "Age climax boss",
+  "37": "Featured boss",
+  "40": "Featured boss",
+  "42": "Featured boss",
+  "44": "Featured boss",
+  "45": "Age climax boss",
+  "48": "Featured boss",
+  "50": "Featured boss",
+  "52": "Featured boss",
+  "55": "Featured boss",
+  "57": "Age climax boss",
+  "59": "Featured boss",
+  "60": "Featured boss",
+  "63": "Featured boss",
+  "65": "Featured boss",
+  "68": "Age climax boss",
+  "70": "Featured boss",
+  "72": "Featured boss",
+  "75": "Featured boss",
+  "77": "Featured boss",
+  "79": "Age climax boss",
+  "80": "Featured boss",
+  "83": "Featured boss",
+  "85": "Featured boss",
+  "88": "Featured boss",
+  "90": "Age climax boss",
+  "95": "Featured boss",
+  "100": "Age climax boss"
+ },
+ "roles": {
+  "13": [
+   "Spear infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "Skirmisher"
+  ],
+  "14": [
+   "Melee infantry",
+   "Spear infantry",
+   "Skirmisher",
+   "Signal support",
+   "Heavy cavalry",
+   "Scout cavalry"
+  ],
+  "15": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Chariot",
+   "Shield infantry"
+  ],
+  "16": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "War beast",
+   "Spear infantry"
+  ],
+  "17": [
+   "Melee infantry",
+   "Spear infantry",
+   "Skirmisher",
+   "Signal support",
+   "Heavy cavalry",
+   "Ranged infantry"
+  ],
+  "18": [
+   "Melee infantry",
+   "Spear infantry",
+   "Light cavalry",
+   "Signal support",
+   "War beast",
+   "Elite infantry"
+  ],
+  "19": [
+   "Melee infantry",
+   "Spear infantry",
+   "Skirmisher",
+   "Signal support",
+   "Light cavalry",
+   "Ranged infantry"
+  ],
+  "20": [
+   "Melee infantry",
+   "Shield infantry",
+   "Skirmisher",
+   "Signal support",
+   "Command support",
+   "Signal support"
+  ],
+  "21": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "Spear infantry"
+  ],
+  "22": [
+   "Spear infantry",
+   "Ranged cavalry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "Ranged cavalry"
+  ],
+  "23": [
+   "Shield infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "Chariot"
+  ],
+  "24": [
+   "Shield infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Healing support",
+   "Heavy cavalry",
+   "Naval infantry"
+  ],
+  "25": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged cavalry",
+   "Signal support",
+   "Heavy cavalry",
+   "Scout cavalry"
+  ],
+  "26": [
+   "Shield infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "Scout cavalry"
+  ],
+  "27": [
+   "Elite infantry",
+   "Melee infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "Signal support"
+  ],
+  "28": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "Ranged infantry"
+  ],
+  "29": [
+   "Melee infantry",
+   "Melee infantry",
+   "Ranged infantry",
+   "Healing support",
+   "Heavy cavalry",
+   "Signal support"
+  ],
+  "30": [
+   "Heavy cavalry",
+   "Heavy cavalry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "Melee infantry"
+  ],
+  "31": [
+   "Melee infantry",
+   "Shield infantry",
+   "Skirmisher",
+   "Signal support",
+   "Heavy cavalry",
+   "Ranged infantry"
+  ],
+  "32": [
+   "Melee infantry",
+   "Spear infantry",
+   "Skirmisher",
+   "Healing support",
+   "Heavy cavalry",
+   "Ranged infantry"
+  ],
+  "33": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Healing support",
+   "Heavy cavalry",
+   "Signal support"
+  ],
+  "34": [
+   "Melee infantry",
+   "Melee infantry",
+   "Skirmisher",
+   "Signal support",
+   "Shield infantry",
+   "Shield infantry"
+  ],
+  "35": [
+   "Melee infantry",
+   "Shield infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Shock infantry",
+   "Signal support"
+  ],
+  "36": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "Ranged infantry"
+  ],
+  "37": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "Signal support"
+  ],
+  "38": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "Melee infantry"
+  ],
+  "39": [
+   "Melee infantry",
+   "Melee infantry",
+   "Skirmisher",
+   "Signal support",
+   "Heavy cavalry",
+   "Ranged infantry"
+  ],
+  "40": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Healing support",
+   "Heavy cavalry",
+   "Ranged infantry"
+  ],
+  "41": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged cavalry",
+   "Signal support",
+   "Heavy cavalry",
+   "Spear infantry"
+  ],
+  "42": [
+   "Melee infantry",
+   "Melee infantry",
+   "Ranged infantry",
+   "Trap specialist",
+   "Elite infantry",
+   "Scout"
+  ],
+  "43": [
+   "Spear infantry",
+   "Ranged cavalry",
+   "Light cavalry",
+   "Signal support",
+   "Heavy cavalry",
+   "Scout cavalry"
+  ],
+  "44": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged cavalry",
+   "Signal support",
+   "Heavy cavalry",
+   "Scout cavalry"
+  ],
+  "45": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Elite infantry",
+   "Shield infantry"
+  ],
+  "46": [
+   "Melee infantry",
+   "Melee infantry",
+   "Skirmisher",
+   "Signal support",
+   "Armoured vehicle",
+   "Ranged infantry"
+  ],
+  "47": [
+   "Melee infantry",
+   "Melee infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Elite infantry",
+   "Spear infantry"
+  ],
+  "48": [
+   "Spear infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Command support",
+   "Heavy cavalry",
+   "Artillery"
+  ],
+  "49": [
+   "Elite infantry",
+   "Spear infantry",
+   "Skirmisher",
+   "Signal support",
+   "Elite infantry",
+   "Ranged infantry"
+  ],
+  "50": [
+   "Shield infantry",
+   "Spear infantry",
+   "Firearms infantry",
+   "Healing support",
+   "Heavy cavalry",
+   "Spear infantry"
+  ],
+  "51": [
+   "Melee infantry",
+   "Spear infantry",
+   "Firearms infantry",
+   "Signal support",
+   "Artillery",
+   "Spear infantry"
+  ],
+  "52": [
+   "Naval infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Artillery",
+   "Firearms infantry"
+  ],
+  "53": [
+   "Melee infantry",
+   "Spear infantry",
+   "Firearms infantry",
+   "Signal support",
+   "Elite infantry",
+   "Ranged infantry"
+  ],
+  "54": [
+   "Melee infantry",
+   "Naval infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Elite infantry",
+   "Artillery"
+  ],
+  "55": [
+   "Melee infantry",
+   "Spear infantry",
+   "Firearms infantry",
+   "Signal support",
+   "Elite infantry",
+   "Shield infantry"
+  ],
+  "56": [
+   "Naval infantry",
+   "Spear infantry",
+   "Firearms infantry",
+   "Signal support",
+   "Elite infantry",
+   "Artillery"
+  ],
+  "57": [
+   "Naval infantry",
+   "Spear infantry",
+   "Firearms infantry",
+   "Command support",
+   "Elite infantry",
+   "Artillery"
+  ],
+  "58": [
+   "Firearms infantry",
+   "Firearms infantry",
+   "Shock infantry",
+   "Signal support",
+   "Elite infantry",
+   "Command support"
+  ],
+  "59": [
+   "Firearms infantry",
+   "Firearms infantry",
+   "Firearms infantry",
+   "Signal support",
+   "Light cavalry",
+   "Artillery"
+  ],
+  "60": [
+   "Heavy cavalry",
+   "Skirmisher",
+   "Elite infantry",
+   "Signal support",
+   "Artillery",
+   "Elite infantry"
+  ],
+  "61": [
+   "Melee infantry",
+   "Spear infantry",
+   "Shock infantry",
+   "Signal support",
+   "Light cavalry",
+   "Ranged infantry"
+  ],
+  "62": [
+   "Naval infantry",
+   "Spear infantry",
+   "Firearms infantry",
+   "Signal support",
+   "Shock infantry",
+   "Firearms infantry"
+  ],
+  "63": [
+   "Naval infantry",
+   "Spear infantry",
+   "Firearms infantry",
+   "Signal support",
+   "Artillery",
+   "Artillery"
+  ],
+  "64": [
+   "Firearms infantry",
+   "Firearms infantry",
+   "Firearms infantry",
+   "Signal support",
+   "Light cavalry",
+   "Light cavalry"
+  ],
+  "65": [
+   "Firearms infantry",
+   "Spear infantry",
+   "Firearms infantry",
+   "Command support",
+   "Light cavalry",
+   "Firearms infantry"
+  ],
+  "66": [
+   "Melee infantry",
+   "Spear infantry",
+   "Skirmisher",
+   "Signal support",
+   "Elite infantry",
+   "Scout"
+  ],
+  "67": [
+   "Firearms infantry",
+   "Melee infantry",
+   "Firearms infantry",
+   "Healing support",
+   "Artillery",
+   "Light cavalry"
+  ],
+  "68": [
+   "Firearms infantry",
+   "Elite infantry",
+   "Firearms infantry",
+   "Healing support",
+   "Light cavalry",
+   "Signal support"
+  ],
+  "69": [
+   "Firearms infantry",
+   "Shock infantry",
+   "Machine-gun team",
+   "Healing support",
+   "Artillery",
+   "Signal support"
+  ],
+  "70": [
+   "Firearms infantry",
+   "Firearms infantry",
+   "Machine-gun team",
+   "Signal support",
+   "Aircraft",
+   "Air defence"
+  ],
+  "71": [
+   "Mechanised infantry",
+   "Anti-tank team",
+   "Machine-gun team",
+   "Signal support",
+   "Armoured vehicle",
+   "Armoured vehicle"
+  ],
+  "72": [
+   "Firearms infantry",
+   "Mechanised infantry",
+   "Machine-gun team",
+   "Signal support",
+   "Armoured vehicle",
+   "Armoured vehicle"
+  ],
+  "73": [
+   "Firearms infantry",
+   "Melee infantry",
+   "Machine-gun team",
+   "Healing support",
+   "Anti-tank team",
+   "Armoured vehicle"
+  ],
+  "74": [
+   "Firearms infantry",
+   "Firearms infantry",
+   "Air defence",
+   "Signal support",
+   "Aircraft",
+   "Engineer"
+  ],
+  "75": [
+   "Firearms infantry",
+   "Naval infantry",
+   "Machine-gun team",
+   "Signal support",
+   "Aircraft",
+   "Engineer"
+  ],
+  "76": [
+   "Firearms infantry",
+   "Engineer",
+   "Firearms infantry",
+   "Healing support",
+   "Armoured vehicle",
+   "Artillery"
+  ],
+  "77": [
+   "Firearms infantry",
+   "Anti-tank team",
+   "Machine-gun team",
+   "Signal support",
+   "Armoured vehicle",
+   "Artillery"
+  ],
+  "78": [
+   "Naval infantry",
+   "Engineer",
+   "Machine-gun team",
+   "Healing support",
+   "Armoured vehicle",
+   "Engineer"
+  ],
+  "79": [
+   "Firearms infantry",
+   "Engineer",
+   "Armoured vehicle",
+   "Signal support",
+   "Armoured vehicle",
+   "Scout"
+  ],
+  "80": [
+   "Firearms infantry",
+   "Machine-gun team",
+   "Scout",
+   "Command support",
+   "Artillery",
+   "Command support"
+  ],
+  "81": [
+   "Firearms infantry",
+   "Firearms infantry",
+   "Artillery",
+   "Healing support",
+   "Artillery",
+   "Support vehicle"
+  ],
+  "82": [
+   "Firearms infantry",
+   "Anti-tank team",
+   "Machine-gun team",
+   "Signal support",
+   "Armoured vehicle",
+   "Artillery"
+  ],
+  "83": [
+   "Firearms infantry",
+   "Shock infantry",
+   "Machine-gun team",
+   "Scout",
+   "Armoured vehicle",
+   "Scout"
+  ],
+  "84": [
+   "Firearms infantry",
+   "Firearms infantry",
+   "Machine-gun team",
+   "Healing support",
+   "Firearms infantry",
+   "Scout"
+  ],
+  "85": [
+   "Firearms infantry",
+   "Firearms infantry",
+   "Firearms infantry",
+   "Signal support",
+   "Shock infantry",
+   "Skirmisher"
+  ],
+  "86": [
+   "Firearms infantry",
+   "Engineer",
+   "Scout",
+   "Healing support",
+   "Artillery",
+   "Logistics support"
+  ],
+  "87": [
+   "Firearms infantry",
+   "Trap specialist",
+   "Firearms infantry",
+   "Signal support",
+   "Artillery",
+   "Signal support"
+  ],
+  "88": [
+   "Firearms infantry",
+   "Engineer",
+   "Firearms infantry",
+   "Signal support",
+   "Artillery",
+   "Engineer"
+  ],
+  "89": [
+   "Firearms infantry",
+   "Anti-tank team",
+   "Machine-gun team",
+   "Signal support",
+   "Armoured vehicle",
+   "Air defence"
+  ],
+  "90": [
+   "Elite infantry",
+   "Anti-tank team",
+   "Machine-gun team",
+   "Signal support",
+   "Armoured vehicle",
+   "Air defence"
+  ],
+  "91": [
+   "Shock infantry",
+   "Melee infantry",
+   "Recon drone",
+   "Relay drone",
+   "Armoured vehicle",
+   "Combat robot"
+  ],
+  "92": [
+   "Shock infantry",
+   "Combat robot",
+   "Combat drone",
+   "Relay drone",
+   "Armoured vehicle",
+   "Combat robot"
+  ],
+  "93": [
+   "Shock infantry",
+   "Elite infantry",
+   "Firearms infantry",
+   "Relay drone",
+   "War beast",
+   "Combat drone"
+  ],
+  "94": [
+   "Shock infantry",
+   "Melee infantry",
+   "Firearms infantry",
+   "Relay drone",
+   "Armoured vehicle",
+   "Relay drone"
+  ],
+  "95": [
+   "Shock infantry",
+   "Elite infantry",
+   "Ranged support",
+   "Relay drone",
+   "Armoured vehicle",
+   "Combat robot"
+  ],
+  "96": [
+   "Swarm infantry",
+   "Combat robot",
+   "Support drone",
+   "Relay drone",
+   "Armoured vehicle",
+   "Combat drone"
+  ],
+  "97": [
+   "Shock infantry",
+   "Elite infantry",
+   "Combat drone",
+   "Relay drone",
+   "Armoured vehicle",
+   "Combat robot"
+  ],
+  "98": [
+   "Swarm infantry",
+   "Elite infantry",
+   "Firearms infantry",
+   "Relay drone",
+   "Shock infantry",
+   "Combat robot"
+  ],
+  "99": [
+   "Shock infantry",
+   "Elite infantry",
+   "Combat drone",
+   "Relay drone",
+   "Armoured vehicle",
+   "Combat robot"
+  ],
+  "100": [
+   "Shock infantry",
+   "Combat robot",
+   "Firearms infantry",
+   "Relay drone",
+   "Heavy combat robot",
+   "Relay drone"
+  ]
+ },
+ "waves": {
+  "1": {
+   "army": "Neanderthal Tribe",
+   "fid": "neanderthal",
+   "units": [
+    {
+     "name": "Club Warriors",
+     "sprite": "res://assets/gen/campaign/w001/club_warriors.png",
+     "se": "res://assets/gen/campaign/w001/club_warriors_se.png",
+     "ne": "res://assets/gen/campaign/w001/club_warriors_ne.png",
+     "front": "res://assets/gen/campaign/w001/club_warriors_front.png",
+     "back": "res://assets/gen/campaign/w001/club_warriors_back.png"
+    },
+    {
+     "name": "Neanderthal Spear Band",
+     "sprite": "res://assets/gen/campaign/w001/spear_band.png",
+     "se": "res://assets/gen/campaign/w001/spear_band_se.png",
+     "ne": "res://assets/gen/campaign/w001/spear_band_ne.png",
+     "front": "res://assets/gen/campaign/w001/spear_band_front.png",
+     "back": "res://assets/gen/campaign/w001/spear_band_back.png"
+    },
+    {
+     "name": "Hunters",
+     "sprite": "res://assets/gen/campaign/w001/hunters.png",
+     "se": "res://assets/gen/campaign/w001/hunters_se.png",
+     "ne": "res://assets/gen/campaign/w001/hunters_ne.png",
+     "front": "res://assets/gen/campaign/w001/hunters_front.png",
+     "back": "res://assets/gen/campaign/w001/hunters_back.png"
+    },
+    {
+     "name": "Neanderthal Shaman",
+     "sprite": "res://assets/gen/campaign/w001/shaman.png",
+     "se": "res://assets/gen/campaign/w001/shaman_se.png",
+     "ne": "res://assets/gen/campaign/w001/shaman_ne.png",
+     "front": "res://assets/gen/campaign/w001/shaman_front.png",
+     "back": "res://assets/gen/campaign/w001/shaman_back.png"
+    },
+    {
+     "name": "Neanderthal Cave Bear",
+     "sprite": "res://assets/gen/campaign/w001/cave_bear.png",
+     "se": "res://assets/gen/campaign/w001/cave_bear_se.png",
+     "ne": "res://assets/gen/campaign/w001/cave_bear_ne.png",
+     "front": "res://assets/gen/campaign/w001/cave_bear_front.png",
+     "back": "res://assets/gen/campaign/w001/cave_bear_back.png"
+    },
+    {
+     "name": "Tribal Drummer",
+     "sprite": "res://assets/gen/campaign/w001/tribal_drummer.png",
+     "se": "res://assets/gen/campaign/w001/tribal_drummer_se.png",
+     "ne": "res://assets/gen/campaign/w001/tribal_drummer_ne.png",
+     "front": "res://assets/gen/campaign/w001/tribal_drummer_front.png",
+     "back": "res://assets/gen/campaign/w001/tribal_drummer_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "2": {
+   "army": "Bronze Age Tribe",
+   "fid": "bronzeage",
+   "units": [
+    {
+     "name": "Bronze Age Bruisers",
+     "sprite": "res://assets/gen/campaign/w002/bruisers.png",
+     "se": "res://assets/gen/campaign/w002/bruisers_se.png",
+     "ne": "res://assets/gen/campaign/w002/bruisers_ne.png",
+     "front": "res://assets/gen/campaign/w002/bruisers_front.png",
+     "back": "res://assets/gen/campaign/w002/bruisers_back.png"
+    },
+    {
+     "name": "Primitive Spearmen",
+     "sprite": "res://assets/gen/campaign/w002/spearmen.png",
+     "se": "res://assets/gen/campaign/w002/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w002/spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w002/spearmen_front.png",
+     "back": "res://assets/gen/campaign/w002/spearmen_back.png"
+    },
+    {
+     "name": "Slingers",
+     "sprite": "res://assets/gen/campaign/w002/slingers.png",
+     "se": "res://assets/gen/campaign/w002/slingers_se.png",
+     "ne": "res://assets/gen/campaign/w002/slingers_ne.png",
+     "front": "res://assets/gen/campaign/w002/slingers_front.png",
+     "back": "res://assets/gen/campaign/w002/slingers_back.png"
+    },
+    {
+     "name": "Bronze Age Shaman",
+     "sprite": "res://assets/gen/campaign/w002/shaman.png",
+     "se": "res://assets/gen/campaign/w002/shaman_se.png",
+     "ne": "res://assets/gen/campaign/w002/shaman_ne.png",
+     "front": "res://assets/gen/campaign/w002/shaman_front.png",
+     "back": "res://assets/gen/campaign/w002/shaman_back.png"
+    },
+    {
+     "name": "Bronze Age Cave Bear",
+     "sprite": "res://assets/gen/campaign/w002/cave_bear.png",
+     "se": "res://assets/gen/campaign/w002/cave_bear_se.png",
+     "ne": "res://assets/gen/campaign/w002/cave_bear_ne.png",
+     "front": "res://assets/gen/campaign/w002/cave_bear_front.png",
+     "back": "res://assets/gen/campaign/w002/cave_bear_back.png"
+    },
+    {
+     "name": "Tribesman",
+     "sprite": "res://assets/gen/campaign/w002/tribesman.png",
+     "se": "res://assets/gen/campaign/w002/tribesman_se.png",
+     "ne": "res://assets/gen/campaign/w002/tribesman_ne.png",
+     "front": "res://assets/gen/campaign/w002/tribesman_front.png",
+     "back": "res://assets/gen/campaign/w002/tribesman_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "3": {
+   "army": "Trojan Army",
+   "fid": "troy",
+   "units": [
+    {
+     "name": "Trojan Shieldbearers",
+     "sprite": "res://assets/gen/campaign/w003/shieldbearers.png",
+     "se": "res://assets/gen/campaign/w003/shieldbearers_se.png",
+     "ne": "res://assets/gen/campaign/w003/shieldbearers_ne.png",
+     "front": "res://assets/gen/campaign/w003/shieldbearers_front.png",
+     "back": "res://assets/gen/campaign/w003/shieldbearers_back.png"
+    },
+    {
+     "name": "Trojan Spearmen",
+     "sprite": "res://assets/gen/campaign/w003/spearmen.png",
+     "se": "res://assets/gen/campaign/w003/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w003/spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w003/spearmen_front.png",
+     "back": "res://assets/gen/campaign/w003/spearmen_back.png"
+    },
+    {
+     "name": "Trojan Archers",
+     "sprite": "res://assets/gen/campaign/w003/archers.png",
+     "se": "res://assets/gen/campaign/w003/archers_se.png",
+     "ne": "res://assets/gen/campaign/w003/archers_ne.png",
+     "front": "res://assets/gen/campaign/w003/archers_front.png",
+     "back": "res://assets/gen/campaign/w003/archers_back.png"
+    },
+    {
+     "name": "Trojan Signalers",
+     "sprite": "res://assets/gen/campaign/w003/signalers.png",
+     "se": "res://assets/gen/campaign/w003/signalers_se.png",
+     "ne": "res://assets/gen/campaign/w003/signalers_ne.png",
+     "front": "res://assets/gen/campaign/w003/signalers_front.png",
+     "back": "res://assets/gen/campaign/w003/signalers_back.png"
+    },
+    {
+     "name": "Trojan Chariots",
+     "sprite": "res://assets/gen/campaign/w003/chariots.png",
+     "se": "res://assets/gen/campaign/w003/chariots_se.png",
+     "ne": "res://assets/gen/campaign/w003/chariots_ne.png",
+     "front": "res://assets/gen/campaign/w003/chariots_front.png",
+     "back": "res://assets/gen/campaign/w003/chariots_back.png"
+    },
+    {
+     "name": "Trojan Royal Guard",
+     "sprite": "res://assets/gen/campaign/w003/royal_guard.png",
+     "se": "res://assets/gen/campaign/w003/royal_guard_se.png",
+     "ne": "res://assets/gen/campaign/w003/royal_guard_ne.png",
+     "front": "res://assets/gen/campaign/w003/royal_guard_front.png",
+     "back": "res://assets/gen/campaign/w003/royal_guard_back.png"
+    }
+   ],
+   "boss": {
+    "name": "Hector",
+    "sprite": "res://assets/gen/campaign/w003/boss_hector.png",
+    "se": "res://assets/gen/campaign/w003/boss_hector_se.png",
+    "ne": "res://assets/gen/campaign/w003/boss_hector_ne.png",
+    "front": "res://assets/gen/campaign/w003/boss_hector_front.png",
+    "back": "res://assets/gen/campaign/w003/boss_hector_back.png"
+   },
+   "pack": "boss_3"
+  },
+  "4": {
+   "army": "Hittite Empire",
+   "fid": "hittite",
+   "units": [
+    {
+     "name": "Hittite Brawlers",
+     "sprite": "res://assets/gen/campaign/w004/brawlers.png",
+     "se": "res://assets/gen/campaign/w004/brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w004/brawlers_ne.png",
+     "front": "res://assets/gen/campaign/w004/brawlers_front.png",
+     "back": "res://assets/gen/campaign/w004/brawlers_back.png"
+    },
+    {
+     "name": "Hittite Spearmen",
+     "sprite": "res://assets/gen/campaign/w004/spearmen.png",
+     "se": "res://assets/gen/campaign/w004/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w004/spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w004/spearmen_front.png",
+     "back": "res://assets/gen/campaign/w004/spearmen_back.png"
+    },
+    {
+     "name": "Hittite Skirmishers",
+     "sprite": "res://assets/gen/campaign/w004/skirmishers.png",
+     "se": "res://assets/gen/campaign/w004/skirmishers_se.png",
+     "ne": "res://assets/gen/campaign/w004/skirmishers_ne.png",
+     "front": "res://assets/gen/campaign/w004/skirmishers_front.png",
+     "back": "res://assets/gen/campaign/w004/skirmishers_back.png"
+    },
+    {
+     "name": "Hittite War Drummers",
+     "sprite": "res://assets/gen/campaign/w004/war_drummers.png",
+     "se": "res://assets/gen/campaign/w004/war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w004/war_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w004/war_drummers_front.png",
+     "back": "res://assets/gen/campaign/w004/war_drummers_back.png"
+    },
+    {
+     "name": "Heavy Chariots",
+     "sprite": "res://assets/gen/campaign/w004/heavy_chariots.png",
+     "se": "res://assets/gen/campaign/w004/heavy_chariots_se.png",
+     "ne": "res://assets/gen/campaign/w004/heavy_chariots_ne.png",
+     "front": "res://assets/gen/campaign/w004/heavy_chariots_front.png",
+     "back": "res://assets/gen/campaign/w004/heavy_chariots_back.png"
+    },
+    {
+     "name": "Levy Archer",
+     "sprite": "res://assets/gen/campaign/w004/levy_archer.png",
+     "se": "res://assets/gen/campaign/w004/levy_archer_se.png",
+     "ne": "res://assets/gen/campaign/w004/levy_archer_ne.png",
+     "front": "res://assets/gen/campaign/w004/levy_archer_front.png",
+     "back": "res://assets/gen/campaign/w004/levy_archer_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "5": {
+   "army": "Achaean Army",
+   "fid": "achaea",
+   "units": [
+    {
+     "name": "Achaean Swordsmen",
+     "sprite": "res://assets/gen/campaign/w005/swordsmen.png",
+     "se": "res://assets/gen/campaign/w005/swordsmen_se.png",
+     "ne": "res://assets/gen/campaign/w005/swordsmen_ne.png",
+     "front": "res://assets/gen/campaign/w005/swordsmen_front.png",
+     "back": "res://assets/gen/campaign/w005/swordsmen_back.png"
+    },
+    {
+     "name": "Myrmidon Spearmen",
+     "sprite": "res://assets/gen/campaign/w005/myrmidon_spearmen.png",
+     "se": "res://assets/gen/campaign/w005/myrmidon_spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w005/myrmidon_spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w005/myrmidon_spearmen_front.png",
+     "back": "res://assets/gen/campaign/w005/myrmidon_spearmen_back.png"
+    },
+    {
+     "name": "Achaean Archers",
+     "sprite": "res://assets/gen/campaign/w005/archers.png",
+     "se": "res://assets/gen/campaign/w005/archers_se.png",
+     "ne": "res://assets/gen/campaign/w005/archers_ne.png",
+     "front": "res://assets/gen/campaign/w005/archers_front.png",
+     "back": "res://assets/gen/campaign/w005/archers_back.png"
+    },
+    {
+     "name": "War Standard Bearer",
+     "sprite": "res://assets/gen/campaign/w005/standard_bearer.png",
+     "se": "res://assets/gen/campaign/w005/standard_bearer_se.png",
+     "ne": "res://assets/gen/campaign/w005/standard_bearer_ne.png",
+     "front": "res://assets/gen/campaign/w005/standard_bearer_front.png",
+     "back": "res://assets/gen/campaign/w005/standard_bearer_back.png"
+    },
+    {
+     "name": "Myrmidon Champions",
+     "sprite": "res://assets/gen/campaign/w005/myrmidon_champions.png",
+     "se": "res://assets/gen/campaign/w005/myrmidon_champions_se.png",
+     "ne": "res://assets/gen/campaign/w005/myrmidon_champions_ne.png",
+     "front": "res://assets/gen/campaign/w005/myrmidon_champions_front.png",
+     "back": "res://assets/gen/campaign/w005/myrmidon_champions_back.png"
+    },
+    {
+     "name": "Greek Chariot Guard",
+     "sprite": "res://assets/gen/campaign/w005/chariot_guard.png",
+     "se": "res://assets/gen/campaign/w005/chariot_guard_se.png",
+     "ne": "res://assets/gen/campaign/w005/chariot_guard_ne.png",
+     "front": "res://assets/gen/campaign/w005/chariot_guard_front.png",
+     "back": "res://assets/gen/campaign/w005/chariot_guard_back.png"
+    }
+   ],
+   "boss": {
+    "name": "Achilles",
+    "sprite": "res://assets/gen/campaign/w005/boss_achilles.png",
+    "se": "res://assets/gen/campaign/w005/boss_achilles_se.png",
+    "ne": "res://assets/gen/campaign/w005/boss_achilles_ne.png",
+    "front": "res://assets/gen/campaign/w005/boss_achilles_front.png",
+    "back": "res://assets/gen/campaign/w005/boss_achilles_back.png"
+   },
+   "pack": "boss_5"
+  },
+  "6": {
+   "army": "Egyptian New Kingdom",
+   "fid": "egypt",
+   "units": [
+    {
+     "name": "Egyptian Brawlers",
+     "sprite": "res://assets/gen/campaign/w006/brawlers.png",
+     "se": "res://assets/gen/campaign/w006/brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w006/brawlers_ne.png",
+     "front": "res://assets/gen/campaign/w006/brawlers_front.png",
+     "back": "res://assets/gen/campaign/w006/brawlers_back.png"
+    },
+    {
+     "name": "Egyptian Spearmen",
+     "sprite": "res://assets/gen/campaign/w006/spearmen.png",
+     "se": "res://assets/gen/campaign/w006/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w006/spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w006/spearmen_front.png",
+     "back": "res://assets/gen/campaign/w006/spearmen_back.png"
+    },
+    {
+     "name": "Archers",
+     "sprite": "res://assets/gen/campaign/w006/archers.png",
+     "se": "res://assets/gen/campaign/w006/archers_se.png",
+     "ne": "res://assets/gen/campaign/w006/archers_ne.png",
+     "front": "res://assets/gen/campaign/w006/archers_front.png",
+     "back": "res://assets/gen/campaign/w006/archers_back.png"
+    },
+    {
+     "name": "Egyptian War Drummers",
+     "sprite": "res://assets/gen/campaign/w006/war_drummers.png",
+     "se": "res://assets/gen/campaign/w006/war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w006/war_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w006/war_drummers_front.png",
+     "back": "res://assets/gen/campaign/w006/war_drummers_back.png"
+    },
+    {
+     "name": "Chariots",
+     "sprite": "res://assets/gen/campaign/w006/chariots.png",
+     "se": "res://assets/gen/campaign/w006/chariots_se.png",
+     "ne": "res://assets/gen/campaign/w006/chariots_ne.png",
+     "front": "res://assets/gen/campaign/w006/chariots_front.png",
+     "back": "res://assets/gen/campaign/w006/chariots_back.png"
+    },
+    {
+     "name": "Levy Spearman",
+     "sprite": "res://assets/gen/campaign/w006/levy_spearman.png",
+     "se": "res://assets/gen/campaign/w006/levy_spearman_se.png",
+     "ne": "res://assets/gen/campaign/w006/levy_spearman_ne.png",
+     "front": "res://assets/gen/campaign/w006/levy_spearman_front.png",
+     "back": "res://assets/gen/campaign/w006/levy_spearman_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "7": {
+   "army": "Eastern Zhou Warbands",
+   "fid": "egypt",
+   "units": [
+    {
+     "name": "Shield Infantry",
+     "sprite": "res://assets/gen/campaign/w007/shield_infantry.png",
+     "se": "res://assets/gen/campaign/w007/shield_infantry_se.png",
+     "ne": "res://assets/gen/campaign/w007/shield_infantry_ne.png",
+     "front": "res://assets/gen/campaign/w007/shield_infantry_front.png",
+     "back": "res://assets/gen/campaign/w007/shield_infantry_back.png"
+    },
+    {
+     "name": "Long-Spear Line",
+     "sprite": "res://assets/gen/campaign/w007/long_spear_line.png",
+     "se": "res://assets/gen/campaign/w007/long_spear_line_se.png",
+     "ne": "res://assets/gen/campaign/w007/long_spear_line_ne.png",
+     "front": "res://assets/gen/campaign/w007/long_spear_line_front.png",
+     "back": "res://assets/gen/campaign/w007/long_spear_line_back.png"
+    },
+    {
+     "name": "Composite Bowmen",
+     "sprite": "res://assets/gen/campaign/w007/composite_bowmen.png",
+     "se": "res://assets/gen/campaign/w007/composite_bowmen_se.png",
+     "ne": "res://assets/gen/campaign/w007/composite_bowmen_ne.png",
+     "front": "res://assets/gen/campaign/w007/composite_bowmen_front.png",
+     "back": "res://assets/gen/campaign/w007/composite_bowmen_back.png"
+    },
+    {
+     "name": "Signal Drummers",
+     "sprite": "res://assets/gen/campaign/w007/signal_drummers.png",
+     "se": "res://assets/gen/campaign/w007/signal_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w007/signal_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w007/signal_drummers_front.png",
+     "back": "res://assets/gen/campaign/w007/signal_drummers_back.png"
+    },
+    {
+     "name": "Chariot Scouts",
+     "sprite": "res://assets/gen/campaign/w007/chariot_scouts.png",
+     "se": "res://assets/gen/campaign/w007/chariot_scouts_se.png",
+     "ne": "res://assets/gen/campaign/w007/chariot_scouts_ne.png",
+     "front": "res://assets/gen/campaign/w007/chariot_scouts_front.png",
+     "back": "res://assets/gen/campaign/w007/chariot_scouts_back.png"
+    },
+    {
+     "name": "War Banner",
+     "sprite": "res://assets/gen/campaign/w007/war_banner.png",
+     "se": "res://assets/gen/campaign/w007/war_banner_se.png",
+     "ne": "res://assets/gen/campaign/w007/war_banner_ne.png",
+     "front": "res://assets/gen/campaign/w007/war_banner_front.png",
+     "back": "res://assets/gen/campaign/w007/war_banner_back.png"
+    }
+   ],
+   "boss": {
+    "name": "Sun Tzu",
+    "sprite": "res://assets/gen/campaign/w007/boss_sun_tzu.png",
+    "se": "res://assets/gen/campaign/w007/boss_sun_tzu_se.png",
+    "ne": "res://assets/gen/campaign/w007/boss_sun_tzu_ne.png",
+    "front": "res://assets/gen/campaign/w007/boss_sun_tzu_front.png",
+    "back": "res://assets/gen/campaign/w007/boss_sun_tzu_back.png"
+   },
+   "pack": "boss_7"
+  },
+  "8": {
+   "army": "Neo-Assyrian Empire",
+   "fid": "assyria",
+   "units": [
+    {
+     "name": "Neo-Assyrian Brawlers",
+     "sprite": "res://assets/gen/campaign/w008/neo_assyrian_brawlers.png",
+     "se": "res://assets/gen/campaign/w008/neo_assyrian_brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w008/neo_assyrian_brawlers_ne.png",
+     "front": "res://assets/gen/campaign/w008/neo_assyrian_brawlers_front.png",
+     "back": "res://assets/gen/campaign/w008/neo_assyrian_brawlers_back.png"
+    },
+    {
+     "name": "Heavy Infantry",
+     "sprite": "res://assets/gen/campaign/w008/heavy_infantry.png",
+     "se": "res://assets/gen/campaign/w008/heavy_infantry_se.png",
+     "ne": "res://assets/gen/campaign/w008/heavy_infantry_ne.png",
+     "front": "res://assets/gen/campaign/w008/heavy_infantry_front.png",
+     "back": "res://assets/gen/campaign/w008/heavy_infantry_back.png"
+    },
+    {
+     "name": "Neo-Assyrian Skirmishers",
+     "sprite": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers.png",
+     "se": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers_se.png",
+     "ne": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers_ne.png",
+     "front": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers_front.png",
+     "back": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers_back.png"
+    },
+    {
+     "name": "Neo-Assyrian War Drummers",
+     "sprite": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers.png",
+     "se": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers_front.png",
+     "back": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers_back.png"
+    },
+    {
+     "name": "Siege Engineers",
+     "sprite": "res://assets/gen/campaign/w008/siege_engineers.png",
+     "se": "res://assets/gen/campaign/w008/siege_engineers_se.png",
+     "ne": "res://assets/gen/campaign/w008/siege_engineers_ne.png",
+     "front": "res://assets/gen/campaign/w008/siege_engineers_front.png",
+     "back": "res://assets/gen/campaign/w008/siege_engineers_back.png"
+    },
+    {
+     "name": "Levy Spearman",
+     "sprite": "res://assets/gen/campaign/w008/levy_spearman.png",
+     "se": "res://assets/gen/campaign/w008/levy_spearman_se.png",
+     "ne": "res://assets/gen/campaign/w008/levy_spearman_ne.png",
+     "front": "res://assets/gen/campaign/w008/levy_spearman_front.png",
+     "back": "res://assets/gen/campaign/w008/levy_spearman_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "9": {
+   "army": "Kingdom of Kush",
+   "fid": "kush",
+   "units": [
+    {
+     "name": "Kush Brawlers",
+     "sprite": "res://assets/gen/campaign/w009/kush_brawlers.png",
+     "se": "res://assets/gen/campaign/w009/kush_brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w009/kush_brawlers_ne.png",
+     "front": "res://assets/gen/campaign/w009/kush_brawlers_front.png",
+     "back": "res://assets/gen/campaign/w009/kush_brawlers_back.png"
+    },
+    {
+     "name": "Kush Spearmen",
+     "sprite": "res://assets/gen/campaign/w009/kush_spearmen.png",
+     "se": "res://assets/gen/campaign/w009/kush_spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w009/kush_spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w009/kush_spearmen_front.png",
+     "back": "res://assets/gen/campaign/w009/kush_spearmen_back.png"
+    },
+    {
+     "name": "Nubian Archers",
+     "sprite": "res://assets/gen/campaign/w009/nubian_archers.png",
+     "se": "res://assets/gen/campaign/w009/nubian_archers_se.png",
+     "ne": "res://assets/gen/campaign/w009/nubian_archers_ne.png",
+     "front": "res://assets/gen/campaign/w009/nubian_archers_front.png",
+     "back": "res://assets/gen/campaign/w009/nubian_archers_back.png"
+    },
+    {
+     "name": "Kush War Drummers",
+     "sprite": "res://assets/gen/campaign/w009/kush_war_drummers.png",
+     "se": "res://assets/gen/campaign/w009/kush_war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w009/kush_war_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w009/kush_war_drummers_front.png",
+     "back": "res://assets/gen/campaign/w009/kush_war_drummers_back.png"
+    },
+    {
+     "name": "Chariots",
+     "sprite": "res://assets/gen/campaign/w009/chariots.png",
+     "se": "res://assets/gen/campaign/w009/chariots_se.png",
+     "ne": "res://assets/gen/campaign/w009/chariots_ne.png",
+     "front": "res://assets/gen/campaign/w009/chariots_front.png",
+     "back": "res://assets/gen/campaign/w009/chariots_back.png"
+    },
+    {
+     "name": "Levy Brawler",
+     "sprite": "res://assets/gen/campaign/w009/levy_brawler.png",
+     "se": "res://assets/gen/campaign/w009/levy_brawler_se.png",
+     "ne": "res://assets/gen/campaign/w009/levy_brawler_ne.png",
+     "front": "res://assets/gen/campaign/w009/levy_brawler_front.png",
+     "back": "res://assets/gen/campaign/w009/levy_brawler_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "10": {
+   "army": "Spartan Army",
+   "fid": "sparta",
+   "units": [
+    {
+     "name": "Spartan Brawlers",
+     "sprite": "res://assets/gen/campaign/w010/spartan_brawlers.png",
+     "se": "res://assets/gen/campaign/w010/spartan_brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_brawlers_ne.png",
+     "front": "res://assets/gen/campaign/w010/spartan_brawlers_front.png",
+     "back": "res://assets/gen/campaign/w010/spartan_brawlers_back.png"
+    },
+    {
+     "name": "Spartan Hoplites",
+     "sprite": "res://assets/gen/campaign/w010/spartan_hoplites.png",
+     "se": "res://assets/gen/campaign/w010/spartan_hoplites_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_hoplites_ne.png",
+     "front": "res://assets/gen/campaign/w010/spartan_hoplites_front.png",
+     "back": "res://assets/gen/campaign/w010/spartan_hoplites_back.png"
+    },
+    {
+     "name": "Helot Skirmishers",
+     "sprite": "res://assets/gen/campaign/w010/helot_skirmishers.png",
+     "se": "res://assets/gen/campaign/w010/helot_skirmishers_se.png",
+     "ne": "res://assets/gen/campaign/w010/helot_skirmishers_ne.png",
+     "front": "res://assets/gen/campaign/w010/helot_skirmishers_front.png",
+     "back": "res://assets/gen/campaign/w010/helot_skirmishers_back.png"
+    },
+    {
+     "name": "Spartan War Drummers",
+     "sprite": "res://assets/gen/campaign/w010/spartan_war_drummers.png",
+     "se": "res://assets/gen/campaign/w010/spartan_war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_war_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w010/spartan_war_drummers_front.png",
+     "back": "res://assets/gen/campaign/w010/spartan_war_drummers_back.png"
+    },
+    {
+     "name": "Spartan Champions",
+     "sprite": "res://assets/gen/campaign/w010/spartan_champions.png",
+     "se": "res://assets/gen/campaign/w010/spartan_champions_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_champions_ne.png",
+     "front": "res://assets/gen/campaign/w010/spartan_champions_front.png",
+     "back": "res://assets/gen/campaign/w010/spartan_champions_back.png"
+    },
+    {
+     "name": "Spartan Shield Captain",
+     "sprite": "res://assets/gen/campaign/w010/spartan_shield_captain.png",
+     "se": "res://assets/gen/campaign/w010/spartan_shield_captain_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_shield_captain_ne.png",
+     "front": "res://assets/gen/campaign/w010/spartan_shield_captain_front.png",
+     "back": "res://assets/gen/campaign/w010/spartan_shield_captain_back.png"
+    }
+   ],
+   "boss": {
+    "name": "Leonidas",
+    "sprite": "res://assets/gen/campaign/w010/boss_leonidas.png",
+    "se": "res://assets/gen/campaign/w010/boss_leonidas_se.png",
+    "ne": "res://assets/gen/campaign/w010/boss_leonidas_ne.png",
+    "front": "res://assets/gen/campaign/w010/boss_leonidas_front.png",
+    "back": "res://assets/gen/campaign/w010/boss_leonidas_back.png"
+   },
+   "pack": "boss_10"
+  },
+  "11": {
+   "army": "Neo-Babylonian Empire",
+   "fid": "babylon",
+   "units": [
+    {
+     "name": "Neo-Babylonian Brawlers",
+     "sprite": "res://assets/gen/campaign/w011/neo_babylonian_brawlers.png",
+     "se": "res://assets/gen/campaign/w011/neo_babylonian_brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w011/neo_babylonian_brawlers_ne.png",
+     "front": "res://assets/gen/campaign/w011/neo_babylonian_brawlers_front.png",
+     "back": "res://assets/gen/campaign/w011/neo_babylonian_brawlers_back.png"
+    },
+    {
+     "name": "Spearmen",
+     "sprite": "res://assets/gen/campaign/w011/spearmen.png",
+     "se": "res://assets/gen/campaign/w011/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w011/spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w011/spearmen_front.png",
+     "back": "res://assets/gen/campaign/w011/spearmen_back.png"
+    },
+    {
+     "name": "Archers",
+     "sprite": "res://assets/gen/campaign/w011/archers.png",
+     "se": "res://assets/gen/campaign/w011/archers_se.png",
+     "ne": "res://assets/gen/campaign/w011/archers_ne.png",
+     "front": "res://assets/gen/campaign/w011/archers_front.png",
+     "back": "res://assets/gen/campaign/w011/archers_back.png"
+    },
+    {
+     "name": "Neo-Babylonian War Drummers",
+     "sprite": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers.png",
+     "se": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers_front.png",
+     "back": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers_back.png"
+    },
+    {
+     "name": "Neo-Babylonian Champions",
+     "sprite": "res://assets/gen/campaign/w011/neo_babylonian_champions.png",
+     "se": "res://assets/gen/campaign/w011/neo_babylonian_champions_se.png",
+     "ne": "res://assets/gen/campaign/w011/neo_babylonian_champions_ne.png",
+     "front": "res://assets/gen/campaign/w011/neo_babylonian_champions_front.png",
+     "back": "res://assets/gen/campaign/w011/neo_babylonian_champions_back.png"
+    },
+    {
+     "name": "Levy Archer",
+     "sprite": "res://assets/gen/campaign/w011/levy_archer.png",
+     "se": "res://assets/gen/campaign/w011/levy_archer_se.png",
+     "ne": "res://assets/gen/campaign/w011/levy_archer_ne.png",
+     "front": "res://assets/gen/campaign/w011/levy_archer_front.png",
+     "back": "res://assets/gen/campaign/w011/levy_archer_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "12": {
+   "army": "Achaemenid Persian Empire",
+   "fid": "persia",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "13": {
+   "army": "Greek City-State Coalition",
+   "fid": "persia",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "14": {
+   "army": "Macedonian Empire",
+   "fid": "macedon",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "15": {
+   "army": "Qin Dynasty",
+   "fid": "qin",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "16": {
+   "army": "Mauryan Empire",
+   "fid": "maurya",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "17": {
+   "army": "Seleucid Empire",
+   "fid": "seleucid",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "18": {
+   "army": "Carthaginian Army",
+   "fid": "carthage",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "19": {
+   "army": "Gallic Confederation",
+   "fid": "gaul",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "20": {
+   "army": "Roman Republic",
+   "fid": "rome",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "21": {
+   "army": "Han Dynasty",
+   "fid": "han",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "22": {
+   "army": "Numidian Kingdom",
+   "fid": "han",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "23": {
+   "army": "Ptolemaic Royal Guard",
+   "fid": "han",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "24": {
+   "army": "Ptolemaic Egypt",
+   "fid": "han",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "25": {
+   "army": "Northern Wei Army",
+   "fid": "han",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "26": {
+   "army": "Sasanian Frontier",
+   "fid": "han",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "27": {
+   "army": "Camelot",
+   "fid": "camelot",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "28": {
+   "army": "Goguryeo Kingdom",
+   "fid": "goguryeo",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "29": {
+   "army": "Knights Errant",
+   "fid": "goguryeo",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "30": {
+   "army": "Round Table Champions",
+   "fid": "camelot",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "31": {
+   "army": "Eastern Roman Empire",
+   "fid": "byzantium",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "32": {
+   "army": "Frankish Marches",
+   "fid": "byzantium",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "33": {
+   "army": "Carolingian Empire",
+   "fid": "byzantium",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "34": {
+   "army": "Viking Great Heathen Army",
+   "fid": "viking",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "35": {
+   "army": "Viking Kingsguard",
+   "fid": "viking",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "36": {
+   "army": "Norman Advance Guard",
+   "fid": "viking",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "37": {
+   "army": "Norman Conquest",
+   "fid": "viking",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "38": {
+   "army": "Holy Roman Empire",
+   "fid": "hre",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "39": {
+   "army": "Knights Templar",
+   "fid": "templar",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "40": {
+   "army": "Crusader Army",
+   "fid": "templar",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "41": {
+   "army": "Ayyubid Sultanate",
+   "fid": "ayyubid",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "42": {
+   "army": "Sherwood Outlaws",
+   "fid": "ayyubid",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "43": {
+   "army": "Mongol Vanguard",
+   "fid": "ayyubid",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "44": {
+   "army": "Mongol Empire",
+   "fid": "mongol",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "45": {
+   "army": "English Medieval Army",
+   "fid": "england",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "46": {
+   "army": "Hussite Army",
+   "fid": "hussite",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "47": {
+   "army": "Inca Empire",
+   "fid": "inca",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "48": {
+   "army": "Tudor England",
+   "fid": "inca",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "49": {
+   "army": "Aztec Empire",
+   "fid": "aztec",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "50": {
+   "army": "Spanish Conquistadors",
+   "fid": "aztec",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "51": {
+   "army": "Ottoman Empire",
+   "fid": "ottoman",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "52": {
+   "army": "Elizabethan Fleet",
+   "fid": "ottoman",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "53": {
+   "army": "Oda Clan",
+   "fid": "oda",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "54": {
+   "army": "Joseon Korea",
+   "fid": "joseon",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "55": {
+   "army": "Tokugawa Clan",
+   "fid": "tokugawa",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "56": {
+   "army": "Caribbean Privateers",
+   "fid": "tokugawa",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "57": {
+   "army": "Blackbeard's Fleet",
+   "fid": "tokugawa",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "58": {
+   "army": "Prussian Army",
+   "fid": "prussia",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "59": {
+   "army": "Continental Army",
+   "fid": "prussia",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "60": {
+   "army": "French Grande Arm\u00e9e",
+   "fid": "grandearmee",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "61": {
+   "army": "Russian Empire",
+   "fid": "russia",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "62": {
+   "army": "French Naval Escort",
+   "fid": "russia",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "63": {
+   "army": "Royal Navy",
+   "fid": "russia",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "64": {
+   "army": "British Army",
+   "fid": "britain",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "65": {
+   "army": "Anglo-Allied Army",
+   "fid": "britain",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "66": {
+   "army": "Zulu Kingdom",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "67": {
+   "army": "Union Army",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "68": {
+   "army": "Union High Command",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "69": {
+   "army": "Western Front Trenches",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "70": {
+   "army": "Imperial Flying Corps",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "71": {
+   "army": "Interwar Armoured Corps",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "72": {
+   "army": "Nazi German Army",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "73": {
+   "army": "British Expeditionary Force",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "74": {
+   "army": "RAF Air Defence",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "75": {
+   "army": "British Wartime Command",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "76": {
+   "army": "Eastern Front Assault",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "77": {
+   "army": "Soviet Red Army",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "78": {
+   "army": "Allied Landing Forces",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "79": {
+   "army": "Allied Supreme Headquarters",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "80": {
+   "army": "Chinese Revolutionary Army",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "81": {
+   "army": "Korean Border Forces",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "82": {
+   "army": "North Korean Armoured Corps",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "83": {
+   "army": "Korean People's Army",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "84": {
+   "army": "Cuban Revolutionary Front",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "85": {
+   "army": "Cuban Revolutionary Army",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "86": {
+   "army": "Viet Minh Forces",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "87": {
+   "army": "Vietnamese Jungle Army",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "88": {
+   "army": "North Vietnamese Command",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "89": {
+   "army": "Iraqi Republican Guard",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "90": {
+   "army": "Iraqi High Command",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "91": {
+   "army": "Cybernetic Legion",
+   "fid": "cyberlegion",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "92": {
+   "army": "Autonomous Republic",
+   "fid": "autonomous",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "93": {
+   "army": "Genetic Supremacy",
+   "fid": "genetic",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "94": {
+   "army": "Martian Dominion",
+   "fid": "martian",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "95": {
+   "army": "Solar Empire",
+   "fid": "solar",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "96": {
+   "army": "Nanite Collective",
+   "fid": "nanite",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "97": {
+   "army": "Interstellar Expedition",
+   "fid": "interstellar",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "98": {
+   "army": "Extraterrestrial Hive",
+   "fid": "hive",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "99": {
+   "army": "Chronological Order",
+   "fid": "chrono",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  },
+  "100": {
+   "army": "Galactic Machine Empire",
+   "fid": "machine",
+   "units": [],
+   "boss": null,
+   "pack": ""
+  }
+ }
+}

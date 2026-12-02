@@ -22,13 +22,20 @@ in every army.
 
 ## Directions
 
-Each unit has three drawings: the side view (facing right; the game mirrors it for left), the front view (facing
-the camera) and the back view (back to the camera). Same frame size, same scale, feet on the bottom row:
+Only the side view (facing right) is needed. tools/animate_sprites.py turns it into every direction, each one animated
+with the same 8 frames:
 
-`<unit>.png` (side), `<unit>_front.png`, `<unit>_back.png`, for example `shield_infantry_front.png`.
-In a stage zip, put them next to the side view in `units/`; roster.csv keeps one row per unit (the side view).
-The game turns each unit to face the way it's moving. A unit without front and back drawings uses its side view
-for every direction.
+- side (E; the game mirrors it for W)
+- three-quarter toward the camera (SE / SW) and away from it (NE / NW)
+- front (S, coming toward the camera) and back (N, going away)
+
+Nothing is mirrored into a front view: mirroring doubled shields, crests and heads. Instead, humanoids turn almost to
+face the camera, or almost to show their back with the face in hair colour. Beasts are foreshortened: the far end is
+squeezed, the head kept. Chariots keep the car and driver and squeeze the horses.
+
+The game picks the view from the way the unit moves (or faces its foe), with gaps between the bands so units don't
+flicker. A hand-drawn view always wins over a turned one: put `<unit>_se.png`, `_ne.png`, `_front.png` or `_back.png`
+next to the side view (`units/` in a stage zip).
 
 ## Naming
 

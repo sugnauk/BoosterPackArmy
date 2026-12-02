@@ -89,6 +89,14 @@ var free_list: Array[int] = []
 var sheets: Array[String] = []
 var sheet_size: Array[int] = []
 var sheet_world: Array[float] = []  # how big a frame stands in the world (sim px); HD sprites pack 2 pixels per sim px
+var sheet_views := {}  # side sheet -> [three-quarter toward, three-quarter away, front, back] (-1 when missing)
+## Squads with fight IQ (a beaten boss leads them): they gang up on the wounded, pull back when hurt, shooters keep
+## their distance. squad index -> true
+var smart_sq := {}
+## The first soldier made for each squad (a squad's leader, when it has an escort). squad index -> unit
+var squad_lead := {}
+## Smart soldiers pulled back to catch their breath. unit -> true
+var falling_back := {}
 var mtypes: Array[String] = []
 var boss_info := {}
 var blast := {}
@@ -304,10 +312,22 @@ func setup_army(build: Dictionary, at: Vector2, gen: Dictionary) -> void:
 	reserve = int(round(start_soldiers * float(doc.get("reserve", 0.0))))
 
 
+## Register a unit's three-quarter views (s["views"] = {se: [path, size], ne: [path, size]}) beside its side sheet.
+func _views(k: int, s: Dictionary) -> void:
+	var V: Dictionary = s.get("views", {})
+	if V.is_empty() or sheet_views.has(k):
+		return
+	var out: Array = []
+	for v in ["se", "ne", "front", "back"]:
+		out.append(sheet_index(str(V[v][0]), int(V[v][1])) if V.has(v) else -1)
+	sheet_views[k] = out
+
+
 ## One soldier of squad `s` (index si). Used at setup and for mercenaries joining mid-run.
 func _make_soldier(s: Dictionary, si: int, fid: String) -> int:
 	var path: String = s.get("sprite", "res://assets/gen/army/%s_%s.png" % [fid, s["cls"]])
 	var sh := sheet_index(path, int(s["size"]))
+	_views(sh, s)
 	var i := _new_unit()
 	_reset_unit(i)
 	squad[i] = si
@@ -350,6 +370,22 @@ func _make_soldier(s: Dictionary, si: int, fid: String) -> int:
 		tint[i] = s["tint"]
 	if s.has("scale"):
 		scl[i] = float(s["scale"])
+	if s.get("smart", false):
+		smart_sq[si] = true
+	if s.has("escort"):
+		if not squad_lead.has(si):
+			squad_lead[si] = i  # the leader: the boss as a mini figure
+			scl[i] = float(s.get("lead_scale", 1.0))
+		else:
+			# the squadron: their army's troops, in their own art, a little weaker than the boss
+			var E: Dictionary = s["escort"]
+			sheet[i] = sheet_index(str(E["sprite"]), int(E["size"]))
+			_views(sheet[i], E)
+			scl[i] = 1.0
+			mhp[i] *= float(E.get("k", 0.55))
+			hp[i] = mhp[i]
+			dmg[i] *= float(E.get("k", 0.55))
+			rad[i] = 5.0 if int(E["size"]) <= 16 else 10.0
 	if float(s.get("rise", 0.0)) > 0.0:
 		unit_rise[i] = float(s["rise"])
 	if float(s.get("reasm", 0.0)) > 0.0:
@@ -528,6 +564,7 @@ func spawn_deck_enemy(s: Dictionary, at: Vector2) -> int:
 	mtype[i] = -1
 	cls_name[i] = str(s.get("name", "enemy"))
 	sheet[i] = sheet_index(str(s["sprite"]), int(s["size"]))
+	_views(sheet[i], s)
 	mhp[i] = float(s["hp"]) * difficulty
 	hp[i] = mhp[i]
 	dmg[i] = float(s["dmg"]) * mon_dmg_mult
@@ -959,6 +996,20 @@ func _ally(i: int, dt: float) -> void:
 		var away := pos[0] - fdir * 40.0
 		_move(i, _steer(i, away) * spd * 1.1, dt)
 		return
+	# fight IQ: a badly hurt soldier steps back to its place behind the line to catch its breath, then rejoins
+	if smart_sq.has(squad[i]) and md != Mode.CHARGE:
+		if hp[i] < mhp[i] * 0.3 and role[i] != R_SUPPORT:
+			falling_back[i] = true
+		elif falling_back.has(i) and hp[i] > mhp[i] * 0.65:
+			falling_back.erase(i)
+		if falling_back.has(i):
+			var back := home - fdir * 24.0
+			hp[i] = minf(mhp[i], hp[i] + mhp[i] * 0.04 * dt)
+			_arrive(i, back, spd * 1.1, dt)
+			var tb := target[i]
+			if role[i] == R_RANGED and tb >= 0 and alive[tb] == 1 and pos[tb].distance_to(pos[i]) <= reach[i] and cd[i] <= 0.0:
+				_fire(i, tb)
+			return
 	if (frame + i) % 6 == 0:
 		_think_ally(i, home, md)
 	var tg := target[i]
@@ -1002,7 +1053,7 @@ func _ally(i: int, dt: float) -> void:
 	if role[i] == R_RANGED:
 		# Roman pila / any thrown opener handled in melee; ranged logic here
 		if dist <= r:
-			var kite: bool = doc.get("kite", false) or db.act["stances"].get(stance, {}).get("kite", false)
+			var kite: bool = doc.get("kite", false) or db.act["stances"].get(stance, {}).get("kite", false) or smart_sq.has(squad[i])
 			if mounted_archer and doc.get("move_shoot", false) and md != Mode.HOLD:
 				var tang := Vector2(-d.y, d.x).normalized() * (1.0 if (i % 2) == 0 else -1.0)
 				var radial := -d.normalized() if dist < r * 0.7 else d.normalized() * 0.3
@@ -1089,13 +1140,35 @@ func _think_ally(i: int, home: Vector2, md: int = -1) -> void:
 		if pos[tg].distance_to(pos[i]) < reach[i] + rad[tg] + 6.0:
 			return  # keep fighting what we're hitting
 	var j := -1
-	if role[i] == R_RANGED:
+	if smart_sq.has(squad[i]):
+		j = _smart_target(i, center, engage)
+	elif role[i] == R_RANGED:
 		j = _spread_target(center, engage)
 	else:
 		j = nearest(center, engage, 1)
 	if j >= 0 and pos[j].distance_to(home) > engage + 90.0 and md != Mode.CHARGE:
 		j = -1
 	target[i] = j
+
+
+## Fight IQ: the enemy worth hitting, not just the nearest one. The wounded (finish them), the ones already fighting a
+## squadmate (gang up) and shooters and healers (silence them) score better; distance still counts.
+func _smart_target(i: int, center: Vector2, r: float) -> int:
+	var best := -1
+	var bs := INF
+	for j in units_in(center, r, 1):
+		var sc := pos[j].distance_to(pos[i]) + 70.0 * hp[j] / maxf(1.0, mhp[j])
+		var tj := target[j]
+		if tj >= 0 and tj != i and squad[tj] == squad[i] and team[tj] == 0:
+			sc -= 25.0
+		if role[j] in [R_RANGED, R_SUPPORT, M_RANGED, M_CASTER]:
+			sc -= 15.0
+		if (flags[j] & F_BOSS) != 0:
+			sc += 30.0  # don't throw the squadron at a boss while its army still stands
+		if sc < bs:
+			bs = sc
+			best = j
+	return best
 
 
 ## Ranged soldiers spread their fire: a random pick among nearby enemies, biased toward the closer of two.
@@ -1267,10 +1340,8 @@ func _monster(i: int, dt: float) -> void:
 	var spd := speed[i]
 	if role[i] == M_RANGED or role[i] == M_CASTER:
 		if dist <= r:
-			if dist < r * 0.45:
-				_move(i, -d.normalized() * spd * 0.8, dt)
-			else:
-				_move(i, Vector2.ZERO, dt)
+			# shooters stand their ground when you close in (they used to back off, so they were hard to catch)
+			_move(i, Vector2.ZERO, dt)
 			if cd[i] <= 0.0:
 				cd[i] = cdmax[i] * rng.randf_range(0.85, 1.15)
 				atk[i] = 0.35
