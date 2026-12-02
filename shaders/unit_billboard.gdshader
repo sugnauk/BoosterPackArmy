@@ -13,6 +13,8 @@ uniform sampler2D tex : source_color, filter_nearest;
 uniform float frames = 8.0;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float light_up = 0.55;  // tip the normal up so sprites catch the sun like the ground does
+uniform float anim_fps = 0.0;  // > 0: loop the strip on its own (fire), each instance at its own phase
+uniform float glow = 0.0;      // self-lit (fire): adds the texture as emission
 
 varying vec4 vcol;
 varying float vflash;
@@ -45,7 +47,11 @@ void vertex() {
 	if (f < 0.0) {
 		u = 1.0 - u;
 	}
-	UV.x = (u + INSTANCE_CUSTOM.x) / frames;
+	float fr = INSTANCE_CUSTOM.x;
+	if (anim_fps > 0.0) {
+		fr = mod(floor(TIME * anim_fps + float(INSTANCE_ID) * 1.7), frames);
+	}
+	UV.x = (u + fr) / frames;
 	vcol = COLOR * tint;
 	vflash = INSTANCE_CUSTOM.z;
 }
@@ -65,5 +71,5 @@ void fragment() {
 	}
 	vec3 col = t.rgb * vcol.rgb;
 	ALBEDO = mix(col, vec3(1.0, 0.95, 0.9), vflash);
-	EMISSION = vec3(1.0, 0.95, 0.9) * vflash * 0.7;
+	EMISSION = vec3(1.0, 0.95, 0.9) * vflash * 0.7 + t.rgb * glow;
 }

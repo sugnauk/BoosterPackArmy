@@ -87,6 +87,7 @@ var plan_dist := 30.0
 var _plan_goal: Array = []   # [target, dist, pitch] the planning camera glides to
 var _plan_snap := true       # the first framing of a map is immediate
 var preview3d: Node3D
+var fire_lights: Array = []
 var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
 var _slow_t := 0.0  # seconds spent under 35 FPS: past 4, sun shadows and glow switch off for the session
 var battle_dist := 24.0
@@ -266,7 +267,7 @@ func gs(p: Vector2) -> Vector2:
 ## How big the world is at sim point p, relative to the overlay's base scale (the camera's target): the per-depth
 ## size of anything drawn on the overlay there.
 func depth_k(p: Vector2) -> float:
-	return clampf(cam.px_per_sim(p) / maxf(0.01, ov_k), 0.35, 2.5)
+	return clampf(cam.px_per_sim(p) / maxf(0.01, ov_k), 0.35, 1.6)
 
 
 ## The hills around the valley floor, in world units (the same function as shaders/ground3d.gdshader).
@@ -431,6 +432,7 @@ func _build_terrain() -> void:
 		lt.position = BattleCamera.to3d(tp, 1.2)
 		props3d.add_child(lt)
 		torches.append(lt)
+	_dress_field()
 
 
 func _gen_stats() -> Dictionary:
@@ -1201,6 +1203,297 @@ func _plate(f: Font, txt: String, cat: String, frac: float, ghost: float, mine: 
 	top_layer.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hc)
 
 
+const FP := "res://assets/gen/field/%s.png"
+# per region: grass/reed tint, rock tint
+const REGION_LOOK := {
+	"greenmarch": [Color(0.55, 0.85, 0.45), Color(0.8, 0.85, 0.78)],
+	"frostreach": [Color(0.8, 0.9, 0.95), Color(0.75, 0.82, 0.95)],
+	"stormsteppe": [Color(1.0, 0.88, 0.5), Color(0.92, 0.85, 0.72)],
+	"kiln": [Color(0.78, 0.6, 0.35), Color(0.95, 0.68, 0.55)],
+	"drowned": [Color(0.55, 0.82, 0.72), Color(0.75, 0.82, 0.85)],
+}
+
+
+## Dress the battlefield (REPLACED-style: a war-torn stage under moody light). Zones:
+## - hills and flanks: grass, reeds, rocks and boulders;
+## - no-man's land: the mess of old battles (weapons in the ground, arrows, shields, helmets, skeletons, bones,
+##   stakes, craters and scorch on the ground) and a few burning wrecks with smoke;
+## - the enemy's rear: torn banners, campfires, barrels; your camp: crates, barrels, a cart, braziers;
+## - your plots stay clear (short grass only), so the board reads.
+## Fire lights flicker; embers rise and ash drifts over the field (not on Low effects).
+func _dress_field() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map.w * 7919 + map.h * 31 + run.wave
+	var look: Array = REGION_LOOK.get(map.region, REGION_LOOK["greenmarch"])
+	var gt: Color = look[0]
+	var rt: Color = look[1]
+	var mp := map.size_px()
+	var bx0 := map.col_x(map.c_min) - map.colw * 0.6
+	var bx1 := map.col_x(map.c_max) + map.colw * 0.6
+	var by0 := map.field_px - 6.0
+	var by1 := map.row_y(map.rows) + 10.0
+	var px0 := play_rect.position.x * U
+	var px1 := play_rect.end.x * U
+	var nml := Rect2(Vector2(px0 + 10.0, map.enemy_front + 24.0), Vector2(px1 - px0 - 20.0, map.field_px - map.enemy_front - 40.0))
+	var on_board := func(p: Vector2) -> bool: return p.x > bx0 and p.x < bx1 and p.y > by0 and p.y < by1
+	var rnd_in := func(r: Rect2) -> Vector2: return r.position + Vector2(rng.randf() * r.size.x, rng.randf() * r.size.y)
+	var whole := Rect2(Vector2(-400, -500), mp + Vector2(800, 900))
+	# -- grass everywhere off the board (thicker on the flanks and hills), short tufts on the board
+	var grass: Dictionary = {"grass_a": [], "grass_b": [], "grass_c": [], "grass_d": []}
+	for k in 900:
+		var p: Vector2 = rnd_in.call(whole)
+		var kind: String = ["grass_a", "grass_b", "grass_d", "grass_c"][rng.randi() % 4]
+		if on_board.call(p):
+			if rng.randf() < 0.75:
+				continue
+			kind = "grass_c"
+		grass[kind].append([p, rng.randf_range(0.55, 0.95), gt.lightened(0.1).darkened(rng.randf() * 0.15)])
+	for kind in grass:
+		_scatter(kind, grass[kind])
+	if map.region in ["greenmarch", "drowned"]:
+		var rd: Array = []
+		for k in 60:
+			var p2: Vector2 = rnd_in.call(whole)
+			if not on_board.call(p2) and not nml.has_point(p2):
+				rd.append([p2, rng.randf_range(0.9, 1.3), gt])
+		_scatter("reeds", rd)
+	# -- rocks: small ones scattered, big ones and boulders on the flanks and hills
+	var rocks: Dictionary = {"rock_s": [], "rock_m": [], "rock_l": [], "boulder": []}
+	for k in 260:
+		var p3: Vector2 = rnd_in.call(whole)
+		if on_board.call(p3):
+			continue
+		var inside := p3.x > px0 and p3.x < px1 and p3.y > 0 and p3.y < play_rect.end.y * U
+		var kind3: String = ["rock_s", "rock_s", "rock_m"][rng.randi() % 3] if inside else ["rock_m", "rock_l", "boulder", "rock_l"][rng.randi() % 4]
+		rocks[kind3].append([p3, rng.randf_range(0.8, 1.3), rt.darkened(rng.randf() * 0.3)])
+	for kind3 in rocks:
+		_scatter(kind3, rocks[kind3])
+	# -- no-man's land: the mess of old battles
+	var mess: Dictionary = {"sword_stuck": [], "spear_stuck": [], "arrows": [], "helmet": [], "bones": [], "stakes": []}
+	var lying: Dictionary = {"skeleton": [], "shield_down": []}
+	var nm_area := nml.size.x * nml.size.y / 10000.0
+	for k in int(nm_area * 2.2):
+		var p4: Vector2 = rnd_in.call(nml)
+		var r4 := rng.randf()
+		if r4 < 0.62:
+			var kind4: String = ["sword_stuck", "spear_stuck", "arrows", "arrows", "helmet", "bones"][rng.randi() % 6]
+			mess[kind4].append([p4, rng.randf_range(0.9, 1.2), Color(0.95, 0.95, 0.95)])
+		elif r4 < 0.92:
+			lying[["skeleton", "shield_down"][rng.randi() % 2]].append([p4, 1.0, Color.WHITE])
+		else:
+			mess["stakes"].append([p4, 1.0, Color.WHITE])
+	for kind4 in mess:
+		_scatter(kind4, mess[kind4])
+	for kind5 in lying:
+		_scatter(kind5, lying[kind5], {"lie": true})
+	# -- the enemy's rear: torn banners in their colours, barrels; your camp: crates, barrels, a cart
+	var Fe: Dictionary = db.deck_f[wave_info["army"]]
+	var fc: Array = Fe["colors"][0]
+	var ban_c := Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.2)
+	var rear := Rect2(Vector2(px0, maxf(4.0, map.top_pad - 70.0)), Vector2(px1 - px0, 60.0))
+	var banners: Array = []
+	var supplies: Dictionary = {"barrel": [], "crate": [], "cart_wreck": [], "tent_ruin": []}
+	for k in 14:
+		banners.append([rnd_in.call(rear), rng.randf_range(0.9, 1.3), ban_c.darkened(rng.randf() * 0.3)])
+	for k in 10:
+		supplies[["barrel", "crate", "tent_ruin"][rng.randi() % 3]].append([rnd_in.call(rear), 1.0, Color.WHITE])
+	var camp := Rect2(Vector2(map.col_x(map.c_min), map.march_y + 20.0), Vector2(map.col_x(map.c_max) - map.col_x(map.c_min), 50.0))
+	for k in 12:
+		supplies[["barrel", "crate", "crate", "barrel"][rng.randi() % 4]].append([rnd_in.call(camp), 1.0, Color.WHITE])
+	supplies["cart_wreck"].append([camp.position + Vector2(-30, 20), 1.0, Color.WHITE])
+	supplies["cart_wreck"].append([rnd_in.call(nml), 1.0, Color(0.8, 0.75, 0.7)])
+	_scatter("banner_torn", banners)
+	for kind6 in supplies:
+		_scatter(kind6, supplies[kind6])
+	# -- fire: campfires at the enemy's rear and yours, braziers along your line, a few wrecks burning in no-man's land
+	var fires_big: Array = []
+	var fires: Array = []
+	for k in 3:
+		fires_big.append([rnd_in.call(rear), 1.0, Color.WHITE])
+	for k in 3:
+		fires.append([rnd_in.call(nml), rng.randf_range(0.9, 1.2), Color.WHITE])
+	fires_big.append([camp.get_center() + Vector2(rng.randf_range(-60, 60), 10), 1.0, Color.WHITE])
+	var braziers: Array = []
+	for lt in torches:
+		var tp := Vector2((lt as OmniLight3D).position.x, (lt as OmniLight3D).position.z) * U
+		braziers.append([tp, 1.0, Color.WHITE])
+	_scatter("fire_big", fires_big, {"frames": 4, "fps": 8.0, "glow": 1.3, "shadow": false})
+	_scatter("fire", fires, {"frames": 4, "fps": 9.0, "glow": 1.3, "shadow": false})
+	_scatter("brazier", braziers, {"frames": 4, "fps": 8.0, "glow": 1.0})
+	fire_lights.clear()
+	if UIKit.lights_on():
+		for f in fires_big + fires:
+			if fire_lights.size() >= 4:
+				break
+			var fl := OmniLight3D.new()
+			fl.light_color = Color(1.0, 0.6, 0.3)
+			fl.omni_range = 8.0
+			fl.position = BattleCamera.to3d(f[0], 18.0)
+			fl.position.y += hill_h(fl.position.x, fl.position.z)
+			props3d.add_child(fl)
+			fire_lights.append(fl)
+		_particles(fires_big + fires, nml)
+	# -- the ground remembers: craters, scorch under the fires, mud tracks (painted into the terrain)
+	var decals: Array = []
+	for k in int(nm_area * 0.5) + 2:
+		decals.append(["decal_crater", rnd_in.call(nml), rng.randf_range(0.8, 1.4)])
+	for f in fires_big + fires:
+		decals.append(["decal_scorch", f[0], rng.randf_range(0.9, 1.3)])
+	for k in 4:
+		decals.append(["decal_mud", rnd_in.call(Rect2(Vector2(px0, map.field_px - 40.0), Vector2(px1 - px0, map.march_y - map.field_px + 80.0))), 1.0])
+	for dc in decals:
+		var spr := Sprite2D.new()
+		spr.texture = UIKit.tex(FP % dc[0])
+		spr.position = dc[1]
+		spr.rotation = rng.randf() * TAU if dc[0] != "decal_mud" else rng.randf_range(-0.3, 0.3)
+		spr.scale = Vector2.ONE * float(dc[2])
+		spr.modulate.a = 0.85
+		terrain.add_child(spr)
+
+
+## One MultiMesh of billboards for a prop: items are [sim pos, scale, tint]; opts: frames, fps (animated), glow,
+## lie (laid flat on the ground), shadow (default on, with lights).
+func _scatter(name: String, items: Array, opts := {}) -> void:
+	if items.is_empty():
+		return
+	var tex: Texture2D = UIKit.tex(FP % name)
+	var frames := int(opts.get("frames", 1))
+	var mm := UnitRender3D._make_mm(UnitRender3D.quad())
+	mm.instance_count = items.size()
+	var b := PackedFloat32Array()
+	b.resize(items.size() * UnitRender3D.STRIDE)
+	var w := float(tex.get_width()) / frames / U
+	var h := float(tex.get_height()) / U
+	var n := 0
+	for it in items:
+		var p: Vector2 = it[0]
+		var sc: float = it[1]
+		var col: Color = it[2]
+		var x := p.x / U
+		var z := p.y / U
+		var o := n * UnitRender3D.STRIDE
+		b[o] = w * sc
+		b[o + 3] = x
+		b[o + 5] = h * sc
+		b[o + 7] = hill_h(x, z)
+		b[o + 10] = 1.0
+		b[o + 11] = z
+		b[o + 12] = col.r
+		b[o + 13] = col.g
+		b[o + 14] = col.b
+		b[o + 15] = 1.0
+		b[o + 17] = 1.0 if (n * 7919 + int(p.x)) % 2 == 0 else -1.0
+		b[o + 19] = 10.0 if opts.get("lie", false) else 0.0
+		n += 1
+	mm.buffer = b
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var mat := UnitRender3D.billboard_material(tex, frames)
+	mat.set_shader_parameter("anim_fps", float(opts.get("fps", 0.0)))
+	mat.set_shader_parameter("glow", float(opts.get("glow", 0.0)))
+	mi.material_override = mat
+	var shadow: bool = opts.get("shadow", true) and not opts.get("lie", false) and UIKit.lights_on()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	props3d.add_child(mi)
+
+
+## Smoke rising from the fires, embers spiralling up, and ash drifting across the field.
+func _particles(fires: Array, nml: Rect2) -> void:
+	var smoke_mat := StandardMaterial3D.new()
+	smoke_mat.albedo_texture = UIKit.tex(FP % "smoke")
+	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	smoke_mat.vertex_color_use_as_albedo = true
+	smoke_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var ember_mat := StandardMaterial3D.new()
+	ember_mat.albedo_texture = UIKit.tex(FP % "ember")
+	ember_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ember_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	ember_mat.vertex_color_use_as_albedo = true
+	ember_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.35, 0.33, 0.32, 0.0))
+	fade.add_point(0.15, Color(0.4, 0.38, 0.36, 0.55))
+	fade.set_color(fade.get_point_count() - 1, Color(0.6, 0.6, 0.62, 0.0))
+	var hot := Gradient.new()
+	hot.set_color(0, Color(1, 0.9, 0.5, 1))
+	hot.set_color(1, Color(1, 0.3, 0.1, 0))
+	for f in fires:
+		var pos := BattleCamera.to3d(f[0])
+		pos.y = hill_h(pos.x, pos.z) + 0.8
+		var sm := CPUParticles3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(1.6, 1.6)
+		q.material = smoke_mat
+		sm.mesh = q
+		sm.amount = 10
+		sm.lifetime = 5.0
+		sm.preprocess = 5.0
+		sm.direction = Vector3(0.25, 1, 0)
+		sm.spread = 12.0
+		sm.gravity = Vector3(0.15, 0.35, 0)
+		sm.initial_velocity_min = 0.5
+		sm.initial_velocity_max = 0.9
+		sm.scale_amount_min = 0.6
+		sm.scale_amount_max = 1.0
+		var grow := Curve.new()
+		grow.add_point(Vector2(0, 0.5))
+		grow.add_point(Vector2(1, 2.6))
+		sm.scale_amount_curve = grow
+		sm.color_ramp = fade
+		sm.position = pos
+		props3d.add_child(sm)
+		var em := CPUParticles3D.new()
+		var q2 := QuadMesh.new()
+		q2.size = Vector2(0.2, 0.2)
+		q2.material = ember_mat
+		em.mesh = q2
+		em.amount = 14
+		em.lifetime = 2.4
+		em.preprocess = 2.4
+		em.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		em.emission_sphere_radius = 0.4
+		em.direction = Vector3(0, 1, 0)
+		em.spread = 30.0
+		em.gravity = Vector3(0.2, 0.7, 0)
+		em.initial_velocity_min = 0.6
+		em.initial_velocity_max = 1.6
+		em.color_ramp = hot
+		em.position = pos
+		props3d.add_child(em)
+	# ash and dust drifting over the field
+	var ash := CPUParticles3D.new()
+	var q3 := QuadMesh.new()
+	q3.size = Vector2(0.12, 0.12)
+	var ash_mat := StandardMaterial3D.new()
+	ash_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	ash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ash_mat.vertex_color_use_as_albedo = true
+	q3.material = ash_mat
+	ash.mesh = q3
+	ash.amount = 90
+	ash.lifetime = 10.0
+	ash.preprocess = 10.0
+	ash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	var ext := Vector3(play_rect.size.x / 2.0, 3.0, play_rect.size.y / 2.0)
+	ash.emission_box_extents = ext
+	ash.position = Vector3(play_rect.get_center().x, 3.5, play_rect.get_center().y)
+	ash.direction = Vector3(1, -0.1, 0.2)
+	ash.spread = 25.0
+	ash.gravity = Vector3(0.12, -0.05, 0)
+	ash.initial_velocity_min = 0.1
+	ash.initial_velocity_max = 0.35
+	var ag := Gradient.new()
+	ag.set_color(0, Color(0.85, 0.82, 0.78, 0.0))
+	ag.add_point(0.2, Color(0.85, 0.82, 0.78, 0.6))
+	ag.set_color(ag.get_point_count() - 1, Color(0.85, 0.82, 0.78, 0.0))
+	ash.color_ramp = ag
+	props3d.add_child(ash)
+
+
 ## The far distance: layers of ridges behind the enemy's hills and along both flanks (fewer on Low effects).
 func _build_backdrop(sz: Vector2) -> void:
 	var sh: Shader = load("res://shaders/ridge.gdshader")
@@ -1392,6 +1685,10 @@ func _atmos(dt: float) -> void:
 	for k in torches.size():
 		var base_e := {"day": 0.0, "dusk": 0.8, "night": 1.6}.get(str(get_meta("tod", "day")), 0.0) as float
 		(torches[k] as OmniLight3D).light_energy = base_e * (0.85 + 0.15 * sin(Time.get_ticks_msec() / 160.0 + k * 1.7))
+	var tod_k := {"day": 0.5, "dusk": 1.1, "night": 1.8}.get(str(get_meta("tod", "day")), 0.5) as float
+	for k in fire_lights.size():
+		var ms := Time.get_ticks_msec() / 1000.0
+		(fire_lights[k] as OmniLight3D).light_energy = tod_k * (0.8 + 0.12 * sin(ms * 11.0 + k * 2.3) + 0.08 * sin(ms * 23.0 + k))
 
 
 # ------------------------------------------------------------------ drawing: plots, banners, guides
@@ -1430,7 +1727,8 @@ func _draw_top() -> void:
 		return
 	var f := UIKit.font("bold")
 	# a plate over each battalion (yours and theirs): its category, troops left, and an HP bar with a damage ghost
-	var groups3: Array = _battalions()
+	# (not during the establishing shot: let the scene breathe)
+	var groups3: Array = [] if state == "intro" else _battalions()
 	var bk: float = top_layer.get_meta("bk", 1.0)
 	var ret := run.retinue_sid()
 	for G3 in groups3:

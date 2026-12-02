@@ -351,7 +351,13 @@ looks down on a valley floor that rises into hills; soldiers, tents and trees ar
 (`unit_render_3d.gd`, `shaders/unit_billboard.gdshader`) that cast sun shadows, and bodies lie flat where they fell. Flat
 things (the painted terrain, stains, plots, planning arrows, rings) draw top-down into a texture laid on the 3D ground
 (`shaders/ground3d.gdshader`); numbers, skulls, angels, projectiles and squad banners draw over the scene. A sun by time
-of day, torches at dusk and night, depth haze and a tilt-shift blur finish it. In battle the 3D renders into a small
+of day, torches at dusk and night, depth haze and a tilt-shift blur finish it. The field is dressed like a war-torn
+stage (`tools/gen_field_props.py`, `assets/gen/field/`): grass and reeds tinted per region, rocks and mossy boulders
+on the flanks and hills; no-man's land littered with the mess of old battles (swords and spears stuck in the
+ground, arrow clusters, shields, helmets, skeletons, bones, stakes, wrecked carts) over craters, scorch marks and mud
+tracks painted into the ground; torn banners in the enemy's colours and campfires behind their line; crates,
+barrels and braziers in your camp; burning wrecks with flickering firelight, smoke columns and rising embers, and
+ash drifting across the field. Your plots stay clear so the board reads. In battle the 3D renders into a small
 viewport (about 360 rows) shown with hard pixel edges, so the scene stays chunky pixel art at any screen size; planning
 renders at full resolution so the board stays crisp. Each wave opens on an establishing shot over the enemy line, with
 wooded ridges and far mountains on the horizon, then sweeps down to the king; the fight camera is low (about 29
