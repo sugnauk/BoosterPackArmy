@@ -1521,7 +1521,7 @@ func _kill(i: int, src: int, silent: bool) -> void:
 		if flags[i] & F_SPECTRAL:
 			flags[i] |= F_GONE
 			return
-		_ev("death", {"pos": pos[i], "team": 0})
+		_ev("death", {"pos": pos[i], "team": 0, "i": i, "sq": squad[i], "from": pos[src] if src >= 0 and src < n else pos[i] - Vector2(face[i], 0.0)})
 		for j in units_in(pos[i], 60.0, 0):
 			morale[j] = maxf(0.0, morale[j] - 0.08)
 		if unit_reasm.has(i):
@@ -1568,6 +1568,7 @@ func _kill(i: int, src: int, silent: bool) -> void:
 		elif squad[src] >= 0:
 			squad_kills[squad[src]] = int(squad_kills.get(squad[src], 0)) + 1
 	_ev("kill", {"pos": pos[i], "mid": mid, "elite": elite, "boss": boss, "gold": g, "id": boss_info.get(i, {}).get("id", ""), "src": src,
+		"i": i, "tint": tint[i], "from": pos[src] if src >= 0 and src < n else pos[i] - Vector2(face[i], 0.0),
 		"rival": (flags[i] & F_RIVAL) != 0})
 	if blast.has(i):
 		telegraphs.append({"kind": "circle", "pos": pos[i], "t": 0.0, "tmax": 0.6, "dmg": float(blast[i]), "team": 0, "r": 40.0, "src": -1})

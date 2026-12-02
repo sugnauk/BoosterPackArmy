@@ -666,6 +666,12 @@ func test_king() -> void:
 			if im.get_width() != 16 or im.get_pixel(8, 10).a == 0.0:
 				arms_ok = false
 	ok(arms_ok, "every division and charge renders a coat of arms")
+	var gold_k := {"king": {"blood": 2}}
+	var crim_k := {"king": {"blood": 1}}
+	var bc1 := KingLook.blood_colors(db, gold_k)
+	var bc2 := KingLook.blood_colors(db, crim_k)
+	ok(bc1["foe"].r > bc1["foe"].b and bc2["foe"].b > bc2["foe"].r, "enemies bleed red, or blue when your blood is red too")
+	ok(KingLook.ensure(db, {"king": {"name": "Old"}}).has("blood"), "old saves get a blood colour")
 	var b := {}
 	var kk := KingLook.ensure(db, b)
 	ok(b.has("king") and not bool(kk["created"]) and kk.has("arms") and kk.has("origin"), "a profile without a king gets an uncreated random one (the creator opens)")

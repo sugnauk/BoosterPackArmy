@@ -46,15 +46,18 @@ func _ready() -> void:
 	await frames(3)
 	check(ds.overlay != null and not ds.run.pack.is_empty(), "the free booster opens straight away")
 	# flip all four, keep two
-	var v: VBoxContainer = ds.overlay.get_meta("v")
-	var row: HBoxContainer = null
-	for c in v.get_children():
-		if c is HBoxContainer:
-			row = c
-	var views: Array = row.get_children()
+	check(ds.overlay is PackOpening, "the booster opens as a pack to tear")
+	var po: PackOpening = ds.overlay
+	check(po.state == "reveal", "the tear deals the cards (instant in tests)")
+	var v: Control = po
+	var views: Array = po.views
 	check(views.size() == 4, "four cards in the booster")
 	for i in 4:
 		ds._card_tap(views, i)
+	var up := 0
+	for cv in views:
+		up += 1 if (cv as DeckCardView).face_up else 0
+	check(up == 4, "tapping flips each card face up")
 	ds._card_tap(views, 0)
 	ds._card_tap(views, 1)
 	ds._card_tap(views, 2)
@@ -110,12 +113,7 @@ func _ready() -> void:
 	ds._buy(0)
 	await frames(2)
 	check(ds.run.shop[0]["sold"] and not ds.run.pack.is_empty(), "buying a booster opens it")
-	var v2: VBoxContainer = ds.overlay.get_meta("v")
-	var row2: HBoxContainer = null
-	for c in v2.get_children():
-		if c is HBoxContainer:
-			row2 = c
-	var views2: Array = row2.get_children()
+	var views2: Array = (ds.overlay as PackOpening).views
 	for i in views2.size():
 		ds._card_tap(views2, i)
 	ds._card_tap(views2, 0)
@@ -151,6 +149,8 @@ func _ready() -> void:
 		guard += 1
 		await get_tree().process_frame
 	check(ds.overlay != null and (ds.run.wave == 2 or ds.run.state == "over"), "the wave resolves into a report")
+	check(ds.field.sim.stats["kills"] == 0 or ds.field.render.corpses.size() > 0, "the fallen leave bodies on the field")
+	check(ds.field.sim.stats["kills"] == 0 or ds.field.stains.stains.size() > 0, "blood stains the ground where they fell")
 	printerr("  wave 1 result: state %s, camp %d, troops %d, king %s" % [ds.run.state, ds.run.camp, ds.run.troops_total(), "fell" if ds.field.king_dead else "lives"])
 	# after the report: the shop, then the camp action
 	ds._after_report()

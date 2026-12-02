@@ -30,7 +30,7 @@ prehistoric tribes and beasts, the myths, the far future). **Every 5th wave** th
 Beat wave 100 and the run is won, then it carries on into **Endless**: every wave a random mix of armies, a little
 stronger each time. Each wave:
 
-1. **Open your free booster and keep up to 2 of its 4 cards,** then visit the **shop**, which sells boosters only: Attack,
+1. **Open your free booster and keep up to 2 of its 4 cards.** Opening is a show: the pack floats in under god-rays (and strains, leaking light at the seam, when something big is inside); drag across its top to tear it; the cards slide out into a fan with their backs glowing in their rarity colour; flip each one for a celebration that grows with rarity (Epic and Legendary get rays, a banner and a shake; Mythic and Secret must be **held** to reveal, then burst); the keepers fly to your bench and the rest burn away. **Fast** speeds it up, and Reduced flashes tones it down. Then visit the **shop**, which sells boosters only: Attack,
    Support, Economy, Style (every card from one style), Elite (Rare+) and, late on, Mythic. Three are on offer each
    round; rerolling costs 2 gold, +1 each time. Bosses drop a premium booster (Rare or better). You can sell a stack for
    gold.
@@ -51,6 +51,12 @@ stronger each time. Each wave:
    side do 1.4x and from the rear 1.8x** (and shake morale), and the enemy's fast units do the same to you. After 45
    seconds everyone hunts the nearest foe. You play the king in real time. Bosses lead from the rear, charging through
    your line or dropping a barrage on telegraphed plots.
+   **Every death is felt.** Your soldiers are knocked back and topple, bleed in the colour you chose in the King
+   creator (enemies bleed red, or blue if yours is too close to red), and a small angel rises from each one; the bodies
+   stay on the field for the wave, the troop count blinks and the screen's edge reddens when many fall at once, and a
+   company wiped out tolls a bell. Enemies are flung away with a white flash and a splash, a skull and crossbones pops
+   over them (gold for the king's and the retinue's kills) with a crunchy ting; the king's kills chain into a streak,
+   and elites and bosses burst with coins.
 5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
    breakdown, flank hits landed and taken, and what grew.
 
