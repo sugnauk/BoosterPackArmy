@@ -204,9 +204,9 @@
    "Carthaginian Regulars",
    "War Elephants Company",
    "Carthaginian Guard",
-   "Hannibal Barca's Host",
+   "Hannibal's Host",
    "Eternal Carthaginian Host",
-   "Holographic Hannibal Barca's Host"
+   "Holographic Hannibal's Host"
   ],
   "colors": [
    [
@@ -254,12 +254,12 @@
   "mech_desc": "Sweeps every adjacent enemy",
   "flagship": "Chariot warfare",
   "variants": [
-   "Egyptian New Levy",
-   "Egyptian New Regulars",
+   "Egyptian Levy",
+   "Egyptian Regulars",
    "Chariots Company",
-   "Egyptian New Guard",
+   "Egyptian Guard",
    "Ramesses's Host",
-   "Eternal Egyptian New Host",
+   "Eternal Egyptian Host",
    "Holographic Ramesses's Host"
   ],
   "colors": [
@@ -933,12 +933,12 @@
   "mech_desc": "+10% damage for every 10% of the stack already lost",
   "flagship": "",
   "variants": [
-   "Viking Great Levy",
-   "Viking Great Regulars",
+   "Viking Levy",
+   "Viking Regulars",
    "Norse Axemen Company",
-   "Viking Great Guard",
+   "Viking Guard",
    "Ivar's Host",
-   "Eternal Viking Great Host",
+   "Eternal Viking Host",
    "Holographic Ivar's Host"
   ],
   "colors": [
@@ -994,9 +994,9 @@
    "English Medieval Regulars",
    "English Longbowmen Company",
    "English Medieval Guard",
-   "Henry V's Host",
+   "Henry's Host",
    "Eternal English Medieval Host",
-   "Holographic Henry V's Host"
+   "Holographic Henry's Host"
   ],
   "colors": [
    [
@@ -1232,9 +1232,9 @@
    "Holy Roman Regulars",
    "Imperial Knights Company",
    "Holy Roman Guard",
-   "Frederick Barbarossa's Host",
+   "Barbarossa's Host",
    "Eternal Holy Roman Host",
-   "Holographic Frederick Barbarossa's Host"
+   "Holographic Barbarossa's Host"
   ],
   "colors": [
    [
@@ -1347,9 +1347,9 @@
    "Scottish Regulars",
    "Schiltron Spearmen Company",
    "Scottish Guard",
-   "Robert's Host",
+   "the Bruce's Host",
    "Eternal Scottish Host",
-   "Holographic Robert's Host"
+   "Holographic the Bruce's Host"
   ],
   "colors": [
    [
@@ -1578,9 +1578,9 @@
    "Khmer Regulars",
    "War Elephants Company",
    "Khmer Guard",
-   "Jayavarman VII's Host",
+   "Jayavarman's Host",
    "Eternal Khmer Host",
-   "Holographic Jayavarman VII's Host"
+   "Holographic Jayavarman's Host"
   ],
   "colors": [
    [
@@ -1746,9 +1746,9 @@
    "Oda Regulars",
    "Matchlock Ashigaru Company",
    "Oda Guard",
-   "Oda Nobunaga's Host",
+   "Nobunaga's Host",
    "Eternal Oda Host",
-   "Holographic Oda Nobunaga's Host"
+   "Holographic Nobunaga's Host"
   ],
   "colors": [
    [
@@ -1803,9 +1803,9 @@
    "Takeda Regulars",
    "Samurai Cavalry Company",
    "Takeda Guard",
-   "Takeda Shingen's Host",
+   "Shingen's Host",
    "Eternal Takeda Host",
-   "Holographic Takeda Shingen's Host"
+   "Holographic Shingen's Host"
   ],
   "colors": [
    [
@@ -1860,9 +1860,9 @@
    "Tokugawa Regulars",
    "Samurai Company",
    "Tokugawa Guard",
-   "Tokugawa's Host",
+   "Ieyasu's Host",
    "Eternal Tokugawa Host",
-   "Holographic Tokugawa's Host"
+   "Holographic Ieyasu's Host"
   ],
   "colors": [
    [
@@ -2426,9 +2426,9 @@
    "Polish-Lithuanian Commonwealth Regulars",
    "Winged Hussars Company",
    "Polish-Lithuanian Commonwealth Guard",
-   "John's Host",
+   "Sobieski's Host",
    "Eternal Polish-Lithuanian Commonwealth Host",
-   "Holographic John's Host"
+   "Holographic Sobieski's Host"
   ],
   "colors": [
    [
@@ -2482,9 +2482,9 @@
    "Spanish Tercios Regulars",
    "Pikemen Company",
    "Spanish Tercios Guard",
-   "Duke of Alba's Host",
+   "Alba's Host",
    "Eternal Spanish Tercios Host",
-   "Holographic Duke of Alba's Host"
+   "Holographic Alba's Host"
   ],
   "colors": [
    [
@@ -2654,13 +2654,13 @@
   "mech_desc": "Long-range blasts that splash nearby squads",
   "flagship": "Artillery dominance",
   "variants": [
-   "French Grande Levy",
-   "French Grande Regulars",
+   "French Levy",
+   "French Regulars",
    "Imperial Guard Company",
-   "French Grande Guard",
-   "Napoleon Bonaparte's Host",
-   "Eternal French Grande Host",
-   "Holographic Napoleon Bonaparte's Host"
+   "French Guard",
+   "Napoleon's Host",
+   "Eternal French Host",
+   "Holographic Napoleon's Host"
   ],
   "colors": [
    [
@@ -2714,9 +2714,9 @@
    "British Regulars",
    "Redcoats Company",
    "British Guard",
-   "Duke of Wellington's Host",
+   "Wellington's Host",
    "Eternal British Host",
-   "Holographic Duke of Wellington's Host"
+   "Holographic Wellington's Host"
   ],
   "colors": [
    [
@@ -3297,12 +3297,12 @@
   "mech_desc": "Hits slow the enemy squad",
   "flagship": "",
   "variants": [
-   "Ice Age Foragers",
-   "Ice Age Hunters",
+   "Ice Foragers",
+   "Ice Hunters",
    "Woolly Rhinoceroses Pack",
    "Armoured Woolly Rhinoceroses",
    "The Frost Chieftain's Dominion",
-   "Primordial Ice Age",
+   "Primordial Ice",
    "Holographic The Frost Chieftain's Dominion"
   ],
   "colors": [
@@ -4033,12 +4033,12 @@
   "mech_desc": "The first attack each wave deals triple damage",
   "flagship": "",
   "variants": [
-   "Vietnamese Dai Levy",
-   "Vietnamese Dai Regulars",
+   "Vietnamese Levy",
+   "Vietnamese Regulars",
    "Spearmen Company",
-   "Vietnamese Dai Guard",
+   "Vietnamese Guard",
    "Tran Hung Dao's Host",
-   "Eternal Vietnamese Dai Host",
+   "Eternal Vietnamese Host",
    "Holographic Tran Hung Dao's Host"
   ],
   "colors": [

@@ -42,6 +42,7 @@ var t := 0.0
 var leaked := 0.0
 var boss := -1
 var boss_due := -1.0
+var boss_spawned := false
 var boss_name := ""
 var wave_info: Dictionary = {}
 var intro_t := 0.0
@@ -334,6 +335,7 @@ func _build_sim() -> void:
 	spawned = 0
 	leaked = 0.0
 	boss = -1
+	boss_spawned = false
 	king_dead = false
 
 
@@ -465,7 +467,7 @@ func _spawn_tick() -> void:
 		fx.marker(Vector2(map.col_x(int(gp["lane"])), 34.0), 18.0, Color(1, 0.4, 0.3))
 		if (spawned % 3) == 0:
 			Sound.sfx("drum", -10.0)
-	if boss_due >= 0.0 and t >= boss_due and boss < 0:
+	if boss_due >= 0.0 and t >= boss_due and not boss_spawned:
 		_spawn_boss()
 
 
@@ -484,6 +486,7 @@ func _spawn_boss() -> void:
 	var lane: int = int(W.get("boss_lane", W["lanes"][W["lanes"].size() / 2]))
 	var pats: Array = ["lane_charge"] if W["boss"] == "lane" else ["barrage"]
 	boss_name = str(F["commander"])
+	boss_spawned = true
 	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), 30.0), pats, boss_name)
 	if W["boss"] == "area":
 		var areas: Array = []
@@ -500,7 +503,7 @@ func _spawn_boss() -> void:
 
 
 func _all_spawned() -> bool:
-	return groups.is_empty() and (boss_due < 0.0 or boss >= 0)
+	return groups.is_empty() and (boss_due < 0.0 or boss_spawned)
 
 
 func _process(delta: float) -> void:

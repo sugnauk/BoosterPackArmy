@@ -249,8 +249,29 @@ def short(name):
     for pre in ["Kingdom of ", "Army of ", "Army of the ", "Knights of the "]:
         if name.startswith(pre):
             name = name[len(pre):]
-    words = [w for w in name.split() if w not in ("Empire", "Army", "Dynasty", "Clan", "Sultanate", "Confederation", "Confederacy", "Order", "Nation", "Tribe", "Republic", "the", "of", "Kingdom")]
+    words = [w for w in name.split() if w not in ("Empire", "Army", "Dynasty", "Clan", "Sultanate", "Confederation", "Confederacy", "Order", "Nation", "Tribe", "Republic", "the", "of", "Kingdom", "New")]
+    if len(words) > 2:
+        words = words[:1]
     return " ".join(words[:2]) if words else name
+
+
+CSHORT = {"Julius Caesar": "Caesar", "Napoleon Bonaparte": "Napoleon", "Hannibal Barca": "Hannibal", "Oda Nobunaga": "Nobunaga",
+          "Takeda Shingen": "Shingen", "Tokugawa Ieyasu": "Ieyasu", "Duke of Alba": "Alba", "Duke of Wellington": "Wellington",
+          "Frederick Barbarossa": "Barbarossa", "Robert the Bruce": "the Bruce", "Vlad the Impaler": "Vlad"}
+ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII"}
+
+
+def cshort(cmd):
+    """How a commander is named in a variant ("Caesar's Legion", "Sobieski's Host")."""
+    if cmd in CSHORT:
+        return CSHORT[cmd]
+    if " the " in cmd and not cmd.startswith("The "):
+        return cmd.split(" the ")[0]
+    w = cmd.split()
+    for i, x in enumerate(w):
+        if x in ROMAN:
+            return w[i + 1] if i + 1 < len(w) else " ".join(w[:i])
+    return cmd
 
 
 def color(fid):
@@ -265,7 +286,7 @@ factions = {}
 for (fid, name, era, cmd, units, mech, flag) in R:
     s = short(name)
     u0 = units[0][0]
-    names = VARIANTS.get(fid) or [p.format(s=s, u=u0, c=cmd.split(" the ")[0].split(" I")[0]) for p in PATTERN[era]]
+    names = VARIANTS.get(fid) or [p.format(s=s, u=u0, c=cshort(cmd)) for p in PATTERN[era]]
     us = []
     for (un, arch) in units:
         A = ARCH[arch]
