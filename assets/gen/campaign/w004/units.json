@@ -1,0 +1,47 @@
+{
+ "wave": 4,
+ "units": [
+  {
+   "name": "brawlers",
+   "unit": "Hittite Brawlers",
+   "frame": 32,
+   "art_h": 24,
+   "drawn": false
+  },
+  {
+   "name": "spearmen",
+   "unit": "Hittite Spearmen",
+   "frame": 32,
+   "art_h": 24,
+   "drawn": false
+  },
+  {
+   "name": "skirmishers",
+   "unit": "Hittite Skirmishers",
+   "frame": 29,
+   "art_h": 21,
+   "drawn": false
+  },
+  {
+   "name": "war_drummers",
+   "unit": "Hittite War Drummers",
+   "frame": 32,
+   "art_h": 24,
+   "drawn": false
+  },
+  {
+   "name": "heavy_chariots",
+   "unit": "Heavy Chariots",
+   "frame": 72,
+   "art_h": 39,
+   "drawn": false
+  },
+  {
+   "name": "levy_archer",
+   "unit": "Levy Archer",
+   "frame": 27,
+   "art_h": 19,
+   "drawn": false
+  }
+ ]
+}

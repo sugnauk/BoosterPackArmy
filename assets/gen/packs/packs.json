@@ -37,6 +37,17 @@
     5,
     "boss_achilles"
    ]
+  },
+  "boss_7": {
+   "name": "Sun Tzu's Pack",
+   "foil": "teal",
+   "scene": "dusk",
+   "kind": "boss",
+   "wave": 7,
+   "hero": [
+    7,
+    "boss_sun_tzu"
+   ]
   }
  },
  "ages": [

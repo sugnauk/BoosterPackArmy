@@ -1,0 +1,54 @@
+{
+ "wave": 3,
+ "units": [
+  {
+   "name": "shieldbearers",
+   "unit": "Trojan Shieldbearers",
+   "frame": 29,
+   "art_h": 21,
+   "drawn": false
+  },
+  {
+   "name": "spearmen",
+   "unit": "Trojan Spearmen",
+   "frame": 24,
+   "art_h": 14,
+   "drawn": false
+  },
+  {
+   "name": "archers",
+   "unit": "Trojan Archers",
+   "frame": 24,
+   "art_h": 16,
+   "drawn": false
+  },
+  {
+   "name": "signalers",
+   "unit": "Trojan Signalers",
+   "frame": 32,
+   "art_h": 24,
+   "drawn": false
+  },
+  {
+   "name": "chariots",
+   "unit": "Trojan Chariots",
+   "frame": 72,
+   "art_h": 38,
+   "drawn": false
+  },
+  {
+   "name": "royal_guard",
+   "unit": "Trojan Royal Guard",
+   "frame": 39,
+   "art_h": 31,
+   "drawn": false
+  },
+  {
+   "name": "boss_hector",
+   "unit": "BOSS: Hector",
+   "frame": 56,
+   "art_h": 48,
+   "drawn": false
+  }
+ ]
+}

@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Animate the campaign's single-pose unit art (design/art/wNNN/*.png) into the game's 8-frame strips, moving
+whole rows and columns of the drawing (never resampling), so every frame stays the supplied pixels:
+
+  0-1 idle     breathing: the upper body settles a pixel and rises
+  2-3 walk     the legs stride apart and back together, the body bobs (beasts: the legs pace, the head nods)
+  4   wind-up  the upper body leans back
+  5   strike   it lunges forward
+  6   hurt     a recoil: leaning back and sinking
+  7   dead     knocked over: the drawing on its back (beasts and chariots collapse in place; the 3D battlefield
+           lays this frame flat)
+
+A unit whose folder also has drawn frames (<unit>_f0.png ... <unit>_f7.png) uses those instead.
+Frames are square (the game's strip layout), the unit standing at the bottom centre.
+Writes assets/gen/campaign/wNNN/<unit>.png and design/art/wNNN/_anim.png (a preview of every strip).
+Usage: python3 tools/animate_sprites.py            every stage folder
+       python3 tools/animate_sprites.py 3 5        just these waves
+"""
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ART = os.path.join(ROOT, "design", "art")
+OUT = os.path.join(ROOT, "assets", "gen", "campaign")
+PAD = 4  # room around the art for leaning and striding
+
+
+def art(a):
+    """The art's box: top, bottom, left, right (inclusive)."""
+    ys, xs = np.where(a[..., 3] > 0)
+    return ys.min(), ys.max(), xs.min(), xs.max()
+
+
+def shift_rows(a, fn, y0=0, y1=None):
+    """Shift every row y in [y0, y1] sideways by fn(y) pixels (positive: forward, to the right)."""
+    out = a.copy()
+    H, W = a.shape[:2]
+    y1 = H - 1 if y1 is None else y1
+    for y in range(y0, y1 + 1):
+        d = int(fn(y))
+        if d == 0:
+            continue
+        out[y] = 0
+        if d > 0:
+            out[y, d:] = a[y, :W - d]
+        else:
+            out[y, :W + d] = a[y, -d:]
+    return out
+
+
+def move(a, dx, dy, rows=None):
+    """Move a block of rows (all, by default) by dx, dy, leaving the rest."""
+    H, W = a.shape[:2]
+    y0, y1 = rows if rows else (0, H - 1)
+    blk = a[y0:y1 + 1].copy()
+    out = a.copy()
+    out[y0:y1 + 1] = 0
+    for y in range(blk.shape[0]):
+        yy = y0 + y + dy
+        if not (0 <= yy < H):
+            continue
+        src = blk[y]
+        dst = np.zeros_like(src)
+        if dx >= 0:
+            dst[dx:] = src[:W - dx] if dx else src
+        else:
+            dst[:W + dx] = src[-dx:]
+        m = dst[..., 3] > 0
+        out[yy][m] = dst[m]
+    return out
+
+
+def drop_row(a, y):
+    """Remove row y, pulling everything above it down a pixel (the breath out)."""
+    out = a.copy()
+    out[1:y + 1] = a[0:y]
+    out[0] = 0
+    return out
+
+
+def stride(a, hip, cx, k):
+    """Legs (rows below the hip): k = +1 the front leg forward and the back leg back, -1 drawn together."""
+    out = a.copy()
+    H, W = a.shape[:2]
+    for y in range(hip, H):
+        t = (y - hip + 1) / max(1, H - hip)  # feet move most
+        d = int(round(t * 1.5))
+        if d == 0:
+            continue
+        row = a[y]
+        new = np.zeros_like(row)
+        for x in range(W):
+            if row[x, 3] == 0:
+                continue
+            nx = x + (d if x >= cx else -d) * k
+            if 0 <= nx < W:
+                new[nx] = row[x]
+        out[y] = new
+    return out
+
+
+def quad_pace(a, hip, k):
+    """A beast's legs: each leg (found from the feet on the ground) steps as a whole, alternate legs forward and back."""
+    out = a.copy()
+    H, W = a.shape[:2]
+    foot = None
+    for y in range(H - 1, hip, -1):
+        if a[y, :, 3].any():
+            foot = max(hip, y - 2)
+            break
+    if foot is None:
+        return out
+    runs = []
+    row = a[foot, :, 3] > 0
+    x = 0
+    while x < W:
+        if row[x]:
+            s0 = x
+            while x < W and row[x]:
+                x += 1
+            runs.append((s0 - 1, x))  # a pixel of margin either side
+        x += 1
+    if len(runs) < 2:
+        return out
+    for y in range(hip, H):
+        t = (y - hip + 1) / max(1, H - hip)
+        d = int(round(t * 1.5))
+        if d == 0:
+            continue
+        src = a[y]
+        new = src.copy()
+        for i, (x0, x1) in enumerate(runs):
+            new[max(0, x0):x1] = 0
+        for i, (x0, x1) in enumerate(runs):
+            dd = (d if i % 2 == 0 else -d) * k
+            for x in range(max(0, x0), min(W, x1)):
+                if src[x, 3] > 0 and 0 <= x + dd < W:
+                    new[x + dd] = src[x]
+        out[y] = new
+    return out
+
+
+def lean(a, top, hip, px):
+    """Lean the upper body: the top of the art moves px pixels, sliding to nothing at the hip."""
+    return shift_rows(a, lambda y: round(px * (hip - y) / max(1, hip - top)) if y < hip else 0, 0, hip)
+
+
+def darken(a, k):
+    out = a.copy()
+    out[..., :3] = (out[..., :3] * k).astype(np.uint8)
+    return out
+
+
+def frames(img):
+    """The 8 frames of one unit, from its single pose (a padded square canvas, feet on the bottom row)."""
+    src = np.array(img.convert("RGBA"))
+    t0, b0, l0, r0 = art(src)
+    src = src[t0:b0 + 1, l0:r0 + 1]
+    h, w = src.shape[:2]
+    S = max(w, h) + PAD * 2
+    base = np.zeros((S, S, 4), np.uint8)
+    ox = (S - w) // 2
+    oy = S - h
+    base[oy:, ox:ox + w] = src
+    top, bot = oy, S - 1
+    beast = w > h * 1.15  # wide units (beasts, chariots, cavalry) pace rather than stride
+    hip = top + int(h * (0.62 if not beast else 0.74))
+    cx = ox + w // 2
+    F = []
+    # idle: breathe
+    F.append(base)
+    F.append(drop_row(base, top + int(h * 0.35)))
+    # walk
+    if beast:
+        F.append(quad_pace(base, hip, 1))
+        F.append(move(quad_pace(base, hip, -1), 0, 1, (0, hip - 1)))
+    else:
+        F.append(stride(base, hip, cx, 1))
+        F.append(move(stride(base, hip, cx, -1), 0, 1, (0, hip - 1)))
+    # wind-up and strike
+    F.append(lean(base, top, hip, -2))
+    F.append(move(lean(base, top, hip, 3), 1, 0))
+    # hurt: recoil back and sink
+    F.append(move(lean(base, top, hip, -3), -1, 1))
+    # dead: knocked onto its back, head to the left (a beast or chariot collapses where it stands: the battlefield
+    # lays this frame flat on the ground)
+    if beast:
+        F.append(darken(move(base, 0, 1), 0.85))
+        return F, S
+    dead = Image.fromarray(darken(src, 0.92), "RGBA").rotate(90, expand=True)
+    d = np.zeros((S, S, 4), np.uint8)
+    dw, dh = dead.size
+    if dw > S or dh > S:
+        dead = dead.crop((max(0, (dw - S) // 2), 0, max(0, (dw - S) // 2) + min(dw, S), min(dh, S)))
+        dw, dh = dead.size
+    d[S - dh:, (S - dw) // 2:(S - dw) // 2 + dw] = np.array(dead)
+    F.append(d)
+    return F, S
+
+
+def drawn_frames(folder, name):
+    paths = [os.path.join(folder, "%s_f%d.png" % (name, k)) for k in range(8)]
+    if all(os.path.exists(p) for p in paths):
+        ims = [np.array(Image.open(p).convert("RGBA")) for p in paths]
+        S = max(max(i.shape[:2]) for i in ims)
+        out = []
+        for i in ims:
+            c = np.zeros((S, S, 4), np.uint8)
+            c[S - i.shape[0]:, (S - i.shape[1]) // 2:(S - i.shape[1]) // 2 + i.shape[1]] = i
+            out.append(c)
+        return out, S
+    return None
+
+
+def stage(wave):
+    folder = os.path.join(ART, "w%03d" % wave)
+    meta = json.load(open(os.path.join(folder, "sprites.json")))
+    od = os.path.join(OUT, "w%03d" % wave)
+    os.makedirs(od, exist_ok=True)
+    strips = []
+    units = []
+    for sp in meta["sprites"]:
+        name = sp["name"]
+        got = drawn_frames(folder, name)
+        F, S = got if got else frames(Image.open(os.path.join(folder, name + ".png")))
+        strip = np.concatenate(F, axis=1)
+        Image.fromarray(strip, "RGBA").save(os.path.join(od, name + ".png"))
+        units.append({"name": name, "unit": sp["unit"], "frame": S, "art_h": sp.get("art_h", S), "drawn": bool(got)})
+        strips.append((sp["unit"], strip))
+    with open(os.path.join(od, "units.json"), "w") as f:
+        json.dump({"wave": wave, "units": units}, f, indent=1)
+    # preview: each strip at 3x on a ground colour
+    k = 3
+    Wd = max(s.shape[1] for _, s in strips) * k + 20
+    Hd = sum(s.shape[0] * k + 8 for _, s in strips) + 12
+    prev = Image.new("RGBA", (Wd, Hd), (200, 196, 186, 255))
+    y = 6
+    for _, s in strips:
+        im = Image.fromarray(s, "RGBA")
+        prev.alpha_composite(im.resize((im.width * k, im.height * k), Image.NEAREST), (10, y))
+        y += im.height * k + 8
+    prev.save(os.path.join(folder, "_anim.png"))
+    return len(units)
+
+
+def main():
+    waves = [int(a) for a in sys.argv[1:]] or sorted(int(d[1:]) for d in os.listdir(ART)
+                                                       if d.startswith("w") and d[1:].isdigit()
+                                                       and os.path.exists(os.path.join(ART, d, "sprites.json")))
+    for w in waves:
+        print("wave %d: %d units animated" % (w, stage(w)))
+
+
+if __name__ == "__main__":
+    main()

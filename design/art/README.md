@@ -37,3 +37,4 @@ For example, wave 3:
 | 4 | Hittite Empire | Supplied at classic size (soldiers 19-24 px, heavy chariot 64 x 64). |
 | 5 | Achaean Army + Achilles | Supplied at classic size (soldiers 16-20 px, champions 28, Achilles 48 x 48, chariot 64 x 64). |
 | 6 | Egyptian New Kingdom | Supplied at classic size (soldiers 15-24 px, chariot 64 x 64). |
+| 7 | Eastern Zhou Warbands + Sun Tzu | Imported from c9a53a91-Eastern_Zhou_Warbands_Level_07.zip (soldiers 14-24 px). |

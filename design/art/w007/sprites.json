@@ -1,0 +1,63 @@
+{
+ "wave": 7,
+ "army": "Eastern Zhou Warbands",
+ "source": "c9a53a91-Eastern_Zhou_Warbands_Level_07.zip",
+ "sprites": [
+  {
+   "name": "shield_infantry",
+   "unit": "Shield Infantry",
+   "role": "Shield infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 21
+  },
+  {
+   "name": "long_spear_line",
+   "unit": "Long-Spear Line",
+   "role": "Spear infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 17
+  },
+  {
+   "name": "composite_bowmen",
+   "unit": "Composite Bowmen",
+   "role": "Ranged infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 14
+  },
+  {
+   "name": "signal_drummers",
+   "unit": "Signal Drummers",
+   "role": "Signal support",
+   "w": 16,
+   "h": 24,
+   "art_h": 24
+  },
+  {
+   "name": "chariot_scouts",
+   "unit": "Chariot Scouts",
+   "role": "Chariot",
+   "w": 64,
+   "h": 64,
+   "art_h": 38
+  },
+  {
+   "name": "war_banner",
+   "unit": "War Banner",
+   "role": "Signal support",
+   "w": 16,
+   "h": 24,
+   "art_h": 24
+  },
+  {
+   "name": "boss_sun_tzu",
+   "unit": "BOSS: Sun Tzu",
+   "role": "Featured boss",
+   "w": 48,
+   "h": 48,
+   "art_h": 48
+  }
+ ]
+}
