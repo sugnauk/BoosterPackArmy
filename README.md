@@ -83,7 +83,7 @@ Boosters decide **which** troops you recruit; the village decides **how many** y
 
 ### Building the village for war
 
-The Village tab's **Army infrastructure** section turns gold and materials into a bigger army for every future run:
+The **Buildings** area's **Army infrastructure** section turns gold and materials into a bigger army for every future run:
 
 | Building | Each level |
 |---|---|
@@ -105,7 +105,7 @@ a larger caravan.
 - bringing companies through with few casualties;
 - long campaigns, foraging and resting.
 
-Each level is a point to spend in the King tab on Logistics (e.g. 1,000 soldiers eat 9 crates, not 10), Tactics,
+Each level is a point to spend in the King area on Logistics (e.g. 1,000 soldiers eat 9 crates, not 10), Tactics,
 Recovery or Fieldcraft.
 
 ### Your army: a deck of soldiers
@@ -157,6 +157,24 @@ unit, a **support** and an **elite** (Phalangites, Companion Cavalry, War Drumme
 era's **shared basics** (16 in all: levy, tribesmen, thralls and patrol bots). Early, low-rarity waves are mostly basics;
 higher rarities bring more signatures and elites. Enemies resolve the same way you do: each support group in a wave
 raises the whole wave's ATK and HP (+8% each, up to +40%). Enemies have no economy.
+
+### Screens and layout
+
+The game is laid out for **landscape**: desktops of any size (1024×600 up to ultrawide) and phones or tablets held
+sideways. Every screen re-lays itself out live when the window is resized or the device rotated.
+
+- **Home:** a dock with one button per area, each doing one job: **Play** (START A RUN first), **Buildings**
+  (construction only), **Jobs** (residents and managers), **Economy** (resources, income, army capacities, festivals and
+  visitors), **Heroes**, **King**, **Armoury**, **Upgrades**, **Records** (journal and Hall of Fame), **Collection**
+  (binder and prestige) and **Settings**. A raid shows as a banner with Defend; a visitor or unspent leadership point
+  puts a dot on its button. On phones the dock folds into two columns.
+- **Planning:** a top bar (wave, cash, army against support, food, morale, Fit, Menu); separate panel buttons on the right
+  edge (**Enemy, Unit, Styles, Supply, Board**), each opening its own panel (Enemy on the left, the rest on the right);
+  and a bottom tray with the bench and an always-visible **Booster, Shop and START WAVE**. Phones start with the panels
+  closed so the field gets the screen; selecting a company opens Unit. Boosters, the shop, camp and the report are modals
+  with a fixed footer, so their buttons never scroll away.
+- **Battle:** the king plate top left with Rally, Charge, Hold and Retreat under it; a battle bar top centre with a
+  tug-of-war of your troops against theirs and the flank counter; toasts queue under it and fade.
 
 ### The village
 
@@ -238,7 +256,7 @@ and keep-2, merging and placement, no edits during a wave, the big
 grid (contiguous growth from 20x10 to 60x30 with placements kept), rewards that can't be claimed twice, the boss premium
 pack, the 100-wave campaign (one army per wave in order, bosses every 5th, rarity climbing, Endless mixes and growth,
 winning at 100 without ending, the king's fall ending a run), all 100 armies having 7 variants and a mechanic, and a
-benchmark. `deck_flow.tscn` drives the real screens from the home Play tab through packs, a wave on the battlefield and the
+benchmark. `deck_flow.tscn` drives the real screens from the home Play area through packs, a wave on the battlefield and the
 end of the run, including the shop and the tally. `deck_battle.tscn` runs two **battle bots** (careful and greedy). Each buys boosters, and a scripted king plays 15 waves on the real battlefield (both early
 bosses included) and must clear at least 6.
 

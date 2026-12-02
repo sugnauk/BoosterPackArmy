@@ -26,8 +26,14 @@ signal edit_decor
 signal raid_start
 signal start_run(seed: int)
 signal edit_king
-const TABS := [["play", "Play"], ["village", "Village"], ["heroes", "Heroes"], ["general", "King"], ["merchant", "Merchant"], ["upgrades", "Upgrades"],
-	["binder", "Binder"], ["journal", "Journal"], ["hall", "Hall of Fame"], ["prestige", "Prestige"], ["settings", "Settings"]]
+## One button per area, each with one job (the dock down the side of the menu).
+const TABS := [["play", "Play", "sword"], ["buildings", "Buildings", "home"], ["jobs", "Jobs", "bag"], ["economy", "Economy", "gold"],
+	["heroes", "Heroes", "star"], ["general", "King", "crown"], ["armoury", "Armoury", "shield"], ["upgrades", "Upgrades", "ability"],
+	["records", "Records", "scroll"], ["collection", "Collection", "pack"], ["settings", "Settings", "disk"]]
+## Older area names still open the right place.
+const TAB_ALIAS := {"village": "buildings", "merchant": "armoury", "journal": "records", "hall": "records", "binder": "collection",
+	"prestige": "collection"}
+var sub := ""  # the sub-tab inside Records / Collection
 
 
 func _ready() -> void:
@@ -57,7 +63,7 @@ func _ready() -> void:
 	if not embedded:
 		top.add_child(UIKit.heading("HOME", 26, UIKit.GOLD, false))
 	chips = {}
-	for k in [["gold", "gold"], ["salvage", "salvage"], ["renown", "renown"]]:
+	for k in [["gold", "gold"], ["materials", "bag"], ["food", "ration"], ["horses", "charge"], ["salvage", "salvage"]]:
 		var c := UIKit.chip(k[1], "0", 17, UIKit.INK)
 		top.add_child(c)
 		chips[k[0]] = c
@@ -82,31 +88,27 @@ func _ready() -> void:
 	msg_box.visible = false
 	msg_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	msg_box.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.pressed: msg_box.visible = false)
-	var body: BoxContainer = VBoxContainer.new() if embedded else HBoxContainer.new()
+	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 0 if embedded else 12)
+	body.add_theme_constant_override("separation", 8)
 	outer.add_child(body)
-	if embedded:
-		# a wrapping strip of tabs across the top of the panel
-		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", 3)
-		flow.add_theme_constant_override("v_separation", 3)
-		body.add_child(flow)
-		nav = flow
-		for t in TABS:
-			nav.add_child(UIKit.style(UIKit.button(t[1], _set_tab.bind(t[0]), 15, Vector2(0, 36)), "tab"))
-	else:
-		var nav_scroll := ScrollContainer.new()
-		nav_scroll.custom_minimum_size = Vector2(196, 0)
-		nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		body.add_child(nav_scroll)
-		var vnav := VBoxContainer.new()
-		vnav.custom_minimum_size = Vector2(186, 0)
-		vnav.add_theme_constant_override("separation", 5)
-		nav_scroll.add_child(vnav)
-		nav = vnav
-		for t in TABS:
-			nav.add_child(UIKit.style(UIKit.button(t[1], _set_tab.bind(t[0]), 19, Vector2(186, 46)), "tab"))
+	# the dock: one icon button per area, down the left side
+	var compact := get_viewport_rect().size.y < 600.0
+	var nav_scroll := ScrollContainer.new()
+	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# phones: two columns, so all eleven areas fit without scrolling
+	var dock_w := 92.0 if not embedded else (82.0 if not compact else 64.0)
+	var cols := 2 if compact else 1
+	nav_scroll.custom_minimum_size = Vector2(dock_w * cols + 4.0 * (cols - 1) + 6.0, 0)
+	body.add_child(nav_scroll)
+	var vnav := GridContainer.new()
+	vnav.columns = cols
+	vnav.add_theme_constant_override("h_separation", 4)
+	vnav.add_theme_constant_override("v_separation", 4)
+	nav_scroll.add_child(vnav)
+	nav = vnav
+	for t in TABS:
+		vnav.add_child(_dock_button(t, dock_w, compact))
 	var page := PanelContainer.new()
 	page.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(14, 12, 8, 12)))
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -125,8 +127,7 @@ func _ready() -> void:
 	if Game.bpa_note != "":
 		_say(Game.bpa_note)
 		Game.bpa_note = ""
-	elif int(b["runs"]) == 0:
-		_say("Welcome, Your Majesty. Start a run: build an army from boosters, then lead it on the field yourself. Every run builds this village. (Tap to dismiss.)")
+
 	_refresh()
 
 
@@ -165,9 +166,45 @@ func _say(t: String, col: Color = UIKit.GREEN) -> void:
 
 
 func _set_tab(t: String) -> void:
+	if TAB_ALIAS.has(t):
+		sub = t
+		t = TAB_ALIAS[t]
+	elif t != tab:
+		sub = ""
 	tab = t
 	_say("")
 	_refresh()
+
+
+## A dock button: the area's icon over its name; a dot when something there wants attention.
+func _dock_button(t: Array, w: float, compact: bool) -> Button:
+	var bt := UIKit.button("", _set_tab.bind(t[0]), 12 if compact else 13, Vector2(w, 38 if compact else 48))
+	bt.name = "Dock_" + str(t[0])
+	bt.tooltip_text = str(t[1])
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 1)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bt.add_child(v)
+	var ic := UIKit.tex_rect(UIKit.icon(str(t[2])), 1.5 if compact else 2.0)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ic)
+	var l := UIKit.label(str(t[1]), 11 if compact else 12, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	l.name = "Name"
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(l)
+	return bt
+
+
+## Areas that want attention: a visitor waiting (Economy), leadership points to spend (King).
+func _badges() -> Dictionary:
+	var out := {}
+	if not (b["village"].get("visitor", {}) as Dictionary).is_empty():
+		out["economy"] = true
+	if int(Supply.acct(db, b)["lead"]["points"]) > 0:
+		out["general"] = true
+	return out
 
 
 func _save_refresh() -> void:
@@ -178,20 +215,51 @@ func _save_refresh() -> void:
 
 func _refresh() -> void:
 	refresh_header()
+	var bd := _badges()
 	for i in TABS.size():
 		var bt: Button = nav.get_child(i)
 		UIKit.style(bt, "tab_on" if TABS[i][0] == tab else "tab")
+		var nl: Label = bt.find_child("Name", true, false)
+		if nl:
+			nl.text = str(TABS[i][1]) + (" •" if bd.has(TABS[i][0]) else "")
+			nl.add_theme_color_override("font_color", UIKit.GOLD if TABS[i][0] == tab else (UIKit.RED if bd.has(TABS[i][0]) else UIKit.INK))
 	UIKit.clear(content)
+	_alerts()
 	call("_tab_" + tab)
+
+
+## Alerts that matter wherever you are: a raid at the gates.
+func _alerts() -> void:
+	var V: Dictionary = b["village"]
+	if V.get("raid", {}).is_empty():
+		return
+	var now := Time.get_unix_time_from_system()
+	var left := maxf(0.0, float(V["raid"]["deadline"]) - now)
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(12, 8, 12, 8), Color(1.0, 0.5, 0.45)))
+	content.add_child(box)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	box.add_child(h)
+	var l := UIKit.label("RAID! Monsters at the gates. Defend now, or your guards fight alone in %d min (defence %.0f vs %.0f)." % [int(left / 60.0),
+		HomeRules.defense(db, b), float(V["raid"]["strength"])], 15, UIKit.RED)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	h.add_child(UIKit.style(UIKit.button("Defend", func(): raid_start.emit(), 16, Vector2(110, 44)), "danger"))
 
 
 func refresh_header() -> void:
 	var lv := int(b["level"])
 	header.text = "Gold %d    Salvage %d    Renown %d    Level %d%s" % [int(b["gold"]), int(b["salvage"]), int(b["renown"]), lv,
 		("    Prestige %d" % int(b["prestige"])) if int(b["prestige"]) > 0 else ""]
+	var E := Supply.acct(db, b)
+	var C := Supply.caps(db, E)
 	UIKit.chip_set(chips["gold"], str(int(b["gold"])))
+	UIKit.chip_set(chips["materials"], str(int(E["materials"])))
+	UIKit.chip_set(chips["food"], "%d/%d" % [int(E["food"]), int(C["storage"])])
+	UIKit.chip_set(chips["horses"], "%d/%d" % [int(E["horses"]), int(C["herd"])])
 	UIKit.chip_set(chips["salvage"], str(int(b["salvage"])))
-	UIKit.chip_set(chips["renown"], str(int(b["renown"])))
 	level_lbl.text = "Level %d%s" % [lv, ("  ·  Prestige %d" % int(b["prestige"])) if int(b["prestige"]) > 0 else ""]
 	var bounds := Progress.xp_bounds(db, lv)
 	xp_bar.min_value = bounds.x
@@ -365,14 +433,24 @@ func _chose(idx: int, armies: Array) -> void:
 
 # ------------------------------------------------------------------ general
 func _tab_play() -> void:
-	_h("Army Deckbuilder")
-	_p("You are the king. A campaign is 100 waves, one for each army from history, prehistory, myth and the future. Before each wave you open a free booster (keep up to two cards), buy more in the shop (attack, support, economy, style...), and set your formation in front of the camp. Every buff and set bonus is tallied into final Attack and Health, then you take the field: one squad marches with you as your retinue while the rest hold their plots. Troops die for good, and if the king falls the run is over. Every 5th wave a commander leads the army as a boss.", UIKit.INK, 15)
-	_p("Beat wave 100 to win, then keep going in Endless: random mixes of armies, stronger every wave. Every run pays the village in gold, and after a win the survivors on your board move in. Your class and gear (General tab) go with you.", UIKit.DIM, 14)
 	var go := func() -> void:
 		start_run.emit(randi() % 1000000)
-	content.add_child(UIKit.style(UIKit.button("START A RUN", go, 26, Vector2(320, 70)), "primary"))
+	var sb := UIKit.style(UIKit.button("START A RUN", go, 26, Vector2(0, 70)), "primary")
+	sb.name = "StartRun"
+	content.add_child(sb)
+	if int(b["runs"]) == 0:
+		_p("Welcome, Your Majesty. Every run builds this village.", UIKit.GREEN, 15)
+	_p("Lead 100 waves of armies from history, prehistory, myth and the future. Draft companies from boosters, set your line, then take the field as the king.", UIKit.INK, 15)
 	var deck_runs: Array = b["hall"].filter(func(e): return e.get("deck", false))
 	if not deck_runs.is_empty():
+		var last: Dictionary = deck_runs[0]
+		_p("Best run: %s, %d waves, score %d." % ["victory" if last["won"] else "fell", int(last["waves"]), int(last["score"])], UIKit.GOLD, 15)
+	var how := UIKit.button("How to play", func(): sub = "" if sub == "how" else "how"; _refresh(), 14, Vector2(160, 40))
+	content.add_child(how)
+	if sub == "how":
+		_p("Before each wave: open your free booster (keep two cards), buy more in the shop, and place companies on your grid. Supports buff the plots around them; 2, 4 or 6 companies of a style unlock its set. Every bonus is tallied into final Attack and Health, then the two lines charge. Fast units on the ends of your line ride round the flank and hit from the side or rear. Pay a scout to see through the fog of war.", UIKit.INK, 14)
+		_p("Your village feeds and supports the army: past its support, food and tents your troops fight weaker and don't heal. The run ends if the king falls or your army is destroyed; return home to bank the haul and build.", UIKit.DIM, 14)
+	if deck_runs.size() > 1:
 		_h("Best runs")
 		for e in deck_runs.slice(0, 5):
 			var sd := int(e["seed"])
@@ -411,45 +489,6 @@ func _tab_general() -> void:
 		var cb := UIKit.button("Chosen" if cid == cur else ("Choose" if ok else "Level %d" % int(C["level"])), func(): b["gen_class"] = cid; _save_refresh(), 15, Vector2(110, 42))
 		cb.disabled = not ok or cid == cur
 		_row("%s: %s" % [C["name"], C["desc"]], UIKit.GOLD if cid == cur else UIKit.INK, [cb])
-	_h("Loadout")
-	_p("Your general wears this gear on every run. Bought gear can be used straight away.", UIKit.DIM, 14)
-	var lo := Progress.loadout(b)
-	for s in Progress.SLOTS:
-		var text := ""
-		var btns: Array = []
-		if not Progress.slot_unlocked(db, b, s):
-			text = "%s: locked until level %d" % [s.capitalize(), int(db.act["slots"][s])]
-		elif lo.has(s):
-			var it: Dictionary = lo[s]
-			text = "%s: %s. %s" % [s.capitalize(), Progress.item_name(db, it), db.act["equipment"][it["id"]]["desc"]]
-			btns.append(UIKit.button("Remove", func(): Progress.unequip(b, s); _save_refresh(), 15, Vector2(100, 42)))
-		else:
-			text = "%s: empty" % s.capitalize()
-		_row(text, UIKit.INK, btns)
-	_h("Stash (%d / %d)" % [b["stash"].size(), int(db.act["progression"]["stash_size"])])
-	var equipped := {}
-	for s in b["loadout"]:
-		equipped[int(b["loadout"][s])] = s
-	for it in b["stash"]:
-		var E: Dictionary = db.act["equipment"][it["id"]]
-		var uid := int(it["uid"])
-		var btns: Array = []
-		var status := ""
-		if equipped.has(uid):
-			status = " (equipped)"
-		elif not Progress.usable(b, it):
-			status = " (usable next expedition)"
-		else:
-			btns.append(UIKit.button("Equip", _equip.bind(uid), 15, Vector2(90, 42)))
-		var fc := Progress.forge_cost(db, it)
-		if fc >= 0:
-			var fb := UIKit.button("Forge %d" % fc, func(): (_say("Forged.") if Progress.forge(db, b, uid) else _say("Not enough salvage.", UIKit.RED)); _save_refresh(), 14, Vector2(100, 42))
-			fb.disabled = int(b["salvage"]) < fc
-			btns.append(fb)
-		btns.append(UIKit.button("Scrap", func(): _say("+%d salvage" % Progress.dismantle(db, b, uid)); _save_refresh(), 14, Vector2(80, 42)))
-		_row("%s [%s]: %s%s" % [Progress.item_name(db, it), E["slot"], E["desc"], status], db.arar_color(it["r"]), btns)
-
-
 func _equip(uid: int) -> void:
 	var it := Progress.find_item(b, uid)
 	var s: String = db.act["equipment"][it["id"]]["slot"]
@@ -639,7 +678,7 @@ func _tab_settings() -> void:
 
 
 # ------------------------------------------------------------------ village and heroes
-func _tab_village() -> void:
+func _tab_economy() -> void:
 	var H: Dictionary = db.act["home"]
 	var V: Dictionary = b["village"]
 	var t := HomeRules.tier(db, b)
@@ -651,10 +690,6 @@ func _tab_village() -> void:
 	_p("Earning per hour: %.0f gold, %.1f salvage, %.0f XP. Keeps earning while you're away (up to %d hours)." % [float(rt["gold"]),
 		float(rt["salvage"]), float(rt["xp"]), int(H["offline_cap_h"])], UIKit.GREEN, 15)
 	var now := Time.get_unix_time_from_system()
-	if not V["raid"].is_empty():
-		var left := maxf(0.0, float(V["raid"]["deadline"]) - now)
-		_row("RAID! Monsters at the gates. Defend now, or your guards fight alone in %d min (defence %.0f vs %.0f)." % [int(left / 60.0),
-			HomeRules.defense(db, b), float(V["raid"]["strength"])], UIKit.RED, [UIKit.button("Defend", func(): raid_start.emit(), 16, Vector2(110, 44))])
 	var vis: Dictionary = V["visitor"]
 	if not vis.is_empty():
 		var VK: Dictionary = H["visitors"]["kinds"][vis["kind"]]
@@ -676,8 +711,16 @@ func _tab_village() -> void:
 		var fb := UIKit.button("Festival %d" % int(F2["cost"]), func(): HomeRules.start_festival(db, b, now); _save_refresh(), 15, Vector2(130, 42))
 		fb.disabled = int(b["gold"]) < int(F2["cost"])
 		_row("Hold a festival: an hour of +25% work and +1 luck on your next booster opening.", UIKit.INK, [fb])
+	_economy_section()
+
+
+func _tab_buildings() -> void:
+	var H: Dictionary = db.act["home"]
+	var V: Dictionary = b["village"]
+	var t := HomeRules.tier(db, b)
+	var now := Time.get_unix_time_from_system()
 	_army_section()
-	_h("Buildings")
+	_h("Workshops and trades")
 	for id in H["buildings"]:
 		var B: Dictionary = H["buildings"][id]
 		var built: bool = V["buildings"].has(id)
@@ -691,29 +734,6 @@ func _tab_village() -> void:
 			text += ": built"
 			if HomeRules.burned(b, id, now):
 				text += " (BURNED: idle for a while)"
-			var mg := HomeRules.manager_of(b, id)
-			var hs2 := HomeRules.heroes(b)
-			if not hs2.is_empty():
-				var ob := OptionButton.new()
-				ob.custom_minimum_size = Vector2(170, 40)
-				ob.add_item("No manager", 0)
-				for k in hs2.size():
-					ob.add_item(str(hs2[k]["name"]), k + 1)
-					if not mg.is_empty() and int(hs2[k]["id"]) == int(mg["id"]):
-						ob.select(k + 1)
-				var bid: String = id
-				var on_sel := func(k: int) -> void:
-					if k == 0:
-						V["managers"].erase(bid)
-					else:
-						HomeRules.set_manager(db, b, bid, int(hs2[k - 1]["id"]))
-					_save_refresh()
-				ob.item_selected.connect(on_sel)
-				btns.append(ob)
-				var sp: Dictionary = H["managers"]["special"].get(id, {})
-				text += ". Manager: +%d%% work" % int(HomeRules.manager_bonus(db, b, id) * 100.0)
-				if not sp.is_empty():
-					text += "; a Legendary+ manager adds: " + str(sp["desc"])
 		else:
 			var bt := UIKit.button("Build %d" % int(B["cost"]), func(): HomeRules.build(db, b, id); _save_refresh(), 15, Vector2(120, 42))
 			bt.disabled = not HomeRules.can_build(db, b, id)
@@ -734,6 +754,49 @@ func _tab_village() -> void:
 		dflow.add_child(db_btn)
 	if not V["decor"].is_empty():
 		dflow.add_child(UIKit.button("Remove...", func(): edit_decor.emit(), 14, Vector2(0, 40)))
+
+func _tab_jobs() -> void:
+	var H: Dictionary = db.act["home"]
+	var V: Dictionary = b["village"]
+	var now := Time.get_unix_time_from_system()
+	var rt := HomeRules.rates(db, b)
+	_p("Each resident works one job in a building you've built. Per hour: %.0f gold, %.1f materials, %.1f food, %.1f salvage, %.0f XP." % [float(rt["gold"]),
+		float(rt["materials"]), float(rt["food"]), float(rt["salvage"]), float(rt["xp"])], UIKit.GREEN, 15)
+	_h("Managers")
+	var hs2 := HomeRules.heroes(b)
+	if hs2.is_empty():
+		_p("Heroes can manage a building for extra work. You have none at home yet.", UIKit.DIM, 14)
+	for id in H["buildings"]:
+		if not V["buildings"].has(id):
+			continue
+		var B: Dictionary = H["buildings"][id]
+		var text := "%s" % B["name"]
+		if HomeRules.burned(b, id, now):
+			text += " (BURNED: idle for a while)"
+		var btns: Array = []
+		if not hs2.is_empty():
+			var mg := HomeRules.manager_of(b, id)
+			var ob := OptionButton.new()
+			ob.custom_minimum_size = Vector2(170, 40)
+			ob.add_item("No manager", 0)
+			for k in hs2.size():
+				ob.add_item(str(hs2[k]["name"]), k + 1)
+				if not mg.is_empty() and int(hs2[k]["id"]) == int(mg["id"]):
+					ob.select(k + 1)
+			var bid: String = id
+			var on_sel := func(k: int) -> void:
+				if k == 0:
+					V["managers"].erase(bid)
+				else:
+					HomeRules.set_manager(db, b, bid, int(hs2[k - 1]["id"]))
+				_save_refresh()
+			ob.item_selected.connect(on_sel)
+			btns.append(ob)
+			var sp: Dictionary = H["managers"]["special"].get(id, {})
+			text += ": manager +%d%% work" % int(HomeRules.manager_bonus(db, b, id) * 100.0)
+			if not sp.is_empty():
+				text += "; a Legendary+ manager adds: " + str(sp["desc"])
+		_row(text, UIKit.INK, btns)
 	_h("Residents")
 	if V["residents"].is_empty():
 		_p("Nobody lives here yet. Extract with soldiers alive and they'll move in.", UIKit.DIM)
@@ -763,6 +826,7 @@ func _tab_village() -> void:
 		ob.item_selected.connect(func(k: int): HomeRules.set_job(db, b, rid, job_ids[k]); Game.save(); changed.emit())
 		var who := "%s%s, %s %s" % ["HERO " if r.get("hero", false) else "", r["name"], HomeRules.faction_name(db, r["f"]), HomeRules.unit_name(db, r["cls"])]
 		_row(who, db.arar_color(r["r"]) if r.get("hero", false) or db.arar_index(r["r"]) >= 2 else UIKit.INK, [ob])
+
 
 
 func _tab_heroes() -> void:
@@ -909,4 +973,85 @@ func _lead_point(branch: String) -> void:
 		Sound.sfx("chime")
 		_say("%s rank up." % db.econ["leadership"]["branches"][branch]["name"])
 		_save_refresh()
+
+
+func _loadout_stash() -> void:
+	_h("Loadout")
+	_p("Your king wears this gear on every run. Bought gear can be used straight away.", UIKit.DIM, 14)
+	var lo := Progress.loadout(b)
+	for s in Progress.SLOTS:
+		var text := ""
+		var btns: Array = []
+		if not Progress.slot_unlocked(db, b, s):
+			text = "%s: locked until level %d" % [s.capitalize(), int(db.act["slots"][s])]
+		elif lo.has(s):
+			var it: Dictionary = lo[s]
+			text = "%s: %s. %s" % [s.capitalize(), Progress.item_name(db, it), db.act["equipment"][it["id"]]["desc"]]
+			btns.append(UIKit.button("Remove", func(): Progress.unequip(b, s); _save_refresh(), 15, Vector2(100, 42)))
+		else:
+			text = "%s: empty" % s.capitalize()
+		_row(text, UIKit.INK, btns)
+	_h("Stash (%d / %d)" % [b["stash"].size(), int(db.act["progression"]["stash_size"])])
+	var equipped := {}
+	for s in b["loadout"]:
+		equipped[int(b["loadout"][s])] = s
+	for it in b["stash"]:
+		var E: Dictionary = db.act["equipment"][it["id"]]
+		var uid := int(it["uid"])
+		var btns: Array = []
+		var status := ""
+		if equipped.has(uid):
+			status = " (equipped)"
+		elif not Progress.usable(b, it):
+			status = " (usable next expedition)"
+		else:
+			btns.append(UIKit.button("Equip", _equip.bind(uid), 15, Vector2(90, 42)))
+		var fc := Progress.forge_cost(db, it)
+		if fc >= 0:
+			var fb := UIKit.button("Forge %d" % fc, func(): (_say("Forged.") if Progress.forge(db, b, uid) else _say("Not enough salvage.", UIKit.RED)); _save_refresh(), 14, Vector2(100, 42))
+			fb.disabled = int(b["salvage"]) < fc
+			btns.append(fb)
+		btns.append(UIKit.button("Scrap", func(): _say("+%d salvage" % Progress.dismantle(db, b, uid)); _save_refresh(), 14, Vector2(80, 42)))
+		_row("%s [%s]: %s%s" % [Progress.item_name(db, it), E["slot"], E["desc"], status], db.arar_color(it["r"]), btns)
+
+
+
+
+## The army's economy at a glance: what the village holds, makes and can support on an expedition.
+func _economy_section() -> void:
+	var E := Supply.acct(db, b)
+	var C := Supply.caps(db, E)
+	_h("Stores")
+	_p("Gold %d · Materials %d · Food %d of %d crates · Horses %d of %d · Salvage %d" % [int(b["gold"]), int(E["materials"]), int(E["food"]),
+		int(C["storage"]), int(E["horses"]), int(C["herd"]), int(b["salvage"])], UIKit.GOLD, 15)
+	_h("What an expedition can field")
+	_p("Village support %d soldiers · Tents for %d · Farms %d crates a wave · Depot delivers %d a wave · Route reach %d stages (the front reaches 10)." % [
+		int(C["support"]), int(C["camp"]), int(C["produce"]), int(C["delivery"]), int(C["reach"])], UIKit.INK, 15)
+	_p("Build these up in Buildings. Over the limits your army fights weaker and doesn't heal.", UIKit.DIM, 14)
+
+
+func _tab_armoury() -> void:
+	_loadout_stash()
+	_tab_merchant()
+
+
+func _subtabs(items: Array) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	content.add_child(h)
+	if sub == "" or not items.any(func(x): return x[0] == sub):
+		sub = items[0][0]
+	for it in items:
+		var key: String = it[0]
+		h.add_child(UIKit.style(UIKit.button(str(it[1]), func(): sub = key; _refresh(), 15, Vector2(0, 38)), "tab_on" if key == sub else "tab"))
+
+
+func _tab_records() -> void:
+	_subtabs([["journal", "Journal"], ["hall", "Hall of Fame"]])
+	call("_tab_" + sub)
+
+
+func _tab_collection() -> void:
+	_subtabs([["binder", "Binder"], ["prestige", "Prestige"]])
+	call("_tab_" + sub)
 
