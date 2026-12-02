@@ -289,11 +289,12 @@ monsters = {
 }
 
 run = {
- "waves": 100, "boss_every": 5, "camp_hp": 10, "camp_repair": {"every": 10, "hp": 3}, "gold_clear": 4, "gold_boss": 3, "start_gold": 0,
- "board": {"cols": 3, "rows": 2}, "expand_costs": [6, 10, 15], "expand_step": 6,
+ "waves": 100, "boss_every": 5, "camp_hp": 10, "camp_repair": {"every": 10, "hp": 3}, "gold_clear": 5, "gold_per_10": 1, "gold_boss": 5, "start_gold": 0,
+ # a wide battle line: start 20 wide x 10 deep, buy 4 columns or 2 rows at a time; 60x30 by the end game, no cap in Endless
+ "board": {"cols": 20, "rows": 10}, "expand": {"cols": 4, "rows": 2, "base": 5, "step": 3}, "plot_scale": 2,
  "pack": {"open": 4, "keep": 2},
  "starter": ["shield_husk", "blade_goblin", "bone_archer"],
- "lanes": {"base": 3, "every": 3, "max": 9},
+ "lanes": {"base": 3, "every": 4, "max": 15},
  "boss_escort": 0.6,
  "camp_dmg_per": 10,
  "enemy_troops": {"base": 10, "lin": 0.07, "pow": 1.5},
@@ -328,7 +329,7 @@ run = {
   "armor_fx": {"formation": 0.1, "row_shield": 0.1, "wall": 0.15, "cover": 0.1, "hold": 0.08, "thorns": 0.1},
   "cap_ally": 340, "cap_enemy": 300,
   "spawn_time": 26.0, "groups": 6, "timeout": 150.0,
-  "lane_w": 48, "row_h": 40, "field_rows": 13, "margin_cols": 5,
+  "lane_w": 24, "row_h": 20, "field_px": 520, "margin_cols": 6,
   "boss_hp": 1400, "boss_dmg": 34, "boss_speed": 34, "boss_leak": 3, "king_hp": 1.0
  },
 }

@@ -139,7 +139,7 @@ func _build_ui() -> void:
 	pips.add_theme_constant_override("separation", 2)
 	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wv.add_child(pips)
-	for i in int(db.deck_run["waves"]):
+	for i in 10:  # one block of ten waves at a time
 		var pr := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/pip_off.png"), 1.0)
 		pips.add_child(pr)
 		pip_rects.append(pr)
@@ -164,6 +164,9 @@ func _build_ui() -> void:
 	speed_btn.visible = false
 	speed_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	topbar.add_child(speed_btn)
+	var fb := UIKit.button("Fit", _fit_camera, 16, Vector2(56, bh))
+	fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	topbar.add_child(fb)
 	var mb := UIKit.button("Menu", _menu, 16, Vector2(76, bh))
 	mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	topbar.add_child(mb)
@@ -289,6 +292,7 @@ func _build_ui() -> void:
 	sel_btns = sel_row
 	ret_btn = UIKit.style(UIKit.button("Lead this squad (retinue)", _toggle_retinue, 13, Vector2(inner, 36)), "good")
 	ssec.add_child(ret_btn)
+	ssec.move_child(ret_btn, 1)
 	if compact:
 		return
 	# bench along the bottom
@@ -361,7 +365,7 @@ func _refresh() -> void:
 		boss_lbl.text = "%s's barrage pounds the red tiles. Spread out, but keep your auras overlapping." % F["commander"]
 	var cost := run.expand_cost()
 	for sd in exp_btns:
-		exp_btns[sd].text = {"left": "< Column", "right": "Column >", "front": "Row front", "back": "Row back"}[sd]
+		exp_btns[sd].text = {"left": "< +%d cols", "right": "+%d cols >", "front": "+%d rows front", "back": "+%d rows back"}[sd] % run.expand_n(sd)
 		exp_btns[sd].disabled = run.gold < cost or run.state != "plan"
 	btn_pack.text = "Open booster (%d waiting)" % run.pending.size() if not run.pending.is_empty() else "No boosters waiting"
 	btn_pack.disabled = run.pending.is_empty() or run.state != "plan"
@@ -436,6 +440,8 @@ func affect(card: Dictionary, at: Vector2i, sid: int) -> Dictionary:
 		same_row = true
 	elif fx.has("cover"):
 		behind = true
+	if r > 0 and r < 99:
+		r *= int(db.deck_run.get("plot_scale", 1))
 	if r > 0 or behind:
 		for t in run.board.tiles():
 			var d := DeckBoard.dist(t, at)
@@ -447,14 +453,18 @@ func affect(card: Dictionary, at: Vector2i, sid: int) -> Dictionary:
 				var o := run.board.at(t)
 				if o >= 0 and o != sid:
 					allies.append(o)
+	# attack reach in plots, from the real battle reach in pixels
 	var reach: Array = []
-	var rng := int(st["rng"])
-	if rng > 0 and float(st["dmg"]) > 0.0:
-		var mob := fx.has("mobility")
+	var B: Dictionary = db.deck_run["battle"]
+	var rt: Array = B["reach"]
+	var rpx := float(rt[clampi(int(st["rng"]), 0, rt.size() - 1)])
+	var rng := clampi(int(ceil(rpx / float(B["row_h"]))), 1, 10)
+	if float(st["dmg"]) > 0.0:
 		for x in range(at.x - rng, at.x + rng + 1):
-			for y in range(-rng, 0):
-				var d2 := (0 if mob else absi(x - at.x)) + (at.y - y)
-				if d2 <= rng:
+			for y in range(at.y - rng, at.y):
+				var dx := absi(x - at.x) * float(B["lane_w"])
+				var dy := (at.y - y) * float(B["row_h"])
+				if dx * dx + dy * dy <= rpx * rpx + 100.0:
 					reach.append(Vector2i(x, y))
 	return {"tiles": tiles, "allies": allies, "reach": reach}
 
@@ -463,7 +473,7 @@ func affect(card: Dictionary, at: Vector2i, sid: int) -> Dictionary:
 func _draw_plan(layer: Node2D) -> void:
 	# expansion preview
 	if exp_preview != "" and run.state == "plan":
-		for t in run.board.preview(exp_preview):
+		for t in run.board.preview(exp_preview, run.expand_n(exp_preview)):
 			layer.draw_rect(field.trect(t, 4.0), Color(0.5, 1, 0.6, 0.35))
 	# the retinue's plot carries a star
 	var rs := run.retinue_sid()

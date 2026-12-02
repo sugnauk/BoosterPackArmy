@@ -6,19 +6,21 @@
   "every": 10,
   "hp": 3
  },
- "gold_clear": 4,
- "gold_boss": 3,
+ "gold_clear": 5,
+ "gold_per_10": 1,
+ "gold_boss": 5,
  "start_gold": 0,
  "board": {
-  "cols": 3,
-  "rows": 2
+  "cols": 20,
+  "rows": 10
  },
- "expand_costs": [
-  6,
-  10,
-  15
- ],
- "expand_step": 6,
+ "expand": {
+  "cols": 4,
+  "rows": 2,
+  "base": 5,
+  "step": 3
+ },
+ "plot_scale": 2,
  "pack": {
   "open": 4,
   "keep": 2
@@ -30,8 +32,8 @@
  ],
  "lanes": {
   "base": 3,
-  "every": 3,
-  "max": 9
+  "every": 4,
+  "max": 15
  },
  "boss_escort": 0.6,
  "camp_dmg_per": 10,
@@ -1496,10 +1498,10 @@
   "spawn_time": 26.0,
   "groups": 6,
   "timeout": 150.0,
-  "lane_w": 48,
-  "row_h": 40,
-  "field_rows": 13,
-  "margin_cols": 5,
+  "lane_w": 24,
+  "row_h": 20,
+  "field_px": 520,
+  "margin_cols": 6,
   "boss_hp": 1400,
   "boss_dmg": 34,
   "boss_speed": 34,

@@ -15,12 +15,17 @@ var run: DeckRun
 var B: Dictionary
 var map: DeckMap
 var map_key := ""
+var map_key_fit := ""
 var sim: BattleSim
 var gen: GeneralCtl
 var render: UnitRender
 var fx: FxLayer
 var terrain: Node2D
 var plan_layer: Node2D
+var plots_layer: Node2D
+var _drag := false
+var _touches := {}
+var _pinch0 := 0.0
 var top_layer: Node2D
 var cam: Camera2D
 var canvas_mod: CanvasModulate
@@ -88,6 +93,10 @@ func _ready() -> void:
 	terrain = Node2D.new()
 	terrain.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(terrain)
+	plots_layer = Node2D.new()
+	plots_layer.z_index = 1
+	plots_layer.draw.connect(_draw_plots)
+	add_child(plots_layer)
 	plan_layer = Node2D.new()
 	plan_layer.z_index = 1
 	plan_layer.draw.connect(_draw_plan)
@@ -138,8 +147,10 @@ func rebuild() -> void:
 		_build_terrain()
 	_build_sim()
 	_env()
-	if state == "plan":
+	if state == "plan" and map_key_fit != map_key:
+		map_key_fit = map_key
 		fit_plan_camera()
+	plots_layer.queue_redraw()
 	plan_layer.queue_redraw()
 
 
@@ -203,7 +214,7 @@ func _build_terrain() -> void:
 		var ban := Sprite2D.new()
 		ban.texture = UIKit.lit_tex("res://assets/gen/props/warlord_tent.png")
 		ban.offset = Vector2(0, -12)
-		ban.position = g(Vector2(map.col_x(int(l)), map.rowh * 0.2))
+		ban.position = g(Vector2(map.col_x(int(l)), 14.0))
 		ban.modulate = Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.3)
 		ban.z_index = 2
 		terrain.add_child(ban)
@@ -212,8 +223,8 @@ func _build_terrain() -> void:
 			var lt := PointLight2D.new()
 			lt.texture = UIKit.light_texture()
 			lt.color = Color(1.0, 0.7, 0.4)
-			lt.energy = 0.8
-			lt.texture_scale = 1.4
+			lt.energy = 0.55
+			lt.texture_scale = 1.2
 			lt.scale = Vector2(1, FLAT)
 			lt.position = g(Vector2(map.col_x(map.c_min) + (map.col_x(map.c_max) - map.col_x(map.c_min)) * k / 3.0, map.march_y + 6))
 			terrain.add_child(lt)
@@ -275,8 +286,8 @@ func _build_sim() -> void:
 		var c := map.post(S["tile"])
 		var cols := clampi(int(ceil(sqrt(ids.size() * 1.6))), 1, 7)
 		var rws := int(ceil(ids.size() / float(cols)))
-		var sx := minf(7.0, (map.colw - 8.0) / maxf(1.0, cols))
-		var sy := minf(6.0, (map.rowh - 8.0) / maxf(1.0, rws))
+		var sx := 6.0
+		var sy := 5.0
 		for k in ids.size():
 			var i: int = ids[k]
 			var off := Vector2((k % cols - (cols - 1) / 2.0) * sx, (k / cols - (rws - 1) / 2.0) * sy)
@@ -357,13 +368,13 @@ func _env() -> void:
 ## Frame the whole field, from the enemy's banners to the camp, inside `view_rect` (screen space).
 func fit_plan_camera() -> void:
 	var vs := get_viewport_rect().size
-	var top := map.rowh * 0.0
-	var bottom := map.march_y + map.rowh * 2.2
-	var x0 := map.col_x(map.c_min) - map.colw * 1.4
-	var x1 := map.col_x(map.c_max) + map.colw * 1.4
+	var top := maxf(0.0, map.field_px - 140.0)
+	var bottom := map.march_y + 70.0
+	var x0 := map.col_x(map.c_min) - map.colw * 2.0
+	var x1 := map.col_x(map.c_max) + map.colw * 2.0
 	var wpx := x1 - x0
 	var hpx := (bottom - top) * FLAT
-	var z := clampf(minf(view_rect.size.x / wpx, view_rect.size.y / hpx), 0.5, 3.2)
+	var z := clampf(minf(view_rect.size.x / wpx, view_rect.size.y / hpx), 0.35, 3.2)
 	cam.zoom = Vector2(z, z)
 	var world_c := Vector2((x0 + x1) * 0.5, (top + bottom) * 0.5 * FLAT)
 	var off := view_rect.get_center() - vs / 2.0
@@ -446,7 +457,7 @@ func _spawn_tick() -> void:
 			spawned += 1
 		if gp == null:
 			break
-		fx.marker(Vector2(map.col_x(int(gp["lane"])), map.rowh * 1.2), 18.0, Color(1, 0.4, 0.3))
+		fx.marker(Vector2(map.col_x(int(gp["lane"])), 34.0), 18.0, Color(1, 0.4, 0.3))
 		if (spawned % 3) == 0:
 			Sound.sfx("drum", -10.0)
 	if boss_due >= 0.0 and t >= boss_due and boss < 0:
@@ -468,7 +479,7 @@ func _spawn_boss() -> void:
 	var lane: int = int(W.get("boss_lane", W["lanes"][W["lanes"].size() / 2]))
 	var pats: Array = ["lane_charge"] if W["boss"] == "lane" else ["barrage"]
 	boss_name = str(F["commander"])
-	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), map.rowh * 1.0), pats, boss_name)
+	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), 30.0), pats, boss_name)
 	if W["boss"] == "area":
 		var areas: Array = []
 		for a in W.get("area", []):
@@ -495,6 +506,7 @@ func _process(delta: float) -> void:
 	if state == "plan":
 		sim.step(dt)
 		sim.events.clear()
+		plan_pan(delta)
 		_follow_cam(dt, false)
 		plan_layer.queue_redraw()
 		top_layer.queue_redraw()
@@ -503,7 +515,7 @@ func _process(delta: float) -> void:
 	if state == "intro":
 		intro_t -= dt
 		var k := clampf(1.0 - intro_t / 2.6, 0.0, 1.0)
-		var top := g(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.rowh * 3.0))
+		var top := g(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), 80.0))
 		var kp := g(sim.pos[0])
 		cam.zoom = cam.zoom.lerp(Vector2(2.1, 2.1), dt * 2.0)
 		cam.position = top.lerp(kp, smoothstep(0.25, 1.0, k))
@@ -700,9 +712,23 @@ func _follow_cam(dt: float, battle: bool) -> void:
 		cam.offset = Vector2(_rng.randf_range(-shake, shake), _rng.randf_range(-shake, shake)) / maxf(1.0, cam.zoom.x * 0.6)
 	else:
 		cam.offset = Vector2.ZERO
+	# keep the view on the map (battle only: the planning camera frames the field beside the panel)
+	if battle:
+		_clamp_cam(base)
+		base = cam.position
 	cam.position = base
 	if light:
 		light.position = g(sim.pos[0]) + Vector2(0, -8)
+
+
+func _clamp_cam(base: Vector2) -> void:
+	var vs := get_viewport_rect().size / cam.zoom
+	var mp := map.size_px()
+	var lo := vs / 2.0
+	var hi := Vector2(mp.x, mp.y * FLAT) - vs / 2.0
+	base.x = clampf(base.x, lo.x, maxf(lo.x, hi.x)) if hi.x > lo.x else mp.x / 2.0
+	base.y = clampf(base.y, lo.y, maxf(lo.y, hi.y)) if hi.y > lo.y else mp.y * FLAT / 2.0
+	cam.position = base
 
 
 func _atmos(dt: float) -> void:
@@ -714,15 +740,26 @@ func _atmos(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ drawing: plots, banners, guides
-func _draw_plan() -> void:
+## The board's plots: drawn once per rebuild (a 60x30 board is 1800 plots).
+func _draw_plots() -> void:
 	if map == null:
 		return
 	var p1: Texture2D = UIKit.tex("res://assets/gen/ui/field_plot.png")
 	var p2: Texture2D = UIKit.tex("res://assets/gen/ui/field_plot2.png")
-	var vis := 1.0 if state == "plan" else 0.45
 	for tile in run.board.tiles():
-		plan_layer.draw_texture_rect(p1 if (tile.x + tile.y) % 2 == 0 else p2, trect(tile, 1.0), false, Color(1, 1, 1, vis))
+		plots_layer.draw_texture_rect(p1 if (tile.x + tile.y) % 2 == 0 else p2, trect(tile, 0.5), false)
+
+
+func _draw_plan() -> void:
+	if map == null:
+		return
+	plots_layer.modulate.a = 1.0 if state == "plan" else 0.45
 	if state == "plan":
+		# where each enemy lane comes in
+		for l in wave_info.get("lanes", []):
+			var lx := map.col_x(int(l))
+			plan_layer.draw_rect(Rect2(Vector2(lx - map.colw, 0), Vector2(map.colw * 2.0, map.field_px * FLAT)), Color(1, 0.3, 0.2, 0.07))
+			plan_layer.draw_rect(Rect2(Vector2(lx - 1.5, map.field_px * FLAT - 14), Vector2(3, 10)), Color(1, 0.35, 0.25, 0.8))
 		# open lanes beside the board leak straight into the camp
 		for l in wave_info.get("lanes", []):
 			if int(l) < 0 or int(l) >= run.board.cols:
@@ -731,7 +768,7 @@ func _draw_plan() -> void:
 		if wave_info.get("boss", "") == "lane" and wave_info.has("boss_lane"):
 			var bx: int = wave_info["boss_lane"]
 			var x := map.col_x(bx)
-			plan_layer.draw_rect(Rect2(Vector2(x - map.colw * 0.45, 0), Vector2(map.colw * 0.9, map.march_y * FLAT)), Color(1, 0.15, 0.1, 0.18))
+			plan_layer.draw_rect(Rect2(Vector2(x - map.colw * 1.0, 0), Vector2(map.colw * 2.0, map.march_y * FLAT)), Color(1, 0.15, 0.1, 0.18))
 		if wave_info.get("boss", "") == "area":
 			for a in wave_info.get("area", []):
 				plan_layer.draw_rect(trect(Vector2i(int(a[0]), int(a[1])), 3.0), Color(1, 0.2, 0.15, 0.35))
@@ -880,6 +917,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		touch_mode = true
 		if stick:
 			stick.visible = state == "battle"
+	if state == "plan":
+		_plan_cam_input(e)
+		return
 	if state != "battle":
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
@@ -889,6 +929,61 @@ func _unhandled_input(e: InputEvent) -> void:
 			cam.zoom = (cam.zoom * 1.1).clamp(Vector2(1.4, 1.4), Vector2(3.4, 3.4))
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			cam.zoom = (cam.zoom / 1.1).clamp(Vector2(1.4, 1.4), Vector2(3.4, 3.4))
+
+
+## Planning view: wheel zooms, middle-drag pans, two fingers pan and pinch. WASD/arrows pan (in _process).
+func _plan_cam_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_zoom_at(1.12, e.position)
+		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_zoom_at(1.0 / 1.12, e.position)
+		elif e.button_index == MOUSE_BUTTON_MIDDLE:
+			_drag = e.pressed
+	elif e is InputEventMouseMotion and _drag:
+		cam.position -= e.relative / cam.zoom
+	elif e is InputEventMagnifyGesture:
+		_zoom_at(e.factor, e.position)
+	elif e is InputEventPanGesture:
+		cam.position += e.delta * 8.0 / cam.zoom
+	elif e is InputEventScreenTouch:
+		if e.pressed:
+			_touches[e.index] = e.position
+		else:
+			_touches.erase(e.index)
+		_pinch0 = 0.0
+	elif e is InputEventScreenDrag and _touches.has(e.index):
+		_touches[e.index] = e.position
+		if _touches.size() == 2:
+			var ps: Array = _touches.values()
+			var d: float = (ps[0] as Vector2).distance_to(ps[1])
+			if _pinch0 > 0.0:
+				_zoom_at(d / _pinch0, ((ps[0] as Vector2) + (ps[1] as Vector2)) / 2.0)
+			_pinch0 = d
+			cam.position -= e.relative / cam.zoom / 2.0
+			get_viewport().set_input_as_handled()
+
+
+func _zoom_at(f: float, screen_p: Vector2) -> void:
+	var before := get_canvas_transform().affine_inverse() * screen_p
+	cam.zoom = (cam.zoom * f).clamp(Vector2(0.3, 0.3), Vector2(4.0, 4.0))
+	cam.force_update_scroll()
+	var after := get_canvas_transform().affine_inverse() * screen_p
+	cam.position += before - after
+
+
+func plan_pan(dt: float) -> void:
+	var mv := Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+		mv.x -= 1
+	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+		mv.x += 1
+	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+		mv.y -= 1
+	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+		mv.y += 1
+	if mv != Vector2.ZERO:
+		cam.position += mv * 420.0 * dt / cam.zoom.x
 
 
 # ------------------------------------------------------------------ the battle HUD
@@ -983,11 +1078,15 @@ func _build_hud() -> void:
 	pb.position = Vector2(-60, 10)
 	hud_root.add_child(pb)
 	# the intro banner
+	var bc := CenterContainer.new()
+	bc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root.add_child(bc)
 	banner = PanelContainer.new()
 	banner.visible = false
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	hud_root.add_child(banner)
+	banner.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	bc.add_child(banner)
 	# bottom: stick, combat and retinue buttons
 	var bl := Control.new()
 	bl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -1054,7 +1153,7 @@ func _refresh_hud() -> void:
 	if stick:
 		stick.visible = touch_mode
 	for id in ["attack", "block", "dodge"]:
-		btn[id].visible = touch_mode or not OS.has_feature("web") or true
+		btn[id].visible = touch_mode
 
 
 func _toast(text: String, col: Color = UIKit.INK) -> void:
@@ -1091,7 +1190,6 @@ func _banner(title: String, sub: String) -> void:
 	v.add_child(sl)
 	banner.visible = true
 	banner.modulate.a = 0.0
-	banner.position = -Vector2(300, 60)
 	var tw := banner.create_tween()
 	tw.tween_property(banner, "modulate:a", 1.0, 0.3)
 	tw.tween_interval(2.2)

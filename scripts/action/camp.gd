@@ -125,7 +125,7 @@ func _ready() -> void:
 		_say(Game.bpa_note)
 		Game.bpa_note = ""
 	elif int(b["runs"]) == 0:
-		_say("Welcome, General. Start a run: build an army from boosters, then lead it on the field yourself. Every run builds this village. (Tap to dismiss.)")
+		_say("Welcome, Your Majesty. Start a run: build an army from boosters, then lead it on the field yourself. Every run builds this village. (Tap to dismiss.)")
 	_refresh()
 
 
@@ -365,8 +365,8 @@ func _chose(idx: int, armies: Array) -> void:
 # ------------------------------------------------------------------ general
 func _tab_play() -> void:
 	_h("Army Deckbuilder")
-	_p("Ten waves against armies from history, prehistory, myth and the future. Before each wave you open a booster, keep up to two cards, and set your formation in front of the camp. Then you take the field as the general: lead one squad as your retinue while the rest hold the line, level up mid-run, and break the wave. Troops die for good. Bosses on waves 5 and 10 drop premium boosters.", UIKit.INK, 15)
-	_p("Pays the village in gold for every wave and boss, and after a victory the survivors on your board move in. Your class and gear (General tab) go with you.", UIKit.DIM, 14)
+	_p("You are the king. A campaign is 100 waves, one for each army from history, prehistory, myth and the future. Before each wave you open a booster, keep up to two cards and set your formation in front of the camp. Then you take the field: one squad marches with you as your retinue while the rest hold their plots. Troops die for good, and if the king falls the run is over. Every 5th wave a commander leads the army as a boss.", UIKit.INK, 15)
+	_p("Beat wave 100 to win, then keep going in Endless: random mixes of armies, stronger every wave. Every run pays the village in gold, and after a win the survivors on your board move in. Your class and gear (General tab) go with you.", UIKit.DIM, 14)
 	var go := func() -> void:
 		start_run.emit(randi() % 1000000)
 	content.add_child(UIKit.style(UIKit.button("START A RUN", go, 26, Vector2(320, 70)), "primary"))

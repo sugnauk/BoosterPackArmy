@@ -38,13 +38,14 @@ func _init(db_: DataDB, seed_: int) -> void:
 	for mid in RUN["starter"]:
 		var sid := add_card(DeckCards.make(db, "monster", mid, 0, db.deck_m[mid]["r"]))
 	# starter formation: husk and goblin in front, archer behind
+	var mid := board.cols / 2
 	var front := 0
 	for s in stacks:
 		if DeckCards.is_front(db, s["card"]):
-			board.put(int(s["sid"]), Vector2i(mini(front, board.cols - 1), 0))
+			board.put(int(s["sid"]), Vector2i(clampi(mid - 1 + front, 0, board.cols - 1), 0))
 			front += 1
 		else:
-			board.put(int(s["sid"]), Vector2i(1, 1))
+			board.put(int(s["sid"]), Vector2i(mid, 1))
 	_plan_waves()
 	pending.append({"kind": "choice", "tier": tier_for_wave(wave)})
 
@@ -124,11 +125,11 @@ func wave_def(w: int) -> Dictionary:
 ## The wave about to be fought, with lanes and boss telegraphs worked out for the current board.
 func next_wave() -> Dictionary:
 	var W: Dictionary = wave_def(wave).duplicate(true)
-	var L := lanes_for(wave)
-	var x0 := int(floor((board.cols - L) / 2.0))
+	var L := mini(lanes_for(wave), board.cols)
 	var lanes: Array = []
 	for k in L:
-		lanes.append(x0 + k)
+		# spread evenly across the width of the battle line
+		lanes.append(clampi(int(floor((k + 0.5) * board.cols / float(L))), 0, board.cols - 1))
 	W["lanes"] = lanes
 	if W["boss"] == "lane":
 		var prng := RandomNumberGenerator.new()
@@ -143,11 +144,11 @@ func next_wave() -> Dictionary:
 func area_tiles() -> Array:
 	var prng := RandomNumberGenerator.new()
 	prng.seed = seed * 11 + wave * 101 + board.cols * 7 + board.rows
-	var x := prng.randi_range(0, maxi(0, board.cols - 2))
-	var y := prng.randi_range(0, maxi(0, board.rows - 2))
+	var x := prng.randi_range(0, maxi(0, board.cols - 4))
+	var y := prng.randi_range(0, maxi(0, board.rows - 4))
 	var out: Array = []
-	for dy in 2:
-		for dx in 2:
+	for dy in 4:
+		for dx in 4:
 			if x + dx < board.cols and y + dy < board.rows:
 				out.append([x + dx, y + dy])
 	return out
@@ -225,10 +226,13 @@ func troops_total() -> int:
 
 # ------------------------------------------------------------------ board expansion
 func expand_cost() -> int:
-	var costs: Array = RUN["expand_costs"]
-	if expansions < costs.size():
-		return int(costs[expansions])
-	return int(costs[-1]) + int(RUN["expand_step"]) * (expansions - costs.size() + 1)
+	var E: Dictionary = RUN["expand"]
+	return int(E["base"]) + int(E["step"]) * expansions
+
+
+## How many columns or rows one purchase adds on this side.
+func expand_n(side: String) -> int:
+	return int(RUN["expand"]["cols"]) if side in ["left", "right"] else int(RUN["expand"]["rows"])
 
 
 func expand(side: String) -> bool:
@@ -237,7 +241,7 @@ func expand(side: String) -> bool:
 		return false
 	gold -= c
 	expansions += 1
-	board.expand(side)
+	board.expand(side, expand_n(side))
 	return true
 
 
@@ -412,7 +416,7 @@ func finish_wave(out) -> Dictionary:
 		return report
 	if not claimed.has(wave):
 		claimed[wave] = true
-		var g := int(RUN["gold_clear"]) + (int(RUN["gold_boss"]) if W["boss"] != "" else 0)
+		var g := int(RUN["gold_clear"]) + int(RUN.get("gold_per_10", 0)) * (wave / 10) + (int(RUN["gold_boss"]) if W["boss"] != "" else 0)
 		gold += g
 		report["gold"] = g
 		if not beaten.has(W["army"]):
