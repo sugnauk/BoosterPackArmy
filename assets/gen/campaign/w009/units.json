@@ -1,0 +1,59 @@
+{
+ "wave": 9,
+ "units": [
+  {
+   "name": "kush_brawlers",
+   "unit": "Kush Brawlers",
+   "frame": 34,
+   "art_h": 22,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "kush_spearmen",
+   "unit": "Kush Spearmen",
+   "frame": 35,
+   "art_h": 23,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "nubian_archers",
+   "unit": "Nubian Archers",
+   "frame": 31,
+   "art_h": 19,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "kush_war_drummers",
+   "unit": "Kush War Drummers",
+   "frame": 35,
+   "art_h": 23,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "chariots",
+   "unit": "Chariots",
+   "frame": 76,
+   "art_h": 44,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "levy_brawler",
+   "unit": "Levy Brawler",
+   "frame": 28,
+   "art_h": 16,
+   "views": [
+    "side"
+   ]
+  }
+ ]
+}

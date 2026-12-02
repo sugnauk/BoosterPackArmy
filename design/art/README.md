@@ -49,3 +49,4 @@ For example, wave 3:
 | 6 | Egyptian New Kingdom | Supplied at classic size (soldiers 15-24 px, chariot 64 x 64). |
 | 7 | Eastern Zhou Warbands + Sun Tzu | Imported from c9a53a91-Eastern_Zhou_Warbands_Level_07.zip (soldiers 14-24 px). |
 | 8 | Neo-Assyrian Empire | Imported from 12b0bc32-Neo_Assyrian_Empire_Level_08.zip (soldiers 16-32 px). |
+| 9 | Kingdom of Kush | Imported from 088cc448-Kingdom_of_Kush_Level_09.zip (soldiers 16-23 px). |
