@@ -89,7 +89,7 @@ var free_list: Array[int] = []
 var sheets: Array[String] = []
 var sheet_size: Array[int] = []
 var sheet_world: Array[float] = []  # how big a frame stands in the world (sim px); HD sprites pack 2 pixels per sim px
-var sheet_views := {}  # side sheet -> [toward-camera sheet, away sheet] (three-quarter views; -1 when missing)
+var sheet_views := {}  # side sheet -> [three-quarter toward, three-quarter away, front, back] (-1 when missing)
 ## Squads with fight IQ (a beaten boss leads them): they gang up on the wounded, pull back when hurt, shooters keep
 ## their distance. squad index -> true
 var smart_sq := {}
@@ -317,9 +317,10 @@ func _views(k: int, s: Dictionary) -> void:
 	var V: Dictionary = s.get("views", {})
 	if V.is_empty() or sheet_views.has(k):
 		return
-	var se := sheet_index(str(V["se"][0]), int(V["se"][1])) if V.has("se") else -1
-	var ne := sheet_index(str(V["ne"][0]), int(V["ne"][1])) if V.has("ne") else -1
-	sheet_views[k] = [se, ne]
+	var out: Array = []
+	for v in ["se", "ne", "front", "back"]:
+		out.append(sheet_index(str(V[v][0]), int(V[v][1])) if V.has(v) else -1)
+	sheet_views[k] = out
 
 
 ## One soldier of squad `s` (index si). Used at setup and for mercenaries joining mid-run.

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Experimental: turn a side-view unit (facing right) toward the other directions from the one drawing.
+"""Turn a side-view unit (facing right) toward the other directions from the one drawing.
 
   E   the drawing                         W, SW, NW: mirrors of E, SE, NE
   SE  three-quarter toward the camera: the far (back) half of the body narrowed, as if turning toward us
   NE  three-quarter away: the near (front) half narrowed, the face covered with the hair colour
-  S   facing the camera: only the body's core (head, torso, legs around the spine) is mirrored into a front view;
-      weapons, shields, arms and capes outside the core keep their drawn shapes, laid back over it
-  N   back to the camera: S with the face covered
+  S   toward the camera (front()): humanoids turned almost to face us, beasts and chariots foreshortened; nothing is
+      mirrored (mirroring doubled shields, crests and heads). s_view() is the old mirrored attempt, kept for comparison
+  N   away from the camera (back()): turned almost to show the back, the face in hair colour; beasts show the rump
 
 Usage: python3 tools/directions.py <sprite.png> [...]   (writes a comparison sheet to stdout path given by -o)
 """
@@ -131,10 +131,69 @@ def n_view(a):
     return cover_face(s_view(a), int(a.shape[0] * 0.3))
 
 
-def all_views(a):
+def _join(back, front, overlap):
+    """front laid over back, both standing on the same ground line; front starts `overlap` px before back's end."""
+    H = max(back.shape[0], front.shape[0])
+    W = back.shape[1] + front.shape[1] - overlap
+    out = np.zeros((H, W, 4), np.uint8)
+
+    def put(img, x0):
+        y0 = H - img.shape[0]
+        m = img[..., 3] > 0
+        reg = out[y0:, x0:x0 + img.shape[1]]
+        reg[m] = img[m]
+
+    put(back, 0)
+    put(front, back.shape[1] - overlap)
+    return out
+
+
+def _clean(a):
+    return a[:, a[..., 3].any(axis=0)] if a[..., 3].any() else a
+
+
+def front(a, kind="humanoid"):
+    """Coming toward the camera (S), without mirroring anything (mirrors double shields, heads and crests):
+    humanoids turn almost to face us (the far half of the body nearly hidden); beasts and chariots are foreshortened,
+    the head and forelegs (the horses) in front of a squeezed body."""
+    a = crop(a)
+    if kind == "humanoid":
+        sx, hw = spine(a)
+        b = narrow(a, 0, int(sx), 0.32)
+        sx2 = int(sx * 0.32)
+        return narrow(b, sx2 + hw + 1, b.shape[1], 0.85)
+    # foreshortened: the far (rear) part squeezed hard, the head and forelegs (the horses) kept, so the beast seems to
+    # come at us; no cutting and pasting, so no seams
+    W = a.shape[1]
+    if kind == "vehicle":
+        # a chariot keeps its car and driver readable: the team of horses is what squeezes
+        return narrow(a, int(W * 0.45), W, 0.4)
+    return narrow(a, 0, int(W * 0.6), 0.3)
+
+
+def back(a, kind="humanoid"):
+    """Going away from the camera (N): humanoids turn almost to show their back (the face side nearly hidden, the head
+    in hair or helmet colour); beasts and chariots show the rump with the head tucked behind the body."""
+    a = crop(a)
+    if kind == "humanoid":
+        sx, hw = spine(a)
+        b = narrow(a, int(sx) + 1, a.shape[1], 0.32)
+        b = narrow(b, 0, max(0, int(sx) - hw), 0.85)
+        return cover_face(b, int(a.shape[0] * 0.3))
+    # foreshortened the other way: the head and forelegs squeezed, the rump kept, as if going away from us
+    W = a.shape[1]
+    cut = int(W * (0.45 if kind == "vehicle" else 0.6))
+    if kind == "vehicle":
+        return cover_face(narrow(a, cut, W, 0.4), int(a.shape[0] * 0.3))
+    return narrow(a, cut, W, 0.3)
+
+
+def all_views(a, kind=None):
     a = crop(a)
     E = a
-    v = {"E": E, "SE": se(a), "S": s_view(a), "NE": ne(a), "N": n_view(a)}
+    if kind is None:
+        kind = "beast" if a.shape[1] > a.shape[0] * 1.15 else "humanoid"
+    v = {"E": E, "SE": se(a), "S": front(a, kind), "NE": ne(a), "N": back(a, kind)}
     v["W"] = E[:, ::-1]
     v["SW"] = v["SE"][:, ::-1]
     v["NW"] = v["NE"][:, ::-1]
@@ -148,7 +207,7 @@ if __name__ == "__main__":
     k = 5
     rows = []
     for p in paths:
-        V = all_views(np.array(Image.open(p).convert("RGBA")))
+        V = all_views(np.array(Image.open(p).convert("RGBA")), "vehicle" if any(k in p for k in ("chariot", "wagon", "siege", "cart")) else None)
         rows.append([V[d] for d in order])
     cell = max(max(max(x.shape[:2]) for x in r) for r in rows) * k + 12
     sheet = Image.new("RGBA", (cell * 8 + 10, cell * len(rows) + 10), (200, 196, 186, 255))

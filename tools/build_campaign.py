@@ -7,7 +7,7 @@ and the supplied, animated art (assets/gen/campaign/wNNN/units.json, from tools/
              army    the blueprint army's name
              fid     the existing army whose rules and stats it fights with (the blueprint's legacy source army;
                      a new army borrows the nearest earlier stage's)
-             units   the six enemy types in roster order: name, sprite (side), se, ne (three-quarter views)
+             units   the six enemy types in roster order: name, sprite (side), se, ne (three-quarter views), front, back
              boss    the featured boss (name, sprite, se, ne), when the stage has one and its art
              pack    the boss pack's art id (tools/gen_packs.py), when there is one
 
@@ -81,7 +81,7 @@ def main():
         def entry(u):
             base = "res://assets/gen/campaign/w%03d/%s" % (w, u["name"])
             e = {"name": u["unit"].replace("BOSS: ", ""), "sprite": base + ".png"}
-            for v in ("se", "ne"):
+            for v in ("se", "ne", "front", "back"):
                 if v in u.get("views", []):
                     e[v] = "%s_%s.png" % (base, v)
             return e

@@ -81,7 +81,7 @@ static func stats(db: DataDB, c: Dictionary) -> Dictionary:
 		st["tint"] = [1, 1, 1]
 		st["group"] = "w%d_%s" % [int(c["skin"]), str(S["name"])]
 		var views := {}
-		for v in ["se", "ne"]:
+		for v in ["se", "ne", "front", "back"]:
 			if S.has(v):
 				views[v] = str(S[v])
 		st["views"] = views
@@ -339,7 +339,7 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 		var U: Array = SK.get("units", [])
 		if not U.is_empty() and ResourceLoader.exists(str(U[0]["sprite"])):
 			var ev := {}
-			for v in ["se", "ne"]:
+			for v in ["se", "ne", "front", "back"]:
 				if U[0].has(v) and ResourceLoader.exists(str(U[0][v])):
 					ev[v] = [str(U[0][v]), UIKit.tex(str(U[0][v])).get_height()]
 			s["escort"] = {"sprite": str(U[0]["sprite"]), "views": ev, "size": UIKit.tex(str(U[0]["sprite"])).get_height(), "k": 0.55}

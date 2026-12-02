@@ -399,17 +399,26 @@ func _view_sheet(i: int) -> int:
 	var prev: int = _view.get(i, 0)
 	var cur := prev
 	if d.length_squared() > 1.0:
+		# 0 side, 1 three-quarter toward the camera, 2 three-quarter away, 3 toward (front), 4 away (back); gaps
+		# between the bands keep a unit from flickering between two views
 		var r := d.y / d.length()
-		if r > 0.5:
+		if r > 0.9:
+			cur = 3
+		elif r > 0.45 and r < 0.85:
 			cur = 1
-		elif r < -0.5:
+		elif r < -0.9:
+			cur = 4
+		elif r < -0.45 and r > -0.85:
 			cur = 2
 		elif absf(r) < 0.3:
 			cur = 0
 	_view[i] = cur
 	if cur == 0:
 		return k
-	var alt: int = sim.sheet_views[k][cur - 1]
+	var V: Array = sim.sheet_views[k]
+	var alt: int = V[cur - 1] if cur - 1 < V.size() else -1
+	if alt < 0 and cur >= 3:
+		alt = V[cur - 3]  # no straight view: the three-quarter one
 	return alt if alt >= 0 else k
 
 

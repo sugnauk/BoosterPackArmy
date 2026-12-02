@@ -448,6 +448,8 @@ func test_campaign() -> void:
 			escorts += 1
 	ok(int(hc["n"]) == 1 + DeckCards.SQUADRON and lead_i > 0 and hsim.scl[lead_i] < 1.0 and escorts == DeckCards.SQUADRON,
 		"Hector's card is a mini Hector and a squadron of %d Trojans in their own art" % DeckCards.SQUADRON)
+	var hv: Array = hsim.sheet_views.get(hsim.sheet[lead_i], [])
+	ok(hv.size() == 4 and not hv.has(-1), "the boss turns through every view: three-quarters, front and back")
 	ok(hsim.smart_sq.has(0) and not (DeckCards.stats(db, hc)["fx"] as Array).any(func(e): return str(e["k"]) == "command"), "the boss gives no aura; the squadron fights smarter")
 	# fight IQ: a smart soldier picks the badly wounded foe over a fresh one slightly nearer
 	var me: int = lead_i
