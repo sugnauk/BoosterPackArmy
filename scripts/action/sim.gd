@@ -1479,6 +1479,10 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 		hp[src] = minf(mhp[src], hp[src] + amount * lsteal[src])
 	if (flags[i] & F_GENERAL) or (src == 0) or amount >= 25.0:
 		_ev("hit", {"pos": pos[i], "n": int(round(amount)), "gen": (flags[i] & F_GENERAL) != 0})
+	elif (int(amount * 31.0) + i * 7 + n) % 10 < 3:
+		# a light spatter for the battlefield to draw (pure feedback; the rules ignore it, and it must not touch the
+		# battle's random stream, so the pick is a hash of the hit)
+		_ev("bleed", {"pos": pos[i], "team": team[i], "from": pos[src] if src >= 0 and src < n else pos[i] - Vector2(face[i], 0.0)})
 	if (flags[i] & F_BOSS) and hp[i] > 0.0:
 		_boss_hurt(i, amount)
 	if hp[i] <= 0.0:

@@ -47,12 +47,12 @@ func splash(p: Vector2, from: Vector2, cols: Array, n: int, power: float, stain 
 		n = int(ceil(n * 0.5))
 	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP
 	for k in n:
-		if bits.size() >= 700:
+		if bits.size() >= 1400:
 			bits.pop_front()
 		var dir := d.rotated(randf_range(-0.9, 0.9))
 		bits.append({"p": p + Vector2(randf_range(-2, 2), randf_range(-2, 2)), "z": randf_range(5.0, 10.0),
 			"v": dir * power * randf_range(0.35, 1.0), "vz": randf_range(40.0, 110.0), "col": cols[k % cols.size()],
-			"sz": 1.0 if randf() < 0.6 else 2.0, "t": 0.0, "life": 1.6, "stain": stain, "tex": null})
+			"sz": 2.0 if randf() < 0.6 else 3.0, "t": 0.0, "life": 1.6, "stain": stain, "tex": null})
 
 
 func coins(p: Vector2, n: int) -> void:
@@ -118,7 +118,7 @@ func _process(delta: float) -> void:
 		bt["v"] = (bt["v"] as Vector2) * (1.0 - minf(1.0, delta * 2.0))
 		if float(bt["z"]) <= 0.0:
 			if bt["stain"] and stains != null:
-				stains.add(bt["p"], float(bt["sz"]), Color(bt["col"], 0.85).darkened(0.25))
+				stains.add(bt["p"], float(bt["sz"]) * randf_range(1.0, 1.6), Color(bt["col"], 0.92).darkened(0.3))
 			if bt["tex"] != null and float(bt["vz"]) < -40.0:
 				bt["z"] = 0.0
 				bt["vz"] = -float(bt["vz"]) * 0.4  # coins bounce once

@@ -967,6 +967,9 @@ func _events() -> void:
 					sounds += 1
 				elif int(ev["n"]) >= 12:
 					fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
+			"bleed":
+				var bc: Color = blood_mine if int(ev["team"]) == 0 else blood_foe
+				fx.splash(ev["pos"], ev["from"], [bc, bc.darkened(0.3)], 3, 45.0)
 			"boom":
 				fx.boom(ev["pos"], float(ev["r"]), int(ev["kind"]))
 				shake = maxf(shake, 2.0)
@@ -1012,7 +1015,8 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 	var i := int(ev.get("i", -1))
 	if i >= 0 and render:
 		render.set_fall(i, from)
-	fx.splash(p, from, [blood_mine, blood_mine.darkened(0.25), blood_mine.lightened(0.1)], 7, 50.0)
+	fx.splash(p, from, [blood_mine, blood_mine.darkened(0.25), blood_mine.lightened(0.1)], 16, 70.0)
+	_pool_under(p, from, blood_mine, 6.0)
 	fx.angel(p)
 	if loud:
 		Sound.sfx("fall", -7.0, 0.08)
@@ -1030,6 +1034,14 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 			create_tween().tween_property(king_plate, "modulate", Color.WHITE, 0.4)
 
 
+## Blood spreading under a body, where it came to rest (knocked back from the blow).
+func _pool_under(p: Vector2, from: Vector2, col: Color, r: float) -> void:
+	if stains == null:
+		return
+	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.ZERO
+	stains.pool(p + d * 9.0, r * randf_range(0.9, 1.4), Color(col.r * 0.75, col.g * 0.55, col.b * 0.6).darkened(0.25))
+
+
 ## An enemy drops: flung away from the blow with a white flash, a splash of their blood, a skull and crossbones pops
 ## up (gold when the king or the retinue made the kill), a crunchy ting; the foes counter pops. The king's kills chain
 ## into a streak; elites and bosses burst bigger.
@@ -1042,7 +1054,8 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 	var tint: Color = ev.get("tint", Color.WHITE)
 	var elite: bool = ev.get("elite", false)
 	var is_boss: bool = ev.get("boss", false)
-	fx.splash(p, from, [blood_foe, blood_foe.darkened(0.25), tint.darkened(0.15)], 16 if elite or is_boss else 9, 80.0)
+	fx.splash(p, from, [blood_foe, blood_foe.darkened(0.25), tint.darkened(0.15)], 34 if elite or is_boss else 18, 95.0)
+	_pool_under(p, from, blood_foe, 12.0 if is_boss else (8.0 if elite else 6.0))
 	var src := int(ev.get("src", -1))
 	var ours := src == 0
 	if src > 0 and src < sim.n and sim.squad[src] >= 0 and squads.has(sim.squad[src]):

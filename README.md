@@ -56,7 +56,7 @@ stronger each time. Each wave:
    alone, and a king who survives rebuilds from his cash. Every battalion (yours and theirs) carries a plate: its
    category, troops left and an HP bar whose white ghost shows the damage it just took.
    **Every death is felt.** Your soldiers are knocked back and topple, bleed in the colour you chose in the King
-   creator (enemies bleed red, or blue if yours is too close to red), and a small angel rises from each one; the bodies
+   creator (splashes, spatter on hits and a pool spreading under every body) (enemies bleed red, or blue if yours is too close to red), and a small angel rises from each one; the bodies
    stay on the field for the wave, the troop count blinks and the screen's edge reddens when many fall at once, and a
    company wiped out tolls a bell. Enemies are flung away with a white flash and a splash, a skull and crossbones pops
    over them (gold for the king's and the retinue's kills) with a crunchy ting; the king's kills chain into a streak,
