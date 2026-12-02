@@ -88,15 +88,15 @@ var cls_name: Array[String] = []
 var free_list: Array[int] = []
 var sheets: Array[String] = []
 var sheet_size: Array[int] = []
-var sheet_world: Array[float] = []
-var sheet_views := {}
+var sheet_world: Array[float] = []  # how big a frame stands in the world (sim px); HD sprites pack 2 pixels per sim px
+var sheet_views := {}  # side sheet -> [toward-camera sheet, away sheet] (three-quarter views; -1 when missing)
 ## Squads with fight IQ (a beaten boss leads them): they gang up on the wounded, pull back when hurt, shooters keep
 ## their distance. squad index -> true
 var smart_sq := {}
 ## The first soldier made for each squad (a squad's leader, when it has an escort). squad index -> unit
 var squad_lead := {}
 ## Smart soldiers pulled back to catch their breath. unit -> true
-var falling_back := {}  # side sheet -> [toward-camera sheet, away sheet] (three-quarter views; -1 when missing)  # how big a frame stands in the world (sim px); HD sprites pack 2 pixels per sim px
+var falling_back := {}
 var mtypes: Array[String] = []
 var boss_info := {}
 var blast := {}
@@ -1339,10 +1339,8 @@ func _monster(i: int, dt: float) -> void:
 	var spd := speed[i]
 	if role[i] == M_RANGED or role[i] == M_CASTER:
 		if dist <= r:
-			if dist < r * 0.45:
-				_move(i, -d.normalized() * spd * 0.8, dt)
-			else:
-				_move(i, Vector2.ZERO, dt)
+			# shooters stand their ground when you close in (they used to back off, so they were hard to catch)
+			_move(i, Vector2.ZERO, dt)
 			if cd[i] <= 0.0:
 				cd[i] = cdmax[i] * rng.randf_range(0.85, 1.15)
 				atk[i] = 0.35

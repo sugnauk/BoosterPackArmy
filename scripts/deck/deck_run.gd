@@ -66,6 +66,7 @@ func _init(db_: DataDB, seed_: int) -> void:
 			front += 1
 		else:
 			board.put(int(s["sid"]), Vector2i(mid, 1))
+	board.place_king()
 	_plan_waves()
 	pending.append({"kind": "free", "tier": tier_for_wave(wave)})
 	_roll_shop()
@@ -91,7 +92,7 @@ func apply_origin(oid: String) -> void:
 		"highland":
 			var sid := add_card(DeckCards.make(db, "monster", "bog_spear", 0, db.deck_m["bog_spear"]["r"]))
 			for t in board.tiles():
-				if board.at(t) < 0 and t.y == 1:
+				if board.is_free(t) and t.y == 1:
 					board.put(sid, t)
 					break
 		"coastal":
@@ -114,6 +115,23 @@ func is_boss_wave(w: int) -> bool:
 ## The campaign stage's skin for wave w (its army, the six enemy types and boss in the supplied art), {} if none yet.
 func skin(w: int) -> Dictionary:
 	return (db.campaign.get("waves", {}) as Dictionary).get(str(w), {})
+
+
+## Whether the stage's art has arrived (its six units drawn): until then it fights in the old army's look, under its
+## own name and boss.
+func has_art(w: int) -> bool:
+	return not (skin(w).get("units", []) as Array).is_empty()
+
+
+## The featured boss of wave w: the stage's boss (by the level roster), else the source army's commander.
+func boss_name(w: int) -> String:
+	var SK := skin(w)
+	if SK.get("boss") != null and not SK.is_empty():
+		return str((SK["boss"] as Dictionary)["name"])
+	var bn := str((db.campaign.get("bosses", {}) as Dictionary).get(str(w), ""))
+	if bn != "" and not is_endless(w):
+		return bn
+	return str(db.deck_f[wave_def(w)["army"]]["commander"])
 
 
 func is_endless(w: int = -1) -> bool:
@@ -168,8 +186,9 @@ func _wave_entry(w: int) -> Dictionary:
 	var E := {"wave": w, "army": army, "mix": mix, "rarity": rarity_for(w), "boss": boss, "troops": troops, "stat": stat,
 		"boss_mult": 1.0 + (maxi(1, w / int(RUN["boss_every"])) - 1) * 0.15 if boss != "" else 1.0}
 	if not sk.is_empty():
-		E["skin"] = w
 		E["army_name"] = str(sk["army"])
+		if has_art(w):
+			E["skin"] = w
 	return E
 
 

@@ -210,7 +210,7 @@ func _demo(q: String) -> void:
 			lc["n"] = DeckCards.troops_per_card(Data, lc)
 			var bsid := ds.run.add_card(lc)
 			for t in ds.run.board.tiles():
-				if ds.run.board.at(t) < 0 and ds.run.place(bsid, t):
+				if ds.run.board.is_free(t) and ds.run.place(bsid, t):
 					break
 		ds.run.scout()
 		ds._changed()

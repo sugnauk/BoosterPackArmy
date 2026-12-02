@@ -503,7 +503,10 @@ func _build_sim() -> void:
 		build["squads"].append(s)
 		squads[si] = {"sid": int(d["sid"]), "count": count, "troops": troops, "per": float(fielded) / count, "name": DeckCards.title(db, d["card"]),
 			"tile": d["tile"], "card": d["card"]}
-	sim.setup_army(build, map.gate() + Vector2(0, -6), _gen_stats())
+	# the general starts the round on his own plot of the grid (behind the gate when he has none)
+	run.board.place_king()
+	var kpos := map.post(run.board.king) if run.board.inside(run.board.king) else map.gate() + Vector2(0, -6)
+	sim.setup_army(build, kpos, _gen_stats())
 	sim.gen_block_dr = float(db.act["general"]["block_dr"])
 	sim.gen_parry = float(db.act["general"]["parry_window"])
 	sim.sheet[0] = sim.sheet_index(_king_sprite(), 24)
@@ -690,13 +693,11 @@ func fit_plan_camera(all := false) -> void:
 	var x0 := map.flank_x(true) - map.colw
 	var x1 := map.flank_x(false) + map.colw
 	if not all:
-		# close on your army: the plots your companies stand on fill the view (a little room round them for the next
-		# placement); as the army grows the frame grows with it. No companies yet: the whole board
+		# close on your placing area: every plot you can place on fills the view, however few companies you have; as
+		# the board grows the frame grows with it
 		var R := Rect2()
 		var first := true
-		var tiles: Array = run.board.place.keys()
-		if tiles.is_empty():
-			tiles = run.board.tiles()
+		var tiles: Array = run.board.tiles()
 		for tl in tiles:
 			var tr := trect(tl, 0.0)
 			R = tr if first else R.merge(tr)
@@ -839,7 +840,7 @@ func _spawn_boss() -> void:
 	var lane: int = int(W.get("boss_lane", W["lanes"][W["lanes"].size() / 2]))
 	var pats: Array = ["lane_charge"] if W["boss"] == "lane" else ["barrage"]
 	var SB := DeckCards.skin_of(db, card)
-	boss_name = str(SB["name"]) if not SB.is_empty() else str(F["commander"])
+	boss_name = str(SB["name"]) if not SB.is_empty() else run.boss_name(int(W.get("wave", run.wave)))
 	boss_spawned = true
 	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), 30.0), pats, boss_name)
 	cam_beat(sim.pos[boss], 3.0, 0.8, 0.62, 0.38)  # the boss entrance: lean in, low

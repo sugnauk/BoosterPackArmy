@@ -170,6 +170,7 @@ func _ready() -> void:
 	check(ds.field.enemy_comp_info.size() > 0, "the enemy army is drawn up across the field")
 	ds._tally_done()
 	check(ds.field.sim.line_mode and ds.field.sim.comps.size() > 1, "both armies take the field as companies")
+	check(ds.run.board.inside(ds.run.board.king) and ds.field.sim.pos[0].distance_to(ds.field.map.post(ds.run.board.king)) < 30.0, "the general starts the round on his plot of the grid")
 	var teams := {}
 	for C in ds.field.sim.comps:
 		teams[int(C["team"])] = true

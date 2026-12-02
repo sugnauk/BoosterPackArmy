@@ -90,6 +90,19 @@ func test_packs() -> void:
 
 
 func test_board() -> void:
+	# the general stands on the grid: a back-row plot at the start, movable, swapping with companies
+	var kr := DeckRun.new(db, 99)
+	var kb := kr.board
+	ok(kb.inside(kb.king) and kb.king.y == kb.rows - 1 and kb.at(kb.king) < 0, "the general starts the run on a free back-row plot")
+	var ksid := int(kr.stacks[0]["sid"])
+	var kfrom := kb.tile_of(ksid)
+	var kold := kb.king
+	kb.put_king(kfrom)
+	ok(kb.king == kfrom and kb.tile_of(ksid) == kold, "setting the general down on a company swaps it to his old plot")
+	kb.put(ksid, kb.king)
+	ok(kb.tile_of(ksid) == kfrom and kb.king == kold, "a company dropped on the general's plot swaps with him")
+	kb.expand("left")
+	ok(kb.king == kold + Vector2i(1, 0), "the general's plot moves with the grid when it grows")
 	var r := DeckRun.new(db, 3)
 	var sids: Array = []
 	for t in r.board.place:
@@ -406,6 +419,14 @@ func test_campaign() -> void:
 		if not db.deck_f.has(str(r.plan[w]["army"])):
 			named = false
 	ok(named, "every wave has an army; a campaign stage with art fights as its own army (name, units, boss)")
+	# the user's level roster: every stage fights under its roster name and boss, art or not
+	var by_roster := true
+	for w in [12, 14, 20, 50, 100]:
+		if str(r.plan[w - 1].get("army_name", "")) != str(r.skin(w)["army"]) or r.plan[w - 1].has("skin") != r.has_art(w):
+			by_roster = false
+	ok(by_roster and str(r.skin(14)["army"]) == "Macedonian Empire" and r.boss_name(14) == "Alexander the Great" and r.boss_name(20) == "Julius Caesar",
+		"all 100 stages follow the level roster (Macedonian Empire and Alexander on 14, Caesar on 20)")
+	ok(not r.has_art(14) and r.has_art(11), "stages without art keep the old look until their sprites arrive")
 	ok(r.is_boss_wave(3) and r.is_boss_wave(5) and r.is_boss_wave(7) and not r.is_boss_wave(4), "boss waves follow the campaign (Hector 3, Achilles 5, Sun Tzu 7)")
 	# a stage's skin dresses its cards: the Trojan shieldbearers in their own art, Hector as the boss
 	var tc := {"src": "faction", "id": str(r.skin(3)["fid"]), "u": 0, "r": "common", "fin": "", "skin": 3}
@@ -443,17 +464,13 @@ func test_campaign() -> void:
 		if db.deck_f[r.plan[w]["army"]]["era"] == "prehistoric" and DeckCards.body(db, {"src": "faction", "id": r.plan[w]["army"], "u": 0}) in ["trex", "raptor", "sauropod", "trike", "bug"]:
 			dino_late = false
 	ok(dino_late, "the dinosaurs come late, not among the first 60 waves")
-	var myth_future := true
-	for w in range(80, 100):
-		if not db.deck_f[r.plan[w]["army"]]["era"] in ["myth", "future"]:
-			myth_future = false
-	ok(myth_future, "myth and the far future close the campaign")
-	var flag_boss := 0
-	for w in range(4, 100, 5):
-		if db.deck_f[r.plan[w]["army"]]["flagship"]:
-			flag_boss += 1
-	ok(flag_boss == 10, "all ten legendary commanders lead boss waves")
-	ok(r.plan[4]["boss"] == "lane" and r.plan[24]["boss"] == "area" and r.plan[3]["boss"] == "", "bosses every 5th wave: chariots charge a lane, Qin's crossbows barrage")
+	# the level roster sets the stages, so the later armies and the boss waves are its, not the old roster order
+	var roster_bosses := true
+	var CB: Dictionary = db.campaign["bosses"]
+	for w in range(1, 101):
+		if r.is_boss_wave(w) != CB.has(str(w)) or (r.plan[w - 1]["boss"] != "") != CB.has(str(w)):
+			roster_bosses = false
+	ok(roster_bosses and CB.size() == 42, "the 42 featured bosses lead exactly their roster levels, charging a lane or raining a barrage")
 	ok(r.plan[0]["rarity"] == "common" and r.plan[99]["rarity"] == "secret", "rarity climbs from Common to Secret")
 	ok(int(r.plan[99]["troops"]) > int(r.plan[0]["troops"]) * 10, "wave 100 is far bigger than wave 1")
 	var e1 := r.wave_def(101)
