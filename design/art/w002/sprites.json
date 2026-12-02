@@ -1,0 +1,48 @@
+{
+ "wave": 2,
+ "source": "supplied as separate native sprites",
+ "sprites": [
+  {
+   "name": "bruisers",
+   "unit": "Bronze Age Bruisers",
+   "w": 16,
+   "h": 24,
+   "art_h": 16
+  },
+  {
+   "name": "spearmen",
+   "unit": "Primitive Spearmen",
+   "w": 16,
+   "h": 24,
+   "art_h": 14
+  },
+  {
+   "name": "slingers",
+   "unit": "Slingers",
+   "w": 16,
+   "h": 24,
+   "art_h": 24
+  },
+  {
+   "name": "shaman",
+   "unit": "Bronze Age Shaman",
+   "w": 16,
+   "h": 24,
+   "art_h": 23
+  },
+  {
+   "name": "cave_bear",
+   "unit": "Bronze Age Cave Bear",
+   "w": 64,
+   "h": 64,
+   "art_h": 44
+  },
+  {
+   "name": "tribesman",
+   "unit": "Tribesman",
+   "w": 16,
+   "h": 24,
+   "art_h": 16
+  }
+ ]
+}

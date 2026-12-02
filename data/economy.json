@@ -1,9 +1,8 @@
 {
- "crate_feeds": 100,
  "buildings": {
   "farms": {
    "name": "Farms",
-   "desc": "+3 food crates produced every wave.",
+   "desc": "More fields around the village.",
    "max": 8,
    "base": {
     "produce": 3
@@ -24,7 +23,7 @@
   },
   "granary": {
    "name": "Granary & Depot",
-   "desc": "+9 crates of storage and +3 crates delivered per wave.",
+   "desc": "+9 crates of storage in the village granary and a bigger depot.",
    "max": 8,
    "base": {
     "storage": 9,
@@ -47,7 +46,7 @@
   },
   "barracks": {
    "name": "Barracks & Command Hall",
-   "desc": "+250 village support: lead a larger force without command penalties.",
+   "desc": "A busier muster yard, hung with more banners.",
    "max": 8,
    "base": {
     "support": 250
@@ -68,7 +67,7 @@
   },
   "tentwright": {
    "name": "Tentwright",
-   "desc": "Tents for +250 soldiers to rest in field camps.",
+   "desc": "More rows of tents by the village.",
    "max": 8,
    "base": {
     "camp": 250
@@ -89,7 +88,7 @@
   },
   "stables": {
    "name": "Stables",
-   "desc": "Breeds +20 horses per expedition; +40 herd capacity. Horses mount cavalry and pull supply wagons.",
+   "desc": "Breeds +20 horses per expedition; +40 herd capacity.",
    "max": 8,
    "base": {
     "breed": 5,
@@ -112,7 +111,7 @@
   },
   "roads": {
    "name": "Roads & Waystations",
-   "desc": "+1 stage of supply-route reach, so food reaches settlements further from home.",
+   "desc": "Another waystation along the road from the village.",
    "max": 10,
    "base": {
     "reach": 2
@@ -133,7 +132,7 @@
   },
   "workshop": {
    "name": "Workshop",
-   "desc": "Each level: choose one equipment or supply upgrade.",
+   "desc": "Each level: choose one workshop upgrade.",
    "max": 5,
    "base": {},
    "per": {},
@@ -152,23 +151,23 @@
  "workshop_perks": {
   "fodder": {
    "name": "Fodder carts",
-   "desc": "Mounted companies eat normal rations instead of double."
+   "desc": "Carts of fodder for the stables."
   },
   "foraging": {
    "name": "Foraging kit",
-   "desc": "Forage brings +2 more crates."
+   "desc": "Packs and baskets for the village's foragers."
   },
   "rations": {
    "name": "Emergency rations",
-   "desc": "The field reserve holds 5 more crates."
+   "desc": "A store of hard tack in the granary."
   },
   "wagons": {
    "name": "Heavy wagons",
-   "desc": "+2 crates delivered per wave."
+   "desc": "Heavy wagons for the departure caravan."
   },
   "drill": {
    "name": "Drill yard",
-   "desc": "New companies are ready at once, even over village support."
+   "desc": "A drill yard beside the muster ground."
   }
  },
  "start": {
@@ -187,83 +186,54 @@
    "food": 0.5
   }
  },
- "convoy": {
-  "porters": 3,
-  "per_horse": 1
- },
  "horse_per": 10,
- "reserve_waves": 3,
  "legs": [
   {
-   "name": "the Ice Age steppe",
-   "dist": 1
+   "name": "the Ice Age steppe"
   },
   {
-   "name": "the Fertile Crescent",
-   "dist": 2
+   "name": "the Fertile Crescent"
   },
   {
-   "name": "the Chinese heartland",
-   "dist": 3
+   "name": "the Chinese heartland"
   },
   {
-   "name": "Southeast Asia",
-   "dist": 4
+   "name": "Southeast Asia"
   },
   {
-   "name": "the Indies and Africa",
-   "dist": 5
+   "name": "the Indies and Africa"
   },
   {
-   "name": "Europe",
-   "dist": 6
+   "name": "Europe"
   },
   {
-   "name": "Japan and the Ming",
-   "dist": 7
+   "name": "Japan and the Ming"
   },
   {
-   "name": "the colonial frontiers",
-   "dist": 8
+   "name": "the colonial frontiers"
   },
   {
-   "name": "the mythic lands",
-   "dist": 9
+   "name": "the mythic lands"
   },
   {
-   "name": "the stars",
-   "dist": 10
+   "name": "the stars"
   }
  ],
  "leg_waves": 10,
- "penalty": {
-  "hunger": 0.4,
-  "morale_step": 0.05,
-  "morale_cap": 0.3,
-  "command_floor": 0.6,
-  "green": 0.7,
-  "fatigue": 0.1,
-  "fatigue_max": 3,
-  "dismounted": 0.8,
-  "fortify_hp": 1.15
- },
  "heal": 0.5,
+ "fortify_hp": 1.15,
  "camp_actions": {
   "press": {
    "name": "Press on",
-   "desc": "+10% cash and haul from the next wave. Fatigued companies stay fatigued."
+   "desc": "+10% cash and haul from the next wave."
   },
   "rest": {
    "name": "Rest",
-   "desc": "Sheltered companies shed their fatigue and heal 25% more. Eats an extra wave of food; the enemy gathers (+10% troops)."
-  },
-  "forage": {
-   "name": "Forage",
-   "desc": "+2 to 4 crates for the field reserve. 25% chance of an ambush (+15% enemy troops); morale drops if overused."
+   "desc": "The wounded heal 25% more. The enemy gathers (+10% troops)."
   },
   "improve": {
    "name": "Improve the settlement",
-   "desc": "Build a waystation (+1 route reach for this run), a palisade (fortified positions next wave) or shelters (+100 camp space)."
+   "desc": "Raise a palisade: fortified positions next wave."
   },
   "home": {
    "name": "Return home",
@@ -271,23 +241,9 @@
   }
  },
  "improve": {
-  "waystation": {
-   "cash": 6,
-   "reach": 1
-  },
   "palisade": {
    "cash": 4
-  },
-  "shelters": {
-   "cash": 5,
-   "camp": 100
   }
- },
- "forage": {
-  "min": 2,
-  "max": 4,
-  "ambush": 0.25,
-  "troops": 0.15
  },
  "rest": {
   "troops": 0.1,
@@ -306,6 +262,7 @@
  "leadership": {
   "xp_level": 100,
   "xp_growth": 1.25,
+  "large_army": 250,
   "deeds": {
    "logistics": 30,
    "tactics": 40,

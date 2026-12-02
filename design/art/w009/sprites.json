@@ -1,0 +1,73 @@
+{
+ "wave": 9,
+ "army": "Kingdom of Kush",
+ "source": "088cc448-Kingdom_of_Kush_Level_09.zip",
+ "sprites": [
+  {
+   "name": "kush_brawlers",
+   "unit": "Kush Brawlers",
+   "role": "Melee infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 22,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "kush_spearmen",
+   "unit": "Kush Spearmen",
+   "role": "Spear infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 23,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "nubian_archers",
+   "unit": "Nubian Archers",
+   "role": "Ranged infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 19,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "kush_war_drummers",
+   "unit": "Kush War Drummers",
+   "role": "Signal support",
+   "w": 16,
+   "h": 24,
+   "art_h": 23,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "chariots",
+   "unit": "Chariots",
+   "role": "Chariot",
+   "w": 64,
+   "h": 64,
+   "art_h": 44,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "levy_brawler",
+   "unit": "Levy Brawler",
+   "role": "Melee infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 16,
+   "views": [
+    "side"
+   ]
+  }
+ ]
+}

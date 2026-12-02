@@ -78,28 +78,16 @@ Boosters decide **which** troops you recruit; the village decides **how many** y
 - **Two economies.** In the run you spend Balatro-style **cash ($)** on boosters, rerolls and the grid. Each wave also
   adds to the expedition's **haul** of village **gold** and **materials**, banked when you get home: all of it if you
   return home (or win), half after a defeat.
-- **Every run founds a settlement camp** that draws food from the main village. As you conquer, the front moves across
-  the world in 10 legs (the Ice Age steppe ... the stars). Each leg is further from home, so the **supply route**
-  matters more: deliveries per wave are limited by the depot, the convoy (porters, plus a crate per free horse) and the
-  route's reach against its distance. Waystations and Roads extend the reach.
-- **Food is consumed:** one crate feeds 100 soldiers for a wave, and riders eat double. Each wave the farms fill the
-  granary, the route moves crates to the settlement's field reserve, and the army eats.
-- **The capacities:** village support (250 to start), tents (camp space, 250), the horse herd and route reach. The
-  planning panel shows the forecast, e.g. *Army 1,000 · needs 10/wave · farms +12 · route 6 · lasts 2 waves*, and
-  names the bottleneck. A booster's cards preview their effect before you keep them.
-- **Over-expansion is never blocked, but it hurts.** Each penalty shows in the pre-battle tally:
-  - hunger and low morale weaken the army;
-  - an army over village support fights with an overstretched command, and new companies arrive green;
-  - companies without tents grow **fatigued**;
-  - cavalry without horses fight dismounted;
-  - **the wounded only heal (half of a wave's losses) in tents with a fed army.** You choose who gets the tents.
-- **Break camp** once between waves: **Press on** (+10% cash and haul), **Rest** (clear fatigue, heal more, but eat an
-  extra wave and the enemy gathers), **Forage** (crates, with a risk of ambush), **Improve the settlement**
-  (a waystation, fortified positions or shelters, for cash) or **Return home**.
+- **The village doesn't limit the army.** There is no support cap, no food to run short of, and no tents or horses to
+  ration: field as big an army as your boosters give you. As you conquer, the front moves across the world in 10 legs
+  (the Ice Age steppe ... the stars), and each run's settlement camp only banks the haul home.
+- **Break camp** once between waves: **Press on** (+10% cash and haul), **Rest** (heal some of the fallen, but the
+  enemy gathers), **Improve the settlement** (a palisade, for cash) or **Return home**.
 
 ### Building the village for war
 
-The **Buildings** area's **Army infrastructure** section turns gold and materials into a bigger army for every future run:
+The **Buildings** area's **Army infrastructure** section still builds up the village (and its look), but it no longer
+gates the army; these effects apply to the village's own economy:
 
 | Building | Each level |
 |---|---|
@@ -116,12 +104,12 @@ upgrade: more fields, a busier muster yard, rows of tents, stables and horses, a
 a larger caravan.
 
 **Leadership:** deeds on expeditions earn the king leadership XP:
-- keeping a large army fully supplied;
+- keeping a large army in the field;
 - winning while outnumbered;
 - bringing companies through with few casualties;
 - long campaigns, foraging and resting.
 
-Each level is a point to spend in the King area on Logistics (e.g. 1,000 soldiers eat 9 crates, not 10), Tactics,
+Each level is a point to spend in the King area on Logistics, Tactics,
 Recovery or Fieldcraft.
 
 ### Your army: a deck of soldiers
@@ -184,10 +172,11 @@ sideways. Every screen re-lays itself out live when the window is resized or the
   visitors), **Heroes**, **King**, **Armoury**, **Upgrades**, **Records** (journal and Hall of Fame), **Collection**
   (binder and prestige) and **Settings**. A raid shows as a banner with Defend; a visitor or unspent leadership point
   puts a dot on its button. On phones the dock folds into two columns.
-- **Planning:** a top bar (wave, cash, army against support, food, morale, Fit, Menu); separate panel buttons on the right
+- **Planning:** a top bar (wave, cash, army size, Fit, Menu); separate panel buttons on the right
   edge (**Enemy, Unit, Styles, Supply, Board**), each opening its own panel (Enemy on the left, the rest on the right);
   and a bottom tray with the bench and an always-visible **Booster, Shop and START WAVE**. Phones start with the panels
-  closed so the field gets the screen; selecting a company opens Unit. Boosters, the shop, camp and the report are modals
+  closed so the field gets the screen; selecting a company opens Unit. In the shop, buying a booster spends all your
+  gold on as many of it as you can afford ("Buy x3 ($24)"), and they open one after another. Boosters, the shop, camp and the report are modals
   with a fixed footer, so their buttons never scroll away.
 - **Battle:** the king plate top left with Rally, Charge, Hold and Retreat under it; top centre the wave and flank
   counter over the **tug of war** (`scripts/deck/battle_tug.gd`): one wide bar the two armies push across, weighted
@@ -306,7 +295,7 @@ Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?dem
 ## Project layout
 
 ```
-data/economy.json       the army's economy: buildings, food, route legs, penalties, camp actions, leadership
+data/economy.json       the army's economy: buildings, route legs, camp actions, leadership
                         (written by tools/build_economy.py; rules in scripts/deck/supply.gd)
 data/deck/              factions.json (the 100 armies: 5 units each, 7 variants), recruits.json (your pool: soldiers,
                         styles and set bonuses, the shop, interest, selling), monsters.json (the Warband's stats),
@@ -381,7 +370,8 @@ smooth damping, wide for a big clash and pushing in on the last few. It plays sh
 entrance, a pull-back toward a flank as it lands, a slow turn round the field at the end. Middle-drag (two fingers on a
 phone) pans away freely; the view drifts back after a few seconds, or Recentre / F snaps it back. While planning,
 both panels start closed so the battlefield fills the screen (the Unit panel opens when you pick a company), the
-camera glides to frame the board large, and text, buttons and bench cards are bigger. Unscouted, a drifting fog bank hangs
+camera glides in close on your army (its plots and soldiers fill the view, a little room round them for the next
+placement) and pulls back to fit as the army grows (Fit shows the whole field), and text, buttons and bench cards are bigger. Unscouted, a drifting fog bank hangs
 over the enemy's half; scouted, their companies stand there in 3D with plates. Overlay plates, numbers, skulls and
 angels are sized for their own depth. Planning: right-drag or Q/E turns the view, the wheel zooms toward the cursor,
 middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C turn the view, the wheel zooms, middle-drag

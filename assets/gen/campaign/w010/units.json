@@ -1,0 +1,68 @@
+{
+ "wave": 10,
+ "units": [
+  {
+   "name": "spartan_brawlers",
+   "unit": "Spartan Brawlers",
+   "frame": 31,
+   "art_h": 19,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spartan_hoplites",
+   "unit": "Spartan Hoplites",
+   "frame": 29,
+   "art_h": 17,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "helot_skirmishers",
+   "unit": "Helot Skirmishers",
+   "frame": 28,
+   "art_h": 16,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spartan_war_drummers",
+   "unit": "Spartan War Drummers",
+   "frame": 36,
+   "art_h": 24,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spartan_champions",
+   "unit": "Spartan Champions",
+   "frame": 44,
+   "art_h": 32,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spartan_shield_captain",
+   "unit": "Spartan Shield Captain",
+   "frame": 30,
+   "art_h": 18,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "boss_leonidas",
+   "unit": "BOSS: Leonidas",
+   "frame": 60,
+   "art_h": 48,
+   "views": [
+    "side"
+   ]
+  }
+ ]
+}

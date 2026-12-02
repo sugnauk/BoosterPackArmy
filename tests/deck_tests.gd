@@ -601,6 +601,29 @@ func test_shop() -> void:
 	r.gold = 100
 	var pend := r.pending.size()
 	ok(r.buy(0) and r.pending.size() == pend + 1 and not r.buy(0), "buying a booster queues it; each sells once")
+	# buying spends all the cash on as many of that booster as it covers
+	r.shop[1]["sold"] = false
+	r.shop[1]["price"] = 8
+	r.gold = 27
+	pend = r.pending.size()
+	ok(r.buy_count(1) == 3, "$27 covers three $8 boosters")
+	ok(r.buy_all(1) == 3 and r.gold == 3 and r.pending.size() == pend + 3, "buy-all takes three for $24, leaving $3")
+	var same := true
+	for k in 3:
+		var q: Dictionary = r.pending[pend + k]
+		same = same and q["kind"] == r.shop[1]["kind"] and q["style"] == r.shop[1]["style"]
+	ok(same, "every bought copy is that booster")
+	ok(r.shop[1]["sold"] and r.buy_count(1) == 0 and r.buy_all(1) == 0, "the slot is sold after a buy-all")
+	r.shop[2]["sold"] = false
+	r.shop[2]["price"] = 8
+	r.gold = 7
+	ok(r.buy_count(2) == 0 and r.buy_all(2) == 0 and r.gold == 7 and not r.shop[2]["sold"], "can't buy-all without the gold for one")
+	r.gold = 8
+	r.state = "combat"
+	ok(r.buy_count(2) == 0 and r.buy_all(2) == 0, "no buying outside planning")
+	r.state = "plan"
+	ok(r.buy_all(2) == 1 and r.gold == 0, "exact cash buys exactly one")
+	r.gold = 100
 	var c1 := r.reroll_cost()
 	ok(r.reroll() and r.reroll_cost() == c1 + 1, "rerolls cost 1 more each time")
 	_put(r, "logistics_officer", Vector2i(6, 3))
@@ -701,86 +724,33 @@ func _army(n: int, seed_: int = 5) -> DeckRun:
 
 
 func test_supply() -> void:
-	# the user's worked example: 1,000 soldiers need 10 crates; farms make 12; the route delivers 6
-	var r := _army(1000)
-	var E := r.acct
-	E["levels"] = {"farms": 3, "granary": 1, "barracks": 3, "roads": 3}
-	E["food"] = 0
-	r.reserve = 8
-	var f := Supply.forecast(db, E, r)
-	ok(int(f["need"]) == 10 and int(f["produce"]) == 12 and int(f["moves"]) == 6, "1,000 soldiers need 10 crates; farms make 12; the route delivers 6")
-	ok(int(f["lasts"]) == 2, "the route covers 6 of 10, so an 8-crate field reserve lasts 2 waves (got %d)" % int(f["lasts"]))
-	ok(str(f["bottleneck"]) == "depot", "the forecast names the depot as the bottleneck")
-	# a big depot can't fix a farm shortage forever: the granary empties
-	var r2 := _army(1000)
-	r2.acct["levels"] = {"farms": 1, "granary": 3, "roads": 5}
-	r2.acct["food"] = 36
-	var hungry_at := -1
-	for w in 12:
-		var food := Supply.wave_food(db, r2.acct, r2)
-		if float(food["short"]) > 0.0:
-			hungry_at = w
-			break
-	ok(hungry_at > 0, "a big depot empties the granary when the farms can't keep up (hungry from wave %d)" % (hungry_at + 1))
-	# the route: distance grows leg by leg; reach turns it into deliveries
-	var r3 := _army(300)
-	r3.acct["levels"] = {"granary": 3, "roads": 1}
-	r3.acct["horses"] = 50
-	r3.wave = 51  # leg 6: 6 stages from home
-	var R := Supply.route(db, r3.acct, r3, 0)
-	ok(int(R["dist"]) == 6 and int(R["reach"]) == 3 and is_equal_approx(float(R["eff"]), 0.5), "a leg-6 settlement 6 stages out with reach 3 receives half")
-	r3.waystations = 1
-	ok(float(Supply.route(db, r3.acct, r3, 0)["eff"]) > 0.5, "a waystation raises the route's efficiency")
-	r3.shelters = 100
-	r3.fortified = true
-	r3.site_leg = 4
-	r3.state = "plan"
-	r3._pre_wave()
-	ok(r3.waystations == 1 and r3.shelters == 0 and not r3.fortified, "moving to a new leg keeps the waystations but not the palisade or shelters")
-	# over-expansion: never blocked, but underpowered
+	# the village no longer limits the army: no support cap, hunger, tents or horses to run short of
 	var r4 := _army(100)
 	var a0 := float(r4.resolve()["stacks"].values()[0]["atk"])
-	r4.stacks[0]["troops"] = 500  # over the starting 250 village support
+	r4.stacks[0]["troops"] = 5000
 	var R4: Dictionary = r4.resolve()["stacks"].values()[0]
-	var names: Array = []
-	for L in R4["log"]:
-		names.append(str(L.get("name", "")))
-	ok(names.has("Overstretched command") and float(R4["atk"]) < a0, "an army over village support fights with an overstretched command")
-	ok(r4.resolve()["tally"].any(func(t): return str(t.get("label", "")) == "Overstretched command"), "the penalty shows in the pre-battle tally")
-	r4.short = 0.5
-	r4.state = "combat"
-	var R5: Dictionary = r4.resolve()["stacks"].values()[0]
-	r4.state = "plan"
-	ok(R5["log"].any(func(L): return str(L.get("name", "")) == "Hunger"), "a hungry army is weakened")
-	# healing only in tents and only when fed; fatigue without tents
+	ok(is_equal_approx(float(R4["atk"]), a0) and not R4["log"].any(func(L): return str(L.get("k", "")) == "supply"), "a huge army fights at full strength: the village doesn't cap it")
+	var r9 := _blank(13)
+	var kn := _put(r9, "knight", Vector2i(2, 0))
+	r9.stack(kn)["troops"] = 100
+	r9.acct["horses"] = 0
+	var RK: Dictionary = r9.resolve()["stacks"][kn]
+	ok(not RK["log"].any(func(L): return str(L.get("name", "")) == "Too few horses"), "cavalry need no horses from the village")
+	# camp actions between waves
 	var r5 := _blank(7)
 	var a := _put(r5, "militia_spear", Vector2i(2, 0))
-	var b2 := _put(r5, "militia_archer", Vector2i(3, 0))
 	r5.stack(a)["troops"] = 200
-	r5.stack(b2)["troops"] = 200  # tents for 250: only the first company fits
 	r5.state = "combat"
-	r5.short = 0.0
-	var rep := r5.finish_wave({"stacks": {a: {"troops": 100, "lost": 100, "kills": 0, "stat": {"dmg": 0, "heal": 0}}, b2: {"troops": 100, "lost": 100, "kills": 0, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
-	ok(int(r5.stack(a)["troops"]) == 150 and int(r5.stack(b2)["troops"]) == 100, "the sheltered, fed company heals half its wounded; the unsheltered one doesn't")
-	ok(int(r5.stack(b2)["fatigue"]) == 1 and int(r5.stack(a)["fatigue"]) == 0, "companies without tents grow fatigued")
-	ok(int(rep["healed"]) == 50, "the report counts the healed")
-	r5.stack(b2)["shelter"] = true
-	r5.stack(a)["shelter"] = false
-	ok(Supply.sheltered(db, r5.acct, r5).has(b2), "you choose which companies get the tents")
-	r5.stack(b2)["fatigue"] = 2
+	r5.finish_wave({"stacks": {a: {"troops": 100, "lost": 100, "kills": 0, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
+	ok(r5.pending_camp, "a camp action is due after each wave")
+	var t0 := int(r5.stack(a)["troops"])
 	r5.camp_action("rest")
-	ok(int(r5.stack(b2)["fatigue"]) == 0 and r5.next_mult > 1.0, "resting clears the sheltered companies' fatigue, and the enemy gathers")
+	ok(int(r5.stack(a)["troops"]) > t0 and r5.next_mult > 1.0 and not r5.pending_camp, "resting heals some of the fallen, and the enemy gathers")
 	var r6 := _army(100, 9)
 	r6.state = "combat"
 	r6.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
-	ok(r6.pending_camp, "a camp action is due after each wave")
-	var res0 := r6.reserve
-	r6.camp_action("forage")
-	ok(r6.reserve > res0 and not r6.pending_camp, "foraging brings crates back to the settlement")
-	r6.state = "combat"
-	r6.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
 	var cash := r6.gold
-	ok(r6.camp_action("improve", "waystation").size() > 0 and r6.waystations == 1 and r6.gold < cash, "a waystation is paid for with run cash")
+	ok(r6.camp_action("improve", "palisade").size() > 0 and r6.fortified and r6.gold < cash, "a palisade is paid for with run cash")
 	# the two economies stay apart, and the haul banks at the end
 	var b := Progress.fresh()
 	var Eb := Supply.acct(db, b)
@@ -806,18 +776,6 @@ func test_supply() -> void:
 	Progress.finish_deck_run(db, b8, r8)
 	ok(int(b8["gold"]) == int(round(int(r8.haul["gold"]) * 0.5)), "a defeat banks only half the haul")
 	ok(out.has("bred"), "the stables breed horses after an expedition")
-	# horses: mounted companies need them and eat double
-	var r9 := _blank(13)
-	var kn := _put(r9, "knight", Vector2i(2, 0))
-	r9.stack(kn)["troops"] = 100
-	ok(Supply.need_for(db, r9.acct, 100, 100) == 2, "riders and their horses eat double rations")
-	r9.acct["horses"] = 0
-	var RK: Dictionary = r9.resolve()["stacks"][kn]
-	ok(RK["log"].any(func(L): return str(L.get("name", "")) == "Too few horses"), "cavalry without horses fight dismounted")
-	# leadership already shapes the numbers (Logistics rank 1: 1,000 soldiers eat 9)
-	var El := Supply.fresh(db)
-	El["lead"]["ranks"]["logistics"] = 1
-	ok(Supply.need_for(db, El, 1000, 0) == 9, "a logistics general feeds 1,000 soldiers with 9 crates")
 	# a 4-set whose bonus is growth (Cadets) resolves without being mistaken for a stat buff
 	var rc := _blank(14)
 	for k in 4:
@@ -830,10 +788,9 @@ func test_supply() -> void:
 	ok(Supply.spend_point(db, El2, "tactics") and Supply.rank(El2, "tactics") == 1 and not Supply.spend_point(db, El2, "tactics"), "points buy branch ranks")
 	var rl := _army(300, 15)
 	rl.state = "combat"
-	var rep2 := rl.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
-	ok((rep2["deeds"] as Array).has("logistics"), "a large, fully supplied army earns a logistics deed")
-	rl.camp_action("forage")
-	ok(int(rl.deeds.get("fieldcraft", 0)) >= 1, "foraging earns fieldcraft")
+	rl.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	rl.camp_action("rest")
+	ok(int(rl.deeds.get("fieldcraft", 0)) >= 1, "resting in the field earns fieldcraft")
 	var bl := Progress.fresh()
 	rl.acct = Supply.acct(db, bl)
 	var outl := Progress.finish_deck_run(db, bl, rl)

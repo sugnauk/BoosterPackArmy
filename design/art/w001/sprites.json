@@ -1,0 +1,48 @@
+{
+ "wave": 1,
+ "source": "supplied as separate native sprites (classic remake; the HD originals are in hd/)",
+ "sprites": [
+  {
+   "name": "club_warriors",
+   "unit": "Club Warriors",
+   "w": 16,
+   "h": 24,
+   "art_h": 19
+  },
+  {
+   "name": "spear_band",
+   "unit": "Neanderthal Spear Band",
+   "w": 16,
+   "h": 24,
+   "art_h": 22
+  },
+  {
+   "name": "hunters",
+   "unit": "Hunters",
+   "w": 16,
+   "h": 24,
+   "art_h": 13
+  },
+  {
+   "name": "shaman",
+   "unit": "Neanderthal Shaman",
+   "w": 16,
+   "h": 24,
+   "art_h": 17
+  },
+  {
+   "name": "cave_bear",
+   "unit": "Neanderthal Cave Bear",
+   "w": 64,
+   "h": 64,
+   "art_h": 48
+  },
+  {
+   "name": "tribal_drummer",
+   "unit": "Tribal Drummer",
+   "w": 16,
+   "h": 24,
+   "art_h": 19
+  }
+ ]
+}

@@ -17,6 +17,7 @@ var B: Dictionary
 var map: DeckMap
 var map_key := ""
 var map_key_fit := ""
+var _army_key := ""  # which plots hold companies, for refitting the planning camera when the army changes
 var sim: BattleSim
 var gen: GeneralCtl
 var render: UnitRender3D
@@ -241,6 +242,12 @@ func _ready() -> void:
 	rebuild()
 
 
+func _army_key_now() -> String:
+	var k: Array = run.board.place.keys()
+	k.sort()
+	return str(k)
+
+
 ## A board tile's rectangle on screen-world (foreshortened) coordinates, shrunk by `inset` pixels.
 func trect(tile: Vector2i, inset: float = 2.0) -> Rect2:
 	var c := map.post(tile)
@@ -317,6 +324,9 @@ func rebuild() -> void:
 		map_key_fit = map_key
 		_plan_snap = true
 		fit_plan_camera()
+	elif state == "plan" and _army_key != _army_key_now():
+		fit_plan_camera()  # the army changed shape: glide to frame it
+	_army_key = _army_key_now()
 	if state == "plan":
 		plots_layer.modulate.a = 1.0
 		plan_layer.modulate.a = 1.0
@@ -680,11 +690,34 @@ func fit_plan_camera(all := false) -> void:
 	var x0 := map.flank_x(true) - map.colw
 	var x1 := map.flank_x(false) + map.colw
 	if not all:
-		# the board fills the view: a row of the enemy's front, your plots, the king's spot
-		top = maxf(0.0, map.enemy_front - map.rowh * 1.6)
-		bottom = map.march_y + 18.0
-		x0 = map.col_x(map.c_min) - map.colw * 1.2
-		x1 = map.col_x(map.c_max) + map.colw * 1.2
+		# close on your army: the plots your companies stand on fill the view (a little room round them for the next
+		# placement); as the army grows the frame grows with it. No companies yet: the whole board
+		var R := Rect2()
+		var first := true
+		var tiles: Array = run.board.place.keys()
+		if tiles.is_empty():
+			tiles = run.board.tiles()
+		for tl in tiles:
+			var tr := trect(tl, 0.0)
+			R = tr if first else R.merge(tr)
+			first = false
+		# and where the soldiers actually stand (companies form up ahead of their plots)
+		if sim:
+			for i in range(1, sim.n):
+				if sim.team[i] == 0 and sim.alive[i] == 1:
+					R = R.expand(g(sim.pos[i]))
+		# room above for the standing sprites and their plates, a little at the sides and below
+		R = R.grow_individual(map.colw * 0.5, map.rowh * 1.1, map.colw * 0.5, map.rowh * 0.3)
+		# never closer than about three plots by two
+		var mn := Vector2(map.colw * 3.0, map.rowh * 2.0)
+		if R.size.x < mn.x:
+			R = R.grow_individual((mn.x - R.size.x) * 0.5, 0.0, (mn.x - R.size.x) * 0.5, 0.0)
+		if R.size.y < mn.y:
+			R = R.grow_individual(0.0, (mn.y - R.size.y) * 0.5, 0.0, (mn.y - R.size.y) * 0.5)
+		x0 = R.position.x
+		x1 = R.end.x
+		top = R.position.y
+		bottom = R.end.y
 	# solve the framing, then glide there (opening a panel or selecting shouldn't jolt the view)
 	var was := [cam.target, cam.dist, cam.pitch, cam.yaw]
 	cam.yaw = 0.0

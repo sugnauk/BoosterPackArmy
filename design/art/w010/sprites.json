@@ -1,0 +1,84 @@
+{
+ "wave": 10,
+ "army": "Spartan Army",
+ "source": "593b9834-Spartan_Army_Level_10.zip",
+ "sprites": [
+  {
+   "name": "spartan_brawlers",
+   "unit": "Spartan Brawlers",
+   "role": "Melee infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 19,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spartan_hoplites",
+   "unit": "Spartan Hoplites",
+   "role": "Spear infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 17,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "helot_skirmishers",
+   "unit": "Helot Skirmishers",
+   "role": "Skirmisher",
+   "w": 16,
+   "h": 24,
+   "art_h": 16,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spartan_war_drummers",
+   "unit": "Spartan War Drummers",
+   "role": "Signal support",
+   "w": 16,
+   "h": 24,
+   "art_h": 24,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spartan_champions",
+   "unit": "Spartan Champions",
+   "role": "Elite infantry",
+   "w": 24,
+   "h": 32,
+   "art_h": 32,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spartan_shield_captain",
+   "unit": "Spartan Shield Captain",
+   "role": "Command support",
+   "w": 16,
+   "h": 24,
+   "art_h": 18,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "boss_leonidas",
+   "unit": "BOSS: Leonidas",
+   "role": "Featured boss",
+   "w": 48,
+   "h": 48,
+   "art_h": 48,
+   "views": [
+    "side"
+   ]
+  }
+ ]
+}

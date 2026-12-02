@@ -88,6 +88,7 @@ var cls_name: Array[String] = []
 var free_list: Array[int] = []
 var sheets: Array[String] = []
 var sheet_size: Array[int] = []
+var sheet_world: Array[float] = []  # how big a frame stands in the world (sim px); HD sprites pack 2 pixels per sim px
 var mtypes: Array[String] = []
 var boss_info := {}
 var blast := {}
@@ -210,11 +211,12 @@ func _init(db_: DataDB, map: Dictionary, seed_: int = 1) -> void:
 
 
 # ------------------------------------------------------------------ setup
-func sheet_index(path: String, size: int) -> int:
+func sheet_index(path: String, size: int, world := -1.0) -> int:
 	var k := sheets.find(path)
 	if k < 0:
 		sheets.append(path)
 		sheet_size.append(size)
+		sheet_world.append(world if world > 0.0 else float(size))
 		k = sheets.size() - 1
 	return k
 

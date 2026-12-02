@@ -1,0 +1,55 @@
+{
+ "wave": 3,
+ "source": "supplied as separate native sprites",
+ "sprites": [
+  {
+   "name": "shieldbearers",
+   "unit": "Trojan Shieldbearers",
+   "w": 16,
+   "h": 24,
+   "art_h": 21
+  },
+  {
+   "name": "spearmen",
+   "unit": "Trojan Spearmen",
+   "w": 16,
+   "h": 24,
+   "art_h": 14
+  },
+  {
+   "name": "archers",
+   "unit": "Trojan Archers",
+   "w": 16,
+   "h": 24,
+   "art_h": 16
+  },
+  {
+   "name": "signalers",
+   "unit": "Trojan Signalers",
+   "w": 16,
+   "h": 24,
+   "art_h": 24
+  },
+  {
+   "name": "chariots",
+   "unit": "Trojan Chariots",
+   "w": 64,
+   "h": 64,
+   "art_h": 38
+  },
+  {
+   "name": "royal_guard",
+   "unit": "Trojan Royal Guard",
+   "w": 24,
+   "h": 32,
+   "art_h": 31
+  },
+  {
+   "name": "boss_hector",
+   "unit": "BOSS: Hector",
+   "w": 48,
+   "h": 48,
+   "art_h": 48
+  }
+ ]
+}

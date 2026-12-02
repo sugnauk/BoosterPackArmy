@@ -1,0 +1,48 @@
+{
+ "wave": 6,
+ "source": "supplied as separate native sprites",
+ "sprites": [
+  {
+   "name": "brawlers",
+   "unit": "Egyptian Brawlers",
+   "w": 16,
+   "h": 24,
+   "art_h": 24
+  },
+  {
+   "name": "spearmen",
+   "unit": "Egyptian Spearmen",
+   "w": 16,
+   "h": 24,
+   "art_h": 24
+  },
+  {
+   "name": "archers",
+   "unit": "Archers",
+   "w": 16,
+   "h": 24,
+   "art_h": 16
+  },
+  {
+   "name": "war_drummers",
+   "unit": "Egyptian War Drummers",
+   "w": 16,
+   "h": 24,
+   "art_h": 23
+  },
+  {
+   "name": "chariots",
+   "unit": "Chariots",
+   "w": 64,
+   "h": 64,
+   "art_h": 42
+  },
+  {
+   "name": "levy_spearman",
+   "unit": "Levy Spearman",
+   "w": 16,
+   "h": 24,
+   "art_h": 15
+  }
+ ]
+}

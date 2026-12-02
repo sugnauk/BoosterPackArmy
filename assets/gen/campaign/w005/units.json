@@ -1,0 +1,68 @@
+{
+ "wave": 5,
+ "units": [
+  {
+   "name": "swordsmen",
+   "unit": "Achaean Swordsmen",
+   "frame": 32,
+   "art_h": 20,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "myrmidon_spearmen",
+   "unit": "Myrmidon Spearmen",
+   "frame": 28,
+   "art_h": 16,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "archers",
+   "unit": "Achaean Archers",
+   "frame": 28,
+   "art_h": 16,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "standard_bearer",
+   "unit": "War Standard Bearer",
+   "frame": 32,
+   "art_h": 20,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "myrmidon_champions",
+   "unit": "Myrmidon Champions",
+   "frame": 40,
+   "art_h": 28,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "chariot_guard",
+   "unit": "Greek Chariot Guard",
+   "frame": 76,
+   "art_h": 41,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "boss_achilles",
+   "unit": "BOSS: Achilles",
+   "frame": 60,
+   "art_h": 44,
+   "views": [
+    "side"
+   ]
+  }
+ ]
+}

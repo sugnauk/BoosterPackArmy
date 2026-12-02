@@ -89,7 +89,7 @@ func _ready() -> void:
 	check(ds.run.scouted and ds.field.enemy_comp_info.size() > 0, "a scout reveals the enemy formation")
 	# the styles panel and the shop
 	check(ds.army_lbl.text.find("Cash next wave") >= 0, "the panel shows next wave's cash")
-	check(ds.supply_lbl.text.find("FOOD") >= 0 and (ds.hud["m_support"][0] as Label).text.find("/") >= 0, "the supply panel shows food (consumed) and capacity meters")
+	check(ds.supply_lbl.text != "" and not ds.hud.has("m_support") and not ds.hud.has("food"), "the camp panel shows the settlement and army, with no village caps on it")
 	# the layout: every key control on screen, START WAVE in reach without scrolling
 	var vr := ds.get_viewport_rect()
 	var on_screen := true
@@ -102,13 +102,20 @@ func _ready() -> void:
 	# the 3D battlefield: a board tile seen on screen picks back to the same tile, and sits inside the free view
 	var F := ds.field
 	var picks_ok := true
-	var tiles: Array = ds.run.board.tiles()
+	# the planning camera frames your army (its plots), or the whole board while it is empty
+	var tiles: Array = ds.run.board.place.keys()
+	if tiles.is_empty():
+		tiles = ds.run.board.tiles()
 	for t in [tiles[0], tiles[tiles.size() / 2], tiles[-1]]:
 		var sp := F.cam.screen_of(F.map.post(t))
 		if F.map.tile_at(F.cam.ground_at(sp)) != t or not F.view_rect.grow(4.0).has_point(sp):
 			picks_ok = false
 			printerr("  pick mismatch: ", t, " -> ", sp, " -> ", F.map.tile_at(F.cam.ground_at(sp)), " view ", F.view_rect)
 	check(picks_ok, "3D picking: a tile on screen maps back to that tile, inside the planning view")
+	var dist_army := F.cam.dist
+	F.fit_plan_camera(true)
+	check(F.cam.dist > dist_army, "the planning camera closes on the army (Fit shows the whole field)")
+	F.fit_plan_camera()
 	check(F.world3d != null and F.ground_vp.size.x > 0, "the battlefield is a 3D scene with a painted ground")
 	ds._toggle_panel("supply")
 	await frames(1)
@@ -127,16 +134,26 @@ func _ready() -> void:
 	ds._open_shop()
 	await frames(2)
 	var pend := ds.run.pending.size()
+	var price0 := int(ds.run.shop[0]["price"])
+	var want := 50 / price0
+	check(want >= 2, "$50 covers several boosters")
+	var tile_txt := _all_text(ds.overlay)
+	check(tile_txt.contains("Buy x%d ($%d)" % [want, want * price0]), "the shop tile says how many it buys and the total")
 	ds._buy(0)
 	await frames(2)
 	check(ds.run.shop[0]["sold"] and not ds.run.pack.is_empty(), "buying a booster opens it")
-	var views2: Array = (ds.overlay as PackOpening).views
-	for i in views2.size():
-		ds._card_tap(views2, i)
-	ds._card_tap(views2, 0)
-	ds._finish_pack(views2)
-	await frames(2)
-	check(ds.overlay != null and ds.overlay.get_meta("v").get_child_count() > 0, "after the bought booster, the shop comes back")
+	check(ds.run.gold == 50 - want * price0 and ds.run.pending.size() == pend + want - 1, "buying spends all the cash on as many as it covers")
+	var opened := 0
+	while ds.overlay is PackOpening and opened < 20:
+		var views2: Array = (ds.overlay as PackOpening).views
+		for i in views2.size():
+			ds._card_tap(views2, i)
+		ds._card_tap(views2, 0)
+		ds._finish_pack(views2)
+		opened += 1
+		await frames(2)
+	check(opened == pend + want and ds.run.pending.is_empty(), "every bought booster opens, one after another")
+	check(ds.overlay != null and ds.overlay.get_meta("v").get_child_count() > 0, "after the bought boosters, the shop comes back")
 	ds._leave_shop()
 	await frames(2)
 	for s in ds.run.stacks:
@@ -193,7 +210,7 @@ func _ready() -> void:
 	ds._leave_shop()
 	await frames(2)
 	check(ds.overlay != null and ds.run.pending_camp, "breaking camp comes after the shop")
-	ds._camp("forage")
+	ds._camp("press")
 	await frames(2)
 	check(not ds.run.pending_camp, "the chosen camp action is applied")
 	# finish the run quickly with the rules, then end through the screen
@@ -238,3 +255,17 @@ func _ready() -> void:
 	printerr("deck flow: %d failures" % failures)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://deck_flow_profile.json"))
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## Every Label and Button text under n, joined (to check what the screen says).
+func _all_text(n: Node) -> String:
+	if n == null:
+		return ""
+	var t := ""
+	if n is Label:
+		t += (n as Label).text + "\n"
+	elif n is Button:
+		t += (n as Button).text + "\n"
+	for c in n.get_children():
+		t += _all_text(c)
+	return t

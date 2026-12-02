@@ -1,0 +1,111 @@
+{
+ "size": [
+  84,
+  128
+ ],
+ "strip": 11,
+ "packs": {
+  "age_1": {
+   "name": "Ancient Legends",
+   "foil": "ochre",
+   "scene": "cave",
+   "kind": "era",
+   "age": 1,
+   "hero": [
+    1,
+    "cave_bear"
+   ]
+  },
+  "boss_3": {
+   "name": "Hector's Pack",
+   "foil": "red",
+   "scene": "fire",
+   "kind": "boss",
+   "wave": 3,
+   "hero": [
+    3,
+    "boss_hector"
+   ]
+  },
+  "boss_5": {
+   "name": "Achilles' Pack",
+   "foil": "blue",
+   "scene": "day",
+   "kind": "boss",
+   "wave": 5,
+   "hero": [
+    5,
+    "boss_achilles"
+   ]
+  },
+  "boss_7": {
+   "name": "Sun Tzu's Pack",
+   "foil": "teal",
+   "scene": "dusk",
+   "kind": "boss",
+   "wave": 7,
+   "hero": [
+    7,
+    "boss_sun_tzu"
+   ]
+  },
+  "boss_10": {
+   "name": "Leonidas' Pack",
+   "foil": "bronze",
+   "scene": "fire",
+   "kind": "boss",
+   "wave": 10,
+   "hero": [
+    10,
+    "boss_leonidas"
+   ]
+  }
+ },
+ "ages": [
+  {
+   "name": "I \u00b7 Ancient Legends",
+   "first": 1,
+   "last": 12
+  },
+  {
+   "name": "II \u00b7 Classical Empires",
+   "first": 13,
+   "last": 24
+  },
+  {
+   "name": "III \u00b7 The Age of Legends",
+   "first": 25,
+   "last": 35
+  },
+  {
+   "name": "IV \u00b7 Medieval Warfare",
+   "first": 36,
+   "last": 46
+  },
+  {
+   "name": "V \u00b7 Exploration and Gunpowder",
+   "first": 47,
+   "last": 57
+  },
+  {
+   "name": "VI \u00b7 Revolution and Empire",
+   "first": 58,
+   "last": 68
+  },
+  {
+   "name": "VII \u00b7 The World Wars",
+   "first": 69,
+   "last": 79
+  },
+  {
+   "name": "VIII \u00b7 Cold War and Modern",
+   "first": 80,
+   "last": 90
+  },
+  {
+   "name": "IX \u00b7 The Far Future",
+   "first": 91,
+   "last": 100
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "wave": 1,
+ "units": [
+  {
+   "name": "club_warriors",
+   "unit": "Club Warriors",
+   "frame": 31,
+   "art_h": 19,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spear_band",
+   "unit": "Neanderthal Spear Band",
+   "frame": 34,
+   "art_h": 22,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "hunters",
+   "unit": "Hunters",
+   "frame": 28,
+   "art_h": 13,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "shaman",
+   "unit": "Neanderthal Shaman",
+   "frame": 29,
+   "art_h": 17,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "cave_bear",
+   "unit": "Neanderthal Cave Bear",
+   "frame": 76,
+   "art_h": 48,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "tribal_drummer",
+   "unit": "Tribal Drummer",
+   "frame": 31,
+   "art_h": 19,
+   "views": [
+    "side"
+   ]
+  }
+ ]
+}

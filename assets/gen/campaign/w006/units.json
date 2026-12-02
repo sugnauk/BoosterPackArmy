@@ -1,0 +1,59 @@
+{
+ "wave": 6,
+ "units": [
+  {
+   "name": "brawlers",
+   "unit": "Egyptian Brawlers",
+   "frame": 36,
+   "art_h": 24,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spearmen",
+   "unit": "Egyptian Spearmen",
+   "frame": 36,
+   "art_h": 24,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "archers",
+   "unit": "Archers",
+   "frame": 28,
+   "art_h": 16,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "war_drummers",
+   "unit": "Egyptian War Drummers",
+   "frame": 35,
+   "art_h": 23,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "chariots",
+   "unit": "Chariots",
+   "frame": 76,
+   "art_h": 42,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "levy_spearman",
+   "unit": "Levy Spearman",
+   "frame": 28,
+   "art_h": 15,
+   "views": [
+    "side"
+   ]
+  }
+ ]
+}
