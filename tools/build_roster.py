@@ -432,6 +432,10 @@ run = {
   "spawn_time": 26.0, "groups": 6, "timeout": 150.0,
   "lane_w": 24, "row_h": 20, "field_px": 520, "margin_cols": 6,
   "boss_hp": 1400, "boss_dmg": 34, "boss_speed": 34, "boss_leak": 3, "king_hp": 1.0,
+  # the king on the deck battlefield is a chess king: slow, a short sidestep instead of a dash, steady melee without
+  # burst (no crits, a modest charged blow); he decides the last few fights and the early waves, not the whole battle
+  "king": {"dmg": 0.5, "charged": 0.4, "crit": 0.0, "swing": 1.3, "speed": 0.72,
+           "dodge_speed": 0.5, "dodge_time": 0.8, "dodge_cd": 2.6, "reach": 0.9, "arc": 0.85},
   # the stand-off: two lines face each other (yours at the bottom); fast units on the outer quarter of a line flank
   # round its end and hit from the side or rear; everyone is aggressive, and after hunt_t everything hunts everything
   "flankers": ["mounted", "chariot", "camel", "cat", "raptor", "jackal", "hound", "flyer", "dragon", "drone"],

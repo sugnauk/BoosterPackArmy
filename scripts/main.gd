@@ -206,6 +206,12 @@ func _demo(q: String) -> void:
 			ds.field.autopilot = true
 			ds._start_wave()
 			ds._tally_done()
+		# layout previews report the frame rate to the browser console (for performance checks)
+		var tm := Timer.new()
+		tm.wait_time = 2.0
+		tm.autostart = true
+		tm.timeout.connect(func(): print("demo FPS %d" % Engine.get_frames_per_second()))
+		add_child(tm)
 		return
 	if q.contains("demo=pack"):
 		# the deck booster opening, with an Epic and a Mythic inside so every celebration shows

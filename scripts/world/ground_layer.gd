@@ -6,6 +6,7 @@ extends RefCounted
 ## (x * 16, y * 12).
 
 const CELL := Vector2(16, 12)
+var cell := CELL  # 16x16 for a top-down ground (the 3D battlefield)
 
 var x0 := 0
 var y0 := 0
@@ -16,7 +17,8 @@ var data := PackedByteArray()
 static var _meta: Dictionary = {}
 
 
-func _init(x0_: int, y0_: int, w_: int, h_: int, fill := 0) -> void:
+func _init(x0_: int, y0_: int, w_: int, h_: int, fill := 0, cell_ := CELL) -> void:
+	cell = cell_
 	x0 = x0_
 	y0 = y0_
 	w = w_
@@ -45,15 +47,16 @@ func build(seed_ := 0) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = ImageTexture.create_from_image(img)
 	s.centered = false
-	s.scale = CELL
-	s.position = Vector2(x0, y0) * CELL
+	s.scale = cell
+	s.position = Vector2(x0, y0) * cell
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/ground.gdshader")
 	mat.set_shader_parameter("idx", s.texture)
 	mat.set_shader_parameter("swatches", UIKit.tex("res://assets/gen/ground/swatches.png"))
 	mat.set_shader_parameter("decals", UIKit.tex("res://assets/gen/ground/decals.png"))
-	mat.set_shader_parameter("map_px", Vector2(w, h) * CELL)
+	mat.set_shader_parameter("map_px", Vector2(w, h) * cell)
+	mat.set_shader_parameter("cell_px", cell)
 	mat.set_shader_parameter("cells", Vector2(w, h))
 	mat.set_shader_parameter("seed", float(seed_ % 997))
 	var dens := PackedFloat32Array()

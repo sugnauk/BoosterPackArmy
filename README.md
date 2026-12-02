@@ -30,7 +30,7 @@ prehistoric tribes and beasts, the myths, the far future). **Every 5th wave** th
 Beat wave 100 and the run is won, then it carries on into **Endless**: every wave a random mix of armies, a little
 stronger each time. Each wave:
 
-1. **Open your free booster and keep up to 2 of its 4 cards.** Opening is a show: the pack floats in under god-rays (and strains, leaking light at the seam, when something big is inside); drag across its top to tear it; the cards slide out into a fan with their backs glowing in their rarity colour; flip each one for a celebration that grows with rarity (Epic and Legendary get rays, a banner and a shake; Mythic and Secret must be **held** to reveal, then burst); the keepers fly to your bench and the rest burn away. **Fast** speeds it up, and Reduced flashes tones it down. Then visit the **shop**, which sells boosters only: Attack,
+1. **Open your free booster and keep up to 2 of its 4 cards.** Opening is a show: the pack floats in under god-rays (and strains, leaking light at the seam, when something big is inside); drag across its top to tear it; the cards slide out into a fan with their backs glowing in their rarity colour; flip each one for a celebration that grows with rarity (Epic and Legendary get rays, a banner and a shake; Mythic and Secret must be **held** to reveal, then burst); the keepers fly to your bench and the rest burn away. **Fast** speeds it up, and Reduced flashes tones it down. Keeping fewer cards than you may asks first (switch that off in the prompt or in Settings). Then visit the **shop**, which sells boosters only: Attack,
    Support, Economy, Style (every card from one style), Elite (Rare+) and, late on, Mythic. Three are on offer each
    round; rerolling costs 2 gold, +1 each time. Bosses drop a premium booster (Rare or better). You can sell a stack for
    gold.
@@ -51,6 +51,10 @@ stronger each time. Each wave:
    side do 1.4x and from the rear 1.8x** (and shake morale), and the enemy's fast units do the same to you. After 45
    seconds everyone hunts the nearest foe. You play the king in real time. Bosses lead from the rear, charging through
    your line or dropping a barrage on telegraphed plots.
+   **You are the king, and only his fall ends the run.** He is a chess king: slow, a short sidestep rather than a dash,
+   steady melee without burst; he tips the last few fights and the early waves. If your whole army falls he fights on
+   alone, and a king who survives rebuilds from his cash. Every battalion (yours and theirs) carries a plate: its
+   category, troops left and an HP bar whose white ghost shows the damage it just took.
    **Every death is felt.** Your soldiers are knocked back and topple, bleed in the colour you chose in the King
    creator (enemies bleed red, or blue if yours is too close to red), and a small angel rises from each one; the bodies
    stay on the field for the wave, the troop count blinks and the screen's edge reddens when many fall at once, and a
@@ -135,7 +139,7 @@ toughen, Undead rise, Constructs regenerate, Pirates plunder gold). The planning
 wave's income. **Gold:** a clear pays 5 (more every 10 waves and on bosses) plus **interest**, +1 per 10 gold held, up to
 3, so saving pays. Gold buys boosters, rerolls and board expansions.
 
-The run ends when the **king falls** or **your whole army is wiped out** (or you abandon it, or return home).
+The run ends when the **king falls** (or you abandon it, or return home); losing your whole army does not end it.
 
 **Difficulty.** Enemy armies grow to roughly match a well-run army: about 60 at wave 1, 300 by wave 6 and 600 by
 wave 12. That's past what a fresh village can support (250), so your first expedition shows you what to build. In the
@@ -342,7 +346,23 @@ haven't been measured yet. The browser screenshots in development came from head
 
 ## Look and sound
 
-The map and village use a **low 3/4 camera**: the ground is drawn at 75% height (foreshortened 16×12 tiles, so pixels stay
+**The battlefield is HD-2D, in real 3D** (`scripts/deck/deck_field.gd`): a perspective camera (`battle_camera.gd`)
+looks down on a valley floor that rises into hills; soldiers, tents and trees are pixel sprites standing as billboards
+(`unit_render_3d.gd`, `shaders/unit_billboard.gdshader`) that cast sun shadows, and bodies lie flat where they fell. Flat
+things (the painted terrain, stains, plots, planning arrows, rings) draw top-down into a texture laid on the 3D ground
+(`shaders/ground3d.gdshader`); numbers, skulls, angels, projectiles and squad banners draw over the scene. A sun by time
+of day, torches at dusk and night, depth haze and a tilt-shift blur finish it. In battle the 3D renders into a small
+viewport (about 360 rows) shown with hard pixel edges, so the scene stays chunky pixel art at any screen size; planning
+renders at full resolution so the board stays crisp. Each wave opens on an establishing shot over the enemy line, with
+wooded ridges and far mountains on the horizon, then sweeps down to the king; the fight camera is low (about 29
+degrees) and frames the battle: wide for a big clash, close for the last few. Unscouted, a drifting fog bank hangs
+over the enemy's half; scouted, their companies stand there in 3D with plates. Overlay plates, numbers, skulls and
+angels are sized for their own depth. Planning: right-drag or Q/E turns the view, the wheel zooms toward the cursor,
+middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C or a middle-drag turn the view, the wheel
+zooms, and WASD stays relative to the camera. Low effects renders the fight coarser without shadows; on a slow
+device shadows and glow switch off by themselves.
+
+The village and raids use a **low 3/4 camera**: the ground is drawn at 75% height (foreshortened 16×12 tiles, so pixels stay
 crisp) while soldiers, trees and buildings stand upright with soft contact shadows. Light pools and fog lie flat on the ground,
 fog drifts in horizontal banks, and the top of the screen fades into a horizon haze, so the 2D world reads as a 3D stage.
 

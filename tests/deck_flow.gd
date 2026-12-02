@@ -52,6 +52,9 @@ func _ready() -> void:
 	var v: Control = po
 	var views: Array = po.views
 	check(views.size() == 4, "four cards in the booster")
+	po.finish()
+	check(po.has_node("Confirm") and po.state == "reveal", "keeping fewer cards than allowed asks first")
+	po.get_node("Confirm").free()
 	for i in 4:
 		ds._card_tap(views, i)
 	var up := 0
@@ -96,6 +99,17 @@ func _ready() -> void:
 			on_screen = false
 			printerr("  off screen or missing: ", nm, " ", c.get_global_rect() if c else "", " in ", vr)
 	check(on_screen, "START WAVE, Booster, Shop, Menu and the panel buttons are all on screen")
+	# the 3D battlefield: a board tile seen on screen picks back to the same tile, and sits inside the free view
+	var F := ds.field
+	var picks_ok := true
+	var tiles: Array = ds.run.board.tiles()
+	for t in [tiles[0], tiles[tiles.size() / 2], tiles[-1]]:
+		var sp := F.cam.screen_of(F.map.post(t))
+		if F.map.tile_at(F.cam.ground_at(sp)) != t or not F.view_rect.grow(4.0).has_point(sp):
+			picks_ok = false
+			printerr("  pick mismatch: ", t, " -> ", sp, " -> ", F.map.tile_at(F.cam.ground_at(sp)), " view ", F.view_rect)
+	check(picks_ok, "3D picking: a tile on screen maps back to that tile, inside the planning view")
+	check(F.world3d != null and F.ground_vp.size.x > 0, "the battlefield is a 3D scene with a painted ground")
 	ds._toggle_panel("supply")
 	await frames(1)
 	check(ds.right_panel == "supply" and ds.right_sections["supply"].visible and not ds.right_sections["company"].visible, "each panel button opens its own panel")
@@ -144,6 +158,10 @@ func _ready() -> void:
 	check(ds.field.plots_layer.modulate.a < 0.5, "the grid disappears when the fight starts")
 	check(ds.run.state == "combat" and ds.field.state != "plan", "the wave starts on the battlefield")
 	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
+	var Kt: Dictionary = Data.deck_run["battle"]["king"]
+	check(is_equal_approx(ds.field.gen.dmg_mult, float(Kt["dmg"])) or ds.field.gen.dmg_mult < 1.0, "the king hits softly: a melee leader, not a hero")
+	check(float(ds.field.gen.G["dodge_cd"]) >= 2.0 and ds.field.sim.speed[0] < float(Data.act["general"]["speed"]), "the king is slow and his step is short")
+	check(ds.field._battalions().size() > 0, "every battalion gets a plate (troops and HP)")
 	var guard := 0
 	while ds.overlay == null and guard < 20000:
 		guard += 1

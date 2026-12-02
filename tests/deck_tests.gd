@@ -877,12 +877,17 @@ func test_standoff() -> void:
 	rs.state = "combat"
 	rs.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
 	ok(not rs.scouted, "the fog returns for the next wave")
-	# last army standing: a wiped army ends the run; there is no camp damage
+	# a wiped army is reported, but only the king's fall ends the run (he rebuilds from his cash); no camp damage
 	var ra := _army(50, 23)
 	ra.state = "combat"
 	var sid: int = ra.stacks[0]["sid"]
 	var rep := ra.finish_wave({"stacks": {sid: {"troops": 0, "lost": 50, "kills": 0, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
-	ok(ra.state == "over" and rep["army_lost"], "your army wiped out ends the run")
+	ok(ra.state != "over" and rep["army_lost"], "a king who outlives his army keeps the run going")
+	var rk := _army(50, 25)
+	rk.state = "combat"
+	var sid2: int = rk.stacks[0]["sid"]
+	rk.finish_wave({"stacks": {sid2: {"troops": 30, "lost": 20, "kills": 0, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": true})
+	ok(rk.state == "over", "the king's fall ends the run")
 	var rh := DeckRun.new(db, 24)
 	rh.apply_origin("holy")
 	ok(rh.origin_heal > 0.0, "the Holy See heals the wounded more")

@@ -955,7 +955,8 @@ func finish_wave(out) -> Dictionary:
 	var report := {"wave": wave, "army": W["army"], "boss": W["boss"], "camp_dmg": camp_hit, "lost": lost, "stacks": res, "gold": 0, "king_dead": king_dead,
 		"healed": healed, "food": last_food.duplicate(), "unsheltered": stacks.size() - shel.size()}
 	report["army_lost"] = army_lost
-	if camp <= 0 or king_dead or army_lost:
+	# the run ends only when the king falls (or the camp is razed); a king who outlives his army rebuilds it
+	if camp <= 0 or king_dead:
 		camp = maxi(0, camp)
 		state = "over"  # won_run stays true if the campaign was already won (a fall in Endless)
 		history.append(report)

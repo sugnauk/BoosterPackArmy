@@ -633,11 +633,12 @@ func _tab_prestige() -> void:
 func _tab_settings() -> void:
 	_h("Settings")
 	var S: Dictionary = Game.p["settings"]
-	for pair in [["auto_attack", "Auto-attack (your general swings at nearby monsters)"], ["music", "Music"], ["sfx", "Sound effects"], ["haptics", "Vibration"], ["low_fx", "Low effects (no dynamic lights)"], ["reduced_flashes", "Reduced flashes"]]:
+	for pair in [["auto_attack", "Auto-attack (your general swings at nearby monsters)"], ["music", "Music"], ["sfx", "Sound effects"], ["haptics", "Vibration"], ["low_fx", "Low effects (no dynamic lights)"], ["reduced_flashes", "Reduced flashes"], ["pack_warn", "Ask before keeping fewer booster cards than allowed"]]:
 		var key: String = pair[0]
-		var on: bool = bool(S.get(key, false))
+		var dflt := key == "pack_warn"  # on unless switched off
+		var on: bool = bool(S.get(key, dflt))
 		var tog := func() -> void:
-			S[key] = not bool(S.get(key, false))
+			S[key] = not bool(S.get(key, dflt))
 			Sound.refresh_music()
 			_save_refresh()
 		_row("%s: %s" % [pair[1], "on" if on else "off"], UIKit.INK, [UIKit.button("Toggle", tog, 15, Vector2(110, 44))])

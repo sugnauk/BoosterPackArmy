@@ -9,6 +9,7 @@ uniform sampler2D swatches : filter_nearest, repeat_disable;
 uniform sampler2D decals : filter_nearest, repeat_disable;
 uniform vec2 map_px = vec2(256.0, 192.0);
 uniform vec2 cells = vec2(16.0, 16.0);
+uniform vec2 cell_px = vec2(16.0, 12.0);
 uniform vec2 swatch = vec2(64.0, 48.0);
 uniform vec2 decal = vec2(12.0, 10.0);
 uniform float dens[16];
@@ -30,7 +31,7 @@ float vnoise(vec2 p) {
 }
 
 int ter_at(vec2 q) {
-	ivec2 c = ivec2(clamp(floor(q / vec2(16.0, 12.0)), vec2(0.0), cells - 1.0));
+	ivec2 c = ivec2(clamp(floor(q / cell_px), vec2(0.0), cells - 1.0));
 	return int(texelFetch(idx, c, 0).r * 255.0 + 0.5);
 }
 
