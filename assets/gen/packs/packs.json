@@ -48,6 +48,17 @@
     7,
     "boss_sun_tzu"
    ]
+  },
+  "boss_10": {
+   "name": "Leonidas' Pack",
+   "foil": "bronze",
+   "scene": "fire",
+   "kind": "boss",
+   "wave": 10,
+   "hero": [
+    10,
+    "boss_leonidas"
+   ]
   }
  },
  "ages": [

@@ -59,6 +59,7 @@ PACKS = {
     "boss_3": {"name": "Hector's Pack", "foil": "red", "scene": "fire", "hero": (3, "boss_hector"), "kind": "boss", "wave": 3},
     "boss_5": {"name": "Achilles' Pack", "foil": "blue", "scene": "day", "hero": (5, "boss_achilles"), "kind": "boss", "wave": 5},
     "boss_7": {"name": "Sun Tzu's Pack", "foil": "teal", "scene": "dusk", "hero": (7, "boss_sun_tzu"), "kind": "boss", "wave": 7},
+    "boss_10": {"name": "Leonidas' Pack", "foil": "bronze", "scene": "fire", "hero": (10, "boss_leonidas"), "kind": "boss", "wave": 10},
 }
 
 

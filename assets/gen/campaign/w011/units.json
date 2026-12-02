@@ -1,0 +1,59 @@
+{
+ "wave": 11,
+ "units": [
+  {
+   "name": "neo_babylonian_brawlers",
+   "unit": "Neo-Babylonian Brawlers",
+   "frame": 33,
+   "art_h": 21,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spearmen",
+   "unit": "Spearmen",
+   "frame": 36,
+   "art_h": 24,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "archers",
+   "unit": "Archers",
+   "frame": 32,
+   "art_h": 20,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "neo_babylonian_war_drummers",
+   "unit": "Neo-Babylonian War Drummers",
+   "frame": 34,
+   "art_h": 22,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "neo_babylonian_champions",
+   "unit": "Neo-Babylonian Champions",
+   "frame": 44,
+   "art_h": 32,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "levy_archer",
+   "unit": "Levy Archer",
+   "frame": 28,
+   "art_h": 15,
+   "views": [
+    "side"
+   ]
+  }
+ ]
+}

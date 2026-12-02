@@ -1,0 +1,73 @@
+{
+ "wave": 11,
+ "army": "Neo-Babylonian Empire",
+ "source": "b5cfa688-Neo_Babylonian_Empire_Level_11.zip",
+ "sprites": [
+  {
+   "name": "neo_babylonian_brawlers",
+   "unit": "Neo-Babylonian Brawlers",
+   "role": "Melee infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 21,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "spearmen",
+   "unit": "Spearmen",
+   "role": "Spear infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 24,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "archers",
+   "unit": "Archers",
+   "role": "Ranged infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 20,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "neo_babylonian_war_drummers",
+   "unit": "Neo-Babylonian War Drummers",
+   "role": "Signal support",
+   "w": 16,
+   "h": 24,
+   "art_h": 22,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "neo_babylonian_champions",
+   "unit": "Neo-Babylonian Champions",
+   "role": "Elite infantry",
+   "w": 24,
+   "h": 32,
+   "art_h": 32,
+   "views": [
+    "side"
+   ]
+  },
+  {
+   "name": "levy_archer",
+   "unit": "Levy Archer",
+   "role": "Ranged infantry",
+   "w": 16,
+   "h": 24,
+   "art_h": 15,
+   "views": [
+    "side"
+   ]
+  }
+ ]
+}
