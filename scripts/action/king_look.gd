@@ -45,6 +45,7 @@ static func random(db: DataDB, seed_: int) -> Dictionary:
 	k["origin"] = (K["origins"] as Dictionary).keys()[rng.randi() % K["origins"].size()]
 	k["voice"] = rng.randi() % K["voices"].size()
 	k["pitch"] = snappedf(rng.randf_range(0.85, 1.15), 0.05)
+	k["blood"] = 2  # gold: your army's blood (King creator, Colours)
 	return k
 
 
@@ -58,6 +59,23 @@ static func ensure(db: DataDB, b: Dictionary) -> Dictionary:
 		if not k.has(key):
 			k[key] = base[key]
 	return k
+
+
+## The two blood colours of a battle: yours (chosen in the King creator) and the foe's (red, or blue when yours is
+## too close to red to tell apart).
+static func blood_colors(db: DataDB, b: Dictionary) -> Dictionary:
+	var K: Dictionary = db.act["king"]
+	var pal: Array = K.get("blood_colors", [[235, 190, 40]])
+	var k: Dictionary = b.get("king", {}) if b.get("king") is Dictionary else {}
+	var c: Array = pal[int(k.get("blood", 2)) % pal.size()]
+	var mine := Color8(int(c[0]), int(c[1]), int(c[2]))
+	return {"mine": mine, "foe": Color(0.25, 0.4, 0.95) if too_red(mine) else Color(0.72, 0.08, 0.1)}
+
+
+static func too_red(c: Color) -> bool:
+	var red := Color(0.7, 0.09, 0.12)
+	var d := Vector3(c.r - red.r, c.g - red.g, c.b - red.b).length() * 255.0
+	return ((c.h < 0.1 or c.h > 0.9) and c.s > 0.35) or d < 110.0
 
 
 static func full_name(k: Dictionary) -> String:

@@ -149,6 +149,8 @@ func _ready() -> void:
 		guard += 1
 		await get_tree().process_frame
 	check(ds.overlay != null and (ds.run.wave == 2 or ds.run.state == "over"), "the wave resolves into a report")
+	check(ds.field.sim.stats["kills"] == 0 or ds.field.render.corpses.size() > 0, "the fallen leave bodies on the field")
+	check(ds.field.sim.stats["kills"] == 0 or ds.field.stains.stains.size() > 0, "blood stains the ground where they fell")
 	printerr("  wave 1 result: state %s, camp %d, troops %d, king %s" % [ds.run.state, ds.run.camp, ds.run.troops_total(), "fell" if ds.field.king_dead else "lives"])
 	# after the report: the shop, then the camp action
 	ds._after_report()

@@ -51,6 +51,12 @@ stronger each time. Each wave:
    side do 1.4x and from the rear 1.8x** (and shake morale), and the enemy's fast units do the same to you. After 45
    seconds everyone hunts the nearest foe. You play the king in real time. Bosses lead from the rear, charging through
    your line or dropping a barrage on telegraphed plots.
+   **Every death is felt.** Your soldiers are knocked back and topple, bleed in the colour you chose in the King
+   creator (enemies bleed red, or blue if yours is too close to red), and a small angel rises from each one; the bodies
+   stay on the field for the wave, the troop count blinks and the screen's edge reddens when many fall at once, and a
+   company wiped out tolls a bell. Enemies are flung away with a white flash and a splash, a skull and crossbones pops
+   over them (gold for the king's and the retinue's kills) with a crunchy ting; the king's kills chain into a streak,
+   and elites and bosses burst with coins.
 5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
    breakdown, flank hits landed and taken, and what grew.
 

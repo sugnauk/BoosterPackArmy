@@ -16,11 +16,56 @@ var selected_squad := -1  # squad index -> ring colour (cards worth bringing hom
 var charge_ratio := 0.0
 var swing_t := 0.0
 var font: Font
+# deaths and kills: pixel splashes (landing as stains), skull-and-crossbones pops, rising angels, coins
+var bits: Array = []    # {p: Vector2 (sim), z, v: Vector2, vz, col, sz, t, life, stain, tex}
+var skulls: Array = []  # {p, col, t, big}
+var angels: Array = []  # {p, t, sway}
+var stains: StainLayer
+var low := false
+var _skull_tex: Texture2D
+var _angel_tex: Texture2D
+var _coin_tex: Texture2D
 
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	z_index = 2
+	low = not UIKit.lights_on()
+	_skull_tex = UIKit.tex("res://assets/gen/fx/skull.png")
+	_angel_tex = UIKit.tex("res://assets/gen/fx/angel.png")
+	_coin_tex = UIKit.tex("res://assets/gen/fx/coin_px.png")
+
+
+## A splash of n pixel bits away from `from`, arcing up and landing (as a stain, when `stain`).
+func splash(p: Vector2, from: Vector2, cols: Array, n: int, power: float, stain := true) -> void:
+	if low:
+		n = int(ceil(n * 0.5))
+	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP
+	for k in n:
+		if bits.size() >= 700:
+			bits.pop_front()
+		var dir := d.rotated(randf_range(-0.9, 0.9))
+		bits.append({"p": p + Vector2(randf_range(-2, 2), randf_range(-2, 2)), "z": randf_range(5.0, 10.0),
+			"v": dir * power * randf_range(0.35, 1.0), "vz": randf_range(40.0, 110.0), "col": cols[k % cols.size()],
+			"sz": 1.0 if randf() < 0.6 else 2.0, "t": 0.0, "life": 1.6, "stain": stain, "tex": null})
+
+
+func coins(p: Vector2, n: int) -> void:
+	for k in n:
+		bits.append({"p": p, "z": 8.0, "v": Vector2.from_angle(randf() * TAU) * randf_range(20, 60), "vz": randf_range(90, 150),
+			"col": Color.WHITE, "sz": 1.0, "t": 0.0, "life": 1.4, "stain": false, "tex": _coin_tex})
+
+
+func skull(p: Vector2, col: Color, big := 1.0) -> void:
+	if skulls.size() >= 40:
+		skulls.pop_front()
+	skulls.append({"p": p + Vector2(randf_range(-3, 3), 0), "col": col, "t": 0.0, "big": big})
+
+
+func angel(p: Vector2) -> void:
+	if angels.size() >= 40:
+		angels.pop_front()
+	angels.append({"p": p, "t": 0.0, "sway": randf() * TAU})
 
 
 func g(p: Vector2) -> Vector2:
@@ -55,6 +100,30 @@ func _process(delta: float) -> void:
 	for m in markers:
 		m["t"] = float(m["t"]) + delta
 	markers = markers.filter(func(m): return float(m["t"]) < 0.9)
+	var keep: Array = []
+	for bt in bits:
+		bt["t"] = float(bt["t"]) + delta
+		bt["vz"] = float(bt["vz"]) - 300.0 * delta
+		bt["z"] = float(bt["z"]) + float(bt["vz"]) * delta
+		bt["p"] = (bt["p"] as Vector2) + (bt["v"] as Vector2) * delta
+		bt["v"] = (bt["v"] as Vector2) * (1.0 - minf(1.0, delta * 2.0))
+		if float(bt["z"]) <= 0.0:
+			if bt["stain"] and stains != null:
+				stains.add(bt["p"], float(bt["sz"]), Color(bt["col"], 0.85).darkened(0.25))
+			if bt["tex"] != null and float(bt["vz"]) < -40.0:
+				bt["z"] = 0.0
+				bt["vz"] = -float(bt["vz"]) * 0.4  # coins bounce once
+				keep.append(bt)
+			continue
+		if float(bt["t"]) < float(bt["life"]):
+			keep.append(bt)
+	bits = keep
+	for sk in skulls:
+		sk["t"] = float(sk["t"]) + delta
+	skulls = skulls.filter(func(sk): return float(sk["t"]) < 1.1)
+	for an in angels:
+		an["t"] = float(an["t"]) + delta
+	angels = angels.filter(func(an): return float(an["t"]) < 1.8)
 	queue_redraw()
 
 
@@ -165,6 +234,35 @@ func _draw() -> void:
 	for m in markers:
 		var k := float(m["t"]) / 0.9
 		_ellipse(m["pos"], float(m["r"]) * (1.0 + k * 0.3), Color(m["col"], 1.0 - k), false, 2.0)
+	# splashes and coins
+	for bt in bits:
+		var bp := g(bt["p"]) + Vector2(0, -float(bt["z"]))
+		if bt["tex"] != null:
+			var tx: Texture2D = bt["tex"]
+			draw_texture(tx, (bp - tx.get_size() / 2.0).round())
+		else:
+			draw_rect(Rect2(bp.round(), Vector2(bt["sz"], bt["sz"])), bt["col"])
+	# angels: rise, sway, flap; fade in then out
+	if _angel_tex:
+		var aw := _angel_tex.get_width() / 2.0
+		var ah := float(_angel_tex.get_height())
+		for an in angels:
+			var t := float(an["t"])
+			var ap := g(an["p"]) + Vector2(sin(t * 3.0 + float(an["sway"])) * 3.0, -14.0 - t * 26.0)
+			var a := minf(1.0, t / 0.15) * clampf((1.8 - t) / 0.6, 0.0, 1.0)
+			var fr := 0 if fmod(t * 7.0, 2.0) < 1.0 else 1
+			draw_texture_rect_region(_angel_tex, Rect2((ap - Vector2(aw, ah) / 2.0).round(), Vector2(aw, ah)), Rect2(fr * aw, 0, aw, ah), Color(1, 1, 1, a * 0.95))
+	# skull and crossbones: pops up with a bounce, floats, fades
+	if _skull_tex:
+		var sz := _skull_tex.get_size()
+		for sk in skulls:
+			var t := float(sk["t"])
+			var pop := 1.0 + 0.6 * maxf(0.0, 1.0 - t / 0.12) if t > 0.06 else t / 0.06
+			var sc := float(sk["big"]) * 1.25 * (pop if t < 0.2 else 1.0)
+			var spos := g(sk["p"]) + Vector2(0, -20.0 - t * 16.0)
+			var a := clampf((1.1 - t) / 0.4, 0.0, 1.0)
+			var dsz := (sz * sc).round()
+			draw_texture_rect(_skull_tex, Rect2((spos - dsz / 2.0).round(), dsz), false, Color(sk["col"], a))
 	for nm in numbers:
 		var k := float(nm["t"]) / 0.8
 		var p := g(nm["pos"]) + Vector2(-10, -22 - k * 14.0)

@@ -481,6 +481,40 @@ def pack_sfx():
     riser = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.4 + bq(nz(n), "bp", 2500, 1.0) * tt * 0.6
     write("pack_charge", riser * env(n, 0.3, 0.05, s=1.0, r=0.03) * (0.3 + 0.7 * tt), peak=0.32)
 
+# ------------------------------------------------------------------ deaths and kills (own RNG: the sounds above stay identical)
+def battle_sfx():
+    r = np.random.default_rng(1414)
+
+    def nz(n):
+        return r.standard_normal(n)
+
+    # your soldier falls: a body thud and a short clatter of kit (three takes)
+    for k, (f0, clat) in enumerate(((70, 2600), (58, 3100), (82, 2200))):
+        n = int(0.42 * SR)
+        tt = t(0.42)
+        thud = np.sin(2 * np.pi * np.cumsum(f0 + 40 * np.exp(-tt * 25)) / SR) * env(n, 0.002, 0.12)
+        thud += bq(nz(n), "lp", 400) * env(n, 0.001, 0.05) * 0.8
+        cl = np.zeros(n)
+        for j in range(3 + k):
+            s0 = int((0.05 + j * 0.045 + r.random() * 0.02) * SR)
+            m = int(0.06 * SR)
+            cl[s0:s0 + m] += bq(nz(m), "bp", clat + r.random() * 600, 3.0) * env(m, 0.001, 0.02) * (0.6 - j * 0.1)
+        write("fall_%d" % (k + 1), reverb(thud + cl * 0.7, mix=0.12), peak=0.38)
+    # an enemy drops: a crunchy hit and a short bright ting (three takes)
+    for k, (fc, ting) in enumerate(((1800, 1568), (2300, 1760), (1500, 1976))):
+        n = int(0.3 * SR)
+        tt = t(0.3)
+        crunch = bq(nz(n), "bp", fc, 0.9) * env(n, 0.001, 0.03) * 1.2
+        crunch += np.sin(2 * np.pi * np.cumsum(140 + 300 * np.exp(-tt * 60)) / SR) * env(n, 0.001, 0.05)
+        tg = fm_bell(ting, 0.3, ratio=2.0, index=0.9, decay=0.08)
+        write("kill_%d" % (k + 1), crunch + pad_to(np.concatenate([np.zeros(int(0.015 * SR)), tg]), n) * 0.45, peak=0.36)
+    # a whole company has fallen: a deep tolling bell
+    write("toll", reverb(fm_bell(98, 3.0, ratio=2.76, index=2.2, decay=1.6) + pad_to(fm_bell(196, 2.5, ratio=2.0, index=1.0, decay=1.0), int(3.0 * SR)) * 0.4, mix=0.4, size=1.6), peak=0.42)
+    # a kill streak: a quick rising blip
+    n = int(0.18 * SR)
+    tt = t(0.18)
+    write("streak", np.sin(2 * np.pi * np.cumsum(700 + 1400 * tt / 0.18) / SR) * env(n, 0.003, 0.08), peak=0.25)
+
 
 def check():
     import glob
@@ -512,5 +546,6 @@ if __name__ == "__main__":
     sfx()
     all_music()
     pack_sfx()
+    battle_sfx()
     check()
     print("audio written to", OUT)

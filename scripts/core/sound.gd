@@ -6,10 +6,10 @@ extends Node
 const VOICES := 16
 ## Per-sound limits: [minimum gap between starts (s), most copies at once].
 const LIMITS := {"hit": [0.05, 3], "death": [0.08, 2], "arrow": [0.06, 2], "shield": [0.06, 2], "stamp": [0.05, 2],
-	"drum": [0.12, 2], "whoosh": [0.06, 2], "king_hurt": [0.18, 1], "alarm": [0.6, 1], "horn": [0.5, 1], "coin": [0.04, 3]}
+	"drum": [0.12, 2], "whoosh": [0.06, 2], "king_hurt": [0.18, 1], "alarm": [0.6, 1], "horn": [0.5, 1], "coin": [0.04, 3], "fall": [0.04, 4], "kill": [0.03, 4], "toll": [1.5, 1], "streak": [0.08, 1]}
 const DEFAULT_LIMIT := [0.03, 3]
 ## Names that pick one of several takes (name_1..n).
-const VARIANTS := {"hit": 3}
+const VARIANTS := {"hit": 3, "fall": 3, "kill": 3}
 const ALIASES := {"music_battle": "music_battle_hist"}
 var _pool: Array[AudioStreamPlayer] = []
 var _music: Array[AudioStreamPlayer] = []

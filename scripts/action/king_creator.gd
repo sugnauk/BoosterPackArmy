@@ -224,6 +224,12 @@ func _page_colours() -> void:
 	_swatches("Secondary (cape, shield, hood)", "secondary", db.act["king"]["colors"])
 	var metals: Array = (db.act["king"]["metals"] as Dictionary).keys()
 	_cycler("Metal", "metal", metals)
+	_swatches("Your army's blood", "blood", db.act["king"]["blood_colors"])
+	var bc := KingLook.blood_colors(db, {"king": k})
+	var nm: String = db.act["king"]["blood_names"][int(k.get("blood", 2)) % db.act["king"]["blood_names"].size()]
+	var hint := UIKit.label("%s blood. Enemies will bleed %s." % [nm, "blue" if KingLook.too_red(bc["mine"]) else "red"], 14, UIKit.DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body_box.add_child(hint)
 
 
 func _page_heraldry() -> void:
@@ -339,7 +345,8 @@ func _randomise() -> void:
 	var created := bool(k.get("created", false))
 	var r := KingLook.random(db, randi())
 	for key in r:
-		k[key] = r[key]
+		if key != "blood":
+			k[key] = r[key]
 	k["created"] = created
 	_changed()
 	_set_tab(tab)

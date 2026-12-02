@@ -80,6 +80,15 @@ var boss_bar: ProgressBar
 var toast_box: VBoxContainer
 var banner: PanelContainer
 var vignette: TextureRect
+# deaths and kills (v0.0.14): blood colours, stains, grief pulse, company tracking, the king's kill streak
+var blood_mine := Color(0.92, 0.75, 0.16)
+var blood_foe := Color(0.72, 0.08, 0.1)
+var stains: StainLayer
+var grief := 0.0
+var sq_alive := {}
+var streak := 0
+var streak_t := 0.0
+var king_plate: Control
 var btn := {}
 var stick: Joystick
 var _key_prev := {}
@@ -321,6 +330,21 @@ func _build_sim() -> void:
 	fx.sim = sim
 	add_child(fx)
 	fx.z_index = 3
+	if stains:
+		stains.queue_free()
+	stains = StainLayer.new()
+	stains.z_index = 1
+	add_child(stains)
+	fx.stains = stains
+	var BC := KingLook.blood_colors(db, b)
+	blood_mine = BC["mine"]
+	blood_foe = BC["foe"]
+	sq_alive.clear()
+	for i in range(1, sim.n):
+		if sim.team[i] == 0 and sim.squad[i] >= 0:
+			sq_alive[sim.squad[i]] = int(sq_alive.get(sim.squad[i], 0)) + 1
+	streak = 0
+	grief = 0.0
 	if UIKit.lights_on() and light == null:
 		light = PointLight2D.new()
 		light.texture = UIKit.light_texture()
@@ -551,6 +575,8 @@ func _process(delta: float) -> void:
 		_follow_cam(delta, true)
 		return
 	t += dt
+	streak_t -= dt
+	grief = maxf(0.0, grief - dt * 1.1)
 	var inp := _auto_input() if autopilot else _gather_input()
 	gen.update(dt, inp)
 	for ev in gen.events:
@@ -668,6 +694,8 @@ func results() -> Dictionary:
 # ------------------------------------------------------------------ events and feel
 func _events() -> void:
 	var sounds := 0
+	var falls := 0
+	var kills := 0
 	for ev in sim.events:
 		match str(ev["k"]):
 			"hit":
@@ -689,16 +717,11 @@ func _events() -> void:
 				fx.number(ev["pos"], "FLANKED!", UIKit.GOLD if int(ev["team"]) == 1 else UIKit.RED)
 				Sound.sfx("horn", -12.0, 0.1, 1.3)
 			"death":
-				if sounds < 3:
-					Sound.sfx("death", -12.0)
-					sounds += 1
+				_on_death(ev, falls < 4)
+				falls += 1
 			"kill":
-				if int(ev.get("src", -1)) == 0:
-					fx.number(ev["pos"], "+1", UIKit.GOLD)
-				if ev.get("boss", false):
-					_toast("%s is slain!" % boss_name, UIKit.GOLD)
-					Sound.sfx("victory", -4.0)
-					shake = maxf(shake, 8.0)
+				_on_kill(ev, kills < 4)
+				kills += 1
 			"parry":
 				fx.number(ev["pos"], "PARRY", Color(0.7, 0.9, 1.0))
 				Sound.sfx("chime", -6.0)
@@ -721,6 +744,94 @@ func _events() -> void:
 			"braced":
 				fx.number(ev["pos"], "BRACED", Color(0.7, 0.9, 1.0))
 	sim.events.clear()
+
+
+## One of yours falls: knocked back and toppling, a splash of your army's blood, a small angel rising, a thud; the
+## troop count blinks and the edge of the screen reddens with how many fall at once. A company wiped out tolls.
+func _on_death(ev: Dictionary, loud: bool) -> void:
+	var p: Vector2 = ev["pos"]
+	var from: Vector2 = ev.get("from", p)
+	var i := int(ev.get("i", -1))
+	if i >= 0 and render:
+		render.set_fall(i, from)
+	fx.splash(p, from, [blood_mine, blood_mine.darkened(0.25), blood_mine.lightened(0.1)], 7, 50.0)
+	fx.angel(p)
+	if loud:
+		Sound.sfx("fall", -7.0, 0.08)
+	grief = minf(1.0, grief + 0.1)
+	_pop(camp_chip, Color(1.0, 0.4, 0.35))
+	var sq := int(ev.get("sq", -1))
+	if sq_alive.has(sq):
+		sq_alive[sq] = int(sq_alive[sq]) - 1
+		if int(sq_alive[sq]) == 0 and squads.has(sq):
+			_toast("Your %s company has fallen." % squads[sq]["name"], Color(0.9, 0.75, 0.75))
+			Sound.sfx("toll", -3.0)
+			fx.marker(p, 18.0, Color(0.9, 0.8, 0.8))
+		if squads.has(sq) and int(squads[sq]["sid"]) == run.retinue_sid() and king_plate:
+			king_plate.modulate = Color(1.0, 0.55, 0.5)
+			create_tween().tween_property(king_plate, "modulate", Color.WHITE, 0.4)
+
+
+## An enemy drops: flung away from the blow with a white flash, a splash of their blood, a skull and crossbones pops
+## up (gold when the king or the retinue made the kill), a crunchy ting; the foes counter pops. The king's kills chain
+## into a streak; elites and bosses burst bigger.
+func _on_kill(ev: Dictionary, loud: bool) -> void:
+	var p: Vector2 = ev["pos"]
+	var from: Vector2 = ev.get("from", p)
+	var i := int(ev.get("i", -1))
+	if i >= 0 and render:
+		render.set_fall(i, from)
+	var tint: Color = ev.get("tint", Color.WHITE)
+	var elite: bool = ev.get("elite", false)
+	var is_boss: bool = ev.get("boss", false)
+	fx.splash(p, from, [blood_foe, blood_foe.darkened(0.25), tint.darkened(0.15)], 16 if elite or is_boss else 9, 80.0)
+	var src := int(ev.get("src", -1))
+	var ours := src == 0
+	if src > 0 and src < sim.n and sim.squad[src] >= 0 and squads.has(sim.squad[src]):
+		ours = int(squads[sim.squad[src]]["sid"]) == run.retinue_sid()
+	fx.skull(p, UIKit.GOLD if ours else Color(1, 1, 1), 1.0 + (0.4 if elite else 0.0) + (0.8 if is_boss else 0.0))
+	var pitch := 1.0
+	if src == 0:
+		streak = streak + 1 if streak_t > 0.0 else 1
+		streak_t = 2.0
+		pitch = 1.0 + 0.04 * mini(streak, 12)
+		fx.number(p, "+1", UIKit.GOLD)
+		hitstop = maxf(hitstop, 0.03)
+		shake = maxf(shake, 1.5)
+		if streak >= 3:
+			fx.number(sim.pos[0] + Vector2(0, -10), "x%d" % streak, Color(1.0, 0.85, 0.3))
+			Sound.sfx("streak", -6.0, 0.0, 1.0 + 0.06 * mini(streak, 12))
+	if loud or src == 0:
+		Sound.sfx("kill", -4.0 if src == 0 else -9.0, 0.05, pitch)
+	_pop(foes_chip, UIKit.GOLD)
+	if elite and not is_boss:
+		fx.coins(p, 5)
+		fx.number(p, "ELITE DOWN", UIKit.GOLD)
+		hitstop = maxf(hitstop, 0.12)
+		shake = maxf(shake, 5.0)
+	if is_boss:
+		_toast("%s is slain!" % boss_name, UIKit.GOLD)
+		Sound.sfx("victory", -4.0)
+		shake = maxf(shake, 8.0)
+		fx.coins(p, 14)
+		for k in 6:
+			fx.skull(p + Vector2.from_angle(k * TAU / 6.0) * 22.0, UIKit.GOLD, 1.3)
+
+
+## A quick scale pop and colour flash on a HUD chip (at most every 0.08 s, so a massacre doesn't jitter).
+func _pop(chip: Control, col: Color) -> void:
+	if chip == null or not chip.is_visible_in_tree():
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(chip.get_meta("pop_t", 0)) < 80:
+		return
+	chip.set_meta("pop_t", now)
+	chip.pivot_offset = chip.size / 2.0
+	chip.scale = Vector2(1.18, 1.18)
+	chip.modulate = col.lightened(0.3)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(chip, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(chip, "modulate", Color.WHITE, 0.25)
 
 
 func _follow_cam(dt: float, battle: bool) -> void:
@@ -1046,6 +1157,7 @@ func _build_hud() -> void:
 	hud_root.add_child(vignette)
 	# top left: the king
 	var kp := UIKit.framed("dark", 10)
+	king_plate = kp
 	kp.position = Vector2(8, 8)
 	kp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(kp)
@@ -1215,7 +1327,8 @@ func _refresh_hud() -> void:
 		boss_bar.max_value = sim.mhp[boss]
 		boss_bar.value = sim.hp[boss]
 	var hpf := sim.hp[0] / maxf(1.0, sim.mhp[0])
-	vignette.modulate.a = clampf((0.45 - hpf) / 0.3, 0.0, 1.0)
+	var gm := 0.25 if bool(Game.p["settings"].get("reduced_flashes", false)) else 0.6
+	vignette.modulate.a = maxf(clampf((0.45 - hpf) / 0.3, 0.0, 1.0), grief * gm)
 	if stick:
 		stick.visible = touch_mode
 	for id in ["attack", "block", "dodge"]:
