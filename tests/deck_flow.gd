@@ -113,10 +113,13 @@ func _ready() -> void:
 	ds._toggle_panel("supply")
 	await frames(1)
 	check(ds.right_panel == "supply" and ds.right_sections["supply"].visible and not ds.right_sections["company"].visible, "each panel button opens its own panel")
+	check(not ds.left_open, "the battlefield comes first: the Enemy panel starts closed")
 	ds._toggle_panel("enemy")
 	await frames(1)
-	check(not ds.left_open, "the Enemy panel closes from its button")
+	check(ds.left_open, "the Enemy panel opens from its button")
 	ds._toggle_panel("enemy")
+	await frames(1)
+	check(not ds.left_open, "and closes from it")
 	ds._open_shop()
 	await frames(2)
 	check(ds.overlay != null and ds.run.shop.size() == 3, "the shop offers three boosters")
@@ -162,6 +165,11 @@ func _ready() -> void:
 	check(is_equal_approx(ds.field.gen.dmg_mult, float(Kt["dmg"])) or ds.field.gen.dmg_mult < 1.0, "the king hits softly: a melee leader, not a hero")
 	check(float(ds.field.gen.G["dodge_cd"]) >= 2.0 and ds.field.sim.speed[0] < float(Data.act["general"]["speed"]), "the king is slow and his step is short")
 	check(ds.field._battalions().size() > 0, "every battalion gets a plate (troops and HP)")
+	ds.field.free_off = Vector3(6, 0, 0)
+	ds.field.recentre()
+	check(ds.field.free_off == Vector3.ZERO, "Recentre brings the camera back to the fight")
+	ds.field.cam_beat(ds.field.sim.pos[0], 1.0, 0.5, 0.7)
+	check(not ds.field._beat.is_empty(), "the battle camera plays beats (boss, flanks, the end)")
 	var guard := 0
 	while ds.overlay == null and guard < 20000:
 		guard += 1

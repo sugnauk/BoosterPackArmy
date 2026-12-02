@@ -84,11 +84,21 @@ var ov_k := 1.0
 var play_rect := Rect2()      # the flat valley floor, in world units
 var _orbit_drag := false
 var plan_dist := 30.0
+var _plan_goal: Array = []   # [target, dist, pitch] the planning camera glides to
+var _plan_snap := true       # the first framing of a map is immediate
 var preview3d: Node3D
 var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
 var _slow_t := 0.0  # seconds spent under 35 FPS: past 4, sun shadows and glow switch off for the session
 var battle_dist := 24.0
-var zoom_mul := 1.0   # the player's wheel/pinch zoom in battle, on top of the automatic framing
+var zoom_mul := 1.0
+var _act_pt := Vector3.ZERO
+var _act_t := 0.0
+var _vel_t := Vector3.ZERO
+var _vel_d := 0.0
+var free_off := Vector3.ZERO   # the player's pan away from the fight (drifts back after a while)
+var free_t := 0.0
+var _beat := {}
+var recentre_btn: Button   # the player's wheel/pinch zoom in battle, on top of the automatic framing
 const BATTLE_DIST := 24.0
 const BATTLE_PITCH := 0.5  # radians (about 29 degrees): low and close in the fight, still readable
 # HUD
@@ -301,6 +311,7 @@ func rebuild() -> void:
 	_env()
 	if state == "plan" and map_key_fit != map_key:
 		map_key_fit = map_key
+		_plan_snap = true
 		fit_plan_camera()
 	if state == "plan":
 		plots_layer.modulate.a = 1.0
@@ -626,14 +637,25 @@ func fit_plan_camera(all := false) -> void:
 	var x0 := map.flank_x(true) - map.colw
 	var x1 := map.flank_x(false) + map.colw
 	if not all:
-		top = maxf(0.0, map.enemy_front - map.rowh * 2.5)
-		bottom = map.march_y + 40.0
-		x0 = map.col_x(map.c_min) - map.colw * 2.5
-		x1 = map.col_x(map.c_max) + map.colw * 2.5
+		# the board fills the view: a row of the enemy's front, your plots, the king's spot
+		top = maxf(0.0, map.enemy_front - map.rowh * 1.6)
+		bottom = map.march_y + 18.0
+		x0 = map.col_x(map.c_min) - map.colw * 1.2
+		x1 = map.col_x(map.c_max) + map.colw * 1.2
+	# solve the framing, then glide there (opening a panel or selecting shouldn't jolt the view)
+	var was := [cam.target, cam.dist, cam.pitch, cam.yaw]
 	cam.yaw = 0.0
-	cam.pitch = deg_to_rad(46.0)
+	cam.pitch = deg_to_rad(52.0)
 	cam.fit(Rect2(Vector2(x0, top), Vector2(x1 - x0, bottom - top)), view_rect)
 	plan_dist = cam.dist
+	_plan_goal = [cam.target, cam.dist, cam.pitch]
+	if not _plan_snap and not Engine.has_meta("headless_test"):
+		cam.target = was[0]
+		cam.dist = was[1]
+		cam.pitch = was[2]
+		cam.yaw = was[3]
+		cam.apply()
+	_plan_snap = false
 
 
 # ------------------------------------------------------------------ the wave
@@ -736,6 +758,7 @@ func _spawn_boss() -> void:
 	boss_name = str(F["commander"])
 	boss_spawned = true
 	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), 30.0), pats, boss_name)
+	cam_beat(sim.pos[boss], 3.0, 0.8, 0.62, 0.38)  # the boss entrance: lean in, low
 	if W["boss"] == "area":
 		var areas: Array = []
 		for a in W.get("area", []):
@@ -846,6 +869,7 @@ func _process(delta: float) -> void:
 	if sim.general_dead and not king_dead:
 		king_dead = true
 		_toast("THE KING HAS FALLEN", UIKit.RED)
+		cam_beat(sim.pos[0], 2.5, 1.0, 0.6, 0.35)
 		Sound.sfx("defeat", 0.0)
 		end_t = 1.2
 	elif not army_lost and t > 1.0 and allies_alive() == 0:
@@ -947,6 +971,7 @@ func _events() -> void:
 				fx.boom(ev["pos"], float(ev["r"]), int(ev["kind"]))
 				shake = maxf(shake, 2.0)
 			"flanked":
+				cam_beat(ev["pos"], 1.4, 0.35, 1.18)  # a flank lands: lean toward it and pull back to show it
 				fx.number(ev["pos"], "FLANKED!", UIKit.GOLD if int(ev["team"]) == 1 else UIKit.RED)
 				Sound.sfx("horn", -12.0, 0.1, 1.3)
 			"death":
@@ -1068,17 +1093,8 @@ func _pop(chip: Control, col: Color) -> void:
 
 
 func _follow_cam(dt: float, battle: bool) -> void:
-	if battle and not king_dead:
-		var kp := BattleCamera.to3d(sim.pos[0])
-		cam.target = cam.target.lerp(kp, minf(1.0, dt * 6.0))
-		# frame the fight: wide for a big clash, close for the last few
-		var n_alive := 0
-		for i in range(1, sim.n):
-			if sim.alive[i] == 1:
-				n_alive += 1
-		battle_dist = lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0)) * zoom_mul
-		cam.dist = lerpf(cam.dist, battle_dist, minf(1.0, dt * 1.2))
-		cam.pitch = lerpf(cam.pitch, BATTLE_PITCH, minf(1.0, dt * 2.0))
+	if battle:
+		_battle_cam(dt)
 	if battle:
 		# Z / C (or a middle-drag) turn the view around the fight; it stays where you leave it
 		var turn := 0.0
@@ -1089,6 +1105,13 @@ func _follow_cam(dt: float, battle: bool) -> void:
 		cam.yaw += turn * 1.1 * dt
 	elif not _orbit_drag:
 		cam.yaw = lerpf(cam.yaw, 0.0, minf(1.0, dt * 0.6))
+	if not battle and state == "plan" and not _plan_goal.is_empty() and not _drag and not _orbit_drag:
+		var gk := 1.0 - exp(-dt * 7.0)
+		cam.target = cam.target.lerp(_plan_goal[0], gk)
+		cam.dist = lerpf(cam.dist, float(_plan_goal[1]), gk)
+		cam.pitch = lerpf(cam.pitch, float(_plan_goal[2]), gk)
+		if cam.target.distance_to(_plan_goal[0]) < 0.01 and absf(cam.dist - float(_plan_goal[1])) < 0.01:
+			_plan_goal = []
 	if shake > 0.0:
 		shake = maxf(0.0, shake - dt * 24.0)
 	cam.shake = shake
@@ -1237,6 +1260,107 @@ func _fit_world_vp() -> void:
 	var S := Vector2i(maxi(16, int(ceil(phys.x / pixel))), maxi(16, int(ceil(phys.y / pixel))))
 	world_vp.size = S
 	cam.view_scale = L / Vector2(S)
+
+
+## The fight's camera: frames between the king and where the fighting is (keeping him in shot), eased with smooth
+## damping; plays short beats (the boss entrance, a flank landing, the last few, the end); the player can pan away
+## (it drifts back after a while, or Recentre / F) and zoom on top.
+func _battle_cam(dt: float) -> void:
+	_act_t -= dt
+	if _act_t <= 0.0:
+		_act_t = 0.3
+		_act_pt = _action_point()
+	var kp := BattleCamera.to3d(sim.pos[0])
+	var want := kp
+	if not king_dead:
+		want = kp.lerp(_act_pt, 0.42)
+		var off := want - kp
+		if off.length() > 7.0:
+			want = kp + off.normalized() * 7.0
+	var n_alive := 0
+	var foes := 0
+	for i in range(1, sim.n):
+		if sim.alive[i] == 1:
+			n_alive += 1
+			if sim.team[i] == 1:
+				foes += 1
+	var base := lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0))
+	if foes > 0 and foes <= 5:
+		base *= 0.78  # the last few: push in
+	var dmul := 1.0
+	var pitch_goal := BATTLE_PITCH
+	if not _beat.is_empty():
+		_beat["t"] = float(_beat["t"]) + dt
+		var u := clampf(float(_beat["t"]) / float(_beat["dur"]), 0.0, 1.0)
+		var env := sin(u * PI) if u < 1.0 else 0.0
+		env = minf(1.0, env * 1.6)
+		want = want.lerp(_beat["pos"], float(_beat["w"]) * env)
+		dmul = lerpf(1.0, float(_beat["dist"]), env)
+		pitch_goal = lerpf(BATTLE_PITCH, float(_beat.get("pitch", BATTLE_PITCH)), env)
+		if u >= 1.0:
+			_beat = {}
+	if end_t >= 0.0 and not king_dead:
+		cam.yaw += dt * 0.35  # the end of the wave: a slow turn round the field
+		dmul *= 0.85
+	free_t += dt
+	if free_t > 6.0:
+		free_off = free_off.lerp(Vector3.ZERO, 1.0 - exp(-dt * 1.5))
+	want += free_off
+	if recentre_btn:
+		recentre_btn.visible = free_off.length() > 1.0
+	battle_dist = base * zoom_mul * dmul
+	var r := _damp3(cam.target, want, _vel_t, 0.35, dt)
+	cam.target = r[0]
+	_vel_t = r[1]
+	var rd := _damp(cam.dist, battle_dist, _vel_d, 0.6, dt)
+	cam.dist = rd[0]
+	_vel_d = rd[1]
+	cam.pitch = lerpf(cam.pitch, pitch_goal, 1.0 - exp(-dt * 3.0))
+
+
+## Where the fighting is: the middle of every unit swinging or being hit right now (the king if nothing is).
+func _action_point() -> Vector3:
+	var c := Vector2.ZERO
+	var n := 0
+	for i in range(1, sim.n):
+		if sim.alive[i] == 1 and (sim.atk[i] > 0.0 or sim.hurt[i] > 0.0):
+			c += sim.pos[i]
+			n += 1
+	if n < 3:
+		return BattleCamera.to3d(sim.pos[0])
+	return BattleCamera.to3d(c / n)
+
+
+## A short camera beat: lean toward pos (weight w), zoom by dist, over dur seconds (rising then falling).
+func cam_beat(pos: Vector2, dur: float, w: float, dist: float, pitch := -1.0) -> void:
+	if not _beat.is_empty() and float(_beat.get("prio", 0.0)) >= w:
+		return
+	_beat = {"pos": BattleCamera.to3d(pos), "t": 0.0, "dur": dur, "w": w, "dist": dist, "prio": w,
+		"pitch": pitch if pitch > 0.0 else BATTLE_PITCH}
+
+
+func recentre() -> void:
+	free_off = Vector3.ZERO
+	free_t = 0.0
+
+
+## Smooth damping (critically damped spring): eases in and out, never overshoots, frame-rate independent.
+static func _damp(cur: float, goal: float, vel: float, smooth: float, dt: float) -> Array:
+	var omega := 2.0 / maxf(0.0001, smooth)
+	var x := omega * dt
+	var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var change := cur - goal
+	var temp := (vel + omega * change) * dt
+	return [goal + (change + temp) * e, (vel - omega * temp) * e]
+
+
+static func _damp3(cur: Vector3, goal: Vector3, vel: Vector3, smooth: float, dt: float) -> Array:
+	var omega := 2.0 / maxf(0.0001, smooth)
+	var x := omega * dt
+	var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var change := cur - goal
+	var temp := (vel + omega * change) * dt
+	return [goal + (change + temp) * e, (vel - omega * temp) * e]
 
 
 ## The overlay draws in world-sized pixels: scale it by how big a sim px is on screen around the camera's target.
@@ -1479,10 +1603,28 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		menu_requested.emit()
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F:
+		recentre()
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_MIDDLE:
-		_orbit_drag = e.pressed
-	elif e is InputEventMouseMotion and _orbit_drag:
-		cam.yaw -= e.relative.x * 0.006
+		_drag = e.pressed
+	elif e is InputEventMouseMotion and _drag:
+		_free_pan(e.position - e.relative, e.position)
+	elif e is InputEventScreenTouch:
+		if e.pressed:
+			_touches[e.index] = e.position
+		else:
+			_touches.erase(e.index)
+		_pinch0 = 0.0
+	elif e is InputEventScreenDrag and _touches.has(e.index):
+		var prev: Vector2 = _touches[e.index]
+		_touches[e.index] = e.position
+		if _touches.size() == 2:
+			var ps: Array = _touches.values()
+			var d: float = (ps[0] as Vector2).distance_to(ps[1])
+			if _pinch0 > 0.0:
+				zoom_mul = clampf(zoom_mul * _pinch0 / maxf(1.0, d), 0.55, 1.6)
+			_pinch0 = d
+			_free_pan(prev, e.position, 0.5)
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom_mul = clampf(zoom_mul / 1.1, 0.55, 1.6)
@@ -1536,8 +1678,17 @@ func _plan_cam_input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+## In battle: drag the view away from the fight (it drifts back after a few seconds; Recentre or F snaps back).
+func _free_pan(a: Vector2, b: Vector2, factor := 1.0) -> void:
+	var d := (cam.ground_at(a) - cam.ground_at(b)) * factor / U
+	free_off += Vector3(d.x, 0.0, d.y)
+	free_off = free_off.limit_length(30.0)
+	free_t = 0.0
+
+
 ## Drag the ground under the cursor from screen point a to b (factor < 1 for two-finger drags, each finger half).
 func _pan_screen(a: Vector2, b: Vector2, factor := 1.0) -> void:
+	_plan_goal = []
 	var ga := cam.ground_at(a)
 	var gb := cam.ground_at(b)
 	var d := (ga - gb) * factor / U
@@ -1548,6 +1699,7 @@ func _pan_screen(a: Vector2, b: Vector2, factor := 1.0) -> void:
 
 ## Zoom toward a screen point: the ground under it stays put.
 func _zoom_at(f: float, screen_p: Vector2) -> void:
+	_plan_goal = []
 	var before := cam.ground_at(screen_p)
 	cam.dist = clampf(cam.dist / f, 6.0, 140.0)
 	cam.apply()
@@ -1702,9 +1854,15 @@ func _build_hud() -> void:
 	tc.add_child(toast_box)
 	# top right: pause
 	var pb := UIKit.button("II", func(): menu_requested.emit(), 18, Vector2(48, 44))
+	recentre_btn = UIKit.button("Recentre (F)", recentre, 15, Vector2(130, 44))
+	recentre_btn.name = "Recentre"
+	recentre_btn.visible = false
 	pb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	pb.position = Vector2(-60, 10)
 	hud_root.add_child(pb)
+	recentre_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	recentre_btn.position = Vector2(-200, 10)
+	hud_root.add_child(recentre_btn)
 	# the intro banner
 	var bc := CenterContainer.new()
 	bc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

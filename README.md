@@ -355,11 +355,16 @@ of day, torches at dusk and night, depth haze and a tilt-shift blur finish it. I
 viewport (about 360 rows) shown with hard pixel edges, so the scene stays chunky pixel art at any screen size; planning
 renders at full resolution so the board stays crisp. Each wave opens on an establishing shot over the enemy line, with
 wooded ridges and far mountains on the horizon, then sweeps down to the king; the fight camera is low (about 29
-degrees) and frames the battle: wide for a big clash, close for the last few. Unscouted, a drifting fog bank hangs
+degrees) and frames the action: between the king and where the fighting is (he always stays in shot), eased with
+smooth damping, wide for a big clash and pushing in on the last few. It plays short beats: a low lean onto the boss's
+entrance, a pull-back toward a flank as it lands, a slow turn round the field at the end. Middle-drag (two fingers on a
+phone) pans away freely; the view drifts back after a few seconds, or Recentre / F snaps it back. While planning,
+both panels start closed so the battlefield fills the screen (the Unit panel opens when you pick a company), the
+camera glides to frame the board large, and text, buttons and bench cards are bigger. Unscouted, a drifting fog bank hangs
 over the enemy's half; scouted, their companies stand there in 3D with plates. Overlay plates, numbers, skulls and
 angels are sized for their own depth. Planning: right-drag or Q/E turns the view, the wheel zooms toward the cursor,
-middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C or a middle-drag turn the view, the wheel
-zooms, and WASD stays relative to the camera. Low effects renders the fight coarser without shadows; on a slow
+middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C turn the view, the wheel zooms, middle-drag
+pans, and WASD stays relative to the camera. Low effects renders the fight coarser without shadows; on a slow
 device shadows and glow switch off by themselves.
 
 The village and raids use a **low 3/4 camera**: the ground is drawn at 75% height (foreshortened 16×12 tiles, so pixels stay
