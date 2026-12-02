@@ -4,7 +4,7 @@
   {
    "name": "neo_assyrian_brawlers",
    "unit": "Neo-Assyrian Brawlers",
-   "frame": 31,
+   "frame": 35,
    "art_h": 23,
    "views": [
     "side"
@@ -13,7 +13,7 @@
   {
    "name": "heavy_infantry",
    "unit": "Heavy Infantry",
-   "frame": 40,
+   "frame": 44,
    "art_h": 32,
    "views": [
     "side"
@@ -22,7 +22,7 @@
   {
    "name": "neo_assyrian_skirmishers",
    "unit": "Neo-Assyrian Skirmishers",
-   "frame": 30,
+   "frame": 34,
    "art_h": 22,
    "views": [
     "side"
@@ -31,7 +31,7 @@
   {
    "name": "neo_assyrian_war_drummers",
    "unit": "Neo-Assyrian War Drummers",
-   "frame": 32,
+   "frame": 36,
    "art_h": 24,
    "views": [
     "side"
@@ -40,7 +40,7 @@
   {
    "name": "siege_engineers",
    "unit": "Siege Engineers",
-   "frame": 24,
+   "frame": 28,
    "art_h": 16,
    "views": [
     "side"
@@ -49,7 +49,7 @@
   {
    "name": "levy_spearman",
    "unit": "Levy Spearman",
-   "frame": 32,
+   "frame": 36,
    "art_h": 24,
    "views": [
     "side"

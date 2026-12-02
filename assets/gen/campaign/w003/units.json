@@ -4,7 +4,7 @@
   {
    "name": "shieldbearers",
    "unit": "Trojan Shieldbearers",
-   "frame": 29,
+   "frame": 33,
    "art_h": 21,
    "views": [
     "side"
@@ -13,7 +13,7 @@
   {
    "name": "spearmen",
    "unit": "Trojan Spearmen",
-   "frame": 24,
+   "frame": 28,
    "art_h": 14,
    "views": [
     "side"
@@ -22,7 +22,7 @@
   {
    "name": "archers",
    "unit": "Trojan Archers",
-   "frame": 24,
+   "frame": 28,
    "art_h": 16,
    "views": [
     "side"
@@ -31,7 +31,7 @@
   {
    "name": "signalers",
    "unit": "Trojan Signalers",
-   "frame": 32,
+   "frame": 36,
    "art_h": 24,
    "views": [
     "side"
@@ -40,7 +40,7 @@
   {
    "name": "chariots",
    "unit": "Trojan Chariots",
-   "frame": 72,
+   "frame": 76,
    "art_h": 38,
    "views": [
     "side"
@@ -49,7 +49,7 @@
   {
    "name": "royal_guard",
    "unit": "Trojan Royal Guard",
-   "frame": 39,
+   "frame": 43,
    "art_h": 31,
    "views": [
     "side"
@@ -58,7 +58,7 @@
   {
    "name": "boss_hector",
    "unit": "BOSS: Hector",
-   "frame": 56,
+   "frame": 60,
    "art_h": 48,
    "views": [
     "side"

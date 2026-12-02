@@ -23,10 +23,13 @@ import sys
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import units_rig as R  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, "design", "art")
 OUT = os.path.join(ROOT, "assets", "gen", "campaign")
-PAD = 4  # room around the art for leaning and striding
+PAD = 6  # room around the art for leaning, swinging and striding
 
 
 def art(a):
@@ -156,7 +159,7 @@ def darken(a, k):
 
 
 def frames(img):
-    """The 8 frames of one unit, from its single pose (a padded square canvas, feet on the bottom row)."""
+    """The 8 frames of one unit from its single pose: parts turn about real joints (tools/units_rig.py)."""
     src = np.array(img.convert("RGBA"))
     t0, b0, l0, r0 = art(src)
     src = src[t0:b0 + 1, l0:r0 + 1]
@@ -167,30 +170,61 @@ def frames(img):
     oy = S - h
     base[oy:, ox:ox + w] = src
     top, bot = oy, S - 1
-    beast = w > h * 1.15  # wide units (beasts, chariots, cavalry) pace rather than stride
-    hip = top + int(h * (0.62 if not beast else 0.74))
-    cx = ox + w // 2
+    beast = w > h * 1.15  # wide units (beasts, chariots, cavalry)
     F = []
-    # idle: breathe
-    F.append(base)
-    F.append(drop_row(base, top + int(h * 0.35)))
-    # walk
-    if beast:
-        F.append(quad_pace(base, hip, 1))
-        F.append(move(quad_pace(base, hip, -1), 0, 1, (0, hip - 1)))
+    if not beast:
+        hip = top + int(h * 0.6)
+        cx = ox + w / 2.0
+        upper, pelvis, legs = R.split_humanoid(base, top, bot, hip)
+
+        def pose(up_deg=0.0, up_dx=0, up_dy=0, leg_deg=(0.0, 0.0), all_dy=0):
+            parts = []
+            for k, (L, hx) in enumerate(legs):
+                d = leg_deg[k] if k < len(leg_deg) else 0.0
+                parts.append(R.rotsprite(L, (hx, hip + 1), d))
+            u = R.shift(R.rotsprite(upper, (cx, hip), up_deg), up_dx, up_dy)
+            back = parts[0] if parts else np.zeros_like(base)
+            front = parts[1:] if len(parts) > 1 else []
+            # the original pixels around the waist sit underneath, so a turning part never opens a gap
+            filler = np.zeros_like(base)
+            filler[hip - 3:hip + 3] = base[hip - 3:hip + 3]
+            out = R.over(filler, back, pelvis, u, *front)
+            return R.shift(out, 0, all_dy) if all_dy else out
+
+        F.append(base)                                                   # idle
+        F.append(pose(up_dy=1))                                          # breathe
+        F.append(pose(leg_deg=(-20.0, 20.0)))                            # stride
+        F.append(pose(leg_deg=(12.0, -12.0), up_dy=1))                   # passing
+        F.append(pose(up_deg=14.0, up_dx=-1, leg_deg=(-6.0, 6.0)))       # wind up: lean back
+        F.append(pose(up_deg=-20.0, up_dx=1, leg_deg=(-10.0, 18.0)))     # strike: swing through
+        F.append(pose(up_deg=18.0, up_dx=-1, up_dy=1, leg_deg=(8.0, -4.0)))  # hurt: recoil
     else:
-        F.append(stride(base, hip, cx, 1))
-        F.append(move(stride(base, hip, cx, -1), 0, 1, (0, hip - 1)))
-    # wind-up and strike
-    F.append(lean(base, top, hip, -2))
-    F.append(move(lean(base, top, hip, 3), 1, 0))
-    # hurt: recoil back and sink
-    F.append(move(lean(base, top, hip, -3), -1, 1))
-    # dead: knocked onto its back, head to the left (a beast or chariot collapses where it stands: the battlefield
-    # lays this frame flat on the ground)
-    if beast:
-        F.append(darken(move(base, 0, 1), 0.85))
+        belly = top + int(h * 0.62)
+        cx, cy = ox + w / 2.0, top + h * 0.45
+        body, legs = R.split_beast(base, top, bot, belly)
+
+        def pose(body_deg=0.0, dx=0, dy=0, phase=0.0, amp=0.0, front_kick=0.0):
+            parts = []
+            for k, (L, hx) in enumerate(legs):
+                d = amp * (1 if (k % 2 == 0) else -1) * phase
+                if k == len(legs) - 1:
+                    d += front_kick
+                parts.append(R.rotsprite(L, (hx, belly), d))
+            b2 = R.shift(R.rotsprite(body, (cx, cy), body_deg), dx, dy)
+            filler = np.zeros_like(base)
+            filler[belly - 2:belly + 3] = base[belly - 2:belly + 3]
+            return R.over(R.shift(filler, dx, dy), *parts, b2)
+
+        F.append(base)
+        F.append(pose(dy=1))
+        F.append(pose(phase=1.0, amp=18.0))
+        F.append(pose(phase=-1.0, amp=18.0, dy=1))
+        F.append(pose(body_deg=7.0, dx=-1, front_kick=20.0))   # rear up
+        F.append(pose(body_deg=-6.0, dx=2, front_kick=-10.0))  # lunge
+        F.append(pose(body_deg=5.0, dx=-2, dy=1))              # recoil
+        F.append(darken(R.shift(base, 0, 1), 0.85))            # collapse in place (laid flat by the battlefield)
         return F, S
+    # dead: knocked onto its back, head to the left
     dead = Image.fromarray(darken(src, 0.92), "RGBA").rotate(90, expand=True)
     d = np.zeros((S, S, 4), np.uint8)
     dw, dh = dead.size
