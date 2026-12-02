@@ -1,0 +1,48 @@
+{
+ "wave": 4,
+ "source": "supplied as separate native sprites",
+ "sprites": [
+  {
+   "name": "brawlers",
+   "unit": "Hittite Brawlers",
+   "w": 16,
+   "h": 24,
+   "art_h": 24
+  },
+  {
+   "name": "spearmen",
+   "unit": "Hittite Spearmen",
+   "w": 16,
+   "h": 24,
+   "art_h": 24
+  },
+  {
+   "name": "skirmishers",
+   "unit": "Hittite Skirmishers",
+   "w": 16,
+   "h": 24,
+   "art_h": 21
+  },
+  {
+   "name": "war_drummers",
+   "unit": "Hittite War Drummers",
+   "w": 16,
+   "h": 24,
+   "art_h": 24
+  },
+  {
+   "name": "heavy_chariots",
+   "unit": "Heavy Chariots",
+   "w": 64,
+   "h": 64,
+   "art_h": 39
+  },
+  {
+   "name": "levy_archer",
+   "unit": "Levy Archer",
+   "w": 16,
+   "h": 24,
+   "art_h": 19
+  }
+ ]
+}
