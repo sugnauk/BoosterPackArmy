@@ -112,7 +112,8 @@ func _wave_entry(w: int) -> Dictionary:
 	var mix: Array = []
 	var stat := 1.0
 	if not is_endless(w):
-		army = fids[(w - 1) % fids.size()]
+		var order: Array = RUN.get("wave_order", fids)
+		army = order[(w - 1) % order.size()]
 	else:
 		var prng := RandomNumberGenerator.new()
 		prng.seed = seed * 17 + w * 131
@@ -127,7 +128,8 @@ func _wave_entry(w: int) -> Dictionary:
 	var boss := ""
 	var troops := troops_for(w)
 	if is_boss_wave(w):
-		boss = "lane" if (w / int(RUN["boss_every"])) % 2 == 1 else "area"
+		# ranged armies drop a barrage; everyone else charges down a lane
+		boss = "area" if (RUN.get("boss_area_mechs", []) as Array).has(db.deck_f[army]["mechanic"]) else "lane"
 		troops = int(round(troops * float(RUN.get("boss_escort", 1.0))))
 	return {"wave": w, "army": army, "mix": mix, "rarity": rarity_for(w), "boss": boss, "troops": troops, "stat": stat,
 		"boss_mult": 1.0 + (w / int(RUN["boss_every"]) - 1) * 0.15 if boss != "" else 1.0}

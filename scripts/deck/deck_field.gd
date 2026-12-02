@@ -43,6 +43,7 @@ var leaked := 0.0
 var boss := -1
 var boss_due := -1.0
 var boss_spawned := false
+var siege_t := 0.0
 var boss_name := ""
 var wave_info: Dictionary = {}
 var intro_t := 0.0
@@ -571,6 +572,16 @@ func _process(delta: float) -> void:
 	if _flow_t <= 0.0:
 		_flow_t = 0.5
 		sim.update_flow(sim.pos[0], 24)
+	# a boss at the palisade batters it: 1 camp HP every 5 seconds
+	if boss >= 0 and sim.alive[boss] == 1 and sim.boss_info.get(boss, {}).get("siege", false):
+		siege_t += dt
+		if siege_t >= 5.0:
+			siege_t = 0.0
+			leaked += float(db.deck_run["camp_dmg_per"])
+			fx.number(sim.pos[boss], "-1 CAMP", UIKit.RED)
+			Sound.sfx("drum", 0.0)
+			shake = maxf(shake, 4.0)
+			_toast("%s batters the palisade!" % boss_name, UIKit.RED)
 	for i in sim.leaks:
 		var per := float(sim.get_meta("per_%d" % i, enemy_per)) if sim.has_meta("per_%d" % i) else enemy_per
 		if i == boss:

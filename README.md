@@ -41,7 +41,7 @@ stronger each time. Each wave:
    on the survival engine: hundreds of soldiers fight on their own around you, enemies march down their lanes, and any
    that cross the palisade cost camp HP. Bosses charge down a telegraphed lane or drop a barrage on telegraphed plots.
 4. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, gold. The
-   palisade is repaired every 10 waves.
+   palisade is repaired every 5 waves.
 
 The run ends when the **king falls** or the **camp is overrun** (or you abandon it from the menu).
 

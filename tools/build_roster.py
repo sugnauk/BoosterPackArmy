@@ -241,6 +241,8 @@ PATTERN = {
  "myth": ["{s} Followers", "{s} Initiates", "{u} Band", "Chosen of {c}", "{c}'s Host", "Immortal {s}", "Holographic {c}'s Host"],
  "future": ["{s} Prototypes", "{s} Units", "{u} Squadron", "{s} Elite", "{c}'s Fleet", "Ascended {s}", "Holographic {c}'s Fleet"],
 }
+WAVE_ORDER = ["neanderthal", "sabretooth", "bronzeage", "sumer", "egypt", "hittite", "kush", "mammoth", "assyria", "babylon", "persia", "iceage", "maurya", "epirus", "sparta", "seleucid", "han", "gaul", "shuhan", "macedon", "caowei", "goguryeo", "huns", "byzantium", "qin", "tibet", "tang", "viking", "chola", "carthage", "khmer", "hre", "ayyubid", "templar", "rome", "daiviet", "mamluk", "scotland", "mali", "mongol", "majapahit", "timurid", "teutonic", "hussite", "england", "france", "wallachia", "songhai", "inca", "ottoman", "swiss", "blackarmy", "aztec", "tercios", "oda", "mughal", "burma", "takeda", "joseon", "tokugawa", "ming", "siam", "mapuche", "sweden", "poland", "maratha", "prussia", "russia", "gurkha", "grandearmee", "zulu", "britain", "sikh", "comanche", "ethiopia", "raptors", "primordial", "ceratopsian", "jurassic", "cretaceous", "troy", "achaea", "camelot", "monkey", "olympian", "atlantis", "lanka", "asgard", "duat", "underworld", "cyberlegion", "autonomous", "genetic", "martian", "solar", "nanite", "interstellar", "hive", "chrono", "machine"]
+
 QUAL = {"common": (1.3, 0.85), "uncommon": (1.15, 1.0), "rare": (1.0, 1.2), "epic": (0.9, 1.45), "legendary": (0.8, 1.8), "mythic": (0.75, 2.2), "secret": (0.75, 2.6)}
 # (troop count multiplier, per-troop quality) per variant rarity: commons bring many weak troops
 
@@ -310,7 +312,7 @@ monsters = {
 }
 
 run = {
- "waves": 100, "boss_every": 5, "camp_hp": 10, "camp_repair": {"every": 10, "hp": 3}, "gold_clear": 5, "gold_per_10": 1, "gold_boss": 5, "start_gold": 0,
+ "waves": 100, "boss_every": 5, "camp_hp": 10, "camp_repair": {"every": 5, "hp": 2}, "gold_clear": 5, "gold_per_10": 1, "gold_boss": 5, "start_gold": 0,
  # a wide battle line: start 20 wide x 10 deep, buy 4 columns or 2 rows at a time; 60x30 by the end game, no cap in Endless
  "board": {"cols": 20, "rows": 10}, "expand": {"cols": 4, "rows": 2, "base": 5, "step": 3}, "plot_scale": 2,
  "pack": {"open": 4, "keep": 2},
@@ -323,6 +325,12 @@ run = {
  "enemy_speed": 0.7, "wave_timeout": 120,
  # one wave per army, in the roster order (the user's list 1-100); rarity climbs in bands of waves
  "rarity_bands": [15, 30, 45, 60, 75, 90],
+ # the campaign order: roughly chronological, weak early peoples first; the dinosaurs come late as a strong "primeval"
+ # block (76-80), then myth (81-90) and the far future (91-100). The ten legendary commanders all lead boss waves.
+ "wave_order": WAVE_ORDER,
+ # bosses whose army fights at range drop a barrage on your plots; the rest charge down a lane
+ "boss_area_mechs": ["artillery", "gunpowder", "longbow", "slings", "numbers", "pikeshot", "drill", "supernatural", "burn",
+                     "selfrepair", "siege", "timewarp", "horsebow", "undying"],
  "tier_bands": {"recruit": 20, "veteran": 50, "elite": 80},
  # after wave 100 (the win) the run goes on forever: each wave mixes random armies and keeps getting harder
  "endless": {"mix": [2, 3], "stat_step": 0.03, "troop_step": 0.03},

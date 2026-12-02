@@ -364,14 +364,28 @@ func test_bots() -> void:
 ## 100 waves, one per army in roster order; bosses every 5th; then Endless mixes armies and keeps climbing.
 func test_campaign() -> void:
 	var r := DeckRun.new(db, 77)
-	var fids: Array = db.deck_f.keys()
 	ok(r.plan.size() == 100, "the campaign is 100 waves")
-	var in_order := true
+	var seen := {}
 	for w in 100:
-		if r.plan[w]["army"] != fids[w]:
-			in_order = false
-	ok(in_order, "each of the 100 armies is one wave, in list order")
-	ok(r.plan[4]["boss"] == "lane" and r.plan[9]["boss"] == "area" and r.plan[3]["boss"] == "", "bosses every 5th wave, alternating lane and barrage")
+		seen[r.plan[w]["army"]] = true
+	ok(seen.size() == 100, "each of the 100 armies is exactly one wave")
+	ok(r.plan[0]["army"] == "neanderthal", "the Neanderthal Tribe opens the campaign")
+	var dino_late := true
+	for w in 60:
+		if db.deck_f[r.plan[w]["army"]]["era"] == "prehistoric" and DeckCards.body(db, {"src": "faction", "id": r.plan[w]["army"], "u": 0}) in ["trex", "raptor", "sauropod", "trike", "bug"]:
+			dino_late = false
+	ok(dino_late, "the dinosaurs come late, not among the first 60 waves")
+	var myth_future := true
+	for w in range(80, 100):
+		if not db.deck_f[r.plan[w]["army"]]["era"] in ["myth", "future"]:
+			myth_future = false
+	ok(myth_future, "myth and the far future close the campaign")
+	var flag_boss := 0
+	for w in range(4, 100, 5):
+		if db.deck_f[r.plan[w]["army"]]["flagship"]:
+			flag_boss += 1
+	ok(flag_boss == 10, "all ten legendary commanders lead boss waves")
+	ok(r.plan[4]["boss"] == "lane" and r.plan[24]["boss"] == "area" and r.plan[3]["boss"] == "", "bosses every 5th wave: chariots charge a lane, Qin's crossbows barrage")
 	ok(r.plan[0]["rarity"] == "common" and r.plan[99]["rarity"] == "secret", "rarity climbs from Common to Secret")
 	ok(int(r.plan[99]["troops"]) > int(r.plan[0]["troops"]) * 10, "wave 100 is far bigger than wave 1")
 	var e1 := r.wave_def(101)

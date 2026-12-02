@@ -1211,7 +1211,14 @@ func _monster(i: int, dt: float) -> void:
 		_think_monster(i)
 	var tg := target[i]
 	if march:
-		if pos[i].y >= march_y:
+		if pos[i].y >= march_y - 6.0 and (flags[i] & F_BOSS):
+			# a boss doesn't slip through: it stops at the palisade and batters it until it's killed
+			pos[i].y = march_y - 6.0
+			boss_info[i]["siege"] = true
+			if tg < 0 or alive[tg] == 0:
+				vel[i] = Vector2.ZERO
+				return
+		elif pos[i].y >= march_y:
 			leaks.append(i)
 			alive[i] = 0
 			flags[i] |= F_GONE
@@ -1342,8 +1349,10 @@ func _boss_tick(i: int, dt: float) -> void:
 			# telegraph straight down its lane toward the camp, then thunder through it
 			mstate[i] = 1
 			timer[i] = 1.1
-			B["dash"] = clampf((march_y - pos[i].y) / maxf(1.0, speed[i] * 4.0), 0.4, 2.2)
-			var to := Vector2(pos[i].x, march_y + 10.0)
+			# it ploughs through the formation but pulls up short of the palisade
+			var stop_y := march_y - 40.0
+			B["dash"] = clampf((stop_y - pos[i].y) / maxf(1.0, speed[i] * 4.0), 0.3, 2.2)
+			var to := Vector2(pos[i].x, stop_y)
 			prime[i] = (to - pos[i]).angle()
 			telegraphs.append({"kind": "line", "pos": pos[i], "to": to, "t": 0.0, "tmax": 1.1, "dmg": 0.0, "team": 0, "r": 22.0, "src": i})
 		"barrage":

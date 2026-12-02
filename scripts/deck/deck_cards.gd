@@ -186,6 +186,10 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 	var tn: Array = st["tint"]
 	if not s.has("tint"):
 		s["tint"] = Color(float(tn[0]), float(tn[1]), float(tn[2]))
+	# splash hits a whole packed plot: smaller blasts, and each hit counts for less
+	if aoe > 0.0:
+		aoe = minf(aoe, 20.0)
+		dmg *= 0.45
 	var tex: Texture2D = UIKit.tex(st["sprite"]) if ResourceLoader.exists(st["sprite"]) else null
 	s["size"] = tex.get_height() if tex else 16
 	s["hp"] = hp * per * enemy_mult
