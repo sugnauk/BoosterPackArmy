@@ -35,3 +35,4 @@ For example, wave 3:
 | 2 | Bronze Age Tribe | Waiting for the file (pasted images don't reach the tools; attach the file or add it here). |
 | 3 | Trojan Army + Hector | Supplied at classic size. The spearman is drawn smaller (14 px) than the others (16-21 px). |
 | 4 | Hittite Empire | Supplied at classic size (soldiers 19-24 px, heavy chariot 64 x 64). |
+| 5 | Achaean Army + Achilles | Supplied at classic size (soldiers 16-20 px, champions 28, Achilles 48 x 48, chariot 64 x 64). |

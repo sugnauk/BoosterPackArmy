@@ -1,0 +1,55 @@
+{
+ "wave": 5,
+ "source": "supplied as separate native sprites",
+ "sprites": [
+  {
+   "name": "swordsmen",
+   "unit": "Achaean Swordsmen",
+   "w": 16,
+   "h": 24,
+   "art_h": 20
+  },
+  {
+   "name": "myrmidon_spearmen",
+   "unit": "Myrmidon Spearmen",
+   "w": 16,
+   "h": 24,
+   "art_h": 16
+  },
+  {
+   "name": "archers",
+   "unit": "Achaean Archers",
+   "w": 16,
+   "h": 24,
+   "art_h": 16
+  },
+  {
+   "name": "standard_bearer",
+   "unit": "War Standard Bearer",
+   "w": 16,
+   "h": 24,
+   "art_h": 20
+  },
+  {
+   "name": "myrmidon_champions",
+   "unit": "Myrmidon Champions",
+   "w": 24,
+   "h": 32,
+   "art_h": 28
+  },
+  {
+   "name": "chariot_guard",
+   "unit": "Greek Chariot Guard",
+   "w": 64,
+   "h": 64,
+   "art_h": 41
+  },
+  {
+   "name": "boss_achilles",
+   "unit": "BOSS: Achilles",
+   "w": 48,
+   "h": 48,
+   "art_h": 44
+  }
+ ]
+}
