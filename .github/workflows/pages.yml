@@ -29,20 +29,15 @@ jobs:
         with:
           fetch-depth: 0  # tags, for the version number
 
-      # Version = MAJOR.MINOR from the VERSION file + a patch number that goes up by one with every published build
-      # (counted from the v-tags). Builds of develop and pull requests are marked -dev.
+      # Version = the VERSION file, exactly. Every update bumps it with tools/bump_version.py (0.0.1 ... 0.0.100, then
+      # 0.1.0; see CLAUDE.md). Releases (pushes to main) also get a v<version> tag.
       - name: Version
         id: version
         run: |
-          BASE=$(tr -d ' \n' < VERSION)
-          HERE=$(git tag --points-at HEAD -l "v$BASE.*" | head -1)
-          LAST=$(git tag -l "v$BASE.*" | sed "s/^v$BASE\.//" | grep -E '^[0-9]+$' | sort -n | tail -1)
-          NEXT=$(( ${LAST:-0} + 1 ))
+          python3 tools/bump_version.py --check
+          V=$(tr -d ' \n' < VERSION)
           RELEASE=false
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" != "refs/heads/develop" ]; then RELEASE=true; fi
-          if [ -n "$HERE" ]; then V="${HERE#v}"
-          elif [ "$RELEASE" = "true" ]; then V="$BASE.$NEXT"
-          else V="$BASE.$NEXT-dev+$(git rev-parse --short HEAD)"; fi
           sed -i "s|^config/version=.*|config/version=\"$V\"|" project.godot
           grep -q '^config/version=' project.godot || sed -i "s|^config/name=\(.*\)|config/name=\1\nconfig/version=\"$V\"|" project.godot
           grep '^config/version=' project.godot

@@ -189,9 +189,11 @@ Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?dem
   but it doesn't change the live game.
 - **Publishing:** merging `develop` into the release branch (`claude/gallant-dirac-ixjz1u`, the repository's default; `main` also
   publishes) builds, tests and deploys to GitHub Pages.
-- **Version numbers are automatic.** `VERSION` holds MAJOR.MINOR (now `0.0`). Each published build gets the next patch number,
-  starting at **0.0.1**, and is tagged `v0.0.1`, `v0.0.2`... Develop builds are labelled like `0.0.3-dev+abc1234`. To start a new
-  series, change `VERSION` (e.g. to `0.1`) and the next release is `0.1.1`. The game shows its version on the title screen and in Settings.
+- **Every update has a version number.** `VERSION` holds the full number, and each update (every commit pushed to
+  `develop` or the release branch) bumps it once with `python3 tools/bump_version.py`: 0.0.1, 0.0.2, ... **0.0.100**, then
+  **0.1.0**, 0.1.1, ... 0.1.100, then 0.2.0. Commit messages start with the version (`v0.0.4: ...`). CI builds the game
+  with exactly that number (it fails on a malformed `VERSION`), and published builds are tagged `v<version>`. The game
+  shows its version on the title screen and in Settings. The rule is in `CLAUDE.md`, so every Claude session follows it.
 
 ## Project layout
 
