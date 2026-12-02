@@ -50,6 +50,8 @@ var siege_t := 0.0
 var boss_name := ""
 var wave_info: Dictionary = {}
 var intro_t := 0.0
+const INTRO_T := 3.2
+var _intro_from: Array = []  # the planning camera when the wave starts: [target, dist, pitch, yaw]
 var hitstop := 0.0
 var shake := 0.0
 var slowmo := 0.0
@@ -64,6 +66,7 @@ var army_lost := false
 var last_out := {}  # the last battle's results (kept after the field rebuilds)
 var enemy_comp_info: Array = []  # for the planning preview: {card, n, post, plan}
 var torches: Array = []
+var ridges: Array = []  # [ShaderMaterial, base colour, the quad's +x axis] per backdrop layer, lit by _light_3d
 # the 3D battlefield (v0.0.15): flat things draw top-down into ground_vp (its texture is the 3D ground); units, trees
 # and tents stand in world3d; upright 2D drawings (banners, numbers, skulls, angels, projectiles) go on the overlay
 var world_vp: SubViewport     # the 3D world, rendered small (see _fit_world_vp)
@@ -72,6 +75,7 @@ var world_rect: TextureRect
 var pixel := 2.0              # screen pixels per rendered 3D pixel
 var terrain_vp: SubViewport   # the painted terrain, rendered once per map
 var ground_vp: SubViewport    # terrain + stains + plots + planning marks + rings, every frame
+var gres := 1                 # ground texels per sim px: 2 = the HD ground (full effects), 1 on Low effects
 var ground: Node2D
 var world3d: Node3D
 var ground_mesh: MeshInstance3D
@@ -84,11 +88,22 @@ var ov_k := 1.0
 var play_rect := Rect2()      # the flat valley floor, in world units
 var _orbit_drag := false
 var plan_dist := 30.0
+var _plan_goal: Array = []   # [target, dist, pitch] the planning camera glides to
+var _plan_snap := true       # the first framing of a map is immediate
 var preview3d: Node3D
+var fire_lights: Array = []
 var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
 var _slow_t := 0.0  # seconds spent under 35 FPS: past 4, sun shadows and glow switch off for the session
 var battle_dist := 24.0
-var zoom_mul := 1.0   # the player's wheel/pinch zoom in battle, on top of the automatic framing
+var zoom_mul := 1.0
+var _act_pt := Vector3.ZERO
+var _act_t := 0.0
+var _vel_t := Vector3.ZERO
+var _vel_d := 0.0
+var free_off := Vector3.ZERO   # the player's pan away from the fight (drifts back after a while)
+var free_t := 0.0
+var _beat := {}
+var recentre_btn: Button   # the player's wheel/pinch zoom in battle, on top of the automatic framing
 const BATTLE_DIST := 24.0
 const BATTLE_PITCH := 0.5  # radians (about 29 degrees): low and close in the fight, still readable
 # HUD
@@ -99,7 +114,7 @@ var king_lbl: Label
 var ret_lbl: Label
 var wave_lbl: Label
 var foes_chip: PanelContainer
-var tug_bar: ProgressBar
+var tug: BattleTug  # the tug of war: your strength against theirs
 var flank_chip: PanelContainer
 var camp_chip: PanelContainer
 var boss_box: VBoxContainer
@@ -111,6 +126,8 @@ var vignette: TextureRect
 # deaths and kills (v0.0.14): blood colours, stains, grief pulse, company tracking, the king's kill streak
 var blood_mine := Color(0.92, 0.75, 0.16)
 var blood_foe := Color(0.72, 0.08, 0.1)
+var dust_col := Color(0.66, 0.6, 0.5)  # the dust a falling body kicks up (by region)
+var _gear_tex: Array = []  # helmet, sword, spear, shield: knocked off in a death
 var stains: StainLayer
 var grief := 0.0
 var sq_alive := {}
@@ -145,7 +162,7 @@ func _ready() -> void:
 	terrain_vp.add_child(terrain)
 	ground_vp = SubViewport.new()
 	ground_vp.disable_3d = true
-	ground_vp.transparent_bg = false
+	ground_vp.transparent_bg = true  # the live layer over the painted terrain (the ground shader lays one over the other)
 	ground_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	ground_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(ground_vp)
@@ -153,10 +170,6 @@ func _ready() -> void:
 	ground_vp.add_child(ground)
 	canvas_mod = CanvasModulate.new()
 	ground.add_child(canvas_mod)
-	var paint := Sprite2D.new()
-	paint.centered = false
-	paint.texture = terrain_vp.get_texture()
-	ground.add_child(paint)
 	plots_layer = Node2D.new()
 	plots_layer.z_index = 1
 	plots_layer.draw.connect(_draw_plots)
@@ -190,6 +203,7 @@ func _ready() -> void:
 	var gm := ShaderMaterial.new()
 	gm.shader = load("res://shaders/ground3d.gdshader")
 	gm.set_shader_parameter("ground_tex", ground_vp.get_texture())
+	gm.set_shader_parameter("terrain_tex", terrain_vp.get_texture())
 	ground_mesh.material_override = gm
 	world3d.add_child(ground_mesh)
 	props3d = Node3D.new()
@@ -256,7 +270,7 @@ func gs(p: Vector2) -> Vector2:
 ## How big the world is at sim point p, relative to the overlay's base scale (the camera's target): the per-depth
 ## size of anything drawn on the overlay there.
 func depth_k(p: Vector2) -> float:
-	return clampf(cam.px_per_sim(p) / maxf(0.01, ov_k), 0.35, 2.5)
+	return clampf(cam.px_per_sim(p) / maxf(0.01, ov_k), 0.35, 1.6)
 
 
 ## The hills around the valley floor, in world units (the same function as shaders/ground3d.gdshader).
@@ -301,6 +315,7 @@ func rebuild() -> void:
 	_env()
 	if state == "plan" and map_key_fit != map_key:
 		map_key_fit = map_key
+		_plan_snap = true
 		fit_plan_camera()
 	if state == "plan":
 		plots_layer.modulate.a = 1.0
@@ -317,14 +332,23 @@ func _build_terrain() -> void:
 	torches.clear()
 	var R: Dictionary = db.act["regions"][map.region]
 	var mp := map.size_px()
+	dust_col = {"frost": Color(0.86, 0.9, 0.95), "steppe": Color(0.72, 0.66, 0.48), "kiln": Color(0.62, 0.46, 0.38),
+		"sand": Color(0.82, 0.76, 0.6)}.get(R["ground"][0], Color(0.6, 0.56, 0.46))
+	_gear_tex = []
+	for nm in ["helmet", "sword_stuck", "spear_stuck", "shield_down"]:
+		_gear_tex.append(UIKit.tex("res://assets/gen/field/%s.png" % nm))
 	# the valley floor: from behind the enemy's banners to behind your camp, flank to flank
 	var x0 := (map.flank_x(true) - map.colw * 0.5) / U
 	var x1 := (map.flank_x(false) + map.colw * 0.5) / U
 	play_rect = Rect2(Vector2(x0, 0.0), Vector2(x1 - x0, (map.march_y + 50.0) / U))
-	# the painted terrain, top-down (16x16 cells), rendered once into its viewport
-	terrain_vp.size = Vector2i(int(mp.x), int(mp.y))
-	ground_vp.size = terrain_vp.size
+	# the painted terrain, top-down (16x16 cells), rendered once into its viewport; the HD ground has two texels per
+	# sim px (finer swatches and decals). The live layer (stains, plots, rings) is separate and drawn over it in 3D.
+	gres = 2 if UIKit.lights_on() else 1
+	terrain_vp.size = Vector2i(int(mp.x) * gres, int(mp.y) * gres)
+	ground_vp.size = Vector2i(int(mp.x), int(mp.y))  # the live layer stays at 1x: it redraws every frame
+	terrain.scale = Vector2.ONE * gres
 	var gl := GroundLayer.new(0, 0, map.w, map.h, 0, Vector2(16, 16))
+	gl.res = gres
 	var tree_pos := PackedVector2Array()
 	for y in map.h:
 		for x in map.w:
@@ -332,7 +356,7 @@ func _build_terrain() -> void:
 			gl.set_cell(x, y, map.ground[i])
 			if map.tree[i] == 1:
 				tree_pos.append(Vector2(x * 16 + 8 + ((x * 5 + y) % 5) - 2, y * 16 + 12))
-	terrain.add_child(gl.build(map.w * 7 + map.h))
+	terrain.add_child(gl.build(map.w * 7 + map.h))  # the terrain node's scale gives the shader gres texels per px
 	terrain_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	# the 3D ground: a subdivided plane the size of the map, hills outside the valley floor
 	var pm := PlaneMesh.new()
@@ -345,7 +369,12 @@ func _build_terrain() -> void:
 	var gmat: ShaderMaterial = ground_mesh.material_override
 	gmat.set_shader_parameter("play", Vector4(play_rect.position.x, play_rect.position.y, play_rect.end.x, play_rect.end.y))
 	gmat.set_shader_parameter("map_size", mp / U)
-	gmat.set_shader_parameter("swatches", UIKit.tex("res://assets/gen/ground/swatches.png"))
+	var GM := GroundLayer.meta()
+	var hd_sw: bool = gres > 1 and GM.has("hd")
+	gmat.set_shader_parameter("swatches", UIKit.tex("res://assets/gen/ground/swatches%s.png" % ("_hd" if hd_sw else "")))
+	var swp: Array = GM["hd"]["swatch"] if hd_sw else GM.get("swatch", [64, 48])
+	gmat.set_shader_parameter("swatch_px", Vector2(swp[0], swp[1]))
+	gmat.set_shader_parameter("swatch_res", 32.0 if hd_sw else 16.0)
 	gmat.set_shader_parameter("swatch_row", float(RegionGen.TERRAINS.find(R["ground"][1])))
 	_build_backdrop(mp / U)
 	# trees on the hills (one multimesh of billboards)
@@ -420,6 +449,7 @@ func _build_terrain() -> void:
 		lt.position = BattleCamera.to3d(tp, 1.2)
 		props3d.add_child(lt)
 		torches.append(lt)
+	_dress_field()
 
 
 func _gen_stats() -> Dictionary:
@@ -571,6 +601,7 @@ func _env() -> void:
 		dark = lerpf(1.0, dark, 0.5)
 	var base := Color(float(tn[0]), float(tn[1]), float(tn[2]))
 	canvas_mod.color = base.lerp(Color.WHITE, 0.35)  # the region's tint on the painted ground; light does the rest
+	(ground_mesh.material_override as ShaderMaterial).set_shader_parameter("terrain_tint", canvas_mod.color)
 	set_meta("tod", tod)
 	_light_3d(tod, dark, base)
 	if atmos:
@@ -590,7 +621,21 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	var E: Environment = env.environment
 	var sky_c := {"day": Color(0.62, 0.72, 0.86), "dusk": Color(0.78, 0.52, 0.42), "night": Color(0.12, 0.14, 0.26)}[tod] as Color
 	sky_c = sky_c.lerp(tint, 0.15)
-	E.background_mode = Environment.BG_COLOR
+	# a painted sky: dithered gradient, the sun's glow, pixel clouds (the horizon shows in the establishing shot)
+	var top_c := {"day": Color(0.3, 0.45, 0.74), "dusk": Color(0.3, 0.26, 0.45), "night": Color(0.04, 0.05, 0.12)}[tod] as Color
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = load("res://shaders/battle_sky.gdshader")
+	sky_mat.set_shader_parameter("top", top_c.lerp(tint, 0.1))
+	sky_mat.set_shader_parameter("horizon", sky_c.lightened(0.08))
+	sky_mat.set_shader_parameter("sun_col", {"day": Color(1.0, 0.95, 0.8), "dusk": Color(1.0, 0.62, 0.38), "night": Color(0.7, 0.75, 0.95)}[tod])
+	sky_mat.set_shader_parameter("cloud_col", {"day": Color(0.97, 0.97, 1.0), "dusk": Color(1.0, 0.78, 0.66), "night": Color(0.3, 0.32, 0.45)}[tod])
+	sky_mat.set_shader_parameter("clouds", 0.75 if dark < 0.9 else 0.5)
+	sky_mat.set_shader_parameter("seed", float(map.w * 3 + map.h))
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	E.sky = sky
+	E.background_mode = Environment.BG_SKY
 	E.background_color = sky_c
 	E.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	E.ambient_light_color = sky_c.lerp(Color(0.5, 0.5, 0.55), 0.4)
@@ -600,9 +645,9 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	E.fog_light_color = sky_c
 	E.fog_density = 1.0
 	E.fog_depth_begin = 45.0
-	E.fog_depth_end = 190.0
+	E.fog_depth_end = 300.0
 	E.fog_depth_curve = 1.3
-	E.fog_sky_affect = 1.0
+	E.fog_sky_affect = 0.0
 	E.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	E.tonemap_exposure = 0.9
 	if UIKit.lights_on() and not Engine.has_meta("deck_3d_light"):
@@ -612,6 +657,15 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	sun.rotation = Vector3(deg_to_rad({"day": -55.0, "dusk": -22.0, "night": -40.0}[tod]), deg_to_rad(-35.0), 0.0)
 	sun.light_color = {"day": Color(1.0, 0.95, 0.85), "dusk": Color(1.0, 0.68, 0.45), "night": Color(0.55, 0.62, 0.95)}[tod]
 	sun.light_energy = {"day": 0.72, "dusk": 0.6, "night": 0.3}[tod] * lerpf(1.0, dark, 0.3)
+	# the backdrop: lit from the sun's side, hazed toward the horizon, darker at dusk and night
+	var to_sun := sun.transform.basis.z
+	var shade: float = {"day": 1.0, "dusk": 0.78, "night": 0.42}[tod]
+	for rg in ridges:
+		var m: ShaderMaterial = rg[0]
+		m.set_shader_parameter("haze", sky_c.lightened(0.05))
+		m.set_shader_parameter("col", (rg[1] as Color).lerp(tint, 0.1) * Color(shade, shade, shade))
+		m.set_shader_parameter("snow_col", Color(0.93, 0.95, 1.0) * (sun.light_color * 0.5 + Color(0.5, 0.5, 0.5)) * Color(shade, shade, shade))
+		m.set_shader_parameter("sun_x", 1.0 if to_sun.dot(rg[2]) >= 0.0 else -1.0)
 	for lt in torches:
 		(lt as OmniLight3D).light_energy = {"day": 0.0, "dusk": 0.8, "night": 1.6}[tod]
 		(lt as OmniLight3D).visible = tod != "day" and UIKit.lights_on()  # unlit torches cost as much as lit ones
@@ -626,20 +680,32 @@ func fit_plan_camera(all := false) -> void:
 	var x0 := map.flank_x(true) - map.colw
 	var x1 := map.flank_x(false) + map.colw
 	if not all:
-		top = maxf(0.0, map.enemy_front - map.rowh * 2.5)
-		bottom = map.march_y + 40.0
-		x0 = map.col_x(map.c_min) - map.colw * 2.5
-		x1 = map.col_x(map.c_max) + map.colw * 2.5
+		# the board fills the view: a row of the enemy's front, your plots, the king's spot
+		top = maxf(0.0, map.enemy_front - map.rowh * 1.6)
+		bottom = map.march_y + 18.0
+		x0 = map.col_x(map.c_min) - map.colw * 1.2
+		x1 = map.col_x(map.c_max) + map.colw * 1.2
+	# solve the framing, then glide there (opening a panel or selecting shouldn't jolt the view)
+	var was := [cam.target, cam.dist, cam.pitch, cam.yaw]
 	cam.yaw = 0.0
-	cam.pitch = deg_to_rad(46.0)
+	cam.pitch = deg_to_rad(52.0)
 	cam.fit(Rect2(Vector2(x0, top), Vector2(x1 - x0, bottom - top)), view_rect)
 	plan_dist = cam.dist
+	_plan_goal = [cam.target, cam.dist, cam.pitch]
+	if not _plan_snap and not Engine.has_meta("headless_test"):
+		cam.target = was[0]
+		cam.dist = was[1]
+		cam.pitch = was[2]
+		cam.yaw = was[3]
+		cam.apply()
+	_plan_snap = false
 
 
 # ------------------------------------------------------------------ the wave
 func start_battle() -> void:
 	state = "intro"
-	intro_t = 2.6
+	intro_t = INTRO_T
+	_intro_from = [cam.target, cam.dist, cam.pitch, cam.yaw]
 	t = 0.0
 	sim.march = false
 	squads_start_snapshot()
@@ -736,6 +802,7 @@ func _spawn_boss() -> void:
 	boss_name = str(F["commander"])
 	boss_spawned = true
 	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), 30.0), pats, boss_name)
+	cam_beat(sim.pos[boss], 3.0, 0.8, 0.62, 0.38)  # the boss entrance: lean in, low
 	if W["boss"] == "area":
 		var areas: Array = []
 		for a in W.get("area", []):
@@ -772,15 +839,18 @@ func _process(delta: float) -> void:
 		return
 	if state == "intro":
 		intro_t -= dt
-		var k := clampf(1.0 - intro_t / 2.6, 0.0, 1.0)
-		# the establishing shot: low over the enemy's line, the far ridges and the sky beyond; then down to the king
+		var k := clampf(1.0 - intro_t / INTRO_T, 0.0, 1.0)
+		# one unbroken move from the planning view: up and over the field to an establishing shot low over the enemy's
+		# line (the far ridges and the sky beyond), then down behind the king. A curve through the three poses, eased
+		# at both ends, so the camera never jumps
 		var top := BattleCamera.to3d(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh * 2.0))
 		var kp := BattleCamera.to3d(sim.pos[0])
-		var e := smoothstep(0.3, 1.0, k)
-		cam.target = top.lerp(kp, e)
-		cam.dist = lerpf(30.0, BATTLE_DIST, e)
-		cam.pitch = lerpf(0.13, BATTLE_PITCH, e)
-		cam.yaw = lerpf(0.12, 0.0, e)
+		var u := k * k * (3.0 - 2.0 * k)
+		var A: Array = _intro_from if not _intro_from.is_empty() else [top, 30.0, 0.13, 0.12]
+		cam.target = _thru(A[0], top, kp, u)
+		cam.dist = _thru(float(A[1]), 30.0, BATTLE_DIST, u)
+		cam.pitch = _thru(float(A[2]), 0.13, BATTLE_PITCH, u)
+		cam.yaw = _thru(float(A[3]), 0.12, 0.0, u)
 		cam.apply()
 		_place_overlay()
 		sim.step(dt)
@@ -789,6 +859,8 @@ func _process(delta: float) -> void:
 		top_layer.queue_redraw()
 		if intro_t <= 0.0:
 			state = "battle"
+			_vel_t = Vector3.ZERO
+			_vel_d = 0.0
 			sim.line_freeze = false
 			_toast("CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. If the king falls, all is lost.", UIKit.GOLD)
 		return
@@ -808,6 +880,8 @@ func _process(delta: float) -> void:
 	t += dt
 	streak_t -= dt
 	grief = maxf(0.0, grief - dt * 1.1)
+	_death_fx()
+	fx.aura_r = sim.aura_r if not king_dead else 0.0
 	var inp := _auto_input() if autopilot else _gather_input()
 	gen.update(dt, inp)
 	for ev in gen.events:
@@ -846,6 +920,7 @@ func _process(delta: float) -> void:
 	if sim.general_dead and not king_dead:
 		king_dead = true
 		_toast("THE KING HAS FALLEN", UIKit.RED)
+		cam_beat(sim.pos[0], 2.5, 1.0, 0.6, 0.35)
 		Sound.sfx("defeat", 0.0)
 		end_t = 1.2
 	elif not army_lost and t > 1.0 and allies_alive() == 0:
@@ -943,10 +1018,14 @@ func _events() -> void:
 					sounds += 1
 				elif int(ev["n"]) >= 12:
 					fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
+			"bleed":
+				var bc: Color = blood_mine if int(ev["team"]) == 0 else blood_foe
+				fx.splash(ev["pos"], ev["from"], [bc, bc.darkened(0.3)], 3, 45.0)
 			"boom":
 				fx.boom(ev["pos"], float(ev["r"]), int(ev["kind"]))
 				shake = maxf(shake, 2.0)
 			"flanked":
+				cam_beat(ev["pos"], 1.4, 0.35, 1.18)  # a flank lands: lean toward it and pull back to show it
 				fx.number(ev["pos"], "FLANKED!", UIKit.GOLD if int(ev["team"]) == 1 else UIKit.RED)
 				Sound.sfx("horn", -12.0, 0.1, 1.3)
 			"death":
@@ -987,10 +1066,11 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 	var i := int(ev.get("i", -1))
 	if i >= 0 and render:
 		render.set_fall(i, from)
-	fx.splash(p, from, [blood_mine, blood_mine.darkened(0.25), blood_mine.lightened(0.1)], 7, 50.0)
+	fx.splash(p, from, [blood_mine, blood_mine.darkened(0.25), blood_mine.lightened(0.1)], 16, 70.0)
+	_pool_under(p, from, blood_mine, 6.0)
 	fx.angel(p)
 	if loud:
-		Sound.sfx("fall", -7.0, 0.08)
+		Sound.sfx("hit", -10.0, 0.06, 0.85)
 	grief = minf(1.0, grief + 0.1)
 	_pop(camp_chip, Color(1.0, 0.4, 0.35))
 	var sq := int(ev.get("sq", -1))
@@ -1005,6 +1085,43 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 			create_tween().tween_property(king_plate, "modulate", Color.WHITE, 0.4)
 
 
+## The death animations' beats (UnitRender): gear flies off at the blow; when a body hits the ground, a puff of dust,
+## a little spatter and a thud (heavier for yours).
+func _death_fx() -> void:
+	if render == null:
+		return
+	for L in render.landed:
+		var p: Vector2 = L["p"]
+		var s := clampf(float(L["s"]), 0.6, 2.5)
+		var mine: bool = L["mine"]
+		fx.puff(p, s, dust_col)
+		var bc := blood_mine if mine else blood_foe
+		fx.splash(p, p - (L["dir"] as Vector2) * 4.0, [bc, bc.darkened(0.3)], 5, 35.0)
+		if mine:
+			Sound.sfx("fall", -8.0, 0.08, 0.82)
+			shake = maxf(shake, 0.8)
+		else:
+			Sound.sfx("fall", -13.0, 0.1, 1.08)
+	render.landed.clear()
+	for F in render.flung:
+		var r := (int(F["i"]) * 13 + 5) % 10
+		var tex: Texture2D = null
+		if F["mine"]:
+			tex = _gear_tex[0] if r < 6 else _gear_tex[1]
+		elif r < 4:
+			tex = _gear_tex[1 + r % 3]
+		fx.debris(F["p"], F["dir"], tex, clampf(float(F["s"]), 0.8, 1.6))
+	render.flung.clear()
+
+
+## Blood spreading under a body, where it came to rest (knocked back from the blow).
+func _pool_under(p: Vector2, from: Vector2, col: Color, r: float) -> void:
+	if stains == null:
+		return
+	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.ZERO
+	stains.pool(p + d * 9.0, r * randf_range(0.9, 1.4), Color(col.r * 0.75, col.g * 0.55, col.b * 0.6).darkened(0.25))
+
+
 ## An enemy drops: flung away from the blow with a white flash, a splash of their blood, a skull and crossbones pops
 ## up (gold when the king or the retinue made the kill), a crunchy ting; the foes counter pops. The king's kills chain
 ## into a streak; elites and bosses burst bigger.
@@ -1017,7 +1134,8 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 	var tint: Color = ev.get("tint", Color.WHITE)
 	var elite: bool = ev.get("elite", false)
 	var is_boss: bool = ev.get("boss", false)
-	fx.splash(p, from, [blood_foe, blood_foe.darkened(0.25), tint.darkened(0.15)], 16 if elite or is_boss else 9, 80.0)
+	fx.splash(p, from, [blood_foe, blood_foe.darkened(0.25), tint.darkened(0.15)], 34 if elite or is_boss else 18, 95.0)
+	_pool_under(p, from, blood_foe, 12.0 if is_boss else (8.0 if elite else 6.0))
 	var src := int(ev.get("src", -1))
 	var ours := src == 0
 	if src > 0 and src < sim.n and sim.squad[src] >= 0 and squads.has(sim.squad[src]):
@@ -1068,17 +1186,8 @@ func _pop(chip: Control, col: Color) -> void:
 
 
 func _follow_cam(dt: float, battle: bool) -> void:
-	if battle and not king_dead:
-		var kp := BattleCamera.to3d(sim.pos[0])
-		cam.target = cam.target.lerp(kp, minf(1.0, dt * 6.0))
-		# frame the fight: wide for a big clash, close for the last few
-		var n_alive := 0
-		for i in range(1, sim.n):
-			if sim.alive[i] == 1:
-				n_alive += 1
-		battle_dist = lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0)) * zoom_mul
-		cam.dist = lerpf(cam.dist, battle_dist, minf(1.0, dt * 1.2))
-		cam.pitch = lerpf(cam.pitch, BATTLE_PITCH, minf(1.0, dt * 2.0))
+	if battle:
+		_battle_cam(dt)
 	if battle:
 		# Z / C (or a middle-drag) turn the view around the fight; it stays where you leave it
 		var turn := 0.0
@@ -1089,6 +1198,13 @@ func _follow_cam(dt: float, battle: bool) -> void:
 		cam.yaw += turn * 1.1 * dt
 	elif not _orbit_drag:
 		cam.yaw = lerpf(cam.yaw, 0.0, minf(1.0, dt * 0.6))
+	if not battle and state == "plan" and not _plan_goal.is_empty() and not _drag and not _orbit_drag:
+		var gk := 1.0 - exp(-dt * 7.0)
+		cam.target = cam.target.lerp(_plan_goal[0], gk)
+		cam.dist = lerpf(cam.dist, float(_plan_goal[1]), gk)
+		cam.pitch = lerpf(cam.pitch, float(_plan_goal[2]), gk)
+		if cam.target.distance_to(_plan_goal[0]) < 0.01 and absf(cam.dist - float(_plan_goal[1])) < 0.01:
+			_plan_goal = []
 	if shake > 0.0:
 		shake = maxf(0.0, shake - dt * 24.0)
 	cam.shake = shake
@@ -1165,14 +1281,306 @@ func _plate(f: Font, txt: String, cat: String, frac: float, ghost: float, mine: 
 	top_layer.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hc)
 
 
+const FP := "res://assets/gen/field/%s.png"
+# per region: grass/reed tint, rock tint
+const REGION_LOOK := {
+	"greenmarch": [Color(0.55, 0.85, 0.45), Color(0.8, 0.85, 0.78)],
+	"frostreach": [Color(0.8, 0.9, 0.95), Color(0.75, 0.82, 0.95)],
+	"stormsteppe": [Color(1.0, 0.88, 0.5), Color(0.92, 0.85, 0.72)],
+	"kiln": [Color(0.78, 0.6, 0.35), Color(0.95, 0.68, 0.55)],
+	"drowned": [Color(0.55, 0.82, 0.72), Color(0.75, 0.82, 0.85)],
+}
+
+
+## Dress the battlefield (REPLACED-style: a war-torn stage under moody light). Zones:
+## - hills and flanks: grass, reeds, rocks and boulders;
+## - no-man's land: the mess of old battles (weapons in the ground, arrows, shields, helmets, skeletons, bones,
+##   stakes, craters and scorch on the ground) and a few burning wrecks with smoke;
+## - the enemy's rear: torn banners, campfires, barrels; your camp: crates, barrels, a cart, braziers;
+## - your plots stay clear (short grass only), so the board reads.
+## Fire lights flicker; embers rise and ash drifts over the field (not on Low effects).
+func _dress_field() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map.w * 7919 + map.h * 31 + run.wave
+	var look: Array = REGION_LOOK.get(map.region, REGION_LOOK["greenmarch"])
+	var gt: Color = look[0]
+	var rt: Color = look[1]
+	var mp := map.size_px()
+	var bx0 := map.col_x(map.c_min) - map.colw * 0.6
+	var bx1 := map.col_x(map.c_max) + map.colw * 0.6
+	var by0 := map.field_px - 6.0
+	var by1 := map.row_y(map.rows) + 10.0
+	var px0 := play_rect.position.x * U
+	var px1 := play_rect.end.x * U
+	var nml := Rect2(Vector2(px0 + 10.0, map.enemy_front + 24.0), Vector2(px1 - px0 - 20.0, map.field_px - map.enemy_front - 40.0))
+	var on_board := func(p: Vector2) -> bool: return p.x > bx0 and p.x < bx1 and p.y > by0 and p.y < by1
+	var rnd_in := func(r: Rect2) -> Vector2: return r.position + Vector2(rng.randf() * r.size.x, rng.randf() * r.size.y)
+	var whole := Rect2(Vector2(-400, -500), mp + Vector2(800, 900))
+	# -- grass everywhere off the board (thicker on the flanks and hills), short tufts on the board
+	var grass: Dictionary = {"grass_a": [], "grass_b": [], "grass_c": [], "grass_d": []}
+	for k in 900:
+		var p: Vector2 = rnd_in.call(whole)
+		var kind: String = ["grass_a", "grass_b", "grass_d", "grass_c"][rng.randi() % 4]
+		if on_board.call(p):
+			if rng.randf() < 0.75:
+				continue
+			kind = "grass_c"
+		grass[kind].append([p, rng.randf_range(0.55, 0.95), gt.lightened(0.1).darkened(rng.randf() * 0.15)])
+	for kind in grass:
+		_scatter(kind, grass[kind])
+	if map.region in ["greenmarch", "drowned"]:
+		var rd: Array = []
+		for k in 60:
+			var p2: Vector2 = rnd_in.call(whole)
+			if not on_board.call(p2) and not nml.has_point(p2):
+				rd.append([p2, rng.randf_range(0.9, 1.3), gt])
+		_scatter("reeds", rd)
+	# -- rocks: small ones scattered, big ones and boulders on the flanks and hills
+	var rocks: Dictionary = {"rock_s": [], "rock_m": [], "rock_l": [], "boulder": []}
+	for k in 260:
+		var p3: Vector2 = rnd_in.call(whole)
+		if on_board.call(p3):
+			continue
+		var inside := p3.x > px0 and p3.x < px1 and p3.y > 0 and p3.y < play_rect.end.y * U
+		var kind3: String = ["rock_s", "rock_s", "rock_m"][rng.randi() % 3] if inside else ["rock_m", "rock_l", "boulder", "rock_l"][rng.randi() % 4]
+		rocks[kind3].append([p3, rng.randf_range(0.8, 1.3), rt.darkened(rng.randf() * 0.3)])
+	for kind3 in rocks:
+		_scatter(kind3, rocks[kind3])
+	# -- no-man's land: the mess of old battles
+	var mess: Dictionary = {"sword_stuck": [], "spear_stuck": [], "arrows": [], "helmet": [], "bones": [], "stakes": []}
+	var lying: Dictionary = {"skeleton": [], "shield_down": []}
+	var nm_area := nml.size.x * nml.size.y / 10000.0
+	for k in int(nm_area * 2.2):
+		var p4: Vector2 = rnd_in.call(nml)
+		var r4 := rng.randf()
+		if r4 < 0.62:
+			var kind4: String = ["sword_stuck", "spear_stuck", "arrows", "arrows", "helmet", "bones"][rng.randi() % 6]
+			mess[kind4].append([p4, rng.randf_range(0.9, 1.2), Color(0.95, 0.95, 0.95)])
+		elif r4 < 0.92:
+			lying[["skeleton", "shield_down"][rng.randi() % 2]].append([p4, 1.0, Color.WHITE])
+		else:
+			mess["stakes"].append([p4, 1.0, Color.WHITE])
+	for kind4 in mess:
+		_scatter(kind4, mess[kind4])
+	for kind5 in lying:
+		_scatter(kind5, lying[kind5], {"lie": true})
+	# -- the enemy's rear: torn banners in their colours, barrels; your camp: crates, barrels, a cart
+	var Fe: Dictionary = db.deck_f[wave_info["army"]]
+	var fc: Array = Fe["colors"][0]
+	var ban_c := Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.2)
+	var rear := Rect2(Vector2(px0, maxf(4.0, map.top_pad - 70.0)), Vector2(px1 - px0, 60.0))
+	var banners: Array = []
+	var supplies: Dictionary = {"barrel": [], "crate": [], "cart_wreck": [], "tent_ruin": []}
+	for k in 14:
+		banners.append([rnd_in.call(rear), rng.randf_range(0.9, 1.3), ban_c.darkened(rng.randf() * 0.3)])
+	for k in 10:
+		supplies[["barrel", "crate", "tent_ruin"][rng.randi() % 3]].append([rnd_in.call(rear), 1.0, Color.WHITE])
+	var camp := Rect2(Vector2(map.col_x(map.c_min), map.march_y + 20.0), Vector2(map.col_x(map.c_max) - map.col_x(map.c_min), 50.0))
+	for k in 12:
+		supplies[["barrel", "crate", "crate", "barrel"][rng.randi() % 4]].append([rnd_in.call(camp), 1.0, Color.WHITE])
+	supplies["cart_wreck"].append([camp.position + Vector2(-30, 20), 1.0, Color.WHITE])
+	supplies["cart_wreck"].append([rnd_in.call(nml), 1.0, Color(0.8, 0.75, 0.7)])
+	_scatter("banner_torn", banners)
+	for kind6 in supplies:
+		_scatter(kind6, supplies[kind6])
+	# -- fire: campfires at the enemy's rear and yours, braziers along your line, a few wrecks burning in no-man's land
+	var fires_big: Array = []
+	var fires: Array = []
+	for k in 3:
+		fires_big.append([rnd_in.call(rear), 1.0, Color.WHITE])
+	for k in 3:
+		fires.append([rnd_in.call(nml), rng.randf_range(0.9, 1.2), Color.WHITE])
+	fires_big.append([camp.get_center() + Vector2(rng.randf_range(-60, 60), 10), 1.0, Color.WHITE])
+	var braziers: Array = []
+	for lt in torches:
+		var tp := Vector2((lt as OmniLight3D).position.x, (lt as OmniLight3D).position.z) * U
+		braziers.append([tp, 1.0, Color.WHITE])
+	_scatter("fire_big", fires_big, {"frames": 4, "fps": 8.0, "glow": 1.3, "shadow": false})
+	_scatter("fire", fires, {"frames": 4, "fps": 9.0, "glow": 1.3, "shadow": false})
+	_scatter("brazier", braziers, {"frames": 4, "fps": 8.0, "glow": 1.0})
+	fire_lights.clear()
+	if UIKit.lights_on():
+		for f in fires_big + fires:
+			if fire_lights.size() >= 4:
+				break
+			var fl := OmniLight3D.new()
+			fl.light_color = Color(1.0, 0.6, 0.3)
+			fl.omni_range = 8.0
+			fl.position = BattleCamera.to3d(f[0], 18.0)
+			fl.position.y += hill_h(fl.position.x, fl.position.z)
+			props3d.add_child(fl)
+			fire_lights.append(fl)
+		_particles(fires_big + fires, nml)
+	# -- the ground remembers: craters, scorch under the fires, mud tracks (painted into the terrain)
+	var decals: Array = []
+	for k in int(nm_area * 0.5) + 2:
+		decals.append(["decal_crater", rnd_in.call(nml), rng.randf_range(0.8, 1.4)])
+	for f in fires_big + fires:
+		decals.append(["decal_scorch", f[0], rng.randf_range(0.9, 1.3)])
+	for k in 4:
+		decals.append(["decal_mud", rnd_in.call(Rect2(Vector2(px0, map.field_px - 40.0), Vector2(px1 - px0, map.march_y - map.field_px + 80.0))), 1.0])
+	for dc in decals:
+		var spr := Sprite2D.new()
+		spr.texture = UIKit.tex(FP % dc[0])
+		spr.position = dc[1]
+		spr.rotation = rng.randf() * TAU if dc[0] != "decal_mud" else rng.randf_range(-0.3, 0.3)
+		spr.scale = Vector2.ONE * float(dc[2])
+		spr.modulate.a = 0.85
+		terrain.add_child(spr)
+
+
+## One MultiMesh of billboards for a prop: items are [sim pos, scale, tint]; opts: frames, fps (animated), glow,
+## lie (laid flat on the ground), shadow (default on, with lights).
+func _scatter(name: String, items: Array, opts := {}) -> void:
+	if items.is_empty():
+		return
+	var tex: Texture2D = UIKit.tex(FP % name)
+	var frames := int(opts.get("frames", 1))
+	var mm := UnitRender3D._make_mm(UnitRender3D.quad())
+	mm.instance_count = items.size()
+	var b := PackedFloat32Array()
+	b.resize(items.size() * UnitRender3D.STRIDE)
+	var w := float(tex.get_width()) / frames / U
+	var h := float(tex.get_height()) / U
+	var n := 0
+	for it in items:
+		var p: Vector2 = it[0]
+		var sc: float = it[1]
+		var col: Color = it[2]
+		var x := p.x / U
+		var z := p.y / U
+		var o := n * UnitRender3D.STRIDE
+		b[o] = w * sc
+		b[o + 3] = x
+		b[o + 5] = h * sc
+		b[o + 7] = hill_h(x, z)
+		b[o + 10] = 1.0
+		b[o + 11] = z
+		b[o + 12] = col.r
+		b[o + 13] = col.g
+		b[o + 14] = col.b
+		b[o + 15] = 1.0
+		b[o + 17] = 1.0 if (n * 7919 + int(p.x)) % 2 == 0 else -1.0
+		b[o + 19] = 10.0 if opts.get("lie", false) else 0.0
+		n += 1
+	mm.buffer = b
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var mat := UnitRender3D.billboard_material(tex, frames)
+	mat.set_shader_parameter("anim_fps", float(opts.get("fps", 0.0)))
+	mat.set_shader_parameter("glow", float(opts.get("glow", 0.0)))
+	mi.material_override = mat
+	var shadow: bool = opts.get("shadow", true) and not opts.get("lie", false) and UIKit.lights_on()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	props3d.add_child(mi)
+
+
+## Smoke rising from the fires, embers spiralling up, and ash drifting across the field.
+func _particles(fires: Array, nml: Rect2) -> void:
+	var smoke_mat := StandardMaterial3D.new()
+	smoke_mat.albedo_texture = UIKit.tex(FP % "smoke")
+	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	smoke_mat.vertex_color_use_as_albedo = true
+	smoke_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var ember_mat := StandardMaterial3D.new()
+	ember_mat.albedo_texture = UIKit.tex(FP % "ember")
+	ember_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ember_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	ember_mat.vertex_color_use_as_albedo = true
+	ember_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.35, 0.33, 0.32, 0.0))
+	fade.add_point(0.15, Color(0.4, 0.38, 0.36, 0.55))
+	fade.set_color(fade.get_point_count() - 1, Color(0.6, 0.6, 0.62, 0.0))
+	var hot := Gradient.new()
+	hot.set_color(0, Color(1, 0.9, 0.5, 1))
+	hot.set_color(1, Color(1, 0.3, 0.1, 0))
+	for f in fires:
+		var pos := BattleCamera.to3d(f[0])
+		pos.y = hill_h(pos.x, pos.z) + 0.8
+		var sm := CPUParticles3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(1.6, 1.6)
+		q.material = smoke_mat
+		sm.mesh = q
+		sm.amount = 10
+		sm.lifetime = 5.0
+		sm.preprocess = 5.0
+		sm.direction = Vector3(0.25, 1, 0)
+		sm.spread = 12.0
+		sm.gravity = Vector3(0.15, 0.35, 0)
+		sm.initial_velocity_min = 0.5
+		sm.initial_velocity_max = 0.9
+		sm.scale_amount_min = 0.6
+		sm.scale_amount_max = 1.0
+		var grow := Curve.new()
+		grow.add_point(Vector2(0, 0.5))
+		grow.add_point(Vector2(1, 2.6))
+		sm.scale_amount_curve = grow
+		sm.color_ramp = fade
+		sm.position = pos
+		props3d.add_child(sm)
+		var em := CPUParticles3D.new()
+		var q2 := QuadMesh.new()
+		q2.size = Vector2(0.2, 0.2)
+		q2.material = ember_mat
+		em.mesh = q2
+		em.amount = 14
+		em.lifetime = 2.4
+		em.preprocess = 2.4
+		em.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		em.emission_sphere_radius = 0.4
+		em.direction = Vector3(0, 1, 0)
+		em.spread = 30.0
+		em.gravity = Vector3(0.2, 0.7, 0)
+		em.initial_velocity_min = 0.6
+		em.initial_velocity_max = 1.6
+		em.color_ramp = hot
+		em.position = pos
+		props3d.add_child(em)
+	# ash and dust drifting over the field
+	var ash := CPUParticles3D.new()
+	var q3 := QuadMesh.new()
+	q3.size = Vector2(0.12, 0.12)
+	var ash_mat := StandardMaterial3D.new()
+	ash_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	ash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ash_mat.vertex_color_use_as_albedo = true
+	q3.material = ash_mat
+	ash.mesh = q3
+	ash.amount = 90
+	ash.lifetime = 10.0
+	ash.preprocess = 10.0
+	ash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	var ext := Vector3(play_rect.size.x / 2.0, 3.0, play_rect.size.y / 2.0)
+	ash.emission_box_extents = ext
+	ash.position = Vector3(play_rect.get_center().x, 3.5, play_rect.get_center().y)
+	ash.direction = Vector3(1, -0.1, 0.2)
+	ash.spread = 25.0
+	ash.gravity = Vector3(0.12, -0.05, 0)
+	ash.initial_velocity_min = 0.1
+	ash.initial_velocity_max = 0.35
+	var ag := Gradient.new()
+	ag.set_color(0, Color(0.85, 0.82, 0.78, 0.0))
+	ag.add_point(0.2, Color(0.85, 0.82, 0.78, 0.6))
+	ag.set_color(ag.get_point_count() - 1, Color(0.85, 0.82, 0.78, 0.0))
+	ash.color_ramp = ag
+	props3d.add_child(ash)
+
+
 ## The far distance: layers of ridges behind the enemy's hills and along both flanks (fewer on Low effects).
 func _build_backdrop(sz: Vector2) -> void:
 	var sh: Shader = load("res://shaders/ridge.gdshader")
+	ridges.clear()
 	var layers := [
-		# [distance past the map edge, height, base, roughness, wooded, colour]
-		[30.0, 14.0, 0.5, 0.22, 1.0, Color(0.14, 0.17, 0.14)],
-		[60.0, 26.0, 0.45, 0.3, 0.0, Color(0.2, 0.22, 0.28)],
-		[105.0, 46.0, 0.42, 0.35, 0.0, Color(0.28, 0.3, 0.38)],
+		# [distance past the map edge, height, base, roughness, wooded, colour, snow, aerial, mist, peak width]
+		[30.0, 12.0, 0.5, 0.25, 1.0, Color(0.13, 0.17, 0.13), 0.0, 0.0, 0.3, 60.0],
+		[70.0, 40.0, 0.5, 0.4, 0.0, Color(0.25, 0.26, 0.32), 0.35, 0.08, 0.35, 90.0],
+		[125.0, 84.0, 0.52, 0.46, 0.0, Color(0.34, 0.36, 0.48), 0.8, 0.22, 0.35, 150.0],
 	]
 	if not UIKit.lights_on():
 		layers = layers.slice(0, 2)
@@ -1196,10 +1604,15 @@ func _build_backdrop(sz: Vector2) -> void:
 			mat.set_shader_parameter("base", L[2])
 			mat.set_shader_parameter("rough", L[3])
 			mat.set_shader_parameter("trees", L[4])
-			mat.set_shader_parameter("px", Vector2(span * 2.0, h * 2.0))
+			mat.set_shader_parameter("snow", L[6])
+			mat.set_shader_parameter("aerial", L[7])
+			mat.set_shader_parameter("mist", L[8])
+			mat.set_shader_parameter("peak_w", L[9])
+			var dens: float = 6.0 if k == 0 else 3.0  # pixels per world unit: crisp up close, coarser far off
+			mat.set_shader_parameter("px", Vector2(span * dens, h * dens))
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var y := h / 2.0 + 1.0
+			var y := h / 2.0 + 1.0 - (h * 0.12 if k > 0 else 0.0)
 			match side:
 				0:
 					mi.position = Vector3(cx, y, -d)
@@ -1210,21 +1623,33 @@ func _build_backdrop(sz: Vector2) -> void:
 					mi.position = Vector3(sz.x + d, y, sz.y / 2.0)
 					mi.rotation.y = -PI / 2.0
 			props3d.add_child(mi)
+			ridges.append([mat, L[5], mi.transform.basis.x])
 
 
-## A weak device keeps the 3D look but drops the costly parts: sun shadows and glow.
+## A weak device keeps the 3D look but drops the costly parts: first sun shadows and glow, then (still slow) it renders
+## the 3D at a lower resolution, a step at a time.
+var _res_drop := 1.0  # extra render scale from the performance guard (1 = full resolution)
+
+
 func _perf_guard(delta: float) -> void:
-	if fixed_dt > 0.0 or not sun.shadow_enabled:
+	if fixed_dt > 0.0 or _res_drop >= 2.0:
 		return
 	_slow_t = _slow_t + delta if Engine.get_frames_per_second() < 35 else maxf(0.0, _slow_t - delta)
-	if _slow_t > 4.0:
+	if _slow_t <= 4.0:
+		return
+	_slow_t = 0.0
+	if sun.shadow_enabled:
 		sun.shadow_enabled = false
 		env.environment.glow_enabled = false
 		Engine.set_meta("deck_3d_light", true)
+	else:
+		_res_drop = minf(2.0, _res_drop + 0.5)
+		_fit_world_vp()
 
 
-## Size the 3D viewport: about 360 rendered rows (so a sprite pixel stays a chunky screen pixel on any display),
-## fewer on Low effects. The camera maps between those pixels and the UI's (logical) coordinates.
+## Size the 3D viewport: full resolution (the pixel textures are sampled with pixel-art anti-aliasing, so they stay
+## crisp and steady as the camera moves); coarser on Low effects or a struggling device. The camera maps between those
+## pixels and the UI's (logical) coordinates.
 func _fit_world_vp() -> void:
 	var L := get_viewport().get_visible_rect().size
 	var phys := Vector2(get_viewport().size)
@@ -1233,10 +1658,122 @@ func _fit_world_vp() -> void:
 	# planning looks at the whole board from afar: full resolution keeps the plots and arrows clean; the fight is close
 	# up, where chunky pixels read as the HD-2D look
 	var chunky := state != "plan"
-	pixel = maxf(1.0, roundf(phys.y / 360.0)) * (1.0 if UIKit.lights_on() else 1.5) if chunky else 1.0
+	# full resolution (the textures sample with pixel-art anti-aliasing, so pixels stay crisp without crawling as the
+	# camera moves); Low effects renders the fight a little coarser for speed
+	pixel = ((1.0 if UIKit.lights_on() else 1.5) if chunky else 1.0) * _res_drop
 	var S := Vector2i(maxi(16, int(ceil(phys.x / pixel))), maxi(16, int(ceil(phys.y / pixel))))
 	world_vp.size = S
 	cam.view_scale = L / Vector2(S)
+	# whole-pixel scales stay hard-edged; in-between ones are smoothed rather than drawn with uneven pixels
+	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if is_zero_approx(fmod(pixel, 1.0)) else CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+## The fight's camera: frames between the king and where the fighting is (keeping him in shot), eased with smooth
+## damping; plays short beats (the boss entrance, a flank landing, the last few, the end); the player can pan away
+## (it drifts back after a while, or Recentre / F) and zoom on top.
+func _battle_cam(dt: float) -> void:
+	_act_t -= dt
+	if _act_t <= 0.0:
+		_act_t = 0.3
+		_act_pt = _action_point()
+	var kp := BattleCamera.to3d(sim.pos[0])
+	var want := kp
+	if not king_dead:
+		want = kp.lerp(_act_pt, 0.42)
+		var off := want - kp
+		if off.length() > 7.0:
+			want = kp + off.normalized() * 7.0
+	var n_alive := 0
+	var foes := 0
+	for i in range(1, sim.n):
+		if sim.alive[i] == 1:
+			n_alive += 1
+			if sim.team[i] == 1:
+				foes += 1
+	var base := lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0))
+	if foes > 0 and foes <= 5:
+		base *= 0.78  # the last few: push in
+	var dmul := 1.0
+	var pitch_goal := BATTLE_PITCH
+	if not _beat.is_empty():
+		_beat["t"] = float(_beat["t"]) + dt
+		var u := clampf(float(_beat["t"]) / float(_beat["dur"]), 0.0, 1.0)
+		var env := sin(u * PI) if u < 1.0 else 0.0
+		env = minf(1.0, env * 1.6)
+		want = want.lerp(_beat["pos"], float(_beat["w"]) * env)
+		dmul = lerpf(1.0, float(_beat["dist"]), env)
+		pitch_goal = lerpf(BATTLE_PITCH, float(_beat.get("pitch", BATTLE_PITCH)), env)
+		if u >= 1.0:
+			_beat = {}
+	if end_t >= 0.0 and not king_dead:
+		cam.yaw += dt * 0.35  # the end of the wave: a slow turn round the field
+		dmul *= 0.85
+	free_t += dt
+	if free_t > 6.0:
+		free_off = free_off.lerp(Vector3.ZERO, 1.0 - exp(-dt * 1.5))
+	want += free_off
+	if recentre_btn:
+		recentre_btn.visible = free_off.length() > 1.0
+	battle_dist = base * zoom_mul * dmul
+	var r := _damp3(cam.target, want, _vel_t, 0.35, dt)
+	cam.target = r[0]
+	_vel_t = r[1]
+	var rd := _damp(cam.dist, battle_dist, _vel_d, 0.6, dt)
+	cam.dist = rd[0]
+	_vel_d = rd[1]
+	cam.pitch = lerpf(cam.pitch, pitch_goal, 1.0 - exp(-dt * 3.0))
+
+
+## A quadratic curve from a to c that passes through b halfway (u = 0.5): for the wave's opening camera move.
+static func _thru(a: Variant, b: Variant, c: Variant, u: float) -> Variant:
+	var ctl: Variant = b * 2.0 - (a + c) * 0.5
+	var v := 1.0 - u
+	return a * (v * v) + ctl * (2.0 * v * u) + c * (u * u)
+
+
+## Where the fighting is: the middle of every unit swinging or being hit right now (the king if nothing is).
+func _action_point() -> Vector3:
+	var c := Vector2.ZERO
+	var n := 0
+	for i in range(1, sim.n):
+		if sim.alive[i] == 1 and (sim.atk[i] > 0.0 or sim.hurt[i] > 0.0):
+			c += sim.pos[i]
+			n += 1
+	if n < 3:
+		return BattleCamera.to3d(sim.pos[0])
+	return BattleCamera.to3d(c / n)
+
+
+## A short camera beat: lean toward pos (weight w), zoom by dist, over dur seconds (rising then falling).
+func cam_beat(pos: Vector2, dur: float, w: float, dist: float, pitch := -1.0) -> void:
+	if not _beat.is_empty() and float(_beat.get("prio", 0.0)) >= w:
+		return
+	_beat = {"pos": BattleCamera.to3d(pos), "t": 0.0, "dur": dur, "w": w, "dist": dist, "prio": w,
+		"pitch": pitch if pitch > 0.0 else BATTLE_PITCH}
+
+
+func recentre() -> void:
+	free_off = Vector3.ZERO
+	free_t = 0.0
+
+
+## Smooth damping (critically damped spring): eases in and out, never overshoots, frame-rate independent.
+static func _damp(cur: float, goal: float, vel: float, smooth: float, dt: float) -> Array:
+	var omega := 2.0 / maxf(0.0001, smooth)
+	var x := omega * dt
+	var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var change := cur - goal
+	var temp := (vel + omega * change) * dt
+	return [goal + (change + temp) * e, (vel - omega * temp) * e]
+
+
+static func _damp3(cur: Vector3, goal: Vector3, vel: Vector3, smooth: float, dt: float) -> Array:
+	var omega := 2.0 / maxf(0.0001, smooth)
+	var x := omega * dt
+	var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var change := cur - goal
+	var temp := (vel + omega * change) * dt
+	return [goal + (change + temp) * e, (vel - omega * temp) * e]
 
 
 ## The overlay draws in world-sized pixels: scale it by how big a sim px is on screen around the camera's target.
@@ -1255,6 +1792,10 @@ func _atmos(dt: float) -> void:
 	for k in torches.size():
 		var base_e := {"day": 0.0, "dusk": 0.8, "night": 1.6}.get(str(get_meta("tod", "day")), 0.0) as float
 		(torches[k] as OmniLight3D).light_energy = base_e * (0.85 + 0.15 * sin(Time.get_ticks_msec() / 160.0 + k * 1.7))
+	var tod_k := {"day": 0.5, "dusk": 1.1, "night": 1.8}.get(str(get_meta("tod", "day")), 0.5) as float
+	for k in fire_lights.size():
+		var ms := Time.get_ticks_msec() / 1000.0
+		(fire_lights[k] as OmniLight3D).light_energy = tod_k * (0.8 + 0.12 * sin(ms * 11.0 + k * 2.3) + 0.08 * sin(ms * 23.0 + k))
 
 
 # ------------------------------------------------------------------ drawing: plots, banners, guides
@@ -1292,8 +1833,9 @@ func _draw_top() -> void:
 	if sim == null:
 		return
 	var f := UIKit.font("bold")
-	# a plate over each battalion (yours and theirs): its category, troops left, and an HP bar with a damage ghost
-	var groups3: Array = _battalions()
+	# while planning, a plate over each of your battalions: its category, troops and HP. Not in the fight: there the
+	# plates hid the action (the strength bar at the top tells the story)
+	var groups3: Array = _battalions() if state == "plan" else []
 	var bk: float = top_layer.get_meta("bk", 1.0)
 	var ret := run.retinue_sid()
 	for G3 in groups3:
@@ -1479,10 +2021,28 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		menu_requested.emit()
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F:
+		recentre()
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_MIDDLE:
-		_orbit_drag = e.pressed
-	elif e is InputEventMouseMotion and _orbit_drag:
-		cam.yaw -= e.relative.x * 0.006
+		_drag = e.pressed
+	elif e is InputEventMouseMotion and _drag:
+		_free_pan(e.position - e.relative, e.position)
+	elif e is InputEventScreenTouch:
+		if e.pressed:
+			_touches[e.index] = e.position
+		else:
+			_touches.erase(e.index)
+		_pinch0 = 0.0
+	elif e is InputEventScreenDrag and _touches.has(e.index):
+		var prev: Vector2 = _touches[e.index]
+		_touches[e.index] = e.position
+		if _touches.size() == 2:
+			var ps: Array = _touches.values()
+			var d: float = (ps[0] as Vector2).distance_to(ps[1])
+			if _pinch0 > 0.0:
+				zoom_mul = clampf(zoom_mul * _pinch0 / maxf(1.0, d), 0.55, 1.6)
+			_pinch0 = d
+			_free_pan(prev, e.position, 0.5)
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom_mul = clampf(zoom_mul / 1.1, 0.55, 1.6)
@@ -1536,8 +2096,17 @@ func _plan_cam_input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+## In battle: drag the view away from the fight (it drifts back after a few seconds; Recentre or F snaps back).
+func _free_pan(a: Vector2, b: Vector2, factor := 1.0) -> void:
+	var d := (cam.ground_at(a) - cam.ground_at(b)) * factor / U
+	free_off += Vector3(d.x, 0.0, d.y)
+	free_off = free_off.limit_length(30.0)
+	free_t = 0.0
+
+
 ## Drag the ground under the cursor from screen point a to b (factor < 1 for two-finger drags, each finger half).
 func _pan_screen(a: Vector2, b: Vector2, factor := 1.0) -> void:
+	_plan_goal = []
 	var ga := cam.ground_at(a)
 	var gb := cam.ground_at(b)
 	var d := (ga - gb) * factor / U
@@ -1548,6 +2117,7 @@ func _pan_screen(a: Vector2, b: Vector2, factor := 1.0) -> void:
 
 ## Zoom toward a screen point: the ground under it stays put.
 func _zoom_at(f: float, screen_p: Vector2) -> void:
+	_plan_goal = []
 	var before := cam.ground_at(screen_p)
 	cam.dist = clampf(cam.dist / f, 6.0, 140.0)
 	cam.apply()
@@ -1661,33 +2231,20 @@ func _build_hud() -> void:
 	wave_lbl = UIKit.label("", 22, UIKit.GOLD)
 	wave_lbl.add_theme_font_override("font", UIKit.font("title"))
 	wh.add_child(wave_lbl)
-	# the tug of war: your troops against theirs
+	# the troop counters live on the ends of the tug of war now (kept, hidden, for their pop animations' callers)
 	camp_chip = UIKit.chip("crown", "", 15, Color(0.6, 1.0, 0.6))
+	camp_chip.visible = false
 	wh.add_child(camp_chip)
-	var tug := Control.new()
-	tug.custom_minimum_size = Vector2(170, 16)
-	tug.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tug.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wh.add_child(tug)
-	var tug_bg := ColorRect.new()
-	tug_bg.color = Color(0.75, 0.2, 0.18)
-	tug_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tug_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tug.add_child(tug_bg)
-	tug_bar = ProgressBar.new()
-	tug_bar.show_percentage = false
-	tug_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tug_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
-	var tf := StyleBoxFlat.new()
-	tf.bg_color = Color(0.35, 0.75, 0.35)
-	tug_bar.add_theme_stylebox_override("fill", tf)
-	tug_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tug_bar.max_value = 1.0
-	tug.add_child(tug_bar)
 	foes_chip = UIKit.chip("skull", "", 15, Color(1.0, 0.65, 0.6))
+	foes_chip.visible = false
 	wh.add_child(foes_chip)
 	flank_chip = UIKit.chip("charge", "", 13, UIKit.GOLD)
 	wh.add_child(flank_chip)
+	# the tug of war: one wide bar the two armies push across
+	tug = BattleTug.new()
+	tug.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tug.custom_minimum_size = Vector2(500, 46)
+	tc.add_child(tug)
 	boss_box = VBoxContainer.new()
 	boss_box.visible = false
 	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1702,9 +2259,15 @@ func _build_hud() -> void:
 	tc.add_child(toast_box)
 	# top right: pause
 	var pb := UIKit.button("II", func(): menu_requested.emit(), 18, Vector2(48, 44))
+	recentre_btn = UIKit.button("Recentre (F)", recentre, 15, Vector2(130, 44))
+	recentre_btn.name = "Recentre"
+	recentre_btn.visible = false
 	pb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	pb.position = Vector2(-60, 10)
 	hud_root.add_child(pb)
+	recentre_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	recentre_btn.position = Vector2(-200, 10)
+	hud_root.add_child(recentre_btn)
 	# the intro banner
 	var bc := CenterContainer.new()
 	bc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1781,7 +2344,20 @@ func _refresh_hud() -> void:
 	var ours := _army_troops()
 	UIKit.chip_set(foes_chip, str(foes))
 	UIKit.chip_set(camp_chip, str(ours))
-	tug_bar.value = float(ours) / maxf(1.0, float(ours + foes))
+	# strength: health still standing, each unit weighted by the troops it stands for
+	var so := 0.0
+	var st := 0.0
+	for i in range(1, sim.n):
+		if sim.alive[i] == 1:
+			if sim.team[i] == 0:
+				var sq: Dictionary = squads.get(sim.squad[i], {})
+				so += maxf(0.0, sim.hp[i]) * float(sq.get("per", 1.0))
+			else:
+				st += maxf(0.0, sim.hp[i]) * enemy_per
+	tug.ours = so
+	tug.theirs = st
+	tug.ours_n = ours
+	tug.theirs_n = foes
 	UIKit.chip_set(flank_chip, "Flank %d" % int(sim.flank_hits[0]))
 	flank_chip.visible = int(sim.flank_hits[0]) > 0
 	boss_box.visible = boss >= 0 and sim.alive[boss] == 1

@@ -5,7 +5,9 @@ shader_type spatial;
 // field sits in a valley. The play area stays flat (height 0).
 render_mode diffuse_lambert_wrap, specular_disabled;
 
-uniform sampler2D ground_tex : source_color, filter_nearest;
+uniform sampler2D terrain_tex : source_color, filter_linear;  // the painted terrain (static, HD)
+uniform sampler2D ground_tex : source_color, filter_linear;   // the live layer over it: stains, plots, rings (1x)
+uniform vec3 terrain_tint = vec3(1.0);
 uniform sampler2D swatches : source_color, filter_nearest;
 uniform vec2 map_size = vec2(50.0, 40.0);       // world units
 uniform vec4 play = vec4(0.0, 0.0, 10.0, 10.0);  // flat area in world units: x0, z0, x1, z1
@@ -14,7 +16,18 @@ uniform float ramp = 7.0;
 uniform float swatch_row = 0.0;
 uniform vec2 swatch_px = vec2(64.0, 48.0);
 uniform float swatch_rows = 14.0;
+uniform float swatch_res = 16.0;  // swatch texels per world unit (32 for the HD set)
 uniform vec3 hill_tint = vec3(0.9, 0.94, 0.86);
+
+// Pixel-art anti-aliasing: sample a pixel texture with linear filtering but snap the UV to texel centres except within
+// one screen pixel of a texel edge. Crisp pixels at any scale, no shimmer or crawl when the camera moves.
+vec2 px_aa_uv(vec2 uv, vec2 size) {
+	vec2 p = uv * size;
+	vec2 w = max(fwidth(p), vec2(1e-4));
+	vec2 f = fract(p);
+	vec2 snap = clamp((f - 0.5) / w + 0.5, 0.0, 1.0);
+	return (floor(p) + snap) / size;
+}
 
 varying float vh;
 varying vec3 wpos;
@@ -44,10 +57,12 @@ void fragment() {
 	vec2 muv = wpos.xz / map_size;
 	vec3 c;
 	// outside the map: the region's terrain swatch, tiled (16 px per world unit, like the canvas)
-	vec2 sp = mod(floor(wpos.xz * 16.0), swatch_px);
+	vec2 sp = mod(floor(wpos.xz * swatch_res), swatch_px);
 	vec3 outside = texelFetch(swatches, ivec2(int(sp.x), int(swatch_row * swatch_px.y + sp.y)), 0).rgb;
 	if (muv.x >= 0.0 && muv.x <= 1.0 && muv.y >= 0.0 && muv.y <= 1.0) {
-		c = texture(ground_tex, muv).rgb;
+		vec3 tc = texture(terrain_tex, px_aa_uv(muv, vec2(textureSize(terrain_tex, 0)))).rgb * terrain_tint;
+		vec4 o = texture(ground_tex, px_aa_uv(muv, vec2(textureSize(ground_tex, 0))));
+		c = tc * (1.0 - o.a) + o.rgb;  // the live layer is premultiplied (drawn over a clear background)
 	} else {
 		c = outside;
 	}

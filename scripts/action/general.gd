@@ -72,6 +72,13 @@ func tune(K: Dictionary) -> void:
 	G["dodge_speed"] = float(G["dodge_speed"]) * float(K.get("dodge_speed", 1.0))
 	G["dodge_time"] = float(G["dodge_time"]) * float(K.get("dodge_time", 1.0))
 	G["dodge_cd"] = float(K.get("dodge_cd", G["dodge_cd"]))
+	# the commander's aura: soldiers close to him hit harder and take less
+	if K.has("aura_r"):
+		sim.aura_r = float(K["aura_r"]) * float(cls.get("aura_r", 1.0))
+	if K.has("aura_dmg"):
+		sim.aura_dmg = float(K["aura_dmg"]) * float(cls.get("aura_dmg", 1.0))
+	if K.has("aura_def"):
+		sim.aura_def = float(K["aura_def"])
 
 
 ## Health/armour bonuses from gear, applied before the sim's general is created.

@@ -13,6 +13,10 @@ var mmis: Array[MultiMeshInstance3D] = []
 var caps: Array[int] = []
 var shadow_mmi: MultiMeshInstance3D
 var shadow_cap := 0
+# which side each soldier is on: a ring on the ground under them (yours, yours inside the king's aura, enemy)
+var ring_mmi: MultiMeshInstance3D
+var ring_cap := 0
+var side_cols := [Color(0.35, 0.65, 1.0, 0.85), Color(0.95, 0.25, 0.2, 0.8), Color(1.0, 0.82, 0.3, 0.95)]
 static var _shader: Shader
 static var _quad_mesh: ArrayMesh
 static var _flat_mesh: ArrayMesh
@@ -20,6 +24,12 @@ static var _flat_mesh: ArrayMesh
 var corpses: Array:
 	get:
 		return core.corpses
+var landed: Array:
+	get:
+		return core.landed
+var flung: Array:
+	get:
+		return core.flung
 var gen_frame: int:
 	get:
 		return core.gen_frame
@@ -44,6 +54,13 @@ func setup(sim_: BattleSim) -> void:
 	shadow_mmi.material_override = sm
 	shadow_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shadow_mmi)
+	ring_mmi = MultiMeshInstance3D.new()
+	ring_mmi.multimesh = _make_mm(flat_quad(), true)
+	var rm := ShaderMaterial.new()
+	rm.shader = load("res://shaders/team_ring.gdshader")
+	ring_mmi.material_override = rm
+	ring_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ring_mmi)
 
 
 func set_fall(i: int, from: Vector2) -> void:
@@ -136,6 +153,12 @@ func _process(delta: float) -> void:
 	var sb := PackedFloat32Array()
 	sb.resize(shadow_cap * STRIDE)
 	var sc := 0
+	if total > ring_cap:
+		ring_cap = total + 64
+		ring_mmi.multimesh.instance_count = ring_cap
+	var rb := PackedFloat32Array()
+	rb.resize(ring_cap * STRIDE)
+	var rc := 0
 	for k in ns:
 		var need := counts[k] if k < counts.size() else 0
 		if need > caps[k]:
@@ -168,6 +191,22 @@ func _process(delta: float) -> void:
 			b[o + 18] = L[a + 12]
 			# bodies on the ground (corpses, and the last beat of a fall: frame 7, no contact shadow) lie flat
 			b[o + 19] = 10.0 if (L[a + 10] == 7.0 and L[a + 13] == 0.0) else L[a + 3]
+			var side := int(L[a + 15])
+			if side >= 0:
+				var ro := rc * STRIDE
+				rc += 1
+				var rs := L[a + 4] * wsz * 0.7
+				var col: Color = side_cols[side if side < 2 else 2]
+				rb[ro] = rs
+				rb[ro + 3] = x
+				rb[ro + 5] = 1.0
+				rb[ro + 7] = 0.03
+				rb[ro + 10] = rs
+				rb[ro + 11] = z
+				rb[ro + 12] = col.r
+				rb[ro + 13] = col.g
+				rb[ro + 14] = col.b
+				rb[ro + 15] = col.a
 			if L[a + 13] > 0.0:
 				var so := sc * STRIDE
 				sc += 1
@@ -183,6 +222,9 @@ func _process(delta: float) -> void:
 				sb[so + 14] = 1.0
 				sb[so + 15] = 1.0
 		mmis[k].multimesh.buffer = b
+	ring_mmi.multimesh.visible_instance_count = rc
+	if ring_cap > 0:
+		ring_mmi.multimesh.buffer = rb
 	shadow_mmi.multimesh.visible_instance_count = sc
 	if shadow_cap > 0:
 		shadow_mmi.multimesh.buffer = sb

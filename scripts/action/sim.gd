@@ -154,6 +154,7 @@ var weather_speed := 1.0
 var aura_r := 90.0
 var aura_dmg := 0.25
 var aura_heal := 0.0
+var aura_def := 0.0  # damage taken cut for your soldiers inside the aura (the deck king's)
 var squad_order := {}  # squad index -> {pos, t}
 var stance := "line"
 var groups := {}
@@ -1423,6 +1424,8 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 				amount *= 1.0 - gen_block_dr
 				_ev("block", {"pos": pos[i]})
 	if team[i] == 0 and not (flags[i] & F_GENERAL):
+		if aura_in[i] == 1 and aura_def > 0.0:
+			amount *= 1.0 - aura_def
 		if mode == Mode.HOLD:
 			amount *= 1.0 - clampf(float(doc.get("hold_dr", 0.0)) + float(mods.get("hold_dr", 0.0)), 0.0, 0.85)
 		if _buff("testudo") > 0.0:
@@ -1479,6 +1482,10 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 		hp[src] = minf(mhp[src], hp[src] + amount * lsteal[src])
 	if (flags[i] & F_GENERAL) or (src == 0) or amount >= 25.0:
 		_ev("hit", {"pos": pos[i], "n": int(round(amount)), "gen": (flags[i] & F_GENERAL) != 0})
+	elif (int(amount * 31.0) + i * 7 + n) % 10 < 3:
+		# a light spatter for the battlefield to draw (pure feedback; the rules ignore it, and it must not touch the
+		# battle's random stream, so the pick is a hash of the hit)
+		_ev("bleed", {"pos": pos[i], "team": team[i], "from": pos[src] if src >= 0 and src < n else pos[i] - Vector2(face[i], 0.0)})
 	if (flags[i] & F_BOSS) and hp[i] > 0.0:
 		_boss_hurt(i, amount)
 	if hp[i] <= 0.0:

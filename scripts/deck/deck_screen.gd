@@ -132,8 +132,8 @@ func _build_ui() -> void:
 
 
 var ui_root: Control
-var left_open := true
-var right_panel := "company"   # company, styles, supply, board, or "" (closed)
+var left_open := false        # the battlefield first: panels open from the strip (and Unit on selecting a company)
+var right_panel := ""          # company, styles, supply, board, or "" (closed)
 var right_box: Control
 var right_sections := {}
 var strip_btns := {}
@@ -155,13 +155,10 @@ func _layout() -> void:
 	var vs := get_viewport_rect().size
 	compact = vs.y < 600.0
 	TOP_H = 50.0 if compact else 58.0
-	TRAY_H = 96.0 if compact else 116.0
-	LEFT_W = 230.0 if compact else clampf(vs.x * 0.19, 240.0, 300.0)
-	RIGHT_W = 270.0 if compact else clampf(vs.x * 0.22, 280.0, 340.0)
+	TRAY_H = 100.0 if compact else 128.0
+	LEFT_W = 250.0 if compact else clampf(vs.x * 0.21, 270.0, 340.0)
+	RIGHT_W = 290.0 if compact else clampf(vs.x * 0.24, 300.0, 380.0)
 	PANEL_W = RIGHT_W
-	if ui_root == null and compact:
-		left_open = false  # phones: the battlefield first; panels open from the strip
-		right_panel = ""
 	if ui_root:
 		ui_root.queue_free()
 	pip_rects.clear()
@@ -173,7 +170,7 @@ func _layout() -> void:
 	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(ui_root)
 	var root := ui_root
-	var fs := 13 if compact else 15
+	var fs := 14 if compact else 17
 	# ---- the top bar: the wave, then cash, army against support, food and morale; Fit and Menu on the right
 	var bar := UIKit.framed("dark", 6)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -196,7 +193,7 @@ func _layout() -> void:
 		var pr := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/pip_off.png"), 1.0)
 		pips.add_child(pr)
 		pip_rects.append(pr)
-	hud["leg"] = UIKit.label("", 12, UIKit.DIM)
+	hud["leg"] = UIKit.label("", 14, UIKit.DIM)
 	hud["leg"].size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hud["leg"].visible = not compact
 	bh.add_child(hud["leg"])
@@ -227,13 +224,13 @@ func _layout() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bh.add_child(sp)
-	speed_btn = UIKit.button("1x", _cycle_speed, 14, Vector2(50, 36))
+	speed_btn = UIKit.button("1x", _cycle_speed, 16, Vector2(50, 36))
 	speed_btn.visible = false
 	bh.add_child(speed_btn)
-	var fb := UIKit.button("Fit", _fit_all, 14, Vector2(56, TOP_H - 14))
+	var fb := UIKit.button("Fit", _fit_all, 16, Vector2(56, TOP_H - 14))
 	fb.name = "Fit"
 	bh.add_child(fb)
-	var mb := UIKit.button("Menu", _menu, 14, Vector2(70, TOP_H - 14))
+	var mb := UIKit.button("Menu", _menu, 16, Vector2(70, TOP_H - 14))
 	mb.name = "Menu"
 	bh.add_child(mb)
 	# ---- the Enemy drawer (left)
@@ -254,7 +251,7 @@ func _layout() -> void:
 	nv.add_theme_constant_override("separation", 6)
 	lscroll.add_child(nv)
 	var inner := LEFT_W - 34
-	foe_kicker = UIKit.label("NEXT WAVE", 12, UIKit.DIM)
+	foe_kicker = UIKit.label("NEXT WAVE", 14, UIKit.DIM)
 	nv.add_child(foe_kicker)
 	var nh := HBoxContainer.new()
 	nh.add_theme_constant_override("separation", 8)
@@ -274,7 +271,7 @@ func _layout() -> void:
 	foe_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foe_name.custom_minimum_size = Vector2(inner - 80, 0)
 	nh.add_child(foe_name)
-	foe_sub = UIKit.label("", 12, UIKit.INK)
+	foe_sub = UIKit.label("", 14, UIKit.INK)
 	foe_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foe_sub.custom_minimum_size = Vector2(inner, 0)
 	nv.add_child(foe_sub)
@@ -296,7 +293,7 @@ func _layout() -> void:
 	fr.add_child(hud["foes"])
 	hud["lanes"] = UIKit.chip("danger", "", 13)
 	fr.add_child(hud["lanes"])
-	var scb := UIKit.style(UIKit.button("Scout", _scout, 14, Vector2(inner, 42)), "good")
+	var scb := UIKit.style(UIKit.button("Scout", _scout, 16, Vector2(inner, 42)), "good")
 	scb.name = "Scout"
 	hud["scout"] = scb
 	nv.add_child(scb)
@@ -320,7 +317,7 @@ func _layout() -> void:
 	root.add_child(strip)
 	for it in [["enemy", "Enemy", "skull"], ["company", "Unit", "sword"], ["styles", "Styles", "star"], ["supply", "Supply", "ration"], ["board", "Board", "home"]]:
 		var key: String = it[0]
-		var tb := UIKit.button("", func(): _toggle_panel(key), 11, Vector2(STRIP_W - 4, 48 if compact else 54))
+		var tb := UIKit.button("", func(): _toggle_panel(key), 13, Vector2(STRIP_W - 4, 48 if compact else 54))
 		tb.name = "Tab_" + key
 		var tv := VBoxContainer.new()
 		tv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -360,13 +357,13 @@ func _layout() -> void:
 	csec.add_theme_constant_override("separation", 6)
 	right_box.add_child(csec)
 	right_sections["company"] = csec
-	sel_kicker = UIKit.label("COMPANY", 12, UIKit.DIM)
+	sel_kicker = UIKit.label("COMPANY", 14, UIKit.DIM)
 	csec.add_child(sel_kicker)
 	info_lbl = UIKit.label("", fs - 1, UIKit.INK)
 	info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info_lbl.custom_minimum_size = Vector2(rin, 0)
 	csec.add_child(info_lbl)
-	ret_btn = UIKit.style(UIKit.button("Lead this company (retinue)", _toggle_retinue, 13, Vector2(rin, 40)), "good")
+	ret_btn = UIKit.style(UIKit.button("Lead this company (retinue)", _toggle_retinue, 15, Vector2(rin, 46)), "good")
 	ret_btn.name = "Lead"
 	csec.add_child(ret_btn)
 	var sel_grid := GridContainer.new()
@@ -375,20 +372,20 @@ func _layout() -> void:
 	sel_grid.add_theme_constant_override("v_separation", 4)
 	csec.add_child(sel_grid)
 	var sw := (rin - 4) / 2.0
-	var bb := UIKit.button("Bench", _bench_selected, 13, Vector2(sw, 40))
+	var bb := UIKit.button("Bench", _bench_selected, 15, Vector2(sw, 46))
 	bb.name = "Bench"
 	sel_grid.add_child(bb)
-	var spb := UIKit.button("Split", _split_selected, 13, Vector2(sw, 40))
+	var spb := UIKit.button("Split", _split_selected, 15, Vector2(sw, 46))
 	spb.name = "Split"
 	sel_grid.add_child(spb)
-	var shb := UIKit.button("Tent", _toggle_shelter, 13, Vector2(sw, 40))
+	var shb := UIKit.button("Tent", _toggle_shelter, 15, Vector2(sw, 46))
 	shb.name = "Shelter"
 	sel_grid.add_child(shb)
-	var sell_b := UIKit.style(UIKit.button("Sell", _sell_selected, 13, Vector2(sw, 40)), "danger")
+	var sell_b := UIKit.style(UIKit.button("Sell", _sell_selected, 15, Vector2(sw, 46)), "danger")
 	sell_b.name = "Sell"
 	sel_grid.add_child(sell_b)
 	sel_btns = sel_grid
-	var close_b := UIKit.button("Close", func(): selected = -1; (_toggle_panel("company") if compact else null); _refresh(), 13, Vector2(rin, 36))
+	var close_b := UIKit.button("Close", func(): selected = -1; right_panel = ""; _apply_panels(); _refresh(), 15, Vector2(rin, 36))
 	close_b.name = "CloseSel"
 	csec.add_child(close_b)
 	hud["close_sel"] = close_b
@@ -397,7 +394,7 @@ func _layout() -> void:
 	ssec.add_theme_constant_override("separation", 6)
 	right_box.add_child(ssec)
 	right_sections["styles"] = ssec
-	ssec.add_child(UIKit.label("STYLES & CASH", 12, UIKit.DIM))
+	ssec.add_child(UIKit.label("STYLES & CASH", 14, UIKit.DIM))
 	army_lbl = RichTextLabel.new()
 	army_lbl.bbcode_enabled = true
 	army_lbl.fit_content = true
@@ -415,7 +412,7 @@ func _layout() -> void:
 	usec.add_theme_constant_override("separation", 6)
 	right_box.add_child(usec)
 	right_sections["supply"] = usec
-	usec.add_child(UIKit.label("SUPPLY & CAMP", 12, UIKit.DIM))
+	usec.add_child(UIKit.label("SUPPLY & CAMP", 14, UIKit.DIM))
 	for m in [["support", "Village support", "green"], ["tents", "Tents", "blue"], ["horses", "Horses", "gold"]]:
 		var ml := UIKit.label("", fs - 1, UIKit.INK)
 		usec.add_child(ml)
@@ -431,7 +428,7 @@ func _layout() -> void:
 	right_sections["board"] = gsec
 	var gh := HBoxContainer.new()
 	gsec.add_child(gh)
-	var gl := UIKit.label("GROW THE BOARD", 12, UIKit.DIM)
+	var gl := UIKit.label("GROW THE BOARD", 14, UIKit.DIM)
 	gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gh.add_child(gl)
 	hud["cost"] = UIKit.chip("gold", "", 13, UIKit.GOLD, "gold")
@@ -442,7 +439,7 @@ func _layout() -> void:
 	grid.add_theme_constant_override("v_separation", 4)
 	gsec.add_child(grid)
 	for sd in ["left", "right", "front", "back"]:
-		var b := UIKit.button("", func(): _expand(sd), 13, Vector2((rin - 4) / 2.0, 42))
+		var b := UIKit.button("", func(): _expand(sd), 15, Vector2((rin - 4) / 2.0, 42))
 		b.mouse_entered.connect(func(): exp_preview = sd)
 		b.mouse_exited.connect(func(): exp_preview = "")
 		grid.add_child(b)
@@ -462,7 +459,7 @@ func _layout() -> void:
 	bcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bcol.add_theme_constant_override("separation", 0)
 	th.add_child(bcol)
-	bcol.add_child(UIKit.label("BENCH", 11, UIKit.DIM))
+	bcol.add_child(UIKit.label("BENCH", 13, UIKit.DIM))
 	var bench_scroll := ScrollContainer.new()
 	bench_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER  # the cards never set the tray's height
 	bench_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -476,10 +473,10 @@ func _layout() -> void:
 	acts.add_theme_constant_override("separation", 4)
 	th.add_child(acts)
 	var aw := 150.0 if compact else 170.0
-	btn_pack = UIKit.button("Open booster", _open_pack_flow, 13, Vector2(aw, (TRAY_H - 24) / 2.0))
+	btn_pack = UIKit.button("Open booster", _open_pack_flow, 15, Vector2(aw, (TRAY_H - 24) / 2.0))
 	btn_pack.name = "Booster"
 	acts.add_child(btn_pack)
-	btn_shop = UIKit.button("Shop", _open_shop, 13, Vector2(aw, (TRAY_H - 24) / 2.0))
+	btn_shop = UIKit.button("Shop", _open_shop, 15, Vector2(aw, (TRAY_H - 24) / 2.0))
 	btn_shop.name = "Shop"
 	acts.add_child(btn_shop)
 	btn_start = UIKit.style(UIKit.button("START\nWAVE", _start_wave, 22 if compact else 26, Vector2(150 if compact else 190, TRAY_H - 16)), "primary")
@@ -662,7 +659,7 @@ func _refresh() -> void:
 	for st2 in run.stacks:
 		if run.board.tile_of(int(st2["sid"])) != Vector2i(-1, -1):
 			continue
-		var cv := DeckCardView.new().setup(st2["card"], 0.82 if compact else 1.0)
+		var cv := DeckCardView.new().setup(st2["card"], 0.9 if compact else 1.15)
 		cv.set_picked(int(st2["sid"]) == selected)
 		var sid := int(st2["sid"])
 		cv.clicked.connect(func(): _select(sid))

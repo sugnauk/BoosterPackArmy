@@ -9,10 +9,12 @@ shader_type spatial;
 // fades by screen-door.
 render_mode skip_vertex_transform, cull_disabled, specular_disabled, diffuse_lambert_wrap;
 
-uniform sampler2D tex : source_color, filter_nearest;
+uniform sampler2D tex : source_color, filter_linear;
 uniform float frames = 8.0;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float light_up = 0.55;  // tip the normal up so sprites catch the sun like the ground does
+uniform float anim_fps = 0.0;  // > 0: loop the strip on its own (fire), each instance at its own phase
+uniform float glow = 0.0;      // self-lit (fire): adds the texture as emission
 
 varying vec4 vcol;
 varying float vflash;
@@ -45,10 +47,25 @@ void vertex() {
 	if (f < 0.0) {
 		u = 1.0 - u;
 	}
-	UV.x = (u + INSTANCE_CUSTOM.x) / frames;
+	float fr = INSTANCE_CUSTOM.x;
+	if (anim_fps > 0.0) {
+		fr = mod(floor(TIME * anim_fps + float(INSTANCE_ID) * 1.7), frames);
+	}
+	UV.x = (u + fr) / frames;
 	vcol = COLOR * tint;
 	vflash = INSTANCE_CUSTOM.z;
 }
+
+// Pixel-art anti-aliasing: sample a pixel texture with linear filtering but snap the UV to texel centres except within
+// one screen pixel of a texel edge. Crisp pixels at any scale, no shimmer or crawl when the camera moves.
+vec2 px_aa_uv(vec2 uv, vec2 size) {
+	vec2 p = uv * size;
+	vec2 w = max(fwidth(p), vec2(1e-4));
+	vec2 f = fract(p);
+	vec2 snap = clamp((f - 0.5) / w + 0.5, 0.0, 1.0);
+	return (floor(p) + snap) / size;
+}
+
 
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -58,12 +75,12 @@ float bayer4(vec2 p) {
 }
 
 void fragment() {
-	vec4 t = texture(tex, UV);
+	vec4 t = texture(tex, px_aa_uv(UV, vec2(textureSize(tex, 0))));
 	float a = t.a * vcol.a;
 	if (a < 0.5 * step(0.999, vcol.a) + bayer4(FRAGCOORD.xy) * (1.0 - step(0.999, vcol.a))) {
 		discard;
 	}
 	vec3 col = t.rgb * vcol.rgb;
 	ALBEDO = mix(col, vec3(1.0, 0.95, 0.9), vflash);
-	EMISSION = vec3(1.0, 0.95, 0.9) * vflash * 0.7;
+	EMISSION = vec3(1.0, 0.95, 0.9) * vflash * 0.25 + t.rgb * glow;
 }

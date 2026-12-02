@@ -16,6 +16,7 @@ uniform float dens[16];
 uniform float dcount[16];
 uniform float seed = 0.0;
 uniform float wobble = 7.0;
+uniform float res = 1.0;  // texels per px: the HD set (2) draws twice the detail; layout stays in px
 
 float h21(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1030) + seed * 0.013);
@@ -49,7 +50,8 @@ vec4 sw(int t, vec2 p) {
 }
 
 void fragment() {
-	vec2 p = floor(UV * map_px);
+	vec2 ph = floor(UV * map_px);  // the texel
+	vec2 p = ph / res;             // in px: the terrain layout, wobble, chunks and light work here
 	// a wobble field: low and mid frequency, so edges meander and fray
 	vec2 w = vec2(vnoise(p * 0.07), vnoise(p * 0.07 + vec2(31.7, 11.3))) - 0.5;
 	w += (vec2(vnoise(p * 0.23 + 5.0), vnoise(p * 0.23 + 9.0)) - 0.5) * 0.45;
@@ -58,9 +60,9 @@ void fragment() {
 	// hide the swatch's repeats: each chunk (with wobbly borders) reads it from its own offset
 	vec2 ch = floor((p + w * 30.0) / vec2(80.0, 60.0));
 	vec2 off = floor(vec2(h21(ch + 0.5), h21(ch + 7.1)) * swatch);
-	vec4 c = sw(t, p + off);
+	vec4 c = sw(t, ph + off);
 	// a lip where patches meet: a dark rim along the top edge, a light one along the bottom
-	if (ter_at(q - vec2(0.0, 2.0)) != t) {
+	if (ter_at(q - vec2(0.0, 2.0 / res)) != t) {
 		c.rgb *= 0.8;
 	} else if (ter_at(q + vec2(0.0, 1.0)) != t) {
 		c.rgb = mix(c.rgb, vec3(1.0, 0.96, 0.85), 0.08);
@@ -71,7 +73,7 @@ void fragment() {
 	float clump = smoothstep(0.3, 0.8, vnoise(dc * 0.3 + 11.0)) * 1.6;
 	if (h21(dc + 3.3) < dens[t] * clump) {
 		vec2 o = dc * vec2(20.0, 15.0) + floor(vec2(h21(dc + 1.1) * 8.0, h21(dc + 2.2) * 5.0));
-		vec2 l = p - o;
+		vec2 l = ph - o * res;
 		int dt = ter_at(o + vec2(6.0, 9.0) + w * wobble * 2.0);
 		if (dt == t && l.x >= 0.0 && l.y >= 0.0 && l.x < decal.x && l.y < decal.y) {
 			int k = int(h21(dc + 4.4) * dcount[t]);
@@ -81,7 +83,7 @@ void fragment() {
 	}
 	// broad light and shade, dithered into a few steps (clouds of shadow over the field)
 	float m = vnoise(p * 0.012 + 40.0) * 0.7 + vnoise(p * 0.035) * 0.3;
-	float band = floor(m * 4.0 + bayer(p) - 0.5);
+	float band = floor(m * 4.0 + bayer(ph) - 0.5);
 	c.rgb *= 0.9 + 0.045 * band;
 	COLOR = vec4(c.rgb, 1.0);
 }

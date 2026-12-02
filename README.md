@@ -53,14 +53,20 @@ stronger each time. Each wave:
    your line or dropping a barrage on telegraphed plots.
    **You are the king, and only his fall ends the run.** He is a chess king: slow, a short sidestep rather than a dash,
    steady melee without burst; he tips the last few fights and the early waves. If your whole army falls he fights on
-   alone, and a king who survives rebuilds from his cash. Every battalion (yours and theirs) carries a plate: its
-   category, troops left and an HP bar whose white ghost shows the damage it just took.
-   **Every death is felt.** Your soldiers are knocked back and topple, bleed in the colour you chose in the King
-   creator (enemies bleed red, or blue if yours is too close to red), and a small angel rises from each one; the bodies
+   alone, and a king who survives rebuilds from his cash. **His aura** is a golden circle on the ground around
+   him (dashed rim, a pulse rolling outward): soldiers inside it hit harder and take less damage, so it pays to push
+   with your troops rather than hang back. A small ring under every soldier shows its side (blue yours, gold while
+   inside the aura, red the enemy). While planning, each of your battalions carries a plate (category, troops, HP);
+   in the fight the plates are gone so nothing hides the action.
+   **Every death is felt.** Your soldiers die slowly enough to see it: a flash as the blow lands, a stagger back, the
+   knees buckling, a heavy topple and a thud with a puff of dust, the colour draining from them as they fall; a helmet
+   or sword flies off and lies on the ground a moment. They bleed in the colour you chose in the King
+   creator (splashes, spatter on hits and a pool spreading under every body) (enemies bleed red, or blue if yours is too close to red), and a small angel rises from each one; the bodies
    stay on the field for the wave, the troop count blinks and the screen's edge reddens when many fall at once, and a
    company wiped out tolls a bell. Enemies are flung away with a white flash and a splash, a skull and crossbones pops
-   over them (gold for the king's and the retinue's kills) with a crunchy ting; the king's kills chain into a streak,
-   and elites and bosses burst with coins.
+   over them (gold for the king's and the retinue's kills) with a crunchy ting; each one is squashed by the hit, launched
+   through the air turning over (some in a full spin) and slammed into the dirt with a bounce and a puff of dust; the
+   king's kills chain into a streak, and elites and bosses burst with coins.
 5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
    breakdown, flank hits landed and taken, and what grew.
 
@@ -183,8 +189,11 @@ sideways. Every screen re-lays itself out live when the window is resized or the
   and a bottom tray with the bench and an always-visible **Booster, Shop and START WAVE**. Phones start with the panels
   closed so the field gets the screen; selecting a company opens Unit. Boosters, the shop, camp and the report are modals
   with a fixed footer, so their buttons never scroll away.
-- **Battle:** the king plate top left with Rally, Charge, Hold and Retreat under it; a battle bar top centre with a
-  tug-of-war of your troops against theirs and the flank counter; toasts queue under it and fade.
+- **Battle:** the king plate top left with Rally, Charge, Hold and Retreat under it; top centre the wave and flank
+  counter over the **tug of war** (`scripts/deck/battle_tug.gd`): one wide bar the two armies push across, weighted
+  by health still standing, with each side's troops on its ends, a sparking clash line that slides smoothly, a pale
+  strip for ground just lost, chevrons scrolling across the side that is gaining, an even-point notch and a verdict
+  under it (EVEN, GAINING, WINNING, ROUTING THEM, LOSING, ON THE BRINK); toasts queue under it and fade.
 
 ### The village
 
@@ -351,16 +360,33 @@ looks down on a valley floor that rises into hills; soldiers, tents and trees ar
 (`unit_render_3d.gd`, `shaders/unit_billboard.gdshader`) that cast sun shadows, and bodies lie flat where they fell. Flat
 things (the painted terrain, stains, plots, planning arrows, rings) draw top-down into a texture laid on the 3D ground
 (`shaders/ground3d.gdshader`); numbers, skulls, angels, projectiles and squad banners draw over the scene. A sun by time
-of day, torches at dusk and night, depth haze and a tilt-shift blur finish it. In battle the 3D renders into a small
-viewport (about 360 rows) shown with hard pixel edges, so the scene stays chunky pixel art at any screen size; planning
-renders at full resolution so the board stays crisp. Each wave opens on an establishing shot over the enemy line, with
-wooded ridges and far mountains on the horizon, then sweeps down to the king; the fight camera is low (about 29
-degrees) and frames the battle: wide for a big clash, close for the last few. Unscouted, a drifting fog bank hangs
+of day, torches at dusk and night, depth haze and a tilt-shift blur finish it. The field is dressed like a war-torn
+stage (`tools/gen_field_props.py`, `assets/gen/field/`): grass and reeds tinted per region, rocks and mossy boulders
+on the flanks and hills; no-man's land littered with the mess of old battles (swords and spears stuck in the
+ground, arrow clusters, shields, helmets, skeletons, bones, stakes, wrecked carts) over craters, scorch marks and mud
+tracks painted into the ground; torn banners in the enemy's colours and campfires behind their line; crates,
+barrels and braziers in your camp; burning wrecks with flickering firelight, smoke columns and rising embers, and
+ash drifting across the field. Your plots stay clear so the board reads. The 3D renders at full resolution and every
+pixel texture is sampled with pixel-art anti-aliasing (texel centres held, only the one-screen-pixel seam between
+texels blended), so sprites and ground stay crisp and steady while the camera moves, with no shimmer or crawl. The
+battlefield's ground is HD: twice the texels per pixel of the 2D maps (`swatches_hd.png`, `decals_hd.png`, finer grass,
+pebbles, cracks and bevelled decals), painted once; the live layer (stains, plots, rings) is drawn over it in the ground
+shader. Starting a wave is one unbroken camera move from the planning view (a curve through three poses, eased at
+both ends, no cuts): up and over the field to an establishing shot over the enemy line under a painted sky (`shaders/battle_sky.gdshader`:
+a dithered gradient, the sun's glow and pixel clouds lit from its side), with a conifer treeline and two mountain
+ranges on the horizon (`shaders/ridge.gdshader`: ridged peaks, faces lit or shaded by where the sun sits, gullies, rock
+strata, snowcaps, mist pooling at their feet, hazing with distance), then sweeps down to the king; the fight camera is low (about 29
+degrees) and frames the action: between the king and where the fighting is (he always stays in shot), eased with
+smooth damping, wide for a big clash and pushing in on the last few. It plays short beats: a low lean onto the boss's
+entrance, a pull-back toward a flank as it lands, a slow turn round the field at the end. Middle-drag (two fingers on a
+phone) pans away freely; the view drifts back after a few seconds, or Recentre / F snaps it back. While planning,
+both panels start closed so the battlefield fills the screen (the Unit panel opens when you pick a company), the
+camera glides to frame the board large, and text, buttons and bench cards are bigger. Unscouted, a drifting fog bank hangs
 over the enemy's half; scouted, their companies stand there in 3D with plates. Overlay plates, numbers, skulls and
 angels are sized for their own depth. Planning: right-drag or Q/E turns the view, the wheel zooms toward the cursor,
-middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C or a middle-drag turn the view, the wheel
-zooms, and WASD stays relative to the camera. Low effects renders the fight coarser without shadows; on a slow
-device shadows and glow switch off by themselves.
+middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C turn the view, the wheel zooms, middle-drag
+pans, and WASD stays relative to the camera. Low effects renders the fight coarser, without shadows and with the
+standard ground; on a slow device shadows and glow switch off by themselves, then the resolution steps down.
 
 The village and raids use a **low 3/4 camera**: the ground is drawn at 75% height (foreshortened 16×12 tiles, so pixels stay
 crisp) while soldiers, trees and buildings stand upright with soft contact shadows. Light pools and fog lie flat on the ground,

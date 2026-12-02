@@ -25,6 +25,9 @@ var font: Font
 var bits: Array = []    # {p: Vector2 (sim), z, v: Vector2, vz, col, sz, t, life, stain, tex}
 var skulls: Array = []  # {p, col, t, big}
 var angels: Array = []  # {p, t, sway}
+var aura_r := 0.0  # the commander's aura on the ground around him (0 = not drawn)
+var _ft := 0.0
+var puffs: Array = []   # dust kicked up where a body lands: {p, t, s, col}
 var stains: StainLayer
 var low := false
 var _skull_tex: Texture2D
@@ -47,12 +50,31 @@ func splash(p: Vector2, from: Vector2, cols: Array, n: int, power: float, stain 
 		n = int(ceil(n * 0.5))
 	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP
 	for k in n:
-		if bits.size() >= 700:
+		if bits.size() >= 1400:
 			bits.pop_front()
 		var dir := d.rotated(randf_range(-0.9, 0.9))
 		bits.append({"p": p + Vector2(randf_range(-2, 2), randf_range(-2, 2)), "z": randf_range(5.0, 10.0),
 			"v": dir * power * randf_range(0.35, 1.0), "vz": randf_range(40.0, 110.0), "col": cols[k % cols.size()],
-			"sz": 1.0 if randf() < 0.6 else 2.0, "t": 0.0, "life": 1.6, "stain": stain, "tex": null})
+			"sz": 2.0 if randf() < 0.6 else 3.0, "t": 0.0, "life": 1.6, "stain": stain, "tex": null})
+
+
+## Gear knocked off in a death (a helmet, a sword): spins away through the air, bounces, lies a moment, fades.
+func debris(p: Vector2, dir: Vector2, tex: Texture2D, power := 1.0) -> void:
+	if tex == null or (low and randf() < 0.5):
+		return
+	if bits.size() >= 1400:
+		bits.pop_front()
+	var d := dir.rotated(randf_range(-0.7, 0.7))
+	bits.append({"p": p, "z": 12.0, "v": d * randf_range(30.0, 55.0) * power, "vz": randf_range(85.0, 125.0) * power,
+		"col": Color.WHITE, "sz": 1.0, "t": 0.0, "life": 2.6, "stain": false, "tex": tex, "rot": randf() * TAU,
+		"spin": randf_range(9.0, 15.0) * (1.0 if randf() < 0.5 else -1.0), "rest": false})
+
+
+## A ring of dust where a body hits the ground.
+func puff(p: Vector2, s := 1.0, col := Color(0.66, 0.6, 0.5)) -> void:
+	if puffs.size() >= 48:
+		puffs.pop_front()
+	puffs.append({"p": p, "t": 0.0, "s": s, "col": col})
 
 
 func coins(p: Vector2, n: int) -> void:
@@ -96,6 +118,7 @@ func marker(p: Vector2, r: float, col: Color) -> void:
 
 
 func _process(delta: float) -> void:
+	_ft += delta
 	for b in booms:
 		b["t"] = float(b["t"]) + delta
 	booms = booms.filter(func(b): return float(b["t"]) < 0.45)
@@ -112,16 +135,31 @@ func _process(delta: float) -> void:
 	var keep: Array = []
 	for bt in bits:
 		bt["t"] = float(bt["t"]) + delta
+		if bt.get("rest", false):
+			if float(bt["t"]) < float(bt["life"]):
+				keep.append(bt)
+			continue
+		if bt.has("spin"):
+			bt["rot"] = float(bt["rot"]) + float(bt["spin"]) * delta
 		bt["vz"] = float(bt["vz"]) - 300.0 * delta
 		bt["z"] = float(bt["z"]) + float(bt["vz"]) * delta
 		bt["p"] = (bt["p"] as Vector2) + (bt["v"] as Vector2) * delta
 		bt["v"] = (bt["v"] as Vector2) * (1.0 - minf(1.0, delta * 2.0))
 		if float(bt["z"]) <= 0.0:
 			if bt["stain"] and stains != null:
-				stains.add(bt["p"], float(bt["sz"]), Color(bt["col"], 0.85).darkened(0.25))
+				stains.add(bt["p"], float(bt["sz"]) * randf_range(1.0, 1.6), Color(bt["col"], 0.92).darkened(0.3))
 			if bt["tex"] != null and float(bt["vz"]) < -40.0:
 				bt["z"] = 0.0
-				bt["vz"] = -float(bt["vz"]) * 0.4  # coins bounce once
+				bt["vz"] = -float(bt["vz"]) * 0.4  # coins and gear bounce once
+				if bt.has("spin"):
+					bt["spin"] = float(bt["spin"]) * 0.4
+					bt["v"] = (bt["v"] as Vector2) * 0.5
+				keep.append(bt)
+			elif bt.has("spin"):
+				# gear comes to rest, flat on its side, then fades
+				bt["z"] = 0.0
+				bt["rest"] = true
+				bt["rot"] = PI * 0.5 * roundf(float(bt["rot"]) / (PI * 0.5))
 				keep.append(bt)
 			continue
 		if float(bt["t"]) < float(bt["life"]):
@@ -130,6 +168,9 @@ func _process(delta: float) -> void:
 	for sk in skulls:
 		sk["t"] = float(sk["t"]) + delta
 	skulls = skulls.filter(func(sk): return float(sk["t"]) < 1.1)
+	for pf in puffs:
+		pf["t"] = float(pf["t"]) + delta
+	puffs = puffs.filter(func(pf): return float(pf["t"]) < 0.55)
 	for an in angels:
 		an["t"] = float(an["t"]) + delta
 	angels = angels.filter(func(an): return float(an["t"]) < 1.8)
@@ -181,6 +222,19 @@ func _draw_flat() -> void:
 		for i in range(1, sim.n):
 			if sim.alive[i] == 1 and sim.team[i] == 0 and sim.squad[i] == selected_squad:
 				_ellipse(sim.pos[i], 6.0, Color(0.6, 0.9, 1.0, 0.9), false, 1.0)
+	# the commander's aura: a soft golden circle with a slowly turning dashed rim and a pulse rolling outward, so it
+	# is plain which soldiers are fighting under his eye
+	if aura_r > 0.0 and sim.alive[0] == 1:
+		var ap := g(sim.pos[0])
+		draw_set_transform(ap, 0, Vector2(1, flat))
+		draw_circle(Vector2.ZERO, aura_r, Color(1.0, 0.82, 0.35, 0.07))
+		var nd := 28
+		for q in nd:
+			var a0 := float(q) / nd * TAU + _ft * 0.35
+			draw_arc(Vector2.ZERO, aura_r, a0, a0 + TAU / nd * 0.55, 4, Color(1.0, 0.85, 0.4, 0.75), 1.5)
+		var pu := fmod(_ft * 0.6, 1.0)
+		draw_arc(Vector2.ZERO, aura_r * pu, 0, TAU, 40, Color(1.0, 0.9, 0.55, 0.35 * (1.0 - pu)), 1.0)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	# general marker and aim
 	if sim.alive[0] == 1:
 		var gp := sim.pos[0]
@@ -261,10 +315,28 @@ func _draw_upright(ci: CanvasItem) -> void:
 				ci.draw_circle(p, 2.5, Color(0.3, 0.3, 0.3))
 				ci.draw_circle(p - vv * 2.0, 1.2, Color(1, 0.6, 0.2))
 	# splashes and coins
+	# dust where bodies land: puffs rolling outward and up, thinning as they go
+	for pf in puffs:
+		var t := float(pf["t"]) / 0.55
+		var ps := float(pf["s"])
+		var pc: Color = pf["col"]
+		_at(ci, pf["p"])
+		var R := (4.0 + 10.0 * (1.0 - pow(1.0 - t, 2.0))) * ps
+		for q in 7:
+			var an := float(q) / 7.0 * TAU + 0.4
+			var c := Vector2(cos(an) * R, sin(an) * R * 0.32 - 2.0 - t * 5.0 * ps)
+			ci.draw_circle(c.round(), maxf(1.0, (2.5 + 2.5 * t) * ps * (0.8 + 0.2 * sin(an * 3.0))), Color(pc, 0.55 * (1.0 - t)))
 	for bt in bits:
 		_at(ci, bt["p"])
 		var bp := Vector2(0, -float(bt["z"]))
-		if bt["tex"] != null:
+		if bt.has("spin"):
+			# flung gear: spinning about its centre, fading at the end
+			var tx: Texture2D = bt["tex"]
+			var k := float(proj_k.call(bt["p"])) if proj_k.is_valid() else 1.0
+			ci.draw_set_transform(gu(bt["p"]) + bp * k, float(bt["rot"]), Vector2(k, k))
+			var fa := clampf((float(bt["life"]) - float(bt["t"])) / 0.5, 0.0, 1.0)
+			ci.draw_texture(tx, (-tx.get_size() / 2.0).round(), Color(1, 1, 1, fa))
+		elif bt["tex"] != null:
 			var tx: Texture2D = bt["tex"]
 			ci.draw_texture(tx, (bp - tx.get_size() / 2.0).round())
 		else:

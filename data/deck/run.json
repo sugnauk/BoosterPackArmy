@@ -1961,7 +1961,10 @@
    "dodge_time": 0.8,
    "dodge_cd": 2.6,
    "reach": 0.9,
-   "arc": 0.85
+   "arc": 0.85,
+   "aura_r": 90,
+   "aura_dmg": 0.3,
+   "aura_def": 0.1
   },
   "flankers": [
    "mounted",

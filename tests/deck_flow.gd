@@ -113,10 +113,13 @@ func _ready() -> void:
 	ds._toggle_panel("supply")
 	await frames(1)
 	check(ds.right_panel == "supply" and ds.right_sections["supply"].visible and not ds.right_sections["company"].visible, "each panel button opens its own panel")
+	check(not ds.left_open, "the battlefield comes first: the Enemy panel starts closed")
 	ds._toggle_panel("enemy")
 	await frames(1)
-	check(not ds.left_open, "the Enemy panel closes from its button")
+	check(ds.left_open, "the Enemy panel opens from its button")
 	ds._toggle_panel("enemy")
+	await frames(1)
+	check(not ds.left_open, "and closes from it")
 	ds._open_shop()
 	await frames(2)
 	check(ds.overlay != null and ds.run.shop.size() == 3, "the shop offers three boosters")
@@ -161,7 +164,21 @@ func _ready() -> void:
 	var Kt: Dictionary = Data.deck_run["battle"]["king"]
 	check(is_equal_approx(ds.field.gen.dmg_mult, float(Kt["dmg"])) or ds.field.gen.dmg_mult < 1.0, "the king hits softly: a melee leader, not a hero")
 	check(float(ds.field.gen.G["dodge_cd"]) >= 2.0 and ds.field.sim.speed[0] < float(Data.act["general"]["speed"]), "the king is slow and his step is short")
-	check(ds.field._battalions().size() > 0, "every battalion gets a plate (troops and HP)")
+	check(ds.field._battalions().size() > 0, "every battalion is known (plates while planning; none in the fight)")
+	check(ds.field.tug != null and ds.field.tug.ours > 0.0 and ds.field.tug.theirs > 0.0 and ds.field.tug.share() > 0.0 and ds.field.tug.share() < 1.0, "the tug of war weighs both armies' strength")
+	check(ds.field.sim.aura_r > 0.0 and ds.field.sim.aura_r <= float(Data.act["morale"]["aura_r"]) and ds.field.sim.aura_def > 0.0, "the king's aura is a small circle that hardens the soldiers in it")
+	check(ds.field.fx.aura_r == ds.field.sim.aura_r or ds.field.king_dead or ds.field.state == "intro", "the aura is drawn on the ground around him")
+	var sides := {}
+	var C: Dictionary = ds.field.render.core.collect(0.0)
+	var L: PackedFloat32Array = C["items"]
+	for q in L.size() / UnitRender.IT:
+		sides[int(L[q * UnitRender.IT + 15])] = true
+	check(sides.has(0) and sides.has(1), "each soldier carries its side (the ring under it)")
+	ds.field.free_off = Vector3(6, 0, 0)
+	ds.field.recentre()
+	check(ds.field.free_off == Vector3.ZERO, "Recentre brings the camera back to the fight")
+	ds.field.cam_beat(ds.field.sim.pos[0], 1.0, 0.5, 0.7)
+	check(not ds.field._beat.is_empty(), "the battle camera plays beats (boss, flanks, the end)")
 	var guard := 0
 	while ds.overlay == null and guard < 20000:
 		guard += 1
