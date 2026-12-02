@@ -25,6 +25,11 @@ func _ready() -> void:
 	Engine.set_meta("headless_test", true)
 	Game.save_path = "user://deck_flow_profile.json"
 	Game.new_profile()
+	# a fixed king, so the origin (e.g. a premium first booster) doesn't vary between runs
+	var king := KingLook.random(Data, 1)
+	king["origin"] = "coastal"
+	king["created"] = true
+	Game.p["bpa"]["king"] = king
 	var b: Dictionary = Game.p["bpa"]
 	var home := Home.new()
 	add_child(home)
