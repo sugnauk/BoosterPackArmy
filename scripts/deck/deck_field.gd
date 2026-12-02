@@ -66,6 +66,10 @@ var enemy_comp_info: Array = []  # for the planning preview: {card, n, post, pla
 var torches: Array = []
 # the 3D battlefield (v0.0.15): flat things draw top-down into ground_vp (its texture is the 3D ground); units, trees
 # and tents stand in world3d; upright 2D drawings (banners, numbers, skulls, angels, projectiles) go on the overlay
+var world_vp: SubViewport     # the 3D world, rendered small (see _fit_world_vp)
+var world_layer: CanvasLayer
+var world_rect: TextureRect
+var pixel := 2.0              # screen pixels per rendered 3D pixel
 var terrain_vp: SubViewport   # the painted terrain, rendered once per map
 var ground_vp: SubViewport    # terrain + stains + plots + planning marks + rings, every frame
 var ground: Node2D
@@ -80,11 +84,13 @@ var ov_k := 1.0
 var play_rect := Rect2()      # the flat valley floor, in world units
 var _orbit_drag := false
 var plan_dist := 30.0
+var preview3d: Node3D
 var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
 var _slow_t := 0.0  # seconds spent under 35 FPS: past 4, sun shadows and glow switch off for the session
 var battle_dist := 24.0
+var zoom_mul := 1.0   # the player's wheel/pinch zoom in battle, on top of the automatic framing
 const BATTLE_DIST := 24.0
-const BATTLE_PITCH := 0.62  # radians (about 41 degrees): lower and closer than planning, for the fight
+const BATTLE_PITCH := 0.5  # radians (about 29 degrees): low and close in the fight, still readable
 # HUD
 var hud: CanvasLayer
 var hud_root: Control
@@ -160,8 +166,26 @@ func _ready() -> void:
 	plan_layer.draw.connect(_draw_plan)
 	ground.add_child(plan_layer)
 	# the 3D world
+	# the 3D world renders into its own low-resolution viewport, shown full screen with hard pixel edges: the whole
+	# scene keeps a chunky, pixel-perfect HD-2D look whatever the screen size (and costs a quarter of the pixels)
+	world_vp = SubViewport.new()
+	world_vp.own_world_3d = true
+	world_vp.transparent_bg = false
+	world_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(world_vp)
+	world_layer = CanvasLayer.new()
+	world_layer.layer = -1
+	add_child(world_layer)
+	world_rect = TextureRect.new()
+	world_rect.texture = world_vp.get_texture()
+	world_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	world_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	world_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	world_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	world_layer.add_child(world_rect)
 	world3d = Node3D.new()
-	add_child(world3d)
+	world_vp.add_child(world3d)
 	ground_mesh = MeshInstance3D.new()
 	var gm := ShaderMaterial.new()
 	gm.shader = load("res://shaders/ground3d.gdshader")
@@ -181,8 +205,8 @@ func _ready() -> void:
 	cam = BattleCamera.new()
 	world3d.add_child(cam)
 	cam.current = true
-	# Low effects: render the 3D at a lower resolution (the HUD and overlay stay sharp)
-	get_viewport().scaling_3d_scale = 1.0 if UIKit.lights_on() else 0.6
+	_fit_world_vp()
+	get_viewport().size_changed.connect(_fit_world_vp)
 	# upright drawings over the 3D scene, scaled to the world's size on screen
 	overlay = CanvasLayer.new()
 	overlay.layer = 5
@@ -212,7 +236,7 @@ func trect(tile: Vector2i, inset: float = 2.0) -> Rect2:
 
 
 func ground_mouse() -> Vector2:
-	return cam.ground_at(get_viewport().get_mouse_position())
+	return cam.ground_at(get_global_mouse_position())
 
 
 func mouse_tile() -> Vector2i:
@@ -227,6 +251,12 @@ func g(p: Vector2) -> Vector2:
 ## A sim point on the overlay (screen, divided by the overlay's scale so world-sized drawings keep their size).
 func gs(p: Vector2) -> Vector2:
 	return cam.screen_of(p) / ov_k
+
+
+## How big the world is at sim point p, relative to the overlay's base scale (the camera's target): the per-depth
+## size of anything drawn on the overlay there.
+func depth_k(p: Vector2) -> float:
+	return clampf(cam.px_per_sim(p) / maxf(0.01, ov_k), 0.35, 2.5)
 
 
 ## The hills around the valley floor, in world units (the same function as shaders/ground3d.gdshader).
@@ -260,6 +290,8 @@ func _billboard(parent: Node3D, tex: Texture2D, p: Vector2, sc := 1.0, tint := C
 # ------------------------------------------------------------------ building
 ## Rebuild the map (if the board or lanes changed) and the army standing on its plots. Call after any planning change.
 func rebuild() -> void:
+	if world_vp and state == "plan" and pixel > 1.0:
+		_fit_world_vp()
 	map = DeckMap.build(db, run, run.seed * 31 + run.wave)
 	wave_info = run.next_wave()
 	if map.key() != map_key:
@@ -315,6 +347,7 @@ func _build_terrain() -> void:
 	gmat.set_shader_parameter("map_size", mp / U)
 	gmat.set_shader_parameter("swatches", UIKit.tex("res://assets/gen/ground/swatches.png"))
 	gmat.set_shader_parameter("swatch_row", float(RegionGen.TERRAINS.find(R["ground"][1])))
+	_build_backdrop(mp / U)
 	# trees on the hills (one multimesh of billboards)
 	var ttex: Texture2D = UIKit.tex("res://assets/gen/props/%s.png" % R["tree"])
 	var mm := UnitRender3D._make_mm(UnitRender3D.quad())
@@ -486,6 +519,7 @@ func _build_sim() -> void:
 	fx.flat = FLAT
 	fx.upright = over
 	fx.proj = gs
+	fx.proj_k = depth_k
 	ground.add_child(fx)
 	fx.z_index = 4
 	if stains:
@@ -610,6 +644,10 @@ func start_battle() -> void:
 	sim.march = false
 	squads_start_snapshot()
 	_deploy_lines()
+	_fit_world_vp()
+	if preview3d:
+		preview3d.queue_free()
+		preview3d = null
 	# the grid fades away: just the field and the two armies
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(plots_layer, "modulate:a", 0.0, 0.4)
@@ -735,12 +773,14 @@ func _process(delta: float) -> void:
 	if state == "intro":
 		intro_t -= dt
 		var k := clampf(1.0 - intro_t / 2.6, 0.0, 1.0)
-		var top := BattleCamera.to3d(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh))
+		# the establishing shot: low over the enemy's line, the far ridges and the sky beyond; then down to the king
+		var top := BattleCamera.to3d(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh * 2.0))
 		var kp := BattleCamera.to3d(sim.pos[0])
-		cam.target = top.lerp(kp, smoothstep(0.25, 1.0, k))
-		cam.dist = lerpf(cam.dist, BATTLE_DIST, dt * 1.5)
-		cam.pitch = lerpf(cam.pitch, BATTLE_PITCH, dt * 1.5)
-		cam.yaw = lerpf(cam.yaw, 0.0, dt * 2.0)
+		var e := smoothstep(0.3, 1.0, k)
+		cam.target = top.lerp(kp, e)
+		cam.dist = lerpf(30.0, BATTLE_DIST, e)
+		cam.pitch = lerpf(0.13, BATTLE_PITCH, e)
+		cam.yaw = lerpf(0.12, 0.0, e)
 		cam.apply()
 		_place_overlay()
 		sim.step(dt)
@@ -1031,10 +1071,24 @@ func _follow_cam(dt: float, battle: bool) -> void:
 	if battle and not king_dead:
 		var kp := BattleCamera.to3d(sim.pos[0])
 		cam.target = cam.target.lerp(kp, minf(1.0, dt * 6.0))
-		cam.dist = lerpf(cam.dist, battle_dist, minf(1.0, dt * 2.0))
+		# frame the fight: wide for a big clash, close for the last few
+		var n_alive := 0
+		for i in range(1, sim.n):
+			if sim.alive[i] == 1:
+				n_alive += 1
+		battle_dist = lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0)) * zoom_mul
+		cam.dist = lerpf(cam.dist, battle_dist, minf(1.0, dt * 1.2))
 		cam.pitch = lerpf(cam.pitch, BATTLE_PITCH, minf(1.0, dt * 2.0))
-	if not _orbit_drag:
-		cam.yaw = lerpf(cam.yaw, 0.0, minf(1.0, dt * (1.5 if battle else 0.6)))
+	if battle:
+		# Z / C (or a middle-drag) turn the view around the fight; it stays where you leave it
+		var turn := 0.0
+		if Input.is_physical_key_pressed(KEY_Z):
+			turn += 1.0
+		if Input.is_physical_key_pressed(KEY_C):
+			turn -= 1.0
+		cam.yaw += turn * 1.1 * dt
+	elif not _orbit_drag:
+		cam.yaw = lerpf(cam.yaw, 0.0, minf(1.0, dt * 0.6))
 	if shake > 0.0:
 		shake = maxf(0.0, shake - dt * 24.0)
 	cam.shake = shake
@@ -1111,6 +1165,53 @@ func _plate(f: Font, txt: String, cat: String, frac: float, ghost: float, mine: 
 	top_layer.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hc)
 
 
+## The far distance: layers of ridges behind the enemy's hills and along both flanks (fewer on Low effects).
+func _build_backdrop(sz: Vector2) -> void:
+	var sh: Shader = load("res://shaders/ridge.gdshader")
+	var layers := [
+		# [distance past the map edge, height, base, roughness, wooded, colour]
+		[30.0, 14.0, 0.5, 0.22, 1.0, Color(0.14, 0.17, 0.14)],
+		[60.0, 26.0, 0.45, 0.3, 0.0, Color(0.2, 0.22, 0.28)],
+		[105.0, 46.0, 0.42, 0.35, 0.0, Color(0.28, 0.3, 0.38)],
+	]
+	if not UIKit.lights_on():
+		layers = layers.slice(0, 2)
+	var cx := sz.x / 2.0
+	for k in layers.size():
+		var L: Array = layers[k]
+		var d: float = L[0]
+		var h: float = L[1]
+		var w: float = sz.x + d * 3.0
+		# behind the enemy (north) and along both flanks (west, east)
+		for side in 3:
+			var mi := MeshInstance3D.new()
+			var qm := QuadMesh.new()
+			var span: float = w if side == 0 else sz.y + d * 2.0
+			qm.size = Vector2(span, h)
+			mi.mesh = qm
+			var mat := ShaderMaterial.new()
+			mat.shader = sh
+			mat.set_shader_parameter("col", L[5])
+			mat.set_shader_parameter("seed", float(k * 3 + side) * 1.7 + float(map.w))
+			mat.set_shader_parameter("base", L[2])
+			mat.set_shader_parameter("rough", L[3])
+			mat.set_shader_parameter("trees", L[4])
+			mat.set_shader_parameter("px", Vector2(span * 2.0, h * 2.0))
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var y := h / 2.0 + 1.0
+			match side:
+				0:
+					mi.position = Vector3(cx, y, -d)
+				1:
+					mi.position = Vector3(-d, y, sz.y / 2.0)
+					mi.rotation.y = PI / 2.0
+				2:
+					mi.position = Vector3(sz.x + d, y, sz.y / 2.0)
+					mi.rotation.y = -PI / 2.0
+			props3d.add_child(mi)
+
+
 ## A weak device keeps the 3D look but drops the costly parts: sun shadows and glow.
 func _perf_guard(delta: float) -> void:
 	if fixed_dt > 0.0 or not sun.shadow_enabled:
@@ -1120,6 +1221,22 @@ func _perf_guard(delta: float) -> void:
 		sun.shadow_enabled = false
 		env.environment.glow_enabled = false
 		Engine.set_meta("deck_3d_light", true)
+
+
+## Size the 3D viewport: about 360 rendered rows (so a sprite pixel stays a chunky screen pixel on any display),
+## fewer on Low effects. The camera maps between those pixels and the UI's (logical) coordinates.
+func _fit_world_vp() -> void:
+	var L := get_viewport().get_visible_rect().size
+	var phys := Vector2(get_viewport().size)
+	if phys.x <= 0.0 or L.x <= 0.0:
+		return
+	# planning looks at the whole board from afar: full resolution keeps the plots and arrows clean; the fight is close
+	# up, where chunky pixels read as the HD-2D look
+	var chunky := state != "plan"
+	pixel = maxf(1.0, roundf(phys.y / 360.0)) * (1.0 if UIKit.lights_on() else 1.5) if chunky else 1.0
+	var S := Vector2i(maxi(16, int(ceil(phys.x / pixel))), maxi(16, int(ceil(phys.y / pixel))))
+	world_vp.size = S
+	cam.view_scale = L / Vector2(S)
 
 
 ## The overlay draws in world-sized pixels: scale it by how big a sim px is on screen around the camera's target.
@@ -1207,8 +1324,9 @@ func _draw_top() -> void:
 		var mine: bool = G3["team"] == 0
 		var is_ret: bool = mine and int(G3.get("sid", -1)) == ret
 		var troops := int(round(alive_n * float(G3["per"])))
-		var c: Vector2 = gs(cen / float(alive_n)) + Vector2(0, -22)
-		top_layer.draw_set_transform(c, 0.0, Vector2(bk, bk))
+		var dk := bk * depth_k(cen / float(alive_n))
+		var c: Vector2 = gs(cen / float(alive_n)) + Vector2(0, -22) * depth_k(cen / float(alive_n))
+		top_layer.draw_set_transform(c, 0.0, Vector2(dk, dk))
 		_plate(f, str(troops), str(G3.get("cat", "")), frac, ghost, mine, is_ret)
 		top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# the king's banner: his coat of arms on a pole behind him
@@ -1218,6 +1336,21 @@ func _draw_top() -> void:
 		var bx := kp + Vector2(-9 * sim.face[0], -30)
 		top_layer.draw_line(bx + Vector2(0, 2), bx + Vector2(0, 28), Color(0.35, 0.25, 0.15), 1.0)
 		top_layer.draw_texture_rect(Heraldry.texture(db, K["arms"]), Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
+	# scouted, while planning: a plate over each enemy company (troops, full strength)
+	if state == "plan" and run.scouted:
+		for ci in enemy_comp_info:
+			var pp: Vector2 = ci["post"]
+			var dk2 := bk * depth_k(pp)
+			top_layer.draw_set_transform(gs(pp) + Vector2(0, -22) * depth_k(pp), 0.0, Vector2(dk2, dk2))
+			_plate(f, str(int(ci["n"])), DeckCards.cat(db, ci["card"]), 1.0, 1.0, false, false)
+			top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# unscouted: the fog's label floats over it
+	if state == "plan" and not run.scouted and map:
+		var txt := "FOG OF WAR: send a scout to see their army"
+		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var lp := gs(Vector2(map.size_px().x / 2.0, map.enemy_front - map.rowh)) - Vector2(tw / 2.0, 0)
+		top_layer.draw_string_outline(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0, 0, 0, 0.8))
+		top_layer.draw_string(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.95, 0.85))
 	# boss lane telegraph during the battle
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
 		var bx := sim.pos[boss].x
@@ -1240,6 +1373,7 @@ func _gather_input() -> Dictionary:
 		mv = mv.normalized()
 	if stick and stick.vector != Vector2.ZERO:
 		mv = stick.vector
+	mv = mv.rotated(-cam.yaw)  # "up" walks away from the camera, however the view is turned
 	var aim := Vector2.ZERO
 	var attack: bool = btn.has("attack") and btn["attack"].held
 	var block: bool = btn.has("block") and btn["block"].held
@@ -1345,11 +1479,15 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		menu_requested.emit()
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_MIDDLE:
+		_orbit_drag = e.pressed
+	elif e is InputEventMouseMotion and _orbit_drag:
+		cam.yaw -= e.relative.x * 0.006
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			battle_dist = clampf(battle_dist / 1.1, 9.0, 34.0)
+			zoom_mul = clampf(zoom_mul / 1.1, 0.55, 1.6)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			battle_dist = clampf(battle_dist * 1.1, 9.0, 34.0)
+			zoom_mul = clampf(zoom_mul * 1.1, 0.55, 1.6)
 
 
 ## Planning view: wheel zooms toward the cursor, middle-drag pans, right-drag (or Q/E) turns the view around the field;
@@ -1782,6 +1920,71 @@ func _preview_enemy() -> void:
 	var F: Dictionary = map.formation
 	for c in F.get("companies", []):
 		enemy_comp_info.append({"card": c["card"], "n": int(c["n"]), "post": map.enemy_post(c["tile"]), "plan": str(c["plan"])})
+	_build_preview_3d()
+
+
+## While planning: scouted, the enemy's companies stand in 3D where they will fight (a few soldiers each); unscouted,
+## a bank of fog hangs over their half of the field. Both go when the wave starts.
+func _build_preview_3d() -> void:
+	if preview3d:
+		preview3d.queue_free()
+	preview3d = Node3D.new()
+	world3d.add_child(preview3d)
+	if state != "plan":
+		return
+	if run.scouted:
+		for ci in enemy_comp_info:
+			var st := DeckCards.stats(db, ci["card"])
+			var path: String = st["sprite"]
+			if not ResourceLoader.exists(path):
+				continue
+			var tex: Texture2D = UIKit.tex(path)
+			var frames := maxi(1, int(round(float(tex.get_width()) / tex.get_height())))
+			var tn: Array = st["tint"]
+			var tc := Color(float(tn[0]), float(tn[1]), float(tn[2]))
+			var post: Vector2 = ci["post"]
+			var n := mini(9, maxi(1, int(ci["n"]) / 3))
+			for k in n:
+				var off := Vector2((k % 3 - 1) * 9.0, (k / 3) * 7.0 - 7.0)
+				_billboard(preview3d, tex, post + off, 1.0, tc, frames)
+		return
+	# the fog bank: sheets of mist at rising heights, and a curtain along its open edge
+	var mp := map.size_px() / U
+	var bot := (map.enemy_front + map.gap * 0.35) / U
+	var fc := Color(0.78, 0.8, 0.86) if str(get_meta("tod", "day")) == "day" else Color(0.45, 0.48, 0.6)
+	var sh: Shader = load("res://shaders/fog_bank.gdshader")
+	var noise: Texture2D = UIKit.tex("res://assets/gen/fx/fog_noise.png")
+	var heights := [0.35, 1.1, 2.0, 3.1, 4.4]
+	for k in heights.size():
+		var mi := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(mp.x + 40.0, bot + 20.0)
+		mi.mesh = pm
+		mi.position = Vector3(mp.x / 2.0, heights[k], (bot - 20.0) / 2.0)
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		mat.set_shader_parameter("noise_tex", noise)
+		mat.set_shader_parameter("fog_col", fc)
+		mat.set_shader_parameter("layer", float(k))
+		mat.set_shader_parameter("density", 0.62 - k * 0.07)
+		mat.set_shader_parameter("edge", 0.18)
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		preview3d.add_child(mi)
+	var cur := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(mp.x + 40.0, 6.0)
+	cur.mesh = qm
+	cur.position = Vector3(mp.x / 2.0, 3.0, bot)
+	var cm := ShaderMaterial.new()
+	cm.shader = sh
+	cm.set_shader_parameter("noise_tex", noise)
+	cm.set_shader_parameter("fog_col", fc)
+	cm.set_shader_parameter("curtain", 1.0)
+	cm.set_shader_parameter("density", 0.85)
+	cur.material_override = cm
+	cur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	preview3d.add_child(cur)
 
 
 ## Both armies take the field as companies: yours from your plots, theirs from their formation.
@@ -1898,45 +2101,18 @@ func _draw_routes() -> void:
 
 ## The fog over the enemy's side of the field (pay a scout to lift it).
 func _draw_fog() -> void:
+	# the fog itself hangs in 3D (_build_preview_3d); on the ground just a soft shadow under it
 	var w := map.size_px().x
 	var bot := map.enemy_front + map.gap * 0.35
-	plan_layer.draw_rect(Rect2(Vector2(0, 0), Vector2(w, bot * FLAT)), Color(0.72, 0.74, 0.78, 0.82))
-	var tt := Time.get_ticks_msec() / 1000.0
-	for k in 60:
-		var x := fposmod(k * 97.3 + tt * (6.0 + k % 5), w + 80.0) - 40.0
-		var y := fposmod(k * 53.1, bot) * FLAT
-		plan_layer.draw_circle(Vector2(x, y), 18.0 + (k % 4) * 6.0, Color(0.85, 0.87, 0.9, 0.35))
-	for k in 20:
-		var x2 := fposmod(k * 131.7 - tt * 5.0, w + 80.0) - 40.0
-		plan_layer.draw_circle(Vector2(x2, bot * FLAT), 26.0, Color(0.8, 0.82, 0.86, 0.5))
-	var f := UIKit.font("bold")
-	var txt := "FOG OF WAR: send a scout to see their army"
-	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	var p := Vector2(w / 2.0 - tw / 2.0, (map.enemy_front - map.rowh) * FLAT)
-	plan_layer.draw_string_outline(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
-	plan_layer.draw_string(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.95, 0.85))
+	plan_layer.draw_rect(Rect2(Vector2(0, 0), Vector2(w, bot * FLAT)), Color(0.55, 0.58, 0.65, 0.35))
 
 
 ## Scouted: the enemy companies standing in their formation, and their flank routes.
 func _draw_enemy_preview() -> void:
-	var f := UIKit.font("bold")
+	# the soldiers stand in 3D and carry plates (_build_preview_3d, _draw_top); here a dark patch marks their ground
 	for ci in enemy_comp_info:
-		var st := DeckCards.stats(db, ci["card"])
-		var path: String = st["sprite"]
 		var post: Vector2 = ci["post"]
-		if ResourceLoader.exists(path):
-			var tex: Texture2D = UIKit.tex(path)
-			var hh := float(tex.get_height())
-			var tn: Array = st["tint"]
-			var tc := Color(float(tn[0]), float(tn[1]), float(tn[2]))
-			for k in mini(6, maxi(1, int(ci["n"]) / 3)):
-				var off := Vector2((k % 3 - 1) * 7.0, (k / 3) * 5.0 - 3.0)
-				var gp := g(post + off)
-				plan_layer.draw_texture_rect_region(tex, Rect2(gp - Vector2(hh / 2.0, hh), Vector2(-hh, hh)), Rect2(0, 0, hh, hh), tc)
-		var txt := str(int(ci["n"]))
-		var gp2 := g(post) + Vector2(-6, -20)
-		plan_layer.draw_string_outline(f, gp2, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color(0, 0, 0))
-		plan_layer.draw_string(f, gp2, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 0.75, 0.7))
+		plan_layer.draw_circle(g(post), 14.0, Color(0.3, 0.05, 0.05, 0.25))
 		if str(ci["plan"]).begins_with("flank"):
 			var pts: Array = [post]
 			pts.append_array(route(1, str(ci["plan"]), post))

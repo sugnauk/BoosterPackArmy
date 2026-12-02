@@ -12,6 +12,7 @@ var pitch := deg_to_rad(52.0)
 var dist := 30.0
 var yaw_limit := deg_to_rad(28.0)
 var shake := 0.0
+var view_scale := Vector2.ONE  # UI (logical) pixels per rendered pixel: the 3D renders into a smaller viewport
 var _rng := RandomNumberGenerator.new()
 
 
@@ -39,7 +40,7 @@ static func to3d(p: Vector2, h := 0.0) -> Vector3:
 
 ## A sim point (on the ground, `lift` sim px above it) on screen.
 func screen_of(p: Vector2, lift := 0.0) -> Vector2:
-	return unproject_position(to3d(p, lift / U))
+	return unproject_position(to3d(p, lift / U)) * view_scale
 
 
 ## Screen pixels per sim px around a sim point (for sizing overlay drawings like the world they sit on).
@@ -51,8 +52,9 @@ func px_per_sim(p: Vector2) -> float:
 
 ## The sim point on the ground (y = 0) under a screen point.
 func ground_at(screen_p: Vector2) -> Vector2:
-	var o := project_ray_origin(screen_p)
-	var d := project_ray_normal(screen_p)
+	var sp := screen_p / view_scale
+	var o := project_ray_origin(sp)
+	var d := project_ray_normal(sp)
 	if absf(d.y) < 1e-5:
 		return Vector2(o.x, o.z) * U
 	var k := -o.y / d.y

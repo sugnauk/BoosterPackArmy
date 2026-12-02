@@ -25,7 +25,7 @@ float hill_h(vec2 p) {
 	float k = smoothstep(0.0, ramp, out_d);
 	float wave = 0.65 + 0.35 * sin(p.x * 0.37 + 1.3) * cos(p.y * 0.29 - 0.7) + 0.15 * sin(p.x * 1.1 + p.y * 0.8);
 	float far_k = smoothstep(ramp, ramp * 5.0, out_d);
-	return k * hill * wave + far_k * hill * 1.4 * (0.6 + 0.4 * sin(p.x * 0.11) * cos(p.y * 0.13));
+	return k * hill * wave + far_k * hill * 0.35 * (0.6 + 0.4 * sin(p.x * 0.11) * cos(p.y * 0.13));
 }
 
 void vertex() {

@@ -8,6 +8,7 @@ var sim: BattleSim
 # placed by `proj` (sim position -> that item's local position); flat things stay on this layer (the ground)
 var upright: CanvasItem
 var proj: Callable
+var proj_k: Callable  # sim point -> relative size there (3D: nearer the camera is bigger)
 var booms: Array = []
 var numbers: Array = []
 var markers: Array = []  # {pos, r, col, t}
@@ -228,7 +229,9 @@ func _draw_flat() -> void:
 		_ellipse(m["pos"], float(m["r"]) * (1.0 + k * 0.3), Color(m["col"], 1.0 - k), false, 2.0)
 
 
-## Upright things, on `ci` (this layer in 2D scenes; the 3D battlefield's overlay).
+## Upright things, on `ci` (this layer in 2D scenes; the 3D battlefield's overlay). Each is drawn around its own
+## point and scaled by `proj_k` (how big the world is there compared with the overlay's base scale), so things far
+## away on a tilted 3D view are smaller and things near the camera bigger.
 func _draw_upright(ci: CanvasItem) -> void:
 	if sim == null:
 		return
@@ -236,7 +239,8 @@ func _draw_upright(ci: CanvasItem) -> void:
 	for k in sim.ppos.size():
 		if sim.palive[k] == 0:
 			continue
-		var p := gu(sim.ppos[k]) + Vector2(0, -6)
+		_at(ci, sim.ppos[k])
+		var p := Vector2(0, -6)
 		var v := sim.pvel[k].normalized()
 		var vv := Vector2(v.x, v.y * flat)
 		match sim.pkind[k]:
@@ -258,7 +262,8 @@ func _draw_upright(ci: CanvasItem) -> void:
 				ci.draw_circle(p - vv * 2.0, 1.2, Color(1, 0.6, 0.2))
 	# splashes and coins
 	for bt in bits:
-		var bp := gu(bt["p"]) + Vector2(0, -float(bt["z"]))
+		_at(ci, bt["p"])
+		var bp := Vector2(0, -float(bt["z"]))
 		if bt["tex"] != null:
 			var tx: Texture2D = bt["tex"]
 			ci.draw_texture(tx, (bp - tx.get_size() / 2.0).round())
@@ -270,7 +275,8 @@ func _draw_upright(ci: CanvasItem) -> void:
 		var ah := float(_angel_tex.get_height())
 		for an in angels:
 			var t := float(an["t"])
-			var ap := gu(an["p"]) + Vector2(sin(t * 3.0 + float(an["sway"])) * 3.0, -14.0 - t * 26.0)
+			_at(ci, an["p"])
+			var ap := Vector2(sin(t * 3.0 + float(an["sway"])) * 3.0, -14.0 - t * 26.0)
 			var a := minf(1.0, t / 0.15) * clampf((1.8 - t) / 0.6, 0.0, 1.0)
 			var fr := 0 if fmod(t * 7.0, 2.0) < 1.0 else 1
 			ci.draw_texture_rect_region(_angel_tex, Rect2((ap - Vector2(aw, ah) / 2.0).round(), Vector2(aw, ah)), Rect2(fr * aw, 0, aw, ah), Color(1, 1, 1, a * 0.95))
@@ -281,11 +287,20 @@ func _draw_upright(ci: CanvasItem) -> void:
 			var t := float(sk["t"])
 			var pop := 1.0 + 0.6 * maxf(0.0, 1.0 - t / 0.12) if t > 0.06 else t / 0.06
 			var sc := float(sk["big"]) * 1.25 * (pop if t < 0.2 else 1.0)
-			var spos := gu(sk["p"]) + Vector2(0, -20.0 - t * 16.0)
+			_at(ci, sk["p"])
+			var spos := Vector2(0, -20.0 - t * 16.0)
 			var a := clampf((1.1 - t) / 0.4, 0.0, 1.0)
 			var dsz := (sz * sc).round()
 			ci.draw_texture_rect(_skull_tex, Rect2((spos - dsz / 2.0).round(), dsz), false, Color(sk["col"], a))
 	for nm in numbers:
 		var k := float(nm["t"]) / 0.8
-		var p := gu(nm["pos"]) + Vector2(-10, -22 - k * 14.0)
+		_at(ci, nm["pos"])
+		var p := Vector2(-10, -22 - k * 14.0)
 		ci.draw_string(font, p, nm["text"], HORIZONTAL_ALIGNMENT_CENTER, 20, 8, Color(nm["col"], 1.0 - k * k))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Draw around sim point p: at its place on `ci`, scaled for its depth.
+func _at(ci: CanvasItem, p: Vector2) -> void:
+	var k := float(proj_k.call(p)) if proj_k.is_valid() else 1.0
+	ci.draw_set_transform(gu(p), 0.0, Vector2(k, k))

@@ -351,9 +351,16 @@ looks down on a valley floor that rises into hills; soldiers, tents and trees ar
 (`unit_render_3d.gd`, `shaders/unit_billboard.gdshader`) that cast sun shadows, and bodies lie flat where they fell. Flat
 things (the painted terrain, stains, plots, planning arrows, rings) draw top-down into a texture laid on the 3D ground
 (`shaders/ground3d.gdshader`); numbers, skulls, angels, projectiles and squad banners draw over the scene. A sun by time
-of day, torches at dusk and night, depth haze and a tilt-shift blur finish it. Planning: right-drag or Q/E turns the
-view, the wheel zooms toward the cursor, middle-drag pans (two fingers twist, pinch and pan on phones). Low effects
-renders the 3D at a lower resolution without shadows; on a slow device shadows and glow switch off by themselves.
+of day, torches at dusk and night, depth haze and a tilt-shift blur finish it. In battle the 3D renders into a small
+viewport (about 360 rows) shown with hard pixel edges, so the scene stays chunky pixel art at any screen size; planning
+renders at full resolution so the board stays crisp. Each wave opens on an establishing shot over the enemy line, with
+wooded ridges and far mountains on the horizon, then sweeps down to the king; the fight camera is low (about 29
+degrees) and frames the battle: wide for a big clash, close for the last few. Unscouted, a drifting fog bank hangs
+over the enemy's half; scouted, their companies stand there in 3D with plates. Overlay plates, numbers, skulls and
+angels are sized for their own depth. Planning: right-drag or Q/E turns the view, the wheel zooms toward the cursor,
+middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C or a middle-drag turn the view, the wheel
+zooms, and WASD stays relative to the camera. Low effects renders the fight coarser without shadows; on a slow
+device shadows and glow switch off by themselves.
 
 The village and raids use a **low 3/4 camera**: the ground is drawn at 75% height (foreshortened 16×12 tiles, so pixels stay
 crisp) while soldiers, trees and buildings stand upright with soft contact shadows. Light pools and fog lie flat on the ground,
