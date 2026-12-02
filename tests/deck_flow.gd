@@ -83,7 +83,23 @@ func _ready() -> void:
 	check(ds.run.scouted and ds.field.enemy_comp_info.size() > 0, "a scout reveals the enemy formation")
 	# the styles panel and the shop
 	check(ds.army_lbl.text.find("Cash next wave") >= 0, "the panel shows next wave's cash")
-	check(ds.supply_lbl.text.find("FOOD") >= 0 and ds.supply_lbl.text.find("CAPACITY") >= 0, "the supply forecast shows food (consumed) and the capacities")
+	check(ds.supply_lbl.text.find("FOOD") >= 0 and (ds.hud["m_support"][0] as Label).text.find("/") >= 0, "the supply panel shows food (consumed) and capacity meters")
+	# the layout: every key control on screen, START WAVE in reach without scrolling
+	var vr := ds.get_viewport_rect()
+	var on_screen := true
+	for nm in ["StartWave", "Booster", "Shop", "Menu", "Fit", "Tab_enemy", "Tab_company", "Tab_styles", "Tab_supply", "Tab_board"]:
+		var c: Control = ds.ui_root.find_child(nm, true, false)
+		if c == null or not c.is_visible_in_tree() or not vr.encloses(c.get_global_rect()):
+			on_screen = false
+			printerr("  off screen or missing: ", nm, " ", c.get_global_rect() if c else "", " in ", vr)
+	check(on_screen, "START WAVE, Booster, Shop, Menu and the panel buttons are all on screen")
+	ds._toggle_panel("supply")
+	await frames(1)
+	check(ds.right_panel == "supply" and ds.right_sections["supply"].visible and not ds.right_sections["company"].visible, "each panel button opens its own panel")
+	ds._toggle_panel("enemy")
+	await frames(1)
+	check(not ds.left_open, "the Enemy panel closes from its button")
+	ds._toggle_panel("enemy")
 	ds._open_shop()
 	await frames(2)
 	check(ds.overlay != null and ds.run.shop.size() == 3, "the shop offers three boosters")

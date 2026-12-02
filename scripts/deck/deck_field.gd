@@ -71,6 +71,8 @@ var king_lbl: Label
 var ret_lbl: Label
 var wave_lbl: Label
 var foes_chip: PanelContainer
+var tug_bar: ProgressBar
+var flank_chip: PanelContainer
 var camp_chip: PanelContainer
 var boss_box: VBoxContainer
 var boss_lbl: Label
@@ -169,26 +171,15 @@ func _build_terrain() -> void:
 		c.queue_free()
 	torches.clear()
 	var R: Dictionary = db.act["regions"][map.region]
-	var ts := TileSet.new()
-	ts.tile_size = Vector2i(16, 12)
-	var src := TileSetAtlasSource.new()
-	src.texture = UIKit.tex("res://assets/gen/tiles_flat.png")
-	src.texture_region_size = Vector2i(16, 12)
-	for y in RegionGen.TERRAINS.size():
-		for x in 4:
-			src.create_tile(Vector2i(x, y))
-	ts.add_source(src, 0)
-	var tm := TileMapLayer.new()
-	tm.tile_set = ts
-	tm.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	terrain.add_child(tm)
+	var gl := GroundLayer.new(0, 0, map.w, map.h)
 	var tree_pos := PackedVector2Array()
 	for y in map.h:
 		for x in map.w:
 			var i := y * map.w + x
-			tm.set_cell(Vector2i(x, y), 0, Vector2i((x * 7 + y * 13) % 4, map.ground[i]))
+			gl.set_cell(x, y, map.ground[i])
 			if map.tree[i] == 1:
 				tree_pos.append(Vector2(x * 16 + 8 + ((x * 5 + y) % 5) - 2, y * 16 + 14))
+	terrain.add_child(gl.build(map.w * 7 + map.h))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_2D
 	mm.mesh = UnitRender._quad(Vector2(16, 24), false)
@@ -379,12 +370,18 @@ func _env() -> void:
 
 
 ## Frame the whole field, from the enemy's banners to the camp, inside `view_rect` (screen space).
-func fit_plan_camera() -> void:
+## all = true frames the whole field; otherwise your grid plus the enemy's front ranks, so the board gets the space.
+func fit_plan_camera(all := false) -> void:
 	var vs := get_viewport_rect().size
 	var top := maxf(0.0, map.top_pad - 30.0)
 	var bottom := map.march_y + 70.0
 	var x0 := map.flank_x(true) - map.colw
 	var x1 := map.flank_x(false) + map.colw
+	if not all:
+		top = maxf(0.0, map.enemy_front - map.rowh * 2.5)
+		bottom = map.march_y + 40.0
+		x0 = map.col_x(map.c_min) - map.colw * 2.5
+		x1 = map.col_x(map.c_max) + map.colw * 2.5
 	var wpx := x1 - x0
 	var hpx := (bottom - top) * FLAT
 	var z := clampf(minf(view_rect.size.x / wpx, view_rect.size.y / hpx), 0.35, 3.2)
@@ -1089,10 +1086,33 @@ func _build_hud() -> void:
 	wave_lbl = UIKit.label("", 22, UIKit.GOLD)
 	wave_lbl.add_theme_font_override("font", UIKit.font("title"))
 	wh.add_child(wave_lbl)
-	foes_chip = UIKit.chip("skull", "", 15)
-	wh.add_child(foes_chip)
-	camp_chip = UIKit.chip("heart", "", 15)
+	# the tug of war: your troops against theirs
+	camp_chip = UIKit.chip("crown", "", 15, Color(0.6, 1.0, 0.6))
 	wh.add_child(camp_chip)
+	var tug := Control.new()
+	tug.custom_minimum_size = Vector2(170, 16)
+	tug.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tug.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wh.add_child(tug)
+	var tug_bg := ColorRect.new()
+	tug_bg.color = Color(0.75, 0.2, 0.18)
+	tug_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tug_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tug.add_child(tug_bg)
+	tug_bar = ProgressBar.new()
+	tug_bar.show_percentage = false
+	tug_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tug_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
+	var tf := StyleBoxFlat.new()
+	tf.bg_color = Color(0.35, 0.75, 0.35)
+	tug_bar.add_theme_stylebox_override("fill", tf)
+	tug_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tug_bar.max_value = 1.0
+	tug.add_child(tug_bar)
+	foes_chip = UIKit.chip("skull", "", 15, Color(1.0, 0.65, 0.6))
+	wh.add_child(foes_chip)
+	flank_chip = UIKit.chip("charge", "", 13, UIKit.GOLD)
+	wh.add_child(flank_chip)
 	boss_box = VBoxContainer.new()
 	boss_box.visible = false
 	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1143,10 +1163,20 @@ func _build_hud() -> void:
 	add_btn.call("block", "block", "Block", "RMB", 34.0, Vector2(-182, -46))
 	add_btn.call("dodge", "dodge", "Dodge", "Spc", 34.0, Vector2(-70, -186))
 	btn["dodge"].pressed.connect(func(): _key_prev["dodge_btn"] = true)
+	# the retinue's commands sit right under the king's plate
+	var cl := Control.new()
+	cl.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	cl.position = Vector2(8, 104)
+	cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root.add_child(cl)
 	var cmds := ["rally", "charge", "hold", "retreat"]
 	for k in cmds.size():
 		var c: String = cmds[k]
-		add_btn.call(c, c, db.act["commands"][c]["name"], str(k + 1), 27.0, Vector2(-520 + k * 62, -36))
+		var r := 24.0
+		var tb := TouchButton.new().setup(c, db.act["commands"][c]["name"], str(k + 1), r)
+		tb.position = Vector2(28 + k * 58, 26) - Vector2(r, r)
+		cl.add_child(tb)
+		btn[c] = tb
 		btn[c].pressed.connect(command.bind(c))
 
 
@@ -1172,8 +1202,13 @@ func _refresh_hud() -> void:
 		btn[c].visible = ret >= 0
 	wave_lbl.text = "WAVE %d" % run.wave
 	var left := sim.monsters_alive()
-	UIKit.chip_set(foes_chip, "%d foes" % int(round(left * enemy_per)))
-	UIKit.chip_set(camp_chip, "Army %d" % _army_troops())
+	var foes := int(round(left * enemy_per))
+	var ours := _army_troops()
+	UIKit.chip_set(foes_chip, str(foes))
+	UIKit.chip_set(camp_chip, str(ours))
+	tug_bar.value = float(ours) / maxf(1.0, float(ours + foes))
+	UIKit.chip_set(flank_chip, "Flank %d" % int(sim.flank_hits[0]))
+	flank_chip.visible = int(sim.flank_hits[0]) > 0
 	boss_box.visible = boss >= 0 and sim.alive[boss] == 1
 	if boss_box.visible:
 		boss_lbl.text = boss_name
@@ -1188,7 +1223,11 @@ func _refresh_hud() -> void:
 
 
 func _toast(text: String, col: Color = UIKit.INK) -> void:
+	for c in toast_box.get_children():
+		if c.has_meta("text") and str(c.get_meta("text")) == text:
+			return  # already showing
 	var l := PanelContainer.new()
+	l.set_meta("text", text)
 	l.add_theme_stylebox_override("panel", UIKit.sbt("chip_dark", 3, Vector4(12, 4, 12, 6)))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1202,8 +1241,8 @@ func _toast(text: String, col: Color = UIKit.INK) -> void:
 		toast_box.remove_child(c)
 		c.queue_free()
 	var tw := l.create_tween()
-	tw.tween_interval(3.5)
-	tw.tween_property(l, "modulate:a", 0.0, 0.7)
+	tw.tween_interval(2.5)
+	tw.tween_property(l, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(l.queue_free)
 
 

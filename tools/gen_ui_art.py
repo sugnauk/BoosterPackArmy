@@ -307,24 +307,24 @@ def field_textures():
         if y + 1 < w:
             px[x, y + 1] = hexc("3a2e22")
     save(img, "field_lane", 4)
-    # board plots: 14x14 art, a fenced plot of short grass, two shades for a checker
-    for name, base, lite in (("field_plot", "35502f", "40603a"), ("field_plot2", "30492b", "3a5734")):
+    # board plots: 14x14 art, see-through so the ground shows: a faint wash, a dashed chalk line and corner stakes;
+    # two washes for a checker
+    for name, wash in (("field_plot", 34), ("field_plot2", 20)):
         img = Image.new("RGBA", (w, w), CLEAR)
         px = img.load()
-        rect(px, 1, 1, w - 2, w - 2, hexc(base))
-        for y in range(2, w - 2):
-            for x in range(2, w - 2):
-                if r.random() < 0.18:
-                    px[x, y] = hexc(lite)
-        for x in range(1, w - 1):
-            px[x, 1] = hexc("5c7a4c")
-            px[x, w - 2] = hexc("1f2f1c")
         for y in range(1, w - 1):
-            px[1, y] = hexc("4f6c42")
-            px[w - 2, y] = hexc("22331f")
-        rounded_outline(px, w, w, hexc("141c12"))
-        for (cx, cy) in ((2, 2), (w - 3, 2), (2, w - 3), (w - 3, w - 3)):
-            px[cx, cy] = hexc("8a8a78")
+            for x in range(1, w - 1):
+                px[x, y] = (255, 244, 214, wash)
+        chalk = (244, 236, 210, 150)
+        for k in range(1, w - 1):
+            if k % 3 != 0:
+                for (x, y) in ((k, 1), (k, w - 2), (1, k), (w - 2, k)):
+                    px[x, y] = chalk
+        for (cx, cy) in ((1, 1), (w - 3, 1), (1, w - 3), (w - 3, w - 3)):
+            px[cx, cy] = hexc("c79a5e")
+            px[cx + 1, cy] = hexc("8a5e36")
+            px[cx, cy + 1] = hexc("6e4a2a")
+            px[cx + 1, cy + 1] = hexc("4a301b")
         save(img, name, 4)
     # palisade: 14x8 art stakes, tiles horizontally
     img = Image.new("RGBA", (14, 8), CLEAR)

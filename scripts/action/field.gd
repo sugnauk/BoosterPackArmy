@@ -134,30 +134,18 @@ func _build_world() -> void:
 	world.add_child(terrain)
 	world.move_child(terrain, 0)
 	var tw_parent := terrain
-	var ts := TileSet.new()
-	ts.tile_size = Vector2i(16, 12)
-	var src := TileSetAtlasSource.new()
-	src.texture = UIKit.tex("res://assets/gen/tiles_flat.png")
-	src.texture_region_size = Vector2i(16, 12)
-	var rows := RegionGen.TERRAINS.size()
-	for y in rows:
-		for x in 4:
-			src.create_tile(Vector2i(x, y))
-	ts.add_source(src, 0)
-	var tm := TileMapLayer.new()
-	tm.tile_set = ts
-	tm.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	tw_parent.add_child(tm)
 	var S: int = region["w"]
 	var ground: PackedByteArray = region["ground"]
 	var tree: PackedByteArray = region["tree"]
 	var tree_pos := PackedVector2Array()
+	var gl := GroundLayer.new(0, 0, S, S)
 	for y in S:
 		for x in S:
 			var i := y * S + x
-			tm.set_cell(Vector2i(x, y), 0, Vector2i((x * 7 + y * 13) % 4, ground[i]))
+			gl.set_cell(x, y, ground[i])
 			if tree[i] == 1 and (x * 31 + y * 17) % 3 != 0:
 				tree_pos.append(Vector2(x * 16 + 8 + ((x * 5 + y) % 5) - 2, y * 16 + 14))
+	tw_parent.add_child(gl.build(S))
 	# trees: one static MultiMesh
 	var ttex: Texture2D = UIKit.lit_tex("res://assets/gen/props/%s.png" % R["tree"])
 	var mm := MultiMesh.new()

@@ -1,6 +1,7 @@
 extends Node
 ## Routes between the village and the running expedition.
-## Web-only preview hooks (never touch the save): ?demo=pack, ?demo=battle
+## Web-only preview hooks (never touch the save): ?demo=pack, ?demo=battle, and the layout previews ?demo=plan,
+## ?demo=fight, ?demo=home
 
 var current: Node
 var portrait_layer: CanvasLayer
@@ -175,6 +176,37 @@ func _demo(q: String) -> void:
 	bg.color = Color(0.1, 0.08, 0.12)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
+	if q.contains("demo=plan") or q.contains("demo=fight") or q.contains("demo=home"):
+		# layout previews: the deck planning screen (scouted, a company selected), a battle, or the home menu
+		layer.queue_free()
+		if not Game.p["bpa"].has("king") or not Game.p["bpa"]["king"].get("created", false):
+			var k := KingLook.random(Data, 3)
+			k["created"] = true
+			Game.p["bpa"]["king"] = k
+		if q.contains("demo=home"):
+			var h := Home.new()
+			add_child(h)
+			return
+		var ds := DeckScreen.new(4242)
+		add_child(ds)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		ds._close_overlay()
+		var p := ds.run.pack if not ds.run.pack.is_empty() else ds.run.open_pack()
+		if not p.is_empty():
+			ds.run.keep(0)
+			ds.run.keep(1)
+			ds.run.close_pack()
+		ds.run.gold = 30
+		ds.run.scout()
+		ds._changed()
+		if ds.run.stacks.size() > 0:
+			ds._select(int(ds.run.stacks[0]["sid"]))
+		if q.contains("demo=fight"):
+			ds.field.autopilot = true
+			ds._start_wave()
+			ds._tally_done()
+		return
 	if q.contains("demo=pack"):
 		# Find a seed with both a foil and a holo, so every finish shows.
 		var army := {}
