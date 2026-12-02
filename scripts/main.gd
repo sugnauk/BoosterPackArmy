@@ -1,7 +1,7 @@
 extends Node
 ## Routes between the village and the running expedition.
 ## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), ?demo=oldpack, ?demo=battle, and the layout previews ?demo=plan,
-## ?demo=fight, ?demo=home
+## ?demo=fight, ?demo=home (plan and fight take &wave=N for a campaign stage and &boss=N for that stage's boss squadron)
 
 var current: Node
 var portrait_layer: CanvasLayer
@@ -198,6 +198,20 @@ func _demo(q: String) -> void:
 			ds.run.keep(1)
 			ds.run.close_pack()
 		ds.run.gold = 30
+		# &wave=N: preview a campaign stage's army; &boss=N: field that stage's boss and squadron (from their pack)
+		var wm := RegEx.create_from_string("wave=(\\d+)").search(q)
+		if wm:
+			ds.run.wave = int(wm.get_string(1))
+		var bm := RegEx.create_from_string("boss=(\\d+)").search(q)
+		if bm and not ds.run.skin(int(bm.get_string(1))).is_empty():
+			var bw := int(bm.get_string(1))
+			var lc := DeckCards.make(Data, "commander", str(ds.run.skin(bw)["fid"]), 0, "legendary")
+			lc["skin"] = bw
+			lc["n"] = DeckCards.troops_per_card(Data, lc)
+			var bsid := ds.run.add_card(lc)
+			for t in ds.run.board.tiles():
+				if ds.run.board.at(t) < 0 and ds.run.place(bsid, t):
+					break
 		ds.run.scout()
 		ds._changed()
 		if ds.run.stacks.size() > 0:

@@ -7,7 +7,9 @@
    "frame": 35,
    "art_h": 23,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne"
    ]
   },
   {
@@ -16,7 +18,9 @@
    "frame": 44,
    "art_h": 32,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne"
    ]
   },
   {
@@ -25,7 +29,9 @@
    "frame": 34,
    "art_h": 22,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne"
    ]
   },
   {
@@ -34,7 +40,9 @@
    "frame": 36,
    "art_h": 24,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne"
    ]
   },
   {
@@ -43,7 +51,9 @@
    "frame": 28,
    "art_h": 16,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne"
    ]
   },
   {
@@ -52,7 +62,9 @@
    "frame": 36,
    "art_h": 24,
    "views": [
-    "side"
+    "side",
+    "se",
+    "ne"
    ]
   }
  ]

@@ -104,7 +104,16 @@ func apply_origin(oid: String) -> void:
 
 
 func is_boss_wave(w: int) -> bool:
+	# the campaign's featured bosses (every fifth wave and the named leaders between); Endless keeps the rhythm
+	var CB: Dictionary = db.campaign.get("bosses", {})
+	if not CB.is_empty() and not is_endless(w):
+		return CB.has(str(w))
 	return w % int(RUN["boss_every"]) == 0
+
+
+## The campaign stage's skin for wave w (its army, the six enemy types and boss in the supplied art), {} if none yet.
+func skin(w: int) -> Dictionary:
+	return (db.campaign.get("waves", {}) as Dictionary).get(str(w), {})
 
 
 func is_endless(w: int = -1) -> bool:
@@ -132,9 +141,13 @@ func _wave_entry(w: int) -> Dictionary:
 	var army: String
 	var mix: Array = []
 	var stat := 1.0
+	var sk := {}
 	if not is_endless(w):
 		var order: Array = RUN.get("wave_order", fids)
 		army = order[(w - 1) % order.size()]
+		sk = skin(w)
+		if not sk.is_empty() and db.deck_f.has(str(sk["fid"])):
+			army = str(sk["fid"])  # the stage fights with its source army's rules, in its own colours
 	else:
 		var prng := RandomNumberGenerator.new()
 		prng.seed = seed * 17 + w * 131
@@ -152,8 +165,12 @@ func _wave_entry(w: int) -> Dictionary:
 		# ranged armies drop a barrage; everyone else charges down a lane
 		boss = "area" if (RUN.get("boss_area_mechs", []) as Array).has(db.deck_f[army]["mechanic"]) else "lane"
 		troops = int(round(troops * float(RUN.get("boss_escort", 1.0))))
-	return {"wave": w, "army": army, "mix": mix, "rarity": rarity_for(w), "boss": boss, "troops": troops, "stat": stat,
-		"boss_mult": 1.0 + (w / int(RUN["boss_every"]) - 1) * 0.15 if boss != "" else 1.0}
+	var E := {"wave": w, "army": army, "mix": mix, "rarity": rarity_for(w), "boss": boss, "troops": troops, "stat": stat,
+		"boss_mult": 1.0 + (maxi(1, w / int(RUN["boss_every"])) - 1) * 0.15 if boss != "" else 1.0}
+	if not sk.is_empty():
+		E["skin"] = w
+		E["army_name"] = str(sk["army"])
+	return E
 
 
 ## The plan entry for wave w, generating Endless waves on demand.
@@ -381,8 +398,25 @@ func open_pack(_choice: Dictionary = {}) -> Dictionary:
 	var style := str(p.get("style", ""))
 	var odds := odds_for(kind, str(p.get("tier", "")))
 	var offers: Array = []
-	for k in pack_size():
-		offers.append(scale_card(_offer(kind, style, odds)))
+	if kind == "boss":
+		# a boss pack: troops from the beaten army (in its own art), Rare or better
+		var SK := skin(int(p.get("skin", wave)))
+		var fid := str(SK.get("fid", ""))
+		# first, the boss: a mini leader who joins you with a squadron of their army's troops that fights smarter (no aura)
+		var lc := DeckCards.make(db, "commander", fid, 0, "legendary")
+		lc["skin"] = int(p.get("skin", wave))
+		lc["n"] = DeckCards.troops_per_card(db, lc)  # the boss and their squadron
+		offers.append(lc)
+		for k in pack_size() - 1:
+			var r := _roll_rarity(RUN["tier_odds"]["premium"])
+			if DeckCards.rar_i(r) < 2:
+				r = "rare"
+			var bc := DeckCards.make(db, "faction", fid, rng.randi() % 5, r)
+			bc["skin"] = int(p.get("skin", wave))
+			offers.append(scale_card(bc))
+	else:
+		for k in pack_size():
+			offers.append(scale_card(_offer(kind, style, odds)))
 	if kind in ["premium", "elite"]:
 		# guarantee: at least one Rare or better
 		var best := 0
@@ -393,7 +427,10 @@ func open_pack(_choice: Dictionary = {}) -> Dictionary:
 			if c0["src"] == "recruit":
 				c0["r"] = "rare"
 	var nm := "Recruit Booster"
-	if kind == "premium":
+	if kind == "boss":
+		var SKb := skin(int(p.get("skin", wave)))
+		nm = "%s's Pack" % str((SKb.get("boss", {}) as Dictionary).get("name", "Boss"))
+	elif kind == "premium":
 		nm = "Boss Premium Booster"
 	elif REC["shop"]["kinds"].has(kind):
 		nm = REC["shop"]["kinds"][kind]["name"]
@@ -777,11 +814,16 @@ func enemy_groups(W: Dictionary) -> Dictionary:
 			# the first group is always one of the army's own
 			var ui := _weighted(prng, F["units"], RUN["sig_w"], ri)
 			card = {"src": "faction", "id": aid, "u": ui, "r": W["rarity"], "fin": ""}
+			if W.has("skin"):
+				card["skin"] = int(W["skin"])
 			arch = F["units"][ui]["arch"]
 		else:
 			var BL: Array = RUN["basics"][F["era"]]
 			var bi := _weighted(prng, BL, RUN["basic_w"], 0)
 			card = {"src": "basic", "id": F["era"], "u": bi, "r": W["rarity"], "fin": "", "tint": _army_tint(F)}
+			if W.has("skin"):
+				card["skin"] = int(W["skin"])  # the stage's sixth type stands in for its era's rank and file
+				card["tint"] = [1, 1, 1]
 			arch = BL[bi]["arch"]
 		var A: Dictionary = RUN["arch"][arch]
 		var chunk := mini(per_chunk, total - made)
@@ -997,8 +1039,15 @@ func finish_wave(out) -> Dictionary:
 		if not beaten.has(W["army"]):
 			beaten.append(W["army"])
 		if W["boss"] != "":
-			pending.append({"kind": "premium"})
-			report["premium"] = W["army"]
+			var SK := skin(int(W["wave"]))
+			if not SK.is_empty() and SK.get("boss") != null:
+				# the boss's own pack: troops from the army you just beat
+				pending.append({"kind": "boss", "skin": int(W["wave"]), "art": str(SK.get("pack", ""))})
+				report["premium"] = W["army"]
+				report["boss_pack"] = str((SK["boss"] as Dictionary)["name"])
+			else:
+				pending.append({"kind": "premium"})
+				report["premium"] = W["army"]
 	history.append(report)
 	if wave == int(RUN["waves"]) and not won_run:
 		won_run = true  # the campaign is won; the run carries on into Endless

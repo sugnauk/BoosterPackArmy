@@ -753,7 +753,11 @@ func start_battle() -> void:
 	tw.tween_property(plan_layer, "modulate:a", 0.0, 0.4)
 	var Fe: Dictionary = db.deck_f[wave_info["army"]]
 	var ri := DeckCards.rar_i(wave_info["rarity"])
-	_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
+	var army_nm := str(wave_info.get("army_name", ""))
+	if army_nm != "":
+		_banner("WAVE %d: %s" % [run.wave, army_nm.to_upper()], "%s: %s" % [Fe["mech_name"], Fe["mech_desc"]])
+	else:
+		_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
 	hud.visible = true
 	_refresh_hud()
 	Sound.sfx("horn", -2.0)
@@ -822,6 +826,8 @@ func _spawn_boss() -> void:
 	var F: Dictionary = db.deck_f[W["army"]]
 	var BS: Dictionary = db.deck_run["boss_stats"]
 	var card := {"src": "commander", "id": W["army"], "u": 0, "r": "legendary", "fin": ""}
+	if W.has("skin"):
+		card["skin"] = int(W["skin"])
 	var s := DeckCards.sim_squad(db, card, 1.0)
 	s["hp"] = float(B["boss_hp"]) * float(W.get("boss_mult", 1.0))
 	s["dmg"] = float(B["boss_dmg"])
@@ -832,7 +838,8 @@ func _spawn_boss() -> void:
 	s["tint"] = Color(1.2, 1.05, 0.9)
 	var lane: int = int(W.get("boss_lane", W["lanes"][W["lanes"].size() / 2]))
 	var pats: Array = ["lane_charge"] if W["boss"] == "lane" else ["barrage"]
-	boss_name = str(F["commander"])
+	var SB := DeckCards.skin_of(db, card)
+	boss_name = str(SB["name"]) if not SB.is_empty() else str(F["commander"])
 	boss_spawned = true
 	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), 30.0), pats, boss_name)
 	cam_beat(sim.pos[boss], 3.0, 0.8, 0.62, 0.38)  # the boss entrance: lean in, low
@@ -845,7 +852,7 @@ func _spawn_boss() -> void:
 	enemy_soldiers += 1
 	spawned += 1
 	_toast("%s takes the field!" % boss_name, Color(1, 0.5, 0.4))
-	_boss_card(F, str(W["army"]))
+	_boss_card(F, str(W["army"]), str(s["sprite"]), boss_name)
 	Sound.sfx("boss_roar", 0.0)
 	Sound.music("music_boss", 0.8)
 	shake = maxf(shake, 6.0)
@@ -2432,8 +2439,8 @@ func _toast(text: String, col: Color = UIKit.INK) -> void:
 
 
 ## The boss's entrance: a portrait card with the leader at 4x slides in from the right, then slides away.
-func _boss_card(F: Dictionary, fid: String) -> void:
-	var path := "res://assets/gen/deck/%s_cmd.png" % fid
+func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
+	var path := sprite if sprite != "" else "res://assets/gen/deck/%s_cmd.png" % fid
 	if not ResourceLoader.exists(path) or banner == null:
 		return
 	var tex: Texture2D = UIKit.tex(path)
@@ -2455,10 +2462,10 @@ func _boss_card(F: Dictionary, fid: String) -> void:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(v)
 	v.add_child(UIKit.label("BOSS", 16, UIKit.RED))
-	var nm := UIKit.label(str(F["commander"]).to_upper(), 26, UIKit.GOLD)
+	var nm := UIKit.label((who if who != "" else str(F["commander"])).to_upper(), 26, UIKit.GOLD)
 	nm.add_theme_font_override("font", UIKit.font("title"))
 	v.add_child(nm)
-	v.add_child(UIKit.label(str(F["name"]), 15, UIKit.INK))
+	v.add_child(UIKit.label(str(wave_info.get("army_name", F["name"])), 15, UIKit.INK))
 	v.add_child(UIKit.label("%s: %s" % [F["mech_name"], F["mech_desc"]], 13, UIKit.DIM))
 	banner.get_parent().add_child(card)
 	var vs := get_viewport_rect().size

@@ -1,0 +1,552 @@
+{
+ "bosses": {
+  "3": "Hector",
+  "5": "Achilles",
+  "7": "Sun Tzu",
+  "10": "Leonidas",
+  "12": "Xerxes I",
+  "14": "Alexander the Great",
+  "15": "Qin Shi Huang",
+  "18": "Hannibal Barca",
+  "20": "Julius Caesar",
+  "24": "Cleopatra",
+  "25": "Mulan",
+  "27": "King Arthur",
+  "30": "Lancelot",
+  "33": "Charlemagne",
+  "35": "Ragnar Lothbrok",
+  "37": "William the Conqueror",
+  "40": "Richard the Lionheart",
+  "42": "Robin Hood",
+  "44": "Genghis Khan",
+  "45": "Henry V",
+  "48": "Henry VIII",
+  "50": "Hern\u00e1n Cort\u00e9s",
+  "52": "Elizabeth I",
+  "55": "Tokugawa Ieyasu",
+  "57": "Blackbeard",
+  "59": "George Washington",
+  "60": "Napoleon Bonaparte",
+  "63": "Horatio Nelson",
+  "65": "Duke of Wellington",
+  "68": "Abraham Lincoln",
+  "70": "The Red Baron",
+  "72": "Adolf Hitler",
+  "75": "Winston Churchill",
+  "77": "Joseph Stalin",
+  "79": "Dwight D. Eisenhower",
+  "80": "Mao Zedong",
+  "83": "Kim Il-sung",
+  "85": "Fidel Castro",
+  "88": "Ho Chi Minh",
+  "90": "Saddam Hussein",
+  "95": "Emperor Sol",
+  "100": "Omega"
+ },
+ "waves": {
+  "1": {
+   "army": "Neanderthal Tribe",
+   "fid": "neanderthal",
+   "units": [
+    {
+     "name": "Club Warriors",
+     "sprite": "res://assets/gen/campaign/w001/club_warriors.png",
+     "se": "res://assets/gen/campaign/w001/club_warriors_se.png",
+     "ne": "res://assets/gen/campaign/w001/club_warriors_ne.png"
+    },
+    {
+     "name": "Neanderthal Spear Band",
+     "sprite": "res://assets/gen/campaign/w001/spear_band.png",
+     "se": "res://assets/gen/campaign/w001/spear_band_se.png",
+     "ne": "res://assets/gen/campaign/w001/spear_band_ne.png"
+    },
+    {
+     "name": "Hunters",
+     "sprite": "res://assets/gen/campaign/w001/hunters.png",
+     "se": "res://assets/gen/campaign/w001/hunters_se.png",
+     "ne": "res://assets/gen/campaign/w001/hunters_ne.png"
+    },
+    {
+     "name": "Neanderthal Shaman",
+     "sprite": "res://assets/gen/campaign/w001/shaman.png",
+     "se": "res://assets/gen/campaign/w001/shaman_se.png",
+     "ne": "res://assets/gen/campaign/w001/shaman_ne.png"
+    },
+    {
+     "name": "Neanderthal Cave Bear",
+     "sprite": "res://assets/gen/campaign/w001/cave_bear.png",
+     "se": "res://assets/gen/campaign/w001/cave_bear_se.png",
+     "ne": "res://assets/gen/campaign/w001/cave_bear_ne.png"
+    },
+    {
+     "name": "Tribal Drummer",
+     "sprite": "res://assets/gen/campaign/w001/tribal_drummer.png",
+     "se": "res://assets/gen/campaign/w001/tribal_drummer_se.png",
+     "ne": "res://assets/gen/campaign/w001/tribal_drummer_ne.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "2": {
+   "army": "Bronze Age Tribe",
+   "fid": "bronzeage",
+   "units": [
+    {
+     "name": "Bronze Age Bruisers",
+     "sprite": "res://assets/gen/campaign/w002/bruisers.png",
+     "se": "res://assets/gen/campaign/w002/bruisers_se.png",
+     "ne": "res://assets/gen/campaign/w002/bruisers_ne.png"
+    },
+    {
+     "name": "Primitive Spearmen",
+     "sprite": "res://assets/gen/campaign/w002/spearmen.png",
+     "se": "res://assets/gen/campaign/w002/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w002/spearmen_ne.png"
+    },
+    {
+     "name": "Slingers",
+     "sprite": "res://assets/gen/campaign/w002/slingers.png",
+     "se": "res://assets/gen/campaign/w002/slingers_se.png",
+     "ne": "res://assets/gen/campaign/w002/slingers_ne.png"
+    },
+    {
+     "name": "Bronze Age Shaman",
+     "sprite": "res://assets/gen/campaign/w002/shaman.png",
+     "se": "res://assets/gen/campaign/w002/shaman_se.png",
+     "ne": "res://assets/gen/campaign/w002/shaman_ne.png"
+    },
+    {
+     "name": "Bronze Age Cave Bear",
+     "sprite": "res://assets/gen/campaign/w002/cave_bear.png",
+     "se": "res://assets/gen/campaign/w002/cave_bear_se.png",
+     "ne": "res://assets/gen/campaign/w002/cave_bear_ne.png"
+    },
+    {
+     "name": "Tribesman",
+     "sprite": "res://assets/gen/campaign/w002/tribesman.png",
+     "se": "res://assets/gen/campaign/w002/tribesman_se.png",
+     "ne": "res://assets/gen/campaign/w002/tribesman_ne.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "3": {
+   "army": "Trojan Army",
+   "fid": "troy",
+   "units": [
+    {
+     "name": "Trojan Shieldbearers",
+     "sprite": "res://assets/gen/campaign/w003/shieldbearers.png",
+     "se": "res://assets/gen/campaign/w003/shieldbearers_se.png",
+     "ne": "res://assets/gen/campaign/w003/shieldbearers_ne.png"
+    },
+    {
+     "name": "Trojan Spearmen",
+     "sprite": "res://assets/gen/campaign/w003/spearmen.png",
+     "se": "res://assets/gen/campaign/w003/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w003/spearmen_ne.png"
+    },
+    {
+     "name": "Trojan Archers",
+     "sprite": "res://assets/gen/campaign/w003/archers.png",
+     "se": "res://assets/gen/campaign/w003/archers_se.png",
+     "ne": "res://assets/gen/campaign/w003/archers_ne.png"
+    },
+    {
+     "name": "Trojan Signalers",
+     "sprite": "res://assets/gen/campaign/w003/signalers.png",
+     "se": "res://assets/gen/campaign/w003/signalers_se.png",
+     "ne": "res://assets/gen/campaign/w003/signalers_ne.png"
+    },
+    {
+     "name": "Trojan Chariots",
+     "sprite": "res://assets/gen/campaign/w003/chariots.png",
+     "se": "res://assets/gen/campaign/w003/chariots_se.png",
+     "ne": "res://assets/gen/campaign/w003/chariots_ne.png"
+    },
+    {
+     "name": "Trojan Royal Guard",
+     "sprite": "res://assets/gen/campaign/w003/royal_guard.png",
+     "se": "res://assets/gen/campaign/w003/royal_guard_se.png",
+     "ne": "res://assets/gen/campaign/w003/royal_guard_ne.png"
+    }
+   ],
+   "boss": {
+    "name": "Hector",
+    "sprite": "res://assets/gen/campaign/w003/boss_hector.png",
+    "se": "res://assets/gen/campaign/w003/boss_hector_se.png",
+    "ne": "res://assets/gen/campaign/w003/boss_hector_ne.png"
+   },
+   "pack": "boss_3"
+  },
+  "4": {
+   "army": "Hittite Empire",
+   "fid": "hittite",
+   "units": [
+    {
+     "name": "Hittite Brawlers",
+     "sprite": "res://assets/gen/campaign/w004/brawlers.png",
+     "se": "res://assets/gen/campaign/w004/brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w004/brawlers_ne.png"
+    },
+    {
+     "name": "Hittite Spearmen",
+     "sprite": "res://assets/gen/campaign/w004/spearmen.png",
+     "se": "res://assets/gen/campaign/w004/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w004/spearmen_ne.png"
+    },
+    {
+     "name": "Hittite Skirmishers",
+     "sprite": "res://assets/gen/campaign/w004/skirmishers.png",
+     "se": "res://assets/gen/campaign/w004/skirmishers_se.png",
+     "ne": "res://assets/gen/campaign/w004/skirmishers_ne.png"
+    },
+    {
+     "name": "Hittite War Drummers",
+     "sprite": "res://assets/gen/campaign/w004/war_drummers.png",
+     "se": "res://assets/gen/campaign/w004/war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w004/war_drummers_ne.png"
+    },
+    {
+     "name": "Heavy Chariots",
+     "sprite": "res://assets/gen/campaign/w004/heavy_chariots.png",
+     "se": "res://assets/gen/campaign/w004/heavy_chariots_se.png",
+     "ne": "res://assets/gen/campaign/w004/heavy_chariots_ne.png"
+    },
+    {
+     "name": "Levy Archer",
+     "sprite": "res://assets/gen/campaign/w004/levy_archer.png",
+     "se": "res://assets/gen/campaign/w004/levy_archer_se.png",
+     "ne": "res://assets/gen/campaign/w004/levy_archer_ne.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "5": {
+   "army": "Achaean Army",
+   "fid": "achaea",
+   "units": [
+    {
+     "name": "Achaean Swordsmen",
+     "sprite": "res://assets/gen/campaign/w005/swordsmen.png",
+     "se": "res://assets/gen/campaign/w005/swordsmen_se.png",
+     "ne": "res://assets/gen/campaign/w005/swordsmen_ne.png"
+    },
+    {
+     "name": "Myrmidon Spearmen",
+     "sprite": "res://assets/gen/campaign/w005/myrmidon_spearmen.png",
+     "se": "res://assets/gen/campaign/w005/myrmidon_spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w005/myrmidon_spearmen_ne.png"
+    },
+    {
+     "name": "Achaean Archers",
+     "sprite": "res://assets/gen/campaign/w005/archers.png",
+     "se": "res://assets/gen/campaign/w005/archers_se.png",
+     "ne": "res://assets/gen/campaign/w005/archers_ne.png"
+    },
+    {
+     "name": "War Standard Bearer",
+     "sprite": "res://assets/gen/campaign/w005/standard_bearer.png",
+     "se": "res://assets/gen/campaign/w005/standard_bearer_se.png",
+     "ne": "res://assets/gen/campaign/w005/standard_bearer_ne.png"
+    },
+    {
+     "name": "Myrmidon Champions",
+     "sprite": "res://assets/gen/campaign/w005/myrmidon_champions.png",
+     "se": "res://assets/gen/campaign/w005/myrmidon_champions_se.png",
+     "ne": "res://assets/gen/campaign/w005/myrmidon_champions_ne.png"
+    },
+    {
+     "name": "Greek Chariot Guard",
+     "sprite": "res://assets/gen/campaign/w005/chariot_guard.png",
+     "se": "res://assets/gen/campaign/w005/chariot_guard_se.png",
+     "ne": "res://assets/gen/campaign/w005/chariot_guard_ne.png"
+    }
+   ],
+   "boss": {
+    "name": "Achilles",
+    "sprite": "res://assets/gen/campaign/w005/boss_achilles.png",
+    "se": "res://assets/gen/campaign/w005/boss_achilles_se.png",
+    "ne": "res://assets/gen/campaign/w005/boss_achilles_ne.png"
+   },
+   "pack": "boss_5"
+  },
+  "6": {
+   "army": "Egyptian New Kingdom",
+   "fid": "egypt",
+   "units": [
+    {
+     "name": "Egyptian Brawlers",
+     "sprite": "res://assets/gen/campaign/w006/brawlers.png",
+     "se": "res://assets/gen/campaign/w006/brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w006/brawlers_ne.png"
+    },
+    {
+     "name": "Egyptian Spearmen",
+     "sprite": "res://assets/gen/campaign/w006/spearmen.png",
+     "se": "res://assets/gen/campaign/w006/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w006/spearmen_ne.png"
+    },
+    {
+     "name": "Archers",
+     "sprite": "res://assets/gen/campaign/w006/archers.png",
+     "se": "res://assets/gen/campaign/w006/archers_se.png",
+     "ne": "res://assets/gen/campaign/w006/archers_ne.png"
+    },
+    {
+     "name": "Egyptian War Drummers",
+     "sprite": "res://assets/gen/campaign/w006/war_drummers.png",
+     "se": "res://assets/gen/campaign/w006/war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w006/war_drummers_ne.png"
+    },
+    {
+     "name": "Chariots",
+     "sprite": "res://assets/gen/campaign/w006/chariots.png",
+     "se": "res://assets/gen/campaign/w006/chariots_se.png",
+     "ne": "res://assets/gen/campaign/w006/chariots_ne.png"
+    },
+    {
+     "name": "Levy Spearman",
+     "sprite": "res://assets/gen/campaign/w006/levy_spearman.png",
+     "se": "res://assets/gen/campaign/w006/levy_spearman_se.png",
+     "ne": "res://assets/gen/campaign/w006/levy_spearman_ne.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "7": {
+   "army": "Eastern Zhou Warbands",
+   "fid": "egypt",
+   "units": [
+    {
+     "name": "Shield Infantry",
+     "sprite": "res://assets/gen/campaign/w007/shield_infantry.png",
+     "se": "res://assets/gen/campaign/w007/shield_infantry_se.png",
+     "ne": "res://assets/gen/campaign/w007/shield_infantry_ne.png"
+    },
+    {
+     "name": "Long-Spear Line",
+     "sprite": "res://assets/gen/campaign/w007/long_spear_line.png",
+     "se": "res://assets/gen/campaign/w007/long_spear_line_se.png",
+     "ne": "res://assets/gen/campaign/w007/long_spear_line_ne.png"
+    },
+    {
+     "name": "Composite Bowmen",
+     "sprite": "res://assets/gen/campaign/w007/composite_bowmen.png",
+     "se": "res://assets/gen/campaign/w007/composite_bowmen_se.png",
+     "ne": "res://assets/gen/campaign/w007/composite_bowmen_ne.png"
+    },
+    {
+     "name": "Signal Drummers",
+     "sprite": "res://assets/gen/campaign/w007/signal_drummers.png",
+     "se": "res://assets/gen/campaign/w007/signal_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w007/signal_drummers_ne.png"
+    },
+    {
+     "name": "Chariot Scouts",
+     "sprite": "res://assets/gen/campaign/w007/chariot_scouts.png",
+     "se": "res://assets/gen/campaign/w007/chariot_scouts_se.png",
+     "ne": "res://assets/gen/campaign/w007/chariot_scouts_ne.png"
+    },
+    {
+     "name": "War Banner",
+     "sprite": "res://assets/gen/campaign/w007/war_banner.png",
+     "se": "res://assets/gen/campaign/w007/war_banner_se.png",
+     "ne": "res://assets/gen/campaign/w007/war_banner_ne.png"
+    }
+   ],
+   "boss": {
+    "name": "Sun Tzu",
+    "sprite": "res://assets/gen/campaign/w007/boss_sun_tzu.png",
+    "se": "res://assets/gen/campaign/w007/boss_sun_tzu_se.png",
+    "ne": "res://assets/gen/campaign/w007/boss_sun_tzu_ne.png"
+   },
+   "pack": "boss_7"
+  },
+  "8": {
+   "army": "Neo-Assyrian Empire",
+   "fid": "assyria",
+   "units": [
+    {
+     "name": "Neo-Assyrian Brawlers",
+     "sprite": "res://assets/gen/campaign/w008/neo_assyrian_brawlers.png",
+     "se": "res://assets/gen/campaign/w008/neo_assyrian_brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w008/neo_assyrian_brawlers_ne.png"
+    },
+    {
+     "name": "Heavy Infantry",
+     "sprite": "res://assets/gen/campaign/w008/heavy_infantry.png",
+     "se": "res://assets/gen/campaign/w008/heavy_infantry_se.png",
+     "ne": "res://assets/gen/campaign/w008/heavy_infantry_ne.png"
+    },
+    {
+     "name": "Neo-Assyrian Skirmishers",
+     "sprite": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers.png",
+     "se": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers_se.png",
+     "ne": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers_ne.png"
+    },
+    {
+     "name": "Neo-Assyrian War Drummers",
+     "sprite": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers.png",
+     "se": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers_ne.png"
+    },
+    {
+     "name": "Siege Engineers",
+     "sprite": "res://assets/gen/campaign/w008/siege_engineers.png",
+     "se": "res://assets/gen/campaign/w008/siege_engineers_se.png",
+     "ne": "res://assets/gen/campaign/w008/siege_engineers_ne.png"
+    },
+    {
+     "name": "Levy Spearman",
+     "sprite": "res://assets/gen/campaign/w008/levy_spearman.png",
+     "se": "res://assets/gen/campaign/w008/levy_spearman_se.png",
+     "ne": "res://assets/gen/campaign/w008/levy_spearman_ne.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "9": {
+   "army": "Kingdom of Kush",
+   "fid": "kush",
+   "units": [
+    {
+     "name": "Kush Brawlers",
+     "sprite": "res://assets/gen/campaign/w009/kush_brawlers.png",
+     "se": "res://assets/gen/campaign/w009/kush_brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w009/kush_brawlers_ne.png"
+    },
+    {
+     "name": "Kush Spearmen",
+     "sprite": "res://assets/gen/campaign/w009/kush_spearmen.png",
+     "se": "res://assets/gen/campaign/w009/kush_spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w009/kush_spearmen_ne.png"
+    },
+    {
+     "name": "Nubian Archers",
+     "sprite": "res://assets/gen/campaign/w009/nubian_archers.png",
+     "se": "res://assets/gen/campaign/w009/nubian_archers_se.png",
+     "ne": "res://assets/gen/campaign/w009/nubian_archers_ne.png"
+    },
+    {
+     "name": "Kush War Drummers",
+     "sprite": "res://assets/gen/campaign/w009/kush_war_drummers.png",
+     "se": "res://assets/gen/campaign/w009/kush_war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w009/kush_war_drummers_ne.png"
+    },
+    {
+     "name": "Chariots",
+     "sprite": "res://assets/gen/campaign/w009/chariots.png",
+     "se": "res://assets/gen/campaign/w009/chariots_se.png",
+     "ne": "res://assets/gen/campaign/w009/chariots_ne.png"
+    },
+    {
+     "name": "Levy Brawler",
+     "sprite": "res://assets/gen/campaign/w009/levy_brawler.png",
+     "se": "res://assets/gen/campaign/w009/levy_brawler_se.png",
+     "ne": "res://assets/gen/campaign/w009/levy_brawler_ne.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  },
+  "10": {
+   "army": "Spartan Army",
+   "fid": "sparta",
+   "units": [
+    {
+     "name": "Spartan Brawlers",
+     "sprite": "res://assets/gen/campaign/w010/spartan_brawlers.png",
+     "se": "res://assets/gen/campaign/w010/spartan_brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_brawlers_ne.png"
+    },
+    {
+     "name": "Spartan Hoplites",
+     "sprite": "res://assets/gen/campaign/w010/spartan_hoplites.png",
+     "se": "res://assets/gen/campaign/w010/spartan_hoplites_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_hoplites_ne.png"
+    },
+    {
+     "name": "Helot Skirmishers",
+     "sprite": "res://assets/gen/campaign/w010/helot_skirmishers.png",
+     "se": "res://assets/gen/campaign/w010/helot_skirmishers_se.png",
+     "ne": "res://assets/gen/campaign/w010/helot_skirmishers_ne.png"
+    },
+    {
+     "name": "Spartan War Drummers",
+     "sprite": "res://assets/gen/campaign/w010/spartan_war_drummers.png",
+     "se": "res://assets/gen/campaign/w010/spartan_war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_war_drummers_ne.png"
+    },
+    {
+     "name": "Spartan Champions",
+     "sprite": "res://assets/gen/campaign/w010/spartan_champions.png",
+     "se": "res://assets/gen/campaign/w010/spartan_champions_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_champions_ne.png"
+    },
+    {
+     "name": "Spartan Shield Captain",
+     "sprite": "res://assets/gen/campaign/w010/spartan_shield_captain.png",
+     "se": "res://assets/gen/campaign/w010/spartan_shield_captain_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_shield_captain_ne.png"
+    }
+   ],
+   "boss": {
+    "name": "Leonidas",
+    "sprite": "res://assets/gen/campaign/w010/boss_leonidas.png",
+    "se": "res://assets/gen/campaign/w010/boss_leonidas_se.png",
+    "ne": "res://assets/gen/campaign/w010/boss_leonidas_ne.png"
+   },
+   "pack": "boss_10"
+  },
+  "11": {
+   "army": "Neo-Babylonian Empire",
+   "fid": "babylon",
+   "units": [
+    {
+     "name": "Neo-Babylonian Brawlers",
+     "sprite": "res://assets/gen/campaign/w011/neo_babylonian_brawlers.png",
+     "se": "res://assets/gen/campaign/w011/neo_babylonian_brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w011/neo_babylonian_brawlers_ne.png"
+    },
+    {
+     "name": "Spearmen",
+     "sprite": "res://assets/gen/campaign/w011/spearmen.png",
+     "se": "res://assets/gen/campaign/w011/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w011/spearmen_ne.png"
+    },
+    {
+     "name": "Archers",
+     "sprite": "res://assets/gen/campaign/w011/archers.png",
+     "se": "res://assets/gen/campaign/w011/archers_se.png",
+     "ne": "res://assets/gen/campaign/w011/archers_ne.png"
+    },
+    {
+     "name": "Neo-Babylonian War Drummers",
+     "sprite": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers.png",
+     "se": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers_ne.png"
+    },
+    {
+     "name": "Neo-Babylonian Champions",
+     "sprite": "res://assets/gen/campaign/w011/neo_babylonian_champions.png",
+     "se": "res://assets/gen/campaign/w011/neo_babylonian_champions_se.png",
+     "ne": "res://assets/gen/campaign/w011/neo_babylonian_champions_ne.png"
+    },
+    {
+     "name": "Levy Archer",
+     "sprite": "res://assets/gen/campaign/w011/levy_archer.png",
+     "se": "res://assets/gen/campaign/w011/levy_archer_se.png",
+     "ne": "res://assets/gen/campaign/w011/levy_archer_ne.png"
+    }
+   ],
+   "boss": null,
+   "pack": ""
+  }
+ }
+}

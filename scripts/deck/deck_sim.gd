@@ -72,6 +72,8 @@ func add_enemies(wave: Dictionary) -> void:
 		var ui := k % units.size()
 		var A: Dictionary = RUN["arch"][units[ui]["arch"]]
 		var card := {"src": "faction", "id": wave["army"], "u": ui, "r": r, "fin": ""}
+		if wave.has("skin"):
+			card["skin"] = int(wave["skin"])
 		var st := DeckCards.stats(db, card)
 		st["hp"] = float(st["hp"]) * float(RUN.get("enemy_stat", 1.0)) * float(wave.get("stat", 1.0))
 		st["dmg"] = float(st["dmg"]) * float(RUN.get("enemy_stat", 1.0)) * float(wave.get("stat", 1.0))

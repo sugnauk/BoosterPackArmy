@@ -266,7 +266,7 @@ func collect(delta: float) -> Dictionary:
 	for i in n:
 		if not _visible(i):
 			continue
-		var k: int = sim.sheet[i]
+		var k: int = _view_sheet(i)
 		var p := sim.pos[i]
 		var s: float = sim.scl[i]
 		var col: Color = sim.tint[i]
@@ -382,6 +382,35 @@ func _process(delta: float) -> void:
 	shadow_mmi.multimesh.visible_instance_count = sc
 	if shadow_cap > 0:
 		shadow_mmi.multimesh.buffer = sb
+
+
+## The sheet to draw unit i with: its side view, or a three-quarter view when it moves (or strikes) toward the camera
+## (down the field) or away from it. A little hysteresis keeps a unit from flickering between views.
+var _view := {}
+
+
+func _view_sheet(i: int) -> int:
+	var k: int = sim.sheet[i]
+	if sim.alive[i] == 0 or not sim.sheet_views.has(k):
+		return k
+	var d: Vector2 = sim.vel[i]
+	if d.length_squared() < 64.0 and sim.target[i] >= 0 and sim.target[i] < sim.n and sim.alive[sim.target[i]] == 1:
+		d = sim.pos[sim.target[i]] - sim.pos[i]
+	var prev: int = _view.get(i, 0)
+	var cur := prev
+	if d.length_squared() > 1.0:
+		var r := d.y / d.length()
+		if r > 0.5:
+			cur = 1
+		elif r < -0.5:
+			cur = 2
+		elif absf(r) < 0.3:
+			cur = 0
+	_view[i] = cur
+	if cur == 0:
+		return k
+	var alt: int = sim.sheet_views[k][cur - 1]
+	return alt if alt >= 0 else k
 
 
 func _side(i: int) -> float:
