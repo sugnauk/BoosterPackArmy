@@ -626,7 +626,7 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "offers": offers, "kept": [], "name": nm,
 		"art": str(p.get("art", pack_art(wave))), "keep_n": keep_n}
 	# an age-climax boss also offers a Legend; a Mythic booster now and then (recruits.json offers.legend_mythic)
-	if bool(p.get("legend", false)) or (kind == "mythic" and rng.randf() < float(REC["offers"].get("legend_mythic", 0.0))):
+	if kind == "legend" or bool(p.get("legend", false)) or (kind == "mythic" and rng.randf() < float(REC["offers"].get("legend_mythic", 0.0))):
 		pack["legend"] = grant_legend()
 	return pack
 
@@ -692,10 +692,11 @@ func _roll_shop() -> void:
 	var kinds: Array = []
 	var tot := 0.0
 	for k in SH["kinds"]:
+		if k == "legend" and (legends.size() >= council_slots() or legend_choices().is_empty()):
+			continue  # no Legend booster while the War Council is full
 		if wave >= int(SH["kinds"][k]["from"]):
 			kinds.append(k)
 			tot += float(SH["kinds"][k]["w"])
-	var styles: Array = REC["styles"].keys().filter(func(k): return int(REC["styles"][k].get("age", 0)) > 0)
 	for i in int(SH["slots"]):
 		var r := rng.randf() * tot
 		var pick: String = kinds[0]
@@ -708,10 +709,21 @@ func _roll_shop() -> void:
 		var e := {"kind": pick, "style": "", "name": K["name"], "desc": K["desc"], "wrap": K.get("wrap", "wrapper_crown"),
 			"price": int(K["price"]) + wave / int(SH["per_wave"]), "sold": false}
 		if pick in ["age", "style"]:
-			e["style"] = styles[rng.randi() % styles.size()]
+			e["style"] = "age%d" % age_booster_age()
 			e["name"] = "%s Booster" % REC["styles"][e["style"]]["name"]
 			e["desc"] = REC["styles"][e["style"]]["desc"]
 		shop.append(e)
+
+
+## The age an Age booster in the shop holds: your own (two in three) or the one before it (to finish a set); the Age of
+## Myth only while you are in it.
+func age_booster_age() -> int:
+	var a := troop_age()
+	if a > 1 and rng.randf() < 1.0 / 3.0:
+		a -= 1
+		if a == 4:
+			a = 3
+	return a
 
 
 func reroll_cost() -> int:
@@ -739,9 +751,19 @@ func buy(i: int) -> bool:
 	var e: Dictionary = shop[i]
 	if gold < int(e["price"]):
 		return false
+	if str(e["kind"]) == "legend" and legends.size() + _bought_legends() >= council_slots():
+		return false
 	gold -= int(e["price"])
 	pending.append({"kind": e["kind"], "style": e["style"], "bought": true})
 	return true
+
+
+func _bought_legends() -> int:
+	var n := 0
+	for p in pending:
+		if str(p.get("kind", "")) == "legend":
+			n += 1
+	return n
 
 
 ## Bought boosters still waiting to be opened.

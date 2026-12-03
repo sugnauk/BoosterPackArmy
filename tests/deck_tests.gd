@@ -329,6 +329,29 @@ func test_era_rules() -> void:
 	rm.gold = 100
 	var p1 := rm.manual_price("SP")
 	ok(rm.buy_manual("SP") and rm.manuals["SP"] == 1 and rm.gold == 100 - p1 and rm.manual_price("SP") > p1, "Manuals are bought by class, each level dearer")
+	# the shop's Age booster: your age or the one before it; a Legend booster seats a Legend, never past the Council
+	var rs := DeckRun.new(db, 12)
+	rs.wave = 60
+	var ages_seen := {}
+	for k in 60:
+		ages_seen[rs.age_booster_age()] = true
+	var ca := rs.troop_age()
+	ok(ages_seen.has(ca) and ages_seen.keys().all(func(a): return a == ca or (a < ca and a >= ca - 2 and a != 4)), "an Age booster holds your age or the one before (%s, age %d)" % [str(ages_seen.keys()), ca])
+	rs.state = "plan"
+	rs.gold = 200
+	rs.shop = [{"kind": "legend", "style": "", "name": "Legend Booster", "desc": "", "price": 14, "sold": false}]
+	rs.pending.clear()
+	var nb := 0
+	while rs.buy(0) and nb < 10:
+		nb += 1
+	ok(nb == rs.council_slots(), "Legend boosters: no more than the Council has seats (%d of %d)" % [nb, rs.council_slots()])
+	var lp := rs.open_pack()
+	ok(str(lp.get("legend", "")) != "" and rs.legends.size() == 1 and lp["offers"].size() > 0, "a Legend booster seats a Legend (and holds troops)")
+	rs.close_pack()
+	for k in 5:
+		rs.grant_legend()
+	rs._roll_shop()
+	ok(not rs.shop.any(func(e): return str(e["kind"]) == "legend"), "no Legend booster on sale while the Council is full")
 	# old saves: old recruits map to their troop, economy cards are refunded
 	var mg := DeckRun.new(db, 10)
 	mg.stacks.clear()
@@ -1842,7 +1865,7 @@ func test_stage72() -> void:
 	TownRules.ensure(p, 1000.0)
 	var b: Dictionary = p["bpa"]
 	ok(b["journal"]["factions"] == {"german_wehrmacht": 3, "zulu": 1}, "old journal entries move to the new id %s" % [b["journal"]["factions"]])
-	ok(b["binder_v2"]["slots"].has("faction:german_wehrmacht:3@72") and int(b["binder_v2"]["slots"]["commander:german_wehrmacht@72"]["n"]) == 2
+	ok(b["binder_v2"]["slots"].has("faction:german_wehrmacht:3") and int(b["binder_v2"]["slots"]["commander:german_wehrmacht@72"]["n"]) == 2
 		and b["binder_v2"]["slots"].size() == 2, "binder slots of the old id keep their cards %s" % [b["binder_v2"]["slots"].keys()])
 	ok(str(b["heroes_v2"][0]["card"]["id"]) == "german_wehrmacht" and b["town"]["folk_seen"] == ["german_wehrmacht__regular_infantry", 72],
 		"heroes and seen town folk follow the rename")

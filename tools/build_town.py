@@ -21,7 +21,7 @@ building into the new era's style (type and level are kept) and enlarges the lan
   raids       defence raids: from era `min_era`, every interval_h on the real clock, an enemy wave of the current
               era's army; a win pays, a loss damages a building (repair fee)
   heroes      the hero offer after a decent run
-  binder      pages of card slots (every collectible card: recruits, the Warband and each boss stage's six cards),
+  binder      pages of card slots (every collectible card: troops by age, each army's units and bosses, the Retired),
               with a coin reward per completed page
   legacy      what old saves need to work out which bosses they already beat (the journal records armies, not stages)
   art         sprite naming shared with the art pipeline: assets/gen/town/<era_id>/<type>_<level>.png
@@ -174,6 +174,11 @@ KING_STEP = {"hp": 0.02, "dmg": 0.01, "hp_cap": 0.3, "dmg_cap": 0.12}
 SECOND_SLOT_ERA = 6
 
 
+## The binder's page ids before the era roster (v0.0.84 and earlier): their claims carry over (TownRules.ensure).
+LEGACY_PAGES = ["recruits", "warband", "era_troy", "era_qin", "era_rome", "era_egypt", "era_camelot", "era_tudor", "era_japan",
+                "era_napoleon", "era_industrial", "era_artdeco", "era_coldwar", "era_future"]
+
+
 def load(path):
     with open(os.path.join(ROOT, path)) as f:
         return json.load(f)
@@ -223,27 +228,38 @@ def main():
         types[t] = dict(TYPES[t])
         types[t]["coin_h"] = [round(c * INCOME_SCALE, 3) for c in TYPES[t]["coin_h"]]
 
-    # binder: recruits, the Warband, then one page per era with the cards of its boss stages
-    pages = [
-        {"id": "recruits", "name": "Recruits", "era": 0, "slots": ["recruit:%s" % r for r in sorted(recruits)]},
-        {"id": "warband", "name": "The Warband", "era": 0, "slots": ["monster:%s" % m for m in sorted(monsters)]},
-    ]
+    # binder (docs/tactical_design_v2.md section 6.13): one page of troops per roster age, one page per campaign army
+    # (its five unit types, as captured from its army packs, and each of its bosses), then the Retired page (the cut
+    # recruits and the Warband). "legacy" lists the old page ids so old saves keep their claims (TownRules.ensure).
+    rec = load("data/deck/recruits.json")
+    pages = []
+    for a, A in enumerate(rec["ages"], 1):
+        ids = [r for r in sorted(recruits) if not recruits[r].get("retired") and int(recruits[r].get("age", 0)) == a]
+        pages.append({"id": "age%d" % a, "name": "Age %s: %s" % (A["numeral"], A["name"]), "era": 0, "kind": "troops",
+                      "slots": ["recruit:%s" % r for r in ids]})
+    stage_era = {}
     prev = 0
-    boss_fid_stage = {}
     for E in eras[1:]:
         hi = max(E["gate"]) if E["idx"] == len(eras) - 1 else E["gate"][0]
+        for s in range(prev + 1, hi + 1):
+            stage_era[s] = E["idx"]
+        prev = hi
+    boss_fid_stage = {}
+    army_stages = {}
+    for s in sorted(int(k) for k in waves):
+        army_stages.setdefault(waves[str(s)]["fid"], []).append(s)
+    for fid, stages in sorted(army_stages.items(), key=lambda kv: kv[1][0]):
         slots = []
-        stages = []
-        for s in sorted(bosses):
-            if prev < s <= hi:
-                fid = waves[str(s)]["fid"]
-                stages.append(s)
+        for s in stages:
+            if s in bosses:
                 boss_fid_stage.setdefault(fid, s)
                 slots.append("commander:%s@%d" % (fid, s))
-                for u in range(5):
-                    slots.append("faction:%s:%d@%d" % (fid, u, s))
-        pages.append({"id": "era_" + E["id"], "name": E["name"], "era": E["idx"], "stages": stages, "slots": slots})
-        prev = hi
+        slots += ["faction:%s:%d" % (fid, u) for u in range(5)]
+        pages.append({"id": "army_" + fid, "name": waves[str(stages[0])]["army"], "era": stage_era.get(stages[0], len(eras) - 1),
+                      "kind": "army", "stages": stages, "slots": slots})
+    retired = [r for r in sorted(recruits) if recruits[r].get("retired")]
+    pages.append({"id": "retired", "name": "Retired", "era": 0, "kind": "retired",
+                  "slots": ["recruit:%s" % r for r in retired] + ["monster:%s" % m for m in sorted(monsters)]})
     for P in pages:
         P["reward"] = {"coin": int(round(len(P["slots"]) * 15 * ERA_MULT ** max(P["era"], 1) / 5.0) * 5)}
 
@@ -266,7 +282,8 @@ def main():
                   "repair": 0.5, "auto_win_needs_barracks": True,
                   "doc": "troops = troops[0] + troops[1]*era (flat); reward coin = reward[0]*era_mult^era (x reward[1]); repair fee = repair x the building's current-level cost"},
         "heroes": {"min_waves": 5, "min_bosses": 1, "max_offer_age_runs": 1},
-        "binder": {"pages": pages, "boss_fid_stage": boss_fid_stage},
+        "binder": {"pages": pages, "boss_fid_stage": boss_fid_stage, "army_fids": sorted(army_stages),
+                   "legacy_pages": LEGACY_PAGES, "rec_aliases": rec["aliases"]},
         "legacy": {"age_end": [12, 24, 35, 46, 57, 68, 79, 90, 100], "fids": legacy},
         "art": {"building": "res://assets/gen/town/{era}/{type}_{level}.png", "road": "res://assets/gen/town/{era}/road_{mask}.png",
                 "road_mask": {"N": 1, "E": 2, "S": 4, "W": 8, "doc": "N = (x, y-1), E = (x+1, y), S = (x, y+1), W = (x-1, y)"}},

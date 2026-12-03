@@ -182,6 +182,23 @@ func _ready() -> void:
 	check(ds.run.board.tile_of(sid0) == Vector2i(-1, -1), "dropping it on the tray benches it")
 	ds._bench_or_deploy()
 	check(ds.run.board.tile_of(sid0) != Vector2i(-1, -1), "Deploy puts a benched company on a free plot")
+	# retraining from the inspector: the choice of next steps, each with its price
+	var g_r := ds.run.gold
+	ds.run.gold = 60
+	var ro := ds.run.retrain_options(sid0)
+	ds._refresh()
+	ds._retrain_selected()
+	await frames(2)
+	var rt_txt := _all_text(ds.overlay) if ds.overlay != null else ""
+	check(ro.is_empty() or (rt_txt.contains("RETRAIN") and rt_txt.contains("$%d" % int(ro[0]["cost"]))), "Retrain lists the battalion's next steps with their prices")
+	if not ro.is_empty():
+		var rbtn: Button = ds.overlay.find_child("Retrain_" + str(ro[0]["id"]), true, false)
+		rbtn.pressed.emit()
+		await frames(1)
+		check(str(ds.run.stack(sid0)["card"]["id"]) == str(ro[0]["id"]) and ds.run.gold == 60 - int(ro[0]["cost"]) and ds.overlay == null, "picking one retrains it for gold")
+	ds.run.gold = g_r
+	ds._close_overlay()
+	ds._select(sid0)
 	ds._deselect()
 	await frames(1)
 	check(not ds.inspector.visible, "closing the selection hides the inspector")

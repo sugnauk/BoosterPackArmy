@@ -410,7 +410,14 @@ func test_hero_offer() -> void:
 
 func test_binder() -> void:
 	var P := TownRules.pages()
-	ok(P.size() == 14 and str(P[0]["id"]) == "recruits" and str(P[1]["id"]) == "warband", "pages: recruits, the Warband and one per era")
+	var kinds := {}
+	for pg in P:
+		kinds[str(pg.get("kind", ""))] = int(kinds.get(str(pg.get("kind", "")), 0)) + 1
+	var armies := {}
+	for st in db.campaign["waves"]:
+		armies[str(db.campaign["waves"][st]["fid"])] = true
+	ok(str(P[0]["id"]) == "age1" and int(kinds.get("troops", 0)) == 10 and int(kinds.get("army", 0)) == armies.size() and str(P[-1]["id"]) == "retired",
+		"pages: the troops of each age, one per army, then the Retired (%s)" % str(kinds))
 	var all_slots := {}
 	var dup := false
 	for pg in P:
@@ -418,13 +425,18 @@ func test_binder() -> void:
 			dup = dup or all_slots.has(s)
 			all_slots[s] = true
 	ok(not dup, "every slot is on one page")
-	ok((P[0]["slots"] as Array).size() == db.deck_rec["units"].size() and (P[1]["slots"] as Array).size() == db.deck_m.size(), "every recruit and Warband card has a slot")
+	var nrec := 0
+	for id in db.deck_rec["units"]:
+		nrec += 1
+		if not all_slots.has("recruit:" + str(id)):
+			nrec = -999
+	ok(nrec == db.deck_rec["units"].size(), "every troop and retired card has a slot")
 	var nboss := 0
 	for s in db.campaign["bosses"]:
 		nboss += 1
-	ok(all_slots.size() == db.deck_rec["units"].size() + db.deck_m.size() + nboss * 6, "every boss stage's commander and five units have slots")
-	var troy := TownRules.page_def("era_troy")
-	ok(JSON.stringify(troy["slots"]) == JSON.stringify(["commander:troy@3", "faction:troy:0@3", "faction:troy:1@3", "faction:troy:2@3", "faction:troy:3@3", "faction:troy:4@3"]), "the Troy page holds Hector and his army")
+	ok(all_slots.size() == db.deck_rec["units"].size() + db.deck_m.size() + nboss + armies.size() * 5, "every boss and each army's five units have slots")
+	var troy := TownRules.page_def("army_troy")
+	ok(JSON.stringify(troy["slots"]) == JSON.stringify(["commander:troy@3", "faction:troy:0", "faction:troy:1", "faction:troy:2", "faction:troy:3", "faction:troy:4"]), "the Trojan page holds Hector and his army")
 	var cmd := DeckCards.make(db, "commander", "troy", 0, "legendary")
 	cmd["skin"] = 3
 	ok(TownRules.slot_id(cmd) == "commander:troy@3" and TownRules.slot_id(DeckCards.make(db, "recruit", "hoplite", 0, "rare")) == "recruit:hoplite", "cards map to slots")
@@ -433,30 +445,51 @@ func test_binder() -> void:
 	var T := TownRules.town(p)
 	T["coin"] = 0
 	var r := TownRules.binder_add(p, cmd)
-	ok(r["new"] and str(r["page"]) == "era_troy" and int(r["coin"]) == 0, "a new slot fills")
+	ok(r["new"] and str(r["page"]) == "army_troy" and int(r["coin"]) == 0, "a new slot fills")
 	ok(not TownRules.binder_add(p, cmd)["new"], "a duplicate isn't new")
-	var pr := TownRules.page_progress(p, "era_troy")
+	var pr := TownRules.page_progress(p, "army_troy")
 	ok(int(pr["have"]) == 1 and int(pr["total"]) == 6 and not pr["complete"], "page progress: 1 of 6")
-	ok(TownRules.claim_page(p, "era_troy") == 0, "an incomplete page pays nothing")
+	ok(TownRules.claim_page(p, "army_troy") == 0, "an incomplete page pays nothing")
 	var paid := 0
 	for u in 5:
 		var c := DeckCards.make(db, "faction", "troy", u, "rare")
-		c["skin"] = 3
+		c["skin"] = 2 + u  # captured at any stage, the unit fills its army's slot
 		paid += int(TownRules.binder_add(p, c)["coin"])
-	pr = TownRules.page_progress(p, "era_troy")
+	pr = TownRules.page_progress(p, "army_troy")
 	ok(pr["complete"] and pr["claimed"] and paid == int(pr["reward"]) and paid > 0 and int(T["coin"]) == paid, "completing the page pays its reward")
-	ok(TownRules.claim_page(p, "era_troy") == 0, "only once")
-	# the Warband left the recruit pool: its monster cards fill only their Warband slots
+	ok(TownRules.claim_page(p, "army_troy") == 0, "only once")
+	# the Warband left the recruit pool: its monster cards fill only their slots on the Retired page
 	var mon := DeckCards.make(db, "monster", "ash_hexer", 0, "rare")
 	var mr := TownRules.binder_add(p, mon)
-	ok(TownRules.slot_ids(mon) == ["monster:ash_hexer"] and (mr["slots"] as Array).size() == 1, "a Warband card fills its Warband slot")
+	ok(TownRules.slot_ids(mon) == ["monster:ash_hexer"] and (mr["slots"] as Array).size() == 1 and str(mr["page"]) == "retired", "a Warband card fills its Retired slot")
 	for id in db.deck_rec["units"]:
 		TownRules.binder_add(p, DeckCards.make(db, "recruit", str(id), 0, "common"))
 	for id in db.deck_m:
 		TownRules.binder_add(p, DeckCards.make(db, "monster", str(id), 0, "common"))
-	var rp := TownRules.page_progress(p, "recruits")
-	ok(rp["complete"] and int(rp["have"]) == int(rp["total"]) and rp["claimed"], "the Recruits page can be completed (100%)")
-	ok(TownRules.page_progress(p, "warband")["complete"], "and so can the Warband page")
+	var rp := TownRules.page_progress(p, "age3")
+	ok(rp["complete"] and int(rp["have"]) == 15 and rp["claimed"], "an age's troop page can be completed")
+	ok(TownRules.page_progress(p, "retired")["complete"], "and so can the Retired page")
+	# an old (v0.0.84) binder: era pages, stage-tagged units, old recruit ids
+	var po := profile()
+	var B: Dictionary = po["bpa"]["binder_v2"]
+	B["slots"] = {"recruit:militia_archer": {"n": 2, "best": "rare"}, "recruit:assyrian_archers": {"n": 1, "best": "common"},
+		"recruit:tax_collector": {"n": 1, "best": "common"}, "commander:troy@3": {"n": 1, "best": "legendary"}}
+	for u in 5:
+		B["slots"]["faction:troy:%d@3" % u] = {"n": 1, "best": "epic"}
+	B["claimed"] = {"era_troy": true}
+	B.erase("layout")
+	po["bpa"]["heroes_v2"] = [{"id": 1, "card": {"src": "recruit", "id": "militia_archer", "u": 0, "r": "rare", "fin": "", "n": 20}, "honours": 1}]
+	TownRules.ensure(po, NOW)
+	var S: Dictionary = B["slots"]
+	ok(S.has("recruit:assyrian_archers") and int(S["recruit:assyrian_archers"]["n"]) == 3 and str(S["recruit:assyrian_archers"]["best"]) == "rare" and not S.has("recruit:militia_archer"),
+		"old recruit slots move to the troop that took them over")
+	ok(S.has("recruit:tax_collector") and TownRules.page_of("recruit:tax_collector") == "retired", "a cut card keeps its slot on the Retired page")
+	ok(S.has("faction:troy:0") and not S.has("faction:troy:0@3"), "captured units lose their stage tag")
+	ok(B["claimed"].has("army_troy") and not B["claimed"].has("era_troy"), "a page claimed under the old layout stays paid")
+	ok(str(po["bpa"]["heroes_v2"][0]["card"]["id"]) == "assyrian_archers", "the heroes' old recruit cards take their new ids")
+	var before := JSON.stringify(B)
+	TownRules.ensure(po, NOW)
+	ok(JSON.stringify(B) == before, "the binder migration runs once")
 
 
 func test_finish_run() -> void:
