@@ -141,11 +141,11 @@ func _back_col() -> Color:
 
 func _draw_over() -> void:
 	var db: DataDB = Data
-	var f := UIKit.font("bold")
+	var f := UIKit.font("bold", "base")
 	var ft := UIKit.font("title")
 	var sz := custom_minimum_size
 	var st := DeckCards.stats(db, card)
-	var ink := UIKit.INK
+	var ink := UIKit.base("INK")
 	var dark := Color(0.03, 0.025, 0.025)
 	# troop count (top left, a gold badge)
 	var tt := "x%d" % troops
@@ -173,7 +173,7 @@ func _draw_over() -> void:
 	# the deployed / leading tags on the portrait's floor
 	var py := sz.y - 6 - 44.0 * u
 	if leading:
-		_tag(f, "LEADS", Vector2(6, py - 15.0 * u), UIKit.GOLD)
+		_tag(f, "LEADS", Vector2(6, py - 15.0 * u), UIKit.base("GOLD"))
 	elif deployed:
 		_tag(f, "ON FIELD", Vector2(6, py - 15.0 * u), Color(0.55, 0.9, 0.6))
 	# the name plate
@@ -204,7 +204,7 @@ func _draw_over() -> void:
 	if sell > 0:
 		var stx := "$%d" % sell
 		var sw := f.get_string_size(stx, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
-		_text(f, Vector2(sz.x - 7 - sw, sy + sfs + 1), stx, sfs, UIKit.GOLD, true)
+		_text(f, Vector2(sz.x - 7 - sw, sy + sfs + 1), stx, sfs, UIKit.base("GOLD"), true)
 
 
 func draw_style_box_on(sb: StyleBox, r: Rect2) -> void:

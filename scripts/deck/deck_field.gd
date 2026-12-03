@@ -1129,7 +1129,7 @@ func _draw_abil_sweep(A: Dictionary) -> void:
 		# the cooldown drains from the right: a dark veil over what's still recharging
 		c.draw_rect(Rect2(Vector2(sz.x * (1.0 - f), 3.0), Vector2(sz.x * f, sz.y - 6.0)), Color(0.02, 0.01, 0.02, 0.55))
 	else:
-		c.draw_rect(Rect2(Vector2(4, sz.y - 5.0), Vector2(sz.x - 8.0, 2.0)), Color(UIKit.GOLD, 0.9))
+		c.draw_rect(Rect2(Vector2(4, sz.y - 5.0), Vector2(sz.x - 8.0, 2.0)), Color(UIKit.base("GOLD"), 0.9))
 
 
 func _env() -> void:
@@ -1597,7 +1597,7 @@ func _events() -> void:
 		match str(ev["k"]):
 			"hit":
 				if ev.get("gen", false):
-					fx.number(ev["pos"], str(ev["n"]), UIKit.RED)
+					fx.number(ev["pos"], str(ev["n"]), UIKit.base("RED"))
 					shake = maxf(shake, clampf(float(ev["n"]) / 6.0, 1.5, 6.0))
 					UIKit.buzz(25)
 					var KP := KingLook.ensure(db, Game.p["bpa"])
@@ -1615,7 +1615,7 @@ func _events() -> void:
 				shake = maxf(shake, 2.0)
 			"flanked":
 				cam_beat(ev["pos"], 1.4, 0.35, 1.18)  # a flank lands: lean toward it and pull back to show it
-				fx.number(ev["pos"], "FLANKED!", UIKit.GOLD if int(ev["team"]) == 1 else UIKit.RED)
+				fx.number(ev["pos"], "FLANKED!", UIKit.base("GOLD") if int(ev["team"]) == 1 else UIKit.base("RED"))
 				Sound.sfx("horn", -12.0, 0.1, 1.3)
 			"death":
 				_on_death(ev, falls < 4)
@@ -1731,13 +1731,13 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 	var ours := src == 0
 	if src > 0 and src < sim.n and sim.squad[src] >= 0 and squads.has(sim.squad[src]):
 		ours = int(squads[sim.squad[src]]["sid"]) == run.retinue_sid()
-	fx.skull(p, UIKit.GOLD if ours else Color(1, 1, 1), 1.0 + (0.4 if elite else 0.0) + (0.8 if is_boss else 0.0))
+	fx.skull(p, UIKit.base("GOLD") if ours else Color(1, 1, 1), 1.0 + (0.4 if elite else 0.0) + (0.8 if is_boss else 0.0))
 	var pitch := 1.0
 	if src == 0:
 		streak = streak + 1 if streak_t > 0.0 else 1
 		streak_t = 2.0
 		pitch = 1.0 + 0.04 * mini(streak, 12)
-		fx.number(p, "+1", UIKit.GOLD)
+		fx.number(p, "+1", UIKit.base("GOLD"))
 		hitstop = maxf(hitstop, 0.03)
 		shake = maxf(shake, 1.5)
 		if streak >= 3:
@@ -1745,19 +1745,19 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 			Sound.sfx("streak", -6.0, 0.0, 1.0 + 0.06 * mini(streak, 12))
 	if loud or src == 0:
 		Sound.sfx("kill", -4.0 if src == 0 else -9.0, 0.05, pitch)
-	_pop(foes_chip, UIKit.GOLD)
+	_pop(foes_chip, UIKit.base("GOLD"))
 	if elite and not is_boss:
 		fx.coins(p, 5)
-		fx.number(p, "ELITE DOWN", UIKit.GOLD)
+		fx.number(p, "ELITE DOWN", UIKit.base("GOLD"))
 		hitstop = maxf(hitstop, 0.12)
 		shake = maxf(shake, 5.0)
 	if is_boss:
-		_toast("%s is slain!" % boss_name, UIKit.GOLD)
+		_toast("%s is slain!" % boss_name, UIKit.base("GOLD"))
 		Sound.sfx("victory", -4.0)
 		shake = maxf(shake, 8.0)
 		fx.coins(p, 14)
 		for k in 6:
-			fx.skull(p + Vector2.from_angle(k * TAU / 6.0) * 22.0, UIKit.GOLD, 1.3)
+			fx.skull(p + Vector2.from_angle(k * TAU / 6.0) * 22.0, UIKit.base("GOLD"), 1.3)
 
 
 ## A quick scale pop and colour flash on a HUD chip (at most every 0.08 s, so a massacre doesn't jitter).
@@ -1853,7 +1853,7 @@ func _badge(f: Font, txt: String, cat: String, mine: bool, is_ret: bool, name :=
 	var col := cat_col(cat)
 	var w := _badge_w(f, txt)
 	var r := Rect2(Vector2(-w / 2.0, -11.0), Vector2(w, 11.0))
-	var rim := UIKit.GOLD if is_ret or sel else (col.lightened(0.25) if mine else Color(1.0, 0.35, 0.3))
+	var rim := UIKit.base("GOLD") if is_ret or sel else (col.lightened(0.25) if mine else Color(1.0, 0.35, 0.3))
 	if sel:
 		# the selected company: a pointer down to its men
 		top_layer.draw_colored_polygon(PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(0, 5)]), PLOT_INK)
@@ -1867,7 +1867,7 @@ func _badge(f: Font, txt: String, cat: String, mine: bool, is_ret: bool, name :=
 		if ResourceLoader.exists(ip):
 			top_layer.draw_texture_rect(UIKit.tex(ip), Rect2(r.position + Vector2(2, 1.5), Vector2(8, 8)), false)
 	top_layer.draw_string(f, Vector2(r.position.x + 11.0, r.position.y + 8.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
-		UIKit.GOLD if is_ret else Color(1, 1, 1))
+		UIKit.base("GOLD") if is_ret else Color(1, 1, 1))
 	if name != "":
 		var nw := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 8.0
 		var nr := Rect2(Vector2(-nw / 2.0, r.position.y - 12.0), Vector2(nw, 10.0))
@@ -2706,7 +2706,7 @@ func _draw_plots() -> void:
 			L.draw_rect(Rect2(Vector2(r.end.x - 1, r.position.y + 1), Vector2(1, r.size.y - 3)), Color(col.darkened(0.6), 0.9))
 			plot_frame(L, r.grow(-1.0), Color(col, 0.55))
 			if sid == run.retinue_sid():
-				plot_frame(L, r, UIKit.GOLD)
+				plot_frame(L, r, UIKit.base("GOLD"))
 			continue
 		# a free plot: a sunken socket
 		L.draw_rect(r, Color(0.02, 0.02, 0.05, 0.22))
@@ -2748,26 +2748,26 @@ func _guard_chip(f: Font, txt: String, name: String) -> void:
 	var r := Rect2(Vector2(-w / 2.0, -11.0), Vector2(w, 11.0))
 	top_layer.draw_rect(r.grow(1.0), Color(PLOT_INK, 0.9))
 	top_layer.draw_rect(r, Color(0.1, 0.07, 0.04, 0.96))
-	top_layer.draw_rect(r, UIKit.GOLD, false, 1.0)
+	top_layer.draw_rect(r, UIKit.base("GOLD"), false, 1.0)
 	# the padlock: a shackle over a body
 	var lp := r.position + Vector2(3.0, 2.0)
-	top_layer.draw_rect(Rect2(lp + Vector2(1.0, 0.0), Vector2(4.0, 3.0)), UIKit.GOLD, false, 1.0)
-	top_layer.draw_rect(Rect2(lp + Vector2(0.0, 3.0), Vector2(6.0, 5.0)), UIKit.GOLD)
+	top_layer.draw_rect(Rect2(lp + Vector2(1.0, 0.0), Vector2(4.0, 3.0)), UIKit.base("GOLD"), false, 1.0)
+	top_layer.draw_rect(Rect2(lp + Vector2(0.0, 3.0), Vector2(6.0, 5.0)), UIKit.base("GOLD"))
 	top_layer.draw_rect(Rect2(lp + Vector2(2.5, 4.5), Vector2(1.0, 2.0)), Color(0.1, 0.07, 0.04))
-	top_layer.draw_string(f, Vector2(r.position.x + 12.0, r.position.y + 8.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, UIKit.GOLD)
+	top_layer.draw_string(f, Vector2(r.position.x + 12.0, r.position.y + 8.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, UIKit.base("GOLD"))
 	if name != "":
 		var nw := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 8.0
 		var nr := Rect2(Vector2(-nw / 2.0, r.position.y - 12.0), Vector2(nw, 10.0))
 		top_layer.draw_rect(nr.grow(1.0), Color(PLOT_INK, 0.85))
 		top_layer.draw_rect(nr, Color(0.07, 0.05, 0.1, 0.95))
-		top_layer.draw_rect(Rect2(nr.position + Vector2(0, nr.size.y - 1.0), Vector2(nr.size.x, 1.0)), UIKit.GOLD)
+		top_layer.draw_rect(Rect2(nr.position + Vector2(0, nr.size.y - 1.0), Vector2(nr.size.x, 1.0)), UIKit.base("GOLD"))
 		top_layer.draw_string(f, nr.position + Vector2(4.0, 7.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.96, 0.88))
 
 
 func _draw_top() -> void:
 	if sim == null:
 		return
-	var f := UIKit.font("bold")
+	var f := UIKit.font("bold", "base")
 	# while planning, a badge over each of your companies: its category colour and icon and its troops, sized to fit its
 	# plot so a crowded board stays readable; the hovered and the selected company add their name and draw on top. Not
 	# in the fight: there the badges hid the action (the strength bar at the top tells the story)
