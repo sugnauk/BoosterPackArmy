@@ -212,6 +212,8 @@ func _ready() -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = UIKit.lights_on() and not Engine.has_meta("deck_3d_light")
 	sun.directional_shadow_max_distance = 90.0
+	if Units3D.enabled():
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS  # the 3D units: half the shadow passes
 	sun.shadow_blur = 1.5
 	world3d.add_child(sun)
 	env = WorldEnvironment.new()
@@ -498,6 +500,7 @@ func _build_sim() -> void:
 		var fielded := int(R.get("troops", troops))
 		var count := maxi(1, int(ceil(fielded / per)))
 		var s := DeckCards.sim_squad(db, d["card"], float(fielded) / count, 1.0, R)
+		Units3D.tag_squad(db, d["card"], s)
 		s["n"] = count
 		var si: int = build["squads"].size()
 		build["squads"].append(s)
@@ -807,6 +810,7 @@ func _spawn_tick() -> void:
 	while not groups.is_empty() and float(groups[0]["t"]) <= t:
 		var gp: Dictionary = groups.pop_front()
 		var s := DeckCards.sim_squad(db, gp["card"], float(gp["per"]), stat)
+		Units3D.tag_squad(db, gp["card"], s, _stage())
 		s["speed"] = float(s["speed"]) * float(db.deck_run["enemy_speed"]) * 1.25
 		for k in int(gp["count"]):
 			var i := sim.spawn_deck_enemy(s, map.spawn_pos(int(gp["lane"]), k) + Vector2(0, -float(k / 5) * 9.0))
@@ -830,6 +834,7 @@ func _spawn_boss() -> void:
 	if W.has("skin"):
 		card["skin"] = int(W["skin"])
 	var s := DeckCards.sim_squad(db, card, 1.0)
+	Units3D.tag_squad(db, card, s, _stage())
 	s["hp"] = float(B["boss_hp"]) * float(W.get("boss_mult", 1.0))
 	s["dmg"] = float(B["boss_dmg"])
 	s["speed"] = float(B["boss_speed"])
@@ -857,6 +862,11 @@ func _spawn_boss() -> void:
 	Sound.sfx("boss_roar", 0.0)
 	Sound.music("music_boss", 0.8)
 	shake = maxf(shake, 6.0)
+
+
+## The campaign stage being fought (its enemies wear that stage's 3D models).
+func _stage() -> int:
+	return int(wave_info.get("wave", run.wave)) if not wave_info.is_empty() else run.wave
 
 
 func _all_spawned() -> bool:
@@ -2638,17 +2648,29 @@ func _build_preview_3d() -> void:
 	if state != "plan":
 		return
 	if run.scouted:
+		# companies with a 3D model stand as that model (at rest, facing your line), the rest as their sprites
+		var crowd: ModelCrowd = null
+		if Units3D.enabled():
+			crowd = ModelCrowd.new()
+			preview3d.add_child(crowd)
 		for ci in enemy_comp_info:
 			var st := DeckCards.stats(db, ci["card"])
 			var path: String = st["sprite"]
-			if not ResourceLoader.exists(path):
-				continue
-			var tex: Texture2D = UIKit.tex(path)
-			var frames := maxi(1, int(round(float(tex.get_width()) / tex.get_height())))
 			var tn: Array = st["tint"]
 			var tc := Color(float(tn[0]), float(tn[1]), float(tn[2]))
 			var post: Vector2 = ci["post"]
 			var n := mini(9, maxi(1, int(ci["n"]) / 3))
+			var key := Units3D.key_for_card(db, ci["card"], _stage()) if crowd else ""
+			if key != "":
+				for k in n:
+					var off := Vector2((k % 3 - 1) * 9.0, (k / 3) * 7.0 - 7.0)
+					var wp := (post + off) / U
+					crowd.add(key, Vector3(wp.x, hill_h(wp.x, wp.y), wp.y), 0.0, 1.0, Units3D.IDLE, tc)
+				continue
+			if not ResourceLoader.exists(path):
+				continue
+			var tex: Texture2D = UIKit.tex(path)
+			var frames := maxi(1, int(round(float(tex.get_width()) / tex.get_height())))
 			for k in n:
 				var off := Vector2((k % 3 - 1) * 9.0, (k / 3) * 7.0 - 7.0)
 				_billboard(preview3d, tex, post + off, 1.0, tc, frames)
@@ -2728,6 +2750,7 @@ func _deploy_lines() -> void:
 		var cnt := maxi(1, int(ceil(int(ci["n"]) / enemy_per)))
 		var per := float(int(ci["n"])) / cnt
 		var sq := DeckCards.sim_squad(db, ci["card"], per, stat)
+		Units3D.tag_squad(db, ci["card"], sq, _stage())
 		sq["speed"] = float(sq["speed"]) * float(db.deck_run["enemy_speed"]) * 1.25
 		var post: Vector2 = ci["post"]
 		var cols := clampi(int(ceil(sqrt(cnt * 1.6))), 1, 7)

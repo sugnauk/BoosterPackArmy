@@ -1,0 +1,64 @@
+{
+ "id": "anglo_allied_army",
+ "name": "Anglo-Allied Army",
+ "level": 65,
+ "age": 6,
+ "units": [
+  {
+   "id": "british_redcoats",
+   "name": "British Redcoats",
+   "tris": 1920,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "highland_pikemen",
+   "name": "Highland Pikemen",
+   "tris": 2732,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "riflemen",
+   "name": "Riflemen",
+   "tris": 1864,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "artillery_officers",
+   "name": "Artillery Officers",
+   "tris": 2080,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Command support"
+  },
+  {
+   "id": "british_dragoons",
+   "name": "British Dragoons",
+   "tris": 2708,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "highland_infantry",
+   "name": "Highland Infantry",
+   "tris": 2548,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "duke_of_wellington",
+   "name": "Duke of Wellington",
+   "tris": 4020,
+   "type": "cavalry",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

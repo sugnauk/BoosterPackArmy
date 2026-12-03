@@ -35,6 +35,7 @@ func _init() -> void:
 	test_tactics()
 	test_globe()
 	test_card_designs()
+	test_units3d()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -1061,3 +1062,83 @@ func test_card_designs() -> void:
 	var r := DeckRun.new(db, 5)
 	var sid := r.add_card(DeckCards.make(db, "monster", "bog_spear", 0, "rare"))
 	ok(int(r.stack(sid)["card"].get("age", 0)) == 1, "a card added in Age I is stamped with it")
+
+
+## The 3D army units (data/deck/units3d.json, assets/gen/units3d): every indexed model loads with its clips, battle
+## units of stages 1-14 find their models (by name where the stage's art exists, by roster order where it doesn't),
+## and everything without a model falls back to its sprite.
+func test_units3d() -> void:
+	var I := Units3D.index()
+	ok(not I.is_empty() and (I.get("units", {}) as Dictionary).size() >= 80, "the 3D unit index loads")
+	var lv_ok := true
+	for w in range(1, 15):
+		lv_ok = lv_ok and Units3D.faction_for_level(w) != ""
+	ok(lv_ok, "stages 1-14 each have a 3D army")
+	var R := [Units3D.clip_rows(Units3D.IDLE), Units3D.clip_rows(Units3D.WALK), Units3D.clip_rows(Units3D.ATTACK)]
+	ok(R[1][2] and R[0][2] and not R[2][2] and int(R[2][1]) == 23 and int(R[1][1]) == 20, "Idle and Walk loop, Attack is one 23-frame swing")
+	var bad: Array = []
+	for key in I["units"]:
+		var M := Units3D.model(key)
+		if M.is_empty() or int(M["frames"]) != int(R[2][0]) + int(R[2][1]) or (M["bones"] as Texture2D).get_height() != int(M["frames"]) \
+				or (M["mesh"] as ArrayMesh).get_surface_count() != 1 or int(M["verts"]) < 100:
+			bad.append(key)
+	ok(bad.is_empty(), "every 3D unit loads with its mesh and Idle/Walk/Attack bone frames %s" % [bad])
+	ok(Units3D.model("nope/nope").is_empty() and not Units3D.has("nope/nope"), "a missing model is just missing")
+	# the clips: Walk wraps, Attack holds its last frame
+	var w0 := Units3D.rows(Units3D.WALK, 0.0)
+	var w1 := Units3D.rows(Units3D.WALK, Units3D.clip_len(Units3D.WALK))
+	var ae := Units3D.rows(Units3D.ATTACK, 99.0)
+	ok(is_equal_approx(w0.x, w1.x) and int(ae.x) == int(R[2][0]) + 22 and int(ae.y) == int(R[2][0]) + 22, "Walk loops seamlessly, Attack ends at rest")
+	# every enemy of stages 1-14 wears a model of that stage's army; the boss wears the boss
+	var miss: Array = []
+	for w in range(1, 15):
+		var SK: Dictionary = db.campaign["waves"][str(w)]
+		var fid := Units3D.faction_for_level(w)
+		var cards: Array = []
+		for u in 5:
+			var c := {"src": "faction", "id": str(SK["fid"]), "u": u, "r": "common", "fin": ""}
+			if not (SK.get("units", []) as Array).is_empty():
+				c["skin"] = w
+			cards.append(c)
+		var bc := {"src": "basic", "id": "historical", "u": 0, "r": "common", "fin": ""}
+		cards.append(bc)
+		for c in cards:
+			var key := Units3D.key_for_card(db, c, w)
+			if not key.begins_with(fid + "/") or not Units3D.has(key):
+				miss.append("%d:%s" % [w, c])
+	ok(miss.is_empty(), "every enemy unit of stages 1-14 finds its 3D model %s" % [miss])
+	ok(Units3D.key_for_card(db, {"src": "faction", "id": "neanderthal", "u": 1, "r": "rare", "skin": 1}, 1) == "neanderthal_tribe/neanderthal_spear_band",
+		"a unit is found by its stage name (Neanderthal Spear Band)")
+	ok(Units3D.key_for_card(db, {"src": "faction", "id": "persia", "u": 1, "r": "rare"}, 13) == "greek_city_state_coalition/spear_militia",
+		"a stage without its art yet wears its own army's models by roster order")
+	ok(Units3D.key_for_card(db, {"src": "faction", "id": "persia", "u": 1, "r": "rare"}) == "achaemenid_persian_empire/persian_immortals",
+		"your troops from an army wear the models of the stage named after it")
+	var bosses := {5: "achaean_army/achilles", 10: "spartan_army/leonidas", 12: "achaemenid_persian_empire/xerxes_i", 14: "macedonian_empire/alexander_the_great"}
+	var bok := true
+	for w in bosses:
+		var SK: Dictionary = db.campaign["waves"][str(w)]
+		var bcard := {"src": "commander", "id": str(SK["fid"]), "u": 0, "r": "legendary", "fin": ""}
+		if not (SK.get("units", []) as Array).is_empty():
+			bcard["skin"] = w
+		bok = bok and Units3D.key_for_card(db, bcard, w) == bosses[w] and bool(Units3D.info(bosses[w])["boss"])
+	ok(bok, "the boss of a stage wears their boss model")
+	# no model: recruits, monsters, Endless, stages not built
+	var rec := DeckCards.make(db, "recruit", str(db.deck_rec["units"].keys()[0]), 0, "common")
+	ok(Units3D.key_for_card(db, rec, 1) == "" and Units3D.key_for_card(db, {"src": "monster", "id": "bog_spear", "u": 0, "r": "common"}, 1) == ""
+		and Units3D.key_for_card(db, {"src": "basic", "id": "historical", "u": 0, "r": "common"}, 150) == "", "units without a model keep their sprites")
+	ok(Units3D.key_for_card(db, {"src": "faction", "id": "macedon", "u": 0, "r": "common"}, 150) == "macedonian_empire/macedonian_brawlers",
+		"an Endless army still wears its own stage's models")
+	# the squad carries its model into the sim; a beaten boss's squadron wears the stage's first unit
+	var lc := {"src": "commander", "id": "achaea", "u": 0, "r": "legendary", "fin": "", "skin": 5}
+	var ls := DeckCards.sim_squad(db, lc)
+	Units3D.tag_squad(db, lc, ls)
+	ok(str(ls.get("model", "")) == "achaean_army/achilles" and str((ls.get("escort", {}) as Dictionary).get("model", "")) == "achaean_army/achaean_swordsmen",
+		"a boss squadron: the boss in their model, the escort in their army's")
+	var sim := BattleSim.new(db, {"w": 20, "h": 20}, 1)
+	var es := DeckCards.sim_squad(db, {"src": "faction", "id": "neanderthal", "u": 2, "r": "common", "fin": "", "skin": 1})
+	Units3D.tag_squad(db, {"src": "faction", "id": "neanderthal", "u": 2, "r": "common", "fin": "", "skin": 1}, es, 1)
+	var ei := sim.spawn_deck_enemy(es, Vector2(100, 100))
+	var ps := DeckCards.sim_squad(db, rec)
+	var pi := sim.spawn_deck_enemy(ps, Vector2(120, 100))
+	ok(sim.model[ei] >= 0 and sim.models[sim.model[ei]] == "neanderthal_tribe/hunters" and sim.model[pi] == -1, "a spawned soldier knows his model; a recruit has none")
+	Units3D.clear_cache()

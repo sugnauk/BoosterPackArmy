@@ -1,0 +1,64 @@
+{
+ "id": "iraqi_high_command",
+ "name": "Iraqi High Command",
+ "level": 90,
+ "age": 8,
+ "units": [
+  {
+   "id": "republican_guard_infantry",
+   "name": "Republican Guard Infantry",
+   "tris": 1408,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "anti_tank_teams",
+   "name": "Anti-Tank Teams",
+   "tris": 2844,
+   "type": "b85_team",
+   "boss": false,
+   "role": "Anti-tank team"
+  },
+  {
+   "id": "heavy_machine_gunners",
+   "name": "Heavy Machine Gunners",
+   "tris": 1528,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "bunker_signalmen",
+   "name": "Bunker Signalmen",
+   "tris": 1720,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "armoured_tanks",
+   "name": "Armoured Tanks",
+   "tris": 1236,
+   "type": "b85_tank",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "air_defence_missile_crew",
+   "name": "Air Defence Missile Crew",
+   "tris": 1414,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Air defence"
+  },
+  {
+   "id": "saddam_hussein",
+   "name": "Saddam Hussein",
+   "tris": 2440,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Age climax boss"
+  }
+ ]
+}

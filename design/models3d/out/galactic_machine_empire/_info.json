@@ -1,0 +1,64 @@
+{
+ "id": "galactic_machine_empire",
+ "name": "Galactic Machine Empire",
+ "level": 100,
+ "age": 9,
+ "units": [
+  {
+   "id": "galactic_machine_shock_troops",
+   "name": "Galactic Machine Shock Troops",
+   "tris": 2004,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "autonomous_legions",
+   "name": "Autonomous Legions",
+   "tris": 1844,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Combat robot"
+  },
+  {
+   "id": "galactic_machine_riflemen",
+   "name": "Galactic Machine Riflemen",
+   "tris": 1440,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "galactic_machine_relay_drone",
+   "name": "Galactic Machine Relay Drone",
+   "tris": 624,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  },
+  {
+   "id": "titan_robots",
+   "name": "Titan Robots",
+   "tris": 1200,
+   "type": "b85_mech",
+   "boss": false,
+   "role": "Heavy combat robot"
+  },
+  {
+   "id": "relay_drone",
+   "name": "Relay Drone",
+   "tris": 504,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  },
+  {
+   "id": "omega",
+   "name": "Omega",
+   "tris": 2764,
+   "type": "b85_mech",
+   "boss": true,
+   "role": "Age climax boss"
+  }
+ ]
+}

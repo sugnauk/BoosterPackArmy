@@ -1,0 +1,56 @@
+{
+ "id": "prussian_army",
+ "name": "Prussian Army",
+ "level": 58,
+ "age": 6,
+ "units": [
+  {
+   "id": "prussian_fusiliers",
+   "name": "Prussian Fusiliers",
+   "tris": 1652,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "line_infantry",
+   "name": "Line Infantry",
+   "tris": 1784,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "grenadiers",
+   "name": "Grenadiers",
+   "tris": 1548,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "military_drummers",
+   "name": "Military Drummers",
+   "tris": 1780,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "veteran_grenadiers",
+   "name": "Veteran Grenadiers",
+   "tris": 2048,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "prussian_officer",
+   "name": "Prussian Officer",
+   "tris": 1568,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Command support"
+  }
+ ]
+}

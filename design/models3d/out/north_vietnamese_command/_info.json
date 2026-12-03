@@ -1,0 +1,64 @@
+{
+ "id": "north_vietnamese_command",
+ "name": "North Vietnamese Command",
+ "level": 88,
+ "age": 8,
+ "units": [
+  {
+   "id": "infantry_squads",
+   "name": "Infantry Squads",
+   "tris": 1642,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "sapper_units",
+   "name": "Sapper Units",
+   "tris": 1528,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineer"
+  },
+  {
+   "id": "rifle_snipers",
+   "name": "Rifle Snipers",
+   "tris": 1628,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "communications_teams",
+   "name": "Communications Teams",
+   "tris": 2944,
+   "type": "b85_team",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "rocket_teams",
+   "name": "Rocket Teams",
+   "tris": 3004,
+   "type": "b85_team",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "tunnel_engineer",
+   "name": "Tunnel Engineer",
+   "tris": 1340,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineer"
+  },
+  {
+   "id": "ho_chi_minh",
+   "name": "Ho Chi Minh",
+   "tris": 2068,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

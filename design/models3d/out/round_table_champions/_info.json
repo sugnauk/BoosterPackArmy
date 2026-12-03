@@ -1,0 +1,64 @@
+{
+ "id": "round_table_champions",
+ "name": "Round Table Champions",
+ "level": 30,
+ "age": 3,
+ "units": [
+  {
+   "id": "champion_knights",
+   "name": "Champion Knights",
+   "tris": 2652,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "lance_guard",
+   "name": "Lance Guard",
+   "tris": 2594,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "crossbow_squires",
+   "name": "Crossbow Squires",
+   "tris": 1508,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "herald",
+   "name": "Herald",
+   "tris": 1544,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "knight_errants",
+   "name": "Knight Errants",
+   "tris": 2818,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "champion_squire",
+   "name": "Champion Squire",
+   "tris": 1928,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "lancelot",
+   "name": "Lancelot",
+   "tris": 4300,
+   "type": "cavalry",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

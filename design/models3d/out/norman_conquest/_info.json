@@ -1,0 +1,64 @@
+{
+ "id": "norman_conquest",
+ "name": "Norman Conquest",
+ "level": 37,
+ "age": 4,
+ "units": [
+  {
+   "id": "norman_swordsmen",
+   "name": "Norman Swordsmen",
+   "tris": 2070,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "norman_spearmen",
+   "name": "Norman Spearmen",
+   "tris": 2204,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "norman_archers",
+   "name": "Norman Archers",
+   "tris": 1752,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "bishops_banner",
+   "name": "Bishop's Banner",
+   "tris": 2196,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "norman_heavy_knights",
+   "name": "Norman Heavy Knights",
+   "tris": 3206,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "norman_standard_bearer",
+   "name": "Norman Standard Bearer",
+   "tris": 1902,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "william_the_conqueror",
+   "name": "William the Conqueror",
+   "tris": 4252,
+   "type": "cavalry",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

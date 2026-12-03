@@ -1,0 +1,56 @@
+{
+ "id": "gallic_confederation",
+ "name": "Gallic Confederation",
+ "level": 19,
+ "age": 2,
+ "units": [
+  {
+   "id": "celtic_warriors",
+   "name": "Celtic Warriors",
+   "tris": 2180,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "gallic_spearmen",
+   "name": "Gallic Spearmen",
+   "tris": 2462,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "gallic_skirmishers",
+   "name": "Gallic Skirmishers",
+   "tris": 1516,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "gallic_war_drummers",
+   "name": "Gallic War Drummers",
+   "tris": 2212,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "gallic_cavalry",
+   "name": "Gallic Cavalry",
+   "tris": 3322,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "levy_archer",
+   "name": "Levy Archer",
+   "tris": 1744,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

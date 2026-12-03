@@ -1,0 +1,56 @@
+{
+ "id": "numidian_kingdom",
+ "name": "Numidian Kingdom",
+ "level": 22,
+ "age": 2,
+ "units": [
+  {
+   "id": "tribal_spearmen",
+   "name": "Tribal Spearmen",
+   "tris": 2290,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "javelin_cavalry",
+   "name": "Javelin Cavalry",
+   "tris": 2252,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Ranged cavalry"
+  },
+  {
+   "id": "desert_slingers",
+   "name": "Desert Slingers",
+   "tris": 1276,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "horn_caller",
+   "name": "Horn Caller",
+   "tris": 1584,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "royal_horse_guard",
+   "name": "Royal Horse Guard",
+   "tris": 3754,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "light_horse_archer",
+   "name": "Light Horse Archer",
+   "tris": 2408,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Ranged cavalry"
+  }
+ ]
+}

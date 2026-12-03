@@ -1,0 +1,56 @@
+{
+ "id": "zulu_kingdom",
+ "name": "Zulu Kingdom",
+ "level": 66,
+ "age": 6,
+ "units": [
+  {
+   "id": "young_regiments",
+   "name": "Young Regiments",
+   "tris": 2044,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "impi_warriors",
+   "name": "Impi Warriors",
+   "tris": 2036,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "zulu_skirmishers",
+   "name": "Zulu Skirmishers",
+   "tris": 2048,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "zulu_war_drummers",
+   "name": "Zulu War Drummers",
+   "tris": 1908,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "zulu_champions",
+   "name": "Zulu Champions",
+   "tris": 2364,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "zulu_scout",
+   "name": "Zulu Scout",
+   "tris": 2012,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Scout"
+  }
+ ]
+}

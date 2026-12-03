@@ -1,0 +1,56 @@
+{
+ "id": "eastern_front_assault",
+ "name": "Eastern Front Assault",
+ "level": 76,
+ "age": 7,
+ "units": [
+  {
+   "id": "rifle_squads",
+   "name": "Rifle Squads",
+   "tris": 1828,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "sappers",
+   "name": "Sappers",
+   "tris": 1724,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineer"
+  },
+  {
+   "id": "snipers",
+   "name": "Snipers",
+   "tris": 1976,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "field_medics",
+   "name": "Field Medics",
+   "tris": 1688,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "medium_tanks",
+   "name": "Medium Tanks",
+   "tris": 3648,
+   "type": "b67_tracked",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "rocket_artillery",
+   "name": "Rocket Artillery",
+   "tris": 1916,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Artillery"
+  }
+ ]
+}

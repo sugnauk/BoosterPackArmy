@@ -1,0 +1,64 @@
+{
+ "id": "continental_army",
+ "name": "Continental Army",
+ "level": 59,
+ "age": 6,
+ "units": [
+  {
+   "id": "continental_militia",
+   "name": "Continental Militia",
+   "tris": 1792,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "continental_regulars",
+   "name": "Continental Regulars",
+   "tris": 1772,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "riflemen",
+   "name": "Riflemen",
+   "tris": 1628,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "drum_major",
+   "name": "Drum Major",
+   "tris": 1582,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "light_dragoons",
+   "name": "Light Dragoons",
+   "tris": 2516,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "continental_artillerist",
+   "name": "Continental Artillerist",
+   "tris": 4190,
+   "type": "b49_cannon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "george_washington",
+   "name": "George Washington",
+   "tris": 3224,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

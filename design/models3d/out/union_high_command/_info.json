@@ -1,0 +1,64 @@
+{
+ "id": "union_high_command",
+ "name": "Union High Command",
+ "level": 68,
+ "age": 6,
+ "units": [
+  {
+   "id": "union_infantry",
+   "name": "Union Infantry",
+   "tris": 1584,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "union_guards",
+   "name": "Union Guards",
+   "tris": 1728,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "sharpshooters",
+   "name": "Sharpshooters",
+   "tris": 1740,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "field_medics",
+   "name": "Field Medics",
+   "tris": 1284,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "union_cavalry",
+   "name": "Union Cavalry",
+   "tris": 2284,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "telegraph_operator",
+   "name": "Telegraph Operator",
+   "tris": 1428,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "abraham_lincoln",
+   "name": "Abraham Lincoln",
+   "tris": 2632,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

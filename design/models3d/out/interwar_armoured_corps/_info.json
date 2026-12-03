@@ -1,0 +1,56 @@
+{
+ "id": "interwar_armoured_corps",
+ "name": "Interwar Armoured Corps",
+ "level": 71,
+ "age": 7,
+ "units": [
+  {
+   "id": "armoured_infantry",
+   "name": "Armoured Infantry",
+   "tris": 1788,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "anti_tank_riflemen",
+   "name": "Anti-Tank Riflemen",
+   "tris": 1728,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Anti-armour infantry"
+  },
+  {
+   "id": "mobile_machine_gunners",
+   "name": "Mobile Machine Gunners",
+   "tris": 3404,
+   "type": "b67_wheeled",
+   "boss": false,
+   "role": "Fast skirmishers"
+  },
+  {
+   "id": "radio_crew",
+   "name": "Radio Crew",
+   "tris": 1700,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "early_light_tanks",
+   "name": "Early Light Tanks",
+   "tris": 3256,
+   "type": "b67_tracked",
+   "boss": false,
+   "role": "Armour"
+  },
+  {
+   "id": "scout_car",
+   "name": "Scout Car",
+   "tris": 2256,
+   "type": "b67_wheeled",
+   "boss": false,
+   "role": "Scout vehicle"
+  }
+ ]
+}

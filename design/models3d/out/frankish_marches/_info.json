@@ -1,0 +1,56 @@
+{
+ "id": "frankish_marches",
+ "name": "Frankish Marches",
+ "level": 32,
+ "age": 3,
+ "units": [
+  {
+   "id": "frankish_axemen",
+   "name": "Frankish Axemen",
+   "tris": 1928,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "spear_levies",
+   "name": "Spear Levies",
+   "tris": 1818,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "javelinmen",
+   "name": "Javelinmen",
+   "tris": 1408,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "royal_chaplain",
+   "name": "Royal Chaplain",
+   "tris": 1604,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "mounted_retainers",
+   "name": "Mounted Retainers",
+   "tris": 3448,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "frankish_bowman",
+   "name": "Frankish Bowman",
+   "tris": 1864,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

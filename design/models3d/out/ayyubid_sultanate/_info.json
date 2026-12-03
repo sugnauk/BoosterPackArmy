@@ -1,0 +1,56 @@
+{
+ "id": "ayyubid_sultanate",
+ "name": "Ayyubid Sultanate",
+ "level": 41,
+ "age": 4,
+ "units": [
+  {
+   "id": "ayyubid_brawlers",
+   "name": "Ayyubid Brawlers",
+   "tris": 1812,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "ayyubid_spearmen",
+   "name": "Ayyubid Spearmen",
+   "tris": 1844,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "mounted_archers",
+   "name": "Mounted Archers",
+   "tris": 2524,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Ranged cavalry"
+  },
+  {
+   "id": "ayyubid_war_drummers",
+   "name": "Ayyubid War Drummers",
+   "tris": 1788,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "heavy_cavalry",
+   "name": "Heavy Cavalry",
+   "tris": 3254,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "levy_spearman",
+   "name": "Levy Spearman",
+   "tris": 1534,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  }
+ ]
+}

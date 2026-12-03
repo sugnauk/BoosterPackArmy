@@ -1,0 +1,64 @@
+{
+ "id": "northern_wei_army",
+ "name": "Northern Wei Army",
+ "level": 25,
+ "age": 3,
+ "units": [
+  {
+   "id": "northern_wei_swordsmen",
+   "name": "Northern Wei Swordsmen",
+   "tris": 3022,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "border_spearmen",
+   "name": "Border Spearmen",
+   "tris": 2096,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "mounted_bowmen",
+   "name": "Mounted Bowmen",
+   "tris": 2922,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Ranged cavalry"
+  },
+  {
+   "id": "field_drummer",
+   "name": "Field Drummer",
+   "tris": 1784,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "armoured_horse_guard",
+   "name": "Armoured Horse Guard",
+   "tris": 4006,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "mounted_scout",
+   "name": "Mounted Scout",
+   "tris": 2308,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Scout cavalry"
+  },
+  {
+   "id": "mulan",
+   "name": "Mulan",
+   "tris": 4046,
+   "type": "cavalry",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

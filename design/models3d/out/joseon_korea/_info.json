@@ -1,0 +1,56 @@
+{
+ "id": "joseon_korea",
+ "name": "Joseon Korea",
+ "level": 54,
+ "age": 5,
+ "units": [
+  {
+   "id": "joseon_korea_brawlers",
+   "name": "Joseon Korea Brawlers",
+   "tris": 1272,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "naval_marines",
+   "name": "Naval Marines",
+   "tris": 1436,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Naval infantry"
+  },
+  {
+   "id": "archers",
+   "name": "Archers",
+   "tris": 1724,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "joseon_korea_war_drummers",
+   "name": "Joseon Korea War Drummers",
+   "tris": 1872,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "joseon_korea_champions",
+   "name": "Joseon Korea Champions",
+   "tris": 2396,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "joseon_cannon_crew",
+   "name": "Joseon Cannon Crew",
+   "tris": 2950,
+   "type": "b49_cannon",
+   "boss": false,
+   "role": "Artillery"
+  }
+ ]
+}

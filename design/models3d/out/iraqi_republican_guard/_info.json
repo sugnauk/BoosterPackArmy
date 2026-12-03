@@ -1,0 +1,56 @@
+{
+ "id": "iraqi_republican_guard",
+ "name": "Iraqi Republican Guard",
+ "level": 89,
+ "age": 8,
+ "units": [
+  {
+   "id": "infantry_sections",
+   "name": "Infantry Sections",
+   "tris": 1468,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "anti_tank_teams",
+   "name": "Anti-Tank Teams",
+   "tris": 1508,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Anti-tank team"
+  },
+  {
+   "id": "heavy_machine_gunners",
+   "name": "Heavy Machine Gunners",
+   "tris": 3128,
+   "type": "b85_team",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "radio_crews",
+   "name": "Radio Crews",
+   "tris": 1444,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "main_battle_tanks",
+   "name": "Main Battle Tanks",
+   "tris": 1392,
+   "type": "b85_tank",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "air_defence_truck",
+   "name": "Air Defence Truck",
+   "tris": 888,
+   "type": "b85_truck",
+   "boss": false,
+   "role": "Air defence"
+  }
+ ]
+}

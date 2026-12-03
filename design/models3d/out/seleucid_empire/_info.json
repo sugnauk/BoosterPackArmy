@@ -1,0 +1,56 @@
+{
+ "id": "seleucid_empire",
+ "name": "Seleucid Empire",
+ "level": 17,
+ "age": 2,
+ "units": [
+  {
+   "id": "seleucid_brawlers",
+   "name": "Seleucid Brawlers",
+   "tris": 1824,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "phalangites",
+   "name": "Phalangites",
+   "tris": 2652,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "seleucid_skirmishers",
+   "name": "Seleucid Skirmishers",
+   "tris": 1808,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "seleucid_war_drummers",
+   "name": "Seleucid War Drummers",
+   "tris": 1964,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "cataphracts",
+   "name": "Cataphracts",
+   "tris": 3628,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "levy_archer",
+   "name": "Levy Archer",
+   "tris": 1576,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

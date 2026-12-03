@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Low-poly 3D battle units, built in Blender from code (assets/gen/units3d/<unit>.glb + units3d.json).
+"""Low-poly 3D battle units, built in Blender from code (build/units3d_test/<unit>.glb + units3d.json).
+
+The first 3D unit test (the Neanderthal Spear Band), kept as the style reference for the kit in design/models3d. The
+game's 3D units now come from that kit through tools/import_units3d.py; this script writes outside the game's assets.
 
 Every unit shares one chunky low-poly human body (flat-shaded, slightly big head, hands and feet so it reads from the
 high battlefield camera), skinned to a 14-bone rig. A unit is that body plus kit parts from a small library (hair,
@@ -23,7 +26,7 @@ import bpy
 from mathutils import Euler, Matrix, Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "assets", "gen", "units3d")
+OUT = os.path.join(ROOT, "build", "units3d_test")
 FPS = 24
 
 # ------------------------------------------------------------------ palette (sRGB hex; written as linear vertex colours)
@@ -900,7 +903,7 @@ def main(argv):
         path = export_unit(uid, rig, mesh)
         manifest[uid] = {
             "name": UNIT_KIT[uid]["name"],
-            "glb": "res://assets/gen/units3d/%s.glb" % uid,
+            "glb": "build/units3d_test/%s.glb" % uid,
             "clips": {c: {"frames": n, "seconds": round(n / FPS, 3), "loop": lp} for c, (n, lp) in clips.items()},
             "tris": mb.tris(),
             "body_tris": body_tris,

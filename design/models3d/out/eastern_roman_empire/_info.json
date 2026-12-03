@@ -1,0 +1,56 @@
+{
+ "id": "eastern_roman_empire",
+ "name": "Eastern Roman Empire",
+ "level": 31,
+ "age": 3,
+ "units": [
+  {
+   "id": "eastern_roman_brawlers",
+   "name": "Eastern Roman Brawlers",
+   "tris": 1768,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "skutatoi",
+   "name": "Skutatoi",
+   "tris": 3030,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "eastern_roman_skirmishers",
+   "name": "Eastern Roman Skirmishers",
+   "tris": 1570,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "eastern_roman_war_drummers",
+   "name": "Eastern Roman War Drummers",
+   "tris": 1744,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "bucellarii",
+   "name": "Bucellarii",
+   "tris": 3952,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "levy_archer",
+   "name": "Levy Archer",
+   "tris": 1868,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

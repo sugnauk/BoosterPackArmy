@@ -1,0 +1,64 @@
+{
+ "id": "blackbeards_fleet",
+ "name": "Blackbeard's Fleet",
+ "level": 57,
+ "age": 5,
+ "units": [
+  {
+   "id": "buccaneers",
+   "name": "Buccaneers",
+   "tris": 1276,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Naval infantry"
+  },
+  {
+   "id": "pike_boarders",
+   "name": "Pike Boarders",
+   "tris": 1180,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "flintlock_pistoleers",
+   "name": "Flintlock Pistoleers",
+   "tris": 1496,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "boatswain",
+   "name": "Boatswain",
+   "tris": 1386,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Command support"
+  },
+  {
+   "id": "elite_corsairs",
+   "name": "Elite Corsairs",
+   "tris": 1396,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "cannon_gunner",
+   "name": "Cannon Gunner",
+   "tris": 3474,
+   "type": "b49_cannon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "blackbeard",
+   "name": "Blackbeard",
+   "tris": 2912,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Age climax boss"
+  }
+ ]
+}

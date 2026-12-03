@@ -1,0 +1,64 @@
+{
+ "id": "french_grande_armee",
+ "name": "French Grande Arm\u00e9e",
+ "level": 60,
+ "age": 6,
+ "units": [
+  {
+   "id": "cuirassiers",
+   "name": "Cuirassiers",
+   "tris": 2856,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "voltigeurs",
+   "name": "Voltigeurs",
+   "tris": 2096,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "imperial_guard",
+   "name": "Imperial Guard",
+   "tris": 2112,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "artillery_drummers",
+   "name": "Artillery Drummers",
+   "tris": 1828,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "grand_battery",
+   "name": "Grand Battery",
+   "tris": 4270,
+   "type": "b49_cannon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "imperial_guard_grenadier",
+   "name": "Imperial Guard Grenadier",
+   "tris": 1892,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "napoleon_bonaparte",
+   "name": "Napoleon Bonaparte",
+   "tris": 4272,
+   "type": "cavalry",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

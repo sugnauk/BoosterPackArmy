@@ -1,0 +1,56 @@
+{
+ "id": "interstellar_expedition",
+ "name": "Interstellar Expedition",
+ "level": 97,
+ "age": 9,
+ "units": [
+  {
+   "id": "interstellar_expedition_shock_troops",
+   "name": "Interstellar Expedition Shock Troops",
+   "tris": 2000,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "space_marines",
+   "name": "Space Marines",
+   "tris": 2164,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "orbital_drones",
+   "name": "Orbital Drones",
+   "tris": 396,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Combat drone"
+  },
+  {
+   "id": "interstellar_expedition_relay_drone",
+   "name": "Interstellar Expedition Relay Drone",
+   "tris": 624,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  },
+  {
+   "id": "interstellar_expedition_battle_tank",
+   "name": "Interstellar Expedition Battle Tank",
+   "tris": 980,
+   "type": "b85_tank",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "security_bot",
+   "name": "Security Bot",
+   "tris": 916,
+   "type": "b85_mech",
+   "boss": false,
+   "role": "Combat robot"
+  }
+ ]
+}
