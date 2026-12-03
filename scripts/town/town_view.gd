@@ -85,6 +85,9 @@ func _ready() -> void:
 	var got := TownRules.accrue(p, _now())
 	if int(got["coin"]) >= 1 and float(got["hours"]) > 0.05:
 		toast("While you were away the town earned %s coin (%s)." % [_n(int(got["coin"])), _hours(float(got["hours"]))], UIKit.GREEN)
+	if Game.bpa_note != "":
+		toast(Game.bpa_note, UIKit.GOLD)  # a one-time note from loading the save (the Camp's refund, an interrupted run)
+		Game.bpa_note = ""
 	_check_last_raid()
 	check_arrivals()
 	refresh()
@@ -1316,7 +1319,10 @@ func _band_tex() -> GradientTexture2D:
 func open_power() -> void:
 	var P := TownRules.power(p)
 	var v := _popup("THE TOWN'S STRENGTH")
-	var kl := UIKit.label("The king fights with +%d%% HP and +%d%% damage from the town (small by design)." % [roundi(float(P["king"]["hp"]) * 100.0), roundi(float(P["king"]["dmg"]) * 100.0)], 15, UIKit.INK)
+	var kt := "The king fights with +%d%% HP and +%d%% damage from the town (small by design)." % [roundi(float(P["king"]["hp"]) * 100.0), roundi(float(P["king"]["dmg"]) * 100.0)]
+	if float(P["king"].get("hp_flat", 0.0)) > 0.0:
+		kt += " General's Vitality: +%d health." % roundi(float(P["king"]["hp_flat"]))
+	var kl := UIKit.label(kt, 15, UIKit.INK)
 	kl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	kl.custom_minimum_size = Vector2(460 if not compact else 380, 0)
 	v.add_child(kl)

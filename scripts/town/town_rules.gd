@@ -76,7 +76,8 @@ static func sprite(bld: Dictionary, mask: int = 0) -> String:
 static func fresh(now: float, era: int = 0) -> Dictionary:
 	var T := {"v": 1, "era": era, "coin": int(econ()["start_coin"]), "bank": 0.0, "last_tick": now, "uid": 1, "buildings": [],
 		"items": [], "guard": "", "equipped": [], "raid": {}, "next_raid": 0.0, "raids_won": 0, "raids_lost": 0, "last_raid": {},
-		"hero_offer": {}, "migrated": "", "residents": 0, "earned": {"runs": 0, "idle": 0, "raids": 0, "binder": 0}}
+		"hero_offer": {}, "migrated": "", "residents": 0, "earned": {"runs": 0, "idle": 0, "raids": 0, "binder": 0},
+		"king_hp_flat": 0.0}
 	_starter(T)
 	return T
 
@@ -125,11 +126,42 @@ static func ensure(p: Dictionary, now: float) -> void:
 			T[k] = f[k]
 	for k in ["era", "coin", "uid", "raids_won", "raids_lost", "residents"]:
 		T[k] = int(T[k])
+	T["king_hp_flat"] = float(T["king_hp_flat"])
+	if not T.has("camp_refund"):
+		T["camp_refund"] = _camp_refund(b, T)
 	for bld in T["buildings"]:
 		for k in ["id", "level", "era", "x", "y", "spent"]:
 			bld[k] = int(bld.get(k, 0))
 	for h in b["heroes_v2"]:
 		h["id"] = int(h["id"])
+
+
+## The old Camp's retired shop (one time, on the first load after it closed): every owned level of the six gold
+## upgrades and every Warding Charm is refunded as Treasury coin (REFUND_RATE coin per gold paid, capped), and
+## General's Vitality (+20 king health a level) carries on as the town's flat king health (king_hp_flat). Returns
+## what was done; the save's old fields are left as they are.
+const OLD_UPGRADES := {"luck": [150, 350, 700, 1200, 2000], "extra_choice": [400], "finish_hunter": [200, 450, 900],
+	"recruiters": [200, 500, 1000], "insurance": [250, 600], "salvager": [150, 400]}
+const OLD_CHARM_GOLD := 160
+const VITALITY_HP := 20.0
+const VITALITY_MAX := 4
+const REFUND_RATE := 0.5
+const REFUND_CAP := 1500
+
+
+static func _camp_refund(b: Dictionary, T: Dictionary) -> Dictionary:
+	var U: Dictionary = b.get("upgrades", {}) if b.get("upgrades", {}) is Dictionary else {}
+	var gold := 0
+	for id in OLD_UPGRADES:
+		var costs: Array = OLD_UPGRADES[id]
+		for k in clampi(int(U.get(id, 0)), 0, costs.size()):
+			gold += int(costs[k])
+	gold += maxi(0, int(b.get("charms", 0))) * OLD_CHARM_GOLD
+	var coin := mini(REFUND_CAP, int(round(gold * REFUND_RATE)))
+	T["coin"] = int(T["coin"]) + coin
+	var vit := clampi(int(U.get("vitality", 0)), 0, VITALITY_MAX)
+	T["king_hp_flat"] = float(T["king_hp_flat"]) + VITALITY_HP * vit
+	return {"gold": gold, "coin": coin, "vitality": vit}
 
 
 ## The old soldier cards of the first village (profile["village"] and an expedition's armies, before profile["bpa"]):
@@ -533,7 +565,7 @@ static func advance(p: Dictionary) -> bool:
 
 # ------------------------------------------------------------------ king power (weak by design)
 ## For battle: {era, guards (every unlocked era's guard), guard (the chosen one: {} without a barracks), barracks,
-## abilities (unlocked), equipped (ability defs), slots, king {hp, dmg}}. Guard stats are flat: they never scale with stage.
+## abilities (unlocked), equipped (ability defs), slots, king {hp, dmg, hp_flat}}. Guard stats are flat: they never scale with stage.
 static func power(p: Dictionary) -> Dictionary:
 	var T := town(p)
 	var era := int(T["era"])
@@ -577,7 +609,7 @@ static func power(p: Dictionary) -> Dictionary:
 	if equipped.is_empty() and not abil.is_empty():
 		equipped.append(abil[-1])
 	return {"era": era, "guards": guards, "guard": guard, "barracks": has_barracks, "abilities": abil, "equipped": equipped,
-		"slots": slots, "king": {"hp": hp, "dmg": dmg}}
+		"slots": slots, "king": {"hp": hp, "dmg": dmg, "hp_flat": float(T.get("king_hp_flat", 0.0))}}
 
 
 static func ability_slots(p: Dictionary) -> int:

@@ -305,14 +305,6 @@ func _equip(uid: int) -> void:
 
 # ------------------------------------------------------------------ merchant
 func _tab_merchant() -> void:
-	var I: Dictionary = db.act["collection"]["insurance"]
-	_h(I["name"])
-	_p(I["desc"] + ". You have %d." % int(b.get("charms", 0)), UIKit.INK, 15)
-	var cg := UIKit.button("Buy %d gold" % int(I["gold"]), func(): Progress.buy_charm(db, b, "gold"); _save_refresh(), 15, Vector2(140, 42))
-	cg.disabled = int(b["gold"]) < int(I["gold"])
-	var cs := UIKit.button("Buy %d salvage" % int(I["salvage"]), func(): Progress.buy_charm(db, b, "salvage"); _save_refresh(), 15, Vector2(150, 42))
-	cs.disabled = int(b["salvage"]) < int(I["salvage"])
-	_row("", UIKit.INK, [cg, cs])
 	_h("Merchant")
 	_p("New stock after every run.", UIKit.DIM, 14)
 	var stock := Progress.shop_stock(db, b)

@@ -307,6 +307,25 @@ func test_migration() -> void:
 	var T4 := TownRules.town(p4)
 	ok(int(T4["residents"]) == 4 and int(T4["coin"]) == int(TownRules.econ()["start_coin"]) + 4 * int(M["per_resident"]) + 2 * int(M["per_hero"])
 		and str(T4["migrated"]) == "village", "an older save's first-village armies become the coin credit too (%d coin)" % int(T4["coin"]))
+	# the Camp's retired shop: owned upgrade levels and Warding Charms come back once as coin; Vitality stays as health
+	ok(int(TownRules.town(p0)["camp_refund"]["coin"]) == 0 and float(TownRules.power(p0)["king"]["hp_flat"]) == 0.0, "a new player has nothing to refund")
+	var b5 := Progress.fresh()
+	b5["upgrades"] = {"luck": 2, "salvager": 1, "vitality": 3}
+	b5["charms"] = 2
+	var p5 := {"bpa": b5}
+	TownRules.ensure(p5, NOW)
+	var T5 := TownRules.town(p5)
+	var paid := 150 + 350 + 150 + 2 * TownRules.OLD_CHARM_GOLD
+	ok(int(T5["coin"]) == int(TownRules.econ()["start_coin"]) + int(round(paid * TownRules.REFUND_RATE)), "owned upgrades and charms are refunded as coin (%d)" % int(T5["coin"]))
+	ok(float(TownRules.power(p5)["king"]["hp_flat"]) == 60.0, "General's Vitality 3 stays as +60 king health")
+	TownRules.ensure(p5, NOW + 10.0)
+	ok(int(T5["coin"]) == int(TownRules.econ()["start_coin"]) + int(round(paid * TownRules.REFUND_RATE)) and float(T5["king_hp_flat"]) == 60.0, "the refund happens once")
+	var b6 := Progress.fresh()
+	b6["upgrades"] = {"luck": 5, "extra_choice": 1, "finish_hunter": 3, "recruiters": 3, "insurance": 2, "salvager": 2}
+	b6["charms"] = 9
+	var p6 := {"bpa": b6}
+	TownRules.ensure(p6, NOW)
+	ok(int(TownRules.town(p6)["camp_refund"]["coin"]) == TownRules.REFUND_CAP, "a big refund is capped")
 	# the legacy journal: an army fought at several stages proves only the ages before it
 	var b2 := Progress.fresh()
 	b2["journal"]["factions"] = {"han": 1}

@@ -64,7 +64,15 @@ static func ensure(p: Dictionary, db: DataDB) -> String:
 			note = "Welcome home. Your old armies have settled in the Town, and the old collection book is in the Journal."
 			if silver > 0:
 				note += " Its %d Silver became %d Gold." % [silver, silver]
+	var refunded := b.get("town") is Dictionary and (b["town"] as Dictionary).has("camp_refund")
 	TownRules.ensure(p, Time.get_unix_time_from_system())  # the Town hub (an old village becomes a coin credit once)
+	var R: Dictionary = b["town"]["camp_refund"]
+	if not refunded and (int(R["coin"]) > 0 or int(R["vitality"]) > 0):
+		note = "The Camp's old shop has closed."
+		if int(R["coin"]) > 0:
+			note += " Your upgrades and Warding Charms were refunded: +%d coin in the Treasury." % int(R["coin"])
+		if int(R["vitality"]) > 0:
+			note += " General's Vitality carries on: the king keeps his +%d health." % int(TownRules.VITALITY_HP * int(R["vitality"]))
 	if b["run"] is Dictionary:
 		b["run"] = null
 		b["records"]["deaths"] = int(b["records"]["deaths"]) + 1
@@ -95,10 +103,6 @@ static func add_xp(b: Dictionary, db: DataDB, n: int) -> int:
 	b["xp"] = int(b["xp"]) + n
 	b["level"] = level_for(db, int(b["xp"]))
 	return int(b["level"]) - before
-
-
-static func upg(b: Dictionary, id: String) -> int:
-	return int(b["upgrades"].get(id, 0))
 
 
 static func slot_unlocked(db: DataDB, b: Dictionary, slot: String) -> bool:
@@ -200,13 +204,11 @@ static func forge(db: DataDB, b: Dictionary, uid: int) -> bool:
 	return true
 
 
-static func roll_item(db: DataDB, rng: RandomNumberGenerator, source: String, luck: int = 0) -> Dictionary:
+static func roll_item(db: DataDB, rng: RandomNumberGenerator, source: String) -> Dictionary:
 	var ids: Array = db.act["equipment"].keys()
 	ids.sort()
 	var id: String = ids[rng.randi() % ids.size()]
-	var w: Array = []
-	for i in (DROP_ODDS[source] as Array).size():
-		w.append(float(DROP_ODDS[source][i]) * pow(1.0 + 0.15 * luck, i))
+	var w: Array = DROP_ODDS[source]
 	var tot := 0.0
 	for x in w:
 		tot += x
@@ -227,7 +229,7 @@ static func shop_stock(db: DataDB, b: Dictionary) -> Array:
 		rng.seed = hash(key) + 17
 		var stock: Array = []
 		for k in 4:
-			var it := roll_item(db, rng, "shop", upg(b, "luck"))
+			var it := roll_item(db, rng, "shop")
 			it["price"] = int(PRICES[it["r"]])
 			stock.append(it)
 		b["shop"] = {"key": key, "stock": stock}
@@ -244,14 +246,6 @@ static func buy_item(db: DataDB, b: Dictionary, idx: int) -> bool:
 	new_item(b, it["id"], it["r"], int(b["runs"]))
 	b["journal"]["equipment"][it["id"]] = int(b["journal"]["equipment"].get(it["id"], 0)) + 1
 	stock.remove_at(idx)
-	return true
-
-
-static func buy_charm(db: DataDB, b: Dictionary, cur: String) -> bool:
-	var I: Dictionary = db.act["collection"]["insurance"]
-	if not spend(b, cur, int(I[cur])):
-		return false
-	b["charms"] = int(b.get("charms", 0)) + 1
 	return true
 
 

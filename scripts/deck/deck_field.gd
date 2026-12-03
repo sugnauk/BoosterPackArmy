@@ -745,7 +745,8 @@ func _gen_stats() -> Dictionary:
 	var b: Dictionary = Game.p["bpa"]
 	var loadout := Progress.loadout(b)
 	var gs := GeneralCtl.gear_stats(db, loadout, db.act["general"])
-	gs["hp"] = (float(gs["hp"]) + 20.0 * Progress.upg(b, "vitality")) * float(B.get("king_hp", 1.0))
+	# + the Town's flat king health (the retired General's Vitality, TownRules._camp_refund)
+	gs["hp"] = (float(gs["hp"]) + float(_town_king().get("hp_flat", 0.0))) * float(B.get("king_hp", 1.0))
 	if str(KingLook.ensure(db, b).get("origin", "")) == "oldblood":
 		gs["hp"] = float(gs["hp"]) * 1.1
 	gs["speed"] = float(gs["speed"]) * float(B.get("king", {}).get("speed", 1.0))
