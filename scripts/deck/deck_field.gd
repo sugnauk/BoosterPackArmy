@@ -2502,22 +2502,18 @@ func _banner(title: String, sub: String) -> void:
 
 
 # ------------------------------------------------------------------ the stand-off: both lines, plans, routes, fog
-## How a company fights, from its unit type and where it stands: fast units on the outer quarter of the line ride round
-## that flank; archers skirmish; supports follow the melee; everyone else advances.
+## How a company moves: its card's movement pattern (scripts/deck/tactics.gd: charge, flank, skirmish, escort, guard).
+## Flankers only ride round from the outer quarter of the line (flank_l / flank_r); elsewhere they charge.
 func plan_of(card: Dictionary, tile_x: int, cols: int) -> String:
-	var FL: Array = B.get("flankers", [])
-	if FL.has(DeckCards.body(db, card)):
+	var mv := Tactics.move_of(db, card)
+	if mv == "flank":
 		var q := maxi(1, int(ceil(cols * 0.25)))
 		if tile_x < q:
 			return "flank_l"
 		if tile_x >= cols - q:
 			return "flank_r"
-		return "advance"
-	if DeckCards.cat(db, card) in ["support", "economy"]:
-		return "support"
-	if int(DeckCards.stats(db, card)["rng"]) >= 3:
-		return "skirmish"
-	return "advance"
+		return "charge"
+	return mv
 
 
 ## A flank ride: out to the open ground past the end of the lines, forward past the enemy's rear rank, then in.
@@ -2609,7 +2605,6 @@ func _deploy_lines() -> void:
 	sim.line_mode = true
 	sim.line_hunt = false
 	sim.line_freeze = true
-	sim.line_engage = float(B.get("line_engage", 160.0))
 	sim.facing = B.get("facing", sim.facing)
 	sim.comps.clear()
 	sim.unit_comp.clear()
@@ -2708,9 +2703,15 @@ func _draw_routes() -> void:
 			"skirmish":
 				pts.append(Vector2(post.x, map.field_px - map.gap * 0.45))
 				col = Color(0.6, 0.85, 1.0, 0.5)
-			"support":
+			"escort":
 				pts.append(post + Vector2(0, -28.0))
 				col = Color(0.8, 0.8, 0.8, 0.4)
+			"guard":
+				# a guard holds: a ring round its post instead of an arrow
+				var gc := g(post)
+				plan_layer.draw_arc(gc, 18.0, 0.0, TAU, 28, Color(0.55, 0.75, 1.0, 0.8), 2.0)
+				plan_layer.draw_arc(gc, 22.0, PI * 1.15, PI * 1.85, 10, Color(0.55, 0.75, 1.0, 0.8), 3.0)
+				continue
 			_:
 				pts.append(Vector2(post.x, map.enemy_front + 6.0))
 		_arrow(pts, col)

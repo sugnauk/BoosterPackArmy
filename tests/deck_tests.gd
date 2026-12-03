@@ -32,6 +32,7 @@ func _init() -> void:
 	test_leaders()
 	test_supply()
 	test_standoff()
+	test_tactics()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -886,7 +887,7 @@ func test_standoff() -> void:
 		var p := str(c["plan"])
 		if p.begins_with("flank"):
 			order_ok = order_ok and (int(c["tile"].x) == 0 or int(c["tile"].x) == int(F["cols"]) - 1)
-		elif p == "advance":
+		elif str(c["line"]) == "front":
 			maxf_ = maxi(maxf_, int(c["tile"].y))
 		else:
 			minb = mini(minb, int(c["tile"].y))
@@ -937,3 +938,67 @@ func test_standoff() -> void:
 	ok(is_equal_approx(mf, 1.0) and is_equal_approx(mf2, 1.0) and is_equal_approx(ms, 1.4) and is_equal_approx(mr, 1.8), "hits from the side x1.4 and rear x1.8 (front x1)")
 	ok(int(sim.flank_hits[1]) >= 2, "side and rear hits are counted")
 
+
+
+## Movement and attack patterns (scripts/deck/tactics.gd): who charges, who guards, and how each one hits.
+func test_tactics() -> void:
+	var mk := func(f: String, u: int) -> Dictionary: return DeckCards.make(db, "faction", f, u, "common")
+	var mv := func(f: String, u: int) -> String: return Tactics.move_of(db, mk.call(f, u))
+	var at := func(f: String, u: int) -> String: return str(DeckCards.sim_squad(db, mk.call(f, u))["attack"])
+	ok(mv.call("rome", 0) == "charge" and mv.call("rome", 1) == "guard" and mv.call("macedon", 1) == "guard",
+		"brawlers charge; shield walls and pike blocks guard on purpose")
+	ok(mv.call("egypt", 2) == "skirmish" and mv.call("rome", 3) == "escort" and mv.call("huns", 4) == "flank",
+		"archers skirmish, drummers escort, horsemen flank")
+	ok(mv.call("assyria", 4) == "guard" and at.call("assyria", 4) == "barrage", "siege engines guard their post and barrage")
+	ok(at.call("rome", 0) == "strike" and at.call("huns", 4) == "lance" and at.call("carthage", 4) == "cleave"
+		and at.call("egypt", 2) == "volley" and at.call("teutonic", 2) == "snipe",
+		"strike, lance, cleave, volley and snipe")
+	var guards := 0
+	var total := 0
+	for fid in db.deck_f:
+		for u in 5:
+			total += 1
+			if mv.call(fid, u) == "guard":
+				guards += 1
+	ok(guards > 0 and guards * 4 < total, "most units attack; a few defend on purpose (%d of %d guard)" % [guards, total])
+	ok(Tactics.move_of(db, DeckCards.make(db, "recruit", "cadet_brawler", 0, "common")) == "charge"
+		and Tactics.move_of(db, DeckCards.make(db, "recruit", "cadet", 0, "common")) == "charge", "your starting brawlers and spearmen charge")
+	ok(Tactics.label(db, mk.call("rome", 1)) == "Guard · Strike", "cards show both patterns")
+	# in a line battle: a charger goes for a foe across the field; a guard ignores it and stays on its post
+	var blk := PackedByteArray()
+	blk.resize(60 * 60)
+	var sim := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 1)
+	var my := DeckCards.sim_squad(db, DeckCards.make(db, "recruit", "cadet_brawler", 0, "common"))
+	my["n"] = 3
+	sim.setup_army({"squads": [my], "doctrine": {}, "mods": {}, "faction": "militia", "ability": "levy"}, Vector2(400, 500), {})
+	sim.line_mode = true
+	var sq := {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 100.0, "dmg": 5.0, "armor": 0.0, "speed": 50.0,
+		"cd": 1.0, "range": 14.0, "aoe": 0.0, "proj": "", "role": "melee"}
+	var ch := sim.spawn_deck_enemy(sq, Vector2(380, 300))
+	var gd := sim.spawn_deck_enemy(sq, Vector2(420, 300))
+	sim.add_company(1, [ch], "charge", [], Vector2(380, 300))
+	sim.add_company(1, [gd], "guard", [], Vector2(420, 300))
+	sim._build_grid()
+	sim._think_monster(ch)
+	sim._think_monster(gd)
+	ok(sim.target[ch] >= 0 and sim.target[gd] < 0, "a charger takes on a foe 200px away; a guard waits for it to come")
+	var g0: Vector2 = sim.pos[gd]
+	for k in 120:
+		sim.step(1.0 / 30.0)
+	ok(sim.pos[ch].distance_to(Vector2(380, 300)) > 60.0 and sim.pos[gd].distance_to(g0) < 8.0, "the charger is on its way; the guard holds its post")
+	var h0: float = sim.hp[gd]
+	sim.damage(gd, 10.0, -1, false)
+	var h1: float = sim.hp[ch]
+	sim.damage(ch, 10.0, -1, false)
+	ok(h0 - sim.hp[gd] < h1 - sim.hp[ch], "a guard braced on its post takes less damage")
+	# cleave: the blow catches the soldiers beside the target
+	var cl := sim.spawn_deck_enemy(sq, Vector2(100, 100))
+	sim.apat[cl] = Tactics.A_CLEAVE
+	var vs: Array = []
+	for k in 3:
+		vs.append(sim.spawn_deck_enemy(sq, Vector2(110 + k * 4, 100)))
+		sim.team[vs[k]] = 0
+	var before: Array = vs.map(func(j): return sim.hp[j])
+	sim._build_grid()
+	sim._cleave(cl, vs[0], 10.0)
+	ok(sim.hp[vs[1]] < before[1] and sim.hp[vs[2]] < before[2] and sim.hp[vs[0]] == before[0], "a cleave catches two beside the target")

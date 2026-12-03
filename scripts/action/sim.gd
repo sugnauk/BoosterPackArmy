@@ -77,6 +77,9 @@ var team := PackedByteArray()
 var alive := PackedByteArray()
 var mstate := PackedByteArray()
 var role := PackedInt32Array()
+## How each soldier fights (scripts/deck/tactics.gd): its movement pattern (Tactics.MV_*) and attack pattern (Tactics.A_*)
+var mpat := PackedByteArray()
+var apat := PackedByteArray()
 var flags := PackedInt32Array()
 var target := PackedInt32Array()
 var sheet := PackedInt32Array()
@@ -182,7 +185,6 @@ var march_y := 0.0  # the camp line (world y); an enemy that crosses it leaks
 var line_mode := false
 var line_hunt := false      # after a while every company hunts the nearest enemy anywhere
 var line_freeze := false    # both lines stand still (the wave's intro)
-var line_engage := 160.0    # how close an enemy must be before a soldier breaks ranks to fight it (aggressive)
 var comps: Array = []       # {team, ids, plan, wps, anchor, offs, speed, lock}
 var unit_comp := {}         # unit -> company index
 var facing := {"side": 1.4, "rear": 1.8, "front_dot": 0.35, "rear_morale": 0.06}
@@ -239,7 +241,7 @@ func _new_unit() -> int:
 	face.append(1.0)
 	scl.append(1.0)
 	rad.append(5.0)
-	for a in [team, alive, mstate]:
+	for a in [team, alive, mstate, mpat, apat]:
 		a.append(0)
 	for a in [role, flags, mtype, proj]:
 		a.append(0)
@@ -271,6 +273,8 @@ func _reset_unit(i: int) -> void:
 	aoe[i] = 0.0
 	heal[i] = 0.0
 	mstate[i] = 0
+	mpat[i] = 0
+	apat[i] = 0
 	target[i] = -1
 	flags[i] = 0
 	scl[i] = 1.0
@@ -357,6 +361,8 @@ func _make_soldier(s: Dictionary, si: int, fid: String) -> int:
 			role[i] = R_SUPPORT
 		_:
 			role[i] = R_MELEE
+	mpat[i] = Tactics.move_id(str(s.get("move", "charge")))
+	apat[i] = Tactics.attack_id(str(s.get("attack", "strike")))
 	if s["mounted"]:
 		flags[i] |= F_MOUNTED
 	if s["trample"]:
@@ -581,6 +587,8 @@ func spawn_deck_enemy(s: Dictionary, at: Vector2) -> int:
 			role[i] = M_FLANKER
 		_:
 			role[i] = M_SWARM
+	mpat[i] = Tactics.move_id(str(s.get("move", "charge")))
+	apat[i] = Tactics.attack_id(str(s.get("attack", "strike")))
 	if s.get("shield_front", false):
 		flags[i] |= F_SHIELD
 	if s.has("tint"):
@@ -960,7 +968,7 @@ func _ally(i: int, dt: float) -> void:
 			return
 	var rate := 1.0 + float(mods.get("atk_speed", 0.0)) + _buff("atk_speed") + (1.0 if _buff("volley2") > 0.0 and role[i] == R_RANGED else 0.0)
 	cd[i] -= dt * rate
-	if prime[i] > 0.0 and not (flags[i] & F_MOUNTED):
+	if prime[i] > 0.0 and not (flags[i] & F_MOUNTED) and role[i] != R_CAV and apat[i] != Tactics.A_LANCE:
 		prime[i] -= dt  # pila cooldown
 	var spd := speed[i] * (1.0 + _buff("speed")) * (1.0 + stance_val("speed")) * weather_speed
 	if _buff("testudo") > 0.0:
@@ -1070,7 +1078,8 @@ func _ally(i: int, dt: float) -> void:
 			if can_fire:
 				_fire(i, tg)
 		else:
-			if md == Mode.HOLD:
+			# out of range: shooters in a line battle walk up into range (guards keep to their post)
+			if md == Mode.HOLD and not (line_mode and posted.has(squad[i]) and not _guarding(i)):
 				_arrive(i, home, spd, dt)
 			else:
 				_move(i, _steer(i, pos[tg]) * spd, dt)
@@ -1086,11 +1095,17 @@ func _ally(i: int, dt: float) -> void:
 		if cd[i] <= 0.0:
 			_melee(i, tg)
 	else:
-		if md == Mode.HOLD and pos[i].distance_to(anchor[i]) > 40.0:
+		var leash := md == Mode.HOLD and pos[i].distance_to(anchor[i]) > 40.0
+		if line_mode and posted.has(squad[i]):
+			# line battles: everyone chases their foe, except a guard, which won't be drawn far from its post
+			leash = _guarding(i) and pos[tg].distance_to(anchor[i]) > _line_r(i) + 30.0
+			if leash:
+				target[i] = -1
+		if leash:
 			_arrive(i, anchor[i], spd, dt)
 		else:
 			_move(i, _steer(i, pos[tg]) * spd * (1.25 if md == Mode.CHARGE else 1.0), dt)
-			if role[i] == R_CAV or (flags[i] & F_MOUNTED):
+			if role[i] == R_CAV or (flags[i] & F_MOUNTED) or apat[i] == Tactics.A_LANCE:
 				prime[i] += dt
 	if (flags[i] & F_TRAMPLE) and vel[i].length() > 15.0 and (frame + i) % 20 == 0:
 		_trample(i)
@@ -1128,7 +1143,7 @@ func _think_ally(i: int, home: Vector2, md: int = -1) -> void:
 		engage = reach[i] + 10.0 if role[i] == R_RANGED else (110.0 if posted.has(squad[i]) else 55.0)
 		if line_mode and posted.has(squad[i]):
 			engage = _line_r(i)
-	var center := pos[i]
+	var center := _look_from(i)
 	if md == Mode.CHARGE:
 		center = charge_pt
 		engage = 170.0
@@ -1139,13 +1154,7 @@ func _think_ally(i: int, home: Vector2, md: int = -1) -> void:
 	if tg >= 0 and alive[tg] == 1 and team[tg] == 1 and pos[tg].distance_to(home) < engage + 80.0:
 		if pos[tg].distance_to(pos[i]) < reach[i] + rad[tg] + 6.0:
 			return  # keep fighting what we're hitting
-	var j := -1
-	if smart_sq.has(squad[i]):
-		j = _smart_target(i, center, engage)
-	elif role[i] == R_RANGED:
-		j = _spread_target(center, engage)
-	else:
-		j = nearest(center, engage, 1)
+	var j := _pick(i, center, engage)
 	if j >= 0 and pos[j].distance_to(home) > engage + 90.0 and md != Mode.CHARGE:
 		j = -1
 	target[i] = j
@@ -1172,8 +1181,8 @@ func _smart_target(i: int, center: Vector2, r: float) -> int:
 
 
 ## Ranged soldiers spread their fire: a random pick among nearby enemies, biased toward the closer of two.
-func _spread_target(center: Vector2, r: float) -> int:
-	var c := units_in(center, r, 1)
+func _spread_target(center: Vector2, r: float, foe: int = 1) -> int:
+	var c := units_in(center, r, foe)
 	if c.is_empty():
 		return -1
 	var a := c[rng.randi() % c.size()]
@@ -1209,11 +1218,13 @@ func _melee(i: int, tg: int) -> void:
 	cd[i] = cdmax[i]
 	atk[i] = 0.3
 	var amount := dmg[i] * _dmg_mult(i, tg)
-	if prime[i] >= 1.2 and (role[i] == R_CAV or (flags[i] & F_MOUNTED)):
-		amount *= float(doc.get("lance", 1.6))
+	if prime[i] >= Tactics.LANCE_RUN and (role[i] == R_CAV or (flags[i] & F_MOUNTED) or apat[i] == Tactics.A_LANCE):
+		amount *= float(doc.get("lance", Tactics.LANCE_K))
 		prime[i] = 0.0
 		_ev("lance", {"pos": pos[tg]})
 	damage(tg, amount, i, false)
+	if apat[i] == Tactics.A_CLEAVE:
+		_cleave(i, tg, amount)
 	var fear := maxf(float(doc.get("fear", 0.0)), _buff("fear"))
 	if fear > 0.0 and (role[i] == R_CAV or (flags[i] & F_MOUNTED)) and alive[tg] == 1 and not (flags[tg] & F_BOSS) and rng.randf() < fear:
 		stun[tg] = maxf(stun[tg], 1.2)
@@ -1300,6 +1311,9 @@ func _monster(i: int, dt: float) -> void:
 	if (frame + i) % 8 == 0:
 		_think_monster(i)
 	var tg := target[i]
+	if tg >= 0 and _guarding(i) and pos[tg].distance_to(anchor[i]) > _line_r(i) + 30.0:
+		tg = -1  # a guard won't be drawn far from its post
+		target[i] = -1
 	if line_mode and not (flags[i] & F_BOSS) and (tg < 0 or alive[tg] == 0):
 		# no enemy close enough: keep station in the company as it marches
 		var goal := anchor[i]
@@ -1369,9 +1383,18 @@ func _monster(i: int, dt: float) -> void:
 				cd[i] = cdmax[i] * 1.6
 				telegraphs.append({"kind": "circle", "pos": pos[tg], "t": 0.0, "tmax": 0.7, "dmg": dmg[i] * 1.6, "team": 0, "r": 30.0 * scl[i], "src": i})
 			else:
-				damage(tg, dmg[i], i, false)
+				var amount := dmg[i]
+				if apat[i] == Tactics.A_LANCE and prime[i] >= Tactics.LANCE_RUN and not (flags[i] & F_BOSS):
+					amount *= Tactics.LANCE_K
+					prime[i] = 0.0
+					_ev("lance", {"pos": pos[tg]})
+				damage(tg, amount, i, false)
+				if apat[i] == Tactics.A_CLEAVE:
+					_cleave(i, tg, amount)
 	else:
 		_move(i, _steer(i, pos[tg]) * spd, dt)
+		if apat[i] == Tactics.A_LANCE and not (flags[i] & F_BOSS):
+			prime[i] += dt
 
 
 func prime_dir(i: int) -> Vector2:
@@ -1380,7 +1403,7 @@ func prime_dir(i: int) -> Vector2:
 
 func _think_monster(i: int) -> void:
 	if line_mode:
-		target[i] = nearest(pos[i], _line_r(i), 0)
+		target[i] = _pick(i, _look_from(i), _line_r(i))
 		return
 	var prefer := role[i] == M_FLANKER or role[i] == M_FLYER
 	var r := (200.0 if prefer else 110.0) * (0.7 if weather == "fog" else 1.0)
@@ -1496,6 +1519,8 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 					return
 				amount *= 1.0 - gen_block_dr
 				_ev("block", {"pos": pos[i]})
+	if _guarding(i) and pos[i].distance_to(anchor[i]) < Tactics.GUARD_POST:
+		amount *= 1.0 - Tactics.GUARD_DR  # braced on its post
 	if team[i] == 0 and not (flags[i] & F_GENERAL):
 		if aura_in[i] == 1 and aura_def > 0.0:
 			amount *= 1.0 - aura_def
@@ -2094,12 +2119,15 @@ func _allies() -> Array[int]:
 
 
 # ------------------------------------------------------------------ line battles (stand-off)
-## A company: its soldiers keep station on a moving anchor. plan: advance, skirmish, support, flank_l, flank_r.
+## A company: its soldiers keep station on a moving anchor. plan = its movement pattern (scripts/deck/tactics.gd):
+## charge, flank_l, flank_r, skirmish, escort or guard; every soldier in it takes that pattern.
 ## `wps` are waypoints the anchor marches through first (a flank ride); after them it seeks the nearest enemy.
 func add_company(tm: int, ids: Array, plan: String, wps: Array, anchor_: Vector2) -> int:
 	var offs := {}
 	var sp := 9999.0
+	var mv := Tactics.move_id(plan)
 	for i in ids:
+		mpat[i] = mv
 		offs[i] = pos[i] - anchor_
 		sp = minf(sp, speed[i])
 		anchor[i] = pos[i]
@@ -2109,16 +2137,96 @@ func add_company(tm: int, ids: Array, plan: String, wps: Array, anchor_: Vector2
 	return comps.size() - 1
 
 
-## How close an enemy must be before this soldier breaks ranks: aggressive by default, short while riding a flank.
+## How close an enemy must be before this soldier breaks ranks, by its movement pattern: chargers take on anything on
+## the field, shooters anything near their range, escorts what reaches them, guards only what comes near their post.
 func _line_r(i: int) -> float:
 	if line_hunt:
-		return 900.0
+		return 900.0  # the hunt: everyone, guards included, goes for the nearest foe anywhere
 	var ci: int = unit_comp.get(i, -1)
 	if ci >= 0 and bool(comps[ci]["lock"]):
-		return 30.0
-	if role[i] == R_RANGED or (team[i] == 1 and (role[i] == M_RANGED or role[i] == M_CASTER)):
-		return reach[i] + 40.0
-	return line_engage
+		return Tactics.FLANK_RIDE_R
+	match int(mpat[i]):
+		Tactics.MV_GUARD:
+			return reach[i] + (10.0 if _shoots(i) else Tactics.GUARD_PAD)
+		Tactics.MV_SKIRMISH:
+			return reach[i] + Tactics.SKIRMISH_PAD
+		Tactics.MV_ESCORT:
+			return maxf(Tactics.ESCORT_R, reach[i] + 20.0)
+	return Tactics.CHARGE_R
+
+
+func _shoots(i: int) -> bool:
+	return role[i] == R_RANGED if team[i] == 0 else (role[i] == M_RANGED or role[i] == M_CASTER)
+
+
+## Is this soldier holding a post on purpose right now (a guard, before the hunt)?
+func _guarding(i: int) -> bool:
+	return line_mode and not line_hunt and mpat[i] == Tactics.MV_GUARD and not (flags[i] & F_BOSS)
+
+
+## Where a soldier looks for its next foe from: a guard from its post, everyone else from where they stand.
+func _look_from(i: int) -> Vector2:
+	return anchor[i] if _guarding(i) else pos[i]
+
+
+## Pick a foe by attack pattern: volleys spread, snipers pick the wounded and the shooters, barrages the thickest knot,
+## everyone else the nearest. Smart squads (a beaten boss's) use their fight IQ.
+func _pick(i: int, center: Vector2, r: float) -> int:
+	var foe := 1 - team[i]
+	if team[i] == 0 and smart_sq.has(squad[i]):
+		return _smart_target(i, center, r)
+	match int(apat[i]):
+		Tactics.A_VOLLEY:
+			return _spread_target(center, r, foe)
+		Tactics.A_SNIPE:
+			return _snipe_target(i, center, r, foe)
+		Tactics.A_BARRAGE:
+			return _cluster_target(center, r, foe)
+	if team[i] == 0 and role[i] == R_RANGED:
+		return _spread_target(center, r, foe)
+	return nearest(center, r, foe)
+
+
+## Snipe: the most hurt enemy, with shooters and healers ahead of the rest; distance counts a little.
+func _snipe_target(i: int, center: Vector2, r: float, foe: int) -> int:
+	var best := -1
+	var bs := INF
+	for j in units_in(center, r, foe):
+		var sc := 100.0 * hp[j] / maxf(1.0, mhp[j]) + pos[j].distance_to(pos[i]) * 0.2
+		if role[j] in [R_RANGED, R_SUPPORT, M_RANGED, M_CASTER]:
+			sc -= 40.0
+		if sc < bs:
+			bs = sc
+			best = j
+	return best
+
+
+## Barrage: of a few enemies in range, the one with the most of its friends packed around it.
+func _cluster_target(center: Vector2, r: float, foe: int) -> int:
+	var c := units_in(center, r, foe)
+	if c.is_empty():
+		return -1
+	var best := -1
+	var bn := -1
+	for k in mini(6, c.size()):
+		var j := c[rng.randi() % c.size()]
+		var m := units_in(pos[j], 24.0, foe).size()
+		if m > bn:
+			bn = m
+			best = j
+	return best
+
+
+## Cleave: the blow also catches up to two more enemies beside the target, for half damage.
+func _cleave(i: int, tg: int, amount: float) -> void:
+	var k := 0
+	for j in units_in(pos[tg], Tactics.CLEAVE_R + rad[tg], team[tg]):
+		if j == tg or (flags[j] & F_GENERAL):
+			continue
+		damage(j, amount * Tactics.CLEAVE_K, i, false)
+		k += 1
+		if k >= 2:
+			break
 
 
 func _line_tick(dt: float) -> void:
@@ -2142,8 +2250,11 @@ func _line_tick(dt: float) -> void:
 		var tm := int(C["team"])
 		var foe := 1 - tm
 		var a: Vector2 = C["anchor"]
+		var plan := str(C["plan"])
 		if line_freeze:
 			continue
+		if plan == "guard" and not line_hunt:
+			continue  # a guard's post stays where it was planted
 		if engaged and not bool(C["lock"]):
 			a = a.lerp(cen, minf(1.0, dt * 2.0))
 		else:
@@ -2162,19 +2273,18 @@ func _line_tick(dt: float) -> void:
 					go = false
 				else:
 					goal = pos[j]
-					var plan := str(C["plan"])
 					if plan == "skirmish":
 						var rr := 9999.0
 						for i in live:
 							rr = minf(rr, reach[i])
 						if a.distance_to(goal) < rr * 0.85:
 							go = false
-					elif plan == "support":
+					elif plan == "escort":
 						var best := -1
 						var bd := 1e9
 						for k in comps.size():
 							var D: Dictionary = comps[k]
-							if int(D["team"]) == tm and str(D["plan"]) == "advance" and k != ci:
+							if int(D["team"]) == tm and str(D["plan"]) == "charge" and k != ci:
 								var dd := (D["anchor"] as Vector2).distance_squared_to(a)
 								if dd < bd:
 									bd = dd
