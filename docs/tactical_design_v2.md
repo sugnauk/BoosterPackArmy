@@ -1795,3 +1795,19 @@ battalion deployment in §3 and the order list in §5 where they differ.
   - two battalions on different routes meeting at the same time (hammer and anvil);
   - "When X engages" timing;
   - a mid-battle Re-order.
+
+### 17.5 Top-down planning view (user request)
+- The deployment screen gets a **top-down map view**, for placing troops and drawing routes when the field gets busy.
+  - It uses an orthographic camera straight down over the 3D battlefield.
+  - It is the default for deployment and route drawing.
+  - A toggle switches back to the angled 3D view for a look.
+- **In top-down:**
+  - Battalions draw as clear blocks: the team colour, a facing arrow and a rank outline, with small class icons for
+    their cards and a name plate.
+  - Routes, waypoints, trigger chips, ranges, arcs and synergy links draw on top.
+  - Enemy battalions from recon draw the same way in red.
+  - Terrain reads as a clean map: roads, rivers, forests, high ground with contour shading.
+  - Tapping a block opens its battalion builder.
+- **Zoom:** pinch, or scroll and drag. The view snaps to fit the whole field.
+- **The start of battle** pans down from top-down into the battle camera (it also drives the intro tour).
+- **In battle,** an optional top-down tactical map is available for the Re-order and Call Reserves commands.
