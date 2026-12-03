@@ -1,0 +1,7 @@
+level,army,unit,role,file,width_px,height_px,anchor
+8,Neo-Assyrian Empire,Neo-Assyrian Brawlers,Melee infantry,units/neo-assyrian_brawlers.png,16,24,bottom-center
+8,Neo-Assyrian Empire,Heavy Infantry,Elite infantry,units/heavy_infantry.png,24,32,bottom-center
+8,Neo-Assyrian Empire,Neo-Assyrian Skirmishers,Skirmisher,units/neo-assyrian_skirmishers.png,16,24,bottom-center
+8,Neo-Assyrian Empire,Neo-Assyrian War Drummers,Signal support,units/neo-assyrian_war_drummers.png,16,24,bottom-center
+8,Neo-Assyrian Empire,Siege Engineers,Engineer,units/siege_engineers.png,16,24,bottom-center
+8,Neo-Assyrian Empire,Levy Spearman,Spear infantry,units/levy_spearman.png,16,24,bottom-center

@@ -1,0 +1,8 @@
+level,army,unit,role,file,width_px,height_px,anchor
+7,Eastern Zhou Warbands,Shield Infantry,Shield infantry,units/shield_infantry.png,16,24,bottom-center
+7,Eastern Zhou Warbands,Long-Spear Line,Spear infantry,units/long-spear_line.png,16,24,bottom-center
+7,Eastern Zhou Warbands,Composite Bowmen,Ranged infantry,units/composite_bowmen.png,16,24,bottom-center
+7,Eastern Zhou Warbands,Signal Drummers,Signal support,units/signal_drummers.png,16,24,bottom-center
+7,Eastern Zhou Warbands,Chariot Scouts,Chariot,units/chariot_scouts.png,64,64,bottom-center
+7,Eastern Zhou Warbands,War Banner,Signal support,units/war_banner.png,16,24,bottom-center
+7,Eastern Zhou Warbands,Sun Tzu,Featured boss,units/sun_tzu.png,48,48,bottom-center

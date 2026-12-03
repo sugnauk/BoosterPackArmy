@@ -1,0 +1,7 @@
+level,army,unit,role,file,width_px,height_px,anchor
+2,Bronze Age Tribe,Bronze Age Bruisers,Melee infantry,units/bronze_age_bruisers.png,16,24,bottom-center
+2,Bronze Age Tribe,Primitive Spearmen,Spear infantry,units/primitive_spearmen.png,16,24,bottom-center
+2,Bronze Age Tribe,Slingers,Ranged infantry,units/slingers.png,16,24,bottom-center
+2,Bronze Age Tribe,Bronze Age Shaman,Healing support,units/bronze_age_shaman.png,16,24,bottom-center
+2,Bronze Age Tribe,Bronze Age Cave Bear,War beast,units/bronze_age_cave_bear.png,64,64,bottom-center
+2,Bronze Age Tribe,Tribesman,Melee infantry,units/tribesman.png,16,24,bottom-center

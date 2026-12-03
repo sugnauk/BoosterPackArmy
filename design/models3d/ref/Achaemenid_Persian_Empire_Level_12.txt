@@ -1,0 +1,5 @@
+No sprites exist for this level; the roster row the user gave:
+12,I · Ancient Legends,Achaemenid Persian Empire,11,False,Xerxes I,Age climax boss,reserve,imperial encampment,Immortals enter in disciplined reserves,
+Achaemenid Persian Brawlers (Melee infantry), Persian Immortals (Elite infantry), Persian Archers (Ranged infantry),
+Achaemenid Persian War Drummers (Signal support), Achaemenid Persian Champions (Elite infantry), Persian Standard Bearer (Signal support)
+Boss: Xerxes I (Age climax boss -- the biggest boss of Age I, should be the most impressive).

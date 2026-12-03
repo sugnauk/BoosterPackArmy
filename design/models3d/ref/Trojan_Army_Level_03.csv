@@ -1,0 +1,8 @@
+level,army,unit,role,file,width_px,height_px,anchor
+3,Trojan Army,Trojan Shieldbearers,Shield infantry,units/trojan_shieldbearers.png,16,24,bottom-center
+3,Trojan Army,Trojan Spearmen,Spear infantry,units/trojan_spearmen.png,16,24,bottom-center
+3,Trojan Army,Trojan Archers,Ranged infantry,units/trojan_archers.png,16,24,bottom-center
+3,Trojan Army,Trojan Signalers,Signal support,units/trojan_signalers.png,16,24,bottom-center
+3,Trojan Army,Trojan Chariots,Chariot,units/trojan_chariots.png,64,64,bottom-center
+3,Trojan Army,Trojan Royal Guard,Elite infantry,units/trojan_royal_guard.png,24,32,bottom-center
+3,Trojan Army,Hector,Featured boss,units/hector.png,48,48,bottom-center

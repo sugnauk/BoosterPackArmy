@@ -1,0 +1,64 @@
+{
+ "id": "macedonian_empire",
+ "name": "Macedonian Empire",
+ "level": 14,
+ "age": 2,
+ "units": [
+  {
+   "id": "macedonian_brawlers",
+   "name": "Macedonian Brawlers",
+   "tris": 1824,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "phalangites",
+   "name": "Phalangites",
+   "tris": 2584,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "macedonian_skirmishers",
+   "name": "Macedonian Skirmishers",
+   "tris": 1388,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "macedonian_war_drummers",
+   "name": "Macedonian War Drummers",
+   "tris": 1872,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "companion_cavalry",
+   "name": "Companion Cavalry",
+   "tris": 3102,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "companion_scout",
+   "name": "Companion Scout",
+   "tris": 2460,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Scout cavalry"
+  },
+  {
+   "id": "alexander_the_great",
+   "name": "Alexander the Great",
+   "tris": 4896,
+   "type": "cavalry",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}
