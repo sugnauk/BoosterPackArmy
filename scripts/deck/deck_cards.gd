@@ -10,6 +10,12 @@ static func key(c: Dictionary) -> String:
 	return "%s|%s|%d|%s|%d" % [c["src"], c["id"], int(c.get("u", 0)), c["r"], int(c.get("split", 0))]
 
 
+## The soldier a card is, whatever its rarity, finish or split: copies of one unit share it. Style sets count distinct
+## units, and a support's or economy card's effect counts once per unit (DeckRun.resolve(), econ()).
+static func unit_key(c: Dictionary) -> String:
+	return "%s|%s|%d" % [c["src"], c["id"], int(c.get("u", 0))]
+
+
 static func rar_i(r: String) -> int:
 	return RAR.find(r)
 
@@ -83,6 +89,10 @@ static func skin_of(db: DataDB, c: Dictionary) -> Dictionary:
 		return {}
 	match str(c["src"]):
 		"commander":
+			if SK.get("boss") == null and str(SK.get("boss_art", "")) != "":
+				# the stage's own leader strip (tools/gen_leaders.py) until its stage art arrives
+				var bn := str((db.campaign.get("bosses", {}) as Dictionary).get(str(int(c["skin"])), ""))
+				return {"name": bn, "sprite": str(SK["boss_art"])} if bn != "" else {}
 			return SK["boss"] if SK.get("boss") != null else {}
 		"basic":
 			var U6: Array = SK["units"]
@@ -354,6 +364,18 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 	s["size"] = tex.get_height() if tex else 16
 	if fx.has("tactics"):
 		s["smart"] = true
+	# style-set battle keywords (Vikings fury, Dragons burn, Arcane chain, Beasts flank) fight for real in BattleSim;
+	# a card's own fury/burn/flank stay folded into its Attack (keyword_mult)
+	var kw := {}
+	for e in res.get("fx", []):
+		match str(e["k"]):
+			"fury", "burn", "flank":
+				kw[str(e["k"])] = float(e.get("v", 0.0))
+			"chain":
+				kw["chain_every"] = int(e.get("every", 3))
+				kw["chain_n"] = int(e.get("n", 2))
+	if not kw.is_empty():
+		s["kw"] = kw
 	if str(c["src"]) == "commander" and c.has("skin") and enemy_mult == 1.0:
 		# a beaten boss leading your troops: the first soldier is the boss as a mini figure, the rest their army's
 		# front-line troops (in their own art), a little weaker than the boss

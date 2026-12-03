@@ -7,7 +7,7 @@
   {
    "id": "regular_infantry",
    "name": "Regular Infantry",
-   "tris": 2024,
+   "tris": 1976,
    "type": "humanoid",
    "boss": false,
    "role": "Firearms infantry"
@@ -15,7 +15,7 @@
   {
    "id": "panzergrenadiers",
    "name": "Panzergrenadiers",
-   "tris": 2120,
+   "tris": 2072,
    "type": "humanoid",
    "boss": false,
    "role": "Mechanised infantry"
@@ -23,7 +23,7 @@
   {
    "id": "machine_gun_teams",
    "name": "Machine-Gun Teams",
-   "tris": 3056,
+   "tris": 3008,
    "type": "b67_crew",
    "boss": false,
    "role": "Machine-gun team"
@@ -31,7 +31,7 @@
   {
    "id": "radio_operators",
    "name": "Radio Operators",
-   "tris": 1516,
+   "tris": 1456,
    "type": "humanoid",
    "boss": false,
    "role": "Signal support"
@@ -39,7 +39,7 @@
   {
    "id": "medium_tanks",
    "name": "Medium Tanks",
-   "tris": 3744,
+   "tris": 3732,
    "type": "b67_tracked",
    "boss": false,
    "role": "Armoured vehicle"
@@ -47,7 +47,7 @@
   {
    "id": "armoured_halftrack",
    "name": "Armoured Halftrack",
-   "tris": 5084,
+   "tris": 5024,
    "type": "b67_tracked",
    "boss": false,
    "role": "Armoured vehicle"
@@ -55,7 +55,7 @@
   {
    "id": "adolf_hitler",
    "name": "Adolf Hitler",
-   "tris": 2620,
+   "tris": 2476,
    "type": "humanoid",
    "boss": true,
    "role": "Featured boss"

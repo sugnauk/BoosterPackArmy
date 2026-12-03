@@ -194,15 +194,31 @@ func _ready() -> void:
 	await frames(2)
 	var pend := ds.run.pending.size()
 	var price0 := int(ds.run.shop[0]["price"])
-	var want := 50 / price0
-	check(want >= 2, "$50 covers several boosters")
 	var tile_txt := _all_text(ds.overlay)
-	check(tile_txt.contains("Buy x%d ($%d)" % [want, want * price0]), "the shop tile says how many it buys and the total")
+	check(tile_txt.contains("Buy 1 ($%d)" % price0), "the shop tile buys one booster at a time")
 	ds._buy(0)
 	await frames(2)
-	check(ds.run.shop[0]["sold"] and not ds.run.pack.is_empty(), "buying a booster opens it")
-	check(ds.run.gold == 50 - want * price0 and ds.run.pending.size() == pend + want - 1, "buying spends all the cash on as many as it covers")
+	check(ds.run.gold == 50 - price0 and ds.run.pending.size() == pend + 1, "one buy takes one booster and one price")
+	check(ds.run.pack.is_empty() and not (ds.overlay is PackOpening), "a bought booster doesn't open on its own")
+	ds._buy(0)
+	await frames(2)
+	check(ds.run.gold == 50 - 2 * price0 and ds.run.pending.size() == pend + 2, "buying again takes a second copy")
+	ds._leave_shop()
+	await frames(2)
 	var opened := 0
+	while ds.overlay is PackOpening and opened < 20:
+		var vw: Array = (ds.overlay as PackOpening).views
+		for i in vw.size():
+			ds._card_tap(vw, i)
+		ds._card_tap(vw, 0)
+		ds._finish_pack(vw)
+		opened += 1
+		await frames(2)
+	check(ds.run.bought_count() == 2, "leaving the shop leaves the bought boosters unopened")
+	ds._close_overlay()
+	ds._open_pack_flow()
+	await frames(2)
+	opened = 0
 	while ds.overlay is PackOpening and opened < 20:
 		var views2: Array = (ds.overlay as PackOpening).views
 		for i in views2.size():
@@ -211,8 +227,20 @@ func _ready() -> void:
 		ds._finish_pack(views2)
 		opened += 1
 		await frames(2)
-	check(opened == pend + want and ds.run.pending.is_empty(), "every bought booster opens, one after another")
-	check(ds.overlay != null and ds.overlay.get_meta("v").get_child_count() > 0, "after the bought boosters, the shop comes back")
+	check(opened >= 1 and ds.run.bought_count() == 1, "the Boosters button opens one bought booster at a time")
+	ds._open_pack_flow()
+	await frames(2)
+	if ds.overlay is PackOpening:
+		var v3: Array = (ds.overlay as PackOpening).views
+		for i in v3.size():
+			ds._card_tap(v3, i)
+		ds._card_tap(v3, 0)
+		ds._finish_pack(v3)
+		await frames(2)
+	check(ds.run.bought_count() == 0, "and the next one when asked")
+	ds._open_shop()
+	await frames(2)
+	check(ds.overlay != null and ds.overlay.get_meta("v").get_child_count() > 0, "the shop opens again")
 	ds._leave_shop()
 	await frames(2)
 	for s in ds.run.stacks:

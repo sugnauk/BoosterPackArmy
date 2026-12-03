@@ -12,7 +12,9 @@ Usage: python3 tools/gen_leaders.py [--sheet out.png]
 import math
 import os
 import random
+import re
 import sys
+import unicodedata
 
 from PIL import Image, ImageDraw
 
@@ -301,7 +303,7 @@ def draw_weapon(p, fx, hx, hy, kind, ang, S, f):
         tip = pts[-1]
     elif kind in ("musket", "rifle", "matchlock"):
         L = 13
-        a_ = ang if f != 5 else -2
+        a_ = ang if (f != 5 or S.get("rifle_up")) else -2
         ux2, uy2 = vec(a_)
         q0 = (hx - ux2 * 4, hy - uy2 * 4)
         q1 = (hx + ux2 * L, hy + uy2 * L)
@@ -343,6 +345,64 @@ def draw_weapon(p, fx, hx, hy, kind, ang, S, f):
             p.line(x0, hy, x0 + 9, hy, "tan")
             p.px(x0 + 9, hy, "steel")
         tip = (bx + 9, hy)
+    elif kind == "pennant":  # a plain swallow-tail banner on a pole, flying clear of the face (no emblem)
+        L = 17
+        seg(-7, L, hc, 1)
+        fc = C(S.get("flag_col")) or NC["red"]
+        cloth = [P2(L - 1, 0), P2(L - 1, 10), P2(L - 4, 7), P2(L - 7, 10), P2(L - 7, 0)]
+        p.poly(cloth, fc)
+        a, b = P2(L - 7, 0), P2(L - 7, 10)
+        p.line(a[0], a[1], b[0], b[1], sh(fc, 0.7), 1)
+        a, b = P2(L - 1, 1), P2(L - 1, 9)
+        p.line(a[0], a[1], b[0], b[1], sh(fc, 1.2), 1)
+        k = P2(L + 1, 0)
+        p.px(k[0], k[1], gc)  # the finial
+        tip = P2(L + 1, 0)
+    elif kind == "pistol":  # a flintlock or service pistol: grip, short barrel, a flash on the strike
+        dk = NC["obsidian"]
+        seg(-1, 2, dk, 2)
+        seg(2, 6, dk, 1)
+        a, b = P2(-1, 1), P2(-2, 3)
+        p.line(a[0], a[1], b[0], b[1], hc, 2)
+        tip = P2(6, 0)
+        if f == 5:
+            fx.ell(tip[0] - 1, tip[1] - 2, tip[0] + 3, tip[1] + 2, (255, 220, 120), 230)
+    elif kind == "brush":  # a calligraphy brush: bamboo handle, black tip
+        seg(-3, 7, "tan", 1)
+        p.poly([P2(7, -1), P2(11, 0), P2(7, 1)], "black")
+        tip = P2(11, 0)
+    elif kind == "drumstick":  # a roast leg of meat
+        seg(-2, 4, "bone", 1)
+        e = P2(7, 0)
+        p.ell(e[0] - 3, e[1] - 2, e[0] + 2, e[1] + 3, (150, 88, 46))
+        p.px(e[0] - 1, e[1], (196, 128, 70))
+        tip = e
+    elif kind == "ankh":  # the gold key of life
+        seg(-2, 6, gc, 1)
+        a, b = P2(6, -2), P2(6, 2)
+        p.line(a[0], a[1], b[0], b[1], gc, 1)
+        e = P2(8.5, 0)
+        p.ell(e[0] - 2, e[1] - 2, e[0] + 2, e[1] + 2, gc)
+        p.px(e[0], e[1], (0, 0, 0), 0)
+        tip = P2(11, 0)
+    elif kind == "map":  # a rolled campaign map, held crosswise
+        a, b = P2(1, -4), P2(1, 4)
+        p.line(a[0], a[1], b[0], b[1], "cream", 2)
+        p.px(a[0], a[1], "tan")
+        p.px(b[0], b[1], "tan")
+        tip = P2(1, 0)
+    elif kind == "binoculars":  # field glasses
+        seg(0, 3, "obsidian", 1, -1)
+        seg(0, 3, "obsidian", 1, 1)
+        for s_ in (-1, 1):
+            q = P2(3, s_)
+            p.px(q[0], q[1], (150, 200, 220))
+        tip = P2(3, 0)
+    elif kind == "vsign":  # two fingers raised from the hand
+        sk = skin_of(S)
+        p.line(hx - 1, hy - 1, hx - 2, hy - 4, sk, 1)
+        p.line(hx + 1, hy - 1, hx + 2, hy - 4, sk, 1)
+        tip = (hx, hy - 4)
     elif kind == "none":
         tip = (hx, hy)
     return tip
@@ -427,6 +487,10 @@ def draw_back(p, fx, X, Y, S, ps):
         p.px(X - 4, Y - 33, "gold")
         p.poly([(X - 5, Y - 31), (X - 16, Y - 30 + sway), (X - 15, Y - 22 + sway), (X - 5, Y - 23)], col)
         p.rect(X - 12, Y - 28 + sway, X - 9, Y - 25 + sway, mark)
+    if "scarf" in ex:  # a long white scarf streaming behind (the Red Baron)
+        sw = (0, 1, 2, 1, -1, 2, 0, 0)[f]
+        p.poly([(X - 1, Y - 13), (X - 1, Y - 11), (X - 7, Y - 9 + sw), (X - 11, Y - 10 + sw), (X - 8, Y - 12 + sw)], "white")
+        p.line(X - 2, Y - 12, X - 10, Y - 10 + sw, (206, 206, 214), 1)
     if "quiver" in ex:
         p.line(X - 4, Y - 12, X - 2, Y - 2, "leather", 2)
         for k in range(3):
@@ -526,6 +590,24 @@ def draw_legs(p, X, Y, S, ps, seated=False):
             p.line(X + 1, Y, X + 2, hem, tc, 1)
 
 
+def _emblem(p, x0, x1, y0, y1, em, ec):
+    """Heraldry in a box (a surcoat or a shield): "bends", three diagonal stripes (Lancelot), or "lions3", three gold
+    beasts one above another (Richard)."""
+    if em == "bends":
+        for x in range(x0, x1 + 1):
+            for d in (-4, 0, 4):
+                y = y0 + (x - x0) + d
+                if y0 <= y <= y1:
+                    p.px(x, y, ec)
+    elif em == "lions3":
+        step = max(2, (y1 - y0) // 3)
+        for k in range(3):
+            yy = y0 + 1 + k * step
+            p.rect(x0 + 1, yy, x1 - 2, yy, ec)
+            p.px(x1 - 1, yy - 1, ec)
+            p.px(x0 + 1, yy + 1, ec)
+
+
 def draw_torso(p, fx, X, Y, S, ps):
     a = S.get("armor", "plate")
     mc = C(S.get("main")) or NC["red"]
@@ -533,7 +615,7 @@ def draw_torso(p, fx, X, Y, S, ps):
     mt = C(S.get("metal")) or NC["steel"]
     sk = skin_of(S)
     top, bot = Y - 12, Y
-    wide = 1 if a in ("power", "plate", "gothic", "fur") else 0
+    wide = 1 if (a in ("power", "plate", "gothic", "fur") or S.get("stout")) else 0
     p.rect(X - 4 - wide, top + 1, X + 4 + wide, bot, mc)
     p.rect(X - 3 - wide, top, X + 3 + wide, top + 1, mc)
     p.rect(X, top - 1, X + 1, top, sk)  # neck
@@ -567,6 +649,8 @@ def draw_torso(p, fx, X, Y, S, ps):
                 p.px(X - 2, top + 3, "gold")
                 p.px(X + 2, top + 3, "yellow")
                 p.px(X + 2, top + 8, "gold")
+            elif em in ("bends", "lions3"):
+                _emblem(p, X - 3, X + 3, top + 2, bot + 2, em, C(S.get("emblem_col")) or NC["red"])
             elif em == "fleur":
                 p.px(X + 1, top + 4, "gold")
                 p.rect(X, top + 5, X + 2, top + 5, "gold")
@@ -580,6 +664,8 @@ def draw_torso(p, fx, X, Y, S, ps):
         if S.get("surcoat"):
             sc = C(S["surcoat"])
             p.rect(X - 3, top + 3, X + 3, bot + 3, sc)
+            if S.get("emblem") in ("bends", "lions3"):
+                _emblem(p, X - 3, X + 3, top + 3, bot + 2, S["emblem"], C(S.get("emblem_col")) or NC["red"])
             if S.get("emblem") == "cross":
                 ec = C(S.get("emblem_col")) or NC["red"]
                 p.rect(X, top + 4, X + 1, top + 10, ec)
@@ -615,6 +701,12 @@ def draw_torso(p, fx, X, Y, S, ps):
             p.px(X + 6, top + 1, "gold")
         if S.get("sash"):
             p.line(X - 4, top + 2, X + 4, bot - 2, C(S["sash"]), 2)
+        if S.get("strap"):  # a cross-strap over the shoulder to the belt
+            p.line(X + 3, top + 1, X - 3, bot - 1, C(S["strap"]), 1)
+        if S.get("collar_tabs"):  # coloured collar tabs edged in gold
+            p.rect(X + 2, top, X + 4, top + 1, C(S["collar_tabs"]))
+            p.px(X + 4, top, "gold")
+            p.px(X + 2, top + 1, "gold")
         p.rect(X - 4, bot - 1, X + 4, bot, C(S.get("belt")) or NC["white"])
         if a == "longcoat":
             p.poly([(X - 4, bot), (X - 8, bot + 8), (X - 3, bot + 6)], mc)
@@ -705,7 +797,20 @@ def draw_head(p, fx, X, Y, S, ps):
     p.px(R - 1, ey - 1, sh(hair, 0.7))
     p.px(R, ey - 1, sh(hair, 0.7))
     # hair
-    if hs != "bald":
+    if hs == "shavedbraid":  # shaved sides, a strip on top and a braid down the back (Ragnar)
+        p.rect(L + 1, T - 1, R - 1, T, hair)
+        p.line(L, T, L - 2, T + 7, sh(hair, 0.85), 1)
+        p.px(L - 2, T + 8, "leather")
+        for yy in range(T + 2, T + 6):
+            p.px(L + 1, yy, sh(sk, 0.85))
+    if hs == "receding":  # a high forehead, the hair swept back from it (Mao, Eisenhower)
+        p.rect(L, T - 1, L + 3, T, hair)
+        p.rect(L, T, L + 1, T + 5, hair)
+    if hs == "swept":  # thick hair brushed straight back (Stalin)
+        p.rect(L - 1, T - 2, R - 1, T, hair)
+        p.rect(L - 1, T, L + 1, T + 5, hair)
+        p.px(R, T - 1, hair)
+    if hs not in ("bald", "shavedbraid", "receding", "swept"):
         p.rect(L, T - 1, R, T, hair)
         p.rect(L, T, L + 2, T + 4, hair)
         if hs in ("long", "braids", "wild", "mane"):
@@ -718,6 +823,9 @@ def draw_head(p, fx, X, Y, S, ps):
                 p.line(L, T + 8, L, T + 13, sh(hair, 0.8), 1)
                 p.line(R - 2, B, R - 2, B + 4, sh(hair, 0.8), 1)
                 p.px(R - 2, B + 5, "gold")
+        if hs == "forelock":  # side-parted, a lock falling across the brow
+            p.line(L + 2, T + 1, R - 1, T + 2, hair)
+            p.px(R - 2, T + 3, hair)
         if hs == "topknot":
             p.rect(L + 1, T - 3, L + 3, T - 1, hair)
         if hs == "ponytail":
@@ -760,6 +868,9 @@ def draw_head(p, fx, X, Y, S, ps):
         p.rect(R - 1, B - 2, R + 1, B - 2, bc)
     elif bd == "moustache":
         p.rect(R - 2, B - 2, R + 1, B - 2, bc)
+    elif bd == "toothbrush":  # a short, square clip under the nose
+        p.rect(R, B - 2, R + 1, B - 2, bc)
+        p.px(R, B - 1, bc)
     elif bd == "big_moustache":
         p.rect(R - 3, B - 2, R + 2, B - 2, bc)
         p.px(R + 2, B - 1, bc)
@@ -771,6 +882,15 @@ def draw_head(p, fx, X, Y, S, ps):
         p.line(R - 2, B, R - 2, B + 2, bc)
     elif bd == "sideburns":
         p.rect(L + 3, T + 4, L + 4, B, bc)
+    elif bd == "chincurtain":  # a fringe of beard along the jaw, no moustache (Lincoln)
+        p.rect(L + 3, T + 5, L + 4, B, bc)
+        p.rect(L + 4, B, R + 1, B + 2, bc)
+        p.px(R + 1, B - 1, bc)
+    elif bd == "wispy":  # a thin moustache and a long, sparse goatee (Ho Chi Minh)
+        p.px(R, B - 2, bc)
+        p.px(R - 2, B - 2, bc)
+        p.line(R - 1, B, R - 1, B + 4, bc, 1)
+        p.px(R, B + 2, bc)
     # face extras
     ex = S.get("extras", [])
     if "eyepatch" in ex:
@@ -785,6 +905,50 @@ def draw_head(p, fx, X, Y, S, ps):
     if "veins" in ex:
         fx.px(L + 2, T + 5, (120, 255, 140), 200)
         fx.px(L + 4, T + 1, (120, 255, 140), 200)
+    f = ps["f"]
+    if "kohl" in ex:  # lined eyes and a stroke of eye shadow (Cleopatra)
+        p.px(R - 2, ey, "black")
+        p.px(R + 1, ey - 1, "black")
+        p.px(R - 1, ey - 1, "turq")
+        p.px(R, ey - 1, "turq")
+    if "mole" in ex:
+        p.px(R - 2, B, (92, 60, 46))
+    if "grin" in ex:  # a broad smile
+        p.line(R - 3, B - 1, R, B - 1, "white")
+        p.px(R - 4, B - 2, sh(sk, 0.72))
+    if "ruff" in ex:  # a starched lace ruff under the chin (Elizabeth I)
+        p.rect(L, B, R + 2, B + 2, "white")
+        p.px(L - 1, B + 1, "white")
+        p.px(R + 3, B + 1, "white")
+        for xx in range(L, R + 3, 2):
+            p.px(xx, B + 1, (196, 196, 206))
+    if "neckscarf" in ex:  # a white silk scarf at the throat (the Red Baron)
+        p.rect(X - 1, B, X + 3, B + 1, "white")
+    if "bowtie" in ex:
+        tc = C(S.get("tie_col")) or NC["black"]
+        p.rect(X + 2, Y - 12, X + 4, Y - 11, tc)
+        p.px(X + 3, Y - 12, sh(tc, 0.7))
+    if "medals" in ex:  # the stars of his orders on the breast (Nelson)
+        for (mx, my, mc_) in ((X - 1, Y - 8, "silver"), (X + 1, Y - 9, "gold"), (X - 1, Y - 5, "gold"), (X + 1, Y - 6, "silver")):
+            p.px(mx, my, mc_)
+            p.px(mx + 1, my, sh(C(mc_), 0.75))
+    if "cigar" in ex:  # a fat cigar with a glowing tip and a curl of smoke
+        p.line(R + 1, B - 1, R + 3, B - 1, (120, 76, 44))
+        fx.px(R + 4, B - 1, (255, 140, 50), 255)
+        for k in range(3):
+            fx.px(R + 4 + (k + f) % 2, B - 3 - k * 2 - f % 2, (210, 210, 210), 150 - k * 35)
+    if "pipe" in ex:  # a curved pipe (Stalin)
+        p.px(R + 1, B - 1, (60, 40, 30))
+        p.px(R + 2, B - 1, (60, 40, 30))
+        p.rect(R + 3, B - 3, R + 4, B - 1, (110, 70, 40))
+        fx.px(R + 3, B - 3, (255, 140, 50), 200)
+        for k in range(3):
+            fx.px(R + 3 + (k + f) % 2, B - 5 - k * 2 - f % 2, (210, 210, 210), 140 - k * 35)
+    if "fuses" in ex:  # lit slow-match tucked under the hat (Blackbeard)
+        for (x0, y0) in ((L - 1, T + 1), (R + 1, T)):
+            p.line(x0, y0, x0 - 1, y0 + 4, (150, 140, 120), 1)
+            fx.px(x0 - 1, y0 + 5, (255, 150, 50), 255)
+            fx.px(x0 - 1 + f % 2, y0 + 2 - f % 3, (190, 190, 190), 150)
     if "cyber_eye" in ex:
         p.rect(R - 2, ey - 1, R, ey + 1, "steel")
         p.px(R, ey, "red")
@@ -1190,8 +1354,9 @@ def hg_bicorne_tall(p, fx, L, R, T, B, S, ps):
 
 def hg_tricorne(p, fx, L, R, T, B, S, ps):
     p.poly([(L - 3, T), (L + 3, T - 5), (R + 3, T)], "black")
-    p.line(L - 3, T, R + 3, T, "gold")
-    p.line(L - 3, T, L + 3, T - 5, "gold")
+    tc = C(S.get("hat_trim")) or NC["gold"]
+    p.line(L - 3, T, R + 3, T, tc)
+    p.line(L - 3, T, L + 3, T - 5, tc)
     p.px(R + 1, T - 2, "white")
 
 
@@ -1354,6 +1519,16 @@ def hg_coif(p, fx, L, R, T, B, S, ps):
 
 def hg_cap(p, fx, L, R, T, B, S, ps):  # admiral's peaked cap
     col = C(S.get("hat_col")) or NC["navy"]
+    if S.get("cap_band"):  # an army officer's peaked cap: raised crown, coloured band, gold cord, black visor, no badge
+        p.rect(L - 1, T - 5, R + 2, T - 3, col)
+        p.rect(L, T - 6, R + 1, T - 6, col)
+        p.px(R + 2, T - 6, col)  # the crown rises at the front
+        p.px(R + 3, T - 6, col)
+        p.rect(L - 1, T - 2, R + 2, T - 1, C(S["cap_band"]))
+        p.line(L, T - 2, R + 2, T - 2, "gold")
+        p.line(R - 1, T, R + 3, T, "black", 1)
+        p.px(R + 3, T - 1, "black")
+        return
     p.rect(L - 1, T - 4, R + 1, T, col)
     p.rect(L, T - 5, R, T - 5, col)
     p.line(R - 1, T + 1, R + 3, T + 1, "black", 1)
@@ -1447,6 +1622,114 @@ def hg_viking(p, fx, L, R, T, B, S, ps):
     hg_vikinghelm(p, fx, L, R, T, B, S, ps)
 
 
+def hg_uraeus(p, fx, L, R, T, B, S, ps):  # Cleopatra's gold diadem with the rearing cobra
+    gc = C(S.get("crown_col")) or NC["gold"]
+    p.line(L - 1, T, R + 1, T, gc)
+    for x in range(L, R + 1, 2):
+        p.px(x, T, "turq")
+    p.line(L, T + 1, L, T + 6, gc)  # the side lappet
+    p.px(R + 1, T - 1, gc)
+    p.px(R + 2, T - 2, gc)
+    p.px(R + 2, T - 3, gc)
+    p.px(R + 1, T - 3, gc)  # the hood
+    p.px(R + 2, T - 2, "red")
+    fx.px(R + 2, T - 3, (255, 236, 150), 160)
+
+
+def hg_nasal(p, fx, L, R, T, B, S, ps):  # a Norman conical helm with a nasal bar, over a mail coif
+    col = C(S.get("helm_col")) or NC["steel"]
+    p.rect(L - 1, T + 1, L + 2, B + 1, "iron")
+    for yy in range(T + 1, B + 2, 2):
+        p.px(L, yy, sh(NC["iron"], 0.7))
+    p.poly([(L - 1, T + 1), (L + 2, T - 6), (R + 1, T + 1)], col)
+    p.line(L - 1, T + 1, R + 1, T + 1, sh(col, 0.75))
+    p.line(R + 1, T + 1, R + 1, T + 5, col)
+    p.px(L + 1, T - 2, sh(col, 1.3))
+
+
+def hg_coifcrown(p, fx, L, R, T, B, S, ps):  # a crown worn over the mail coif (Richard)
+    hg_coif(p, fx, L, R, T, B, S, ps)
+    hg_crown(p, fx, L, R, T - 2, B, S, ps)
+
+
+def hg_robincap(p, fx, L, R, T, B, S, ps):  # Lincoln green, peaked forward, a red feather
+    col = C(S.get("hat_col")) or NC["green"]
+    p.poly([(L - 2, T + 1), (L + 1, T - 3), (R - 1, T - 3), (R + 4, T + 1)], col)
+    p.line(L - 2, T + 1, R + 4, T + 1, sh(col, 0.7))
+    pl = C(S.get("plume")) or NC["red"]
+    p.line(L + 1, T - 2, L - 4, T - 9, pl, 1)
+    p.line(L + 2, T - 2, L - 3, T - 9, sh(pl, 1.2), 1)
+
+
+def hg_stovepipe(p, fx, L, R, T, B, S, ps):  # Lincoln's tall black hat
+    col = NC["black"]
+    p.rect(L, T - 10, R, T - 1, col)
+    p.rect(L - 2, T - 1, R + 2, T, col)
+    p.rect(L, T - 3, R, T - 2, (70, 64, 76))
+    p.line(R - 1, T - 9, R - 1, T - 4, sh(col, 1.7))
+
+
+def hg_homburg(p, fx, L, R, T, B, S, ps):  # a dented felt hat with a curled brim
+    col = C(S.get("hat_col")) or NC["black"]
+    p.rect(L, T - 4, R, T - 1, col)
+    p.line(L + 2, T - 4, R - 2, T - 4, sh(col, 0.6))
+    p.line(L, T - 1, R, T - 1, sh(col, 1.8))
+    p.line(L - 2, T, R + 2, T, col)
+    p.px(L - 2, T - 1, col)
+    p.px(R + 2, T - 1, col)
+
+
+def hg_fedora(p, fx, L, R, T, B, S, ps):  # a pinched felt hat, the brim snapped down at the front
+    col = C(S.get("hat_col")) or NC["grey"]
+    p.rect(L, T - 4, R, T - 1, col)
+    p.px(L, T - 4, (0, 0, 0), 0)
+    p.px(R, T - 4, (0, 0, 0), 0)
+    p.line(L + 2, T - 4, R - 2, T - 4, sh(col, 0.7))
+    p.line(L, T - 1, R, T - 1, sh(col, 0.55))
+    p.line(L - 2, T, R + 3, T, col)
+    p.px(R + 3, T + 1, col)
+
+
+def hg_aviator(p, fx, L, R, T, B, S, ps):  # a leather flying helmet with goggles pushed up
+    lc = C(S.get("hat_col")) or NC["leather"]
+    p.rect(L - 1, T - 2, R + 1, T + 1, lc)
+    p.rect(L - 1, T + 1, L + 2, B, lc)
+    p.line(L + 2, T + 5, R - 1, B + 1, sh(lc, 0.75))  # chin strap
+    p.line(L - 1, T, R - 2, T, "black")
+    p.rect(R - 2, T - 1, R, T, (160, 206, 220))
+    p.px(R + 1, T, "black")
+    p.px(R - 2, T - 1, "white")
+
+
+def hg_garrison(p, fx, L, R, T, B, S, ps):  # a plain folding side cap
+    col = C(S.get("hat_col")) or NC["olive"]
+    p.poly([(L - 1, T + 1), (L, T - 3), (R + 1, T - 2), (R + 2, T + 1)], col)
+    p.line(L - 1, T + 1, R + 2, T + 1, sh(col, 0.75))
+    p.line(L, T - 1, R + 1, T - 1, sh(col, 0.85))
+
+
+def hg_patrolcap(p, fx, L, R, T, B, S, ps):  # a flat-topped field cap with a short visor
+    col = C(S.get("hat_col")) or NC["olive"]
+    p.rect(L - 1, T - 4, R + 1, T, col)
+    p.rect(L - 1, T - 5, R + 2, T - 5, col)
+    p.line(L - 1, T - 1, R + 1, T - 1, sh(col, 0.8))
+    p.line(R - 1, T + 1, R + 3, T + 1, sh(col, 0.6))
+
+
+def hg_pith(p, fx, L, R, T, B, S, ps):  # a domed sun helmet
+    col = C(S.get("hat_col")) or NC["khaki"]
+    p.ell(L - 1, T - 5, R + 1, T + 1, col)
+    p.line(L - 3, T + 1, R + 3, T + 1, sh(col, 0.8))
+    p.px(L + 2, T - 4, sh(col, 1.2))
+    p.px(L + 3, T - 5, sh(col, 0.85))
+
+
+def hg_milberet(p, fx, L, R, T, B, S, ps):  # a plain military beret pulled to one side, no badge
+    col = C(S.get("hat_col")) or NC["black"]
+    p.poly([(L - 1, T + 1), (L - 1, T - 2), (L + 2, T - 4), (R + 1, T - 3), (R + 3, T), (R + 1, T + 1)], col)
+    p.line(L - 1, T + 1, R + 1, T + 1, sh(col, 1.6))
+
+
 def hg_none(p, fx, L, R, T, B, S, ps):
     pass
 
@@ -1499,6 +1782,8 @@ def draw_shield(p, fx, X, Y, S, ps):
             p.rect(cx - 2, cy - 1, cx + 1, cy + 1, "black")
             p.px(cx + 2, cy - 2, "black")
             p.px(cx, cy - 2, "gold")
+        elif em in ("bends", "lions3"):
+            _emblem(p, cx - 3, cx + 3, cy - 4, cy + 1, em, ec)
         elif em == "eagle":
             p.line(cx - 3, cy - 2, cx + 3, cy - 2, "black", 1)
             p.rect(cx - 1, cy - 3, cx, cy + 2, "black")
@@ -1528,23 +1813,30 @@ def draw_arm_weapon(p, fx, X, Y, S, ps, seated=False):
     sx, sy = X + 2, Y - 11
     hand = {"idle": (X + 5, Y - 4), "wind": (X - 1, Y - 18), "strike": (X + 10, Y - 8), "hurt": (X + 3, Y - 3)}[arm]
     wk = S.get("weapon", "sword")
-    poles = ("spear", "lance", "halberd", "trident", "bident", "gungnir", "pike", "stake", "staff", "goldstaff", "wasstaff", "hourglass", "orbstaff", "naginata")
+    poles = ("spear", "lance", "halberd", "trident", "bident", "gungnir", "pike", "stake", "staff", "goldstaff", "wasstaff", "hourglass", "orbstaff", "naginata",
+             "pennant")
     if wk in poles:
         hand = {"idle": (X + 6, Y - 6), "wind": (X + 2, Y - 14), "strike": (X + 10, Y - 9), "hurt": (X + 4, Y - 5)}[arm]
         ang = POLE_ANG[arm]
     elif wk == "bow":
         hand = {"idle": (X + 6, Y - 7), "wind": (X + 7, Y - 9), "strike": (X + 8, Y - 9), "hurt": (X + 5, Y - 5)}[arm]
         ang = 0
-    elif wk in ("musket", "rifle", "matchlock", "armcannon", "telescope"):
+    elif wk in ("musket", "rifle", "matchlock", "armcannon", "telescope", "pistol", "binoculars", "map"):
         hand = {"idle": (X + 6, Y - 7), "wind": (X + 6, Y - 9), "strike": (X + 8, Y - 9), "hurt": (X + 4, Y - 5)}[arm]
         ang = {"idle": 50, "wind": 15, "strike": 0, "hurt": 30}[arm] if wk != "telescope" else {"idle": -40, "wind": 10, "strike": 10, "hurt": -30}[arm]
+        if S.get("rifle_up"):  # the rifle held high and fired into the air
+            hand = {"idle": (X + 6, Y - 11), "wind": (X + 5, Y - 14), "strike": (X + 6, Y - 15), "hurt": (X + 4, Y - 6)}[arm]
+            ang = {"idle": 62, "wind": 72, "strike": 76, "hurt": 35}[arm]
+    elif wk == "vsign":  # the hand raised beside the head
+        hand = {"idle": (X + 7, Y - 12), "wind": (X + 5, Y - 15), "strike": (X + 9, Y - 14), "hurt": (X + 4, Y - 5)}[arm]
+        ang = 90
     else:
         ang = ANG[arm]
     if S.get("off_weapon") and arm != "hurt":  # Liu Bei's twin swords, Ivar's second axe
         oh = (X - 4, Y - 5) if arm != "wind" else (X - 5, Y - 15)
         draw_weapon(p, fx, oh[0], oh[1], S["off_weapon"], ANG[arm] + (25 if arm == "strike" else 15), S, ps["f"])
     # slash smear on the strike
-    if arm == "strike" and wk not in ("bow", "musket", "rifle", "matchlock", "armcannon", "telescope", "none"):
+    if arm == "strike" and wk not in ("bow", "musket", "rifle", "matchlock", "armcannon", "telescope", "none", "pistol", "binoculars", "map", "vsign"):
         col = AURA_COL[S.get("aura", "none")][0] if S.get("aura", "none") != "none" else (255, 255, 255)
         R_ = 13 if wk in poles else 11
         for k in range(10):
@@ -2404,6 +2696,133 @@ LEADERS = {
 }
 
 
+def army_id(name):
+    """A campaign army's id from its blueprint name ("Blackbeard's Fleet" -> "blackbeards_fleet"). Stage leaders are
+    keyed by it, not by stage number, so renumbering the campaign keeps each leader with their army."""
+    a = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower().replace("'", "")
+    return re.sub(r"[^a-z0-9]+", "_", a).strip("_")
+
+
+def stage_leader_file(aid):
+    return "boss_%s_cmd.png" % aid
+
+
+# Campaign stages whose featured leader is not their source army's commander get their own strip, keyed by the stage's
+# army id (army_id() of its blueprint name): assets/gen/deck/boss_<army id>_cmd.png + _n.png. tools/build_campaign.py
+# adds it to the stage as "boss_art". Each is a caricature of the historical figure (or the legend's classic look).
+# Rules for 20th-century leaders: plain uniforms and caps, no badges or insignia of any kind (no party emblems, eagles,
+# stars, runes, armbands or hammer-and-sickle), no flags; a banner is a plain colour at most.
+STAGE_LEADERS = {
+ # 24 Cleopatra: black bob under a gold diadem with the rearing cobra, kohl-lined eyes, white linen gown, broad gold
+ # collar, a turquoise cloak, the gold ankh
+ "ptolemaic_egypt": D(head="uraeus", armor="dress", main="white", trim="gold", skin=2, hair="black", hairstyle="bob",
+                      extras=["kohl"], necklace="turq", gold_chest=True, gem="turq", cape="short", cape_col="turq",
+                      weapon="ankh", wguard="gold", aura="gold", legs="white", boots="gold"),
+ # 25 Mulan: ponytail and red headband, grey lamellar over red, a red cloak, the straight jian
+ "northern_wei_army": D(head="headband", band_col="red", plume="red", armor="lamellar", main=(120, 124, 136), trim="red", skin=1,
+                        hair="black", hairstyle="ponytail", cape="long", cape_col="red", weapon="jian", wcol="silver",
+                        aura="fire", legs=(70, 72, 84), boots="black"),
+ # 30 Lancelot: the plumed great helm, white surcoat with his three red bends, the matching shield, a lance
+ "round_table_champions": D(head="greathelm", helm_crest="plume", crest="red", helm_col="silver", armor="plate",
+                            surcoat="white", emblem="bends", emblem_col="red", metal="silver", main="white", trim="red",
+                            skin=0, cape="long", cape_col="red", weapon="lance", pennant="white", shield="heater",
+                            shield_col="white", shield_emblem="bends", shield_emblem_col="red", aura="holy"),
+ # 33 Charlemagne: the emperor with the flowing white beard, a tall crown, blue robes and ermine, Joyeuse and an orb
+ "carolingian_empire": D(head="bigcrown", armor="regal", main="royal", trim="gold", skin=0, hair="white", hairstyle="long",
+                         beard="long", beard_col="white", cape="royal", cape_col="crimson", weapon="longsword", wguard="gold",
+                         off_weapon="scepter", aura="holy", long_sleeve=True),
+ # 35 Ragnar Lothbrok: shaved sides and a braid, a fair beard, leather and fur, the "hairy breeches", axe and round shield
+ "viking_kingsguard": D(head="none", armor="fur", main="leather", trim="brown", skin=0, hair=(196, 160, 96), hairstyle="shavedbraid",
+                        beard="full", extras=["warpaint"], paint="dark", weapon="axe", shield="round", shield_col=(150, 40, 36),
+                        shield_trim="iron", shield_emblem="boss", aura="frost", legs="fur", boots="leather"),
+ # 37 William the Conqueror: the Bayeux look, a conical nasal helm and long mail, a kite shield, the baton-mace
+ "norman_conquest": D(head="nasal", armor="mail", metal="iron", main=(150, 110, 60), trim="gold", skin=0, hair="brown",
+                      weapon="mace", wcol="iron", shield="kite", shield_col="gold", shield_emblem="cross", shield_emblem_col="red",
+                      aura="none", legs="iron", boots="leather"),
+ # 40 Richard the Lionheart: a gold crown over the mail coif, a red beard, red surcoat with three gold lions, longsword
+ "crusader_army": D(head="coifcrown", armor="mail", surcoat="red", emblem="lions3", emblem_col="gold", metal="steel", main="red",
+                    trim="gold", skin=0, hair=(184, 84, 40), beard="full", cape="long", cape_col="crimson", weapon="longsword",
+                    shield="heater", shield_col="red", shield_emblem="lions3", shield_emblem_col="gold", aura="gold"),
+ # 42 Robin Hood: Lincoln green, the peaked cap with a red feather, a neat beard, longbow and quiver
+ "sherwood_outlaws": D(head="robincap", hat_col="green", plume="red", armor="tunic", main="green", trim="brown", skin=0,
+                       hair="brown", beard="goatee", belt="leather", weapon="bow", extras=["quiver"], aura="nature",
+                       legs=(70, 96, 50), boots="leather"),
+ # 48 Henry VIII: broad and stout, black feathered cap, ginger beard, jewelled crimson doublet, fur gown, a leg of meat
+ "tudor_england": D(head="beret", hat_col="black", plume="white", armor="regal", stout=True, main="crimson", trim="gold", skin=0,
+                    hair=(196, 110, 50), beard="full", gold_chest=True, gem="red", cape="fur", cape_col="brown",
+                    weapon="drumstick", aura="gold", legs="cream", boots="black", long_sleeve=True),
+ # 50 Hernán Cortés: steel morion, steel breastplate over an ochre doublet, a black beard, red sash, sword and buckler
+ "spanish_conquistadors": D(head="morion", helm_col="steel", armor="cuirass", metal="steel", main=(196, 150, 60), trim="crimson",
+                            skin=1, hair="black", beard="full", sash="crimson", weapon="sword", shield="buckler",
+                            shield_col="steel", shield_trim="iron", aura="none", legs=(150, 110, 50), boots="black"),
+ # 52 Elizabeth I: red hair, a small crown, the lace ruff, a pearled white gown, sceptre
+ "elizabethan_fleet": D(head="crown", armor="dress", main="white", trim="gold", skin=0, hair=(200, 80, 40), hairstyle="bob",
+                        extras=["ruff"], necklace="white", gold_chest=True, gem="royal", cape="royal", cape_col="royal",
+                        weapon="scepter", aura="gold", legs="white", boots="gold", long_sleeve=True),
+ # 57 Blackbeard: tricorne, the huge black beard with lit fuses under the hat, a long dark coat, cutlass and pistol
+ "blackbeards_fleet": D(head="tricorne", hat_trim=(70, 64, 76), armor="longcoat", main=(70, 30, 34), trim="black", skin=1,
+                        hair="black", hairstyle="long", beard="long", beard_col="black", extras=["fuses"], epaulets=False,
+                        strap="leather", belt="leather", weapon="sabre", off_weapon="pistol", aura="none",
+                        legs="dark", boots="black"),
+ # 59 George Washington: powdered hair in a queue, tricorne, the buff-and-blue coat, gold epaulets, a boat cloak, sword
+ "continental_army": D(head="tricorne", armor="coat", main="navy", trim="tan", skin=0, hair="white", hairstyle="ponytail",
+                       cape="long", cape_col=(40, 46, 70), belt="tan", weapon="sabre", wcol="silver", aura="none",
+                       legs="tan", boots="black"),
+ # 63 Horatio Nelson: the bicorne worn athwartships, navy coat with gold, the stars of his orders, white breeches, sword
+ "royal_navy": D(head="bicorne", armor="coat", main="navy", trim="gold", skin=0, hair="grey", extras=["medals"], weapon="sabre",
+                 wcol="silver", aura="water", legs="white", boots="black"),
+ # 68 Abraham Lincoln: the stovepipe hat, a chin-curtain beard, black frock coat and bow tie, the rail-splitter's axe
+ "union_high_command": D(head="stovepipe", armor="longcoat", main="black", trim=(70, 64, 76), skin=1, hair="black",
+                         beard="chincurtain", extras=["bowtie"], epaulets=False, belt="black", weapon="axe", aura="none",
+                         legs="black", boots="black"),
+ # 70 The Red Baron: leather flying helmet and goggles, a white scarf streaming behind, a red flying coat, pistol
+ "imperial_flying_corps": D(head="aviator", armor="longcoat", main=(176, 36, 36), trim=(120, 24, 24), skin=0, hair="brown",
+                            extras=["scarf", "neckscarf"], epaulets=False, belt="leather", weapon="pistol", aura="none",
+                            legs=(80, 62, 46), boots="black"),
+ # 72 Adolf Hitler: field-grey tunic, peaked cap with a red band and gold cord, red collar tabs with gold, a brown
+ # cross-strap, the toothbrush moustache and forelock, a plain red swallow-tail banner. No insignia of any kind: no party
+ # eagle, no armband, no runes or skulls, nothing on the banner.
+ "german_wehrmacht": D(head="cap", hat_col=(112, 118, 104), cap_band=(178, 34, 34), armor="uniform", main=(112, 118, 104),
+                       trim=(92, 98, 86), skin=0, hair=(48, 38, 32), hairstyle="forelock", beard="toothbrush",
+                       beard_col=(40, 30, 26), epaulets=False, collar_tabs=(178, 34, 34), strap=(112, 72, 40),
+                       belt=(112, 72, 40), weapon="pennant", flag_col=(186, 30, 30), whandle=(70, 60, 50), wguard="gold",
+                       aura="none", legs=(70, 72, 66), boots="black", long_sleeve=True),
+ # 75 Winston Churchill: bald under a black homburg, cigar, spotted bow tie, a stout dark suit, the V sign
+ "british_wartime_command": D(head="homburg", armor="coat", stout=True, main=(44, 46, 60), trim=(60, 62, 78), skin=0,
+                              hairstyle="bald", extras=["cigar", "bowtie"], tie_col="royal", epaulets=False, belt=(44, 46, 60),
+                              weapon="vsign", aura="none", legs=(44, 46, 60), boots="black", long_sleeve=True),
+ # 77 Joseph Stalin: hair brushed back, the heavy moustache, a pipe, a plain khaki tunic (no badges, no stars)
+ "soviet_red_army": D(head="none", armor="uniform", main=(160, 150, 112), trim=(130, 122, 90), skin=0, hair=(50, 42, 38),
+                      hairstyle="swept", beard="big_moustache", extras=["pipe"], epaulets=False, belt=(160, 150, 112),
+                      weapon="none", aura="none", legs=(80, 70, 60), boots="black", long_sleeve=True),
+ # 79 Dwight D. Eisenhower: a big grin, receding fair hair, plain olive side cap and short jacket, a rolled map
+ "allied_supreme_headquarters": D(head="garrison", hat_col=(104, 100, 66), armor="uniform", main=(104, 100, 66), trim=(84, 80, 52),
+                                  skin=0, hair=(200, 180, 140), hairstyle="receding", extras=["grin"], epaulets=False,
+                                  belt=(104, 100, 66), weapon="map", aura="none", legs=(150, 130, 100), boots="leather",
+                                  long_sleeve=True),
+ # 80 Mao Zedong: a high receding hairline, the chin mole, a plain grey buttoned suit, a calligraphy brush
+ "chinese_revolutionary_army": D(head="none", armor="uniform", main=(120, 126, 114), trim=(100, 106, 96), skin=1, hair="black",
+                                 hairstyle="receding", extras=["mole"], epaulets=False, belt=(120, 126, 114), weapon="brush",
+                                 aura="none", legs=(120, 126, 114), boots="black", long_sleeve=True),
+ # 83 Kim Il-sung: grey fedora, a long dark overcoat, field glasses
+ "korean_peoples_army": D(head="fedora", hat_col=(110, 112, 120), armor="longcoat", main=(46, 50, 62), trim=(36, 40, 50), skin=1,
+                          hair="black", epaulets=False, belt=(46, 50, 62), weapon="binoculars", aura="none",
+                          legs=(46, 50, 62), boots="black", long_sleeve=True),
+ # 85 Fidel Castro: olive patrol cap, the bushy black beard, cigar, plain olive fatigues, a rifle
+ "cuban_revolutionary_army": D(head="patrolcap", hat_col=(92, 100, 60), armor="uniform", main=(92, 100, 60), trim=(76, 84, 50),
+                               skin=1, hair="black", beard="full", beard_col="black", extras=["cigar"], epaulets=False,
+                               belt="leather", weapon="rifle", aura="none", legs=(92, 100, 60), boots="black", long_sleeve=True),
+ # 88 Ho Chi Minh: a plain sun helmet, the wispy white goatee, a simple khaki tunic, a bamboo walking stick
+ "north_vietnamese_command": D(head="pith", hat_col=(150, 150, 100), armor="tunic", main=(176, 160, 110), trim=(150, 136, 92),
+                               skin=2, hair="white", beard="wispy", beard_col="white", belt=(150, 136, 92), weapon="staff",
+                               whandle="tan", aura="none", legs=(176, 160, 110), boots="brown", long_sleeve=True),
+ # 90 Saddam Hussein: a black beret (no badge), the thick black moustache, plain olive uniform, the rifle fired skyward
+ "iraqi_high_command": D(head="milberet", hat_col="black", armor="uniform", main=(96, 98, 70), trim=(80, 82, 58), skin=2,
+                         hair="black", beard="big_moustache", epaulets=False, belt="black", weapon="rifle", rifle_up=True,
+                         aura="none", legs=(96, 98, 70), boots="black", long_sleeve=True),
+}
+
+
 def main(sheet=None):
     import json
     F = json.load(open(os.path.join(G.ROOT, "data", "deck", "factions.json")))
@@ -2416,7 +2835,15 @@ def main(sheet=None):
         G.save(st, OUTDIR, f"{fid}_cmd.png")
         G.save(G.normal_map(st), OUTDIR, f"{fid}_cmd_n.png")
         strips[fid] = st
-    print("leaders:", len(strips))
+    B = json.load(open(os.path.join(G.ROOT, "design", "campaign", "blueprint.json")))
+    armies = {army_id(st["army"]) for st in B["stages"] if st.get("featured_boss")}
+    stray = [a for a in STAGE_LEADERS if a not in armies]
+    assert not stray, "stage leaders for no boss stage's army: %s" % stray
+    for aid, S in STAGE_LEADERS.items():
+        st = strip(aid, S)
+        G.save(st, OUTDIR, stage_leader_file(aid))
+        G.save(G.normal_map(st), OUTDIR, stage_leader_file(aid).replace(".png", "_n.png"))
+    print("leaders:", len(strips), "+ stage leaders:", len(STAGE_LEADERS))
     if sheet:
         contact(strips, F, sheet)
     return strips

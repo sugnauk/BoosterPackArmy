@@ -254,6 +254,23 @@ godot --headless --export-release "Web" build/web/index.html
 
 Serve `build/web/` with any static server. The build has threads off, so it needs no special headers.
 
+The published build uses a **slim web engine**: Godot's release web template rebuilt from source without the modules and
+engine classes the game never uses (`tools/web_build/`: `custom.py` lists each module and why, `profile.gdbuild` the
+disabled classes, `build_template.sh` builds it with emsdk 3.1.64). CI builds it once per Godot version + profile, caches
+it, exports with it (`custom_template/release`) and falls back to the stock template if that fails; the job summary
+shows which one shipped and every file's size. To use it locally:
+
+```bash
+source emsdk/emsdk_env.sh   # emsdk 3.1.64; pip install scons
+tools/web_build/build_template.sh path/to/godot-4.4.1-stable build/slim/web_nothreads_release.zip
+# then point the Web preset's custom_template/release at that zip (don't commit the path), export, and finish:
+python3 tools/web_build/finish_web.py build/web --engine slim
+```
+
+`finish_web.py` swaps in a service worker that caches every file by its content hash, so a returning player only
+downloads what changed (a game update keeps the cached engine). If the game starts using something the profile switched
+off (physics bodies, navigation, Ogg/MP3, glTF, networking, non-Latin text), turn it back on in `tools/web_build/`.
+
 ### Tests
 
 ```bash
@@ -345,7 +362,10 @@ tools/gen_army_art.py   the general, barricade and rival strips, command icons (
 tools/import_units3d.py the 3D army units: bakes design/models3d/out into assets/gen/units3d + data/deck/units3d.json
 tools/gen_art.py        the older monster and soldier strips, icons, fx, and the drawing helpers the other tools share;
                         tools/gen_audio.py sound and music
-tests/                  deck_tests.gd, deck_flow.tscn, deck_battle.tscn, action_tests.gd, town_tests.gd, town_flow.tscn
+tests/                  deck_tests.gd, deck_flow.tscn, deck_battle.tscn, action_tests.gd, town_tests.gd, town_flow.tscn,
+                        perf_bench.tscn (the combat benchmark, not a CI suite)
+tools/web_build/        the slim web engine (custom.py, profile.gdbuild, build_template.sh) and finish_web.py (the
+                        content-hashed service worker and the size report, run after every web export)
 ```
 
 Every number (odds, stats, costs, escalation, doctrines) lives in `data/`.
@@ -363,6 +383,45 @@ obstacles with a flow field toward the general, and draws all units through one 
 shadows. Headless (native, this repo's CI-style machine) a step with 600 units takes about 5-6 ms. A normal expedition runs
 100-250 units at once (the director caps monsters at 260). Web builds run slower than native, and real phone frame rates
 haven't been measured yet. The browser screenshots in development came from headless Chromium with software WebGL.
+
+What the battlefield does to stay fast:
+
+- **The ground** (`ground3d.gdshader`) lays the blood (painted once into its own never-cleared texture) and the king's
+  marks (his ring, aim, charge and swing arcs, the golden aura) on itself. The live 2D layer under it (planning marks,
+  telegraphs, impact rings) re-renders only on frames those change.
+- **Shadows:** units cast no sun shadow (each has a contact blob under it); the props do, on a 2048 shadow map.
+- **Bodies:** a body that has settled is written once into a static MultiMesh per model and level of detail (no shadow,
+  never rewritten; an enemy body fades out in the shader) and leaves the per-frame unit lists.
+- **Flying blood** (`fx_blood.gdshader`): every bit is written once, when it's thrown, into a ring of packed slots
+  drawn by one MultiMesh in the 3D world; the shader flies it (drag and gravity) from the throw and the clock, and its
+  stain is queued by landing time. Nothing is done per bit per frame. The Blood setting (Full, Reduced, Off) still
+  decides how much is thrown.
+- **The HUD** tallies every count and the tug of war in one pass over the soldiers five times a second (troops per
+  soldier from a packed table by squad), and sets a label only when its text changes; the king's and the boss's bars
+  follow every frame.
+
+### Combat benchmark
+
+`tests/perf_bench.tscn` is a measuring tool, not a CI suite. It plays fixed waves with a fixed seed, king and bot (the
+greedy deploy of `deck_battle`), fast-forwards to first contact, then records per-frame timings: wall time, the timing
+hooks in the code (`scripts/core/prof.gd`: the sim, gathering and writing the units, effects, HUD; off and nearly free
+outside the benchmark), draw calls and primitives per viewport.
+
+```
+# headless: script CPU only (no rendering)
+PB_WAVES=1,9,30,72,95 PB_FRAMES=300 PB_OUT=/tmp/bench.json godot --headless --path . res://tests/perf_bench.tscn
+# windowed (renders; under Xvfb it's software GL, so compare runs relative to each other)
+PB_WAVES=9,72 PB_FRAMES=120 PB_OUT=/tmp/bench.json xvfb-run -a -s "-screen 0 1280x720x24" \
+  godot --path . --rendering-driver opengl3 res://tests/perf_bench.tscn
+```
+
+Each wave prints a summary line (means of every key) and the JSON holds every frame. Other knobs: `PB_DT` (the frame
+step, default 1/30 s), `PB_SKIP` (frames left out of the summary), `PB_SHOT=<dir>` with `PB_SHOT_EVERY=n` (screenshots
+of the whole screen), `PB_LIGHT=1` (the weak-device tier), `PB_ABL=noshadow,nounits,...` (switch parts off, see
+`_ablate`), `PB_COLL=1` (crowd-motion metrics). In a web build the same names go in the page's query string
+(`index.html?PB_WAVES=9,72&PB_FRAMES=60`), and summaries are printed to the console as `PB_SUMMARY {...}` lines: export
+with a preset whose custom feature is `bench` and add `run/main_scene.bench="res://tests/perf_bench.tscn"` to
+`project.godot` locally (the shipped Web preset leaves `tests/` out).
 
 ## Look and sound
 
@@ -448,9 +507,9 @@ waves, the shop, the inspector, the camp, the Town's building cards and popups; 
 glass, cyan rules, amber calls to action) for the battle HUD, the Town's top bar and the title's buttons; **Royal
 Heraldry** (`celebrate`: crimson and gold-leaf cloth) for the banners and headers that celebrate (a booster's name, a won
 wave, victory, a new era, a hero). The deckbuilder's plots and the camp palisade come from `tools/gen_ui_art.py`.
-Text uses three open-licence pixel fonts in `assets/fonts/`: **Handjet Bold** for titles, headers and numbers,
-**Pixelify Sans** for body text and **Tiny5** for the battle HUD (SIL Open Font License; the licence files sit next to the
-fonts). The logo (a torn foil booster wrapper) is drawn by `tools/gen_logo.py` with Silkscreen and Jersey 25, which live
+Text uses four open-licence pixel fonts in `assets/fonts/`: **Handjet Bold** for titles, headers and numbers,
+**Pixelify Sans** for body text and **Tiny5** for the battle HUD, plus **Jersey 10** for the end-of-wave banner (SIL Open
+Font License; the licence files sit next to the fonts). The logo (a torn foil booster wrapper) is drawn by `tools/gen_logo.py` with Silkscreen and Jersey 25, which live
 in `tools/fonts/` with their licences and are not shipped with the game.
 
 All audio is original and synthesised by `tools/gen_audio.py` (numpy + scipy): band-limited sources through biquad

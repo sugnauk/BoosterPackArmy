@@ -478,7 +478,26 @@
    "scenario": "ridge",
    "title": "The Fortified Ridge",
    "rise": 4.0,
-   "fort": "bunker"
+   "fort": "bunker",
+   "mood": {
+    "sky": [
+     0.72,
+     0.24,
+     0.18
+    ],
+    "amount": 0.42,
+    "fire": [
+     1.0,
+     0.28,
+     0.14
+    ],
+    "smoke": [
+     0.55,
+     0.16,
+     0.12
+    ],
+    "fires": 4
+   }
   },
   "73": {
    "scenario": "beach_landing",

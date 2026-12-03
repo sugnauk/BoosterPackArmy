@@ -26,7 +26,7 @@ CAT = {
  "economy": dict(hp=7,  dmg=1, iv=1.3, rng=1, n=4),
 }
 
-# style: name, description, palette (main, dark, light), set bonuses at 2/4/6 stacks
+# style: name, description, palette (main, dark, light), set bonuses at 2/4/6 distinct units (the top tier capped at the style size)
 STYLES = {
  "cadets": ("Cadets", "Raw recruits who get better every wave.", [[60, 80, 120], [30, 40, 60], [200, 190, 150]],
             [[{"stat": "atk", "op": "add", "v": 1}], [{"k": "grow_all", "stat": "atk", "v": 1}], [{"stat": "atk", "op": "mult", "v": 1.5}]]),
@@ -208,6 +208,10 @@ WARBAND = {
 }
 
 
+# effects that count once per unit: a second copy of the card (a split half, another rarity) adds nothing
+STACKING = ("buff", "feed", "grow_style", "gold_wave", "gold_kill", "interest", "pack_extra", "reroll_free", "rarity_up")
+
+
 def main():
     units = {}
     for e in U:
@@ -216,9 +220,17 @@ def main():
         units[e["id"]] = {"name": e["name"], "style": e["style"], "cat": e["cat"], "r": e["r"], "body": e["body"], "look": e["look"],
                           "hp": base["hp"], "dmg": base["dmg"], "iv": base["iv"], "rng": base["rng"], "n": base["n"], "fx": e["fx"],
                           "desc": e["desc"], "src": "recruit"}
+        if e["desc"] and any(f["k"] in STACKING for f in e["fx"]):
+            units[e["id"]]["desc"] += " Copies don't stack."
     for mid, (cat, fx) in WARBAND.items():
         units[mid] = {"style": "warband", "cat": cat, "fx": fx, "src": "monster"}
-    styles = {k: {"name": v[0], "desc": v[1], "colors": v[2], "tiers": [{"n": n, "fx": fx} for n, fx in zip((2, 4, 6), v[3])]}
+    # set tiers count DISTINCT units of a style (split halves and other rarities of one soldier count once), so the
+    # top tier asks for at most as many units as the style has
+    size = {}
+    for v in units.values():
+        size[v["style"]] = size.get(v["style"], 0) + 1
+    styles = {k: {"name": v[0], "desc": v[1], "colors": v[2],
+                  "tiers": [{"n": min(n, size[k]), "fx": fx} for n, fx in zip((2, 4, 6), v[3])]}
               for k, v in STYLES.items()}
     out = {"units": units, "styles": styles,
            "starter": ["cadet", "militia_spear", "militia_archer"],

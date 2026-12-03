@@ -343,6 +343,8 @@ func _select(w: int, glide := true) -> void:
 	var st := state_of(w)
 	info.add_child(UIKit.title_label(str(P["place"]).to_upper(), 30, UIKit.GOLD))
 	info.add_child(UIKit.label("Stage %d · %s · %s" % [w, army, site_type(w).capitalize()], 15, UIKit.INK))
+	if str(SK.get("subtitle", "")) != "":
+		info.add_child(UIKit.label(str(SK["subtitle"]), 13, UIKit.DIM))  # the army's era and years
 	if run.is_boss_wave(w):
 		info.add_child(UIKit.label("BOSS: %s" % run.boss_name(w), 17, Color(1, 0.55, 0.45)))
 	var W := run.wave_def(w)

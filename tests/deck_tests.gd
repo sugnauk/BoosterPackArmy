@@ -44,6 +44,10 @@ func _init() -> void:
 	test_abilities()
 	test_weather()
 	test_stage72()
+	test_split_exploit()
+	test_set_keywords()
+	test_subtitles_and_boss_art()
+	test_blood()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -683,29 +687,28 @@ func test_shop() -> void:
 	ok(not r.buy(0) or int(r.shop[0]["price"]) <= 3, "can't buy without the gold")
 	r.gold = 100
 	var pend := r.pending.size()
-	ok(r.buy(0) and r.pending.size() == pend + 1 and not r.buy(0), "buying a booster queues it; each sells once")
-	# buying spends all the cash on as many of that booster as it covers
-	r.shop[1]["sold"] = false
+	var g0 := r.gold
+	ok(r.buy(0) and r.pending.size() == pend + 1 and r.gold == g0 - int(r.shop[0]["price"]), "one buy is one booster and one price")
+	ok(r.pending[-1].get("bought", false) and r.bought_count() >= 1, "a bought booster is marked as bought")
+	ok(r.buy(0) and r.pending.size() == pend + 2, "the slot stays in stock: buy it again for another")
 	r.shop[1]["price"] = 8
-	r.gold = 27
-	pend = r.pending.size()
-	ok(r.buy_count(1) == 3, "$27 covers three $8 boosters")
-	ok(r.buy_all(1) == 3 and r.gold == 3 and r.pending.size() == pend + 3, "buy-all takes three for $24, leaving $3")
-	var same := true
-	for k in 3:
-		var q: Dictionary = r.pending[pend + k]
-		same = same and q["kind"] == r.shop[1]["kind"] and q["style"] == r.shop[1]["style"]
-	ok(same, "every bought copy is that booster")
-	ok(r.shop[1]["sold"] and r.buy_count(1) == 0 and r.buy_all(1) == 0, "the slot is sold after a buy-all")
-	r.shop[2]["sold"] = false
-	r.shop[2]["price"] = 8
 	r.gold = 7
-	ok(r.buy_count(2) == 0 and r.buy_all(2) == 0 and r.gold == 7 and not r.shop[2]["sold"], "can't buy-all without the gold for one")
+	ok(not r.buy(1) and r.gold == 7, "can't buy without the gold for one")
 	r.gold = 8
 	r.state = "combat"
-	ok(r.buy_count(2) == 0 and r.buy_all(2) == 0, "no buying outside planning")
+	ok(not r.buy(1), "no buying outside planning")
 	r.state = "plan"
-	ok(r.buy_all(2) == 1 and r.gold == 0, "exact cash buys exactly one")
+	ok(r.buy(1) and r.gold == 0, "exact cash buys exactly one")
+	# bought boosters never open on their own; the ones the game hands out do
+	r.pack = {}
+	r.pending = [{"kind": "free", "style": "", "bought": true}]
+	ok(not r.has_auto_pack() and r.open_pack({"auto": true}).is_empty() and r.pending.size() == 1, "auto-open skips a bought booster")
+	r.pending.push_back({"kind": "free", "tier": "recruit"})
+	ok(r.has_auto_pack() and not r.open_pack({"auto": true}).is_empty() and r.pending.size() == 1 and r.pending[0].get("bought", false),
+		"auto-open takes the handed-out booster and leaves the bought one waiting")
+	r.close_pack()
+	ok(not r.open_pack().is_empty() and r.pending.is_empty(), "the player can open the bought booster when they choose")
+	r.close_pack()
 	r.gold = 100
 	var c1 := r.reroll_cost()
 	ok(r.reroll() and r.reroll_cost() == c1 + 1, "rerolls cost 1 more each time")
@@ -1658,8 +1661,14 @@ func test_stage72() -> void:
 		faction_read = faction_read or f.contains("/factions/l72_german_wehrmacht.py")
 		for m in rx.search_all(t) + ss.search_all(t):
 			hits.append("%s: %s" % [f.get_file(), m.get_string()])
-		if f.contains("/factions/") and (t.contains("b72_red") or t.contains("glow_red")):
-			hits.append(f.get_file() + ": party-echo red")
+		if f.contains("/factions/"):
+			hits.append_array(_flag_rule(f.get_file(), t))
+	# the rule itself catches the old banner (a black band and a black cross on red) and passes a plain red one
+	ok(_flag_rule("a", "\"boss_banner\": \"b72_red\", \"boss_banner2\": \"black\", \"boss_emblem\": None").size() == 1
+		and _flag_rule("b", "\"boss_banner\": \"b72_red\", \"boss_emblem\": \"cross\", \"boss_emblem_color\": \"black\"").size() == 1
+		and _flag_rule("c", "\"pennant\": \"b72_red\", \"pennant_band\": \"white\"").size() == 1
+		and _flag_rule("d", "\"boss_banner\": \"b72_red\", \"boss_banner2\": \"b72_red_dark\", \"boss_emblem\": None").is_empty(),
+		"the flag rule flags black or white on red cloth")
 	ok(faction_read and hits.is_empty(), "no banned insignia or terms in the stage-72 faction file or the data %s" % [hits.slice(0, 6)])
 	# an old save: the old army id is aliased wherever a profile keeps one
 	var p := {"bpa": {"journal": {"stages": {}, "factions": {"nazi_german_army": 2, "german_wehrmacht": 1, "zulu": 1}},
@@ -1674,3 +1683,266 @@ func test_stage72() -> void:
 		and b["binder_v2"]["slots"].size() == 2, "binder slots of the old id keep their cards %s" % [b["binder_v2"]["slots"].keys()])
 	ok(str(b["heroes_v2"][0]["card"]["id"]) == "german_wehrmacht" and b["town"]["folk_seen"] == ["german_wehrmacht__regular_infantry", 72],
 		"heroes and seen town folk follow the rename")
+
+
+# ------------------------------------------------------------------ copies don't stack (the split exploit)
+## Splitting one stack into several plots gains nothing: set tiers count distinct units, a support's buff counts once
+## per target, and an economy card pays once.
+func test_split_exploit() -> void:
+	# a Drill Sergeant beside a Cadet, then split into five plots round it
+	var r := _blank()
+	var a := _put(r, "cadet", Vector2i(5, 0))
+	var sg := _put(r, "drill_sergeant", Vector2i(6, 0))
+	r.stack(sg)["troops"] = 16
+	var atk1 := float(r.resolve()["stacks"][a]["atk"])
+	var tier1 := int(r.sets()[0]["tier"])
+	for k in 4:
+		var h := r.split(sg)
+		ok(h >= 0 and r.place(h, Vector2i(3 + k, 1)), "the sergeant splits onto another plot")
+	ok(r.deployed().size() == 6, "six stacks on the board")
+	ok(is_equal_approx(float(r.resolve()["stacks"][a]["atk"]), atk1), "a split Drill Sergeant buffs the Cadets once, not x1.5 per split (%.1f vs %.1f)" % [float(r.resolve()["stacks"][a]["atk"]), atk1])
+	ok(int(r.sets()[0]["tier"]) == tier1 and int(r.sets()[0]["n"]) == 2, "split halves don't count toward a set: still 2 distinct Cadets")
+	# a lone Cadet split four ways makes no set at all
+	var r2 := _blank()
+	var c := _put(r2, "cadet", Vector2i(5, 0))
+	r2.stack(c)["troops"] = 16
+	for k in 3:
+		r2.place(r2.split(c), Vector2i(7 + k * 2, 0))
+	ok(r2.deployed().size() == 4 and (r2.sets().is_empty() or int(r2.sets()[0]["tier"]) == 0), "four halves of one Cadet are not a Cadets 4-set")
+	var tot := 0.0
+	for sid in r2.resolve()["stacks"]:
+		tot += float(r2.resolve()["stacks"][sid]["atk"]) * int(r2.resolve()["stacks"][sid]["troops"])
+	var r3 := _blank()
+	var c3 := _put(r3, "cadet", Vector2i(5, 0))
+	r3.stack(c3)["troops"] = 16
+	ok(is_equal_approx(tot, float(r3.resolve()["stacks"][c3]["atk"]) * 16), "splitting a stack gives no more total Attack")
+	# economy: a Tax Collector split four ways still pays 2; another rarity of it doesn't add either
+	var re := _blank()
+	var tc := _put(re, "tax_collector", Vector2i(5, 3))
+	re.stack(tc)["troops"] = 8
+	var pay1 := int(re.income()["cards"])
+	for k in 3:
+		re.place(re.split(tc), Vector2i(7 + k * 2, 3))
+	ok(pay1 == 2 and int(re.income()["cards"]) == 2, "a split Tax Collector pays 2, not 8 (%d)" % int(re.income()["cards"]))
+	_put(re, "tax_collector", Vector2i(2, 5), "rare")
+	ok(int(re.income()["cards"]) == 2 and re.income()["card_list"].size() == 1, "copies of an economy card don't stack")
+	var tr := _put(re, "royal_treasurer", Vector2i(12, 5))
+	re.stack(tr)["troops"] = 4
+	re.place(re.split(tr), Vector2i(14, 5))
+	re.gold = 200
+	ok(int(re.income()["interest_cap"]) == int(db.deck_rec["interest"]["cap"]) + 2, "a split Royal Treasurer raises the interest cap once")
+	# a split Recruiting Officer feeds its neighbour once
+	var rf := _blank()
+	var cf := _put(rf, "cadet", Vector2i(5, 0))
+	var of := _put(rf, "recruiting_officer", Vector2i(6, 0))
+	rf.stack(of)["troops"] = 8
+	rf.place(rf.split(of), Vector2i(4, 0))
+	rf.stack(cf)["troops"] = 100
+	rf.state = "combat"
+	rf.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	ok(int(rf.stack(cf)["troops"]) == 110, "a split Recruiting Officer feeds +10%%, not +20%% (%d)" % int(rf.stack(cf)["troops"]))
+	# distinct units still make sets, and a 5-unit style's top tier needs all five
+	ok(int(db.deck_rec["styles"]["cadets"]["tiers"][2]["n"]) == 5 and int(db.deck_rec["styles"]["dragons"]["tiers"][2]["n"]) == 6, "a style's top tier asks for at most as many units as it has")
+
+
+## The four set tiers that once did nothing in battle: Vikings fury, Dragons burn, Arcane chain and Beasts flank.
+func test_set_keywords() -> void:
+	var pairs := {"vikings": ["berserker", "shieldmaiden", "fury"], "dragons": ["whelp", "fire_drake", "burn"],
+		"beasts": ["wolf_pack", "boar_rider", "flank"]}
+	var kws := {}
+	for st in pairs:
+		var r := _blank()
+		var s1 := _put(r, pairs[st][0], Vector2i(2, 0))
+		_put(r, pairs[st][1], Vector2i(8, 0))
+		var R: Dictionary = r.resolve()["stacks"][s1]
+		kws[st] = DeckCards.sim_squad(db, r.stack(s1)["card"], 1.0, 1.0, R).get("kw", {})
+		ok((kws[st] as Dictionary).has(pairs[st][2]), "%s 2-set carries %s into the battle" % [st, pairs[st][2]])
+	var ra := _blank()
+	var a1 := _put(ra, "battle_monk", Vector2i(2, 0))
+	for k in 3:
+		_put(ra, ["spellblade", "fire_mage", "enchanter"][k], Vector2i(12 + k * 2, 6))
+	var RA: Dictionary = ra.resolve()["stacks"][a1]
+	kws["arcane"] = DeckCards.sim_squad(db, ra.stack(a1)["card"], 1.0, 1.0, RA).get("kw", {})
+	ok(int(kws["arcane"].get("chain_every", 0)) == 3, "Arcane 4-set carries chain into the battle")
+	var sq := {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 1000.0, "dmg": 5.0, "armor": 0.0, "speed": 0.0,
+		"cd": 1.0, "range": 14.0, "aoe": 0.0, "proj": "", "role": "melee"}
+	var mk := func(kw: Dictionary, n: int) -> BattleSim:
+		var blk := PackedByteArray()
+		blk.resize(60 * 60)
+		var sim := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 1)
+		var my := DeckCards.sim_squad(db, DeckCards.make(db, "recruit", "cadet_brawler", 0, "common"))
+		if not kw.is_empty():
+			my["kw"] = kw
+		my["n"] = n
+		sim.setup_army({"squads": [my], "doctrine": {}, "mods": {}, "faction": "militia", "ability": "levy"}, Vector2(400, 500), {})
+		sim.line_mode = true
+		return sim
+	# fury: the more of the squad has fallen, the harder the rest hit
+	var sf: BattleSim = mk.call(kws["vikings"], 4)
+	var foe := sf.spawn_deck_enemy(sq, Vector2(400, 300))
+	var m0: float = sf._dmg_mult(1, foe)
+	sf.damage(2, 99999.0, -1, false)
+	sf.damage(3, 99999.0, -1, false)
+	var m1: float = sf._dmg_mult(1, foe)
+	ok(m1 > m0 + 0.4, "Vikings fury: with half the squad down they hit harder (x%.2f -> x%.2f)" % [m0, m1])
+	# burn: a hit sets the foe alight, and it keeps losing health after the blow
+	var sb: BattleSim = mk.call(kws["dragons"], 1)
+	var fb := sb.spawn_deck_enemy(sq, Vector2(400, 300))
+	sb.damage(fb, 30.0, 1, false)
+	var hb: float = sb.hp[fb]
+	for k in 4:
+		sb._aura_tick(0.25)
+	ok(sb.burning.has(fb) and sb.hp[fb] < hb - 1.0, "Dragons burn: the foe burns on after the hit (%.1f -> %.1f)" % [hb, sb.hp[fb]])
+	var sn: BattleSim = mk.call({}, 1)
+	var fn := sn.spawn_deck_enemy(sq, Vector2(400, 300))
+	sn.damage(fn, 30.0, 1, false)
+	var hn: float = sn.hp[fn]
+	sn._aura_tick(1.0)
+	ok(is_equal_approx(sn.hp[fn], hn), "without the set nothing burns")
+	# chain: every third attack arcs to two foes beside the target
+	var sc: BattleSim = mk.call(kws["arcane"], 1)
+	var tg := sc.spawn_deck_enemy(sq, Vector2(400, 300))
+	var nb: Array = []
+	for k in 3:
+		nb.append(sc.spawn_deck_enemy(sq, Vector2(412 + k * 8, 300)))
+	sc._build_grid()
+	var h0: Array = nb.map(func(j): return sc.hp[j])
+	sc._melee(1, tg)
+	sc._melee(1, tg)
+	var mid_ok: bool = nb.all(func(j): return sc.hp[j] == h0[nb.find(j)])
+	sc._melee(1, tg)
+	var hit := 0
+	for k in 3:
+		if sc.hp[nb[k]] < h0[k]:
+			hit += 1
+	ok(mid_ok and hit == 2, "Arcane chain: the third attack arcs to two more foes (%d)" % hit)
+	# flank: side and rear hits land harder still
+	var res := []
+	for kw in [{}, kws["beasts"]]:
+		var sl: BattleSim = mk.call(kw, 1)
+		var d := sl.spawn_deck_enemy(sq, Vector2(300, 300))
+		var front := sl.spawn_deck_enemy(sq, Vector2(300, 330))
+		sl.target[d] = front
+		sl.pos[1] = Vector2(300, 270)  # our soldier behind it
+		var hd: float = sl.hp[d]
+		sl.damage(d, 10.0, 1, false)
+		res.append(hd - sl.hp[d])
+	ok(float(res[1]) > float(res[0]) * 1.25, "Beasts flank: a rear hit lands x1.3 harder (%.1f vs %.1f)" % [res[1], res[0]])
+
+
+## Era subtitles under army names, and the stage-72 leader's own card art.
+func test_subtitles_and_boss_art() -> void:
+	var W: Dictionary = db.campaign["waves"]
+	ok(str(W["72"].get("subtitle", "")) == "Wehrmacht, 1939–45", "stage 72 carries its era subtitle")
+	var n := 0
+	for w in W:
+		if str(W[w].get("subtitle", "")) != "":
+			n += 1
+	ok(n >= 80 and not W["95"].has("subtitle"), "most stages have an era subtitle; the far future has none (%d)" % n)
+	var r := DeckRun.new(db, 3)
+	ok(str(r.wave_def(72).get("subtitle", "")) == "Wehrmacht, 1939–45", "the wave carries the subtitle to the banner and boss card")
+	var ba := str(W["72"].get("boss_art", ""))
+	ok(ba != "" and ResourceLoader.exists(ba), "stage 72's leader has their own strip")
+	var lc := DeckCards.make(db, "commander", str(W["72"]["fid"]), 0, "legendary")
+	lc["skin"] = 72
+	ok(str(DeckCards.stats(db, lc)["sprite"]) == ba and DeckCards.title(db, lc) == "Adolf Hitler", "the stage-72 boss card wears that art")
+	test_boss_art_unique()
+
+
+## Every boss stage's leader art exists, and no two boss stages wear the same leader: the art a boss card shows is the
+## stage's own boss sprite, else its stage-leader strip (boss_art, tools/gen_leaders.py STAGE_LEADERS, keyed by army id),
+## else its source army's commander. SHARED_OK lists the stages allowed to share art with an earlier one (none today).
+const SHARED_OK := []
+
+
+func test_boss_art_unique() -> void:
+	var W: Dictionary = db.campaign["waves"]
+	var bosses: Dictionary = db.campaign["bosses"]
+	var seen := {}
+	var missing := []
+	var shared := []
+	var stages := bosses.keys()
+	stages.sort_custom(func(a, b): return int(a) < int(b))
+	for w in stages:
+		var c := DeckCards.make(db, "commander", str(W[w]["fid"]), 0, "legendary")
+		c["skin"] = int(w)
+		var sp := str(DeckCards.stats(db, c)["sprite"])
+		if not ResourceLoader.exists(sp):
+			missing.append("%s %s" % [w, sp])
+		if str(W[w].get("boss_art", "")) != "":
+			if sp != str(W[w]["boss_art"]) or DeckCards.title(db, c) != str(bosses[w]):
+				missing.append("%s: the card doesn't wear its boss_art as %s" % [w, bosses[w]])
+			if not ResourceLoader.exists(sp.replace(".png", "_n.png")):
+				missing.append("%s: no normal map" % w)
+		if seen.has(sp) and not SHARED_OK.has(int(w)):
+			shared.append("%s %s = %s %s" % [seen[sp], bosses[seen[sp]], w, bosses[w]])
+		seen[sp] = w
+	ok(stages.size() >= 40 and missing.is_empty(), "every boss stage's leader art exists (%d stages) %s" % [stages.size(), missing])
+	ok(shared.is_empty(), "no two boss stages share leader art: %s" % [shared])
+
+
+## The stage-72 flag rule: no flag, banner or pennant with a black or white emblem or band on red. Reads the faction
+## spec's banner fields (boss_banner, boss_banner2, boss_emblem, boss_emblem_color) and its PENNANT cloth (pennant,
+## pennant_band, pennant_emblem); on red cloth the band must not be black or white and the emblem must be absent or
+## not black or white. Returns the breaches (and a note when no cloth colour could be read at all).
+func _flag_rule(file: String, t: String) -> Array:
+	var V := {}
+	var rx := RegEx.create_from_string("\"(boss_banner2?|boss_emblem(?:_color)?|boss_trim|pennant(?:_band|_emblem)?)\"\\s*:\\s*(\"([^\"]*)\"|None|False)")
+	for m in rx.search_all(t):
+		V[m.get_string(1)] = m.get_string(3) if m.get_string(2).begins_with("\"") else ""
+	var bw := func(c: String) -> bool: return c == "black" or c == "white" or c.contains("white") or c.ends_with("_black")
+	var out: Array = []
+	var cloths := 0
+	for C in [["boss_banner", "boss_banner2", "boss_emblem", "boss_emblem_color"], ["pennant", "pennant_band", "pennant_emblem", ""]]:
+		var cloth := str(V.get(C[0], ""))
+		if cloth == "":
+			continue
+		cloths += 1
+		if not cloth.contains("red"):
+			continue
+		if bw.call(str(V.get(C[1], ""))):
+			out.append("%s: %s band %s on red" % [file, C[0], V[C[1]]])
+		var em := str(V.get(C[2], "diamond" if C[0] == "boss_banner" else ""))  # the kit's default banner emblem
+		var ec := str(V.get(C[3], V.get("boss_trim", ""))) if C[3] != "" else em
+		if em != "" and (bw.call(ec) or bw.call(em)):
+			out.append("%s: %s emblem %s (%s) on red" % [file, C[0], em, ec])
+	if cloths == 0:
+		out.append(file + ": no banner or pennant colours to check")
+	return out
+
+
+## More blood (v0.0.69): the setting defaults to Full; pools fed in one place merge and grow to a cap instead of piling
+## up; the blood bits recycle (pooled) and stay capped; an arterial jet throws bits over its life.
+func test_blood() -> void:
+	ok(StainLayer.blood_level() in ["full", "reduced", "off"] and StainLayer.BLOOD_LEVELS[0] == "full", "a Blood setting, Full by default")
+	var st := StainLayer.new()
+	for k in 40:
+		st.pool(Vector2(100, 100) + Vector2(k % 3, 0), 8.0, Color.RED)
+	ok(st.pools.size() == 1 and float(st.pools[0][2]) <= StainLayer.POOL_MAX, "deaths in one spot feed one growing pool (to a cap)")
+	for k in 200:
+		st.pool(Vector2(k * 50, 0), 8.0, Color.RED)
+	ok(st.pools.size() <= StainLayer.SPREADING and st.settled.size() <= StainLayer.SETTLED, "spreading and remembered pools stay capped")
+	for k in 100:
+		st.add(Vector2(k, k), 2.0, Color.RED)
+	ok(st.count == 100 and st.stains.size() <= 64, "stains are painted once, not kept")
+	st.free()
+	var fx := FxLayer.new()
+	var st2 := StainLayer.new()
+	fx.stains = st2
+	for k in 200:
+		fx.splash(Vector2(50, 50), Vector2(40, 50), [Color.RED], 20, 90.0)
+	ok(fx.alive_bits() <= FxLayer.MAX_BITS and fx.b_buf.size() == FxLayer.MAX_BITS * FxLayer.BIT_STRIDE,
+		"the flying bits stay capped in a fixed ring (%d of %d thrown)" % [fx.alive_bits(), fx.thrown])
+	for k in 120:
+		fx._process(0.05)
+	ok(fx.alive_bits() == 0 and fx.landed_n == FxLayer.MAX_BITS and st2.count == FxLayer.MAX_BITS,
+		"every bit still in the air lands as a stain (%d), the overwritten ones never do" % st2.count)
+	var p_land := fx.bit_pos(0, fx.b_buf[7])
+	ok(p_land.distance_to(Vector2(50, 50)) < 90.0, "a bit lands near its wound, thrown away from the blow")
+	fx.jet(Vector2(50, 50), Vector2.RIGHT, [Color.RED], 0.5, 60.0, 110.0)
+	fx._process(0.25)
+	ok(fx.alive_bits() > 4 and fx.jets.size() == 1, "an arterial jet pumps blood out over its life")
+	fx._process(0.3)
+	ok(fx.jets.is_empty(), "and stops")
+	fx.free()
+	st2.free()

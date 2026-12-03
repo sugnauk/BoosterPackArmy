@@ -154,6 +154,11 @@ var vignette: TextureRect
 # deaths and kills (v0.0.14): blood colours, stains, grief pulse, company tracking, the king's kill streak
 var blood_mine := Color(0.92, 0.75, 0.16)
 var blood_foe := Color(0.72, 0.08, 0.1)
+# v0.0.69 more blood: the setting's strength (1 Full, 0.45 Reduced, 0 Off) and each unit's blood kind (cache)
+const OIL_TYPES := ["b85_drone", "b85_mech", "b85_tank", "b85_hovertank", "b85_truck", "b67_tracked", "b67_wheeled",
+	"b67_plane", "b49_cannon", "b32_cannon", "b32_war_wagon"]
+var gore := 1.0
+var _bkind := {}
 var dust_col := Color(0.66, 0.6, 0.5)  # the dust a falling body kicks up (by region)
 var _gear_tex: Array = []  # helmet, sword, spear, shield: knocked off in a death
 var stains: StainLayer
@@ -233,6 +238,7 @@ func _ready() -> void:
 	gm.shader = load("res://shaders/ground3d.gdshader")
 	gm.set_shader_parameter("ground_tex", ground_vp.get_texture())
 	gm.set_shader_parameter("terrain_tex", terrain_vp.get_texture())
+	gm.set_shader_parameter("sim_u", U)
 	ground_mesh.material_override = gm
 	world3d.add_child(ground_mesh)
 	props3d = Node3D.new()
@@ -248,6 +254,8 @@ func _ready() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		sun.directional_shadow_max_distance = 60.0
 	sun.shadow_blur = 1.5
+	# only the props cast the sun's shadow (units have their contact blobs): a 2048 map is enough for them
+	RenderingServer.directional_shadow_atlas_set_size(2048, true)
 	world3d.add_child(sun)
 	fill = DirectionalLight3D.new()
 	fill.shadow_enabled = false
@@ -352,6 +360,7 @@ func _billboard(parent: Node3D, tex: Texture2D, p: Vector2, sc := 1.0, tint := C
 # ------------------------------------------------------------------ building
 ## Rebuild the map (if the board or lanes changed) and the army standing on its plots. Call after any planning change.
 func rebuild() -> void:
+	_arms_tex = null
 	map = DeckMap.build(db, run, run.seed * 31 + run.wave)
 	wave_info = run.next_wave()
 	var mk := "%s|%d" % [map.key(), _stage()]  # the biome, the era and the enemy's colours follow the stage
@@ -877,7 +886,20 @@ func _build_sim() -> void:
 	stains.flat = FLAT
 	stains.z_index = 2
 	ground.add_child(stains)
+	stains.set_area(map.size_px())  # the ground keeps the battle's blood (painted once into its own texture)
 	fx.stains = stains
+	# the ground shader lays the blood and the king's marks on itself: the live layer redraws only when its own marks
+	# change (_ground_live)
+	stains.external = true
+	fx.king_external = true
+	# the flying blood: drawn in the 3D world, flown on the GPU (FxLayer.blood_mesh)
+	fx.ground_h = func(p: Vector2) -> float: return Terrain3D.ground_y(p.x / U, p.y / U)
+	fx.blood_mesh(world3d, U)
+	var gsm := ground_mesh.material_override as ShaderMaterial
+	gsm.set_shader_parameter("stain_tex", stains.texture())
+	gsm.set_shader_parameter("stain_on", true)
+	gore = {"full": 1.0, "reduced": 0.45, "off": 0.0}[blood_level()]
+	_bkind.clear()
 	# [abilities hook] the enemy abilities' 3D effects (scripts/deck/ability_fx.gd), fed by the sim's casts and impacts
 	if has_meta("abil_fx") and is_instance_valid(get_meta("abil_fx")):
 		(get_meta("abil_fx") as Node).queue_free()
@@ -1179,6 +1201,10 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	sky_c = sky_c.lerp(tint, 0.15)
 	# a painted sky: dithered gradient, the sun's glow, pixel clouds (the horizon shows in the establishing shot)
 	var top_c := {"day": Color(0.3, 0.45, 0.74), "dusk": Color(0.3, 0.26, 0.45), "night": Color(0.04, 0.05, 0.12)}[tod] as Color
+	if _mood().has("sky"):  # the stage's mood (battlefields.json): a sky reddened by the fires' smoke
+		var am := float(_mood().get("amount", 0.3))
+		sky_c = sky_c.lerp(_mood_col("sky"), am)
+		top_c = top_c.lerp(_mood_col("sky").darkened(0.55), am * 0.7)
 	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = load("res://shaders/battle_sky.gdshader")
 	sky_mat.set_shader_parameter("top", top_c.lerp(tint, 0.1))
@@ -1329,7 +1355,7 @@ func start_battle() -> void:
 		var where := str(battlefield.get("title", ""))
 		var order := formation_title()
 		var sub := ("%s. " % where if where != "" else "") + ("%s. " % order if order != "" else "")
-		_banner("WAVE %d: %s" % [run.wave, army_nm.to_upper()], sub + "%s: %s" % [Fe["mech_name"], Fe["mech_desc"]])
+		_banner("WAVE %d: %s" % [run.wave, army_nm.to_upper()], sub + "%s: %s" % [Fe["mech_name"], Fe["mech_desc"]], str(wave_info.get("subtitle", "")))
 	else:
 		_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
 	hud.visible = true
@@ -1358,6 +1384,10 @@ func _spawn_boss() -> void:
 	if W.has("skin"):
 		card["skin"] = int(W["skin"])
 	var s := DeckCards.sim_squad(db, card, 1.0)
+	var BA := str(run.skin(_stage()).get("boss_art", ""))
+	if not card.has("skin") and BA != "" and ResourceLoader.exists(BA):
+		s["sprite"] = BA  # the stage's own leader (its card and sprite) until the stage's art arrives
+		s["size"] = UIKit.tex(BA).get_height()
 	Units3D.tag_squad(db, card, s, _stage())
 	s["hp"] = float(B["boss_hp"]) * float(W.get("boss_mult", 1.0))
 	s["dmg"] = float(B["boss_dmg"])
@@ -1396,6 +1426,44 @@ func _stage() -> int:
 func _process(delta: float) -> void:
 	if paused:
 		return
+	_process_field(delta)
+	_ground_live()
+
+
+## The ground's live layer (planning marks, rings, telegraphs, impacts) re-renders every frame while planning, and in
+## the fight only on frames those marks are there (and the one after, to clear them); the blood and the king's marks
+## are the ground shader's own (fed here).
+var _live_prev := true
+
+
+func _ground_live() -> void:
+	if ground_mesh == null or sim == null:
+		return
+	var gsm := ground_mesh.material_override as ShaderMaterial
+	if state != "battle":
+		ground_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_live_prev = true
+	else:
+		var live := fx != null and fx.has_flat()
+		ground_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if (live or _live_prev) else SubViewport.UPDATE_DISABLED
+		_live_prev = live
+	if fx == null or not fx.king_external:
+		gsm.set_shader_parameter("king_on", 0.0)
+		return
+	var on := sim.n > 0 and sim.alive[0] == 1
+	gsm.set_shader_parameter("king_on", 1.0 if on else 0.0)
+	if not on:
+		return
+	gsm.set_shader_parameter("king_pos", sim.pos[0])
+	gsm.set_shader_parameter("aura_r", fx.aura_r)
+	gsm.set_shader_parameter("aura_t", fx._ft)
+	gsm.set_shader_parameter("king_aim", fx.gen_aim.normalized() if fx.gen_aim.length_squared() > 0.0001 else Vector2.RIGHT)
+	gsm.set_shader_parameter("king_charge", fx.charge_ratio)
+	gsm.set_shader_parameter("king_swing", minf(1.0, fx.swing_t * 5.0) if fx.swing_t > 0.0 else 0.0)
+	gsm.set_shader_parameter("live_tint", Vector3(canvas_mod.color.r, canvas_mod.color.g, canvas_mod.color.b))
+
+
+func _process_field(delta: float) -> void:
 	if fixed_dt > 0.0:
 		delta = fixed_dt
 	var dt := minf(delta, 1.0 / 20.0)
@@ -1465,10 +1533,13 @@ func _process(delta: float) -> void:
 		_follow_cam(delta, true)
 		return
 	t += dt
+	var _p0 := Prof.t()
 	_tick_abilities(dt)
 	streak_t -= dt
 	grief = maxf(0.0, grief - dt * 1.1)
 	_death_fx()
+	Prof.add("field.fx_spawn", _p0)
+	_p0 = Prof.t()
 	fx.aura_r = sim.aura_r if not king_dead else 0.0
 	var inp := _auto_input() if autopilot else _gather_input()
 	gen.update(dt, inp)
@@ -1485,25 +1556,36 @@ func _process(delta: float) -> void:
 				shake = maxf(shake, 4.0)
 			"dodge":
 				Sound.sfx("whoosh", -8.0, 0.2)
+	Prof.add("field.general", _p0)
+	_p0 = Prof.t()
 	sim.step(dt)
 	_flow_t -= dt
 	if _flow_t <= 0.0:
 		_flow_t = 0.5
 		sim.update_flow(sim.pos[0], 24)
 	sim.leaks.clear()
+	Prof.add("sim.step", _p0)
+	_p0 = Prof.t()
 	_events()
+	Prof.add("field.fx_spawn", _p0)
+	_p0 = Prof.t()
 	render.gen_frame = gen.frame
 	fx.gen_aim = gen.aim
 	fx.charge_ratio = gen.charge_ratio()
 	fx.swing_t = gen.swing_t
 	_follow_cam(dt, true)
 	_atmos(dt)
+	Prof.add("field.camera_atmos", _p0)
 	top_layer.queue_redraw()
 	_perf_guard(delta)
+	_p0 = Prof.t()
 	_hud_t -= dt
 	if _hud_t <= 0.0:
-		_hud_t = 0.1
+		_hud_t = HUD_DT
 		_refresh_hud()
+	else:
+		_hud_bars()
+	Prof.add("hud.refresh", _p0)
 	# the end of the wave: last army standing
 	if sim.general_dead and not king_dead:
 		king_dead = true
@@ -1607,9 +1689,14 @@ func _events() -> void:
 					sounds += 1
 				elif int(ev["n"]) >= 12:
 					fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
+				_gore_hit(ev)
 			"bleed":
-				var bc: Color = blood_mine if int(ev["team"]) == 0 else blood_foe
-				fx.splash(ev["pos"], ev["from"], [bc, bc.darkened(0.3)], 3, 45.0)
+				_gore_spurt(int(ev.get("i", -1)), int(ev["team"]), ev["pos"], ev["from"], 9 if ev.get("boss", false) else 6, 60.0)
+				if ev.get("boss", false):
+					_gore_jet(int(ev.get("i", -1)), int(ev["team"]), ev["pos"], ev["from"], 0.25)
+			"crit":
+				var ci := int(ev.get("i", -1))
+				_gore_jet(ci, sim.team[ci] if ci >= 0 and ci < sim.n else 1, ev["pos"], ev.get("from", ev["pos"]), 0.4)
 			"boom":
 				fx.boom(ev["pos"], float(ev["r"]), int(ev["kind"]))
 				shake = maxf(shake, 2.0)
@@ -1655,8 +1742,8 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 	var i := int(ev.get("i", -1))
 	if i >= 0 and render:
 		render.set_fall(i, from)
-	fx.splash(p, from, [blood_mine, blood_mine.darkened(0.25), blood_mine.lightened(0.1)], 16, 70.0)
-	_pool_under(p, from, blood_mine, 6.0)
+	_gore_spurt(i, 0, p, from, 26, 80.0)
+	_pool_under(p, from, _blood_cols(i, 0)[0], 8.0)
 	fx.angel(p)
 	if loud:
 		Sound.sfx("hit", -10.0, 0.06, 0.85)
@@ -1684,8 +1771,11 @@ func _death_fx() -> void:
 		var s := clampf(float(L["s"]), 0.6, 2.5)
 		var mine: bool = L["mine"]
 		fx.puff(p, s, dust_col)
-		var bc := blood_mine if mine else blood_foe
-		fx.splash(p, p - (L["dir"] as Vector2) * 4.0, [bc, bc.darkened(0.3)], 5, 35.0)
+		var li := int(L.get("i", -1))
+		_gore_spurt(li, 0 if mine else 1, p, p - (L["dir"] as Vector2) * 4.0, 8, 40.0)
+		# the body's own pool, right under where it lies
+		if stains and gore > 0.0:
+			stains.pool(p, (5.0 + 3.0 * s) * gore_r(), _pool_col(_blood_cols(li, 0 if mine else 1)[0]))
 		if mine:
 			Sound.sfx("fall", -8.0, 0.08, 0.82)
 			shake = maxf(shake, 0.8)
@@ -1705,10 +1795,115 @@ func _death_fx() -> void:
 
 ## Blood spreading under a body, where it came to rest (knocked back from the blow).
 func _pool_under(p: Vector2, from: Vector2, col: Color, r: float) -> void:
-	if stains == null:
+	if stains == null or gore <= 0.0:
 		return
 	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.ZERO
-	stains.pool(p + d * 9.0, r * randf_range(0.9, 1.4), Color(col.r * 0.75, col.g * 0.55, col.b * 0.6).darkened(0.25))
+	stains.pool(p + d * 9.0, r * randf_range(0.9, 1.4) * gore_r(), _pool_col(col))
+
+
+## The stage's colour mood (battlefields.json "mood": sky, amount, fire, smoke, fires), {} for most stages.
+func _mood() -> Dictionary:
+	return battlefield.get("mood", {}) if battlefield.get("mood") is Dictionary else {}
+
+
+func _mood_col(key: String) -> Color:
+	var a: Array = _mood().get(key, [1, 1, 1])
+	return Color(float(a[0]), float(a[1]), float(a[2]))
+
+
+func _pool_col(col: Color) -> Color:
+	return Color(col.r * 0.75, col.g * 0.55, col.b * 0.6).darkened(0.25)
+
+
+# ------------------------------------------------------------------ blood (gore level, per-unit colour, the beats)
+## The player's Blood setting (StainLayer.blood_level: Camp > Settings).
+static func blood_level() -> String:
+	return StainLayer.blood_level()
+
+
+## Pool sizes by the setting (Reduced keeps them small, as they were before v0.0.69).
+func gore_r() -> float:
+	return 1.0 if gore >= 1.0 else 0.75
+
+
+## What a unit bleeds: "blood" (its side's colour), "oil" (machines, vehicles, drones), "dust" (the bony undead),
+## "ecto" (spirits) or "ichor" (the alien hive). From its model (Units3D type, role and army), its class name and
+## its flags; cached per model and class.
+func _blood_kind(i: int) -> String:
+	if i < 0 or i >= sim.n:
+		return "blood"
+	if sim.flags[i] & BattleSim.F_SPECTRAL:
+		return "ecto"
+	var mi: int = sim.model[i]
+	var key := "%d|%s" % [mi, sim.cls_name[i]]
+	if _bkind.has(key):
+		return _bkind[key]
+	var kind := "blood"
+	var cls := str(sim.cls_name[i]).to_lower()
+	for w in ["bone", "skelet", "wight", "grave", "husk", "mumm", "lich", "zombie"]:
+		if cls.contains(w):
+			kind = "dust"
+	if kind == "blood" and mi >= 0 and mi < sim.models.size():
+		var mk := str(sim.models[mi])
+		var M: Dictionary = (Units3D.index().get("units", {}) as Dictionary).get(mk, {})
+		var ty := str(M.get("type", ""))
+		var role := str(M.get("role", "")).to_lower()
+		if mk.begins_with("extraterrestrial_hive/") and not ty in OIL_TYPES and not role.contains("robot"):
+			kind = "ichor"
+		elif ty in OIL_TYPES or role.contains("robot") or role.contains("drone") or role.contains("self-replicating") \
+				or mk.begins_with("galactic_machine_empire/") or mk.begins_with("nanite_collective/"):
+			kind = "oil"
+	_bkind[key] = kind
+	return kind
+
+
+## Three colours for a unit's spatter: its main colour, a darker one and a highlight (oil sparks, dust motes).
+func _blood_cols(i: int, team: int) -> Array:
+	match _blood_kind(i):
+		"oil":
+			return [Color(0.13, 0.11, 0.09), Color(0.24, 0.2, 0.14), Color(1.0, 0.78, 0.3)]
+		"dust":
+			return [Color(0.8, 0.76, 0.64), Color(0.62, 0.58, 0.48), Color(0.92, 0.9, 0.82)]
+		"ecto":
+			return [Color(0.45, 0.95, 0.8), Color(0.25, 0.7, 0.6), Color(0.85, 1.0, 0.95)]
+		"ichor":
+			return [Color(0.46, 0.74, 0.12), Color(0.3, 0.5, 0.06), Color(0.75, 0.92, 0.3)]
+	var bc := blood_mine if team == 0 else blood_foe
+	return [bc, bc.darkened(0.3), bc.lightened(0.12)]
+
+
+## A spatter of n bits thrown away from the blow (n and the throw scale with the setting).
+func _gore_spurt(i: int, team: int, p: Vector2, from: Vector2, n: int, power: float) -> void:
+	if gore <= 0.0:
+		return
+	var k := int(ceil(n * gore))
+	if gore < 1.0:
+		k = int(ceil(k * 0.6))  # Reduced: about the old amounts
+	fx.splash(p, from, _blood_cols(i, team), k, power * (1.0 if gore >= 1.0 else 0.75))
+
+
+## An arterial burst: a pulsing jet thrown out of the wound, away from the blow (Full only; Reduced gets a spurt).
+func _gore_jet(i: int, team: int, p: Vector2, from: Vector2, dur: float) -> void:
+	if gore <= 0.0:
+		return
+	if gore < 1.0:
+		_gore_spurt(i, team, p, from, 8, 60.0)
+		return
+	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP.rotated(randf_range(-1.0, 1.0))
+	fx.jet(p + d * 2.0, d.rotated(randf_range(-0.35, 0.35)), _blood_cols(i, team), dur, 70.0, 120.0)
+
+
+## The blood of a hit event: heavy blows (25+), charges and blows on a boss spurt and burst; the rest spatter.
+func _gore_hit(ev: Dictionary) -> void:
+	if not ev.has("i") or ev.get("gen", false) and int(ev["n"]) < 6:
+		return
+	var i := int(ev["i"])
+	var tm := int(ev.get("team", 1))
+	var from: Vector2 = ev.get("from", ev["pos"])
+	var heavy := int(ev["n"]) >= 25 or bool(ev.get("charge", false))
+	_gore_spurt(i, tm, ev["pos"], from, 14 if heavy else 7, 85.0 if heavy else 60.0)
+	if heavy or bool(ev.get("boss", false)):
+		_gore_jet(i, tm, ev["pos"], from, 0.5 if heavy else 0.3)
 
 
 ## An enemy drops: flung away from the blow with a white flash, a splash of their blood, a skull and crossbones pops
@@ -1725,8 +1920,10 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 	var tint: Color = ev.get("tint", Color.WHITE)
 	var elite: bool = ev.get("elite", false)
 	var is_boss: bool = ev.get("boss", false)
-	fx.splash(p, from, [blood_foe, blood_foe.darkened(0.25), tint.darkened(0.15)], 34 if elite or is_boss else 18, 95.0)
-	_pool_under(p, from, blood_foe, 12.0 if is_boss else (8.0 if elite else 6.0))
+	_gore_spurt(i, 1, p, from, 70 if is_boss else (52 if elite else 30), 105.0)
+	if elite or is_boss or randf() < 0.3:
+		_gore_jet(i, 1, p, from, 0.9 if is_boss else 0.45)
+	_pool_under(p, from, _blood_cols(i, 1)[0], 18.0 if is_boss else (11.0 if elite else 8.0))
 	var src := int(ev.get("src", -1))
 	var ours := src == 0
 	if src > 0 and src < sim.n and sim.squad[src] >= 0 and squads.has(sim.squad[src]):
@@ -2000,7 +2197,7 @@ func _dress_field() -> void:
 	var fires: Array = []
 	for k in 3:
 		fires_big.append(rnd_in.call(rear))
-	for k in 3:
+	for k in 3 + int(_mood().get("fires", 0)):
 		fires.append(rnd_in.call(nml))
 	fires_big.append(camp.get_center() + Vector2(rng.randf_range(-60, 60), 10))
 	for f in fires_big:
@@ -2017,7 +2214,7 @@ func _dress_field() -> void:
 			if fire_lights.size() >= (6 if not Engine.has_meta("deck_3d_light") else 3):
 				break
 			var fl := OmniLight3D.new()
-			fl.light_color = Color(1.0, 0.6, 0.3)
+			fl.light_color = _mood_col("fire") if _mood().has("fire") else Color(1.0, 0.6, 0.3)
 			fl.omni_range = 8.0
 			fl.position = BattleCamera.to3d(f, 18.0)
 			fl.position.y += hill_h(fl.position.x, fl.position.z)
@@ -2075,6 +2272,12 @@ func _particles(fires: Array, nml: Rect2) -> void:
 	var hot := Gradient.new()
 	hot.set_color(0, Color(1, 0.9, 0.5, 1))
 	hot.set_color(1, Color(1, 0.3, 0.1, 0))
+	if _mood().has("smoke"):  # the stage's mood: smoke lit from below by the fires, embers running redder
+		var sc := _mood_col("smoke")
+		fade.set_color(0, Color(sc, 0.0))
+		fade.set_color(1, Color(sc.lerp(Color(0.4, 0.38, 0.36), 0.35), 0.6))
+		hot.set_color(0, Color(1, 0.6, 0.35, 1))
+		hot.set_color(1, Color(_mood_col("fire"), 0))
 	for f in fires:
 		var pos := BattleCamera.to3d(f[0])
 		pos.y = hill_h(pos.x, pos.z) + 0.8
@@ -2764,7 +2967,16 @@ func _guard_chip(f: Font, txt: String, name: String) -> void:
 		top_layer.draw_string(f, nr.position + Vector2(4.0, 7.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.96, 0.88))
 
 
+var _arms_tex: Texture2D  # the king's coat of arms on his banner (looked up once per rebuild)
+
+
 func _draw_top() -> void:
+	var _p0 := Prof.t()
+	_draw_top_i()
+	Prof.add("hud.draw_top", _p0)
+
+
+func _draw_top_i() -> void:
 	if sim == null:
 		return
 	var f := UIKit.font("bold", "base")
@@ -2824,10 +3036,11 @@ func _draw_top() -> void:
 	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:
 		var kp := gs(sim.pos[0])
-		var K := KingLook.ensure(db, Game.p["bpa"])
+		if _arms_tex == null:
+			_arms_tex = Heraldry.texture(db, KingLook.ensure(db, Game.p["bpa"])["arms"])  # (once per field: not cheap)
 		var bx := kp + Vector2(-9 * sim.face[0], -30)
 		top_layer.draw_line(bx + Vector2(0, 2), bx + Vector2(0, 28), Color(0.35, 0.25, 0.15), 1.0)
-		top_layer.draw_texture_rect(Heraldry.texture(db, K["arms"]), Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
+		top_layer.draw_texture_rect(_arms_tex, Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
 	# scouted, while planning: a plate over each enemy company (troops, full strength)
 	if state == "plan" and run.scouted:
 		for ci in enemy_comp_info:
@@ -2848,7 +3061,15 @@ func _draw_top() -> void:
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
 		var bx := sim.pos[boss].x
 		var y0 := sim.pos[boss].y
-		top_layer.draw_colored_polygon(PackedVector2Array([gs(Vector2(bx - 14, y0)), gs(Vector2(bx + 14, y0)), gs(Vector2(bx + 14, map.march_y)), gs(Vector2(bx - 14, map.march_y))]), Color(1, 0.1, 0.05, 0.08))
+		_safe_poly(top_layer, PackedVector2Array([gs(Vector2(bx - 14, y0)), gs(Vector2(bx + 14, y0)), gs(Vector2(bx + 14, map.march_y)), gs(Vector2(bx - 14, map.march_y))]), Color(1, 0.1, 0.05, 0.08))
+
+
+## Fill a polygon only when it is a real one. Points projected through the 3D camera (gs) fold over when one end lies
+## past the horizon or behind the camera (the boss lane when the camera swings, e.g. after the king falls), and a fold,
+## a zero-length arrow or repeated points make the renderer log "triangulation failed" every frame.
+static func _safe_poly(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
+	if pts.size() >= 3 and not Geometry2D.triangulate_polygon(pts).is_empty():
+		ci.draw_colored_polygon(pts, col)
 
 
 # ------------------------------------------------------------------ input (the king)
@@ -3285,60 +3506,121 @@ func _build_hud() -> void:
 	get_viewport().size_changed.connect(_place_abil_bar)
 
 
+## The battle HUD, HUD_DT apart (5 Hz): every count and the tug of war from one pass over the soldiers (troops per
+## soldier looked up by squad from a packed table), each label and chip set only when its text changes. The king's and
+## the boss's bars follow every frame (_hud_bars).
+const HUD_DT := 0.2
+var _sq_per := PackedFloat32Array()  # sim squad -> troops per soldier (-1: no company of yours)
+var _hud_txt := {}  # label key -> the text it shows
+
+
+func _hud_text(key: String, node: Control, text: String) -> void:
+	if _hud_txt.get(key, null) == text:
+		return
+	_hud_txt[key] = text
+	if node is Label:
+		(node as Label).text = text
+	else:
+		UIKit.chip_set(node as PanelContainer, text)
+
+
+func _hud_bars() -> void:
+	if sim == null:
+		return
+	var kh := maxf(0.0, sim.hp[0])
+	if king_bar.max_value != sim.mhp[0]:
+		king_bar.max_value = sim.mhp[0]
+	if king_bar.value != kh:
+		king_bar.value = kh
+	if boss >= 0 and boss_box.visible and boss_bar.value != sim.hp[boss]:
+		boss_bar.value = sim.hp[boss]
+
+
 func _refresh_hud() -> void:
 	if sim == null:
 		return
 	UIKit.use("battle")
-	king_bar.max_value = sim.mhp[0]
-	king_bar.value = maxf(0.0, sim.hp[0])
+	_hud_bars()
 	var ret := run.retinue_sid()
+	var si_r := -1
 	if ret >= 0:
-		var n := 0
-		var si_r := -1
 		for si in squads:
 			if int(squads[si]["sid"]) == ret:
 				si_r = si
-		for i in range(1, sim.n):
-			if sim.squad[i] == si_r and sim.alive[i] == 1 and sim.team[i] == 0:
-				n += 1
-		ret_lbl.text = "Retinue: %s  (%d)" % [squads[si_r]["name"] if si_r >= 0 else "?", int(round(n * float(squads[si_r]["per"]))) if si_r >= 0 else 0]
-	else:
-		ret_lbl.text = "No retinue: you lead alone"
+	# troops per soldier by squad (companies of yours only)
+	var nsq := 0
+	for si in squads:
+		nsq = maxi(nsq, int(si) + 1)
 	if guard_si >= 0:
-		var ga := guard_alive()
-		ret_lbl.text += "\nGuard: %s  (%d)" % [str(guard_def.get("name", "")), int(round(int(ga[0]) * guard_per))]
-	for c in ["rally", "charge", "hold", "retreat"]:
-		btn[c].visible = ret >= 0
-	wave_lbl.text = "WAVE %d" % run.wave if run.raid.is_empty() else "RAID"
-	var left := sim.monsters_alive()
-	var foes := int(round(left * enemy_per))
-	var ours := _army_troops()
-	UIKit.chip_set(foes_chip, str(foes))
-	UIKit.chip_set(camp_chip, str(ours))
-	# strength: health still standing, each unit weighted by the troops it stands for
+		nsq = maxi(nsq, guard_si + 1)
+	if _sq_per.size() != nsq:
+		_sq_per.resize(nsq)
+	_sq_per.fill(-1.0)
+	for si in squads:
+		_sq_per[int(si)] = float(squads[si]["per"])
+	# one pass: your troops, the retinue, the guard, the foes left, and each side's standing health
+	var ours_f := 0.0
+	var ret_n := 0
+	var g_alive := 0
+	var g_all := 0
+	var left := 0
 	var so := 0.0
 	var st := 0.0
-	for i in range(1, sim.n):
-		if sim.alive[i] == 1:
-			if sim.team[i] == 0:
-				var sq: Dictionary = squads.get(sim.squad[i], {})
-				so += maxf(0.0, sim.hp[i]) * float(sq.get("per", 1.0))
-			else:
-				st += maxf(0.0, sim.hp[i]) * enemy_per
+	var n := sim.n
+	if n > 0 and sim.alive[0] == 1 and sim.team[0] == 1:
+		left += 1
+	for i in range(1, n):
+		var tm := sim.team[i]
+		var sq := sim.squad[i]
+		if tm == 0 and sq == guard_si and guard_si >= 0:
+			g_all += 1
+		if sim.alive[i] == 0:
+			continue
+		if tm == 0:
+			var per := _sq_per[sq] if sq >= 0 and sq < nsq else -1.0
+			if per >= 0.0:
+				ours_f += per
+			so += maxf(0.0, sim.hp[i]) * (per if per >= 0.0 else 1.0)
+			if sq == si_r and si_r >= 0:
+				ret_n += 1
+			if sq == guard_si and guard_si >= 0:
+				g_alive += 1
+		else:
+			st += maxf(0.0, sim.hp[i]) * enemy_per
+			if tm == 1:
+				left += 1
+	var rt := "No retinue: you lead alone"
+	if ret >= 0:
+		rt = "Retinue: %s  (%d)" % [squads[si_r]["name"] if si_r >= 0 else "?", int(round(ret_n * float(squads[si_r]["per"]))) if si_r >= 0 else 0]
+	if guard_si >= 0:
+		rt += "\nGuard: %s  (%d)" % [str(guard_def.get("name", "")), int(round(g_alive * guard_per))]
+	_hud_text("ret", ret_lbl, rt)
+	for c in ["rally", "charge", "hold", "retreat"]:
+		btn[c].visible = ret >= 0
+	_hud_text("wave", wave_lbl, "WAVE %d" % run.wave if run.raid.is_empty() else "RAID")
+	var foes := int(round(left * enemy_per))
+	var ours := int(round(ours_f))
+	_hud_text("foes", foes_chip, str(foes))
+	_hud_text("camp", camp_chip, str(ours))
 	tug.ours = so
 	tug.theirs = st
 	tug.ours_n = ours
 	tug.theirs_n = foes
-	UIKit.chip_set(flank_chip, "Flank %d" % int(sim.flank_hits[0]))
-	flank_chip.visible = int(sim.flank_hits[0]) > 0
-	boss_box.visible = boss >= 0 and sim.alive[boss] == 1
-	if boss_box.visible:
-		boss_lbl.text = boss_name
+	var fh := int(sim.flank_hits[0])
+	_hud_text("flank", flank_chip, "Flank %d" % fh)
+	flank_chip.visible = fh > 0
+	var bv := boss >= 0 and sim.alive[boss] == 1
+	if boss_box.visible != bv:
+		boss_box.visible = bv
+	if bv:
+		_hud_text("boss", boss_lbl, boss_name)
 		boss_bar.max_value = sim.mhp[boss]
 		boss_bar.value = sim.hp[boss]
 	var hpf := sim.hp[0] / maxf(1.0, sim.mhp[0])
 	var gm := 0.25 if bool(Game.p["settings"].get("reduced_flashes", false)) else 0.6
-	vignette.modulate.a = maxf(clampf((0.45 - hpf) / 0.3, 0.0, 1.0), grief * gm)
+	var va := maxf(clampf((0.45 - hpf) / 0.3, 0.0, 1.0), grief * gm)
+	if vignette.modulate.a != va:
+		vignette.modulate.a = va
 	if stick:
 		stick.visible = touch_mode
 	for id in ["attack", "block", "dodge"]:
@@ -3401,6 +3683,8 @@ func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
 	nm.add_theme_font_override("font", UIKit.font("title"))
 	v.add_child(nm)
 	v.add_child(UIKit.label(str(wave_info.get("army_name", F["name"])), 15, UIKit.INK))
+	if str(wave_info.get("subtitle", "")) != "":
+		v.add_child(UIKit.label(str(wave_info["subtitle"]), 12, UIKit.DIM))
 	v.add_child(UIKit.label("%s: %s" % [F["mech_name"], F["mech_desc"]], 13, UIKit.DIM))
 	banner.get_parent().add_child(card)
 	var vs := get_viewport_rect().size
@@ -3414,7 +3698,7 @@ func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
 	tw.tween_callback(card.queue_free)
 
 
-func _banner(title: String, sub: String) -> void:
+func _banner(title: String, sub: String, era := "") -> void:
 	UIKit.use("battle")
 	UIKit.clear(banner)
 	var v := VBoxContainer.new()
@@ -3423,6 +3707,8 @@ func _banner(title: String, sub: String) -> void:
 	banner.add_child(v)
 	var rb := UIKit.banner(title, 28)
 	v.add_child(rb)
+	if era != "":
+		v.add_child(UIKit.label(era, 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))  # the army's era and years
 	var sl := UIKit.label(sub, 15, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sl.custom_minimum_size = Vector2(560, 0)
@@ -3689,16 +3975,6 @@ func _deploy_lines() -> void:
 		_spawn_boss()
 
 
-func _army_troops() -> int:
-	var n := 0.0
-	for si in squads:
-		var S: Dictionary = squads[si]
-		for i in range(1, sim.n):
-			if sim.team[i] == 0 and sim.squad[i] == si and sim.alive[i] == 1:
-				n += float(S["per"])
-	return int(round(n))
-
-
 func _arrow(pts: Array, col: Color, dashed := false, w := 2.0) -> void:
 	if pts.size() < 2:
 		return
@@ -3716,7 +3992,7 @@ func _arrow(pts: Array, col: Color, dashed := false, w := 2.0) -> void:
 	var e: Vector2 = g(pts[-1])
 	var d: Vector2 = (e - g(pts[-2])).normalized()
 	var hk := w / 2.0 + 1.0
-	plan_layer.draw_colored_polygon(PackedVector2Array([e + d * (4.0 + hk), e - d * (2.0 + hk) + d.orthogonal() * (3.0 + hk), e - d * (2.0 + hk) - d.orthogonal() * (3.0 + hk)]), col)
+	_safe_poly(plan_layer, PackedVector2Array([e + d * (4.0 + hk), e - d * (2.0 + hk) + d.orthogonal() * (3.0 + hk), e - d * (2.0 + hk) - d.orthogonal() * (3.0 + hk)]), col)
 
 
 ## Your companies' routes: straight at the enemy, or round the flank. Only the selected and the hovered company's (a

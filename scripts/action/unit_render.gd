@@ -97,6 +97,16 @@ var yaw := PackedFloat32Array()
 # what happened this frame, for the field's effects (it clears them): bodies hitting the ground, gear flung off
 var landed: Array = []  # {p, mine, s, dir}
 var flung: Array = []   # {p, mine, s, dir, i}
+## Static corpses (the 3D renderer): with `track` on, each corpse gets an "id" and is reported once in corpse_new when
+## it settles and its id in corpse_gone when it is dropped (the consumer clears both); collect() leaves out the corpses
+## of every model whose skip_model byte is 1 (that renderer draws them from its own static buffers).
+var track := false
+var corpse_new: Array = []
+var corpse_gone := PackedInt32Array()
+var skip_model := PackedByteArray()
+var _cid := 0
+var _expired := 0  # corpses past their life still in the list (dropped in batches)
+var _sweep_t := 0.0
 
 
 ## Where the killing blow came from (set by the field from the sim's death and kill events).
@@ -117,6 +127,9 @@ func clear_corpses() -> void:
 	falls.clear()
 	landed.clear()
 	flung.clear()
+	corpse_new.clear()
+	corpse_gone.clear()
+	_expired = 0
 
 
 func fall_time(i: int) -> float:
@@ -150,15 +163,20 @@ func _update_falls(delta: float) -> void:
 		if not F["landed"] and dt >= (M_LAND if mine else E_LAND):
 			F["landed"] = true
 			if not skip:
-				landed.append({"p": sim.pos[i] + _fall_offset(i, dt), "mine": mine, "s": sim.scl[i], "dir": F["dir"]})
+				landed.append({"p": sim.pos[i] + _fall_offset(i, dt), "mine": mine, "s": sim.scl[i], "dir": F["dir"], "i": i})
 		if not F["done"] and dt >= fall_time(i):
 			F["done"] = true
 			if skip:
 				continue
 			var col: Color = dead_col(sim.tint[i], mine)
 			var p := _fall_offset(i, 9.0) + sim.pos[i]
-			corpses.append({"k": sim.sheet[i], "p": p, "col": col, "face": sim.face[i], "s": sim.scl[i], "t": 0.0,
-				"life": 9999.0 if mine else 7.0, "m": _model(i), "dir": F["dir"], "yaw": yaw[i] if i < yaw.size() else 0.0})
+			_cid += 1
+			var cd := {"k": sim.sheet[i], "p": p, "col": col, "face": sim.face[i], "s": sim.scl[i], "t": 0.0, "born": _t,
+				"life": 9999.0 if mine else 7.0, "m": _model(i), "dir": F["dir"], "yaw": yaw[i] if i < yaw.size() else 0.0,
+				"id": _cid}
+			corpses.append(cd)
+			if track:
+				corpse_new.append(cd)
 			if corpses.size() > CORPSE_CAP:
 				# drop the oldest enemy body first, then the oldest of yours
 				var drop := 0
@@ -166,14 +184,37 @@ func _update_falls(delta: float) -> void:
 					if float(corpses[q]["life"]) < 9000.0:
 						drop = q
 						break
+				_gone(corpses[drop])
 				corpses.remove_at(drop)
 	if landed.size() > 64:
 		landed = landed.slice(landed.size() - 64)
 	if flung.size() > 64:
 		flung = flung.slice(flung.size() - 64)
-	for c in corpses:
-		c["t"] = float(c["t"]) + delta
-	corpses = corpses.filter(func(c): return float(c["t"]) < float(c["life"]))
+	# a body's age is worked out from when it settled (no per-frame write to every corpse); the expired are dropped in
+	# a batch a few times a second (until then the 3D renderer's static buffers have already faded them out)
+	_sweep_t -= delta
+	if _sweep_t <= 0.0 and not corpses.is_empty():
+		_sweep_t = 0.25
+		var keep: Array = []
+		var any := false
+		for c in corpses:
+			if _t - float(c["born"]) < float(c["life"]):
+				keep.append(c)
+			else:
+				any = true
+				_gone(c)
+		if any:
+			corpses = keep
+
+
+func _gone(c: Dictionary) -> void:
+	if track:
+		corpse_gone.append(int(c["id"]))
+
+
+## The corpse clock (seconds): a corpse settled at c["born"] on it.
+func now() -> float:
+	return _t
 
 
 ## How far the body has been carried from where it died, `dt` seconds in (sim space).
@@ -259,12 +300,20 @@ func collect(delta: float) -> Dictionary:
 	var w := 0
 	var counts := PackedInt32Array()
 	counts.resize(ns + 1)
+	var nsk := skip_model.size()
 	for c in corpses:
 		var k: int = c["k"]
 		if k >= ns:
 			continue
+		var cm: int = c.get("m", -1)
+		if cm >= 0 and cm < nsk and skip_model[cm] == 1:
+			continue
 		var cc: Color = c["col"]
-		var left := float(c["life"]) - float(c["t"])
+		var age := _t - float(c["born"])
+		c["t"] = age
+		var left := float(c["life"]) - age
+		if left <= 0.0:
+			continue
 		if left < 1.5:
 			cc.a *= left / 1.5
 		var cp: Vector2 = c["p"]

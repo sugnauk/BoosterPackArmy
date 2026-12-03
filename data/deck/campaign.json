@@ -843,7 +843,8 @@
     }
    ],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Middle Palaeolithic, c. 100,000\u201340,000 BC"
   },
   "2": {
    "army": "Bronze Age Tribe",
@@ -899,7 +900,8 @@
     }
    ],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Early Bronze Age, c. 3000\u20132000 BC"
   },
   "3": {
    "army": "Trojan Army",
@@ -962,7 +964,8 @@
     "front": "res://assets/gen/campaign/w003/boss_hector_front.png",
     "back": "res://assets/gen/campaign/w003/boss_hector_back.png"
    },
-   "pack": "boss_3"
+   "pack": "boss_3",
+   "subtitle": "Troy, c. 1200 BC"
   },
   "4": {
    "army": "Hittite Empire",
@@ -1018,7 +1021,8 @@
     }
    ],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Hatti, c. 1650\u20131180 BC"
   },
   "5": {
    "army": "Achaean Army",
@@ -1081,7 +1085,8 @@
     "front": "res://assets/gen/campaign/w005/boss_achilles_front.png",
     "back": "res://assets/gen/campaign/w005/boss_achilles_back.png"
    },
-   "pack": "boss_5"
+   "pack": "boss_5",
+   "subtitle": "Mycenaean Greece, c. 1200 BC"
   },
   "6": {
    "army": "Egyptian New Kingdom",
@@ -1137,7 +1142,8 @@
     }
    ],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "New Kingdom, 1550\u20131070 BC"
   },
   "7": {
    "army": "Eastern Zhou Warbands",
@@ -1200,7 +1206,8 @@
     "front": "res://assets/gen/campaign/w007/boss_sun_tzu_front.png",
     "back": "res://assets/gen/campaign/w007/boss_sun_tzu_back.png"
    },
-   "pack": "boss_7"
+   "pack": "boss_7",
+   "subtitle": "Spring and Autumn, 771\u2013476 BC"
   },
   "8": {
    "army": "Neo-Assyrian Empire",
@@ -1256,7 +1263,8 @@
     }
    ],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Assyria, 911\u2013609 BC"
   },
   "9": {
    "army": "Kingdom of Kush",
@@ -1312,7 +1320,8 @@
     }
    ],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Napata and Mero\u00eb, c. 780 BC\u2013AD 350"
   },
   "10": {
    "army": "Spartan Army",
@@ -1375,7 +1384,8 @@
     "front": "res://assets/gen/campaign/w010/boss_leonidas_front.png",
     "back": "res://assets/gen/campaign/w010/boss_leonidas_back.png"
    },
-   "pack": "boss_10"
+   "pack": "boss_10",
+   "subtitle": "Sparta, 480 BC"
   },
   "11": {
    "army": "Neo-Babylonian Empire",
@@ -1431,112 +1441,130 @@
     }
    ],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Babylon, 626\u2013539 BC"
   },
   "12": {
    "army": "Achaemenid Persian Empire",
    "fid": "persia",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Achaemenid Persia, 550\u2013330 BC"
   },
   "13": {
    "army": "Greek City-State Coalition",
    "fid": "persia",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Hellenic League, 481\u2013479 BC"
   },
   "14": {
    "army": "Macedonian Empire",
    "fid": "macedon",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Macedon, 336\u2013323 BC"
   },
   "15": {
    "army": "Qin Dynasty",
    "fid": "qin",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Qin, 221\u2013206 BC"
   },
   "16": {
    "army": "Mauryan Empire",
    "fid": "maurya",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Maurya, 322\u2013185 BC"
   },
   "17": {
    "army": "Seleucid Empire",
    "fid": "seleucid",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Seleucids, 312\u201363 BC"
   },
   "18": {
    "army": "Carthaginian Army",
    "fid": "carthage",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Second Punic War, 218\u2013201 BC"
   },
   "19": {
    "army": "Gallic Confederation",
    "fid": "gaul",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Gallic Wars, 58\u201350 BC"
   },
   "20": {
    "army": "Roman Republic",
    "fid": "rome",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Late Republic, 58\u201344 BC"
   },
   "21": {
    "army": "Han Dynasty",
    "fid": "han",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Han, 202 BC\u2013AD 220"
   },
   "22": {
    "army": "Numidian Kingdom",
    "fid": "han",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Numidia, 202\u201346 BC"
   },
   "23": {
    "army": "Ptolemaic Royal Guard",
    "fid": "han",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Ptolemaic court, 305\u201330 BC"
   },
   "24": {
    "army": "Ptolemaic Egypt",
    "fid": "han",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Ptolemaic Egypt, 51\u201330 BC",
+   "boss_art": "res://assets/gen/deck/boss_ptolemaic_egypt_cmd.png"
   },
   "25": {
    "army": "Northern Wei Army",
    "fid": "han",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Northern Wei, 386\u2013535",
+   "boss_art": "res://assets/gen/deck/boss_northern_wei_army_cmd.png"
   },
   "26": {
    "army": "Sasanian Frontier",
    "fid": "han",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Sasanian Persia, 224\u2013651"
   },
   "27": {
    "army": "Camelot",
@@ -1550,7 +1578,8 @@
    "fid": "goguryeo",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Goguryeo, 37 BC\u2013AD 668"
   },
   "29": {
    "army": "Knights Errant",
@@ -1564,427 +1593,509 @@
    "fid": "camelot",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "boss_art": "res://assets/gen/deck/boss_round_table_champions_cmd.png"
   },
   "31": {
    "army": "Eastern Roman Empire",
    "fid": "byzantium",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Byzantium, 6th\u201311th c."
   },
   "32": {
    "army": "Frankish Marches",
    "fid": "byzantium",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Frankish marches, 8th c."
   },
   "33": {
    "army": "Carolingian Empire",
    "fid": "byzantium",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Carolingians, 768\u2013814",
+   "boss_art": "res://assets/gen/deck/boss_carolingian_empire_cmd.png"
   },
   "34": {
    "army": "Viking Great Heathen Army",
    "fid": "viking",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Great Heathen Army, 865\u2013878"
   },
   "35": {
    "army": "Viking Kingsguard",
    "fid": "viking",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Viking Age, 9th c.",
+   "boss_art": "res://assets/gen/deck/boss_viking_kingsguard_cmd.png"
   },
   "36": {
    "army": "Norman Advance Guard",
    "fid": "viking",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Normans, 1066"
   },
   "37": {
    "army": "Norman Conquest",
    "fid": "viking",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Norman Conquest, 1066",
+   "boss_art": "res://assets/gen/deck/boss_norman_conquest_cmd.png"
   },
   "38": {
    "army": "Holy Roman Empire",
    "fid": "hre",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Holy Roman Empire, 12th c."
   },
   "39": {
    "army": "Knights Templar",
    "fid": "templar",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Templars, 1119\u20131312"
   },
   "40": {
    "army": "Crusader Army",
    "fid": "templar",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Third Crusade, 1189\u201392",
+   "boss_art": "res://assets/gen/deck/boss_crusader_army_cmd.png"
   },
   "41": {
    "army": "Ayyubid Sultanate",
    "fid": "ayyubid",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Ayyubids, 1171\u20131260"
   },
   "42": {
    "army": "Sherwood Outlaws",
    "fid": "ayyubid",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "boss_art": "res://assets/gen/deck/boss_sherwood_outlaws_cmd.png"
   },
   "43": {
    "army": "Mongol Vanguard",
    "fid": "ayyubid",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Mongol conquests, 13th c."
   },
   "44": {
    "army": "Mongol Empire",
    "fid": "mongol",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Mongol Empire, 1206\u201327"
   },
   "45": {
    "army": "English Medieval Army",
    "fid": "england",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Agincourt, 1415"
   },
   "46": {
    "army": "Hussite Army",
    "fid": "hussite",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Hussite Wars, 1419\u201334"
   },
   "47": {
    "army": "Inca Empire",
    "fid": "inca",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Inca, 1438\u20131533"
   },
   "48": {
    "army": "Tudor England",
    "fid": "inca",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Tudor England, 1509\u201347",
+   "boss_art": "res://assets/gen/deck/boss_tudor_england_cmd.png"
   },
   "49": {
    "army": "Aztec Empire",
    "fid": "aztec",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Aztecs, 1428\u20131521"
   },
   "50": {
    "army": "Spanish Conquistadors",
    "fid": "aztec",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Conquest of Mexico, 1519\u201321",
+   "boss_art": "res://assets/gen/deck/boss_spanish_conquistadors_cmd.png"
   },
   "51": {
    "army": "Ottoman Empire",
    "fid": "ottoman",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Ottomans, 16th c."
   },
   "52": {
    "army": "Elizabethan Fleet",
    "fid": "ottoman",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Armada year, 1588",
+   "boss_art": "res://assets/gen/deck/boss_elizabethan_fleet_cmd.png"
   },
   "53": {
    "army": "Oda Clan",
    "fid": "oda",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Sengoku, 1560\u201382"
   },
   "54": {
    "army": "Joseon Korea",
    "fid": "joseon",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Imjin War, 1592\u201398"
   },
   "55": {
    "army": "Tokugawa Clan",
    "fid": "tokugawa",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Sekigahara, 1600"
   },
   "56": {
    "army": "Caribbean Privateers",
    "fid": "tokugawa",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Buccaneers, 1650\u20131700"
   },
   "57": {
    "army": "Blackbeard's Fleet",
    "fid": "tokugawa",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Golden Age of Piracy, 1716\u201318",
+   "boss_art": "res://assets/gen/deck/boss_blackbeards_fleet_cmd.png"
   },
   "58": {
    "army": "Prussian Army",
    "fid": "prussia",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Frederick's Prussia, 1740\u201386"
   },
   "59": {
    "army": "Continental Army",
    "fid": "prussia",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "American Revolution, 1775\u201383",
+   "boss_art": "res://assets/gen/deck/boss_continental_army_cmd.png"
   },
   "60": {
    "army": "French Grande Arm\u00e9e",
    "fid": "grandearmee",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Grande Arm\u00e9e, 1805\u201315"
   },
   "61": {
    "army": "Russian Empire",
    "fid": "russia",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Russia, 1812"
   },
   "62": {
    "army": "French Naval Escort",
    "fid": "russia",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "French Navy, 1805"
   },
   "63": {
    "army": "Royal Navy",
    "fid": "russia",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Trafalgar, 1805",
+   "boss_art": "res://assets/gen/deck/boss_royal_navy_cmd.png"
   },
   "64": {
    "army": "British Army",
    "fid": "britain",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Peninsular War, 1808\u201314"
   },
   "65": {
    "army": "Anglo-Allied Army",
    "fid": "britain",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Waterloo, 1815"
   },
   "66": {
    "army": "Zulu Kingdom",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Zulu Kingdom, 1816\u201379"
   },
   "67": {
    "army": "Union Army",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "American Civil War, 1861\u201365"
   },
   "68": {
    "army": "Union High Command",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Civil War, 1861\u201365",
+   "boss_art": "res://assets/gen/deck/boss_union_high_command_cmd.png"
   },
   "69": {
    "army": "Western Front Trenches",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Western Front, 1914\u201318"
   },
   "70": {
    "army": "Imperial Flying Corps",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Air war, 1916\u201318",
+   "boss_art": "res://assets/gen/deck/boss_imperial_flying_corps_cmd.png"
   },
   "71": {
    "army": "Interwar Armoured Corps",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Interwar, 1919\u201339"
   },
   "72": {
    "army": "German Wehrmacht",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Wehrmacht, 1939\u201345",
+   "boss_art": "res://assets/gen/deck/boss_german_wehrmacht_cmd.png"
   },
   "73": {
    "army": "British Expeditionary Force",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "BEF, 1939\u201340"
   },
   "74": {
    "army": "RAF Air Defence",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Battle of Britain, 1940"
   },
   "75": {
    "army": "British Wartime Command",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Britain at war, 1940\u201345",
+   "boss_art": "res://assets/gen/deck/boss_british_wartime_command_cmd.png"
   },
   "76": {
    "army": "Eastern Front Assault",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Eastern Front, 1941\u201345"
   },
   "77": {
    "army": "Soviet Red Army",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Red Army, 1941\u201345",
+   "boss_art": "res://assets/gen/deck/boss_soviet_red_army_cmd.png"
   },
   "78": {
    "army": "Allied Landing Forces",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "D-Day, 1944"
   },
   "79": {
    "army": "Allied Supreme Headquarters",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "SHAEF, 1944\u201345",
+   "boss_art": "res://assets/gen/deck/boss_allied_supreme_headquarters_cmd.png"
   },
   "80": {
    "army": "Chinese Revolutionary Army",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Chinese Civil War, 1945\u201349",
+   "boss_art": "res://assets/gen/deck/boss_chinese_revolutionary_army_cmd.png"
   },
   "81": {
    "army": "Korean Border Forces",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Korea, 1948\u201350"
   },
   "82": {
    "army": "North Korean Armoured Corps",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Korean War, 1950"
   },
   "83": {
    "army": "Korean People's Army",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Korean War, 1950\u201353",
+   "boss_art": "res://assets/gen/deck/boss_korean_peoples_army_cmd.png"
   },
   "84": {
    "army": "Cuban Revolutionary Front",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Sierra Maestra, 1956\u201358"
   },
   "85": {
    "army": "Cuban Revolutionary Army",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Cuban Revolution, 1953\u201359",
+   "boss_art": "res://assets/gen/deck/boss_cuban_revolutionary_army_cmd.png"
   },
   "86": {
    "army": "Viet Minh Forces",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Indochina War, 1946\u201354"
   },
   "87": {
    "army": "Vietnamese Jungle Army",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Vietnam War, 1955\u201375"
   },
   "88": {
    "army": "North Vietnamese Command",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Vietnam War, 1965\u201375",
+   "boss_art": "res://assets/gen/deck/boss_north_vietnamese_command_cmd.png"
   },
   "89": {
    "army": "Iraqi Republican Guard",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Gulf War, 1990\u201391"
   },
   "90": {
    "army": "Iraqi High Command",
    "fid": "zulu",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "subtitle": "Gulf War, 1991",
+   "boss_art": "res://assets/gen/deck/boss_iraqi_high_command_cmd.png"
   },
   "91": {
    "army": "Cybernetic Legion",

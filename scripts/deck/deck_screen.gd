@@ -119,8 +119,8 @@ func _ready() -> void:
 	_fit_camera()
 	_refresh()
 	Sound.music("music_plan")
-	if not run.pending.is_empty():
-		_open_pack_flow()
+	if run.has_auto_pack():
+		_open_pack_flow(true)
 
 
 # ------------------------------------------------------------------ geometry
@@ -414,7 +414,7 @@ func _build_drawer() -> void:
 	ssec.add_child(UIKit.divider())
 	army_lbl = _rich(fs - 1, inner)
 	ssec.add_child(army_lbl)
-	ssec.add_child(_hint("Field 2, 4 or 6 companies of one style for its set bonus. Unspent cash earns interest.", inner))
+	ssec.add_child(_hint("Field 2, 4 or 5+ different units of one style for its set bonus (copies count once). Unspent cash earns interest.", inner))
 	# ---- Camp
 	var usec := VBoxContainer.new()
 	usec.add_theme_constant_override("separation", 6)
@@ -740,6 +740,8 @@ func _refresh() -> void:
 	if not SK.is_empty():
 		var U4: Array = SK["units"]
 		cmd_path = str((SK["boss"] as Dictionary)["sprite"]) if (W["boss"] != "" and SK.get("boss") != null) else str(U4[mini(4, U4.size() - 1)]["sprite"])
+	elif W["boss"] != "" and str(run.skin(run.wave).get("boss_art", "")) != "":
+		cmd_path = str(run.skin(run.wave)["boss_art"])  # the stage leader's own strip (tools/gen_leaders.py)
 	if ResourceLoader.exists(cmd_path):
 		var ct: Texture2D = UIKit.tex(cmd_path)
 		var at := AtlasTexture.new()
@@ -1850,10 +1852,11 @@ func _open_globe(after_win: bool) -> void:
 
 
 # ------------------------------------------------------------------ boosters
-func _open_pack_flow() -> void:
+## Open a waiting booster. auto = only the ones the game hands you (bought boosters wait for the Boosters button).
+func _open_pack_flow(auto := false) -> void:
 	if run.pending.is_empty() or run.state != "plan" or overlay != null:
 		return
-	_reveal(run.open_pack())
+	_reveal(run.open_pack({"auto": auto}))
 
 
 # ------------------------------------------------------------------ the shop: boosters only
@@ -1862,7 +1865,9 @@ func _open_shop() -> void:
 		return
 	var v := _overlay_panel("WAR CAMP SHOP", 940.0)
 	var inc := run.income()
-	v.add_child(UIKit.label("Cash $%d. Boosters only: pick the kind you need; buying spends all your cash on it. Next wave pays about $%d (interest %d of %d)." % [run.gold, int(inc["total"]),
+	var waiting := run.bought_count()
+	v.add_child(UIKit.label("Cash $%d. Each buy is one booster; it waits unopened until you open it.%s Next wave pays about $%d (interest %d of %d)." % [run.gold,
+		(" %d bought booster%s waiting." % [waiting, "" if waiting == 1 else "s"]) if waiting > 0 else "", int(inc["total"]),
 		int(inc["interest"]), int(inc["interest_cap"])], 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1873,15 +1878,13 @@ func _open_shop() -> void:
 		var e: Dictionary = run.shop[i]
 		var idx := i
 		var c := e.duplicate()
-		var n := run.buy_count(i)
-		var price_txt := "SOLD"
-		if not bool(e["sold"]):
-			price_txt = "Buy x%d ($%d)" % [n, n * int(e["price"])] if n > 0 else "$%d each: can't afford" % int(e["price"])
+		var can := run.gold >= int(e["price"])
+		var price_txt := ("Buy 1 ($%d)" % int(e["price"])) if can else "$%d: can't afford" % int(e["price"])
 		c["desc"] = "%s\n%s" % [e["desc"], price_txt]
 		var tile := _pack_tile(c, tile_w, func(): _buy(idx))
 		tile.name = "Buy%d" % i
-		tile.tooltip_text = "Spends all your cash: $%d each" % int(e["price"])
-		tile.disabled = n <= 0
+		tile.tooltip_text = "Buys one booster for $%d. Open it whenever you like." % int(e["price"])
+		tile.disabled = not can
 		if tile.disabled:
 			tile.modulate = Color(1, 1, 1, 0.5)
 		row.add_child(tile)
@@ -1899,15 +1902,12 @@ func _open_shop() -> void:
 	brow.add_child(cb)
 
 
-## Buy shop booster i: as many as the cash covers. They all queue and open one after another.
+## Buy one of shop booster i. It waits with your other boosters; the shop stays open so you can buy more.
 func _buy(i: int) -> void:
-	if run.buy_all(i) > 0:
+	if run.buy(i):
 		Sound.sfx("coin")
-		shop_after = true
-		_close_overlay()
 		_refresh()
-		# open the new booster straight away (after any older ones still waiting)
-		_open_pack_flow()
+		_open_shop()
 
 
 func _leave_shop() -> void:
@@ -1917,7 +1917,7 @@ func _leave_shop() -> void:
 	if run.pending_camp:
 		_open_camp()
 	else:
-		_open_pack_flow()
+		_open_pack_flow(true)
 
 
 func _scout() -> void:
@@ -1979,7 +1979,7 @@ func _camp(kind: String, opt: String = "") -> void:
 	Sound.sfx("stamp")
 	_changed()
 	_toast(msg)
-	_open_pack_flow()
+	_open_pack_flow(true)
 
 
 ## The camp panel: where the settlement is, the army (the village doesn't limit its size) and the haul so far.
@@ -2028,7 +2028,7 @@ func _army_text() -> String:
 		var col := "#" + UIKit.hex("GOLD" if int(S["tier"]) > 0 else "DIM")
 		t += "[color=%s][b]%s[/b] %d%s[/color]\n" % [col, S["name"], int(S["n"]), nxt]
 	if t == "":
-		t = "[color=#%s]Field 2, 4 or 6 stacks of one style for its set bonus.[/color]\n" % UIKit.hex("DIM")
+		t = "[color=#%s]Field 2, 4 or 5+ different units of one style for its set bonus (copies count once).[/color]\n" % UIKit.hex("DIM")
 	var inc := run.income()
 	t += "Cash next wave: [b]+$%d[/b] ($%d" % [int(inc["total"]), int(inc["base"])]
 	if int(inc["boss"]) > 0:
@@ -2123,8 +2123,8 @@ func _pack_done(picks: Array) -> void:
 	Sound.sfx("stamp")
 	_close_overlay()
 	_changed()
-	if not run.pending.is_empty():
-		_open_pack_flow()
+	if run.has_auto_pack():
+		_open_pack_flow(true)
 	else:
 		pack_seq_total = 0
 		if shop_after:
