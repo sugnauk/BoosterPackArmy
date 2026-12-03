@@ -22,6 +22,7 @@ func _init() -> void:
 	test_effects()
 	test_rewards()
 	test_era_rules()
+	test_battalions()
 	test_scale()
 	test_bots()
 	test_campaign()
@@ -361,6 +362,48 @@ func test_era_rules() -> void:
 	var res := mg.migrate()
 	ok(int(res["mapped"]) == 1 and int(res["refunded"]) == 1 and mg.gold > g0 and mg.stacks.size() == 1, "migration maps an old recruit and refunds a cut card (%s)" % str(res))
 	ok(str(mg.stack(a1)["card"]["id"]) == str(db.deck_rec["aliases"]["militia_archer"]), "the old recruit becomes its new troop")
+
+
+func test_battalions() -> void:
+	var r := DeckRun.new(db, 31)
+	ok(r.battalions.is_empty() and r.battalion_slots() == 3, "a run starts with no battalions and three battalion slots")
+	r.sync_battalions()
+	ok(r.battalions.size() == r.deployed().size() and r.battalions.all(func(b): return r.battalion_sids(int(b["id"])).size() == 1),
+		"today's deployed stacks become one-card battalions")
+	r.battalions.clear()
+	r.stacks.clear()
+	var sp := r.add_card(DeckCards.make(db, "recruit", "spear_band", 0, "common"))
+	var sl := r.add_card(DeckCards.make(db, "recruit", "slingers", 0, "common"))
+	var cl := r.add_card(DeckCards.make(db, "recruit", "club_band", 0, "common"))
+	var dr := r.add_card(DeckCards.make(db, "recruit", "temple_drummers", 0, "common"))
+	var b1 := r.new_battalion("Vanguard")
+	ok(r.assign(b1, "front", sp) and r.assign(b1, "front", cl) and not r.assign(b1, "front", sl), "the Front holds two cards")
+	ok(r.assign(b1, "second", sl) and not r.assign(b1, "support", sl) and r.assign(b1, "support", dr), "the Support slot takes support troops only")
+	ok(r.battalion_of(sl) == b1 and r.battalion_sids(b1) == [sp, cl, sl, dr], "a battalion lists its cards Front first")
+	var slow := INF
+	for sid in [sp, cl, sl, dr]:
+		slow = minf(slow, float(DeckCards.sim_squad(db, r.stack(sid)["card"])["speed"]))
+	ok(r.battalion_speed(b1) == slow and r.battalion_cost(b1) == 4, "it moves at its slowest card's speed and costs the sum of its cards")
+	var b2 := r.new_battalion()
+	r.new_battalion()
+	ok(r.new_battalion() == -1, "no more battalions than slots")
+	ok(r.assign(b2, "front", cl) and r.battalion_of(cl) == b2 and not r.battalion_sids(b1).has(cl), "moving a card takes it out of its old battalion")
+	ok(r.set_route(b1, [[3, 4], Vector2i(8, 2), [12.5, 6]]) and not r.set_route(b1, [[1, 1], [2, 2], [3, 3], [4, 4]]), "a route has up to three waypoints")
+	ok(r.set_trigger(b1, "after", 40) and int(r.battalion(b1)["trigger"]["v"]) == 20 and r.set_trigger(b2, "engages", b1) and not r.set_trigger(b2, "engages", b2)
+		and not r.set_trigger(b1, "sometime"), "triggers: after N seconds (1-20), when another battalion engages, ...")
+	ok(r.set_end(b1, "pursue") and not r.set_end(b1, "dance"), "an end behaviour from the list")
+	var saved: Variant = JSON.parse_string(JSON.stringify(r.battalions_to_save()))
+	var r2 := DeckRun.new(db, 31)
+	r2.stacks = r.stacks.duplicate(true)
+	r2.board = r.board
+	r2.battalions_from_save(saved)
+	ok(JSON.stringify(r2.battalions_to_save()["list"]) == JSON.stringify(r.battalions_to_save()["list"]) and r2.next_bid == r.next_bid, "battalions survive a save and load")
+	r.sell(sp)
+	r.sync_battalions()
+	ok(r.battalion_of(sp) == -1 and r.battalion_sids(b1) == [sl, dr], "a sold card leaves its battalion")
+	var r3 := DeckRun.new(db, 32)
+	r3.battalions_from_save(null)
+	ok(r3.battalions.size() == r3.deployed().size() and r3.battalions.size() > 0, "an older run without battalions loads as one-card battalions")
 
 
 func test_rewards() -> void:
