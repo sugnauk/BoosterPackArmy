@@ -8,6 +8,7 @@ Every face takes one palette colour (kit.PALETTE + PALETTE_EXTRA below, all name
 - prop_tint* (pure greys): recoloured in the game per instance (banners and tents in the enemy army's colour, a
   plinth in its company's colour, grass and rocks in the region's colour). The grey is kept as the shade.
 - glow_* (the kit's): emissive; flames flicker in the game (shaders/prop3d.gdshader).
+- lamp_*: lit at dusk and night only (windows, lanterns, searchlights, neon panels); dark glass by day.
 Register a prop with @prop(name, group, ...) and a builder fn(k, rng) that adds geometry to a kit.Kit.
 """
 import math
@@ -54,6 +55,8 @@ PALETTE_EXTRA = {
     # the placement board
     "prop_socket": "#2e2822", "prop_marker": "#ece0bc", "prop_marker_shade": "#b9ab88",
     "prop_gold": "#f0c64a", "prop_gold_dark": "#a87a22", "prop_royal": "#3d2670", "prop_royal_dark": "#25174a",
+    # night lights (a third material: glowing at dusk and night only)
+    "lamp_warm": "#ffc768", "lamp_white": "#eef2ff", "lamp_red": "#ff5a3a", "lamp_cyan": "#5cefff",
 }
 TINT = ("prop_tint", "prop_tint_mid", "prop_tint_dark", "prop_tint_deep")
 
@@ -61,13 +64,15 @@ PROPS = {}  # name -> {"fn", "group", "sway", "shadow", "flat", "fit", "seed"}
 GROUPS = ["tree", "bush", "grass", "flower", "rock", "camp", "fire", "debris", "modern", "future", "decal", "board"]
 
 
-def prop(name, group, sway=0.0, shadow=True, flat=False, fit=False, seed=None):
+def prop(name, group, sway=0.0, shadow=True, flat=False, fit=False, seed=None, cloth=0.0, billow=0.0):
     """Register a prop builder. sway: wind sway (0 = none, 1 = grass); shadow: casts shadows in the game;
-    flat: lies on the ground (decals: no shadow, drawn first); fit: a 1x1 footprint the game stretches to a plot."""
+    flat: lies on the ground (decals: no shadow, drawn first); fit: a 1x1 footprint the game stretches to a plot;
+    cloth: its prop_tint* faces flap like a flag (flying +X from a pole at x = 0); billow: they breathe like canvas."""
     assert group in GROUPS, group
 
     def deco(fn):
         PROPS[name] = {"fn": fn, "group": group, "sway": sway, "shadow": shadow and not flat, "flat": flat, "fit": fit,
+                       "cloth": cloth, "billow": billow,
                        "seed": seed if seed is not None else sum(map(ord, name)) * 131}
         return fn
     return deco

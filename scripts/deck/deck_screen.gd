@@ -108,6 +108,8 @@ func _ready() -> void:
 	run = DeckRun.new(db, seed_)
 	run.acct = Supply.acct(db, Game.p["bpa"])  # the village banks this expedition's haul (it doesn't limit the army)
 	run.apply_origin(str(KingLook.ensure(db, Game.p["bpa"]).get("origin", "")))
+	if Game.p["bpa"].get("town") is Dictionary:
+		run.town_power = TownRules.power(Game.p)  # the Town's elite guard, the king's abilities and his small stat step
 	field = DeckField.new().setup(run)
 	add_child(field)
 	field.draw_hook = _draw_plan

@@ -47,6 +47,12 @@ var deeds := {}            # leadership deeds this expedition: logistics, tactic
 # ---- the conquest globe: the 100 stages are territories; within an age you choose which to march on next
 var conquered := {}        # stage -> true once won
 var at_stage := 0          # the territory the army last took (0: still at home)
+# ---- the Town's king power (TownRules.power): the elite guard beside the king, the king's abilities, his small stat
+# steps. Flat: it never scales with the stage. Empty: none (no town, or a test)
+var town_power := {}
+## A defence raid (TownRules.next_raid): a single wave of raid.stage's army with raid.troops soldiers, no boss. Empty for
+## a campaign run.
+var raid := {}
 ## The last stage of each age (I Ancient .. IX Far Future).
 const AGE_END := [12, 24, 35, 46, 57, 68, 79, 90, 100]
 
@@ -264,6 +270,9 @@ func wave_def(w: int) -> Dictionary:
 func next_wave() -> Dictionary:
 	var W: Dictionary = wave_def(wave).duplicate(true)
 	W["troops"] = int(round(int(W["troops"]) * next_mult))
+	if not raid.is_empty():
+		W["troops"] = int(raid["troops"])
+		W["boss"] = ""
 	var L := mini(lanes_for(wave), board.cols)
 	var lanes: Array = []
 	for k in L:
@@ -1033,6 +1042,24 @@ static func _army_tint(F: Dictionary) -> Array:
 
 # ------------------------------------------------------------------ combat
 ## The retinue, if it still exists and is deployed.
+## The Town's elite guard for this run ({} without a barracks): flat stats in card units, model keys.
+func guard() -> Dictionary:
+	return town_power.get("guard", {}) if town_power.get("guard") is Dictionary else {}
+
+
+## The king's equipped abilities (town.json ability defs).
+func king_abilities() -> Array:
+	return town_power.get("equipped", []) if town_power.get("equipped") is Array else []
+
+
+## Set up a defence raid: the run fights one wave, raid.stage's army with raid.troops soldiers.
+func setup_raid(r: Dictionary) -> void:
+	raid = r.duplicate(true)
+	wave = maxi(1, int(r.get("stage", 1)))
+	pending.clear()
+	pack = {}
+
+
 func retinue_sid() -> int:
 	if retinue >= 0 and not stack(retinue).is_empty() and board.tile_of(retinue) != Vector2i(-1, -1):
 		return retinue

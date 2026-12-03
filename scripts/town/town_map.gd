@@ -7,7 +7,7 @@ extends Node2D
 
 const RIM := 2          # tiles of wild land around the buildable land
 const SEA := 7          # tiles of water beyond the rim
-const MAX_WALKERS := 40
+const MAX_WALKERS := 70  # residents, heroes, the guard and the conquered folk; off-screen ones skip drawing
 const WALK_S := 0.9     # seconds per road tile
 const PEOPLE := ["villager", "elder", "trader", "bard", "refugee"]
 
@@ -31,6 +31,10 @@ var comp := {}             # road cell -> component id
 var homes_doors: Array = []
 var work_doors: Array = []
 var guard_doors: Array = []  # road cells by the barracks, where the guard patrols
+var hang_doors: Array = []   # road cells by the market, barracks and wonder, where conquered folk gather
+var folk_groups: Array = []  # {stage, size, spot, until, members, parade?, route?}
+var parade: Array = []       # stages whose folk march in from the edge at the next spawn
+var cull := true             # skip drawing walkers off screen
 var walkers: Array = []
 var pool: Array = []
 var ghost: Sprite2D
@@ -470,6 +474,7 @@ func _scan_roads() -> void:
 	homes_doors.clear()
 	guard_doors.clear()
 	work_doors.clear()
+	hang_doors.clear()
 	for bld in T(p)["buildings"]:
 		var type := str(bld["type"])
 		if type == "road" or bool(bld.get("damaged", false)):
@@ -484,6 +489,10 @@ func _scan_roads() -> void:
 			work_doors.append(doors)
 			if type == "barracks":
 				guard_doors.append_array(doors)
+			if type in ["market", "barracks", "wonder"]:
+				for dc in doors:
+					if not hang_doors.has(dc):
+						hang_doors.append(dc)
 	_walk_dirty = true
 
 
@@ -524,18 +533,19 @@ func _path(a: Vector2i, b: Vector2i) -> Array:
 	return path
 
 
-## How many walk: residents from the homes' population (about one in three, up to 40 with the heroes).
+## How many walk: residents from the homes' population (about one in three), up to 8 heroes, the guard patrol, and
+## the conquered armies' folk (TownRules.folk_count) in small groups; MAX_WALKERS in all, residents giving way.
 func _spawn_walkers() -> void:
 	_walk_dirty = false
 	for w in walkers:
 		(w["wrap"] as Node2D).visible = false
 		pool.append(w)
 	walkers.clear()
+	folk_groups.clear()
 	if homes_doors.is_empty() and work_doors.is_empty():
 		return
 	var heroes: Array = p["bpa"].get("heroes_v2", [])
 	var pop := int(TownRules.rates(p)["pop"])
-	var n_res := mini(MAX_WALKERS - mini(heroes.size(), 8), int(ceil(pop / 3.0)))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1234 + pop
 	var starts: Array = []
@@ -544,28 +554,146 @@ func _spawn_walkers() -> void:
 	if starts.is_empty():
 		for wd in work_doors:
 			starts.append_array(wd)
+	var n_hero := mini(heroes.size(), 8)
 	# the era's elite guard patrols the streets round the barracks (the chosen guard's army, as campaign sprites)
 	var gtex := _guard_tex()
 	var n_guard := mini(6, guard_doors.size() * 2) if gtex else 0
-	n_res = mini(n_res, MAX_WALKERS - mini(heroes.size(), 8) - n_guard)
-	for i in n_res + mini(heroes.size(), 8) + n_guard:
-		var guard := i >= n_res + mini(heroes.size(), 8)
+	var folk := _folk_plan(rng, mini(TownRules.folk_count(p), MAX_WALKERS - n_hero - n_guard))
+	var n_res := mini(int(ceil(pop / 3.0)), MAX_WALKERS - n_hero - n_guard - folk.size())
+	for i in n_res + n_hero + n_guard:
+		var guard := i >= n_res + n_hero
 		var hero: Dictionary = heroes[i - n_res] if i >= n_res and not guard else {}
 		var w: Dictionary = pool.pop_back() if not pool.is_empty() else _new_walker()
 		_dress(w, hero, i, gtex if guard else null)
 		w["guard"] = guard
 		var home: Vector2i = guard_doors[rng.randi() % guard_doors.size()] if guard else starts[rng.randi() % starts.size()]
-		w["home"] = home
-		w["cell"] = home
-		w["path"] = []
-		w["i"] = 0
-		w["t"] = 0.0
-		w["wait"] = rng.randf_range(0.0, 4.0)
-		w["lane"] = Vector2(rng.randf_range(-9, 9), rng.randf_range(-3, 3)).round()
-		w["key_cell"] = Vector2i(999999, 0)
-		(w["wrap"] as Node2D).visible = true
-		_place_walker(w, TownArt.iso(home.x, home.y))
+		_start_walker(w, home, rng)
 		walkers.append(w)
+	for f in folk:
+		var w: Dictionary = pool.pop_back() if not pool.is_empty() else _new_walker()
+		_dress_folk(w, f["key"], f["art"])
+		var g: Dictionary = f["group"]
+		w["group"] = g
+		w["slot"] = int(f["slot"])
+		_start_walker(w, g["spot"], rng)
+		w["lane"] = _ring(int(f["slot"]), int(g["size"]))
+		if g.get("parade", false):
+			w["path"] = (g["route"] as Array).duplicate()
+			w["cell"] = w["path"][0]
+			w["t"] = -0.75 * int(f["order"])
+			w["wait"] = 0.0
+			_place_walker(w, TownArt.iso(w["cell"].x, w["cell"].y))
+		g["members"].append(w)
+		walkers.append(w)
+	parade = []
+
+
+func _start_walker(w: Dictionary, home: Vector2i, rng: RandomNumberGenerator) -> void:
+	w["home"] = home
+	w["cell"] = home
+	w["path"] = []
+	w["i"] = 0
+	w["t"] = 0.0
+	w["wait"] = rng.randf_range(0.0, 4.0)
+	w["lane"] = Vector2(rng.randf_range(-9, 9), rng.randf_range(-3, 3)).round()
+	w["key_cell"] = Vector2i(999999, 0)
+	w["shown"] = true
+	(w["wrap"] as Node2D).visible = true
+	_place_walker(w, TownArt.iso(home.x, home.y))
+
+
+## A folk group's members stand in a small ring round their spot (an iso ellipse), so a group reads as a chat.
+static func _ring(slot: int, n: int) -> Vector2:
+	if n <= 1:
+		return Vector2.ZERO
+	var a := TAU * slot / n + 0.6
+	return Vector2(cos(a) * 11.0, sin(a) * 5.0).round()
+
+
+## The folk walkers: [{key, art, group, slot, order}], groups of 2 to 4 of one army (the newest arrivals first, as a
+## parade from the town's edge), the rest spread over every conquered army in turn.
+func _folk_plan(rng: RandomNumberGenerator, n: int) -> Array:
+	var out: Array = []
+	if n <= 0:
+		return out
+	var hang := hang_doors.duplicate()
+	if hang.is_empty():
+		for wd in work_doors:
+			hang.append_array(wd)
+	if hang.is_empty():
+		hang = roads.keys()
+	if hang.is_empty():
+		return out
+	var by: Dictionary = {}
+	var order: Array = []
+	for k in TownRules.folk_pool(p):
+		var art := TownArt.folk(k)
+		if art.is_empty():
+			continue
+		var s := int(TownRules.folk_unit(k).get("stage", 0))
+		if not by.has(s):
+			by[s] = []
+			order.append(s)
+		by[s].append([k, art])
+	if order.is_empty():
+		return out
+	var newcomers: Array = parade.filter(func(s): return by.has(int(s)))
+	order = newcomers + order.filter(func(s): return not newcomers.has(s))
+	var route0 := _parade_route()
+	var marched := 0
+	var r := 0
+	while out.size() < n:
+		var s: int = order[r % order.size()]
+		var size := mini(rng.randi_range(2, 4), n - out.size())
+		var free_spots: Array = hang.filter(func(c): return not _taken(c))
+		var spot: Vector2i = free_spots[rng.randi() % free_spots.size()] if not free_spots.is_empty() else hang[rng.randi() % hang.size()]
+		var g := {"stage": s, "size": size, "spot": spot, "until": rng.randf_range(10.0, 25.0), "members": []}
+		if r < order.size() and newcomers.has(s) and not route0.is_empty():
+			var to: Vector2i = route0[-1]
+			var best := 1 << 30
+			for c in hang:  # the gathering spot nearest the edge they come in by
+				var dd: int = absi(c.x - to.x) + absi(c.y - to.y)
+				if comp.get(c, -1) == comp.get(route0[-1], -2) and dd < best and dd > 2:
+					best = dd
+					g["spot"] = c
+			to = g["spot"]
+			var tail := _path(route0[-1], to)
+			if not tail.is_empty():
+				g["parade"] = true
+				g["spot"] = to
+				g["route"] = route0 + tail.slice(1)
+		for j in size:
+			var kv: Array = by[s][rng.randi() % (by[s] as Array).size()]
+			out.append({"key": kv[0], "art": kv[1], "group": g, "slot": j, "order": marched})
+			if g.get("parade", false):
+				marched += 1
+		folk_groups.append(g)
+		r += 1
+	return out
+
+
+## A parade's way in: from the wild rim straight onto the road cell nearest the land's front edge (bottom of the
+## screen), so new arrivals march in from outside the town.
+func _parade_route() -> Array:
+	var edge := Vector2i(-999999, 0)
+	for c in roads:
+		if c.x + c.y > edge.x + edge.y:
+			edge = c
+	if edge.x == -999999:
+		return []
+	var d := Vector2i(1, 0) if land.end.x - 1 - edge.x <= land.end.y - 1 - edge.y else Vector2i(0, 1)
+	var steps := (land.end.x - 1 - edge.x if d.x == 1 else land.end.y - 1 - edge.y) + RIM
+	var route: Array = []
+	for k in range(steps, 0, -1):
+		route.append(edge + d * k)
+	route.append(edge)
+	return route
+
+
+## Shows these armies (stages) marching in from the town's edge the next time the walkers are set out.
+func start_parade(stages: Array) -> void:
+	parade = stages.duplicate()
+	_walk_dirty = true
 
 
 func _new_walker() -> Dictionary:
@@ -609,6 +737,8 @@ func _dress(w: Dictionary, hero: Dictionary, i: int, guard_tex: Texture2D = null
 	var tex: Texture2D = guard_tex
 	w["hero"] = int(hero.get("id", -1)) if not hero.is_empty() else -1
 	w["name"] = hero_name(hero)
+	w.erase("folk")
+	w.erase("group")
 	if not hero.is_empty():
 		var path := str(DeckCards.stats(Data, hero["card"]).get("sprite", ""))
 		if ResourceLoader.exists(path):
@@ -617,16 +747,43 @@ func _dress(w: Dictionary, hero: Dictionary, i: int, guard_tex: Texture2D = null
 		tex = UIKit.tex("res://assets/gen/people/%s.png" % PEOPLE[i % PEOPLE.size()])
 	var fs := tex.get_height()
 	s.texture = tex
+	s.vframes = 1
 	s.hframes = maxi(1, tex.get_width() / fs)
 	s.frame = 0
 	s.offset = Vector2(0, -fs / 2.0 + 1)
 	s.scale = Vector2(2, 2) if fs <= 20 else Vector2.ONE
 	s.self_modulate = Color.WHITE
+	_set_tag(w, fs)
+
+
+## A conquered army's soldier: its folk sheet (rows SE and NE, columns idle and a four-frame walk), feet on the anchor.
+func _dress_folk(w: Dictionary, key: String, art: Dictionary) -> void:
+	var s: Sprite2D = w["spr"]
+	var fr: Vector2i = art["frame"]
+	w["hero"] = -1
+	w["guard"] = false
+	w["folk"] = key
+	w["name"] = TownRules.folk_tag(key)
+	w["cols"] = int(art["cols"])
+	s.texture = art["tex"]
+	s.hframes = int(art["cols"])
+	s.vframes = int(art["rows"])
+	s.frame = 0
+	s.offset = (Vector2(fr) / 2.0 - (art["anchor"] as Vector2)).round()
+	s.scale = Vector2(2, 2) if fr.y <= 20 else Vector2.ONE
+	s.self_modulate = Color.WHITE
+	_set_tag(w, int(art["anchor"].y))
+
+
+func _set_tag(w: Dictionary, h: int) -> void:
+	var s: Sprite2D = w["spr"]
 	var tag: Label = w["tag"]
 	tag.text = str(w["name"])
 	tag.visible = false
+	var wide := 120.0 if not w.has("folk") else 300.0
+	tag.size = Vector2(wide, 14)
 	tag.scale = Vector2.ONE / s.scale
-	tag.position = Vector2(-60.0 / s.scale.x, -fs - 14.0 / s.scale.x)
+	tag.position = Vector2(-wide / 2.0 / s.scale.x, -h - 14.0 / s.scale.x)
 
 
 func _place_walker(w: Dictionary, at: Vector2) -> void:
@@ -640,16 +797,34 @@ func _place_walker(w: Dictionary, at: Vector2) -> void:
 	(w["spr"] as Sprite2D).position = at + w["lane"] - Vector2(0, key)
 
 
+## The part of the map on screen (map-local), a little grown, for culling walkers that can't be seen.
+func _view_rect() -> Rect2:
+	var vp := get_viewport()
+	if vp == null or not cull:
+		return Rect2(-1e6, -1e6, 2e6, 2e6)
+	var inv := (vp.get_canvas_transform() * get_global_transform()).affine_inverse()
+	return (inv * vp.get_visible_rect()).grow(64.0)
+
+
 func _step_walkers(dt: float) -> void:
 	if _walk_dirty:
 		_spawn_walkers()
 	var anim := int(_t * 6.0)
+	var fanim := int(_t * 8.0)
+	var view := _view_rect()
+	for g in folk_groups:
+		if _t >= float(g["until"]) and not g.get("parade", false):
+			_regroup(g)
 	for w in walkers:
 		var s: Sprite2D = w["spr"]
 		var path: Array = w["path"]
+		var folk: bool = w.has("folk")
 		if path.size() < 2 or int(w["i"]) >= path.size() - 1:
 			w["wait"] = float(w["wait"]) - dt
-			s.frame = 0
+			if folk:
+				_folk_idle(w)
+			else:
+				s.frame = 0
 			if float(w["wait"]) <= 0.0:
 				_new_trip(w)
 			continue
@@ -662,6 +837,9 @@ func _step_walkers(dt: float) -> void:
 			w["cell"] = path[-1]
 			_place_walker(w, TownArt.iso(path[-1].x, path[-1].y))
 			w["wait"] = randf_range(2.0, 7.0)
+			if w.get("group", {}).get("parade", false):
+				w["group"]["parade"] = false
+				w["group"]["until"] = _t + randf_range(15.0, 25.0)
 			continue
 		var a: Vector2i = path[i]
 		var b: Vector2i = path[i + 1]
@@ -669,16 +847,78 @@ func _step_walkers(dt: float) -> void:
 		w["cell"] = a if f < 0.5 else b
 		var pa := TownArt.iso(a.x, a.y)
 		var pb := TownArt.iso(b.x, b.y)
-		_place_walker(w, pa.lerp(pb, f).round())
+		var at := pa.lerp(pb, f).round()
+		# off screen: keep walking, skip the drawing (and a parade's queue waits out of sight beyond the rim)
+		var shown := view.has_point(at) and (f >= -0.6 or i > 0)
+		if shown != bool(w.get("shown", true)):
+			w["shown"] = shown
+			(w["wrap"] as Node2D).visible = shown
+		if not shown:
+			continue
+		_place_walker(w, at)
 		s.flip_h = pb.x < pa.x
+		if folk:
+			var row := 0 if pb.y > pa.y else 1
+			s.frame = mini(row, s.vframes - 1) * s.hframes + (1 + (fanim + i) % 4 if s.hframes >= 5 else 0)
+			continue
 		var hf := s.hframes
 		s.frame = (2 + (anim + i) % 2) if hf >= 8 else ((anim + i) % 2 if hf >= 2 else 0)
+
+
+## A folk walker standing with its group: the idle frame, turned towards the others.
+func _folk_idle(w: Dictionary) -> void:
+	var s: Sprite2D = w["spr"]
+	if not bool(w.get("shown", true)):
+		w["shown"] = true
+		(w["wrap"] as Node2D).visible = true
+	var g: Dictionary = w.get("group", {})
+	var c := Vector2.ZERO
+	var n := 0
+	for m in g.get("members", []):
+		if m != w and (m["cell"] as Vector2i) == (w["cell"] as Vector2i):
+			c += (m["spr"] as Sprite2D).position
+			n += 1
+	if n > 0:
+		var d := c / n - s.position
+		s.flip_h = d.x < 0
+		s.frame = (0 if d.y >= 0 else mini(1, s.vframes - 1)) * s.hframes
+	else:
+		s.frame = (s.frame / s.hframes) * s.hframes
+
+
+func _taken(c: Vector2i) -> bool:
+	for o in folk_groups:
+		if o["spot"] == c:
+			return true
+	return false
+
+
+## A group moves on to another gathering spot (the market, the barracks or the wonder) after a while.
+func _regroup(g: Dictionary) -> void:
+	g["until"] = _t + randf_range(14.0, 28.0)
+	var from: Vector2i = g["spot"]
+	var options: Array = hang_doors.filter(func(c): return c != from and comp.get(c, -1) == comp.get(from, -2) and not _taken(c))
+	if options.is_empty():
+		return
+	g["spot"] = options[randi() % options.size()]
 
 
 ## Off to work, to the market or the wonder, or home again; along the roads only.
 func _new_trip(w: Dictionary) -> void:
 	var from: Vector2i = w["cell"]
 	var goals: Array = []
+	if w.has("folk"):
+		# conquered troops keep to their group: to its gathering spot, then a chat there
+		var spot: Vector2i = w["group"]["spot"]
+		w["i"] = 0
+		w["t"] = 0.0
+		if from == spot:
+			w["path"] = []
+			w["wait"] = randf_range(2.0, 5.0)
+			return
+		w["path"] = _path(from, spot)
+		w["wait"] = randf_range(1.0, 3.0)
+		return
 	if w.get("guard", false):
 		# a patrol: up and down the roads within a few tiles of the barracks
 		var hm: Vector2i = w["home"]
@@ -714,6 +954,8 @@ func walker_at(wp: Vector2) -> Dictionary:
 	var best := {}
 	var bd := 14.0
 	for w in walkers:
+		if not bool(w.get("shown", true)):
+			continue
 		var s: Sprite2D = w["spr"]
 		var at := s.global_position + Vector2(0, -14) - global_position
 		var d := at.distance_to(wp)

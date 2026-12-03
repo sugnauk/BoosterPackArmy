@@ -135,6 +135,11 @@ func _ready() -> void:
 	for t in tv.map.trees:
 		trees_up = trees_up and (t["wrap"] as Node2D).modulate.a == 1.0
 	check(not tv.map.trees.is_empty() and trees_up and tv.map.fading.is_empty(), "the new wilds' trees have risen with the land")
+	var troy_trees := true
+	for t in tv.map.trees:
+		troy_trees = troy_trees and ((t["wrap"] as Node2D).get_child(0) as Sprite2D).texture.resource_path.contains("/troy/nature/")
+	check(not TownArt.manifest().get("era_nature", {}).has("troy") or troy_trees, "and they are Troy's own trees (era_nature)")
+	check(tv.map.old_rim.is_empty(), "the old era's trees are all swapped")
 	# a barracks musters the era's guard, who patrol the streets
 	var bx := Vector2i(-3, 3)
 	TownRules.place(p, "road", -1, 3)
@@ -147,6 +152,61 @@ func _ready() -> void:
 	check((guards[0]["spr"] as Sprite2D).scale == Vector2.ONE if not guards.is_empty() else false, "in their army's soldier sprite")
 	var res := tv.map.walkers.filter(func(w): return not w.get("guard", false) and int(w["hero"]) < 0)
 	check(not res.is_empty() and (res[0]["spr"] as Sprite2D).scale == Vector2(2, 2), "residents are drawn at 2x to read at 1x zoom")
+
+	# conquered armies come to live in the town: a toast and a parade the first time, then groups by the market,
+	# barracks and wonder (the real folk art when it's there, else a stand-in sheet)
+	for st in [1, 2, 3]:
+		p["bpa"]["journal"]["stages"][str(st)] = 1
+	var real_ok := TownRules.folk_pool(p).any(func(k): return not TownArt.folk(k).is_empty())
+	if not real_ok:
+		_fake_folk()
+	T["folk_seen"] = []
+	var arrived := tv.check_arrivals()
+	check(not arrived.is_empty() and TownRules.folk_new(p).is_empty(), "newly conquered armies arrive (once): %s" % [arrived])
+	var toasted := false
+	for t in tv.toast_box.get_children():
+		toasted = toasted or str((t.get_child(0) as Label).text).begins_with("New arrivals")
+	check(toasted, "with a New arrivals toast")
+	await frames(2)
+	var folk := tv.map.walkers.filter(func(w): return w.has("folk"))
+	var res2 := tv.map.walkers.filter(func(w): return not w.has("folk") and not w.get("guard", false) and int(w["hero"]) < 0)
+	check(folk.size() == TownRules.folk_count(p) or folk.size() > 0 and tv.map.walkers.size() == TownMap.MAX_WALKERS,
+		"conquered troops walk the town (%d of them)" % folk.size())
+	check(not res2.is_empty(), "besides the residents (%d)" % res2.size())
+	var marching := folk.filter(func(w): return w["group"].get("parade", false) and not tv.map.land.has_point(w["path"][0]))
+	check(not marching.is_empty(), "the newcomers march in from beyond the town's edge")
+	var groups_ok := true
+	for g in tv.map.folk_groups:
+		var army := {}
+		for m in g["members"]:
+			army[int(TownRules.folk_unit(str(m["folk"])).get("stage", 0))] = true
+		groups_ok = groups_ok and army.size() == 1 and (g["members"] as Array).size() <= 4
+	check(groups_ok and not tv.map.folk_groups.is_empty(), "in small groups of one army")
+	await frames(10)
+	check(tv.map.walkers.any(func(w): return not bool(w.get("shown", true)) and not (w["wrap"] as Node2D).visible),
+		"walkers off screen aren't drawn")
+	tv.map.cull = false  # the headless window is tiny
+	var seen := {}
+	for k in 40:
+		await frames(2)
+		for w in marching:
+			if bool(w.get("shown", true)) and (w["path"] as Array).size() > 1:
+				seen[(w["spr"] as Sprite2D).frame] = true
+	check(seen.size() >= 3, "their walk cycle animates (frames %s)" % [seen.keys()])
+	# a tap shows who they are
+	var fw: Dictionary = {}
+	for w in tv.map.walkers:
+		if w.has("folk") and bool(w.get("shown", true)):
+			fw = w
+			break
+	var tagged := false
+	if not fw.is_empty():
+		var s: Sprite2D = fw["spr"]
+		tv._tap(get_viewport().get_canvas_transform() * (s.global_position + Vector2(0, -14)))
+		for w in tv.map.walkers:
+			if w.has("folk") and (w["tag"] as Label).visible and str((w["tag"] as Label).text).contains(" · from "):
+				tagged = true
+	check(tagged, "tapping one shows who they are and where they came from")
 
 	# missing era art falls back to the nearest earlier era that has it
 	var late := TownArt.building(12, "homes", 2)
@@ -167,6 +227,40 @@ func _ready() -> void:
 	(tv.info.find_child("Repair", true, false) as Button).pressed.emit()
 	check(not TownRules.find(p, int(dmg["id"]))["damaged"] and not tv.map.vis[int(dmg["id"])].has("smoke"), "Repair fixes it")
 	tv._close_info()
+
+	# a raid starts the defence battle (main.gd hears raid_start): the king, the guard and the militia on the town arena,
+	# and its result settles the raid
+	T["next_raid"] = tv._now() - 5.0
+	tv._refresh_raid()
+	var sent := [{}]
+	tv.raid_start.connect(func(r): sent[0] = r)
+	tv._raid_stub()
+	(tv.popup.find_child("Defend", true, false) as Button).pressed.emit()
+	check(not (sent[0] as Dictionary).is_empty() and int(sent[0]["troops"]) > 0, "Send the garrison starts the raid battle")
+	var won0 := int(T["raids_won"]) + int(T["raids_lost"])
+	var rb := TownRaid.new().setup(sent[0], 5)
+	rb.autostart = 0.0
+	rb.settle_time = tv._now()
+	add_child(rb)
+	rb.field.autopilot = true
+	rb.field.fixed_dt = 0.05
+	check(rb.field.battlefield_override.get("scenario", "") == "town" and rb.run.next_wave()["troops"] == int(sent[0]["troops"]),
+		"one wave of the raiders on the town arena")
+	check(rb.field.guard_si >= 0, "the guard defends (there is a barracks)")
+	var waited := 0
+	while rb.result.is_empty() and waited < 6000:
+		waited += 1
+		await get_tree().process_frame
+	check(not rb.result.is_empty() and int(T["raids_won"]) + int(T["raids_lost"]) == won0 + 1 and (T["raid"] as Dictionary).is_empty(),
+		"the battle's end settles the raid (%s after %ds)" % ["won" if rb.result.get("won", false) else "lost", int(rb.result.get("time", 0))])
+	var back := [false]
+	rb.ended.connect(func(_r): back[0] = true)
+	(rb.panel.find_child("Back", true, false) as Button).pressed.emit()
+	check(back[0], "Back to the town")
+	rb.queue_free()
+	for bld in T["buildings"]:
+		bld["damaged"] = false
+	await frames(2)
 
 	# the hero offer
 	var hc := DeckCards.make(Data, "monster", str(Data.deck_m.keys()[1]), 0, "epic")
@@ -225,3 +319,23 @@ func _ready() -> void:
 
 	printerr("town flow: %d failures" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## Stand-in folk for stages 1-3 when the folk art isn't generated yet: 12 x 18 cells, a different shade per frame.
+func _fake_folk() -> void:
+	var U := {}
+	var S := {}
+	var img := Image.create(60, 36, false, Image.FORMAT_RGBA8)
+	for c in 5:
+		for r in 2:
+			img.fill_rect(Rect2i(c * 12 + 3, r * 18 + 2, 6, 15), Color(0.3 + 0.12 * c, 0.2, 0.6 - 0.2 * r))
+	var tex := ImageTexture.create_from_image(img)
+	for st in [1, 2, 3]:
+		S[str(st)] = []
+		for j in 2:
+			var k := "fake_%d_%d" % [st, j]
+			U[k] = {"file": "folk/%s.png" % k, "stage": st, "army": "Test Army %d" % st, "name": "Test Soldier"}
+			S[str(st)].append(k)
+			TownArt.folk_override[k] = tex
+	TownRules.set_folk_data({"frame": [12, 18], "anchor": [6, 17], "rows": ["se", "ne"],
+		"cols": ["idle", "walk1", "walk2", "walk3", "walk4"], "units": U, "stages": S})

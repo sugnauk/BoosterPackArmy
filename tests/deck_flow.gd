@@ -313,9 +313,108 @@ func _ready() -> void:
 	await frames(1)
 	home2.camp._lead_point("logistics")
 	check(Supply.rank(b["econ"], "logistics") == 1, "a leadership point is spent in the King tab")
+	home2.queue_free()
+	await frames(2)
+	await _town_power()
 	printerr("deck flow: %d failures" % failures)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://deck_flow_profile.json"))
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## The Town's king power in a run (DeckField): the elite guard beside the king only with a barracks, its stats flat
+## whatever the stage, the weak king step, and the king's abilities (a cooldown button that fires through the sim, capped).
+func _town_power() -> void:
+	var now := Time.get_unix_time_from_system()
+	TownRules.ensure(Game.p, now)
+	var T := TownRules.town(Game.p)
+	T["era"] = 6
+	TownRules.set_guard(Game.p, "tudor")
+	TownRules.equip(Game.p, ["cannon_salvo"])
+	var f0 := await _field(TownRules.power(Game.p))
+	var king0 := f0.sim.mhp[0]
+	check(f0.guard_si < 0 and f0.abil.size() == 1, "no barracks: no guard, but the equipped ability's button is there")
+	f0.queue_free()
+	var plain := await _field({})
+	check(plain.guard_si < 0 and plain.abil.is_empty() and plain.abil_bar == null, "no town power: no guard and no ability bar")
+	var kbase := plain.sim.mhp[0]
+	plain.queue_free()
+	T["buildings"].append({"id": 990, "type": "barracks", "level": 1, "era": 6, "x": 5, "y": 5, "spent": 0, "damaged": false})
+	var P := TownRules.power(Game.p)
+	check(P["barracks"] and str(P["guard"].get("id", "")) == "tudor", "a barracks musters the chosen guard")
+	var f := await _field(P)
+	var ids: Array = []
+	for i in range(1, f.sim.n):
+		if f.sim.team[i] == 0 and f.sim.squad[i] == f.guard_si:
+			ids.append(i)
+	check(f.guard_si >= 0 and ids.size() == int(ceil(int(P["guard"]["n"]) / f.guard_per)), "the guard spawns as a squad of %d soldiers" % ids.size())
+	var near := true
+	for i in ids:
+		near = near and f.sim.pos[i].distance_to(f.sim.pos[0]) < 90.0 and not f.sim.posted.has(f.guard_si)
+	check(near, "it forms up beside the king (not on a plot)")
+	var models_ok := true
+	for i in ids:
+		models_ok = models_ok and f.sim.model[i] >= 0 and (P["guard"]["models"] as Array).has(f.sim.models[f.sim.model[i]])
+	check(models_ok, "in its era's 3D models")
+	check(not f.squads.has(f.guard_si) and not f.results()["stacks"].has(-1), "it is no card: the run's stacks never see it")
+	check(f.sim.mhp[0] > kbase and f.sim.mhp[0] >= king0 and f.sim.mhp[0] < kbase * 1.35, "the king's health gets the Town's small step (+%d%%)" % int(round((f.sim.mhp[0] / kbase - 1.0) * 100)))
+	var hp1 := f.sim.mhp[ids[0]]
+	var dm1 := f.sim.dmg[ids[0]]
+	f.run.wave = 60
+	f.rebuild()
+	await frames(2)
+	var g60 := -1
+	for i in range(1, f.sim.n):
+		if f.sim.team[i] == 0 and f.sim.squad[i] == f.guard_si:
+			g60 = i
+			break
+	check(g60 > 0 and is_equal_approx(f.sim.mhp[g60], hp1) and is_equal_approx(f.sim.dmg[g60], dm1), "its stats don't scale with the stage (stage 1 and 60 alike)")
+	f.run.wave = 1
+	f.rebuild()
+	await frames(2)
+	# the ability: ready at the battle's start, fires through the sim, then cools down
+	check(not f.fire_ability(0), "abilities wait for the battle")
+	f.start_battle()
+	f.state = "battle"
+	f.sim.line_freeze = false
+	check(f.abil[0]["cd"] == 0.0, "the ability is ready as the battle starts")
+	var h0 := int(f.sim.abil_stats["hits"])
+	var d0 := float(f.sim.abil_stats["dmg"])
+	check(f.fire_ability(0), "Cannon Salvo fires")
+	check(not f.fire_ability(0) and float(f.abil[0]["cd"]) == float(P["equipped"][0]["cd"]), "and then cools down (%ds)" % int(f.abil[0]["cd"]))
+	var top := 0.0
+	for i in range(1, f.sim.n):
+		if f.sim.team[i] == 1 and f.sim.alive[i] == 1:
+			top += f.sim.mhp[i]
+	f.sim.line_freeze = true  # (the armies stand still: only the salvo hits)
+	for k in 60:
+		f.sim.step(1.0 / 30.0)
+	var hits := int(f.sim.abil_stats["hits"]) - h0
+	var dealt := float(f.sim.abil_stats["dmg"]) - d0
+	var cap := float(P["equipped"][0]["cap"])
+	check(hits > 0 and dealt > 0.0 and dealt <= cap * top + 0.01, "the salvo hits %d times for %d, capped at %d%% of the enemy army's health (%d)" % [hits, int(dealt), int(cap * 100), int(cap * top)])
+	f._tick_abilities(float(P["equipped"][0]["cd"]) + 0.1)
+	check(f.fire_ability(0), "the cooldown runs in battle time: it fires again")
+	# the shield wall: the whole army takes less damage for a few seconds
+	T["equipped"] = ["shield_wall"]
+	f.abil[0]["def"] = TownRules.power(Game.p)["equipped"][0]
+	f.abil[0]["cd"] = 0.0
+	check(f.fire_ability(0), "Shield Wall fires")
+	var walled := 0
+	for i in ids:
+		if f.sim.abil_guard.has(i) and is_equal_approx(float(f.sim.abil_guard[i][1]), 0.35):
+			walled += 1
+	check(walled == ids.size(), "the shield wall covers the guard (and the whole army)")
+	f.queue_free()
+	await frames(2)
+
+
+func _field(P: Dictionary) -> DeckField:
+	var r := DeckRun.new(Data, 77)
+	r.town_power = P
+	var f := DeckField.new().setup(r)
+	add_child(f)
+	await frames(2)
+	return f
 
 
 ## Every Label and Button text under n, joined (to check what the screen says).

@@ -212,6 +212,7 @@ var abil_live: Array = []    # casts in flight: [time left, big]
 var abil_gap := 0.0
 var abil_guard := {}         # unit -> [time left, damage cut]
 var abil_stats := {"casts": 0, "ults": 0, "hits": 0, "dmg": 0.0, "by": {}}
+var _abil_budget = null      # (abil_cast with ov.budget) the cast's damage pool, shared by its hits: {left}
 var abil_rng := RandomNumberGenerator.new()  # its own stream: switching abilities off leaves the battle's rolls as they were
 
 
@@ -988,8 +989,7 @@ func step(dt: float) -> void:
 	_projectiles(dt)
 	_telegraphs(dt)
 	_pending(dt)
-	if abil_on:
-		_abil_tick(dt)
+	_abil_tick(dt)  # (with the enemy abilities off it only lands the casts in flight: the king's own)
 	if frame % 15 == 0:
 		_aura_tick(0.25)
 
@@ -2415,7 +2415,7 @@ func _abil_tick(dt: float) -> void:
 			if float(abil_guard[j][0]) <= 0.0 or alive[j] == 0:
 				abil_guard.erase(j)
 	_abil_queue(dt)
-	if line_freeze:
+	if line_freeze or not abil_on:
 		return
 	var L := AbilityBook.limits()
 	for C in comps:
@@ -2525,22 +2525,25 @@ func _abil_boss(i: int, dt: float) -> void:
 
 
 ## Cast ability `id` from unit i at point tp (`crew`: its company, whose soldiers the effects fire from). Schedules the
-## hits and sends the "abil" event. Returns false when the ability is unknown.
-func abil_cast(i: int, id: String, tp: Vector2, crew: Array = [], ult := false, title := "") -> bool:
+## hits and sends the "abil" event. Returns false when the ability is unknown. `ov` overrides the spec for the king's
+## own abilities (the Town's, flat): {amt (damage per hit), cap (of the target's max HP), gcap, n, from, budget (the
+## whole cast's damage, at most: its hits share it)}.
+func abil_cast(i: int, id: String, tp: Vector2, crew: Array = [], ult := false, title := "", ov: Dictionary = {}) -> bool:
 	var S := AbilityBook.spec(id)
 	if S.is_empty():
 		return false
 	var R := abil_rng
-	var from := pos[i]
+	var from: Vector2 = ov.get("from", pos[i])
 	var d := tp - from
 	var dir := d.normalized() if d.length() > 1.0 else Vector2(0, 1 if team[i] == 1 else -1)
 	var side := dir.orthogonal()
 	var kind := str(S["kind"])
 	var foe := 1 - team[i]
-	var amt := dmg[i] * float(S.get("dmg", 0.5))
-	var cap := float(S.get("cap", 0.1))
-	var gcap := float(S.get("gen_cap", AbilityBook.limits().get("gen_cap", 0.05)))
-	var n_ := int(S.get("n", 1))
+	var amt := float(ov.get("amt", dmg[i] * float(S.get("dmg", 0.5))))
+	var cap := float(ov.get("cap", S.get("cap", 0.1)))
+	var gcap := float(ov.get("gcap", S.get("gen_cap", AbilityBook.limits().get("gen_cap", 0.05))))
+	var n_ := int(ov.get("n", S.get("n", 1)))
+	_abil_budget = {"left": float(ov["budget"])} if ov.has("budget") else null
 	var r_ := float(S.get("r", 0.0))
 	var aoe_ := float(S.get("aoe", 0.0))
 	var t0 := float(S.get("tele_t", 0.0))
@@ -2697,6 +2700,7 @@ func abil_cast(i: int, id: String, tp: Vector2, crew: Array = [], ult := false, 
 	var last := 0.0
 	for p in pts:
 		last = maxf(last, float(p[0]))
+	_abil_budget = null
 	abil_live.append([last + 0.4, bool(S.get("big", false))])
 	abil_gap = float(AbilityBook.limits().get("gap", 0.3))
 	atk[i] = 0.5
@@ -2717,7 +2721,7 @@ func abil_cast(i: int, id: String, tp: Vector2, crew: Array = [], ult := false, 
 
 
 func _abil_q(dl: float, p: Vector2, r: float, amount: float, cap: float, gcap: float, src: int, stn: float, kn: float, kdir: Vector2, foe: int, single: bool) -> void:
-	abil_q.append([dl, p, r, amount, cap, gcap, src, stn, kn, kdir, foe, single])
+	abil_q.append([dl, p, r, amount, cap, gcap, src, stn, kn, kdir, foe, single, _abil_budget])
 
 
 ## Burning ground where the blow landed: a few light ticks over `burn` seconds.
@@ -2771,6 +2775,9 @@ func _abil_hit(e: Array) -> void:
 		var is_gen := (flags[j] & F_GENERAL) != 0
 		if is_gen:
 			a = minf(a, float(e[5]) * mhp[j])
+		if e[12] != null:
+			a = minf(a, minf(hp[j], float(e[12]["left"])))  # the cast's shared pool (an overkill doesn't spend it)
+			e[12]["left"] = float(e[12]["left"]) - a
 		if a > 0.0:
 			abil_stats["hits"] = int(abil_stats["hits"]) + 1
 			abil_stats["dmg"] = float(abil_stats["dmg"]) + a

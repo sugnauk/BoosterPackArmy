@@ -6,6 +6,8 @@ extends RefCounted
 ##       &place=<type>      opens placement with the ghost; &road=1 shows road painting; &drawer=1 the build drawer
 ##       &info=<type>       the info card of the first building of that type; &offer=1 the hero offer
 ##       &raid=1            a raid at the gates (and a damaged building); &heroes=1 the hero list; &zoom=N
+##       &arrive=0          the conquered armies' folk already live here (no New arrivals parade);
+##       &parade=S          after S seconds the two newest armies arrive and march in (with &zoom=N the camera looks at that edge)
 ##   ?demo=binder           a well-thumbed binder (&page=<id>, &sheet=N)
 
 
@@ -128,6 +130,8 @@ static func run(host: Node, q: String) -> void:
 		p["bpa"]["king"] = k
 	var era := clampi(_int(q, "era", 2), 0, TownRules.eras().size() - 1)
 	fill(p, era, now)
+	if q.contains("arrive=0"):
+		TownRules.folk_mark_seen(p)  # the conquered folk already live here: no arrivals parade
 	if q.contains("raid=1"):
 		raid(p, now)
 	if q.contains("demo=binder"):
@@ -143,6 +147,20 @@ static func run(host: Node, q: String) -> void:
 	var zm := _int(q, "zoom", 0)
 	if zm > 0:
 		tv.zoom_to(zm)
+	var pd := _int(q, "parade", -1)
+	if pd >= 0:
+		# the newest armies arrive after S seconds, with the camera on the edge they march in by
+		await host.get_tree().create_timer(float(pd)).timeout
+		var A := TownRules.folk_armies(p)
+		TownRules.town(p)["folk_seen"] = A.slice(0, maxi(0, A.size() - 2))
+		tv.check_arrivals()
+		await host.get_tree().process_frame
+		var route := tv.map._parade_route()
+		if not route.is_empty() and zm > 1:
+			var c: Vector2i = route[-1]
+			tv.cam.position = tv.map.position + TownArt.iso(c.x - 2, c.y - 2)
+			tv._clamp_cam()
+		return
 	if q.contains("demo=binder"):
 		var bn := tv.open_binder(_str(q, "page"))
 		for i in _int(q, "sheet", 0):

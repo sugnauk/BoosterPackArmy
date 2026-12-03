@@ -865,3 +865,146 @@ static func on_run_end(p: Dictionary, report: Dictionary, now: float) -> Diction
 		offer["run"] = int(b.get("runs", 0))
 		T["hero_offer"] = offer
 	return {"coin": coin, "binder_new": fresh_slots, "pages_coin": pages_coin, "hero_offer": offer}
+
+
+# ------------------------------------------------------------------ conquered folk
+## The armies you beat come to live in the town: tiny walkers of their units (assets/gen/town/folk.json, from the art
+## pipeline; missing or partial data just means fewer of them). A stage's army joins when that stage is in
+## journal.stages, and a whole era's armies join once its gate boss is beaten (boss_beaten): every stage after the
+## previous era's last gate stage up to this era's last one. Older saves count each army in journal.factions.
+const FOLK_PATH := "res://assets/gen/town/folk.json"
+const FOLK_CAP := 30
+
+static var _folk: Variant = null
+static var _fid_stages := {}
+
+
+static func folk_data() -> Dictionary:
+	if _folk == null:
+		var j: Variant = null
+		if FileAccess.file_exists(FOLK_PATH):
+			j = JSON.parse_string(FileAccess.get_file_as_string(FOLK_PATH))
+		_folk = j if j is Dictionary else {}
+	return _folk
+
+
+## Replaces the folk data (tests and previews); {} means none, null re-reads the file.
+static func set_folk_data(d: Variant) -> void:
+	_folk = d
+
+
+static func folk_unit(key: String) -> Dictionary:
+	return (folk_data().get("units", {}) as Dictionary).get(key, {})
+
+
+## The stages an era's conquest brings in: (the previous era's last gate stage, this era's last gate stage].
+static func era_stages(e: int) -> Array:
+	var gate: Array = era_def(e)["gate"]
+	if e <= 0 or gate.is_empty():
+		return []
+	var lo := 0
+	for i in range(e - 1, 0, -1):
+		var g: Array = era_def(i)["gate"]
+		if not g.is_empty():
+			lo = int(g.max())
+			break
+	return range(lo + 1, int(gate.max()) + 1)
+
+
+static func _stages_of_fid(fid: String) -> Array:
+	if _fid_stages.is_empty():
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/deck/campaign.json")) \
+			if FileAccess.file_exists("res://data/deck/campaign.json") else null
+		var W: Dictionary = j.get("waves", {}) if j is Dictionary else {}
+		for s in W:
+			var f := str((W[s] as Dictionary).get("fid", ""))
+			if not _fid_stages.has(f):
+				_fid_stages[f] = []
+			_fid_stages[f].append(int(s))
+		_fid_stages[""] = []
+	return _fid_stages.get(fid, [])
+
+
+## Every conquered stage, ascending: the journal's stages, older saves' factions, and whole eras with a beaten gate boss.
+static func folk_stages(p: Dictionary) -> Array:
+	var J: Dictionary = _b(p).get("journal", {})
+	var seen := {}
+	for s in J.get("stages", {}):
+		seen[int(s)] = true
+	for fid in J.get("factions", {}):
+		for s in _stages_of_fid(str(fid)):
+			seen[int(s)] = true
+	for e in range(1, eras().size()):
+		if boss_beaten(p, e):
+			for s in era_stages(e):
+				seen[int(s)] = true
+	var out := seen.keys()
+	out.sort()
+	return out
+
+
+## The folk unit keys unlocked by conquest, in stage order (only units the folk data has).
+static func folk_pool(p: Dictionary) -> Array:
+	var F := folk_data()
+	var S: Dictionary = F.get("stages", {})
+	var U: Dictionary = F.get("units", {})
+	var by_stage := {}
+	for k in U:
+		var st := str(int(U[k].get("stage", 0)))
+		if not by_stage.has(st):
+			by_stage[st] = []
+		by_stage[st].append(str(k))
+	var out: Array = []
+	for s in folk_stages(p):
+		var keys: Array = S.get(str(s), by_stage.get(str(s), []))
+		for k in keys:
+			if U.has(str(k)) and not out.has(str(k)):
+				out.append(str(k))
+	return out
+
+
+## The armies (stages) among the unlocked folk.
+static func folk_armies(p: Dictionary) -> Array:
+	var out: Array = []
+	for k in folk_pool(p):
+		var s := int(folk_unit(k).get("stage", 0))
+		if not out.has(s):
+			out.append(s)
+	return out
+
+
+## How many conquered-army walkers the town shows, besides its own residents: two per army plus one per ten people,
+## at least four once any army has come, at most FOLK_CAP.
+static func folk_count(p: Dictionary) -> int:
+	var armies := folk_armies(p).size()
+	if armies == 0:
+		return 0
+	return clampi(2 * armies + int(rates(p)["pop"]) / 10, 4, FOLK_CAP)
+
+
+## Armies (stages) that have come since the town last showed its arrivals (town.folk_seen).
+static func folk_new(p: Dictionary) -> Array:
+	var seen: Array = town(p).get("folk_seen", [])
+	var out: Array = []
+	for s in folk_armies(p):
+		if not seen.has(s) and not seen.has(float(s)):
+			out.append(s)
+	return out
+
+
+static func folk_mark_seen(p: Dictionary) -> void:
+	town(p)["folk_seen"] = folk_armies(p)
+
+
+## A folk walker's tap tag: "Kushite Archer · from the Kingdom of Kush (wave 9)".
+static func folk_tag(key: String) -> String:
+	var U := folk_unit(key)
+	if U.is_empty():
+		return ""
+	var army := str(U.get("army", ""))
+	if army != "" and not army.to_lower().begins_with("the "):
+		army = "the " + army
+	var s := "%s · from %s" % [str(U.get("name", key)), army] if army != "" else str(U.get("name", key))
+	if int(U.get("stage", 0)) > 0:
+		s += " (wave %d)" % int(U["stage"])
+	return s

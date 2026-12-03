@@ -169,3 +169,32 @@ static func era_trees(era: int) -> Array:
 		"future", "coldwar", "artdeco":
 			return ["tree_round", "trees_round", "shrubs", "flowers"]
 	return ["tree_pine", "trees_pine", "tree_round", "trees_round", "shrubs", "rocks", "flowers"]
+
+
+## A conquered army's folk walker (TownRules.folk_data): {tex, frame (cell size), anchor (feet pixel in a cell),
+## cols, rows}, or {} when its sheet isn't there. Rows: 0 SE, 1 NE (SW and NW mirror them); columns idle, walk1..4.
+## `folk_override` maps a key to a ready texture (tests and previews without the art).
+static var folk_override := {}
+
+
+static func folk(key: String) -> Dictionary:
+	var F := TownRules.folk_data()
+	var U := TownRules.folk_unit(key)
+	var t: Texture2D = folk_override.get(key, null)
+	if t == null and not U.is_empty():
+		var f := str(U.get("file", ""))
+		for c in [f, "folk/" + f.get_file() if f != "" else "", "folk/%s.png" % key]:
+			if c != "":
+				t = tex(c)
+				if t:
+					break
+	if t == null:
+		return {}
+	# equal cells: the sheet's size over the listed columns and rows wins over a stale "frame" (the anchor scales with it)
+	var cols: int = maxi(1, (F.get("cols", [0, 1, 2, 3, 4]) as Array).size())
+	var rows: int = maxi(1, (F.get("rows", [0, 1]) as Array).size())
+	var frame := Vector2i(t.get_width() / cols, t.get_height() / rows)
+	var fr: Array = F.get("frame", [frame.x, frame.y])
+	var an: Array = F.get("anchor", [fr[0] / 2.0, float(fr[1]) - 1.0])
+	var anchor := Vector2(float(an[0]) * frame.x / maxf(1.0, float(fr[0])), float(an[1]) * frame.y / maxf(1.0, float(fr[1])))
+	return {"tex": t, "frame": frame, "anchor": anchor.round(), "cols": cols, "rows": rows}

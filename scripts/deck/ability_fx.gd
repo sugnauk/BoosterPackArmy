@@ -1235,12 +1235,13 @@ func _charge(ev: Dictionary, S: Dictionary, fxn: String) -> void:
 
 func _aura(ev: Dictionary, S: Dictionary, fxn: String) -> void:
 	var from := W(ev["from"])
-	var r := float(S.get("r", 50.0)) / U
-	var dur := float(S.get("dur", 4.0))
+	var rs := float(ev.get("r", S.get("r", 50.0)))  # (the king's army-wide auras pass their own reach)
+	var r := rs / U
+	var dur := float(ev.get("dur", S.get("dur", 4.0)))
 	var who: Array = []
 	if sim:
-		for j in sim.units_in(ev["from"], float(S.get("r", 50.0)), int(ev.get("team", 1))):
-			if who.size() >= 12:
+		for j in sim.units_in(ev["from"], rs, int(ev.get("team", 1))):
+			if who.size() >= int(ev.get("who", 12)):
 				break
 			who.append(W(sim.pos[j]))
 	if who.is_empty():

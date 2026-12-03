@@ -86,6 +86,7 @@ func _ready() -> void:
 	if int(got["coin"]) >= 1 and float(got["hours"]) > 0.05:
 		toast("While you were away the town earned %s coin (%s)." % [_n(int(got["coin"])), _hours(float(got["hours"]))], UIKit.GREEN)
 	_check_last_raid()
+	check_arrivals()
 	refresh()
 	_fit_camera()
 	Sound.music("music_village")
@@ -295,6 +296,27 @@ func toast(text: String, col: Color = UIKit.INK) -> void:
 	tw.tween_interval(5.0)
 	tw.tween_property(l, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(l.queue_free)
+
+
+## Armies conquered since the town last looked come to live here: a "New arrivals" toast and their folk marching in
+## from the town's edge (TownRules.folk_new; seen once). Returns the new armies' stages.
+func check_arrivals() -> Array:
+	var fresh := TownRules.folk_new(p)
+	if fresh.is_empty():
+		return fresh
+	TownRules.folk_mark_seen(p)
+	var names: Array = []
+	for s in fresh:
+		for k in TownRules.folk_pool(p):
+			var U := TownRules.folk_unit(k)
+			if int(U.get("stage", 0)) == int(s):
+				if not names.has(str(U.get("army", ""))):
+					names.append(str(U.get("army", "")))
+				break
+	var shown := ", ".join(names.slice(0, 3)) + (" and %d more" % (names.size() - 3) if names.size() > 3 else "")
+	toast("New arrivals: %s %s come to live in your town." % [shown, "has" if names.size() == 1 else "have"], UIKit.GOLD)
+	map.start_parade(fresh.slice(maxi(0, fresh.size() - 3)))
+	return fresh
 
 
 ## Everything in the bars from the profile.
@@ -1108,6 +1130,10 @@ func _tap(screen: Vector2) -> void:
 		map.show_tag(w)
 		toast("%s, a hero of your town, out for a stroll." % str(w["name"]), UIKit.GOLD)
 		return
+	if not w.is_empty() and w.has("folk"):
+		map.show_tag(w)
+		UIKit.sfx("click", -14.0)
+		return
 	var bld := map.building_at_point(wp)
 	if not bld.is_empty():
 		UIKit.sfx("click", -10.0)
@@ -1334,7 +1360,7 @@ func open_power() -> void:
 		aflow.add_child(ab)
 
 
-# ------------------------------------------------------------------ raids (the battle itself comes later: a stub)
+# ------------------------------------------------------------------ raids (the battle: TownRaid, started from main.gd)
 func _refresh_raid() -> void:
 	var raid := TownRules.next_raid(p, _now())
 	_check_last_raid()
@@ -1367,22 +1393,31 @@ func _raid_marker(on: bool) -> void:
 	tw.tween_property(raid_marker, "modulate:a", 1.0, 0.5)
 
 
-## Until the raid battle (on the deck battle engine) lands, the garrison fights it: a win with a barracks.
+## The raid warning: "Send the garrison" starts the defence battle (main.gd hears raid_start and runs a TownRaid on the
+## deck battle engine). With nobody listening (tests, demos) the garrison settles it: a win with a barracks.
 func _raid_stub() -> void:
 	var raid := TownRules.next_raid(p, _now())
 	if raid.is_empty():
 		_refresh_raid()
 		return
-	raid_start.emit(raid)
 	var v := _popup("RAID!")
-	var tl := UIKit.label("%d raiders of the %s era are at the gates. The defence battle is coming soon: for now your garrison holds the walls%s." % [
-		int(raid["troops"]), str(TownRules.era_def(int(raid["era"]))["name"]), "" if TownRules.power(p)["barracks"] else " (no barracks: they'll struggle)"], 16, UIKit.INK)
+	var tl := UIKit.label("%d raiders of the %s era are at the gates. Lead the defence: your king, %s and the town militia." % [
+		int(raid["troops"]), str(TownRules.era_def(int(raid["era"]))["name"]),
+		"your " + str(TownRules.power(p)["guard"].get("name", "guard")) if TownRules.power(p)["barracks"] else "no guard (build a barracks)"], 16, UIKit.INK)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tl.custom_minimum_size = Vector2(440 if not compact else 380, 0)
 	v.add_child(tl)
-	var go := UIKit.style(UIKit.button("Send the garrison", func(): _close_popup(); _settle_raid(bool(TownRules.power(p)["barracks"])), 20, Vector2(0, 58)), "danger")
+	var go := UIKit.style(UIKit.button("Send the garrison", _defend.bind(raid), 20, Vector2(0, 58)), "danger")
 	go.name = "Defend"
 	v.add_child(go)
+
+
+func _defend(raid: Dictionary) -> void:
+	_close_popup()
+	if raid_start.get_connections().is_empty():
+		_settle_raid(bool(TownRules.power(p)["barracks"]))
+	else:
+		raid_start.emit(raid)
 
 
 func _settle_raid(won: bool) -> void:

@@ -31,6 +31,7 @@ func _init() -> void:
 	test_hero_offer()
 	test_binder()
 	test_finish_run()
+	test_folk()
 	print("town tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -75,9 +76,9 @@ func test_data() -> void:
 		for m in E[i]["guard"]["models"]:
 			models_ok = models_ok and Units3D.has(str(m))
 		var A: Dictionary = E[i]["ability"]
-		fx_ok = fx_ok and str(A["fx"]) != "" and float(A["cap"]) <= 0.15 and int(A["cd"]) >= 15
+		fx_ok = fx_ok and str(A["fx"]) != "" and float(A["cap"]) <= 0.3 and int(A["cd"]) >= 10
 	ok(models_ok, "every guard wears models of its gate boss's army")
-	ok(fx_ok, "every ability reuses an enemy ability's FX, with a cooldown and a low damage cap")
+	ok(fx_ok, "every ability reuses an enemy ability's FX, with a cooldown and a capped share of the enemy army")
 	var types: Array = TownRules.data()["type_order"]
 	for t in ["homes", "food", "workshop", "market", "barracks", "decor", "wonder", "road", "hero_monument"]:
 		ok(types.has(t) and int(TownRules.type_def(t)["unlock"]) < 13, "building type %s exists and unlocks" % t)
@@ -450,3 +451,71 @@ func test_finish_run() -> void:
 	ok(b["journal"]["stages"].has("3") and TownRules.boss_beaten(p, 1), "conquered stages go in the journal: Hector is beaten")
 	ok(str(T["hero_offer"]["card"]["id"]) == str(run.stacks[0]["card"]["id"]) and int(T["hero_offer"]["kills"]) == 150, "the top killer is offered as a hero")
 	ok(not out["town"]["binder_new"].is_empty(), "the run's cards fill binder slots")
+
+
+## Folk data for the tests (the real folk.json is the art pipeline's and may be partial): two units per stage 1-30.
+static func fake_folk() -> Dictionary:
+	var U := {}
+	var S := {}
+	for st in range(1, 31):
+		S[str(st)] = []
+		for j in 2:
+			var k := "s%02d_u%d" % [st, j]
+			U[k] = {"file": "folk/%s.png" % k, "stage": st, "army": "Army %d" % st, "name": "Soldier %d" % j}
+			S[str(st)].append(k)
+	U["kush_archer"] = {"file": "folk/kush_archer.png", "stage": 9, "army": "Kingdom of Kush", "name": "Kushite Archer"}
+	S["9"].append("kush_archer")
+	return {"frame": [12, 18], "anchor": [6, 17], "rows": ["se", "ne"], "cols": ["idle", "walk1", "walk2", "walk3", "walk4"],
+		"units": U, "stages": S}
+
+
+func test_folk() -> void:
+	var real := TownRules.folk_data()
+	ok(real is Dictionary, "folk data loads (or is empty) without errors")
+	TownRules.set_folk_data({})
+	var p := profile()
+	ok(TownRules.folk_pool(p).is_empty() and TownRules.folk_count(p) == 0, "no folk data: no folk, no errors")
+	TownRules.set_folk_data(fake_folk())
+	ok(TownRules.folk_pool(p).is_empty() and TownRules.folk_count(p) == 0, "nothing conquered: nobody moves in")
+	beat(p, 2)
+	var pool := TownRules.folk_pool(p)
+	ok(pool == ["s02_u0", "s02_u1"], "a conquered stage brings its army's folk: %s" % [pool])
+	var c0 := TownRules.folk_count(p)
+	ok(c0 >= 4, "an army's folk show up (at least a small group)")
+	var T := TownRules.town(p)
+	for i in 30:
+		TownRules._put(T, "homes", 100 + i * 2, 100, {})
+	ok(TownRules.folk_count(p) > c0, "a bigger town shows more (%d -> %d)" % [c0, TownRules.folk_count(p)])
+	T["buildings"] = (T["buildings"] as Array).filter(func(b): return int(b["x"]) < 100)
+	ok(TownRules.era_stages(1) == [1, 2, 3] and TownRules.era_stages(2) == range(4, 16) and TownRules.era_stages(0).is_empty(),
+		"an era's armies: after the last era's gate up to its own")
+	beat(p, 3)  # Hector, Troy's gate boss: all of the Troy era's armies join
+	pool = TownRules.folk_pool(p)
+	ok(pool.has("s01_u0") and pool.has("s03_u1") and not pool.has("s04_u0"), "beating an era's gate boss brings that era's armies")
+	beat(p, 9)
+	ok(TownRules.folk_pool(p).has("kush_archer") and TownRules.folk_armies(p) == [1, 2, 3, 9], "and single conquered stages add theirs")
+	var c1 := TownRules.folk_count(p)
+	beat(p, 15)  # Qin's gate: stages 4-15
+	var c2 := TownRules.folk_count(p)
+	ok(c2 > c1, "more conquered armies, more folk (%d -> %d)" % [c1, c2])
+	beat(p, 100)
+	for e in range(1, TownRules.eras().size()):
+		for g in TownRules.era_def(e)["gate"]:
+			beat(p, int(g))
+	ok(TownRules.folk_count(p) == TownRules.FOLK_CAP, "the folk count is capped (%d)" % TownRules.folk_count(p))
+	ok(TownRules.folk_tag("kush_archer") == "Kushite Archer · from the Kingdom of Kush (wave 9)", "a tag says who and from where: %s" % TownRules.folk_tag("kush_archer"))
+	# new arrivals: once
+	var q := profile()
+	beat(q, 3)
+	ok(TownRules.folk_new(q) == [1, 2, 3], "the Troy era's armies are new arrivals")
+	TownRules.folk_mark_seen(q)
+	ok(TownRules.folk_new(q).is_empty(), "and only once")
+	beat(q, 9)
+	ok(TownRules.folk_new(q) == [9], "a later conquest arrives on its own")
+	# old saves: an army in journal.factions counts its stages
+	var r := profile()
+	var wv: Dictionary = db.campaign["waves"]
+	r["bpa"]["journal"]["factions"][str(wv["9"]["fid"])] = 1
+	ok(TownRules.folk_stages(r).has(9), "older saves' factions count too")
+	TownRules.set_folk_data(null)
+	ok(TownRules.folk_data() is Dictionary, "the real folk data reloads")

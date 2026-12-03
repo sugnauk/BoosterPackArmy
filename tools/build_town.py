@@ -11,8 +11,9 @@ building into the new era's style (type and level are kept) and enlarges the lan
                 king {hp, dmg}}]
               guard    the era's elite guard squad: 3D model keys (data/deck/units3d.json) from the gate boss's army
                        and FLAT stats (not scaled by stage: strong early, out-scaled late)
-              ability  a king ability: cooldown, flat damage and a per-hit cap (share of target health), drawn with an
-                       enemy ability's FX (fx_ability: an id in data/deck/abilities.json)
+              ability  a king ability: cooldown, flat damage per hit (card units) and a cap (one cast deals at most
+                       this share of the enemy army's full health), drawn with an enemy ability's FX (fx_ability: an
+                       id in data/deck/abilities.json)
   types       building type -> {name, foot [w, h], cost [lv1, lv2, lv3] (era-0 coin; x era_mult^era and
               x count_growth^owned for a new one), coin_h [per level], pop [per level], jobs [per level], unlock (era),
               max (per town, 0 = no limit), run_bonus / appeal / king_hp [per level]}
@@ -159,6 +160,14 @@ ERAS = [
      "ability": {"id": "orbital_strike", "name": "Orbital Strike", "fx_ability": "orbital_strike", "kind": "strike", "cd": 40,
                  "dmg": 30, "cap": 0.12, "desc": "A scaled-down beam from orbit."}},
 ]
+# tuning over the table above: veterans should blitz the early stages (2-3 casts per early battle, a bigger guard) and
+# still be out-scaled late (the damage stays flat)
+ABILITY_CD_K = 0.5   # cooldowns x this (26 s -> 13 s)
+GUARD_N_K = 1.5      # guard soldiers x this
+GUARD_HP_K = 1.2     # guard health x this
+GUARD_DMG_K = 1.25   # guard damage x this
+ABILITY_CAP_K = 2.0  # the per-cast cap (share of the enemy army's health) x this: it only binds early, where the flat
+                     # damage still kills
 # king stat step per era (small, capped): +hp and +dmg share
 KING_STEP = {"hp": 0.02, "dmg": 0.01, "hp_cap": 0.3, "dmg_cap": 0.12}
 # second ability slot from this era on
@@ -193,14 +202,20 @@ def main():
         E["unlocks"] = new
         E["king"] = {"hp": KING_STEP["hp"] if i > 0 else 0.0, "dmg": KING_STEP["dmg"] if i > 0 else 0.0}
         if E["guard"]:
+            E["guard"] = dict(E["guard"])
+            E["guard"]["n"] = int(round(E["guard"]["n"] * GUARD_N_K))
+            E["guard"]["hp"] = round(E["guard"]["hp"] * GUARD_HP_K, 1)
+            E["guard"]["dmg"] = round(E["guard"]["dmg"] * GUARD_DMG_K, 2)
             for m in E["guard"]["models"]:
                 assert m in units3d["units"], "guard model %s missing" % m
         if E["ability"]:
             assert E["ability"]["fx_ability"] in abil, E["ability"]["fx_ability"]
+            E["ability"] = dict(E["ability"])
+            E["ability"]["cd"] = int(round(E["ability"]["cd"] * ABILITY_CD_K))
             src = abil[E["ability"]["fx_ability"]]
             E["ability"]["fx"] = src["fx"]
-            # never hit harder (per hit, as a share of health) than the enemy original
-            E["ability"]["cap"] = min(float(E["ability"]["cap"]), float(src.get("cap", 0.1)))
+            # the enemy original's cap (at most), scaled by ABILITY_CAP_K
+            E["ability"]["cap"] = round(min(float(E["ability"]["cap"]), float(src.get("cap", 0.1))) * ABILITY_CAP_K, 3)
         eras.append(E)
     types = {}
     for t in TYPES:

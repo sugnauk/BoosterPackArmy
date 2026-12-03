@@ -659,7 +659,7 @@
   {
    "ability": {
     "cap": 0.0,
-    "cd": 30,
+    "cd": 15,
     "desc": "Your army takes 35% less damage for 5 s.",
     "dmg": 0,
     "dmg_cut": 0.35,
@@ -676,14 +676,14 @@
    ],
    "grid": 10,
    "guard": {
-    "dmg": 4.5,
-    "hp": 18,
+    "dmg": 5.62,
+    "hp": 21.6,
     "iv": 1.0,
     "models": [
      "trojan_army/trojan_spearmen",
      "trojan_army/trojan_royal_guard"
     ],
-    "n": 10,
+    "n": 15,
     "name": "Trojan Spear Guard",
     "rng": 2,
     "role": "front"
@@ -713,8 +713,8 @@
   },
   {
    "ability": {
-    "cap": 0.08,
-    "cd": 26,
+    "cap": 0.16,
+    "cd": 13,
     "desc": "A rain of bolts on the thickest enemy pack.",
     "dmg": 6,
     "fx": "bolts",
@@ -730,14 +730,14 @@
    ],
    "grid": 12,
    "guard": {
-    "dmg": 5.0,
-    "hp": 20,
+    "dmg": 6.25,
+    "hp": 24.0,
     "iv": 1.0,
     "models": [
      "qin_dynasty/qin_spearmen",
      "qin_dynasty/qin_banner_guard"
     ],
-    "n": 11,
+    "n": 16,
     "name": "Terracotta Guard",
     "rng": 2,
     "role": "front"
@@ -767,8 +767,8 @@
   },
   {
    "ability": {
-    "cap": 0.09,
-    "cd": 24,
+    "cap": 0.18,
+    "cd": 12,
     "desc": "Javelins that break the enemy front.",
     "dmg": 8,
     "fx": "pilum",
@@ -784,14 +784,14 @@
    ],
    "grid": 14,
    "guard": {
-    "dmg": 5.5,
-    "hp": 22,
+    "dmg": 6.88,
+    "hp": 26.4,
     "iv": 1.0,
     "models": [
      "roman_republic/legionaries",
      "roman_republic/centurions"
     ],
-    "n": 12,
+    "n": 18,
     "name": "Praetorians",
     "rng": 1,
     "role": "front"
@@ -820,7 +820,7 @@
   {
    "ability": {
     "cap": 0.0,
-    "cd": 32,
+    "cd": 16,
     "desc": "Heals your army for 15% of its health.",
     "dmg": 0,
     "fx": "holy",
@@ -836,14 +836,14 @@
    ],
    "grid": 16,
    "guard": {
-    "dmg": 6.0,
-    "hp": 22,
+    "dmg": 7.5,
+    "hp": 26.4,
     "iv": 1.1,
     "models": [
      "ptolemaic_egypt/egyptian_guards",
      "ptolemaic_egypt/nubian_archers"
     ],
-    "n": 12,
+    "n": 18,
     "name": "Medjay",
     "rng": 3,
     "role": "back"
@@ -871,8 +871,8 @@
   },
   {
    "ability": {
-    "cap": 0.1,
-    "cd": 28,
+    "cap": 0.2,
+    "cd": 14,
     "desc": "Phantom lances ride down one lane.",
     "dmg": 12,
     "fx": "lance",
@@ -888,15 +888,15 @@
    ],
    "grid": 18,
    "guard": {
-    "dmg": 7.0,
-    "hp": 30,
+    "dmg": 8.75,
+    "hp": 36.0,
     "iv": 1.1,
     "models": [
      "camelot/legendary_knights",
      "camelot/camelot_men_at_arms"
     ],
     "mounted": true,
-    "n": 8,
+    "n": 12,
     "name": "Knights of the Round Table",
     "rng": 1,
     "role": "front"
@@ -924,8 +924,8 @@
   },
   {
    "ability": {
-    "cap": 0.1,
-    "cd": 26,
+    "cap": 0.2,
+    "cd": 13,
     "desc": "Roundshot skips through the enemy ranks.",
     "dmg": 14,
     "fx": "cannonball",
@@ -941,14 +941,14 @@
    ],
    "grid": 20,
    "guard": {
-    "dmg": 7.0,
-    "hp": 26,
+    "dmg": 8.75,
+    "hp": 31.2,
     "iv": 1.0,
     "models": [
      "tudor_england/billmen",
      "tudor_england/longbowmen"
     ],
-    "n": 12,
+    "n": 18,
     "name": "Yeoman Guard",
     "rng": 2,
     "role": "front"
@@ -976,8 +976,8 @@
   },
   {
    "ability": {
-    "cap": 0.1,
-    "cd": 24,
+    "cap": 0.2,
+    "cd": 12,
     "desc": "The sky darkens with arrows.",
     "dmg": 10,
     "fx": "arrows",
@@ -993,14 +993,14 @@
    ],
    "grid": 24,
    "guard": {
-    "dmg": 8.0,
-    "hp": 28,
+    "dmg": 10.0,
+    "hp": 33.6,
     "iv": 1.0,
     "models": [
      "tokugawa_clan/samurai",
      "tokugawa_clan/tokugawa_spearmen"
     ],
-    "n": 12,
+    "n": 18,
     "name": "Samurai",
     "rng": 1,
     "role": "front"
@@ -1028,8 +1028,8 @@
   },
   {
    "ability": {
-    "cap": 0.1,
-    "cd": 22,
+    "cap": 0.2,
+    "cd": 11,
     "desc": "A rolling volley from a phantom line.",
     "dmg": 12,
     "fx": "musket",
@@ -1045,14 +1045,14 @@
    ],
    "grid": 26,
    "guard": {
-    "dmg": 9.0,
-    "hp": 28,
+    "dmg": 11.25,
+    "hp": 33.6,
     "iv": 1.2,
     "models": [
      "french_grande_armee/imperial_guard_grenadier",
      "french_grande_armee/imperial_guard"
     ],
-    "n": 12,
+    "n": 18,
     "name": "Old Guard Grenadiers",
     "rng": 3,
     "role": "back"
@@ -1080,8 +1080,8 @@
   },
   {
    "ability": {
-    "cap": 0.11,
-    "cd": 28,
+    "cap": 0.22,
+    "cd": 14,
     "desc": "A walking barrage across the field.",
     "dmg": 18,
     "fx": "barrage",
@@ -1097,14 +1097,14 @@
    ],
    "grid": 30,
    "guard": {
-    "dmg": 10.0,
-    "hp": 30,
+    "dmg": 12.5,
+    "hp": 36.0,
     "iv": 1.2,
     "models": [
      "union_high_command/union_infantry",
      "union_high_command/sharpshooters"
     ],
-    "n": 12,
+    "n": 18,
     "name": "Riflemen",
     "rng": 4,
     "role": "back"
@@ -1132,8 +1132,8 @@
   },
   {
    "ability": {
-    "cap": 0.08,
-    "cd": 26,
+    "cap": 0.16,
+    "cd": 13,
     "desc": "A fighter strafes an enemy lane.",
     "dmg": 16,
     "fx": "strafe",
@@ -1148,14 +1148,14 @@
    ],
    "grid": 32,
    "guard": {
-    "dmg": 11.0,
-    "hp": 32,
+    "dmg": 13.75,
+    "hp": 38.4,
     "iv": 1.1,
     "models": [
      "british_wartime_command/royal_marines",
      "british_wartime_command/bren_gun_teams"
     ],
-    "n": 12,
+    "n": 18,
     "name": "Paratroopers",
     "rng": 4,
     "role": "back"
@@ -1183,8 +1183,8 @@
   },
   {
    "ability": {
-    "cap": 0.1,
-    "cd": 26,
+    "cap": 0.2,
+    "cd": 13,
     "desc": "A ripple of rockets saturates an area.",
     "dmg": 18,
     "fx": "rockets",
@@ -1200,14 +1200,14 @@
    ],
    "grid": 36,
    "guard": {
-    "dmg": 12.0,
-    "hp": 34,
+    "dmg": 15.0,
+    "hp": 40.8,
     "iv": 1.0,
     "models": [
      "soviet_red_army/red_army_infantry",
      "soviet_red_army/machine_gun_teams"
     ],
-    "n": 12,
+    "n": 18,
     "name": "Spetsnaz",
     "rng": 4,
     "role": "back"
@@ -1235,8 +1235,8 @@
   },
   {
    "ability": {
-    "cap": 0.12,
-    "cd": 40,
+    "cap": 0.24,
+    "cd": 20,
     "desc": "A scaled-down beam from orbit.",
     "dmg": 30,
     "fx": "orbital",
@@ -1252,14 +1252,14 @@
    ],
    "grid": 40,
    "guard": {
-    "dmg": 14.0,
-    "hp": 40,
+    "dmg": 17.5,
+    "hp": 48.0,
     "iv": 1.0,
     "models": [
      "solar_empire/solar_shock_troops",
      "solar_empire/plasma_knights"
     ],
-    "n": 12,
+    "n": 18,
     "name": "Power-Armour Troopers",
     "rng": 3,
     "role": "front"

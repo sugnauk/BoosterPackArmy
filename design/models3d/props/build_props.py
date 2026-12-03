@@ -3,6 +3,7 @@ Build the battlefield prop library (static low-poly meshes, the unit kit's palet
 
     python3 build.py props [--no-render]                    (from design/models3d)
     python3 props/build_props.py [--no-render] [--only a,b]
+    python3 props/build_props.py --era=<era>                  (one era's set on a sheet: out/_props/_era_<era>.jpg)
 
 Writes out/_props/props.glb (one mesh object per prop, named after it, all at the origin), out/_props/_info.json
 ({name: {group, sway, shadow, flat, fit, tris, size}}) and the contact sheet out/_props/_sheet.jpg (Cycles; skip with
@@ -22,7 +23,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import kit  # noqa: E402
 from props import lib  # noqa: E402
-from props import nature, camp, board  # noqa: E402,F401  (they register their props)
+from props import nature, camp, board, eras  # noqa: E402,F401  (they register their props)
 
 OUT = os.path.join(kit.OUT, "_props")
 
@@ -69,7 +70,7 @@ def make_mesh(name, k, mats):
     for p in me.polygons:
         p.use_smooth = False
         col = k.fc[p.index]
-        p.material_index = 1 if col.startswith("glow_") else 0
+        p.material_index = 1 if col.startswith("glow_") else (2 if col.startswith("lamp_") else 0)
         c = kit.pal_uv(col)
         for li in p.loop_indices:
             uv.data[li].uv = c
@@ -78,12 +79,15 @@ def make_mesh(name, k, mats):
     return ob
 
 
-def build(only=None):
+def build(only=None, export=True):
     kit.PALETTE.update(lib.PALETTE_EXTRA)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
     mats = kit.palette_materials(palette_image())
     mats[0].name, mats[1].name = "PropPalette", "PropGlow"
+    lamp = mats[1].copy()  # lamp_* faces: emissive like glow_*, but the game lights them at dusk and night only
+    lamp.name = "PropLamp"
+    mats.append(lamp)
     objs, info = [], {}
     for name, P in lib.PROPS.items():
         if only and name not in only:
@@ -95,9 +99,12 @@ def build(only=None):
         lo = Vector((min(v.x for v in k.v), min(v.y for v in k.v), min(v.z for v in k.v)))
         hi = Vector((max(v.x for v in k.v), max(v.y for v in k.v), max(v.z for v in k.v)))
         info[name] = {"group": P["group"], "sway": P["sway"], "shadow": P["shadow"], "flat": P["flat"], "fit": P["fit"],
+                      "cloth": P.get("cloth", 0.0), "billow": P.get("billow", 0.0),
                       "tris": tris, "size": [round(hi.x - lo.x, 3), round(hi.y - lo.y, 3), round(hi.z - lo.z, 3)]}
         objs.append((ob, P))
         print(f"  {name}: {tris} tris")
+    if not export:
+        return objs, info
     bpy.ops.object.select_all(action="DESELECT")
     for ob, _ in objs:
         ob.select_set(True)
@@ -186,6 +193,12 @@ def main(argv=None):
     for a in argv:
         if a.startswith("--only"):
             only = set(a.split("=", 1)[1].split(","))
+        if a.startswith("--era="):
+            # one era's set on its own sheet (out/_props/_era_<era>.jpg); the library files are left alone
+            era = a.split("=", 1)[1]
+            objs, _ = build({n for n in lib.PROPS if n.endswith("@" + era)}, export=False)
+            contact_sheet(objs, os.path.join(OUT, f"_era_{era}.png"))
+            return
     objs, info = build(only)
     if "--no-render" not in argv:
         contact_sheet(objs, os.path.join(OUT, "_sheet.png"))

@@ -7,7 +7,8 @@ MultiMesh per prop kind (scripts/deck/props3d.gd, shaders/prop3d.gdshader):
 
 - a shared colour table: each palette colour used (looked up in the glb's own palette image, so palette growth can't
   shift it) with a flag: 0 = a fixed colour, 1 = recoloured per instance in the game (the kit's prop_tint* greys: the
-  grey is kept as the shade), 2 = emissive (glow_* faces: flames, sci-fi lights);
+  grey is kept as the shade), 2 = emissive (glow_* faces: flames, sci-fi lights), 3 = a night light (lamp_* faces:
+  windows, lanterns, searchlights; lit at dusk and night);
 - per prop: positions quantised to 16 bits in its bounds, normals to 8 bits (the faces are flat, so a vertex is shared
   only by faces with the same normal and colour), a colour index per vertex and 16-bit triangle indices.
 
@@ -65,12 +66,13 @@ def read_props(path):
             px = np.clip(np.floor(uv[:, 0] * w), 0, w - 1).astype(int)
             py = np.clip(np.floor(uv[:, 1] * h), 0, h - 1).astype(int)
             col = pal[py, px]
-            glow = "Glow" in (mats[prim["material"]] if "material" in prim else "")
+            mname = mats[prim["material"]] if "material" in prim else ""
+            glow = 2 if "Glow" in mname else (3 if "Lamp" in mname else 0)
             idx = accessor(j, b, prim["indices"]).reshape(-1).astype(np.int64)
             P.append(pos)
             N.append(nrm)
             C.append(col)
-            F.append(np.full(len(pos), 2 if glow else 0, np.int64))
+            F.append(np.full(len(pos), glow, np.int64))
             I.append(idx + base)
             base += len(pos)
         out[node["name"]] = (np.concatenate(P), np.concatenate(N), np.concatenate(C), np.concatenate(F), np.concatenate(I))
@@ -127,7 +129,8 @@ def main():
         buf.write(tri.astype("<u2").tobytes())
         I = info["props"].get(name, {})
         index[name] = {"group": I.get("group", ""), "sway": I.get("sway", 0.0), "shadow": I.get("shadow", True),
-                       "flat": I.get("flat", False), "fit": I.get("fit", False), "tris": int(len(tri)), "verts": int(len(qp)),
+                       "flat": I.get("flat", False), "fit": I.get("fit", False), "cloth": I.get("cloth", 0.0),
+                       "billow": I.get("billow", 0.0), "tris": int(len(tri)), "verts": int(len(qp)),
                        "size": [round(float(hi[0] - lo[0]), 3), round(float(hi[1] - lo[1]), 3), round(float(hi[2] - lo[2]), 3)],
                        "height": round(float(hi[1]), 3), "raw": buf.tell() - start}
     data = zlib.compress(buf.getvalue(), 9)

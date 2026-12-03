@@ -130,9 +130,10 @@ func show_screen() -> void:
 		f.ended.connect(func(_s): show_screen.call_deferred())
 		current = f
 	elif not _old_home():
-		# [town hub] the Town is the hub (scripts/town/town_view.gd): Play starts a deck run; raids are a stub until their battle lands
+		# [town hub] the Town is the hub (scripts/town/town_view.gd): Play starts a deck run; a raid starts a defence battle
 		var tv := TownView.new()
 		tv.start_run.connect(_start_run)
+		tv.raid_start.connect(_start_town_raid)
 		current = tv
 		# [/town hub]
 	else:
@@ -163,6 +164,41 @@ func _start_run(sd: int) -> void:
 	add_child(d)
 
 
+## [town power] Demos: &town=N gives the profile a veteran Town in era N (a barracks, that era's guard and ability;
+## &tabil=<id> equips another, &tabil2=<id> a second).
+func _demo_town(q: String) -> void:
+	var tm := RegEx.create_from_string("town=(\\d+)").search(q)
+	if tm == null:
+		return
+	var era := clampi(int(tm.get_string(1)), 1, TownRules.eras().size() - 1)
+	TownRules.ensure(Game.p, Time.get_unix_time_from_system())
+	var T := TownRules.town(Game.p)
+	T["era"] = era
+	if TownRules.count_type(Game.p, "barracks") == 0:
+		T["buildings"].append({"id": 9990, "type": "barracks", "level": 1, "era": era, "x": 5, "y": 5, "spent": 0, "damaged": false})
+	TownRules.set_guard(Game.p, str(TownRules.era_def(era)["id"]))
+	var ids: Array = [str(TownRules.era_def(era)["ability"]["id"])]
+	var am := RegEx.create_from_string("tabil=([a-z_]+)").search(q)
+	if am:
+		ids = [am.get_string(1)]
+	var am2 := RegEx.create_from_string("tabil2=([a-z_]+)").search(q)
+	if am2:
+		ids.append(am2.get_string(1))
+	TownRules.equip(Game.p, ids)
+
+
+## [town hub] A defence raid on the Town: a short battle on the deck engine (scripts/town/town_raid.gd), then back.
+func _start_town_raid(raid: Dictionary) -> void:
+	if current:
+		current.queue_free()
+	var r := TownRaid.new().setup(raid)
+	r.ended.connect(func(_res): show_screen.call_deferred())
+	r.process_mode = Node.PROCESS_MODE_PAUSABLE
+	current = r
+	add_child(r)
+
+
+## The old village's raid (Home, ?home=old).
 func _start_raid() -> void:
 	if current:
 		current.queue_free()
@@ -253,6 +289,7 @@ func _demo(q: String) -> void:
 			var h := Home.new()
 			add_child(h)
 			return
+		_demo_town(q)  # [town power] &town=N: a veteran Town's guard and ability in the battle
 		var ds := DeckScreen.new(4242)
 		add_child(ds)
 		await get_tree().process_frame
@@ -326,6 +363,7 @@ func _demo(q: String) -> void:
 			ds._open_globe(false)
 		if q.contains("demo=fight"):
 			ds.field.autopilot = true
+			ds.field.auto_abil = not q.contains("abilauto=0")  # [town power] fire the king's abilities by hand
 			ds._start_wave()
 			ds._tally_done()
 			# captures in slow browsers: &slow=N runs the clock N times slower, &ff=S skips S seconds of the battle
@@ -346,6 +384,25 @@ func _demo(q: String) -> void:
 			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 			ds.field.sim.n if ds.field and ds.field.sim else 0, Units3D.enabled()]))
 		add_child(tm)
+		return
+	if q.contains("demo=raid"):
+		# [town power] a defence raid on the Town: ?demo=raid&era=N (default 6; &wait=1 shows the call to arms first)
+		layer.queue_free()
+		if not Game.p["bpa"].has("king") or not Game.p["bpa"]["king"].get("created", false):
+			var kr := KingLook.random(Data, 3)
+			kr["created"] = true
+			Game.p["bpa"]["king"] = kr
+		var erm := RegEx.create_from_string("era=(\\d+)").search(q)
+		var era := int(erm.get_string(1)) if erm else 6
+		_demo_town("town=%d" % era)
+		var RD: Dictionary = TownRules.data()["raids"]
+		var raid := {"at": 1.0, "deadline": 1e12, "era": era, "stage": int(TownRules.era_def(era)["gate"][0]),
+			"troops": int(RD["troops"][0]) + int(RD["troops"][1]) * era}
+		TownRules.town(Game.p)["raid"] = raid
+		var rb := TownRaid.new().setup(raid, 3)
+		if not q.contains("wait=1"):
+			rb.autostart = 0.6
+		add_child(rb)
 		return
 	# the wave-end cinematics: ?demo=clear, clearboss, campaign, death, armylost (&at=T freezes at T s, &slow=N)
 	var cine := RegEx.create_from_string("demo=(clear|clearboss|campaign|death|armylost)(&|$)").search(q)

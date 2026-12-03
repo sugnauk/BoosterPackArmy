@@ -41,6 +41,18 @@ var light: OmniLight3D
 var draw_hook: Callable  # the planning overlay (DeckScreen): func(layer: Node2D) -> void
 var state := "plan"  # plan, intro, battle, done
 var squads := {}  # sim squad index -> {sid, count, troops, per, name}
+# ---- the Town's king power (run.town_power; TownRules.power): flat, never scaled by the stage
+var guard_si := -1    # the elite guard's sim squad (-1: none). Not in `squads`: it is no card on the board, it marches
+                      # with the king like the retinue and musters again at full strength every wave
+var guard_def := {}   # its town.json def (hp, dmg, iv, rng, n, role, models, name)
+var guard_per := 1.0  # troops per guard soldier
+var abil: Array = []  # the king's abilities: {def, cd (battle seconds left), btn}
+var abil_bar: HBoxContainer
+var first_kill_t := -1.0  # battle time of the first death (how long the armies took to close)
+var auto_abil := true  # the autopilot fires the king's abilities too (demos turn it off to fire them by hand)
+var battlefield_override := {}
+var tod_override := ""        # a raid: the time of day ("day", "dusk", "night"; "" follows the stage)
+var weather_override := ""    # a raid: the weather (WeatherFx.KINDS; "" follows the stage)  # a raid: the arena to fight on instead of the stage's ({scenario: "town", ...})
 var groups: Array = []  # enemy spawn plan, sorted by time: {t, lane, card, n}
 var enemy_per := 1.0
 var enemy_bonus := 1.0  # the enemy supports' tally: x ATK and HP for the whole wave
@@ -373,7 +385,7 @@ func _build_terrain() -> void:
 	var mp := map.size_px()
 	biome = Terrain3D.biome_for(_stage(), map.region)
 	era = Terrain3D.era_for(_stage())
-	battlefield = Terrain3D.battlefield(_stage())
+	battlefield = battlefield_override if not battlefield_override.is_empty() else Terrain3D.battlefield(_stage())
 	if battlefield.has("biome"):
 		biome = str(battlefield["biome"])
 	dust_col = {"frost": Color(0.86, 0.9, 0.95), "steppe": Color(0.72, 0.66, 0.48), "savanna": Color(0.74, 0.66, 0.46),
@@ -579,6 +591,34 @@ func _dress_scenario(rng: RandomNumberGenerator) -> void:
 				_put("barbed_wire" if k % 3 != 0 else "tank_trap", Vector2(wx, wz), 1.0, Color.WHITE, rng, rng.randf_range(-0.3, 0.3))
 				_put("mud", Vector2(wx + rng.randf_range(-20, 20), wz + rng.randf_range(-10, 10)), 1.0, Color.WHITE, rng)
 	match sc:
+		"town":
+			# a raid on your town: its palisade wings either side of your camp (the gate is your board), towers at the
+			# corners, stores and carts in the lanes behind, fences round the fields
+			var zp := map.march_y + 34.0
+			var half := map.colw * (map.cols * 0.5 + 1.2)
+			var pseg := 2.95 * U
+			for sd in [-1.0, 1.0]:
+				var x: float = cx + sd * half
+				var n := 0
+				while (x - cx) * sd < (px1 - px0) * 0.5 + 8.0 * U:
+					_put("palisade", Vector2(x, zp), 1.0, Color(0.75, 0.6, 0.42), rng, rng.randf_range(-0.03, 0.03))
+					n += 1
+					if n % 5 == 1:
+						_put("wall_tower", Vector2(x, zp - 4.0), 0.9, Color(0.72, 0.62, 0.5), rng, 0.0)
+					x += sd * pseg
+				_put("torch_post", Vector2(cx + sd * (half - 0.8 * U), zp - 6.0), 1.0, Color.WHITE, rng, 0.0)
+				_put("banner", Vector2(cx + sd * (half - 1.6 * U), zp - 2.0), 1.1, Color(0.25, 0.38, 0.74), rng, 0.0)
+			var stores := ["crate_stack", "barrel_pile", "sack_pile", "cart", "barrel", "crate", "sack"]
+			for k in 26:
+				var sd := -1.0 if k % 2 == 0 else 1.0
+				var sp := Vector2(cx + sd * rng.randf_range(half + 1.0 * U, half + 9.0 * U), rng.randf_range(map.field_px - 40.0, zp - 10.0))
+				_put(stores[k % stores.size()], sp, 1.0, Color.WHITE, rng)
+			for k in 12:
+				var sd := -1.0 if k % 2 == 0 else 1.0
+				var fp := Vector2(cx + sd * rng.randf_range(half + 3.0 * U, (px1 - px0) * 0.5), rng.randf_range(map.enemy_front + 60.0, map.field_px - 60.0))
+				_put("fence", fp, 1.0, Color(0.7, 0.58, 0.42), rng, rng.randf_range(-0.2, 0.2) + (PI * 0.5 if k % 3 == 0 else 0.0))
+			for k in 4:
+				_put("campfire" if k % 2 == 0 else "brazier", Vector2(cx + (k - 1.5) * map.colw * 1.5, map.march_y + 18.0), 1.0, Color.WHITE, rng)
 		"beach_landing":
 			# boats run up on the left flank's surf, a few more in the shallows behind your camp
 			var hull := "landing_craft" if era in ["modern", "future"] else "boat"
@@ -686,7 +726,13 @@ func _gen_stats() -> Dictionary:
 	if str(KingLook.ensure(db, b).get("origin", "")) == "oldblood":
 		gs["hp"] = float(gs["hp"]) * 1.1
 	gs["speed"] = float(gs["speed"]) * float(B.get("king", {}).get("speed", 1.0))
+	# the Town's small king step (weak by design: a few % of health)
+	gs["hp"] = float(gs["hp"]) * (1.0 + float(_town_king().get("hp", 0.0)))
 	return gs
+
+
+func _town_king() -> Dictionary:
+	return run.town_power.get("king", {}) if run and run.town_power.get("king") is Dictionary else {}
 
 
 func _build_sim() -> void:
@@ -721,6 +767,12 @@ func _build_sim() -> void:
 		squads[si] = {"sid": int(d["sid"]), "count": count, "troops": troops, "per": float(fielded) / count, "name": DeckCards.title(db, d["card"]),
 			"tile": d["tile"], "card": d["card"]}
 	# the general starts the round on his own plot of the grid (behind the gate when he has none)
+	# the Town's elite guard: one more squad that forms up round the king (flat stats, the era's own 3D models)
+	guard_si = -1
+	guard_def = run.guard()
+	if not guard_def.is_empty():
+		guard_si = build["squads"].size()
+		build["squads"].append(guard_squad(guard_def, per))
 	run.board.place_king()
 	var kpos := map.post(run.board.king) if run.board.inside(run.board.king) else map.gate() + Vector2(0, -6)
 	sim.setup_army(build, kpos, _gen_stats())
@@ -736,8 +788,17 @@ func _build_sim() -> void:
 		by_squad[si].append(i)
 	var ret_ids: Array = []
 	for si in by_squad:
-		var S: Dictionary = squads[si]
 		var ids: Array = by_squad[si]
+		if si == guard_si:
+			# the guard's two models: its leaders (every fourth man) and the rank and file
+			var M: Array = guard_def.get("models", [])
+			for k in ids.size():
+				var key := str(M[1] if k % 4 == 0 and M.size() > 1 else (M[0] if not M.is_empty() else ""))
+				if Units3D.has(key):
+					sim.model[ids[k]] = sim.model_index(key)
+			ret_ids.append_array(ids)
+			continue
+		var S: Dictionary = squads[si]
 		if int(S["sid"]) == ret and ret >= 0:
 			ret_ids.append_array(ids)
 			continue
@@ -770,6 +831,7 @@ func _build_sim() -> void:
 	gen = GeneralCtl.new()
 	gen.setup(sim, db, Progress.loadout(b), str(b.get("gen_class", "warlord")))
 	gen.tune(B.get("king", {}))
+	gen.dmg_mult *= 1.0 + float(_town_king().get("dmg", 0.0))
 	gen.auto_attack = bool(Game.p["settings"].get("auto_attack", touch_mode))
 	render = UnitRender3D.new()
 	if not UIKit.lights_on():
@@ -827,6 +889,225 @@ func _king_sprite() -> String:
 	return KingLook.sprite_key(db, KingLook.ensure(db, Game.p["bpa"]))
 
 
+# ------------------------------------------------------------------ the Town's king power: the elite guard and abilities
+## The elite guard as a sim squad: the town.json def's flat card-unit stats (hp, dmg, iv, rng, n), never scaled by the
+## stage. It moves and fights like a recruit of its kind (spearmen, archers or knights) and wears its era's models.
+## `per`: troops per sim soldier (the army's).
+func guard_squad(G: Dictionary, per: float) -> Dictionary:
+	var rng_t := int(G.get("rng", 1))
+	var mounted := bool(G.get("mounted", false))
+	var rid := "knight" if mounted else ("militia_archer" if rng_t >= 3 else "militia_spear")
+	var card := DeckCards.make(db, "recruit", rid, 0, "common")
+	var s := DeckCards.sim_squad(db, card, 1.0)
+	var n := maxi(1, int(G.get("n", 10)))
+	var count := maxi(1, int(ceil(n / maxf(1.0, per))))
+	guard_per = float(n) / count
+	var reach_tbl: Array = B["reach"]
+	s["name"] = str(G.get("name", "Guard"))
+	s["n"] = count
+	s["hp"] = float(G.get("hp", 20)) * float(B["hp_k"]) * guard_per
+	s["dmg"] = float(G.get("dmg", 4)) * float(B["dmg_k"]) * guard_per
+	s["cd"] = float(G.get("iv", 1.0))
+	s["range"] = float(reach_tbl[clampi(rng_t, 0, reach_tbl.size() - 1)])
+	s["armor"] = maxf(float(s["armor"]), 0.15)
+	s["role"] = "ranged" if rng_t >= 3 else ("cavalry" if mounted else "melee")
+	if rng_t >= 3:
+		s["proj"] = "bullet" if int(G.get("era", 0)) >= 8 else "arrow"
+	s["aoe"] = 0.0
+	s["tint"] = Color.WHITE
+	var M: Array = G.get("models", [])
+	if not M.is_empty() and Units3D.has(str(M[0])):
+		s["model"] = str(M[0])
+	s["guard"] = true
+	return s
+
+
+## The guard soldiers on the field: [alive, mustered].
+func guard_alive() -> Array:
+	var a := 0
+	var m := 0
+	if guard_si < 0 or sim == null:
+		return [0, 0]
+	for i in range(1, sim.n):
+		if sim.team[i] == 0 and sim.squad[i] == guard_si:
+			m += 1
+			if sim.alive[i] == 1:
+				a += 1
+	return [a, m]
+
+
+## Fire king ability k (the HUD button, Q / E, or the autopilot). Only in the fight, when it's ready. Damage lands through
+## the sim: flat per hit, the whole cast capped at `cap` of the enemy army's full health; the shield wall cuts the damage your army takes for a few
+## seconds; the blessing heals it. Returns whether it fired.
+func fire_ability(k: int) -> bool:
+	if k < 0 or k >= abil.size() or state != "battle" or king_dead or sim == null or sim.alive[0] == 0:
+		return false
+	var A: Dictionary = abil[k]
+	if float(A["cd"]) > 0.0:
+		return false
+	var D: Dictionary = A["def"]
+	var kind := str(D.get("kind", ""))
+	var tp := sim.pos[0]
+	if kind != "aura":
+		var tg := ability_target()
+		if tg.x < -9000.0:
+			return false  # nobody to hit
+		tp = tg
+	A["cd"] = float(D.get("cd", 30.0))
+	A["casts"] = int(A.get("casts", 0)) + 1
+	var id := str(D.get("fx_ability", D.get("id", "")))
+	if kind == "aura":
+		var cut := float(D.get("dmg_cut", 0.0))
+		var heal := float(D.get("heal", 0.0))
+		var dur := float(D.get("dur", 4.0))
+		for j in sim.n:
+			if sim.team[j] != 0 or sim.alive[j] == 0:
+				continue
+			if heal > 0.0:
+				sim.hp[j] = minf(sim.mhp[j], sim.hp[j] + sim.mhp[j] * heal)
+			if cut > 0.0:
+				sim.abil_guard[j] = [dur, cut]
+		# the effect only (no sim hits): straight to the 3D effects, over the whole army
+		var ax: Node = get_meta("abil_fx") if has_meta("abil_fx") else null
+		if ax and is_instance_valid(ax):
+			ax.call("play", {"k": "abil", "id": id, "src": 0, "from": sim.pos[0], "to": sim.pos[0], "dir": Vector2.UP,
+				"pts": [[0.0, sim.pos[0], 160.0]], "srcs": PackedVector2Array(), "team": 0, "ult": false, "title": "",
+				"lanes": 1, "boss": false, "r": 160.0, "dur": dur, "who": 24})
+	else:
+		# flat damage per hit (card units, like the guard's): it kills early soldiers outright and barely scratches late
+		# ones. The cap: one cast deals at most `cap` of the enemy army's full health
+		var army_hp := 0.0
+		for j in range(1, sim.n):
+			if sim.team[j] == 1 and sim.alive[j] == 1:
+				army_hp += sim.mhp[j]
+		var ov := {"amt": float(D.get("dmg", 0.0)) * float(B["dmg_k"]), "cap": 1.0, "gcap": 0.05,
+			"budget": float(D.get("cap", 0.1)) * army_hp}
+		if D.has("n"):
+			ov["n"] = int(D["n"])
+		if kind in ["charge", "flyover", "skip", "walk"]:
+			# lanes and runs start from your side of the target, whatever the king's distance
+			ov["from"] = tp + (sim.pos[0] - tp).normalized() * minf(90.0, sim.pos[0].distance_to(tp))
+		sim.abil_cast(0, id, tp, [], false, "", ov)
+	_toast(str(D.get("name", "Ability")).to_upper() + "!", UIKit.GOLD)
+	_refresh_abil()
+	return true
+
+
+## Where a king's strike aims: the thickest knot of enemies (sampled), else the enemy's front man. (-99999, ..) when none.
+func ability_target() -> Vector2:
+	var foes: Array = []
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1:
+			foes.append(i)
+	if foes.is_empty():
+		return Vector2(-99999, -99999)
+	var best := -1
+	var bn := -1
+	var step := maxi(1, foes.size() / 40)
+	for k in range(0, foes.size(), step):
+		var j: int = foes[k]
+		var m := sim.units_in(sim.pos[j], 40.0, 1).size()
+		# a little pull toward the front: a knot near your lines counts for more
+		var score := m * 4 - int(sim.pos[j].distance_to(sim.pos[0]) / 60.0)
+		if score > bn:
+			bn = score
+			best = j
+	return sim.pos[best]
+
+
+func _tick_abilities(dt: float) -> void:
+	for A in abil:
+		A["cd"] = maxf(0.0, float(A["cd"]) - dt)
+	if autopilot and auto_abil and t > 0.5:
+		for k in abil.size():
+			if float(abil[k]["cd"]) <= 0.0 and sim.monsters_alive() > 0:
+				var D: Dictionary = abil[k]["def"]
+				# the bot: heals when the army is hurt, walls when it's engaged, strikes when there's a crowd
+				if str(D.get("kind", "")) == "aura" and float(D.get("heal", 0.0)) > 0.0 and _army_hurt() < 0.2:
+					continue
+				fire_ability(k)
+
+
+func _army_hurt() -> float:
+	var h := 0.0
+	var m := 0.0
+	for i in range(1, sim.n):
+		if sim.team[i] == 0 and sim.alive[i] == 1:
+			h += sim.hp[i]
+			m += sim.mhp[i]
+	return 1.0 - h / maxf(1.0, m)
+
+
+## The ability buttons (bottom centre): wax seals with the ability's name, its key, and the cooldown sweeping round.
+func _build_abil_bar() -> void:
+	abil.clear()
+	var defs := run.king_abilities()
+	if defs.is_empty():
+		return
+	var host := Control.new()
+	host.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root.add_child(host)
+	abil_bar = HBoxContainer.new()
+	abil_bar.name = "AbilityBar"
+	abil_bar.add_theme_constant_override("separation", 10)
+	abil_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(abil_bar)
+	var keys := ["Q", "E"]
+	for k in mini(2, defs.size()):
+		var D: Dictionary = defs[k]
+		var b := UIKit.style(UIKit.button("", fire_ability.bind(k), 15, Vector2(150, 58)), "seal")
+		b.name = "Ability%d" % k
+		b.focus_mode = Control.FOCUS_NONE
+		b.tooltip_text = "%s (%s): %s" % [str(D.get("name", "")), keys[k], str(D.get("desc", ""))]
+		var sweep := Control.new()
+		sweep.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(sweep)
+		var A := {"def": D, "cd": 0.0, "btn": b, "sweep": sweep, "key": keys[k], "casts": 0}
+		sweep.draw.connect(_draw_abil_sweep.bind(A))
+		abil_bar.add_child(b)
+		abil.append(A)
+	_place_abil_bar()
+	_refresh_abil()
+
+
+## Bottom centre, clear of the touch buttons (bottom right) and the stick (bottom left).
+func _place_abil_bar() -> void:
+	if abil_bar == null:
+		return
+	var w := abil_bar.get_combined_minimum_size()
+	var vs := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720)
+	var x := -w.x / 2.0
+	if touch_mode and vs.x < 1000.0:
+		x = -w.x / 2.0 - 40.0  # phones: nudge left of the attack cluster
+	abil_bar.position = Vector2(x, -w.y - (14.0 if not touch_mode else 10.0))
+
+
+func _refresh_abil() -> void:
+	for A in abil:
+		var b: Button = A["btn"]
+		var D: Dictionary = A["def"]
+		var cd := float(A["cd"])
+		var nm := str(D.get("name", ""))
+		var ready_txt := nm if touch_mode else "%s  [%s]" % [nm, A["key"]]  # (no keys on a touch screen)
+		b.text = ready_txt if cd <= 0.0 else ("%s  %ds" % [nm, int(ceil(cd))])
+		b.modulate = Color(1, 1, 1) if cd <= 0.0 else Color(0.62, 0.6, 0.6)
+		(A["sweep"] as Control).queue_redraw()
+
+
+func _draw_abil_sweep(A: Dictionary) -> void:
+	var c: Control = A["sweep"]
+	var D: Dictionary = A["def"]
+	var f := clampf(float(A["cd"]) / maxf(1.0, float(D.get("cd", 30.0))), 0.0, 1.0)
+	var sz := c.size
+	if f > 0.0:
+		# the cooldown drains from the right: a dark veil over what's still recharging
+		c.draw_rect(Rect2(Vector2(sz.x * (1.0 - f), 3.0), Vector2(sz.x * f, sz.y - 6.0)), Color(0.02, 0.01, 0.02, 0.55))
+	else:
+		c.draw_rect(Rect2(Vector2(4, sz.y - 5.0), Vector2(sz.x - 8.0, 2.0)), Color(UIKit.GOLD, 0.9))
+
+
 func _env() -> void:
 	var R: Dictionary = db.act["regions"][map.region]
 	var tn: Array = R["tint"]
@@ -835,6 +1116,8 @@ func _env() -> void:
 		tod = "night"
 	elif run.wave >= 6:
 		tod = "dusk"
+	if tod_override != "":
+		tod = tod_override
 	var dark := {"day": 1.0, "dusk": 0.82, "night": 0.62}[tod] as float
 	if not UIKit.lights_on():
 		dark = lerpf(1.0, dark, 0.5)
@@ -853,7 +1136,7 @@ func _env() -> void:
 		var wx := "clear"
 		if biome == "frost":
 			wx = "snow"
-		elif run.wave % 4 == 3:
+		elif run.wave % 4 == 3 and weather_override == "":
 			wx = "rain"
 		atmos.set_weather(wx)
 		atmos.set_region(str(db.act["run"]["styles"].get(map.region, "marsh")))
@@ -989,6 +1272,10 @@ func start_battle() -> void:
 	clear_ghost()
 	_intro_from = [cam.target, cam.dist, cam.pitch, cam.yaw]
 	t = 0.0
+	first_kill_t = -1.0
+	for A in abil:
+		A["cd"] = 0.0  # the king's abilities are ready as the battle starts
+		A["casts"] = 0
 	sim.march = false
 	squads_start_snapshot()
 	_deploy_lines()
@@ -1007,7 +1294,9 @@ func start_battle() -> void:
 	var Fe: Dictionary = db.deck_f[wave_info["army"]]
 	var ri := DeckCards.rar_i(wave_info["rarity"])
 	var army_nm := str(wave_info.get("army_name", ""))
-	if army_nm != "":
+	if not run.raid.is_empty():
+		_banner("RAID: %s" % (army_nm if army_nm != "" else str(Fe["name"])).to_upper(), "%s. Hold them off and the town is safe; if the king falls, they break in." % str(battlefield.get("title", "The Town Gates")))
+	elif army_nm != "":
 		var where := str(battlefield.get("title", ""))
 		var order := formation_title()
 		var sub := ("%s. " % where if where != "" else "") + ("%s. " % order if order != "" else "")
@@ -1197,6 +1486,7 @@ func _process(delta: float) -> void:
 		_follow_cam(delta, true)
 		return
 	t += dt
+	_tick_abilities(dt)
 	streak_t -= dt
 	grief = maxf(0.0, grief - dt * 1.1)
 	_death_fx()
@@ -1315,7 +1605,8 @@ func results() -> Dictionary:
 			"stat": {"dmg": float(sim.squad_dealt.get(si, 0.0)), "heal": float(sim.squad_heal.get(si, 0.0)), "absorbed": 0.0, "horn": {}},
 			"name": S["name"]}
 	return {"stacks": out, "camp_dmg": camp_damage(), "king_dead": king_dead, "army_lost": army_lost, "king_kills": sim.gen_kills, "time": t,
-		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1]}
+		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1], "first_kill": first_kill_t, "guard": guard_alive(), "guard_dmg": float(sim.squad_dealt.get(guard_si, 0.0)), "guard_kills": int(sim.squad_kills.get(guard_si, 0)),
+		"abil_casts": abil.map(func(A): return int(A.get("casts", 0)))}
 
 
 # ------------------------------------------------------------------ events and feel
@@ -1445,6 +1736,8 @@ func _pool_under(p: Vector2, from: Vector2, col: Color, r: float) -> void:
 ## up (gold when the king or the retinue made the kill), a crunchy ting; the foes counter pops. The king's kills chain
 ## into a streak; elites and bosses burst bigger.
 func _on_kill(ev: Dictionary, loud: bool) -> void:
+	if first_kill_t < 0.0 and state == "battle":
+		first_kill_t = t
 	var p: Vector2 = ev["pos"]
 	var from: Vector2 = ev.get("from", p)
 	var i := int(ev.get("i", -1))
@@ -2340,6 +2633,29 @@ func _draw_plan() -> void:
 			draw_hook.call(plan_layer)
 
 
+## The guard's chip, centred on (0, 0) (bottom edge on y = 0): a padlock, GUARD and its troops in gold on a dark plate,
+## its name in a tab above.
+func _guard_chip(f: Font, txt: String, name: String) -> void:
+	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 18.0
+	var r := Rect2(Vector2(-w / 2.0, -11.0), Vector2(w, 11.0))
+	top_layer.draw_rect(r.grow(1.0), Color(PLOT_INK, 0.9))
+	top_layer.draw_rect(r, Color(0.1, 0.07, 0.04, 0.96))
+	top_layer.draw_rect(r, UIKit.GOLD, false, 1.0)
+	# the padlock: a shackle over a body
+	var lp := r.position + Vector2(3.0, 2.0)
+	top_layer.draw_rect(Rect2(lp + Vector2(1.0, 0.0), Vector2(4.0, 3.0)), UIKit.GOLD, false, 1.0)
+	top_layer.draw_rect(Rect2(lp + Vector2(0.0, 3.0), Vector2(6.0, 5.0)), UIKit.GOLD)
+	top_layer.draw_rect(Rect2(lp + Vector2(2.5, 4.5), Vector2(1.0, 2.0)), Color(0.1, 0.07, 0.04))
+	top_layer.draw_string(f, Vector2(r.position.x + 12.0, r.position.y + 8.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, UIKit.GOLD)
+	if name != "":
+		var nw := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 8.0
+		var nr := Rect2(Vector2(-nw / 2.0, r.position.y - 12.0), Vector2(nw, 10.0))
+		top_layer.draw_rect(nr.grow(1.0), Color(PLOT_INK, 0.85))
+		top_layer.draw_rect(nr, Color(0.07, 0.05, 0.1, 0.95))
+		top_layer.draw_rect(Rect2(nr.position + Vector2(0, nr.size.y - 1.0), Vector2(nr.size.x, 1.0)), UIKit.GOLD)
+		top_layer.draw_string(f, nr.position + Vector2(4.0, 7.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.96, 0.88))
+
+
 func _draw_top() -> void:
 	if sim == null:
 		return
@@ -2383,6 +2699,20 @@ func _draw_top() -> void:
 		top_layer.draw_set_transform(gs(cen) + Vector2(0, -18) * dk, 0.0, Vector2(sc, sc))
 		_badge(f, txt, it[3], true, it[4], nm, sid == focus_sid)
 		top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# the Town's elite guard: a locked chip by the king (it is no card on the board: it always marches with him)
+	if state == "plan" and guard_si >= 0:
+		var gc := Vector2.ZERO
+		var gn := 0
+		for i in range(1, sim.n):
+			if sim.team[i] == 0 and sim.squad[i] == guard_si and sim.alive[i] == 1:
+				gc += sim.pos[i]
+				gn += 1
+		if gn > 0:
+			gc /= float(gn)
+			var dk := depth_k(gc)
+			top_layer.draw_set_transform(gs(gc) + Vector2(0, -20) * dk, 0.0, Vector2(bk * dk, bk * dk))
+			_guard_chip(f, "GUARD %d" % int(round(gn * guard_per)), str(guard_def.get("name", "")))
+			top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:
 		var kp := gs(sim.pos[0])
@@ -2443,10 +2773,17 @@ func _gather_input() -> Dictionary:
 			block = block or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	var dodge := _edge("space", Input.is_physical_key_pressed(KEY_SPACE)) or bool(_key_prev.get("dodge_btn", false))
 	_key_prev["dodge_btn"] = false
+	# Q / E: the king's abilities from the Town (the old relics when he has none)
 	if _edge("q", Input.is_physical_key_pressed(KEY_Q)):
-		gen.use_ability("relic1", _aim_point())
+		if abil.size() > 0:
+			fire_ability(0)
+		else:
+			gen.use_ability("relic1", _aim_point())
 	if _edge("e", Input.is_physical_key_pressed(KEY_E)):
-		gen.use_ability("relic2", _aim_point())
+		if abil.size() > 1:
+			fire_ability(1)
+		else:
+			gen.use_ability("relic2", _aim_point())
 	var keys := [KEY_1, KEY_2, KEY_3, KEY_4]
 	var cmds := ["rally", "charge", "hold", "retreat"]
 	for k in 4:
@@ -2832,6 +3169,8 @@ func _build_hud() -> void:
 		cl.add_child(tb)
 		btn[c] = tb
 		btn[c].pressed.connect(command.bind(c))
+	_build_abil_bar()
+	get_viewport().size_changed.connect(_place_abil_bar)
 
 
 func _refresh_hud() -> void:
@@ -2852,9 +3191,12 @@ func _refresh_hud() -> void:
 		ret_lbl.text = "Retinue: %s  (%d)" % [squads[si_r]["name"] if si_r >= 0 else "?", int(round(n * float(squads[si_r]["per"]))) if si_r >= 0 else 0]
 	else:
 		ret_lbl.text = "No retinue: you lead alone"
+	if guard_si >= 0:
+		var ga := guard_alive()
+		ret_lbl.text += "\nGuard: %s  (%d)" % [str(guard_def.get("name", "")), int(round(int(ga[0]) * guard_per))]
 	for c in ["rally", "charge", "hold", "retreat"]:
 		btn[c].visible = ret >= 0
-	wave_lbl.text = "WAVE %d" % run.wave
+	wave_lbl.text = "WAVE %d" % run.wave if run.raid.is_empty() else "RAID"
 	var left := sim.monsters_alive()
 	var foes := int(round(left * enemy_per))
 	var ours := _army_troops()
@@ -2888,6 +3230,8 @@ func _refresh_hud() -> void:
 		stick.visible = touch_mode
 	for id in ["attack", "block", "dodge"]:
 		btn[id].visible = touch_mode
+	_refresh_abil()
+	_place_abil_bar()
 
 
 func _toast(text: String, col: Color = UIKit.INK) -> void:
