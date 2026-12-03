@@ -76,7 +76,7 @@ var lsteal := PackedFloat32Array()
 var team := PackedByteArray()
 var alive := PackedByteArray()
 ## Render interpolation (the field steps the sim at a fixed rate and draws between steps): where every unit stood and
-## whether it was alive before the last step (save_prev; packed arrays copy on write, so this is cheap).
+## whether it was alive before the last step (save_prev).
 var pos_prev := PackedVector2Array()
 var alive_prev := PackedByteArray()
 var mstate := PackedByteArray()
@@ -878,8 +878,9 @@ func move_general(v: Vector2, dt: float) -> void:
 
 # ------------------------------------------------------------------ main step
 func save_prev() -> void:
-	pos_prev = pos
-	alive_prev = alive
+	# (a copy: packed arrays are shared by assignment)
+	pos_prev = pos.duplicate()
+	alive_prev = alive.duplicate()
 
 
 func step(dt: float) -> void:
