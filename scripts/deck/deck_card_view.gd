@@ -103,7 +103,9 @@ func _build() -> void:
 	var desc: String = st["desc"]
 	if card["src"] == "monster":
 		desc = db.deck_m[card["id"]]["desc"]
-	_lbl(desc, 3.1, Color(0.2, 0.18, 0.18) if r != "secret" else UIKit.DIM, Vector2(5, 65), Vector2(50, 14), HORIZONTAL_ALIGNMENT_LEFT)
+	# how it fights: movement pattern · attack pattern (scripts/deck/tactics.gd)
+	_lbl(Tactics.label(db, card).to_upper(), 3.2, Color(0.15, 0.3, 0.5) if r != "secret" else UIKit.GOLD, Vector2(4, 64.5), Vector2(52, 5))
+	_lbl(desc, 3.1, Color(0.2, 0.18, 0.18) if r != "secret" else UIKit.DIM, Vector2(5, 69.5), Vector2(50, 10), HORIZONTAL_ALIGNMENT_LEFT)
 	# category icon (top left) and style chip (bottom of the art window)
 	var ct := DeckCards.cat(db, card)
 	var ip := "res://assets/gen/ui/cat_%s.png" % ct

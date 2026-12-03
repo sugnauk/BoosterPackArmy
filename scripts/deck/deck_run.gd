@@ -880,7 +880,7 @@ func enemy_formation(W: Dictionary) -> Dictionary:
 	var inner := maxi(2, cols - 4)
 	var per_row := maxi(1, inner / 2)
 	var rows := 0
-	for pass_ in [[front, "advance"], [back, "skirmish"]]:
+	for pass_ in [[front, "front"], [back, "back"]]:
 		var L: Array = pass_[0]
 		var k := 0
 		while k < L.size():
@@ -888,16 +888,17 @@ func enemy_formation(W: Dictionary) -> Dictionary:
 			for j in n:
 				var g2: Dictionary = L[k + j]
 				var x := 2 + int(floor((j + 0.5) * inner / float(n)))
-				var plan: String = pass_[1]
-				if DeckCards.cat(db, g2["card"]) == "support":
-					plan = "support"
-				out.append({"card": g2["card"], "n": int(g2["n"]), "tile": Vector2i(clampi(x, 0, cols - 1), rows), "plan": plan})
+				# each company moves by its own pattern (scripts/deck/tactics.gd); only the edge columns ride round
+				var plan: String = Tactics.move_of(db, g2["card"])
+				if plan == "flank":
+					plan = "charge"
+				out.append({"card": g2["card"], "n": int(g2["n"]), "tile": Vector2i(clampi(x, 0, cols - 1), rows), "plan": plan, "line": pass_[1]})
 			k += n
 			rows += 1
 	for j in flank.size():
 		var left := j % 2 == 0
 		var rr := j / 2
-		out.append({"card": flank[j]["card"], "n": int(flank[j]["n"]), "tile": Vector2i(0 if left else cols - 1, rr), "plan": "flank_l" if left else "flank_r"})
+		out.append({"card": flank[j]["card"], "n": int(flank[j]["n"]), "tile": Vector2i(0 if left else cols - 1, rr), "plan": "flank_l" if left else "flank_r", "line": "flank"})
 		rows = maxi(rows, rr + 1)
 	return {"companies": out, "rows": maxi(1, rows), "cols": cols, "bonus": EG["bonus"], "supports": EG["supports"]}
 

@@ -359,4 +359,7 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 	s["aoe"] = aoe
 	s["proj"] = proj
 	s["role"] = role
+	# how it fights (scripts/deck/tactics.gd): where its company moves, and whom and how it hits
+	s["move"] = Tactics.move_of(db, c)
+	s["attack"] = Tactics.attack_of(db, c, fx, ranged, aoe, float(s["heal"]) > 0.0)
 	return s

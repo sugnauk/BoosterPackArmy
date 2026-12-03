@@ -89,12 +89,96 @@ def cover_face(a, head_rows):
     return out
 
 
-def se(a):
+def _shade(a, k):
+    out = a.copy()
+    m = out[..., 3] > 0
+    out[..., :3][m] = (out[..., :3][m].astype(float) * k).astype(np.uint8)
+    return out
+
+
+def _shift(a, dx, dy, pad):
+    """a on a canvas grown by pad on every side, moved by (dx, dy)."""
+    H, W = a.shape[:2]
+    out = np.zeros((H + pad * 2, W + pad * 2, 4), np.uint8)
+    out[pad + dy:pad + dy + H, pad + dx:pad + dx + W] = a
+    return out
+
+
+def _over(*layers):
+    out = np.zeros_like(layers[0])
+    for l in layers:
+        m = l[..., 3] > 0
+        out[m] = l[m]
+    return out
+
+
+def beast_view(a, view, kind="beast"):
+    """A beast (or a chariot's team) turned in depth, from its side view. Nothing is mirrored:
+      - the body is foreshortened: the far end squeezed (the rear coming at us, the head going away)
+      - the far-side legs show too, a step behind and above the near ones, in shadow, so the beast stands on four
+        legs in depth instead of two in profile
+      - going away, the head drops into the body's shadow."""
+    a = crop(a)
+    H, W = a.shape[:2]
+    belly = int(H * 0.68)
+    head_x = int(W * (0.45 if kind == "vehicle" else 0.62))
+    squeeze = {"se": 0.72, "front": 0.5, "ne": 0.72, "back": 0.6}[view]
+    toward = view in ("se", "front")
+    if toward:
+        b = narrow(a, 0, head_x, squeeze)  # the rear squeezed, the head and forequarters kept
+    else:
+        b = narrow(a, head_x, W, squeeze)  # the head and forequarters squeezed, the rump kept
+    b = _clean(b)
+    H, W2 = b.shape[:2]
+    hx = int(head_x * squeeze) if toward else head_x
+    legs = b.copy()
+    legs[:belly] = 0
+    pad = 4
+    # the far legs: a step back (up the screen) and to the side, in shadow
+    fdx = {"se": 2, "front": -4, "ne": -2, "back": 4}[view]
+    far = _shift(_shade(legs, 0.62), fdx, -1 if view in ("front", "back") else -2, pad)
+    body = _shift(b, 0, 0, pad)
+    out = _over(far, body)
+    if view == "back":
+        # straight away from us: the head is hidden behind the shoulders; only the back of the head (ears) shows,
+        # in shadow, past the hump
+        H2, W3 = out.shape[:2]
+        keep = pad + hx + max(2, int((W2 - hx) * 0.45))
+        # a rounded shoulder, not a straight cut: rows far from the middle of the body end sooner
+        ys = np.where(out[..., 3].any(axis=1))[0]
+        y0, y1 = ys.min(), ys.max()
+        mid = (y0 + y1) / 2.0
+        half = max(1.0, (y1 - y0) / 2.0)
+        for y in range(H2):
+            d = (y - mid) / half
+            out[y, keep - int(round(5 * d * d)):] = 0
+        # and the drawing's own outline along it
+        op = out[..., 3] > 0
+        dark = out[op][:, :3].astype(int)
+        oc = dark[np.argmin(dark.sum(axis=1))]
+        edge = op & ~np.pad(op, ((0, 0), (0, 1)))[:, 1:]
+        edge[:, :keep - 7] = False
+        out[edge, :3] = oc
+        return crop(out)
+    if not toward:
+        # the head turned away: in the body's shadow
+        hd = np.zeros_like(out)
+        hd[pad:pad + belly, pad + hx:pad + W2] = out[pad:pad + belly, pad + hx:pad + W2]
+        m = hd[..., 3] > 0
+        out[m] = _shade(hd, 0.8 if view == "ne" else 0.7)[m]
+    return crop(out)
+
+
+def se(a, kind="humanoid"):
+    if kind == "beast":
+        return beast_view(a, "se", kind)
     sx, hw = spine(a)
     return narrow(a, 0, int(sx), 0.55)
 
 
-def ne(a):
+def ne(a, kind="humanoid"):
+    if kind == "beast":
+        return beast_view(a, "ne", kind)
     sx, hw = spine(a)
     return cover_face(narrow(a, int(sx) + 1, a.shape[1], 0.55), int(a.shape[0] * 0.3))
 
@@ -162,8 +246,8 @@ def front(a, kind="humanoid"):
         b = narrow(a, 0, int(sx), 0.32)
         sx2 = int(sx * 0.32)
         return narrow(b, sx2 + hw + 1, b.shape[1], 0.85)
-    # foreshortened: the far (rear) part squeezed hard, the head and forelegs (the horses) kept, so the beast seems to
-    # come at us; no cutting and pasting, so no seams
+    if kind == "beast":
+        return beast_view(a, "front", kind)
     W = a.shape[1]
     if kind == "vehicle":
         # a chariot keeps its car and driver readable: the team of horses is what squeezes
@@ -180,7 +264,9 @@ def back(a, kind="humanoid"):
         b = narrow(a, int(sx) + 1, a.shape[1], 0.32)
         b = narrow(b, 0, max(0, int(sx) - hw), 0.85)
         return cover_face(b, int(a.shape[0] * 0.3))
-    # foreshortened the other way: the head and forelegs squeezed, the rump kept, as if going away from us
+    if kind == "beast":
+        return beast_view(a, "back", kind)
+    # a chariot going away: the team squeezed, the car and driver kept (the driver's face in hair colour)
     W = a.shape[1]
     cut = int(W * (0.45 if kind == "vehicle" else 0.6))
     if kind == "vehicle":
@@ -193,7 +279,7 @@ def all_views(a, kind=None):
     E = a
     if kind is None:
         kind = "beast" if a.shape[1] > a.shape[0] * 1.15 else "humanoid"
-    v = {"E": E, "SE": se(a), "S": front(a, kind), "NE": ne(a), "N": back(a, kind)}
+    v = {"E": E, "SE": se(a, kind), "S": front(a, kind), "NE": ne(a, kind), "N": back(a, kind)}
     v["W"] = E[:, ::-1]
     v["SW"] = v["SE"][:, ::-1]
     v["NW"] = v["NE"][:, ::-1]

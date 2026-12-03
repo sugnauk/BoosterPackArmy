@@ -293,7 +293,7 @@ def stage(wave):
                 # turned from the side view (tools/directions.py), unless drawn: the three-quarter views, and toward
                 # (front) and away from (back) the camera
                 a = D.crop(np.array(side_img))
-                pose_img = Image.fromarray({"se": D.se, "ne": D.ne, "front": lambda x: D.front(x, kind),
+                pose_img = Image.fromarray({"se": lambda x: D.se(x, kind), "ne": lambda x: D.ne(x, kind), "front": lambda x: D.front(x, kind),
                                             "back": lambda x: D.back(x, kind)}[v](a), "RGBA")
             F, S = got if got else frames(pose_img, sp["unit"] + " " + name, beast=kind != "humanoid")
             if not got:

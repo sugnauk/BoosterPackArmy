@@ -60,10 +60,21 @@ stronger each time. Each wave:
    **multipliers**, then **style sets**, in board order. Each support card pulses and floats "+2 ATK" or "x1.5" over the
    stacks it boosts, then every stack shows its totals (tap to skip). The troops then spawn with exactly those numbers
    and simply fight.
-4. **The stand-off.** The grid fades away and the two lines go all out: companies charge, archers skirmish, supports
-   follow the melee, and flankers ride round the end of the enemy line to hit it from the side or rear. **Hits from the
+4. **The stand-off.** The grid fades away and the two lines go all out. Every soldier fights by two patterns
+   (`scripts/deck/tactics.gd`), shown on its card as e.g. "CHARGE · CLEAVE":
+   - **Movement pattern** (the whole company): **Charge** (nearly everyone: the company marches straight at the nearest
+     enemy from the first second and never falls back), **Flank** (fast units on the outer quarter of the line ride round
+     and hit from behind), **Skirmish** (shooters walk up into range, then shoot), **Escort** (healers, drummers and
+     quartermasters follow the nearest charging company) and **Guard** (defends on purpose: holds its post, fights only
+     what comes near it and takes 25% less damage while braced there; shield walls, pike and spear walls, artillery,
+     machine guns, anti-tank and air-defence teams, engineers and trap-setters).
+   - **Attack pattern** (each soldier): **Strike** (the nearest foe), **Cleave** (also hits up to two beside it for half),
+     **Lance** (the first blow after a run hits 1.6x), **Volley** (spread fire), **Snipe** (the wounded, shooters and
+     healers first), **Barrage** (area fire at the thickest knot) and **Mend** (heals the most hurt ally).
+
+   Both armies use the same rules. A guard's plot shows a ring instead of an arrow. **Hits from the
    side do 1.4x and from the rear 1.8x** (and shake morale), and the enemy's fast units do the same to you. After 45
-   seconds everyone hunts the nearest foe. You play the king in real time. Bosses lead from the rear, charging through
+   seconds even the guards leave their posts and everyone hunts the nearest foe. You play the king in real time. Bosses lead from the rear, charging through
    your line or dropping a barrage on telegraphed plots.
    **You are the king, and only his fall ends the run.** He is a chess king: slow, a short sidestep rather than a dash,
    steady melee without burst; he tips the last few fights and the early waves. If your whole army falls he fights on
