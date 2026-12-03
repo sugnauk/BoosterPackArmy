@@ -2,7 +2,7 @@ class_name BattleSim
 extends RefCounted
 ## Data-oriented real-time battle: every soldier and monster lives in packed arrays, neighbours come from a
 ## counting-sort spatial grid, and AI thinks on a staggered schedule. Pure logic, no nodes, so it runs headless.
-## Faction doctrines (data/armies/factions.json) plug in here and change behaviour, not just numbers.
+## Army doctrines plug in here and change behaviour, not just numbers.
 
 enum { R_MELEE, R_RANGED, R_CAV, R_SUPPORT, R_GENERAL, M_SWARM, M_FLANKER, M_ARMORED, M_FLYER, M_RANGED, M_BRUTE, M_CHARGER, M_CASTER, M_SHIELD, M_BURROW, M_STATIC }
 enum Mode { FOLLOW, HOLD, CHARGE, RETREAT, RALLY, FEIGN }

@@ -36,16 +36,8 @@ static func tex(path: String) -> Texture2D:
 	return _tex_cache[path]
 
 
-static func unit_tex(tid: String) -> Texture2D:
-	return tex("res://assets/gen/units/%s.png" % tid)
-
-
 static func icon(name: String) -> Texture2D:
 	return tex("res://assets/gen/icons/%s.png" % name)
-
-
-static func portrait(tid: String) -> Texture2D:
-	return tex("res://assets/gen/portraits/%s.png" % tid)
 
 
 ## A texture with its generated normal map, so 2D lights wrap around it (falls back to flat).
