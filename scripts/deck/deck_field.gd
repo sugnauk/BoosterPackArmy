@@ -1080,7 +1080,7 @@ func _build_abil_bar() -> void:
 	var keys := ["Q", "E"]
 	for k in mini(2, defs.size()):
 		var D: Dictionary = defs[k]
-		var b := UIKit.style(UIKit.button("", fire_ability.bind(k), 15, Vector2(150, 58)), "seal")
+		var b := UIKit.style(UIKit.button("", fire_ability.bind(k), 15, Vector2(150, 50)), "primary")
 		b.name = "Ability%d" % k
 		b.focus_mode = Control.FOCUS_NONE
 		b.tooltip_text = "%s (%s): %s" % [str(D.get("name", "")), keys[k], str(D.get("desc", ""))]
@@ -3129,6 +3129,7 @@ func _build_hud() -> void:
 	hud_root = Control.new()
 	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.region(hud_root, "battle")  # the battle HUD: the Slim Tactical skin
 	hud.add_child(hud_root)
 	# a red edge when the king is badly hurt
 	vignette = TextureRect.new()
@@ -3151,37 +3152,38 @@ func _build_hud() -> void:
 	hud_root.add_child(vignette)
 	# top left: the king
 	var kp := PanelContainer.new()
-	kp.add_theme_stylebox_override("panel", UIKit.sbt("panel_dark", 5, Vector4(12, 8, 12, 8)))
+	kp.add_theme_stylebox_override("panel", UIKit.sbt("panel_main", 5, Vector4(10, 6, 10, 6)))
 	king_plate = kp
 	kp.position = Vector2(8, 8)
 	kp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(kp)
 	var kv := VBoxContainer.new()
-	kv.add_theme_constant_override("separation", 3)
+	kv.add_theme_constant_override("separation", 2)
 	kv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	kp.add_child(kv)
 	var kh := HBoxContainer.new()
 	kh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	kv.add_child(kh)
-	var crown := UIKit.tex_rect(UIKit.icon("crown"), 2.0)
+	var crown := UIKit.tex_rect(UIKit.icon("crown"), 1.5)
 	crown.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	kh.add_child(crown)
-	king_lbl = UIKit.title_label(KingLook.full_name(KingLook.ensure(db, Game.p["bpa"])).to_upper(), 22, UIKit.GOLD)
+	king_lbl = UIKit.title_label(KingLook.full_name(KingLook.ensure(db, Game.p["bpa"])).to_upper(), 22, UIKit.INK)
 	kh.add_child(king_lbl)
-	king_bar = UIKit.bar("red", 18)
-	king_bar.custom_minimum_size.x = 250
+	king_bar = UIKit.bar("red", 10)
+	king_bar.custom_minimum_size.x = 220
 	kv.add_child(king_bar)
-	ret_lbl = UIKit.label("", 13, UIKit.INK)
+	ret_lbl = UIKit.label("", 12, UIKit.DIM)
 	kv.add_child(ret_lbl)
 	# top centre: the wave
 	var tc := VBoxContainer.new()
 	tc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	tc.position = Vector2(-230, 8)
+	tc.position = Vector2(-230, 6)
 	tc.custom_minimum_size = Vector2(460, 0)
-	tc.add_theme_constant_override("separation", 6)
+	tc.add_theme_constant_override("separation", 2)
 	tc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(tc)
-	var wp := UIKit.framed("dark", 8)
+	var wp := PanelContainer.new()
+	wp.add_theme_stylebox_override("panel", UIKit.sbt("chip_dark", 3, Vector4(12, 0, 12, 2)))
 	wp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tc.add_child(wp)
@@ -3189,8 +3191,8 @@ func _build_hud() -> void:
 	wh.add_theme_constant_override("separation", 8)
 	wh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wp.add_child(wh)
-	wave_lbl = UIKit.label("", 22, UIKit.GOLD)
-	wave_lbl.add_theme_font_override("font", UIKit.font("title"))
+	wave_lbl = UIKit.label("", 26, UIKit.INK)
+	wave_lbl.add_theme_font_override("font", UIKit.font("num"))
 	wh.add_child(wave_lbl)
 	# the troop counters live on the ends of the tug of war now (kept, hidden, for their pop animations' callers)
 	camp_chip = UIKit.chip("crown", "", 15, Color(0.6, 1.0, 0.6))
@@ -3200,27 +3202,29 @@ func _build_hud() -> void:
 	foes_chip.visible = false
 	wh.add_child(foes_chip)
 	flank_chip = UIKit.chip("charge", "", 13, UIKit.GOLD)
+	flank_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	wh.add_child(flank_chip)
 	# the tug of war: one wide bar the two armies push across
 	tug = BattleTug.new()
 	tug.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	tug.custom_minimum_size = Vector2(500, 46)
+	tug.custom_minimum_size = Vector2(520, 42)
 	tc.add_child(tug)
 	boss_box = VBoxContainer.new()
 	boss_box.visible = false
 	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tc.add_child(boss_box)
-	boss_lbl = UIKit.label("", 16, Color(1, 0.6, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
+	boss_lbl = UIKit.label("", 18, UIKit.RED, HORIZONTAL_ALIGNMENT_CENTER)
+	boss_lbl.add_theme_font_override("font", UIKit.font("title"))
 	boss_box.add_child(boss_lbl)
-	boss_bar = UIKit.bar("violet", 14)
+	boss_bar = UIKit.bar("violet", 10)
 	boss_bar.custom_minimum_size.x = 440
 	boss_box.add_child(boss_bar)
 	toast_box = VBoxContainer.new()
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tc.add_child(toast_box)
 	# top right: pause
-	var pb := UIKit.style(UIKit.button("II", func(): menu_requested.emit(), 18, Vector2(48, 44)), "seal")
-	recentre_btn = UIKit.button("Recentre (F)", recentre, 15, Vector2(130, 44))
+	var pb := UIKit.style(UIKit.button("II", func(): menu_requested.emit(), 18, Vector2(44, 40)), "seal")
+	recentre_btn = UIKit.button("Recentre (F)", recentre, 14, Vector2(124, 40))
 	recentre_btn.name = "Recentre"
 	recentre_btn.visible = false
 	pb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -3284,6 +3288,7 @@ func _build_hud() -> void:
 func _refresh_hud() -> void:
 	if sim == null:
 		return
+	UIKit.use("battle")
 	king_bar.max_value = sim.mhp[0]
 	king_bar.value = maxf(0.0, sim.hp[0])
 	var ret := run.retinue_sid()
@@ -3346,14 +3351,15 @@ func _toast(text: String, col: Color = UIKit.INK) -> void:
 	for c in toast_box.get_children():
 		if c.has_meta("text") and str(c.get_meta("text")) == text:
 			return  # already showing
+	UIKit.use("battle")
 	var l := PanelContainer.new()
 	l.set_meta("text", text)
 	l.add_theme_stylebox_override("panel", UIKit.sbt("chip_dark", 3, Vector4(12, 4, 12, 6)))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var tl := UIKit.label(text, 16, col, HORIZONTAL_ALIGNMENT_CENTER)
+	var tl := UIKit.label(text, 15, col, HORIZONTAL_ALIGNMENT_CENTER)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tl.custom_minimum_size = Vector2(minf(440.0, UIKit.font("body").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 6), 0)
+	tl.custom_minimum_size = Vector2(minf(440.0, UIKit.font("body").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 6), 0)
 	l.add_child(tl)
 	toast_box.add_child(l)
 	while toast_box.get_child_count() > 3:
@@ -3371,6 +3377,7 @@ func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
 	var path := sprite if sprite != "" else "res://assets/gen/deck/%s_cmd.png" % fid
 	if not ResourceLoader.exists(path) or banner == null:
 		return
+	UIKit.use("battle")
 	var tex: Texture2D = UIKit.tex(path)
 	var h := tex.get_height()
 	var at := AtlasTexture.new()
@@ -3390,7 +3397,7 @@ func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(v)
 	v.add_child(UIKit.label("BOSS", 16, UIKit.RED))
-	var nm := UIKit.label((who if who != "" else str(F["commander"])).to_upper(), 26, UIKit.GOLD)
+	var nm := UIKit.label((who if who != "" else str(F["commander"])).to_upper(), 30, UIKit.INK)
 	nm.add_theme_font_override("font", UIKit.font("title"))
 	v.add_child(nm)
 	v.add_child(UIKit.label(str(wave_info.get("army_name", F["name"])), 15, UIKit.INK))
@@ -3408,6 +3415,7 @@ func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
 
 
 func _banner(title: String, sub: String) -> void:
+	UIKit.use("battle")
 	UIKit.clear(banner)
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3415,7 +3423,7 @@ func _banner(title: String, sub: String) -> void:
 	banner.add_child(v)
 	var rb := UIKit.banner(title, 28)
 	v.add_child(rb)
-	var sl := UIKit.label(sub, 16, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	var sl := UIKit.label(sub, 15, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sl.custom_minimum_size = Vector2(560, 0)
 	v.add_child(sl)

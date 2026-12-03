@@ -1,7 +1,8 @@
 class_name TouchButton
 extends Control
 ## A round action button that tracks its own finger, so it works while the other thumb holds the stick.
-## Mouse clicks work too. Shows an icon, a key hint and a cooldown sweep.
+## Mouse clicks work too. Shows an icon, a key hint and a cooldown sweep. Drawn in the battle skin (Slim Tactical):
+## dark glass, a thin cyan ring, amber when held.
 
 signal pressed
 signal released
@@ -13,7 +14,7 @@ var key_hint := ""
 var label := ""
 var cooldown := 0.0  # 0..1 remaining
 var active := false  # toggled look (e.g. Hold)
-var tint := Color(1, 0.9, 0.7)
+var tint := Color("3ad1e6")
 var radius := 40.0
 var pulse_t := 0.0  # flashes to suggest this command (e.g. "HOLD to brace")
 
@@ -87,11 +88,11 @@ func _release() -> void:
 
 func _draw() -> void:
 	var c := size / 2.0
-	var bg := Color(0, 0, 0, 0.45) if not held else Color(0.3, 0.2, 0.1, 0.7)
+	var bg := Color(0.03, 0.05, 0.07, 0.55) if not held else Color(0.35, 0.26, 0.04, 0.75)
 	if active:
-		bg = Color(0.25, 0.35, 0.6, 0.7)
+		bg = Color(0.07, 0.3, 0.36, 0.75)
 	draw_circle(c, radius, bg)
-	draw_arc(c, radius, 0, TAU, 40, Color(tint, 0.6 if cooldown == 0.0 else 0.25), 3.0)
+	draw_arc(c, radius, 0, TAU, 48, Color(Color("ffc83d") if held else tint, 0.8 if cooldown == 0.0 else 0.3), 2.0)
 	if pulse_t > 0.0:
 		var k := 0.5 + 0.5 * sin(pulse_t * 10.0)
 		draw_arc(c, radius + 4.0 + k * 4.0, 0, TAU, 40, Color(1, 0.3, 0.2, 0.9), 4.0)
@@ -101,8 +102,10 @@ func _draw() -> void:
 		var s := radius * 0.9
 		draw_texture_rect(icon_tex, Rect2(c - Vector2(s, s) / 2.0 - Vector2(0, 6 if label != "" else 0), Vector2(s, s)), false,
 			Color(1, 1, 1, 1.0 if cooldown == 0.0 else 0.45))
-	var f := ThemeDB.fallback_font
+	var f := UIKit.font("body", "battle")
 	if label != "":
-		draw_string(f, Vector2(0, c.y + radius * 0.62), label, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(1, 0.95, 0.85))
+		draw_string_outline(f, Vector2(0, c.y + radius * 0.62), label, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, 3, Color(0.02, 0.03, 0.05, 0.85))
+		draw_string(f, Vector2(0, c.y + radius * 0.62), label, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color("eef5fa"))
 	if key_hint != "":
-		draw_string(f, Vector2(c.x + radius * 0.45, c.y - radius * 0.55), key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.85, 0.4))
+		draw_string_outline(f, Vector2(c.x + radius * 0.45, c.y - radius * 0.55), key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0.02, 0.03, 0.05, 0.85))
+		draw_string(f, Vector2(c.x + radius * 0.45, c.y - radius * 0.55), key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffc83d"))
