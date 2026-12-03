@@ -17,10 +17,6 @@ func _ready() -> void:
 	_center = size / 2.0
 
 
-func is_touch_active() -> bool:
-	return finger >= 0
-
-
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return

@@ -40,19 +40,8 @@ static func unit_tex(tid: String) -> Texture2D:
 	return tex("res://assets/gen/units/%s.png" % tid)
 
 
-static func unit_frame(tid: String, frame: int, size: int) -> AtlasTexture:
-	var a := AtlasTexture.new()
-	a.atlas = unit_tex(tid)
-	a.region = Rect2(frame * size, 0, size, size)
-	return a
-
-
 static func icon(name: String) -> Texture2D:
 	return tex("res://assets/gen/icons/%s.png" % name)
-
-
-static func gem(rarity: String) -> Texture2D:
-	return tex("res://assets/gen/cards/gem_%s.png" % rarity)
 
 
 static func portrait(tid: String) -> Texture2D:
@@ -75,29 +64,6 @@ static func lit_tex(path: String) -> Texture2D:
 		out = ct
 	_tex_cache[key] = out
 	return out
-
-
-static func army_color(army: Dictionary) -> Color:
-	var b := int(army.get("banner", -1))
-	if b >= 0 and b < BANNERS.size():
-		return BANNERS[b]
-	return (Engine.get_main_loop() as SceneTree).root.get_node("Data").faction_color(army.get("faction", "marsh"))
-
-
-## Saves what's on screen as a PNG: a download in the browser, a file in user:// elsewhere. Returns where it went.
-static func share_screenshot(vp: Viewport, name: String) -> String:
-	var img := vp.get_texture().get_image()
-	var buf := img.save_png_to_buffer()
-	var file := "%s_%d.png" % [name, int(Time.get_unix_time_from_system())]
-	if OS.has_feature("web"):
-		JavaScriptBridge.download_buffer(buf, file, "image/png")
-		return file
-	var path := "user://" + file
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f:
-		f.store_buffer(buf)
-		f.close()
-	return ProjectSettings.globalize_path(path)
 
 
 static func version() -> String:
@@ -539,19 +505,6 @@ static func tex_rect(t: Texture2D, scale: float) -> TextureRect:
 	r.size = r.custom_minimum_size
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
-
-
-static func icon_text(icon_name: String, text: String, size: int = 18, color: Color = INK) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 4)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := tex_rect(icon(icon_name), size / 12.0 * 1.5)
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(ic)
-	var l := label(text, size, color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(l)
-	return h
 
 
 ## A full-screen menu backdrop: a dark tiled pattern with a soft light in the middle. Ignores input.

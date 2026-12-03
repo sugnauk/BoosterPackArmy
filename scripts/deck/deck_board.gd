@@ -159,10 +159,3 @@ func preview(side: String, n: int = 1) -> Array:
 				for x in cols:
 					out.append(Vector2i(x, rows + k))
 	return out
-
-
-func to_dict() -> Dictionary:
-	var p := {}
-	for t in place:
-		p["%d,%d" % [t.x, t.y]] = place[t]
-	return {"cols": cols, "rows": rows, "place": p, "king": [king.x, king.y]}
