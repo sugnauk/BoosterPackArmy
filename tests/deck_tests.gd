@@ -21,6 +21,7 @@ func _init() -> void:
 	test_board()
 	test_effects()
 	test_rewards()
+	test_era_rules()
 	test_scale()
 	test_bots()
 	test_campaign()
@@ -231,6 +232,113 @@ func test_effects() -> void:
 	ok(sim7.won, "the starter army clears wave 1")
 
 
+func test_era_rules() -> void:
+	# a non-boss win: the beaten army's pack, 3 captured unit types, keep one
+	var r := DeckRun.new(db, 21)
+	r.wave = 2
+	r.state = "plan"
+	r.pending.clear()
+	ok(not r.is_boss_wave(2), "stage 2 is not a boss stage")
+	var sim := r.start_wave()
+	sim.run_to_end(0.1)
+	sim.done = true
+	sim.won = true
+	for s in sim.squads:
+		if s["team"] == 1:
+			s["troops"] = 0
+	r.finish_wave(sim)
+	ok(r.pending.size() == 1 and str(r.pending[0]["kind"]) == "army", "a won stage hands out its army pack and nothing else")
+	var pk := r.open_pack()
+	var all_cap: bool = pk["offers"].size() == 3
+	for c in pk["offers"]:
+		if str(c["src"]) != "faction" or not c.has("cls") or str(c.get("set", "")) != "age%d" % r.troop_age(2) or not db.deck_rec["classes"].has(c["cls"]):
+			all_cap = false
+	ok(all_cap and int(pk["keep_n"]) == 1, "an army pack: 3 captured units with a class and their age set, keep one")
+	var n0 := r.stacks.size()
+	ok(r.keep(0) and not r.keep(1) and r.stacks.size() == n0 + 1, "only one card of an army pack can be kept")
+	r.close_pack()
+	# the shop's offers come from the current age (80%), the previous (15%) or the next (5%, Rare or better)
+	var ro := DeckRun.new(db, 5)
+	ro.wave = 40
+	var cur := ro.troop_age()
+	var by := {}
+	var next_ok := true
+	for k in 400:
+		var c: Dictionary = ro._offer("recruit", "", ro.odds_for("recruit"))
+		var a := int(db.deck_rec["units"][c["id"]]["age"])
+		var dk := (a - cur + 1) if (cur == 5 and a == 3) else (a - cur)
+		by[dk] = int(by.get(dk, 0)) + 1
+		if a == cur + 1 and DeckCards.rar_i(c["r"]) < 2:
+			next_ok = false
+	ok(int(by.get(0, 0)) > 280 and int(by.get(-1, 0)) > 30 and int(by.get(1, 0)) > 4 and by.size() <= 3, "booster cards: mostly this age, some the last, a few the next (%s)" % str(by))
+	ok(next_ok, "a card from the next age is Rare or better")
+	ok(DeckRun.new(db, 1).troop_age(1) == 1 and ro.troop_age(100) == 10, "stage ages map onto roster ages 1-10")
+	# retraining: one step along the line, for gold, once per wave
+	var rt := DeckRun.new(db, 3)
+	rt.stacks.clear()
+	var sid := rt.add_card(DeckCards.make(db, "recruit", "spear_band", 0, "common"))
+	var opts := rt.retrain_options(sid)
+	var nxt: Array = db.deck_rec["units"]["spear_band"]["next"]
+	ok(opts.size() == nxt.size() and opts.size() > 0, "a troop retrains into its next step(s)")
+	var o0: Dictionary = opts[0]
+	ok(int(o0["cost"]) == 4 + 2 * int(o0["age"]) + int(rt.stack(sid)["troops"]) / 20, "retraining costs 4 + 2 x age + troops / 20")
+	rt.gold = 0
+	ok(not rt.retrain(sid, str(o0["id"])), "retraining needs the gold")
+	rt.gold = 100
+	var tr0 := int(rt.stack(sid)["troops"])
+	ok(rt.retrain(sid, str(o0["id"])) and str(rt.stack(sid)["card"]["id"]) == str(o0["id"]) and rt.gold == 100 - int(o0["cost"]) and int(rt.stack(sid)["troops"]) == tr0, "a retrained battalion becomes the new troop and keeps its men")
+	var opts2 := rt.retrain_options(sid)
+	ok(opts2.is_empty() or not rt.retrain(sid, str(opts2[0]["id"])), "a battalion retrains at most once per wave")
+	# Ascend: a Myth troop stays itself at the next age's stats
+	var myth := ""
+	for id in db.deck_rec["units"]:
+		if bool(db.deck_rec["units"][id].get("ascend", false)):
+			myth = id
+			break
+	var sm := rt.add_card(DeckCards.make(db, "recruit", myth, 0, "rare"))
+	var ao: Array = rt.retrain_options(sm)
+	var hp0 := float(DeckCards.stats(db, rt.stack(sm)["card"])["hp"])
+	ok(ao.size() == 1 and bool(ao[0]["ascend"]) and rt.retrain(sm, myth), "a Myth troop Ascends in place")
+	ok(absf(float(DeckCards.stats(db, rt.stack(sm)["card"])["hp"]) / hp0 - float(db.deck_rec["age_k"])) < 0.02 and rt.card_age(rt.stack(sm)["card"]) == 5, "an Ascended troop has the next age's stats")
+	# Veteran Cadre: two ages behind
+	var rv := DeckRun.new(db, 4)
+	rv.wave = 40
+	var log_v := false
+	for sid2 in rv.resolve()["stacks"]:
+		for e in rv.resolve()["stacks"][sid2]["log"]:
+			if str(e.get("k", "")) == "veteran":
+				log_v = true
+	ok(log_v, "battalions two ages behind fight as a Veteran Cadre (+15% HP)")
+	# Legends and the War Council
+	var rl := DeckRun.new(db, 8)
+	ok(rl.council_slots() == 2, "the War Council starts with two seats")
+	rl.wave = 100
+	ok(rl.council_slots() == 5, "it gains seats at ages 3, 6 and 9")
+	for k in 6:
+		rl.grant_legend()
+	ok(rl.legends.size() == 5 and rl.grant_legend() == "", "no more Legends than seats")
+	var climax := -1
+	for w in range(1, 40):
+		if rl.is_climax(w):
+			climax = w
+			break
+	ok(climax > 0 and rl.is_boss_wave(climax), "each age's last boss is its climax (stage %d)" % climax)
+	# Manuals
+	var rm := DeckRun.new(db, 9)
+	rm.gold = 100
+	var p1 := rm.manual_price("SP")
+	ok(rm.buy_manual("SP") and rm.manuals["SP"] == 1 and rm.gold == 100 - p1 and rm.manual_price("SP") > p1, "Manuals are bought by class, each level dearer")
+	# old saves: old recruits map to their troop, economy cards are refunded
+	var mg := DeckRun.new(db, 10)
+	mg.stacks.clear()
+	var a1 := mg.add_card({"src": "recruit", "id": "militia_archer", "u": 0, "r": "common", "fin": "", "n": 20})
+	mg.add_card({"src": "recruit", "id": "tax_collector", "u": 0, "r": "rare", "fin": "", "n": 20})
+	var g0 := mg.gold
+	var res := mg.migrate()
+	ok(int(res["mapped"]) == 1 and int(res["refunded"]) == 1 and mg.gold > g0 and mg.stacks.size() == 1, "migration maps an old recruit and refunds a cut card (%s)" % str(res))
+	ok(str(mg.stack(a1)["card"]["id"]) == str(db.deck_rec["aliases"]["militia_archer"]), "the old recruit becomes its new troop")
+
+
 func test_rewards() -> void:
 	var r := DeckRun.new(db, 9)
 	var g0 := r.gold
@@ -260,9 +368,9 @@ func test_rewards() -> void:
 		if p["kind"] in ["premium", "boss"]:
 			prem += 1
 	ok(prem == 1, "a boss drops exactly one premium pack (its own boss pack when the stage has art)")
-	rb.open_pack(rb.pack_choices()[0])
-	rb.close_pack()
+	ok(rb.pending.size() == 1, "no free booster after a wave: the beaten army's pack is the only free pack")
 	var pk := rb.open_pack()
+	ok(int(pk["keep_n"]) == 2, "a boss pack lets you keep two cards")
 	var best := 0
 	for c in pk["offers"]:
 		best = maxi(best, DeckCards.rar_i(c["r"]))

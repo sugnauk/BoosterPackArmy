@@ -251,11 +251,12 @@ static func cat(db: DataDB, c: Dictionary) -> String:
 	return str(db.deck_f[c["id"]]["units"][int(c["u"])].get("cat", "reach"))
 
 
-## The card's style (a set: cadets, dragons, terracotta...); enemy cards have none.
+## The card's age set ("age1".."age10"; "retired" for an old card): a troop's age, or for a captured enemy unit its
+## army's age (DeckRun.captured sets "set"); enemy cards in a wave have none.
 static func style(db: DataDB, c: Dictionary) -> String:
 	if str(c["src"]) in ["recruit", "monster"]:
 		return str(db.deck_rec["units"].get(c["id"], {}).get("style", ""))
-	return ""
+	return str(c.get("set", ""))
 
 
 ## The look dictionary (weapon, helm...) used to pick projectiles.
