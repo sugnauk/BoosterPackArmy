@@ -1341,7 +1341,7 @@ func start_battle() -> void:
 		var where := str(battlefield.get("title", ""))
 		var order := formation_title()
 		var sub := ("%s. " % where if where != "" else "") + ("%s. " % order if order != "" else "")
-		_banner("WAVE %d: %s" % [run.wave, army_nm.to_upper()], sub + "%s: %s" % [Fe["mech_name"], Fe["mech_desc"]])
+		_banner("WAVE %d: %s" % [run.wave, army_nm.to_upper()], sub + "%s: %s" % [Fe["mech_name"], Fe["mech_desc"]], str(wave_info.get("subtitle", "")))
 	else:
 		_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
 	hud.visible = true
@@ -1370,6 +1370,10 @@ func _spawn_boss() -> void:
 	if W.has("skin"):
 		card["skin"] = int(W["skin"])
 	var s := DeckCards.sim_squad(db, card, 1.0)
+	var BA := str(run.skin(_stage()).get("boss_art", ""))
+	if not card.has("skin") and BA != "" and ResourceLoader.exists(BA):
+		s["sprite"] = BA  # the stage's own leader (its card and sprite) until the stage's art arrives
+		s["size"] = UIKit.tex(BA).get_height()
 	Units3D.tag_squad(db, card, s, _stage())
 	s["hp"] = float(B["boss_hp"]) * float(W.get("boss_mult", 1.0))
 	s["dmg"] = float(B["boss_dmg"])
@@ -2981,7 +2985,15 @@ func _draw_top() -> void:
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
 		var bx := sim.pos[boss].x
 		var y0 := sim.pos[boss].y
-		top_layer.draw_colored_polygon(PackedVector2Array([gs(Vector2(bx - 14, y0)), gs(Vector2(bx + 14, y0)), gs(Vector2(bx + 14, map.march_y)), gs(Vector2(bx - 14, map.march_y))]), Color(1, 0.1, 0.05, 0.08))
+		_safe_poly(top_layer, PackedVector2Array([gs(Vector2(bx - 14, y0)), gs(Vector2(bx + 14, y0)), gs(Vector2(bx + 14, map.march_y)), gs(Vector2(bx - 14, map.march_y))]), Color(1, 0.1, 0.05, 0.08))
+
+
+## Fill a polygon only when it is a real one. Points projected through the 3D camera (gs) fold over when one end lies
+## past the horizon or behind the camera (the boss lane when the camera swings, e.g. after the king falls), and a fold,
+## a zero-length arrow or repeated points make the renderer log "triangulation failed" every frame.
+static func _safe_poly(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
+	if pts.size() >= 3 and not Geometry2D.triangulate_polygon(pts).is_empty():
+		ci.draw_colored_polygon(pts, col)
 
 
 # ------------------------------------------------------------------ input (the king)
@@ -3534,6 +3546,8 @@ func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
 	nm.add_theme_font_override("font", UIKit.font("title"))
 	v.add_child(nm)
 	v.add_child(UIKit.label(str(wave_info.get("army_name", F["name"])), 15, UIKit.INK))
+	if str(wave_info.get("subtitle", "")) != "":
+		v.add_child(UIKit.label(str(wave_info["subtitle"]), 12, UIKit.DIM))
 	v.add_child(UIKit.label("%s: %s" % [F["mech_name"], F["mech_desc"]], 13, UIKit.DIM))
 	banner.get_parent().add_child(card)
 	var vs := get_viewport_rect().size
@@ -3547,7 +3561,7 @@ func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
 	tw.tween_callback(card.queue_free)
 
 
-func _banner(title: String, sub: String) -> void:
+func _banner(title: String, sub: String, era := "") -> void:
 	UIKit.use("battle")
 	UIKit.clear(banner)
 	var v := VBoxContainer.new()
@@ -3556,6 +3570,8 @@ func _banner(title: String, sub: String) -> void:
 	banner.add_child(v)
 	var rb := UIKit.banner(title, 28)
 	v.add_child(rb)
+	if era != "":
+		v.add_child(UIKit.label(era, 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))  # the army's era and years
 	var sl := UIKit.label(sub, 15, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sl.custom_minimum_size = Vector2(560, 0)
@@ -3849,7 +3865,7 @@ func _arrow(pts: Array, col: Color, dashed := false, w := 2.0) -> void:
 	var e: Vector2 = g(pts[-1])
 	var d: Vector2 = (e - g(pts[-2])).normalized()
 	var hk := w / 2.0 + 1.0
-	plan_layer.draw_colored_polygon(PackedVector2Array([e + d * (4.0 + hk), e - d * (2.0 + hk) + d.orthogonal() * (3.0 + hk), e - d * (2.0 + hk) - d.orthogonal() * (3.0 + hk)]), col)
+	_safe_poly(plan_layer, PackedVector2Array([e + d * (4.0 + hk), e - d * (2.0 + hk) + d.orthogonal() * (3.0 + hk), e - d * (2.0 + hk) - d.orthogonal() * (3.0 + hk)]), col)
 
 
 ## Your companies' routes: straight at the enemy, or round the flank. Only the selected and the hovered company's (a

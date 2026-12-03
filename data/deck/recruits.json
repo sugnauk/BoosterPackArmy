@@ -89,7 +89,7 @@
      "to": "style:cadets"
     }
    ],
-   "desc": "Cadets within 3 plots: x1.5 ATK.",
+   "desc": "Cadets within 3 plots: x1.5 ATK. Copies don't stack.",
    "src": "recruit"
   },
   "recruiting_officer": {
@@ -113,7 +113,7 @@
      "v": 10
     }
    ],
-   "desc": "Adjacent stacks gain 10% troops every wave.",
+   "desc": "Adjacent stacks gain 10% troops every wave. Copies don't stack.",
    "src": "recruit"
   },
   "pitchfork_brawler": {
@@ -195,7 +195,7 @@
      "to": "all"
     }
    ],
-   "desc": "Adjacent stacks: x1.2 HP.",
+   "desc": "Adjacent stacks: x1.2 HP. Copies don't stack.",
    "src": "recruit"
   },
   "tax_collector": {
@@ -219,7 +219,7 @@
      "v": 2
     }
    ],
-   "desc": "+2 gold after each wave.",
+   "desc": "+2 gold after each wave. Copies don't stack.",
    "src": "recruit"
   },
   "mace_brother": {
@@ -311,7 +311,7 @@
      "to": "style:knights"
     }
    ],
-   "desc": "Knights within 3 plots: +3 ATK.",
+   "desc": "Knights within 3 plots: +3 ATK. Copies don't stack.",
    "src": "recruit"
   },
   "royal_treasurer": {
@@ -335,7 +335,7 @@
      "v": 2
     }
    ],
-   "desc": "Interest cap +2.",
+   "desc": "Interest cap +2. Copies don't stack.",
    "src": "recruit"
   },
   "sumo": {
@@ -418,7 +418,7 @@
      "to": "all"
     }
    ],
-   "desc": "All stacks within 2 plots: x1.25 ATK.",
+   "desc": "All stacks within 2 plots: x1.25 ATK. Copies don't stack.",
    "src": "recruit"
   },
   "rice_merchant": {
@@ -446,7 +446,7 @@
      "v": 1
     }
    ],
-   "desc": "+1 gold per wave; interest cap +1.",
+   "desc": "+1 gold per wave; interest cap +1. Copies don't stack.",
    "src": "recruit"
   },
   "berserker": {
@@ -537,7 +537,7 @@
      "to": "style:vikings"
     }
    ],
-   "desc": "Vikings within 2 plots: x1.3 ATK.",
+   "desc": "Vikings within 2 plots: x1.3 ATK. Copies don't stack.",
    "src": "recruit"
   },
   "raider_chief": {
@@ -561,7 +561,7 @@
      "v": 2
     }
    ],
-   "desc": "+2 gold per 10 kills by your army.",
+   "desc": "+2 gold per 10 kills by your army. Copies don't stack.",
    "src": "recruit"
   },
   "clay_brawler": {
@@ -661,7 +661,7 @@
      "to": "style:terracotta"
     }
    ],
-   "desc": "Terracotta within 3 plots: x1.4 HP.",
+   "desc": "Terracotta within 3 plots: x1.4 HP. Copies don't stack.",
    "src": "recruit"
   },
   "imperial_potter": {
@@ -685,7 +685,7 @@
      "v": 5
     }
    ],
-   "desc": "Every Terracotta stack gains 5% troops each wave.",
+   "desc": "Every Terracotta stack gains 5% troops each wave. Copies don't stack.",
    "src": "recruit"
   },
   "gladiator": {
@@ -779,7 +779,7 @@
      "to": "all"
     }
    ],
-   "desc": "Adjacent stacks: +2 ATK, +4 HP.",
+   "desc": "Adjacent stacks: +2 ATK, +4 HP. Copies don't stack.",
    "src": "recruit"
   },
   "quartermaster": {
@@ -803,7 +803,7 @@
      "v": 1
     }
    ],
-   "desc": "Every booster shows one extra card.",
+   "desc": "Every booster shows one extra card. Copies don't stack.",
    "src": "recruit"
   },
   "cqb_marine": {
@@ -888,7 +888,7 @@
      "to": "all"
     }
    ],
-   "desc": "All stacks within 2 plots: x1.4 HP.",
+   "desc": "All stacks within 2 plots: x1.4 HP. Copies don't stack.",
    "src": "recruit"
   },
   "logistics_officer": {
@@ -912,7 +912,7 @@
      "v": 1
     }
    ],
-   "desc": "One free shop reroll every wave.",
+   "desc": "One free shop reroll every wave. Copies don't stack.",
    "src": "recruit"
   },
   "assault_marine": {
@@ -993,7 +993,7 @@
      "to": "style:spacemarines"
     }
    ],
-   "desc": "Space Marines within 3 plots: x1.5 ATK.",
+   "desc": "Space Marines within 3 plots: x1.5 ATK. Copies don't stack.",
    "src": "recruit"
   },
   "forge_master": {
@@ -1016,7 +1016,7 @@
      "v": 1
     }
    ],
-   "desc": "Boosters roll one rarity step better more often.",
+   "desc": "Boosters roll one rarity step better more often. Copies don't stack.",
    "src": "recruit"
   },
   "buccaneer": {
@@ -1101,7 +1101,7 @@
      "to": "all"
     }
    ],
-   "desc": "All stacks within 2 plots: x1.15 ATK.",
+   "desc": "All stacks within 2 plots: x1.15 ATK. Copies don't stack.",
    "src": "recruit"
   },
   "treasure_hunter": {
@@ -1129,7 +1129,7 @@
      "v": 1
     }
    ],
-   "desc": "+1 gold per wave and +1 per 10 kills.",
+   "desc": "+1 gold per wave and +1 per 10 kills. Copies don't stack.",
    "src": "recruit"
   },
   "battle_monk": {
@@ -1224,7 +1224,7 @@
      "to": "all"
     }
    ],
-   "desc": "All stacks within 2 plots: x1.35 ATK.",
+   "desc": "All stacks within 2 plots: x1.35 ATK. Copies don't stack.",
    "src": "recruit"
   },
   "alchemist": {
@@ -1252,7 +1252,7 @@
      "v": 1
     }
    ],
-   "desc": "+1 gold per wave; interest cap +1.",
+   "desc": "+1 gold per wave; interest cap +1. Copies don't stack.",
    "src": "recruit"
   },
   "ghoul": {
@@ -1360,7 +1360,7 @@
      "to": "style:undead"
     }
    ],
-   "desc": "Undead within 3 plots: +2 ATK, +6 HP.",
+   "desc": "Undead within 3 plots: +2 ATK, +6 HP. Copies don't stack.",
    "src": "recruit"
   },
   "grave_robber": {
@@ -1384,7 +1384,7 @@
      "v": 3
     }
    ],
-   "desc": "+3 gold after each wave.",
+   "desc": "+3 gold after each wave. Copies don't stack.",
    "src": "recruit"
   },
   "whelp": {
@@ -1493,7 +1493,7 @@
      "to": "style:dragons"
     }
    ],
-   "desc": "Dragons within 3 plots: x1.5 HP, x1.2 ATK.",
+   "desc": "Dragons within 3 plots: x1.5 HP, x1.2 ATK. Copies don't stack.",
    "src": "recruit"
   },
   "dragon_hoard": {
@@ -1516,7 +1516,7 @@
      "v": 3
     }
    ],
-   "desc": "Interest cap +3: a hoard that grows.",
+   "desc": "Interest cap +3: a hoard that grows. Copies don't stack.",
    "src": "recruit"
   },
   "elder_dragon": {
@@ -1639,7 +1639,7 @@
      "to": "style:constructs"
     }
    ],
-   "desc": "Constructs within 2 plots: x1.35 HP, +2 ATK.",
+   "desc": "Constructs within 2 plots: x1.35 HP, +2 ATK. Copies don't stack.",
    "src": "recruit"
   },
   "gear_mint": {
@@ -1666,7 +1666,7 @@
      "v": 2
     }
    ],
-   "desc": "+2 gold per wave; gains 2 HP every wave.",
+   "desc": "+2 gold per wave; gains 2 HP every wave. Copies don't stack.",
    "src": "recruit"
   },
   "wolf_pack": {
@@ -1755,7 +1755,7 @@
      "to": "style:beasts"
     }
    ],
-   "desc": "Beasts within 3 plots: x1.4 ATK.",
+   "desc": "Beasts within 3 plots: x1.4 ATK. Copies don't stack.",
    "src": "recruit"
   },
   "trapper": {
@@ -1783,7 +1783,7 @@
      "v": 1
     }
    ],
-   "desc": "+1 gold per 10 kills; boosters show one extra card.",
+   "desc": "+1 gold per 10 kills; boosters show one extra card. Copies don't stack.",
    "src": "recruit"
   },
   "cave_bear": {
@@ -1933,7 +1933,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "stat": "atk",
@@ -1985,7 +1985,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "stat": "hp",
@@ -2037,7 +2037,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "stat": "atk",
@@ -2089,7 +2089,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "stat": "atk",
@@ -2141,7 +2141,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "stat": "atk",
@@ -2193,7 +2193,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "k": "reassemble",
@@ -2244,7 +2244,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "stat": "hp",
@@ -2296,7 +2296,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "k": "range",
@@ -2348,7 +2348,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "stat": "hp",
@@ -2400,7 +2400,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "k": "gold_kill",
@@ -2452,7 +2452,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "stat": "atk",
@@ -2504,7 +2504,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "k": "rise",
@@ -2607,7 +2607,7 @@
      ]
     },
     {
-     "n": 6,
+     "n": 5,
      "fx": [
       {
        "k": "regen",

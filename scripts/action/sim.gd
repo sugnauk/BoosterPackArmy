@@ -198,6 +198,15 @@ var squad_dealt := {}
 var squad_kills := {}
 var squad_heal := {}
 var unit_rise := {}  # unit -> chance to rise once
+## Style-set battle keywords on your soldiers (DeckCards.sim_squad "kw"): unit -> {fury, burn, chain_every, chain_n, flank}
+##   fury: +v damage x the share of its squad that has fallen; burn: a hit sets the foe alight for v of it over 3 s;
+##   chain: every Nth attack also arcs to n foes near the target for half; flank: side and rear hits x(1 + v) more.
+var set_kw := {}
+var kw_hits := {}    # unit -> attacks made (chain)
+var burning := {}    # unit -> [damage per second, seconds left, source]
+var squad_made := {}  # squad index -> soldiers made
+var squad_fell := {}  # squad index -> soldiers fallen
+var _burn_tick := false
 var unit_reasm := {}  # unit -> seconds to reassemble
 var gen_kills := 0
 # signature abilities (see the section at the end): which teams' companies cast them (the enemy's for now; the data is
@@ -303,6 +312,9 @@ func _reset_unit(i: int) -> void:
 	regen[i] = 0.0
 	aura[i] = 0.0
 	lsteal[i] = 0.0
+	set_kw.erase(i)
+	kw_hits.erase(i)
+	burning.erase(i)
 	aoe[i] = 0.0
 	heal[i] = 0.0
 	mstate[i] = 0
@@ -437,6 +449,9 @@ func _make_soldier(s: Dictionary, si: int, fid: String) -> int:
 	if float(doc.get("radiant", 0.0)) > 0.0 and (s["cls"] == "mage" or s["cls"] == "healer"):
 		aura[i] += float(doc["radiant"]) * 0.3
 	var grp := "front"
+	if s.has("kw"):
+		set_kw[i] = s["kw"]
+	squad_made[si] = int(squad_made.get(si, 0)) + 1
 	if role[i] == R_RANGED and not (flags[i] & F_MOUNTED):
 		grp = "back"
 	elif role[i] == R_CAV or (flags[i] & F_MOUNTED):
@@ -1176,6 +1191,8 @@ func _dmg_mult(i: int, tg: int) -> float:
 		m *= 2.0
 	if _buff("rush") > 0.0:
 		m += 1.0
+	if set_kw.has(i) and squad[i] >= 0:
+		m += float(set_kw[i].get("fury", 0.0)) * float(squad_fell.get(squad[i], 0)) / maxf(1.0, float(squad_made.get(squad[i], 1)))
 	if team[i] == 0:
 		if aura_in[i] == 1:
 			m += aura_dmg
@@ -1198,6 +1215,8 @@ func _melee(i: int, tg: int) -> void:
 	damage(tg, amount, i, false)
 	if apat[i] == Tactics.A_CLEAVE:
 		_cleave(i, tg, amount)
+	if set_kw.has(i):
+		_chain(i, tg, amount)
 	var fear := maxf(float(doc.get("fear", 0.0)), _buff("fear"))
 	if fear > 0.0 and (role[i] == R_CAV or (flags[i] & F_MOUNTED)) and alive[tg] == 1 and not (flags[tg] & F_BOSS) and rng.randf() < fear:
 		stun[tg] = maxf(stun[tg], 1.2)
@@ -1217,6 +1236,8 @@ func _fire(i: int, tg: int) -> void:
 	var lead := vel[tg] * (d / spd) * 0.6
 	var miss := Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4))
 	_spawn_proj(pos[i], pos[tg] + lead + miss, amount, team[i], maxi(0, proj[i]), aoe[i], i, spd)
+	if set_kw.has(i):
+		_chain(i, tg, amount)
 	if proj[i] == PK["bullet"]:
 		_ev("sfx", {"name": "shot", "pos": pos[i]})
 	elif rng.randf() < 0.25:
@@ -1530,7 +1551,10 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 			if rng.randf() < 0.1:
 				_ev("shielded", {"pos": pos[i]})
 	if line_mode and src >= 0 and src != i and not (flags[i] & F_GENERAL):
-		amount *= _facing_mult(i, src)
+		var fm := _facing_mult(i, src)
+		if fm > 1.0 and set_kw.has(src):
+			fm *= 1.0 + float(set_kw[src].get("flank", 0.0))
+		amount *= fm
 	if flags[i] & F_BOSS:
 		var B: Dictionary = boss_info.get(i, {})
 		if float(B.get("vuln", 0.0)) > 0.0:
@@ -1544,6 +1568,12 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 		stun[i] = 0.6
 	hp[i] -= amount
 	hurt[i] = 0.14
+	if src >= 0 and not _burn_tick and set_kw.has(src) and float(set_kw[src].get("burn", 0.0)) > 0.0 and not (flags[i] & F_GENERAL):
+		var bd := amount * float(set_kw[src]["burn"]) / 3.0
+		if not burning.has(i) or float(burning[i][0]) < bd:
+			burning[i] = [bd, 3.0, src]
+		else:
+			burning[i][1] = 3.0
 	if src >= 0 and team[src] == 0:
 		stats["dealt"] += amount
 		if src > 0 and squad[src] >= 0:
@@ -1601,7 +1631,10 @@ func _kill(i: int, src: int, silent: bool) -> void:
 		general_dead = true
 		_ev("general_dead", {"pos": pos[i]})
 		return
+	burning.erase(i)
 	if team[i] == 0:
+		if squad[i] >= 0:
+			squad_fell[squad[i]] = int(squad_fell.get(squad[i], 0)) + 1
 		if flags[i] & F_SPECTRAL:
 			flags[i] |= F_GONE
 			return
@@ -1739,6 +1772,7 @@ func _pending(dt: float) -> void:
 
 
 func _aura_tick(dt: float) -> void:
+	_burns(dt)
 	var near_gen := float(mods.get("aura", 0.0))
 	var mend := float(mods.get("army_regen", 0.0))
 	for i in range(1, n):
@@ -1756,6 +1790,40 @@ func _aura_tick(dt: float) -> void:
 			if rad_dmg > 0.0:
 				for j in units_in(pos[i], 50.0, 1):
 					damage(j, rad_dmg * dt, i, true)
+
+
+## Dragons' fire: the burning take their damage over time (it doesn't set anyone else alight).
+func _burns(dt: float) -> void:
+	if burning.is_empty():
+		return
+	_burn_tick = true
+	for j in burning.keys():
+		var B: Array = burning[j]
+		if alive[j] == 0 or float(B[1]) <= 0.0:
+			burning.erase(j)
+			continue
+		B[1] = float(B[1]) - dt
+		var src := int(B[2])
+		damage(j, float(B[0]) * dt, src if src < n and alive[src] == 1 else -1, true)
+	_burn_tick = false
+
+
+## Arcane chain: every Nth attack also arcs to a few foes beside the target, for half the blow.
+func _chain(i: int, tg: int, amount: float) -> void:
+	var every := int(set_kw[i].get("chain_every", 0))
+	if every <= 0:
+		return
+	kw_hits[i] = int(kw_hits.get(i, 0)) + 1
+	if int(kw_hits[i]) % every != 0:
+		return
+	var left := int(set_kw[i].get("chain_n", 2))
+	for j in units_in(pos[tg], 48.0, 1 - team[i]):
+		if left <= 0:
+			break
+		if j == tg or alive[j] == 0:
+			continue
+		damage(j, amount * 0.5, i, true)
+		left -= 1
 
 
 # ------------------------------------------------------------------ projectiles and telegraphs

@@ -44,6 +44,9 @@ func _init() -> void:
 	test_abilities()
 	test_weather()
 	test_stage72()
+	test_split_exploit()
+	test_set_keywords()
+	test_subtitles_and_boss_art()
 	test_blood()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -1681,6 +1684,169 @@ func test_stage72() -> void:
 		and b["binder_v2"]["slots"].size() == 2, "binder slots of the old id keep their cards %s" % [b["binder_v2"]["slots"].keys()])
 	ok(str(b["heroes_v2"][0]["card"]["id"]) == "german_wehrmacht" and b["town"]["folk_seen"] == ["german_wehrmacht__regular_infantry", 72],
 		"heroes and seen town folk follow the rename")
+
+
+# ------------------------------------------------------------------ copies don't stack (the split exploit)
+## Splitting one stack into several plots gains nothing: set tiers count distinct units, a support's buff counts once
+## per target, and an economy card pays once.
+func test_split_exploit() -> void:
+	# a Drill Sergeant beside a Cadet, then split into five plots round it
+	var r := _blank()
+	var a := _put(r, "cadet", Vector2i(5, 0))
+	var sg := _put(r, "drill_sergeant", Vector2i(6, 0))
+	r.stack(sg)["troops"] = 16
+	var atk1 := float(r.resolve()["stacks"][a]["atk"])
+	var tier1 := int(r.sets()[0]["tier"])
+	for k in 4:
+		var h := r.split(sg)
+		ok(h >= 0 and r.place(h, Vector2i(3 + k, 1)), "the sergeant splits onto another plot")
+	ok(r.deployed().size() == 6, "six stacks on the board")
+	ok(is_equal_approx(float(r.resolve()["stacks"][a]["atk"]), atk1), "a split Drill Sergeant buffs the Cadets once, not x1.5 per split (%.1f vs %.1f)" % [float(r.resolve()["stacks"][a]["atk"]), atk1])
+	ok(int(r.sets()[0]["tier"]) == tier1 and int(r.sets()[0]["n"]) == 2, "split halves don't count toward a set: still 2 distinct Cadets")
+	# a lone Cadet split four ways makes no set at all
+	var r2 := _blank()
+	var c := _put(r2, "cadet", Vector2i(5, 0))
+	r2.stack(c)["troops"] = 16
+	for k in 3:
+		r2.place(r2.split(c), Vector2i(7 + k * 2, 0))
+	ok(r2.deployed().size() == 4 and (r2.sets().is_empty() or int(r2.sets()[0]["tier"]) == 0), "four halves of one Cadet are not a Cadets 4-set")
+	var tot := 0.0
+	for sid in r2.resolve()["stacks"]:
+		tot += float(r2.resolve()["stacks"][sid]["atk"]) * int(r2.resolve()["stacks"][sid]["troops"])
+	var r3 := _blank()
+	var c3 := _put(r3, "cadet", Vector2i(5, 0))
+	r3.stack(c3)["troops"] = 16
+	ok(is_equal_approx(tot, float(r3.resolve()["stacks"][c3]["atk"]) * 16), "splitting a stack gives no more total Attack")
+	# economy: a Tax Collector split four ways still pays 2; another rarity of it doesn't add either
+	var re := _blank()
+	var tc := _put(re, "tax_collector", Vector2i(5, 3))
+	re.stack(tc)["troops"] = 8
+	var pay1 := int(re.income()["cards"])
+	for k in 3:
+		re.place(re.split(tc), Vector2i(7 + k * 2, 3))
+	ok(pay1 == 2 and int(re.income()["cards"]) == 2, "a split Tax Collector pays 2, not 8 (%d)" % int(re.income()["cards"]))
+	_put(re, "tax_collector", Vector2i(2, 5), "rare")
+	ok(int(re.income()["cards"]) == 2 and re.income()["card_list"].size() == 1, "copies of an economy card don't stack")
+	var tr := _put(re, "royal_treasurer", Vector2i(12, 5))
+	re.stack(tr)["troops"] = 4
+	re.place(re.split(tr), Vector2i(14, 5))
+	re.gold = 200
+	ok(int(re.income()["interest_cap"]) == int(db.deck_rec["interest"]["cap"]) + 2, "a split Royal Treasurer raises the interest cap once")
+	# a split Recruiting Officer feeds its neighbour once
+	var rf := _blank()
+	var cf := _put(rf, "cadet", Vector2i(5, 0))
+	var of := _put(rf, "recruiting_officer", Vector2i(6, 0))
+	rf.stack(of)["troops"] = 8
+	rf.place(rf.split(of), Vector2i(4, 0))
+	rf.stack(cf)["troops"] = 100
+	rf.state = "combat"
+	rf.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	ok(int(rf.stack(cf)["troops"]) == 110, "a split Recruiting Officer feeds +10%%, not +20%% (%d)" % int(rf.stack(cf)["troops"]))
+	# distinct units still make sets, and a 5-unit style's top tier needs all five
+	ok(int(db.deck_rec["styles"]["cadets"]["tiers"][2]["n"]) == 5 and int(db.deck_rec["styles"]["dragons"]["tiers"][2]["n"]) == 6, "a style's top tier asks for at most as many units as it has")
+
+
+## The four set tiers that once did nothing in battle: Vikings fury, Dragons burn, Arcane chain and Beasts flank.
+func test_set_keywords() -> void:
+	var pairs := {"vikings": ["berserker", "shieldmaiden", "fury"], "dragons": ["whelp", "fire_drake", "burn"],
+		"beasts": ["wolf_pack", "boar_rider", "flank"]}
+	var kws := {}
+	for st in pairs:
+		var r := _blank()
+		var s1 := _put(r, pairs[st][0], Vector2i(2, 0))
+		_put(r, pairs[st][1], Vector2i(8, 0))
+		var R: Dictionary = r.resolve()["stacks"][s1]
+		kws[st] = DeckCards.sim_squad(db, r.stack(s1)["card"], 1.0, 1.0, R).get("kw", {})
+		ok((kws[st] as Dictionary).has(pairs[st][2]), "%s 2-set carries %s into the battle" % [st, pairs[st][2]])
+	var ra := _blank()
+	var a1 := _put(ra, "battle_monk", Vector2i(2, 0))
+	for k in 3:
+		_put(ra, ["spellblade", "fire_mage", "enchanter"][k], Vector2i(12 + k * 2, 6))
+	var RA: Dictionary = ra.resolve()["stacks"][a1]
+	kws["arcane"] = DeckCards.sim_squad(db, ra.stack(a1)["card"], 1.0, 1.0, RA).get("kw", {})
+	ok(int(kws["arcane"].get("chain_every", 0)) == 3, "Arcane 4-set carries chain into the battle")
+	var sq := {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 1000.0, "dmg": 5.0, "armor": 0.0, "speed": 0.0,
+		"cd": 1.0, "range": 14.0, "aoe": 0.0, "proj": "", "role": "melee"}
+	var mk := func(kw: Dictionary, n: int) -> BattleSim:
+		var blk := PackedByteArray()
+		blk.resize(60 * 60)
+		var sim := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 1)
+		var my := DeckCards.sim_squad(db, DeckCards.make(db, "recruit", "cadet_brawler", 0, "common"))
+		if not kw.is_empty():
+			my["kw"] = kw
+		my["n"] = n
+		sim.setup_army({"squads": [my], "doctrine": {}, "mods": {}, "faction": "militia", "ability": "levy"}, Vector2(400, 500), {})
+		sim.line_mode = true
+		return sim
+	# fury: the more of the squad has fallen, the harder the rest hit
+	var sf: BattleSim = mk.call(kws["vikings"], 4)
+	var foe := sf.spawn_deck_enemy(sq, Vector2(400, 300))
+	var m0: float = sf._dmg_mult(1, foe)
+	sf.damage(2, 99999.0, -1, false)
+	sf.damage(3, 99999.0, -1, false)
+	var m1: float = sf._dmg_mult(1, foe)
+	ok(m1 > m0 + 0.4, "Vikings fury: with half the squad down they hit harder (x%.2f -> x%.2f)" % [m0, m1])
+	# burn: a hit sets the foe alight, and it keeps losing health after the blow
+	var sb: BattleSim = mk.call(kws["dragons"], 1)
+	var fb := sb.spawn_deck_enemy(sq, Vector2(400, 300))
+	sb.damage(fb, 30.0, 1, false)
+	var hb: float = sb.hp[fb]
+	for k in 4:
+		sb._aura_tick(0.25)
+	ok(sb.burning.has(fb) and sb.hp[fb] < hb - 1.0, "Dragons burn: the foe burns on after the hit (%.1f -> %.1f)" % [hb, sb.hp[fb]])
+	var sn: BattleSim = mk.call({}, 1)
+	var fn := sn.spawn_deck_enemy(sq, Vector2(400, 300))
+	sn.damage(fn, 30.0, 1, false)
+	var hn: float = sn.hp[fn]
+	sn._aura_tick(1.0)
+	ok(is_equal_approx(sn.hp[fn], hn), "without the set nothing burns")
+	# chain: every third attack arcs to two foes beside the target
+	var sc: BattleSim = mk.call(kws["arcane"], 1)
+	var tg := sc.spawn_deck_enemy(sq, Vector2(400, 300))
+	var nb: Array = []
+	for k in 3:
+		nb.append(sc.spawn_deck_enemy(sq, Vector2(412 + k * 8, 300)))
+	sc._build_grid()
+	var h0: Array = nb.map(func(j): return sc.hp[j])
+	sc._melee(1, tg)
+	sc._melee(1, tg)
+	var mid_ok: bool = nb.all(func(j): return sc.hp[j] == h0[nb.find(j)])
+	sc._melee(1, tg)
+	var hit := 0
+	for k in 3:
+		if sc.hp[nb[k]] < h0[k]:
+			hit += 1
+	ok(mid_ok and hit == 2, "Arcane chain: the third attack arcs to two more foes (%d)" % hit)
+	# flank: side and rear hits land harder still
+	var res := []
+	for kw in [{}, kws["beasts"]]:
+		var sl: BattleSim = mk.call(kw, 1)
+		var d := sl.spawn_deck_enemy(sq, Vector2(300, 300))
+		var front := sl.spawn_deck_enemy(sq, Vector2(300, 330))
+		sl.target[d] = front
+		sl.pos[1] = Vector2(300, 270)  # our soldier behind it
+		var hd: float = sl.hp[d]
+		sl.damage(d, 10.0, 1, false)
+		res.append(hd - sl.hp[d])
+	ok(float(res[1]) > float(res[0]) * 1.25, "Beasts flank: a rear hit lands x1.3 harder (%.1f vs %.1f)" % [res[1], res[0]])
+
+
+## Era subtitles under army names, and the stage-72 leader's own card art.
+func test_subtitles_and_boss_art() -> void:
+	var W: Dictionary = db.campaign["waves"]
+	ok(str(W["72"].get("subtitle", "")) == "Wehrmacht, 1939–45", "stage 72 carries its era subtitle")
+	var n := 0
+	for w in W:
+		if str(W[w].get("subtitle", "")) != "":
+			n += 1
+	ok(n >= 80 and not W["95"].has("subtitle"), "most stages have an era subtitle; the far future has none (%d)" % n)
+	var r := DeckRun.new(db, 3)
+	ok(str(r.wave_def(72).get("subtitle", "")) == "Wehrmacht, 1939–45", "the wave carries the subtitle to the banner and boss card")
+	var ba := str(W["72"].get("boss_art", ""))
+	ok(ba != "" and ResourceLoader.exists(ba), "stage 72's leader has their own strip")
+	var lc := DeckCards.make(db, "commander", str(W["72"]["fid"]), 0, "legendary")
+	lc["skin"] = 72
+	ok(str(DeckCards.stats(db, lc)["sprite"]) == ba and DeckCards.title(db, lc) == "Adolf Hitler", "the stage-72 boss card wears that art")
 
 
 ## The stage-72 flag rule: no flag, banner or pennant with a black or white emblem or band on red. Reads the faction

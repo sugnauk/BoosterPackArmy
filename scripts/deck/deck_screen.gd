@@ -414,7 +414,7 @@ func _build_drawer() -> void:
 	ssec.add_child(UIKit.divider())
 	army_lbl = _rich(fs - 1, inner)
 	ssec.add_child(army_lbl)
-	ssec.add_child(_hint("Field 2, 4 or 6 companies of one style for its set bonus. Unspent cash earns interest.", inner))
+	ssec.add_child(_hint("Field 2, 4 or 5+ different units of one style for its set bonus (copies count once). Unspent cash earns interest.", inner))
 	# ---- Camp
 	var usec := VBoxContainer.new()
 	usec.add_theme_constant_override("separation", 6)
@@ -2028,7 +2028,7 @@ func _army_text() -> String:
 		var col := "#" + UIKit.hex("GOLD" if int(S["tier"]) > 0 else "DIM")
 		t += "[color=%s][b]%s[/b] %d%s[/color]\n" % [col, S["name"], int(S["n"]), nxt]
 	if t == "":
-		t = "[color=#%s]Field 2, 4 or 6 stacks of one style for its set bonus.[/color]\n" % UIKit.hex("DIM")
+		t = "[color=#%s]Field 2, 4 or 5+ different units of one style for its set bonus (copies count once).[/color]\n" % UIKit.hex("DIM")
 	var inc := run.income()
 	t += "Cash next wave: [b]+$%d[/b] ($%d" % [int(inc["total"]), int(inc["base"])]
 	if int(inc["boss"]) > 0:
