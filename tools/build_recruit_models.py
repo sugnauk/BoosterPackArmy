@@ -1,22 +1,29 @@
 #!/usr/bin/env python3
-"""Which low-poly 3D model stands in for each of your recruits in the UI portraits.
+"""Which 3D model each of your troops wears (battle and UI portraits) until it has its own.
 
 Usage: python3 tools/build_recruit_models.py
-Writes data/deck/recruit_models.json: {"units": {recruit id: "faction/unit"}}.
+Writes data/deck/recruit_models.json: {"units": {troop id: "faction/unit"}}.
 
-The campaign's armies all have 3D models (design/models3d -> data/deck/units3d.json); your own recruits
-(data/deck/recruits.json) don't have their own yet. Each recruit borrows the closest campaign unit (same era, weapon
-and role) for its portrait on the army tray, the unit inspector and the booster reveal (scripts/deck/unit_portrait.gd).
-Recruits left out (the undead, the dragons, the warband's monsters: nothing in the campaign looks like them) keep their
-sprite in the portrait frame.
+The 150 roster troops (data/deck/recruits.json, tools/build_recruits.py) have no models of their own yet (phase D3).
+Each borrows, in order:
+  1. its own model, once one is listed in design/roster/troop_models.json ({troop id: "faction/unit"}): the art lane
+     adds a line there per finished model and reruns this script, nothing else changes;
+  2. the model of the old recruit it took over (OLD_STAND_IN, via the card it inherits: recruits.json "art"), when
+     that model is of the troop's own age and class;
+  3. a campaign unit of the same age and role (data/deck/units3d.json): the class's campaign roles, the closest name.
+Troops without a match (the dragons) keep their sprite in the portrait frame.
 """
 import json
 import os
+import re
 import sys
+import zlib
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
+OWN = os.path.join(ROOT, "design", "roster", "troop_models.json")
 
-STAND_IN = {
+# the old recruits' stand-ins (v0.0.77): a troop that takes over an old recruit keeps its model
+OLD_STAND_IN = {
     # cadets: modern drill
     "cadet_brawler": "union_army/union_bayonet_line",
     "cadet": "anglo_allied_army/highland_pikemen",
@@ -101,21 +108,101 @@ STAND_IN = {
 }
 
 
+
+# the campaign roles a class can borrow a model from (the inverse of recruits.json "role_class"), best first
+CLASS_ROLES = {
+    "LI": ["Melee infantry", "Naval infantry", "Swarm infantry", "Shock infantry"],
+    "HI": ["Mechanised infantry", "Combat robot", "Shock infantry", "Elite infantry", "Melee infantry"],
+    "SH": ["Shield infantry", "Melee infantry", "Spear infantry"],
+    "SP": ["Spear infantry", "Anti-tank team", "Shield infantry"],
+    "AR": ["Ranged infantry", "Firearms infantry", "Machine-gun team"],
+    "SK": ["Skirmisher", "Scout", "Ranged infantry", "Firearms infantry"],
+    "LC": ["Light cavalry", "Scout cavalry", "Ranged cavalry", "Aircraft", "Combat drone", "Recon drone"],
+    "HC": ["Heavy cavalry", "Chariot", "Armoured vehicle"],
+    "AT": ["Artillery", "Air defence", "Ranged support"],
+    "EN": ["Engineer", "Trap specialist", "Support vehicle"],
+    "SU": ["Healing support", "Signal support", "Command support", "Logistics support", "Support drone"],
+    "RG": ["Elite infantry", "Shield infantry", "Spear infantry"],
+    "EL": ["Elite infantry", "Shock infantry", "Melee infantry"],
+    "SG": ["War beast", "Heavy combat robot", "Artillery", "Armoured vehicle"],
+}
+# the campaign (units3d) age of each roster age: the Age of Myth borrows from the Age of Legends until its armies exist
+ROSTER_TO_MODEL_AGE = {1: 1, 2: 2, 3: 3, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9}
+
+
+# nothing in the campaign looks like these: they keep their sprite
+KEEP_SPRITE = {"elder_dragon", "drake_rider"}
+
+
+def words(s):
+    return {w for w in re.findall(r"[a-z]+", s.lower()) if len(w) > 2}
+
+
 def main():
     idx = json.load(open(os.path.join(ROOT, "data/deck/units3d.json")))
     rec = json.load(open(os.path.join(ROOT, "data/deck/recruits.json")))
-    bad = [f"{r} -> {k}" for r, k in STAND_IN.items() if k not in idx["units"]]
-    bad += [f"{r}: not a recruit" for r in STAND_IN if r not in rec["units"]]
+    own = json.load(open(OWN)) if os.path.exists(OWN) else {}
+    bad = [f"{r} -> {k}" for r, k in list(OLD_STAND_IN.items()) + list(own.items()) if k not in idx["units"]]
+    bad += [f"{r}: not a troop" for r in own if r not in rec["units"]]
     if bad:
         print("unknown:", *bad, sep="\n  ")
         sys.exit(1)
-    out = {"units": dict(sorted(STAND_IN.items()))}
+    # campaign units by (age, role), bosses left out
+    pool = {}
+    for fid, F in idx["factions"].items():
+        for un in F["units"]:
+            key = "%s/%s" % (fid, un)
+            U = idx["units"].get(key)
+            if U is None or U.get("boss"):
+                continue
+            pool.setdefault((int(F["age"]), U.get("role", "")), []).append((key, U["name"]))
+    out, used, how = {}, set(), {"own": 0, "old": 0, "age": 0, "none": 0}
+    troops = {k: u for k, u in rec["units"].items() if not u.get("retired")}
+    for tid in sorted(troops, key=lambda k: (troops[k]["age"], k)):
+        U = troops[tid]
+        if tid in own:
+            out[tid] = own[tid]
+            how["own"] += 1
+            continue
+        if tid in KEEP_SPRITE:
+            continue
+        old = U.get("art", "")
+        F_old = idx["factions"].get(OLD_STAND_IN.get(old, "/").split("/")[0], {})
+        if old in OLD_STAND_IN and (old == tid or (int(F_old.get("age", 0)) == ROSTER_TO_MODEL_AGE[U["age"]]
+                                     and idx["units"][OLD_STAND_IN[old]].get("role", "") in CLASS_ROLES[U["cls"]])):
+            out[tid] = OLD_STAND_IN[old]
+            used.add(out[tid])
+            how["old"] += 1
+            continue
+        want = words(U["name"] + " " + U.get("look_text", ""))
+        best = None
+        a0 = ROSTER_TO_MODEL_AGE[U["age"]]
+        # the troop's own age first, then the nearest ages
+        for gap, age in sorted((abs(a - a0), a) for a in range(1, 10)):
+            for ri, role in enumerate(CLASS_ROLES[U["cls"]]):
+                for key, name in pool.get((age, role), []):
+                    score = (-gap * 10 + len(want & words(name)) * 3 - ri - (5 if key in used else 0), zlib.crc32((tid + key).encode()) % 997)
+                    if best is None or score > best[0]:
+                        best = (score, key)
+            if best is not None and gap >= 1:
+                break
+        if best is None:
+            how["none"] += 1
+            continue
+        out[tid] = best[1]
+        used.add(best[1])
+        how["age"] += 1
+    # the retired cards keep the stand-ins they had
+    for rid, R in rec["units"].items():
+        if R.get("retired") and rid in OLD_STAND_IN:
+            out[rid] = OLD_STAND_IN[rid]
     path = os.path.join(ROOT, "data/deck/recruit_models.json")
     with open(path, "w") as f:
-        json.dump(out, f, indent=1)
+        json.dump({"units": dict(sorted(out.items()))}, f, indent=1)
         f.write("\n")
-    left = sorted(set(rec["units"]) - set(STAND_IN))
-    print(f"{len(STAND_IN)} recruits wear a stand-in model; {len(left)} keep their sprite: {', '.join(left)}")
+    left = sorted(set(troops) - set(out))
+    print("troop models: %d own, %d from the old recruits, %d by age and role; %d keep their sprite: %s" % (
+        how["own"], how["old"], how["age"], len(left), ", ".join(left)))
 
 
 if __name__ == "__main__":

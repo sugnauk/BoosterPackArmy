@@ -7,7 +7,9 @@ const RAR := ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secr
 
 
 static func key(c: Dictionary) -> String:
-	return "%s|%s|%d|%s|%d" % [c["src"], c["id"], int(c.get("u", 0)), c["r"], int(c.get("split", 0))]
+	var k := "%s|%s|%d|%s|%d" % [c["src"], c["id"], int(c.get("u", 0)), c["r"], int(c.get("split", 0))]
+	# an Ascended Myth troop stands apart from fresh copies of it
+	return k + ("|a%d" % int(c["asc"]) if int(c.get("asc", 0)) > 0 else "")
 
 
 ## The soldier a card is, whatever its rarity, finish or split: copies of one unit share it. Style sets count distinct
@@ -20,10 +22,21 @@ static func rar_i(r: String) -> int:
 	return RAR.find(r)
 
 
+## A recruit id as the v2 roster knows it: an old recruit's id (v0.0.77 and before) becomes the troop that took it
+## over (recruits.json "aliases", DeckRun.REC_ALIASES); a retired card keeps its own id.
+static func rec_id(db: DataDB, id: String) -> String:
+	var U: Dictionary = db.deck_rec["units"]
+	if U.has(id):
+		return id
+	return str((db.deck_rec.get("aliases", {}) as Dictionary).get(id, id))
+
+
 ## Make a card. src: "recruit" (id = a soldier from your pool, data/deck/recruits.json), "monster" (a Warband recruit),
 ## "faction" (an enemy army's unit: id = faction id, u = unit index 0-4), "basic" (an era's shared enemy: id = era) or
 ## "commander".
 static func make(db: DataDB, src: String, id: String, u: int, r: String, fin: String = "") -> Dictionary:
+	if src == "recruit":
+		id = rec_id(db, id)
 	var c := {"src": src, "id": id, "u": u, "r": r, "fin": fin}
 	c["n"] = troops_per_card(db, c)
 	return c
@@ -147,9 +160,14 @@ static func _stats(db: DataDB, c: Dictionary) -> Dictionary:
 		"recruit":
 			var U: Dictionary = db.deck_rec["units"][c["id"]]
 			var m := pow(float(db.deck_rec["rarity_step"]), maxi(0, rar_i(c["r"]) - rar_i(U["r"]))) * (1.15 if str(c.get("fin", "")) != "" else 1.0)
+			# a Myth troop that Ascended (DeckRun.retrain): the stats of a later age, x1.14 per step
+			m *= pow(float(db.deck_rec.get("age_k", 1.14)), int(c.get("asc", 0)))
+			# until a troop has its own picture it wears the old recruit's it took over, or its class's placeholder
+			# (recruits.json "sprite"); its card art and 2D group follow "art" (tools/build_recruits.py)
+			var art := str(U.get("art", "")) if str(U.get("art", "")) != "" else str(c["id"])
 			return {"name": U["name"], "hp": float(U["hp"]) * m, "dmg": float(U["dmg"]) * m, "iv": float(U["iv"]), "rng": int(U["rng"]),
 				"shield": 0.0, "fx": (U["fx"] as Array).duplicate(true), "role": "back" if str(U["cat"]) in ["ranged", "support", "economy"] else "front",
-				"sprite": "res://assets/gen/deck/rec_%s.png" % c["id"], "tint": [1, 1, 1], "desc": U["desc"], "group": "rec_" + str(c["id"]),
+				"sprite": "res://assets/gen/deck/rec_%s.png" % str(U.get("sprite", c["id"])), "tint": [1, 1, 1], "desc": U["desc"], "group": "rec_" + art,
 				"faction": "recruit"}
 		"basic":
 			var BU: Dictionary = RUN["basics"][c["id"]][int(c["u"])]

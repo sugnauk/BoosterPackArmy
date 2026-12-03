@@ -102,7 +102,7 @@ func _plan_waves() -> void:
 func apply_origin(oid: String) -> void:
 	match oid:
 		"highland":
-			var sid := add_card(DeckCards.make(db, "monster", "bog_spear", 0, db.deck_m["bog_spear"]["r"]))
+			var sid := add_card(DeckCards.make(db, "recruit", "spear_band", 0, "uncommon"))
 			for t in board.tiles():
 				if board.is_free(t) and t.y == 1:
 					board.put(sid, t)
@@ -427,13 +427,16 @@ func _roll_rarity(odds: Array) -> String:
 	return "common"
 
 
-## The soldiers a booster of this kind can contain: [[id, src, base rarity], ...]. Enemy armies never appear here.
+## The troops a booster of this kind can contain: [[id, src, base rarity], ...]. Enemy armies and retired cards never
+## appear here. `style` narrows it to one age ("age3"), as an Age booster does.
 func pool(kind: String, style: String = "") -> Array:
 	var out: Array = []
 	for id in REC["units"]:
 		var U: Dictionary = REC["units"][id]
+		if bool(U.get("retired", false)):
+			continue
 		var src := str(U.get("src", "recruit"))
-		var base: String = U["r"] if src == "recruit" else db.deck_m[id]["r"]
+		var base: String = U["r"]
 		var c := str(U["cat"])
 		var ok := true
 		match kind:
@@ -441,9 +444,7 @@ func pool(kind: String, style: String = "") -> Array:
 				ok = c in ["brawler", "reach", "ranged"]
 			"support":
 				ok = c == "support"
-			"economy":
-				ok = c == "economy"
-			"style":
+			"age", "style":
 				ok = str(U["style"]) == style
 		if ok:
 			out.append([id, src, base])
@@ -542,7 +543,7 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 		nm = "Boss Premium Booster"
 	elif REC["shop"]["kinds"].has(kind):
 		nm = REC["shop"]["kinds"][kind]["name"]
-		if kind == "style":
+		if kind in ["age", "style"]:
 			nm = "%s Booster" % REC["styles"][style]["name"]
 	# the card designs follow the age the pack is opened in; a few cards come out "live" (a moving picture, cosmetic only).
 	# The live roll uses its own hash so the run's random stream (and so every other roll) is unchanged.
@@ -594,7 +595,7 @@ func _roll_shop() -> void:
 		if wave >= int(SH["kinds"][k]["from"]):
 			kinds.append(k)
 			tot += float(SH["kinds"][k]["w"])
-	var styles: Array = REC["styles"].keys()
+	var styles: Array = REC["styles"].keys().filter(func(k): return int(REC["styles"][k].get("age", 0)) > 0)
 	for i in int(SH["slots"]):
 		var r := rng.randf() * tot
 		var pick: String = kinds[0]
@@ -606,7 +607,7 @@ func _roll_shop() -> void:
 		var K: Dictionary = SH["kinds"][pick]
 		var e := {"kind": pick, "style": "", "name": K["name"], "desc": K["desc"], "wrap": K.get("wrap", "wrapper_crown"),
 			"price": int(K["price"]) + wave / int(SH["per_wave"]), "sold": false}
-		if pick == "style":
+		if pick in ["age", "style"]:
 			e["style"] = styles[rng.randi() % styles.size()]
 			e["name"] = "%s Booster" % REC["styles"][e["style"]]["name"]
 			e["desc"] = REC["styles"][e["style"]]["desc"]

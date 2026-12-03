@@ -427,7 +427,7 @@ func test_binder() -> void:
 	ok(JSON.stringify(troy["slots"]) == JSON.stringify(["commander:troy@3", "faction:troy:0@3", "faction:troy:1@3", "faction:troy:2@3", "faction:troy:3@3", "faction:troy:4@3"]), "the Troy page holds Hector and his army")
 	var cmd := DeckCards.make(db, "commander", "troy", 0, "legendary")
 	cmd["skin"] = 3
-	ok(TownRules.slot_id(cmd) == "commander:troy@3" and TownRules.slot_id(DeckCards.make(db, "recruit", "cadet", 0, "rare")) == "recruit:cadet", "cards map to slots")
+	ok(TownRules.slot_id(cmd) == "commander:troy@3" and TownRules.slot_id(DeckCards.make(db, "recruit", "hoplite", 0, "rare")) == "recruit:hoplite", "cards map to slots")
 	ok(TownRules.slot_id({"src": "basic", "id": "x", "u": 0, "r": "common"}) == "", "era basics aren't collected")
 	var p := profile()
 	var T := TownRules.town(p)
@@ -446,14 +446,14 @@ func test_binder() -> void:
 	pr = TownRules.page_progress(p, "era_troy")
 	ok(pr["complete"] and pr["claimed"] and paid == int(pr["reward"]) and paid > 0 and int(T["coin"]) == paid, "completing the page pays its reward")
 	ok(TownRules.claim_page(p, "era_troy") == 0, "only once")
-	# the Recruits page lists the Warband soldiers in the recruit pool too: their monster cards fill those slots
+	# the Warband left the recruit pool: its monster cards fill only their Warband slots
 	var mon := DeckCards.make(db, "monster", "ash_hexer", 0, "rare")
 	var mr := TownRules.binder_add(p, mon)
-	ok(TownRules.slot_ids(mon) == ["monster:ash_hexer", "recruit:ash_hexer"] and (mr["slots"] as Array).size() == 2, "a Warband card fills its Warband and its Recruits slot")
+	ok(TownRules.slot_ids(mon) == ["monster:ash_hexer"] and (mr["slots"] as Array).size() == 1, "a Warband card fills its Warband slot")
 	for id in db.deck_rec["units"]:
-		var U: Dictionary = db.deck_rec["units"][id]
-		var src := "monster" if str(U.get("src", "")) == "monster" else "recruit"
-		TownRules.binder_add(p, DeckCards.make(db, src, str(id), 0, "common"))
+		TownRules.binder_add(p, DeckCards.make(db, "recruit", str(id), 0, "common"))
+	for id in db.deck_m:
+		TownRules.binder_add(p, DeckCards.make(db, "monster", str(id), 0, "common"))
 	var rp := TownRules.page_progress(p, "recruits")
 	ok(rp["complete"] and int(rp["have"]) == int(rp["total"]) and rp["claimed"], "the Recruits page can be completed (100%)")
 	ok(TownRules.page_progress(p, "warband")["complete"], "and so can the Warband page")
