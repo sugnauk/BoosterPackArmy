@@ -924,7 +924,9 @@ func step(dt: float) -> void:
 		if alive[i] == 0:
 			if team[i] == 0 and not (flags[i] & (F_GENERAL | F_SPECTRAL)):
 				dead_allies += 1
-			_dead_tick(i, dt)
+			# a settled body has nothing left to do (its clock stops at DEAD_SETTLED; the risen and reassembling wait on)
+			if dead_t[i] < DEAD_SETTLED or (flags[i] & (F_REASM | F_RISE)):
+				_dead_tick(i, dt)
 			continue
 		if hurt[i] > 0.0:
 			hurt[i] -= dt
@@ -1710,6 +1712,10 @@ func _kill(i: int, src: int, silent: bool) -> void:
 		corpses.append(i)
 		if corpses.size() > 40:
 			corpses.pop_front()
+
+
+## How long after death a body's clock runs (every rule and the renderer are done with it by then).
+const DEAD_SETTLED := 8.0
 
 
 func _dead_tick(i: int, dt: float) -> void:

@@ -394,6 +394,12 @@ What the battlefield does to stay fast:
 - **The ground** (`ground3d.gdshader`) lays the blood (painted once into its own never-cleared texture) and the king's
   marks (his ring, aim, charge and swing arcs, the golden aura) on itself. The live 2D layer under it (planning marks,
   telegraphs, impact rings) re-renders only on frames those change.
+- **Soldiers' animation** (`unit_vat.gdshader`): the shader plays each soldier's clip from its start time and speed
+  and crossfades between clips itself, so a soldier keeps one slot in a persistent buffer per model and level of detail
+  and is rewritten only when he moves, turns, flashes or changes clip (nothing per frame for a standing line; in the
+  thick of a fight most still move every frame). Only buffers that changed are uploaded. The Compatibility renderer
+  passes instance colour and custom data as half floats, so times go in on a clock that wraps every 32 s.
+- **Bodies that have settled** stop ticking in the sim after 8 s (`BattleSim.DEAD_SETTLED`).
 - **Shadows:** units cast no sun shadow (each has a contact blob under it); the props do, on a 2048 shadow map.
 - **Bodies:** a body that has settled is written once into a static MultiMesh per model and level of detail (no shadow,
   never rewritten; an enemy body fades out in the shader) and leaves the per-frame unit lists.
