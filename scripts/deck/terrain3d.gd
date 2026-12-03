@@ -65,7 +65,8 @@ const BIOMES := {
 		"flora": [], "tree_k": 0.25, "cliffs": ["spire", "cliff_b"]},
 }
 
-## The campaign's stages by biome (the rest follow their map region: REGION_BIOME).
+## The campaign's armies by biome, by art id (CampaignAges: an army's first-timeline stage; the rest follow their map
+## region: REGION_BIOME). A stage's battlefield can name its own (battlefields.json "biome": the Age of Myth's arenas).
 const STAGE_BIOME := {
 	3: "coast", 4: "steppe", 5: "coast", 6: "desert", 7: "steppe", 8: "desert", 9: "savanna", 11: "desert",
 	12: "desert", 15: "steppe", 16: "jungle", 17: "desert", 18: "desert", 19: "forest", 22: "desert", 23: "desert",
@@ -102,20 +103,30 @@ static func swatches(biome_: String, region_ground: Array) -> Array:
 
 
 static func biome_for(stage: int, region: String) -> String:
-	if STAGE_BIOME.has(stage):
-		return STAGE_BIOME[stage]
+	var art := CampaignAges.skin_of(stage)
+	var own := str(battlefield(stage).get("biome", "")) if art > 100 and stage <= 100 else ""
+	if own != "":
+		return own
+	if STAGE_BIOME.has(art) and stage <= 100:
+		return STAGE_BIOME[art]
 	if stage > 100:
 		return ["meadow", "forest", "desert", "frost", "jungle", "steppe", "mud", "alien"][stage % 8]
 	return REGION_BIOME.get(region, "meadow")
 
 
-## The dressing era by campaign stage: ancient blades and shields, then cannon, then the world wars, then the future.
+## The dressing era by campaign stage (by its army's art id): ancient blades and shields (and the Age of Myth), then
+## cannon, then the world wars, then the future.
 static func era_for(stage: int) -> String:
-	if stage >= 91 and stage <= 100:
+	if stage > 100:
+		return "ancient"
+	var art := CampaignAges.skin_of(stage)
+	if art == CampaignAges.VOID_MARINES or (art >= 91 and art <= 100):
 		return "future"
-	if stage >= 69 and stage <= 90:
+	if art > 100:
+		return "ancient"
+	if art >= 69 and art <= 90:
 		return "modern"
-	if stage >= 51 and stage <= 68:
+	if art >= 51 and art <= 68:
 		return "gunpowder"
 	return "ancient"
 

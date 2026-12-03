@@ -214,8 +214,9 @@ func _fill() -> void:
 	next_btn.disabled = sheet >= sheets() - 1
 
 
-## The card a binder slot holds, in rarity r: "recruit:<id>", "monster:<id>", "commander:<army>@<stage>",
-## "faction:<army>:<unit>" (drawn in the colours of the army's first stage; an old "@<stage>" is still read).
+## The card a binder slot holds, in rarity r: "recruit:<id>", "monster:<id>", "commander:<army>@<art id>",
+## "faction:<army>:<unit>" (drawn in the colours of the army's first stage; an old "@<art id>" is still read). Art ids:
+## CampaignAges.
 static func slot_card(slot: String, r: String) -> Dictionary:
 	var at := slot.find(":")
 	if at < 0:
@@ -253,13 +254,14 @@ static func slot_card(slot: String, r: String) -> Dictionary:
 			c = DeckCards.make(Data, "faction", army, int(rest.get_slice(":", 1)), r)
 			if stage < 0:
 				var st: Array = TownRules.page_def("army_" + army).get("stages", [])
-				stage = int(st[0]) if not st.is_empty() else -1
+				stage = CampaignAges.skin_of(int(st[0])) if not st.is_empty() else -1
 		_:
 			return {}
 	if stage > 0:
 		c["skin"] = stage
-		c["stage"] = stage
-		c["age"] = TownRules._age(stage)
+		var on := CampaignAges.stage_of_skin(stage)
+		c["stage"] = on if on > 0 else stage
+		c["age"] = CampaignAges.age_of_skin(stage)
 	return c
 
 

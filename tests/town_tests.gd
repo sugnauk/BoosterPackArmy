@@ -61,7 +61,7 @@ func test_data() -> void:
 	ok(ids.size() == 13, "era ids are unique")
 	ok(int(E[0]["grid"]) == 8 and int(E[12]["grid"]) == 40 and grid_up, "the land grows from 8x8 to 40x40")
 	ok(cost_up, "every milestone costs more than the last")
-	var gates := [[], [3], [15], [20], [24], [27, 40], [48, 52], [55], [60], [68, 70], [75], [77, 80], [95, 100]]
+	var gates := [[], [3], [14], [18], [22], [24, 46], [53, 57], [59], [64], [71, 73], [77], [79, 82], [95, 100]]
 	var gates_ok := true
 	for i in E.size():
 		var g: Array = (E[i]["gate"] as Array).map(func(x): return int(x))
@@ -164,11 +164,11 @@ func test_era_gate() -> void:
 	T["coin"] = m
 	ok(TownRules.advance(p) and int(T["coin"]) == 0 and TownRules.era_of(p) == 1, "boss and milestone: the era opens and the milestone is paid")
 	T["coin"] = 1000000
-	beat(p, 40)
-	ok(TownRules.advance_check(p) == "boss", "a later boss doesn't open an earlier gate (Qin needs stage 15)")
-	beat(p, 15)
+	beat(p, 46)
+	ok(TownRules.advance_check(p) == "boss", "a later boss doesn't open an earlier gate (Qin needs stage 14)")
+	beat(p, 14)
 	ok(TownRules.advance(p), "Qin opens")
-	for s in [20, 24]:
+	for s in [18, 22]:
 		beat(p, s)
 		TownRules.advance(p)
 	ok(TownRules.era_of(p) == 4, "on to Egypt")
@@ -208,7 +208,7 @@ func test_income() -> void:
 	ok(float(TownRules.rates(p)["staff"]) > float(r2["staff"]) and float(TownRules.rates(p)["coin_h"]) > more, "homes staff them")
 	# renovation raises idle income
 	var before := float(TownRules.rates(p)["coin_h"])
-	beat(p, 15)
+	beat(p, 14)
 	TownRules.advance(p)
 	ok(float(TownRules.rates(p)["coin_h"]) > before, "a new era earns more from the same buildings")
 
@@ -235,7 +235,7 @@ func test_power() -> void:
 	ok(P["guards"].is_empty() and P["abilities"].is_empty() and int(P["slots"]) == 0 and float(P["king"]["hp"]) == 0.0, "the campfire gives no power")
 	var T := TownRules.town(p)
 	T["coin"] = 1000000
-	for s in [3, 15, 20]:
+	for s in [3, 14, 18]:
 		beat(p, s)
 		TownRules.advance(p)
 	P = TownRules.power(p)
@@ -339,6 +339,45 @@ func test_migration() -> void:
 	ok(TownRules.era_of(p3) == 4, "Camelot's army (age 3) proves every boss of age 2, Cleopatra included")
 
 
+## A save from before the Age of Myth (no bpa.timeline): its conquered stages move onto the new timeline, a cut stage
+## won stays won as an Endless territory, a raid at the gates keeps its army, and the heroes' card ages shift up past
+## the new fourth age. Once only.
+func test_old_save() -> void:
+	var b := Progress.fresh()
+	b.erase("timeline")
+	b["journal"]["stages"] = {"3": 1, "9": 2, "15": 1, "40": 1, "72": 3}
+	b["heroes_v2"] = [{"id": 1, "card": {"src": "faction", "id": "persia", "u": 0, "r": "epic", "age": 2, "skin": 12}, "kills": 9},
+		{"id": 2, "card": {"src": "faction", "id": "rome", "u": 1, "r": "epic", "age": 5}, "kills": 4}]
+	b["binder_v2"] = {"slots": {"commander:troy@3": {"n": 1, "best": "rare"}}, "claimed": {}}
+	var p := {"bpa": b}
+	TownRules.ensure(p, NOW)
+	var T := TownRules.town(p)
+	T["raid"] = {}
+	var J: Dictionary = b["journal"]
+	ok(int(b["timeline"]) == CampaignAges.TIMELINE and J["stages"] == {"3": 1, "14": 1, "46": 1, "74": 3}
+		and J.get("endless", {}) == {"9": 2}, "an old save's stages land on the new timeline %s %s" % [J["stages"], J.get("endless", {})])
+	ok(TownRules.boss_beaten(p, 2) and TownRules.boss_beaten(p, 5) and not TownRules.boss_beaten(p, 3),
+		"Qin (old 15, now 14) and Richard (old 40, now 46) stay beaten; Caesar was never beaten")
+	ok(int(b["heroes_v2"][0]["card"]["age"]) == 2 and int(b["heroes_v2"][1]["card"]["age"]) == 6,
+		"the heroes' cards keep their age, renumbered past the Age of Myth")
+	ok(b["binder_v2"]["slots"].has("commander:troy@3"), "binder slots key on art ids and need nothing")
+	TownRules.ensure(p, NOW + 1.0)
+	ok(J["stages"] == {"3": 1, "14": 1, "46": 1, "74": 3} and int(b["heroes_v2"][1]["card"]["age"]) == 6, "the remap runs once")
+	# a raid saved at the gates under the old numbers
+	var b2 := Progress.fresh()
+	b2.erase("timeline")
+	b2["town"] = TownRules.fresh(NOW, 2)
+	b2["town"]["raid"] = {"at": NOW, "deadline": NOW + 3600.0, "era": 2, "stage": 15, "troops": 40}
+	var b3 := Progress.fresh()
+	b3.erase("timeline")
+	b3["town"] = TownRules.fresh(NOW, 2)
+	b3["town"]["raid"] = {"at": NOW, "deadline": NOW + 3600.0, "era": 2, "stage": 9, "troops": 40}
+	TownRules.ensure({"bpa": b2}, NOW)
+	TownRules.ensure({"bpa": b3}, NOW)
+	ok(int(b2["town"]["raid"]["stage"]) == 14 and int(b3["town"]["raid"].get("skin", 0)) == 9,
+		"a raid at the gates moves with its army (a cut army raids as itself)")
+
+
 func test_raids() -> void:
 	var p := profile()
 	ok(TownRules.next_raid(p, NOW).is_empty() and float(TownRules.town(p)["next_raid"]) == 0.0, "no raids at the campfire")
@@ -372,6 +411,25 @@ func test_raids() -> void:
 	var lost0 := int(T["raids_lost"])
 	ok(TownRules.next_raid(p, at + float(TownRules.data()["raids"]["grace_h"]) * 3600.0 + 10.0).is_empty() and int(T["raids_lost"]) == lost0 + 1
 		and T["last_raid"]["auto"], "an ignored raid resolves itself")
+	# every other raid one of the armies cut from the campaign comes instead (from the era it stood in)
+	var cp := profile()
+	var CT := TownRules.town(cp)
+	CT["era"] = 3
+	CT["raids_won"] = 1
+	var art := TownRules.cut_raider(cp, NOW)
+	ok(art > 0 and CampaignAges.endless_skins().has(art) and int(TownRules.data()["raids"]["cut"][str(art)]) <= 3,
+		"a cut army raids the town (%d)" % art)
+	CT["raids_won"] = 2
+	ok(TownRules.cut_raider(cp, NOW) == 0, "the era's own army the rest of the time")
+	CT["raid"] = {}
+	CT["raids_won"] = 1
+	CT["next_raid"] = NOW
+	var cr := TownRules.next_raid(cp, NOW + 1.0)
+	var rr := DeckRun.new(db, 5)
+	rr.setup_raid(cr)
+	var rw := rr.next_wave()
+	ok(int(cr.get("skin", 0)) > 0 and str(rw.get("army_name", "")) == str(CampaignAges.skin_def(int(cr["skin"]))["army"]),
+		"the raid fights as that army (%s)" % rw.get("army_name", ""))
 
 
 func report(waves: int, bosses: int, cards: Array) -> Dictionary:
@@ -519,7 +577,8 @@ func test_finish_run() -> void:
 	ok(not out["town"]["binder_new"].is_empty(), "the run's cards fill binder slots")
 
 
-## Folk data for the tests (the real folk.json is the art pipeline's and may be partial): two units per stage 1-30.
+## Folk data for the tests (the real folk.json is the art pipeline's and may be partial): two units per army, art ids
+## 1-30 (CampaignAges: an army's first-timeline stage), and a named Spartan (art 10, stage 9).
 static func fake_folk() -> Dictionary:
 	var U := {}
 	var S := {}
@@ -529,8 +588,8 @@ static func fake_folk() -> Dictionary:
 			var k := "s%02d_u%d" % [st, j]
 			U[k] = {"file": "folk/%s.png" % k, "stage": st, "army": "Army %d" % st, "name": "Soldier %d" % j}
 			S[str(st)].append(k)
-	U["kush_archer"] = {"file": "folk/kush_archer.png", "stage": 9, "army": "Kingdom of Kush", "name": "Kushite Archer"}
-	S["9"].append("kush_archer")
+	U["spartan_hoplite"] = {"file": "folk/spartan_hoplite.png", "stage": 10, "army": "Spartan Army", "name": "Spartan Hoplite"}
+	S["10"].append("spartan_hoplite")
 	return {"frame": [12, 18], "anchor": [6, 17], "rows": ["se", "ne"], "cols": ["idle", "walk1", "walk2", "walk3", "walk4"],
 		"units": U, "stages": S}
 
@@ -553,15 +612,15 @@ func test_folk() -> void:
 		TownRules._put(T, "homes", 100 + i * 2, 100, {})
 	ok(TownRules.folk_count(p) > c0, "a bigger town shows more (%d -> %d)" % [c0, TownRules.folk_count(p)])
 	T["buildings"] = (T["buildings"] as Array).filter(func(b): return int(b["x"]) < 100)
-	ok(TownRules.era_stages(1) == [1, 2, 3] and TownRules.era_stages(2) == range(4, 16) and TownRules.era_stages(0).is_empty(),
+	ok(TownRules.era_stages(1) == [1, 2, 3] and TownRules.era_stages(2) == range(4, 15) and TownRules.era_stages(0).is_empty(),
 		"an era's armies: after the last era's gate up to its own")
 	beat(p, 3)  # Hector, Troy's gate boss: all of the Troy era's armies join
 	pool = TownRules.folk_pool(p)
 	ok(pool.has("s01_u0") and pool.has("s03_u1") and not pool.has("s04_u0"), "beating an era's gate boss brings that era's armies")
-	beat(p, 9)
-	ok(TownRules.folk_pool(p).has("kush_archer") and TownRules.folk_armies(p) == [1, 2, 3, 9], "and single conquered stages add theirs")
+	beat(p, 9)  # Leonidas: stage 9 is the Spartans' (art id 10)
+	ok(TownRules.folk_pool(p).has("spartan_hoplite") and TownRules.folk_armies(p) == [1, 2, 3, 10], "and single conquered stages add theirs")
 	var c1 := TownRules.folk_count(p)
-	beat(p, 15)  # Qin's gate: stages 4-15
+	beat(p, 14)  # Qin's gate: stages 4-14
 	var c2 := TownRules.folk_count(p)
 	ok(c2 > c1, "more conquered armies, more folk (%d -> %d)" % [c1, c2])
 	beat(p, 100)
@@ -569,7 +628,7 @@ func test_folk() -> void:
 		for g in TownRules.era_def(e)["gate"]:
 			beat(p, int(g))
 	ok(TownRules.folk_count(p) == TownRules.FOLK_CAP, "the folk count is capped (%d)" % TownRules.folk_count(p))
-	ok(TownRules.folk_tag("kush_archer") == "Kushite Archer · from the Kingdom of Kush (wave 9)", "a tag says who and from where: %s" % TownRules.folk_tag("kush_archer"))
+	ok(TownRules.folk_tag("spartan_hoplite") == "Spartan Hoplite · from the Spartan Army (wave 9)", "a tag says who and from where: %s" % TownRules.folk_tag("spartan_hoplite"))
 	# new arrivals: once
 	var q := profile()
 	beat(q, 3)
@@ -577,11 +636,16 @@ func test_folk() -> void:
 	TownRules.folk_mark_seen(q)
 	ok(TownRules.folk_new(q).is_empty(), "and only once")
 	beat(q, 9)
-	ok(TownRules.folk_new(q) == [9], "a later conquest arrives on its own")
+	ok(TownRules.folk_new(q) == [10], "a later conquest arrives on its own")
+	# the Age of Myth's armies have no folk of their own yet: Camelot's (art 27) walk for them
+	var mq := profile()
+	beat(mq, 36)
+	ok(TownRules.folk_pool(mq) == ["s27_u0", "s27_u1"], "a Myth army sends Camelot's town folk %s" % [TownRules.folk_pool(mq)])
 	# old saves: an army in journal.factions counts its stages
 	var r := profile()
 	var wv: Dictionary = db.campaign["waves"]
 	r["bpa"]["journal"]["factions"][str(wv["9"]["fid"])] = 1
 	ok(TownRules.folk_stages(r).has(9), "older saves' factions count too")
+	test_old_save()
 	TownRules.set_folk_data(null)
 	ok(TownRules.folk_data() is Dictionary, "the real folk data reloads")

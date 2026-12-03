@@ -1,0 +1,64 @@
+{
+ "id": "the_sorcerer_king",
+ "name": "The Sorcerer King",
+ "level": 110,
+ "age": 4,
+ "units": [
+  {
+   "id": "obsidian_guard",
+   "name": "Obsidian Guard",
+   "tris": 1648,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "spell_pikes",
+   "name": "Spell-Pikes",
+   "tris": 1658,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "hex_archers",
+   "name": "Hex Archers",
+   "tris": 1668,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "warlocks",
+   "name": "Warlocks",
+   "tris": 1400,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "chimera",
+   "name": "Chimera",
+   "tris": 1120,
+   "type": "myth_beast",
+   "boss": false,
+   "role": "War beast"
+  },
+  {
+   "id": "shadow_knights",
+   "name": "Shadow Knights",
+   "tris": 2688,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "the_sorcerer_king_malakar",
+   "name": "The Sorcerer King Malakar",
+   "tris": 2840,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Age climax boss"
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "id": "wyvern_riders",
+ "name": "Wyvern Riders",
+ "level": 102,
+ "age": 4,
+ "units": [
+  {
+   "id": "nest_guard",
+   "name": "Nest Guard",
+   "tris": 2004,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "crag_spearmen",
+   "name": "Crag Spearmen",
+   "tris": 1980,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "harpoon_crossbows",
+   "name": "Harpoon Crossbows",
+   "tris": 1368,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "aerie_horns",
+   "name": "Aerie Horns",
+   "tris": 1352,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "wyvern_riders",
+   "name": "Wyvern Riders",
+   "tris": 3296,
+   "type": "myth_cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "wyvern_matriarch",
+   "name": "Wyvern Matriarch",
+   "tris": 1132,
+   "type": "myth_beast",
+   "boss": false,
+   "role": "War beast"
+  }
+ ]
+}

@@ -9,7 +9,8 @@ extends RefCounted
 const ERAS := ["campfire", "troy", "qin", "rome", "egypt", "camelot", "tudor", "japan", "napoleon", "industrial",
 	"artdeco", "coldwar", "future"]
 
-## [first stage, era]: each range runs to the next entry's first stage
+## [first art id, era]: each range runs to the next entry's first art id (an army's art id is its first-timeline
+## stage, CampaignAges; the Age of Myth is Camelot's, the Void Marines the future's)
 const RANGES := [[1, "campfire"], [3, "troy"], [6, "egypt"], [7, "qin"], [8, "egypt"], [10, "troy"], [11, "egypt"],
 	[13, "troy"], [15, "qin"], [16, "egypt"], [17, "troy"], [18, "rome"], [19, "campfire"], [20, "rome"], [21, "qin"],
 	[22, "egypt"], [25, "qin"], [26, "egypt"], [27, "camelot"], [28, "qin"], [29, "camelot"], [31, "rome"],
@@ -24,9 +25,14 @@ const ALIAS := {"tent_camp": "tent"}
 static func of(stage: int) -> String:
 	if stage > 100:
 		return ERAS[stage % ERAS.size()]  # endless: every era in turn
+	var art := CampaignAges.skin_of(stage)
+	if art == CampaignAges.VOID_MARINES:
+		return "future"
+	if art > 100:
+		return "camelot"
 	var e: String = RANGES[0][1]
 	for r in RANGES:
-		if stage >= int(r[0]):
+		if art >= int(r[0]):
 			e = r[1]
 		else:
 			break

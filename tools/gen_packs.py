@@ -8,7 +8,7 @@ Deck packs are 84 x 128 and come as layers, so the pack opening can tilt them at
   <id>_back.png   the pouch and everything printed on it, the glow inside the frame
   <id>_pop.png    the hero's silhouette (its top may break out over the frame)
   <id>.png        both together (previews, shop tiles)
-  - era packs   age_1 .. age_9: one per campaign age, the age's colour and hero
+  - era packs   age_1 .. age_10: one per campaign age, the age's colour and hero
   - boss packs  boss_<wave>: the boss's silhouette, black-red-gold foil, a red glow, a skull badge, a BOSS label
   - shop packs  shop_<kind>: one per war-camp shop kind (data/deck/recruits.json names them as its "wrap");
                 elite and mythic get extra holo and sparkle
@@ -27,6 +27,9 @@ import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import campaign_stages as CS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "gen", "packs")
@@ -73,6 +76,7 @@ ERAS = [
     ("ANCIENT", "amber", "amber", "bear"),
     ("CLASSICAL", "bronze", "topaz", "legionary"),
     ("LEGENDS", "jade", "jade", "viking"),
+    ("MYTH", "emerald", "amethyst", "necromancer"),
     ("MEDIEVAL", "sapphire", "sapphire", "lancer"),
     ("GUNPOWDER", "ocean", "aqua", "galleon"),
     ("REVOLUTION", "scarlet", "ruby", "cannon"),
@@ -80,8 +84,7 @@ ERAS = [
     ("MODERN", "steel", "aqua", "helicopter"),
     ("FAR FUTURE", "neon", "amethyst", "mech"),
 ]
-ERA_NAMES = ["Ancient Legends", "Classical Empires", "The Age of Legends", "Medieval Warfare", "Exploration and Gunpowder",
-             "Revolution and Empire", "The World Wars", "Cold War and Modern", "The Far Future"]
+ERA_NAMES = list(CS.AGES)  # the campaign's ten ages (tools/campaign_stages.py)
 
 # deck packs that aren't era packs: id -> name, title, foil, hero, kind, label, gem, shine (1 holo, 2 prism holo)
 PACKS = {
@@ -1065,13 +1068,9 @@ def main():
     if not ids or "overlays" in ids:
         overlays()
     # the campaign's ages (wave ranges), so the game can pick the era pack for a wave
-    B = json.load(open(os.path.join(ROOT, "design", "campaign", "blueprint.json")))
-    ages = []
-    for st in B["stages"]:
-        a = str(st["age"])
-        if not ages or ages[-1]["name"] != a:
-            ages.append({"name": a, "first": int(st["wave"]), "last": int(st["wave"])})
-        ages[-1]["last"] = int(st["wave"])
+    ages = [{"name": CS.age_label(a), "first": CS.age_range(a)[0], "last": CS.age_range(a)[1]}
+            for a in range(1, len(CS.AGE_END) + 1)]
+    assert len(ages) == len(ERAS)
     meta = {pid: {k: v for k, v in P.items() if k not in ("title", "label")} for pid, P in PACKS.items()}
     out = {"size": [84, 128], "strip": STRIP, "packs": meta, "ages": ages}
     with open(os.path.join(OUT, "packs.json"), "w") as f:

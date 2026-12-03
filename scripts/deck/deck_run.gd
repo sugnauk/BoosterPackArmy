@@ -53,12 +53,8 @@ var town_power := {}
 ## A defence raid (TownRules.next_raid): a single wave of raid.stage's army with raid.troops soldiers, no boss. Empty for
 ## a campaign run.
 var raid := {}
-## The last stage of each age (I Ancient .. IX Far Future).
-const AGE_END := [12, 24, 35, 46, 57, 68, 79, 90, 100]
-## The roster age (1-10, docs/tactical_design_v2.md section 6) of each campaign age above (index: age_of - 1; the last
-## entry is Endless). The campaign has no Age of Myth yet: its ages IV-IX are the roster's V-X. troop_age() is the one
-## place that reads this, so the Age of Myth timeline (phase E) swaps it for one line.
-const ROSTER_AGE_OF := [1, 2, 3, 5, 6, 7, 8, 9, 10, 10]
+## The last stage of each age (I Ancient Legends .. X The Far Future; scripts/deck/campaign_ages.gd).
+const AGE_END := CampaignAges.AGE_END
 ## Old recruit id -> the v2 troop that took it over (recruits.json "aliases"); see migrate().
 var REC_ALIASES: Dictionary = {}
 var retrained := {}        # sid -> the wave it was last retrained in (once per battalion per wave)
@@ -161,7 +157,7 @@ func boss_name(w: int) -> String:
 
 
 # ------------------------------------------------------------------ the conquest globe
-## The age (1-9) a stage belongs to; 10 for Endless.
+## The age (1-10) a stage belongs to; 11 for Endless.
 func age_of(w: int) -> int:
 	for a in AGE_END.size():
 		if w <= int(AGE_END[a]):
@@ -169,11 +165,10 @@ func age_of(w: int) -> int:
 	return AGE_END.size() + 1
 
 
-## The roster age (1-10) of stage w's troops: what the shop offers and which age set they count for. Phase E switches
-## this to the 10-age timeline (`return mini(age_of(w), 10)`).
+## The roster age (1-10) of stage w's troops: what the shop offers and which age set they count for. The campaign's
+## ten ages are the roster's (the Age of Myth, stages 32-41, is age IV); Endless offers the Far Future's.
 func troop_age(w: int = -1) -> int:
-	var a := age_of(wave if w < 0 else w)
-	return int(ROSTER_AGE_OF[clampi(a, 1, ROSTER_AGE_OF.size()) - 1])
+	return clampi(age_of(wave if w < 0 else w), 1, 10)
 
 
 func age_stages(a: int) -> Array:
@@ -185,7 +180,7 @@ func age_stages(a: int) -> Array:
 	return out
 
 
-## The age being conquered: the first whose bosses are not all beaten (10 once the campaign is won).
+## The age being conquered: the first whose bosses are not all beaten (11 once the campaign is won).
 ## Its other territories are optional: take them for the loot, or march straight on the bosses.
 func current_age() -> int:
 	for a in range(1, AGE_END.size() + 1):
@@ -265,6 +260,14 @@ func _wave_entry(w: int) -> Dictionary:
 				mix.append(f)
 		army = mix[0]
 		stat = 1.0 + float(RUN["endless"]["stat_step"]) * (w - int(RUN["waves"]))
+		# the armies cut from the campaign lead Endless in turn, under their own name (CampaignAges)
+		var es := CampaignAges.endless_skins()
+		if not es.is_empty():
+			sk = CampaignAges.skin_def(int(es[(w - int(RUN["waves"]) - 1) % es.size()]))
+			if db.deck_f.has(str(sk.get("fid", ""))):
+				army = str(sk["fid"])
+				mix.erase(army)
+				mix.push_front(army)
 	var boss := ""
 	var troops := troops_for(w)
 	if is_boss_wave(w):
@@ -277,8 +280,8 @@ func _wave_entry(w: int) -> Dictionary:
 		E["army_name"] = str(sk["army"])
 		if str(sk.get("subtitle", "")) != "":
 			E["subtitle"] = str(sk["subtitle"])  # the army's era and years ("Wehrmacht, 1939–45")
-		if has_art(w):
-			E["skin"] = w
+		if not (sk.get("units", []) as Array).is_empty():
+			E["skin"] = int(sk.get("skin", w))  # the army's art id (CampaignAges)
 	return E
 
 
@@ -296,6 +299,14 @@ func next_wave() -> Dictionary:
 	if not raid.is_empty():
 		W["troops"] = int(raid["troops"])
 		W["boss"] = ""
+		var RS := CampaignAges.skin_def(int(raid.get("skin", 0)))  # a cut army raiding the Town (TownRules.cut_raider)
+		if db.deck_f.has(str(RS.get("fid", ""))):
+			W["army"] = str(RS["fid"])
+			W["army_name"] = str(RS["army"])
+			W.erase("subtitle")
+			W.erase("skin")
+			if not (RS.get("units", []) as Array).is_empty():
+				W["skin"] = int(RS["skin"])
 	var L := mini(lanes_for(wave), board.cols)
 	var lanes: Array = []
 	for k in L:
@@ -588,7 +599,7 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 		# first, the boss: a mini leader who joins you with a squadron of their army's troops that fights smarter (no aura)
 		keep_n = int(PK.get("boss", {}).get("keep", keep_n))
 		var lc := DeckCards.make(db, "commander", fid, 0, "legendary")
-		lc["skin"] = int(p.get("skin", wave))
+		lc["skin"] = int(SK.get("skin", p.get("skin", wave)))  # the army's art id
 		lc["n"] = DeckCards.troops_per_card(db, lc)  # the boss and their squadron
 		offers.append(lc)
 		for k in pack_size() - 1:
@@ -639,8 +650,8 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 ## with the class of its campaign role (recruits.json "role_class") and the age set of its army's age (section 6.9).
 func captured(fid: String, u: int, r: String, st: int) -> Dictionary:
 	var c := DeckCards.make(db, "faction", fid, u, r)
-	c["skin"] = st
-	c["stage"] = st
+	c["skin"] = int(skin(st).get("skin", st))  # the army's art id (CampaignAges); st is the stage it was beaten at
+	c["stage"] = int(c["skin"])
 	var roles: Array = (db.campaign.get("roles", {}) as Dictionary).get(str(st), [])
 	var role := str(roles[u]) if u < roles.size() else ""
 	c["cls"] = str(REC.get("role_class", {}).get(role, _class_of_cat(DeckCards.cat(db, c))))

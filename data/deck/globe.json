@@ -2,7 +2,8 @@
  "ages": [
   "Ancient Legends",
   "Classical Empires",
-  "Age of Legends",
+  "The Age of Legends",
+  "The Age of Myth",
   "Medieval Warfare",
   "Exploration and Gunpowder",
   "Revolution and Empire",
@@ -52,399 +53,409 @@
    "lon": 43.15
   },
   "9": {
-   "place": "Meroe",
-   "lat": 16.9,
-   "lon": 33.7
-  },
-  "10": {
    "place": "Thermopylae",
    "lat": 38.8,
    "lon": 22.5
   },
-  "11": {
+  "10": {
    "place": "Babylon",
    "lat": 32.5,
    "lon": 44.4
   },
-  "12": {
+  "11": {
    "place": "Persepolis",
    "lat": 29.9,
    "lon": 52.9
   },
-  "13": {
+  "12": {
    "place": "Athens",
    "lat": 37.97,
    "lon": 23.7
   },
-  "14": {
+  "13": {
    "place": "Pella",
    "lat": 40.75,
    "lon": 22.5
   },
-  "15": {
+  "14": {
    "place": "Xianyang",
    "lat": 34.3,
    "lon": 108.7
   },
-  "16": {
+  "15": {
    "place": "Pataliputra",
    "lat": 25.6,
    "lon": 85.1
   },
-  "17": {
-   "place": "Antioch",
-   "lat": 36.2,
-   "lon": 36.2
-  },
-  "18": {
+  "16": {
    "place": "Carthage",
    "lat": 36.85,
    "lon": 10.3
   },
-  "19": {
+  "17": {
    "place": "Alesia",
    "lat": 47.5,
    "lon": 4.5
   },
-  "20": {
+  "18": {
    "place": "Rome",
    "lat": 41.9,
    "lon": 12.5
   },
-  "21": {
+  "19": {
    "place": "Dunhuang Frontier",
    "lat": 40.1,
    "lon": 94.7
   },
-  "22": {
+  "20": {
    "place": "Cirta",
    "lat": 36.36,
    "lon": 6.6
   },
-  "23": {
+  "21": {
    "place": "Memphis",
    "lat": 29.85,
    "lon": 31.25
   },
-  "24": {
+  "22": {
    "place": "Alexandria",
    "lat": 31.2,
    "lon": 29.9
   },
-  "25": {
+  "23": {
    "place": "Datong",
    "lat": 40.1,
    "lon": 113.3
   },
-  "26": {
-   "place": "Dara",
-   "lat": 37.2,
-   "lon": 40.9
-  },
-  "27": {
+  "24": {
    "place": "Camelot",
    "lat": 51.0,
    "lon": -2.6
   },
-  "28": {
-   "place": "Ji'an",
-   "lat": 41.1,
-   "lon": 126.2
-  },
-  "29": {
+  "25": {
    "place": "Brittany",
    "lat": 48.2,
    "lon": -3.0
   },
-  "30": {
+  "26": {
    "place": "Tintagel",
    "lat": 50.66,
    "lon": -4.75
   },
-  "31": {
+  "27": {
    "place": "Constantinople",
    "lat": 41.0,
    "lon": 28.97
   },
-  "32": {
+  "28": {
    "place": "Roncevaux",
    "lat": 43.0,
    "lon": -1.3
   },
-  "33": {
+  "29": {
    "place": "Aachen",
    "lat": 50.78,
    "lon": 6.08
   },
-  "34": {
+  "30": {
    "place": "York",
    "lat": 53.96,
    "lon": -1.08
   },
-  "35": {
+  "31": {
    "place": "Kattegat",
    "lat": 59.0,
    "lon": 10.0
   },
+  "32": {
+   "place": "The Wildwood",
+   "lat": 53.0,
+   "lon": -22.0,
+   "region": "The Mythic Isles"
+  },
+  "33": {
+   "place": "Wyvern Crags",
+   "lat": 54.7,
+   "lon": -25.6,
+   "region": "The Mythic Isles"
+  },
+  "34": {
+   "place": "The Moonlit Isle",
+   "lat": 53.3,
+   "lon": -29.4,
+   "region": "The Mythic Isles"
+  },
+  "35": {
+   "place": "The Burning Rift",
+   "lat": 55.9,
+   "lon": -31.8,
+   "region": "The Mythic Isles"
+  },
   "36": {
+   "place": "The Arcane Spire",
+   "lat": 57.1,
+   "lon": -27.4,
+   "region": "The Mythic Isles"
+  },
+  "37": {
+   "place": "Grimtusk Shore",
+   "lat": 58.5,
+   "lon": -23.2,
+   "region": "The Mythic Isles"
+  },
+  "38": {
+   "place": "The Jotun Peaks",
+   "lat": 60.1,
+   "lon": -27.2,
+   "region": "The Mythic Isles"
+  },
+  "39": {
+   "place": "The Barrow Downs",
+   "lat": 58.9,
+   "lon": -32.6,
+   "region": "The Mythic Isles"
+  },
+  "40": {
+   "place": "Ashfang's Caldera",
+   "lat": 61.0,
+   "lon": -36.0,
+   "region": "The Mythic Isles"
+  },
+  "41": {
+   "place": "The Obsidian Citadel",
+   "lat": 62.4,
+   "lon": -31.2,
+   "region": "The Mythic Isles"
+  },
+  "42": {
    "place": "Caen",
    "lat": 49.18,
    "lon": -0.37
   },
-  "37": {
+  "43": {
    "place": "Hastings",
    "lat": 50.9,
    "lon": 0.49
   },
-  "38": {
+  "44": {
    "place": "Regensburg",
    "lat": 49.0,
    "lon": 12.1
   },
-  "39": {
+  "45": {
    "place": "Acre",
    "lat": 32.9,
    "lon": 35.1
   },
-  "40": {
+  "46": {
    "place": "Jerusalem",
    "lat": 31.78,
    "lon": 35.2
   },
-  "41": {
+  "47": {
    "place": "Cairo",
    "lat": 30.04,
    "lon": 31.24
   },
-  "42": {
+  "48": {
    "place": "Sherwood",
    "lat": 53.2,
    "lon": -1.07
   },
-  "43": {
+  "49": {
    "place": "Kalka River",
    "lat": 47.5,
    "lon": 37.5
   },
-  "44": {
+  "50": {
    "place": "Karakorum",
    "lat": 47.2,
    "lon": 102.8
   },
-  "45": {
+  "51": {
    "place": "Agincourt",
    "lat": 50.46,
    "lon": 2.14
   },
-  "46": {
-   "place": "Prague",
-   "lat": 50.08,
-   "lon": 14.42
-  },
-  "47": {
+  "52": {
    "place": "Cusco",
    "lat": -13.5,
    "lon": -71.97
   },
-  "48": {
+  "53": {
    "place": "London",
    "lat": 51.5,
    "lon": -0.12
   },
-  "49": {
+  "54": {
    "place": "Tenochtitlan",
    "lat": 19.43,
    "lon": -99.13
   },
-  "50": {
+  "55": {
    "place": "Veracruz",
    "lat": 19.2,
    "lon": -96.13
   },
-  "51": {
+  "56": {
    "place": "Belgrade",
    "lat": 44.8,
    "lon": 20.46
   },
-  "52": {
+  "57": {
    "place": "Plymouth",
    "lat": 50.37,
    "lon": -4.14
   },
-  "53": {
+  "58": {
    "place": "Nagashino",
    "lat": 34.9,
    "lon": 137.5
   },
-  "54": {
-   "place": "Hansan Island",
-   "lat": 34.77,
-   "lon": 128.4
-  },
-  "55": {
+  "59": {
    "place": "Sekigahara",
    "lat": 35.37,
    "lon": 136.46
   },
-  "56": {
+  "60": {
    "place": "Port Royal",
    "lat": 17.94,
    "lon": -76.84
   },
-  "57": {
+  "61": {
    "place": "Ocracoke",
    "lat": 35.1,
    "lon": -75.98
   },
-  "58": {
+  "62": {
    "place": "Potsdam",
    "lat": 52.4,
    "lon": 13.06
   },
-  "59": {
+  "63": {
    "place": "Valley Forge",
    "lat": 40.1,
    "lon": -75.45
   },
-  "60": {
+  "64": {
    "place": "Austerlitz",
    "lat": 49.13,
    "lon": 16.76
   },
-  "61": {
+  "65": {
    "place": "Borodino",
    "lat": 55.5,
    "lon": 35.8
   },
-  "62": {
+  "66": {
    "place": "Mid-Atlantic",
    "lat": 45.0,
    "lon": -20.0
   },
-  "63": {
+  "67": {
    "place": "Trafalgar",
    "lat": 36.18,
    "lon": -6.03
   },
-  "64": {
+  "68": {
    "place": "Vitoria",
    "lat": 42.85,
    "lon": -2.67
   },
-  "65": {
+  "69": {
    "place": "Waterloo",
    "lat": 50.68,
    "lon": 4.41
   },
-  "66": {
+  "70": {
    "place": "Isandlwana",
    "lat": -28.36,
    "lon": 30.65
   },
-  "67": {
-   "place": "Gettysburg",
-   "lat": 39.81,
-   "lon": -77.23
-  },
-  "68": {
+  "71": {
    "place": "Washington",
    "lat": 38.9,
    "lon": -77.04
   },
-  "69": {
+  "72": {
    "place": "The Somme",
    "lat": 50.0,
    "lon": 2.7
   },
-  "70": {
+  "73": {
    "place": "Cambrai",
    "lat": 50.17,
    "lon": 3.23
   },
-  "71": {
-   "place": "Sedan",
-   "lat": 49.7,
-   "lon": 4.94
-  },
-  "72": {
+  "74": {
    "place": "Berlin",
    "lat": 52.52,
    "lon": 13.4
   },
-  "73": {
+  "75": {
    "place": "Dunkirk",
    "lat": 51.03,
    "lon": 2.37
   },
-  "74": {
+  "76": {
    "place": "Biggin Hill",
    "lat": 51.31,
    "lon": 0.03
   },
-  "75": {
+  "77": {
    "place": "Dover",
    "lat": 51.13,
    "lon": 1.31
   },
-  "76": {
+  "78": {
    "place": "Stalingrad",
    "lat": 48.7,
    "lon": 44.5
   },
-  "77": {
+  "79": {
    "place": "Moscow",
    "lat": 55.75,
    "lon": 37.6
   },
-  "78": {
+  "80": {
    "place": "Normandy",
    "lat": 49.37,
    "lon": -0.88
   },
-  "79": {
+  "81": {
    "place": "Reims",
    "lat": 49.26,
    "lon": 4.03
   },
-  "80": {
+  "82": {
    "place": "Yan'an",
    "lat": 36.6,
    "lon": 109.5
   },
-  "81": {
+  "83": {
    "place": "Chosin",
    "lat": 40.5,
    "lon": 127.3
   },
-  "82": {
-   "place": "Imjin Valley",
-   "lat": 37.9,
-   "lon": 127.0
-  },
-  "83": {
+  "84": {
    "place": "Pyongyang",
    "lat": 39.0,
    "lon": 125.75
   },
-  "84": {
+  "85": {
    "place": "Santa Clara",
    "lat": 22.4,
    "lon": -79.97
   },
-  "85": {
+  "86": {
    "place": "Sierra Maestra",
    "lat": 20.0,
    "lon": -76.8
   },
-  "86": {
+  "87": {
    "place": "Dien Bien Phu",
    "lat": 21.38,
    "lon": 103.02
-  },
-  "87": {
-   "place": "Ia Drang",
-   "lat": 13.6,
-   "lon": 107.7
   },
   "88": {
    "place": "Hanoi",
@@ -467,9 +478,9 @@
    "lon": 139.7
   },
   "92": {
-   "place": "Shenzhen Works",
-   "lat": 22.54,
-   "lon": 114.06
+   "place": "Baikonur Drop Zone",
+   "lat": 45.9,
+   "lon": 63.3
   },
   "93": {
    "place": "Geneva Labs",
@@ -511,5 +522,79 @@
    "lat": 60.9,
    "lon": 101.9
   }
- }
+ },
+ "skins": {
+  "9": {
+   "place": "Meroe",
+   "lat": 16.9,
+   "lon": 33.7
+  },
+  "17": {
+   "place": "Antioch",
+   "lat": 36.2,
+   "lon": 36.2
+  },
+  "26": {
+   "place": "Dara",
+   "lat": 37.2,
+   "lon": 40.9
+  },
+  "28": {
+   "place": "Ji'an",
+   "lat": 41.1,
+   "lon": 126.2
+  },
+  "46": {
+   "place": "Prague",
+   "lat": 50.08,
+   "lon": 14.42
+  },
+  "54": {
+   "place": "Hansan Island",
+   "lat": 34.77,
+   "lon": 128.4
+  },
+  "67": {
+   "place": "Gettysburg",
+   "lat": 39.81,
+   "lon": -77.23
+  },
+  "71": {
+   "place": "Sedan",
+   "lat": 49.7,
+   "lon": 4.94
+  },
+  "82": {
+   "place": "Imjin Valley",
+   "lat": 37.9,
+   "lon": 127.0
+  },
+  "87": {
+   "place": "Ia Drang",
+   "lat": 13.6,
+   "lon": 107.7
+  },
+  "92": {
+   "place": "Shenzhen Works",
+   "lat": 22.54,
+   "lon": 114.06
+  }
+ },
+ "regions": [
+  {
+   "name": "The Mythic Isles",
+   "stages": [
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41
+   ]
+  }
+ ]
 }

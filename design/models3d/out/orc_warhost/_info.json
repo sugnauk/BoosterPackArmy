@@ -1,0 +1,56 @@
+{
+ "id": "orc_warhost",
+ "name": "Orc Warhost",
+ "level": 106,
+ "age": 4,
+ "units": [
+  {
+   "id": "orc_grunts",
+   "name": "Orc Grunts",
+   "tris": 2372,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "goblin_spears",
+   "name": "Goblin Spears",
+   "tris": 2324,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "goblin_archers",
+   "name": "Goblin Archers",
+   "tris": 1796,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "war_drummers",
+   "name": "War Drummers",
+   "tris": 1924,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "troll_brutes",
+   "name": "Troll Brutes",
+   "tris": 1636,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "wolf_riders",
+   "name": "Wolf Riders",
+   "tris": 2876,
+   "type": "myth_cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  }
+ ]
+}

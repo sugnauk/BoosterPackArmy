@@ -2901,7 +2901,7 @@ def apply_leader(sp, L, rng):
 # =====================================================================================================================
 #  jobs: every card group in the data
 # =====================================================================================================================
-ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9}
+ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10}
 MONSTER_LOOK = {
     "blade_goblin": K(cult="fantasy", over=K(skin=(120, 160, 80), helm=None, hairstyle="mohawk", weapon="sword", armour="leather", tusks=False,
                                               glow_eyes=False, bw=0.85, extras=["earring"])),
@@ -2980,11 +2980,14 @@ def load_jobs():
     cmd_of.update({"Leonidas": "sparta", "Hector": "troy", "Achilles": "achaea"})
     roles = camp.get("roles", {})
     rows = list(csv.reader(open(os.path.join(ROOT, "design/campaign/roster.csv"), encoding="utf-8-sig")))
+    art_col = rows[0].index("art_id")
     for r in rows[1:]:
-        if not r or not r[0].strip().isdigit():
+        # every army, the campaign's and the cut ones of Endless, keyed by art id (tools/campaign_stages.py)
+        if not r or not (r[0].strip().isdigit() or r[0].strip() == "endless"):
             continue
-        w = int(r[0])
+        w = int(r[art_col])
         age = ROMAN.get(r[1].split("·")[0].strip(), 4)
+        age = age if age < 4 else (3 if age == 4 else age - 1)  # the ten ages onto the first timeline's nine looks
         army = r[2]
         fid = byname.get(army)
         cult = WCULT.get(w) or (FCULT.get(fid) if fid else None) or {1: "prehistoric", 9: "future"}.get(age, "medieval")

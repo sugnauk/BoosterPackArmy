@@ -1,0 +1,56 @@
+{
+ "id": "beast_horde",
+ "name": "Beast Horde",
+ "level": 101,
+ "age": 4,
+ "units": [
+  {
+   "id": "dire_wolves",
+   "name": "Dire Wolves",
+   "tris": 964,
+   "type": "myth_beast",
+   "boss": false,
+   "role": "War beast"
+  },
+  {
+   "id": "boar_riders",
+   "name": "Boar Riders",
+   "tris": 3250,
+   "type": "myth_cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "beast_handlers",
+   "name": "Beast Handlers",
+   "tris": 1496,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "shaman_drummers",
+   "name": "Shaman Drummers",
+   "tris": 1800,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "cave_bears",
+   "name": "Cave Bears",
+   "tris": 1180,
+   "type": "beast",
+   "boss": false,
+   "role": "War beast"
+  },
+  {
+   "id": "hunting_cats",
+   "name": "Hunting Cats",
+   "tris": 956,
+   "type": "myth_beast",
+   "boss": false,
+   "role": "War beast"
+  }
+ ]
+}

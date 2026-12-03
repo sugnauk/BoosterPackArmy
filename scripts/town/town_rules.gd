@@ -108,6 +108,7 @@ static func _put(T: Dictionary, type: String, x: int, y: int, extra: Dictionary 
 ## beaten, that era's milestone counted as paid.
 static func ensure(p: Dictionary, now: float) -> void:
 	var b := _b(p)
+	CampaignAges.remap_profile(b)  # a save from before the Age of Myth: its stages onto the ten-age timeline (once)
 	if not b.has("journal") or not (b["journal"] is Dictionary):
 		b["journal"] = {}
 	for k in ["stages", "factions"]:
@@ -776,7 +777,9 @@ static func _schedule(T: Dictionary, now: float) -> void:
 	T["next_raid"] = now + _rng(int(now) * 31 + int(T["uid"])).randf_range(float(iv[0]), float(iv[1])) * 3600.0
 
 
-## Runs the raid clock. Returns the raid waiting to be fought ({} when none): {at, deadline, era, stage, troops}.
+## Runs the raid clock. Returns the raid waiting to be fought ({} when none): {at, deadline, era, stage, troops}, plus
+## skin (an art id) when one of the armies cut from the campaign raids instead of the era's own (every raids.cut_every
+## raid, an army whose era has come: raids.cut).
 ## The first call (from era min_era on) schedules one; when it comes due a raid appears; a raid left unfought past its
 ## grace period is fought by the barracks garrison alone (a win only with a barracks), stored in town.last_raid.
 static func next_raid(p: Dictionary, now: float) -> Dictionary:
@@ -791,6 +794,9 @@ static func next_raid(p: Dictionary, now: float) -> Dictionary:
 		var tr: Array = R["troops"]
 		T["raid"] = {"at": now, "deadline": now + float(R["grace_h"]) * 3600.0, "era": era,
 			"stage": int(era_def(era)["gate"][0]), "troops": int(tr[0]) + int(tr[1]) * era}
+		var art := cut_raider(p, now)
+		if art > 0:
+			T["raid"]["skin"] = art
 	if not (T["raid"] as Dictionary).is_empty() and now > float(T["raid"]["deadline"]):
 		var won: bool = power(p)["barracks"] or not bool(R["auto_win_needs_barracks"])
 		var res := raid_result(p, won, now)
@@ -798,6 +804,26 @@ static func next_raid(p: Dictionary, now: float) -> Dictionary:
 		T["last_raid"] = res
 		return {}
 	return T["raid"]
+
+
+## The art id of a cut army (CampaignAges.endless_skins) to lead the next raid, 0 for the era's own army: every
+## raids.cut_every-th raid, one whose era (raids.cut) the town has reached.
+static func cut_raider(p: Dictionary, now: float) -> int:
+	var T := town(p)
+	var R: Dictionary = data()["raids"]
+	var every := int(R.get("cut_every", 0))
+	var n := int(T["raids_won"]) + int(T["raids_lost"]) + 1
+	if every <= 0 or n % every != 0:
+		return 0
+	var C: Dictionary = R.get("cut", {})
+	var pool: Array = []
+	for k in C:
+		if int(C[k]) <= int(T["era"]):
+			pool.append(int(k))
+	if pool.is_empty():
+		return 0
+	pool.sort()
+	return int(pool[_rng(int(now) * 7 + int(T["uid"])).randi() % pool.size()])
 
 
 ## Settles the current raid. A win pays coin; a loss damages one building (it earns nothing until repaired).
@@ -1122,6 +1148,7 @@ static func _stages_of_fid(fid: String) -> Array:
 
 
 ## Every conquered stage, ascending: the journal's stages, older saves' factions, and whole eras with a beaten gate boss.
+## (The folk data keys on art ids: folk_pool maps each stage to its army's.)
 static func folk_stages(p: Dictionary) -> Array:
 	var J: Dictionary = _b(p).get("journal", {})
 	var seen := {}
@@ -1151,15 +1178,19 @@ static func folk_pool(p: Dictionary) -> Array:
 			by_stage[st] = []
 		by_stage[st].append(str(k))
 	var out: Array = []
+	var FA: Dictionary = data().get("folk_alias", {})
 	for s in folk_stages(p):
-		var keys: Array = S.get(str(s), by_stage.get(str(s), []))
+		var art := CampaignAges.skin_of(int(s))  # the folk data is keyed by art id
+		if not S.has(str(art)) and not by_stage.has(str(art)) and FA.has(str(art)):
+			art = int(FA[str(art)])  # an army without folk of its own yet (the Age of Myth: Camelot's)
+		var keys: Array = S.get(str(art), by_stage.get(str(art), []))
 		for k in keys:
 			if U.has(str(k)) and not out.has(str(k)):
 				out.append(str(k))
 	return out
 
 
-## The armies (stages) among the unlocked folk.
+## The armies (art ids: CampaignAges) among the unlocked folk.
 static func folk_armies(p: Dictionary) -> Array:
 	var out: Array = []
 	for k in folk_pool(p):
@@ -1201,6 +1232,7 @@ static func folk_tag(key: String) -> String:
 	if army != "" and not army.to_lower().begins_with("the "):
 		army = "the " + army
 	var s := "%s · from %s" % [str(U.get("name", key)), army] if army != "" else str(U.get("name", key))
-	if int(U.get("stage", 0)) > 0:
-		s += " (wave %d)" % int(U["stage"])
+	var st := CampaignAges.stage_of_skin(int(U.get("stage", 0)))  # the folk record the army's art id
+	if st > 0:
+		s += " (wave %d)" % st
 	return s

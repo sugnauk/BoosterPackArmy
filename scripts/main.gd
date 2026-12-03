@@ -342,7 +342,7 @@ func _demo(q: String) -> void:
 		if bm and not ds.run.skin(int(bm.get_string(1))).is_empty():
 			var bw := int(bm.get_string(1))
 			var lc := DeckCards.make(Data, "commander", str(ds.run.skin(bw)["fid"]), 0, "legendary")
-			lc["skin"] = bw
+			lc["skin"] = CampaignAges.skin_of(bw)  # the army's art id
 			lc["n"] = DeckCards.troops_per_card(Data, lc)
 			var bsid := ds.run.add_card(lc)
 			for t in ds.run.board.tiles():
@@ -379,7 +379,7 @@ func _demo(q: String) -> void:
 					cc = DeckCards.make(Data, "faction", str(SKm["fid"]), k % 5, ["common", "rare", "epic"][k % 3])
 					cc["stage"] = mine
 					if ds.run.has_art(mine):
-						cc["skin"] = mine
+						cc["skin"] = CampaignAges.skin_of(mine)
 				cc["split"] = 1000 + k
 				ds.run.place(ds.run.add_card(cc), t)
 				k += 1
