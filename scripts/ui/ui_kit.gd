@@ -2,30 +2,173 @@ class_name UIKit
 extends RefCounted
 ## Shared look: theme, textures, labels and buttons sized for touch.
 ##
-## The war-epic dark theme: blackened iron and obsidian panels, worn bronze and ember-gold trim, blood red for danger and
-## the enemy, cold steel blue for your side, bone for headings. The 9-slice art comes from tools/gen_ui_dark.py
-## (assets/gen/ui/dark/, drawn on the same grid as the older kit so every margin below still fits); sbt() prefers it.
-## Text stays high-contrast: bone on soot with a black outline.
+## Skins by region. A screen region asks for a skin with UIKit.region(root, "plan") (its Theme, for the default look of
+## every Button, PanelContainer and Label under it), which also calls UIKit.use("plan"): the palette below, the 9-slice
+## kit and the body font that UIKit's builders read while the region is built. The skins:
+##   base       the dark war-epic look (Forged Iron): blackened iron, worn bronze, ember gold. Screens given no skin.
+##   plan       War Table: parchment, ink rules, brass corners, wax seals. Planning between waves: placement and the
+##              bench, the shop, the unit inspector, camp overlays, the Town's building and info panels.
+##   battle     Slim Tactical: thin dark glass, cyan lines, an amber call to action, big condensed numbers. The battle
+##              HUD and the Town's HUD bar, so the field stays as visible as possible.
+##   celebrate  Royal Heraldry: gold-leaf cloth banners and headers (pack opening, victory and wave-won banners, era
+##              advances). Banners and headers only: the rest of those screens keeps the skin around them.
+## The kits come from tools/gen_ui_skins.py (assets/gen/ui/<skin>/), drawn on the grid of tools/gen_ui_dark.py
+## (assets/gen/ui/dark/, the base kit), so every slice margin below fits all of them; a skin without a piece falls back
+## to the dark one. The palette is static state: use() sets it and it drops back to base at the next frame, so a
+## builder that runs later (a timer, a refresh) calls use() again; buttons made by UIKit.button() do that for their
+## callback. Text on a scene (over the battlefield or the town, not on a panel) takes base() colours and scene().
+## Fonts: Handjet Bold for titles, headers and numbers everywhere; Pixelify Sans for body text (Tiny5 in the battle HUD).
 
-const INK := Color(0.93, 0.89, 0.8)         # bone: body text
-const DIM := Color(0.68, 0.63, 0.56)        # ash: secondary text (still 6:1 on the panels)
-const GOLD := Color(0.96, 0.72, 0.32)       # ember gold: headings, values, the primary action
-const RED := Color(0.92, 0.3, 0.24)         # blood: danger, the enemy
-const GREEN := Color(0.56, 0.82, 0.46)      # gains
-const BLUE := Color(0.56, 0.74, 0.92)       # steel: your side
-const PANEL := Color(0.055, 0.048, 0.052, 0.95)
-const EDGE := Color(0.55, 0.4, 0.2)         # worn bronze
-const BONE := Color(0.9, 0.84, 0.7)         # parchment headings
-const EMBER := Color(1.0, 0.55, 0.2)
-const SOOT := Color(0.03, 0.025, 0.025)
-const STEEL := Color(0.24, 0.37, 0.5)
-const BLOOD := Color(0.56, 0.12, 0.1)
+const SKINS := {
+	"base": {"INK": Color(0.93, 0.89, 0.8), "DIM": Color(0.68, 0.63, 0.56), "GOLD": Color(0.96, 0.72, 0.32),
+		"RED": Color(0.92, 0.3, 0.24), "GREEN": Color(0.56, 0.82, 0.46), "BLUE": Color(0.56, 0.74, 0.92),
+		"PANEL": Color(0.055, 0.048, 0.052, 0.95), "EDGE": Color(0.55, 0.4, 0.2), "BONE": Color(0.9, 0.84, 0.7),
+		"EMBER": Color(1.0, 0.55, 0.2), "STEEL": Color(0.24, 0.37, 0.5), "BLOOD": Color(0.56, 0.12, 0.1),
+		"INK_DARK": Color(0.16, 0.09, 0.04), "OUTLINE": Color(0.03, 0.025, 0.025), "SHADOW": Color(0, 0, 0, 0.75),
+		"TSHADOW": Color(0.25, 0.05, 0.02, 0.9), "OUT_K": 5, "OUT_MIN": 3, "DIMMER": Color(0.02, 0.015, 0.015),
+		"BTN": Color(0.93, 0.89, 0.8), "BTN_HOVER": Color(1, 0.9, 0.7), "BTN_DOWN": Color(0.96, 0.72, 0.32),
+		"BTN_OFF": Color(0.42, 0.39, 0.37), "BTN_OUT": 4, "SEAL_TEXT": Color(0.9, 0.84, 0.7), "TILE": false,
+		"kit": "dark", "body": "pixelify-sans-latin-400-normal", "bold": "pixelify-sans-latin-600-normal"},
+	# ink on parchment: no outline or shadow, rust-red ink for headings and values; overlays wash the scene in parchment
+	"plan": {"INK": Color("2a1c10"), "DIM": Color("5a4430"), "GOLD": Color("8a3410"), "RED": Color("9e2a1c"),
+		"GREEN": Color("3d6a24"), "BLUE": Color("27507e"), "PANEL": Color("dcc797"), "EDGE": Color("6a4a1c"),
+		"BONE": Color("f6ead0"), "EMBER": Color("b0641c"), "STEEL": Color("3a5a80"), "BLOOD": Color("7e2418"),
+		"INK_DARK": Color("2a1806"), "OUTLINE": Color("f3e5c2"), "SHADOW": Color(0, 0, 0, 0),
+		"TSHADOW": Color(0, 0, 0, 0), "OUT_K": 99, "OUT_MIN": 0, "DIMMER": Color(0.86, 0.78, 0.6),
+		"BTN": Color("2a1c10"), "BTN_HOVER": Color("8a3410"), "BTN_DOWN": Color("5a2410"), "BTN_OFF": Color("7a6a4e"),
+		"BTN_OUT": 0, "SEAL_TEXT": Color("f6ead0"), "TILE": true,
+		"kit": "plan", "body": "pixelify-sans-latin-400-normal", "bold": "pixelify-sans-latin-600-normal"},
+	# light on dark glass, cyan accents, amber for the call to action
+	"battle": {"INK": Color("eef5fa"), "DIM": Color("a3b4c2"), "GOLD": Color("ffc83d"), "RED": Color("ff5f5f"),
+		"GREEN": Color("5fe08a"), "BLUE": Color("57b0ff"), "PANEL": Color(0.05, 0.07, 0.1, 0.8), "EDGE": Color("3ad1e6"),
+		"BONE": Color("ffffff"), "EMBER": Color("3ad1e6"), "STEEL": Color("2a6fb0"), "BLOOD": Color("c0333a"),
+		"INK_DARK": Color("141006"), "OUTLINE": Color("05080c"), "SHADOW": Color(0, 0, 0, 0.5),
+		"TSHADOW": Color(0, 0, 0, 0.5), "OUT_K": 6, "OUT_MIN": 2, "DIMMER": Color(0.02, 0.03, 0.05),
+		"BTN": Color("eef5fa"), "BTN_HOVER": Color("3ad1e6"), "BTN_DOWN": Color("ffc83d"), "BTN_OFF": Color("5a6672"),
+		"BTN_OUT": 2, "SEAL_TEXT": Color("ffffff"), "TILE": false,
+		"kit": "battle", "body": "tiny5-latin-400-normal", "bold": "tiny5-latin-400-normal"},
+	# gold leaf on crimson and royal-blue cloth (its buttons keep the base look)
+	"celebrate": {"INK": Color("fff8e8"), "DIM": Color("e8d6b4"), "GOLD": Color("ffd23f"), "RED": Color("ff6a5a"),
+		"GREEN": Color("86e07e"), "BLUE": Color("8cbcff"), "PANEL": Color("6a1222"), "EDGE": Color("e8b830"),
+		"BONE": Color("fff2d0"), "EMBER": Color("ffd23f"), "STEEL": Color("2c4ea8"), "BLOOD": Color("8e1426"),
+		"INK_DARK": Color("3a1a04"), "OUTLINE": Color("1a0a10"), "SHADOW": Color(0.1, 0.0, 0.05, 0.8),
+		"TSHADOW": Color(0.35, 0.02, 0.08, 0.95), "OUT_K": 5, "OUT_MIN": 3, "DIMMER": Color(0.05, 0.02, 0.08),
+		"BTN": Color(0.93, 0.89, 0.8), "BTN_HOVER": Color(1, 0.9, 0.7), "BTN_DOWN": Color(0.96, 0.72, 0.32),
+		"BTN_OFF": Color(0.42, 0.39, 0.37), "BTN_OUT": 4, "SEAL_TEXT": Color("fff2d0"), "TILE": false,
+		"kit": "celebrate", "body": "pixelify-sans-latin-400-normal", "bold": "pixelify-sans-latin-600-normal"},
+}
+const TITLE_FONT := "handjet-latin-700-normal"
+const SOOT := Color(0.03, 0.025, 0.025)       # the black of wipes and hard outlines (every skin)
+
+static var skin := "base"
+static var INK: Color = SKINS["base"]["INK"]            # body text
+static var DIM: Color = SKINS["base"]["DIM"]            # secondary text (still 6:1 on the panels)
+static var GOLD: Color = SKINS["base"]["GOLD"]          # headings, values, the primary action
+static var RED: Color = SKINS["base"]["RED"]            # danger, the enemy
+static var GREEN: Color = SKINS["base"]["GREEN"]        # gains
+static var BLUE: Color = SKINS["base"]["BLUE"]          # your side
+static var PANEL: Color = SKINS["base"]["PANEL"]
+static var EDGE: Color = SKINS["base"]["EDGE"]          # the trim
+static var BONE: Color = SKINS["base"]["BONE"]          # text on banners and seals
+static var EMBER: Color = SKINS["base"]["EMBER"]
+static var STEEL: Color = SKINS["base"]["STEEL"]
+static var BLOOD: Color = SKINS["base"]["BLOOD"]
+static var INK_DARK: Color = SKINS["base"]["INK_DARK"]  # text on a gold plate or call to action
+static var OUTLINE: Color = SKINS["base"]["OUTLINE"]    # label outlines
+static var _reset_armed := false
+
+
+## Switch the palette, kit and body font to a skin ("base", "plan", "battle", "celebrate") for what is built next and
+## return the skin that was on. It drops back to base at the next frame.
+static func use(name: String) -> String:
+	var prev := skin
+	if not SKINS.has(name):
+		name = "base"
+	if name != skin:
+		skin = name
+		var P: Dictionary = SKINS[name]
+		INK = P["INK"]
+		DIM = P["DIM"]
+		GOLD = P["GOLD"]
+		RED = P["RED"]
+		GREEN = P["GREEN"]
+		BLUE = P["BLUE"]
+		PANEL = P["PANEL"]
+		EDGE = P["EDGE"]
+		BONE = P["BONE"]
+		EMBER = P["EMBER"]
+		STEEL = P["STEEL"]
+		BLOOD = P["BLOOD"]
+		INK_DARK = P["INK_DARK"]
+		OUTLINE = P["OUTLINE"]
+	if name != "base" and not _reset_armed:
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree:
+			_reset_armed = true
+			tree.process_frame.connect(_reset_skin, CONNECT_ONE_SHOT)
+	return prev
+
+
+static func _reset_skin() -> void:
+	_reset_armed = false
+	use("base")
+
+
+## A value of the current skin (or of `name`): a colour above, or a number such as OUT_K.
+static func pal(key: String, name: String = "") -> Variant:
+	return SKINS[name if name != "" else skin][key]
+
+
+## A base (light) colour, whatever skin is on: for text that sits on a scene rather than on a panel.
+static func base(key: String) -> Color:
+	return SKINS["base"][key]
+
+
+## Make `c` a skin region: use() the skin now, and give `c` the skin's Theme so the default Buttons, panels and labels
+## under it take the skin's look too. Returns `c`.
+static func region(c: Control, name: String) -> Control:
+	use(name)
+	c.theme = theme(name)
+	return c
+
+
+## The current skin's colour as BBCode hex: "[color=#%s]" % UIKit.hex("GOLD").
+static func hex(key: String) -> String:
+	return (SKINS[skin][key] as Color).to_html(false)
+
+
+## A colour for text on the current skin's panels: on parchment (plan) a light colour (a rarity, a stat tint) is inked
+## down until it reads (about 9:1); elsewhere it is returned as it is.
+static func ink(c: Color) -> Color:
+	if skin != "plan":
+		return c
+	var l := c.get_luminance()
+	if l <= 0.16:
+		return c
+	return Color(c.darkened(clampf(1.0 - 0.16 / l, 0.0, 0.85)), c.a)
+
+
+## A colour for text over a scene (the battlefield, the town): a dark ink colour is lifted until it reads on dark art.
+static func lit(c: Color) -> Color:
+	var l := c.get_luminance()
+	if l >= 0.5:
+		return c
+	return Color(c.lightened(clampf((0.5 - l) / maxf(0.01, 1.0 - l), 0.0, 0.85)), c.a)
+
+
+## A label that sits on a scene, not a panel: light text with the base dark outline and shadow (any skin).
+static func scene(l: Label) -> Label:
+	l.add_theme_color_override("font_outline_color", SOOT)
+	var size := l.get_theme_font_size("font_size")
+	l.add_theme_constant_override("outline_size", maxi(3, size / 5))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+	return l
 ## Banner colours a player can give an army (index stored on the army; -1 = faction colour).
 const BANNERS := [Color(0.85, 0.2, 0.2), Color(0.95, 0.6, 0.15), Color(0.95, 0.85, 0.3), Color(0.35, 0.75, 0.35),
 	Color(0.25, 0.6, 0.9), Color(0.55, 0.35, 0.85), Color(0.9, 0.9, 0.9), Color(0.15, 0.15, 0.2)]
 
 static var _tex_cache := {}
-static var _theme: Theme
+static var _themes := {}
 static var _light: Texture2D
 static var _holo: Shader
 
@@ -159,18 +302,16 @@ static func box(bg: Color, edge: Color, width: int = 2, radius: int = 4, pad: in
 # ------------------------------------------------------------------ pixel UI kit (art from tools/gen_ui_art.py)
 ## Pixel grid scale of the generated UI art: every slice margin below is in art pixels times this.
 const UI_PX := 3.0
-const INK_DARK := Color(0.16, 0.09, 0.04)
 static var _fonts := {}
 
 
-## The game's fonts: "body" (Pixelify Sans), "bold" (Pixelify Sans SemiBold) and "title" (Jersey 10, a tall display face).
-static func font(kind: String = "body") -> Font:
-	if _fonts.has(kind):
-		return _fonts[kind]
-	var path: String = {"body": "res://assets/fonts/pixelify-sans-latin-400-normal.woff2",
-		"bold": "res://assets/fonts/pixelify-sans-latin-600-normal.woff2",
-		"title": "res://assets/fonts/jersey-10-latin-400-normal.woff2"}[kind]
-	var f: FontFile = load(path)
+## The game's fonts: "title" and "num" (Handjet Bold: titles, headers and numbers, every skin), "body" and "bold"
+## (Pixelify Sans and its SemiBold; Tiny5 in the battle skin). `for_skin` picks a skin's body face (default: the current).
+static func font(kind: String = "body", for_skin: String = "") -> Font:
+	var face: String = TITLE_FONT if kind == "title" or kind == "num" else str(SKINS[for_skin if for_skin != "" else skin][kind])
+	if _fonts.has(face):
+		return _fonts[face]
+	var f: FontFile = load("res://assets/fonts/%s.woff2" % face)
 	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 	f.hinting = TextServer.HINTING_NONE
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
@@ -185,7 +326,7 @@ static func font(kind: String = "body") -> Font:
 	if _fonts["_engine"]:
 		fb.append(_fonts["_engine"])
 	f.fallbacks = fb
-	_fonts[kind] = f
+	_fonts[face] = f
 	return f
 
 
@@ -202,17 +343,27 @@ static func sbt(name: String, m: float, pad := Vector4(12, 8, 12, 8), tint := Co
 	s.content_margin_right = pad.z
 	s.content_margin_bottom = pad.w
 	s.modulate_color = tint
+	if SKINS[skin]["TILE"]:
+		# parchment grain tiles instead of stretching (a stretched mottle smears)
+		s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
 	return s
 
 
-static var _dark_has := {}
+static var _kit_has := {}
 
 
-## The image for a UI piece: the dark kit's when it has one, else the older kit's.
+## The image for a UI piece in the current skin's kit, else the dark (base) kit's, else the older kit's.
 static func ui_path(name: String) -> String:
-	if not _dark_has.has(name):
-		_dark_has[name] = ResourceLoader.exists("res://assets/gen/ui/dark/%s.png" % name)
-	return ("res://assets/gen/ui/dark/%s.png" if _dark_has[name] else "res://assets/gen/ui/%s.png") % name
+	var key: String = str(SKINS[skin]["kit"]) + "/" + name
+	if not _kit_has.has(key):
+		var p := "res://assets/gen/ui/%s.png" % key
+		if not ResourceLoader.exists(p):
+			p = "res://assets/gen/ui/dark/%s.png" % name
+		if not ResourceLoader.exists(p):
+			p = "res://assets/gen/ui/%s.png" % name
+		_kit_has[key] = p
+	return _kit_has[key]
 
 
 static func _btn_boxes(kind: String) -> Dictionary:
@@ -262,6 +413,8 @@ static func style(b: Button, kind: String) -> Button:
 	var boxes := _btn_boxes(kind)
 	for st in boxes:
 		b.add_theme_stylebox_override(st, boxes[st])
+	if skin != "base":
+		_btn_colors(b)
 	if kind == "primary" or kind == "cta":
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(c, INK_DARK)
@@ -274,8 +427,23 @@ static func style(b: Button, kind: String) -> Button:
 			b.pressed.connect(func(): sfx("stamp", -10.0))
 	elif kind == "seal":
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-			b.add_theme_color_override(c, BONE)
+			b.add_theme_color_override(c, pal("SEAL_TEXT"))
+		# a wax seal is dark in every skin: its text keeps a dark outline
+		b.add_theme_color_override("font_outline_color", SOOT if skin != "battle" else OUTLINE)
+		b.add_theme_constant_override("outline_size", 4 if skin == "plan" else int(pal("BTN_OUT")))
 	return b
+
+
+## The current skin's text colours on a button (its kit's plain button), so it reads whatever theme is above it.
+static func _btn_colors(b: Button) -> void:
+	b.add_theme_color_override("font_color", pal("BTN"))
+	b.add_theme_color_override("font_focus_color", pal("BTN"))
+	b.add_theme_color_override("font_hover_color", pal("BTN_HOVER"))
+	b.add_theme_color_override("font_pressed_color", pal("BTN_DOWN"))
+	b.add_theme_color_override("font_hover_pressed_color", pal("BTN_DOWN"))
+	b.add_theme_color_override("font_disabled_color", pal("BTN_OFF"))
+	b.add_theme_color_override("font_outline_color", OUTLINE)
+	b.add_theme_constant_override("outline_size", int(pal("BTN_OUT")))
 
 
 ## A slow glow on a primary action (cheap: one looping tween on the button's own modulate, gone with the button).
@@ -364,8 +532,21 @@ static func ribbon(text: String, size: int = 28) -> PanelContainer:
 	p.add_theme_stylebox_override("panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := title_label(text, int(size * 1.3), BONE, HORIZONTAL_ALIGNMENT_CENTER)
+	if skin == "plan":
+		# bone on wax: a dark outline, as on the seals
+		l.add_theme_color_override("font_outline_color", Color(0.16, 0.05, 0.03))
+		l.add_theme_constant_override("outline_size", maxi(3, size / 8))
 	p.add_child(l)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return p
+
+
+## A celebration header in gold-leaf cloth (the celebrate skin), whatever skin is on: a crimson ribbon, or with
+## `royal` the royal-blue banner. Use it for banners and headers only.
+static func cloth(text: String, size: int = 28, royal := false) -> PanelContainer:
+	var prev := use("celebrate")
+	var p := banner(text, size) if royal else ribbon(text, size)
+	use(prev)
 	return p
 
 
@@ -392,16 +573,29 @@ static func framed(kind: String = "main", pad: float = 16.0) -> PanelContainer:
 	return p
 
 
-static func theme() -> Theme:
-	if _theme:
-		return _theme
+## A skin's Theme (default: base, the one install() puts on the whole game); cached per skin.
+static func theme(name: String = "base") -> Theme:
+	if _themes.has(name):
+		return _themes[name]
+	var prev := use(name)
+	var t := _build_theme()
+	use(prev)
+	_themes[name] = t
+	return t
+
+
+static func _build_theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = font("body")
 	t.default_font_size = 20
 	t.set_color("font_color", "Label", INK)
-	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.85))
+	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.85) if skin == "base" else pal("SHADOW"))
 	t.set_constant("shadow_offset_x", "Label", 2)
 	t.set_constant("shadow_offset_y", "Label", 2)
+	for rt in ["RichTextLabel"]:
+		t.set_color("default_color", rt, INK)
+		t.set_font("normal_font", rt, font("body"))
+		t.set_font("bold_font", rt, font("bold"))
 	t.set_stylebox("panel", "PanelContainer", sbt("panel_main", 5, Vector4(16, 16, 16, 16)))
 	t.set_stylebox("panel", "Panel", sbt("panel_main", 5, Vector4(16, 16, 16, 16)))
 	var bx := _btn_boxes("normal")
@@ -409,13 +603,17 @@ static func theme() -> Theme:
 		t.set_stylebox(st, "Button", bx[st])
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	t.set_font("font", "Button", font("bold"))
-	t.set_color("font_color", "Button", INK)
-	t.set_color("font_hover_color", "Button", Color(1, 0.9, 0.7))
-	t.set_color("font_pressed_color", "Button", GOLD)
-	t.set_color("font_hover_pressed_color", "Button", GOLD)
-	t.set_color("font_disabled_color", "Button", Color(0.42, 0.39, 0.37))
-	t.set_color("font_outline_color", "Button", SOOT)
-	t.set_constant("outline_size", "Button", 4)
+	t.set_color("font_color", "Button", pal("BTN"))
+	t.set_color("font_hover_color", "Button", pal("BTN_HOVER"))
+	t.set_color("font_pressed_color", "Button", pal("BTN_DOWN"))
+	t.set_color("font_hover_pressed_color", "Button", pal("BTN_DOWN"))
+	t.set_color("font_disabled_color", "Button", pal("BTN_OFF"))
+	t.set_color("font_outline_color", "Button", OUTLINE)
+	t.set_constant("outline_size", "Button", int(pal("BTN_OUT")))
+	t.set_color("font_color", "OptionButton", pal("BTN"))
+	t.set_color("font_color", "CheckBox", INK)
+	t.set_color("font_color", "CheckButton", INK)
+	t.set_color("font_color", "LineEdit", INK)
 	var ob := _btn_boxes("normal")
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		t.set_stylebox(st, "OptionButton", ob[st])
@@ -446,7 +644,6 @@ static func theme() -> Theme:
 	t.set_stylebox("slider", "HSlider", sbt("bar_bg", 2, Vector4(0, 4, 0, 4)))
 	t.set_stylebox("grabber_area", "HSlider", sbt("bar_gold", 1, Vector4(0, 4, 0, 4)))
 	t.set_stylebox("grabber_area_highlight", "HSlider", sbt("bar_gold", 1, Vector4(0, 4, 0, 4)))
-	_theme = t
 	return t
 
 
@@ -468,23 +665,38 @@ static func label(text: String, size: int = 20, color: Color = INK, align := HOR
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", SOOT)
-	l.add_theme_constant_override("outline_size", maxi(3, size / 5))
+	l.add_theme_color_override("font_outline_color", OUTLINE)
+	l.add_theme_constant_override("outline_size", maxi(int(pal("OUT_MIN")), size / int(pal("OUT_K"))))
 	var so := maxi(1, size / 11)
 	l.add_theme_constant_override("shadow_offset_x", so)
 	l.add_theme_constant_override("shadow_offset_y", so)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+	l.add_theme_color_override("font_shadow_color", pal("SHADOW"))
+	if skin != "base":
+		l.add_theme_font_override("font", font("body"))
 	l.horizontal_alignment = align
 	return l
 
 
+## A button sized for touch. Built while a skin is on, it takes that skin's plain look, and its callback runs with that
+## skin on (so whatever it rebuilds matches the region it sits in).
 static func button(text: String, cb: Callable, size: int = 22, min_size := Vector2(0, 60)) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
 	b.custom_minimum_size = min_size
 	b.pressed.connect(func(): sfx("click", -8.0))
-	b.pressed.connect(cb)
+	var sk := skin
+	if sk != "base":
+		var boxes := _btn_boxes("normal")
+		for st in boxes:
+			b.add_theme_stylebox_override(st, boxes[st])
+		b.add_theme_font_override("font", font("bold"))
+		_btn_colors(b)
+		b.pressed.connect(func():
+			use(sk)
+			cb.call())
+	else:
+		b.pressed.connect(cb)
 	return b
 
 
@@ -525,10 +737,13 @@ static func backdrop() -> Control:
 	return c
 
 
-## Full-screen dark backdrop that eats input underneath an overlay.
+## Full-screen backdrop that eats input underneath an overlay: dark, or (planning) a parchment wash, so the ink on an
+## overlay never sits straight on dark art.
 static func dimmer(alpha: float = 0.72) -> ColorRect:
 	var c := ColorRect.new()
-	c.color = Color(0.02, 0.015, 0.015, alpha)
+	var dc: Color = pal("DIMMER")
+	dc.a = alpha * (0.82 if skin == "plan" else 1.0)
+	c.color = dc
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	return c
@@ -545,11 +760,11 @@ static func clear(node: Node) -> void:
 static func title_label(text: String, size: int = 32, color: Color = GOLD, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := label(text, size, color, align)
 	l.add_theme_font_override("font", font("title"))
-	l.add_theme_constant_override("outline_size", maxi(4, size / 6))
+	l.add_theme_constant_override("outline_size", 0 if skin == "plan" else maxi(int(pal("OUT_MIN")) + 1, size / 6))
 	var so := maxi(2, size / 12)
 	l.add_theme_constant_override("shadow_offset_x", 0)
 	l.add_theme_constant_override("shadow_offset_y", so)
-	l.add_theme_color_override("font_shadow_color", Color(0.25, 0.05, 0.02, 0.9))
+	l.add_theme_color_override("font_shadow_color", pal("TSHADOW"))
 	return l
 
 
@@ -618,10 +833,17 @@ static func embers(parent: Control, amount: int = 24, rect := Rect2()) -> CPUPar
 	e.scale_amount_min = 0.6
 	e.scale_amount_max = 1.5
 	var g := Gradient.new()
-	g.set_color(0, Color(1, 0.75, 0.4, 0.0))
-	g.add_point(0.12, Color(1, 0.7, 0.35, 1.0))
-	g.add_point(0.7, Color(1, 0.4, 0.15, 0.7))
-	g.set_color(g.get_point_count() - 1, Color(0.6, 0.15, 0.05, 0.0))
+	if skin == "celebrate":
+		# gold-leaf sparkle instead of embers
+		g.set_color(0, Color(1, 0.95, 0.6, 0.0))
+		g.add_point(0.12, Color(1, 0.95, 0.6, 1.0))
+		g.add_point(0.7, Color(1, 0.8, 0.25, 0.7))
+		g.set_color(g.get_point_count() - 1, Color(1, 0.8, 0.25, 0.0))
+	else:
+		g.set_color(0, Color(1, 0.75, 0.4, 0.0))
+		g.add_point(0.12, Color(1, 0.7, 0.35, 1.0))
+		g.add_point(0.7, Color(1, 0.4, 0.15, 0.7))
+		g.set_color(g.get_point_count() - 1, Color(0.6, 0.15, 0.05, 0.0))
 	e.color_ramp = g
 	parent.add_child(e)
 	var place := func():
