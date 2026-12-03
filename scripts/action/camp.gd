@@ -321,13 +321,11 @@ func _tab_merchant() -> void:
 # ------------------------------------------------------------------ journal and hall
 func _tab_journal() -> void:
 	var J: Dictionary = b["journal"]
-	_h("Factions (%d / %d)" % [J["factions"].size(), db.factions_a.size()])
-	for fid in db.factions_a:
-		var F: Dictionary = db.factions_a[fid]
-		if J["factions"].has(fid):
-			_p("%s (%s), opened %dx. %s" % [F["name"], F["rarity"], int(J["factions"][fid]), F["signature"]], db.arar_color(F["rarity"]), 15)
-		else:
-			_p("??? (%s)" % ("secret" if F["rarity"] == "secret" else F["rarity"]), UIKit.DIM, 15)
+	# the armies beaten on deck runs (finish_deck_run), by campaign army
+	var beaten: Array = J["factions"].keys().filter(func(fid): return db.deck_f.has(fid))
+	_h("Armies beaten (%d / %d)" % [beaten.size(), db.deck_f.size()])
+	if not beaten.is_empty():
+		_p(", ".join(beaten.map(func(fid): return "%s %dx" % [str(db.deck_f[fid].get("name", fid)), int(J["factions"][fid])])), UIKit.INK, 15)
 	_h("Units seen: %d" % J["units"].size())
 	_h("Finishes")
 	var fins: Array = []

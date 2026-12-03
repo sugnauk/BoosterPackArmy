@@ -38,11 +38,6 @@ func setup(card_: Dictionary, px_ := 2.0, mode_ := "still", stage := -1) -> Port
 	return self
 
 
-## Whether it shows the 3D model (false: the sprite).
-func is_model() -> bool:
-	return _is_model
-
-
 ## The unit's sprite (its first frame, or the "ready" pose for Rare and up), shown until or unless the model is baked.
 func _fallback() -> void:
 	material = null

@@ -97,13 +97,6 @@ static func build_spec(id: String) -> Dictionary:
 	return {}
 
 
-static func category_name(cat: String) -> String:
-	for C in index().get("categories", []):
-		if str(C["id"]) == cat:
-			return str(C["name"])
-	return cat.capitalize()
-
-
 # ------------------------------------------------------------------ random looks
 static func _fits(o: Dictionary, era: String) -> bool:
 	var E: Array = o.get("eras", ["any"])
@@ -345,11 +338,6 @@ static func model(key_: String) -> Dictionary:
 		var old: String = _lru.pop_front()
 		_models.erase(old)
 	return M
-
-
-## Build the general's model for a look now (no key needed): {mesh, material, bones, k, height, radius, ...}.
-static func model_for(db: DataDB, k: Dictionary) -> Dictionary:
-	return model(key(db, k))
 
 
 static func _blob() -> PackedByteArray:

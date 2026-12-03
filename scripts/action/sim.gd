@@ -448,18 +448,6 @@ func _make_soldier(s: Dictionary, si: int, fid: String) -> int:
 	return i
 
 
-## Mercenaries hired mid-run join as a new squad next to the general.
-func add_squad(s: Dictionary, fid: String) -> int:
-	army_build["squads"].append(s)
-	var si: int = army_build["squads"].size() - 1
-	for k in int(s["n"]):
-		var i := _make_soldier(s, si, fid)
-		pos[i] = _unstick(pos[0] + Vector2(rng.randf_range(-30, 30), rng.randf_range(-30, 30)))
-		anchor[i] = pos[i]
-	_layout(groups)
-	return si
-
-
 func set_stance(st: String) -> void:
 	stance = st
 	_layout(groups)
@@ -573,29 +561,6 @@ func spawn_monster(mid: String, at: Vector2, opts: Dictionary = {}) -> int:
 	return i
 
 
-## Enemy soldiers (the rival's escort) use the army strips but fight on the monster team.
-func spawn_enemy_soldier(fid: String, cls: String, at: Vector2, hp_mult: float) -> int:
-	var U: Dictionary = db.units_a[cls]
-	var i := spawn_monster("bog_lurker", at, {"hp": 1.0})
-	var size := int(U.get("size", 16))
-	sheet[i] = sheet_index("res://assets/gen/army/%s_%s.png" % [fid, cls], size)
-	cls_name[i] = "rival_" + cls
-	mhp[i] = float(U["hp"]) * hp_mult * 1.4
-	hp[i] = mhp[i]
-	dmg[i] = float(U["dmg"]) * 1.2
-	armor[i] = float(U["armor"])
-	speed[i] = float(U["speed"])
-	cdmax[i] = float(U["cd"])
-	reach[i] = float(U["range"])
-	aoe[i] = float(U.get("aoe", 0.0))
-	role[i] = M_RANGED if U["role"] == "ranged" else (M_FLANKER if U["role"] == "cavalry" else M_SWARM)
-	proj[i] = int(PK.get(U.get("proj", ""), -1))
-	tint[i] = Color(1.0, 0.6, 0.6)
-	rad[i] = 5.0
-	scl[i] = 1.0
-	return i
-
-
 ## A deckbuilder enemy: an army soldier on the enemy team, with stats from the card mapping (DeckCards.sim_squad).
 func spawn_deck_enemy(s: Dictionary, at: Vector2) -> int:
 	var i: int = free_list.pop_back() if not free_list.is_empty() else _new_unit()
@@ -647,37 +612,6 @@ func spawn_deck_boss(s: Dictionary, at: Vector2, patterns: Array, boss_name: Str
 	return i
 
 
-## A new zone: swap the map, clear monsters, projectiles and telegraphs, and march the army to the new spawn.
-func change_map(map: Dictionary) -> void:
-	blocked = map["blocked"]
-	mw = int(map["w"])
-	mh = int(map["h"])
-	world_size = Vector2(mw * tile, mh * tile)
-	barricade_tiles.clear()
-	var spawn: Vector2 = map["spawn"]
-	var off := spawn - pos[0]
-	for i in n:
-		if team[i] == 1:
-			alive[i] = 0
-			flags[i] |= F_GONE
-			if not free_list.has(i):
-				free_list.append(i)
-			boss_info.erase(i)
-		elif alive[i] == 1 or (flags[i] & (F_REASM | F_RISE)):
-			pos[i] = _unstick(pos[i] + off)
-			anchor[i] = pos[i]
-			target[i] = -1
-	for k in palive.size():
-		if palive[k] == 1:
-			palive[k] = 0
-			pfree.append(k)
-	telegraphs.clear()
-	corpses.clear()
-	pending = pending.filter(func(p): return str(p[1]) != "convert")
-	squad_order.clear()
-	update_flow(pos[0])
-
-
 # ------------------------------------------------------------------ helpers
 func _tile_blocked(p: Vector2) -> bool:
 	var x := int(p.x / tile)
@@ -696,10 +630,6 @@ func _unstick(p: Vector2) -> Vector2:
 			if not _tile_blocked(q):
 				return q
 	return p
-
-
-func is_ally(i: int) -> bool:
-	return team[i] == 0
 
 
 func soldiers_alive() -> int:
@@ -2368,7 +2298,6 @@ func _facing_mult(i: int, src: int) -> float:
 			_ev("flanked", {"pos": pos[i], "team": team[i]})
 		return float(facing["rear"])
 	return float(facing["side"])
-
 
 
 # ------------------------------------------------------------------ signature abilities

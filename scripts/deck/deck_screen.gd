@@ -1641,11 +1641,6 @@ func _toggle_retinue() -> void:
 	_punch_inspector()
 
 
-func _cycle_speed() -> void:
-	speed_i = (speed_i + 1) % SPEEDS.size()
-	_refresh()
-
-
 # ------------------------------------------------------------------ waves
 func _start_wave() -> void:
 	if run.state != "plan" or run.deployed().is_empty():
@@ -2038,44 +2033,6 @@ func _army_text() -> String:
 	return t
 
 
-## A stack's resolved numbers and how they were reached (the tally's breakdown).
-func _stack_text(s: Dictionary) -> String:
-	var c: Dictionary = s["card"]
-	var st := DeckCards.stats(db, c)
-	var cat := DeckCards.cat(db, c)
-	var stl := DeckCards.style(db, c)
-	var head := "%s (%s %s%s)" % [DeckCards.title(db, c), str(c["r"]).capitalize(), "" if stl == "" else db.deck_rec["styles"][stl]["name"] + " ",
-		db.deck_rec["cat_names"].get(cat, cat)]
-	var R: Dictionary = run.resolve()["stacks"].get(int(s["sid"]), {})
-	var t := head + "\n"
-	if R.is_empty():
-		t += "%d troops (benched). Each: ATK %s, HP %s." % [int(s["troops"]), DeckCardView._num(float(st["dmg"])), DeckCardView._num(float(st["hp"]))]
-	else:
-		t += "%d troops. Each: ATK %s, HP %s" % [int(R["troops"]), DeckCardView._num(float(R["atk"])), DeckCardView._num(float(R["hp"]))]
-		var parts: Array = []
-		for L in R["log"]:
-			var v := float(L["v"])
-			var tag := ("x%s" % DeckCardView._num(v)) if L["op"] == "mult" else ("+%s" % DeckCardView._num(v))
-			var who := ""
-			match str(L["k"]):
-				"buff":
-					who = DeckCards.title(db, run.stack(int(L["from"]))["card"])
-				"set":
-					who = str(db.deck_rec["styles"][L["style"]]["name"]) + " set"
-				"grow":
-					who = "veteran"
-				"keyword":
-					who = str(L["name"])
-				"supply":
-					who = str(L["name"])
-			parts.append("%s %s (%s)" % [tag, str(L["stat"]).to_upper(), who])
-		if not parts.is_empty():
-			t += "\n" + ", ".join(parts)
-	if str(st["desc"]) != "":
-		t += "\n" + str(st["desc"])
-	return t
-
-
 ## A booster you can pick: its wrapper art, name and what's inside.
 func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 	var b := UIKit.button("", cb, 16, Vector2(w, 0))
@@ -2241,8 +2198,6 @@ func _close_overlay() -> void:
 		overlay = null
 	if field:
 		field.paused = false
-
-
 
 
 func _menu() -> void:

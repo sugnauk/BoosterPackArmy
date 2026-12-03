@@ -85,12 +85,6 @@ func _release() -> void:
 	released.emit()
 
 
-func set_cooldown(v: float) -> void:
-	if absf(v - cooldown) > 0.01 or (v == 0.0) != (cooldown == 0.0):
-		cooldown = v
-		queue_redraw()
-
-
 func _draw() -> void:
 	var c := size / 2.0
 	var bg := Color(0, 0, 0, 0.45) if not held else Color(0.3, 0.2, 0.1, 0.7)

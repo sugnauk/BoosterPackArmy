@@ -1243,7 +1243,6 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 		(lt as OmniLight3D).visible = tod != "day" and UIKit.lights_on()  # unlit torches cost as much as lit ones
 
 
-
 ## Frame the whole field, from the enemy's banners to the camp, inside `view_rect` (screen space).
 ## all = true frames the whole field; otherwise your grid plus the enemy's front ranks, so the board gets the space.
 func fit_plan_camera(all := false) -> void:
@@ -1351,52 +1350,6 @@ func squads_start_snapshot() -> void:
 		_start_alive[si] = int(squads[si]["count"])
 
 
-## The enemy army split into groups by unit, arriving lane by lane over the spawn window. Mirrors the tile resolver's mix.
-func _plan_spawns() -> void:
-	groups.clear()
-	var RUN: Dictionary = db.deck_run
-	var W := wave_info
-	var lanes: Array = W["lanes"]
-	var EG := run.enemy_groups(W)
-	enemy_bonus = float(EG["bonus"])
-	var raw: Array = EG["groups"]
-	var troop_sum := 0
-	for r in raw:
-		troop_sum += int(r["n"])
-	enemy_per = maxf(1.0, ceil(float(troop_sum) / float(B["cap_enemy"])))
-	var span := float(B["spawn_time"])
-	var ng := maxi(1, raw.size())
-	for r in raw:
-		var card: Dictionary = r["card"]
-		var cnt := maxi(1, int(ceil(int(r["n"]) / enemy_per)))
-		groups.append({"t": 1.0 + span * float(int(r["k"]) / maxi(1, lanes.size())) / maxf(1.0, ceil(ng / float(lanes.size()))), "lane": int(r["lane"]), "card": card,
-			"count": cnt, "per": float(int(r["n"])) / cnt})
-		enemy_soldiers += cnt
-	groups.sort_custom(func(a, b2): return float(a["t"]) < float(b2["t"]))
-	boss_due = span * 0.45 if str(W.get("boss", "")) != "" else -1.0
-
-
-func _spawn_tick() -> void:
-	var stat := float(db.deck_run.get("enemy_stat", 1.0)) * float(B.get("enemy_k", 1.0)) * float(wave_info.get("stat", 1.0)) * enemy_bonus
-	while not groups.is_empty() and float(groups[0]["t"]) <= t:
-		var gp: Dictionary = groups.pop_front()
-		var s := DeckCards.sim_squad(db, gp["card"], float(gp["per"]), stat)
-		Units3D.tag_squad(db, gp["card"], s, _stage())
-		s["speed"] = float(s["speed"]) * float(db.deck_run["enemy_speed"]) * 1.25
-		for k in int(gp["count"]):
-			var i := sim.spawn_deck_enemy(s, map.spawn_pos(int(gp["lane"]), k) + Vector2(0, -float(k / 5) * 9.0))
-			sim.face[i] = 1.0
-			sim.set_meta("per_%d" % i, float(gp["per"]))
-			spawned += 1
-		if gp == null:
-			break
-		fx.marker(Vector2(map.col_x(int(gp["lane"])), 34.0), 18.0, Color(1, 0.4, 0.3))
-		if (spawned % 3) == 0:
-			Sound.sfx("drum", -10.0)
-	if boss_due >= 0.0 and t >= boss_due and not boss_spawned:
-		_spawn_boss()
-
-
 func _spawn_boss() -> void:
 	var W := wave_info
 	var F: Dictionary = db.deck_f[W["army"]]
@@ -1438,10 +1391,6 @@ func _spawn_boss() -> void:
 ## The campaign stage being fought (its enemies wear that stage's 3D models).
 func _stage() -> int:
 	return int(wave_info.get("wave", run.wave)) if not wave_info.is_empty() else run.wave
-
-
-func _all_spawned() -> bool:
-	return groups.is_empty() and (boss_due < 0.0 or boss_spawned)
 
 
 func _process(delta: float) -> void:
@@ -1854,8 +1803,6 @@ func _follow_cam(dt: float, battle: bool) -> void:
 	_place_overlay()
 	if light and sim.alive[0] == 1:
 		light.position = BattleCamera.to3d(sim.pos[0], 14.0)
-
-
 
 
 ## Battalions to label: in battle the sim's companies (both sides) plus the retinue; while planning, your squads.
