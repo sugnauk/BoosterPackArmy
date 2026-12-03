@@ -23,6 +23,7 @@ var won_run := false
 var history: Array = []  # per-wave reports
 var lost_total := 0
 var kills_total := 0
+var roster_log := {}  # sid -> {card, kills}: every company fielded this run, kept after it falls (the town's run report)
 var retinue := -1  # sid of the stack that marches with the king (-1: the king leads alone)
 var shop: Array = []     # boosters on sale this round: {kind, style, name, desc, price, sold}
 var rerolls := 0         # paid rerolls this round (each costs one more)
@@ -46,6 +47,12 @@ var deeds := {}            # leadership deeds this expedition: logistics, tactic
 # ---- the conquest globe: the 100 stages are territories; within an age you choose which to march on next
 var conquered := {}        # stage -> true once won
 var at_stage := 0          # the territory the army last took (0: still at home)
+# ---- the Town's king power (TownRules.power): the elite guard beside the king, the king's abilities, his small stat
+# steps. Flat: it never scales with the stage. Empty: none (no town, or a test)
+var town_power := {}
+## A defence raid (TownRules.next_raid): a single wave of raid.stage's army with raid.troops soldiers, no boss. Empty for
+## a campaign run.
+var raid := {}
 ## The last stage of each age (I Ancient .. IX Far Future).
 const AGE_END := [12, 24, 35, 46, 57, 68, 79, 90, 100]
 
@@ -263,6 +270,9 @@ func wave_def(w: int) -> Dictionary:
 func next_wave() -> Dictionary:
 	var W: Dictionary = wave_def(wave).duplicate(true)
 	W["troops"] = int(round(int(W["troops"]) * next_mult))
+	if not raid.is_empty():
+		W["troops"] = int(raid["troops"])
+		W["boss"] = ""
 	var L := mini(lanes_for(wave), board.cols)
 	var lanes: Array = []
 	for k in L:
@@ -314,6 +324,7 @@ func add_card(c: Dictionary) -> int:
 	var sid := next_sid
 	next_sid += 1
 	stacks.append({"sid": sid, "card": c, "troops": int(c["n"])})
+	roster_log[sid] = {"card": c, "kills": 0}
 	return sid
 
 
@@ -336,6 +347,7 @@ func split(sid: int) -> int:
 	var c: Dictionary = s["card"].duplicate()
 	c["split"] = nid  # keeps the key distinct so the halves stay separate
 	stacks.append({"sid": nid, "card": c, "troops": half})
+	roster_log[nid] = {"card": c, "kills": 0}
 	return nid
 
 
@@ -971,7 +983,25 @@ func enemy_formation(W: Dictionary) -> Dictionary:
 		var rr := j / 2
 		out.append({"card": flank[j]["card"], "n": int(flank[j]["n"]), "tile": Vector2i(0 if left else cols - 1, rr), "plan": "flank_l" if left else "flank_r", "line": "flank"})
 		rows = maxi(rows, rr + 1)
-	return {"companies": out, "rows": maxi(1, rows), "cols": cols, "bonus": EG["bonus"], "supports": EG["supports"]}
+	# every soldier's own slot in the stage's historical order of battle (scripts/deck/formations.gd): local to the
+	# front edge's centre, u across, v back; the enemy's ground deepens to hold it
+	var stage := int(W.get("wave", wave))
+	var LY := Formations.for_stage(stage)
+	var BT: Dictionary = RUN["battle"]
+	var cnt := Formations.counts(out, float(BT["cap_enemy"]))
+	var colw := float(BT["lane_w"])
+	# (DeckMap: the army's centre stands mid-board, the open ground ends at flank_x, 0.45 of the margin in)
+	var margin := ceilf(float(BT.get("flank_px", 210.0)) / colw)
+	var lim := (cols * 0.5 + margin * 0.55) * colw - 12.0
+	var frontage := (cols + margin * 0.6) * colw
+	var placed := Formations.place(db, out, cnt, LY["P"], frontage, lim - frontage * 0.5, seed * 131 + stage * 17,
+		float(BT.get("enemy_depth", 300.0)))
+	for i in out.size():
+		out[i]["slots"] = placed["slots"][i]
+		out[i]["role"] = placed["roles"][i]
+	rows = maxi(rows, int(ceil((float(placed["depth"]) + 12.0) / float(BT["row_h"]))))
+	return {"companies": out, "rows": maxi(1, rows), "cols": cols, "bonus": EG["bonus"], "supports": EG["supports"],
+		"layout": {"id": LY["id"], "title": LY["title"], "note": LY["note"]}}
 
 
 ## A scout reveals the enemy formation for this wave (run cash). Fieldcraft makes scouting cheaper.
@@ -1012,6 +1042,24 @@ static func _army_tint(F: Dictionary) -> Array:
 
 # ------------------------------------------------------------------ combat
 ## The retinue, if it still exists and is deployed.
+## The Town's elite guard for this run ({} without a barracks): flat stats in card units, model keys.
+func guard() -> Dictionary:
+	return town_power.get("guard", {}) if town_power.get("guard") is Dictionary else {}
+
+
+## The king's equipped abilities (town.json ability defs).
+func king_abilities() -> Array:
+	return town_power.get("equipped", []) if town_power.get("equipped") is Array else []
+
+
+## Set up a defence raid: the run fights one wave, raid.stage's army with raid.troops soldiers.
+func setup_raid(r: Dictionary) -> void:
+	raid = r.duplicate(true)
+	wave = maxi(1, int(r.get("stage", 1)))
+	pending.clear()
+	pack = {}
+
+
 func retinue_sid() -> int:
 	if retinue >= 0 and not stack(retinue).is_empty() and board.tile_of(retinue) != Vector2i(-1, -1):
 		return retinue
@@ -1078,6 +1126,8 @@ func finish_wave(out) -> Dictionary:
 		var l := int(res[sid]["lost"])
 		lost += l
 		kills_total += int(res[sid]["kills"])
+		if roster_log.has(int(sid)):
+			roster_log[int(sid)]["kills"] = int(roster_log[int(sid)]["kills"]) + int(res[sid]["kills"])
 		s["troops"] = int(res[sid]["troops"])
 		last_losses[int(sid)] = l
 		if Supply.is_mounted(db, s["card"]):

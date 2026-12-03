@@ -108,12 +108,12 @@ func _ready() -> void:
 	# the layout: every key control on screen, START WAVE in reach without scrolling
 	var vr := ds.get_viewport_rect()
 	var on_screen := true
-	for nm in ["StartWave", "Booster", "Shop", "Menu", "Fit", "Tab_enemy", "Tab_company", "Tab_styles", "Tab_supply", "Tab_board"]:
+	for nm in ["StartWave", "Booster", "Shop", "Menu", "Fit", "Tab_enemy", "Tab_styles", "Tab_supply", "Tab_board", "Tray"]:
 		var c: Control = ds.ui_root.find_child(nm, true, false)
 		if c == null or not c.is_visible_in_tree() or not vr.encloses(c.get_global_rect()):
 			on_screen = false
 			printerr("  off screen or missing: ", nm, " ", c.get_global_rect() if c else "", " in ", vr)
-	check(on_screen, "START WAVE, Booster, Shop, Menu and the panel buttons are all on screen")
+	check(on_screen, "START WAVE, Booster, Shop, Menu, the drawer buttons and the army tray are all on screen")
 	# the 3D battlefield: a board tile seen on screen picks back to the same tile, and sits inside the free view
 	var F := ds.field
 	var picks_ok := true
@@ -132,16 +132,61 @@ func _ready() -> void:
 	check(F.cam.dist > dist_army, "the planning camera closes on the army (Fit shows the whole field)")
 	F.fit_plan_camera()
 	check(F.world3d != null and F.ground_vp.size.x > 0, "the battlefield is a 3D scene with a painted ground")
+	# the board stands on the field in 3D: one tile per plot (sockets, plinths, the king's royal plinth)
+	var n_tiles := 0
+	var royal := false
+	for mi in F.board3d.get_children():
+		if mi is MultiMeshInstance3D and not mi.is_queued_for_deletion():
+			n_tiles += (mi as MultiMeshInstance3D).multimesh.instance_count
+			royal = royal or str(mi.name).begins_with("plot_royal")
+	if n_tiles != ds.run.board.tiles().size() or not royal:
+		printerr("  board tiles: ", n_tiles, " of ", ds.run.board.tiles().size(), " royal ", royal, " ", F.board3d.get_children().map(func(c): return c.name))
+	check(not Props3D.available() or (n_tiles == ds.run.board.tiles().size() and royal), "every plot is a 3D board tile, the king's is royal")
+	# dragging a card shows its company as a see-through ghost on the target plot
+	var gcard: Dictionary = (ds.run.stacks[0]["card"] as Dictionary) if not ds.run.stacks.is_empty() else {}
+	if not gcard.is_empty() and not ds.run.board.tiles().is_empty():
+		F.set_ghost(gcard, ds.run.board.tiles()[0])
+		var g_ok: bool = F._ghost != null and F._ghost.get_child_count() > 0
+		F.clear_ghost()
+		check(g_ok and F._ghost == null, "a dragged card's ghost stands on its plot and clears")
+	# the pixel look: the world renders at whole-pixel scale and its image covers the screen
+	var scr := F.get_viewport().get_visible_rect().size
+	var wr := F.world_rect.get_rect()
+	check(F.pixel >= 1.0 and is_equal_approx(F.pixel, roundf(F.pixel)) and wr.position.x <= 0.0 and wr.position.y <= 0.0
+		and wr.end.x >= scr.x and wr.end.y >= scr.y, "the pixel look: whole-pixel scale, the world image covers the screen")
+	check(ds.drawer == "", "the battlefield comes first: the info drawers start closed")
 	ds._toggle_panel("supply")
 	await frames(1)
-	check(ds.right_panel == "supply" and ds.right_sections["supply"].visible and not ds.right_sections["company"].visible, "each panel button opens its own panel")
-	check(not ds.left_open, "the battlefield comes first: the Enemy panel starts closed")
+	check(ds.drawer == "supply" and ds.drawer_sections["supply"].visible and not ds.drawer_sections["enemy"].visible, "each drawer button opens its own drawer")
 	ds._toggle_panel("enemy")
 	await frames(1)
-	check(ds.left_open, "the Enemy panel opens from its button")
+	check(ds.drawer == "enemy" and ds.drawer_sections["enemy"].is_visible_in_tree() and not ds.drawer_sections["supply"].visible, "the Enemy intel opens from its button, one drawer at a time")
 	ds._toggle_panel("enemy")
 	await frames(1)
-	check(not ds.left_open, "and closes from it")
+	check(ds.drawer == "" and not ds.drawer_panel.visible, "and closes from it")
+	# the army tray and the inspector: a card per benched company; selecting one opens the inspector, which closes again
+	ds.tray_filter = "all"
+	ds._refresh()
+	check(ds.cards.size() == ds.run.stacks.size() and ds.tray_filter == "all", "the tray shows a card for every company (Everyone)")
+	var sid0 := int(ds.run.stacks[0]["sid"])
+	ds._select(sid0)
+	await frames(1)
+	check(ds.inspector.visible and (ds.cards[sid0] as UnitCard).picked and ds.ins["Sell"].text.contains("$"), "selecting a company opens the inspector with its actions")
+	var t_old := ds.run.board.tile_of(sid0)
+	var t_free := ds.run.board.free_near(Vector2i(0, 0))
+	ds._begin_drag(sid0, "board")
+	ds.hover = t_free
+	ds._drag_end(ds.field.cam.screen_of(ds.field.map.post(t_free)))
+	check(ds.drag_sid < 0 and ds.run.board.tile_of(sid0) == t_free and t_free != t_old, "dragging a company onto a free plot moves it there")
+	ds._begin_drag(sid0, "board")
+	ds._drag_end(ds.tray_panel.get_global_rect().get_center())
+	check(ds.run.board.tile_of(sid0) == Vector2i(-1, -1), "dropping it on the tray benches it")
+	ds._bench_or_deploy()
+	check(ds.run.board.tile_of(sid0) != Vector2i(-1, -1), "Deploy puts a benched company on a free plot")
+	ds._deselect()
+	await frames(1)
+	check(not ds.inspector.visible, "closing the selection hides the inspector")
+	ds.tray_filter = "bench"
 	ds._open_shop()
 	await frames(2)
 	check(ds.overlay != null and ds.run.shop.size() == 3, "the shop offers three boosters")
@@ -268,9 +313,108 @@ func _ready() -> void:
 	await frames(1)
 	home2.camp._lead_point("logistics")
 	check(Supply.rank(b["econ"], "logistics") == 1, "a leadership point is spent in the King tab")
+	home2.queue_free()
+	await frames(2)
+	await _town_power()
 	printerr("deck flow: %d failures" % failures)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://deck_flow_profile.json"))
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## The Town's king power in a run (DeckField): the elite guard beside the king only with a barracks, its stats flat
+## whatever the stage, the weak king step, and the king's abilities (a cooldown button that fires through the sim, capped).
+func _town_power() -> void:
+	var now := Time.get_unix_time_from_system()
+	TownRules.ensure(Game.p, now)
+	var T := TownRules.town(Game.p)
+	T["era"] = 6
+	TownRules.set_guard(Game.p, "tudor")
+	TownRules.equip(Game.p, ["cannon_salvo"])
+	var f0 := await _field(TownRules.power(Game.p))
+	var king0 := f0.sim.mhp[0]
+	check(f0.guard_si < 0 and f0.abil.size() == 1, "no barracks: no guard, but the equipped ability's button is there")
+	f0.queue_free()
+	var plain := await _field({})
+	check(plain.guard_si < 0 and plain.abil.is_empty() and plain.abil_bar == null, "no town power: no guard and no ability bar")
+	var kbase := plain.sim.mhp[0]
+	plain.queue_free()
+	T["buildings"].append({"id": 990, "type": "barracks", "level": 1, "era": 6, "x": 5, "y": 5, "spent": 0, "damaged": false})
+	var P := TownRules.power(Game.p)
+	check(P["barracks"] and str(P["guard"].get("id", "")) == "tudor", "a barracks musters the chosen guard")
+	var f := await _field(P)
+	var ids: Array = []
+	for i in range(1, f.sim.n):
+		if f.sim.team[i] == 0 and f.sim.squad[i] == f.guard_si:
+			ids.append(i)
+	check(f.guard_si >= 0 and ids.size() == int(ceil(int(P["guard"]["n"]) / f.guard_per)), "the guard spawns as a squad of %d soldiers" % ids.size())
+	var near := true
+	for i in ids:
+		near = near and f.sim.pos[i].distance_to(f.sim.pos[0]) < 90.0 and not f.sim.posted.has(f.guard_si)
+	check(near, "it forms up beside the king (not on a plot)")
+	var models_ok := true
+	for i in ids:
+		models_ok = models_ok and f.sim.model[i] >= 0 and (P["guard"]["models"] as Array).has(f.sim.models[f.sim.model[i]])
+	check(models_ok, "in its era's 3D models")
+	check(not f.squads.has(f.guard_si) and not f.results()["stacks"].has(-1), "it is no card: the run's stacks never see it")
+	check(f.sim.mhp[0] > kbase and f.sim.mhp[0] >= king0 and f.sim.mhp[0] < kbase * 1.35, "the king's health gets the Town's small step (+%d%%)" % int(round((f.sim.mhp[0] / kbase - 1.0) * 100)))
+	var hp1 := f.sim.mhp[ids[0]]
+	var dm1 := f.sim.dmg[ids[0]]
+	f.run.wave = 60
+	f.rebuild()
+	await frames(2)
+	var g60 := -1
+	for i in range(1, f.sim.n):
+		if f.sim.team[i] == 0 and f.sim.squad[i] == f.guard_si:
+			g60 = i
+			break
+	check(g60 > 0 and is_equal_approx(f.sim.mhp[g60], hp1) and is_equal_approx(f.sim.dmg[g60], dm1), "its stats don't scale with the stage (stage 1 and 60 alike)")
+	f.run.wave = 1
+	f.rebuild()
+	await frames(2)
+	# the ability: ready at the battle's start, fires through the sim, then cools down
+	check(not f.fire_ability(0), "abilities wait for the battle")
+	f.start_battle()
+	f.state = "battle"
+	f.sim.line_freeze = false
+	check(f.abil[0]["cd"] == 0.0, "the ability is ready as the battle starts")
+	var h0 := int(f.sim.abil_stats["hits"])
+	var d0 := float(f.sim.abil_stats["dmg"])
+	check(f.fire_ability(0), "Cannon Salvo fires")
+	check(not f.fire_ability(0) and float(f.abil[0]["cd"]) == float(P["equipped"][0]["cd"]), "and then cools down (%ds)" % int(f.abil[0]["cd"]))
+	var top := 0.0
+	for i in range(1, f.sim.n):
+		if f.sim.team[i] == 1 and f.sim.alive[i] == 1:
+			top += f.sim.mhp[i]
+	f.sim.line_freeze = true  # (the armies stand still: only the salvo hits)
+	for k in 60:
+		f.sim.step(1.0 / 30.0)
+	var hits := int(f.sim.abil_stats["hits"]) - h0
+	var dealt := float(f.sim.abil_stats["dmg"]) - d0
+	var cap := float(P["equipped"][0]["cap"])
+	check(hits > 0 and dealt > 0.0 and dealt <= cap * top + 0.01, "the salvo hits %d times for %d, capped at %d%% of the enemy army's health (%d)" % [hits, int(dealt), int(cap * 100), int(cap * top)])
+	f._tick_abilities(float(P["equipped"][0]["cd"]) + 0.1)
+	check(f.fire_ability(0), "the cooldown runs in battle time: it fires again")
+	# the shield wall: the whole army takes less damage for a few seconds
+	T["equipped"] = ["shield_wall"]
+	f.abil[0]["def"] = TownRules.power(Game.p)["equipped"][0]
+	f.abil[0]["cd"] = 0.0
+	check(f.fire_ability(0), "Shield Wall fires")
+	var walled := 0
+	for i in ids:
+		if f.sim.abil_guard.has(i) and is_equal_approx(float(f.sim.abil_guard[i][1]), 0.35):
+			walled += 1
+	check(walled == ids.size(), "the shield wall covers the guard (and the whole army)")
+	f.queue_free()
+	await frames(2)
+
+
+func _field(P: Dictionary) -> DeckField:
+	var r := DeckRun.new(Data, 77)
+	r.town_power = P
+	var f := DeckField.new().setup(r)
+	add_child(f)
+	await frames(2)
+	return f
 
 
 ## Every Label and Button text under n, joined (to check what the screen says).

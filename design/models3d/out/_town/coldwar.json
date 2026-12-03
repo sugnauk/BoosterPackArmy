@@ -1,0 +1,494 @@
+{
+ "barracks_1": {
+  "anchor": [
+   66,
+   37
+  ],
+  "file": "coldwar/barracks_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   21
+  ],
+  "size": [
+   132,
+   71
+  ],
+  "tris": 884
+ },
+ "barracks_2": {
+  "anchor": [
+   66,
+   37
+  ],
+  "file": "coldwar/barracks_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   21
+  ],
+  "size": [
+   132,
+   71
+  ],
+  "tris": 1120
+ },
+ "barracks_3": {
+  "anchor": [
+   66,
+   52
+  ],
+  "file": "coldwar/barracks_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   36
+  ],
+  "size": [
+   132,
+   86
+  ],
+  "tris": 1298
+ },
+ "decor_1": {
+  "anchor": [
+   34,
+   21
+  ],
+  "file": "coldwar/decor_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   21
+  ],
+  "size": [
+   68,
+   39
+  ],
+  "tris": 112
+ },
+ "decor_2": {
+  "anchor": [
+   34,
+   27
+  ],
+  "file": "coldwar/decor_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   27
+  ],
+  "size": [
+   68,
+   45
+  ],
+  "tris": 288
+ },
+ "decor_3": {
+  "anchor": [
+   34,
+   40
+  ],
+  "file": "coldwar/decor_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   40
+  ],
+  "size": [
+   68,
+   58
+  ],
+  "tris": 496
+ },
+ "food_1": {
+  "anchor": [
+   66,
+   48
+  ],
+  "file": "coldwar/food_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   32
+  ],
+  "size": [
+   132,
+   82
+  ],
+  "tris": 970
+ },
+ "food_2": {
+  "anchor": [
+   66,
+   48
+  ],
+  "file": "coldwar/food_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   32
+  ],
+  "size": [
+   132,
+   82
+  ],
+  "tris": 1310
+ },
+ "food_3": {
+  "anchor": [
+   66,
+   48
+  ],
+  "file": "coldwar/food_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   32
+  ],
+  "size": [
+   132,
+   82
+  ],
+  "tris": 1794
+ },
+ "hero_monument_1": {
+  "anchor": [
+   34,
+   21
+  ],
+  "file": "coldwar/hero_monument_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   21
+  ],
+  "size": [
+   68,
+   39
+  ],
+  "statue": [
+   34,
+   8
+  ],
+  "tris": 102
+ },
+ "hero_monument_2": {
+  "anchor": [
+   34,
+   22
+  ],
+  "file": "coldwar/hero_monument_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   22
+  ],
+  "size": [
+   68,
+   40
+  ],
+  "statue": [
+   34,
+   9
+  ],
+  "tris": 278
+ },
+ "hero_monument_3": {
+  "anchor": [
+   34,
+   43
+  ],
+  "file": "coldwar/hero_monument_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   43
+  ],
+  "size": [
+   68,
+   61
+  ],
+  "statue": [
+   34,
+   30
+  ],
+  "tris": 418
+ },
+ "homes_1": {
+  "anchor": [
+   34,
+   27
+  ],
+  "file": "coldwar/homes_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   27
+  ],
+  "size": [
+   68,
+   45
+  ],
+  "tris": 620
+ },
+ "homes_2": {
+  "anchor": [
+   34,
+   43
+  ],
+  "file": "coldwar/homes_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   43
+  ],
+  "size": [
+   68,
+   61
+  ],
+  "tris": 942
+ },
+ "homes_3": {
+  "anchor": [
+   34,
+   54
+  ],
+  "file": "coldwar/homes_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   54
+  ],
+  "size": [
+   68,
+   72
+  ],
+  "tris": 1242
+ },
+ "market_1": {
+  "anchor": [
+   66,
+   47
+  ],
+  "file": "coldwar/market_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   31
+  ],
+  "size": [
+   132,
+   81
+  ],
+  "tris": 916
+ },
+ "market_2": {
+  "anchor": [
+   66,
+   54
+  ],
+  "file": "coldwar/market_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   38
+  ],
+  "size": [
+   132,
+   88
+  ],
+  "tris": 1288
+ },
+ "market_3": {
+  "anchor": [
+   66,
+   54
+  ],
+  "file": "coldwar/market_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   38
+  ],
+  "size": [
+   132,
+   88
+  ],
+  "tris": 1590
+ },
+ "wonder_1": {
+  "anchor": [
+   98,
+   74
+  ],
+  "file": "coldwar/wonder_1.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   42
+  ],
+  "size": [
+   196,
+   124
+  ],
+  "tris": 1100
+ },
+ "wonder_2": {
+  "anchor": [
+   98,
+   121
+  ],
+  "file": "coldwar/wonder_2.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   89
+  ],
+  "size": [
+   196,
+   171
+  ],
+  "tris": 1420
+ },
+ "wonder_3": {
+  "anchor": [
+   98,
+   141
+  ],
+  "file": "coldwar/wonder_3.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   109
+  ],
+  "size": [
+   196,
+   191
+  ],
+  "tris": 2532
+ },
+ "workshop_1": {
+  "anchor": [
+   69,
+   76
+  ],
+  "file": "coldwar/workshop_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   69,
+   60
+  ],
+  "size": [
+   138,
+   110
+  ],
+  "tris": 970
+ },
+ "workshop_2": {
+  "anchor": [
+   74,
+   93
+  ],
+  "file": "coldwar/workshop_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   74,
+   77
+  ],
+  "size": [
+   148,
+   127
+  ],
+  "tris": 1502
+ },
+ "workshop_3": {
+  "anchor": [
+   76,
+   103
+  ],
+  "file": "coldwar/workshop_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   76,
+   87
+  ],
+  "size": [
+   152,
+   137
+  ],
+  "tris": 2626
+ }
+}

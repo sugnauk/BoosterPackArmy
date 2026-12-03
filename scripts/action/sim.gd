@@ -200,11 +200,29 @@ var squad_heal := {}
 var unit_rise := {}  # unit -> chance to rise once
 var unit_reasm := {}  # unit -> seconds to reassemble
 var gen_kills := 0
+# signature abilities (see the section at the end): which teams' companies cast them (the enemy's for now; the data is
+# keyed by unit type, so the player's own units can join later), the showcase override, and the casts in flight
+var fx_sink: Callable          # the 3D ability effects (AbilityFx) hear casts and impacts here
+var abil_on := true
+var abil_teams: Array = [1]
+var abil_demo := {}          # showcase: {every: s, only: id, ult: s}
+var abil_of := {}            # unit -> its ability id (deck soldiers)
+var abil_q: Array = []       # scheduled impacts: [time left, pos, r, amount, cap, king cap, src, stun, knock, knock dir, foe, single]
+var abil_live: Array = []    # casts in flight: [time left, big]
+var abil_gap := 0.0
+var abil_guard := {}         # unit -> [time left, damage cut]
+var abil_stats := {"casts": 0, "ults": 0, "hits": 0, "dmg": 0.0, "by": {}}
+var _abil_budget = null      # (abil_cast with ov.budget) the cast's damage pool, shared by its hits: {left}
+var abil_rng := RandomNumberGenerator.new()  # its own stream: switching abilities off leaves the battle's rolls as they were
 
 
 func _init(db_: DataDB, map: Dictionary, seed_: int = 1) -> void:
 	db = db_
 	rng.seed = seed_
+	abil_rng.seed = seed_ * 7 + 3
+	abil_on = not Engine.has_meta("no_abil")
+	if Engine.has_meta("abil_demo"):
+		abil_demo = (Engine.get_meta("abil_demo") as Dictionary).duplicate()  # main.gd's showcase (?demo=fight&abil=...)
 	mw = int(map.get("w", 150))
 	mh = int(map.get("h", 150))
 	tile = int(map.get("tile", 16))
@@ -614,6 +632,7 @@ func spawn_deck_enemy(s: Dictionary, at: Vector2) -> int:
 		tint[i] = s["tint"]
 	scl[i] = float(s.get("scale", 1.0))
 	rad[i] = (5.0 if int(s["size"]) <= 16 else 9.0) * scl[i]
+	abil_of[i] = AbilityBook.for_squad(s)
 	return i
 
 
@@ -624,6 +643,7 @@ func spawn_deck_boss(s: Dictionary, at: Vector2, patterns: Array, boss_name: Str
 	cdmax[i] = 1.6
 	reach[i] = maxf(reach[i], 30.0)
 	boss_info[i] = {"id": "", "patterns": patterns, "pt": 3.0, "name": boss_name}
+	_abil_boss_setup(i, boss_name, str(s.get("model", "")))
 	return i
 
 
@@ -708,6 +728,9 @@ func add_buff(name: String, time: float, val: float) -> void:
 
 
 func _ev(kind: String, data: Dictionary) -> void:
+	if fx_sink.is_valid() and (kind == "abil" or kind == "boom"):
+		data["k"] = kind
+		fx_sink.call(data)
 	if events.size() < 400:
 		data["k"] = kind
 		events.append(data)
@@ -966,6 +989,7 @@ func step(dt: float) -> void:
 	_projectiles(dt)
 	_telegraphs(dt)
 	_pending(dt)
+	_abil_tick(dt)  # (with the enemy abilities off it only lands the casts in flight: the king's own)
 	if frame % 15 == 0:
 		_aura_tick(0.25)
 
@@ -1540,6 +1564,8 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 				_ev("block", {"pos": pos[i]})
 	if _guarding(i) and pos[i].distance_to(anchor[i]) < Tactics.GUARD_POST:
 		amount *= 1.0 - Tactics.GUARD_DR  # braced on its post
+	if not abil_guard.is_empty() and abil_guard.has(i):
+		amount *= 1.0 - float(abil_guard[i][1])  # a shield wall, war cry or energy shield (abilities)
 	if team[i] == 0 and not (flags[i] & F_GENERAL):
 		if aura_in[i] == 1 and aura_def > 0.0:
 			amount *= 1.0 - aura_def
@@ -1874,8 +1900,8 @@ func _telegraphs(dt: float) -> void:
 				if src >= 0:
 					pos[src] = _unstick(p)
 				_hit_area(p, float(tg["r"]), int(tg["team"]), float(tg["dmg"]), src)
-			"line":
-				pass  # charge telegraph only; the dash itself hits
+			"line", "a_circle", "a_line", "a_cone":
+				pass  # telegraph only: the charge or the ability (abil_q) does the hitting
 			"burrow":
 				var bm := 0.25 if mode == Mode.HOLD else 1.0
 				_hit_area(p, float(tg["r"]), 0, float(tg["dmg"]) * bm, -1)
@@ -2153,6 +2179,7 @@ func add_company(tm: int, ids: Array, plan: String, wps: Array, anchor_: Vector2
 		unit_comp[i] = comps.size()
 	comps.append({"team": tm, "ids": ids, "plan": plan, "wps": wps.duplicate(), "anchor": anchor_, "offs": offs,
 		"speed": maxf(20.0, sp * 0.95), "lock": plan.begins_with("flank") and not wps.is_empty()})
+	_abil_company_setup(comps[-1])
 	return comps.size() - 1
 
 
@@ -2342,3 +2369,426 @@ func _facing_mult(i: int, src: int) -> float:
 		return float(facing["rear"])
 	return float(facing["side"])
 
+
+
+# ------------------------------------------------------------------ signature abilities
+## Every enemy company casts its unit type's ability (data/deck/abilities.json via AbilityBook) on a cooldown; a boss
+## casts two of its era and, once, a named ultimate. Mostly for show: each hit is capped at a share of the target's
+## health (less for the king), an area hits at most a dozen, and only a few casts fly at once. A cast is one "abil"
+## event with its impact points and their delays, so the battlefield's effects (scripts/deck/ability_fx.gd) land
+## exactly when the hits do.
+const ABIL_MAX_HITS := 12
+
+
+func _abil_company_setup(C: Dictionary) -> void:
+	var ids: Array = C["ids"]
+	if ids.is_empty():
+		return
+	C["abil"] = str(abil_of.get(int(ids[0]), ""))
+	var f: Array = AbilityBook.limits().get("first", [2.0, 6.0])
+	C["acd"] = abil_rng.randf_range(float(f[0]), float(f[1]))
+
+
+func _abil_boss_setup(i: int, boss_name: String, model_key: String) -> void:
+	var K := AbilityBook.boss_kit(boss_name, model_key)
+	var B: Dictionary = boss_info[i]
+	B["abil"] = (K.get("abil", []) as Array).duplicate()
+	B["ult"] = str(K.get("ult", ""))
+	B["title"] = str(K.get("title", ""))
+	B["acd"] = abil_rng.randf_range(3.0, 5.0)
+	B["born"] = t
+	B["ult_done"] = false
+
+
+func _abil_tick(dt: float) -> void:
+	abil_gap = maxf(0.0, abil_gap - dt)
+	var k := 0
+	while k < abil_live.size():
+		abil_live[k][0] = float(abil_live[k][0]) - dt
+		if float(abil_live[k][0]) <= 0.0:
+			abil_live.remove_at(k)
+		else:
+			k += 1
+	if not abil_guard.is_empty():
+		for j in abil_guard.keys():
+			abil_guard[j][0] = float(abil_guard[j][0]) - dt
+			if float(abil_guard[j][0]) <= 0.0 or alive[j] == 0:
+				abil_guard.erase(j)
+	_abil_queue(dt)
+	if line_freeze or not abil_on:
+		return
+	var L := AbilityBook.limits()
+	for C in comps:
+		if not abil_teams.has(int(C["team"])) or str(C.get("abil", "")) == "":
+			continue
+		C["acd"] = float(C["acd"]) - dt
+		if float(C["acd"]) > 0.0:
+			continue
+		var only := str(abil_demo.get("only", ""))
+		var id := only if only != "" and not bool(AbilityBook.spec(only).get("ult", false)) else str(C["abil"])  # (an ultimate is the boss's)
+		var S := AbilityBook.spec(id)
+		if abil_gap > 0.0 or abil_live.size() >= int(L.get("casts", 8)) or (bool(S.get("big", false)) and _abil_big() >= int(L.get("big", 2))):
+			C["acd"] = 0.3
+			continue
+		var c := _abil_caster(C["ids"], float(S.get("range", 170.0)), str(S.get("kind", "")) == "aura")
+		if c.is_empty():
+			C["acd"] = 0.5
+			continue
+		var cd_r: Array = S.get("cd", [9.0, 13.0])
+		C["acd"] = abil_rng.randf_range(float(cd_r[0]), float(cd_r[1])) if abil_demo.is_empty() else float(abil_demo.get("every", 3.0))
+		abil_cast(int(c[0]), id, c[1], C["ids"])
+	for i in boss_info.keys():
+		if alive[i] == 1 and abil_teams.has(int(team[i])) and (boss_info[i] as Dictionary).has("abil"):
+			_abil_boss(i, dt)
+
+
+func _abil_big() -> int:
+	var c := 0
+	for e in abil_live:
+		if e[1]:
+			c += 1
+	return c
+
+
+## Who in the company casts, and where: a soldier with a foe within the ability's range (the foe's thickest knot).
+## Auras need only a foe close by. [] when nobody can.
+func _abil_caster(ids: Array, rng_: float, aura_: bool) -> Array:
+	var foe := -1
+	for i in ids:
+		if alive[i] == 0 or stun[i] > 0.0:
+			continue
+		if foe < 0:
+			foe = 1 - team[i]
+		var tg := target[i]
+		if tg < 0 or alive[tg] == 0 or team[tg] != foe:
+			continue
+		var d := pos[i].distance_to(pos[tg])
+		if aura_:
+			if d < reach[i] + 60.0:
+				return [i, pos[i]]
+			continue
+		if d <= rng_:
+			var cl := _abil_cluster(pos[tg], foe)
+			return [i, pos[cl] if cl >= 0 else pos[tg]]
+	return []
+
+
+## The thickest knot of foes near p (its own random stream).
+func _abil_cluster(p: Vector2, foe: int) -> int:
+	var c := units_in(p, 50.0, foe)
+	if c.is_empty():
+		return -1
+	var best := -1
+	var bn := -1
+	for k in mini(5, c.size()):
+		var j := c[abil_rng.randi() % c.size()]
+		var m := units_in(pos[j], 24.0, foe).size()
+		if m > bn:
+			bn = m
+			best = j
+	return best
+
+
+func _abil_boss(i: int, dt: float) -> void:
+	var B: Dictionary = boss_info[i]
+	var L := AbilityBook.limits()
+	var foe := 1 - team[i]
+	var ult_t := float(abil_demo.get("ult", L.get("ult_t", 22.0)))
+	var only := str(abil_demo.get("only", ""))
+	if only != "" and bool(AbilityBook.spec(only).get("ult", false)):
+		if str(B["ult"]) != only:
+			B["ult"] = only  # the showcase picks the ultimate
+			B["title"] = "%s: %s" % [str(B["title"]).get_slice(":", 0), str(AbilityBook.spec(only).get("name", only)).to_upper()]
+	if not bool(B["ult_done"]) and str(B["ult"]) != "" and (hp[i] < mhp[i] * float(L.get("ult_hp", 0.6)) or t - float(B["born"]) > ult_t):
+		var j := nearest(pos[i], 400.0, foe)
+		if j < 0:
+			j = 0 if alive[0] == 1 else -1
+		if j >= 0:
+			B["ult_done"] = true
+			var cl := _abil_cluster(pos[j], foe)
+			abil_cast(i, str(B["ult"]), pos[cl] if cl >= 0 else pos[j], [], true, str(B["title"]))
+			B["acd"] = maxf(float(B["acd"]), 6.0)
+			return
+	B["acd"] = float(B["acd"]) - dt
+	if float(B["acd"]) > 0.0 or abil_gap > 0.0 or (B["abil"] as Array).is_empty():
+		return
+	var id: String = B["abil"][abil_rng.randi() % (B["abil"] as Array).size()]
+	var S := AbilityBook.spec(id)
+	var j2 := nearest(pos[i], float(S.get("range", 170.0)), foe)
+	if j2 < 0:
+		B["acd"] = 0.5
+		return
+	var cd_r: Array = L.get("boss_cd", [7.0, 10.0])
+	B["acd"] = abil_rng.randf_range(float(cd_r[0]), float(cd_r[1]))
+	var cl2 := _abil_cluster(pos[j2], foe)
+	abil_cast(i, id, pos[cl2] if cl2 >= 0 else pos[j2], [])
+
+
+## Cast ability `id` from unit i at point tp (`crew`: its company, whose soldiers the effects fire from). Schedules the
+## hits and sends the "abil" event. Returns false when the ability is unknown. `ov` overrides the spec for the king's
+## own abilities (the Town's, flat): {amt (damage per hit), cap (of the target's max HP), gcap, n, from, budget (the
+## whole cast's damage, at most: its hits share it)}.
+func abil_cast(i: int, id: String, tp: Vector2, crew: Array = [], ult := false, title := "", ov: Dictionary = {}) -> bool:
+	var S := AbilityBook.spec(id)
+	if S.is_empty():
+		return false
+	var R := abil_rng
+	var from: Vector2 = ov.get("from", pos[i])
+	var d := tp - from
+	var dir := d.normalized() if d.length() > 1.0 else Vector2(0, 1 if team[i] == 1 else -1)
+	var side := dir.orthogonal()
+	var kind := str(S["kind"])
+	var foe := 1 - team[i]
+	var amt := float(ov.get("amt", dmg[i] * float(S.get("dmg", 0.5))))
+	var cap := float(ov.get("cap", S.get("cap", 0.1)))
+	var gcap := float(ov.get("gcap", S.get("gen_cap", AbilityBook.limits().get("gen_cap", 0.05))))
+	var n_ := int(ov.get("n", S.get("n", 1)))
+	_abil_budget = {"left": float(ov["budget"])} if ov.has("budget") else null
+	var r_ := float(S.get("r", 0.0))
+	var aoe_ := float(S.get("aoe", 0.0))
+	var t0 := float(S.get("tele_t", 0.0))
+	var tt := float(S.get("t", 0.0))
+	var stn := float(S.get("stun", 0.0))
+	var kn := float(S.get("knock", 0.0)) - float(S.get("pull", 0.0))
+	var lanes := maxi(1, int(S.get("lanes", 1)))
+	var pts: Array = []      # [delay, point, radius] for the effects
+	var lane_off: Array = []
+	for l in lanes:
+		lane_off.append((l - (lanes - 1) / 2.0) * 28.0)
+	match kind:
+		"volley", "strike", "shell":
+			var single := aoe_ <= 0.0
+			var st := float(S.get("stagger", 0.0))
+			var dts := float(S.get("dt", 0.0))
+			for k in n_:
+				var p := tp
+				if r_ > 0.0:
+					p += Vector2.from_angle(R.randf() * TAU) * r_ * sqrt(R.randf())
+				var dl := t0 + tt + (st * R.randf() if st > 0.0 else dts * k)
+				pts.append([dl, p, aoe_ if not single else 5.0])
+				_abil_q(dl, p, aoe_ if not single else 6.0, amt, cap, gcap, i, stn, kn, Vector2.ZERO, foe, single)
+		"skip":
+			var step := float(S.get("step", 30.0))
+			var dts := float(S.get("dt", 0.2))
+			for l in lanes:
+				var start: Vector2 = tp - dir * step + side * float(lane_off[l])
+				for k in n_:
+					var p := start + dir * step * k
+					var dl := t0 + tt + dts * k + l * 0.15
+					pts.append([dl, p, aoe_])
+					_abil_q(dl, p, aoe_, amt, cap, gcap, i, stn, kn, dir, foe, false)
+		"walk":
+			var step := float(S.get("step", 22.0))
+			var dts := float(S.get("dt", 0.3))
+			for l in lanes:
+				for k in n_:
+					var p: Vector2 = tp + dir * step * (k - (n_ - 1) / 2.0) + side * float(lane_off[l]) * 1.6 + Vector2(R.randf_range(-5, 5), R.randf_range(-5, 5))
+					var dl := t0 + tt + dts * k + l * 0.2
+					pts.append([dl, p, aoe_])
+					_abil_q(dl, p, aoe_, amt, cap, gcap, i, stn, kn, Vector2.ZERO, foe, false)
+		"sweep":
+			var dur := float(S.get("dur", 1.0))
+			var w := float(S.get("w", 8.0))
+			for k in n_:
+				var u := float(k) / maxf(1.0, n_ - 1.0)
+				var p := tp + side * r_ * (u * 2.0 - 1.0) + dir * R.randf_range(-6, 6)
+				var dl := t0 + dur * u
+				pts.append([dl, p, w])
+				_abil_q(dl, p, w, amt, cap, gcap, i, stn, kn, Vector2.ZERO, foe, false)
+		"line":
+			var w := float(S.get("w", 8.0))
+			var ln := float(S.get("len", 0.0))
+			if ln <= 0.0:
+				pts.append([t0 + tt, tp, w])
+				_abil_q(t0 + tt, tp, w, amt, cap, gcap, i, stn, kn, dir, foe, true)
+			else:
+				for k in n_:
+					var p := from + dir * ln * (k + 1.0) / n_
+					pts.append([t0 + tt, p, w])
+					_abil_q(t0 + tt, p, w, amt, cap, gcap, i, stn, kn, dir, foe, false)
+		"cone":
+			var ln := float(S.get("len", 60.0))
+			var ang := float(S.get("ang", 0.5))
+			var dur := float(S.get("dur", 0.5))
+			for k in n_:
+				var u := (k + 1.0) / n_
+				var a := R.randf_range(-ang, ang) * 0.5
+				var dist := ln * (0.3 + 0.7 * u)
+				var p := from + dir.rotated(a) * dist
+				var hr := maxf(10.0, dist * ang * 0.35)
+				var dl := t0 + dur * u
+				pts.append([dl, p, hr])
+				_abil_q(dl, p, hr, amt, cap, gcap, i, stn, kn, dir, foe, false)
+			var burn := float(S.get("burn", 0.0))
+			if burn > 0.0:
+				_abil_burn(pts, burn, amt, cap, gcap, i, foe)
+		"charge":
+			var ln := minf(float(S.get("len", 90.0)), d.length() + 30.0)
+			var w := float(S.get("w", 12.0))
+			var dur := float(S.get("dur", 0.6))
+			for l in lanes:
+				var start: Vector2 = from + side * float(lane_off[l])
+				for k in n_:
+					var u := (k + 1.0) / n_
+					var p := start + dir * ln * u
+					var dl := t0 + dur * u
+					pts.append([dl, p, w])
+					_abil_q(dl, p, w, amt, cap, gcap, i, stn, kn, dir, foe, false)
+			if bool(S.get("move", false)) and not (flags[i] & F_BOSS):
+				_abil_q(t0 + dur, from + dir * maxf(0.0, minf(ln, d.length() - 8.0)), 0.0, 0.0, 0.0, 0.0, i, 0.0, 0.0, Vector2.ZERO, -1, false)
+		"leap":
+			pts.append([t0 + tt, tp, aoe_])
+			_abil_q(t0 + tt, tp, aoe_, amt, cap, gcap, i, stn, kn, Vector2.ZERO, foe, false)
+			if not (flags[i] & F_BOSS):
+				_abil_q(t0 + tt, tp - dir * 8.0, 0.0, 0.0, 0.0, 0.0, i, 0.0, 0.0, Vector2.ZERO, -1, false)
+		"flyover":
+			var ln := float(S.get("len", 200.0))
+			var dur := float(S.get("dur", 1.0))
+			for l in lanes:
+				for k in n_:
+					var u := float(k) / maxf(1.0, n_ - 1.0)
+					var p: Vector2 = tp + dir * ln * (u - 0.5) + side * float(lane_off[l]) * 1.4
+					var dl := t0 + tt + dur * u + l * 0.35
+					pts.append([dl, p, aoe_])
+					_abil_q(dl, p, aoe_, amt, cap, gcap, i, stn, kn, Vector2.ZERO, foe, false)
+			var burn2 := float(S.get("burn", 0.0))
+			if burn2 > 0.0:
+				_abil_burn(pts, burn2, amt, cap, gcap, i, foe)
+		"cloud":
+			var dur := float(S.get("dur", 4.0))
+			for k in n_:
+				var dl := tt + dur * k / maxf(1.0, n_)
+				_abil_q(dl, tp, aoe_, amt, cap, gcap, i, stn, kn, Vector2.ZERO, foe, false)
+			pts.append([tt, tp, aoe_])
+		"pulse":
+			var c := tp if bool(S.get("at_target", false)) else from
+			pts.append([t0 + 0.15, c, r_])
+			_abil_q(t0 + 0.15, c, r_, amt, cap, gcap, i, stn, kn, Vector2.ZERO, foe, false)
+		"aura":
+			var heal_ := float(S.get("heal", 0.0))
+			var guard_ := float(S.get("guard", 0.0))
+			var dur := float(S.get("dur", 4.0))
+			var cnt := 0
+			for j in units_in(from, r_, team[i]):
+				if cnt >= 16:
+					break
+				cnt += 1
+				if heal_ > 0.0:
+					hp[j] = minf(mhp[j], hp[j] + mhp[j] * heal_)
+				if guard_ > 0.0:
+					abil_guard[j] = [dur, guard_]
+			pts.append([0.0, from, r_])
+	# a telegraph on the ground where the blow will land (drawn by FxLayer; telegraph only)
+	var tele := str(S.get("tele", ""))
+	if tele != "" and not pts.is_empty():
+		var first := 999.0
+		for p in pts:
+			first = minf(first, float(p[0]))
+		var tm := maxf(0.3, first)
+		match tele:
+			"circle":
+				var rr := maxf(aoe_, r_) + maxf(aoe_, 8.0) * 0.5
+				telegraphs.append({"kind": "a_circle", "pos": tp, "t": 0.0, "tmax": tm, "dmg": 0.0, "team": foe, "r": maxf(rr, 16.0), "src": -1, "ult": ult})
+			"line":
+				var a: Vector2 = pts[0][1]
+				var b: Vector2 = pts[-1][1]
+				if kind == "charge" or kind == "line":
+					a = from
+				telegraphs.append({"kind": "a_line", "pos": a, "to": b, "t": 0.0, "tmax": tm, "dmg": 0.0, "team": foe, "r": maxf(10.0, float(S.get("w", aoe_))), "src": -1})
+			"cone":
+				telegraphs.append({"kind": "a_cone", "pos": from, "to": from + dir * float(S.get("len", 60.0)), "ang": float(S.get("ang", 0.5)), "t": 0.0, "tmax": tm, "dmg": 0.0, "team": foe, "r": 0.0, "src": -1})
+	var last := 0.0
+	for p in pts:
+		last = maxf(last, float(p[0]))
+	_abil_budget = null
+	abil_live.append([last + 0.4, bool(S.get("big", false))])
+	abil_gap = float(AbilityBook.limits().get("gap", 0.3))
+	atk[i] = 0.5
+	cd[i] = maxf(cd[i], 0.4)
+	var srcs := PackedVector2Array()
+	for j in crew:
+		if alive[j] == 1 and srcs.size() < 10:
+			srcs.append(pos[j])
+	if srcs.is_empty():
+		srcs.append(from)
+	abil_stats["casts"] = int(abil_stats["casts"]) + 1
+	abil_stats["by"][id] = int(abil_stats["by"].get(id, 0)) + 1
+	if ult:
+		abil_stats["ults"] = int(abil_stats["ults"]) + 1
+	_ev("abil", {"id": id, "src": i, "from": from, "to": tp, "dir": dir, "pts": pts, "srcs": srcs, "team": team[i],
+		"ult": ult, "title": title, "lanes": lanes, "boss": (flags[i] & F_BOSS) != 0})
+	return true
+
+
+func _abil_q(dl: float, p: Vector2, r: float, amount: float, cap: float, gcap: float, src: int, stn: float, kn: float, kdir: Vector2, foe: int, single: bool) -> void:
+	abil_q.append([dl, p, r, amount, cap, gcap, src, stn, kn, kdir, foe, single, _abil_budget])
+
+
+## Burning ground where the blow landed: a few light ticks over `burn` seconds.
+func _abil_burn(pts: Array, burn: float, amt: float, cap: float, gcap: float, src: int, foe: int) -> void:
+	var ticks := int(ceil(burn))
+	for k in range(0, pts.size(), 2):
+		var P: Array = pts[k]
+		for q in ticks:
+			_abil_q(float(P[0]) + 0.8 + q, P[1], maxf(10.0, float(P[2]) * 0.8), amt * 0.2, cap * 0.4, gcap * 0.4, src, 0.0, 0.0, Vector2.ZERO, foe, false)
+
+
+func _abil_queue(dt: float) -> void:
+	var k := 0
+	while k < abil_q.size():
+		var e: Array = abil_q[k]
+		e[0] = float(e[0]) - dt
+		if float(e[0]) > 0.0:
+			k += 1
+			continue
+		abil_q.remove_at(k)
+		_abil_hit(e)
+
+
+func _abil_hit(e: Array) -> void:
+	var p: Vector2 = e[1]
+	var src := int(e[6])
+	var foe := int(e[10])
+	if foe < 0:
+		# a dash or leap ends: the caster lands here
+		if src >= 0 and src < n and alive[src] == 1:
+			pos[src] = _unstick(p)
+		return
+	var amount := float(e[3])
+	if amount <= 0.0 and float(e[7]) <= 0.0:
+		return
+	if src >= 0 and (src >= n or alive[src] == 0 or team[src] == foe):
+		src = -1
+	var list: PackedInt32Array
+	if bool(e[11]):
+		var j1 := nearest(p, float(e[2]) + 2.0, foe)
+		if j1 >= 0:
+			list.append(j1)
+	else:
+		list = units_in(p, float(e[2]), foe)
+	var cnt := 0
+	for j in list:
+		if cnt >= ABIL_MAX_HITS:
+			break
+		cnt += 1
+		var a := minf(amount, float(e[4]) * mhp[j])
+		var is_gen := (flags[j] & F_GENERAL) != 0
+		if is_gen:
+			a = minf(a, float(e[5]) * mhp[j])
+		if e[12] != null:
+			a = minf(a, minf(hp[j], float(e[12]["left"])))  # the cast's shared pool (an overkill doesn't spend it)
+			e[12]["left"] = float(e[12]["left"]) - a
+		if a > 0.0:
+			abil_stats["hits"] = int(abil_stats["hits"]) + 1
+			abil_stats["dmg"] = float(abil_stats["dmg"]) + a
+			damage(j, a, src, true)
+		if alive[j] == 0 or is_gen or (flags[j] & F_BOSS):
+			continue
+		if float(e[7]) > 0.0:
+			stun[j] = maxf(stun[j], float(e[7]))
+		var kn := float(e[8])
+		if kn != 0.0:
+			var kd: Vector2 = e[9]
+			if kd == Vector2.ZERO:
+				kd = (pos[j] - p).normalized() if pos[j].distance_squared_to(p) > 0.01 else Vector2.from_angle(float(j))
+			_knock(j, kd * kn)

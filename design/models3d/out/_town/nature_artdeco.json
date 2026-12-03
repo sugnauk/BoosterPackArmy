@@ -1,0 +1,62 @@
+{
+ "lamp_post": {
+  "anchor": [
+   34,
+   29
+  ],
+  "file": "artdeco/nature/lamp_post.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   47
+  ]
+ },
+ "palm": {
+  "anchor": [
+   34,
+   27
+  ],
+  "file": "artdeco/nature/palm.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   45
+  ]
+ },
+ "palms": {
+  "anchor": [
+   34,
+   27
+  ],
+  "file": "artdeco/nature/palms.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   45
+  ]
+ },
+ "topiary": {
+  "anchor": [
+   34,
+   22
+  ],
+  "file": "artdeco/nature/topiary.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   40
+  ]
+ }
+}

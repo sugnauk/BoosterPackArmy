@@ -1,15 +1,25 @@
 class_name UIKit
 extends RefCounted
 ## Shared look: theme, textures, labels and buttons sized for touch.
+##
+## The war-epic dark theme: blackened iron and obsidian panels, worn bronze and ember-gold trim, blood red for danger and
+## the enemy, cold steel blue for your side, bone for headings. The 9-slice art comes from tools/gen_ui_dark.py
+## (assets/gen/ui/dark/, drawn on the same grid as the older kit so every margin below still fits); sbt() prefers it.
+## Text stays high-contrast: bone on soot with a black outline.
 
-const INK := Color(0.96, 0.92, 0.84)
-const DIM := Color(0.72, 0.68, 0.62)
-const GOLD := Color(1.0, 0.82, 0.35)
-const RED := Color(0.95, 0.35, 0.3)
-const GREEN := Color(0.5, 0.9, 0.5)
-const BLUE := Color(0.5, 0.75, 1.0)
-const PANEL := Color(0.09, 0.07, 0.1, 0.93)
-const EDGE := Color(0.45, 0.32, 0.22)
+const INK := Color(0.93, 0.89, 0.8)         # bone: body text
+const DIM := Color(0.68, 0.63, 0.56)        # ash: secondary text (still 6:1 on the panels)
+const GOLD := Color(0.96, 0.72, 0.32)       # ember gold: headings, values, the primary action
+const RED := Color(0.92, 0.3, 0.24)         # blood: danger, the enemy
+const GREEN := Color(0.56, 0.82, 0.46)      # gains
+const BLUE := Color(0.56, 0.74, 0.92)       # steel: your side
+const PANEL := Color(0.055, 0.048, 0.052, 0.95)
+const EDGE := Color(0.55, 0.4, 0.2)         # worn bronze
+const BONE := Color(0.9, 0.84, 0.7)         # parchment headings
+const EMBER := Color(1.0, 0.55, 0.2)
+const SOOT := Color(0.03, 0.025, 0.025)
+const STEEL := Color(0.24, 0.37, 0.5)
+const BLOOD := Color(0.56, 0.12, 0.1)
 ## Banner colours a player can give an army (index stored on the army; -1 = faction colour).
 const BANNERS := [Color(0.85, 0.2, 0.2), Color(0.95, 0.6, 0.15), Color(0.95, 0.85, 0.3), Color(0.35, 0.75, 0.35),
 	Color(0.25, 0.6, 0.9), Color(0.55, 0.35, 0.85), Color(0.9, 0.9, 0.9), Color(0.15, 0.15, 0.2)]
@@ -206,6 +216,9 @@ static func font(kind: String = "body") -> Font:
 	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 	f.hinting = TextServer.HINTING_NONE
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	# no ligatures: the pixel faces' "fi"/"fl" glyphs read as other letters at small sizes
+	var ts := TextServerManager.get_primary_interface()
+	f.opentype_feature_overrides = {ts.name_to_tag("liga"): 0, ts.name_to_tag("clig"): 0}
 	var fb: Array[Font] = []
 	if ResourceLoader.exists("res://assets/fonts/pixelify-sans-latin-ext-400-normal.woff2"):
 		fb.append(load("res://assets/fonts/pixelify-sans-latin-ext-400-normal.woff2"))
@@ -221,7 +234,7 @@ static func font(kind: String = "body") -> Font:
 ## A 9-slice StyleBox from a generated UI image. `m` = slice margin in art pixels; pad = content margins (l, t, r, b) in screen px.
 static func sbt(name: String, m: float, pad := Vector4(12, 8, 12, 8), tint := Color.WHITE) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
-	s.texture = tex("res://assets/gen/ui/%s.png" % name)
+	s.texture = tex(ui_path(name))
 	s.texture_margin_left = m * UI_PX
 	s.texture_margin_top = m * UI_PX
 	s.texture_margin_right = m * UI_PX
@@ -234,7 +247,24 @@ static func sbt(name: String, m: float, pad := Vector4(12, 8, 12, 8), tint := Co
 	return s
 
 
+static var _dark_has := {}
+
+
+## The image for a UI piece: the dark kit's when it has one, else the older kit's.
+static func ui_path(name: String) -> String:
+	if not _dark_has.has(name):
+		_dark_has[name] = ResourceLoader.exists("res://assets/gen/ui/dark/%s.png" % name)
+	return ("res://assets/gen/ui/dark/%s.png" if _dark_has[name] else "res://assets/gen/ui/%s.png") % name
+
+
 static func _btn_boxes(kind: String) -> Dictionary:
+	if kind == "cta" or kind == "seal":
+		var base := "plate_cta" if kind == "cta" else "seal"
+		var m := 6.0 if kind == "cta" else 4.0
+		var cp := Vector4(22, 16, 22, 18) if kind == "cta" else Vector4(16, 9, 16, 11)
+		var cpp := Vector4(22, 20, 22, 14) if kind == "cta" else Vector4(16, 11, 16, 9)
+		return {"normal": sbt(base, m, cp), "hover": sbt(base + "_hover", m, cp), "pressed": sbt(base + "_pressed", m, cpp),
+			"disabled": sbt("btn_disabled", 4, Vector4(14, 8, 14, 13)), "hover_pressed": sbt(base + "_pressed", m, cpp)}
 	var k := "" if kind == "normal" else kind + "_"
 	var nrm := "normal" if kind == "normal" else kind
 	var hov := "hover" if kind == "normal" else kind + "_hover"
@@ -245,8 +275,19 @@ static func _btn_boxes(kind: String) -> Dictionary:
 		"hover_pressed": sbt("btn_%spressed" % k, 4, ppad)}
 
 
-## Restyle a button: "primary" (gold, the main action), "danger" (red), "good" (green), "tab"/"tab_on", "flat" or "normal".
+## Restyle a button: "primary" (ember gold, the main action), "cta" (the big forged plate: START WAVE, Play), "seal" (wax
+## red, weighty confirmations), "danger" (blood), "good" (green), "tab"/"tab_on", "std"/"std_on" (war standards), "flat"
+## or "normal". Primary and cta buttons glow with a slow pulse and land with a heavier sound.
 static func style(b: Button, kind: String) -> Button:
+	if kind == "std" or kind == "std_on":
+		var son := kind == "std_on"
+		var sb := sbt("std_on" if son else "std_off", 3, Vector4(10, 8, 10, 12))
+		sb.texture_margin_bottom = 5 * UI_PX
+		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			b.add_theme_stylebox_override(st, sb if (son or st == "normal" or st == "disabled") else sbt("std_on", 3, Vector4(10, 8, 10, 12)))
+		b.add_theme_color_override("font_color", BONE if son else DIM)
+		b.add_theme_color_override("font_hover_color", GOLD)
+		return b
 	if kind == "tab" or kind == "tab_on":
 		var on := kind == "tab_on"
 		var bx := sbt("tab_on" if on else "tab_off", 3, Vector4(10, 6, 10, 6))
@@ -263,11 +304,30 @@ static func style(b: Button, kind: String) -> Button:
 	var boxes := _btn_boxes(kind)
 	for st in boxes:
 		b.add_theme_stylebox_override(st, boxes[st])
-	if kind == "primary":
+	if kind == "primary" or kind == "cta":
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(c, INK_DARK)
 		b.add_theme_constant_override("outline_size", 0)
+		if kind == "cta":
+			b.add_theme_font_override("font", font("title"))
+		pulse(b)
+		if not b.has_meta("thump"):
+			b.set_meta("thump", true)
+			b.pressed.connect(func(): sfx("stamp", -10.0))
+	elif kind == "seal":
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(c, BONE)
 	return b
+
+
+## A slow glow on a primary action (cheap: one looping tween on the button's own modulate, gone with the button).
+static func pulse(c: CanvasItem, amount := 0.14, period := 1.8) -> void:
+	if c.has_meta("pulse"):
+		return
+	c.set_meta("pulse", true)
+	var tw := c.create_tween().set_loops()
+	tw.tween_property(c, "self_modulate", Color(1.0 + amount, 1.0 + amount * 0.7, 1.0 + amount * 0.3), period * 0.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(c, "self_modulate", Color.WHITE, period * 0.5).set_trans(Tween.TRANS_SINE)
 
 
 ## A small HUD pill: optional icon plus text.
@@ -314,8 +374,7 @@ static func heading(text: String, size: int = 26, color: Color = GOLD, rule: boo
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := label(text, int(size * 1.3), color)
-	l.add_theme_font_override("font", font("title"))
+	var l := title_label(text, int(size * 1.3), color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(l)
 	if rule:
@@ -346,8 +405,7 @@ static func ribbon(text: String, size: int = 28) -> PanelContainer:
 	sb.texture_margin_bottom = 5 * UI_PX
 	p.add_theme_stylebox_override("panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := label(text, int(size * 1.3), Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
-	l.add_theme_font_override("font", font("title"))
+	var l := title_label(text, int(size * 1.3), BONE, HORIZONTAL_ALIGNMENT_CENTER)
 	p.add_child(l)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	return p
@@ -383,7 +441,7 @@ static func theme() -> Theme:
 	t.default_font = font("body")
 	t.default_font_size = 20
 	t.set_color("font_color", "Label", INK)
-	t.set_color("font_shadow_color", "Label", Color(0.03, 0.02, 0.05, 0.85))
+	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.85))
 	t.set_constant("shadow_offset_x", "Label", 2)
 	t.set_constant("shadow_offset_y", "Label", 2)
 	t.set_stylebox("panel", "PanelContainer", sbt("panel_main", 5, Vector4(16, 16, 16, 16)))
@@ -394,11 +452,11 @@ static func theme() -> Theme:
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	t.set_font("font", "Button", font("bold"))
 	t.set_color("font_color", "Button", INK)
-	t.set_color("font_hover_color", "Button", Color(1, 0.96, 0.82))
+	t.set_color("font_hover_color", "Button", Color(1, 0.9, 0.7))
 	t.set_color("font_pressed_color", "Button", GOLD)
 	t.set_color("font_hover_pressed_color", "Button", GOLD)
-	t.set_color("font_disabled_color", "Button", Color(0.48, 0.45, 0.52))
-	t.set_color("font_outline_color", "Button", Color(0.05, 0.03, 0.08))
+	t.set_color("font_disabled_color", "Button", Color(0.42, 0.39, 0.37))
+	t.set_color("font_outline_color", "Button", SOOT)
 	t.set_constant("outline_size", "Button", 4)
 	var ob := _btn_boxes("normal")
 	for st in ["normal", "hover", "pressed", "disabled"]:
@@ -421,7 +479,7 @@ static func theme() -> Theme:
 		t.set_stylebox("grabber", sbn, sbt("grab_normal", 2, Vector4(6, 8, 6, 8)))
 		t.set_stylebox("grabber_highlight", sbn, sbt("grab_hover", 2, Vector4(6, 8, 6, 8)))
 		t.set_stylebox("grabber_pressed", sbn, sbt("grab_hover", 2, Vector4(6, 8, 6, 8)))
-	t.set_stylebox("panel", "TooltipPanel", sbt("panel_dark", 5, Vector4(10, 8, 10, 8)))
+	t.set_stylebox("panel", "TooltipPanel", sbt("panel_main", 5, Vector4(12, 10, 12, 10)))
 	t.set_color("font_color", "TooltipLabel", INK)
 	t.set_font_size("font_size", "TooltipLabel", 16)
 	for le in ["LineEdit", "TextEdit"]:
@@ -452,12 +510,12 @@ static func label(text: String, size: int = 20, color: Color = INK, align := HOR
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))
+	l.add_theme_color_override("font_outline_color", SOOT)
 	l.add_theme_constant_override("outline_size", maxi(3, size / 5))
 	var so := maxi(1, size / 11)
 	l.add_theme_constant_override("shadow_offset_x", so)
 	l.add_theme_constant_override("shadow_offset_y", so)
-	l.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.05, 0.7))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
 	l.horizontal_alignment = align
 	return l
 
@@ -514,16 +572,18 @@ static func backdrop() -> Control:
 	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	glow.stretch_mode = TextureRect.STRETCH_SCALE
 	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	glow.modulate = Color(0.55, 0.42, 0.75, 0.22)
+	glow.modulate = Color(0.9, 0.38, 0.12, 0.16)
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow.anchor_top = 0.35
 	c.add_child(glow)
+	atmosphere(c)
 	return c
 
 
 ## Full-screen dark backdrop that eats input underneath an overlay.
 static func dimmer(alpha: float = 0.72) -> ColorRect:
 	var c := ColorRect.new()
-	c.color = Color(0.03, 0.02, 0.06, alpha)
+	c.color = Color(0.02, 0.015, 0.015, alpha)
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	return c
@@ -533,3 +593,195 @@ static func clear(node: Node) -> void:
 	for c in node.get_children():
 		node.remove_child(c)
 		c.queue_free()
+
+
+# ------------------------------------------------------------------ the war-epic look: titles, banners, embers, smoke
+## A title in the display face, carved: a heavy soot outline and a deep drop shadow so it reads over anything.
+static func title_label(text: String, size: int = 32, color: Color = GOLD, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := label(text, size, color, align)
+	l.add_theme_font_override("font", font("title"))
+	l.add_theme_constant_override("outline_size", maxi(4, size / 6))
+	var so := maxi(2, size / 12)
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", so)
+	l.add_theme_color_override("font_shadow_color", Color(0.25, 0.05, 0.02, 0.9))
+	return l
+
+
+## A hanging black war banner with a bronze hem and the text in bone (for screen titles).
+static func banner(text: String, size: int = 28) -> PanelContainer:
+	var p := ribbon(text, size)
+	var sb: StyleBoxTexture = p.get_theme_stylebox("panel").duplicate()
+	sb.texture = tex(ui_path("banner"))
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+
+## Smoky film over a menu: the vignette, a slow drift of smoke, rising embers and grain. All cheap CPU particles and
+## TextureRects; `low` (or Low effects) keeps only the vignette.
+static func atmosphere(parent: Control, embers_n: int = 26, low := false) -> Control:
+	var c := Control.new()
+	c.name = "Atmosphere"
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(c)
+	low = low or not lights_on()
+	if not low:
+		smoke(c, 5)
+		embers(c, embers_n)
+		var gr := TextureRect.new()
+		gr.texture = tex(ui_path("grain"))
+		gr.stretch_mode = TextureRect.STRETCH_TILE
+		gr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		gr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		gr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		gr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(gr)
+	c.add_child(vignette())
+	return c
+
+
+static func vignette(alpha := 1.0) -> TextureRect:
+	var v := TextureRect.new()
+	v.texture = tex(ui_path("vignette"))
+	v.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	v.stretch_mode = TextureRect.STRETCH_SCALE
+	v.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.modulate.a = alpha
+	return v
+
+
+## Embers rising from the bottom of `parent` (or from a band `rect` in its coordinates): CPU particles, a few dozen.
+static func embers(parent: Control, amount: int = 24, rect := Rect2()) -> CPUParticles2D:
+	var e := CPUParticles2D.new()
+	e.name = "Embers"
+	e.amount = amount
+	e.lifetime = 5.0
+	e.preprocess = 5.0
+	e.texture = tex(ui_path("ember"))
+	e.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	e.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	e.direction = Vector2(0.15, -1)
+	e.spread = 18.0
+	e.gravity = Vector2(6, -6)
+	e.initial_velocity_min = 18.0
+	e.initial_velocity_max = 46.0
+	e.angular_velocity_min = -90.0
+	e.angular_velocity_max = 90.0
+	e.scale_amount_min = 0.6
+	e.scale_amount_max = 1.5
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 0.75, 0.4, 0.0))
+	g.add_point(0.12, Color(1, 0.7, 0.35, 1.0))
+	g.add_point(0.7, Color(1, 0.4, 0.15, 0.7))
+	g.set_color(g.get_point_count() - 1, Color(0.6, 0.15, 0.05, 0.0))
+	e.color_ramp = g
+	parent.add_child(e)
+	var place := func():
+		var r: Rect2 = rect if rect.size != Vector2.ZERO else Rect2(Vector2(0, parent.size.y * 0.75), Vector2(parent.size.x, parent.size.y * 0.3))
+		e.position = r.get_center()
+		e.emission_rect_extents = r.size / 2.0
+	place.call()
+	parent.resized.connect(place)
+	return e
+
+
+## A few big pixel smoke wisps drifting slowly sideways across `parent` (tweened TextureRects, looping).
+static func smoke(parent: Control, n: int = 4, tint := Color(0.55, 0.5, 0.48, 0.32)) -> void:
+	for i in n:
+		var s := TextureRect.new()
+		s.texture = tex(ui_path("smoke"))
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		s.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		s.stretch_mode = TextureRect.STRETCH_SCALE
+		var k := 3.0 + (i % 3) * 1.5
+		s.size = Vector2(72, 72) * k
+		s.modulate = tint
+		parent.add_child(s)
+		var y0 := 0.15 + 0.7 * fmod(i * 0.37, 1.0)
+		var dur := 38.0 + i * 9.0
+		var run := func(first: bool):
+			var w := parent.size.x if parent.size.x > 0 else 1280.0
+			var h := parent.size.y if parent.size.y > 0 else 720.0
+			var x0 := (-s.size.x + fmod(i * 0.41, 1.0) * (w + s.size.x)) if first else -s.size.x
+			s.position = Vector2(x0, h * y0 - s.size.y / 2.0)
+			var tw := s.create_tween()
+			tw.tween_property(s, "position:x", w + 10.0, dur * (w + 10.0 - x0) / (w + s.size.x))
+			return tw
+		var loop: Callable
+		loop = func(first: bool):
+			var tw: Tween = run.call(first)
+			tw.finished.connect(func(): loop.call(false))
+		loop.call(true)
+
+
+## A banner or title slams in: from big and transparent to its place, with a thump (and a little dust of embers).
+static func slam_in(c: Control, delay := 0.0, sound := "stamp") -> void:
+	c.pivot_offset = c.size / 2.0
+	c.scale = Vector2(1.6, 1.6)
+	c.modulate.a = 0.0
+	var tw := c.create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func(): c.pivot_offset = c.size / 2.0)
+	tw.tween_property(c, "scale", Vector2(0.96, 0.96), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(c, "modulate:a", 1.0, 0.12)
+	tw.tween_callback(func():
+		if sound != "":
+			sfx(sound, -6.0)
+		buzz(30))
+	tw.tween_property(c, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## An ink-burn wipe: the screen goes to soot from the edges in, `mid` runs while it is black, then it burns away.
+static func ink_burn(tree: SceneTree, mid: Callable, dur := 0.5) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	tree.root.add_child(layer)
+	var r := ColorRect.new()
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_STOP
+	r.color = SOOT
+	var m := ShaderMaterial.new()
+	m.shader = tex_shader("res://shaders/ink_burn.gdshader")
+	m.set_shader_parameter("t", 0.0)
+	r.material = m
+	layer.add_child(r)
+	var tw := layer.create_tween()
+	tw.tween_method(func(v: float): m.set_shader_parameter("t", v), 0.0, 1.0, dur * 0.5)
+	tw.tween_callback(mid)
+	tw.tween_method(func(v: float): m.set_shader_parameter("t", v), 1.0, 0.0, dur * 0.6)
+	tw.tween_callback(layer.queue_free)
+
+
+## The key art (tools/gen_key_art.py: the army on the ridge at night) filling `parent` like CSS cover, pixel-crisp,
+## with the atmosphere on top. The web loader shows the same picture, so the hand-off from it doesn't flash.
+static func key_art_backdrop(parent: Node, dim := 0.0) -> Control:
+	var c := Control.new()
+	c.name = "KeyArt"
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(c)
+	var bg := ColorRect.new()
+	bg.color = Color(0.04, 0.03, 0.03)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(bg)
+	var art := TextureRect.new()
+	art.texture = tex("res://assets/gen/ui/key_art.png")
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(art)
+	if dim > 0.0:
+		var d := ColorRect.new()
+		d.color = Color(0.03, 0.02, 0.02, dim)
+		d.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(d)
+	atmosphere(c, 20)
+	return c

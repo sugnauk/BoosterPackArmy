@@ -4,7 +4,10 @@ extends Node
 ## layout previews ?demo=plan, ?demo=fight, ?demo=home, ?demo=globe, ?demo=cards (plan and fight take &wave=N for a campaign
 ## stage and &boss=N for that stage's boss squadron, &crowd=N for N companies on the board (&mine=S: of stage S's army)
 ## and &nosel=1 for no selection; fight takes &slow=N and &ff=S for captures; globe takes &won=N: the first N stages
-## conquered), ?demo=army3d&stage=N (a stage's whole army as 3D models); &units=sprite|3d picks how battle units are drawn
+## conquered), ?demo=army3d&stage=N (a stage's whole army as 3D models); &units=sprite|3d picks how battle units are drawn;
+## (?demo=town&era=N and ?demo=binder: see scripts/town/town_demo.gd; ?home=old opens the old village hub)
+## plan and fight take &weather=storm|rain|snow|blizzard|fog|sand|ash|leaves and fight &abil=1|<id> (&every=S) and &ult=S
+## (the enemy abilities, see below)
 
 var current: Node
 var portrait_layer: CanvasLayer
@@ -34,7 +37,7 @@ func _build_portrait_guard() -> void:
 	portrait_layer.visible = false
 	add_child(portrait_layer)
 	var bg := ColorRect.new()
-	bg.color = Color(0.06, 0.05, 0.08)
+	bg.color = Color(0.04, 0.03, 0.03)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	portrait_layer.add_child(bg)
 	var v := VBoxContainer.new()
@@ -45,7 +48,7 @@ func _build_portrait_guard() -> void:
 	var phone := Panel.new()
 	phone.custom_minimum_size = Vector2(220, 120)
 	phone.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	phone.add_theme_stylebox_override("panel", UIKit.box(Color(0.15, 0.12, 0.1), UIKit.GOLD, 6, 18, 0))
+	phone.add_theme_stylebox_override("panel", UIKit.box(Color(0.1, 0.09, 0.09), UIKit.EDGE, 6, 18, 0))
 	v.add_child(phone)
 	v.add_child(UIKit.label("Turn your phone sideways", 64, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UIKit.label("Booster Pack Army is played in landscape.", 40, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
@@ -68,52 +71,41 @@ func _build_splash() -> void:
 	splash.layer = 90
 	splash.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(splash)
-	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.04, 0.07, 1.0)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	splash.add_child(bg)
-	splash.add_child(UIKit.backdrop())
+	UIKit.key_art_backdrop(splash)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	splash.add_child(root)
+	# the title where the web loader has it (the upper sky), the actions low over the army
+	var top := VBoxContainer.new()
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.anchor_top = 0.11
+	top.add_theme_constant_override("separation", 4)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top)
+	var title := UIKit.title_label("BOOSTER PACK ARMY", 112, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	top.add_child(title)
+	top.add_child(UIKit.label("Every pack is an army. Build it, lead it, bring it home.", 22, UIKit.BONE, HORIZONTAL_ALIGNMENT_CENTER))
 	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 14)
-	splash.add_child(v)
-	# a line-up from the roster
-	var parade := HBoxContainer.new()
-	parade.alignment = BoxContainer.ALIGNMENT_CENTER
-	parade.add_theme_constant_override("separation", 6)
-	v.add_child(parade)
-	# one of each era: cavalry, elephants, chariots, a T. rex, a cyclops, a mammoth, a titan robot
-	for u in ["macedon_0", "carthage_0", "egypt_0", "cretaceous_0", "olympian_0", "mammoth_0", "machine_0", "martian_1"]:
-		var path := "res://assets/gen/deck/%s.png" % u
-		if not ResourceLoader.exists(path):
-			continue
-		var t: Texture2D = UIKit.tex(path)
-		var a := AtlasTexture.new()
-		a.atlas = t
-		a.region = Rect2(0, 0, t.get_height(), t.get_height())
-		var tr := UIKit.tex_rect(a, 3.0)
-		tr.size_flags_vertical = Control.SIZE_SHRINK_END
-		parade.add_child(tr)
-	var title := UIKit.label("BOOSTER PACK ARMY", 86, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	title.add_theme_font_override("font", UIKit.font("title"))
-	title.add_theme_constant_override("outline_size", 14)
-	title.add_theme_constant_override("shadow_offset_x", 5)
-	title.add_theme_constant_override("shadow_offset_y", 5)
-	v.add_child(title)
-	var rule := UIKit.divider()
-	rule.custom_minimum_size.x = 520
-	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(rule)
-	v.add_child(UIKit.label("Every pack is an army. Build it, lead it, bring it home.", 22, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	v.offset_top = -190
+	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	v.alignment = BoxContainer.ALIGNMENT_END
+	v.add_theme_constant_override("separation", 10)
+	root.add_child(v)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
-	row.add_child(UIKit.style(UIKit.button("Play", _start.bind(false), 28, Vector2(220, 80)), "primary"))
-	row.add_child(UIKit.button("Play fullscreen", _start.bind(true), 24, Vector2(260, 80)))
+	var play := UIKit.style(UIKit.button("PLAY", _start.bind(false), 40, Vector2(280, 84)), "cta")
+	play.name = "Play"
+	row.add_child(play)
+	row.add_child(UIKit.button("Play fullscreen", _start.bind(true), 22, Vector2(240, 68)))
 	v.add_child(row)
-	v.add_child(UIKit.label(UIKit.version(), 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UIKit.label("Tip: on iPhone, tap Share, then Add to Home Screen, to play fullscreen.", 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UIKit.label(UIKit.version() + "   ·   Tip: on iPhone, tap Share, then Add to Home Screen, to play fullscreen.", 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	var pad := Control.new()
+	pad.custom_minimum_size = Vector2(0, 14)
+	v.add_child(pad)
+	UIKit.slam_in(title, 0.35, "")
 
 
 func _start(fullscreen: bool) -> void:
@@ -122,8 +114,10 @@ func _start(fullscreen: bool) -> void:
 	Engine.set_meta("splashed", true)
 	get_tree().paused = false
 	Sound.refresh_music()
-	splash.queue_free()
+	UIKit.sfx("horn", -8.0)
+	var sp := splash
 	splash = null
+	UIKit.ink_burn(get_tree(), func(): sp.queue_free(), 0.7)
 
 
 func show_screen() -> void:
@@ -135,6 +129,13 @@ func show_screen() -> void:
 		var f := Field.new(bpa["run"])
 		f.ended.connect(func(_s): show_screen.call_deferred())
 		current = f
+	elif not _old_home():
+		# [town hub] the Town is the hub (scripts/town/town_view.gd): Play starts a deck run; a raid starts a defence battle
+		var tv := TownView.new()
+		tv.start_run.connect(_start_run)
+		tv.raid_start.connect(_start_town_raid)
+		current = tv
+		# [/town hub]
 	else:
 		# home: the live village with the camp menu as its side panel (the deckbuilder and the expedition both start from its Play tab; the old card-battle mode is retired)
 		var h := Home.new()
@@ -144,6 +145,13 @@ func show_screen() -> void:
 		current = h
 	current.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(current)
+
+
+## [town hub] Debug: the old village hub (Home) until it is retired: ?home=old on the web, or settings.old_home.
+func _old_home() -> bool:
+	if bool(Game.p["settings"].get("old_home", false)):
+		return true
+	return OS.has_feature("web") and str(JavaScriptBridge.eval("location.search", true)).contains("home=old")
 
 
 func _start_run(sd: int) -> void:
@@ -156,6 +164,41 @@ func _start_run(sd: int) -> void:
 	add_child(d)
 
 
+## [town power] Demos: &town=N gives the profile a veteran Town in era N (a barracks, that era's guard and ability;
+## &tabil=<id> equips another, &tabil2=<id> a second).
+func _demo_town(q: String) -> void:
+	var tm := RegEx.create_from_string("town=(\\d+)").search(q)
+	if tm == null:
+		return
+	var era := clampi(int(tm.get_string(1)), 1, TownRules.eras().size() - 1)
+	TownRules.ensure(Game.p, Time.get_unix_time_from_system())
+	var T := TownRules.town(Game.p)
+	T["era"] = era
+	if TownRules.count_type(Game.p, "barracks") == 0:
+		T["buildings"].append({"id": 9990, "type": "barracks", "level": 1, "era": era, "x": 5, "y": 5, "spent": 0, "damaged": false})
+	TownRules.set_guard(Game.p, str(TownRules.era_def(era)["id"]))
+	var ids: Array = [str(TownRules.era_def(era)["ability"]["id"])]
+	var am := RegEx.create_from_string("tabil=([a-z_]+)").search(q)
+	if am:
+		ids = [am.get_string(1)]
+	var am2 := RegEx.create_from_string("tabil2=([a-z_]+)").search(q)
+	if am2:
+		ids.append(am2.get_string(1))
+	TownRules.equip(Game.p, ids)
+
+
+## [town hub] A defence raid on the Town: a short battle on the deck engine (scripts/town/town_raid.gd), then back.
+func _start_town_raid(raid: Dictionary) -> void:
+	if current:
+		current.queue_free()
+	var r := TownRaid.new().setup(raid)
+	r.ended.connect(func(_res): show_screen.call_deferred())
+	r.process_mode = Node.PROCESS_MODE_PAUSABLE
+	current = r
+	add_child(r)
+
+
+## The old village's raid (Home, ?home=old).
 func _start_raid() -> void:
 	if current:
 		current.queue_free()
@@ -173,19 +216,71 @@ func _on_set_out(army_ids: Array, pack_uids: Array, daily: bool = false) -> void
 
 func _demo(q: String) -> void:
 	Game.muted_saves = true
+	if q.contains("hills=1"):
+		Terrain3D.units_follow_ground = true  # preview: the play area's rolling hills, units standing on them
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var bg := ColorRect.new()
-	bg.color = Color(0.1, 0.08, 0.12)
+	bg.color = Color(0.04, 0.03, 0.03)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
-	if q.contains("demo=model3d") or q.contains("demo=army3d"):
+	if q.contains("demo=town") or q.contains("demo=binder"):
+		layer.queue_free()
+		TownDemo.run(self, q)  # [town hub] ?demo=town&era=N, ?demo=binder (scripts/town/town_demo.gd)
+		return
+	if q.contains("demo=model3d") or q.contains("demo=army3d") or q.contains("demo=king3d"):
 		layer.queue_free()
 		_demo_model3d(q)
+		return
+	if q.contains("demo=kingrow"):
+		# one random general (&seed=N) three times, as the creator shows him: at rest, marching, striking (&slow=N)
+		var srm := RegEx.create_from_string("seed=(\\d+)").search(q)
+		var kr := KingLook.random(Data, int(srm.get_string(1)) if srm else 3)
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(row)
+		for c in [Units3D.IDLE, Units3D.WALK, Units3D.ATTACK]:
+			var kv := KingPixelView.new(Vector2i(300, 360), 1.75)
+			kv.yaw = -0.5
+			kv.clip = c
+			row.add_child(KingPixelView.rect(kv, 1.0))
+			kv.show_look(Data, kr)
+		var slr := RegEx.create_from_string("slow=(\\d+)").search(q)
+		if slr:
+			Engine.time_scale = 1.0 / float(slr.get_string(1))
+		print("demo kingrow: %s" % KingLook.full_name(kr))
+		return
+	if q.contains("demo=kingmaker"):
+		# the King creator over a random general (&seed=N)
+		layer.queue_free()
+		var skm := RegEx.create_from_string("seed=(\\d+)").search(q)
+		var kk := KingLook.random(Data, int(skm.get_string(1)) if skm else 3)
+		Game.p["bpa"]["king"] = kk
+		var kc := KingCreator.new()
+		add_child(kc)
 		return
 	if q.contains("demo=plan") or q.contains("demo=fight") or q.contains("demo=home") or q.contains("demo=globe"):
 		# layout previews: the deck planning screen (scouted, a company selected), a battle, or the home menu
 		layer.queue_free()
+		# [abilities/weather demo] &weather=storm|rain|snow|blizzard|fog|sand|ash|leaves|clear forces the battle's weather;
+		# &abil=1 makes every enemy company cast its ability every few seconds (&abil=<id>: all cast that one, &every=S),
+		# &ult=S fires the boss's ultimate S seconds in (with &boss=N or a boss stage)
+		var wxm := RegEx.create_from_string("weather=([a-z]+)").search(q)
+		if wxm:
+			Engine.set_meta("weather", wxm.get_string(1))
+		var abm := RegEx.create_from_string("abil=([a-z_0-9]+)").search(q)
+		var ulm := RegEx.create_from_string("ult=([0-9.]+)").search(q)
+		if abm or ulm:
+			var evm := RegEx.create_from_string("every=([0-9.]+)").search(q)
+			var AD := {"every": float(evm.get_string(1)) if evm else 3.0}
+			if abm and abm.get_string(1) != "1":
+				AD["only"] = abm.get_string(1)
+			if ulm:
+				AD["ult"] = float(ulm.get_string(1))
+			AD["follow"] = not q.contains("follow=0")  # the camera leans in on each cast (&follow=0: it doesn't)
+			Engine.set_meta("abil_demo", AD)
+		# [/abilities/weather demo]
 		if not Game.p["bpa"].has("king") or not Game.p["bpa"]["king"].get("created", false):
 			var k := KingLook.random(Data, 3)
 			k["created"] = true
@@ -194,6 +289,7 @@ func _demo(q: String) -> void:
 			var h := Home.new()
 			add_child(h)
 			return
+		_demo_town(q)  # [town power] &town=N: a veteran Town's guard and ability in the battle
 		var ds := DeckScreen.new(4242)
 		add_child(ds)
 		await get_tree().process_frame
@@ -267,6 +363,7 @@ func _demo(q: String) -> void:
 			ds._open_globe(false)
 		if q.contains("demo=fight"):
 			ds.field.autopilot = true
+			ds.field.auto_abil = not q.contains("abilauto=0")  # [town power] fire the king's abilities by hand
 			ds._start_wave()
 			ds._tally_done()
 			# captures in slow browsers: &slow=N runs the clock N times slower, &ff=S skips S seconds of the battle
@@ -287,6 +384,25 @@ func _demo(q: String) -> void:
 			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 			ds.field.sim.n if ds.field and ds.field.sim else 0, Units3D.enabled()]))
 		add_child(tm)
+		return
+	if q.contains("demo=raid"):
+		# [town power] a defence raid on the Town: ?demo=raid&era=N (default 6; &wait=1 shows the call to arms first)
+		layer.queue_free()
+		if not Game.p["bpa"].has("king") or not Game.p["bpa"]["king"].get("created", false):
+			var kr := KingLook.random(Data, 3)
+			kr["created"] = true
+			Game.p["bpa"]["king"] = kr
+		var erm := RegEx.create_from_string("era=(\\d+)").search(q)
+		var era := int(erm.get_string(1)) if erm else 6
+		_demo_town("town=%d" % era)
+		var RD: Dictionary = TownRules.data()["raids"]
+		var raid := {"at": 1.0, "deadline": 1e12, "era": era, "stage": int(TownRules.era_def(era)["gate"][0]),
+			"troops": int(RD["troops"][0]) + int(RD["troops"][1]) * era}
+		TownRules.town(Game.p)["raid"] = raid
+		var rb := TownRaid.new().setup(raid, 3)
+		if not q.contains("wait=1"):
+			rb.autostart = 0.6
+		add_child(rb)
 		return
 	# the wave-end cinematics: ?demo=clear, clearboss, campaign, death, armylost (&at=T freezes at T s, &slow=N)
 	var cine := RegEx.create_from_string("demo=(clear|clearboss|campaign|death|armylost)(&|$)").search(q)
@@ -316,6 +432,10 @@ func _demo(q: String) -> void:
 			var cv := DeckCardView.new().setup(cards[mini(i, 6)], gk, i < 7)
 			cv.position = Vector2(60 + (i % 4) * 300, 24 + (i / 4) * 350)
 			layer.add_child(cv)
+		return
+	if q.contains("demo=style"):
+		layer.queue_free()
+		add_child(StyleBoard.new())
 		return
 	if q.contains("demo=pack"):
 		# the deck booster opening, with an Epic and a Mythic inside so every celebration shows
@@ -414,6 +534,32 @@ func _demo_cinematic(q: String, which: String) -> void:
 				sim._kill(i, 0, false)
 
 
+## ?demo=king3d: twelve random generals (King3D), four by three, at rest (&clip=walk|attack|mix, &seed=N for another
+## twelve, &n=N for fewer), on stage 1's field seen by the battle camera.
+func _demo_kings(q: String, f: DeckField, c: Vector3) -> void:
+	var sdm := RegEx.create_from_string("seed=(\\d+)").search(q)
+	var s0 := int(sdm.get_string(1)) if sdm else 100
+	var nm := RegEx.create_from_string("[?&]n=(\\d+)").search(q)
+	var n := int(nm.get_string(1)) if nm else 12
+	var cm := RegEx.create_from_string("clip=(\\w+)").search(q)
+	var clip := cm.get_string(1) if cm else "idle"
+	var crowd := ModelCrowd.new()
+	f.world3d.add_child(crowd)
+	var cols := mini(n, 4)
+	for i in n:
+		var k := KingLook.random(Data, s0 + i)
+		var key := King3D.key(Data, k)
+		var x := c.x + (i % cols - (cols - 1) / 2.0) * 1.7
+		var z := c.z - 1.5 + (i / cols) * 2.0
+		var cl := Units3D.IDLE
+		if clip == "walk" or (clip == "mix" and i % 3 == 1):
+			cl = Units3D.WALK
+		elif clip == "attack" or (clip == "mix" and i % 3 == 2):
+			cl = Units3D.ATTACK
+		crowd.add(key, Vector3(x, f.hill_h(x, z), z), 0.3, 1.0, cl, Color.WHITE, i * 0.21)
+		print("demo king3d %d: %s %s | %s" % [i, KingLook.full_name(k), k.get("era", ""), " ".join(King3D.CATS.map(func(ct): return "%s=%s" % [ct, k[ct]]))])
+
+
 ## ?demo=army3d&stage=N (or ?demo=model3d): stage N's whole army as 3D models (data/deck/units3d.json), one column
 ## per unit, boss last: at rest, marching and striking, on that stage's battlefield, seen by the battle camera
 ## (&dist=N and &pitch=DEG change it: planning uses pitch 52; &slow=N runs the clock N times slower, for captures).
@@ -439,6 +585,9 @@ func _demo_model3d(q: String) -> void:
 	var sm := RegEx.create_from_string("slow=(\\d+)").search(q)
 	if sm:
 		Engine.time_scale = 1.0 / float(sm.get_string(1))  # for frame-by-frame captures in slow browsers
+	if q.contains("demo=king3d"):
+		_demo_kings(q, f, c)
+		return
 	var fid := Units3D.faction_for_level(stage)
 	if fid == "":
 		print("demo army3d: stage %d has no 3D models yet" % stage)

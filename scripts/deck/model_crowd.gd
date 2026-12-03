@@ -5,8 +5,12 @@ extends Node3D
 ## swings), drawn with the battle's shader (shaders/unit_vat.gdshader) so they look exactly like the fighting units.
 
 var items: Array = []  # {key, p: Vector3, yaw, s, clip, t, rate, col}
-var _mmi := {}  # key -> MultiMeshInstance3D
+var _mmi := {}  # key -> MultiMeshInstance3D (the full model, casts no shadow)
+var _shadow := {}  # key -> its shadow-only twin: the model's lightest level of detail, same instances
 var shadows := true
+## Stand each unit on the land (its p.y is then a lift above the ground: UnitRender3D.ground_y, the map's hills). Off
+## for crowds in a world of their own (the King creator's preview) or placed with their height already worked out.
+var follow_ground := false
 
 
 ## Add one unit; false when the model is missing (draw its sprite instead).
@@ -18,9 +22,17 @@ func add(key: String, p: Vector3, yaw: float, s: float, clip := Units3D.IDLE, co
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = UnitRender3D._make_mm(M["mesh"])
 		mi.material_override = M["material"]
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (shadows and UIKit.lights_on()) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		_mmi[key] = mi
+		if shadows and UIKit.lights_on():
+			var lods: Array = M.get("lods", [M["mesh"]])
+			var sh := MultiMeshInstance3D.new()
+			sh.multimesh = UnitRender3D._make_mm(lods[lods.size() - 1])
+			sh.material_override = M["material"]
+			sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			add_child(sh)
+			_shadow[key] = sh
 	var t := t0 if t0 >= 0.0 else fposmod(items.size() * 0.37, 2.0)
 	items.append({"key": key, "p": p, "yaw": yaw, "s": s * float(M["k"]), "clip": clip, "t": t, "rate": rate, "col": col})
 	return true
@@ -31,6 +43,9 @@ func clear() -> void:
 	for k in _mmi:
 		(_mmi[k] as Node).queue_free()
 	_mmi.clear()
+	for k in _shadow:
+		(_shadow[k] as Node).queue_free()
+	_shadow.clear()
 
 
 func _process(delta: float) -> void:
@@ -55,6 +70,8 @@ func _process(delta: float) -> void:
 			var s: float = it["s"]
 			var bs := Basis(Vector3.UP, float(it["yaw"])).scaled(Vector3(s, s, s))
 			var p: Vector3 = it["p"]
+			if follow_ground:
+				p.y += UnitRender3D.ground_y(p.x, p.z)
 			var clip: int = it["clip"]
 			var t: float = it["t"]
 			if clip == Units3D.ATTACK:
@@ -67,3 +84,10 @@ func _process(delta: float) -> void:
 				b[o + k] = vals[k]
 		if mi.multimesh.instance_count > 0:
 			mi.multimesh.buffer = b
+		var sh: MultiMeshInstance3D = _shadow.get(key)
+		if sh != null:
+			if sh.multimesh.instance_count != mi.multimesh.instance_count:
+				sh.multimesh.instance_count = mi.multimesh.instance_count
+			sh.multimesh.visible_instance_count = L.size()
+			if sh.multimesh.instance_count > 0:
+				sh.multimesh.buffer = b

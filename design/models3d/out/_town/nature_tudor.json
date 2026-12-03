@@ -1,0 +1,62 @@
+{
+ "hawthorn": {
+  "anchor": [
+   34,
+   22
+  ],
+  "file": "tudor/nature/hawthorn.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   40
+  ]
+ },
+ "hedge": {
+  "anchor": [
+   34,
+   24
+  ],
+  "file": "tudor/nature/hedge.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   42
+  ]
+ },
+ "oak": {
+  "anchor": [
+   34,
+   38
+  ],
+  "file": "tudor/nature/oak.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   56
+  ]
+ },
+ "oaks": {
+  "anchor": [
+   34,
+   32
+  ],
+  "file": "tudor/nature/oaks.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   50
+  ]
+ }
+}

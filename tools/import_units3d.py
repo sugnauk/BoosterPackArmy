@@ -8,15 +8,22 @@ the battle renderer draws hundreds of with one MultiMesh per unit type (scripts/
   vertex (looked up in the glb's own palette image, so later palette growth can't shift it) as an index into a small
   per-model colour table, and the one bone each vertex follows (the kit skins every vertex to exactly one bone);
 - the animation: every bone's skinning matrix (3x4, half floats) at every frame of every clip, sampled at 24 fps
-  exactly as glTF plays it (Idle 48 + Walk 20 frames, looped; Attack 23 frames, 0..22). The game uploads this block
-  as-is as an RGBA16F texture (3 texels per bone, one row per frame) and the vertex shader skins with it.
+  exactly as glTF plays it (Idle 48 + Walk 20 frames, looped; Attack 23 frames, 0..22). The game rebuilds this block
+  as an RGBA16F texture (3 texels per bone, one row per frame) and the vertex shader skins with it;
+- the levels of detail: the same model with about 60% and a quarter of the triangles (LOD_RATIOS), for soldiers
+  further from the camera and for the sun's shadow pass. Each rigid part of one colour (one bone, one palette entry)
+  is decimated on its own with Blender's edge collapse (bpy), so silhouettes, colour patches and the one-bone skinning
+  survive (the middle level keeps every box-sized piece whole); the result is snapped onto the full model's own
+  vertices, so a level is just an index list drawn over the same vertex data and bone texture.
 
+Packed for size, losslessly: positions as per-axis deltas, triangle indices as deltas from the previous index, the
+bone texture as per-channel deltas from the previous frame, the 16-bit streams split into byte planes (U3D3).
 The whole file is zlib-compressed. No glb, palette image or Godot import ships: the .u3d files and the index are all.
 
 Writes:
   assets/gen/units3d/<faction>/<unit>.u3d
   data/deck/units3d.json   {fps, clips, factions: {fid: {level, age, name, units}}, by_level: {N: fid},
-                            units: {"fid/uid": {path, name, type, boss, role, tris, verts, bones, height, radius, depth, bytes}}}
+                            units: {"fid/uid": {path, name, type, boss, role, tris, verts, lods, bones, height, radius, depth, bytes}}}
 
 Usage:
   python3 tools/import_units3d.py            import every faction in design/models3d/out (kit_tests excepted)
@@ -34,6 +41,9 @@ from io import BytesIO
 
 import numpy as np
 from PIL import Image
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "design", "models3d", "out")
@@ -43,7 +53,14 @@ SKIP = {"kit_tests"}
 FPS = 24
 # the clips in file order: name, frames stored, loop. A loop's last glTF key repeats its first, so it isn't stored.
 CLIPS = [("Idle", 48, True), ("Walk", 20, True), ("Attack", 23, False)]
-MAGIC = b"U3D1"
+MAGIC = b"U3D3"  # see write_mesh/encode_anim for the packing (units3d.gd reads it)
+# the levels of detail after the full model: the share of its triangles each keeps
+# (share, piecewise): the middle level (drawn ~30-70 px tall) decimates piece by piece (bigger pieces to 40%) and keeps
+# every box whole, about 60% of the model in all; the
+# lightest (under ~30 px, and the sun's shadow) decimates whole parts, boxes included, for a true quarter
+LOD_RATIOS = ((0.4, True), (0.25, False))
+LOD_KEEP = 12  # piecewise: pieces (connected, one bone and colour) this small (a box) are kept whole
+LOD_KEEP_PART = 16  # whole parts: parts this small are kept whole
 
 
 # ------------------------------------------------------------------ glTF reading
@@ -177,6 +194,145 @@ class Rig:
         return out
 
 
+# ------------------------------------------------------------------ levels of detail
+_bpy = None
+
+
+def _blender():
+    global _bpy
+    if _bpy is None:
+        try:
+            import bpy
+        except ImportError:
+            sys.exit("import_units3d: the levels of detail need Blender's Python module (pip install bpy)")
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        _bpy = bpy
+    return _bpy
+
+
+def _collapse(verts, faces, ratio):
+    """Blender's edge-collapse decimation of one welded part: (verts, triangles)."""
+    bpy = _blender()
+    me = bpy.data.meshes.new("lod")
+    me.from_pydata(verts.tolist(), [], faces.tolist())
+    me.update()
+    ob = bpy.data.objects.new("lod", me)
+    bpy.context.scene.collection.objects.link(ob)
+    md = ob.modifiers.new("d", "DECIMATE")
+    md.ratio = ratio
+    md.use_collapse_triangulate = True
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    m2 = ev.to_mesh()
+    V = np.array([v.co[:] for v in m2.vertices], np.float64).reshape(-1, 3)
+    F = []
+    for poly in m2.polygons:
+        vs = list(poly.vertices)
+        for t in range(1, len(vs) - 1):
+            F.append([vs[0], vs[t], vs[t + 1]])
+    ev.to_mesh_clear()
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(me)
+    return V, np.array(F, np.int64).reshape(-1, 3)
+
+
+def make_lod(qp, qn, ci, bone, tri, ratio, piecewise):
+    """The model at about `ratio` of its triangles, as triangles over the full model's own vertices (so a level of
+    detail costs only its index list): each (bone, colour) part (piecewise: each of its connected pieces bigger than a
+    box) is decimated alone, then every corner of the result
+    snaps to the part's nearest vertex whose normal best matches the new face (positions on the grid of the full
+    model's quantised ones)."""
+    pos = qp.astype(np.float64)
+    nrm = qn.astype(np.float64) / 127.0
+    fkey = bone[tri[:, 0]].astype(np.int64) * 256 + ci[tri[:, 0]]
+    out = []
+    for k in np.unique(fkey):
+        T = tri[fkey == k]
+        if len(T) <= (LOD_KEEP if piecewise else LOD_KEEP_PART):
+            out.append(T)
+            continue
+        if piecewise:
+            # the pieces of the part (a wheel, a strap, a box): small ones are kept whole, the rest decimated
+            u, inv = np.unique(pos[T.reshape(-1)], axis=0, return_inverse=True)
+            F0 = inv.reshape(-1, 3)
+            g = coo_matrix((np.ones(F0.size), (F0.reshape(-1), np.roll(F0, 1, 1).reshape(-1))), shape=(len(u), len(u)))
+            nc, lab = connected_components(g, directed=False)
+            flab = lab[F0[:, 0]]
+            small = np.bincount(flab, minlength=nc)[flab] <= LOD_KEEP
+            out.append(T[small])
+            T = T[~small]
+            if len(T) == 0:
+                continue
+        vid = np.unique(T.reshape(-1))  # the part's vertices (the full model's indices)
+        u, inv = np.unique(pos[T.reshape(-1)], axis=0, return_inverse=True)
+        V, F = _collapse(u, inv.reshape(-1, 3), ratio)
+        if len(F) < 2:
+            out.append(T)
+            continue
+        t = V[F]
+        fn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+        fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12)
+        vp = pos[vid]
+        res = np.empty(F.shape, np.int64)
+        tree = cKDTree(vp)
+        kk = min(8, len(vid))
+        for c in range(3):
+            d, nb_ = tree.query(t[:, c], k=kk)  # the nearest few (a spot holds one vertex per normal)
+            d, nb_ = d.reshape(len(t), kk), nb_.reshape(len(t), kk)
+            near = d <= d[:, :1] + 1e-3
+            score = np.where(near, (fn[:, None, :] * nrm[vid][nb_]).sum(-1), -9.0)
+            res[:, c] = vid[nb_[np.arange(len(t)), np.argmax(score, 1)]]
+        out.append(res)
+    idx = np.concatenate(out)
+    keep = (idx[:, 0] != idx[:, 1]) & (idx[:, 1] != idx[:, 2]) & (idx[:, 0] != idx[:, 2])
+    idx = idx[keep]
+    # snapping can fold two corners onto one spot: drop those slivers too
+    p = pos[idx]
+    area = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
+    return idx[area > 0]
+
+
+def write_mesh(buf, qp, qn, ci, bone, tri):
+    for k in range(3):
+        d = qp[:, k].astype(np.int32)
+        buf.write(np.diff(d, prepend=0).astype(np.int16).view(np.uint16).astype("<u2").tobytes())  # deltas pack better
+    for k in range(3):
+        buf.write(qn[:, k].tobytes())
+    buf.write(ci.astype(np.uint8).tobytes())
+    buf.write(bone.astype(np.uint8).tobytes())
+    buf.write(index_planes(tri))
+
+
+def planes16(a):
+    """16-bit values as two byte planes (all low bytes, then all high bytes): deflate finds far more runs that way."""
+    a = np.asarray(a, np.uint16).reshape(-1)
+    return (a & 0xFF).astype(np.uint8).tobytes() + (a >> 8).astype(np.uint8).tobytes()
+
+
+def index_planes(tri):
+    """Triangle indices as wrapping 16-bit deltas from the previous index, in byte planes (flat-shaded meshes number
+    their corners nearly in order: the deltas are tiny)."""
+    i = np.asarray(tri, np.int64).reshape(-1)
+    return planes16(np.diff(i, prepend=0) & 0xFFFF)
+
+
+def encode_anim(mats):
+    """The bone texture ([frames, bones, 3, 4] half floats): each of its 16-bit channels as a run over the frames,
+    stored as wrapping deltas from the frame before, in byte planes. Lossless: the game rebuilds the exact halves."""
+    nf = mats.shape[0]
+    a = mats.astype("<f2").view(np.uint16).reshape(nf, -1).astype(np.int64)
+    d = a.copy()
+    d[1:] = a[1:] - a[:-1]
+    return planes16(d.T & 0xFFFF)
+
+
+def decode_anim(blob, o, nf, nb):
+    n = nf * nb * 12
+    lo = np.frombuffer(blob, np.uint8, n, o).astype(np.int64)
+    hi = np.frombuffer(blob, np.uint8, n, o + n).astype(np.int64)
+    d = (lo | (hi << 8)).reshape(nb * 12, nf).T
+    return (np.cumsum(d, axis=0) & 0xFFFF).astype(np.uint16).view("<f2").reshape(nf, nb, 3, 4)
+
+
 # ------------------------------------------------------------------ baking
 def bake(path):
     j, b = load_glb(path)
@@ -256,6 +412,7 @@ def bake(path):
         raise ValueError("more than 255 colours")
     if bone.max() > 255:
         raise ValueError("more than 256 bones")
+    bone0 = bone  # per glb vertex (verify compares against it)
     # merge identical vertices
     key = np.concatenate([qp.astype(np.int64), qn.astype(np.int64), ci[:, None].astype(np.int64), bone[:, None]], axis=1)
     uk, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
@@ -272,6 +429,8 @@ def bake(path):
     # drop degenerate triangles
     tri = idx.reshape(-1, 3)
     tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
+    # the levels of detail: index lists over these same vertices
+    lods = [make_lod(qp, qn, ci, bone, tri, r, pw) for r, pw in LOD_RATIOS]
     nb = len(joints)
     nfr = M.shape[0]
     mats = M[:, :, :3, :].astype(np.float16)  # rows of the 3x4: [r0 r1 r2] each (m00 m01 m02 t)
@@ -280,24 +439,22 @@ def bake(path):
     buf.write(struct.pack("<HIBBH", nv, tri.size, nb, len(cols), nfr))
     buf.write(struct.pack("<6f", *lo, *hi))
     buf.write(cols.astype(np.uint8).tobytes())
-    for k in range(3):
-        d = qp[:, k].astype(np.int32)
-        buf.write(np.diff(d, prepend=0).astype(np.int16).view(np.uint16).astype("<u2").tobytes())  # deltas pack better
-    for k in range(3):
-        buf.write(qn[:, k].tobytes())
-    buf.write(ci.astype(np.uint8).tobytes())
-    buf.write(bone.astype(np.uint8).tobytes())
-    buf.write(tri.astype("<u2").tobytes())
-    buf.write(mats.astype("<f2").tobytes())
+    write_mesh(buf, qp, qn, ci, bone, tri)
+    buf.write(encode_anim(mats))
+    # the LOD block: count, then per level its index count (u32) and indices into the vertices above (as above)
+    buf.write(struct.pack("<B", len(lods)))
+    for L in lods:
+        buf.write(struct.pack("<I", L.size))
+        buf.write(index_planes(L))
     raw = buf.getvalue()
     tris = len(tri)
     info = {
-        "verts": int(nv), "tris": int(tris), "bones": int(nb), "frames": int(nfr), "clips": clips,
+        "verts": int(nv), "tris": int(tris), "lods": [int(len(L)) for L in lods], "bones": int(nb), "frames": int(nfr), "clips": clips,
         "height": round(float(p0[:, 1].max()), 3),
         "radius": round(float(np.abs(p0[:, 0]).max()), 3),
         "depth": [round(float(p0[:, 2].min()), 3), round(float(p0[:, 2].max()), 3)],
     }
-    return zlib.compress(raw, 9), info, (pos, bone, M)
+    return zlib.compress(raw, 9), info, (pos, bone0, M)
 
 
 def snake(s):
@@ -404,7 +561,7 @@ def verify(index):
         o += nv * 3 + nv
         bone = np.frombuffer(raw, np.uint8, nv, o)
         o += nv + ni * 2
-        mats = np.frombuffer(raw, "<f2", nf * nb * 12, o).astype(np.float64).reshape(nf, nb, 3, 4)
+        mats = decode_anim(raw, o, nf, nb).astype(np.float64)
         _, _, (p_ref, b_ref, M) = bake(os.path.join(SRC, fid, uid + ".glb"))
         r = index["clip_rows"]["Attack"]["start"] + 10
         got = np.einsum("nij,nj->ni", mats[r][bone][:, :, :3], pos) + mats[r][bone][:, :, 3]

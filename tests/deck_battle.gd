@@ -6,7 +6,9 @@ extends Node
 ##            flanks, scouts, rests before bosses, forages when food runs short, keeps cash for interest;
 ##   greedy:  keeps whatever brings the most troops, over-expands, no scouting, presses on regardless.
 ## Balance is being reworked: the bots must play through; their wave counts are reported, not enforced. Env overrides for tuning: BOT_WAVES, BOT_ONLY (careful|greedy),
-## ET_BASE / ET_LIN / ET_POW / E_STAT (enemy army size and strength).
+## ET_BASE / ET_LIN / ET_POW / E_STAT (enemy army size and strength). King power from the Town: BOT_TOWN=N (a veteran town
+## in era N with a barracks, its era's guard and ability), BOT_ABIL=<id> (equip that ability instead). Late stages:
+## BOT_START=S starts the run at stage S with BOT_PACKS (default S / 2) of that stage's boosters opened first.
 
 var failures := 0
 var FL: Array = []
@@ -34,6 +36,8 @@ func _ready() -> void:
 			ET[pair[1]] = float(OS.get_environment(pair[0]))
 	if OS.get_environment("E_STAT") != "":
 		Data.deck_run["enemy_stat"] = float(OS.get_environment("E_STAT"))
+	if OS.get_environment("NO_ABIL") != "":
+		Engine.set_meta("no_abil", true)  # A/B: the enemy abilities off (BattleSim reads it)
 	FL = Data.deck_run["battle"]["flankers"]
 	var waves := int(OS.get_environment("BOT_WAVES")) if OS.get_environment("BOT_WAVES") != "" else 15
 	var only := OS.get_environment("BOT_ONLY")
@@ -50,18 +54,20 @@ func _ready() -> void:
 		check(c >= 1 and g >= 1, "both bots play through waves on the real battlefield (careful %d, greedy %d)" % [c, g])
 		printerr("  balance (info only): careful %d waves, greedy %d waves" % [c, g])
 	printerr("deck battle: %d failures" % failures)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://deck_battle_profile.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://deck_battle_profile%s.json" % OS.get_environment("BOT_TAG")))
 	get_tree().quit(1 if failures > 0 else 0)
 
 
 func play(strat: String, waves: int) -> int:
-	Game.save_path = "user://deck_battle_profile.json"
+	Game.save_path = "user://deck_battle_profile%s.json" % OS.get_environment("BOT_TAG")  # (BOT_TAG: parallel runs)
 	Game.new_profile()
 	# a fixed king, so the origin (e.g. a premium first booster) doesn't vary between runs
 	var king := KingLook.random(Data, 1)
 	king["origin"] = "coastal"
 	king["created"] = true
 	Game.p["bpa"]["king"] = king
+	if OS.get_environment("BOT_TOWN") != "":
+		_veteran_town(int(OS.get_environment("BOT_TOWN")), OS.get_environment("BOT_ABIL"))
 	if OS.get_environment("BOT_VILLAGE") != "":
 		var lv := int(OS.get_environment("BOT_VILLAGE"))
 		var E := Supply.acct(Data, Game.p["bpa"])
@@ -75,6 +81,18 @@ func play(strat: String, waves: int) -> int:
 	var careful := strat == "careful"
 	var cleared := 0
 	var t0 := Time.get_ticks_msec()
+	var start := int(OS.get_environment("BOT_START")) if OS.get_environment("BOT_START") != "" else 1
+	if start > 1:
+		var r0 := ds.run
+		r0.wave = start
+		r0.at_stage = start - 1
+		for k in range(1, start):
+			r0.conquered[k] = true
+		var np := int(OS.get_environment("BOT_PACKS")) if OS.get_environment("BOT_PACKS") != "" else start / 2
+		for k in np:
+			r0.pending.append({"kind": "free", "tier": r0.tier_for_wave(start)})
+		r0.gold += start * 6
+	var btime := 0.0
 	for w in waves:
 		var r := ds.run
 		ds._close_overlay()
@@ -137,20 +155,38 @@ func play(strat: String, waves: int) -> int:
 			guard += 1
 			await get_tree().process_frame
 		var rep: Dictionary = r.history[-1] if not r.history.is_empty() else {}
-		printerr("  [%s] wave %d vs %s (%s%s): enemy %d, lost %d, army %d (%d stacks), flank %d/%d, %s" % [strat,
+		btime += float(ds.field.last_out.get("time", 0.0))
+		printerr("  [%s] %3.0fs (contact %.0fs)  wave %d vs %s (%s%s): enemy %d, lost %d, army %d (%d stacks), flank %d/%d, %s" % [strat, float(ds.field.last_out.get("time", 0.0)), float(ds.field.last_out.get("first_kill", -1.0)),
 			rep.get("wave", 0), rep.get("army", "?"), r.wave_def(int(rep.get("wave", 1)))["rarity"], ", BOSS" if str(rep.get("boss", "")) != "" else "",
 			int(r.wave_def(int(rep.get("wave", 1)))["troops"]), int(rep.get("lost", 0)), r.troops_total(), r.stacks.size(), int(ds.field.last_out.get("flank_hits", 0)), int(ds.field.last_out.get("flanked", 0)),
-			"KING FELL" if rep.get("king_dead", false) else ("ARMY LOST" if rep.get("army_lost", false) else "won")])
+			"KING FELL" if rep.get("king_dead", false) else ("ARMY LOST" if rep.get("army_lost", false) else "won")]
+			+ ("  (guard %d/%d, %d dmg, %d kills; casts %s)" % [int(ds.field.last_out["guard"][0]), int(ds.field.last_out["guard"][1]), int(ds.field.last_out["guard_dmg"]), int(ds.field.last_out["guard_kills"]), str(ds.field.last_out["abil_casts"])] if ds.field.guard_si >= 0 or not ds.field.abil.is_empty() else ""))
 		if r.state == "over":
 			break
 		cleared += 1
 		ds._close_overlay()
 		ds._after_report()
 		await frames(2)
-	printerr("  [%s] %d waves in %.1fs" % [strat, cleared, (Time.get_ticks_msec() - t0) / 1000.0])
+	printerr("  [%s] %d waves in %.1fs (battle time %.0fs)" % [strat, cleared, (Time.get_ticks_msec() - t0) / 1000.0, btime])
 	ds.queue_free()
 	await frames(2)
 	return cleared
+
+
+## A veteran Town in era `era`: a barracks, that era's guard and ability (or `abil`), the king's step for the era.
+func _veteran_town(era: int, abil: String) -> void:
+	TownRules.ensure(Game.p, Time.get_unix_time_from_system())
+	var T := TownRules.town(Game.p)
+	T["era"] = era
+	TownRules.place(Game.p, "barracks", 2, 2)
+	if TownRules.count_type(Game.p, "barracks") == 0:
+		T["buildings"].append({"id": 999, "type": "barracks", "level": 1, "era": era, "x": 4, "y": 4, "spent": 0, "damaged": false})
+	TownRules.set_guard(Game.p, str(TownRules.era_def(era)["id"]))
+	var id := abil if abil != "" else str(TownRules.era_def(era)["ability"]["id"])
+	TownRules.equip(Game.p, [id])
+	var P := TownRules.power(Game.p)
+	printerr("  town: era %d, guard %s, abilities %s, king +%d%% hp +%d%% dmg" % [era, str(P["guard"].get("name", "-")),
+		str(P["equipped"].map(func(a): return a["name"])), int(P["king"]["hp"] * 100), int(P["king"]["dmg"] * 100)])
 
 
 func _value(c: Dictionary, careful: bool) -> float:

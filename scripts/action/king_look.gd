@@ -1,10 +1,15 @@
 class_name KingLook
 extends RefCounted
-## The king's look: a layered pixel paper doll (assets/gen/king, made by tools/gen_king_parts.py) tinted and stacked into one
-## 10-frame strip at runtime. The strip is cached under a "king://" key that UIKit.tex() resolves, so the battle renderer,
-## the village and the creator all use the same sprite.
+## The king's look. `k` holds his choices: the 3D kit's categories (King3D: build, outfit, face, hair, beard, moustache,
+## headgear, weapon, shield and the extras), colours, arms, name, origin and voice. Where 3D is off (?units=sprite,
+## ?lowfx) he is a layered pixel paper doll (assets/gen/king, made by tools/gen_king_parts.py): each 3D choice maps to
+## its nearest pixel part, tinted and stacked into one 10-frame strip at runtime, cached under a "king://" key that
+## UIKit.tex() resolves.
 
 const CATS := ["build", "cape", "armour", "face", "hair", "beard", "head", "weapon", "shield"]
+## Names a random general with a beard doesn't take.
+const FEMININE := ["Berenike", "Dagny", "Freya", "Hild", "Isolde", "Livia", "Nerys", "Petra", "Rowena", "Tamsin", "Vesna",
+	"Xenia", "Zenobia"]
 static var _man: Dictionary = {}
 static var _imgs := {}
 
@@ -46,6 +51,20 @@ static func random(db: DataDB, seed_: int) -> Dictionary:
 	k["voice"] = rng.randi() % K["voices"].size()
 	k["pitch"] = snappedf(rng.randf_range(0.85, 1.15), 0.05)
 	k["blood"] = 2  # gold: your army's blood (King creator, Colours)
+	if King3D.available():
+		var L := King3D.random_look(rng)
+		for key_ in L:
+			k[key_] = L[key_]
+		k["v3d"] = 1
+		if (k["beard"] != "none" or k["moustache"] != "none") and FEMININE.has(k["name"]):
+			# a bearded general takes a name that suits a beard
+			var NM: Array = (K["names"] as Array).filter(func(n): return not FEMININE.has(n))
+			if not NM.is_empty():
+				k["name"] = NM[rng.randi() % NM.size()]
+		if k["secondary"] == k["primary"]:
+			k["secondary"] = (int(k["primary"]) + 3 + rng.randi() % 6) % K["colors"].size()
+		if k["arms"]["field2"] == k["arms"]["field"]:
+			k["arms"]["field2"] = (int(k["arms"]["field"]) + 4) % K["colors"].size()
 	return k
 
 
@@ -54,6 +73,7 @@ static func ensure(db: DataDB, b: Dictionary) -> Dictionary:
 	if not b.has("king") or not (b["king"] is Dictionary):
 		b["king"] = random(db, int(Time.get_unix_time_from_system()) % 100000)
 	var k: Dictionary = b["king"]
+	King3D.migrate(k)  # a king from before the 3D kit: his pixel choices map to 3D ones
 	var base := random(db, 1)
 	for key in base:
 		if not k.has(key):
@@ -114,7 +134,7 @@ static func _img(file: String) -> Image:
 
 static func key(k: Dictionary) -> String:
 	var parts: Array = []
-	for c in CATS:
+	for c in CATS + ["moustache"]:
 		parts.append(str(k.get(c, "")))
 	for t in ["skin", "hair_col", "primary", "secondary", "metal"]:
 		parts.append(str(k.get(t, "")))
@@ -145,6 +165,10 @@ static func compose(db: DataDB, k: Dictionary) -> Image:
 	for c in CATS:
 		var opts: Dictionary = man["parts"][c]
 		var opt := str(k.get(c, ""))
+		if not opts.has(opt):
+			opt = King3D.px(c, opt)
+		if c == "beard" and opt == "none" and str(k.get("moustache", "none")) != "none":
+			opt = "moustache"
 		if not opts.has(opt):
 			opt = opts.keys()[0]
 		layers.append_array(opts[opt])

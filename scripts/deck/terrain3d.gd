@@ -1,0 +1,519 @@
+class_name Terrain3D
+extends RefCounted
+## The battlefield's low-poly ground: a faceted triangle mesh (flat normals; its vertex colours shade the painted pixel
+## terrain the ground shader lays on it: rock on steep faces, snow on the heights, a little variety per facet), almost flat on the valley floor where the armies fight (a few centimetres of relief, so the
+## facets catch the light without units sinking in) and rising into real hills and ridges beyond it. The grid is fine
+## (1 world unit = one 16 px map tile) over the map and coarsens out to the horizon.
+## height_at() interpolates the mesh's own triangles, so everything placed on the ground sits exactly on it.
+## The biome is picked per campaign stage (the army's homeland: deserts for Egypt and Babylon, jungle for the Aztecs and
+## Vietnam, the mud of the Western Front, alien worlds in the far future); see BIOMES and biome_for().
+
+const EXT := 70.0      # the land runs this far past the map, into the hills
+const HILL := 3.4      # the hills' height just past the valley floor
+const RAMP := 7.0      # how far the floor takes to rise into them
+const FLOOR_BUMP := 0.035  # relief on the valley floor (world units)
+
+## Biomes. g = ground colours [grass, alt, trampled path, camp]; hill, rock and peak colours (peak "" = no snow line);
+## grass (the tint of grass tufts and reeds), stone (rocks); trees / bush: prop kinds with weights; flora: flowers;
+## reeds; tree_k: how wooded the hills are; cliffs: outcrop kinds; decal: extra ground marks.
+const BIOMES := {
+	"meadow": {"g": ["6b9a45", "5f8d3e", "8d7b52", "77a04b"], "hill": "5a8a3c", "rock": "8f8c82", "peak": "",
+		"grass": "86b852", "stone": "a39f94", "trees": {"oak_a": 3, "oak_b": 3, "birch_a": 1, "birch_b": 1, "pine_a": 1},
+		"bush": {"bush": 3, "bush_flower": 2}, "flora": ["flowers_a", "flowers_b"], "tree_k": 1.0, "cliffs": ["cliff_a", "rock_l"]},
+	"forest": {"g": ["4f7f3a", "466f33", "7a6646", "5f8a40"], "hill": "3e6a30", "rock": "7e7c74", "peak": "",
+		"grass": "6aa046", "stone": "8e8b82", "trees": {"oak_a": 3, "oak_b": 2, "pine_a": 2, "pine_b": 2, "oak_autumn": 1},
+		"bush": {"bush": 3, "fern": 2}, "flora": ["flowers_b"], "tree_k": 1.5, "cliffs": ["cliff_a", "boulder"]},
+	"pine": {"g": ["5c7f48", "52744a", "7d6c52", "67884d"], "hill": "4d6a44", "rock": "868a8c", "peak": "e9eef2",
+		"grass": "7aa055", "stone": "959a9c", "trees": {"pine_a": 4, "pine_b": 4, "birch_a": 1, "pine_snow_a": 1},
+		"bush": {"bush": 2, "fern": 1}, "flora": ["flowers_b"], "tree_k": 1.4, "cliffs": ["cliff_a", "cliff_b"]},
+	"frost": {"g": ["e6edf2", "d3dee7", "a8a69d", "dbe5ec"], "hill": "e4ebf1", "rock": "8a95a6", "peak": "f6f9fb",
+		"grass": "b8c8a0", "stone": "a7b2c2", "trees": {"pine_snow_a": 4, "pine_snow_b": 4, "dead_snow": 2},
+		"bush": {"bush_snow": 3}, "flora": [], "tree_k": 1.1, "cliffs": ["cliff_b", "boulder_snow"], "snowfall": true},
+	"steppe": {"g": ["a9a15a", "9b9451", "8e7a54", "a3a05c"], "hill": "958f52", "rock": "9c9078", "peak": "",
+		"grass": "c9bb64", "stone": "b0a488", "trees": {"oak_autumn": 1, "dead_b": 1, "birch_a": 1},
+		"bush": {"bush_dry": 3, "bush": 1}, "flora": ["flowers_a"], "tree_k": 0.35, "cliffs": ["rock_l", "boulder"]},
+	"savanna": {"g": ["b9a659", "aa984e", "9b7f52", "b2a05a"], "hill": "a28f4c", "rock": "a08668", "peak": "",
+		"grass": "d2bf5e", "stone": "b49a7c", "trees": {"acacia": 4, "dead_b": 1}, "bush": {"bush_dry": 3, "bush": 1},
+		"flora": [], "tree_k": 0.45, "cliffs": ["rock_l", "boulder"]},
+	"desert": {"g": ["d8c08a", "cdb37b", "b99b69", "d2ba84"], "hill": "caa870", "rock": "b89268", "peak": "",
+		"grass": "b9b064", "stone": "c9a77c", "trees": {"palm_a": 3, "palm_b": 3, "dead_b": 1}, "bush": {"bush_dry": 3},
+		"flora": [], "tree_k": 0.4, "cliffs": ["cliff_a", "rock_flat"]},
+	"badlands": {"g": ["a8653d", "95563a", "8a6b4b", "a06a46"], "hill": "9c5838", "rock": "a35c3c", "peak": "",
+		"grass": "a89a58", "stone": "b8704c", "trees": {"dead_a": 2, "dead_b": 2, "cactus_a": 2, "cactus_b": 1},
+		"bush": {"bush_dry": 3}, "flora": [], "tree_k": 0.35, "cliffs": ["spire", "cliff_b"]},
+	"coast": {"g": ["7fa65e", "d9c68f", "bba374", "86aa64"], "hill": "6f9a54", "rock": "8f9294", "peak": "",
+		"grass": "86b062", "stone": "a4a6a2", "trees": {"palm_a": 2, "palm_b": 2, "willow": 1, "cypress": 1},
+		"bush": {"bush": 2, "fern": 1}, "flora": ["flowers_a"], "reeds": true, "tree_k": 0.8, "cliffs": ["cliff_a", "rock_l"],
+		"decal": "puddle"},
+	"marsh": {"g": ["5f8a52", "567d4c", "7a6a4c", "679256"], "hill": "557f48", "rock": "7f8784", "peak": "",
+		"grass": "7aa65a", "stone": "8e9692", "trees": {"willow": 3, "oak_a": 1, "dead_a": 1}, "bush": {"bush": 2, "fern": 2},
+		"flora": ["flowers_b"], "reeds": true, "tree_k": 1.0, "cliffs": ["rock_l"], "decal": "puddle"},
+	"jungle": {"g": ["4f8a3a", "437a32", "7a6040", "568f3f"], "hill": "3c7330", "rock": "6f7a66", "peak": "",
+		"grass": "62a844", "stone": "7c8a70", "trees": {"jungle_a": 4, "jungle_b": 3, "palm_a": 1}, "bush": {"fern": 3, "bush_flower": 1},
+		"flora": ["flowers_a", "flowers_b"], "reeds": true, "tree_k": 1.9, "cliffs": ["cliff_a", "boulder"], "decal": "puddle"},
+	"mud": {"g": ["6b6a46", "6a5a42", "5a4a34", "6f6c48"], "hill": "5f6a45", "rock": "77736a", "peak": "",
+		"grass": "8a8c52", "stone": "8a8478", "trees": {"burnt_tree": 3, "dead_a": 2, "stump": 3}, "bush": {"bush_dry": 2},
+		"flora": [], "tree_k": 0.5, "cliffs": ["rock_l"], "decal": "mud"},
+	"wasteland": {"g": ["6e6a63", "625e58", "4f4a44", "6a665f"], "hill": "5d5953", "rock": "6f6a66", "peak": "",
+		"grass": "7d7a5a", "stone": "807a74", "trees": {"burnt_tree": 2, "crystal_tree": 1, "stump": 1}, "bush": {"bush_dry": 1},
+		"flora": [], "tree_k": 0.4, "cliffs": ["cliff_b", "spire"], "decal": "scorch"},
+	"alien": {"g": ["456b74", "3e5f6a", "5a4a6e", "4b7279"], "hill": "3f5b6e", "rock": "6a5a86", "peak": "",
+		"grass": "56b6a0", "stone": "7a6a9a", "trees": {"alien_tree": 3, "crystal_tree": 2, "crystal": 2}, "bush": {"fern": 1},
+		"flora": [], "tree_k": 0.9, "cliffs": ["spire", "cliff_b"]},
+	"mars": {"g": ["b0663b", "a35c36", "8a5034", "aa6440"], "hill": "9e5532", "rock": "a8603c", "peak": "",
+		"grass": "b08a5a", "stone": "b8704a", "trees": {"crystal": 1, "crystal_tree": 1}, "bush": {},
+		"flora": [], "tree_k": 0.25, "cliffs": ["spire", "cliff_b"]},
+}
+
+## The campaign's stages by biome (the rest follow their map region: REGION_BIOME).
+const STAGE_BIOME := {
+	3: "coast", 4: "steppe", 5: "coast", 6: "desert", 7: "steppe", 8: "desert", 9: "savanna", 11: "desert",
+	12: "desert", 15: "steppe", 16: "jungle", 17: "desert", 18: "desert", 19: "forest", 22: "desert", 23: "desert",
+	24: "desert", 25: "steppe", 26: "desert", 27: "forest", 28: "pine", 29: "forest", 30: "forest", 34: "frost",
+	35: "pine", 36: "pine", 38: "forest", 39: "desert", 40: "desert", 41: "desert", 42: "forest", 43: "steppe",
+	44: "steppe", 46: "forest", 47: "steppe", 49: "jungle", 50: "jungle", 51: "desert", 52: "coast", 54: "pine",
+	56: "coast", 57: "coast", 59: "forest", 61: "frost", 62: "coast", 63: "coast", 66: "savanna", 67: "forest",
+	68: "forest", 69: "mud", 70: "mud", 71: "steppe", 72: "forest", 73: "mud", 76: "frost", 77: "frost", 78: "coast",
+	80: "steppe", 81: "frost", 82: "pine", 83: "frost", 84: "jungle", 85: "jungle", 86: "jungle", 87: "jungle",
+	88: "jungle", 89: "desert", 90: "desert", 91: "wasteland", 92: "wasteland", 93: "alien", 94: "mars", 95: "mars",
+	96: "wasteland", 97: "alien", 98: "alien", 99: "alien", 100: "wasteland",
+}
+const REGION_BIOME := {"greenmarch": "meadow", "frostreach": "frost", "stormsteppe": "steppe", "kiln": "badlands",
+	"drowned": "marsh"}
+
+
+## The painted ground's swatch rows (RegionGen.TERRAINS) for a biome: [grass, alt, trampled path, camp]. The map's
+## region keeps its own look where the biome doesn't call for another ground (sand, snow, red earth...).
+const BIOME_SWATCH := {
+	"frost": ["frost", "frost_rock", "path", "frost"], "steppe": ["steppe", "steppe_dirt", "path", "home"],
+	"savanna": ["steppe", "steppe_dirt", "path", "steppe"], "desert": ["sand", "steppe_dirt", "path", "sand"],
+	"badlands": ["kiln", "kiln_dark", "sand", "kiln"], "mars": ["kiln", "kiln_dark", "kiln_dark", "kiln"],
+	"coast": ["sand", "marsh", "path", "home"], "mud": ["steppe_dirt", "kiln_dark", "path", "steppe_dirt"],
+	"wasteland": ["crown_bone", "frost_rock", "path", "crown_bone"], "alien": ["crown", "crown_bone", "path", "crown"],
+	"jungle": ["marsh", "home", "path", "home"], "forest": ["marsh", "home", "path", "home"],
+	"pine": ["marsh", "frost_rock", "path", "home"],
+}
+
+
+static func swatches(biome_: String, region_ground: Array) -> Array:
+	if BIOME_SWATCH.has(biome_):
+		return BIOME_SWATCH[biome_]
+	return [region_ground[0], region_ground[1], region_ground[2], "home"]
+
+
+static func biome_for(stage: int, region: String) -> String:
+	if STAGE_BIOME.has(stage):
+		return STAGE_BIOME[stage]
+	if stage > 100:
+		return ["meadow", "forest", "desert", "frost", "jungle", "steppe", "mud", "alien"][stage % 8]
+	return REGION_BIOME.get(region, "meadow")
+
+
+## The dressing era by campaign stage: ancient blades and shields, then cannon, then the world wars, then the future.
+static func era_for(stage: int) -> String:
+	if stage >= 91 and stage <= 100:
+		return "future"
+	if stage >= 69 and stage <= 90:
+		return "modern"
+	if stage >= 51 and stage <= 68:
+		return "gunpowder"
+	return "ancient"
+
+
+static var _bf: Dictionary = {}
+
+
+## The stage's battlefield scenario: {scenario, title, rise, fort, biome?} (endless stages rotate through the list).
+static func battlefield(stage: int) -> Dictionary:
+	if _bf.is_empty():
+		var f := FileAccess.open("res://data/deck/battlefields.json", FileAccess.READ)
+		if f:
+			var d: Variant = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				_bf = d
+	var st: Dictionary = _bf.get("stages", {})
+	if st.has(str(stage)):
+		return st[str(stage)]
+	var rot: Array = _bf.get("endless", [])
+	if stage > 100 and not rot.is_empty():
+		var sc: String = rot[stage % rot.size()]
+		var S: Dictionary = _bf["scenarios"][sc]
+		return {"scenario": sc, "title": "", "rise": float(S["rise"]), "fort": ""}
+	return {"scenario": "open_plain", "title": "", "rise": 0.0, "fort": ""}
+
+
+static func col(B: Dictionary, key: String) -> Color:
+	return Color.html(str(B[key]))
+
+
+
+## The battlefield's current ground (the last one built), for ground_y().
+static var active: Terrain3D
+## The play area's own gentle hills: everything standing on the ground follows it (units, their rings and shadows,
+## effects add ground_y()). False keeps the valley floor level.
+static var units_follow_ground := true
+const PLAY_HILL := 0.6   # the play area's rolling hills (off the board and the main lane)
+const WATER_Y := -0.22   # the river's and ponds' surface
+
+var era := "ancient"     # set before build(): craters for the modern eras
+var river := {}          # {"z0": centre line z at x = 0, "amp", "freq", "w"} or empty
+var ponds: Array = []    # [Vector3(x, z, radius)]
+var craters: Array = []  # [Vector3(x, z, radius)]
+var lane := Vector2.ZERO # the main battle lane (x from, x to): kept level
+# the battlefield's scenario (data/deck/battlefields.json; set before build()): how the ground stages the fight
+var scenario := "open_plain"
+var rise := 0.0           # the enemy's ground above yours (world units)
+var ez := Vector2(2.5, 10.0)  # the enemy formation's z range (rear, front edge)
+var sea := false          # a beach: the sea along your rear and the left flank
+var xs := PackedFloat32Array()
+var zs := PackedFloat32Array()
+var hs := PackedFloat32Array()  # heights at the grid points, row-major (z rows of x)
+var play := Rect2()
+var flat := Rect2()  # kept dead level (the placement board: its tiles sit flush)
+var size := Vector2.ZERO
+var biome := "meadow"
+var noise := FastNoiseLite.new()
+var ridge := FastNoiseLite.new()
+var seed_ := 1
+
+
+## The ground's height at (x, z) for anything placed in the world: units, rings, shadows, effects (world units, the
+## current battlefield's; 0 before one is built). Cheap enough to call per instance per frame.
+static func ground_y(x: float, z: float) -> float:
+	return active.height_at(x, z) if active else 0.0
+
+
+func river_z(x: float) -> float:
+	return float(river["z0"]) + sin(x * float(river["freq"]) + 0.7) * float(river["amp"]) + sin(x * 0.31) * 0.6
+
+
+## The analytic height (before the mesh is sampled from it): a level valley floor (gentle rolling hills on it once units
+## follow the ground, never under the board or in the main lane), rising past the play area into hills (terraced
+## plateaus, dunes or drifts by biome) and ridged mountains on the far edges; a river valley behind the enemy, ponds and
+## craters cut into the land.
+func shape(x: float, z: float) -> float:
+	var dx := maxf(play.position.x - x, x - play.end.x)
+	var dz := maxf(play.position.y - z, z - play.end.y)
+	var out_d := Vector2(maxf(dx, 0.0), maxf(dz, 0.0)).length()
+	var k := smoothstep(0.0, RAMP, out_d)
+	var wave := 0.65 + 0.35 * sin(x * 0.37 + 1.3) * cos(z * 0.29 - 0.7) + 0.15 * sin(x * 1.1 + z * 0.8)
+	var far_k := smoothstep(RAMP * 0.6, RAMP * 5.0, out_d)
+	var r := 1.0 - absf(ridge.get_noise_2d(x, z))  # ridged noise: crests and valleys
+	var hill := k * HILL * wave
+	match biome:
+		"desert", "savanna":
+			# dunes: long crests across the wind
+			hill += k * 0.7 * absf(sin(x * 0.42 + z * 0.18 + noise.get_noise_2d(x, z) * 2.0))
+		"frost", "pine":
+			hill += k * 0.5 * maxf(0.0, noise.get_noise_2d(x * 0.8 + 40.0, z * 0.8))  # drifts
+	if biome in ["steppe", "savanna", "desert", "badlands", "mars", "wasteland"]:
+		# terraced plateaus: flat steps and short steep risers (the risers show bare rock)
+		var st := 0.75
+		var q := hill / st
+		var f := q - floorf(q)
+		hill = (floorf(q) + smoothstep(0.62, 0.92, f)) * st
+	if scenario == "ridge" and dz > 0.0 and z < play.position.y:
+		hill *= 0.35  # past the crest the land falls away: the enemy stands against the sky
+	var h := hill + far_k * (r * r * 7.0 + 1.0)
+	if dx > 0.0:
+		# a pass: sheer rock walls right off both flanks; a valley: steep wooded sides
+		if scenario == "mountain_pass":
+			h += smoothstep(0.0, 2.4, dx) * (6.0 + 2.5 * absf(ridge.get_noise_2d(x * 3.0, z * 3.0)))
+		elif scenario == "valley":
+			h += smoothstep(0.0, 5.0, dx) * 3.2
+	var bump := lerpf(FLOOR_BUMP, 0.45, k)
+	var pt := Vector2(x, z)
+	if flat.has_point(pt):
+		bump = 0.0
+	h += noise.get_noise_2d(x * 3.0, z * 3.0) * bump
+	# the play area's own rolling hills (only once units follow the ground), level under the board and in the lane
+	if units_follow_ground and k < 1.0:
+		var fd := maxf(maxf(flat.position.x - x, x - flat.end.x), maxf(flat.position.y - z, z - flat.end.y))
+		var lane_d := maxf(lane.x - x, x - lane.y)
+		var m := smoothstep(0.0, 4.0, fd) * smoothstep(0.0, 4.0, lane_d)
+		h += (1.0 - k) * m * PLAY_HILL * (0.5 + 0.5 * noise.get_noise_2d(x * 0.35 + 11.0, z * 0.35 - 7.0))
+	h += scenario_h(x, z)
+	# the river: its valley cuts through the hills behind the enemy, its bed sits under the water
+	if not river.is_empty():
+		var dzr := absf(z - river_z(x))
+		var w: float = river["w"]
+		var valley := 1.0 - smoothstep(w, w + float(river.get("bank", 5.0)), dzr)
+		h = lerpf(h, minf(h, 0.15 + absf(noise.get_noise_2d(x, z)) * 0.3), valley)
+		var bed := -0.55
+		if river.get("ford", false) and x > play.position.x and x < play.end.x:
+			bed = -0.42  # the ford: knee-deep, your army wades it
+		h = lerpf(h, bed, 1.0 - smoothstep(w * 0.35, w, dzr))
+	for p in ponds:
+		var d: float = Vector2(p.x, p.y).distance_to(pt)
+		h = lerpf(h, minf(h, 0.1), 1.0 - smoothstep(p.z, p.z + 3.0, d))
+		h = lerpf(h, -0.5, 1.0 - smoothstep(p.z * 0.5, p.z, d))
+	for c in craters:
+		var d: float = Vector2(c.x, c.y).distance_to(pt) / c.z
+		if d < 1.6:
+			h += -0.55 * (1.0 - smoothstep(0.0, 1.0, d)) + 0.18 * maxf(0.0, 1.0 - absf(d - 1.05) / 0.55)
+	if sea:
+		# the beach: the land runs down under the sea behind your camp and off the left flank
+		var s_k := maxf(smoothstep(play.end.y + 3.8, play.end.y + 6.0, z), smoothstep(play.position.x + 3.0, play.position.x - 3.0, x))
+		h = lerpf(h, minf(h, -1.1), s_k)
+	return h
+
+
+## The scenario's own lift of the ground (world units) along the field: the enemy's rise and the slope down from it to
+## your side. Level from the board's front edge on (the board never tilts), no steeper than a soldier can walk in the
+## lanes (a plateau's steep sides keep a ramp in the middle).
+func scenario_h(x: float, z: float) -> float:
+	if rise <= 0.0:
+		return 0.0
+	var front := flat.position.y - 0.6  # the slope ends before the board
+	match scenario:
+		"high_ground", "ridge":
+			var p := rise * (1.0 - smoothstep(ez.y + 0.6, front, z))
+			if scenario == "ridge" and z < ez.x - 0.5:
+				p *= lerpf(0.45, 1.0, smoothstep(ez.x - 9.0, ez.x - 0.5, z))  # the far side of the crest
+			return p
+		"plateau":
+			var lane_c := (lane.x + lane.y) * 0.5
+			var ramp := 1.0 - smoothstep(2.0, 5.0, absf(x - lane_c))
+			var w := lerpf(rise * 1.6, minf(front - ez.y - 2.0, rise * 4.0), ramp)
+			var z0 := ez.y + 1.2
+			# the mesa's top a little uneven, its faces steep (a long ramp up the middle)
+			return rise * (1.0 - smoothstep(z0, z0 + w, z)) + (0.12 * noise.get_noise_2d(x * 0.7, z * 0.7) if z < z0 else 0.0)
+		"fortress":
+			return rise * (1.0 - smoothstep(ez.y + 0.3, minf(front, ez.y + 7.0), z))
+		"beach_landing":
+			return rise * (1.0 - smoothstep(ez.y + 0.8, minf(front, ez.y + 6.0), z)) * (0.85 + 0.15 * noise.get_noise_2d(x * 0.5, 3.0))
+		"mountain_pass":
+			return rise * (1.0 - smoothstep(ez.y, front, z))
+		"river_crossing", "ruined_city":
+			var mid := (ez.y + front) * 0.5
+			return rise * (1.0 - smoothstep(ez.y + 0.3, mid - 3.5, z))
+	return 0.0
+
+
+## Pick the seeded features for this map: a river valley behind the enemy (watered biomes), ponds on the flanks,
+## shell craters past the field in the modern eras.
+func _features(rng: RandomNumberGenerator) -> void:
+	river = {}
+	ponds = []
+	craters = []
+	lane = Vector2(play.get_center().x - play.size.x * 0.18, play.get_center().x + play.size.x * 0.18)
+	var wet: bool = biome in ["meadow", "forest", "pine", "marsh", "jungle", "coast", "steppe", "savanna", "frost"]
+	sea = scenario == "beach_landing"
+	if scenario == "river_crossing":
+		# the ford across no-man's land, between the enemy's line and your board
+		var front := flat.position.y - 0.6
+		river = {"z0": (ez.y + front) * 0.5 + 0.4, "amp": rng.randf_range(0.3, 0.6), "freq": rng.randf_range(0.08, 0.12),
+			"w": 1.7, "bank": 2.2, "ford": true}
+	elif sea:
+		pass
+	elif (wet and rise < 1.5) or (rng.randf() < 0.25 and rise < 1.5 and biome not in ["desert", "mars", "alien", "wasteland", "badlands"]):
+		river = {"z0": play.position.y - rng.randf_range(7.0, 10.0), "amp": rng.randf_range(1.2, 2.4),
+			"freq": rng.randf_range(0.08, 0.14), "w": rng.randf_range(1.4, 2.0)}
+	var n_ponds := 0 if sea else int({"marsh": 4, "jungle": 3, "coast": 2, "meadow": 2, "forest": 2}.get(biome, 0))
+	for i in n_ponds:
+		var x := (play.position.x - rng.randf_range(4.0, 9.0)) if i % 2 == 0 else (play.end.x + rng.randf_range(4.0, 9.0))
+		ponds.append(Vector3(x, rng.randf_range(play.position.y + 4.0, play.end.y - 2.0), rng.randf_range(1.4, 2.4)))
+	if era in ["modern", "gunpowder"] or biome in ["mud", "wasteland"]:
+		for i in rng.randi_range(5, 9):
+			var x := play.position.x - rng.randf_range(3.0, 12.0) if rng.randf() < 0.5 else play.end.x + rng.randf_range(3.0, 12.0)
+			craters.append(Vector3(x, rng.randf_range(play.position.y - 6.0, play.end.y + 4.0), rng.randf_range(1.0, 1.8)))
+
+
+## The water: a low-poly ribbon down the river and an octagon on each pond (flat, at WATER_Y), or null.
+func water_mesh() -> ArrayMesh:
+	if river.is_empty() and ponds.is_empty() and not sea:
+		return null
+	var V := PackedVector3Array()
+	var tris: Array = []
+	if not river.is_empty():
+		var w: float = float(river["w"]) * 0.8
+		var x := -EXT
+		while x < size.x + EXT:
+			var z0 := river_z(x)
+			var z1 := river_z(x + 1.0)
+			var a := Vector3(x, WATER_Y, z0 - w)
+			var b := Vector3(x, WATER_Y, z0 + w)
+			var c := Vector3(x + 1.0, WATER_Y, z1 - w)
+			var d := Vector3(x + 1.0, WATER_Y, z1 + w)
+			tris.append([a, c, b])
+			tris.append([b, c, d])
+			x += 1.0
+	if sea:
+		# one sheet under the whole map at the waterline: the land stands above it wherever it isn't sea
+		var a := Vector3(-EXT, WATER_Y, -EXT)
+		var b := Vector3(size.x + EXT, WATER_Y, -EXT)
+		var c := Vector3(-EXT, WATER_Y, size.y + EXT)
+		var d := Vector3(size.x + EXT, WATER_Y, size.y + EXT)
+		tris.append([a, b, c])
+		tris.append([b, d, c])
+	for p in ponds:
+		var c := Vector3(p.x, WATER_Y, p.y)
+		var r: float = p.z * 0.82
+		for i in 8:
+			var a0 := TAU * i / 8.0 + 0.3
+			var a1 := TAU * (i + 1) / 8.0 + 0.3
+			tris.append([c, c + Vector3(cos(a0) * r, 0, sin(a0) * r), c + Vector3(cos(a1) * r, 0, sin(a1) * r)])
+	for tr in tris:
+		# Godot's front faces wind clockwise seen from above
+		var a: Vector3 = tr[0]
+		var b: Vector3 = tr[1]
+		var c: Vector3 = tr[2]
+		if (b - a).cross(c - a).y > 0.0:
+			V.append(a)
+			V.append(c)
+			V.append(b)
+		else:
+			V.append(a)
+			V.append(b)
+			V.append(c)
+	var N := PackedVector3Array()
+	N.resize(V.size())
+	N.fill(Vector3.UP)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_NORMAL] = N
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+## Grid lines: one per world unit over [a, b], then coarser steps out to EXT beyond.
+static func _axis(a: float, b: float) -> PackedFloat32Array:
+	var out: Array = []
+	var n := int(ceil(b - a))
+	for i in n + 1:
+		out.append(a + (b - a) * i / n)
+	var step := 0.8
+	var p := a
+	while p > a - EXT:
+		p -= step
+		out.push_front(p)
+		step *= 1.1 if p > a - 16.0 else 1.25
+	step = 0.8
+	p = b
+	while p < b + EXT:
+		p += step
+		out.append(p)
+		step *= 1.1 if p < b + 16.0 else 1.25
+	return PackedFloat32Array(out)
+
+
+## Build the mesh. map_size: the map in world units; play_: the flat valley floor; cls: unused (kept for callers).
+func build(map_size: Vector2, play_: Rect2, biome_: String, seed_in: int, cls: Callable) -> ArrayMesh:
+	size = map_size
+	play = play_
+	biome = biome_ if BIOMES.has(biome_) else "meadow"
+	seed_ = seed_in
+	noise.seed = seed_in
+	noise.frequency = 0.09
+	ridge.seed = seed_in + 7
+	ridge.frequency = 0.022
+	ridge.fractal_octaves = 3
+	var frng := RandomNumberGenerator.new()
+	frng.seed = seed_in * 7 + 3
+	_features(frng)
+	active = self
+	xs = _axis(0.0, map_size.x)
+	zs = _axis(0.0, map_size.y)
+	var nx := xs.size()
+	var nz := zs.size()
+	hs.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			hs[j * nx + i] = shape(xs[i], zs[j])
+	var B: Dictionary = BIOMES[biome]
+	var rock_c := Color(0.84, 0.81, 0.78)  # bare rock: the ground, darker and a little greyer
+	var peak := str(B["peak"])
+	var ntri := (nx - 1) * (nz - 1) * 2
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	var C := PackedColorArray()
+	V.resize(ntri * 3)
+	N.resize(ntri * 3)
+	C.resize(ntri * 3)
+	var t := 0
+	var h := 0
+	for j in nz - 1:
+		for i in nx - 1:
+			var p00 := Vector3(xs[i], hs[j * nx + i], zs[j])
+			var p10 := Vector3(xs[i + 1], hs[j * nx + i + 1], zs[j])
+			var p01 := Vector3(xs[i], hs[(j + 1) * nx + i], zs[j + 1])
+			var p11 := Vector3(xs[i + 1], hs[(j + 1) * nx + i + 1], zs[j + 1])
+			var tris: Array
+			if (i + j) % 2 == 0:
+				tris = [[p00, p11, p10], [p00, p01, p11]]
+			else:
+				tris = [[p00, p01, p10], [p10, p01, p11]]
+			for tr in tris:
+				var a: Vector3 = tr[0]
+				var b: Vector3 = tr[2]  # (Godot's front faces wind clockwise)
+				var c: Vector3 = tr[1]
+				var n := (b - a).cross(c - a).normalized()
+				if n.y < 0.0:
+					n = -n
+				var cen := (a + b + c) / 3.0
+				# the vertex colour shades the painted ground: bare rock darkens the steep faces, alpha lays snow on the
+				# heights (where the biome has a snow line), and each facet varies a touch so the relief reads
+				var colr := Color(1, 1, 1, 0)
+				var steep := 1.0 - n.y
+				if steep > 0.18:
+					colr = colr.lerp(Color(rock_c.r * 0.9 + 0.1, rock_c.g * 0.9 + 0.1, rock_c.b * 0.9 + 0.1, 0.0) * 0.85,
+						clampf((steep - 0.18) * 3.0, 0.0, 0.8))
+				if peak != "" and cen.y > 4.5:
+					colr.a = clampf((cen.y - 4.5) / 2.0, 0.0, 0.95)
+				# hollows a band darker, crests a band lighter (the relief reads in a few flat steps, like painted pixel art)
+				var curv := cen.y - (_hgrid(i - 1, j) + _hgrid(i + 2, j) + _hgrid(i, j - 1) + _hgrid(i, j + 2)) * 0.25
+				var band := roundf(clampf(curv * 0.6, -0.14, 0.1) / 0.05) * 0.05
+				if cen.y < -0.1:
+					band = -0.22  # the river bed and pond floors: wet and dark
+				colr = Color(colr.r * (1.0 + band), colr.g * (1.0 + band), colr.b * (1.0 + band * 0.8), colr.a)
+				h = (h * 1103515245 + 12345 + i * 7 + j * 131) & 0x7FFFFFFF
+				var jit := 0.95 + (h % 1000) / 1000.0 * 0.1
+				colr = Color(colr.r * jit, colr.g * jit, colr.b * jit, colr.a)
+				for v in [a, b, c]:
+					V[t] = v
+					N[t] = n
+					C[t] = colr
+					t += 1
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_COLOR] = C
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+func _hgrid(i: int, j: int) -> float:
+	var nx := xs.size()
+	return hs[clampi(j, 0, zs.size() - 1) * nx + clampi(i, 0, nx - 1)]
+
+
+static func _cell(a: PackedFloat32Array, v: float) -> int:
+	return clampi(a.bsearch(v) - 1, 0, a.size() - 2)
+
+
+## The ground's height at (x, z): the mesh's own triangle there (so props and units sit exactly on it).
+func height_at(x: float, z: float) -> float:
+	if xs.size() < 2:
+		return 0.0
+	var i := _cell(xs, x)
+	var j := _cell(zs, z)
+	var nx := xs.size()
+	var u := clampf((x - xs[i]) / (xs[i + 1] - xs[i]), 0.0, 1.0)
+	var v := clampf((z - zs[j]) / (zs[j + 1] - zs[j]), 0.0, 1.0)
+	var h00 := hs[j * nx + i]
+	var h10 := hs[j * nx + i + 1]
+	var h01 := hs[(j + 1) * nx + i]
+	var h11 := hs[(j + 1) * nx + i + 1]
+	if (i + j) % 2 == 0:
+		# diagonal 00-11: triangles (00, 11, 10) where u >= v, (00, 01, 11) where u < v
+		if u >= v:
+			return h00 + (h10 - h00) * u + (h11 - h10) * v
+		return h00 + (h01 - h00) * v + (h11 - h01) * u
+	# diagonal 10-01: triangles (00, 01, 10) where u + v <= 1, (10, 01, 11) otherwise
+	if u + v <= 1.0:
+		return h00 + (h10 - h00) * u + (h01 - h00) * v
+	return h11 + (h01 - h11) * (1.0 - u) + (h10 - h11) * (1.0 - v)

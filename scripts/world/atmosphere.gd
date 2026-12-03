@@ -13,6 +13,8 @@ var snow: CPUParticles2D
 var fg: Control
 var fg_tex: Texture2D
 var fg_offset := 0.0
+var fg_scale := 2.0   # the foreground band's pixel scale (the 3D battlefield draws it smaller)
+var fg_alpha := 0.92
 var weather := "clear"
 var darkness := 0.0
 var region := "marsh"
@@ -135,12 +137,12 @@ func _draw_fg() -> void:
 	if fg_tex == null:
 		return
 	var vs := fg.get_viewport_rect().size
-	var sc := 2.0
+	var sc := fg_scale
 	var w := fg_tex.get_width() * sc
 	var h := fg_tex.get_height() * sc
 	var start := -fmod(fg_offset, w) - w
 	var x := start
-	var col := Color(1, 1, 1, 0.92)
+	var col := Color(1, 1, 1, fg_alpha)
 	while x < vs.x + w:
-		fg.draw_texture_rect(fg_tex, Rect2(x, vs.y - h + 26, w, h), false, col)
+		fg.draw_texture_rect(fg_tex, Rect2(x, vs.y - h + 13 * sc, w, h), false, col)
 		x += w

@@ -1,0 +1,667 @@
+{
+ "scenarios": {
+  "open_plain": {
+   "rise": 0.0,
+   "about": "A wide, level field: nothing but the two armies."
+  },
+  "high_ground": {
+   "rise": 3.4,
+   "about": "The enemy holds a long rise; you attack up the slope."
+  },
+  "ridge": {
+   "rise": 3.8,
+   "about": "The enemy stands along a crest against the sky; the ground falls away behind it."
+  },
+  "river_crossing": {
+   "rise": 0.5,
+   "about": "A ford across no-man's land: your army wades the river to reach them."
+  },
+  "mountain_pass": {
+   "rise": 1.2,
+   "about": "A narrow pass: cliffs close in on both flanks, the enemy holds the saddle."
+  },
+  "fortress": {
+   "rise": 1.3,
+   "about": "The enemy sallies from their walls: a rampart and its gate behind their line."
+  },
+  "beach_landing": {
+   "rise": 2.8,
+   "about": "You land on wet sand with the sea at your back; the enemy holds the dunes."
+  },
+  "valley": {
+   "rise": 0.0,
+   "about": "A deep valley: steep wooded sides hem both armies in."
+  },
+  "plateau": {
+   "rise": 3.0,
+   "about": "The enemy waits on a mesa: steep sides, one ramp up the middle."
+  },
+  "ruined_city": {
+   "rise": 0.3,
+   "about": "The shell of a city: gutted walls and rubble round the field."
+  }
+ },
+ "stages": {
+  "1": {
+   "scenario": "valley",
+   "title": "The Cave Valley",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "2": {
+   "scenario": "open_plain",
+   "title": "The Grazing Plain",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "3": {
+   "scenario": "fortress",
+   "title": "Before the Walls of Troy",
+   "rise": 1.3,
+   "fort": "stone"
+  },
+  "4": {
+   "scenario": "plateau",
+   "title": "The Anatolian Plateau",
+   "rise": 3.0,
+   "fort": ""
+  },
+  "5": {
+   "scenario": "beach_landing",
+   "title": "The Beached Ships",
+   "rise": 2.2,
+   "fort": "palisade",
+   "biome": "coast"
+  },
+  "6": {
+   "scenario": "river_crossing",
+   "title": "The Nile Ford",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "7": {
+   "scenario": "high_ground",
+   "title": "The Loess Heights",
+   "rise": 3.4,
+   "fort": ""
+  },
+  "8": {
+   "scenario": "plateau",
+   "title": "The Assyrian Mound",
+   "rise": 2.6,
+   "fort": ""
+  },
+  "9": {
+   "scenario": "ridge",
+   "title": "The Heights of Meroe",
+   "rise": 3.4,
+   "fort": ""
+  },
+  "10": {
+   "scenario": "mountain_pass",
+   "title": "Thermopylae, the Hot Gates",
+   "rise": 1.0,
+   "fort": "stone"
+  },
+  "11": {
+   "scenario": "fortress",
+   "title": "The Walls of Babylon",
+   "rise": 1.3,
+   "fort": "stone"
+  },
+  "12": {
+   "scenario": "open_plain",
+   "title": "The Plain of Gaugamela",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "13": {
+   "scenario": "mountain_pass",
+   "title": "The Vale of Tempe",
+   "rise": 1.2,
+   "fort": ""
+  },
+  "14": {
+   "scenario": "river_crossing",
+   "title": "The Granicus",
+   "rise": 1.2,
+   "fort": ""
+  },
+  "15": {
+   "scenario": "fortress",
+   "title": "The Long Wall of Qin",
+   "rise": 1.3,
+   "fort": "stone"
+  },
+  "16": {
+   "scenario": "valley",
+   "title": "The Jungle Valley",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "17": {
+   "scenario": "high_ground",
+   "title": "The Hills of Raphia",
+   "rise": 3.4,
+   "fort": ""
+  },
+  "18": {
+   "scenario": "river_crossing",
+   "title": "The Trebia",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "19": {
+   "scenario": "fortress",
+   "title": "The Hill Fort of Alesia",
+   "rise": 2.4,
+   "fort": "palisade"
+  },
+  "20": {
+   "scenario": "open_plain",
+   "title": "The Field of Cannae",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "21": {
+   "scenario": "mountain_pass",
+   "title": "The Jade Gate Pass",
+   "rise": 1.2,
+   "fort": "stone"
+  },
+  "22": {
+   "scenario": "plateau",
+   "title": "The Numidian Mesa",
+   "rise": 3.0,
+   "fort": ""
+  },
+  "23": {
+   "scenario": "fortress",
+   "title": "The Walls of Alexandria",
+   "rise": 1.3,
+   "fort": "stone"
+  },
+  "24": {
+   "scenario": "river_crossing",
+   "title": "The Delta Channels",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "25": {
+   "scenario": "high_ground",
+   "title": "The Frontier Hills",
+   "rise": 3.4,
+   "fort": ""
+  },
+  "26": {
+   "scenario": "plateau",
+   "title": "The Sasanian Frontier Mesa",
+   "rise": 3.0,
+   "fort": ""
+  },
+  "27": {
+   "scenario": "fortress",
+   "title": "The Walls of Camelot",
+   "rise": 1.3,
+   "fort": "stone"
+  },
+  "28": {
+   "scenario": "mountain_pass",
+   "title": "The Mountain Fortress Road",
+   "rise": 1.2,
+   "fort": "stone"
+  },
+  "29": {
+   "scenario": "river_crossing",
+   "title": "The Knight's Ford",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "30": {
+   "scenario": "open_plain",
+   "title": "The Field of Camlann",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "31": {
+   "scenario": "fortress",
+   "title": "The Theodosian Walls",
+   "rise": 1.3,
+   "fort": "stone"
+  },
+  "32": {
+   "scenario": "mountain_pass",
+   "title": "The Pass of Roncevaux",
+   "rise": 1.2,
+   "fort": ""
+  },
+  "33": {
+   "scenario": "river_crossing",
+   "title": "The Crossing of the Rhine",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "34": {
+   "scenario": "beach_landing",
+   "title": "The Longship Strand",
+   "rise": 2.0,
+   "fort": "",
+   "biome": "coast"
+  },
+  "35": {
+   "scenario": "river_crossing",
+   "title": "Stamford Bridge",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "36": {
+   "scenario": "valley",
+   "title": "The Norman Valley",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "37": {
+   "scenario": "ridge",
+   "title": "Senlac Ridge",
+   "rise": 3.8,
+   "fort": "palisade"
+  },
+  "38": {
+   "scenario": "river_crossing",
+   "title": "The Danube Crossing",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "39": {
+   "scenario": "fortress",
+   "title": "The Templar Keep",
+   "rise": 1.3,
+   "fort": "stone"
+  },
+  "40": {
+   "scenario": "high_ground",
+   "title": "The Horns of Hattin",
+   "rise": 3.4,
+   "fort": ""
+  },
+  "41": {
+   "scenario": "plateau",
+   "title": "The Desert Citadel Mesa",
+   "rise": 3.0,
+   "fort": ""
+  },
+  "42": {
+   "scenario": "valley",
+   "title": "Sherwood Hollow",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "43": {
+   "scenario": "open_plain",
+   "title": "The Endless Steppe",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "44": {
+   "scenario": "river_crossing",
+   "title": "The Sajo Bridge",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "45": {
+   "scenario": "ridge",
+   "title": "The Ridge at Crecy",
+   "rise": 3.8,
+   "fort": ""
+  },
+  "46": {
+   "scenario": "fortress",
+   "title": "The Wagon Fort",
+   "rise": 1.3,
+   "fort": "palisade"
+  },
+  "47": {
+   "scenario": "mountain_pass",
+   "title": "The Andes Road",
+   "rise": 1.2,
+   "fort": "stone"
+  },
+  "48": {
+   "scenario": "open_plain",
+   "title": "Bosworth Field",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "49": {
+   "scenario": "river_crossing",
+   "title": "The Causeway of Tenochtitlan",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "50": {
+   "scenario": "beach_landing",
+   "title": "The Landing at Veracruz",
+   "rise": 2.0,
+   "fort": "",
+   "biome": "coast"
+  },
+  "51": {
+   "scenario": "fortress",
+   "title": "The Walls of Constantinople",
+   "rise": 1.3,
+   "fort": "stone"
+  },
+  "52": {
+   "scenario": "beach_landing",
+   "title": "The Armada Shore",
+   "rise": 2.8,
+   "fort": "earthwork",
+   "biome": "coast"
+  },
+  "53": {
+   "scenario": "fortress",
+   "title": "The Palisade at Nagashino",
+   "rise": 0.8,
+   "fort": "palisade"
+  },
+  "54": {
+   "scenario": "mountain_pass",
+   "title": "The Mungyeong Pass",
+   "rise": 1.2,
+   "fort": ""
+  },
+  "55": {
+   "scenario": "valley",
+   "title": "The Valley of Sekigahara",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "56": {
+   "scenario": "beach_landing",
+   "title": "The Privateers' Cove",
+   "rise": 2.0,
+   "fort": "",
+   "biome": "coast"
+  },
+  "57": {
+   "scenario": "fortress",
+   "title": "The Pirate Fort",
+   "rise": 1.3,
+   "fort": "earthwork"
+  },
+  "58": {
+   "scenario": "open_plain",
+   "title": "The Silesian Plain",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "59": {
+   "scenario": "river_crossing",
+   "title": "Crossing the Delaware",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "60": {
+   "scenario": "high_ground",
+   "title": "The Pratzen Heights",
+   "rise": 3.4,
+   "fort": ""
+  },
+  "61": {
+   "scenario": "fortress",
+   "title": "The Great Redoubt",
+   "rise": 2.0,
+   "fort": "earthwork"
+  },
+  "62": {
+   "scenario": "beach_landing",
+   "title": "The Channel Coast",
+   "rise": 2.8,
+   "fort": "earthwork",
+   "biome": "coast"
+  },
+  "63": {
+   "scenario": "plateau",
+   "title": "The Cliffs of Dover",
+   "rise": 3.2,
+   "fort": ""
+  },
+  "64": {
+   "scenario": "valley",
+   "title": "The Peninsular Valley",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "65": {
+   "scenario": "ridge",
+   "title": "Mont-Saint-Jean Ridge",
+   "rise": 3.8,
+   "fort": ""
+  },
+  "66": {
+   "scenario": "high_ground",
+   "title": "The Slopes of Isandlwana",
+   "rise": 3.4,
+   "fort": ""
+  },
+  "67": {
+   "scenario": "river_crossing",
+   "title": "Antietam Creek",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "68": {
+   "scenario": "ridge",
+   "title": "Cemetery Ridge",
+   "rise": 3.8,
+   "fort": "earthwork"
+  },
+  "69": {
+   "scenario": "fortress",
+   "title": "No Man's Land",
+   "rise": 0.4,
+   "fort": "trench"
+  },
+  "70": {
+   "scenario": "open_plain",
+   "title": "The Aerodrome Field",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "71": {
+   "scenario": "high_ground",
+   "title": "The Armoured Heights",
+   "rise": 3.4,
+   "fort": ""
+  },
+  "72": {
+   "scenario": "ridge",
+   "title": "The Fortified Ridge",
+   "rise": 4.0,
+   "fort": "bunker"
+  },
+  "73": {
+   "scenario": "beach_landing",
+   "title": "The Beaches of Dunkirk",
+   "rise": 2.0,
+   "fort": "",
+   "biome": "coast"
+  },
+  "74": {
+   "scenario": "ruined_city",
+   "title": "The Blitz",
+   "rise": 0.3,
+   "fort": ""
+  },
+  "75": {
+   "scenario": "fortress",
+   "title": "The Citadel Bunkers",
+   "rise": 1.3,
+   "fort": "bunker"
+  },
+  "76": {
+   "scenario": "ruined_city",
+   "title": "The Ruins of Stalingrad",
+   "rise": 0.3,
+   "fort": ""
+  },
+  "77": {
+   "scenario": "high_ground",
+   "title": "The Seelow Heights",
+   "rise": 3.4,
+   "fort": "trench"
+  },
+  "78": {
+   "scenario": "beach_landing",
+   "title": "Omaha Beach",
+   "rise": 3.4,
+   "fort": "bunker",
+   "biome": "coast"
+  },
+  "79": {
+   "scenario": "river_crossing",
+   "title": "The Rhine at Remagen",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "80": {
+   "scenario": "mountain_pass",
+   "title": "The Luding Gorge",
+   "rise": 1.2,
+   "fort": ""
+  },
+  "81": {
+   "scenario": "valley",
+   "title": "The Chosin Valley",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "82": {
+   "scenario": "river_crossing",
+   "title": "The Han River",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "83": {
+   "scenario": "ridge",
+   "title": "Heartbreak Ridge",
+   "rise": 3.8,
+   "fort": "trench"
+  },
+  "84": {
+   "scenario": "mountain_pass",
+   "title": "The Sierra Maestra",
+   "rise": 1.2,
+   "fort": ""
+  },
+  "85": {
+   "scenario": "beach_landing",
+   "title": "The Bay of Pigs",
+   "rise": 2.8,
+   "fort": "",
+   "biome": "coast"
+  },
+  "86": {
+   "scenario": "high_ground",
+   "title": "The Hills of Dien Bien Phu",
+   "rise": 3.4,
+   "fort": "trench"
+  },
+  "87": {
+   "scenario": "river_crossing",
+   "title": "The Mekong Delta",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "88": {
+   "scenario": "ruined_city",
+   "title": "The Citadel of Hue",
+   "rise": 0.3,
+   "fort": ""
+  },
+  "89": {
+   "scenario": "high_ground",
+   "title": "The Desert Escarpment",
+   "rise": 3.4,
+   "fort": ""
+  },
+  "90": {
+   "scenario": "fortress",
+   "title": "The Republican Guard Berm",
+   "rise": 1.3,
+   "fort": "trench"
+  },
+  "91": {
+   "scenario": "ruined_city",
+   "title": "The Ruins of the Old World",
+   "rise": 0.3,
+   "fort": ""
+  },
+  "92": {
+   "scenario": "fortress",
+   "title": "The Autonomous Citadel",
+   "rise": 1.3,
+   "fort": "energy"
+  },
+  "93": {
+   "scenario": "valley",
+   "title": "The Gene Gardens",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "94": {
+   "scenario": "plateau",
+   "title": "The Olympus Mesa",
+   "rise": 3.0,
+   "fort": "energy"
+  },
+  "95": {
+   "scenario": "high_ground",
+   "title": "The Solar Heights",
+   "rise": 3.4,
+   "fort": ""
+  },
+  "96": {
+   "scenario": "ruined_city",
+   "title": "The Grey Goo City",
+   "rise": 0.3,
+   "fort": ""
+  },
+  "97": {
+   "scenario": "river_crossing",
+   "title": "The Alien River",
+   "rise": 0.5,
+   "fort": ""
+  },
+  "98": {
+   "scenario": "valley",
+   "title": "The Hive Canyon",
+   "rise": 0.0,
+   "fort": ""
+  },
+  "99": {
+   "scenario": "fortress",
+   "title": "The Citadel of Time",
+   "rise": 1.3,
+   "fort": "energy"
+  },
+  "100": {
+   "scenario": "ridge",
+   "title": "The Machine Throne",
+   "rise": 4.2,
+   "fort": "energy"
+  }
+ },
+ "endless": [
+  "high_ground",
+  "river_crossing",
+  "fortress",
+  "valley",
+  "ridge",
+  "mountain_pass",
+  "plateau",
+  "open_plain",
+  "ruined_city",
+  "beach_landing"
+ ]
+}

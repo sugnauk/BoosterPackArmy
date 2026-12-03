@@ -9,6 +9,11 @@ config/description="Dig up booster packs, each one a whole army. Lead them acros
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.04, 0.03, 0.03, 1)
+boot_splash/image="res://assets/gen/ui/boot_splash.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=false
+boot_splash/show_image=true
 
 [autoload]
 
@@ -34,7 +39,7 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=0
 2d/snap/snap_2d_transforms_to_pixel=true
-environment/defaults/default_clear_color=Color(0.07, 0.06, 0.09, 1)
+environment/defaults/default_clear_color=Color(0.04, 0.03, 0.03, 1)
 
 [audio]
 

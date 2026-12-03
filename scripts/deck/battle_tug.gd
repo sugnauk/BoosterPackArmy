@@ -14,8 +14,8 @@ var ours := 1.0
 var theirs := 1.0
 var ours_n := 0
 var theirs_n := 0
-var col_ours := Color(0.32, 0.6, 1.0)
-var col_theirs := Color(0.86, 0.2, 0.17)
+var col_ours := Color(0.36, 0.6, 0.9)     # steel: your side
+var col_theirs := Color(0.8, 0.16, 0.12)  # blood: the enemy
 var shown := 0.5      # the clash line on screen (0..1, your share), eased
 var _ghost_o := 0.5   # damage ghosts: where each side's edge was a moment ago
 var _ghost_t := 0.5
@@ -81,7 +81,7 @@ func verdict() -> Array:
 		return ["EVEN", Color(0.92, 0.9, 0.85)]
 	if s >= 0.3:
 		return ["LOSING", Color(1.0, 0.6, 0.5)]
-	return ["ON THE BRINK", Color(1.0, 0.4, 0.35)]
+	return ["ON THE BRINK", UIKit.EMBER]
 
 
 func _draw() -> void:
@@ -92,9 +92,9 @@ func _draw() -> void:
 	var y0 := 2.0
 	var cut := x0 + bw * shown
 	# frame and well
-	draw_rect(Rect2(x0 - 3, y0 - 3, bw + 6, H + 6), Color(0.05, 0.04, 0.06))
+	draw_rect(Rect2(x0 - 3, y0 - 3, bw + 6, H + 6), Color(0.03, 0.025, 0.025))
 	draw_rect(Rect2(x0 - 2, y0 - 2, bw + 4, H + 4), Color(0.55, 0.45, 0.28))
-	draw_rect(Rect2(x0 - 1, y0 - 1, bw + 2, H + 2), Color(0.08, 0.07, 0.09))
+	draw_rect(Rect2(x0 - 1, y0 - 1, bw + 2, H + 2), Color(0.06, 0.05, 0.05))
 	# the two sides, each lit along the top and shaded along the bottom
 	_fill(Rect2(x0, y0, cut - x0, H), col_ours)
 	_fill(Rect2(cut, y0, x1 - cut, H), col_theirs)
@@ -161,7 +161,7 @@ func _fill(r: Rect2, c: Color) -> void:
 
 
 func _end_cap(p: Vector2, txt: String, c: Color) -> void:
-	draw_rect(Rect2(p, Vector2(30, H + 6)), Color(0.05, 0.04, 0.06))
+	draw_rect(Rect2(p, Vector2(30, H + 6)), Color(0.03, 0.025, 0.025))
 	draw_rect(Rect2(p + Vector2(1, 1), Vector2(28, H + 4)), c.darkened(0.45))
 	draw_rect(Rect2(p + Vector2(1, 1), Vector2(28, 2)), c.darkened(0.1))
 	var fs := 14 if txt.length() < 4 else 11

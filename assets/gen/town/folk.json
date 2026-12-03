@@ -1,0 +1,2593 @@
+{
+ "frame": [
+  56,
+  76
+ ],
+ "anchor": [
+  24,
+  66
+ ],
+ "rows": [
+  "se",
+  "ne"
+ ],
+ "cols": [
+  "idle",
+  "walk1",
+  "walk2",
+  "walk3",
+  "walk4"
+ ],
+ "units": {
+  "neanderthal_tribe__club_warriors": {
+   "file": "folk/neanderthal_tribe__club_warriors.png",
+   "stage": 1,
+   "army": "Neanderthal Tribe",
+   "name": "Club Warriors",
+   "role": "line"
+  },
+  "neanderthal_tribe__hunters": {
+   "file": "folk/neanderthal_tribe__hunters.png",
+   "stage": 1,
+   "army": "Neanderthal Tribe",
+   "name": "Hunters",
+   "role": "ranged"
+  },
+  "neanderthal_tribe__neanderthal_shaman": {
+   "file": "folk/neanderthal_tribe__neanderthal_shaman.png",
+   "stage": 1,
+   "army": "Neanderthal Tribe",
+   "name": "Neanderthal Shaman",
+   "role": "distinctive"
+  },
+  "bronze_age_tribe__bronze_age_bruisers": {
+   "file": "folk/bronze_age_tribe__bronze_age_bruisers.png",
+   "stage": 2,
+   "army": "Bronze Age Tribe",
+   "name": "Bronze Age Bruisers",
+   "role": "line"
+  },
+  "bronze_age_tribe__slingers": {
+   "file": "folk/bronze_age_tribe__slingers.png",
+   "stage": 2,
+   "army": "Bronze Age Tribe",
+   "name": "Slingers",
+   "role": "ranged"
+  },
+  "bronze_age_tribe__bronze_age_shaman": {
+   "file": "folk/bronze_age_tribe__bronze_age_shaman.png",
+   "stage": 2,
+   "army": "Bronze Age Tribe",
+   "name": "Bronze Age Shaman",
+   "role": "distinctive"
+  },
+  "trojan_army__trojan_shieldbearers": {
+   "file": "folk/trojan_army__trojan_shieldbearers.png",
+   "stage": 3,
+   "army": "Trojan Army",
+   "name": "Trojan Shieldbearers",
+   "role": "line"
+  },
+  "trojan_army__trojan_archers": {
+   "file": "folk/trojan_army__trojan_archers.png",
+   "stage": 3,
+   "army": "Trojan Army",
+   "name": "Trojan Archers",
+   "role": "ranged"
+  },
+  "trojan_army__hector": {
+   "file": "folk/trojan_army__hector.png",
+   "stage": 3,
+   "army": "Trojan Army",
+   "name": "Hector",
+   "role": "commander"
+  },
+  "hittite_empire__hittite_spearmen": {
+   "file": "folk/hittite_empire__hittite_spearmen.png",
+   "stage": 4,
+   "army": "Hittite Empire",
+   "name": "Hittite Spearmen",
+   "role": "line"
+  },
+  "hittite_empire__hittite_skirmishers": {
+   "file": "folk/hittite_empire__hittite_skirmishers.png",
+   "stage": 4,
+   "army": "Hittite Empire",
+   "name": "Hittite Skirmishers",
+   "role": "ranged"
+  },
+  "hittite_empire__hittite_war_drummers": {
+   "file": "folk/hittite_empire__hittite_war_drummers.png",
+   "stage": 4,
+   "army": "Hittite Empire",
+   "name": "Hittite War Drummers",
+   "role": "distinctive"
+  },
+  "achaean_army__achaean_swordsmen": {
+   "file": "folk/achaean_army__achaean_swordsmen.png",
+   "stage": 5,
+   "army": "Achaean Army",
+   "name": "Achaean Swordsmen",
+   "role": "line"
+  },
+  "achaean_army__achaean_archers": {
+   "file": "folk/achaean_army__achaean_archers.png",
+   "stage": 5,
+   "army": "Achaean Army",
+   "name": "Achaean Archers",
+   "role": "ranged"
+  },
+  "achaean_army__achilles": {
+   "file": "folk/achaean_army__achilles.png",
+   "stage": 5,
+   "army": "Achaean Army",
+   "name": "Achilles",
+   "role": "commander"
+  },
+  "egyptian_new_kingdom__egyptian_spearmen": {
+   "file": "folk/egyptian_new_kingdom__egyptian_spearmen.png",
+   "stage": 6,
+   "army": "Egyptian New Kingdom",
+   "name": "Egyptian Spearmen",
+   "role": "line"
+  },
+  "egyptian_new_kingdom__archers": {
+   "file": "folk/egyptian_new_kingdom__archers.png",
+   "stage": 6,
+   "army": "Egyptian New Kingdom",
+   "name": "Archers",
+   "role": "ranged"
+  },
+  "egyptian_new_kingdom__egyptian_war_drummers": {
+   "file": "folk/egyptian_new_kingdom__egyptian_war_drummers.png",
+   "stage": 6,
+   "army": "Egyptian New Kingdom",
+   "name": "Egyptian War Drummers",
+   "role": "distinctive"
+  },
+  "eastern_zhou_warbands__shield_infantry": {
+   "file": "folk/eastern_zhou_warbands__shield_infantry.png",
+   "stage": 7,
+   "army": "Eastern Zhou Warbands",
+   "name": "Shield Infantry",
+   "role": "line"
+  },
+  "eastern_zhou_warbands__composite_bowmen": {
+   "file": "folk/eastern_zhou_warbands__composite_bowmen.png",
+   "stage": 7,
+   "army": "Eastern Zhou Warbands",
+   "name": "Composite Bowmen",
+   "role": "ranged"
+  },
+  "eastern_zhou_warbands__sun_tzu": {
+   "file": "folk/eastern_zhou_warbands__sun_tzu.png",
+   "stage": 7,
+   "army": "Eastern Zhou Warbands",
+   "name": "Sun Tzu",
+   "role": "commander"
+  },
+  "neo_assyrian_empire__heavy_infantry": {
+   "file": "folk/neo_assyrian_empire__heavy_infantry.png",
+   "stage": 8,
+   "army": "Neo-Assyrian Empire",
+   "name": "Heavy Infantry",
+   "role": "line"
+  },
+  "neo_assyrian_empire__neo_assyrian_skirmishers": {
+   "file": "folk/neo_assyrian_empire__neo_assyrian_skirmishers.png",
+   "stage": 8,
+   "army": "Neo-Assyrian Empire",
+   "name": "Neo-Assyrian Skirmishers",
+   "role": "ranged"
+  },
+  "neo_assyrian_empire__siege_engineers": {
+   "file": "folk/neo_assyrian_empire__siege_engineers.png",
+   "stage": 8,
+   "army": "Neo-Assyrian Empire",
+   "name": "Siege Engineers",
+   "role": "distinctive"
+  },
+  "kingdom_of_kush__kush_spearmen": {
+   "file": "folk/kingdom_of_kush__kush_spearmen.png",
+   "stage": 9,
+   "army": "Kingdom of Kush",
+   "name": "Kush Spearmen",
+   "role": "line"
+  },
+  "kingdom_of_kush__nubian_archers": {
+   "file": "folk/kingdom_of_kush__nubian_archers.png",
+   "stage": 9,
+   "army": "Kingdom of Kush",
+   "name": "Nubian Archers",
+   "role": "ranged"
+  },
+  "kingdom_of_kush__kush_war_drummers": {
+   "file": "folk/kingdom_of_kush__kush_war_drummers.png",
+   "stage": 9,
+   "army": "Kingdom of Kush",
+   "name": "Kush War Drummers",
+   "role": "distinctive"
+  },
+  "spartan_army__spartan_hoplites": {
+   "file": "folk/spartan_army__spartan_hoplites.png",
+   "stage": 10,
+   "army": "Spartan Army",
+   "name": "Spartan Hoplites",
+   "role": "line"
+  },
+  "spartan_army__helot_skirmishers": {
+   "file": "folk/spartan_army__helot_skirmishers.png",
+   "stage": 10,
+   "army": "Spartan Army",
+   "name": "Helot Skirmishers",
+   "role": "ranged"
+  },
+  "spartan_army__leonidas": {
+   "file": "folk/spartan_army__leonidas.png",
+   "stage": 10,
+   "army": "Spartan Army",
+   "name": "Leonidas",
+   "role": "commander"
+  },
+  "neo_babylonian_empire__spearmen": {
+   "file": "folk/neo_babylonian_empire__spearmen.png",
+   "stage": 11,
+   "army": "Neo-Babylonian Empire",
+   "name": "Spearmen",
+   "role": "line"
+  },
+  "neo_babylonian_empire__archers": {
+   "file": "folk/neo_babylonian_empire__archers.png",
+   "stage": 11,
+   "army": "Neo-Babylonian Empire",
+   "name": "Archers",
+   "role": "ranged"
+  },
+  "neo_babylonian_empire__neo_babylonian_champions": {
+   "file": "folk/neo_babylonian_empire__neo_babylonian_champions.png",
+   "stage": 11,
+   "army": "Neo-Babylonian Empire",
+   "name": "Neo-Babylonian Champions",
+   "role": "distinctive"
+  },
+  "achaemenid_persian_empire__persian_immortals": {
+   "file": "folk/achaemenid_persian_empire__persian_immortals.png",
+   "stage": 12,
+   "army": "Achaemenid Persian Empire",
+   "name": "Persian Immortals",
+   "role": "line"
+  },
+  "achaemenid_persian_empire__persian_archers": {
+   "file": "folk/achaemenid_persian_empire__persian_archers.png",
+   "stage": 12,
+   "army": "Achaemenid Persian Empire",
+   "name": "Persian Archers",
+   "role": "ranged"
+  },
+  "achaemenid_persian_empire__xerxes_i": {
+   "file": "folk/achaemenid_persian_empire__xerxes_i.png",
+   "stage": 12,
+   "army": "Achaemenid Persian Empire",
+   "name": "Xerxes I",
+   "role": "commander"
+  },
+  "greek_city_state_coalition__hoplites": {
+   "file": "folk/greek_city_state_coalition__hoplites.png",
+   "stage": 13,
+   "army": "Greek City-State Coalition",
+   "name": "Hoplites",
+   "role": "line"
+  },
+  "greek_city_state_coalition__slingers": {
+   "file": "folk/greek_city_state_coalition__slingers.png",
+   "stage": 13,
+   "army": "Greek City-State Coalition",
+   "name": "Slingers",
+   "role": "ranged"
+  },
+  "greek_city_state_coalition__heavy_cavalry": {
+   "file": "folk/greek_city_state_coalition__heavy_cavalry.png",
+   "stage": 13,
+   "army": "Greek City-State Coalition",
+   "name": "Heavy Cavalry",
+   "role": "distinctive"
+  },
+  "macedonian_empire__phalangites": {
+   "file": "folk/macedonian_empire__phalangites.png",
+   "stage": 14,
+   "army": "Macedonian Empire",
+   "name": "Phalangites",
+   "role": "line"
+  },
+  "macedonian_empire__macedonian_skirmishers": {
+   "file": "folk/macedonian_empire__macedonian_skirmishers.png",
+   "stage": 14,
+   "army": "Macedonian Empire",
+   "name": "Macedonian Skirmishers",
+   "role": "ranged"
+  },
+  "macedonian_empire__companion_cavalry": {
+   "file": "folk/macedonian_empire__companion_cavalry.png",
+   "stage": 14,
+   "army": "Macedonian Empire",
+   "name": "Companion Cavalry",
+   "role": "distinctive"
+  },
+  "qin_dynasty__qin_spearmen": {
+   "file": "folk/qin_dynasty__qin_spearmen.png",
+   "stage": 15,
+   "army": "Qin Dynasty",
+   "name": "Qin Spearmen",
+   "role": "line"
+  },
+  "qin_dynasty__crossbowmen": {
+   "file": "folk/qin_dynasty__crossbowmen.png",
+   "stage": 15,
+   "army": "Qin Dynasty",
+   "name": "Crossbowmen",
+   "role": "ranged"
+  },
+  "qin_dynasty__qin_shi_huang": {
+   "file": "folk/qin_dynasty__qin_shi_huang.png",
+   "stage": 15,
+   "army": "Qin Dynasty",
+   "name": "Qin Shi Huang",
+   "role": "commander"
+  },
+  "mauryan_empire__mauryan_spearmen": {
+   "file": "folk/mauryan_empire__mauryan_spearmen.png",
+   "stage": 16,
+   "army": "Mauryan Empire",
+   "name": "Mauryan Spearmen",
+   "role": "line"
+  },
+  "mauryan_empire__mauryan_archers": {
+   "file": "folk/mauryan_empire__mauryan_archers.png",
+   "stage": 16,
+   "army": "Mauryan Empire",
+   "name": "Mauryan Archers",
+   "role": "ranged"
+  },
+  "mauryan_empire__mauryan_war_drummers": {
+   "file": "folk/mauryan_empire__mauryan_war_drummers.png",
+   "stage": 16,
+   "army": "Mauryan Empire",
+   "name": "Mauryan War Drummers",
+   "role": "distinctive"
+  },
+  "seleucid_empire__phalangites": {
+   "file": "folk/seleucid_empire__phalangites.png",
+   "stage": 17,
+   "army": "Seleucid Empire",
+   "name": "Phalangites",
+   "role": "line"
+  },
+  "seleucid_empire__seleucid_skirmishers": {
+   "file": "folk/seleucid_empire__seleucid_skirmishers.png",
+   "stage": 17,
+   "army": "Seleucid Empire",
+   "name": "Seleucid Skirmishers",
+   "role": "ranged"
+  },
+  "seleucid_empire__cataphracts": {
+   "file": "folk/seleucid_empire__cataphracts.png",
+   "stage": 17,
+   "army": "Seleucid Empire",
+   "name": "Cataphracts",
+   "role": "distinctive"
+  },
+  "carthaginian_army__carthaginian_spearmen": {
+   "file": "folk/carthaginian_army__carthaginian_spearmen.png",
+   "stage": 18,
+   "army": "Carthaginian Army",
+   "name": "Carthaginian Spearmen",
+   "role": "line"
+  },
+  "carthaginian_army__carthaginian_war_drummers": {
+   "file": "folk/carthaginian_army__carthaginian_war_drummers.png",
+   "stage": 18,
+   "army": "Carthaginian Army",
+   "name": "Carthaginian War Drummers",
+   "role": "support"
+  },
+  "carthaginian_army__numidian_cavalry": {
+   "file": "folk/carthaginian_army__numidian_cavalry.png",
+   "stage": 18,
+   "army": "Carthaginian Army",
+   "name": "Numidian Cavalry",
+   "role": "distinctive"
+  },
+  "gallic_confederation__celtic_warriors": {
+   "file": "folk/gallic_confederation__celtic_warriors.png",
+   "stage": 19,
+   "army": "Gallic Confederation",
+   "name": "Celtic Warriors",
+   "role": "line"
+  },
+  "gallic_confederation__gallic_skirmishers": {
+   "file": "folk/gallic_confederation__gallic_skirmishers.png",
+   "stage": 19,
+   "army": "Gallic Confederation",
+   "name": "Gallic Skirmishers",
+   "role": "ranged"
+  },
+  "gallic_confederation__gallic_cavalry": {
+   "file": "folk/gallic_confederation__gallic_cavalry.png",
+   "stage": 19,
+   "army": "Gallic Confederation",
+   "name": "Gallic Cavalry",
+   "role": "distinctive"
+  },
+  "roman_republic__legionaries": {
+   "file": "folk/roman_republic__legionaries.png",
+   "stage": 20,
+   "army": "Roman Republic",
+   "name": "Legionaries",
+   "role": "line"
+  },
+  "roman_republic__roman_skirmishers": {
+   "file": "folk/roman_republic__roman_skirmishers.png",
+   "stage": 20,
+   "army": "Roman Republic",
+   "name": "Roman Skirmishers",
+   "role": "ranged"
+  },
+  "roman_republic__julius_caesar": {
+   "file": "folk/roman_republic__julius_caesar.png",
+   "stage": 20,
+   "army": "Roman Republic",
+   "name": "Julius Caesar",
+   "role": "commander"
+  },
+  "han_dynasty__han_spearmen": {
+   "file": "folk/han_dynasty__han_spearmen.png",
+   "stage": 21,
+   "army": "Han Dynasty",
+   "name": "Han Spearmen",
+   "role": "line"
+  },
+  "han_dynasty__han_crossbowmen": {
+   "file": "folk/han_dynasty__han_crossbowmen.png",
+   "stage": 21,
+   "army": "Han Dynasty",
+   "name": "Han Crossbowmen",
+   "role": "ranged"
+  },
+  "han_dynasty__elite_cavalry": {
+   "file": "folk/han_dynasty__elite_cavalry.png",
+   "stage": 21,
+   "army": "Han Dynasty",
+   "name": "Elite Cavalry",
+   "role": "distinctive"
+  },
+  "numidian_kingdom__tribal_spearmen": {
+   "file": "folk/numidian_kingdom__tribal_spearmen.png",
+   "stage": 22,
+   "army": "Numidian Kingdom",
+   "name": "Tribal Spearmen",
+   "role": "line"
+  },
+  "numidian_kingdom__desert_slingers": {
+   "file": "folk/numidian_kingdom__desert_slingers.png",
+   "stage": 22,
+   "army": "Numidian Kingdom",
+   "name": "Desert Slingers",
+   "role": "ranged"
+  },
+  "numidian_kingdom__javelin_cavalry": {
+   "file": "folk/numidian_kingdom__javelin_cavalry.png",
+   "stage": 22,
+   "army": "Numidian Kingdom",
+   "name": "Javelin Cavalry",
+   "role": "distinctive"
+  },
+  "ptolemaic_royal_guard__palace_shieldguard": {
+   "file": "folk/ptolemaic_royal_guard__palace_shieldguard.png",
+   "stage": 23,
+   "army": "Ptolemaic Royal Guard",
+   "name": "Palace Shieldguard",
+   "role": "line"
+  },
+  "ptolemaic_royal_guard__cretan_archer": {
+   "file": "folk/ptolemaic_royal_guard__cretan_archer.png",
+   "stage": 23,
+   "army": "Ptolemaic Royal Guard",
+   "name": "Cretan Archer",
+   "role": "ranged"
+  },
+  "ptolemaic_royal_guard__royal_companion": {
+   "file": "folk/ptolemaic_royal_guard__royal_companion.png",
+   "stage": 23,
+   "army": "Ptolemaic Royal Guard",
+   "name": "Royal Companion",
+   "role": "distinctive"
+  },
+  "ptolemaic_egypt__egyptian_guards": {
+   "file": "folk/ptolemaic_egypt__egyptian_guards.png",
+   "stage": 24,
+   "army": "Ptolemaic Egypt",
+   "name": "Egyptian Guards",
+   "role": "line"
+  },
+  "ptolemaic_egypt__nubian_archers": {
+   "file": "folk/ptolemaic_egypt__nubian_archers.png",
+   "stage": 24,
+   "army": "Ptolemaic Egypt",
+   "name": "Nubian Archers",
+   "role": "ranged"
+  },
+  "ptolemaic_egypt__cleopatra": {
+   "file": "folk/ptolemaic_egypt__cleopatra.png",
+   "stage": 24,
+   "army": "Ptolemaic Egypt",
+   "name": "Cleopatra",
+   "role": "commander"
+  },
+  "northern_wei_army__northern_wei_swordsmen": {
+   "file": "folk/northern_wei_army__northern_wei_swordsmen.png",
+   "stage": 25,
+   "army": "Northern Wei Army",
+   "name": "Northern Wei Swordsmen",
+   "role": "line"
+  },
+  "northern_wei_army__field_drummer": {
+   "file": "folk/northern_wei_army__field_drummer.png",
+   "stage": 25,
+   "army": "Northern Wei Army",
+   "name": "Field Drummer",
+   "role": "support"
+  },
+  "northern_wei_army__mounted_bowmen": {
+   "file": "folk/northern_wei_army__mounted_bowmen.png",
+   "stage": 25,
+   "army": "Northern Wei Army",
+   "name": "Mounted Bowmen",
+   "role": "distinctive"
+  },
+  "sasanian_frontier__shield_infantry": {
+   "file": "folk/sasanian_frontier__shield_infantry.png",
+   "stage": 26,
+   "army": "Sasanian Frontier",
+   "name": "Shield Infantry",
+   "role": "line"
+  },
+  "sasanian_frontier__composite_bowmen": {
+   "file": "folk/sasanian_frontier__composite_bowmen.png",
+   "stage": 26,
+   "army": "Sasanian Frontier",
+   "name": "Composite Bowmen",
+   "role": "ranged"
+  },
+  "sasanian_frontier__cataphracts": {
+   "file": "folk/sasanian_frontier__cataphracts.png",
+   "stage": 26,
+   "army": "Sasanian Frontier",
+   "name": "Cataphracts",
+   "role": "distinctive"
+  },
+  "camelot__camelot_men_at_arms": {
+   "file": "folk/camelot__camelot_men_at_arms.png",
+   "stage": 27,
+   "army": "Camelot",
+   "name": "Camelot Men-at-Arms",
+   "role": "line"
+  },
+  "camelot__crossbowmen": {
+   "file": "folk/camelot__crossbowmen.png",
+   "stage": 27,
+   "army": "Camelot",
+   "name": "Crossbowmen",
+   "role": "ranged"
+  },
+  "camelot__king_arthur": {
+   "file": "folk/camelot__king_arthur.png",
+   "stage": 27,
+   "army": "Camelot",
+   "name": "King Arthur",
+   "role": "commander"
+  },
+  "goguryeo_kingdom__goguryeo_spearmen": {
+   "file": "folk/goguryeo_kingdom__goguryeo_spearmen.png",
+   "stage": 28,
+   "army": "Goguryeo Kingdom",
+   "name": "Goguryeo Spearmen",
+   "role": "line"
+  },
+  "goguryeo_kingdom__archers": {
+   "file": "folk/goguryeo_kingdom__archers.png",
+   "stage": 28,
+   "army": "Goguryeo Kingdom",
+   "name": "Archers",
+   "role": "ranged"
+  },
+  "goguryeo_kingdom__armoured_cavalry": {
+   "file": "folk/goguryeo_kingdom__armoured_cavalry.png",
+   "stage": 28,
+   "army": "Goguryeo Kingdom",
+   "name": "Armoured Cavalry",
+   "role": "distinctive"
+  },
+  "knights_errant__foot_sergeants": {
+   "file": "folk/knights_errant__foot_sergeants.png",
+   "stage": 29,
+   "army": "Knights Errant",
+   "name": "Foot Sergeants",
+   "role": "line"
+  },
+  "knights_errant__crossbowmen": {
+   "file": "folk/knights_errant__crossbowmen.png",
+   "stage": 29,
+   "army": "Knights Errant",
+   "name": "Crossbowmen",
+   "role": "ranged"
+  },
+  "knights_errant__errant_knights": {
+   "file": "folk/knights_errant__errant_knights.png",
+   "stage": 29,
+   "army": "Knights Errant",
+   "name": "Errant Knights",
+   "role": "distinctive"
+  },
+  "round_table_champions__champion_squire": {
+   "file": "folk/round_table_champions__champion_squire.png",
+   "stage": 30,
+   "army": "Round Table Champions",
+   "name": "Champion Squire",
+   "role": "line"
+  },
+  "round_table_champions__crossbow_squires": {
+   "file": "folk/round_table_champions__crossbow_squires.png",
+   "stage": 30,
+   "army": "Round Table Champions",
+   "name": "Crossbow Squires",
+   "role": "ranged"
+  },
+  "round_table_champions__champion_knights": {
+   "file": "folk/round_table_champions__champion_knights.png",
+   "stage": 30,
+   "army": "Round Table Champions",
+   "name": "Champion Knights",
+   "role": "distinctive"
+  },
+  "eastern_roman_empire__skutatoi": {
+   "file": "folk/eastern_roman_empire__skutatoi.png",
+   "stage": 31,
+   "army": "Eastern Roman Empire",
+   "name": "Skutatoi",
+   "role": "line"
+  },
+  "eastern_roman_empire__eastern_roman_skirmishers": {
+   "file": "folk/eastern_roman_empire__eastern_roman_skirmishers.png",
+   "stage": 31,
+   "army": "Eastern Roman Empire",
+   "name": "Eastern Roman Skirmishers",
+   "role": "ranged"
+  },
+  "eastern_roman_empire__bucellarii": {
+   "file": "folk/eastern_roman_empire__bucellarii.png",
+   "stage": 31,
+   "army": "Eastern Roman Empire",
+   "name": "Bucellarii",
+   "role": "distinctive"
+  },
+  "frankish_marches__frankish_axemen": {
+   "file": "folk/frankish_marches__frankish_axemen.png",
+   "stage": 32,
+   "army": "Frankish Marches",
+   "name": "Frankish Axemen",
+   "role": "line"
+  },
+  "frankish_marches__javelinmen": {
+   "file": "folk/frankish_marches__javelinmen.png",
+   "stage": 32,
+   "army": "Frankish Marches",
+   "name": "Javelinmen",
+   "role": "ranged"
+  },
+  "frankish_marches__mounted_retainers": {
+   "file": "folk/frankish_marches__mounted_retainers.png",
+   "stage": 32,
+   "army": "Frankish Marches",
+   "name": "Mounted Retainers",
+   "role": "distinctive"
+  },
+  "carolingian_empire__frankish_infantry": {
+   "file": "folk/carolingian_empire__frankish_infantry.png",
+   "stage": 33,
+   "army": "Carolingian Empire",
+   "name": "Frankish Infantry",
+   "role": "line"
+  },
+  "carolingian_empire__frankish_archers": {
+   "file": "folk/carolingian_empire__frankish_archers.png",
+   "stage": 33,
+   "army": "Carolingian Empire",
+   "name": "Frankish Archers",
+   "role": "ranged"
+  },
+  "carolingian_empire__frankish_heavy_cavalry": {
+   "file": "folk/carolingian_empire__frankish_heavy_cavalry.png",
+   "stage": 33,
+   "army": "Carolingian Empire",
+   "name": "Frankish Heavy Cavalry",
+   "role": "distinctive"
+  },
+  "viking_great_heathen_army__norse_axemen": {
+   "file": "folk/viking_great_heathen_army__norse_axemen.png",
+   "stage": 34,
+   "army": "Viking Great Heathen Army",
+   "name": "Norse Axemen",
+   "role": "line"
+  },
+  "viking_great_heathen_army__viking_skirmishers": {
+   "file": "folk/viking_great_heathen_army__viking_skirmishers.png",
+   "stage": 34,
+   "army": "Viking Great Heathen Army",
+   "name": "Viking Skirmishers",
+   "role": "ranged"
+  },
+  "viking_great_heathen_army__viking_war_drummers": {
+   "file": "folk/viking_great_heathen_army__viking_war_drummers.png",
+   "stage": 34,
+   "army": "Viking Great Heathen Army",
+   "name": "Viking War Drummers",
+   "role": "distinctive"
+  },
+  "viking_kingsguard__norse_axemen": {
+   "file": "folk/viking_kingsguard__norse_axemen.png",
+   "stage": 35,
+   "army": "Viking Kingsguard",
+   "name": "Norse Axemen",
+   "role": "line"
+  },
+  "viking_kingsguard__axe_throwers": {
+   "file": "folk/viking_kingsguard__axe_throwers.png",
+   "stage": 35,
+   "army": "Viking Kingsguard",
+   "name": "Axe Throwers",
+   "role": "ranged"
+  },
+  "viking_kingsguard__ragnar_lothbrok": {
+   "file": "folk/viking_kingsguard__ragnar_lothbrok.png",
+   "stage": 35,
+   "army": "Viking Kingsguard",
+   "name": "Ragnar Lothbrok",
+   "role": "commander"
+  },
+  "norman_advance_guard__norman_infantry": {
+   "file": "folk/norman_advance_guard__norman_infantry.png",
+   "stage": 36,
+   "army": "Norman Advance Guard",
+   "name": "Norman Infantry",
+   "role": "line"
+  },
+  "norman_advance_guard__crossbowmen": {
+   "file": "folk/norman_advance_guard__crossbowmen.png",
+   "stage": 36,
+   "army": "Norman Advance Guard",
+   "name": "Crossbowmen",
+   "role": "ranged"
+  },
+  "norman_advance_guard__norman_knights": {
+   "file": "folk/norman_advance_guard__norman_knights.png",
+   "stage": 36,
+   "army": "Norman Advance Guard",
+   "name": "Norman Knights",
+   "role": "distinctive"
+  },
+  "norman_conquest__norman_swordsmen": {
+   "file": "folk/norman_conquest__norman_swordsmen.png",
+   "stage": 37,
+   "army": "Norman Conquest",
+   "name": "Norman Swordsmen",
+   "role": "line"
+  },
+  "norman_conquest__norman_archers": {
+   "file": "folk/norman_conquest__norman_archers.png",
+   "stage": 37,
+   "army": "Norman Conquest",
+   "name": "Norman Archers",
+   "role": "ranged"
+  },
+  "norman_conquest__norman_heavy_knights": {
+   "file": "folk/norman_conquest__norman_heavy_knights.png",
+   "stage": 37,
+   "army": "Norman Conquest",
+   "name": "Norman Heavy Knights",
+   "role": "distinctive"
+  },
+  "holy_roman_empire__imperial_footmen": {
+   "file": "folk/holy_roman_empire__imperial_footmen.png",
+   "stage": 38,
+   "army": "Holy Roman Empire",
+   "name": "Imperial Footmen",
+   "role": "line"
+  },
+  "holy_roman_empire__german_crossbowmen": {
+   "file": "folk/holy_roman_empire__german_crossbowmen.png",
+   "stage": 38,
+   "army": "Holy Roman Empire",
+   "name": "German Crossbowmen",
+   "role": "ranged"
+  },
+  "holy_roman_empire__imperial_knights": {
+   "file": "folk/holy_roman_empire__imperial_knights.png",
+   "stage": 38,
+   "army": "Holy Roman Empire",
+   "name": "Imperial Knights",
+   "role": "distinctive"
+  },
+  "knights_templar__sergeants": {
+   "file": "folk/knights_templar__sergeants.png",
+   "stage": 39,
+   "army": "Knights Templar",
+   "name": "Sergeants",
+   "role": "line"
+  },
+  "knights_templar__knights_templar_skirmishers": {
+   "file": "folk/knights_templar__knights_templar_skirmishers.png",
+   "stage": 39,
+   "army": "Knights Templar",
+   "name": "Knights Templar Skirmishers",
+   "role": "ranged"
+  },
+  "knights_templar__templar_knights": {
+   "file": "folk/knights_templar__templar_knights.png",
+   "stage": 39,
+   "army": "Knights Templar",
+   "name": "Templar Knights",
+   "role": "distinctive"
+  },
+  "crusader_army__crusader_footmen": {
+   "file": "folk/crusader_army__crusader_footmen.png",
+   "stage": 40,
+   "army": "Crusader Army",
+   "name": "Crusader Footmen",
+   "role": "line"
+  },
+  "crusader_army__crossbowmen": {
+   "file": "folk/crusader_army__crossbowmen.png",
+   "stage": 40,
+   "army": "Crusader Army",
+   "name": "Crossbowmen",
+   "role": "ranged"
+  },
+  "crusader_army__richard_the_lionheart": {
+   "file": "folk/crusader_army__richard_the_lionheart.png",
+   "stage": 40,
+   "army": "Crusader Army",
+   "name": "Richard the Lionheart",
+   "role": "commander"
+  },
+  "ayyubid_sultanate__ayyubid_spearmen": {
+   "file": "folk/ayyubid_sultanate__ayyubid_spearmen.png",
+   "stage": 41,
+   "army": "Ayyubid Sultanate",
+   "name": "Ayyubid Spearmen",
+   "role": "line"
+  },
+  "ayyubid_sultanate__ayyubid_war_drummers": {
+   "file": "folk/ayyubid_sultanate__ayyubid_war_drummers.png",
+   "stage": 41,
+   "army": "Ayyubid Sultanate",
+   "name": "Ayyubid War Drummers",
+   "role": "support"
+  },
+  "ayyubid_sultanate__mounted_archers": {
+   "file": "folk/ayyubid_sultanate__mounted_archers.png",
+   "stage": 41,
+   "army": "Ayyubid Sultanate",
+   "name": "Mounted Archers",
+   "role": "distinctive"
+  },
+  "sherwood_outlaws__staff_fighters": {
+   "file": "folk/sherwood_outlaws__staff_fighters.png",
+   "stage": 42,
+   "army": "Sherwood Outlaws",
+   "name": "Staff Fighters",
+   "role": "line"
+  },
+  "sherwood_outlaws__sherwood_longbowmen": {
+   "file": "folk/sherwood_outlaws__sherwood_longbowmen.png",
+   "stage": 42,
+   "army": "Sherwood Outlaws",
+   "name": "Sherwood Longbowmen",
+   "role": "ranged"
+  },
+  "sherwood_outlaws__robin_hood": {
+   "file": "folk/sherwood_outlaws__robin_hood.png",
+   "stage": 42,
+   "army": "Sherwood Outlaws",
+   "name": "Robin Hood",
+   "role": "commander"
+  },
+  "mongol_vanguard__steppe_spearmen": {
+   "file": "folk/mongol_vanguard__steppe_spearmen.png",
+   "stage": 43,
+   "army": "Mongol Vanguard",
+   "name": "Steppe Spearmen",
+   "role": "line"
+  },
+  "mongol_vanguard__war_standard_bearer": {
+   "file": "folk/mongol_vanguard__war_standard_bearer.png",
+   "stage": 43,
+   "army": "Mongol Vanguard",
+   "name": "War Standard Bearer",
+   "role": "support"
+  },
+  "mongol_vanguard__horse_archers": {
+   "file": "folk/mongol_vanguard__horse_archers.png",
+   "stage": 43,
+   "army": "Mongol Vanguard",
+   "name": "Horse Archers",
+   "role": "distinctive"
+  },
+  "mongol_empire__mongol_spearmen": {
+   "file": "folk/mongol_empire__mongol_spearmen.png",
+   "stage": 44,
+   "army": "Mongol Empire",
+   "name": "Mongol Spearmen",
+   "role": "line"
+  },
+  "mongol_empire__mongol_war_drummers": {
+   "file": "folk/mongol_empire__mongol_war_drummers.png",
+   "stage": 44,
+   "army": "Mongol Empire",
+   "name": "Mongol War Drummers",
+   "role": "support"
+  },
+  "mongol_empire__horse_archers": {
+   "file": "folk/mongol_empire__horse_archers.png",
+   "stage": 44,
+   "army": "Mongol Empire",
+   "name": "Horse Archers",
+   "role": "distinctive"
+  },
+  "english_medieval_army__english_medieval_spearmen": {
+   "file": "folk/english_medieval_army__english_medieval_spearmen.png",
+   "stage": 45,
+   "army": "English Medieval Army",
+   "name": "English Medieval Spearmen",
+   "role": "line"
+  },
+  "english_medieval_army__english_longbowmen": {
+   "file": "folk/english_medieval_army__english_longbowmen.png",
+   "stage": 45,
+   "army": "English Medieval Army",
+   "name": "English Longbowmen",
+   "role": "ranged"
+  },
+  "english_medieval_army__henry_v": {
+   "file": "folk/english_medieval_army__henry_v.png",
+   "stage": 45,
+   "army": "English Medieval Army",
+   "name": "Henry V",
+   "role": "commander"
+  },
+  "hussite_army__flail_infantry": {
+   "file": "folk/hussite_army__flail_infantry.png",
+   "stage": 46,
+   "army": "Hussite Army",
+   "name": "Flail Infantry",
+   "role": "line"
+  },
+  "hussite_army__hussite_skirmishers": {
+   "file": "folk/hussite_army__hussite_skirmishers.png",
+   "stage": 46,
+   "army": "Hussite Army",
+   "name": "Hussite Skirmishers",
+   "role": "ranged"
+  },
+  "hussite_army__hussite_war_drummers": {
+   "file": "folk/hussite_army__hussite_war_drummers.png",
+   "stage": 46,
+   "army": "Hussite Army",
+   "name": "Hussite War Drummers",
+   "role": "distinctive"
+  },
+  "inca_empire__mace_warriors": {
+   "file": "folk/inca_empire__mace_warriors.png",
+   "stage": 47,
+   "army": "Inca Empire",
+   "name": "Mace Warriors",
+   "role": "line"
+  },
+  "inca_empire__slingers": {
+   "file": "folk/inca_empire__slingers.png",
+   "stage": 47,
+   "army": "Inca Empire",
+   "name": "Slingers",
+   "role": "ranged"
+  },
+  "inca_empire__inca_champions": {
+   "file": "folk/inca_empire__inca_champions.png",
+   "stage": 47,
+   "army": "Inca Empire",
+   "name": "Inca Champions",
+   "role": "distinctive"
+  },
+  "tudor_england__billmen": {
+   "file": "folk/tudor_england__billmen.png",
+   "stage": 48,
+   "army": "Tudor England",
+   "name": "Billmen",
+   "role": "line"
+  },
+  "tudor_england__longbowmen": {
+   "file": "folk/tudor_england__longbowmen.png",
+   "stage": 48,
+   "army": "Tudor England",
+   "name": "Longbowmen",
+   "role": "ranged"
+  },
+  "tudor_england__henry_viii": {
+   "file": "folk/tudor_england__henry_viii.png",
+   "stage": 48,
+   "army": "Tudor England",
+   "name": "Henry VIII",
+   "role": "commander"
+  },
+  "aztec_empire__eagle_warriors": {
+   "file": "folk/aztec_empire__eagle_warriors.png",
+   "stage": 49,
+   "army": "Aztec Empire",
+   "name": "Eagle Warriors",
+   "role": "line"
+  },
+  "aztec_empire__aztec_skirmishers": {
+   "file": "folk/aztec_empire__aztec_skirmishers.png",
+   "stage": 49,
+   "army": "Aztec Empire",
+   "name": "Aztec Skirmishers",
+   "role": "ranged"
+  },
+  "aztec_empire__jaguar_warriors": {
+   "file": "folk/aztec_empire__jaguar_warriors.png",
+   "stage": 49,
+   "army": "Aztec Empire",
+   "name": "Jaguar Warriors",
+   "role": "distinctive"
+  },
+  "spanish_conquistadors__sword_and_buckler_men": {
+   "file": "folk/spanish_conquistadors__sword_and_buckler_men.png",
+   "stage": 50,
+   "army": "Spanish Conquistadors",
+   "name": "Sword-and-Buckler Men",
+   "role": "line"
+  },
+  "spanish_conquistadors__field_chaplain": {
+   "file": "folk/spanish_conquistadors__field_chaplain.png",
+   "stage": 50,
+   "army": "Spanish Conquistadors",
+   "name": "Field Chaplain",
+   "role": "support"
+  },
+  "spanish_conquistadors__hernan_cortes": {
+   "file": "folk/spanish_conquistadors__hernan_cortes.png",
+   "stage": 50,
+   "army": "Spanish Conquistadors",
+   "name": "Hern\u00e1n Cort\u00e9s",
+   "role": "commander"
+  },
+  "ottoman_empire__ottoman_spearmen": {
+   "file": "folk/ottoman_empire__ottoman_spearmen.png",
+   "stage": 51,
+   "army": "Ottoman Empire",
+   "name": "Ottoman Spearmen",
+   "role": "line"
+  },
+  "ottoman_empire__ottoman_war_drummers": {
+   "file": "folk/ottoman_empire__ottoman_war_drummers.png",
+   "stage": 51,
+   "army": "Ottoman Empire",
+   "name": "Ottoman War Drummers",
+   "role": "support"
+  },
+  "ottoman_empire__ottoman_brawlers": {
+   "file": "folk/ottoman_empire__ottoman_brawlers.png",
+   "stage": 51,
+   "army": "Ottoman Empire",
+   "name": "Ottoman Brawlers",
+   "role": "distinctive"
+  },
+  "elizabethan_fleet__royal_marines": {
+   "file": "folk/elizabethan_fleet__royal_marines.png",
+   "stage": 52,
+   "army": "Elizabethan Fleet",
+   "name": "Royal Marines",
+   "role": "line"
+  },
+  "elizabethan_fleet__english_longbowmen": {
+   "file": "folk/elizabethan_fleet__english_longbowmen.png",
+   "stage": 52,
+   "army": "Elizabethan Fleet",
+   "name": "English Longbowmen",
+   "role": "ranged"
+  },
+  "elizabethan_fleet__elizabeth_i": {
+   "file": "folk/elizabethan_fleet__elizabeth_i.png",
+   "stage": 52,
+   "army": "Elizabethan Fleet",
+   "name": "Elizabeth I",
+   "role": "commander"
+  },
+  "oda_clan__oda_spearmen": {
+   "file": "folk/oda_clan__oda_spearmen.png",
+   "stage": 53,
+   "army": "Oda Clan",
+   "name": "Oda Spearmen",
+   "role": "line"
+  },
+  "oda_clan__levy_archer": {
+   "file": "folk/oda_clan__levy_archer.png",
+   "stage": 53,
+   "army": "Oda Clan",
+   "name": "Levy Archer",
+   "role": "ranged"
+  },
+  "oda_clan__samurai": {
+   "file": "folk/oda_clan__samurai.png",
+   "stage": 53,
+   "army": "Oda Clan",
+   "name": "Samurai",
+   "role": "distinctive"
+  },
+  "joseon_korea__naval_marines": {
+   "file": "folk/joseon_korea__naval_marines.png",
+   "stage": 54,
+   "army": "Joseon Korea",
+   "name": "Naval Marines",
+   "role": "line"
+  },
+  "joseon_korea__archers": {
+   "file": "folk/joseon_korea__archers.png",
+   "stage": 54,
+   "army": "Joseon Korea",
+   "name": "Archers",
+   "role": "ranged"
+  },
+  "joseon_korea__joseon_korea_champions": {
+   "file": "folk/joseon_korea__joseon_korea_champions.png",
+   "stage": 54,
+   "army": "Joseon Korea",
+   "name": "Joseon Korea Champions",
+   "role": "distinctive"
+  },
+  "tokugawa_clan__tokugawa_spearmen": {
+   "file": "folk/tokugawa_clan__tokugawa_spearmen.png",
+   "stage": 55,
+   "army": "Tokugawa Clan",
+   "name": "Tokugawa Spearmen",
+   "role": "line"
+  },
+  "tokugawa_clan__tokugawa_war_drummers": {
+   "file": "folk/tokugawa_clan__tokugawa_war_drummers.png",
+   "stage": 55,
+   "army": "Tokugawa Clan",
+   "name": "Tokugawa War Drummers",
+   "role": "support"
+  },
+  "tokugawa_clan__tokugawa_ieyasu": {
+   "file": "folk/tokugawa_clan__tokugawa_ieyasu.png",
+   "stage": 55,
+   "army": "Tokugawa Clan",
+   "name": "Tokugawa Ieyasu",
+   "role": "commander"
+  },
+  "caribbean_privateers__deckhands": {
+   "file": "folk/caribbean_privateers__deckhands.png",
+   "stage": 56,
+   "army": "Caribbean Privateers",
+   "name": "Deckhands",
+   "role": "line"
+  },
+  "caribbean_privateers__shanty_drummer": {
+   "file": "folk/caribbean_privateers__shanty_drummer.png",
+   "stage": 56,
+   "army": "Caribbean Privateers",
+   "name": "Shanty Drummer",
+   "role": "support"
+  },
+  "caribbean_privateers__cutlass_captains": {
+   "file": "folk/caribbean_privateers__cutlass_captains.png",
+   "stage": 56,
+   "army": "Caribbean Privateers",
+   "name": "Cutlass Captains",
+   "role": "distinctive"
+  },
+  "blackbeards_fleet__buccaneers": {
+   "file": "folk/blackbeards_fleet__buccaneers.png",
+   "stage": 57,
+   "army": "Blackbeard's Fleet",
+   "name": "Buccaneers",
+   "role": "line"
+  },
+  "blackbeards_fleet__boatswain": {
+   "file": "folk/blackbeards_fleet__boatswain.png",
+   "stage": 57,
+   "army": "Blackbeard's Fleet",
+   "name": "Boatswain",
+   "role": "support"
+  },
+  "blackbeards_fleet__blackbeard": {
+   "file": "folk/blackbeards_fleet__blackbeard.png",
+   "stage": 57,
+   "army": "Blackbeard's Fleet",
+   "name": "Blackbeard",
+   "role": "commander"
+  },
+  "prussian_army__prussian_fusiliers": {
+   "file": "folk/prussian_army__prussian_fusiliers.png",
+   "stage": 58,
+   "army": "Prussian Army",
+   "name": "Prussian Fusiliers",
+   "role": "line"
+  },
+  "prussian_army__prussian_officer": {
+   "file": "folk/prussian_army__prussian_officer.png",
+   "stage": 58,
+   "army": "Prussian Army",
+   "name": "Prussian Officer",
+   "role": "support"
+  },
+  "prussian_army__veteran_grenadiers": {
+   "file": "folk/prussian_army__veteran_grenadiers.png",
+   "stage": 58,
+   "army": "Prussian Army",
+   "name": "Veteran Grenadiers",
+   "role": "distinctive"
+  },
+  "continental_army__continental_militia": {
+   "file": "folk/continental_army__continental_militia.png",
+   "stage": 59,
+   "army": "Continental Army",
+   "name": "Continental Militia",
+   "role": "line"
+  },
+  "continental_army__drum_major": {
+   "file": "folk/continental_army__drum_major.png",
+   "stage": 59,
+   "army": "Continental Army",
+   "name": "Drum Major",
+   "role": "support"
+  },
+  "continental_army__george_washington": {
+   "file": "folk/continental_army__george_washington.png",
+   "stage": 59,
+   "army": "Continental Army",
+   "name": "George Washington",
+   "role": "commander"
+  },
+  "french_grande_armee__imperial_guard": {
+   "file": "folk/french_grande_armee__imperial_guard.png",
+   "stage": 60,
+   "army": "French Grande Arm\u00e9e",
+   "name": "Imperial Guard",
+   "role": "line"
+  },
+  "french_grande_armee__voltigeurs": {
+   "file": "folk/french_grande_armee__voltigeurs.png",
+   "stage": 60,
+   "army": "French Grande Arm\u00e9e",
+   "name": "Voltigeurs",
+   "role": "ranged"
+  },
+  "french_grande_armee__cuirassiers": {
+   "file": "folk/french_grande_armee__cuirassiers.png",
+   "stage": 60,
+   "army": "French Grande Arm\u00e9e",
+   "name": "Cuirassiers",
+   "role": "distinctive"
+  },
+  "russian_empire__russian_spearmen": {
+   "file": "folk/russian_empire__russian_spearmen.png",
+   "stage": 61,
+   "army": "Russian Empire",
+   "name": "Russian Spearmen",
+   "role": "line"
+  },
+  "russian_empire__levy_archer": {
+   "file": "folk/russian_empire__levy_archer.png",
+   "stage": 61,
+   "army": "Russian Empire",
+   "name": "Levy Archer",
+   "role": "ranged"
+  },
+  "russian_empire__cossacks": {
+   "file": "folk/russian_empire__cossacks.png",
+   "stage": 61,
+   "army": "Russian Empire",
+   "name": "Cossacks",
+   "role": "distinctive"
+  },
+  "french_naval_escort__french_marines": {
+   "file": "folk/french_naval_escort__french_marines.png",
+   "stage": 62,
+   "army": "French Naval Escort",
+   "name": "French Marines",
+   "role": "line"
+  },
+  "french_naval_escort__naval_signalman": {
+   "file": "folk/french_naval_escort__naval_signalman.png",
+   "stage": 62,
+   "army": "French Naval Escort",
+   "name": "Naval Signalman",
+   "role": "support"
+  },
+  "french_naval_escort__pike_marines": {
+   "file": "folk/french_naval_escort__pike_marines.png",
+   "stage": 62,
+   "army": "French Naval Escort",
+   "name": "Pike Marines",
+   "role": "distinctive"
+  },
+  "royal_navy__royal_marines": {
+   "file": "folk/royal_navy__royal_marines.png",
+   "stage": 63,
+   "army": "Royal Navy",
+   "name": "Royal Marines",
+   "role": "line"
+  },
+  "royal_navy__signal_midshipman": {
+   "file": "folk/royal_navy__signal_midshipman.png",
+   "stage": 63,
+   "army": "Royal Navy",
+   "name": "Signal Midshipman",
+   "role": "support"
+  },
+  "royal_navy__horatio_nelson": {
+   "file": "folk/royal_navy__horatio_nelson.png",
+   "stage": 63,
+   "army": "Royal Navy",
+   "name": "Horatio Nelson",
+   "role": "commander"
+  },
+  "british_army__british_redcoats": {
+   "file": "folk/british_army__british_redcoats.png",
+   "stage": 64,
+   "army": "British Army",
+   "name": "British Redcoats",
+   "role": "line"
+  },
+  "british_army__military_drummers": {
+   "file": "folk/british_army__military_drummers.png",
+   "stage": 64,
+   "army": "British Army",
+   "name": "Military Drummers",
+   "role": "support"
+  },
+  "british_army__light_dragoons": {
+   "file": "folk/british_army__light_dragoons.png",
+   "stage": 64,
+   "army": "British Army",
+   "name": "Light Dragoons",
+   "role": "distinctive"
+  },
+  "anglo_allied_army__british_redcoats": {
+   "file": "folk/anglo_allied_army__british_redcoats.png",
+   "stage": 65,
+   "army": "Anglo-Allied Army",
+   "name": "British Redcoats",
+   "role": "line"
+  },
+  "anglo_allied_army__artillery_officers": {
+   "file": "folk/anglo_allied_army__artillery_officers.png",
+   "stage": 65,
+   "army": "Anglo-Allied Army",
+   "name": "Artillery Officers",
+   "role": "support"
+  },
+  "anglo_allied_army__british_dragoons": {
+   "file": "folk/anglo_allied_army__british_dragoons.png",
+   "stage": 65,
+   "army": "Anglo-Allied Army",
+   "name": "British Dragoons",
+   "role": "distinctive"
+  },
+  "zulu_kingdom__young_regiments": {
+   "file": "folk/zulu_kingdom__young_regiments.png",
+   "stage": 66,
+   "army": "Zulu Kingdom",
+   "name": "Young Regiments",
+   "role": "line"
+  },
+  "zulu_kingdom__zulu_skirmishers": {
+   "file": "folk/zulu_kingdom__zulu_skirmishers.png",
+   "stage": 66,
+   "army": "Zulu Kingdom",
+   "name": "Zulu Skirmishers",
+   "role": "ranged"
+  },
+  "zulu_kingdom__zulu_champions": {
+   "file": "folk/zulu_kingdom__zulu_champions.png",
+   "stage": 66,
+   "army": "Zulu Kingdom",
+   "name": "Zulu Champions",
+   "role": "distinctive"
+  },
+  "union_army__union_infantry": {
+   "file": "folk/union_army__union_infantry.png",
+   "stage": 67,
+   "army": "Union Army",
+   "name": "Union Infantry",
+   "role": "line"
+  },
+  "union_army__field_surgeons": {
+   "file": "folk/union_army__field_surgeons.png",
+   "stage": 67,
+   "army": "Union Army",
+   "name": "Field Surgeons",
+   "role": "support"
+  },
+  "union_army__union_cavalry": {
+   "file": "folk/union_army__union_cavalry.png",
+   "stage": 67,
+   "army": "Union Army",
+   "name": "Union Cavalry",
+   "role": "distinctive"
+  },
+  "union_high_command__union_infantry": {
+   "file": "folk/union_high_command__union_infantry.png",
+   "stage": 68,
+   "army": "Union High Command",
+   "name": "Union Infantry",
+   "role": "line"
+  },
+  "union_high_command__field_medics": {
+   "file": "folk/union_high_command__field_medics.png",
+   "stage": 68,
+   "army": "Union High Command",
+   "name": "Field Medics",
+   "role": "support"
+  },
+  "union_high_command__abraham_lincoln": {
+   "file": "folk/union_high_command__abraham_lincoln.png",
+   "stage": 68,
+   "army": "Union High Command",
+   "name": "Abraham Lincoln",
+   "role": "commander"
+  },
+  "western_front_trenches__trench_infantry": {
+   "file": "folk/western_front_trenches__trench_infantry.png",
+   "stage": 69,
+   "army": "Western Front Trenches",
+   "name": "Trench Infantry",
+   "role": "line"
+  },
+  "western_front_trenches__field_medics": {
+   "file": "folk/western_front_trenches__field_medics.png",
+   "stage": 69,
+   "army": "Western Front Trenches",
+   "name": "Field Medics",
+   "role": "support"
+  },
+  "western_front_trenches__trench_runner": {
+   "file": "folk/western_front_trenches__trench_runner.png",
+   "stage": 69,
+   "army": "Western Front Trenches",
+   "name": "Trench Runner",
+   "role": "distinctive"
+  },
+  "imperial_flying_corps__german_field_guards": {
+   "file": "folk/imperial_flying_corps__german_field_guards.png",
+   "stage": 70,
+   "army": "Imperial Flying Corps",
+   "name": "German Field Guards",
+   "role": "line"
+  },
+  "imperial_flying_corps__ground_signalmen": {
+   "file": "folk/imperial_flying_corps__ground_signalmen.png",
+   "stage": 70,
+   "army": "Imperial Flying Corps",
+   "name": "Ground Signalmen",
+   "role": "support"
+  },
+  "imperial_flying_corps__trench_riflemen": {
+   "file": "folk/imperial_flying_corps__trench_riflemen.png",
+   "stage": 70,
+   "army": "Imperial Flying Corps",
+   "name": "Trench Riflemen",
+   "role": "distinctive"
+  },
+  "interwar_armoured_corps__armoured_infantry": {
+   "file": "folk/interwar_armoured_corps__armoured_infantry.png",
+   "stage": 71,
+   "army": "Interwar Armoured Corps",
+   "name": "Armoured Infantry",
+   "role": "line"
+  },
+  "interwar_armoured_corps__radio_crew": {
+   "file": "folk/interwar_armoured_corps__radio_crew.png",
+   "stage": 71,
+   "army": "Interwar Armoured Corps",
+   "name": "Radio Crew",
+   "role": "support"
+  },
+  "interwar_armoured_corps__anti_tank_riflemen": {
+   "file": "folk/interwar_armoured_corps__anti_tank_riflemen.png",
+   "stage": 71,
+   "army": "Interwar Armoured Corps",
+   "name": "Anti-Tank Riflemen",
+   "role": "distinctive"
+  },
+  "nazi_german_army__regular_infantry": {
+   "file": "folk/nazi_german_army__regular_infantry.png",
+   "stage": 72,
+   "army": "Nazi German Army",
+   "name": "Regular Infantry",
+   "role": "line"
+  },
+  "nazi_german_army__radio_operators": {
+   "file": "folk/nazi_german_army__radio_operators.png",
+   "stage": 72,
+   "army": "Nazi German Army",
+   "name": "Radio Operators",
+   "role": "support"
+  },
+  "nazi_german_army__panzergrenadiers": {
+   "file": "folk/nazi_german_army__panzergrenadiers.png",
+   "stage": 72,
+   "army": "Nazi German Army",
+   "name": "Panzergrenadiers",
+   "role": "distinctive"
+  },
+  "british_expeditionary_force__rifle_sections": {
+   "file": "folk/british_expeditionary_force__rifle_sections.png",
+   "stage": 73,
+   "army": "British Expeditionary Force",
+   "name": "Rifle Sections",
+   "role": "line"
+  },
+  "british_expeditionary_force__field_medics": {
+   "file": "folk/british_expeditionary_force__field_medics.png",
+   "stage": 73,
+   "army": "British Expeditionary Force",
+   "name": "Field Medics",
+   "role": "support"
+  },
+  "british_expeditionary_force__bayonet_infantry": {
+   "file": "folk/british_expeditionary_force__bayonet_infantry.png",
+   "stage": 73,
+   "army": "British Expeditionary Force",
+   "name": "Bayonet Infantry",
+   "role": "distinctive"
+  },
+  "raf_air_defence__home_guard": {
+   "file": "folk/raf_air_defence__home_guard.png",
+   "stage": 74,
+   "army": "RAF Air Defence",
+   "name": "Home Guard",
+   "role": "line"
+  },
+  "raf_air_defence__raf_ground_crew": {
+   "file": "folk/raf_air_defence__raf_ground_crew.png",
+   "stage": 74,
+   "army": "RAF Air Defence",
+   "name": "RAF Ground Crew",
+   "role": "support"
+  },
+  "raf_air_defence__radar_operators": {
+   "file": "folk/raf_air_defence__radar_operators.png",
+   "stage": 74,
+   "army": "RAF Air Defence",
+   "name": "Radar Operators",
+   "role": "distinctive"
+  },
+  "british_wartime_command__home_guard": {
+   "file": "folk/british_wartime_command__home_guard.png",
+   "stage": 75,
+   "army": "British Wartime Command",
+   "name": "Home Guard",
+   "role": "line"
+  },
+  "british_wartime_command__royal_engineers": {
+   "file": "folk/british_wartime_command__royal_engineers.png",
+   "stage": 75,
+   "army": "British Wartime Command",
+   "name": "Royal Engineers",
+   "role": "support"
+  },
+  "british_wartime_command__winston_churchill": {
+   "file": "folk/british_wartime_command__winston_churchill.png",
+   "stage": 75,
+   "army": "British Wartime Command",
+   "name": "Winston Churchill",
+   "role": "commander"
+  },
+  "eastern_front_assault__rifle_squads": {
+   "file": "folk/eastern_front_assault__rifle_squads.png",
+   "stage": 76,
+   "army": "Eastern Front Assault",
+   "name": "Rifle Squads",
+   "role": "line"
+  },
+  "eastern_front_assault__field_medics": {
+   "file": "folk/eastern_front_assault__field_medics.png",
+   "stage": 76,
+   "army": "Eastern Front Assault",
+   "name": "Field Medics",
+   "role": "support"
+  },
+  "eastern_front_assault__sappers": {
+   "file": "folk/eastern_front_assault__sappers.png",
+   "stage": 76,
+   "army": "Eastern Front Assault",
+   "name": "Sappers",
+   "role": "distinctive"
+  },
+  "soviet_red_army__red_army_infantry": {
+   "file": "folk/soviet_red_army__red_army_infantry.png",
+   "stage": 77,
+   "army": "Soviet Red Army",
+   "name": "Red Army Infantry",
+   "role": "line"
+  },
+  "soviet_red_army__anti_tank_riflemen": {
+   "file": "folk/soviet_red_army__anti_tank_riflemen.png",
+   "stage": 77,
+   "army": "Soviet Red Army",
+   "name": "Anti-Tank Riflemen",
+   "role": "ranged"
+  },
+  "soviet_red_army__signals_officers": {
+   "file": "folk/soviet_red_army__signals_officers.png",
+   "stage": 77,
+   "army": "Soviet Red Army",
+   "name": "Signals Officers",
+   "role": "distinctive"
+  },
+  "allied_landing_forces__landing_infantry": {
+   "file": "folk/allied_landing_forces__landing_infantry.png",
+   "stage": 78,
+   "army": "Allied Landing Forces",
+   "name": "Landing Infantry",
+   "role": "line"
+  },
+  "allied_landing_forces__combat_medics": {
+   "file": "folk/allied_landing_forces__combat_medics.png",
+   "stage": 78,
+   "army": "Allied Landing Forces",
+   "name": "Combat Medics",
+   "role": "support"
+  },
+  "allied_landing_forces__combat_engineers": {
+   "file": "folk/allied_landing_forces__combat_engineers.png",
+   "stage": 78,
+   "army": "Allied Landing Forces",
+   "name": "Combat Engineers",
+   "role": "distinctive"
+  },
+  "allied_supreme_headquarters__allied_riflemen": {
+   "file": "folk/allied_supreme_headquarters__allied_riflemen.png",
+   "stage": 79,
+   "army": "Allied Supreme Headquarters",
+   "name": "Allied Riflemen",
+   "role": "line"
+  },
+  "allied_supreme_headquarters__artillery_forward_observer": {
+   "file": "folk/allied_supreme_headquarters__artillery_forward_observer.png",
+   "stage": 79,
+   "army": "Allied Supreme Headquarters",
+   "name": "Artillery Forward Observer",
+   "role": "ranged"
+  },
+  "allied_supreme_headquarters__dwight_d_eisenhower": {
+   "file": "folk/allied_supreme_headquarters__dwight_d_eisenhower.png",
+   "stage": 79,
+   "army": "Allied Supreme Headquarters",
+   "name": "Dwight D. Eisenhower",
+   "role": "commander"
+  },
+  "chinese_revolutionary_army__revolutionary_infantry": {
+   "file": "folk/chinese_revolutionary_army__revolutionary_infantry.png",
+   "stage": 80,
+   "army": "Chinese Revolutionary Army",
+   "name": "Revolutionary Infantry",
+   "role": "line"
+  },
+  "chinese_revolutionary_army__rifle_scouts": {
+   "file": "folk/chinese_revolutionary_army__rifle_scouts.png",
+   "stage": 80,
+   "army": "Chinese Revolutionary Army",
+   "name": "Rifle Scouts",
+   "role": "ranged"
+  },
+  "chinese_revolutionary_army__field_organisers": {
+   "file": "folk/chinese_revolutionary_army__field_organisers.png",
+   "stage": 80,
+   "army": "Chinese Revolutionary Army",
+   "name": "Field Organisers",
+   "role": "distinctive"
+  },
+  "korean_border_forces__border_infantry": {
+   "file": "folk/korean_border_forces__border_infantry.png",
+   "stage": 81,
+   "army": "Korean Border Forces",
+   "name": "Border Infantry",
+   "role": "line"
+  },
+  "korean_border_forces__field_medics": {
+   "file": "folk/korean_border_forces__field_medics.png",
+   "stage": 81,
+   "army": "Korean Border Forces",
+   "name": "Field Medics",
+   "role": "support"
+  },
+  "korean_border_forces__mountain_rifles": {
+   "file": "folk/korean_border_forces__mountain_rifles.png",
+   "stage": 81,
+   "army": "Korean Border Forces",
+   "name": "Mountain Rifles",
+   "role": "distinctive"
+  },
+  "north_korean_armoured_corps__korean_infantry": {
+   "file": "folk/north_korean_armoured_corps__korean_infantry.png",
+   "stage": 82,
+   "army": "North Korean Armoured Corps",
+   "name": "Korean Infantry",
+   "role": "line"
+  },
+  "north_korean_armoured_corps__radio_operators": {
+   "file": "folk/north_korean_armoured_corps__radio_operators.png",
+   "stage": 82,
+   "army": "North Korean Armoured Corps",
+   "name": "Radio Operators",
+   "role": "support"
+  },
+  "korean_peoples_army__korean_riflemen": {
+   "file": "folk/korean_peoples_army__korean_riflemen.png",
+   "stage": 83,
+   "army": "Korean People's Army",
+   "name": "Korean Riflemen",
+   "role": "line"
+  },
+  "korean_peoples_army__forward_observers": {
+   "file": "folk/korean_peoples_army__forward_observers.png",
+   "stage": 83,
+   "army": "Korean People's Army",
+   "name": "Forward Observers",
+   "role": "ranged"
+  },
+  "korean_peoples_army__assault_infantry": {
+   "file": "folk/korean_peoples_army__assault_infantry.png",
+   "stage": 83,
+   "army": "Korean People's Army",
+   "name": "Assault Infantry",
+   "role": "distinctive"
+  },
+  "cuban_revolutionary_front__guerrilla_infantry": {
+   "file": "folk/cuban_revolutionary_front__guerrilla_infantry.png",
+   "stage": 84,
+   "army": "Cuban Revolutionary Front",
+   "name": "Guerrilla Infantry",
+   "role": "line"
+  },
+  "cuban_revolutionary_front__rebel_scout": {
+   "file": "folk/cuban_revolutionary_front__rebel_scout.png",
+   "stage": 84,
+   "army": "Cuban Revolutionary Front",
+   "name": "Rebel Scout",
+   "role": "ranged"
+  },
+  "cuban_revolutionary_front__field_medics": {
+   "file": "folk/cuban_revolutionary_front__field_medics.png",
+   "stage": 84,
+   "army": "Cuban Revolutionary Front",
+   "name": "Field Medics",
+   "role": "distinctive"
+  },
+  "cuban_revolutionary_army__guerrilla_fighters": {
+   "file": "folk/cuban_revolutionary_army__guerrilla_fighters.png",
+   "stage": 85,
+   "army": "Cuban Revolutionary Army",
+   "name": "Guerrilla Fighters",
+   "role": "line"
+  },
+  "cuban_revolutionary_army__ambush_rifleman": {
+   "file": "folk/cuban_revolutionary_army__ambush_rifleman.png",
+   "stage": 85,
+   "army": "Cuban Revolutionary Army",
+   "name": "Ambush Rifleman",
+   "role": "ranged"
+  },
+  "cuban_revolutionary_army__radio_organisers": {
+   "file": "folk/cuban_revolutionary_army__radio_organisers.png",
+   "stage": 85,
+   "army": "Cuban Revolutionary Army",
+   "name": "Radio Organisers",
+   "role": "distinctive"
+  },
+  "viet_minh_forces__rifle_infantry": {
+   "file": "folk/viet_minh_forces__rifle_infantry.png",
+   "stage": 86,
+   "army": "Viet Minh Forces",
+   "name": "Rifle Infantry",
+   "role": "line"
+  },
+  "viet_minh_forces__rifle_scouts": {
+   "file": "folk/viet_minh_forces__rifle_scouts.png",
+   "stage": 86,
+   "army": "Viet Minh Forces",
+   "name": "Rifle Scouts",
+   "role": "ranged"
+  },
+  "viet_minh_forces__field_medics": {
+   "file": "folk/viet_minh_forces__field_medics.png",
+   "stage": 86,
+   "army": "Viet Minh Forces",
+   "name": "Field Medics",
+   "role": "distinctive"
+  },
+  "vietnamese_jungle_army__infantry_squads": {
+   "file": "folk/vietnamese_jungle_army__infantry_squads.png",
+   "stage": 87,
+   "army": "Vietnamese Jungle Army",
+   "name": "Infantry Squads",
+   "role": "line"
+  },
+  "vietnamese_jungle_army__bamboo_trap_teams": {
+   "file": "folk/vietnamese_jungle_army__bamboo_trap_teams.png",
+   "stage": 87,
+   "army": "Vietnamese Jungle Army",
+   "name": "Bamboo Trap Teams",
+   "role": "ranged"
+  },
+  "vietnamese_jungle_army__signal_scouts": {
+   "file": "folk/vietnamese_jungle_army__signal_scouts.png",
+   "stage": 87,
+   "army": "Vietnamese Jungle Army",
+   "name": "Signal Scouts",
+   "role": "distinctive"
+  },
+  "north_vietnamese_command__infantry_squads": {
+   "file": "folk/north_vietnamese_command__infantry_squads.png",
+   "stage": 88,
+   "army": "North Vietnamese Command",
+   "name": "Infantry Squads",
+   "role": "line"
+  },
+  "north_vietnamese_command__sapper_units": {
+   "file": "folk/north_vietnamese_command__sapper_units.png",
+   "stage": 88,
+   "army": "North Vietnamese Command",
+   "name": "Sapper Units",
+   "role": "support"
+  },
+  "north_vietnamese_command__tunnel_engineer": {
+   "file": "folk/north_vietnamese_command__tunnel_engineer.png",
+   "stage": 88,
+   "army": "North Vietnamese Command",
+   "name": "Tunnel Engineer",
+   "role": "distinctive"
+  },
+  "iraqi_republican_guard__infantry_sections": {
+   "file": "folk/iraqi_republican_guard__infantry_sections.png",
+   "stage": 89,
+   "army": "Iraqi Republican Guard",
+   "name": "Infantry Sections",
+   "role": "line"
+  },
+  "iraqi_republican_guard__anti_tank_teams": {
+   "file": "folk/iraqi_republican_guard__anti_tank_teams.png",
+   "stage": 89,
+   "army": "Iraqi Republican Guard",
+   "name": "Anti-Tank Teams",
+   "role": "ranged"
+  },
+  "iraqi_republican_guard__radio_crews": {
+   "file": "folk/iraqi_republican_guard__radio_crews.png",
+   "stage": 89,
+   "army": "Iraqi Republican Guard",
+   "name": "Radio Crews",
+   "role": "distinctive"
+  },
+  "iraqi_high_command__republican_guard_infantry": {
+   "file": "folk/iraqi_high_command__republican_guard_infantry.png",
+   "stage": 90,
+   "army": "Iraqi High Command",
+   "name": "Republican Guard Infantry",
+   "role": "line"
+  },
+  "iraqi_high_command__heavy_machine_gunners": {
+   "file": "folk/iraqi_high_command__heavy_machine_gunners.png",
+   "stage": 90,
+   "army": "Iraqi High Command",
+   "name": "Heavy Machine Gunners",
+   "role": "ranged"
+  },
+  "iraqi_high_command__bunker_signalmen": {
+   "file": "folk/iraqi_high_command__bunker_signalmen.png",
+   "stage": 90,
+   "army": "Iraqi High Command",
+   "name": "Bunker Signalmen",
+   "role": "distinctive"
+  },
+  "cybernetic_legion__cybernetic_legion_shock_troops": {
+   "file": "folk/cybernetic_legion__cybernetic_legion_shock_troops.png",
+   "stage": 91,
+   "army": "Cybernetic Legion",
+   "name": "Cybernetic Legion Shock Troops",
+   "role": "line"
+  },
+  "cybernetic_legion__augmented_infantry": {
+   "file": "folk/cybernetic_legion__augmented_infantry.png",
+   "stage": 91,
+   "army": "Cybernetic Legion",
+   "name": "Augmented Infantry",
+   "role": "support"
+  },
+  "cybernetic_legion__security_bot": {
+   "file": "folk/cybernetic_legion__security_bot.png",
+   "stage": 91,
+   "army": "Cybernetic Legion",
+   "name": "Security Bot",
+   "role": "distinctive"
+  },
+  "autonomous_republic__autonomous_shock_troops": {
+   "file": "folk/autonomous_republic__autonomous_shock_troops.png",
+   "stage": 92,
+   "army": "Autonomous Republic",
+   "name": "Autonomous Shock Troops",
+   "role": "line"
+  },
+  "autonomous_republic__combat_robots": {
+   "file": "folk/autonomous_republic__combat_robots.png",
+   "stage": 92,
+   "army": "Autonomous Republic",
+   "name": "Combat Robots",
+   "role": "distinctive"
+  },
+  "genetic_supremacy__genetic_supremacy_shock_troops": {
+   "file": "folk/genetic_supremacy__genetic_supremacy_shock_troops.png",
+   "stage": 93,
+   "army": "Genetic Supremacy",
+   "name": "Genetic Supremacy Shock Troops",
+   "role": "line"
+  },
+  "genetic_supremacy__engineered_super_soldiers": {
+   "file": "folk/genetic_supremacy__engineered_super_soldiers.png",
+   "stage": 93,
+   "army": "Genetic Supremacy",
+   "name": "Engineered Super-Soldiers",
+   "role": "support"
+  },
+  "genetic_supremacy__genetic_supremacy_riflemen": {
+   "file": "folk/genetic_supremacy__genetic_supremacy_riflemen.png",
+   "stage": 93,
+   "army": "Genetic Supremacy",
+   "name": "Genetic Supremacy Riflemen",
+   "role": "distinctive"
+  },
+  "martian_dominion__martian_dominion_shock_troops": {
+   "file": "folk/martian_dominion__martian_dominion_shock_troops.png",
+   "stage": 94,
+   "army": "Martian Dominion",
+   "name": "Martian Dominion Shock Troops",
+   "role": "line"
+  },
+  "martian_dominion__martian_infantry": {
+   "file": "folk/martian_dominion__martian_infantry.png",
+   "stage": 94,
+   "army": "Martian Dominion",
+   "name": "Martian Infantry",
+   "role": "support"
+  },
+  "martian_dominion__martian_dominion_riflemen": {
+   "file": "folk/martian_dominion__martian_dominion_riflemen.png",
+   "stage": 94,
+   "army": "Martian Dominion",
+   "name": "Martian Dominion Riflemen",
+   "role": "distinctive"
+  },
+  "solar_empire__solar_shock_troops": {
+   "file": "folk/solar_empire__solar_shock_troops.png",
+   "stage": 95,
+   "army": "Solar Empire",
+   "name": "Solar Shock Troops",
+   "role": "line"
+  },
+  "solar_empire__sun_priests": {
+   "file": "folk/solar_empire__sun_priests.png",
+   "stage": 95,
+   "army": "Solar Empire",
+   "name": "Sun Priests",
+   "role": "ranged"
+  },
+  "solar_empire__emperor_sol": {
+   "file": "folk/solar_empire__emperor_sol.png",
+   "stage": 95,
+   "army": "Solar Empire",
+   "name": "Emperor Sol",
+   "role": "commander"
+  },
+  "nanite_collective__nanite_collective_enforcers": {
+   "file": "folk/nanite_collective__nanite_collective_enforcers.png",
+   "stage": 96,
+   "army": "Nanite Collective",
+   "name": "Nanite Collective Enforcers",
+   "role": "line"
+  },
+  "interstellar_expedition__interstellar_expedition_shock_troops": {
+   "file": "folk/interstellar_expedition__interstellar_expedition_shock_troops.png",
+   "stage": 97,
+   "army": "Interstellar Expedition",
+   "name": "Interstellar Expedition Shock Troops",
+   "role": "line"
+  },
+  "interstellar_expedition__space_marines": {
+   "file": "folk/interstellar_expedition__space_marines.png",
+   "stage": 97,
+   "army": "Interstellar Expedition",
+   "name": "Space Marines",
+   "role": "support"
+  },
+  "interstellar_expedition__security_bot": {
+   "file": "folk/interstellar_expedition__security_bot.png",
+   "stage": 97,
+   "army": "Interstellar Expedition",
+   "name": "Security Bot",
+   "role": "distinctive"
+  },
+  "extraterrestrial_hive__extraterrestrial_hive_enforcers": {
+   "file": "folk/extraterrestrial_hive__extraterrestrial_hive_enforcers.png",
+   "stage": 98,
+   "army": "Extraterrestrial Hive",
+   "name": "Extraterrestrial Hive Enforcers",
+   "role": "line"
+  },
+  "extraterrestrial_hive__extraterrestrial_hive_riflemen": {
+   "file": "folk/extraterrestrial_hive__extraterrestrial_hive_riflemen.png",
+   "stage": 98,
+   "army": "Extraterrestrial Hive",
+   "name": "Extraterrestrial Hive Riflemen",
+   "role": "support"
+  },
+  "extraterrestrial_hive__brood_warriors": {
+   "file": "folk/extraterrestrial_hive__brood_warriors.png",
+   "stage": 98,
+   "army": "Extraterrestrial Hive",
+   "name": "Brood Warriors",
+   "role": "distinctive"
+  },
+  "chronological_order__chronological_shock_troops": {
+   "file": "folk/chronological_order__chronological_shock_troops.png",
+   "stage": 99,
+   "army": "Chronological Order",
+   "name": "Chronological Shock Troops",
+   "role": "line"
+  },
+  "chronological_order__temporal_warriors": {
+   "file": "folk/chronological_order__temporal_warriors.png",
+   "stage": 99,
+   "army": "Chronological Order",
+   "name": "Temporal Warriors",
+   "role": "support"
+  },
+  "chronological_order__security_bot": {
+   "file": "folk/chronological_order__security_bot.png",
+   "stage": 99,
+   "army": "Chronological Order",
+   "name": "Security Bot",
+   "role": "distinctive"
+  },
+  "galactic_machine_empire__galactic_machine_shock_troops": {
+   "file": "folk/galactic_machine_empire__galactic_machine_shock_troops.png",
+   "stage": 100,
+   "army": "Galactic Machine Empire",
+   "name": "Galactic Machine Shock Troops",
+   "role": "line"
+  },
+  "galactic_machine_empire__autonomous_legions": {
+   "file": "folk/galactic_machine_empire__autonomous_legions.png",
+   "stage": 100,
+   "army": "Galactic Machine Empire",
+   "name": "Autonomous Legions",
+   "role": "support"
+  },
+  "galactic_machine_empire__omega": {
+   "file": "folk/galactic_machine_empire__omega.png",
+   "stage": 100,
+   "army": "Galactic Machine Empire",
+   "name": "Omega",
+   "role": "commander"
+  }
+ },
+ "stages": {
+  "1": [
+   "neanderthal_tribe__club_warriors",
+   "neanderthal_tribe__hunters",
+   "neanderthal_tribe__neanderthal_shaman"
+  ],
+  "2": [
+   "bronze_age_tribe__bronze_age_bruisers",
+   "bronze_age_tribe__slingers",
+   "bronze_age_tribe__bronze_age_shaman"
+  ],
+  "3": [
+   "trojan_army__trojan_shieldbearers",
+   "trojan_army__trojan_archers",
+   "trojan_army__hector"
+  ],
+  "4": [
+   "hittite_empire__hittite_spearmen",
+   "hittite_empire__hittite_skirmishers",
+   "hittite_empire__hittite_war_drummers"
+  ],
+  "5": [
+   "achaean_army__achaean_swordsmen",
+   "achaean_army__achaean_archers",
+   "achaean_army__achilles"
+  ],
+  "6": [
+   "egyptian_new_kingdom__egyptian_spearmen",
+   "egyptian_new_kingdom__archers",
+   "egyptian_new_kingdom__egyptian_war_drummers"
+  ],
+  "7": [
+   "eastern_zhou_warbands__shield_infantry",
+   "eastern_zhou_warbands__composite_bowmen",
+   "eastern_zhou_warbands__sun_tzu"
+  ],
+  "8": [
+   "neo_assyrian_empire__heavy_infantry",
+   "neo_assyrian_empire__neo_assyrian_skirmishers",
+   "neo_assyrian_empire__siege_engineers"
+  ],
+  "9": [
+   "kingdom_of_kush__kush_spearmen",
+   "kingdom_of_kush__nubian_archers",
+   "kingdom_of_kush__kush_war_drummers"
+  ],
+  "10": [
+   "spartan_army__spartan_hoplites",
+   "spartan_army__helot_skirmishers",
+   "spartan_army__leonidas"
+  ],
+  "11": [
+   "neo_babylonian_empire__spearmen",
+   "neo_babylonian_empire__archers",
+   "neo_babylonian_empire__neo_babylonian_champions"
+  ],
+  "12": [
+   "achaemenid_persian_empire__persian_immortals",
+   "achaemenid_persian_empire__persian_archers",
+   "achaemenid_persian_empire__xerxes_i"
+  ],
+  "13": [
+   "greek_city_state_coalition__hoplites",
+   "greek_city_state_coalition__slingers",
+   "greek_city_state_coalition__heavy_cavalry"
+  ],
+  "14": [
+   "macedonian_empire__phalangites",
+   "macedonian_empire__macedonian_skirmishers",
+   "macedonian_empire__companion_cavalry"
+  ],
+  "15": [
+   "qin_dynasty__qin_spearmen",
+   "qin_dynasty__crossbowmen",
+   "qin_dynasty__qin_shi_huang"
+  ],
+  "16": [
+   "mauryan_empire__mauryan_spearmen",
+   "mauryan_empire__mauryan_archers",
+   "mauryan_empire__mauryan_war_drummers"
+  ],
+  "17": [
+   "seleucid_empire__phalangites",
+   "seleucid_empire__seleucid_skirmishers",
+   "seleucid_empire__cataphracts"
+  ],
+  "18": [
+   "carthaginian_army__carthaginian_spearmen",
+   "carthaginian_army__carthaginian_war_drummers",
+   "carthaginian_army__numidian_cavalry"
+  ],
+  "19": [
+   "gallic_confederation__celtic_warriors",
+   "gallic_confederation__gallic_skirmishers",
+   "gallic_confederation__gallic_cavalry"
+  ],
+  "20": [
+   "roman_republic__legionaries",
+   "roman_republic__roman_skirmishers",
+   "roman_republic__julius_caesar"
+  ],
+  "21": [
+   "han_dynasty__han_spearmen",
+   "han_dynasty__han_crossbowmen",
+   "han_dynasty__elite_cavalry"
+  ],
+  "22": [
+   "numidian_kingdom__tribal_spearmen",
+   "numidian_kingdom__desert_slingers",
+   "numidian_kingdom__javelin_cavalry"
+  ],
+  "23": [
+   "ptolemaic_royal_guard__palace_shieldguard",
+   "ptolemaic_royal_guard__cretan_archer",
+   "ptolemaic_royal_guard__royal_companion"
+  ],
+  "24": [
+   "ptolemaic_egypt__egyptian_guards",
+   "ptolemaic_egypt__nubian_archers",
+   "ptolemaic_egypt__cleopatra"
+  ],
+  "25": [
+   "northern_wei_army__northern_wei_swordsmen",
+   "northern_wei_army__field_drummer",
+   "northern_wei_army__mounted_bowmen"
+  ],
+  "26": [
+   "sasanian_frontier__shield_infantry",
+   "sasanian_frontier__composite_bowmen",
+   "sasanian_frontier__cataphracts"
+  ],
+  "27": [
+   "camelot__camelot_men_at_arms",
+   "camelot__crossbowmen",
+   "camelot__king_arthur"
+  ],
+  "28": [
+   "goguryeo_kingdom__goguryeo_spearmen",
+   "goguryeo_kingdom__archers",
+   "goguryeo_kingdom__armoured_cavalry"
+  ],
+  "29": [
+   "knights_errant__foot_sergeants",
+   "knights_errant__crossbowmen",
+   "knights_errant__errant_knights"
+  ],
+  "30": [
+   "round_table_champions__champion_squire",
+   "round_table_champions__crossbow_squires",
+   "round_table_champions__champion_knights"
+  ],
+  "31": [
+   "eastern_roman_empire__skutatoi",
+   "eastern_roman_empire__eastern_roman_skirmishers",
+   "eastern_roman_empire__bucellarii"
+  ],
+  "32": [
+   "frankish_marches__frankish_axemen",
+   "frankish_marches__javelinmen",
+   "frankish_marches__mounted_retainers"
+  ],
+  "33": [
+   "carolingian_empire__frankish_infantry",
+   "carolingian_empire__frankish_archers",
+   "carolingian_empire__frankish_heavy_cavalry"
+  ],
+  "34": [
+   "viking_great_heathen_army__norse_axemen",
+   "viking_great_heathen_army__viking_skirmishers",
+   "viking_great_heathen_army__viking_war_drummers"
+  ],
+  "35": [
+   "viking_kingsguard__norse_axemen",
+   "viking_kingsguard__axe_throwers",
+   "viking_kingsguard__ragnar_lothbrok"
+  ],
+  "36": [
+   "norman_advance_guard__norman_infantry",
+   "norman_advance_guard__crossbowmen",
+   "norman_advance_guard__norman_knights"
+  ],
+  "37": [
+   "norman_conquest__norman_swordsmen",
+   "norman_conquest__norman_archers",
+   "norman_conquest__norman_heavy_knights"
+  ],
+  "38": [
+   "holy_roman_empire__imperial_footmen",
+   "holy_roman_empire__german_crossbowmen",
+   "holy_roman_empire__imperial_knights"
+  ],
+  "39": [
+   "knights_templar__sergeants",
+   "knights_templar__knights_templar_skirmishers",
+   "knights_templar__templar_knights"
+  ],
+  "40": [
+   "crusader_army__crusader_footmen",
+   "crusader_army__crossbowmen",
+   "crusader_army__richard_the_lionheart"
+  ],
+  "41": [
+   "ayyubid_sultanate__ayyubid_spearmen",
+   "ayyubid_sultanate__ayyubid_war_drummers",
+   "ayyubid_sultanate__mounted_archers"
+  ],
+  "42": [
+   "sherwood_outlaws__staff_fighters",
+   "sherwood_outlaws__sherwood_longbowmen",
+   "sherwood_outlaws__robin_hood"
+  ],
+  "43": [
+   "mongol_vanguard__steppe_spearmen",
+   "mongol_vanguard__war_standard_bearer",
+   "mongol_vanguard__horse_archers"
+  ],
+  "44": [
+   "mongol_empire__mongol_spearmen",
+   "mongol_empire__mongol_war_drummers",
+   "mongol_empire__horse_archers"
+  ],
+  "45": [
+   "english_medieval_army__english_medieval_spearmen",
+   "english_medieval_army__english_longbowmen",
+   "english_medieval_army__henry_v"
+  ],
+  "46": [
+   "hussite_army__flail_infantry",
+   "hussite_army__hussite_skirmishers",
+   "hussite_army__hussite_war_drummers"
+  ],
+  "47": [
+   "inca_empire__mace_warriors",
+   "inca_empire__slingers",
+   "inca_empire__inca_champions"
+  ],
+  "48": [
+   "tudor_england__billmen",
+   "tudor_england__longbowmen",
+   "tudor_england__henry_viii"
+  ],
+  "49": [
+   "aztec_empire__eagle_warriors",
+   "aztec_empire__aztec_skirmishers",
+   "aztec_empire__jaguar_warriors"
+  ],
+  "50": [
+   "spanish_conquistadors__sword_and_buckler_men",
+   "spanish_conquistadors__field_chaplain",
+   "spanish_conquistadors__hernan_cortes"
+  ],
+  "51": [
+   "ottoman_empire__ottoman_spearmen",
+   "ottoman_empire__ottoman_war_drummers",
+   "ottoman_empire__ottoman_brawlers"
+  ],
+  "52": [
+   "elizabethan_fleet__royal_marines",
+   "elizabethan_fleet__english_longbowmen",
+   "elizabethan_fleet__elizabeth_i"
+  ],
+  "53": [
+   "oda_clan__oda_spearmen",
+   "oda_clan__levy_archer",
+   "oda_clan__samurai"
+  ],
+  "54": [
+   "joseon_korea__naval_marines",
+   "joseon_korea__archers",
+   "joseon_korea__joseon_korea_champions"
+  ],
+  "55": [
+   "tokugawa_clan__tokugawa_spearmen",
+   "tokugawa_clan__tokugawa_war_drummers",
+   "tokugawa_clan__tokugawa_ieyasu"
+  ],
+  "56": [
+   "caribbean_privateers__deckhands",
+   "caribbean_privateers__shanty_drummer",
+   "caribbean_privateers__cutlass_captains"
+  ],
+  "57": [
+   "blackbeards_fleet__buccaneers",
+   "blackbeards_fleet__boatswain",
+   "blackbeards_fleet__blackbeard"
+  ],
+  "58": [
+   "prussian_army__prussian_fusiliers",
+   "prussian_army__prussian_officer",
+   "prussian_army__veteran_grenadiers"
+  ],
+  "59": [
+   "continental_army__continental_militia",
+   "continental_army__drum_major",
+   "continental_army__george_washington"
+  ],
+  "60": [
+   "french_grande_armee__imperial_guard",
+   "french_grande_armee__voltigeurs",
+   "french_grande_armee__cuirassiers"
+  ],
+  "61": [
+   "russian_empire__russian_spearmen",
+   "russian_empire__levy_archer",
+   "russian_empire__cossacks"
+  ],
+  "62": [
+   "french_naval_escort__french_marines",
+   "french_naval_escort__naval_signalman",
+   "french_naval_escort__pike_marines"
+  ],
+  "63": [
+   "royal_navy__royal_marines",
+   "royal_navy__signal_midshipman",
+   "royal_navy__horatio_nelson"
+  ],
+  "64": [
+   "british_army__british_redcoats",
+   "british_army__military_drummers",
+   "british_army__light_dragoons"
+  ],
+  "65": [
+   "anglo_allied_army__british_redcoats",
+   "anglo_allied_army__artillery_officers",
+   "anglo_allied_army__british_dragoons"
+  ],
+  "66": [
+   "zulu_kingdom__young_regiments",
+   "zulu_kingdom__zulu_skirmishers",
+   "zulu_kingdom__zulu_champions"
+  ],
+  "67": [
+   "union_army__union_infantry",
+   "union_army__field_surgeons",
+   "union_army__union_cavalry"
+  ],
+  "68": [
+   "union_high_command__union_infantry",
+   "union_high_command__field_medics",
+   "union_high_command__abraham_lincoln"
+  ],
+  "69": [
+   "western_front_trenches__trench_infantry",
+   "western_front_trenches__field_medics",
+   "western_front_trenches__trench_runner"
+  ],
+  "70": [
+   "imperial_flying_corps__german_field_guards",
+   "imperial_flying_corps__ground_signalmen",
+   "imperial_flying_corps__trench_riflemen"
+  ],
+  "71": [
+   "interwar_armoured_corps__armoured_infantry",
+   "interwar_armoured_corps__radio_crew",
+   "interwar_armoured_corps__anti_tank_riflemen"
+  ],
+  "72": [
+   "nazi_german_army__regular_infantry",
+   "nazi_german_army__radio_operators",
+   "nazi_german_army__panzergrenadiers"
+  ],
+  "73": [
+   "british_expeditionary_force__rifle_sections",
+   "british_expeditionary_force__field_medics",
+   "british_expeditionary_force__bayonet_infantry"
+  ],
+  "74": [
+   "raf_air_defence__home_guard",
+   "raf_air_defence__raf_ground_crew",
+   "raf_air_defence__radar_operators"
+  ],
+  "75": [
+   "british_wartime_command__home_guard",
+   "british_wartime_command__royal_engineers",
+   "british_wartime_command__winston_churchill"
+  ],
+  "76": [
+   "eastern_front_assault__rifle_squads",
+   "eastern_front_assault__field_medics",
+   "eastern_front_assault__sappers"
+  ],
+  "77": [
+   "soviet_red_army__red_army_infantry",
+   "soviet_red_army__anti_tank_riflemen",
+   "soviet_red_army__signals_officers"
+  ],
+  "78": [
+   "allied_landing_forces__landing_infantry",
+   "allied_landing_forces__combat_medics",
+   "allied_landing_forces__combat_engineers"
+  ],
+  "79": [
+   "allied_supreme_headquarters__allied_riflemen",
+   "allied_supreme_headquarters__artillery_forward_observer",
+   "allied_supreme_headquarters__dwight_d_eisenhower"
+  ],
+  "80": [
+   "chinese_revolutionary_army__revolutionary_infantry",
+   "chinese_revolutionary_army__rifle_scouts",
+   "chinese_revolutionary_army__field_organisers"
+  ],
+  "81": [
+   "korean_border_forces__border_infantry",
+   "korean_border_forces__field_medics",
+   "korean_border_forces__mountain_rifles"
+  ],
+  "82": [
+   "north_korean_armoured_corps__korean_infantry",
+   "north_korean_armoured_corps__radio_operators"
+  ],
+  "83": [
+   "korean_peoples_army__korean_riflemen",
+   "korean_peoples_army__forward_observers",
+   "korean_peoples_army__assault_infantry"
+  ],
+  "84": [
+   "cuban_revolutionary_front__guerrilla_infantry",
+   "cuban_revolutionary_front__rebel_scout",
+   "cuban_revolutionary_front__field_medics"
+  ],
+  "85": [
+   "cuban_revolutionary_army__guerrilla_fighters",
+   "cuban_revolutionary_army__ambush_rifleman",
+   "cuban_revolutionary_army__radio_organisers"
+  ],
+  "86": [
+   "viet_minh_forces__rifle_infantry",
+   "viet_minh_forces__rifle_scouts",
+   "viet_minh_forces__field_medics"
+  ],
+  "87": [
+   "vietnamese_jungle_army__infantry_squads",
+   "vietnamese_jungle_army__bamboo_trap_teams",
+   "vietnamese_jungle_army__signal_scouts"
+  ],
+  "88": [
+   "north_vietnamese_command__infantry_squads",
+   "north_vietnamese_command__sapper_units",
+   "north_vietnamese_command__tunnel_engineer"
+  ],
+  "89": [
+   "iraqi_republican_guard__infantry_sections",
+   "iraqi_republican_guard__anti_tank_teams",
+   "iraqi_republican_guard__radio_crews"
+  ],
+  "90": [
+   "iraqi_high_command__republican_guard_infantry",
+   "iraqi_high_command__heavy_machine_gunners",
+   "iraqi_high_command__bunker_signalmen"
+  ],
+  "91": [
+   "cybernetic_legion__cybernetic_legion_shock_troops",
+   "cybernetic_legion__augmented_infantry",
+   "cybernetic_legion__security_bot"
+  ],
+  "92": [
+   "autonomous_republic__autonomous_shock_troops",
+   "autonomous_republic__combat_robots"
+  ],
+  "93": [
+   "genetic_supremacy__genetic_supremacy_shock_troops",
+   "genetic_supremacy__engineered_super_soldiers",
+   "genetic_supremacy__genetic_supremacy_riflemen"
+  ],
+  "94": [
+   "martian_dominion__martian_dominion_shock_troops",
+   "martian_dominion__martian_infantry",
+   "martian_dominion__martian_dominion_riflemen"
+  ],
+  "95": [
+   "solar_empire__solar_shock_troops",
+   "solar_empire__sun_priests",
+   "solar_empire__emperor_sol"
+  ],
+  "96": [
+   "nanite_collective__nanite_collective_enforcers"
+  ],
+  "97": [
+   "interstellar_expedition__interstellar_expedition_shock_troops",
+   "interstellar_expedition__space_marines",
+   "interstellar_expedition__security_bot"
+  ],
+  "98": [
+   "extraterrestrial_hive__extraterrestrial_hive_enforcers",
+   "extraterrestrial_hive__extraterrestrial_hive_riflemen",
+   "extraterrestrial_hive__brood_warriors"
+  ],
+  "99": [
+   "chronological_order__chronological_shock_troops",
+   "chronological_order__temporal_warriors",
+   "chronological_order__security_bot"
+  ],
+  "100": [
+   "galactic_machine_empire__galactic_machine_shock_troops",
+   "galactic_machine_empire__autonomous_legions",
+   "galactic_machine_empire__omega"
+  ]
+ }
+}

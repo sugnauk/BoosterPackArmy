@@ -4,6 +4,9 @@ extends Control
 ## across its top to tear it (or tap); the cards slide out into a fan, their backs glowing with a hint of their rarity;
 ## flip them one by one with a celebration that grows with the rarity (Mythic and Secret cards must be held to reveal);
 ## pick the keepers, which fly to the bench while the rest burn away.
+## Every card shows its unit's 3D model as a pixel portrait (UnitPortrait, baked once while the pack is torn): it swings
+## its weapon as it is revealed, and Epic and better step into the spotlight for a moment (tap to hurry it). Skip turns
+## every card at once; the keepers gather into a summary of what joins the army before the screen closes.
 ## The rules stay in DeckRun: this only reports which cards were picked (finished). Tests and bots drive it through
 ## tap(i) and finish(); with Engine meta "headless_test" every animation completes at once.
 
@@ -90,6 +93,11 @@ var hold_t := 0.0
 var ring: TextureRect
 var spark_t := 0.0
 var shake_amt := 0.0
+var skip_btn: Button
+var fglows: Array = []      # the rarity glow behind each face-up card (Rare and up)
+var show_i := -1            # the card in the spotlight
+var show_tw: Tween
+var summary: Control
 
 
 func open(pk_: Dictionary, ctx: Dictionary) -> PackOpening:
@@ -106,6 +114,7 @@ func open(pk_: Dictionary, ctx: Dictionary) -> PackOpening:
 	sp = 0.55 if fast else 1.0
 	for c in pk["offers"]:
 		best = maxi(best, DeckCards.rar_i(c["r"]))
+	UnitPortrait.warm(pk["offers"])  # bake the portraits while the pack is presented and torn
 	tint = KIND_COL.get(str(pk.get("kind", "free")), KIND_COL["free"])
 	if str(pk.get("style", "")) != "":
 		var col: Array = db.deck_rec["styles"][pk["style"]]["colors"][0]
@@ -140,6 +149,8 @@ func _build() -> void:
 	bg = UIKit.dimmer(0.9)
 	_ignore(bg)
 	add_child(bg)
+	var atmo := UIKit.atmosphere(self, 30)
+	_ignore(atmo)
 	ps = clampf(vp.y * 0.5 / 100.0, 2.4, 5.0)
 	rays = _tr("res://assets/gen/fx/pack_rays.png", ps * 0.9)
 	rays.modulate = Color(tint.r, tint.g, tint.b, 0.22 + 0.06 * best)
@@ -218,8 +229,7 @@ func _build() -> void:
 	fx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(fx_layer)
 	# words
-	title = UIKit.label(str(pk.get("name", "Booster")).to_upper(), 34, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	title.add_theme_font_override("font", UIKit.font("title"))
+	title = UIKit.title_label(str(pk.get("name", "Booster")).to_upper(), 34, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	add_child(_ignore(title))
 	var inside := "%d cards · keep %d" % [pk["offers"].size(), keep_n]
 	var kind := str(pk.get("kind", "free"))
@@ -241,7 +251,11 @@ func _build() -> void:
 	fast_btn = UIKit.button("", _toggle_fast, 15, Vector2(130, 48))
 	fast_btn.name = "Fast"
 	foot.add_child(fast_btn)
-	flip_btn = UIKit.button("Flip all", flip_all, 18, Vector2(150, 52))
+	skip_btn = UIKit.button("Skip", skip, 16, Vector2(110, 48))
+	skip_btn.name = "Skip"
+	skip_btn.tooltip_text = "Turn every card now (Space)"
+	foot.add_child(skip_btn)
+	flip_btn = UIKit.button("Reveal all", flip_all, 18, Vector2(160, 52))
 	flip_btn.name = "FlipAll"
 	flip_btn.visible = false
 	foot.add_child(flip_btn)
@@ -373,6 +387,7 @@ func _deal() -> void:
 			gl = _back_glow(RCOL[offers[i]["r"]], Vector2(60, 84) * k)
 			cards_layer.add_child(gl)
 		glows.append(gl)
+		fglows.append(null)
 		cards_layer.add_child(cv)
 		if instant:
 			cv.position = home_pos[i]
@@ -509,6 +524,9 @@ func tap(i: int) -> void:
 		hint.text = impact.call(chosen) if not chosen.is_empty() else "Pick up to %d to keep" % keep_n
 
 
+var quick := false  # Skip: cards turn at once, without the celebrations
+
+
 func _flip(i: int) -> void:
 	var cv: DeckCardView = views[i]
 	if cv.face_up:
@@ -519,6 +537,14 @@ func _flip(i: int) -> void:
 		cv.set_face(true)
 		_after_flips()
 		return
+	if quick:
+		cv.set_face(true)
+		_face_up_fx(i, ri)
+		if glows[i] != null:
+			(glows[i] as Control).visible = false
+		_burst(cv.position + cv.size / 2.0, [RCOL[r], Color.WHITE], 4 + ri * 2, 120.0 + ri * 30.0, "res://assets/gen/fx/pack_spark.png", 0.5, 1.0)
+		_after_flips()
+		return
 	busy[i] = true
 	var big := ri >= 3
 	var tw := create_tween()
@@ -527,6 +553,7 @@ func _flip(i: int) -> void:
 	tw.tween_property(cv, "scale", Vector2(0.0, 1.08), 0.09 * sp).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		cv.set_face(true)
+		_face_up_fx(i, ri)
 		_celebrate(i, ri))
 	if big:
 		tw.tween_interval(0.08)  # hit-stop
@@ -534,7 +561,9 @@ func _flip(i: int) -> void:
 	tw.tween_property(cv, "scale", Vector2.ONE, 0.25 * sp).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(func():
 		busy[i] = false
-		_after_flips())
+		_after_flips()
+		if ri >= 3:
+			_showcase(i))
 	Sound.sfx("flip", -4.0, 0.0, 1.0 + ri * 0.09)
 
 
@@ -588,6 +617,7 @@ func _after_flips() -> void:
 		if not (cv as DeckCardView).face_up:
 			return
 	flip_btn.visible = false
+	skip_btn.visible = false
 	if picks.is_empty():
 		hint.text = "Pick up to %d to keep" % keep_n
 
@@ -619,11 +649,20 @@ func finish(force := false) -> void:
 		_confirm_fewer(can)
 		return
 	state = "done"
+	_end_showcase()
 	keep_btn.disabled = true
 	flip_btn.visible = false
 	fast_btn.visible = false
+	skip_btn.visible = false
 	if instant:
 		finished.emit(picks.duplicate())
+		return
+	for fg in fglows:
+		if fg != null:
+			(fg as Control).queue_free()
+	fglows.fill(null)
+	if not picks.is_empty():
+		_summary()
 		return
 	hint.text = ""
 	for i in views.size():
@@ -743,7 +782,14 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		elif state == "deal":
 			_to_reveal()
 		elif state == "reveal":
-			finish()
+			if show_i >= 0:
+				_end_showcase()
+			elif _all_up():
+				finish()
+			else:
+				skip()
+		elif state == "done" and summary != null:
+			_summary_done()
 		get_viewport().set_input_as_handled()
 
 
@@ -757,7 +803,13 @@ func _press(p: Vector2) -> void:
 			tore_snd = false
 		"deal":
 			_to_reveal()
+		"done":
+			if summary != null:
+				_summary_done()
 		"reveal":
+			if show_i >= 0:
+				_end_showcase()
+				return
 			var i := _card_at(p)
 			if i < 0:
 				return
@@ -879,6 +931,13 @@ func _process(delta: float) -> void:
 				(tags[i] as Control).position = cv.position + Vector2(cv.size.x / 2.0 - (tags[i] as Control).size.x / 2.0, -(tags[i] as Control).size.y * 0.3)
 			if crays[i] != null:
 				(crays[i] as TextureRect).position = cv.position + cv.size / 2.0 - (crays[i] as TextureRect).size / 2.0
+		for i in fglows.size():
+			var fg = fglows[i]
+			if fg != null:
+				var cv3: Control = views[i]
+				(fg as Control).position = cv3.position + cv3.size / 2.0 - (fg as Control).size / 2.0
+				(fg as Control).scale = cv3.scale
+				(fg as Control).modulate.a = (0.5 + 0.2 * sin(t * 3.0 + i)) * (1.0 if not picks.has(i) else 1.4)
 		if hold_i >= 0:
 			hold_t += delta
 			var cv2: DeckCardView = views[hold_i]
@@ -1004,3 +1063,204 @@ func _tag(i: int, on: bool) -> void:
 	tags[i] = bx
 	bx.scale = Vector2(1.6, 1.6)
 	create_tween().tween_property(bx, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK)
+
+
+# ------------------------------------------------------------------ portraits, the spotlight, skip and the summary
+func _all_up() -> bool:
+	for cv in views:
+		if not (cv as DeckCardView).face_up:
+			return false
+	return true
+
+
+## Skip: every card turns at once (no celebrations); you still choose the keepers.
+func skip() -> void:
+	if state == "present":
+		_tear()
+	if state == "deal":
+		_to_reveal()
+	quick = true
+	_show_queue.clear()
+	_end_showcase()
+	for i in views.size():
+		if not (views[i] as DeckCardView).face_up:
+			_flip(i)
+	quick = false
+	skip_btn.visible = false
+	flip_btn.visible = false
+	Sound.sfx("deal", -4.0, 0.0, 1.3)
+
+
+## A card just turned face up: its unit swings (and keeps swinging from Rare up), and a glow of its rarity rises behind it.
+func _face_up_fx(i: int, ri: int) -> void:
+	var cv: DeckCardView = views[i]
+	if cv.portrait:
+		cv.portrait.mode = "attack" if ri >= 2 else "still"
+		cv.portrait.rest = 1.6 - ri * 0.1
+		cv.portrait.punch()
+	if ri >= 2 and fglows[i] == null and not instant:
+		var g := TextureRect.new()
+		g.texture = UIKit.tex("res://assets/gen/ui/deck/glow.png")
+		g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		g.stretch_mode = TextureRect.STRETCH_SCALE
+		g.size = cv.size * Vector2(1.9, 1.6)
+		g.pivot_offset = g.size / 2.0
+		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		g.modulate = Color(RCOL[cv.card["r"]], 0.0)
+		var add := CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		g.material = add
+		cards_layer.add_child(g)
+		cards_layer.move_child(g, 0)
+		g.position = cv.position + cv.size / 2.0 - g.size / 2.0
+		fglows[i] = g
+
+
+var _show_queue: Array = []
+var _spot: ColorRect
+
+
+## Epic and better step into the spotlight: the card grows in the middle of the screen, its unit swinging, then goes
+## back to its place (tap to hurry). Several wait their turn.
+func _showcase(i: int) -> void:
+	if instant or state != "reveal":
+		return
+	if show_i >= 0:
+		_show_queue.append(i)
+		return
+	show_i = i
+	var cv: DeckCardView = views[i]
+	busy[i] = true
+	if _spot == null:
+		_spot = ColorRect.new()
+		_spot.color = Color(0.02, 0.012, 0.01, 0.0)
+		_spot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cards_layer.add_child(_spot)
+	cards_layer.move_child(_spot, -1)
+	cards_layer.move_child(cv, -1)
+	if crays[i] != null:
+		(crays[i] as Control).visible = false
+	var S := clampf(minf(vp.y * 0.66 / cv.size.y, vp.x * 0.42 / cv.size.x), 1.0, 1.9)
+	var centre := vp / 2.0 - cv.size / 2.0 + Vector2(0, -8)
+	var col: Color = RCOL[cv.card["r"]]
+	show_tw = create_tween()
+	show_tw.set_parallel()
+	show_tw.tween_property(cv, "position", centre, 0.24 * sp).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	show_tw.tween_property(cv, "scale", Vector2(S, S), 0.24 * sp).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	show_tw.tween_property(cv, "rotation", 0.0, 0.2 * sp)
+	show_tw.tween_property(_spot, "color:a", 0.6, 0.2 * sp)
+	show_tw.chain().tween_callback(func():
+		if cv.portrait:
+			cv.portrait.punch()
+		_burst(vp / 2.0, [col, col.lightened(0.5), Color.WHITE], 18, 300.0, "res://assets/gen/fx/pack_spark.png", 0.8, 1.2))
+	show_tw.chain().tween_interval(1.15 * sp)
+	show_tw.chain().tween_callback(_end_showcase)
+	Sound.sfx("whoosh", -6.0, 0.0, 0.8)
+
+
+func _end_showcase() -> void:
+	if show_i < 0:
+		return
+	var i := show_i
+	show_i = -1
+	if show_tw and show_tw.is_valid():
+		show_tw.kill()
+	var cv: DeckCardView = views[i]
+	if crays[i] != null:
+		(crays[i] as Control).visible = true
+	var tw := create_tween().set_parallel()
+	tw.tween_property(cv, "position", home_pos[i], 0.2 * sp).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cv, "scale", Vector2.ONE, 0.2 * sp)
+	tw.tween_property(cv, "rotation", float(home_rot[i]), 0.2 * sp)
+	if _spot:
+		tw.tween_property(_spot, "color:a", 0.0, 0.2 * sp)
+	tw.chain().tween_callback(func():
+		busy[i] = false
+		if not _show_queue.is_empty() and state == "reveal":
+			_showcase(int(_show_queue.pop_front())))
+
+
+## The keepers gather in the middle under "JOINS YOUR ARMY" with what they add; the rest burn away. Tap (or wait) to go on.
+func _summary() -> void:
+	hint.text = ""
+	title.text = "JOINS YOUR ARMY"
+	var chosen: Array = []
+	for pi in picks:
+		chosen.append((views[int(pi)] as DeckCardView).card)
+	sub.text = impact.call(chosen) if impact.is_valid() else ""
+	sub.add_theme_color_override("font_color", UIKit.GREEN)
+	var n := picks.size()
+	var cw: float = (views[0] as Control).size.x
+	var gap := 26.0
+	var x0 := (vp.x - (n * cw + (n - 1) * gap)) / 2.0
+	var y := (_band().x + _band().y - (views[0] as Control).size.y) / 2.0
+	for i in views.size():
+		var cv: DeckCardView = views[i]
+		busy[i] = true
+		if tags[i] != null:
+			(tags[i] as Control).queue_free()
+			tags[i] = null
+		if crays[i] != null:
+			create_tween().tween_property(crays[i], "modulate:a", 0.0, 0.3)
+		if glows[i] != null:
+			(glows[i] as Control).visible = false
+		var k2 := picks.find(i)
+		if k2 >= 0:
+			var tw := create_tween().set_parallel()
+			tw.tween_property(cv, "position", Vector2(x0 + k2 * (cw + gap), y), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.08 * k2)
+			tw.tween_property(cv, "rotation", 0.0, 0.3)
+			tw.tween_property(cv, "scale", Vector2.ONE, 0.3)
+			tw.chain().tween_callback(func():
+				if cv.portrait:
+					cv.portrait.punch()
+				Sound.sfx("stamp", -6.0, 0.03, 1.0 + 0.1 * k2)
+				_burst(cv.position + cv.size / 2.0, [UIKit.GOLD, Color.WHITE], 10, 180.0, "res://assets/gen/fx/pack_spark.png", 0.6, 1.0))
+		else:
+			var c := cv.position + cv.size / 2.0
+			var tw2 := create_tween().set_parallel()
+			tw2.tween_property(cv, "modulate", Color(0.6, 0.25, 0.15, 0.0), 0.5)
+			tw2.tween_property(cv, "scale", Vector2(0.9, 0.9), 0.5)
+			_burst(c, [Color(1, 0.55, 0.2), Color(1, 0.8, 0.3), Color(0.5, 0.2, 0.1)], 12, 120.0, "res://assets/gen/fx/pack_spark.png", 0.8, -1.5)
+	Sound.sfx("cine_shine", -8.0)
+	summary = Control.new()
+	summary.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(summary)
+	keep_btn.visible = false
+	var cb := UIKit.style(UIKit.button("Continue", _summary_done, 20, Vector2(240, 54)), "primary")
+	cb.name = "Continue"
+	foot.add_child(cb)
+	hint.text = "Tap anywhere to continue"
+	var tm := get_tree().create_timer(3.2 if pack_total <= 1 else 2.2)
+	tm.timeout.connect(func(): if summary != null: _summary_done())
+
+
+## Leave the summary: the keepers fly down to the army tray, then the screen closes.
+func _summary_done() -> void:
+	if summary == null:
+		return
+	summary.queue_free()
+	summary = null
+	hint.text = ""
+	for c in foot.get_children():
+		(c as Control).visible = false
+	for i in views.size():
+		if not picks.has(i):
+			continue
+		var cv: DeckCardView = views[i]
+		var dest := bench_target - cv.size * 0.15
+		if bench_target == Vector2.ZERO:
+			dest = Vector2(vp.x * 0.3, vp.y + 40)
+		var tw := create_tween()
+		tw.tween_interval(picks.find(i) * 0.08)
+		tw.tween_property(cv, "position", dest, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(cv, "scale", Vector2(0.3, 0.3), 0.35)
+		tw.parallel().tween_property(cv, "rotation", -0.3, 0.35)
+		tw.tween_property(cv, "modulate:a", 0.0, 0.1)
+	Sound.sfx("tear", -10.0, 0.05, 1.6)
+	create_tween().tween_property(bg, "color:a", 0.0, 0.5)
+	create_tween().tween_property(rays, "modulate:a", 0.0, 0.4)
+	var tf := create_tween()
+	tf.tween_interval(0.55)
+	tf.tween_callback(func(): finished.emit(picks.duplicate()))

@@ -1,0 +1,494 @@
+{
+ "barracks_1": {
+  "anchor": [
+   66,
+   50
+  ],
+  "file": "artdeco/barracks_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   34
+  ],
+  "size": [
+   132,
+   84
+  ],
+  "tris": 318
+ },
+ "barracks_2": {
+  "anchor": [
+   66,
+   50
+  ],
+  "file": "artdeco/barracks_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   34
+  ],
+  "size": [
+   132,
+   84
+  ],
+  "tris": 518
+ },
+ "barracks_3": {
+  "anchor": [
+   66,
+   52
+  ],
+  "file": "artdeco/barracks_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   36
+  ],
+  "size": [
+   132,
+   86
+  ],
+  "tris": 754
+ },
+ "decor_1": {
+  "anchor": [
+   34,
+   24
+  ],
+  "file": "artdeco/decor_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   24
+  ],
+  "size": [
+   68,
+   42
+  ],
+  "tris": 244
+ },
+ "decor_2": {
+  "anchor": [
+   34,
+   31
+  ],
+  "file": "artdeco/decor_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   31
+  ],
+  "size": [
+   68,
+   49
+  ],
+  "tris": 416
+ },
+ "decor_3": {
+  "anchor": [
+   34,
+   38
+  ],
+  "file": "artdeco/decor_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   38
+  ],
+  "size": [
+   68,
+   56
+  ],
+  "tris": 680
+ },
+ "food_1": {
+  "anchor": [
+   66,
+   34
+  ],
+  "file": "artdeco/food_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   18
+  ],
+  "size": [
+   132,
+   68
+  ],
+  "tris": 676
+ },
+ "food_2": {
+  "anchor": [
+   66,
+   46
+  ],
+  "file": "artdeco/food_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   30
+  ],
+  "size": [
+   132,
+   80
+  ],
+  "tris": 1072
+ },
+ "food_3": {
+  "anchor": [
+   66,
+   46
+  ],
+  "file": "artdeco/food_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   30
+  ],
+  "size": [
+   132,
+   80
+  ],
+  "tris": 1560
+ },
+ "hero_monument_1": {
+  "anchor": [
+   34,
+   22
+  ],
+  "file": "artdeco/hero_monument_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   22
+  ],
+  "size": [
+   68,
+   40
+  ],
+  "statue": [
+   34,
+   6
+  ],
+  "tris": 128
+ },
+ "hero_monument_2": {
+  "anchor": [
+   34,
+   23
+  ],
+  "file": "artdeco/hero_monument_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   23
+  ],
+  "size": [
+   68,
+   41
+  ],
+  "statue": [
+   34,
+   7
+  ],
+  "tris": 240
+ },
+ "hero_monument_3": {
+  "anchor": [
+   34,
+   27
+  ],
+  "file": "artdeco/hero_monument_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   27
+  ],
+  "size": [
+   68,
+   45
+  ],
+  "statue": [
+   34,
+   11
+  ],
+  "tris": 408
+ },
+ "homes_1": {
+  "anchor": [
+   34,
+   26
+  ],
+  "file": "artdeco/homes_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   26
+  ],
+  "size": [
+   68,
+   44
+  ],
+  "tris": 348
+ },
+ "homes_2": {
+  "anchor": [
+   34,
+   37
+  ],
+  "file": "artdeco/homes_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   37
+  ],
+  "size": [
+   68,
+   55
+  ],
+  "tris": 500
+ },
+ "homes_3": {
+  "anchor": [
+   34,
+   45
+  ],
+  "file": "artdeco/homes_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   45
+  ],
+  "size": [
+   68,
+   63
+  ],
+  "tris": 928
+ },
+ "market_1": {
+  "anchor": [
+   66,
+   50
+  ],
+  "file": "artdeco/market_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   34
+  ],
+  "size": [
+   132,
+   84
+  ],
+  "tris": 1508
+ },
+ "market_2": {
+  "anchor": [
+   66,
+   54
+  ],
+  "file": "artdeco/market_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   38
+  ],
+  "size": [
+   132,
+   88
+  ],
+  "tris": 560
+ },
+ "market_3": {
+  "anchor": [
+   66,
+   58
+  ],
+  "file": "artdeco/market_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   42
+  ],
+  "size": [
+   132,
+   92
+  ],
+  "tris": 1256
+ },
+ "wonder_1": {
+  "anchor": [
+   98,
+   143
+  ],
+  "file": "artdeco/wonder_1.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   111
+  ],
+  "size": [
+   196,
+   193
+  ],
+  "tris": 1828
+ },
+ "wonder_2": {
+  "anchor": [
+   98,
+   176
+  ],
+  "file": "artdeco/wonder_2.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   144
+  ],
+  "size": [
+   196,
+   226
+  ],
+  "tris": 2500
+ },
+ "wonder_3": {
+  "anchor": [
+   98,
+   201
+  ],
+  "file": "artdeco/wonder_3.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   169
+  ],
+  "size": [
+   196,
+   251
+  ],
+  "tris": 3868
+ },
+ "workshop_1": {
+  "anchor": [
+   66,
+   54
+  ],
+  "file": "artdeco/workshop_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   38
+  ],
+  "size": [
+   132,
+   88
+  ],
+  "tris": 956
+ },
+ "workshop_2": {
+  "anchor": [
+   66,
+   54
+  ],
+  "file": "artdeco/workshop_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   38
+  ],
+  "size": [
+   132,
+   88
+  ],
+  "tris": 1346
+ },
+ "workshop_3": {
+  "anchor": [
+   66,
+   71
+  ],
+  "file": "artdeco/workshop_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   55
+  ],
+  "size": [
+   132,
+   105
+  ],
+  "tris": 2626
+ }
+}

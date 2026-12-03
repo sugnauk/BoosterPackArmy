@@ -1,0 +1,62 @@
+{
+ "hawthorn": {
+  "anchor": [
+   34,
+   22
+  ],
+  "file": "camelot/nature/hawthorn.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   40
+  ]
+ },
+ "hedge": {
+  "anchor": [
+   34,
+   24
+  ],
+  "file": "camelot/nature/hedge.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   42
+  ]
+ },
+ "oak": {
+  "anchor": [
+   34,
+   39
+  ],
+  "file": "camelot/nature/oak.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   57
+  ]
+ },
+ "oaks": {
+  "anchor": [
+   34,
+   32
+  ],
+  "file": "camelot/nature/oaks.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   50
+  ]
+ }
+}
