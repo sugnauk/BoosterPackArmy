@@ -76,7 +76,7 @@ var lsteal := PackedFloat32Array()
 var team := PackedByteArray()
 var alive := PackedByteArray()
 ## Render interpolation (the field steps the sim at a fixed rate and draws between steps): where every unit stood and
-## whether it was alive before the last step (save_prev; packed arrays copy on write, so this is cheap).
+## whether it was alive before the last step (save_prev).
 var pos_prev := PackedVector2Array()
 var alive_prev := PackedByteArray()
 var mstate := PackedByteArray()
@@ -878,8 +878,9 @@ func move_general(v: Vector2, dt: float) -> void:
 
 # ------------------------------------------------------------------ main step
 func save_prev() -> void:
-	pos_prev = pos
-	alive_prev = alive
+	# (a copy: packed arrays are shared by assignment)
+	pos_prev = pos.duplicate()
+	alive_prev = alive.duplicate()
 
 
 func step(dt: float) -> void:
@@ -923,7 +924,9 @@ func step(dt: float) -> void:
 		if alive[i] == 0:
 			if team[i] == 0 and not (flags[i] & (F_GENERAL | F_SPECTRAL)):
 				dead_allies += 1
-			_dead_tick(i, dt)
+			# a settled body has nothing left to do (its clock stops at DEAD_SETTLED; the risen and reassembling wait on)
+			if dead_t[i] < DEAD_SETTLED or (flags[i] & (F_REASM | F_RISE)):
+				_dead_tick(i, dt)
 			continue
 		if hurt[i] > 0.0:
 			hurt[i] -= dt
@@ -1709,6 +1712,10 @@ func _kill(i: int, src: int, silent: bool) -> void:
 		corpses.append(i)
 		if corpses.size() > 40:
 			corpses.pop_front()
+
+
+## How long after death a body's clock runs (every rule and the renderer are done with it by then).
+const DEAD_SETTLED := 8.0
 
 
 func _dead_tick(i: int, dt: float) -> void:
