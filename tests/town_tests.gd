@@ -267,7 +267,11 @@ func test_migration() -> void:
 	ok(TownRules.era_of(p0) == 0 and str(TownRules.town(p0)["migrated"]) == "", "a new player starts at the campfire")
 	# an old profile with a village and a journal: Qin's army beaten, Rome's not
 	var b := Progress.fresh()
-	b["village"] = HomeRules.fresh()
+	# the old village hub's save (bpa.village), as older versions wrote it
+	b["village"] = {"residents": [], "lost": [], "buildings": {"lumber": true}, "last_tick": -1.0,
+		"bank": {"gold": 0.0, "salvage": 0.0, "xp": 0.0}, "uid": 1, "arrivals": [], "migrated_old": true, "away": {}, "raid": {},
+		"next_raid": 0.0, "managers": {}, "decor": [], "festival_until": 0.0, "visitor": {}, "next_visitor": 0.0, "burned": {},
+		"forge_t": 0.0, "fallen_residents": 0, "raids_won": 0}
 	var hero_card := DeckCards.make(db, "faction", "troy", 1, "legendary")
 	hero_card["skin"] = 3
 	b["village"]["residents"] = [

@@ -172,10 +172,6 @@ func new_profile(hardcore: bool = false) -> void:
 	_ensure_defaults()
 	p["hardcore"] = hardcore
 	Progress.ensure(p, db)
-	var army := PackRules.starter_army(db, take_uids(10), randi())
-	p["village"]["armies"].append(army)
-	for c in army["cards"]:
-		_record(c)
 	save()
 
 
