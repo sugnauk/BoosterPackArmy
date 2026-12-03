@@ -1,0 +1,56 @@
+{
+ "id": "allied_landing_forces",
+ "name": "Allied Landing Forces",
+ "level": 78,
+ "age": 7,
+ "units": [
+  {
+   "id": "landing_infantry",
+   "name": "Landing Infantry",
+   "tris": 2160,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Naval infantry"
+  },
+  {
+   "id": "combat_engineers",
+   "name": "Combat Engineers",
+   "tris": 2130,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineer"
+  },
+  {
+   "id": "machine_gun_teams",
+   "name": "Machine-Gun Teams",
+   "tris": 3540,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "combat_medics",
+   "name": "Combat Medics",
+   "tris": 1768,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "sherman_tanks",
+   "name": "Sherman Tanks",
+   "tris": 4072,
+   "type": "b67_tracked",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "armoured_engineer",
+   "name": "Armoured Engineer",
+   "tris": 3932,
+   "type": "b67_tracked",
+   "boss": false,
+   "role": "Engineer"
+  }
+ ]
+}

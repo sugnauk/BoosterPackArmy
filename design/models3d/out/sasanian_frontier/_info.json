@@ -1,0 +1,56 @@
+{
+ "id": "sasanian_frontier",
+ "name": "Sasanian Frontier",
+ "level": 26,
+ "age": 3,
+ "units": [
+  {
+   "id": "shield_infantry",
+   "name": "Shield Infantry",
+   "tris": 1890,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "long_spearmen",
+   "name": "Long Spearmen",
+   "tris": 1950,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "composite_bowmen",
+   "name": "Composite Bowmen",
+   "tris": 1684,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "zoroastrian_standard_bearer",
+   "name": "Zoroastrian Standard Bearer",
+   "tris": 1966,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "cataphracts",
+   "name": "Cataphracts",
+   "tris": 3708,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "sasanian_scout",
+   "name": "Sasanian Scout",
+   "tris": 2704,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Scout cavalry"
+  }
+ ]
+}

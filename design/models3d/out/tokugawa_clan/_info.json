@@ -1,0 +1,64 @@
+{
+ "id": "tokugawa_clan",
+ "name": "Tokugawa Clan",
+ "level": 55,
+ "age": 5,
+ "units": [
+  {
+   "id": "tokugawa_brawlers",
+   "name": "Tokugawa Brawlers",
+   "tris": 1404,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "tokugawa_spearmen",
+   "name": "Tokugawa Spearmen",
+   "tris": 2234,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "matchlock_infantry",
+   "name": "Matchlock Infantry",
+   "tris": 2478,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "tokugawa_war_drummers",
+   "name": "Tokugawa War Drummers",
+   "tris": 1874,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "samurai",
+   "name": "Samurai",
+   "tris": 2332,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "tokugawa_banner_guard",
+   "name": "Tokugawa Banner Guard",
+   "tris": 2640,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "tokugawa_ieyasu",
+   "name": "Tokugawa Ieyasu",
+   "tris": 3656,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

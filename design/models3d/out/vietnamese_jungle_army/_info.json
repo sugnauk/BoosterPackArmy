@@ -1,0 +1,56 @@
+{
+ "id": "vietnamese_jungle_army",
+ "name": "Vietnamese Jungle Army",
+ "level": 87,
+ "age": 8,
+ "units": [
+  {
+   "id": "infantry_squads",
+   "name": "Infantry Squads",
+   "tris": 1744,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "bamboo_trap_teams",
+   "name": "Bamboo Trap Teams",
+   "tris": 1606,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Trap specialist"
+  },
+  {
+   "id": "snipers",
+   "name": "Snipers",
+   "tris": 1616,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "signal_scouts",
+   "name": "Signal Scouts",
+   "tris": 1660,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "mortar_teams",
+   "name": "Mortar Teams",
+   "tris": 2916,
+   "type": "b85_team",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "tunnel_runner",
+   "name": "Tunnel Runner",
+   "tris": 1402,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  }
+ ]
+}

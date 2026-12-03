@@ -1,0 +1,56 @@
+{
+ "id": "extraterrestrial_hive",
+ "name": "Extraterrestrial Hive",
+ "level": 98,
+ "age": 9,
+ "units": [
+  {
+   "id": "alien_swarm",
+   "name": "Alien Swarm",
+   "tris": 1196,
+   "type": "b85_beast",
+   "boss": false,
+   "role": "Swarm infantry"
+  },
+  {
+   "id": "extraterrestrial_hive_enforcers",
+   "name": "Extraterrestrial Hive Enforcers",
+   "tris": 1252,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "extraterrestrial_hive_riflemen",
+   "name": "Extraterrestrial Hive Riflemen",
+   "tris": 1388,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "extraterrestrial_hive_relay_drone",
+   "name": "Extraterrestrial Hive Relay Drone",
+   "tris": 504,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  },
+  {
+   "id": "brood_warriors",
+   "name": "Brood Warriors",
+   "tris": 1252,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "patrol_bot",
+   "name": "Patrol Bot",
+   "tris": 900,
+   "type": "b85_tank",
+   "boss": false,
+   "role": "Combat robot"
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "id": "viking_kingsguard",
+ "name": "Viking Kingsguard",
+ "level": 35,
+ "age": 3,
+ "units": [
+  {
+   "id": "norse_axemen",
+   "name": "Norse Axemen",
+   "tris": 2442,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "shieldwall_warriors",
+   "name": "Shieldwall Warriors",
+   "tris": 2352,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "axe_throwers",
+   "name": "Axe Throwers",
+   "tris": 1560,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "war_drummers",
+   "name": "War Drummers",
+   "tris": 1684,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "berserkers",
+   "name": "Berserkers",
+   "tris": 1816,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "norse_skald",
+   "name": "Norse Skald",
+   "tris": 1764,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "ragnar_lothbrok",
+   "name": "Ragnar Lothbrok",
+   "tris": 3974,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Age climax boss"
+  }
+ ]
+}

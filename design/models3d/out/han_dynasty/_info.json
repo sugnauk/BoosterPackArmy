@@ -1,0 +1,56 @@
+{
+ "id": "han_dynasty",
+ "name": "Han Dynasty",
+ "level": 21,
+ "age": 2,
+ "units": [
+  {
+   "id": "han_brawlers",
+   "name": "Han Brawlers",
+   "tris": 1844,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "han_spearmen",
+   "name": "Han Spearmen",
+   "tris": 2600,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "han_crossbowmen",
+   "name": "Han Crossbowmen",
+   "tris": 2154,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "han_war_drummers",
+   "name": "Han War Drummers",
+   "tris": 1784,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "elite_cavalry",
+   "name": "Elite Cavalry",
+   "tris": 3600,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "levy_spearman",
+   "name": "Levy Spearman",
+   "tris": 1558,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  }
+ ]
+}

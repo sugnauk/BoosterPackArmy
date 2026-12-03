@@ -1,0 +1,64 @@
+{
+ "id": "carolingian_empire",
+ "name": "Carolingian Empire",
+ "level": 33,
+ "age": 3,
+ "units": [
+  {
+   "id": "frankish_infantry",
+   "name": "Frankish Infantry",
+   "tris": 2238,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "mail_spearmen",
+   "name": "Mail Spearmen",
+   "tris": 2368,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "frankish_archers",
+   "name": "Frankish Archers",
+   "tris": 1608,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "imperial_chaplain",
+   "name": "Imperial Chaplain",
+   "tris": 2056,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "frankish_heavy_cavalry",
+   "name": "Frankish Heavy Cavalry",
+   "tris": 3138,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "imperial_herald",
+   "name": "Imperial Herald",
+   "tris": 1600,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "charlemagne",
+   "name": "Charlemagne",
+   "tris": 4600,
+   "type": "cavalry",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

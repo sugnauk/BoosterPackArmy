@@ -1,0 +1,56 @@
+{
+ "id": "north_korean_armoured_corps",
+ "name": "North Korean Armoured Corps",
+ "level": 82,
+ "age": 8,
+ "units": [
+  {
+   "id": "korean_infantry",
+   "name": "Korean Infantry",
+   "tris": 1844,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "anti_tank_teams",
+   "name": "Anti-Tank Teams",
+   "tris": 2872,
+   "type": "b67_crew",
+   "boss": false,
+   "role": "Anti-tank team"
+  },
+  {
+   "id": "machine_gun_teams",
+   "name": "Machine-Gun Teams",
+   "tris": 3236,
+   "type": "b67_crew",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "radio_operators",
+   "name": "Radio Operators",
+   "tris": 1544,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "t_34_tanks",
+   "name": "T-34 Tanks",
+   "tris": 3940,
+   "type": "b67_tracked",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "heavy_mortar",
+   "name": "Heavy Mortar",
+   "tris": 1894,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Artillery"
+  }
+ ]
+}

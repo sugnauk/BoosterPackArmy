@@ -1,0 +1,64 @@
+{
+ "id": "allied_supreme_headquarters",
+ "name": "Allied Supreme Headquarters",
+ "level": 79,
+ "age": 7,
+ "units": [
+  {
+   "id": "allied_riflemen",
+   "name": "Allied Riflemen",
+   "tris": 1660,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "combat_engineers",
+   "name": "Combat Engineers",
+   "tris": 1548,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineer"
+  },
+  {
+   "id": "tank_destroyers",
+   "name": "Tank Destroyers",
+   "tris": 3692,
+   "type": "b67_tracked",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "signal_officers",
+   "name": "Signal Officers",
+   "tris": 1368,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "sherman_tanks",
+   "name": "Sherman Tanks",
+   "tris": 3784,
+   "type": "b67_tracked",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "artillery_forward_observer",
+   "name": "Artillery Forward Observer",
+   "tris": 1580,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Scout"
+  },
+  {
+   "id": "dwight_d_eisenhower",
+   "name": "Dwight D. Eisenhower",
+   "tris": 2108,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Age climax boss"
+  }
+ ]
+}

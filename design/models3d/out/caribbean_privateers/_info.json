@@ -1,0 +1,56 @@
+{
+ "id": "caribbean_privateers",
+ "name": "Caribbean Privateers",
+ "level": 56,
+ "age": 5,
+ "units": [
+  {
+   "id": "deckhands",
+   "name": "Deckhands",
+   "tris": 1336,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Naval infantry"
+  },
+  {
+   "id": "pike_boarders",
+   "name": "Pike Boarders",
+   "tris": 1144,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "musketeers",
+   "name": "Musketeers",
+   "tris": 1512,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "shanty_drummer",
+   "name": "Shanty Drummer",
+   "tris": 1412,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "cutlass_captains",
+   "name": "Cutlass Captains",
+   "tris": 1692,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "privateer_gunner",
+   "name": "Privateer Gunner",
+   "tris": 2370,
+   "type": "b49_cannon",
+   "boss": false,
+   "role": "Artillery"
+  }
+ ]
+}

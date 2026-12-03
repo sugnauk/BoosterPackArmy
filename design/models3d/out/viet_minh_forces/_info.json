@@ -1,0 +1,56 @@
+{
+ "id": "viet_minh_forces",
+ "name": "Viet Minh Forces",
+ "level": 86,
+ "age": 8,
+ "units": [
+  {
+   "id": "rifle_infantry",
+   "name": "Rifle Infantry",
+   "tris": 1722,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "sapper_teams",
+   "name": "Sapper Teams",
+   "tris": 1616,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineer"
+  },
+  {
+   "id": "rifle_scouts",
+   "name": "Rifle Scouts",
+   "tris": 1488,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Scout"
+  },
+  {
+   "id": "field_medics",
+   "name": "Field Medics",
+   "tris": 1504,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "mortar_squads",
+   "name": "Mortar Squads",
+   "tris": 2852,
+   "type": "b85_team",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "bicycle_supply_team",
+   "name": "Bicycle Supply Team",
+   "tris": 2014,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Logistics support"
+  }
+ ]
+}

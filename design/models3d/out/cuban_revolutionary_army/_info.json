@@ -1,0 +1,64 @@
+{
+ "id": "cuban_revolutionary_army",
+ "name": "Cuban Revolutionary Army",
+ "level": 85,
+ "age": 8,
+ "units": [
+  {
+   "id": "guerrilla_fighters",
+   "name": "Guerrilla Fighters",
+   "tris": 1544,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "rifle_militia",
+   "name": "Rifle Militia",
+   "tris": 1232,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "marksmen",
+   "name": "Marksmen",
+   "tris": 1604,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "radio_organisers",
+   "name": "Radio Organisers",
+   "tris": 1420,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "mobile_assault_teams",
+   "name": "Mobile Assault Teams",
+   "tris": 1460,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "ambush_rifleman",
+   "name": "Ambush Rifleman",
+   "tris": 1556,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "fidel_castro",
+   "name": "Fidel Castro",
+   "tris": 2972,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

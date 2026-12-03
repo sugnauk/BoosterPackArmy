@@ -1,0 +1,64 @@
+{
+ "id": "tudor_england",
+ "name": "Tudor England",
+ "level": 48,
+ "age": 5,
+ "units": [
+  {
+   "id": "billmen",
+   "name": "Billmen",
+   "tris": 1970,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "tudor_pikemen",
+   "name": "Tudor Pikemen",
+   "tris": 1640,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "longbowmen",
+   "name": "Longbowmen",
+   "tris": 1540,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "armoury_sergeant",
+   "name": "Armoury Sergeant",
+   "tris": 1810,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Command support"
+  },
+  {
+   "id": "demi_lancers",
+   "name": "Demi-Lancers",
+   "tris": 2456,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "tudor_bombardier",
+   "name": "Tudor Bombardier",
+   "tris": 2952,
+   "type": "b32_cannon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "henry_viii",
+   "name": "Henry VIII",
+   "tris": 2636,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

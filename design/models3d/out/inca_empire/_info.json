@@ -1,0 +1,56 @@
+{
+ "id": "inca_empire",
+ "name": "Inca Empire",
+ "level": 47,
+ "age": 5,
+ "units": [
+  {
+   "id": "inca_brawlers",
+   "name": "Inca Brawlers",
+   "tris": 2140,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "mace_warriors",
+   "name": "Mace Warriors",
+   "tris": 2144,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "slingers",
+   "name": "Slingers",
+   "tris": 1964,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "inca_war_drummers",
+   "name": "Inca War Drummers",
+   "tris": 2284,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "inca_champions",
+   "name": "Inca Champions",
+   "tris": 2268,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "levy_spearman",
+   "name": "Levy Spearman",
+   "tris": 2066,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  }
+ ]
+}

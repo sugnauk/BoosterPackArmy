@@ -1,0 +1,56 @@
+{
+ "id": "knights_templar",
+ "name": "Knights Templar",
+ "level": 39,
+ "age": 4,
+ "units": [
+  {
+   "id": "knights_templar_brawlers",
+   "name": "Knights Templar Brawlers",
+   "tris": 1568,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "sergeants",
+   "name": "Sergeants",
+   "tris": 1850,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "knights_templar_skirmishers",
+   "name": "Knights Templar Skirmishers",
+   "tris": 1420,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "knights_templar_war_drummers",
+   "name": "Knights Templar War Drummers",
+   "tris": 1732,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "templar_knights",
+   "name": "Templar Knights",
+   "tris": 2596,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "levy_archer",
+   "name": "Levy Archer",
+   "tris": 1840,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "id": "holy_roman_empire",
+ "name": "Holy Roman Empire",
+ "level": 38,
+ "age": 4,
+ "units": [
+  {
+   "id": "imperial_footmen",
+   "name": "Imperial Footmen",
+   "tris": 1948,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "mail_spearmen",
+   "name": "Mail Spearmen",
+   "tris": 2024,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "german_crossbowmen",
+   "name": "German Crossbowmen",
+   "tris": 1688,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "imperial_drummer",
+   "name": "Imperial Drummer",
+   "tris": 1424,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "imperial_knights",
+   "name": "Imperial Knights",
+   "tris": 2752,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "imperial_footman",
+   "name": "Imperial Footman",
+   "tris": 1740,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  }
+ ]
+}

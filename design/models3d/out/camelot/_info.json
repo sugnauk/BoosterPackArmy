@@ -1,0 +1,64 @@
+{
+ "id": "camelot",
+ "name": "Camelot",
+ "level": 27,
+ "age": 3,
+ "units": [
+  {
+   "id": "camelot_men_at_arms",
+   "name": "Camelot Men-at-Arms",
+   "tris": 1942,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "round_table_squires",
+   "name": "Round Table Squires",
+   "tris": 1970,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "crossbowmen",
+   "name": "Crossbowmen",
+   "tris": 1652,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "grail_standard_bearer",
+   "name": "Grail Standard Bearer",
+   "tris": 1668,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "legendary_knights",
+   "name": "Legendary Knights",
+   "tris": 2616,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "royal_herald",
+   "name": "Royal Herald",
+   "tris": 1508,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "king_arthur",
+   "name": "King Arthur",
+   "tris": 3204,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

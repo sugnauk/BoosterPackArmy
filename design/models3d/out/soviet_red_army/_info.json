@@ -1,0 +1,64 @@
+{
+ "id": "soviet_red_army",
+ "name": "Soviet Red Army",
+ "level": 77,
+ "age": 7,
+ "units": [
+  {
+   "id": "red_army_infantry",
+   "name": "Red Army Infantry",
+   "tris": 1648,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "anti_tank_riflemen",
+   "name": "Anti-Tank Riflemen",
+   "tris": 1396,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Anti-tank team"
+  },
+  {
+   "id": "machine_gun_teams",
+   "name": "Machine-Gun Teams",
+   "tris": 2672,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "signals_officers",
+   "name": "Signals Officers",
+   "tris": 1408,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "t_34_tanks",
+   "name": "T-34 Tanks",
+   "tris": 3440,
+   "type": "b67_tracked",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "katyusha_rocket_team",
+   "name": "Katyusha Rocket Team",
+   "tris": 1288,
+   "type": "b67_wheeled",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "joseph_stalin",
+   "name": "Joseph Stalin",
+   "tris": 3032,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

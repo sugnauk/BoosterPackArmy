@@ -1,0 +1,56 @@
+{
+ "id": "union_army",
+ "name": "Union Army",
+ "level": 67,
+ "age": 6,
+ "units": [
+  {
+   "id": "union_infantry",
+   "name": "Union Infantry",
+   "tris": 1664,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "union_bayonet_line",
+   "name": "Union Bayonet Line",
+   "tris": 1432,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "union_sharpshooters",
+   "name": "Union Sharpshooters",
+   "tris": 1528,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "field_surgeons",
+   "name": "Field Surgeons",
+   "tris": 1444,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "union_artillery",
+   "name": "Union Artillery",
+   "tris": 2500,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "union_cavalry",
+   "name": "Union Cavalry",
+   "tris": 2304,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  }
+ ]
+}

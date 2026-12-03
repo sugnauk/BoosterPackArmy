@@ -1,0 +1,56 @@
+{
+ "id": "martian_dominion",
+ "name": "Martian Dominion",
+ "level": 94,
+ "age": 9,
+ "units": [
+  {
+   "id": "martian_dominion_shock_troops",
+   "name": "Martian Dominion Shock Troops",
+   "tris": 2172,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "martian_infantry",
+   "name": "Martian Infantry",
+   "tris": 1820,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "martian_dominion_riflemen",
+   "name": "Martian Dominion Riflemen",
+   "tris": 1412,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "martian_dominion_relay_drone",
+   "name": "Martian Dominion Relay Drone",
+   "tris": 624,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  },
+  {
+   "id": "hover_tanks",
+   "name": "Hover Tanks",
+   "tris": 732,
+   "type": "b85_hovertank",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "relay_drone",
+   "name": "Relay Drone",
+   "tris": 504,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  }
+ ]
+}

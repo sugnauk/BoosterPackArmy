@@ -1,0 +1,56 @@
+{
+ "id": "french_naval_escort",
+ "name": "French Naval Escort",
+ "level": 62,
+ "age": 6,
+ "units": [
+  {
+   "id": "french_marines",
+   "name": "French Marines",
+   "tris": 1504,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Naval infantry"
+  },
+  {
+   "id": "pike_marines",
+   "name": "Pike Marines",
+   "tris": 1240,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "deck_musketeers",
+   "name": "Deck Musketeers",
+   "tris": 1744,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "naval_signalman",
+   "name": "Naval Signalman",
+   "tris": 1444,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "boarding_grenadiers",
+   "name": "Boarding Grenadiers",
+   "tris": 1700,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "marine_sharpshooter",
+   "name": "Marine Sharpshooter",
+   "tris": 1376,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  }
+ ]
+}

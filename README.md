@@ -363,6 +363,7 @@ scripts/core/           data_db.gd, game_state.gd (profile and saves), sound.gd
 scripts/world, rules    the old village mode (village, expedition, card battle), kept as a keepsake
 shaders/                unit_mm.gdshader (sprite-strip frames for MultiMesh), holo/foil (card finishes), postfx, fog
 tools/gen_army_art.py   faction soldier strips, the general, elephants, card frames for all 7 rarities, booster wrappers, icons
+tools/import_units3d.py the 3D army units: bakes design/models3d/out into assets/gen/units3d + data/deck/units3d.json
 tools/gen_art.py        older placeholder art (monsters, tiles, props, village); tools/gen_audio.py sound and music
 tests/                  deck_tests.gd, deck_flow.tscn, deck_battle.tscn, action_tests.gd, action_flow.tscn, run_tests.gd, flow_test.tscn
 ```
@@ -418,6 +419,29 @@ angels are sized for their own depth. Planning: right-drag or Q/E turns the view
 middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C turn the view, the wheel zooms, middle-drag
 pans, and WASD stays relative to the camera. Low effects renders the fight coarser, without shadows and with the
 standard ground; on a slow device shadows and glow switch off by themselves, then the resolution steps down.
+
+**3D army units.** Every army unit with a low-poly model fights as that model instead of its sprite: walking (the
+Walk loop played at the speed of its feet), striking (the Attack clip started so its impact frame lands on the sim's
+hit), standing at ease (Idle), turning smoothly toward where it goes or whom it fights, toppling over toward the blow
+when it dies and lying still after. Rings, contact shadows, sun shadows, the hit flash, the fall and corpse rules, the
+wave-end cheer and the pixel-render look are the sprites'. Models and sprites mix freely: recruits, monsters, the king
+and stages without models keep their sprites. The scouted enemy preview while planning uses the models too.
+- Source: the procedural Blender kit in `design/models3d/` (its README) builds `out/<faction>/<unit>.glb`.
+- Import: `python3 tools/import_units3d.py` bakes every faction there (rerun it whenever more arrive; `--check`
+  compares a few baked poses with the glb) into `assets/gen/units3d/<faction>/<unit>.u3d` and the index
+  `data/deck/units3d.json`. A `.u3d` is a zlib-packed rigid-skinned mesh (16-bit positions, 8-bit normals, a palette
+  index and one bone per vertex) plus every bone's 3x4 matrix at every frame of Idle, Walk and Attack (half floats),
+  about 37 KB a unit; no glb or texture ships. They aren't Godot resources, so there is nothing to `--import`; the Web
+  preset's include filter ships them.
+- In game (`scripts/deck/units3d.gd`): the mapping from a battle unit to its model goes by the card's campaign stage
+  (its skin, its stage stamp, the wave it is fought in, or the stage named after its army), then by the stage's unit
+  name ("Neanderthal Spear Band" -> `neanderthal_spear_band`) or, before a stage's sprites exist, by roster order (an
+  army's unit u wears the faction's u-th unit, an era basic the sixth, a commander the boss).
+- Drawing (`unit_render_3d.gd`, `shaders/unit_vat.gdshader`): one MultiMesh per model; each instance carries its pose
+  as two bone-texture rows and a blend (frame interpolation, and a short crossfade when the clip changes), and the
+  vertex shader skins it, so a few hundred animated soldiers cost a draw call per unit type (plus its shadow passes).
+  `?units=sprite|3d` or the Camp setting "3D units in battle" switch it; `?lowfx` draws sprites.
+  `?demo=army3d&stage=N` shows a stage's whole army at rest, marching and striking.
 
 The village and raids use a **low 3/4 camera**: the ground is drawn at 75% height (foreshortened 16×12 tiles, so pixels stay
 crisp) while soldiers, trees and buildings stand upright with soft contact shadows. Light pools and fog lie flat on the ground,

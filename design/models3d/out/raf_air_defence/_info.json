@@ -1,0 +1,56 @@
+{
+ "id": "raf_air_defence",
+ "name": "RAF Air Defence",
+ "level": 74,
+ "age": 7,
+ "units": [
+  {
+   "id": "home_guard",
+   "name": "Home Guard",
+   "tris": 1560,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "airfield_defenders",
+   "name": "Airfield Defenders",
+   "tris": 1552,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "anti_aircraft_guns",
+   "name": "Anti-Aircraft Guns",
+   "tris": 1658,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Air defence"
+  },
+  {
+   "id": "radar_operators",
+   "name": "Radar Operators",
+   "tris": 1288,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "fighter_squadrons",
+   "name": "Fighter Squadrons",
+   "tris": 1602,
+   "type": "b67_plane",
+   "boss": false,
+   "role": "Aircraft"
+  },
+  {
+   "id": "raf_ground_crew",
+   "name": "RAF Ground Crew",
+   "tris": 1284,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineer"
+  }
+ ]
+}

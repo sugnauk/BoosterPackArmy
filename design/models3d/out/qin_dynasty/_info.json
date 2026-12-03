@@ -1,0 +1,64 @@
+{
+ "id": "qin_dynasty",
+ "name": "Qin Dynasty",
+ "level": 15,
+ "age": 2,
+ "units": [
+  {
+   "id": "qin_brawlers",
+   "name": "Qin Brawlers",
+   "tris": 2032,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "qin_spearmen",
+   "name": "Qin Spearmen",
+   "tris": 2466,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "crossbowmen",
+   "name": "Crossbowmen",
+   "tris": 2096,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "qin_war_drummers",
+   "name": "Qin War Drummers",
+   "tris": 2080,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "qin_chariots",
+   "name": "Qin Chariots",
+   "tris": 7638,
+   "type": "chariot",
+   "boss": false,
+   "role": "Chariot"
+  },
+  {
+   "id": "qin_banner_guard",
+   "name": "Qin Banner Guard",
+   "tris": 3002,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "qin_shi_huang",
+   "name": "Qin Shi Huang",
+   "tris": 4004,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

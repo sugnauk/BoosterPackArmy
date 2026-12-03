@@ -1,9 +1,10 @@
 extends Node
 ## Routes between the village and the running expedition.
-## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), ?demo=oldpack, ?demo=battle, and the layout previews ?demo=plan,
-## ?demo=fight, ?demo=home, ?demo=globe, ?demo=cards (plan and fight take &wave=N for a campaign stage and &boss=N for that stage's
-## boss squadron, &crowd=N for N companies on the board and &nosel=1 for no selection; globe takes &won=N: the first N
-## stages conquered)
+## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), ?demo=oldpack, ?demo=battle, and the
+## layout previews ?demo=plan, ?demo=fight, ?demo=home, ?demo=globe, ?demo=cards (plan and fight take &wave=N for a campaign
+## stage and &boss=N for that stage's boss squadron, &crowd=N for N companies on the board (&mine=S: of stage S's army)
+## and &nosel=1 for no selection; fight takes &slow=N and &ff=S for captures; globe takes &won=N: the first N stages
+## conquered), ?demo=army3d&stage=N (a stage's whole army as 3D models); &units=sprite|3d picks how battle units are drawn
 
 var current: Node
 var portrait_layer: CanvasLayer
@@ -178,7 +179,7 @@ func _demo(q: String) -> void:
 	bg.color = Color(0.1, 0.08, 0.12)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
-	if q.contains("demo=model3d"):
+	if q.contains("demo=model3d") or q.contains("demo=army3d"):
 		layer.queue_free()
 		_demo_model3d(q)
 		return
@@ -221,6 +222,8 @@ func _demo(q: String) -> void:
 		# &crowd=N: a crowded board, N varied companies (default 40) packed round the middle of the front, a few gaps
 		var crm := RegEx.create_from_string("crowd=(\\d+)").search(q)
 		if crm:
+			var mnm := RegEx.create_from_string("mine=(\\d+)").search(q)
+			var mine := int(mnm.get_string(1)) if mnm else 0
 			var want := int(crm.get_string(1))
 			want = 40 if want <= 1 else want
 			var ids: Array = []
@@ -241,6 +244,13 @@ func _demo(q: String) -> void:
 				if (t.x * 3 + t.y * 5) % 7 == 0:
 					continue  # leave a few gaps
 				var cc := DeckCards.make(Data, "recruit", str(ids[(k * 7) % ids.size()]), 0, ["common", "rare", "epic"][k % 3])
+				if mine > 0:
+					# &mine=N: the companies are stage N's army (in their 3D models where they have them)
+					var SKm: Dictionary = ds.run.skin(mine)
+					cc = DeckCards.make(Data, "faction", str(SKm["fid"]), k % 5, ["common", "rare", "epic"][k % 3])
+					cc["stage"] = mine
+					if ds.run.has_art(mine):
+						cc["skin"] = mine
 				cc["split"] = 1000 + k
 				ds.run.place(ds.run.add_card(cc), t)
 				k += 1
@@ -259,11 +269,23 @@ func _demo(q: String) -> void:
 			ds.field.autopilot = true
 			ds._start_wave()
 			ds._tally_done()
+			# captures in slow browsers: &slow=N runs the clock N times slower, &ff=S skips S seconds of the battle
+			var slm := RegEx.create_from_string("slow=(\\d+)").search(q)
+			if slm:
+				Engine.time_scale = 1.0 / float(slm.get_string(1))
+			var ffm := RegEx.create_from_string("ff=(\\d+)").search(q)
+			if ffm:
+				for k in int(float(ffm.get_string(1)) / 0.05):
+					ds.field._process(0.05)
 		# layout previews report the frame rate to the browser console (for performance checks)
 		var tm := Timer.new()
 		tm.wait_time = 2.0
 		tm.autostart = true
-		tm.timeout.connect(func(): print("demo FPS %d" % Engine.get_frames_per_second()))
+		tm.timeout.connect(func(): print("demo FPS %d (process %.1f ms, %d primitives, %d draw calls, %d units, 3D %s)" % [
+			Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			ds.field.sim.n if ds.field and ds.field.sim else 0, Units3D.enabled()]))
 		add_child(tm)
 		return
 	# the wave-end cinematics: ?demo=clear, clearboss, campaign, death, armylost (&at=T freezes at T s, &slow=N)
@@ -392,16 +414,18 @@ func _demo_cinematic(q: String, which: String) -> void:
 				sim._kill(i, 0, false)
 
 
-## ?demo=model3d: the first low-poly 3D unit (assets/gen/units3d, tools/gen_units_3d.py) standing on the stage-1
-## battlefield beside the current sprite of the same unit, seen by the battle camera (&dist=N and &pitch=DEG change
-## it: planning uses pitch 52; &slow=N runs the clock N times slower, for frame captures)
+## ?demo=army3d&stage=N (or ?demo=model3d): stage N's whole army as 3D models (data/deck/units3d.json), one column
+## per unit, boss last: at rest, marching and striking, on that stage's battlefield, seen by the battle camera
+## (&dist=N and &pitch=DEG change it: planning uses pitch 52; &slow=N runs the clock N times slower, for captures).
 func _demo_model3d(q: String) -> void:
+	var stm := RegEx.create_from_string("(?:stage|wave)=(\\d+)").search(q)
+	var stage := int(stm.get_string(1)) if stm else 1
 	var ds := DeckScreen.new(4242)
 	add_child(ds)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	ds._close_overlay()
-	ds.run.wave = 1
+	ds.run.wave = stage
 	ds.run.scout()
 	ds._changed()
 	for k in 3:
@@ -415,44 +439,18 @@ func _demo_model3d(q: String) -> void:
 	var sm := RegEx.create_from_string("slow=(\\d+)").search(q)
 	if sm:
 		Engine.time_scale = 1.0 / float(sm.get_string(1))  # for frame-by-frame captures in slow browsers
-	var scn: PackedScene = load("res://assets/gen/units3d/spear_band.glb")
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/unit_model.gdshader")
-	var clips := ["idle", "march", "attack", "hit", "death", "march", "march", "attack"]
-	for k in clips.size():
-		var m: Node3D = scn.instantiate()
-		m.scale = Vector3.ONE * 0.78  # about the sprite's size (its figure is ~1.4 world units tall; the model 1.8 m)
-		var x := c.x - 4.2 + (k % 4) * 1.25
-		var z := c.z + (0.0 if k < 4 else 1.6)
-		m.position = Vector3(x, f.hill_h(x, z), z)
-		m.rotation.y = 0.55
-		f.world3d.add_child(m)
-		for mi in m.find_children("*", "MeshInstance3D", true, false):
-			mi.material_override = mat
-		var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
-		var a: Animation = ap.get_animation(clips[k])
-		a.loop_mode = Animation.LOOP_LINEAR if clips[k] in ["idle", "march"] else Animation.LOOP_NONE
-		ap.play(clips[k])
-		if a.loop_mode == Animation.LOOP_NONE:
-			ap.animation_finished.connect(func(_n): ap.play(clips[k]))  # replay so screenshots catch every beat
-		ap.seek(k * 0.11, true)
-	# the current sprite of the same unit at the battle's scale (16 px per world unit), as upright billboards:
-	# frames 0 (idle), 2 (walk), 5 (strike), 6 (hurt)
-	var tex := UIKit.tex("res://assets/gen/campaign/w001/spear_band.png")
-	var fr := [0, 2, 5, 6, 0, 2, 5, 6]
-	for k in fr.size():
-		var sp := Sprite3D.new()
-		sp.texture = tex
-		sp.hframes = 8
-		sp.frame = fr[k]
-		sp.pixel_size = 1.0 / DeckField.U
-		sp.centered = false
-		sp.offset = Vector2(-tex.get_height() * 0.5, 0)
-		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		sp.shaded = true
-		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		var x := c.x + 1.0 + (k % 4) * 1.25
-		var z := c.z + (0.0 if k < 4 else 1.6)
-		sp.position = Vector3(x, f.hill_h(x, z), z)
-		f.world3d.add_child(sp)
+	var fid := Units3D.faction_for_level(stage)
+	if fid == "":
+		print("demo army3d: stage %d has no 3D models yet" % stage)
+		return
+	var units: Array = Units3D.index()["factions"][fid]["units"]
+	var crowd := ModelCrowd.new()
+	f.world3d.add_child(crowd)
+	var gap := 1.5
+	for k in units.size():
+		var key := "%s/%s" % [fid, units[k]]
+		var x := c.x + (k - (units.size() - 1) / 2.0) * gap
+		for r in 3:
+			var z := c.z - 1.6 + r * 1.7
+			crowd.add(key, Vector3(x, f.hill_h(x, z), z), 0.35, 1.0, [Units3D.IDLE, Units3D.WALK, Units3D.ATTACK][r], Color.WHITE, k * 0.13)
+	print("demo army3d: stage %d, %s, %d units" % [stage, fid, units.size()])

@@ -1,0 +1,64 @@
+{
+ "id": "crusader_army",
+ "name": "Crusader Army",
+ "level": 40,
+ "age": 4,
+ "units": [
+  {
+   "id": "crusader_footmen",
+   "name": "Crusader Footmen",
+   "tris": 1860,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "sergeant_spearmen",
+   "name": "Sergeant Spearmen",
+   "tris": 1608,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "crossbowmen",
+   "name": "Crossbowmen",
+   "tris": 1640,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "crusader_chaplain",
+   "name": "Crusader Chaplain",
+   "tris": 1624,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "crusader_knights",
+   "name": "Crusader Knights",
+   "tris": 2412,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "crusader_crossbowman",
+   "name": "Crusader Crossbowman",
+   "tris": 1452,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "richard_the_lionheart",
+   "name": "Richard the Lionheart",
+   "tris": 2808,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

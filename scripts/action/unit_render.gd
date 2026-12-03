@@ -90,7 +90,10 @@ const E_LAND := 0.46      # an enemy hits the ground
 const M_LAND := 0.72      # one of yours hits the ground
 const CORPSE_CAP := 500
 var falls := {}  # unit index -> {"dir": Vector2 (sim space, away from the killer), "done", "landed", "flung", "spin"}
-var corpses: Array = []  # {k: sheet, p: Vector2 (sim space), col: Color, face, s, t, life}
+var corpses: Array = []  # {k: sheet, p: Vector2 (sim space), col: Color, face, s, t, life, m: model, dir, yaw}
+## Each unit's heading (radians about the vertical, 0 = down the field), kept by the 3D renderer for its models;
+## a body keeps the heading it fell with.
+var yaw := PackedFloat32Array()
 # what happened this frame, for the field's effects (it clears them): bodies hitting the ground, gear flung off
 var landed: Array = []  # {p, mine, s, dir}
 var flung: Array = []   # {p, mine, s, dir, i}
@@ -155,7 +158,7 @@ func _update_falls(delta: float) -> void:
 			var col: Color = dead_col(sim.tint[i], mine)
 			var p := _fall_offset(i, 9.0) + sim.pos[i]
 			corpses.append({"k": sim.sheet[i], "p": p, "col": col, "face": sim.face[i], "s": sim.scl[i], "t": 0.0,
-				"life": 9999.0 if mine else 7.0})
+				"life": 9999.0 if mine else 7.0, "m": _model(i), "dir": F["dir"], "yaw": yaw[i] if i < yaw.size() else 0.0})
 			if corpses.size() > CORPSE_CAP:
 				# drop the oldest enemy body first, then the oldest of yours
 				var drop := 0
@@ -192,8 +195,9 @@ func _fall_offset(i: int, dt: float) -> Vector2:
 
 ## One drawable per unit or corpse, worked out once per frame and written by the 2D renderer here or by UnitRender3D:
 ## [x, y (sim space), lift (px up), rot, sx, sy, r, g, b, a, frame, face, flash, shadow (1 = draw a contact shadow),
-## sheet, side (-1 none: bodies and the king; 0 yours, 2 yours inside the king's aura, 1 enemy)].
-const IT := 16
+## sheet, side (-1 none: bodies and the king; 0 yours, 2 yours inside the king's aura, 1 enemy), unit (-1 for a corpse),
+## model (sim.models index, -1 none), yaw (a corpse's heading), fall direction (radians in sim space)].
+const IT := 20
 
 
 ## An enemy's death, dt seconds in: [frame, rot, sx, sy, lift, flash]. Frame 7 with no contact shadow lies flat.
@@ -251,6 +255,8 @@ func collect(delta: float) -> Dictionary:
 			falls[i] = _new_fall(i, Vector2(-sim.face[i], 0.0))
 	_update_falls(delta)
 	var items := PackedFloat32Array()
+	items.resize((corpses.size() + n) * IT)  # written in place (much cheaper than appending), trimmed at the end
+	var w := 0
 	var counts := PackedInt32Array()
 	counts.resize(ns + 1)
 	for c in corpses:
@@ -263,7 +269,10 @@ func collect(delta: float) -> Dictionary:
 			cc.a *= left / 1.5
 		var cp: Vector2 = c["p"]
 		var cs: float = c["s"]
-		items.append_array(PackedFloat32Array([cp.x, cp.y, 0.0, 0.0, cs, cs, cc.r, cc.g, cc.b, cc.a, 7.0, c["face"], 0.0, 0.0, k, -1.0]))
+		var cd: Vector2 = c.get("dir", Vector2.LEFT)
+		_put(items, w, cp.x, cp.y, 0.0, 0.0, cs, cs, cc, 7.0, c["face"], 0.0, 0.0, k, -1.0, -1.0, float(c.get("m", -1)),
+			float(c.get("yaw", 0.0)), cd.angle())
+		w += IT
 		counts[k] += 1
 	for i in n:
 		if not _visible(i):
@@ -304,10 +313,12 @@ func collect(delta: float) -> Dictionary:
 			var hop := sin(_t * 8.0 + i * 1.7)
 			lift = maxf(0.0, hop) * 7.0 * minf(1.0, cheer)
 			frame = 4.0 if hop > 0.2 else 0.0
-		items.append_array(PackedFloat32Array([p.x, p.y, lift, rot, sx, sy, col.r, col.g, col.b, col.a,
-			frame, sim.face[i], flash, 1.0 if (al or (falls.has(i) and frame != 7.0)) else 0.0, k,
-			_side(i) if al else -1.0]))
+		var fa := 0.0 if al else ((falls[i]["dir"] as Vector2).angle() if falls.has(i) else (0.0 if sim.face[i] < 0.0 else PI))
+		_put(items, w, p.x, p.y, lift, rot, sx, sy, col, frame, sim.face[i], flash, 1.0 if (al or (falls.has(i) and frame != 7.0)) else 0.0, k,
+			_side(i) if al else -1.0, float(i), float(_model(i)), 0.0, fa)
+		w += IT
 		counts[k] += 1
+	items.resize(w)
 	var total := items.size() / IT
 	var start := PackedInt32Array()
 	start.resize(ns + 1)
@@ -426,6 +437,34 @@ func _view_sheet(i: int) -> int:
 	if alt < 0 and cur >= 3:
 		alt = V[cur - 3]  # no straight view: the three-quarter one
 	return alt if alt >= 0 else k
+
+
+static func _put(L: PackedFloat32Array, o: int, x: float, y: float, lift: float, rot: float, sx: float, sy: float, col: Color,
+		frame: float, face: float, flash: float, shadow: float, k: float, side: float, unit: float, m: float, yaw: float, fall: float) -> void:
+	L[o] = x
+	L[o + 1] = y
+	L[o + 2] = lift
+	L[o + 3] = rot
+	L[o + 4] = sx
+	L[o + 5] = sy
+	L[o + 6] = col.r
+	L[o + 7] = col.g
+	L[o + 8] = col.b
+	L[o + 9] = col.a
+	L[o + 10] = frame
+	L[o + 11] = face
+	L[o + 12] = flash
+	L[o + 13] = shadow
+	L[o + 14] = k
+	L[o + 15] = side
+	L[o + 16] = unit
+	L[o + 17] = m
+	L[o + 18] = yaw
+	L[o + 19] = fall
+
+
+func _model(i: int) -> int:
+	return sim.model[i] if i < sim.model.size() else -1
 
 
 func _side(i: int) -> float:

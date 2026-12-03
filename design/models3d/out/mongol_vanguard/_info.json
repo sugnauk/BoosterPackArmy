@@ -1,0 +1,56 @@
+{
+ "id": "mongol_vanguard",
+ "name": "Mongol Vanguard",
+ "level": 43,
+ "age": 4,
+ "units": [
+  {
+   "id": "steppe_spearmen",
+   "name": "Steppe Spearmen",
+   "tris": 1958,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "horse_archers",
+   "name": "Horse Archers",
+   "tris": 2540,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Ranged cavalry"
+  },
+  {
+   "id": "light_lancers",
+   "name": "Light Lancers",
+   "tris": 2416,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "war_standard_bearer",
+   "name": "War Standard Bearer",
+   "tris": 1810,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "kheshig_riders",
+   "name": "Kheshig Riders",
+   "tris": 2780,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "mongol_scout",
+   "name": "Mongol Scout",
+   "tris": 2188,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Scout cavalry"
+  }
+ ]
+}

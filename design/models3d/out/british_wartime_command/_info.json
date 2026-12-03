@@ -1,0 +1,64 @@
+{
+ "id": "british_wartime_command",
+ "name": "British Wartime Command",
+ "level": 75,
+ "age": 7,
+ "units": [
+  {
+   "id": "home_guard",
+   "name": "Home Guard",
+   "tris": 1424,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "royal_marines",
+   "name": "Royal Marines",
+   "tris": 1732,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Naval infantry"
+  },
+  {
+   "id": "bren_gun_teams",
+   "name": "Bren Gun Teams",
+   "tris": 3404,
+   "type": "b67_crew",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "radar_technicians",
+   "name": "Radar Technicians",
+   "tris": 1424,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "raf_fighter_squadron",
+   "name": "RAF Fighter Squadron",
+   "tris": 1610,
+   "type": "b67_plane",
+   "boss": false,
+   "role": "Aircraft"
+  },
+  {
+   "id": "royal_engineers",
+   "name": "Royal Engineers",
+   "tris": 1888,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineer"
+  },
+  {
+   "id": "winston_churchill",
+   "name": "Winston Churchill",
+   "tris": 2144,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

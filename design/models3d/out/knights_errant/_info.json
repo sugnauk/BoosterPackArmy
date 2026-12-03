@@ -1,0 +1,56 @@
+{
+ "id": "knights_errant",
+ "name": "Knights Errant",
+ "level": 29,
+ "age": 3,
+ "units": [
+  {
+   "id": "foot_sergeants",
+   "name": "Foot Sergeants",
+   "tris": 1876,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "squires",
+   "name": "Squires",
+   "tris": 1920,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "crossbowmen",
+   "name": "Crossbowmen",
+   "tris": 1472,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "page_healer",
+   "name": "Page Healer",
+   "tris": 1328,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "errant_knights",
+   "name": "Errant Knights",
+   "tris": 2644,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "knight_herald",
+   "name": "Knight Herald",
+   "tris": 1516,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  }
+ ]
+}

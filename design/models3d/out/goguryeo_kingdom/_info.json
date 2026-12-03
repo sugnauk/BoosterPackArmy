@@ -1,0 +1,56 @@
+{
+ "id": "goguryeo_kingdom",
+ "name": "Goguryeo Kingdom",
+ "level": 28,
+ "age": 3,
+ "units": [
+  {
+   "id": "goguryeo_brawlers",
+   "name": "Goguryeo Brawlers",
+   "tris": 1752,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "goguryeo_spearmen",
+   "name": "Goguryeo Spearmen",
+   "tris": 2942,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "archers",
+   "name": "Archers",
+   "tris": 1572,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "goguryeo_war_drummers",
+   "name": "Goguryeo War Drummers",
+   "tris": 1748,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "armoured_cavalry",
+   "name": "Armoured Cavalry",
+   "tris": 4128,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "levy_archer",
+   "name": "Levy Archer",
+   "tris": 1756,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

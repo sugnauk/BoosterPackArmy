@@ -93,6 +93,9 @@ var sheets: Array[String] = []
 var sheet_size: Array[int] = []
 var sheet_world: Array[float] = []  # how big a frame stands in the world (sim px); HD sprites pack 2 pixels per sim px
 var sheet_views := {}  # side sheet -> [three-quarter toward, three-quarter away, front, back] (-1 when missing)
+## The 3D model each unit wears (an index into `models`, "faction/unit" keys of data/deck/units3d.json), -1 for its sprite.
+var model := PackedInt32Array()
+var models: Array[String] = []
 ## Squads with fight IQ (a beaten boss leads them): they gang up on the wounded, pull back when hurt, shooters keep
 ## their distance. squad index -> true
 var smart_sq := {}
@@ -231,6 +234,17 @@ func sheet_index(path: String, size: int, world := -1.0) -> int:
 	return k
 
 
+## The models index of a "faction/unit" key ("" -> -1).
+func model_index(key: String) -> int:
+	if key == "":
+		return -1
+	var k := models.find(key)
+	if k < 0:
+		models.append(key)
+		k = models.size() - 1
+	return k
+
+
 func _new_unit() -> int:
 	var i := n
 	n += 1
@@ -247,6 +261,7 @@ func _new_unit() -> int:
 		a.append(0)
 	target.append(-1)
 	sheet.append(0)
+	model.append(-1)
 	squad.append(-1)
 	tint.append(Color.WHITE)
 	morale.append(1.0)
@@ -280,6 +295,7 @@ func _reset_unit(i: int) -> void:
 	scl[i] = 1.0
 	tint[i] = Color.WHITE
 	morale[i] = 1.0
+	model[i] = -1
 	alive[i] = 1
 
 
@@ -336,6 +352,7 @@ func _make_soldier(s: Dictionary, si: int, fid: String) -> int:
 	_reset_unit(i)
 	squad[i] = si
 	sheet[i] = sh
+	model[i] = model_index(str(s.get("model", "")))
 	cls_name[i] = s["cls"]
 	mhp[i] = float(s["hp"])
 	hp[i] = mhp[i]
@@ -387,6 +404,7 @@ func _make_soldier(s: Dictionary, si: int, fid: String) -> int:
 			var E: Dictionary = s["escort"]
 			sheet[i] = sheet_index(str(E["sprite"]), int(E["size"]))
 			_views(sheet[i], E)
+			model[i] = model_index(str(E.get("model", "")))
 			scl[i] = 1.0
 			mhp[i] *= float(E.get("k", 0.55))
 			hp[i] = mhp[i]
@@ -571,6 +589,7 @@ func spawn_deck_enemy(s: Dictionary, at: Vector2) -> int:
 	cls_name[i] = str(s.get("name", "enemy"))
 	sheet[i] = sheet_index(str(s["sprite"]), int(s["size"]))
 	_views(sheet[i], s)
+	model[i] = model_index(str(s.get("model", "")))
 	mhp[i] = float(s["hp"]) * difficulty
 	hp[i] = mhp[i]
 	dmg[i] = float(s["dmg"]) * mon_dmg_mult

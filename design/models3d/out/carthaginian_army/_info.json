@@ -1,0 +1,64 @@
+{
+ "id": "carthaginian_army",
+ "name": "Carthaginian Army",
+ "level": 18,
+ "age": 2,
+ "units": [
+  {
+   "id": "carthaginian_brawlers",
+   "name": "Carthaginian Brawlers",
+   "tris": 1984,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "carthaginian_spearmen",
+   "name": "Carthaginian Spearmen",
+   "tris": 2582,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "numidian_cavalry",
+   "name": "Numidian Cavalry",
+   "tris": 2176,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "carthaginian_war_drummers",
+   "name": "Carthaginian War Drummers",
+   "tris": 1736,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "war_elephants",
+   "name": "War Elephants",
+   "tris": 3036,
+   "type": "elephant",
+   "boss": false,
+   "role": "War beast"
+  },
+  {
+   "id": "carthaginian_veteran",
+   "name": "Carthaginian Veteran",
+   "tris": 2788,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "hannibal_barca",
+   "name": "Hannibal Barca",
+   "tris": 4212,
+   "type": "cavalry",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

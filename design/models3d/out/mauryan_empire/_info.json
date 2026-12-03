@@ -1,0 +1,56 @@
+{
+ "id": "mauryan_empire",
+ "name": "Mauryan Empire",
+ "level": 16,
+ "age": 2,
+ "units": [
+  {
+   "id": "mauryan_brawlers",
+   "name": "Mauryan Brawlers",
+   "tris": 1816,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "mauryan_spearmen",
+   "name": "Mauryan Spearmen",
+   "tris": 1786,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "mauryan_archers",
+   "name": "Mauryan Archers",
+   "tris": 1936,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "mauryan_war_drummers",
+   "name": "Mauryan War Drummers",
+   "tris": 1656,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "armoured_war_elephants",
+   "name": "Armoured War Elephants",
+   "tris": 7258,
+   "type": "elephant",
+   "boss": false,
+   "role": "War beast"
+  },
+  {
+   "id": "levy_spearman",
+   "name": "Levy Spearman",
+   "tris": 1254,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "id": "autonomous_republic",
+ "name": "Autonomous Republic",
+ "level": 92,
+ "age": 9,
+ "units": [
+  {
+   "id": "autonomous_shock_troops",
+   "name": "Autonomous Shock Troops",
+   "tris": 1892,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "combat_robots",
+   "name": "Combat Robots",
+   "tris": 884,
+   "type": "b85_mech",
+   "boss": false,
+   "role": "Combat robot"
+  },
+  {
+   "id": "drones",
+   "name": "Drones",
+   "tris": 960,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Combat drone"
+  },
+  {
+   "id": "autonomous_relay_drone",
+   "name": "Autonomous Relay Drone",
+   "tris": 1124,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  },
+  {
+   "id": "autonomous_battle_tank",
+   "name": "Autonomous Battle Tank",
+   "tris": 1360,
+   "type": "b85_tank",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "patrol_bot",
+   "name": "Patrol Bot",
+   "tris": 900,
+   "type": "b85_tank",
+   "boss": false,
+   "role": "Combat robot"
+  }
+ ]
+}
