@@ -12,8 +12,8 @@ and the supplied, animated art (assets/gen/campaign/wNNN/units.json, from tools/
              pack    the boss pack's art id (tools/gen_packs.py), when there is one
              subtitle  the army's era and years under its name ("Wehrmacht, 1939–45"), from design/campaign/eras.csv;
                      left out where unknown (legends, the far future)
-             boss_art  a stage leader's own strip (tools/gen_leaders.py STAGE_LEADERS, assets/gen/deck/wNNN_boss_cmd.png),
-                     for a featured boss whose stage art hasn't arrived
+             boss_art  a stage leader's own strip (tools/gen_leaders.py STAGE_LEADERS, keyed by army id:
+                     assets/gen/deck/boss_<army id>_cmd.png), for a featured boss whose stage art hasn't arrived
 
 Waves without art keep the existing armies until theirs arrives.
 
@@ -28,6 +28,8 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gen_leaders import army_id, stage_leader_file  # noqa: E402
 GEN = os.path.join(ROOT, "assets", "gen", "campaign")
 
 
@@ -92,9 +94,10 @@ def main():
             waves[str(w)] = {"army": st["army"], "fid": fid, "units": [], "boss": None, "pack": ""}
             if sub:
                 waves[str(w)]["subtitle"] = sub
-            ba = os.path.join(ROOT, "assets", "gen", "deck", "w%03d_boss_cmd.png" % w)
-            if st.get("featured_boss") and os.path.exists(ba):
-                waves[str(w)]["boss_art"] = "res://assets/gen/deck/w%03d_boss_cmd.png" % w
+            # the leader's own strip, keyed by the army (not the stage number), so a renumbered stage keeps it
+            bf = stage_leader_file(army_id(st["army"]))
+            if st.get("featured_boss") and os.path.exists(os.path.join(ROOT, "assets", "gen", "deck", bf)):
+                waves[str(w)]["boss_art"] = "res://assets/gen/deck/" + bf
             continue
         M = json.load(open(mp))
 
