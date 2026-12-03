@@ -687,29 +687,28 @@ func test_shop() -> void:
 	ok(not r.buy(0) or int(r.shop[0]["price"]) <= 3, "can't buy without the gold")
 	r.gold = 100
 	var pend := r.pending.size()
-	ok(r.buy(0) and r.pending.size() == pend + 1 and not r.buy(0), "buying a booster queues it; each sells once")
-	# buying spends all the cash on as many of that booster as it covers
-	r.shop[1]["sold"] = false
+	var g0 := r.gold
+	ok(r.buy(0) and r.pending.size() == pend + 1 and r.gold == g0 - int(r.shop[0]["price"]), "one buy is one booster and one price")
+	ok(r.pending[-1].get("bought", false) and r.bought_count() >= 1, "a bought booster is marked as bought")
+	ok(r.buy(0) and r.pending.size() == pend + 2, "the slot stays in stock: buy it again for another")
 	r.shop[1]["price"] = 8
-	r.gold = 27
-	pend = r.pending.size()
-	ok(r.buy_count(1) == 3, "$27 covers three $8 boosters")
-	ok(r.buy_all(1) == 3 and r.gold == 3 and r.pending.size() == pend + 3, "buy-all takes three for $24, leaving $3")
-	var same := true
-	for k in 3:
-		var q: Dictionary = r.pending[pend + k]
-		same = same and q["kind"] == r.shop[1]["kind"] and q["style"] == r.shop[1]["style"]
-	ok(same, "every bought copy is that booster")
-	ok(r.shop[1]["sold"] and r.buy_count(1) == 0 and r.buy_all(1) == 0, "the slot is sold after a buy-all")
-	r.shop[2]["sold"] = false
-	r.shop[2]["price"] = 8
 	r.gold = 7
-	ok(r.buy_count(2) == 0 and r.buy_all(2) == 0 and r.gold == 7 and not r.shop[2]["sold"], "can't buy-all without the gold for one")
+	ok(not r.buy(1) and r.gold == 7, "can't buy without the gold for one")
 	r.gold = 8
 	r.state = "combat"
-	ok(r.buy_count(2) == 0 and r.buy_all(2) == 0, "no buying outside planning")
+	ok(not r.buy(1), "no buying outside planning")
 	r.state = "plan"
-	ok(r.buy_all(2) == 1 and r.gold == 0, "exact cash buys exactly one")
+	ok(r.buy(1) and r.gold == 0, "exact cash buys exactly one")
+	# bought boosters never open on their own; the ones the game hands out do
+	r.pack = {}
+	r.pending = [{"kind": "free", "style": "", "bought": true}]
+	ok(not r.has_auto_pack() and r.open_pack({"auto": true}).is_empty() and r.pending.size() == 1, "auto-open skips a bought booster")
+	r.pending.push_back({"kind": "free", "tier": "recruit"})
+	ok(r.has_auto_pack() and not r.open_pack({"auto": true}).is_empty() and r.pending.size() == 1 and r.pending[0].get("bought", false),
+		"auto-open takes the handed-out booster and leaves the bought one waiting")
+	r.close_pack()
+	ok(not r.open_pack().is_empty() and r.pending.is_empty(), "the player can open the bought booster when they choose")
+	r.close_pack()
 	r.gold = 100
 	var c1 := r.reroll_cost()
 	ok(r.reroll() and r.reroll_cost() == c1 + 1, "rerolls cost 1 more each time")

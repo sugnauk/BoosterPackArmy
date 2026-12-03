@@ -486,11 +486,22 @@ func pack_size() -> int:
 	return int(RUN["pack"]["open"]) + int(econ()["pack_extra"])
 
 
-## Open the next pending booster. (`choice` is ignored; kept for older callers.)
-func open_pack(_choice: Dictionary = {}) -> Dictionary:
+## Open the next pending booster. With {"auto": true} only a handed-out booster opens (free, boss, premium), never a
+## bought one: those wait until the player opens them.
+func open_pack(choice: Dictionary = {}) -> Dictionary:
 	if pending.is_empty() or state != "plan" or not pack.is_empty():
 		return {}
-	var p: Dictionary = pending.pop_front()
+	var at := 0
+	if bool(choice.get("auto", false)):
+		at = -1
+		for k in pending.size():
+			if not bool(pending[k].get("bought", false)):
+				at = k
+				break
+		if at < 0:
+			return {}
+	var p: Dictionary = pending[at]
+	pending.remove_at(at)
 	var kind := str(p.get("kind", "free"))
 	var style := str(p.get("style", ""))
 	var odds := odds_for(kind, str(p.get("tier", "")))
@@ -619,42 +630,35 @@ func reroll() -> bool:
 	return true
 
 
-## Buy booster i from the shop: it joins the pending boosters (opened like the free one).
+## Buy ONE of shop booster i. It waits, unopened, with your other bought boosters until you choose to open it
+## (the Boosters button). A slot stays in stock: buy it again for another copy while the cash lasts.
 func buy(i: int) -> bool:
 	if state != "plan" or i < 0 or i >= shop.size():
 		return false
 	var e: Dictionary = shop[i]
-	if bool(e["sold"]) or gold < int(e["price"]):
+	if gold < int(e["price"]):
 		return false
 	gold -= int(e["price"])
-	e["sold"] = true
-	pending.append({"kind": e["kind"], "style": e["style"]})
+	pending.append({"kind": e["kind"], "style": e["style"], "bought": true})
 	return true
 
 
-## How many of shop booster i a "buy" takes: as many as the cash covers (0 when sold, unaffordable or not planning).
-## A slot has no per-unit stock: it sells once, but that one sale takes every copy you can pay for.
-func buy_count(i: int) -> int:
-	if state != "plan" or i < 0 or i >= shop.size():
-		return 0
-	var e: Dictionary = shop[i]
-	var price := int(e["price"])
-	if bool(e["sold"]) or price <= 0:
-		return 0
-	return gold / price
-
-
-## Spend all the cash on shop booster i: buy_count(i) copies join the pending boosters. Returns how many were bought.
-func buy_all(i: int) -> int:
-	var n := buy_count(i)
-	if n <= 0:
-		return 0
-	var e: Dictionary = shop[i]
-	gold -= n * int(e["price"])
-	e["sold"] = true
-	for k in n:
-		pending.append({"kind": e["kind"], "style": e["style"]})
+## Bought boosters still waiting to be opened.
+func bought_count() -> int:
+	var n := 0
+	for p in pending:
+		if bool(p.get("bought", false)):
+			n += 1
 	return n
+
+
+## True when a booster the game hands you (the free one each wave, boss and premium packs) is waiting. Those open on
+## their own; bought ones only open when the player asks.
+func has_auto_pack() -> bool:
+	for p in pending:
+		if not bool(p.get("bought", false)):
+			return true
+	return false
 
 
 func sell_value(sid: int) -> int:
