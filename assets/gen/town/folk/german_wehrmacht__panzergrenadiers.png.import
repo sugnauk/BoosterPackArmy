@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bcuddv77gfa1u"
-path="res://.godot/imported/nazi_german_army__radio_operators.png-2cffc01f3d1c507fe84c5183ba6b4555.ctex"
+uid="uid://bsta6wfi2hvj"
+path="res://.godot/imported/german_wehrmacht__panzergrenadiers.png-c69b88dedd3d8c39eb621fc9d870de48.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gen/town/folk/nazi_german_army__radio_operators.png"
-dest_files=["res://.godot/imported/nazi_german_army__radio_operators.png-2cffc01f3d1c507fe84c5183ba6b4555.ctex"]
+source_file="res://assets/gen/town/folk/german_wehrmacht__panzergrenadiers.png"
+dest_files=["res://.godot/imported/german_wehrmacht__panzergrenadiers.png-c69b88dedd3d8c39eb621fc9d870de48.ctex"]
 
 [params]
 

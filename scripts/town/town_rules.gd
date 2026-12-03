@@ -14,6 +14,9 @@ const PATH := "res://data/town/town.json"
 ## Road neighbour bits: N (x, y-1) = 1, E (x+1, y) = 2, S (x, y+1) = 4, W (x-1, y) = 8.
 const DIRS := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const RAR := ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"]
+## Renamed army ids: old id -> new id. ensure() rewrites them wherever a profile keeps an army id (journal.factions,
+## binder_v2 slot ids, the heroes' cards, town.folk_seen), so progress made under the old name is kept.
+const FID_ALIASES := {"nazi_german_army": "german_wehrmacht"}
 
 static var _data := {}
 static var _slot_page := {}
@@ -117,6 +120,7 @@ static func ensure(p: Dictionary, now: float) -> void:
 	for k in ["slots", "claimed"]:
 		if not b["binder_v2"].has(k):
 			b["binder_v2"][k] = {}
+	_alias_fids(b)
 	if not b.has("town") or not (b["town"] is Dictionary):
 		b["town"] = _migrate(b, now, _old_village(p))
 	var T: Dictionary = b["town"]
@@ -204,6 +208,59 @@ static func _old_village(p: Dictionary) -> Variant:
 				seen[key] = true
 			res.append({"f": fid, "cls": S[0], "r": S[1], "hero": hero})
 	return {"residents": res, "buildings": {"lumber": true}} if not res.is_empty() else null
+
+
+## Rewrites renamed army ids (FID_ALIASES) in the profile: dictionary keys of journal.factions and binder_v2 slots,
+## the heroes' card ids and the town's folk_seen entries. Idempotent.
+static func _alias_fids(b: Dictionary) -> void:
+	var J: Dictionary = b["journal"]
+	if J.get("factions", {}) is Dictionary:
+		J["factions"] = _alias_keys(J["factions"], true)
+	var B: Dictionary = b["binder_v2"]
+	if B["slots"] is Dictionary:
+		B["slots"] = _alias_keys(B["slots"], false)
+	for h in b["heroes_v2"]:
+		if h is Dictionary and h.get("card", null) is Dictionary and FID_ALIASES.has(str(h["card"].get("id", ""))):
+			h["card"]["id"] = FID_ALIASES[str(h["card"]["id"])]
+	var T: Variant = b.get("town", null)
+	if T is Dictionary and T.get("folk_seen", null) is Array:
+		var seen: Array = T["folk_seen"]
+		for i in seen.size():
+			if seen[i] is String:
+				seen[i] = _alias_str(seen[i])
+
+
+## A copy of d with renamed ids in its keys; counts add up when both the old and the new key exist (sum), else the
+## entry under the new key wins.
+static func _alias_keys(d: Dictionary, sum: bool) -> Dictionary:
+	var hit := false
+	for k in d:
+		if _alias_str(str(k)) != str(k):
+			hit = true
+			break
+	if not hit:
+		return d
+	var out := {}
+	for k in d:
+		var nk := _alias_str(str(k))
+		if out.has(nk) and sum:
+			out[nk] = int(out[nk]) + int(d[k])
+		elif not out.has(nk) or nk == str(k):
+			out[nk] = d[k]
+	return out
+
+
+## s with every renamed id replaced, as a whole id or as a part of a slot id or folk key ("faction:<id>:..",
+## "<id>__<unit>", "<id>/<unit>").
+static func _alias_str(s: String) -> String:
+	for old in FID_ALIASES:
+		if s == old:
+			return FID_ALIASES[old]
+		for sep in [":", "__", "/", "@"]:
+			s = s.replace(":" + old + sep, ":" + FID_ALIASES[old] + sep)
+			if s.begins_with(old + sep):
+				s = FID_ALIASES[old] + s.substr(old.length())
+	return s
 
 
 static func _migrate(b: Dictionary, now: float, V: Variant) -> Dictionary:

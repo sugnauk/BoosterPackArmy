@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0orgfo1kpju6"
-path="res://.godot/imported/nazi_german_army__regular_infantry.png-8067e3068d1ff3aec7485d2ba88055a8.ctex"
+uid="uid://dfw0lq6n4ff50"
+path="res://.godot/imported/german_wehrmacht__regular_infantry.png-6cef90b5ae92f20a22874eb7440c30d7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gen/town/folk/nazi_german_army__regular_infantry.png"
-dest_files=["res://.godot/imported/nazi_german_army__regular_infantry.png-8067e3068d1ff3aec7485d2ba88055a8.ctex"]
+source_file="res://assets/gen/town/folk/german_wehrmacht__regular_infantry.png"
+dest_files=["res://.godot/imported/german_wehrmacht__regular_infantry.png-6cef90b5ae92f20a22874eb7440c30d7.ctex"]
 
 [params]
 

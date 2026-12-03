@@ -1510,24 +1510,24 @@
    "name": "Anti-Tank Riflemen",
    "role": "distinctive"
   },
-  "nazi_german_army__regular_infantry": {
-   "file": "folk/nazi_german_army__regular_infantry.png",
+  "german_wehrmacht__regular_infantry": {
+   "file": "folk/german_wehrmacht__regular_infantry.png",
    "stage": 72,
-   "army": "Nazi German Army",
+   "army": "German Wehrmacht",
    "name": "Regular Infantry",
    "role": "line"
   },
-  "nazi_german_army__radio_operators": {
-   "file": "folk/nazi_german_army__radio_operators.png",
+  "german_wehrmacht__radio_operators": {
+   "file": "folk/german_wehrmacht__radio_operators.png",
    "stage": 72,
-   "army": "Nazi German Army",
+   "army": "German Wehrmacht",
    "name": "Radio Operators",
    "role": "support"
   },
-  "nazi_german_army__panzergrenadiers": {
-   "file": "folk/nazi_german_army__panzergrenadiers.png",
+  "german_wehrmacht__panzergrenadiers": {
+   "file": "folk/german_wehrmacht__panzergrenadiers.png",
    "stage": 72,
-   "army": "Nazi German Army",
+   "army": "German Wehrmacht",
    "name": "Panzergrenadiers",
    "role": "distinctive"
   },
@@ -2449,9 +2449,9 @@
    "interwar_armoured_corps__anti_tank_riflemen"
   ],
   "72": [
-   "nazi_german_army__regular_infantry",
-   "nazi_german_army__radio_operators",
-   "nazi_german_army__panzergrenadiers"
+   "german_wehrmacht__regular_infantry",
+   "german_wehrmacht__radio_operators",
+   "german_wehrmacht__panzergrenadiers"
   ],
   "73": [
    "british_expeditionary_force__rifle_sections",
