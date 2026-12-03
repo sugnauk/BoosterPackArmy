@@ -1172,6 +1172,29 @@
     "twelve_peers"
    ]
   },
+  "player_age4": {
+   "age": 4,
+   "level": 0,
+   "name": "Your Army: The Age of Myth",
+   "player": true,
+   "units": [
+    "apprentice",
+    "war_wolves",
+    "rune_warden",
+    "cave_bear",
+    "enchanter",
+    "fire_mage",
+    "drake_rider",
+    "elder_dragon",
+    "scaleguard",
+    "beastmaster",
+    "frost_weaver",
+    "earth_shaper",
+    "eagle_riders",
+    "spellblade",
+    "war_mammoth"
+   ]
+  },
   "prussian_army": {
    "age": 6,
    "level": 58,
@@ -13090,6 +13113,434 @@
    "tris": 2318,
    "type": "humanoid",
    "verts": 4730
+  },
+  "player_age4/apprentice": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 22925,
+   "depth": [
+    -0.242,
+    0.331
+   ],
+   "frames": 91,
+   "height": 1.231,
+   "lods": [
+    756,
+    434
+   ],
+   "name": "Arcane Apprentice",
+   "path": "res://assets/gen/units3d/player_age4/apprentice.u3d",
+   "player_channels": {
+    "charge": 13,
+    "metal": 11,
+    "pri": 10,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.254,
+   "role": "Archers",
+   "tris": 1430,
+   "type": "humanoid",
+   "verts": 2870
+  },
+  "player_age4/beastmaster": {
+   "bones": 28,
+   "boss": false,
+   "bytes": 40257,
+   "depth": [
+    -0.534,
+    0.664
+   ],
+   "frames": 91,
+   "height": 1.134,
+   "lods": [
+    1812,
+    792
+   ],
+   "name": "Beastmaster Hunters",
+   "path": "res://assets/gen/units3d/player_age4/beastmaster.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 18,
+    "pri": 17,
+    "sec": 2
+   },
+   "radius": 0.326,
+   "role": "Skirmishers",
+   "tris": 3028,
+   "type": "pb_handler",
+   "verts": 6174
+  },
+  "player_age4/cave_bear": {
+   "bones": 13,
+   "boss": false,
+   "bytes": 13973,
+   "depth": [
+    -0.66,
+    1.155
+   ],
+   "frames": 91,
+   "height": 1.178,
+   "lods": [
+    1050,
+    400
+   ],
+   "name": "Cave Bear",
+   "path": "res://assets/gen/units3d/player_age4/cave_bear.u3d",
+   "player_channels": {
+    "charge": 12,
+    "metal": 10,
+    "pri": 9,
+    "sec": 1
+   },
+   "radius": 0.355,
+   "role": "Heavy infantry",
+   "tris": 1644,
+   "type": "pb_beast",
+   "verts": 3468
+  },
+  "player_age4/drake_rider": {
+   "bones": 30,
+   "boss": false,
+   "bytes": 40745,
+   "depth": [
+    -1.463,
+    1.589
+   ],
+   "frames": 91,
+   "height": 2.22,
+   "lods": [
+    1924,
+    854
+   ],
+   "name": "Drake Rider",
+   "path": "res://assets/gen/units3d/player_age4/drake_rider.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 18,
+    "pri": 16,
+    "sec": 2
+   },
+   "radius": 1.33,
+   "role": "Heavy cavalry",
+   "tris": 3028,
+   "type": "pb_flyer",
+   "verts": 6122
+  },
+  "player_age4/eagle_riders": {
+   "bones": 31,
+   "boss": false,
+   "bytes": 43181,
+   "depth": [
+    -0.862,
+    0.819
+   ],
+   "frames": 91,
+   "height": 2.141,
+   "lods": [
+    1818,
+    786
+   ],
+   "name": "Giant Eagle Riders",
+   "path": "res://assets/gen/units3d/player_age4/eagle_riders.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 17,
+    "pri": 15,
+    "pri_dark": 11,
+    "sec": 2
+   },
+   "radius": 1.378,
+   "role": "Light cavalry",
+   "tris": 2772,
+   "type": "pb_flyer",
+   "verts": 5732
+  },
+  "player_age4/earth_shaper": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 24939,
+   "depth": [
+    -0.226,
+    0.424
+   ],
+   "frames": 91,
+   "height": 1.119,
+   "lods": [
+    1102,
+    488
+   ],
+   "name": "Earth Shaper",
+   "path": "res://assets/gen/units3d/player_age4/earth_shaper.u3d",
+   "player_channels": {
+    "charge": 13,
+    "metal": 11,
+    "pri": 10,
+    "sec": 1
+   },
+   "radius": 0.284,
+   "role": "Engineers",
+   "tris": 1824,
+   "type": "humanoid",
+   "verts": 3792
+  },
+  "player_age4/elder_dragon": {
+   "bones": 21,
+   "boss": false,
+   "bytes": 25782,
+   "depth": [
+    -2.383,
+    1.824
+   ],
+   "frames": 91,
+   "height": 2.446,
+   "lods": [
+    1038,
+    508
+   ],
+   "name": "Elder Dragon",
+   "path": "res://assets/gen/units3d/player_age4/elder_dragon.u3d",
+   "player_channels": {
+    "charge": 8,
+    "metal": 6,
+    "pri": 5,
+    "sec": 2
+   },
+   "radius": 2.029,
+   "role": "Siege units",
+   "tris": 1652,
+   "type": "pb_flyer",
+   "verts": 3484
+  },
+  "player_age4/enchanter": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 24760,
+   "depth": [
+    -0.242,
+    0.335
+   ],
+   "frames": 91,
+   "height": 1.231,
+   "lods": [
+    1058,
+    474
+   ],
+   "name": "Enchanter",
+   "path": "res://assets/gen/units3d/player_age4/enchanter.u3d",
+   "player_channels": {
+    "charge": 12,
+    "metal": 10,
+    "pri": 9,
+    "sec": 1
+   },
+   "radius": 0.254,
+   "role": "Support",
+   "tris": 1730,
+   "type": "humanoid",
+   "verts": 3470
+  },
+  "player_age4/fire_mage": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 26612,
+   "depth": [
+    -0.335,
+    0.341
+   ],
+   "frames": 91,
+   "height": 1.239,
+   "lods": [
+    846,
+    432
+   ],
+   "name": "Fire Mage",
+   "path": "res://assets/gen/units3d/player_age4/fire_mage.u3d",
+   "player_channels": {
+    "charge": 11,
+    "metal": 9,
+    "pri": 8,
+    "sec": 1
+   },
+   "radius": 0.256,
+   "role": "Artillery",
+   "tris": 1542,
+   "type": "humanoid",
+   "verts": 3158
+  },
+  "player_age4/frost_weaver": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 23630,
+   "depth": [
+    -0.242,
+    0.304
+   ],
+   "frames": 91,
+   "height": 1.29,
+   "lods": [
+    774,
+    428
+   ],
+   "name": "Frost Weaver",
+   "path": "res://assets/gen/units3d/player_age4/frost_weaver.u3d",
+   "player_channels": {
+    "charge": 14,
+    "metal": 12,
+    "pri": 10,
+    "sec": 1
+   },
+   "radius": 0.254,
+   "role": "Archers",
+   "tris": 1478,
+   "type": "humanoid",
+   "verts": 3002
+  },
+  "player_age4/rune_warden": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 30058,
+   "depth": [
+    -0.209,
+    0.335
+   ],
+   "frames": 91,
+   "height": 1.136,
+   "lods": [
+    1228,
+    564
+   ],
+   "name": "Rune Warden",
+   "path": "res://assets/gen/units3d/player_age4/rune_warden.u3d",
+   "player_channels": {
+    "charge": 17,
+    "metal": 15,
+    "metal_dark": 11,
+    "pri": 14,
+    "sec": 1
+   },
+   "radius": 0.265,
+   "role": "Shield infantry",
+   "tris": 1996,
+   "type": "humanoid",
+   "verts": 4038
+  },
+  "player_age4/scaleguard": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 31278,
+   "depth": [
+    -0.83,
+    0.757
+   ],
+   "frames": 91,
+   "height": 0.979,
+   "lods": [
+    1542,
+    626
+   ],
+   "name": "Scaleguard Spearmen",
+   "path": "res://assets/gen/units3d/player_age4/scaleguard.u3d",
+   "player_channels": {
+    "charge": 16,
+    "metal": 14,
+    "metal_dark": 11,
+    "pri": 12,
+    "sec": 2
+   },
+   "radius": 0.376,
+   "role": "Spearmen",
+   "tris": 2324,
+   "type": "humanoid",
+   "verts": 4694
+  },
+  "player_age4/spellblade": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 30852,
+   "depth": [
+    -0.189,
+    0.304
+   ],
+   "frames": 91,
+   "height": 1.461,
+   "lods": [
+    1402,
+    572
+   ],
+   "name": "Spellblade",
+   "path": "res://assets/gen/units3d/player_age4/spellblade.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 16,
+    "metal_dark": 11,
+    "pri": 15,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.32,
+   "role": "Elite infantry",
+   "tris": 2106,
+   "type": "humanoid",
+   "verts": 4482
+  },
+  "player_age4/war_mammoth": {
+   "bones": 61,
+   "boss": false,
+   "bytes": 68689,
+   "depth": [
+    -0.679,
+    1.65
+   ],
+   "frames": 91,
+   "height": 2.654,
+   "lods": [
+    4824,
+    2092
+   ],
+   "name": "War Mammoth",
+   "path": "res://assets/gen/units3d/player_age4/war_mammoth.u3d",
+   "player_channels": {
+    "charge": 23,
+    "metal": 19,
+    "pri": 17,
+    "pri_dark": 14,
+    "sec": 3,
+    "sec_dark": 2
+   },
+   "radius": 0.404,
+   "role": "Siege units",
+   "tris": 7844,
+   "type": "pb_elephant",
+   "verts": 15840
+  },
+  "player_age4/war_wolves": {
+   "bones": 13,
+   "boss": false,
+   "bytes": 12853,
+   "depth": [
+    -0.431,
+    0.492
+   ],
+   "frames": 91,
+   "height": 0.603,
+   "lods": [
+    892,
+    340
+   ],
+   "name": "War Wolves",
+   "path": "res://assets/gen/units3d/player_age4/war_wolves.u3d",
+   "player_channels": {
+    "charge": 8,
+    "metal": 7,
+    "pri": 6,
+    "sec": 1
+   },
+   "radius": 0.124,
+   "role": "Light cavalry",
+   "tris": 1436,
+   "type": "pb_beast",
+   "verts": 2940
   },
   "prussian_army/grenadiers": {
    "bones": 14,

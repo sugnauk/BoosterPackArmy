@@ -37,6 +37,7 @@ func _init() -> void:
 	test_globe()
 	test_card_designs()
 	test_units3d()
+	test_player_troop_models()
 	test_king3d()
 	test_props3d()
 	test_battlefields()
@@ -1290,6 +1291,42 @@ func test_units3d() -> void:
 
 ## The general's 3D kit (data/deck/king3d.json, assets/gen/king3d): every part decodes, every option of every
 ## category builds into a model, random generals are whole and sensible, and old pixel-era kings map over.
+## Your own troops of Ages I-III and the Age of Myth (the roster: data/deck/recruits.json) each have their own model
+## (design/models3d/player/ageN_*.py): in the index under player_ageN/<troop id>, baked, with its house colour channels,
+## and mapped by data/deck/recruit_models.json (tools/build_recruit_models.py), so the troop wears it.
+func test_player_troop_models() -> void:
+	var ids := {}
+	for tid in db.deck_rec["units"]:
+		var R: Dictionary = db.deck_rec["units"][tid]
+		if R.has("age") and int(R["age"]) >= 1 and int(R["age"]) <= 4 and not bool(R.get("retired", false)):
+			ids[str(tid)] = int(R["age"])
+	ok(ids.size() == 60, "the roster lists 60 troops for Ages I-III and the Age of Myth (%d)" % ids.size())
+	var si := Units3D.recruit_stand_ins()
+	var miss: Array = []
+	for id in ids:
+		var key := "player_age%d/%s" % [ids[id], id]
+		var I := Units3D.info(key)
+		if I.is_empty() or not FileAccess.file_exists(str(I.get("path", ""))) or str(si.get(id, "")) != key \
+				or not (I.get("player_channels", {}) as Dictionary).has("pri"):
+			miss.append(id)
+	ok(miss.is_empty(), "every Age I-III and Myth troop has its own model in the house colours: missing %s" % [miss])
+	var F: Dictionary = Units3D.index()["factions"]
+	ok(F.has("player_age1") and bool(F["player_age1"].get("player", false)) and not Units3D.index()["by_level"].values().has("player_age1"),
+		"the player's troops are no campaign stage's army")
+	var M := Units3D.model("player_age1/club_band")
+	ok(not M.is_empty() and int(M["tris"]) > 0, "a player troop model loads")
+	# the house colour hook: the general's colours replace the baked gold
+	Units3D.house_colors = {"pri": Color8(204, 25, 25)}  # 8-bit exact: meshes keep vertex colours as bytes
+	Units3D.clear_cache()
+	var red := false
+	var M2 := Units3D.model("player_age1/club_band")
+	for c in (M2["mesh"] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+		red = red or (c as Color).is_equal_approx(Color8(204, 25, 25))
+	Units3D.house_colors = {}
+	Units3D.clear_cache()
+	ok(red, "house_colors recolours a player troop's house colour channel")
+
+
 func test_king3d() -> void:
 	ok(King3D.available(), "the general's 3D kit ships")
 	if not King3D.available():
