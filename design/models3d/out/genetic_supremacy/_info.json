@@ -1,0 +1,56 @@
+{
+ "id": "genetic_supremacy",
+ "name": "Genetic Supremacy",
+ "level": 93,
+ "age": 9,
+ "units": [
+  {
+   "id": "genetic_supremacy_shock_troops",
+   "name": "Genetic Supremacy Shock Troops",
+   "tris": 1696,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "engineered_super_soldiers",
+   "name": "Engineered Super-Soldiers",
+   "tris": 2004,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "genetic_supremacy_riflemen",
+   "name": "Genetic Supremacy Riflemen",
+   "tris": 1472,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "genetic_supremacy_relay_drone",
+   "name": "Genetic Supremacy Relay Drone",
+   "tris": 504,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  },
+  {
+   "id": "gene_hounds",
+   "name": "Gene Hounds",
+   "tris": 1148,
+   "type": "b85_beast",
+   "boss": false,
+   "role": "War beast"
+  },
+  {
+   "id": "gun_drone",
+   "name": "Gun Drone",
+   "tris": 960,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Combat drone"
+  }
+ ]
+}

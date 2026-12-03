@@ -1,0 +1,56 @@
+{
+ "id": "ottoman_empire",
+ "name": "Ottoman Empire",
+ "level": 51,
+ "age": 5,
+ "units": [
+  {
+   "id": "ottoman_brawlers",
+   "name": "Ottoman Brawlers",
+   "tris": 1388,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "ottoman_spearmen",
+   "name": "Ottoman Spearmen",
+   "tris": 2140,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "janissaries",
+   "name": "Janissaries",
+   "tris": 1536,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "ottoman_war_drummers",
+   "name": "Ottoman War Drummers",
+   "tris": 1592,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "siege_artillery",
+   "name": "Siege Artillery",
+   "tris": 3350,
+   "type": "b49_cannon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "levy_spearman",
+   "name": "Levy Spearman",
+   "tris": 1642,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  }
+ ]
+}

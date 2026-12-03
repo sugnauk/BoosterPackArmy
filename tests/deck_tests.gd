@@ -35,6 +35,15 @@ func _init() -> void:
 	test_tactics()
 	test_globe()
 	test_card_designs()
+	test_units3d()
+	test_king3d()
+	test_props3d()
+	test_battlefields()
+	test_formations()
+	test_battle_eras()
+	test_abilities()
+	test_weather()
+	test_stage72()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -1061,3 +1070,607 @@ func test_card_designs() -> void:
 	var r := DeckRun.new(db, 5)
 	var sid := r.add_card(DeckCards.make(db, "monster", "bog_spear", 0, "rare"))
 	ok(int(r.stack(sid)["card"].get("age", 0)) == 1, "a card added in Age I is stamped with it")
+
+
+## The 3D army units (data/deck/units3d.json, assets/gen/units3d): every indexed model loads with its clips, battle
+## units of stages 1-14 find their models (by name where the stage's art exists, by roster order where it doesn't),
+## and everything without a model falls back to its sprite.
+func test_units3d() -> void:
+	var I := Units3D.index()
+	ok(not I.is_empty() and (I.get("units", {}) as Dictionary).size() >= 80, "the 3D unit index loads")
+	var lv_ok := true
+	for w in range(1, 15):
+		lv_ok = lv_ok and Units3D.faction_for_level(w) != ""
+	ok(lv_ok, "stages 1-14 each have a 3D army")
+	var R := [Units3D.clip_rows(Units3D.IDLE), Units3D.clip_rows(Units3D.WALK), Units3D.clip_rows(Units3D.ATTACK)]
+	ok(R[1][2] and R[0][2] and not R[2][2] and int(R[2][1]) == 23 and int(R[1][1]) == 20, "Idle and Walk loop, Attack is one 23-frame swing")
+	var bad: Array = []
+	for key in I["units"]:
+		var M := Units3D.model(key)
+		if M.is_empty() or int(M["frames"]) != int(R[2][0]) + int(R[2][1]) or (M["bones"] as Texture2D).get_height() != int(M["frames"]) \
+				or (M["mesh"] as ArrayMesh).get_surface_count() != 1 or int(M["verts"]) < 100:
+			bad.append(key)
+	ok(bad.is_empty(), "every 3D unit loads with its mesh and Idle/Walk/Attack bone frames %s" % [bad])
+	ok(Units3D.model("nope/nope").is_empty() and not Units3D.has("nope/nope"), "a missing model is just missing")
+	# the clips: Walk wraps, Attack holds its last frame
+	var w0 := Units3D.rows(Units3D.WALK, 0.0)
+	var w1 := Units3D.rows(Units3D.WALK, Units3D.clip_len(Units3D.WALK))
+	var ae := Units3D.rows(Units3D.ATTACK, 99.0)
+	ok(is_equal_approx(w0.x, w1.x) and int(ae.x) == int(R[2][0]) + 22 and int(ae.y) == int(R[2][0]) + 22, "Walk loops seamlessly, Attack ends at rest")
+	# every enemy of stages 1-14 wears a model of that stage's army; the boss wears the boss
+	var miss: Array = []
+	for w in range(1, 15):
+		var SK: Dictionary = db.campaign["waves"][str(w)]
+		var fid := Units3D.faction_for_level(w)
+		var cards: Array = []
+		for u in 5:
+			var c := {"src": "faction", "id": str(SK["fid"]), "u": u, "r": "common", "fin": ""}
+			if not (SK.get("units", []) as Array).is_empty():
+				c["skin"] = w
+			cards.append(c)
+		var bc := {"src": "basic", "id": "historical", "u": 0, "r": "common", "fin": ""}
+		cards.append(bc)
+		for c in cards:
+			var key := Units3D.key_for_card(db, c, w)
+			if not key.begins_with(fid + "/") or not Units3D.has(key):
+				miss.append("%d:%s" % [w, c])
+	ok(miss.is_empty(), "every enemy unit of stages 1-14 finds its 3D model %s" % [miss])
+	ok(Units3D.key_for_card(db, {"src": "faction", "id": "neanderthal", "u": 1, "r": "rare", "skin": 1}, 1) == "neanderthal_tribe/neanderthal_spear_band",
+		"a unit is found by its stage name (Neanderthal Spear Band)")
+	ok(Units3D.key_for_card(db, {"src": "faction", "id": "persia", "u": 1, "r": "rare"}, 13) == "greek_city_state_coalition/spear_militia",
+		"a stage without its art yet wears its own army's models by roster order")
+	ok(Units3D.key_for_card(db, {"src": "faction", "id": "persia", "u": 1, "r": "rare"}) == "achaemenid_persian_empire/persian_immortals",
+		"your troops from an army wear the models of the stage named after it")
+	var bosses := {5: "achaean_army/achilles", 10: "spartan_army/leonidas", 12: "achaemenid_persian_empire/xerxes_i", 14: "macedonian_empire/alexander_the_great"}
+	var bok := true
+	for w in bosses:
+		var SK: Dictionary = db.campaign["waves"][str(w)]
+		var bcard := {"src": "commander", "id": str(SK["fid"]), "u": 0, "r": "legendary", "fin": ""}
+		if not (SK.get("units", []) as Array).is_empty():
+			bcard["skin"] = w
+		bok = bok and Units3D.key_for_card(db, bcard, w) == bosses[w] and bool(Units3D.info(bosses[w])["boss"])
+	ok(bok, "the boss of a stage wears their boss model")
+	# recruits and monsters borrow a campaign model where data/deck/recruit_models.json lists one (the same stand-in
+	# their card portrait shows); the rest, Endless and stages not built keep their sprites
+	var si := Units3D.recruit_stand_ins()
+	var rec_ok := not si.is_empty()
+	for rid in db.deck_rec["units"].keys():
+		if not (db.deck_rec["units"][rid] as Dictionary).has("n"):
+			continue  # a monster's entry, not a recruit's
+		var rec := DeckCards.make(db, "recruit", str(rid), 0, "common")
+		var want := str(si.get(str(rid), ""))
+		rec_ok = rec_ok and Units3D.key_for_card(db, rec, 1) == (want if Units3D.has(want) else "")
+	ok(rec_ok, "recruits wear their stand-in campaign model, or keep their sprite when they have none")
+	ok(Units3D.key_for_card(db, {"src": "monster", "id": "no_such_monster", "u": 0, "r": "common"}, 1) == ""
+		and Units3D.key_for_card(db, {"src": "basic", "id": "historical", "u": 0, "r": "common"}, 150) == "", "units without a model keep their sprites")
+	ok(Units3D.key_for_card(db, {"src": "faction", "id": "macedon", "u": 0, "r": "common"}, 150) == "macedonian_empire/macedonian_brawlers",
+		"an Endless army still wears its own stage's models")
+	# the squad carries its model into the sim; a beaten boss's squadron wears the stage's first unit
+	var lc := {"src": "commander", "id": "achaea", "u": 0, "r": "legendary", "fin": "", "skin": 5}
+	var ls := DeckCards.sim_squad(db, lc)
+	Units3D.tag_squad(db, lc, ls)
+	ok(str(ls.get("model", "")) == "achaean_army/achilles" and str((ls.get("escort", {}) as Dictionary).get("model", "")) == "achaean_army/achaean_swordsmen",
+		"a boss squadron: the boss in their model, the escort in their army's")
+	var sim := BattleSim.new(db, {"w": 20, "h": 20}, 1)
+	var es := DeckCards.sim_squad(db, {"src": "faction", "id": "neanderthal", "u": 2, "r": "common", "fin": "", "skin": 1})
+	Units3D.tag_squad(db, {"src": "faction", "id": "neanderthal", "u": 2, "r": "common", "fin": "", "skin": 1}, es, 1)
+	var ei := sim.spawn_deck_enemy(es, Vector2(100, 100))
+	var rec := DeckCards.make(db, "recruit", str(db.deck_rec["units"].keys()[0]), 0, "common")
+	var ps := DeckCards.sim_squad(db, rec)  # untagged: no model
+	var pi := sim.spawn_deck_enemy(ps, Vector2(120, 100))
+	ok(sim.model[ei] >= 0 and sim.models[sim.model[ei]] == "neanderthal_tribe/hunters" and sim.model[pi] == -1, "a spawned soldier knows his model; an untagged squad has none")
+	Units3D.clear_cache()
+
+
+## The general's 3D kit (data/deck/king3d.json, assets/gen/king3d): every part decodes, every option of every
+## category builds into a model, random generals are whole and sensible, and old pixel-era kings map over.
+func test_king3d() -> void:
+	ok(King3D.available(), "the general's 3D kit ships")
+	if not King3D.available():
+		return
+	var I := King3D.index()
+	var nopt := 0
+	for C in I["categories"]:
+		nopt += (C["options"] as Array).size()
+	ok(King3D.CATS.size() == (I["categories"] as Array).size() and nopt >= 200, "17 categories, %d options" % nopt)
+	var bad: Array = []
+	for pid in I["parts"]:
+		var D := King3D._part(pid)
+		if D.is_empty() or (D["P"] as PackedVector3Array).size() < 3 or (D["I"] as PackedInt32Array).size() < 3:
+			bad.append(pid)
+		else:
+			var nb := (I["bones"] as Array).size()
+			for bi in D["B"]:
+				if bi >= nb:
+					bad.append(pid)
+					break
+			for ci in D["C"]:
+				if ci >= (I["colors"] as Array).size():
+					bad.append(pid)
+					break
+	ok(bad.is_empty(), "every kit part decodes %s" % [bad])
+	var aok := true
+	for sid in I["sets"]:
+		var F := King3D._anim(str(I["sets"][sid]))
+		aok = aok and F.size() == 91 * (I["anims"][I["sets"][sid]]["bones"] as Array).size() * 12
+	ok(aok, "every weapon's animation set has Idle, Walk and Attack (91 frames)")
+	# every option of every category builds (on a random general), and every build reshapes
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var base := KingLook.random(db, 11)
+	var fails_: Array = []
+	for cat in King3D.CATS + ["build"]:
+		for id in King3D.ids(cat):
+			var k: Dictionary = base.duplicate(true)
+			k[cat] = id
+			if cat == "shield":
+				k["weapon"] = "sword"
+			var M := King3D.build(k, King3D.palette(db, k))
+			if (M["mesh"] as ArrayMesh).get_surface_count() != 1 or int(M["verts"]) < 300 or (M["bones"] as Texture2D).get_height() != 91:
+				fails_.append("%s/%s" % [cat, id])
+	ok(fails_.is_empty(), "every option of every category builds a general %s" % [fails_])
+	var hk := base.duplicate(true)
+	hk["shield"] = "heater"
+	hk["weapon"] = "sword"
+	hk["arms"] = {"division": "quarterly", "charge": "lion", "field": 0, "field2": 9, "tincture": 0}
+	var pids: Array = King3D.parts_of(hk).map(func(e): return e[0])
+	ok(pids.has("div/heater/quarterly") and pids.has("charge/lion") and King3D.set_of(hk) == "sword+shield", "the arms go on the shield; a shield arm animation")
+	hk["head"] = "great_helm"
+	pids = King3D.parts_of(hk).map(func(e): return e[0])
+	ok(not pids.any(func(p): return str(p).begins_with("face/") or str(p).begins_with("beard/") or str(p).ends_with("/cap")), "a great helm hides face, beard and hair")
+	# random generals: all categories valid, two-handers carry no shield, crowns common, beards on most
+	var crowns := 0
+	var beards := 0
+	var invalid: Array = []
+	for s in 200:
+		var k := KingLook.random(db, 1000 + s)
+		for cat in King3D.CATS + ["build"]:
+			if not King3D.has_option(cat, str(k.get(cat, ""))):
+				invalid.append("%d %s=%s" % [s, cat, k.get(cat)])
+		if bool(King3D.option("weapon", k["weapon"]).get("two", false)) and k["shield"] != "none":
+			invalid.append("%d two-hander with a shield" % s)
+		crowns += 1 if bool(King3D.option("head", k["head"]).get("crown", false)) else 0
+		beards += 1 if k["beard"] != "none" else 0
+	ok(invalid.is_empty(), "random generals are whole %s" % [invalid.slice(0, 5)])
+	ok(crowns > 80 and crowns < 160 and beards > 90 and beards < 170, "random generals: crowns %d/200, beards %d/200" % [crowns, beards])
+	ok(KingLook.random(db, 5) == KingLook.random(db, 5), "a seeded general is the same every time")
+	# an old pixel-era king maps over: same choices where they exist, the new extras empty
+	var old := {"build": "normal", "cape": "fur", "armour": "mail", "face": "painted", "hair": "braids", "beard": "moustache",
+		"head": "plume", "weapon": "staff", "shield": "kite", "skin": 2, "hair_col": 1, "primary": 0, "secondary": 3, "metal": "gold",
+		"name": "Osric", "epithet": "the Bold", "created": true}
+	var b := {"king": old}
+	var k2 := KingLook.ensure(db, b)
+	ok(k2["build"] == "average" and k2["face"] == "warpaint" and k2["head"] == "plumed" and k2["beard"] == "none"
+		and k2["moustache"] == "plain" and k2["armour"] == "mail" and k2["weapon"] == "staff" and k2["shield"] == "kite"
+		and k2["pet"] == "none" and k2["back"] == "none" and k2["name"] == "Osric", "an old save's king keeps his look in 3D")
+	var mk := King3D.key(db, k2)
+	var M2 := Units3D.model(mk)
+	ok(not M2.is_empty() and Units3D.model(mk) == M2 and float(M2["k"]) > Units3D.K, "the general's model goes by a key, a bit bigger than his men")
+	ok(KingLook.compose(db, k2).get_width() == 240, "the pixel sprite fallback still draws him")
+
+
+func test_props3d() -> void:
+	# the battlefield's 3D props (design/models3d/props -> tools/import_props3d.py)
+	var I := Props3D.index()
+	ok(Props3D.available() and (I.get("props", {}) as Dictionary).size() >= 80, "the 3D prop index loads")
+	var groups_ok := true
+	for g in ["tree", "bush", "grass", "rock", "camp", "fire", "debris", "modern", "future", "board"]:
+		groups_ok = groups_ok and not Props3D.names_in(g).is_empty()
+	ok(groups_ok, "every prop group has props")
+	var bad: Array = []
+	for nm in I["props"]:
+		var m := Props3D.mesh(nm)
+		if m == null or m.get_surface_count() != 1 or m.get_aabb().size.length() <= 0.0:
+			bad.append(nm)
+	ok(bad.is_empty(), "every 3D prop decodes to a mesh %s" % [bad])
+	for nm in ["plot_socket", "plot_plinth", "plot_plinth_ret", "plot_royal"]:
+		var a := Props3D.mesh(nm).get_aabb() if Props3D.has(nm) else AABB()
+		ok(Props3D.has(nm) and absf(a.size.x - 1.0) < 0.05 and absf(a.size.z - 1.0) < 0.05 and a.size.y < 0.2,
+			"the board piece %s is a flat 1 x 1 tile" % nm)
+	var T := Terrain3D.new()
+	T.flat = Rect2(12, 14, 16, 10)  # the board
+	var mesh := T.build(Vector2(40, 30), Rect2(5, 0, 30, 28), "meadow", 7, func(_x: float, _z: float) -> int: return 0)
+	ok(mesh != null and mesh.get_surface_count() == 1, "the faceted ground builds")
+	var flat_ok := true
+	for p in [Vector2(14, 16), Vector2(20, 18), Vector2(26, 22), Vector2(20, 4)]:  # on the board, and in the main lane
+		flat_ok = flat_ok and absf(T.height_at(p.x, p.y)) < 0.08
+	ok(flat_ok and T.height_at(20, -40) > 0.5, "the board and the main lane stay level and the hills rise beyond the field")
+	ok(Terrain3D.active == T and is_equal_approx(Terrain3D.ground_y(3.3, -12.7), T.height_at(3.3, -12.7)), "ground_y reads the current battlefield")
+	var T2 := Terrain3D.new()
+	T2.build(Vector2(40, 30), Rect2(5, 0, 30, 28), "marsh", 11, func(_x: float, _z: float) -> int: return 0)
+	ok(not T2.river.is_empty() and T2.water_mesh() != null and T2.height_at(20, T2.river_z(20)) < Terrain3D.WATER_Y,
+		"a watered biome gets a river whose bed lies under its water")
+
+
+## The battlefield scenarios (tools/build_battlefields.py -> data/deck/battlefields.json, shaped by Terrain3D): every
+## stage has one, neighbours differ, the board stays level, the ground is continuous and walkable in the lanes, and the
+## enemy really stands higher where the scenario says so.
+func test_battlefields() -> void:
+	var f := FileAccess.open("res://data/deck/battlefields.json", FileAccess.READ)
+	var D: Variant = JSON.parse_string(f.get_as_text()) if f else null
+	ok(D is Dictionary and (D["stages"] as Dictionary).size() == 100, "battlefields.json has a scenario for all 100 stages")
+	if not D is Dictionary:
+		return
+	var S: Dictionary = D["scenarios"]
+	var bad: Array = []
+	var prev := ""
+	for st in range(1, 101):
+		var e: Dictionary = Terrain3D.battlefield(st)
+		if not S.has(e.get("scenario", "")) or str(e.get("title", "")) == "" or e["scenario"] == prev:
+			bad.append(st)
+		prev = e["scenario"]
+	ok(bad.is_empty(), "every stage's scenario is known, titled and differs from its neighbour's %s" % [bad])
+	ok(Terrain3D.battlefield(72)["scenario"] == "ridge" and Terrain3D.battlefield(72)["fort"] != "" and Terrain3D.battlefield(78)["scenario"] == "beach_landing"
+		and Terrain3D.battlefield(10)["scenario"] == "mountain_pass" and Terrain3D.battlefield(13)["scenario"] == "mountain_pass"
+		and Terrain3D.battlefield(33)["scenario"] == "river_crossing", "the headline stages get their battlefields")
+	ok(S.has(Terrain3D.battlefield(137)["scenario"]), "endless stages rotate through the scenarios")
+	# a typical map: play area x 5..55, the enemy at z 2.5..10, the board from z 23.75
+	var cls := func(_x: float, _z: float) -> int: return 0
+	for sc in S:
+		var T := Terrain3D.new()
+		T.flat = Rect2(15, 23.75, 30, 10)
+		T.scenario = sc
+		T.rise = float(S[sc]["rise"])
+		T.ez = Vector2(2.5, 10.0)
+		T.build(Vector2(60, 45), Rect2(5, 0, 50, 38), "meadow", 5, cls)
+		var level := true
+		for p in [Vector2(16, 24.5), Vector2(30, 28), Vector2(44, 33), Vector2(20, 30)]:
+			level = level and absf(T.height_at(p.x, p.y)) < 0.08
+		# walkable: no step steeper than 1.6 (58 degrees) anywhere in the play area, 1.1 in the main lane; continuous
+		var steep := 0.0
+		var steep_lane := 0.0
+		var jump := 0.0
+		for x in range(6, 55, 2):
+			for zi in range(0, 230):
+				var z := zi * 0.1
+				var h0 := Terrain3D.ground_y(float(x), z)
+				var dh := absf(Terrain3D.ground_y(float(x), z + 0.1) - h0) / 0.1
+				steep = maxf(steep, dh)
+				if x > T.lane.x and x < T.lane.y:
+					steep_lane = maxf(steep_lane, dh)
+				jump = maxf(jump, absf(Terrain3D.ground_y(x + 0.002, z) - h0))
+		ok(level and steep < 1.6 and steep_lane < 1.1 and jump < 0.01, "%s: the board is level, the ground continuous and walkable (%.2f, lane %.2f)" % [sc, steep, steep_lane])
+		if T.rise >= 2.0:
+			ok(T.height_at(30, 6) > T.rise * 0.8 and T.height_at(12, 6) > T.rise * 0.7, "%s: the enemy stands %.1f up" % [sc, T.height_at(30, 6)])
+		if sc == "river_crossing":
+			var rz := T.river_z(30)
+			ok(T.height_at(30, rz) < Terrain3D.WATER_Y and T.height_at(30, rz) > -0.5 and rz > 10.0 and rz < 23.0, "the ford crosses no-man's land, knee-deep")
+		if sc == "beach_landing":
+			ok(T.water_mesh() != null and T.height_at(30, 44) < Terrain3D.WATER_Y and T.height_at(1, 20) < Terrain3D.WATER_Y, "the beach has the sea behind and beside it")
+
+
+## The enemy's order of battle (data/deck/formations.json, Formations): a named historical layout for every stage, a
+## slot for every soldier inside the enemy's ground and on footing he can stand on, never closer than the sim's own
+## spacing, the drummers and support behind the fighting ranks, and the same layout for the same seed.
+func test_formations() -> void:
+	var D := Formations.data()
+	var S: Dictionary = D.get("stages", {})
+	ok(S.size() == 100, "formations.json lays out all 100 stages (%d)" % S.size())
+	var named := true
+	var same: Array = []
+	for st in range(1, 101):
+		var e: Dictionary = S.get(str(st), {})
+		named = named and str(e.get("title", "")) != "" and str(e.get("note", "")) != "" and (D["templates"] as Dictionary).has(str(e.get("layout", "")))
+		if st > 1 and JSON.stringify(Formations.for_stage(st)["P"]) == JSON.stringify(Formations.for_stage(st - 1)["P"]):
+			same.append(st)
+	ok(named, "every stage's layout is a known template with a title and a history note")
+	ok(same.is_empty(), "no two neighbouring stages share an identical layout %s" % [same])
+	ok(Formations.for_stage(18)["id"] == "crescent" and Formations.for_stage(45)["title"].contains("Agincourt")
+		and Formations.for_stage(53)["title"].contains("Nagashino") and Formations.for_stage(20)["id"] == "checker", "the headline battles get their orders of battle")
+	var B: Dictionary = db.deck_run["battle"]
+	var short: Array = []
+	var close: Array = []
+	var out: Array = []
+	var behind: Array = []
+	var deep := 0.0
+	var walk_bad: Array = []
+	var r := DeckRun.new(db, 31)
+	for st in range(1, 101):
+		r.wave = st
+		var m := DeckMap.build(db, r, 1)
+		var F: Dictionary = m.formation
+		var C: Array = F["companies"]
+		var cnt := Formations.counts(C, float(B["cap_enemy"]))
+		var cx := m.col_x((m.c_min + m.c_max) / 2.0)
+		var fy := m.enemy_front - 2.0
+		var pts: Array = []
+		var rads: Array = []
+		var fight_v: Array = []
+		var back_v: Array = []
+		for i in C.size():
+			var sl: PackedVector2Array = C[i]["slots"]
+			if sl.size() < int(cnt[i]):
+				short.append(st)
+			var rad := Formations.rad_of(db, C[i]["card"])
+			for q in sl:
+				pts.append(Vector2(cx + q.x, fy - q.y))
+				rads.append(rad)
+				if str(C[i]["role"]) in ["melee", "reach"]:
+					fight_v.append(q)
+				elif str(C[i]["role"]) in ["music", "support"]:
+					back_v.append(q)
+		# no two soldiers closer than the sim's spacing (their radii and a pixel)
+		var worst := INF
+		for a in pts.size():
+			for b in range(a + 1, pts.size()):
+				worst = minf(worst, (pts[a] as Vector2).distance_to(pts[b]) - rads[a] - rads[b] - 1.0)
+		if worst < -0.01:
+			close.append(st)
+		# inside the enemy's ground, between the flanks, on open (unblocked) ground
+		for p in pts:
+			var tx := int(p.x / DeckMap.TILE)
+			var ty := int(p.y / DeckMap.TILE)
+			if p.y < m.top_pad or p.y > m.enemy_front or p.x < m.flank_x(true) or p.x > m.flank_x(false) \
+					or tx < 0 or ty < 0 or tx >= m.w or ty >= m.h or m.blocked[ty * m.w + tx] != 0:
+				out.append(st)
+				break
+		deep = maxf(deep, m.enemy_front - m.top_pad)
+		# the drummers and support behind the fighting ranks: each stands behind the fighters in his file
+		var bad := 0
+		for q in back_v:
+			for f in fight_v:
+				if absf((f as Vector2).x - q.x) < 8.0 and (f as Vector2).y > q.y + 1.0:
+					bad += 1
+					break
+		if bad > back_v.size() * 0.05:
+			behind.append(st)
+		# footing: on the stages with hills, forts, rivers and beaches, every slot on dry ground he can climb
+		if st in [1, 10, 13, 18, 33, 45, 53, 60, 64, 69, 72, 78, 91]:
+			var bf := Terrain3D.battlefield(st)
+			var T := Terrain3D.new()
+			T.era = Terrain3D.era_for(st)
+			T.scenario = str(bf.get("scenario", "open_plain"))
+			T.rise = float(bf.get("rise", 0.0))
+			T.ez = Vector2(m.top_pad, m.enemy_front) / WorldScale.U
+			var b0 := Vector2(m.col_x(m.c_min) - m.colw, m.field_px - m.rowh) / WorldScale.U
+			var b1 := Vector2(m.col_x(m.c_max) + m.colw, m.row_y(m.rows) + m.rowh) / WorldScale.U
+			T.flat = Rect2(b0, b1 - b0)
+			var x0 := (m.flank_x(true) - m.colw * 0.5) / WorldScale.U
+			var x1 := (m.flank_x(false) + m.colw * 0.5) / WorldScale.U
+			var biome := str(bf.get("biome", Terrain3D.biome_for(st, m.region)))
+			var cls := func(_x: float, _z: float) -> int: return 0
+			T.build(m.size_px() / WorldScale.U, Rect2(Vector2(x0, 0.0), Vector2(x1 - x0, (m.march_y + 50.0) / WorldScale.U)), biome, 7, cls)
+			for p in pts:
+				var w := (p as Vector2) / WorldScale.U
+				var h := T.height_at(w.x, w.y)
+				var sl := maxf(absf(T.height_at(w.x + 0.25, w.y) - T.height_at(w.x - 0.25, w.y)), absf(T.height_at(w.x, w.y + 0.25) - T.height_at(w.x, w.y - 0.25))) / 0.5
+				if h < Terrain3D.WATER_Y + 0.05 and T.scenario != "river_crossing" or sl > 1.6:
+					walk_bad.append(st)
+					break
+	ok(short.is_empty(), "every company has a slot for each of its soldiers %s" % [short])
+	ok(close.is_empty(), "no two soldiers stand closer than the sim's spacing %s" % [close])
+	ok(out.is_empty(), "every slot is inside the enemy's ground, between the flanks, on open ground %s" % [out])
+	ok(deep > 100.0 and deep < 560.0, "the enemy's ground deepens to hold the ranks, within reason (%.0f px)" % deep)
+	ok(behind.is_empty(), "the drummers and support stand behind the fighting ranks %s" % [behind])
+	ok(walk_bad.is_empty(), "every slot is on dry, walkable ground %s" % [walk_bad])
+	# the Neanderthals: the levies wear the drummers' models, and they beat the time behind the clubmen
+	var n1 := DeckRun.new(db, 1)
+	n1.wave = 1
+	var F1 := n1.enemy_formation(n1.next_wave())
+	var club := -INF
+	var drum := INF
+	for c in F1["companies"]:
+		var nm := str(DeckCards.stats(db, c["card"]).get("name", ""))
+		for q in (c["slots"] as PackedVector2Array):
+			if nm.contains("Drummer") and str(c["role"]) == "music":
+				drum = minf(drum, q.y)
+			elif nm in ["Club Warriors", "Neanderthal Spear Band"]:
+				club = maxf(club, q.y)
+	ok(drum < INF and club > -INF and drum > club, "stage 1: the tribal drummers stand behind the clubmen (%.0f > %.0f)" % [drum, club])
+	# deterministic per seed, and the seed matters
+	var ra := DeckRun.new(db, 44)
+	var rb := DeckRun.new(db, 44)
+	ra.wave = 33
+	rb.wave = 33
+	var fa := ra.enemy_formation(ra.next_wave())
+	var fb := rb.enemy_formation(rb.next_wave())
+	ok(var_to_str(fa["companies"]) == var_to_str(fb["companies"]), "the layout is the same for the same seed")
+	var cs: Array = fa["companies"]
+	var cnt2 := Formations.counts(cs, float(B["cap_enemy"]))
+	var p1 := Formations.place(db, cs, cnt2, Formations.for_stage(1)["P"], 600.0, 40.0, 5)
+	var p2 := Formations.place(db, cs, cnt2, Formations.for_stage(1)["P"], 600.0, 40.0, 6)
+	ok(var_to_str(p1["slots"]) != var_to_str(p2["slots"]), "a ragged war band differs with the seed")
+
+
+## The enemy abilities (data/deck/abilities.json, BattleSim's engine, AbilityFx): every enemy unit type has one, the data
+## is sound, only the enemy casts, a boss's ultimate fires, and the effect pools stay capped through a long fight.
+func test_abilities() -> void:
+	var D := AbilityBook.data()
+	var A: Dictionary = D["abilities"]
+	ok(A.size() > 60, "an ability library (%d)" % A.size())
+	var g0 := AbilityFx.gy(3.0, 4.0)
+	ok(is_finite(g0) and is_equal_approx(AbilityFx.W(Vector2(3.0, 4.0) * WorldScale.U, 1.0).y, g0 + 1.0), "ability effects stand on the terrain height")
+	var kinds :=["volley", "shell", "skip", "sweep", "line", "cone", "charge", "leap", "walk", "strike", "flyover", "aura", "cloud", "pulse"]
+	var bad: Array = []
+	for id in A:
+		var S: Dictionary = A[id]
+		var cd: Array = S.get("cd", [])
+		var why := ""
+		if not kinds.has(str(S.get("kind", ""))):
+			why = "kind"
+		elif cd.size() != 2 or float(cd[0]) <= 0.0 or float(cd[0]) > float(cd[1]):
+			why = "cooldown"
+		elif float(S.get("dmg", 0.0)) < 0.0 or float(S.get("dmg", 0.0)) > 2.0 or float(S.get("cap", 0.0)) > 0.25:
+			why = "damage"
+		elif str(S.get("fx", "")) == "" or str(S.get("name", "")) == "":
+			why = "fx/name"
+		else:
+			for snd in S.get("sfx", []):
+				if not ResourceLoader.exists("res://assets/audio/%s.wav" % str(snd[0])):
+					why = "sound " + str(snd[0])
+		if why != "":
+			bad.append("%s (%s)" % [id, why])
+	ok(bad.is_empty(), "every ability's data is sound %s" % [bad])
+	# every enemy unit type resolves to an ability: the 3D types, every army's five units, the bosses
+	var U3: Dictionary = Units3D.index().get("units", {})
+	var miss: Array = []
+	for key in U3:
+		if not A.has(str((D["units"] as Dictionary).get(key, ""))):
+			miss.append(key)
+	ok(U3.size() > 0 and miss.is_empty(), "every 3D unit type has an ability (%d types, missing %s)" % [U3.size(), miss.slice(0, 5)])
+	var miss2: Array = []
+	var n_groups := 0
+	for fid in db.deck_f:
+		for u in 5:
+			var sq := DeckCards.sim_squad(db, DeckCards.make(db, "faction", fid, u, "common"))
+			n_groups += 1
+			if not A.has(AbilityBook.for_squad(sq)):
+				miss2.append("%s_%d" % [fid, u])
+	ok(miss2.is_empty(), "every army unit resolves to an ability (%d units, missing %s)" % [n_groups, miss2.slice(0, 5)])
+	var bmiss: Array = []
+	for bn in D["bosses"]:
+		var K: Dictionary = D["bosses"][bn]
+		if not A.has(str(K["ult"])) or not bool(A[str(K["ult"])].get("ult", false)) or str(K["title"]).find(":") < 0:
+			bmiss.append(bn)
+		for id in K["abil"]:
+			if not A.has(str(id)):
+				bmiss.append("%s/%s" % [bn, id])
+	ok(bmiss.is_empty() and str(AbilityBook.boss_kit("Omega")["ult"]) == "orbital_strike", "every boss has 2-3 abilities and a named ultimate; Omega's is the orbital strike %s" % [bmiss])
+	ok(not AbilityBook.boss_kit("Some Warlord", "achaean_army/achilles").is_empty(), "an unnamed boss gets a kit by its army's age")
+	# a fight: an enemy company and a boss against yours
+	var blk := PackedByteArray()
+	blk.resize(60 * 60)
+	var sim := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 5)
+	sim.line_mode = true
+	var my := DeckCards.sim_squad(db, DeckCards.make(db, "recruit", "cadet", 0, "common"))
+	my["n"] = 30
+	my["hp"] = 4000.0
+	sim.setup_army({"squads": [my], "doctrine": {}, "mods": {}, "faction": "militia", "ability": "levy"}, Vector2(480, 560), {})
+	var mine: Array = []
+	for i in range(1, sim.n):
+		mine.append(i)
+		sim.pos[i] = Vector2(380 + (i % 10) * 18, 480 + (i / 10) * 14)
+	sim.add_company(0, mine, "guard", [], Vector2(470, 500))
+	var es := DeckCards.sim_squad(db, DeckCards.make(db, "faction", "rome", 2, "common"))
+	es["hp"] = 4000.0
+	es["dmg"] = 0.0
+	var foes: Array = []
+	for k in 12:
+		foes.append(sim.spawn_deck_enemy(es, Vector2(380 + k * 16, 330)))
+	sim.add_company(1, foes, "guard", [], Vector2(470, 330))
+	var bs := es.duplicate()
+	bs["hp"] = 50000.0
+	var boss := sim.spawn_deck_boss(bs, Vector2(470, 300), ["barrage"], "Hannibal Barca")
+	var fx := AbilityFx.new()
+	fx._ready()
+	fx.setup(null, sim)
+	var seen := {"mine": 0, "ult": ""}  # (a lambda changes a dictionary it captured, not a captured variable)
+	sim.fx_sink = func(ev: Dictionary) -> void:
+		if str(ev["k"]) == "abil":
+			if int(ev["team"]) == 0:
+				seen["mine"] = int(seen["mine"]) + 1
+			if bool(ev.get("ult", false)):
+				seen["ult"] = str(ev.get("title", ""))
+		fx._on_sim_event(ev)
+	sim.abil_demo = {"every": 1.5}
+	sim._build_grid()
+	var king0: float = sim.hp[0]
+	var worst := 0
+	for k in 30 * 70:
+		sim.step(1.0 / 30.0)
+		if k % 3 == 0:
+			fx._process(0.1)
+			for nm in fx.pool_stats():
+				var P: Array = fx.pool_stats()[nm]
+				if int(P[0]) > int(P[1]):
+					worst = maxi(worst, int(P[0]))
+	ok(int(sim.abil_stats["casts"]) >= 10 and int(seen["mine"]) == 0, "the enemy casts its abilities (%d casts); yours never do" % int(sim.abil_stats["casts"]))
+	ok(str(seen["ult"]).begins_with("HANNIBAL") and int(sim.abil_stats["ults"]) == 1, "the boss's ultimate fires once, with its banner (%s)" % seen["ult"])
+	ok(fx.emitted > fx.capacity(0) + fx.capacity(1) and worst == 0, "the effect pools stay capped in a long fight (%d emitted)" % fx.emitted)
+	ok(sim.alive[0] == 1 and king0 - sim.hp[0] < sim.mhp[0] * 0.5, "the abilities never run the king down")
+	sim.abil_on = false
+	var c0 := int(sim.abil_stats["casts"])
+	for k in 30 * 10:
+		sim.step(1.0 / 30.0)
+	ok(int(sim.abil_stats["casts"]) == c0, "abilities can be switched off")
+	fx.free()
+
+
+## The battle weather (scripts/deck/weather_fx.gd): every stage gets one, storms come on their stages, lightning strikes.
+func test_weather() -> void:
+	var seen := {}
+	var all_ok := true
+	for st in range(1, 101):
+		for w in [1, 2, 3]:
+			var k := WeatherFx.pick(st, Terrain3D.biome_for(st, "greenmarch"), w, 7)
+			seen[k] = true
+			all_ok = all_ok and WeatherFx.KINDS.has(k)
+	ok(all_ok and seen.size() >= 7, "every stage has a weather, and the campaign sees most kinds (%s)" % [seen.keys()])
+	ok(WeatherFx.pick(WeatherFx.STORM_STAGES[0], "desert", 1, 3) == "storm", "storms come on their stages")
+	ok(WeatherFx.pick(30, "frost", 2, 1) in ["snow", "blizzard", "fog"], "frozen fields get snow")
+	var w := WeatherFx.new()
+	w.kind = "storm"
+	w._build()
+	ok(w.layers.size() >= 3, "a storm has rain, splashes and cloud banks")
+	w.free()
+
+
+func test_battle_eras() -> void:
+	# every stage maps to one of the Town's eras, by the army fought there; every era has its full prop set
+	var bad: Array = []
+	for st in range(1, 121):
+		if not BattleEra.ERAS.has(BattleEra.of(st)):
+			bad.append(st)
+	ok(bad.is_empty(), "every stage (1-120) has a Town era %s" % [bad])
+	ok(BattleEra.of(1) == "campfire" and BattleEra.of(18) == "rome" and BattleEra.of(53) == "japan" and BattleEra.of(60) == "napoleon"
+		and BattleEra.of(72) == "artdeco" and BattleEra.of(85) == "coldwar" and BattleEra.of(99) == "future",
+		"stages take their army's era (Nagashino is Japan, Stalingrad the forties)")
+	var miss: Array = []
+	for e in BattleEra.ERAS:
+		for kd in ["tent", "tent_round", "command_tent", "banner", "fortwall", "tower", "campfire", "fire_big", "brazier",
+				"torch_post", "cart", "cart_wreck", "siege", "stakes", "weapon_rack", "stores"]:
+			if not Props3D.has(kd + "@" + e):
+				miss.append(kd + "@" + e)
+	ok(miss.is_empty(), "every era has its camp, fort, fire and obstacle props %s" % [miss.slice(0, 6)])
+	ok(BattleEra.kind("tent_camp", "rome") == "tent@rome" and BattleEra.kind("rock_s", "rome") == "rock_s"
+		and BattleEra.kind("tent", "") == "tent", "the era swap: variants where they exist, the plain kind elsewhere")
+	var tris := 0
+	for nm in Props3D.index().get("props", {}):
+		if str(nm).ends_with("@rome"):
+			tris += int(Props3D.info(nm)["tris"])
+	ok(tris < 16000, "an era's whole prop set stays within the triangle budget (%d)" % tris)
+
+
+## Stage 72 is the German Wehrmacht (renamed from its old party-era name): the new id everywhere, the boss model kept,
+## no banned insignia or terms in its faction file or in the generated data, and old saves keep their progress.
+func test_stage72() -> void:
+	var C = JSON.parse_string(FileAccess.get_file_as_string("res://data/deck/campaign.json"))
+	ok(str(C["waves"]["72"]["army"]) == "German Wehrmacht" and str(C["bosses"]["72"]) == "Adolf Hitler",
+		"stage 72 is the German Wehrmacht, its boss kept")
+	var U: Dictionary = Units3D.index()
+	ok(str(U["by_level"]["72"]) == "german_wehrmacht" and U["units"].has("german_wehrmacht/adolf_hitler")
+		and FileAccess.file_exists(str(U["units"]["german_wehrmacht/adolf_hitler"]["path"])), "the stage-72 models load under the new id")
+	# banned marks and terms: party and paramilitary insignia, and the party's name
+	var rx := RegEx.create_from_string("(?i)(swastika|hakenkreuz|totenkopf|death'?s[ _-]?head|sig[ _-]?runes?|nazi|\\x{5350}|\\x{534D}|\\x{16CB}|\\x{03DF}\\x{03DF})")
+	var ss := RegEx.create_from_string("(?<![A-Za-z])SS-")
+	var files: Array = ["res://data/deck/campaign.json", "res://data/deck/units3d.json", "res://data/deck/abilities.json",
+		"res://assets/gen/town/folk.json", "res://design/cards/card_art_list.csv", "res://design/campaign/roster.csv"]
+	for f in DirAccess.get_files_at("res://design/models3d/factions"):
+		if f.begins_with("l72_"):
+			files.append("res://design/models3d/factions/" + f)
+	var hits: Array = []
+	var faction_read := false
+	for f in files:
+		var t := FileAccess.get_file_as_string(f)
+		if t == "":
+			hits.append(f + " (unreadable)")
+			continue
+		faction_read = faction_read or f.contains("/factions/l72_german_wehrmacht.py")
+		for m in rx.search_all(t) + ss.search_all(t):
+			hits.append("%s: %s" % [f.get_file(), m.get_string()])
+		if f.contains("/factions/") and (t.contains("b72_red") or t.contains("glow_red")):
+			hits.append(f.get_file() + ": party-echo red")
+	ok(faction_read and hits.is_empty(), "no banned insignia or terms in the stage-72 faction file or the data %s" % [hits.slice(0, 6)])
+	# an old save: the old army id is aliased wherever a profile keeps one
+	var p := {"bpa": {"journal": {"stages": {}, "factions": {"nazi_german_army": 2, "german_wehrmacht": 1, "zulu": 1}},
+		"binder_v2": {"slots": {"faction:nazi_german_army:3@72": {"n": 1, "best": "rare"}, "commander:nazi_german_army@72": {"n": 2, "best": "epic"}}, "claimed": {}},
+		"heroes_v2": [{"id": 4, "card": {"src": "commander", "id": "nazi_german_army", "r": "epic"}, "kills": 3}],
+		"town": {"folk_seen": ["nazi_german_army__regular_infantry", 72]}}}
+	TownRules.ensure(p, 1000.0)
+	TownRules.ensure(p, 1000.0)
+	var b: Dictionary = p["bpa"]
+	ok(b["journal"]["factions"] == {"german_wehrmacht": 3, "zulu": 1}, "old journal entries move to the new id %s" % [b["journal"]["factions"]])
+	ok(b["binder_v2"]["slots"].has("faction:german_wehrmacht:3@72") and int(b["binder_v2"]["slots"]["commander:german_wehrmacht@72"]["n"]) == 2
+		and b["binder_v2"]["slots"].size() == 2, "binder slots of the old id keep their cards %s" % [b["binder_v2"]["slots"].keys()])
+	ok(str(b["heroes_v2"][0]["card"]["id"]) == "german_wehrmacht" and b["town"]["folk_seen"] == ["german_wehrmacht__regular_infantry", 72],
+		"heroes and seen town folk follow the rename")

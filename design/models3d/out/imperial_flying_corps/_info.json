@@ -1,0 +1,64 @@
+{
+ "id": "imperial_flying_corps",
+ "name": "Imperial Flying Corps",
+ "level": 70,
+ "age": 7,
+ "units": [
+  {
+   "id": "german_field_guards",
+   "name": "German Field Guards",
+   "tris": 1642,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "trench_riflemen",
+   "name": "Trench Riflemen",
+   "tris": 1908,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "airfield_machine_gunners",
+   "name": "Airfield Machine Gunners",
+   "tris": 2756,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "ground_signalmen",
+   "name": "Ground Signalmen",
+   "tris": 1264,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "fighter_pilots",
+   "name": "Fighter Pilots",
+   "tris": 1302,
+   "type": "b67_plane",
+   "boss": false,
+   "role": "Aircraft"
+  },
+  {
+   "id": "anti_aircraft_crew",
+   "name": "Anti-Aircraft Crew",
+   "tris": 1516,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Air defence"
+  },
+  {
+   "id": "the_red_baron",
+   "name": "The Red Baron",
+   "tris": 2158,
+   "type": "b67_plane",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

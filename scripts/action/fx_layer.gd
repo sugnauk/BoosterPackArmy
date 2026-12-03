@@ -263,6 +263,8 @@ func _draw_flat() -> void:
 			"ring":
 				_ellipse(tg["pos"], float(tg["r"]), Color(1, 0.25, 0.15, 0.5 + 0.4 * k), false, 3.0)
 				_ellipse(tg["pos"], float(tg["r"]) * k, Color(1, 0.25, 0.15, 0.15), true)
+			"a_circle", "a_line", "a_cone":
+				_ability_tele(tg, k)
 			_:
 				_ellipse(tg["pos"], float(tg["r"]), Color(1, 0.2, 0.15, 0.55), false, 1.5)
 				_ellipse(tg["pos"], float(tg["r"]) * k, Color(1, 0.25, 0.15, 0.28), true)
@@ -281,6 +283,63 @@ func _draw_flat() -> void:
 	for m in markers:
 		var k := float(m["t"]) / 0.9
 		_ellipse(m["pos"], float(m["r"]) * (1.0 + k * 0.3), Color(m["col"], 1.0 - k), false, 2.0)
+
+
+## An ability's ground warning (BattleSim.abil_cast): a pulsing amber outline that fills toward the moment of impact,
+## with marching dashes so it reads as "incoming" rather than a hit; a boss ultimate's is red, wider and throbs.
+func _ability_tele(tg: Dictionary, k: float) -> void:
+	var ult: bool = tg.get("ult", false)
+	var pulse := 0.5 + 0.5 * sin(_ft * (14.0 if ult else 9.0))
+	var col := Color(1.0, 0.22, 0.12) if ult else Color(1.0, 0.62, 0.18)
+	var rim := Color(col, 0.45 + 0.4 * pulse)
+	var fill := Color(col, 0.1 + 0.22 * k)
+	match str(tg["kind"]):
+		"a_circle":
+			var r := float(tg["r"])
+			_ellipse(tg["pos"], r, fill, true)
+			draw_set_transform(g(tg["pos"]), 0, Vector2(1, flat))
+			var nd := 24 if r < 80.0 else 48
+			for q in nd:
+				var a0 := float(q) / nd * TAU + _ft * 0.8
+				draw_arc(Vector2.ZERO, r, a0, a0 + TAU / nd * 0.6, 4, rim, 2.0 if ult else 1.5)
+			draw_arc(Vector2.ZERO, r * k, 0, TAU, 40, Color(col, 0.55), 1.0)
+			if ult:
+				draw_arc(Vector2.ZERO, r * (1.0 - fmod(_ft * 0.8, 1.0)), 0, TAU, 48, Color(col, 0.35), 2.0)
+			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		"a_line":
+			var p0 := g(tg["pos"])
+			var p1 := g(tg["to"])
+			var w := float(tg["r"]) * 1.2
+			draw_line(p0, p1, fill, w)
+			var dv := (p1 - p0)
+			var ln := dv.length()
+			if ln > 1.0:
+				var u := dv / ln
+				var nrm := u.orthogonal() * w * 0.5
+				draw_line(p0 + nrm, p1 + nrm, rim, 1.0)
+				draw_line(p0 - nrm, p1 - nrm, rim, 1.0)
+				# chevrons marching toward the far end
+				var sp := 14.0
+				var off := fmod(_ft * 40.0, sp)
+				var d := off
+				while d < ln:
+					var c := p0 + u * d
+					draw_line(c - u * 4.0 + nrm * 0.6, c, rim, 1.0)
+					draw_line(c - u * 4.0 - nrm * 0.6, c, rim, 1.0)
+					d += sp
+		"a_cone":
+			var o := g(tg["pos"])
+			var to := g(tg["to"])
+			var ang := float(tg.get("ang", 0.5))
+			var dv := to - o
+			if dv.length() < 3.0:
+				return
+			var pts := PackedVector2Array([o])
+			for q in 9:
+				pts.append(o + dv.rotated(-ang * 0.5 + ang * q / 8.0))
+			draw_colored_polygon(pts, fill)
+			pts.append(o)
+			draw_polyline(pts, rim, 1.5)
 
 
 ## Upright things, on `ci` (this layer in 2D scenes; the 3D battlefield's overlay). Each is drawn around its own

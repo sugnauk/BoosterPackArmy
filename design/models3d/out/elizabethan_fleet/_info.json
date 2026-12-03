@@ -1,0 +1,64 @@
+{
+ "id": "elizabethan_fleet",
+ "name": "Elizabethan Fleet",
+ "level": 52,
+ "age": 5,
+ "units": [
+  {
+   "id": "royal_marines",
+   "name": "Royal Marines",
+   "tris": 1996,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Naval infantry"
+  },
+  {
+   "id": "billmen",
+   "name": "Billmen",
+   "tris": 1384,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "english_longbowmen",
+   "name": "English Longbowmen",
+   "tris": 1516,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "signal_officers",
+   "name": "Signal Officers",
+   "tris": 1744,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "ship_gunners",
+   "name": "Ship Gunners",
+   "tris": 3466,
+   "type": "b49_cannon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "sea_dog_musketeers",
+   "name": "Sea Dog Musketeers",
+   "tris": 1712,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "elizabeth_i",
+   "name": "Elizabeth I",
+   "tris": 3590,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

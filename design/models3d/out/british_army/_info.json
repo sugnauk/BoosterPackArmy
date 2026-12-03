@@ -1,0 +1,56 @@
+{
+ "id": "british_army",
+ "name": "British Army",
+ "level": 64,
+ "age": 6,
+ "units": [
+  {
+   "id": "british_redcoats",
+   "name": "British Redcoats",
+   "tris": 2000,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "highland_infantry",
+   "name": "Highland Infantry",
+   "tris": 2444,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "riflemen",
+   "name": "Riflemen",
+   "tris": 1936,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "military_drummers",
+   "name": "Military Drummers",
+   "tris": 1920,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "light_dragoons",
+   "name": "Light Dragoons",
+   "tris": 2792,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "british_light_cavalry",
+   "name": "British Light Cavalry",
+   "tris": 2676,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  }
+ ]
+}

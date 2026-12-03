@@ -111,7 +111,7 @@ stronger each time. Each wave:
 5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
    breakdown, flank hits landed and taken, and what grew.
 
-### Supply: the village feeds the expedition
+### Supply
 
 Boosters decide **which** troops you recruit; the village decides **how many** you can support; the field camp decides
 **how long** they stay effective. A great pull is always usable, but going over your infrastructure is a gamble.
@@ -125,26 +125,13 @@ Boosters decide **which** troops you recruit; the village decides **how many** y
 - **Break camp** once between waves: **Press on** (+10% cash and haul), **Rest** (heal some of the fallen, but the
   enemy gathers), **Improve the settlement** (a palisade, for cash) or **Return home**.
 
-### Building the village for war
+### The old village
 
-The **Buildings** area's **Army infrastructure** section still builds up the village (and its look), but it no longer
-gates the army; these effects apply to the village's own economy:
+The old village hub (its army infrastructure, jobs and residents) is retired; the **Town** replaced it. A save from
+before the Town has its village converted once (residents, heroes and coin), and the old Camp shop's upgrades and
+Warding Charms were refunded once as Treasury coin, with General's Vitality kept as king health.
 
-| Building | Each level |
-|---|---|
-| Farms | +3 crates a wave |
-| Granary & Depot | +9 storage, +3 delivered a wave |
-| Barracks & Command Hall | +250 village support |
-| Tentwright | tents for +250 |
-| Stables | more horses bred, a bigger herd |
-| Roads & Waystations | +1 stage of route reach |
-| Workshop | pick an upgrade: fodder carts, a foraging kit, emergency rations, heavy wagons or a drill yard |
-
-Woodcutters and miners also bring in materials, and fishermen bring food crates. The village visibly grows with each
-upgrade: more fields, a busier muster yard, rows of tents, stables and horses, a workshop, waystations along the road and
-a larger caravan.
-
-**Leadership:** deeds on expeditions earn the king leadership XP:
+**Leadership:** deeds on runs earn the king leadership XP:
 - keeping a large army in the field;
 - winning while outnumbered;
 - bringing companies through with few casualties;
@@ -286,15 +273,11 @@ godot --headless --path . --script tests/action_tests.gd
 ```
 
 ```bash
-godot --headless --path . res://tests/action_flow.tscn
+godot --headless --path . --script tests/town_tests.gd
 ```
 
 ```bash
-godot --headless --path . --script tests/run_tests.gd
-```
-
-```bash
-godot --headless --path . res://tests/flow_test.tscn
+godot --headless --path . res://tests/town_flow.tscn
 ```
 
 `deck_tests.gd` covers the deckbuilder rules: the two pools (5 categorised units and sprites per army, 16 basics, 70+
@@ -309,21 +292,16 @@ benchmark. `deck_flow.tscn` drives the real screens from the home Play area thro
 end of the run, including the shop and the tally. `deck_battle.tscn` runs two **battle bots** (careful and greedy). Each buys boosters, and a scripted king plays 15 waves on the real battlefield (both early
 bosses included) and must clear at least 6.
 
-`action_tests.gd` covers the expedition-era rules (including heroes coming home only with survivors, lost heroes, residents,
-village tiers, buildings, jobs online and offline with the 8-hour cap, and converting old villages): seeded booster generation (determinism, pack shapes, finish rates, luck,
-faction rarity and unlocks), army building, that every point of interest in a region is reachable, the army fighting on its own,
-each signature mechanic (Terracotta reassembly, Forgotten Legion raising kills, the Roman testudo, English archers keeping
-their distance, Mongols firing on the move, Viking berserkers, the Persian reserve, Samurai parries), commands and cooldowns,
-the general's parry and block, and a 600-unit benchmark. `action_flow.tscn` drives the real scenes: camp, boosters,
-the reveal, compare and pick, deploy, a fight, extraction, banking, the next-expedition gear rule, death rewards,
-an interrupted expedition, old-save conversion and prestige. `run_tests.gd` and `flow_test.tscn` still cover the retired card-battle mode's rules.
-GitHub Actions runs all seven on every push and then publishes the web build to GitHub Pages.
-
-Preview hooks for the old mode (they never touch your save): `?demo=pack`, `?demo=battle`.
+`action_tests.gd` covers the battle engine the deck battlefield runs on (`scripts/action/sim.gd`): squads built from real
+deck cards fighting on their own, ranged units keeping their distance, abilities, commands and cooldowns, the general's
+parry and block, and a 600-unit benchmark. `town_tests.gd` covers the Town: buildings, income, raids, heroes, the Binder,
+converting old saves (including pre-Town villages) and the one-time refund of the old Camp shop. `town_flow.tscn` drives
+the Town's real screens.
+GitHub Actions runs all six on every push and then publishes the web build to GitHub Pages.
 
 ## Branches and versions
 
-- **`develop`** is where new work goes. Every push to it (and every pull request) is built and runs all seven test suites,
+- **`develop`** is where new work goes. Every push to it (and every pull request) is built and runs all six test suites,
   but it doesn't change the live game.
 - **Publishing:** merging `develop` into the release branch (`claude/gallant-dirac-ixjz1u`, the repository's default; `main` also
   publishes) builds, tests and deploys to GitHub Pages.
@@ -346,25 +324,28 @@ scripts/deck/           deck_run.gd (the run: 100 waves + Endless, resolve(): th
                         their plots, the retinue, marching enemies, bosses, the battle HUD), deck_map.gd (its terrain),
                         deck_screen.gd (planning and the run's screens), deck_sim.gd (the older tile resolver, tests only)
 scripts/action/         king_look.gd (the king's paper doll), king_creator.gd, heraldry.gd, plus the battle engine below
-tools/gen_ui_art.py     the pixel UI kit and the deckbuilder battlefield textures
+tools/gen_ui_dark.py    the base pixel UI kit; tools/gen_ui_skins.py its War Table, Slim Tactical and Royal Heraldry skins;
+                        tools/gen_ui_art.py the deckbuilder battlefield textures; tools/gen_logo.py the logo
 tools/gen_king_parts.py the King creator's paper-doll parts (assets/gen/king)
 tools/build_roster.py   writes data/deck (armies and run); tools/build_recruits.py writes recruits.json;
                         tools/gen_leaders.py draws the 100 unique army leaders (40-56 px, mounts, beasts, auras);
                         tools/gen_deck_art.py generates every deck sprite (500 enemy units, 100 commanders, 16 basics,
                         77 recruits incl. dragons, golems, mechs and power armour) and the category icons
-data/action.json        rarities, finishes, booster tiers, traits/gear/relics/leaders, synergies, army abilities, commands,
-                        the general, monsters, elites, bosses, regions, escalation, events, equipment, progression, prestige
-data/armies/            factions.json (16 factions: units, doctrine, ability, weakness, how to play), units.json (classes)
-scripts/action/         army_gen.gd (seeded boosters, army build), sim.gd (data-oriented battle sim and doctrines),
-                        unit_render.gd (MultiMesh drawing), fx_layer.gd, general.gd, director.gd (escalation),
-                        region_gen.gd, field.gd (an expedition), booster_view.gd, acard.gd, camp.gd (menu panel), progress.gd,
-                        touch_button.gd, home.gd (the live village home screen), home_rules.gd (heroes, residents, jobs, growth)
+data/action.json        rarities, the general, monsters, commands and the gear tables the battle engine and Armoury use
+data/armies/units.json  the battle engine's unit classes
+scripts/action/         sim.gd (data-oriented battle sim and doctrines), unit_render.gd (MultiMesh drawing), fx_layer.gd,
+                        general.gd, camp.gd (the Camp: King, Armoury, Records, Settings), progress.gd (king level, gear,
+                        settling a run), king3d.gd, touch_button.gd
+scripts/town/           town_view.gd (the home screen), town_rules.gd (buildings, coin, raids, heroes, old-save
+                        conversion), town_map.gd, town_raid.gd, town_binder.gd
 scripts/core/           data_db.gd, game_state.gd (profile and saves), sound.gd
-scripts/world, rules    the old village mode (village, expedition, card battle), kept as a keepsake
+scripts/world/          atmosphere.gd and ground_layer.gd (shared by the battlefield)
 shaders/                unit_mm.gdshader (sprite-strip frames for MultiMesh), holo/foil (card finishes), postfx, fog
-tools/gen_army_art.py   faction soldier strips, the general, elephants, card frames for all 7 rarities, booster wrappers, icons
-tools/gen_art.py        older placeholder art (monsters, tiles, props, village); tools/gen_audio.py sound and music
-tests/                  deck_tests.gd, deck_flow.tscn, deck_battle.tscn, action_tests.gd, action_flow.tscn, run_tests.gd, flow_test.tscn
+tools/gen_army_art.py   the general, barricade and rival strips, command icons (and elephant/siege strips for gen_deck_art)
+tools/import_units3d.py the 3D army units: bakes design/models3d/out into assets/gen/units3d + data/deck/units3d.json
+tools/gen_art.py        the older monster and soldier strips, icons, fx, and the drawing helpers the other tools share;
+                        tools/gen_audio.py sound and music
+tests/                  deck_tests.gd, deck_flow.tscn, deck_battle.tscn, action_tests.gd, town_tests.gd, town_flow.tscn
 ```
 
 Every number (odds, stats, costs, escalation, doctrines) lives in `data/`.
@@ -373,7 +354,7 @@ Every number (odds, stats, costs, escalation, doctrines) lives in `data/`.
 
 Desktop: `user://profile.json`, written to a temp file then renamed. Web: browser `localStorage`. The new game lives under
 `bpa` in the same profile. A run is saved when it starts (the army is spent at that moment) and settled when it ends;
-an expedition that was interrupted counts as a loss on the next load, so closing the tab can't duplicate an army.
+a run that was interrupted counts as a loss on the next load, so closing the tab can't duplicate an army.
 
 ## Performance notes
 
@@ -419,6 +400,29 @@ middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C tur
 pans, and WASD stays relative to the camera. Low effects renders the fight coarser, without shadows and with the
 standard ground; on a slow device shadows and glow switch off by themselves, then the resolution steps down.
 
+**3D army units.** Every army unit with a low-poly model fights as that model instead of its sprite: walking (the
+Walk loop played at the speed of its feet), striking (the Attack clip started so its impact frame lands on the sim's
+hit), standing at ease (Idle), turning smoothly toward where it goes or whom it fights, toppling over toward the blow
+when it dies and lying still after. Rings, contact shadows, sun shadows, the hit flash, the fall and corpse rules, the
+wave-end cheer and the pixel-render look are the sprites'. Models and sprites mix freely: recruits, monsters, the king
+and stages without models keep their sprites. The scouted enemy preview while planning uses the models too.
+- Source: the procedural Blender kit in `design/models3d/` (its README) builds `out/<faction>/<unit>.glb`.
+- Import: `python3 tools/import_units3d.py` bakes every faction there (rerun it whenever more arrive; `--check`
+  compares a few baked poses with the glb) into `assets/gen/units3d/<faction>/<unit>.u3d` and the index
+  `data/deck/units3d.json`. A `.u3d` is a zlib-packed rigid-skinned mesh (16-bit positions, 8-bit normals, a palette
+  index and one bone per vertex) plus every bone's 3x4 matrix at every frame of Idle, Walk and Attack (half floats),
+  about 37 KB a unit; no glb or texture ships. They aren't Godot resources, so there is nothing to `--import`; the Web
+  preset's include filter ships them.
+- In game (`scripts/deck/units3d.gd`): the mapping from a battle unit to its model goes by the card's campaign stage
+  (its skin, its stage stamp, the wave it is fought in, or the stage named after its army), then by the stage's unit
+  name ("Neanderthal Spear Band" -> `neanderthal_spear_band`) or, before a stage's sprites exist, by roster order (an
+  army's unit u wears the faction's u-th unit, an era basic the sixth, a commander the boss).
+- Drawing (`unit_render_3d.gd`, `shaders/unit_vat.gdshader`): one MultiMesh per model; each instance carries its pose
+  as two bone-texture rows and a blend (frame interpolation, and a short crossfade when the clip changes), and the
+  vertex shader skins it, so a few hundred animated soldiers cost a draw call per unit type (plus its shadow passes).
+  `?units=sprite|3d` or the Camp setting "3D units in battle" switch it; `?lowfx` draws sprites.
+  `?demo=army3d&stage=N` shows a stage's whole army at rest, marching and striking.
+
 The village and raids use a **low 3/4 camera**: the ground is drawn at 75% height (foreshortened 16×12 tiles, so pixels stay
 crisp) while soldiers, trees and buildings stand upright with soft contact shadows. Light pools and fog lie flat on the ground,
 fog drifts in horizontal banks, and the top of the screen fades into a horizon haze, so the 2D world reads as a 3D stage.
@@ -435,12 +439,19 @@ so campfires, lanterns and moonlight wrap around them. A post-process pass adds 
 a vignette and film grain. Drifting fog, rain and snow layers and a dark foreground foliage layer that parallaxes faster than the
 ground add depth, and light shafts rise over fires. **Low effects** turns the lights and the grade off.
 
-**Interface.** The UI is a pixel-art kit: 9-slice panels with brass trim, chunky buttons with a lip that sinks when pressed
-(gold for the main action, red for danger, green for go), tabs, resource chips, pixel bars, ribbons and dividers, all generated
-by `tools/gen_ui_art.py` into `assets/gen/ui/` and assembled in `scripts/ui/ui_kit.gd` (`UIKit.install` applies the theme
-everywhere). The deckbuilder's plots and the camp palisade come from the same script.
-Text uses two open-licence pixel fonts in `assets/fonts/`: **Pixelify Sans** for body text and **Jersey 10** for titles
-(SIL Open Font License; the licence files sit next to the fonts).
+**Interface.** The UI is a pixel-art kit: 9-slice panels, chunky buttons with a lip that sinks when pressed, tabs,
+resource chips, pixel bars, ribbons and dividers, assembled in `scripts/ui/ui_kit.gd` (`UIKit.install` applies the theme
+everywhere). The base kit (dark iron and ember gold) comes from `tools/gen_ui_dark.py` into `assets/gen/ui/dark/`; three
+skins on the same pixel grid come from `tools/gen_ui_skins.py`, each a region of the screen with its own palette and fonts
+(`UIKit.region(control, skin)`): **War Table** (`plan`: parchment, ink, brass corners and wax seals) for planning between
+waves, the shop, the inspector, the camp, the Town's building cards and popups; **Slim Tactical** (`battle`: thin dark
+glass, cyan rules, amber calls to action) for the battle HUD, the Town's top bar and the title's buttons; **Royal
+Heraldry** (`celebrate`: crimson and gold-leaf cloth) for the banners and headers that celebrate (a booster's name, a won
+wave, victory, a new era, a hero). The deckbuilder's plots and the camp palisade come from `tools/gen_ui_art.py`.
+Text uses three open-licence pixel fonts in `assets/fonts/`: **Handjet Bold** for titles, headers and numbers,
+**Pixelify Sans** for body text and **Tiny5** for the battle HUD (SIL Open Font License; the licence files sit next to the
+fonts). The logo (a torn foil booster wrapper) is drawn by `tools/gen_logo.py` with Silkscreen and Jersey 25, which live
+in `tools/fonts/` with their licences and are not shipped with the game.
 
 All audio is original and synthesised by `tools/gen_audio.py` (numpy + scipy): band-limited sources through biquad
 filters, click-free envelopes, a light reverb and a loudness target per sound, so nothing hisses or clips. Effects (sword
@@ -452,23 +463,15 @@ clashes, shields, arrows, war drums, brass horns, battle cries, the camp alarm, 
 
 ## Art placeholders
 
-All art is original and generated by `tools/gen_army_art.py` (the new game's soldiers, general, card frames and wrappers:
-`assets/gen/army/`, `assets/gen/cards/aframe_*.png`, `agem_*.png`, `assets/gen/packs/booster_*.png`, command icons) and
-`tools/gen_art.py`. Every image is a placeholder meant to be replaced by hand-made
-pixel art at the same sizes; no code changes are needed.
+All art is original and generated by the scripts in `tools/` (see Project layout). Every image is a placeholder
+meant to be replaced by hand-made pixel art at the same sizes; no code changes are needed. The older generators,
+`tools/gen_art.py` and `tools/gen_army_art.py`, still make:
 
-- `assets/gen/units/*.png`: 24 unit sprite strips, 8 frames each (idle ×2, walk ×2, attack ×2, hurt, die).
-  Soldiers 16 px, monsters 24 px, legends 32 px.
-- `assets/gen/tiles.png`: 12 terrain rows × 4 variants, 16 px (older; the ground now uses `assets/gen/ground/`).
-- `assets/gen/props/`: trees per territory, rocks, reeds, bones, berry bush (full/empty), ruin, shrine, war-camp tent,
-  signpost, campfire and big fire (2 frames), buried and moonlit caches (2 frames), ground pack.
-- `assets/gen/buildings/`: tents, huts and houses for 4 factions (stilt house, longhouse, yurt, clay hut), landmark hall,
-  abandoned dwelling, palisade, memorial stone, storehouse, bedroll.
-- `assets/gen/cards/`: card frames per rarity, card back. `assets/gen/packs/`: wax-paper wrappers for 5 factions.
-- `assets/gen/icons/`: ration, pack, crown, sword, heart, shield, star, skull, moon, sun, armour.
-- `assets/gen/portraits/`: lit card portraits; `cards/gem_*.png`: rarity shapes; `cards/frame_gilded.png`, `scar.png`, `new_stamp.png`.
-- `assets/gen/packs/`: cursed, warlord and legend wrappers; condition overlays (torn, bloodied, dew); gold trim.
-- `assets/gen/props/`: well, fort, shrine, caravan, map scrap, lone leader, cursed cache, clue, lair, warlord tent, footprints.
-- `assets/gen/buildings/`: tavern, infirmary, watchtower, training yard, granary, lantern shrine, statue, faction landmarks.
-- `assets/gen/people/`: elder, villager, trader, bard, refugee. `assets/gen/fx/`: fog noise, light shaft, foreground foliage.
+- `assets/gen/units/*.png`: 30 unit sprite strips, 8 frames each (idle ×2, walk ×2, attack ×2, hurt, die), plus the
+  barricade and rival. Soldiers 16 px, monsters 24 px, legends 32 px.
+- `assets/gen/army/general.png`: the general (the Camp's King tab and the battle engine's commander).
+- `assets/gen/buildings/tent_steppe.png` and `assets/gen/props/campfire.png`: the Camp's tent and fire.
+- `assets/gen/icons/`: ration, pack, crown, sword, heart, shield, star, skull, moon, sun, armour and the command icons.
+- `assets/gen/people/`: elder, villager, trader, bard, refugee. `assets/gen/fx/`: fog noise, shadow, foreground foliage.
+- `assets/gen/packs/`: the booster packs (tools/gen_packs.py).
 - `assets/audio/`: generated WAVs, all placeholders too.

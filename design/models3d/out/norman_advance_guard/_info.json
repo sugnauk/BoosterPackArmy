@@ -1,0 +1,56 @@
+{
+ "id": "norman_advance_guard",
+ "name": "Norman Advance Guard",
+ "level": 36,
+ "age": 4,
+ "units": [
+  {
+   "id": "norman_infantry",
+   "name": "Norman Infantry",
+   "tris": 2162,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "kite_shield_spearmen",
+   "name": "Kite-Shield Spearmen",
+   "tris": 1880,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "crossbowmen",
+   "name": "Crossbowmen",
+   "tris": 1640,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "horn_blower",
+   "name": "Horn Blower",
+   "tris": 1528,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "norman_knights",
+   "name": "Norman Knights",
+   "tris": 2926,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "norman_bowman",
+   "name": "Norman Bowman",
+   "tris": 1636,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

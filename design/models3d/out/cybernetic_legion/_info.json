@@ -1,0 +1,56 @@
+{
+ "id": "cybernetic_legion",
+ "name": "Cybernetic Legion",
+ "level": 91,
+ "age": 9,
+ "units": [
+  {
+   "id": "cybernetic_legion_shock_troops",
+   "name": "Cybernetic Legion Shock Troops",
+   "tris": 1624,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "augmented_infantry",
+   "name": "Augmented Infantry",
+   "tris": 2080,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "recon_drones",
+   "name": "Recon Drones",
+   "tris": 472,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Recon drone"
+  },
+  {
+   "id": "cybernetic_legion_relay_drone",
+   "name": "Cybernetic Legion Relay Drone",
+   "tris": 624,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  },
+  {
+   "id": "cybernetic_legion_battle_tank",
+   "name": "Cybernetic Legion Battle Tank",
+   "tris": 1188,
+   "type": "b85_tank",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "security_bot",
+   "name": "Security Bot",
+   "tris": 916,
+   "type": "b85_mech",
+   "boss": false,
+   "role": "Combat robot"
+  }
+ ]
+}

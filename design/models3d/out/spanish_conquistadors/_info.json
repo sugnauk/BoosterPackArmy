@@ -1,0 +1,64 @@
+{
+ "id": "spanish_conquistadors",
+ "name": "Spanish Conquistadors",
+ "level": 50,
+ "age": 5,
+ "units": [
+  {
+   "id": "sword_and_buckler_men",
+   "name": "Sword-and-Buckler Men",
+   "tris": 1992,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "spanish_pikemen",
+   "name": "Spanish Pikemen",
+   "tris": 1664,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "arquebusiers",
+   "name": "Arquebusiers",
+   "tris": 2156,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "field_chaplain",
+   "name": "Field Chaplain",
+   "tris": 1472,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "mounted_conquistadors",
+   "name": "Mounted Conquistadors",
+   "tris": 2758,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "tlaxcalan_allied_spearmen",
+   "name": "Tlaxcalan Allied Spearmen",
+   "tris": 1996,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "hernan_cortes",
+   "name": "Hern\u00e1n Cort\u00e9s",
+   "tris": 2848,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

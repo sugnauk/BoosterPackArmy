@@ -1572,77 +1572,6 @@
   },
   "death_keep": 0.25,
   "stash_size": 24,
-  "upgrades": {
-   "luck": {
-    "name": "Lucky Charms",
-    "desc": "Better rarity odds",
-    "cost": [
-     150,
-     350,
-     700,
-     1200,
-     2000
-    ],
-    "cur": "gold"
-   },
-   "extra_choice": {
-    "name": "Third Booster",
-    "desc": "Open 3 boosters instead of 2",
-    "cost": [
-     400
-    ],
-    "cur": "gold"
-   },
-   "finish_hunter": {
-    "name": "Collector's Eye",
-    "desc": "+15% finish chance per level",
-    "cost": [
-     200,
-     450,
-     900
-    ],
-    "cur": "gold"
-   },
-   "vitality": {
-    "name": "General's Vitality",
-    "desc": "+20 general health per level",
-    "cost": [
-     100,
-     250,
-     500,
-     900
-    ],
-    "cur": "gold"
-   },
-   "recruiters": {
-    "name": "Recruiters",
-    "desc": "+6% soldiers per card per level",
-    "cost": [
-     200,
-     500,
-     1000
-    ],
-    "cur": "gold"
-   },
-   "insurance": {
-    "name": "Deep Pockets",
-    "desc": "Keep +10% of loot on death per level",
-    "cost": [
-     250,
-     600
-    ],
-    "cur": "gold"
-   },
-   "salvager": {
-    "name": "Salvager",
-    "desc": "+25% salvage per level",
-    "cost": [
-     150,
-     400
-    ],
-    "cur": "gold"
-   }
-  },
   "salvage_shop": {
    "reroll": {
     "name": "Reroll a booster",
@@ -2587,12 +2516,6 @@
     "elite",
     "royal"
    ]
-  },
-  "insurance": {
-   "name": "Warding Charm",
-   "desc": "If your general falls, your best hero card still comes home",
-   "gold": 160,
-   "salvage": 40
   },
   "binder_reward": "veteran",
   "current_set": 2,

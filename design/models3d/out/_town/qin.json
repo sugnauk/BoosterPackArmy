@@ -1,0 +1,494 @@
+{
+ "barracks_1": {
+  "anchor": [
+   66,
+   76
+  ],
+  "file": "qin/barracks_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   60
+  ],
+  "size": [
+   132,
+   110
+  ],
+  "tris": 1064
+ },
+ "barracks_2": {
+  "anchor": [
+   66,
+   79
+  ],
+  "file": "qin/barracks_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   63
+  ],
+  "size": [
+   132,
+   113
+  ],
+  "tris": 1956
+ },
+ "barracks_3": {
+  "anchor": [
+   66,
+   83
+  ],
+  "file": "qin/barracks_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   67
+  ],
+  "size": [
+   132,
+   117
+  ],
+  "tris": 2768
+ },
+ "decor_1": {
+  "anchor": [
+   34,
+   25
+  ],
+  "file": "qin/decor_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   25
+  ],
+  "size": [
+   68,
+   43
+  ],
+  "tris": 496
+ },
+ "decor_2": {
+  "anchor": [
+   34,
+   33
+  ],
+  "file": "qin/decor_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   33
+  ],
+  "size": [
+   68,
+   51
+  ],
+  "tris": 742
+ },
+ "decor_3": {
+  "anchor": [
+   34,
+   34
+  ],
+  "file": "qin/decor_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   34
+  ],
+  "size": [
+   68,
+   52
+  ],
+  "tris": 1206
+ },
+ "food_1": {
+  "anchor": [
+   66,
+   46
+  ],
+  "file": "qin/food_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   30
+  ],
+  "size": [
+   132,
+   80
+  ],
+  "tris": 882
+ },
+ "food_2": {
+  "anchor": [
+   66,
+   56
+  ],
+  "file": "qin/food_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   40
+  ],
+  "size": [
+   132,
+   90
+  ],
+  "tris": 1776
+ },
+ "food_3": {
+  "anchor": [
+   66,
+   56
+  ],
+  "file": "qin/food_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   40
+  ],
+  "size": [
+   132,
+   90
+  ],
+  "tris": 2284
+ },
+ "hero_monument_1": {
+  "anchor": [
+   34,
+   19
+  ],
+  "file": "qin/hero_monument_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   19
+  ],
+  "size": [
+   68,
+   37
+  ],
+  "statue": [
+   35,
+   7
+  ],
+  "tris": 576
+ },
+ "hero_monument_2": {
+  "anchor": [
+   34,
+   22
+  ],
+  "file": "qin/hero_monument_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   22
+  ],
+  "size": [
+   68,
+   40
+  ],
+  "statue": [
+   35,
+   6
+  ],
+  "tris": 972
+ },
+ "hero_monument_3": {
+  "anchor": [
+   34,
+   32
+  ],
+  "file": "qin/hero_monument_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   32
+  ],
+  "size": [
+   68,
+   50
+  ],
+  "statue": [
+   35,
+   16
+  ],
+  "tris": 1148
+ },
+ "homes_1": {
+  "anchor": [
+   34,
+   37
+  ],
+  "file": "qin/homes_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   37
+  ],
+  "size": [
+   68,
+   55
+  ],
+  "tris": 620
+ },
+ "homes_2": {
+  "anchor": [
+   34,
+   40
+  ],
+  "file": "qin/homes_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   40
+  ],
+  "size": [
+   68,
+   58
+  ],
+  "tris": 1020
+ },
+ "homes_3": {
+  "anchor": [
+   35,
+   56
+  ],
+  "file": "qin/homes_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   35,
+   56
+  ],
+  "size": [
+   70,
+   74
+  ],
+  "tris": 1568
+ },
+ "market_1": {
+  "anchor": [
+   66,
+   58
+  ],
+  "file": "qin/market_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   42
+  ],
+  "size": [
+   132,
+   92
+  ],
+  "tris": 1932
+ },
+ "market_2": {
+  "anchor": [
+   67,
+   58
+  ],
+  "file": "qin/market_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   67,
+   42
+  ],
+  "size": [
+   134,
+   92
+  ],
+  "tris": 2196
+ },
+ "market_3": {
+  "anchor": [
+   67,
+   61
+  ],
+  "file": "qin/market_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   67,
+   45
+  ],
+  "size": [
+   134,
+   95
+  ],
+  "tris": 3028
+ },
+ "wonder_1": {
+  "anchor": [
+   98,
+   72
+  ],
+  "file": "qin/wonder_1.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   40
+  ],
+  "size": [
+   196,
+   122
+  ],
+  "tris": 2044
+ },
+ "wonder_2": {
+  "anchor": [
+   98,
+   96
+  ],
+  "file": "qin/wonder_2.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   64
+  ],
+  "size": [
+   196,
+   146
+  ],
+  "tris": 4088
+ },
+ "wonder_3": {
+  "anchor": [
+   102,
+   119
+  ],
+  "file": "qin/wonder_3.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   102,
+   87
+  ],
+  "size": [
+   204,
+   169
+  ],
+  "tris": 6432
+ },
+ "workshop_1": {
+  "anchor": [
+   66,
+   71
+  ],
+  "file": "qin/workshop_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   55
+  ],
+  "size": [
+   132,
+   105
+  ],
+  "tris": 1552
+ },
+ "workshop_2": {
+  "anchor": [
+   66,
+   81
+  ],
+  "file": "qin/workshop_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   65
+  ],
+  "size": [
+   132,
+   115
+  ],
+  "tris": 2540
+ },
+ "workshop_3": {
+  "anchor": [
+   66,
+   90
+  ],
+  "file": "qin/workshop_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   74
+  ],
+  "size": [
+   132,
+   124
+  ],
+  "tris": 3792
+ }
+}

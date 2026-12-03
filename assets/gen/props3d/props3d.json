@@ -1,0 +1,6037 @@
+{
+ "file": "res://assets/gen/props3d/props.p3d",
+ "bytes": 977542,
+ "colours": 174,
+ "groups": {
+  "tree": [
+   "acacia",
+   "birch_a",
+   "birch_b",
+   "burnt_tree",
+   "cactus_a",
+   "cactus_b",
+   "cypress",
+   "dead_a",
+   "dead_b",
+   "dead_snow",
+   "jungle_a",
+   "jungle_b",
+   "oak_a",
+   "oak_autumn",
+   "oak_b",
+   "palm_a",
+   "palm_b",
+   "pine_a",
+   "pine_b",
+   "pine_snow_a",
+   "pine_snow_b",
+   "stump",
+   "willow"
+  ],
+  "future": [
+   "alien_tree",
+   "barrier",
+   "crystal",
+   "crystal_tree",
+   "drone_wreck",
+   "energy_wall",
+   "pylon",
+   "scifi_crate",
+   "scrap"
+  ],
+  "debris": [
+   "arrows",
+   "bones",
+   "cannon_wreck",
+   "cannonballs",
+   "cart_wreck@artdeco",
+   "cart_wreck@camelot",
+   "cart_wreck@campfire",
+   "cart_wreck@coldwar",
+   "cart_wreck@egypt",
+   "cart_wreck@future",
+   "cart_wreck@industrial",
+   "cart_wreck@japan",
+   "cart_wreck@napoleon",
+   "cart_wreck@qin",
+   "cart_wreck@rome",
+   "cart_wreck@troy",
+   "cart_wreck@tudor",
+   "helmet",
+   "shield_down",
+   "siege@artdeco",
+   "siege@camelot",
+   "siege@campfire",
+   "siege@coldwar",
+   "siege@egypt",
+   "siege@future",
+   "siege@industrial",
+   "siege@japan",
+   "siege@napoleon",
+   "siege@qin",
+   "siege@rome",
+   "siege@troy",
+   "siege@tudor",
+   "skeleton",
+   "skull",
+   "spear_stuck",
+   "stakes@artdeco",
+   "stakes@camelot",
+   "stakes@campfire",
+   "stakes@coldwar",
+   "stakes@egypt",
+   "stakes@future",
+   "stakes@industrial",
+   "stakes@japan",
+   "stakes@napoleon",
+   "stakes@qin",
+   "stakes@rome",
+   "stakes@troy",
+   "stakes@tudor",
+   "sword_stuck"
+  ],
+  "camp": [
+   "banner",
+   "banner@artdeco",
+   "banner@camelot",
+   "banner@campfire",
+   "banner@coldwar",
+   "banner@egypt",
+   "banner@future",
+   "banner@industrial",
+   "banner@japan",
+   "banner@napoleon",
+   "banner@qin",
+   "banner@rome",
+   "banner@troy",
+   "banner@tudor",
+   "banner_pennant",
+   "banner_torn",
+   "barrel",
+   "barrel_pile",
+   "boat",
+   "cart",
+   "cart@artdeco",
+   "cart@camelot",
+   "cart@campfire",
+   "cart@coldwar",
+   "cart@egypt",
+   "cart@future",
+   "cart@industrial",
+   "cart@japan",
+   "cart@napoleon",
+   "cart@qin",
+   "cart@rome",
+   "cart@troy",
+   "cart@tudor",
+   "cart_wreck",
+   "command_tent",
+   "command_tent@artdeco",
+   "command_tent@camelot",
+   "command_tent@campfire",
+   "command_tent@coldwar",
+   "command_tent@egypt",
+   "command_tent@future",
+   "command_tent@industrial",
+   "command_tent@japan",
+   "command_tent@napoleon",
+   "command_tent@qin",
+   "command_tent@rome",
+   "command_tent@troy",
+   "command_tent@tudor",
+   "crate",
+   "crate_stack",
+   "fence",
+   "fortwall@artdeco",
+   "fortwall@camelot",
+   "fortwall@campfire",
+   "fortwall@coldwar",
+   "fortwall@egypt",
+   "fortwall@future",
+   "fortwall@industrial",
+   "fortwall@japan",
+   "fortwall@napoleon",
+   "fortwall@qin",
+   "fortwall@rome",
+   "fortwall@troy",
+   "fortwall@tudor",
+   "gabions",
+   "palisade",
+   "ruin_corner",
+   "ruin_wall",
+   "sack",
+   "sack_pile",
+   "stakes",
+   "stores@artdeco",
+   "stores@camelot",
+   "stores@campfire",
+   "stores@coldwar",
+   "stores@egypt",
+   "stores@future",
+   "stores@industrial",
+   "stores@japan",
+   "stores@napoleon",
+   "stores@qin",
+   "stores@rome",
+   "stores@troy",
+   "stores@tudor",
+   "tent",
+   "tent@artdeco",
+   "tent@camelot",
+   "tent@campfire",
+   "tent@coldwar",
+   "tent@egypt",
+   "tent@future",
+   "tent@industrial",
+   "tent@japan",
+   "tent@napoleon",
+   "tent@qin",
+   "tent@rome",
+   "tent@troy",
+   "tent@tudor",
+   "tent_camp",
+   "tent_round",
+   "tent_round@artdeco",
+   "tent_round@camelot",
+   "tent_round@campfire",
+   "tent_round@coldwar",
+   "tent_round@egypt",
+   "tent_round@future",
+   "tent_round@industrial",
+   "tent_round@japan",
+   "tent_round@napoleon",
+   "tent_round@qin",
+   "tent_round@rome",
+   "tent_round@troy",
+   "tent_round@tudor",
+   "tent_ruin",
+   "tower@artdeco",
+   "tower@camelot",
+   "tower@campfire",
+   "tower@coldwar",
+   "tower@egypt",
+   "tower@future",
+   "tower@industrial",
+   "tower@japan",
+   "tower@napoleon",
+   "tower@qin",
+   "tower@rome",
+   "tower@troy",
+   "tower@tudor",
+   "wall_stone",
+   "wall_tower",
+   "weapon_rack@artdeco",
+   "weapon_rack@camelot",
+   "weapon_rack@campfire",
+   "weapon_rack@coldwar",
+   "weapon_rack@egypt",
+   "weapon_rack@future",
+   "weapon_rack@industrial",
+   "weapon_rack@japan",
+   "weapon_rack@napoleon",
+   "weapon_rack@qin",
+   "weapon_rack@rome",
+   "weapon_rack@troy",
+   "weapon_rack@tudor"
+  ],
+  "modern": [
+   "barbed_wire",
+   "bunker",
+   "drum",
+   "helmet_modern",
+   "landing_craft",
+   "sandbags",
+   "shell_crate",
+   "tank_trap"
+  ],
+  "rock": [
+   "boulder",
+   "boulder_snow",
+   "cliff_a",
+   "cliff_b",
+   "rock_flat",
+   "rock_l",
+   "rock_m",
+   "rock_s",
+   "spire"
+  ],
+  "fire": [
+   "brazier",
+   "brazier@artdeco",
+   "brazier@camelot",
+   "brazier@campfire",
+   "brazier@coldwar",
+   "brazier@egypt",
+   "brazier@future",
+   "brazier@industrial",
+   "brazier@japan",
+   "brazier@napoleon",
+   "brazier@qin",
+   "brazier@rome",
+   "brazier@troy",
+   "brazier@tudor",
+   "campfire",
+   "campfire@artdeco",
+   "campfire@camelot",
+   "campfire@campfire",
+   "campfire@coldwar",
+   "campfire@egypt",
+   "campfire@future",
+   "campfire@industrial",
+   "campfire@japan",
+   "campfire@napoleon",
+   "campfire@qin",
+   "campfire@rome",
+   "campfire@troy",
+   "campfire@tudor",
+   "fire_big",
+   "fire_big@artdeco",
+   "fire_big@camelot",
+   "fire_big@campfire",
+   "fire_big@coldwar",
+   "fire_big@egypt",
+   "fire_big@future",
+   "fire_big@industrial",
+   "fire_big@japan",
+   "fire_big@napoleon",
+   "fire_big@qin",
+   "fire_big@rome",
+   "fire_big@troy",
+   "fire_big@tudor",
+   "torch_post",
+   "torch_post@artdeco",
+   "torch_post@camelot",
+   "torch_post@campfire",
+   "torch_post@coldwar",
+   "torch_post@egypt",
+   "torch_post@future",
+   "torch_post@industrial",
+   "torch_post@japan",
+   "torch_post@napoleon",
+   "torch_post@qin",
+   "torch_post@rome",
+   "torch_post@troy",
+   "torch_post@tudor"
+  ],
+  "bush": [
+   "bush",
+   "bush_dry",
+   "bush_flower",
+   "bush_snow",
+   "fern"
+  ],
+  "decal": [
+   "crater",
+   "mud",
+   "puddle",
+   "scorch",
+   "snow_patch"
+  ],
+  "flower": [
+   "flowers_a",
+   "flowers_b"
+  ],
+  "grass": [
+   "grass_a",
+   "grass_b",
+   "grass_c",
+   "reeds"
+  ],
+  "board": [
+   "plot_plinth",
+   "plot_plinth_ret",
+   "plot_royal",
+   "plot_socket"
+  ]
+ },
+ "props": {
+  "acacia": {
+   "group": "tree",
+   "sway": 0.2,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 156,
+   "verts": 336,
+   "size": [
+    2.8,
+    2.33,
+    2.1
+   ],
+   "height": 2.33,
+   "raw": 4333
+  },
+  "alien_tree": {
+   "group": "future",
+   "sway": 0.25,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 528,
+   "verts": 1152,
+   "size": [
+    2.128,
+    3.3,
+    2.065
+   ],
+   "height": 3.3,
+   "raw": 14729
+  },
+  "arrows": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 120,
+   "verts": 240,
+   "size": [
+    0.27,
+    0.509,
+    0.422
+   ],
+   "height": 0.474,
+   "raw": 3157
+  },
+  "banner": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 300,
+   "verts": 648,
+   "size": [
+    1.0,
+    3.14,
+    0.3
+   ],
+   "height": 3.14,
+   "raw": 8317
+  },
+  "banner@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 244,
+   "verts": 528,
+   "size": [
+    1.447,
+    3.47,
+    0.891
+   ],
+   "height": 3.47,
+   "raw": 6789
+  },
+  "banner@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 192,
+   "verts": 414,
+   "size": [
+    1.075,
+    3.24,
+    0.35
+   ],
+   "height": 3.24,
+   "raw": 5337
+  },
+  "banner@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 196,
+   "verts": 408,
+   "size": [
+    1.225,
+    3.405,
+    0.4
+   ],
+   "height": 3.405,
+   "raw": 5302
+  },
+  "banner@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 244,
+   "verts": 528,
+   "size": [
+    1.447,
+    3.47,
+    0.891
+   ],
+   "height": 3.47,
+   "raw": 6789
+  },
+  "banner@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 200,
+   "verts": 428,
+   "size": [
+    1.286,
+    3.35,
+    0.35
+   ],
+   "height": 3.35,
+   "raw": 5523
+  },
+  "banner@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 188,
+   "verts": 408,
+   "size": [
+    1.09,
+    2.76,
+    0.5
+   ],
+   "height": 2.76,
+   "raw": 5252
+  },
+  "banner@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 244,
+   "verts": 528,
+   "size": [
+    1.447,
+    3.47,
+    0.891
+   ],
+   "height": 3.47,
+   "raw": 6792
+  },
+  "banner@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 152,
+   "verts": 312,
+   "size": [
+    0.695,
+    3.6,
+    0.35
+   ],
+   "height": 3.6,
+   "raw": 4075
+  },
+  "banner@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 208,
+   "verts": 448,
+   "size": [
+    1.2,
+    3.4,
+    0.35
+   ],
+   "height": 3.4,
+   "raw": 5774
+  },
+  "banner@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 192,
+   "verts": 408,
+   "size": [
+    1.075,
+    3.3,
+    0.35
+   ],
+   "height": 3.3,
+   "raw": 5273
+  },
+  "banner@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 388,
+   "verts": 802,
+   "size": [
+    1.0,
+    3.35,
+    0.35
+   ],
+   "height": 3.35,
+   "raw": 10390
+  },
+  "banner@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 160,
+   "verts": 324,
+   "size": [
+    1.12,
+    3.409,
+    0.35
+   ],
+   "height": 3.409,
+   "raw": 4242
+  },
+  "banner@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 1.0,
+   "billow": 0.0,
+   "tris": 192,
+   "verts": 414,
+   "size": [
+    1.075,
+    3.24,
+    0.35
+   ],
+   "height": 3.24,
+   "raw": 5335
+  },
+  "banner_pennant": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 92,
+   "verts": 192,
+   "size": [
+    1.269,
+    3.52,
+    0.139
+   ],
+   "height": 3.52,
+   "raw": 2517
+  },
+  "banner_torn": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 200,
+   "verts": 432,
+   "size": [
+    1.052,
+    2.409,
+    0.3
+   ],
+   "height": 2.405,
+   "raw": 5562
+  },
+  "barbed_wire": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 492,
+   "verts": 1008,
+   "size": [
+    2.714,
+    0.7,
+    0.145
+   ],
+   "height": 0.7,
+   "raw": 13074
+  },
+  "barrel": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 140,
+   "verts": 240,
+   "size": [
+    0.49,
+    0.623,
+    0.49
+   ],
+   "height": 0.623,
+   "raw": 3277
+  },
+  "barrel_pile": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 420,
+   "verts": 720,
+   "size": [
+    1.03,
+    0.628,
+    0.99
+   ],
+   "height": 0.623,
+   "raw": 9762
+  },
+  "barrier": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 144,
+   "verts": 312,
+   "size": [
+    1.7,
+    1.0,
+    0.6
+   ],
+   "height": 1.0,
+   "raw": 4022
+  },
+  "birch_a": {
+   "group": "tree",
+   "sway": 0.35,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 224,
+   "verts": 480,
+   "size": [
+    1.062,
+    3.482,
+    1.043
+   ],
+   "height": 3.482,
+   "raw": 6182
+  },
+  "birch_b": {
+   "group": "tree",
+   "sway": 0.35,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 224,
+   "verts": 480,
+   "size": [
+    1.064,
+    3.848,
+    1.03
+   ],
+   "height": 3.848,
+   "raw": 6182
+  },
+  "boat": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 316,
+   "verts": 672,
+   "size": [
+    2.207,
+    2.19,
+    4.086
+   ],
+   "height": 2.2,
+   "raw": 8651
+  },
+  "bones": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 400,
+   "verts": 864,
+   "size": [
+    0.84,
+    0.08,
+    0.66
+   ],
+   "height": 0.08,
+   "raw": 11076
+  },
+  "boulder": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    2.138,
+    1.104,
+    2.026
+   ],
+   "height": 1.04,
+   "raw": 4934
+  },
+  "boulder_snow": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    2.057,
+    1.059,
+    1.737
+   ],
+   "height": 1.012,
+   "raw": 4939
+  },
+  "brazier": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 432,
+   "verts": 936,
+   "size": [
+    0.931,
+    1.588,
+    0.931
+   ],
+   "height": 1.583,
+   "raw": 11990
+  },
+  "brazier@artdeco": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 92,
+   "verts": 168,
+   "size": [
+    0.774,
+    1.883,
+    0.846
+   ],
+   "height": 1.876,
+   "raw": 2278
+  },
+  "brazier@camelot": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 604,
+   "verts": 1218,
+   "size": [
+    0.931,
+    1.673,
+    0.931
+   ],
+   "height": 1.668,
+   "raw": 15850
+  },
+  "brazier@campfire": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 604,
+   "verts": 1218,
+   "size": [
+    0.931,
+    1.673,
+    0.931
+   ],
+   "height": 1.668,
+   "raw": 15851
+  },
+  "brazier@coldwar": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 92,
+   "verts": 168,
+   "size": [
+    0.774,
+    1.883,
+    0.846
+   ],
+   "height": 1.876,
+   "raw": 2278
+  },
+  "brazier@egypt": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 604,
+   "verts": 1218,
+   "size": [
+    0.931,
+    1.673,
+    0.931
+   ],
+   "height": 1.668,
+   "raw": 15848
+  },
+  "brazier@future": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 124,
+   "verts": 240,
+   "size": [
+    0.76,
+    1.888,
+    0.658
+   ],
+   "height": 1.888,
+   "raw": 3189
+  },
+  "brazier@industrial": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 104,
+   "verts": 216,
+   "size": [
+    0.732,
+    1.48,
+    0.846
+   ],
+   "height": 1.472,
+   "raw": 2833
+  },
+  "brazier@japan": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 164,
+   "verts": 334,
+   "size": [
+    0.84,
+    1.6,
+    0.84
+   ],
+   "height": 1.6,
+   "raw": 4368
+  },
+  "brazier@napoleon": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 604,
+   "verts": 1218,
+   "size": [
+    0.931,
+    1.673,
+    0.931
+   ],
+   "height": 1.668,
+   "raw": 15851
+  },
+  "brazier@qin": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 164,
+   "verts": 334,
+   "size": [
+    0.84,
+    1.6,
+    0.84
+   ],
+   "height": 1.6,
+   "raw": 4366
+  },
+  "brazier@rome": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 604,
+   "verts": 1218,
+   "size": [
+    0.931,
+    1.673,
+    0.931
+   ],
+   "height": 1.668,
+   "raw": 15847
+  },
+  "brazier@troy": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 604,
+   "verts": 1218,
+   "size": [
+    0.931,
+    1.673,
+    0.931
+   ],
+   "height": 1.668,
+   "raw": 15847
+  },
+  "brazier@tudor": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 604,
+   "verts": 1218,
+   "size": [
+    0.931,
+    1.673,
+    0.931
+   ],
+   "height": 1.668,
+   "raw": 15848
+  },
+  "bunker": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 276,
+   "verts": 600,
+   "size": [
+    1.98,
+    0.85,
+    1.962
+   ],
+   "height": 0.85,
+   "raw": 7693
+  },
+  "burnt_tree": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 248,
+   "verts": 528,
+   "size": [
+    1.41,
+    2.395,
+    1.507
+   ],
+   "height": 2.395,
+   "raw": 6809
+  },
+  "bush": {
+   "group": "bush",
+   "sway": 0.3,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    1.295,
+    0.55,
+    1.239
+   ],
+   "height": 0.575,
+   "raw": 4931
+  },
+  "bush_dry": {
+   "group": "bush",
+   "sway": 0.2,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 224,
+   "verts": 480,
+   "size": [
+    1.273,
+    0.6,
+    1.053
+   ],
+   "height": 0.62,
+   "raw": 6183
+  },
+  "bush_flower": {
+   "group": "bush",
+   "sway": 0.3,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 440,
+   "verts": 960,
+   "size": [
+    1.179,
+    0.643,
+    1.212
+   ],
+   "height": 0.668,
+   "raw": 12282
+  },
+  "bush_snow": {
+   "group": "bush",
+   "sway": 0.15,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 220,
+   "verts": 480,
+   "size": [
+    1.437,
+    0.59,
+    0.757
+   ],
+   "height": 0.62,
+   "raw": 6160
+  },
+  "cactus_a": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 280,
+   "verts": 600,
+   "size": [
+    1.08,
+    2.2,
+    0.375
+   ],
+   "height": 2.2,
+   "raw": 7719
+  },
+  "cactus_b": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 192,
+   "verts": 408,
+   "size": [
+    0.72,
+    1.2,
+    0.375
+   ],
+   "height": 1.2,
+   "raw": 5271
+  },
+  "campfire": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 728,
+   "verts": 1584,
+   "size": [
+    1.049,
+    0.733,
+    1.047
+   ],
+   "height": 0.733,
+   "raw": 20247
+  },
+  "campfire@artdeco": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 688,
+   "verts": 1362,
+   "size": [
+    1.725,
+    1.43,
+    0.844
+   ],
+   "height": 1.43,
+   "raw": 17795
+  },
+  "campfire@camelot": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "verts": 2250,
+   "size": [
+    1.514,
+    1.172,
+    1.152
+   ],
+   "height": 1.161,
+   "raw": 29099
+  },
+  "campfire@campfire": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "verts": 2274,
+   "size": [
+    1.71,
+    0.93,
+    1.153
+   ],
+   "height": 0.93,
+   "raw": 29340
+  },
+  "campfire@coldwar": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 688,
+   "verts": 1362,
+   "size": [
+    1.725,
+    1.43,
+    0.844
+   ],
+   "height": 1.43,
+   "raw": 17795
+  },
+  "campfire@egypt": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "verts": 2274,
+   "size": [
+    1.71,
+    0.93,
+    1.156
+   ],
+   "height": 0.93,
+   "raw": 29337
+  },
+  "campfire@future": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 544,
+   "verts": 1074,
+   "size": [
+    1.0,
+    1.4,
+    1.0
+   ],
+   "height": 1.4,
+   "raw": 14050
+  },
+  "campfire@industrial": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 688,
+   "verts": 1362,
+   "size": [
+    1.725,
+    1.43,
+    0.844
+   ],
+   "height": 1.43,
+   "raw": 17798
+  },
+  "campfire@japan": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "verts": 2274,
+   "size": [
+    1.71,
+    0.93,
+    1.153
+   ],
+   "height": 0.93,
+   "raw": 29337
+  },
+  "campfire@napoleon": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "verts": 2250,
+   "size": [
+    1.513,
+    1.172,
+    1.155
+   ],
+   "height": 1.161,
+   "raw": 29100
+  },
+  "campfire@qin": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "verts": 2250,
+   "size": [
+    1.51,
+    1.172,
+    1.156
+   ],
+   "height": 1.161,
+   "raw": 29095
+  },
+  "campfire@rome": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "verts": 2250,
+   "size": [
+    1.511,
+    1.172,
+    1.156
+   ],
+   "height": 1.161,
+   "raw": 29096
+  },
+  "campfire@troy": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "verts": 2274,
+   "size": [
+    1.71,
+    0.93,
+    1.152
+   ],
+   "height": 0.93,
+   "raw": 29336
+  },
+  "campfire@tudor": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "verts": 2250,
+   "size": [
+    1.516,
+    1.172,
+    1.154
+   ],
+   "height": 1.161,
+   "raw": 29097
+  },
+  "cannon_wreck": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 148,
+   "verts": 276,
+   "size": [
+    1.412,
+    0.48,
+    1.359
+   ],
+   "height": 0.44,
+   "raw": 3691
+  },
+  "cannonballs": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    0.523,
+    0.47,
+    0.491
+   ],
+   "height": 0.47,
+   "raw": 4938
+  },
+  "cart": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 520,
+   "verts": 1028,
+   "size": [
+    1.46,
+    1.2,
+    2.268
+   ],
+   "height": 1.252,
+   "raw": 13435
+  },
+  "cart@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 352,
+   "verts": 696,
+   "size": [
+    1.44,
+    2.38,
+    2.59
+   ],
+   "height": 2.4,
+   "raw": 9115
+  },
+  "cart@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 338,
+   "verts": 620,
+   "size": [
+    1.41,
+    1.644,
+    3.433
+   ],
+   "height": 1.663,
+   "raw": 8271
+  },
+  "cart@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 182,
+   "verts": 388,
+   "size": [
+    1.494,
+    1.065,
+    2.748
+   ],
+   "height": 1.042,
+   "raw": 5016
+  },
+  "cart@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 350,
+   "verts": 628,
+   "size": [
+    1.7,
+    1.61,
+    3.683
+   ],
+   "height": 1.65,
+   "raw": 8423
+  },
+  "cart@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 184,
+   "verts": 346,
+   "size": [
+    1.45,
+    1.126,
+    2.554
+   ],
+   "height": 1.15,
+   "raw": 4605
+  },
+  "cart@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 268,
+   "verts": 552,
+   "size": [
+    1.56,
+    0.95,
+    2.875
+   ],
+   "height": 1.35,
+   "raw": 7170
+  },
+  "cart@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 564,
+   "verts": 1096,
+   "size": [
+    1.56,
+    1.73,
+    3.65
+   ],
+   "height": 1.75,
+   "raw": 14390
+  },
+  "cart@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 668,
+   "verts": 1392,
+   "size": [
+    1.21,
+    1.165,
+    2.933
+   ],
+   "height": 1.185,
+   "raw": 17969
+  },
+  "cart@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 192,
+   "verts": 360,
+   "size": [
+    1.39,
+    1.25,
+    3.276
+   ],
+   "height": 1.31,
+   "raw": 4796
+  },
+  "cart@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 224,
+   "verts": 418,
+   "size": [
+    1.45,
+    2.026,
+    2.554
+   ],
+   "height": 2.05,
+   "raw": 5563
+  },
+  "cart@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1032,
+   "verts": 1992,
+   "size": [
+    1.41,
+    1.47,
+    3.333
+   ],
+   "height": 1.49,
+   "raw": 26152
+  },
+  "cart@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 184,
+   "verts": 346,
+   "size": [
+    1.45,
+    1.126,
+    2.554
+   ],
+   "height": 1.15,
+   "raw": 4604
+  },
+  "cart@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 338,
+   "verts": 620,
+   "size": [
+    1.41,
+    1.644,
+    3.433
+   ],
+   "height": 1.663,
+   "raw": 8269
+  },
+  "cart_wreck": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 196,
+   "verts": 384,
+   "size": [
+    1.845,
+    0.838,
+    2.194
+   ],
+   "height": 0.828,
+   "raw": 5057
+  },
+  "cart_wreck@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 220,
+   "verts": 432,
+   "size": [
+    2.861,
+    1.391,
+    3.366
+   ],
+   "height": 1.396,
+   "raw": 5689
+  },
+  "cart_wreck@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 304,
+   "verts": 612,
+   "size": [
+    2.385,
+    0.884,
+    3.313
+   ],
+   "height": 0.849,
+   "raw": 7993
+  },
+  "cart_wreck@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 304,
+   "verts": 612,
+   "size": [
+    2.154,
+    0.884,
+    3.313
+   ],
+   "height": 0.849,
+   "raw": 7994
+  },
+  "cart_wreck@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 220,
+   "verts": 432,
+   "size": [
+    3.049,
+    1.391,
+    3.153
+   ],
+   "height": 1.396,
+   "raw": 5689
+  },
+  "cart_wreck@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 304,
+   "verts": 612,
+   "size": [
+    2.431,
+    0.884,
+    3.313
+   ],
+   "height": 0.849,
+   "raw": 7991
+  },
+  "cart_wreck@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 232,
+   "verts": 456,
+   "size": [
+    2.501,
+    1.391,
+    3.362
+   ],
+   "height": 1.396,
+   "raw": 6000
+  },
+  "cart_wreck@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 220,
+   "verts": 432,
+   "size": [
+    2.432,
+    1.391,
+    3.124
+   ],
+   "height": 1.396,
+   "raw": 5692
+  },
+  "cart_wreck@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 304,
+   "verts": 612,
+   "size": [
+    2.422,
+    0.884,
+    3.313
+   ],
+   "height": 0.849,
+   "raw": 7991
+  },
+  "cart_wreck@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 304,
+   "verts": 612,
+   "size": [
+    2.392,
+    0.884,
+    3.313
+   ],
+   "height": 0.849,
+   "raw": 7994
+  },
+  "cart_wreck@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 304,
+   "verts": 612,
+   "size": [
+    2.328,
+    0.884,
+    3.313
+   ],
+   "height": 0.849,
+   "raw": 7989
+  },
+  "cart_wreck@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 304,
+   "verts": 612,
+   "size": [
+    2.323,
+    0.884,
+    3.313
+   ],
+   "height": 0.849,
+   "raw": 7990
+  },
+  "cart_wreck@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 304,
+   "verts": 612,
+   "size": [
+    2.395,
+    0.884,
+    3.313
+   ],
+   "height": 0.849,
+   "raw": 7990
+  },
+  "cart_wreck@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 304,
+   "verts": 612,
+   "size": [
+    2.486,
+    0.884,
+    3.313
+   ],
+   "height": 0.849,
+   "raw": 7991
+  },
+  "cliff_a": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 352,
+   "verts": 768,
+   "size": [
+    2.296,
+    2.837,
+    1.626
+   ],
+   "height": 2.81,
+   "raw": 9830
+  },
+  "cliff_b": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 440,
+   "verts": 960,
+   "size": [
+    3.162,
+    3.737,
+    1.829
+   ],
+   "height": 3.71,
+   "raw": 12278
+  },
+  "command_tent": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 296,
+   "verts": 624,
+   "size": [
+    2.9,
+    3.32,
+    2.49
+   ],
+   "height": 3.32,
+   "raw": 8059
+  },
+  "command_tent@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 380,
+   "verts": 816,
+   "size": [
+    4.285,
+    3.8,
+    3.51
+   ],
+   "height": 3.8,
+   "raw": 10491
+  },
+  "command_tent@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 640,
+   "verts": 1362,
+   "size": [
+    4.725,
+    3.912,
+    3.871
+   ],
+   "height": 3.91,
+   "raw": 17511
+  },
+  "command_tent@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 900,
+   "verts": 1920,
+   "size": [
+    4.725,
+    2.968,
+    3.406
+   ],
+   "height": 2.957,
+   "raw": 24652
+  },
+  "command_tent@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 514,
+   "verts": 1077,
+   "size": [
+    4.285,
+    3.6,
+    3.21
+   ],
+   "height": 3.6,
+   "raw": 13905
+  },
+  "command_tent@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 1094,
+   "verts": 2214,
+   "size": [
+    4.725,
+    2.852,
+    3.705
+   ],
+   "height": 2.85,
+   "raw": 28753
+  },
+  "command_tent@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 250,
+   "verts": 453,
+   "size": [
+    3.8,
+    3.6,
+    3.8
+   ],
+   "height": 3.6,
+   "raw": 6080
+  },
+  "command_tent@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 1114,
+   "verts": 2404,
+   "size": [
+    4.508,
+    3.606,
+    3.593
+   ],
+   "height": 3.6,
+   "raw": 30778
+  },
+  "command_tent@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 804,
+   "verts": 1660,
+   "size": [
+    4.725,
+    3.402,
+    3.164
+   ],
+   "height": 3.4,
+   "raw": 21473
+  },
+  "command_tent@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 384,
+   "verts": 814,
+   "size": [
+    4.508,
+    3.916,
+    3.979
+   ],
+   "height": 3.91,
+   "raw": 10496
+  },
+  "command_tent@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 820,
+   "verts": 1724,
+   "size": [
+    4.725,
+    2.952,
+    3.655
+   ],
+   "height": 2.95,
+   "raw": 22207
+  },
+  "command_tent@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 1610,
+   "verts": 3242,
+   "size": [
+    3.945,
+    3.552,
+    4.43
+   ],
+   "height": 3.55,
+   "raw": 42128
+  },
+  "command_tent@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 1114,
+   "verts": 2224,
+   "size": [
+    4.78,
+    3.122,
+    3.43
+   ],
+   "height": 3.12,
+   "raw": 28972
+  },
+  "command_tent@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.7,
+   "tris": 784,
+   "verts": 1630,
+   "size": [
+    4.78,
+    3.912,
+    3.921
+   ],
+   "height": 3.91,
+   "raw": 21053
+  },
+  "crate": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 156,
+   "verts": 336,
+   "size": [
+    0.572,
+    0.55,
+    0.627
+   ],
+   "height": 0.55,
+   "raw": 4332
+  },
+  "crate_stack": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 468,
+   "verts": 1008,
+   "size": [
+    1.221,
+    1.0,
+    0.664
+   ],
+   "height": 1.0,
+   "raw": 12930
+  },
+  "crater": {
+   "group": "decal",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": true,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 24,
+   "verts": 27,
+   "size": [
+    2.1,
+    0.006,
+    2.1
+   ],
+   "height": 0.01,
+   "raw": 451
+  },
+  "crystal": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 220,
+   "verts": 480,
+   "size": [
+    0.818,
+    1.72,
+    0.698
+   ],
+   "height": 1.7,
+   "raw": 6158
+  },
+  "crystal_tree": {
+   "group": "future",
+   "sway": 0.1,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 340,
+   "verts": 760,
+   "size": [
+    1.202,
+    2.6,
+    1.248
+   ],
+   "height": 2.6,
+   "raw": 9683
+  },
+  "cypress": {
+   "group": "tree",
+   "sway": 0.15,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 220,
+   "verts": 480,
+   "size": [
+    0.699,
+    3.425,
+    0.699
+   ],
+   "height": 3.425,
+   "raw": 6158
+  },
+  "dead_a": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 204,
+   "verts": 432,
+   "size": [
+    1.714,
+    2.747,
+    1.109
+   ],
+   "height": 2.747,
+   "raw": 5581
+  },
+  "dead_b": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 204,
+   "verts": 432,
+   "size": [
+    1.641,
+    2.395,
+    1.274
+   ],
+   "height": 2.395,
+   "raw": 5581
+  },
+  "dead_snow": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 380,
+   "verts": 816,
+   "size": [
+    1.716,
+    2.659,
+    1.258
+   ],
+   "height": 2.659,
+   "raw": 10480
+  },
+  "drone_wreck": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 224,
+   "verts": 480,
+   "size": [
+    1.552,
+    0.374,
+    1.38
+   ],
+   "height": 0.327,
+   "raw": 6186
+  },
+  "drum": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 140,
+   "verts": 240,
+   "size": [
+    0.51,
+    0.754,
+    0.51
+   ],
+   "height": 0.754,
+   "raw": 3275
+  },
+  "energy_wall": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 324,
+   "verts": 696,
+   "size": [
+    3.3,
+    2.11,
+    0.6
+   ],
+   "height": 2.11,
+   "raw": 8946
+  },
+  "fence": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 156,
+   "verts": 336,
+   "size": [
+    2.241,
+    0.76,
+    0.12
+   ],
+   "height": 0.76,
+   "raw": 4332
+  },
+  "fern": {
+   "group": "bush",
+   "sway": 0.4,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 144,
+   "verts": 288,
+   "size": [
+    1.521,
+    0.198,
+    1.422
+   ],
+   "height": 0.219,
+   "raw": 3779
+  },
+  "fire_big": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 896,
+   "verts": 1944,
+   "size": [
+    1.769,
+    1.415,
+    1.703
+   ],
+   "height": 1.415,
+   "raw": 24855
+  },
+  "fire_big@artdeco": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 800,
+   "verts": 1578,
+   "size": [
+    2.157,
+    2.649,
+    1.625
+   ],
+   "height": 2.62,
+   "raw": 20627
+  },
+  "fire_big@camelot": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1172,
+   "verts": 2430,
+   "size": [
+    1.874,
+    1.76,
+    1.798
+   ],
+   "height": 1.76,
+   "raw": 31379
+  },
+  "fire_big@campfire": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1384,
+   "verts": 2886,
+   "size": [
+    2.418,
+    2.06,
+    2.418
+   ],
+   "height": 2.06,
+   "raw": 37212
+  },
+  "fire_big@coldwar": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 800,
+   "verts": 1578,
+   "size": [
+    2.157,
+    2.649,
+    1.625
+   ],
+   "height": 2.62,
+   "raw": 20627
+  },
+  "fire_big@egypt": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1208,
+   "verts": 2502,
+   "size": [
+    1.87,
+    2.06,
+    1.796
+   ],
+   "height": 2.06,
+   "raw": 32313
+  },
+  "fire_big@future": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 932,
+   "verts": 1914,
+   "size": [
+    2.12,
+    1.8,
+    2.12
+   ],
+   "height": 1.8,
+   "raw": 24778
+  },
+  "fire_big@industrial": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 800,
+   "verts": 1578,
+   "size": [
+    2.157,
+    2.649,
+    1.625
+   ],
+   "height": 2.62,
+   "raw": 20630
+  },
+  "fire_big@japan": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1172,
+   "verts": 2430,
+   "size": [
+    1.875,
+    1.76,
+    1.799
+   ],
+   "height": 1.76,
+   "raw": 31377
+  },
+  "fire_big@napoleon": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1172,
+   "verts": 2430,
+   "size": [
+    1.87,
+    1.76,
+    1.798
+   ],
+   "height": 1.76,
+   "raw": 31380
+  },
+  "fire_big@qin": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1208,
+   "verts": 2502,
+   "size": [
+    1.864,
+    2.06,
+    1.799
+   ],
+   "height": 2.06,
+   "raw": 32311
+  },
+  "fire_big@rome": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1208,
+   "verts": 2502,
+   "size": [
+    1.868,
+    2.06,
+    1.798
+   ],
+   "height": 2.06,
+   "raw": 32312
+  },
+  "fire_big@troy": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1208,
+   "verts": 2502,
+   "size": [
+    1.863,
+    2.06,
+    1.799
+   ],
+   "height": 2.06,
+   "raw": 32312
+  },
+  "fire_big@tudor": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1172,
+   "verts": 2430,
+   "size": [
+    1.873,
+    1.76,
+    1.798
+   ],
+   "height": 1.76,
+   "raw": 31377
+  },
+  "flowers_a": {
+   "group": "flower",
+   "sway": 0.8,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 316,
+   "verts": 672,
+   "size": [
+    0.324,
+    0.4,
+    0.264
+   ],
+   "height": 0.392,
+   "raw": 8656
+  },
+  "flowers_b": {
+   "group": "flower",
+   "sway": 0.8,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 316,
+   "verts": 672,
+   "size": [
+    0.363,
+    0.363,
+    0.312
+   ],
+   "height": 0.354,
+   "raw": 8656
+  },
+  "fortwall@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 348,
+   "verts": 744,
+   "size": [
+    3.1,
+    1.76,
+    1.821
+   ],
+   "height": 1.76,
+   "raw": 9575
+  },
+  "fortwall@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1740,
+   "verts": 3792,
+   "size": [
+    3.1,
+    2.28,
+    0.985
+   ],
+   "height": 2.28,
+   "raw": 48407
+  },
+  "fortwall@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 868,
+   "verts": 1872,
+   "size": [
+    3.1,
+    2.215,
+    0.989
+   ],
+   "height": 2.191,
+   "raw": 23976
+  },
+  "fortwall@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1044,
+   "verts": 2112,
+   "size": [
+    3.14,
+    2.116,
+    0.708
+   ],
+   "height": 2.116,
+   "raw": 27431
+  },
+  "fortwall@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 904,
+   "verts": 1968,
+   "size": [
+    3.44,
+    2.18,
+    1.036
+   ],
+   "height": 2.18,
+   "raw": 25149
+  },
+  "fortwall@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 348,
+   "verts": 744,
+   "size": [
+    3.25,
+    2.19,
+    0.65
+   ],
+   "height": 2.19,
+   "raw": 9574
+  },
+  "fortwall@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1576,
+   "verts": 3312,
+   "size": [
+    3.04,
+    0.98,
+    1.415
+   ],
+   "height": 0.98,
+   "raw": 42626
+  },
+  "fortwall@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 380,
+   "verts": 816,
+   "size": [
+    3.42,
+    2.28,
+    1.103
+   ],
+   "height": 2.28,
+   "raw": 10485
+  },
+  "fortwall@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 480,
+   "verts": 912,
+   "size": [
+    3.1,
+    1.1,
+    1.596
+   ],
+   "height": 1.1,
+   "raw": 12048
+  },
+  "fortwall@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 320,
+   "verts": 684,
+   "size": [
+    3.34,
+    2.5,
+    1.14
+   ],
+   "height": 2.5,
+   "raw": 8803
+  },
+  "fortwall@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1922,
+   "verts": 4132,
+   "size": [
+    3.12,
+    2.427,
+    2.39
+   ],
+   "height": 2.42,
+   "raw": 52896
+  },
+  "fortwall@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 760,
+   "verts": 1620,
+   "size": [
+    3.1,
+    2.28,
+    1.05
+   ],
+   "height": 2.28,
+   "raw": 20804
+  },
+  "fortwall@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1500,
+   "verts": 3072,
+   "size": [
+    3.14,
+    2.14,
+    0.95
+   ],
+   "height": 2.14,
+   "raw": 39765
+  },
+  "gabions": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 524,
+   "verts": 984,
+   "size": [
+    2.9,
+    1.0,
+    0.69
+   ],
+   "height": 1.0,
+   "raw": 13022
+  },
+  "grass_a": {
+   "group": "grass",
+   "sway": 1.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 48,
+   "verts": 96,
+   "size": [
+    0.253,
+    0.342,
+    0.168
+   ],
+   "height": 0.335,
+   "raw": 1286
+  },
+  "grass_b": {
+   "group": "grass",
+   "sway": 1.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 60,
+   "verts": 120,
+   "size": [
+    0.364,
+    0.45,
+    0.378
+   ],
+   "height": 0.445,
+   "raw": 1598
+  },
+  "grass_c": {
+   "group": "grass",
+   "sway": 0.8,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 36,
+   "verts": 72,
+   "size": [
+    0.17,
+    0.224,
+    0.141
+   ],
+   "height": 0.217,
+   "raw": 974
+  },
+  "helmet": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "verts": 288,
+   "size": [
+    0.506,
+    0.418,
+    0.508
+   ],
+   "height": 0.363,
+   "raw": 3709
+  },
+  "helmet_modern": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 88,
+   "verts": 192,
+   "size": [
+    0.614,
+    0.19,
+    0.626
+   ],
+   "height": 0.19,
+   "raw": 2492
+  },
+  "jungle_a": {
+   "group": "tree",
+   "sway": 0.2,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 420,
+   "verts": 912,
+   "size": [
+    3.962,
+    3.891,
+    3.386
+   ],
+   "height": 3.85,
+   "raw": 11679
+  },
+  "jungle_b": {
+   "group": "tree",
+   "sway": 0.3,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 164,
+   "verts": 336,
+   "size": [
+    1.897,
+    0.989,
+    1.861
+   ],
+   "height": 0.957,
+   "raw": 4383
+  },
+  "landing_craft": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 280,
+   "verts": 600,
+   "size": [
+    1.95,
+    1.567,
+    3.946
+   ],
+   "height": 1.55,
+   "raw": 7724
+  },
+  "mud": {
+   "group": "decal",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": true,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 16,
+   "verts": 18,
+   "size": [
+    2.88,
+    0.003,
+    1.6
+   ],
+   "height": 0.007,
+   "raw": 310
+  },
+  "oak_a": {
+   "group": "tree",
+   "sway": 0.25,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 376,
+   "verts": 816,
+   "size": [
+    2.717,
+    2.578,
+    2.522
+   ],
+   "height": 2.578,
+   "raw": 10452
+  },
+  "oak_autumn": {
+   "group": "tree",
+   "sway": 0.25,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 376,
+   "verts": 816,
+   "size": [
+    2.691,
+    2.535,
+    2.334
+   ],
+   "height": 2.535,
+   "raw": 10457
+  },
+  "oak_b": {
+   "group": "tree",
+   "sway": 0.25,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 376,
+   "verts": 816,
+   "size": [
+    3.058,
+    3.005,
+    3.009
+   ],
+   "height": 3.005,
+   "raw": 10452
+  },
+  "palisade": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 528,
+   "verts": 1128,
+   "size": [
+    3.02,
+    1.594,
+    0.32
+   ],
+   "height": 1.594,
+   "raw": 14487
+  },
+  "palm_a": {
+   "group": "tree",
+   "sway": 0.3,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 584,
+   "verts": 1248,
+   "size": [
+    2.94,
+    3.235,
+    2.709
+   ],
+   "height": 3.23,
+   "raw": 16021
+  },
+  "palm_b": {
+   "group": "tree",
+   "sway": 0.3,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 584,
+   "verts": 1248,
+   "size": [
+    2.947,
+    3.836,
+    2.783
+   ],
+   "height": 3.83,
+   "raw": 16021
+  },
+  "pine_a": {
+   "group": "tree",
+   "sway": 0.12,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 220,
+   "verts": 480,
+   "size": [
+    1.787,
+    3.21,
+    1.787
+   ],
+   "height": 3.21,
+   "raw": 6157
+  },
+  "pine_b": {
+   "group": "tree",
+   "sway": 0.12,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 264,
+   "verts": 576,
+   "size": [
+    1.76,
+    3.955,
+    1.76
+   ],
+   "height": 3.955,
+   "raw": 7381
+  },
+  "pine_snow_a": {
+   "group": "tree",
+   "sway": 0.08,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 484,
+   "verts": 1056,
+   "size": [
+    1.76,
+    3.21,
+    1.76
+   ],
+   "height": 3.21,
+   "raw": 13506
+  },
+  "pine_snow_b": {
+   "group": "tree",
+   "sway": 0.08,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 616,
+   "verts": 1344,
+   "size": [
+    1.832,
+    3.872,
+    1.832
+   ],
+   "height": 3.872,
+   "raw": 17178
+  },
+  "plot_plinth": {
+   "group": "board",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": true,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 20,
+   "verts": 40,
+   "size": [
+    0.98,
+    0.058,
+    0.98
+   ],
+   "height": 0.058,
+   "raw": 562
+  },
+  "plot_plinth_ret": {
+   "group": "board",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": true,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 140,
+   "verts": 356,
+   "size": [
+    0.98,
+    0.105,
+    0.98
+   ],
+   "height": 0.105,
+   "raw": 4446
+  },
+  "plot_royal": {
+   "group": "board",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": true,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 251,
+   "verts": 617,
+   "size": [
+    0.98,
+    0.123,
+    0.98
+   ],
+   "height": 0.123,
+   "raw": 7717
+  },
+  "plot_socket": {
+   "group": "board",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": true,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 150,
+   "verts": 276,
+   "size": [
+    1.0,
+    0.06,
+    1.0
+   ],
+   "height": 0.06,
+   "raw": 3702
+  },
+  "puddle": {
+   "group": "decal",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": true,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 16,
+   "verts": 18,
+   "size": [
+    2.88,
+    0.003,
+    1.76
+   ],
+   "height": 0.007,
+   "raw": 313
+  },
+  "pylon": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 264,
+   "verts": 576,
+   "size": [
+    0.9,
+    3.299,
+    0.9
+   ],
+   "height": 3.299,
+   "raw": 7380
+  },
+  "reeds": {
+   "group": "grass",
+   "sway": 1.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 240,
+   "verts": 504,
+   "size": [
+    0.495,
+    1.132,
+    0.539
+   ],
+   "height": 1.13,
+   "raw": 6516
+  },
+  "rock_flat": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 88,
+   "verts": 192,
+   "size": [
+    1.651,
+    0.23,
+    1.458
+   ],
+   "height": 0.23,
+   "raw": 2488
+  },
+  "rock_l": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "verts": 288,
+   "size": [
+    1.609,
+    0.67,
+    1.2
+   ],
+   "height": 0.616,
+   "raw": 3709
+  },
+  "rock_m": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 88,
+   "verts": 192,
+   "size": [
+    0.782,
+    0.355,
+    0.679
+   ],
+   "height": 0.334,
+   "raw": 2485
+  },
+  "rock_s": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 44,
+   "verts": 96,
+   "size": [
+    0.351,
+    0.158,
+    0.359
+   ],
+   "height": 0.154,
+   "raw": 1261
+  },
+  "ruin_corner": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1760,
+   "verts": 3840,
+   "size": [
+    2.115,
+    2.681,
+    2.083
+   ],
+   "height": 2.645,
+   "raw": 49002
+  },
+  "ruin_wall": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1400,
+   "verts": 3048,
+   "size": [
+    3.0,
+    2.745,
+    1.035
+   ],
+   "height": 2.745,
+   "raw": 38920
+  },
+  "sack": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "verts": 188,
+   "size": [
+    0.388,
+    0.45,
+    0.314
+   ],
+   "height": 0.45,
+   "raw": 2419
+  },
+  "sack_pile": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 336,
+   "verts": 752,
+   "size": [
+    0.848,
+    0.75,
+    0.63
+   ],
+   "height": 0.75,
+   "raw": 9576
+  },
+  "sandbags": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 396,
+   "verts": 864,
+   "size": [
+    2.008,
+    0.43,
+    0.338
+   ],
+   "height": 0.43,
+   "raw": 11055
+  },
+  "scifi_crate": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 100,
+   "verts": 216,
+   "size": [
+    0.8,
+    0.65,
+    0.565
+   ],
+   "height": 0.65,
+   "raw": 2802
+  },
+  "scorch": {
+   "group": "decal",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": true,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 16,
+   "verts": 18,
+   "size": [
+    1.9,
+    0.003,
+    1.9
+   ],
+   "height": 0.007,
+   "raw": 313
+  },
+  "scrap": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    0.707,
+    0.05,
+    0.569
+   ],
+   "height": 0.055,
+   "raw": 4932
+  },
+  "shell_crate": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 248,
+   "verts": 516,
+   "size": [
+    0.95,
+    0.69,
+    0.565
+   ],
+   "height": 0.69,
+   "raw": 6690
+  },
+  "shield_down": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 100,
+   "verts": 192,
+   "size": [
+    0.702,
+    0.16,
+    0.702
+   ],
+   "height": 0.16,
+   "raw": 2562
+  },
+  "siege@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 252,
+   "verts": 540,
+   "size": [
+    2.42,
+    1.558,
+    3.933
+   ],
+   "height": 1.588,
+   "raw": 6956
+  },
+  "siege@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 284,
+   "verts": 600,
+   "size": [
+    4.286,
+    2.169,
+    1.768
+   ],
+   "height": 2.073,
+   "raw": 7748
+  },
+  "siege@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 392,
+   "verts": 792,
+   "size": [
+    1.906,
+    1.141,
+    4.363
+   ],
+   "height": 1.133,
+   "raw": 10317
+  },
+  "siege@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 252,
+   "verts": 540,
+   "size": [
+    2.42,
+    1.558,
+    3.933
+   ],
+   "height": 1.588,
+   "raw": 6956
+  },
+  "siege@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 190,
+   "verts": 388,
+   "size": [
+    2.235,
+    1.354,
+    3.76
+   ],
+   "height": 1.35,
+   "raw": 5062
+  },
+  "siege@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 200,
+   "verts": 420,
+   "size": [
+    3.82,
+    1.512,
+    3.824
+   ],
+   "height": 1.55,
+   "raw": 5443
+  },
+  "siege@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 124,
+   "verts": 258,
+   "size": [
+    2.4,
+    1.7,
+    3.8
+   ],
+   "height": 1.7,
+   "raw": 3371
+  },
+  "siege@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 284,
+   "verts": 600,
+   "size": [
+    4.342,
+    2.169,
+    1.523
+   ],
+   "height": 2.073,
+   "raw": 7746
+  },
+  "siege@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 340,
+   "verts": 684,
+   "size": [
+    1.925,
+    1.053,
+    2.753
+   ],
+   "height": 1.073,
+   "raw": 8925
+  },
+  "siege@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 190,
+   "verts": 388,
+   "size": [
+    2.235,
+    1.354,
+    3.76
+   ],
+   "height": 1.35,
+   "raw": 5060
+  },
+  "siege@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 296,
+   "verts": 624,
+   "size": [
+    2.891,
+    1.505,
+    3.063
+   ],
+   "height": 1.49,
+   "raw": 8057
+  },
+  "siege@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 190,
+   "verts": 388,
+   "size": [
+    2.235,
+    1.354,
+    3.76
+   ],
+   "height": 1.35,
+   "raw": 5061
+  },
+  "siege@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 340,
+   "verts": 684,
+   "size": [
+    1.925,
+    1.053,
+    2.753
+   ],
+   "height": 1.073,
+   "raw": 8922
+  },
+  "skeleton": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 252,
+   "verts": 528,
+   "size": [
+    0.841,
+    0.195,
+    1.664
+   ],
+   "height": 0.19,
+   "raw": 6831
+  },
+  "skull": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "verts": 240,
+   "size": [
+    0.218,
+    0.195,
+    0.232
+   ],
+   "height": 0.19,
+   "raw": 3108
+  },
+  "snow_patch": {
+   "group": "decal",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": true,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 16,
+   "verts": 18,
+   "size": [
+    2.8,
+    0.003,
+    2.0
+   ],
+   "height": 0.007,
+   "raw": 317
+  },
+  "spear_stuck": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 24,
+   "verts": 48,
+   "size": [
+    0.449,
+    1.938,
+    0.09
+   ],
+   "height": 1.883,
+   "raw": 666
+  },
+  "spire": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    1.066,
+    3.281,
+    1.007
+   ],
+   "height": 3.261,
+   "raw": 4932
+  },
+  "stakes": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 252,
+   "verts": 504,
+   "size": [
+    2.005,
+    1.18,
+    0.965
+   ],
+   "height": 1.154,
+   "raw": 6589
+  },
+  "stakes@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "verts": 144,
+   "size": [
+    1.501,
+    0.167,
+    1.383
+   ],
+   "height": 0.634,
+   "raw": 1917
+  },
+  "stakes@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 612,
+   "verts": 1320,
+   "size": [
+    2.6,
+    1.322,
+    1.292
+   ],
+   "height": 1.111,
+   "raw": 16917
+  },
+  "stakes@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 292,
+   "verts": 624,
+   "size": [
+    2.6,
+    1.461,
+    0.969
+   ],
+   "height": 1.433,
+   "raw": 8038
+  },
+  "stakes@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 912,
+   "verts": 1824,
+   "size": [
+    3.04,
+    0.9,
+    0.83
+   ],
+   "height": 0.9,
+   "raw": 23757
+  },
+  "stakes@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 292,
+   "verts": 624,
+   "size": [
+    2.6,
+    1.461,
+    0.969
+   ],
+   "height": 1.433,
+   "raw": 8035
+  },
+  "stakes@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 388,
+   "verts": 856,
+   "size": [
+    2.5,
+    1.07,
+    0.3
+   ],
+   "height": 1.07,
+   "raw": 10932
+  },
+  "stakes@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 756,
+   "verts": 1512,
+   "size": [
+    2.84,
+    1.078,
+    0.631
+   ],
+   "height": 1.078,
+   "raw": 19704
+  },
+  "stakes@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 564,
+   "verts": 1176,
+   "size": [
+    2.517,
+    1.146,
+    1.302
+   ],
+   "height": 1.114,
+   "raw": 15187
+  },
+  "stakes@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 612,
+   "verts": 1320,
+   "size": [
+    2.6,
+    1.322,
+    1.292
+   ],
+   "height": 1.111,
+   "raw": 16918
+  },
+  "stakes@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 564,
+   "verts": 1176,
+   "size": [
+    2.4,
+    1.146,
+    1.197
+   ],
+   "height": 1.114,
+   "raw": 15185
+  },
+  "stakes@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 292,
+   "verts": 624,
+   "size": [
+    2.6,
+    1.461,
+    0.969
+   ],
+   "height": 1.433,
+   "raw": 8034
+  },
+  "stakes@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 292,
+   "verts": 624,
+   "size": [
+    2.6,
+    1.461,
+    0.969
+   ],
+   "height": 1.433,
+   "raw": 8034
+  },
+  "stakes@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 612,
+   "verts": 1320,
+   "size": [
+    2.6,
+    1.322,
+    1.292
+   ],
+   "height": 1.111,
+   "raw": 16915
+  },
+  "stores@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 296,
+   "verts": 600,
+   "size": [
+    2.22,
+    0.8,
+    1.447
+   ],
+   "height": 0.8,
+   "raw": 7821
+  },
+  "stores@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 592,
+   "verts": 1176,
+   "size": [
+    1.676,
+    0.962,
+    1.216
+   ],
+   "height": 0.962,
+   "raw": 15357
+  },
+  "stores@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 176,
+   "verts": 336,
+   "size": [
+    1.82,
+    0.5,
+    1.56
+   ],
+   "height": 0.5,
+   "raw": 4462
+  },
+  "stores@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 296,
+   "verts": 600,
+   "size": [
+    2.22,
+    0.8,
+    1.447
+   ],
+   "height": 0.8,
+   "raw": 7821
+  },
+  "stores@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 904,
+   "verts": 1800,
+   "size": [
+    1.891,
+    0.962,
+    1.178
+   ],
+   "height": 0.962,
+   "raw": 23467
+  },
+  "stores@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 208,
+   "verts": 432,
+   "size": [
+    1.725,
+    0.96,
+    0.823
+   ],
+   "height": 0.96,
+   "raw": 5612
+  },
+  "stores@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 296,
+   "verts": 600,
+   "size": [
+    2.22,
+    0.8,
+    1.447
+   ],
+   "height": 0.8,
+   "raw": 7824
+  },
+  "stores@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 292,
+   "verts": 504,
+   "size": [
+    1.72,
+    0.81,
+    1.01
+   ],
+   "height": 0.78,
+   "raw": 6835
+  },
+  "stores@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 768,
+   "verts": 1560,
+   "size": [
+    1.676,
+    0.962,
+    1.715
+   ],
+   "height": 0.962,
+   "raw": 20254
+  },
+  "stores@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 292,
+   "verts": 504,
+   "size": [
+    1.72,
+    0.81,
+    1.01
+   ],
+   "height": 0.78,
+   "raw": 6833
+  },
+  "stores@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 904,
+   "verts": 1800,
+   "size": [
+    1.891,
+    0.962,
+    1.178
+   ],
+   "height": 0.962,
+   "raw": 23466
+  },
+  "stores@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 904,
+   "verts": 1800,
+   "size": [
+    1.891,
+    0.962,
+    1.178
+   ],
+   "height": 0.962,
+   "raw": 23466
+  },
+  "stores@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 592,
+   "verts": 1176,
+   "size": [
+    1.676,
+    0.962,
+    1.216
+   ],
+   "height": 0.962,
+   "raw": 15355
+  },
+  "stump": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "verts": 288,
+   "size": [
+    0.983,
+    0.39,
+    0.983
+   ],
+   "height": 0.39,
+   "raw": 3708
+  },
+  "sword_stuck": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 80,
+   "verts": 168,
+   "size": [
+    0.383,
+    0.977,
+    0.08
+   ],
+   "height": 0.975,
+   "raw": 2202
+  },
+  "tank_trap": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "verts": 192,
+   "size": [
+    1.006,
+    0.758,
+    0.794
+   ],
+   "height": 0.799,
+   "raw": 2752
+  },
+  "tent": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 322,
+   "verts": 688,
+   "size": [
+    2.88,
+    2.5,
+    2.17
+   ],
+   "height": 2.5,
+   "raw": 8847
+  },
+  "tent@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 642,
+   "verts": 1372,
+   "size": [
+    2.98,
+    2.02,
+    2.93
+   ],
+   "height": 2.02,
+   "raw": 17615
+  },
+  "tent@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 620,
+   "verts": 1304,
+   "size": [
+    2.98,
+    2.42,
+    2.93
+   ],
+   "height": 2.42,
+   "raw": 16803
+  },
+  "tent@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 744,
+   "verts": 1582,
+   "size": [
+    2.865,
+    2.779,
+    2.913
+   ],
+   "height": 2.764,
+   "raw": 20328
+  },
+  "tent@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 642,
+   "verts": 1372,
+   "size": [
+    2.98,
+    2.02,
+    2.93
+   ],
+   "height": 2.02,
+   "raw": 17615
+  },
+  "tent@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 770,
+   "verts": 1594,
+   "size": [
+    2.98,
+    2.27,
+    2.93
+   ],
+   "height": 2.27,
+   "raw": 20601
+  },
+  "tent@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 326,
+   "verts": 685,
+   "size": [
+    2.4,
+    1.52,
+    3.0
+   ],
+   "height": 1.52,
+   "raw": 8848
+  },
+  "tent@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 598,
+   "verts": 1276,
+   "size": [
+    2.98,
+    1.79,
+    2.93
+   ],
+   "height": 1.72,
+   "raw": 16394
+  },
+  "tent@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 432,
+   "verts": 888,
+   "size": [
+    2.725,
+    1.55,
+    2.5
+   ],
+   "height": 1.55,
+   "raw": 11513
+  },
+  "tent@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 554,
+   "verts": 1162,
+   "size": [
+    2.83,
+    2.04,
+    2.98
+   ],
+   "height": 1.97,
+   "raw": 14988
+  },
+  "tent@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 642,
+   "verts": 1354,
+   "size": [
+    2.98,
+    2.22,
+    2.93
+   ],
+   "height": 2.22,
+   "raw": 17431
+  },
+  "tent@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 870,
+   "verts": 1810,
+   "size": [
+    2.93,
+    2.17,
+    3.03
+   ],
+   "height": 2.17,
+   "raw": 23360
+  },
+  "tent@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 802,
+   "verts": 1618,
+   "size": [
+    2.98,
+    2.27,
+    2.93
+   ],
+   "height": 2.27,
+   "raw": 21032
+  },
+  "tent@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 670,
+   "verts": 1384,
+   "size": [
+    2.98,
+    2.27,
+    2.93
+   ],
+   "height": 2.27,
+   "raw": 17901
+  },
+  "tent_camp": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 410,
+   "verts": 880,
+   "size": [
+    2.68,
+    2.3,
+    2.37
+   ],
+   "height": 2.3,
+   "raw": 11300
+  },
+  "tent_round": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 164,
+   "verts": 354,
+   "size": [
+    1.842,
+    2.39,
+    1.851
+   ],
+   "height": 2.39,
+   "raw": 4565
+  },
+  "tent_round@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 334,
+   "verts": 698,
+   "size": [
+    3.0,
+    1.6,
+    3.4
+   ],
+   "height": 1.6,
+   "raw": 9033
+  },
+  "tent_round@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 562,
+   "verts": 1186,
+   "size": [
+    3.339,
+    3.16,
+    3.556
+   ],
+   "height": 3.16,
+   "raw": 15281
+  },
+  "tent_round@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 1042,
+   "verts": 2193,
+   "size": [
+    3.314,
+    1.71,
+    3.59
+   ],
+   "height": 1.688,
+   "raw": 28232
+  },
+  "tent_round@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 408,
+   "verts": 852,
+   "size": [
+    3.1,
+    3.0,
+    3.25
+   ],
+   "height": 3.0,
+   "raw": 11017
+  },
+  "tent_round@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 756,
+   "verts": 1512,
+   "size": [
+    3.22,
+    2.01,
+    3.4
+   ],
+   "height": 2.01,
+   "raw": 19703
+  },
+  "tent_round@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 462,
+   "verts": 945,
+   "size": [
+    3.1,
+    2.51,
+    3.65
+   ],
+   "height": 2.51,
+   "raw": 12270
+  },
+  "tent_round@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 746,
+   "verts": 1588,
+   "size": [
+    3.68,
+    3.303,
+    3.28
+   ],
+   "height": 3.303,
+   "raw": 20408
+  },
+  "tent_round@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 660,
+   "verts": 1344,
+   "size": [
+    3.258,
+    1.9,
+    3.44
+   ],
+   "height": 1.9,
+   "raw": 17447
+  },
+  "tent_round@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 580,
+   "verts": 1224,
+   "size": [
+    3.379,
+    2.0,
+    3.465
+   ],
+   "height": 2.0,
+   "raw": 15770
+  },
+  "tent_round@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 636,
+   "verts": 1330,
+   "size": [
+    3.268,
+    2.2,
+    3.48
+   ],
+   "height": 2.2,
+   "raw": 17161
+  },
+  "tent_round@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 856,
+   "verts": 1772,
+   "size": [
+    3.38,
+    2.62,
+    3.43
+   ],
+   "height": 2.62,
+   "raw": 22902
+  },
+  "tent_round@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 666,
+   "verts": 1334,
+   "size": [
+    3.38,
+    3.16,
+    3.556
+   ],
+   "height": 3.16,
+   "raw": 17382
+  },
+  "tent_round@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 1.0,
+   "tris": 692,
+   "verts": 1416,
+   "size": [
+    3.429,
+    2.0,
+    3.465
+   ],
+   "height": 2.0,
+   "raw": 18359
+  },
+  "tent_ruin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 156,
+   "verts": 336,
+   "size": [
+    1.824,
+    0.768,
+    2.196
+   ],
+   "height": 0.734,
+   "raw": 4336
+  },
+  "torch_post": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 396,
+   "verts": 864,
+   "size": [
+    0.28,
+    2.229,
+    0.28
+   ],
+   "height": 2.229,
+   "raw": 11057
+  },
+  "torch_post@artdeco": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "verts": 216,
+   "size": [
+    0.4,
+    2.692,
+    0.56
+   ],
+   "height": 2.692,
+   "raw": 2881
+  },
+  "torch_post@camelot": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 564,
+   "verts": 1158,
+   "size": [
+    0.28,
+    2.294,
+    0.28
+   ],
+   "height": 2.294,
+   "raw": 15013
+  },
+  "torch_post@campfire": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 564,
+   "verts": 1158,
+   "size": [
+    0.28,
+    2.294,
+    0.28
+   ],
+   "height": 2.294,
+   "raw": 15014
+  },
+  "torch_post@coldwar": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "verts": 216,
+   "size": [
+    0.4,
+    2.692,
+    0.56
+   ],
+   "height": 2.692,
+   "raw": 2881
+  },
+  "torch_post@egypt": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 564,
+   "verts": 1158,
+   "size": [
+    0.28,
+    2.294,
+    0.28
+   ],
+   "height": 2.294,
+   "raw": 15011
+  },
+  "torch_post@future": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "verts": 288,
+   "size": [
+    0.36,
+    2.16,
+    0.36
+   ],
+   "height": 2.16,
+   "raw": 3720
+  },
+  "torch_post@industrial": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 136,
+   "verts": 288,
+   "size": [
+    0.61,
+    1.9,
+    0.28
+   ],
+   "height": 1.9,
+   "raw": 3748
+  },
+  "torch_post@japan": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 108,
+   "verts": 192,
+   "size": [
+    0.5,
+    1.8,
+    0.32
+   ],
+   "height": 1.8,
+   "raw": 2615
+  },
+  "torch_post@napoleon": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 136,
+   "verts": 288,
+   "size": [
+    0.61,
+    1.9,
+    0.28
+   ],
+   "height": 1.9,
+   "raw": 3746
+  },
+  "torch_post@qin": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 564,
+   "verts": 1158,
+   "size": [
+    0.28,
+    2.294,
+    0.28
+   ],
+   "height": 2.294,
+   "raw": 15009
+  },
+  "torch_post@rome": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 564,
+   "verts": 1158,
+   "size": [
+    0.28,
+    2.294,
+    0.28
+   ],
+   "height": 2.294,
+   "raw": 15010
+  },
+  "torch_post@troy": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 564,
+   "verts": 1158,
+   "size": [
+    0.28,
+    2.294,
+    0.28
+   ],
+   "height": 2.294,
+   "raw": 15010
+  },
+  "torch_post@tudor": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 136,
+   "verts": 288,
+   "size": [
+    0.61,
+    1.9,
+    0.28
+   ],
+   "height": 1.9,
+   "raw": 3743
+  },
+  "tower@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 208,
+   "verts": 384,
+   "size": [
+    2.3,
+    2.302,
+    2.335
+   ],
+   "height": 2.302,
+   "raw": 5132
+  },
+  "tower@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 510,
+   "verts": 994,
+   "size": [
+    2.42,
+    4.9,
+    2.425
+   ],
+   "height": 4.9,
+   "raw": 13044
+  },
+  "tower@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 698,
+   "verts": 1402,
+   "size": [
+    2.094,
+    3.48,
+    2.453
+   ],
+   "height": 3.45,
+   "raw": 18253
+  },
+  "tower@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 340,
+   "verts": 684,
+   "size": [
+    2.089,
+    4.125,
+    2.089
+   ],
+   "height": 4.12,
+   "raw": 8924
+  },
+  "tower@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 172,
+   "verts": 360,
+   "size": [
+    2.32,
+    3.9,
+    1.996
+   ],
+   "height": 3.9,
+   "raw": 4674
+  },
+  "tower@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 216,
+   "verts": 432,
+   "size": [
+    2.0,
+    3.715,
+    2.0
+   ],
+   "height": 3.715,
+   "raw": 5659
+  },
+  "tower@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 496,
+   "verts": 1056,
+   "size": [
+    2.435,
+    2.46,
+    2.406
+   ],
+   "height": 2.46,
+   "raw": 13583
+  },
+  "tower@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 308,
+   "verts": 644,
+   "size": [
+    2.52,
+    3.89,
+    2.52
+   ],
+   "height": 3.89,
+   "raw": 8330
+  },
+  "tower@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 436,
+   "verts": 816,
+   "size": [
+    2.35,
+    3.8,
+    2.293
+   ],
+   "height": 3.8,
+   "raw": 10821
+  },
+  "tower@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 376,
+   "verts": 788,
+   "size": [
+    2.74,
+    3.435,
+    2.74
+   ],
+   "height": 3.45,
+   "raw": 10176
+  },
+  "tower@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1376,
+   "verts": 2804,
+   "size": [
+    2.32,
+    3.757,
+    2.739
+   ],
+   "height": 3.75,
+   "raw": 36337
+  },
+  "tower@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 492,
+   "verts": 1056,
+   "size": [
+    2.4,
+    3.676,
+    2.4
+   ],
+   "height": 3.736,
+   "raw": 13553
+  },
+  "tower@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 399,
+   "verts": 841,
+   "size": [
+    2.451,
+    3.4,
+    2.395
+   ],
+   "height": 3.4,
+   "raw": 10846
+  },
+  "wall_stone": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1320,
+   "verts": 2880,
+   "size": [
+    3.1,
+    2.23,
+    0.95
+   ],
+   "height": 2.23,
+   "raw": 36761
+  },
+  "wall_tower": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 948,
+   "verts": 2064,
+   "size": [
+    2.38,
+    3.51,
+    2.38
+   ],
+   "height": 3.51,
+   "raw": 26369
+  },
+  "weapon_rack@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 300,
+   "verts": 648,
+   "size": [
+    1.6,
+    0.7,
+    1.1
+   ],
+   "height": 0.7,
+   "raw": 8330
+  },
+  "weapon_rack@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 346,
+   "verts": 724,
+   "size": [
+    1.6,
+    2.59,
+    0.486
+   ],
+   "height": 2.59,
+   "raw": 9366
+  },
+  "weapon_rack@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 460,
+   "verts": 984,
+   "size": [
+    1.6,
+    2.09,
+    0.573
+   ],
+   "height": 2.09,
+   "raw": 12651
+  },
+  "weapon_rack@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 356,
+   "verts": 744,
+   "size": [
+    1.6,
+    1.07,
+    1.1
+   ],
+   "height": 1.07,
+   "raw": 9626
+  },
+  "weapon_rack@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 460,
+   "verts": 984,
+   "size": [
+    1.6,
+    2.29,
+    0.608
+   ],
+   "height": 2.29,
+   "raw": 12648
+  },
+  "weapon_rack@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 236,
+   "verts": 480,
+   "size": [
+    1.5,
+    1.18,
+    0.62
+   ],
+   "height": 1.18,
+   "raw": 6265
+  },
+  "weapon_rack@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 232,
+   "verts": 480,
+   "size": [
+    1.858,
+    1.56,
+    1.13
+   ],
+   "height": 1.553,
+   "raw": 6245
+  },
+  "weapon_rack@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 328,
+   "verts": 696,
+   "size": [
+    1.6,
+    2.69,
+    0.191
+   ],
+   "height": 2.69,
+   "raw": 8976
+  },
+  "weapon_rack@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 200,
+   "verts": 384,
+   "size": [
+    1.858,
+    1.56,
+    1.23
+   ],
+   "height": 1.553,
+   "raw": 5091
+  },
+  "weapon_rack@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 520,
+   "verts": 1104,
+   "size": [
+    1.6,
+    2.29,
+    0.608
+   ],
+   "height": 2.29,
+   "raw": 14206
+  },
+  "weapon_rack@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 496,
+   "verts": 1056,
+   "size": [
+    1.6,
+    2.29,
+    0.611
+   ],
+   "height": 2.29,
+   "raw": 13583
+  },
+  "weapon_rack@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 496,
+   "verts": 984,
+   "size": [
+    1.68,
+    2.29,
+    0.556
+   ],
+   "height": 2.29,
+   "raw": 12863
+  },
+  "weapon_rack@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 556,
+   "verts": 1104,
+   "size": [
+    1.68,
+    2.79,
+    0.556
+   ],
+   "height": 2.79,
+   "raw": 14424
+  },
+  "willow": {
+   "group": "tree",
+   "sway": 0.4,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 340,
+   "verts": 720,
+   "size": [
+    1.9,
+    2.4,
+    1.8
+   ],
+   "height": 2.4,
+   "raw": 9277
+  }
+ }
+}

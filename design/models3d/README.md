@@ -19,6 +19,7 @@ This folder sits under `design/`, which Godot ignores (`.gdignore`), so nothing 
 - `out/<faction>/`: the unit `.glb` files, `_info.json`, and preview renders (`_lineup`, `_walk`, `_attack`).
 - `ref/`: the sprite sheets and rosters used as design references.
 - `viewer.html`: browser viewer for every unit and clip.
+- `king/`: the general's modular kit (see "The general's kit" below).
 
 ## Build
 Blender as a Python module (`pip install bpy`, `python3 -c "import bpy"`):
@@ -31,6 +32,31 @@ or with a Blender binary: `blender -b --factory-startup --python build.py -- <ta
 Renders use EEVEE where a GPU context exists and fall back to Cycles on the CPU (headless servers); force one with
 `KIT_ENGINE=CYCLES|EEVEE`, set Cycles samples with `KIT_SAMPLES` (default 24). `KIT_OUT=dir` writes somewhere else
 than `out/`. One faction takes about two minutes with Cycles renders, seconds with `--no-render`.
+
+## The battlefield props
+`props/` builds the battlefield's static props in the units' language (chamfered blocks, square posts, the kit palette
+plus `prop_*` colours): trees, bushes, grass, rocks and cliffs per biome (`nature.py`), tents, banners, supplies, fires,
+debris and era dressing (`camp.py`), and the placement board's tiles (`board.py`). `prop_tint*` greys are recoloured in
+the game (army colours, region grass and stone).
+```
+cd design/models3d && python3 build.py props [--no-render]   # or python3 props/build_props.py [--only a,b]
+python3 tools/import_props3d.py [--sheet PATH]                # -> assets/gen/props3d/props.p3d + props3d.json
+```
+
+## The general's kit
+`king/` builds the player's general as interchangeable parts on one shared skeleton (the kit humanoid in the bind
+stance `king_stance`): `kit_king.py` holds the builders (head, faces, hair, beards and moustaches, headgear, capes,
+shields with heraldic divisions and charges, items, pets), `library.py` the catalogue (categories, options, eras, builds,
+old pixel-id mapping), `build_king.py` exports every part's geometry and every weapon's Idle/Walk/Attack bone animation
+(with and without a shield) into `out/king/king_kit.{npz,json}`; `--sheets` renders contact sheets of the library into
+`out/king/_sheet_*.jpg`. Recolour channels are the `king_` palette entries (skin, hair, primary, secondary, metal and
+their shades, field, field2, charge); the game fills them with the player's colours.
+```
+cd design/models3d && python3 king/build_king.py [--sheets] [--only CAT ...]
+python3 tools/import_king3d.py    # -> assets/gen/king3d/king.k3d + data/deck/king3d.json
+```
+In the game, `scripts/action/king3d.gd` mixes a look's parts into one skinned mesh (drawn by the units' shader) and
+`scripts/action/king_pixel_view.gd` renders it as pixel art for the creator, camp and village.
 
 ## The two-clip rule: Walk and Attack, one house style
 Every unit gets exactly `Walk` (a seamless 20-frame loop) and `Attack` (one 22-frame attack), plus the `Idle` loop

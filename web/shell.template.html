@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0808">
+<title>$GODOT_PROJECT_NAME</title>
+<!-- The loader (tools/gen_web_shell.py fills the %%...%% data URIs; Godot fills the $GODOT_* placeholders). -->
+<style>
+@font-face { font-family: "BPATitle"; src: url("%%FONT_TITLE%%") format("woff2"); font-display: block; }
+@font-face { font-family: "BPABody"; src: url("%%FONT_BODY%%") format("woff2"); font-display: block; }
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+html, body { width: 100%; height: 100%; }
+body { color: #ede3cc; background: #0a0808; overflow: hidden; touch-action: none; font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0; }
+#status, #status * { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+
+#status { position: fixed; inset: 0; z-index: 2; background: #0a0808; overflow: hidden; visibility: hidden;
+	font-family: "BPABody", monospace; transition: opacity 0.7s ease; }
+#status.done { opacity: 0; pointer-events: none; }
+#art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%;
+	image-rendering: pixelated; image-rendering: crisp-edges; }
+#veil { position: absolute; inset: 0; background:
+	radial-gradient(ellipse at 50% 40%, rgba(10,8,8,0) 35%, rgba(6,4,4,0.55) 75%, rgba(4,3,3,0.92) 100%),
+	linear-gradient(to bottom, rgba(6,5,6,0.35), rgba(6,5,6,0) 30%, rgba(6,5,6,0) 70%, rgba(6,4,4,0.75)); }
+.ember { position: absolute; bottom: -8px; width: 4px; height: 4px; background: #ffb45a; box-shadow: 0 0 6px 1px rgba(255,120,40,0.7);
+	opacity: 0; animation: rise linear infinite; }
+@keyframes rise {
+	0% { transform: translate(0, 0); opacity: 0; }
+	10% { opacity: 1; }
+	70% { opacity: 0.8; background: #e0782a; }
+	100% { transform: translate(var(--dx), -70vh); opacity: 0; background: #8e1f1a; } }
+
+#title { position: absolute; left: 50%; top: 7%; transform: translateX(-50%); width: clamp(260px, 43vw, 549px);
+	image-rendering: pixelated; filter: drop-shadow(0 0 30px rgba(224,120,42,0.3)); }
+#tag { position: absolute; left: 0; right: 0; top: calc(7% + clamp(98px, 16vw, 206px)); text-align: center;
+	font-size: clamp(13px, 1.7vw, 20px); color: #d8c9a6; letter-spacing: 0.08em; text-shadow: 0 2px 0 #070606; }
+
+#loader { position: absolute; left: 50%; bottom: 9%; width: min(560px, 78vw); transform: translateX(-50%); }
+#bar { position: relative; height: 26px; background: #0b0a0b; padding: 4px;
+	clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+	box-shadow: inset 0 0 0 3px #3b3538, inset 0 0 0 5px #070606, inset 0 3px 0 6px #1d1a1d; }
+#bar::before, #bar::after { content: ""; position: absolute; top: 50%; width: 6px; height: 6px; margin-top: -3px;
+	background: #d39a4e; box-shadow: 2px 2px 0 #3f2a14; z-index: 2; }
+#bar::before { left: 9px; } #bar::after { right: 9px; }
+#fill { position: relative; height: 100%; width: 0%; transition: width 0.25s linear;
+	background: repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 10px, rgba(0,0,0,0.12) 10px 12px),
+		linear-gradient(to bottom, #ffd27a 0 3px, #e8a93e 3px 55%, #b06a1e 55% 85%, #6a3d12 85%);
+	box-shadow: 0 0 14px 2px rgba(255,120,40,0.55); }
+#fill::after { content: ""; position: absolute; right: -2px; top: -2px; bottom: -2px; width: 6px; background: #fff0c8;
+	box-shadow: 0 0 12px 4px rgba(255,170,80,0.9); }
+#bar.wait #fill { width: 100% !important; opacity: 0.35; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.7; } }
+#row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; text-shadow: 0 2px 0 #070606; }
+#pct { font-family: "BPATitle", serif; font-size: 30px; color: #f5b852; }
+#what { font-size: 14px; color: #a99f8f; }
+#tip { margin-top: 12px; min-height: 2.6em; text-align: center; font-size: clamp(13px, 1.6vw, 17px); color: #d8c9a6;
+	text-shadow: 0 2px 0 #070606; transition: opacity 0.5s; }
+#tip b { color: #e0782a; font-weight: normal; }
+
+#notice { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 86vw);
+	padding: 22px 24px; background: #141214; color: #ede3cc; text-align: center; line-height: 1.4;
+	box-shadow: inset 0 0 0 3px #8e1f1a, inset 0 0 0 6px #070606, 0 10px 40px rgba(0,0,0,0.8); }
+#notice h2 { font-family: "BPATitle", serif; font-weight: normal; font-size: 34px; margin: 0 0 8px; color: #e0573f; }
+#notice p { margin: 0 0 14px; font-size: 15px; white-space: pre-line; }
+#notice button { font-family: "BPABody", monospace; font-size: 17px; padding: 10px 26px; border: 0; cursor: pointer;
+	color: #1d1006; background: #e8a93e; box-shadow: inset 0 3px 0 #ffd27a, inset 0 -4px 0 #6a3d12, 0 0 0 3px #070606; }
+@media (max-height: 460px) { #title { top: 4%; width: clamp(220px, 34vw, 400px); } #tag { top: calc(4% + clamp(84px, 12.7vw, 150px)); } #loader { bottom: 6%; } #tip { display: none; } }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<noscript>Booster Pack Army needs JavaScript.</noscript>
+<div id="status">
+	<img id="art" src="%%KEY_ART%%" alt="">
+	<div id="veil"></div>
+	<div id="embers"></div>
+	<img id="title" src="%%LOGO%%" alt="Booster Pack Army">
+	<div id="tag">Every pack is an army. Lead it home.</div>
+	<div id="loader">
+		<div id="bar" class="wait"><div id="fill"></div></div>
+		<div id="row"><span id="what">Mustering the army...</span><span id="pct"></span></div>
+		<div id="tip"></div>
+	</div>
+	<div id="notice"><h2>The march has stalled</h2><p id="notice-text"></p><button onclick="location.reload()">Try again</button></div>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const status = document.getElementById('status');
+	const bar = document.getElementById('bar');
+	const fill = document.getElementById('fill');
+	const pct = document.getElementById('pct');
+	const what = document.getElementById('what');
+	const tip = document.getElementById('tip');
+	const loader = document.getElementById('loader');
+	const notice = document.getElementById('notice');
+	status.style.visibility = 'visible';
+
+	// embers drifting up through the art (a dozen divs, CSS only)
+	const em = document.getElementById('embers');
+	for (let i = 0; i < 18; i++) {
+		const e = document.createElement('div');
+		e.className = 'ember';
+		e.style.left = (Math.random() * 100) + '%';
+		e.style.setProperty('--dx', ((Math.random() - 0.3) * 120) + 'px');
+		e.style.animationDuration = (5 + Math.random() * 6) + 's';
+		e.style.animationDelay = (-Math.random() * 10) + 's';
+		if (Math.random() < 0.4) { e.style.width = e.style.height = '2px'; }
+		em.appendChild(e);
+	}
+
+	const TIPS = [
+		'Every booster is an army: <b>keep the cards</b> that fit your line.',
+		'<b>Drag</b> a company onto a plot, or tap it and tap a plot.',
+		'Styles stack: field <b>three of a kind</b> for their bonus.',
+		'The general\'s aura <b>hardens</b> the soldiers near him.',
+		'Cash you don\'t spend earns <b>interest</b> between waves.',
+		'Scouts reveal the enemy\'s formation <b>before</b> the fight.',
+		'Burning cards are Mythic: <b>hold</b> them to reveal.',
+		'A hundred armies of history stand between you and home.',
+	];
+	let ti = Math.floor(Math.random() * TIPS.length);
+	function nextTip() {
+		tip.style.opacity = 0;
+		setTimeout(() => { tip.innerHTML = TIPS[ti++ % TIPS.length]; tip.style.opacity = 1; }, 500);
+	}
+	tip.innerHTML = TIPS[ti++ % TIPS.length];
+	const tipTimer = setInterval(nextTip, 4200);
+
+	let busy = true;
+	function fail(err) {
+		console.error(err);
+		busy = false;
+		clearInterval(tipTimer);
+		loader.style.display = 'none';
+		let msg = 'Something went wrong while loading.';
+		if (err instanceof Error) { msg = err.message; } else if (typeof err === 'string') { msg = err; }
+		document.getElementById('notice-text').textContent = msg + '\nCheck your connection, then try again.';
+		notice.style.display = 'block';
+	}
+	function done() {
+		busy = false;
+		clearInterval(tipTimer);
+		bar.classList.remove('wait');
+		fill.style.width = '100%';
+		pct.textContent = '100%';
+		what.textContent = 'To arms!';
+		// let the game draw its first frames (the same art) under the loader, then fade across
+		let n = 0;
+		const tick = () => { if (++n < 12) { requestAnimationFrame(tick); return; }
+			status.classList.add('done');
+			setTimeout(() => status.remove(), 800); };
+		requestAnimationFrame(tick);
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let reg;
+			try { reg = navigator.serviceWorker.getRegistration(); } catch (err) { reg = Promise.reject(new Error('Service worker registration failed.')); }
+			Promise.race([
+				reg.then((r) => (r != null ? Promise.reject(new Error('Service worker already exists.')) : r)).then(() => engine.installServiceWorker()),
+				new Promise((resolve) => { setTimeout(() => resolve(), 2000); }),
+			]).then(() => { window.location.reload(); }).catch((err) => { console.error('Error while registering service worker:', err); });
+		} else {
+			fail('Your browser is missing features the game needs:\n' + missing.join('\n'));
+		}
+	} else {
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (!busy) { return; }
+				if (current > 0 && total > 0) {
+					bar.classList.remove('wait');
+					const p = Math.min(100, current / total * 100);
+					fill.style.width = p + '%';
+					pct.textContent = Math.floor(p) + '%';
+					what.textContent = p < 99 ? 'Mustering the army... ' + (current / 1048576).toFixed(1) + ' / ' + (total / 1048576).toFixed(1) + ' MB'
+						: 'Raising the banners...';
+				} else {
+					bar.classList.add('wait');
+					pct.textContent = '';
+				}
+			},
+		}).then(done, fail);
+	}
+}());
+</script>
+</body>
+</html>

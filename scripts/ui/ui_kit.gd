@@ -1,21 +1,174 @@
 class_name UIKit
 extends RefCounted
 ## Shared look: theme, textures, labels and buttons sized for touch.
+##
+## Skins by region. A screen region asks for a skin with UIKit.region(root, "plan") (its Theme, for the default look of
+## every Button, PanelContainer and Label under it), which also calls UIKit.use("plan"): the palette below, the 9-slice
+## kit and the body font that UIKit's builders read while the region is built. The skins:
+##   base       the dark war-epic look (Forged Iron): blackened iron, worn bronze, ember gold. Screens given no skin.
+##   plan       War Table: parchment, ink rules, brass corners, wax seals. Planning between waves: placement and the
+##              bench, the shop, the unit inspector, camp overlays, the Town's building and info panels.
+##   battle     Slim Tactical: thin dark glass, cyan lines, an amber call to action, big condensed numbers. The battle
+##              HUD and the Town's HUD bar, so the field stays as visible as possible.
+##   celebrate  Royal Heraldry: gold-leaf cloth banners and headers (pack opening, victory and wave-won banners, era
+##              advances). Banners and headers only: the rest of those screens keeps the skin around them.
+## The kits come from tools/gen_ui_skins.py (assets/gen/ui/<skin>/), drawn on the grid of tools/gen_ui_dark.py
+## (assets/gen/ui/dark/, the base kit), so every slice margin below fits all of them; a skin without a piece falls back
+## to the dark one. The palette is static state: use() sets it and it drops back to base at the next frame, so a
+## builder that runs later (a timer, a refresh) calls use() again; buttons made by UIKit.button() do that for their
+## callback. Text on a scene (over the battlefield or the town, not on a panel) takes base() colours and scene().
+## Fonts: Handjet Bold for titles, headers and numbers everywhere; Pixelify Sans for body text (Tiny5 in the battle HUD).
 
-const INK := Color(0.96, 0.92, 0.84)
-const DIM := Color(0.72, 0.68, 0.62)
-const GOLD := Color(1.0, 0.82, 0.35)
-const RED := Color(0.95, 0.35, 0.3)
-const GREEN := Color(0.5, 0.9, 0.5)
-const BLUE := Color(0.5, 0.75, 1.0)
-const PANEL := Color(0.09, 0.07, 0.1, 0.93)
-const EDGE := Color(0.45, 0.32, 0.22)
+const SKINS := {
+	"base": {"INK": Color(0.93, 0.89, 0.8), "DIM": Color(0.68, 0.63, 0.56), "GOLD": Color(0.96, 0.72, 0.32),
+		"RED": Color(0.92, 0.3, 0.24), "GREEN": Color(0.56, 0.82, 0.46), "BLUE": Color(0.56, 0.74, 0.92),
+		"PANEL": Color(0.055, 0.048, 0.052, 0.95), "EDGE": Color(0.55, 0.4, 0.2), "BONE": Color(0.9, 0.84, 0.7),
+		"EMBER": Color(1.0, 0.55, 0.2), "STEEL": Color(0.24, 0.37, 0.5), "BLOOD": Color(0.56, 0.12, 0.1),
+		"INK_DARK": Color(0.16, 0.09, 0.04), "OUTLINE": Color(0.03, 0.025, 0.025), "SHADOW": Color(0, 0, 0, 0.75),
+		"TSHADOW": Color(0.25, 0.05, 0.02, 0.9), "OUT_K": 5, "OUT_MIN": 3, "DIMMER": Color(0.02, 0.015, 0.015),
+		"BTN": Color(0.93, 0.89, 0.8), "BTN_HOVER": Color(1, 0.9, 0.7), "BTN_DOWN": Color(0.96, 0.72, 0.32),
+		"BTN_OFF": Color(0.42, 0.39, 0.37), "BTN_OUT": 4, "SEAL_TEXT": Color(0.9, 0.84, 0.7), "TILE": false,
+		"kit": "dark", "body": "pixelify-sans-latin-400-normal", "bold": "pixelify-sans-latin-600-normal"},
+	# ink on parchment: no outline or shadow, rust-red ink for headings and values; overlays wash the scene in parchment
+	"plan": {"INK": Color("2a1c10"), "DIM": Color("5a4430"), "GOLD": Color("8a3410"), "RED": Color("9e2a1c"),
+		"GREEN": Color("3d6a24"), "BLUE": Color("27507e"), "PANEL": Color("dcc797"), "EDGE": Color("6a4a1c"),
+		"BONE": Color("f6ead0"), "EMBER": Color("b0641c"), "STEEL": Color("3a5a80"), "BLOOD": Color("7e2418"),
+		"INK_DARK": Color("2a1806"), "OUTLINE": Color("f3e5c2"), "SHADOW": Color(0, 0, 0, 0),
+		"TSHADOW": Color(0, 0, 0, 0), "OUT_K": 99, "OUT_MIN": 0, "DIMMER": Color(0.86, 0.78, 0.6),
+		"BTN": Color("2a1c10"), "BTN_HOVER": Color("8a3410"), "BTN_DOWN": Color("5a2410"), "BTN_OFF": Color("7a6a4e"),
+		"BTN_OUT": 0, "SEAL_TEXT": Color("f6ead0"), "TILE": true,
+		"kit": "plan", "body": "pixelify-sans-latin-400-normal", "bold": "pixelify-sans-latin-600-normal"},
+	# light on dark glass, cyan accents, amber for the call to action
+	"battle": {"INK": Color("eef5fa"), "DIM": Color("a3b4c2"), "GOLD": Color("ffc83d"), "RED": Color("ff5f5f"),
+		"GREEN": Color("5fe08a"), "BLUE": Color("57b0ff"), "PANEL": Color(0.05, 0.07, 0.1, 0.8), "EDGE": Color("3ad1e6"),
+		"BONE": Color("ffffff"), "EMBER": Color("3ad1e6"), "STEEL": Color("2a6fb0"), "BLOOD": Color("c0333a"),
+		"INK_DARK": Color("141006"), "OUTLINE": Color("05080c"), "SHADOW": Color(0, 0, 0, 0.5),
+		"TSHADOW": Color(0, 0, 0, 0.5), "OUT_K": 6, "OUT_MIN": 2, "DIMMER": Color(0.02, 0.03, 0.05),
+		"BTN": Color("eef5fa"), "BTN_HOVER": Color("3ad1e6"), "BTN_DOWN": Color("ffc83d"), "BTN_OFF": Color("5a6672"),
+		"BTN_OUT": 2, "SEAL_TEXT": Color("ffffff"), "TILE": false,
+		"kit": "battle", "body": "tiny5-latin-400-normal", "bold": "tiny5-latin-400-normal"},
+	# gold leaf on crimson and royal-blue cloth (its buttons keep the base look)
+	"celebrate": {"INK": Color("fff8e8"), "DIM": Color("e8d6b4"), "GOLD": Color("ffd23f"), "RED": Color("ff6a5a"),
+		"GREEN": Color("86e07e"), "BLUE": Color("8cbcff"), "PANEL": Color("6a1222"), "EDGE": Color("e8b830"),
+		"BONE": Color("fff2d0"), "EMBER": Color("ffd23f"), "STEEL": Color("2c4ea8"), "BLOOD": Color("8e1426"),
+		"INK_DARK": Color("3a1a04"), "OUTLINE": Color("1a0a10"), "SHADOW": Color(0.1, 0.0, 0.05, 0.8),
+		"TSHADOW": Color(0.35, 0.02, 0.08, 0.95), "OUT_K": 5, "OUT_MIN": 3, "DIMMER": Color(0.05, 0.02, 0.08),
+		"BTN": Color(0.93, 0.89, 0.8), "BTN_HOVER": Color(1, 0.9, 0.7), "BTN_DOWN": Color(0.96, 0.72, 0.32),
+		"BTN_OFF": Color(0.42, 0.39, 0.37), "BTN_OUT": 4, "SEAL_TEXT": Color("fff2d0"), "TILE": false,
+		"kit": "celebrate", "body": "pixelify-sans-latin-400-normal", "bold": "pixelify-sans-latin-600-normal"},
+}
+const TITLE_FONT := "handjet-latin-700-normal"
+const SOOT := Color(0.03, 0.025, 0.025)       # the black of wipes and hard outlines (every skin)
+
+static var skin := "base"
+static var INK: Color = SKINS["base"]["INK"]            # body text
+static var DIM: Color = SKINS["base"]["DIM"]            # secondary text (still 6:1 on the panels)
+static var GOLD: Color = SKINS["base"]["GOLD"]          # headings, values, the primary action
+static var RED: Color = SKINS["base"]["RED"]            # danger, the enemy
+static var GREEN: Color = SKINS["base"]["GREEN"]        # gains
+static var BLUE: Color = SKINS["base"]["BLUE"]          # your side
+static var PANEL: Color = SKINS["base"]["PANEL"]
+static var EDGE: Color = SKINS["base"]["EDGE"]          # the trim
+static var BONE: Color = SKINS["base"]["BONE"]          # text on banners and seals
+static var EMBER: Color = SKINS["base"]["EMBER"]
+static var STEEL: Color = SKINS["base"]["STEEL"]
+static var BLOOD: Color = SKINS["base"]["BLOOD"]
+static var INK_DARK: Color = SKINS["base"]["INK_DARK"]  # text on a gold plate or call to action
+static var OUTLINE: Color = SKINS["base"]["OUTLINE"]    # label outlines
+static var _reset_armed := false
+
+
+## Switch the palette, kit and body font to a skin ("base", "plan", "battle", "celebrate") for what is built next and
+## return the skin that was on. It drops back to base at the next frame.
+static func use(name: String) -> String:
+	var prev := skin
+	if not SKINS.has(name):
+		name = "base"
+	if name != skin:
+		skin = name
+		var P: Dictionary = SKINS[name]
+		INK = P["INK"]
+		DIM = P["DIM"]
+		GOLD = P["GOLD"]
+		RED = P["RED"]
+		GREEN = P["GREEN"]
+		BLUE = P["BLUE"]
+		PANEL = P["PANEL"]
+		EDGE = P["EDGE"]
+		BONE = P["BONE"]
+		EMBER = P["EMBER"]
+		STEEL = P["STEEL"]
+		BLOOD = P["BLOOD"]
+		INK_DARK = P["INK_DARK"]
+		OUTLINE = P["OUTLINE"]
+	if name != "base" and not _reset_armed:
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree:
+			_reset_armed = true
+			tree.process_frame.connect(_reset_skin, CONNECT_ONE_SHOT)
+	return prev
+
+
+static func _reset_skin() -> void:
+	_reset_armed = false
+	use("base")
+
+
+## A value of the current skin (or of `name`): a colour above, or a number such as OUT_K.
+static func pal(key: String, name: String = "") -> Variant:
+	return SKINS[name if name != "" else skin][key]
+
+
+## A base (light) colour, whatever skin is on: for text that sits on a scene rather than on a panel.
+static func base(key: String) -> Color:
+	return SKINS["base"][key]
+
+
+## Make `c` a skin region: use() the skin now, and give `c` the skin's Theme so the default Buttons, panels and labels
+## under it take the skin's look too. Returns `c`.
+static func region(c: Control, name: String) -> Control:
+	use(name)
+	c.theme = theme(name)
+	return c
+
+
+## The current skin's colour as BBCode hex: "[color=#%s]" % UIKit.hex("GOLD").
+static func hex(key: String) -> String:
+	return (SKINS[skin][key] as Color).to_html(false)
+
+
+## A colour for text on the current skin's panels: on parchment (plan) a light colour (a rarity, a stat tint) is inked
+## down until it reads (about 9:1); elsewhere it is returned as it is.
+static func ink(c: Color) -> Color:
+	if skin != "plan":
+		return c
+	var l := c.get_luminance()
+	if l <= 0.16:
+		return c
+	return Color(c.darkened(clampf(1.0 - 0.16 / l, 0.0, 0.85)), c.a)
+
+
+## A colour for text over a scene (the battlefield, the town): a dark ink colour is lifted until it reads on dark art.
+static func lit(c: Color) -> Color:
+	var l := c.get_luminance()
+	if l >= 0.5:
+		return c
+	return Color(c.lightened(clampf((0.5 - l) / maxf(0.01, 1.0 - l), 0.0, 0.85)), c.a)
+
+
+## A label that sits on a scene, not a panel: light text with the base dark outline and shadow (any skin).
+static func scene(l: Label) -> Label:
+	l.add_theme_color_override("font_outline_color", SOOT)
+	var size := l.get_theme_font_size("font_size")
+	l.add_theme_constant_override("outline_size", maxi(3, size / 5))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+	return l
 ## Banner colours a player can give an army (index stored on the army; -1 = faction colour).
 const BANNERS := [Color(0.85, 0.2, 0.2), Color(0.95, 0.6, 0.15), Color(0.95, 0.85, 0.3), Color(0.35, 0.75, 0.35),
 	Color(0.25, 0.6, 0.9), Color(0.55, 0.35, 0.85), Color(0.9, 0.9, 0.9), Color(0.15, 0.15, 0.2)]
 
 static var _tex_cache := {}
-static var _theme: Theme
+static var _themes := {}
 static var _light: Texture2D
 static var _holo: Shader
 
@@ -26,27 +179,8 @@ static func tex(path: String) -> Texture2D:
 	return _tex_cache[path]
 
 
-static func unit_tex(tid: String) -> Texture2D:
-	return tex("res://assets/gen/units/%s.png" % tid)
-
-
-static func unit_frame(tid: String, frame: int, size: int) -> AtlasTexture:
-	var a := AtlasTexture.new()
-	a.atlas = unit_tex(tid)
-	a.region = Rect2(frame * size, 0, size, size)
-	return a
-
-
 static func icon(name: String) -> Texture2D:
 	return tex("res://assets/gen/icons/%s.png" % name)
-
-
-static func gem(rarity: String) -> Texture2D:
-	return tex("res://assets/gen/cards/gem_%s.png" % rarity)
-
-
-static func portrait(tid: String) -> Texture2D:
-	return tex("res://assets/gen/portraits/%s.png" % tid)
 
 
 ## A texture with its generated normal map, so 2D lights wrap around it (falls back to flat).
@@ -65,29 +199,6 @@ static func lit_tex(path: String) -> Texture2D:
 		out = ct
 	_tex_cache[key] = out
 	return out
-
-
-static func army_color(army: Dictionary) -> Color:
-	var b := int(army.get("banner", -1))
-	if b >= 0 and b < BANNERS.size():
-		return BANNERS[b]
-	return (Engine.get_main_loop() as SceneTree).root.get_node("Data").faction_color(army.get("faction", "marsh"))
-
-
-## Saves what's on screen as a PNG: a download in the browser, a file in user:// elsewhere. Returns where it went.
-static func share_screenshot(vp: Viewport, name: String) -> String:
-	var img := vp.get_texture().get_image()
-	var buf := img.save_png_to_buffer()
-	var file := "%s_%d.png" % [name, int(Time.get_unix_time_from_system())]
-	if OS.has_feature("web"):
-		JavaScriptBridge.download_buffer(buf, file, "image/png")
-		return file
-	var path := "user://" + file
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f:
-		f.store_buffer(buf)
-		f.close()
-	return ProjectSettings.globalize_path(path)
 
 
 static func version() -> String:
@@ -191,21 +302,22 @@ static func box(bg: Color, edge: Color, width: int = 2, radius: int = 4, pad: in
 # ------------------------------------------------------------------ pixel UI kit (art from tools/gen_ui_art.py)
 ## Pixel grid scale of the generated UI art: every slice margin below is in art pixels times this.
 const UI_PX := 3.0
-const INK_DARK := Color(0.16, 0.09, 0.04)
 static var _fonts := {}
 
 
-## The game's fonts: "body" (Pixelify Sans), "bold" (Pixelify Sans SemiBold) and "title" (Jersey 10, a tall display face).
-static func font(kind: String = "body") -> Font:
-	if _fonts.has(kind):
-		return _fonts[kind]
-	var path: String = {"body": "res://assets/fonts/pixelify-sans-latin-400-normal.woff2",
-		"bold": "res://assets/fonts/pixelify-sans-latin-600-normal.woff2",
-		"title": "res://assets/fonts/jersey-10-latin-400-normal.woff2"}[kind]
-	var f: FontFile = load(path)
+## The game's fonts: "title" and "num" (Handjet Bold: titles, headers and numbers, every skin), "body" and "bold"
+## (Pixelify Sans and its SemiBold; Tiny5 in the battle skin). `for_skin` picks a skin's body face (default: the current).
+static func font(kind: String = "body", for_skin: String = "") -> Font:
+	var face: String = TITLE_FONT if kind == "title" or kind == "num" else str(SKINS[for_skin if for_skin != "" else skin][kind])
+	if _fonts.has(face):
+		return _fonts[face]
+	var f: FontFile = load("res://assets/fonts/%s.woff2" % face)
 	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 	f.hinting = TextServer.HINTING_NONE
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	# no ligatures: the pixel faces' "fi"/"fl" glyphs read as other letters at small sizes
+	var ts := TextServerManager.get_primary_interface()
+	f.opentype_feature_overrides = {ts.name_to_tag("liga"): 0, ts.name_to_tag("clig"): 0}
 	var fb: Array[Font] = []
 	if ResourceLoader.exists("res://assets/fonts/pixelify-sans-latin-ext-400-normal.woff2"):
 		fb.append(load("res://assets/fonts/pixelify-sans-latin-ext-400-normal.woff2"))
@@ -214,14 +326,14 @@ static func font(kind: String = "body") -> Font:
 	if _fonts["_engine"]:
 		fb.append(_fonts["_engine"])
 	f.fallbacks = fb
-	_fonts[kind] = f
+	_fonts[face] = f
 	return f
 
 
 ## A 9-slice StyleBox from a generated UI image. `m` = slice margin in art pixels; pad = content margins (l, t, r, b) in screen px.
 static func sbt(name: String, m: float, pad := Vector4(12, 8, 12, 8), tint := Color.WHITE) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
-	s.texture = tex("res://assets/gen/ui/%s.png" % name)
+	s.texture = tex(ui_path(name))
 	s.texture_margin_left = m * UI_PX
 	s.texture_margin_top = m * UI_PX
 	s.texture_margin_right = m * UI_PX
@@ -231,10 +343,35 @@ static func sbt(name: String, m: float, pad := Vector4(12, 8, 12, 8), tint := Co
 	s.content_margin_right = pad.z
 	s.content_margin_bottom = pad.w
 	s.modulate_color = tint
+	if SKINS[skin]["TILE"]:
+		# parchment grain tiles instead of stretching (a stretched mottle smears)
+		s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
 	return s
 
 
+static var _kit_has := {}
+
+
+## The image for a UI piece in the current skin's kit, else the dark (base) kit's, else the older kit's.
+static func ui_path(name: String) -> String:
+	var key: String = str(SKINS[skin]["kit"]) + "/" + name
+	if not _kit_has.has(key):
+		var p := "res://assets/gen/ui/%s.png" % key
+		if not ResourceLoader.exists(p):
+			p = "res://assets/gen/ui/dark/%s.png" % name
+		_kit_has[key] = p
+	return _kit_has[key]
+
+
 static func _btn_boxes(kind: String) -> Dictionary:
+	if kind == "cta" or kind == "seal":
+		var base := "plate_cta" if kind == "cta" else "seal"
+		var m := 6.0 if kind == "cta" else 4.0
+		var cp := Vector4(22, 16, 22, 18) if kind == "cta" else Vector4(16, 9, 16, 11)
+		var cpp := Vector4(22, 20, 22, 14) if kind == "cta" else Vector4(16, 11, 16, 9)
+		return {"normal": sbt(base, m, cp), "hover": sbt(base + "_hover", m, cp), "pressed": sbt(base + "_pressed", m, cpp),
+			"disabled": sbt("btn_disabled", 4, Vector4(14, 8, 14, 13)), "hover_pressed": sbt(base + "_pressed", m, cpp)}
 	var k := "" if kind == "normal" else kind + "_"
 	var nrm := "normal" if kind == "normal" else kind
 	var hov := "hover" if kind == "normal" else kind + "_hover"
@@ -245,8 +382,19 @@ static func _btn_boxes(kind: String) -> Dictionary:
 		"hover_pressed": sbt("btn_%spressed" % k, 4, ppad)}
 
 
-## Restyle a button: "primary" (gold, the main action), "danger" (red), "good" (green), "tab"/"tab_on", "flat" or "normal".
+## Restyle a button: "primary" (ember gold, the main action), "cta" (the big forged plate: START WAVE, Play), "seal" (wax
+## red, weighty confirmations), "danger" (blood), "good" (green), "tab"/"tab_on", "std"/"std_on" (war standards), "flat"
+## or "normal". Primary and cta buttons glow with a slow pulse and land with a heavier sound.
 static func style(b: Button, kind: String) -> Button:
+	if kind == "std" or kind == "std_on":
+		var son := kind == "std_on"
+		var sb := sbt("std_on" if son else "std_off", 3, Vector4(10, 8, 10, 12))
+		sb.texture_margin_bottom = 5 * UI_PX
+		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			b.add_theme_stylebox_override(st, sb if (son or st == "normal" or st == "disabled") else sbt("std_on", 3, Vector4(10, 8, 10, 12)))
+		b.add_theme_color_override("font_color", BONE if son else DIM)
+		b.add_theme_color_override("font_hover_color", GOLD)
+		return b
 	if kind == "tab" or kind == "tab_on":
 		var on := kind == "tab_on"
 		var bx := sbt("tab_on" if on else "tab_off", 3, Vector4(10, 6, 10, 6))
@@ -263,11 +411,47 @@ static func style(b: Button, kind: String) -> Button:
 	var boxes := _btn_boxes(kind)
 	for st in boxes:
 		b.add_theme_stylebox_override(st, boxes[st])
-	if kind == "primary":
+	if skin != "base":
+		_btn_colors(b)
+	if kind == "primary" or kind == "cta":
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(c, INK_DARK)
 		b.add_theme_constant_override("outline_size", 0)
+		if kind == "cta":
+			b.add_theme_font_override("font", font("title"))
+		pulse(b)
+		if not b.has_meta("thump"):
+			b.set_meta("thump", true)
+			b.pressed.connect(func(): sfx("stamp", -10.0))
+	elif kind == "seal":
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(c, pal("SEAL_TEXT"))
+		# a wax seal is dark in every skin: its text keeps a dark outline
+		b.add_theme_color_override("font_outline_color", SOOT if skin != "battle" else OUTLINE)
+		b.add_theme_constant_override("outline_size", 4 if skin == "plan" else int(pal("BTN_OUT")))
 	return b
+
+
+## The current skin's text colours on a button (its kit's plain button), so it reads whatever theme is above it.
+static func _btn_colors(b: Button) -> void:
+	b.add_theme_color_override("font_color", pal("BTN"))
+	b.add_theme_color_override("font_focus_color", pal("BTN"))
+	b.add_theme_color_override("font_hover_color", pal("BTN_HOVER"))
+	b.add_theme_color_override("font_pressed_color", pal("BTN_DOWN"))
+	b.add_theme_color_override("font_hover_pressed_color", pal("BTN_DOWN"))
+	b.add_theme_color_override("font_disabled_color", pal("BTN_OFF"))
+	b.add_theme_color_override("font_outline_color", OUTLINE)
+	b.add_theme_constant_override("outline_size", int(pal("BTN_OUT")))
+
+
+## A slow glow on a primary action (cheap: one looping tween on the button's own modulate, gone with the button).
+static func pulse(c: CanvasItem, amount := 0.14, period := 1.8) -> void:
+	if c.has_meta("pulse"):
+		return
+	c.set_meta("pulse", true)
+	var tw := c.create_tween().set_loops()
+	tw.tween_property(c, "self_modulate", Color(1.0 + amount, 1.0 + amount * 0.7, 1.0 + amount * 0.3), period * 0.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(c, "self_modulate", Color.WHITE, period * 0.5).set_trans(Tween.TRANS_SINE)
 
 
 ## A small HUD pill: optional icon plus text.
@@ -314,8 +498,7 @@ static func heading(text: String, size: int = 26, color: Color = GOLD, rule: boo
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := label(text, int(size * 1.3), color)
-	l.add_theme_font_override("font", font("title"))
+	var l := title_label(text, int(size * 1.3), color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(l)
 	if rule:
@@ -346,10 +529,22 @@ static func ribbon(text: String, size: int = 28) -> PanelContainer:
 	sb.texture_margin_bottom = 5 * UI_PX
 	p.add_theme_stylebox_override("panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := label(text, int(size * 1.3), Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
-	l.add_theme_font_override("font", font("title"))
+	var l := title_label(text, int(size * 1.3), BONE, HORIZONTAL_ALIGNMENT_CENTER)
+	if skin == "plan":
+		# bone on wax: a dark outline, as on the seals
+		l.add_theme_color_override("font_outline_color", Color(0.16, 0.05, 0.03))
+		l.add_theme_constant_override("outline_size", maxi(3, size / 8))
 	p.add_child(l)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return p
+
+
+## A celebration header in gold-leaf cloth (the celebrate skin), whatever skin is on: a crimson ribbon, or with
+## `royal` the royal-blue banner. Use it for banners and headers only.
+static func cloth(text: String, size: int = 28, royal := false) -> PanelContainer:
+	var prev := use("celebrate")
+	var p := banner(text, size) if royal else ribbon(text, size)
+	use(prev)
 	return p
 
 
@@ -376,16 +571,29 @@ static func framed(kind: String = "main", pad: float = 16.0) -> PanelContainer:
 	return p
 
 
-static func theme() -> Theme:
-	if _theme:
-		return _theme
+## A skin's Theme (default: base, the one install() puts on the whole game); cached per skin.
+static func theme(name: String = "base") -> Theme:
+	if _themes.has(name):
+		return _themes[name]
+	var prev := use(name)
+	var t := _build_theme()
+	use(prev)
+	_themes[name] = t
+	return t
+
+
+static func _build_theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = font("body")
 	t.default_font_size = 20
 	t.set_color("font_color", "Label", INK)
-	t.set_color("font_shadow_color", "Label", Color(0.03, 0.02, 0.05, 0.85))
+	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.85) if skin == "base" else pal("SHADOW"))
 	t.set_constant("shadow_offset_x", "Label", 2)
 	t.set_constant("shadow_offset_y", "Label", 2)
+	for rt in ["RichTextLabel"]:
+		t.set_color("default_color", rt, INK)
+		t.set_font("normal_font", rt, font("body"))
+		t.set_font("bold_font", rt, font("bold"))
 	t.set_stylebox("panel", "PanelContainer", sbt("panel_main", 5, Vector4(16, 16, 16, 16)))
 	t.set_stylebox("panel", "Panel", sbt("panel_main", 5, Vector4(16, 16, 16, 16)))
 	var bx := _btn_boxes("normal")
@@ -393,13 +601,17 @@ static func theme() -> Theme:
 		t.set_stylebox(st, "Button", bx[st])
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	t.set_font("font", "Button", font("bold"))
-	t.set_color("font_color", "Button", INK)
-	t.set_color("font_hover_color", "Button", Color(1, 0.96, 0.82))
-	t.set_color("font_pressed_color", "Button", GOLD)
-	t.set_color("font_hover_pressed_color", "Button", GOLD)
-	t.set_color("font_disabled_color", "Button", Color(0.48, 0.45, 0.52))
-	t.set_color("font_outline_color", "Button", Color(0.05, 0.03, 0.08))
-	t.set_constant("outline_size", "Button", 4)
+	t.set_color("font_color", "Button", pal("BTN"))
+	t.set_color("font_hover_color", "Button", pal("BTN_HOVER"))
+	t.set_color("font_pressed_color", "Button", pal("BTN_DOWN"))
+	t.set_color("font_hover_pressed_color", "Button", pal("BTN_DOWN"))
+	t.set_color("font_disabled_color", "Button", pal("BTN_OFF"))
+	t.set_color("font_outline_color", "Button", OUTLINE)
+	t.set_constant("outline_size", "Button", int(pal("BTN_OUT")))
+	t.set_color("font_color", "OptionButton", pal("BTN"))
+	t.set_color("font_color", "CheckBox", INK)
+	t.set_color("font_color", "CheckButton", INK)
+	t.set_color("font_color", "LineEdit", INK)
 	var ob := _btn_boxes("normal")
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		t.set_stylebox(st, "OptionButton", ob[st])
@@ -421,7 +633,7 @@ static func theme() -> Theme:
 		t.set_stylebox("grabber", sbn, sbt("grab_normal", 2, Vector4(6, 8, 6, 8)))
 		t.set_stylebox("grabber_highlight", sbn, sbt("grab_hover", 2, Vector4(6, 8, 6, 8)))
 		t.set_stylebox("grabber_pressed", sbn, sbt("grab_hover", 2, Vector4(6, 8, 6, 8)))
-	t.set_stylebox("panel", "TooltipPanel", sbt("panel_dark", 5, Vector4(10, 8, 10, 8)))
+	t.set_stylebox("panel", "TooltipPanel", sbt("panel_main", 5, Vector4(12, 10, 12, 10)))
 	t.set_color("font_color", "TooltipLabel", INK)
 	t.set_font_size("font_size", "TooltipLabel", 16)
 	for le in ["LineEdit", "TextEdit"]:
@@ -430,7 +642,6 @@ static func theme() -> Theme:
 	t.set_stylebox("slider", "HSlider", sbt("bar_bg", 2, Vector4(0, 4, 0, 4)))
 	t.set_stylebox("grabber_area", "HSlider", sbt("bar_gold", 1, Vector4(0, 4, 0, 4)))
 	t.set_stylebox("grabber_area_highlight", "HSlider", sbt("bar_gold", 1, Vector4(0, 4, 0, 4)))
-	_theme = t
 	return t
 
 
@@ -452,23 +663,38 @@ static func label(text: String, size: int = 20, color: Color = INK, align := HOR
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))
-	l.add_theme_constant_override("outline_size", maxi(3, size / 5))
+	l.add_theme_color_override("font_outline_color", OUTLINE)
+	l.add_theme_constant_override("outline_size", maxi(int(pal("OUT_MIN")), size / int(pal("OUT_K"))))
 	var so := maxi(1, size / 11)
 	l.add_theme_constant_override("shadow_offset_x", so)
 	l.add_theme_constant_override("shadow_offset_y", so)
-	l.add_theme_color_override("font_shadow_color", Color(0.03, 0.02, 0.05, 0.7))
+	l.add_theme_color_override("font_shadow_color", pal("SHADOW"))
+	if skin != "base":
+		l.add_theme_font_override("font", font("body"))
 	l.horizontal_alignment = align
 	return l
 
 
+## A button sized for touch. Built while a skin is on, it takes that skin's plain look, and its callback runs with that
+## skin on (so whatever it rebuilds matches the region it sits in).
 static func button(text: String, cb: Callable, size: int = 22, min_size := Vector2(0, 60)) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
 	b.custom_minimum_size = min_size
 	b.pressed.connect(func(): sfx("click", -8.0))
-	b.pressed.connect(cb)
+	var sk := skin
+	if sk != "base":
+		var boxes := _btn_boxes("normal")
+		for st in boxes:
+			b.add_theme_stylebox_override(st, boxes[st])
+		b.add_theme_font_override("font", font("bold"))
+		_btn_colors(b)
+		b.pressed.connect(func():
+			use(sk)
+			cb.call())
+	else:
+		b.pressed.connect(cb)
 	return b
 
 
@@ -481,19 +707,6 @@ static func tex_rect(t: Texture2D, scale: float) -> TextureRect:
 	r.size = r.custom_minimum_size
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
-
-
-static func icon_text(icon_name: String, text: String, size: int = 18, color: Color = INK) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 4)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := tex_rect(icon(icon_name), size / 12.0 * 1.5)
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(ic)
-	var l := label(text, size, color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(l)
-	return h
 
 
 ## A full-screen menu backdrop: a dark tiled pattern with a soft light in the middle. Ignores input.
@@ -514,16 +727,21 @@ static func backdrop() -> Control:
 	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	glow.stretch_mode = TextureRect.STRETCH_SCALE
 	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	glow.modulate = Color(0.55, 0.42, 0.75, 0.22)
+	glow.modulate = Color(0.9, 0.38, 0.12, 0.16)
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow.anchor_top = 0.35
 	c.add_child(glow)
+	atmosphere(c)
 	return c
 
 
-## Full-screen dark backdrop that eats input underneath an overlay.
+## Full-screen backdrop that eats input underneath an overlay: dark, or (planning) a parchment wash, so the ink on an
+## overlay never sits straight on dark art.
 static func dimmer(alpha: float = 0.72) -> ColorRect:
 	var c := ColorRect.new()
-	c.color = Color(0.03, 0.02, 0.06, alpha)
+	var dc: Color = pal("DIMMER")
+	dc.a = alpha * (0.82 if skin == "plan" else 1.0)
+	c.color = dc
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	return c
@@ -533,3 +751,202 @@ static func clear(node: Node) -> void:
 	for c in node.get_children():
 		node.remove_child(c)
 		c.queue_free()
+
+
+# ------------------------------------------------------------------ the war-epic look: titles, banners, embers, smoke
+## A title in the display face, carved: a heavy soot outline and a deep drop shadow so it reads over anything.
+static func title_label(text: String, size: int = 32, color: Color = GOLD, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := label(text, size, color, align)
+	l.add_theme_font_override("font", font("title"))
+	l.add_theme_constant_override("outline_size", 0 if skin == "plan" else maxi(int(pal("OUT_MIN")) + 1, size / 6))
+	var so := maxi(2, size / 12)
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", so)
+	l.add_theme_color_override("font_shadow_color", pal("TSHADOW"))
+	return l
+
+
+## A hanging black war banner with a bronze hem and the text in bone (for screen titles).
+static func banner(text: String, size: int = 28) -> PanelContainer:
+	var p := ribbon(text, size)
+	var sb: StyleBoxTexture = p.get_theme_stylebox("panel").duplicate()
+	sb.texture = tex(ui_path("banner"))
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+
+## Smoky film over a menu: the vignette, a slow drift of smoke, rising embers and grain. All cheap CPU particles and
+## TextureRects; `low` (or Low effects) keeps only the vignette.
+static func atmosphere(parent: Control, embers_n: int = 26, low := false) -> Control:
+	var c := Control.new()
+	c.name = "Atmosphere"
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(c)
+	low = low or not lights_on()
+	if not low:
+		smoke(c, 5)
+		embers(c, embers_n)
+		var gr := TextureRect.new()
+		gr.texture = tex(ui_path("grain"))
+		gr.stretch_mode = TextureRect.STRETCH_TILE
+		gr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		gr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		gr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		gr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(gr)
+	c.add_child(vignette())
+	return c
+
+
+static func vignette(alpha := 1.0) -> TextureRect:
+	var v := TextureRect.new()
+	v.texture = tex(ui_path("vignette"))
+	v.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	v.stretch_mode = TextureRect.STRETCH_SCALE
+	v.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.modulate.a = alpha
+	return v
+
+
+## Embers rising from the bottom of `parent` (or from a band `rect` in its coordinates): CPU particles, a few dozen.
+static func embers(parent: Control, amount: int = 24, rect := Rect2()) -> CPUParticles2D:
+	var e := CPUParticles2D.new()
+	e.name = "Embers"
+	e.amount = amount
+	e.lifetime = 5.0
+	e.preprocess = 5.0
+	e.texture = tex(ui_path("ember"))
+	e.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	e.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	e.direction = Vector2(0.15, -1)
+	e.spread = 18.0
+	e.gravity = Vector2(6, -6)
+	e.initial_velocity_min = 18.0
+	e.initial_velocity_max = 46.0
+	e.angular_velocity_min = -90.0
+	e.angular_velocity_max = 90.0
+	e.scale_amount_min = 0.6
+	e.scale_amount_max = 1.5
+	var g := Gradient.new()
+	if skin == "celebrate":
+		# gold-leaf sparkle instead of embers
+		g.set_color(0, Color(1, 0.95, 0.6, 0.0))
+		g.add_point(0.12, Color(1, 0.95, 0.6, 1.0))
+		g.add_point(0.7, Color(1, 0.8, 0.25, 0.7))
+		g.set_color(g.get_point_count() - 1, Color(1, 0.8, 0.25, 0.0))
+	else:
+		g.set_color(0, Color(1, 0.75, 0.4, 0.0))
+		g.add_point(0.12, Color(1, 0.7, 0.35, 1.0))
+		g.add_point(0.7, Color(1, 0.4, 0.15, 0.7))
+		g.set_color(g.get_point_count() - 1, Color(0.6, 0.15, 0.05, 0.0))
+	e.color_ramp = g
+	parent.add_child(e)
+	var place := func():
+		var r: Rect2 = rect if rect.size != Vector2.ZERO else Rect2(Vector2(0, parent.size.y * 0.75), Vector2(parent.size.x, parent.size.y * 0.3))
+		e.position = r.get_center()
+		e.emission_rect_extents = r.size / 2.0
+	place.call()
+	parent.resized.connect(place)
+	return e
+
+
+## A few big pixel smoke wisps drifting slowly sideways across `parent` (tweened TextureRects, looping).
+static func smoke(parent: Control, n: int = 4, tint := Color(0.55, 0.5, 0.48, 0.32)) -> void:
+	for i in n:
+		var s := TextureRect.new()
+		s.texture = tex(ui_path("smoke"))
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		s.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		s.stretch_mode = TextureRect.STRETCH_SCALE
+		var k := 3.0 + (i % 3) * 1.5
+		s.size = Vector2(72, 72) * k
+		s.modulate = tint
+		parent.add_child(s)
+		var y0 := 0.15 + 0.7 * fmod(i * 0.37, 1.0)
+		var dur := 38.0 + i * 9.0
+		var run := func(first: bool):
+			var w := parent.size.x if parent.size.x > 0 else 1280.0
+			var h := parent.size.y if parent.size.y > 0 else 720.0
+			var x0 := (-s.size.x + fmod(i * 0.41, 1.0) * (w + s.size.x)) if first else -s.size.x
+			s.position = Vector2(x0, h * y0 - s.size.y / 2.0)
+			var tw := s.create_tween()
+			tw.tween_property(s, "position:x", w + 10.0, dur * (w + 10.0 - x0) / (w + s.size.x))
+			return tw
+		var loop: Callable
+		loop = func(first: bool):
+			var tw: Tween = run.call(first)
+			tw.finished.connect(func(): loop.call(false))
+		loop.call(true)
+
+
+## A banner or title slams in: from big and transparent to its place, with a thump (and a little dust of embers).
+static func slam_in(c: Control, delay := 0.0, sound := "stamp") -> void:
+	c.pivot_offset = c.size / 2.0
+	c.scale = Vector2(1.6, 1.6)
+	c.modulate.a = 0.0
+	var tw := c.create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func(): c.pivot_offset = c.size / 2.0)
+	tw.tween_property(c, "scale", Vector2(0.96, 0.96), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(c, "modulate:a", 1.0, 0.12)
+	tw.tween_callback(func():
+		if sound != "":
+			sfx(sound, -6.0)
+		buzz(30))
+	tw.tween_property(c, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## An ink-burn wipe: the screen goes to soot from the edges in, `mid` runs while it is black, then it burns away.
+static func ink_burn(tree: SceneTree, mid: Callable, dur := 0.5) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	tree.root.add_child(layer)
+	var r := ColorRect.new()
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_STOP
+	r.color = SOOT
+	var m := ShaderMaterial.new()
+	m.shader = tex_shader("res://shaders/ink_burn.gdshader")
+	m.set_shader_parameter("t", 0.0)
+	r.material = m
+	layer.add_child(r)
+	var tw := layer.create_tween()
+	tw.tween_method(func(v: float): m.set_shader_parameter("t", v), 0.0, 1.0, dur * 0.5)
+	tw.tween_callback(mid)
+	tw.tween_method(func(v: float): m.set_shader_parameter("t", v), 1.0, 0.0, dur * 0.6)
+	tw.tween_callback(layer.queue_free)
+
+
+## The key art (tools/gen_key_art.py: the army on the ridge at night) filling `parent` like CSS cover, pixel-crisp,
+## with the atmosphere on top. The web loader shows the same picture, so the hand-off from it doesn't flash.
+static func key_art_backdrop(parent: Node, dim := 0.0) -> Control:
+	var c := Control.new()
+	c.name = "KeyArt"
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(c)
+	var bg := ColorRect.new()
+	bg.color = Color(0.04, 0.03, 0.03)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(bg)
+	var art := TextureRect.new()
+	art.texture = tex("res://assets/gen/ui/key_art.png")
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(art)
+	if dim > 0.0:
+		var d := ColorRect.new()
+		d.color = Color(0.03, 0.02, 0.02, dim)
+		d.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(d)
+	atmosphere(c, 20)
+	return c

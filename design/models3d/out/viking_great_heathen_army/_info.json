@@ -1,0 +1,56 @@
+{
+ "id": "viking_great_heathen_army",
+ "name": "Viking Great Heathen Army",
+ "level": 34,
+ "age": 3,
+ "units": [
+  {
+   "id": "viking_brawlers",
+   "name": "Viking Brawlers",
+   "tris": 1880,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "norse_axemen",
+   "name": "Norse Axemen",
+   "tris": 1730,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "viking_skirmishers",
+   "name": "Viking Skirmishers",
+   "tris": 1472,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "viking_war_drummers",
+   "name": "Viking War Drummers",
+   "tris": 1888,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "shield_warriors",
+   "name": "Shield Warriors",
+   "tris": 2338,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "shieldmaiden",
+   "name": "Shieldmaiden",
+   "tris": 1922,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "id": "oda_clan",
+ "name": "Oda Clan",
+ "level": 53,
+ "age": 5,
+ "units": [
+  {
+   "id": "oda_brawlers",
+   "name": "Oda Brawlers",
+   "tris": 1540,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "oda_spearmen",
+   "name": "Oda Spearmen",
+   "tris": 2218,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "matchlock_ashigaru",
+   "name": "Matchlock Ashigaru",
+   "tris": 2450,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "oda_war_drummers",
+   "name": "Oda War Drummers",
+   "tris": 1644,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "samurai",
+   "name": "Samurai",
+   "tris": 2404,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "levy_archer",
+   "name": "Levy Archer",
+   "tris": 1552,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

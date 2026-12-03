@@ -1,0 +1,64 @@
+{
+ "id": "mongol_empire",
+ "name": "Mongol Empire",
+ "level": 44,
+ "age": 4,
+ "units": [
+  {
+   "id": "mongol_brawlers",
+   "name": "Mongol Brawlers",
+   "tris": 1756,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "mongol_spearmen",
+   "name": "Mongol Spearmen",
+   "tris": 2126,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "horse_archers",
+   "name": "Horse Archers",
+   "tris": 2696,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Ranged cavalry"
+  },
+  {
+   "id": "mongol_war_drummers",
+   "name": "Mongol War Drummers",
+   "tris": 1640,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "kheshig",
+   "name": "Kheshig",
+   "tris": 3278,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "mongol_scout",
+   "name": "Mongol Scout",
+   "tris": 2288,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Scout cavalry"
+  },
+  {
+   "id": "genghis_khan",
+   "name": "Genghis Khan",
+   "tris": 4202,
+   "type": "cavalry",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

@@ -1672,7 +1672,7 @@ def g_fringe(k, J, u):
 #   boss_banner2        second cloth colour (stripes, twin banner, pennant band)
 #   boss_banner_style   swallow | square | pennant | twin | streamer | standard
 #   boss_banner_offset  (x, y, z) shift of the banner pole
-#   boss_emblem         diamond | disc | sun | cross | chevron | bars | crescent | star | lambda | None
+#   boss_emblem         diamond | disc | sun | cross | balkenkreuz | chevron | bars | crescent | star | lambda | None
 #   boss_emblem_color   emblem colour (default boss_trim)
 # --------------------------------------------------------------------------
 BOSS_RINGS = ("spiked", "studded", "double", "flames", "runes", "dais")
@@ -1762,6 +1762,11 @@ def banner_emblem(k, c, s, style, col, bone, both=True):
         elif style == "cross":
             k.box(f, (0.12 * s, 0.006, 0.03 * s), col, bone)
             k.box(f, (0.03 * s, 0.006, 0.14 * s), col, bone)
+        elif style == "balkenkreuz":  # the national cross: straight equal arms in col, edged in white
+            for L, w, c2, lift in ((0.17, 0.06, "white", 0.0), (0.15, 0.032, col, 0.0025)):
+                g = f + Y * sy * lift
+                k.box(g, (L * s, 0.006, w * s), c2, bone)
+                k.box(g, (w * s, 0.006, L * s), c2, bone)
         elif style == "chevron":
             for sx in (-1, 1):
                 k.box(f + X * sx * 0.032 * s, (0.09 * s, 0.006, 0.025 * s), col, bone, rot=(0, sx * 35, 0))

@@ -1,0 +1,56 @@
+{
+ "id": "western_front_trenches",
+ "name": "Western Front Trenches",
+ "level": 69,
+ "age": 7,
+ "units": [
+  {
+   "id": "trench_infantry",
+   "name": "Trench Infantry",
+   "tris": 1860,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "bayonet_assault_troops",
+   "name": "Bayonet Assault Troops",
+   "tris": 1668,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "machine_gun_teams",
+   "name": "Machine-Gun Teams",
+   "tris": 3020,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "field_medics",
+   "name": "Field Medics",
+   "tris": 1648,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "mortar_crew",
+   "name": "Mortar Crew",
+   "tris": 1546,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "trench_runner",
+   "name": "Trench Runner",
+   "tris": 1444,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  }
+ ]
+}

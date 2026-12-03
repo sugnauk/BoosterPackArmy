@@ -5,7 +5,7 @@ extends Camera3D
 ## dist pulls back. Shake jitters the lens offsets. Helpers project sim points to the screen and screen points to the
 ## ground, and fit a sim-space rectangle into a screen rectangle (the free area between the planning drawers).
 
-const U := 16.0
+const U := WorldScale.U  # sim px per world unit (one source: WorldScale)
 var target := Vector3.ZERO
 var yaw := 0.0
 var pitch := deg_to_rad(52.0)
@@ -13,6 +13,12 @@ var dist := 30.0
 var yaw_limit := deg_to_rad(28.0)
 var shake := 0.0
 var view_scale := Vector2.ONE  # UI (logical) pixels per rendered pixel: the 3D renders into a smaller viewport
+var view_offset := Vector2.ZERO  # where the rendered image's corner sits on screen (UI px): the pixel look's crop and snap
+# the pixel look's snap: the camera moves in whole world pixels (so the pixels stay put on the world instead of
+# crawling over it) and the image (snap_rect) slides by the remainder, so the view still glides smoothly
+var snap_h := 0.0  # the rendered image's height in world pixels (0 = no snapping)
+var base_offset := Vector2.ZERO
+var snap_rect: Control
 var _rng := RandomNumberGenerator.new()
 
 
@@ -32,6 +38,19 @@ func apply() -> void:
 	else:
 		h_offset = 0.0
 		v_offset = 0.0
+	view_offset = base_offset
+	if snap_h > 0.0:
+		# world units per world pixel at the target's distance; snap the eye along the screen's right and up axes
+		var k := 2.0 * dist * tan(deg_to_rad(fov) * 0.5) / snap_h
+		var rx := transform.origin.dot(b.x) / k
+		var ry := transform.origin.dot(b.y) / k
+		var fx := rx - roundf(rx)
+		var fy := ry - roundf(ry)
+		transform.origin -= b.x * (fx * k) + b.y * (fy * k)
+		# the snapped eye shifted the image by (+fx, -fy) world pixels: slide it back on screen
+		view_offset = base_offset + Vector2(-fx, fy) * view_scale
+	if snap_rect:
+		snap_rect.position = view_offset
 
 
 static func to3d(p: Vector2, h := 0.0) -> Vector3:
@@ -40,7 +59,7 @@ static func to3d(p: Vector2, h := 0.0) -> Vector3:
 
 ## A sim point (on the ground, `lift` sim px above it) on screen.
 func screen_of(p: Vector2, lift := 0.0) -> Vector2:
-	return unproject_position(to3d(p, lift / U)) * view_scale
+	return unproject_position(to3d(p, lift / U + Terrain3D.ground_y(p.x / U, p.y / U))) * view_scale + view_offset
 
 
 ## Screen pixels per sim px around a sim point (for sizing overlay drawings like the world they sit on).
@@ -50,15 +69,22 @@ func px_per_sim(p: Vector2) -> float:
 	return maxf(0.05, a.distance_to(b) / 16.0)
 
 
-## The sim point on the ground (y = 0) under a screen point.
+## The sim point on the ground under a screen point.
 func ground_at(screen_p: Vector2) -> Vector2:
-	var sp := screen_p / view_scale
+	var sp := (screen_p - view_offset) / view_scale
 	var o := project_ray_origin(sp)
 	var d := project_ray_normal(sp)
 	if absf(d.y) < 1e-5:
 		return Vector2(o.x, o.z) * U
 	var k := -o.y / d.y
 	var hit := o + d * k
+	# the ground has hills: step along the ray to where it meets them (a few fixed-point steps; level ground needs none)
+	for it in 4:
+		var gy := Terrain3D.ground_y(hit.x, hit.z)
+		if absf(hit.y - gy) < 0.002:
+			break
+		k = (gy - o.y) / d.y
+		hit = o + d * k
 	return Vector2(hit.x, hit.z) * U
 
 

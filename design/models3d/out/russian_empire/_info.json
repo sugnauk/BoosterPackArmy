@@ -1,0 +1,56 @@
+{
+ "id": "russian_empire",
+ "name": "Russian Empire",
+ "level": 61,
+ "age": 6,
+ "units": [
+  {
+   "id": "russian_brawlers",
+   "name": "Russian Brawlers",
+   "tris": 1236,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "russian_spearmen",
+   "name": "Russian Spearmen",
+   "tris": 1248,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "grenadiers",
+   "name": "Grenadiers",
+   "tris": 1560,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "russian_war_drummers",
+   "name": "Russian War Drummers",
+   "tris": 1764,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "cossacks",
+   "name": "Cossacks",
+   "tris": 2354,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "levy_archer",
+   "name": "Levy Archer",
+   "tris": 1496,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

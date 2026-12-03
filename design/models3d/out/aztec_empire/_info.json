@@ -1,0 +1,56 @@
+{
+ "id": "aztec_empire",
+ "name": "Aztec Empire",
+ "level": 49,
+ "age": 5,
+ "units": [
+  {
+   "id": "eagle_warriors",
+   "name": "Eagle Warriors",
+   "tris": 3070,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "aztec_spearmen",
+   "name": "Aztec Spearmen",
+   "tris": 1960,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "aztec_skirmishers",
+   "name": "Aztec Skirmishers",
+   "tris": 1784,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "aztec_war_drummers",
+   "name": "Aztec War Drummers",
+   "tris": 1964,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "jaguar_warriors",
+   "name": "Jaguar Warriors",
+   "tris": 2322,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "aztec_slingers",
+   "name": "Aztec Slingers",
+   "tris": 1372,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

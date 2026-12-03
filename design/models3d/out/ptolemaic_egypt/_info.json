@@ -1,0 +1,64 @@
+{
+ "id": "ptolemaic_egypt",
+ "name": "Ptolemaic Egypt",
+ "level": 24,
+ "age": 2,
+ "units": [
+  {
+   "id": "egyptian_guards",
+   "name": "Egyptian Guards",
+   "tris": 2236,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "royal_pikemen",
+   "name": "Royal Pikemen",
+   "tris": 1948,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "nubian_archers",
+   "name": "Nubian Archers",
+   "tris": 1948,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "court_healer",
+   "name": "Court Healer",
+   "tris": 1610,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "ptolemaic_cataphracts",
+   "name": "Ptolemaic Cataphracts",
+   "tris": 3412,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "royal_barge_guard",
+   "name": "Royal Barge Guard",
+   "tris": 2226,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Naval infantry"
+  },
+  {
+   "id": "cleopatra",
+   "name": "Cleopatra",
+   "tris": 4274,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

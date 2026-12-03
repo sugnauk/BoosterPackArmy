@@ -1,0 +1,64 @@
+{
+ "id": "korean_peoples_army",
+ "name": "Korean People's Army",
+ "level": 83,
+ "age": 8,
+ "units": [
+  {
+   "id": "korean_riflemen",
+   "name": "Korean Riflemen",
+   "tris": 1696,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "assault_infantry",
+   "name": "Assault Infantry",
+   "tris": 1676,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "heavy_machine_gunners",
+   "name": "Heavy Machine Gunners",
+   "tris": 1756,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "forward_observers",
+   "name": "Forward Observers",
+   "tris": 1532,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Scout"
+  },
+  {
+   "id": "armoured_tanks",
+   "name": "Armoured Tanks",
+   "tris": 3592,
+   "type": "b67_tracked",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "recon_squad",
+   "name": "Recon Squad",
+   "tris": 3180,
+   "type": "b67_crew",
+   "boss": false,
+   "role": "Scout"
+  },
+  {
+   "id": "kim_il_sung",
+   "name": "Kim Il-sung",
+   "tris": 2452,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "id": "cuban_revolutionary_front",
+ "name": "Cuban Revolutionary Front",
+ "level": 84,
+ "age": 8,
+ "units": [
+  {
+   "id": "guerrilla_infantry",
+   "name": "Guerrilla Infantry",
+   "tris": 1444,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "rifle_militia",
+   "name": "Rifle Militia",
+   "tris": 1384,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "light_machine_gunners",
+   "name": "Light Machine Gunners",
+   "tris": 2724,
+   "type": "b67_crew",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "field_medics",
+   "name": "Field Medics",
+   "tris": 1300,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "mobile_rifle_teams",
+   "name": "Mobile Rifle Teams",
+   "tris": 3304,
+   "type": "b67_wheeled",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "rebel_scout",
+   "name": "Rebel Scout",
+   "tris": 1528,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Scout"
+  }
+ ]
+}

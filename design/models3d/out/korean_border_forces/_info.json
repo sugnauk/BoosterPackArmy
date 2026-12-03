@@ -1,0 +1,56 @@
+{
+ "id": "korean_border_forces",
+ "name": "Korean Border Forces",
+ "level": 81,
+ "age": 8,
+ "units": [
+  {
+   "id": "border_infantry",
+   "name": "Border Infantry",
+   "tris": 1836,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "mountain_rifles",
+   "name": "Mountain Rifles",
+   "tris": 1484,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "mortar_teams",
+   "name": "Mortar Teams",
+   "tris": 1610,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "field_medics",
+   "name": "Field Medics",
+   "tris": 1532,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "light_artillery",
+   "name": "Light Artillery",
+   "tris": 3270,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "supply_truck",
+   "name": "Supply Truck",
+   "tris": 2792,
+   "type": "b67_wheeled",
+   "boss": false,
+   "role": "Support vehicle"
+  }
+ ]
+}

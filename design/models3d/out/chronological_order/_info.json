@@ -1,0 +1,56 @@
+{
+ "id": "chronological_order",
+ "name": "Chronological Order",
+ "level": 99,
+ "age": 9,
+ "units": [
+  {
+   "id": "chronological_shock_troops",
+   "name": "Chronological Shock Troops",
+   "tris": 2240,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "temporal_warriors",
+   "name": "Temporal Warriors",
+   "tris": 2064,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "paradox_drones",
+   "name": "Paradox Drones",
+   "tris": 496,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Combat drone"
+  },
+  {
+   "id": "chronological_relay_drone",
+   "name": "Chronological Relay Drone",
+   "tris": 1124,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  },
+  {
+   "id": "chronological_battle_tank",
+   "name": "Chronological Battle Tank",
+   "tris": 1388,
+   "type": "b85_tank",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "security_bot",
+   "name": "Security Bot",
+   "tris": 916,
+   "type": "b85_mech",
+   "boss": false,
+   "role": "Combat robot"
+  }
+ ]
+}

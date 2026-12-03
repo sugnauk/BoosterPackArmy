@@ -1,0 +1,64 @@
+{
+ "id": "sherwood_outlaws",
+ "name": "Sherwood Outlaws",
+ "level": 42,
+ "age": 4,
+ "units": [
+  {
+   "id": "outlaw_brawlers",
+   "name": "Outlaw Brawlers",
+   "tris": 1412,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "staff_fighters",
+   "name": "Staff Fighters",
+   "tris": 1408,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "sherwood_longbowmen",
+   "name": "Sherwood Longbowmen",
+   "tris": 1728,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "forest_trapper",
+   "name": "Forest Trapper",
+   "tris": 1424,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Trap specialist"
+  },
+  {
+   "id": "outlaw_champion",
+   "name": "Outlaw Champion",
+   "tris": 1508,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "merry_men_scout",
+   "name": "Merry Men Scout",
+   "tris": 1540,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Scout"
+  },
+  {
+   "id": "robin_hood",
+   "name": "Robin Hood",
+   "tris": 2592,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

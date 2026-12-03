@@ -96,25 +96,6 @@ static func gear_stats(db: DataDB, loadout: Dictionary, base: Dictionary) -> Dic
 	return out
 
 
-## Army-wide modifiers from the banner.
-static func banner_mods(db: DataDB, loadout: Dictionary) -> Dictionary:
-	var it: Dictionary = loadout.get("banner", {})
-	if it.is_empty():
-		return {}
-	var E: Dictionary = db.act["equipment"][it["id"]]
-	var m: float = float(db.act["equip_rarity"][it["r"]])
-	var out := {}
-	if E.has("army_dmg"):
-		out["dmg"] = float(E["army_dmg"]) * m
-	if E.has("army_speed"):
-		out["speed"] = float(E["army_speed"]) * m
-	if E.has("army_armor"):
-		out["armor"] = float(E["army_armor"]) * m
-	if E.has("army_regen"):
-		out["army_regen"] = float(E["army_regen"]) * m
-	return out
-
-
 ## inp: move (Vector2 0..1), aim (Vector2 dir), attack (held), block (held), dodge (just pressed)
 func update(dt: float, inp: Dictionary) -> void:
 	events.clear()
@@ -229,12 +210,6 @@ func charge_ratio() -> float:
 
 func ability_ready(slot: String) -> bool:
 	return gear.has(slot) and float(ab_cd[slot]) <= 0.0
-
-
-func ability_ratio(slot: String) -> float:
-	if not gear.has(slot):
-		return 1.0
-	return float(ab_cd[slot]) / float(gear[slot]["def"]["cd"])
 
 
 func use_ability(slot: String, point: Vector2) -> bool:

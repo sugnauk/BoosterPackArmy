@@ -1,0 +1,64 @@
+{
+ "id": "solar_empire",
+ "name": "Solar Empire",
+ "level": 95,
+ "age": 9,
+ "units": [
+  {
+   "id": "solar_shock_troops",
+   "name": "Solar Shock Troops",
+   "tris": 2072,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "plasma_knights",
+   "name": "Plasma Knights",
+   "tris": 1924,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "sun_priests",
+   "name": "Sun Priests",
+   "tris": 1612,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged support"
+  },
+  {
+   "id": "solar_relay_drone",
+   "name": "Solar Relay Drone",
+   "tris": 504,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  },
+  {
+   "id": "solar_battle_tank",
+   "name": "Solar Battle Tank",
+   "tris": 1268,
+   "type": "b85_tank",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "security_bot",
+   "name": "Security Bot",
+   "tris": 916,
+   "type": "b85_mech",
+   "boss": false,
+   "role": "Combat robot"
+  },
+  {
+   "id": "emperor_sol",
+   "name": "Emperor Sol",
+   "tris": 3108,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

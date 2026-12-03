@@ -1,0 +1,64 @@
+{
+ "id": "english_medieval_army",
+ "name": "English Medieval Army",
+ "level": 45,
+ "age": 4,
+ "units": [
+  {
+   "id": "english_medieval_brawlers",
+   "name": "English Medieval Brawlers",
+   "tris": 1520,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "english_medieval_spearmen",
+   "name": "English Medieval Spearmen",
+   "tris": 1746,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "english_longbowmen",
+   "name": "English Longbowmen",
+   "tris": 1836,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "english_medieval_war_drummers",
+   "name": "English Medieval War Drummers",
+   "tris": 1456,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "men_at_arms",
+   "name": "Men-at-Arms",
+   "tris": 1664,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "english_shieldman",
+   "name": "English Shieldman",
+   "tris": 1938,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "henry_v",
+   "name": "Henry V",
+   "tris": 3826,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Age climax boss"
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "id": "roman_republic",
+ "name": "Roman Republic",
+ "level": 20,
+ "age": 2,
+ "units": [
+  {
+   "id": "roman_brawlers",
+   "name": "Roman Brawlers",
+   "tris": 1676,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "legionaries",
+   "name": "Legionaries",
+   "tris": 2436,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "roman_skirmishers",
+   "name": "Roman Skirmishers",
+   "tris": 1888,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "roman_war_drummers",
+   "name": "Roman War Drummers",
+   "tris": 1884,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "centurions",
+   "name": "Centurions",
+   "tris": 2696,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Command support"
+  },
+  {
+   "id": "roman_standard_bearer",
+   "name": "Roman Standard Bearer",
+   "tris": 2070,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "julius_caesar",
+   "name": "Julius Caesar",
+   "tris": 3368,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

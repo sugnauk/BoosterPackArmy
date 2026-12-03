@@ -5,6 +5,9 @@ All sprites are drawn procedurally from simple shapes with a 1px dark outline,
 so the lit-pixel-art pipeline (nearest filtering, fixed pixel scale, 2D lights)
 can be built and tuned before hand-made art replaces these files.
 
+Writes the unit strips (assets/gen/units), the camp's tent and fire, icons, people and fx; the drawing
+helpers are shared by the other tools/gen_*.py scripts.
+
 Usage: python3 tools/gen_art.py   (writes into assets/gen/)
 """
 import json
@@ -18,8 +21,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "gen")
 OUTLINE = (20, 16, 24, 255)
 
-with open(os.path.join(ROOT, "data", "cards.json")) as f:
-    CARDS = json.load(f)
 with open(os.path.join(ROOT, "data", "world.json")) as f:
     WORLD = json.load(f)
 
@@ -62,6 +63,41 @@ def px(d, x, y, c):
 
 def rect(d, x0, y0, x1, y1, c):
     d.rectangle((x0, y0, x1, y1), fill=rgba(c))
+
+
+# the unit strips in assets/gen/units: kind (soldier 16px, monster 24px, larger 32px), faction colours, look
+UNIT_TYPES = {
+    "reed_shield": {"kind": "soldier", "faction": "marsh", "look": {"weapon": "spear", "shield": True, "helm": "cap"}},
+    "rain_bow": {"kind": "soldier", "faction": "marsh", "look": {"weapon": "bow", "shield": False, "helm": "hood"}},
+    "mill_sling": {"kind": "soldier", "faction": "marsh", "look": {"weapon": "sling", "shield": False, "helm": "none"}},
+    "bell_guard": {"kind": "soldier", "faction": "marsh", "look": {"weapon": "bell", "shield": True, "helm": "full"}},
+    "bog_lurker": {"kind": "monster", "faction": "marsh", "look": {"body": "beast", "c1": [70, 110, 70], "c2": [40, 70, 50]}},
+    "lantern_toad": {"kind": "monster", "faction": "marsh", "look": {"body": "toad", "c1": [90, 140, 80], "c2": [250, 210, 90]}},
+    "raven_raider": {"kind": "soldier", "faction": "frost", "look": {"weapon": "sword", "shield": True, "helm": "horn"}},
+    "pine_axe": {"kind": "soldier", "faction": "frost", "look": {"weapon": "axe", "shield": False, "helm": "cap"}},
+    "hide_guard": {"kind": "soldier", "faction": "frost", "look": {"weapon": "spear", "shield": True, "helm": "fur"}},
+    "drummer": {"kind": "soldier", "faction": "frost", "look": {"weapon": "drum", "shield": False, "helm": "fur"}},
+    "dire_wolf": {"kind": "monster", "faction": "frost", "look": {"body": "beast", "c1": [150, 160, 175], "c2": [90, 95, 110]}},
+    "frost_troll": {"kind": "monster", "faction": "frost", "look": {"body": "brute", "c1": [150, 190, 210], "c2": [80, 110, 140]}},
+    "dust_scout": {"kind": "soldier", "faction": "steppe", "look": {"weapon": "banner", "shield": False, "helm": "hood"}},
+    "horse_archer": {"kind": "soldier", "faction": "steppe", "look": {"weapon": "bow", "shield": False, "helm": "cap", "mount": True}},
+    "camel_guard": {"kind": "soldier", "faction": "steppe", "look": {"weapon": "spear", "shield": True, "helm": "full"}},
+    "kite_pennant": {"kind": "soldier", "faction": "steppe", "look": {"weapon": "banner", "shield": False, "helm": "full"}},
+    "sky_hawk": {"kind": "monster", "faction": "steppe", "look": {"body": "bird", "c1": [170, 120, 70], "c2": [240, 220, 170]}},
+    "thunder_herd": {"kind": "legend", "faction": "steppe", "look": {"body": "bison", "c1": [70, 60, 90], "c2": [130, 220, 255]}},
+    "kiln_watch": {"kind": "soldier", "faction": "kiln", "look": {"weapon": "spear", "shield": True, "helm": "full"}},
+    "glaze_sling": {"kind": "soldier", "faction": "kiln", "look": {"weapon": "sling", "shield": False, "helm": "cap"}},
+    "banner_guard": {"kind": "soldier", "faction": "kiln", "look": {"weapon": "banner", "shield": True, "helm": "full"}},
+    "jade_priest": {"kind": "soldier", "faction": "kiln", "look": {"weapon": "bell", "shield": False, "helm": "hood"}},
+    "clay_golem": {"kind": "monster", "faction": "kiln", "look": {"body": "brute", "c1": [190, 110, 70], "c2": [120, 200, 160]}},
+    "bronze_phoenix": {"kind": "legend", "faction": "kiln", "look": {"body": "phoenix", "c1": [220, 140, 50], "c2": [255, 230, 120]}},
+    "net_caster": {"kind": "soldier", "faction": "tide", "look": {"weapon": "sling", "shield": False, "helm": "hood"}},
+    "harpooner": {"kind": "soldier", "faction": "tide", "look": {"weapon": "spear", "shield": False, "helm": "cap"}},
+    "reef_warden": {"kind": "soldier", "faction": "tide", "look": {"weapon": "spear", "shield": True, "helm": "full"}},
+    "tide_singer": {"kind": "soldier", "faction": "tide", "look": {"weapon": "bell", "shield": False, "helm": "hood"}},
+    "iron_crab": {"kind": "monster", "faction": "tide", "look": {"body": "crab", "c1": [200, 90, 70], "c2": [240, 200, 170]}},
+    "deep_leviathan": {"kind": "legend", "faction": "tide", "look": {"body": "serpent", "c1": [40, 90, 130], "c2": [120, 230, 220]}},
+}
 
 
 # ---------------------------------------------------------------- soldiers
@@ -415,7 +451,7 @@ def normal_map(img, strength=1.6):
     return Image.fromarray(out.astype(np.uint8), "RGBA")
 
 
-# ---------------------------------------------------------------- tiles
+# ---------------------------------------------------------------- terrain colours (used by tools/gen_ground.py)
 TERRAINS = [
     ("marsh", (62, 98, 64), (48, 80, 52)),
     ("water", (40, 70, 92), (52, 92, 118)),
@@ -434,262 +470,6 @@ TERRAINS = [
 ]
 
 
-def tiles(th=16, out="tiles.png"):
-    """Ground tiles. th=12 draws the foreshortened set used by the 3/4 camera (ground squashed to 75%)."""
-    img = Image.new("RGBA", (16 * 4, th * len(TERRAINS)), (0, 0, 0, 255))
-    p = img.load()
-    for row, (name, a, b) in enumerate(TERRAINS):
-        for v in range(4):
-            rnd = random.Random(row * 31 + v)
-            for y in range(th):
-                for x in range(16):
-                    c = a
-                    r = rnd.random()
-                    if r < 0.18:
-                        c = b
-                    elif r < 0.22:
-                        c = shade(a, 1.12)
-                    if name == "water" and (y + v * 3) % (6 * th // 16) == 0 and rnd.random() < 0.5:
-                        c = shade(b, 1.25)
-                    if name == "bridge":
-                        c = a if (y % (4 * th // 16)) else shade(a, 0.6)
-                        if x in (0, 15):
-                            c = shade(a, 0.5)
-                    # ordered dither toward a darker lower half: depth on flat ground
-                    if name not in ("water", "bridge") and y > th * 0.6 and ((x + y) % 2 == 0) and rnd.random() < 0.35:
-                        c = shade(c, 0.9)
-                    p[v * 16 + x, row * th + y] = rgba(c)
-            d = ImageDraw.Draw(img)
-            # small details
-            for _ in range(3):
-                x = rnd.randrange(1, 15); y = rnd.randrange(1, th - 1)
-                if name in ("marsh", "home", "steppe"):
-                    px(d, v * 16 + x, row * th + y, shade(a, 1.3)); px(d, v * 16 + x, row * th + y - 1, shade(a, 1.2))
-                elif name in ("frost", "crown_bone"):
-                    px(d, v * 16 + x, row * th + y, shade(a, 0.85))
-                elif name in ("kiln", "kiln_dark", "steppe_dirt", "path", "sand"):
-                    px(d, v * 16 + x, row * th + y, shade(a, 0.7))
-            if name == "marsh" and v == 3:  # a puddle catching the sky (flatter on the 3/4 ground)
-                d.ellipse((v * 16 + 3, row * th + th * 6 // 16, v * 16 + 11, row * th + th * 10 // 16), fill=rgba((70, 100, 115)))
-                px(d, v * 16 + 5, row * th + th * 7 // 16, (150, 180, 190))
-    save(img, out)
-    return [t[0] for t in TERRAINS]
-
-
-# ---------------------------------------------------------------- props
-def prop(name, w, h, fn):
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    fn(d, w, h)
-    img = rim_shade(outline(img))
-    save(img, "props", name + ".png")
-    save(normal_map(img, 1.2), "props", name + "_n.png")
-
-
-def tree_round(c, trunk=(90, 64, 40)):
-    def f(d, w, h):
-        rect(d, w // 2 - 1, h - 8, w // 2, h - 1, trunk)
-        d.ellipse((1, 1, w - 2, h - 6), fill=rgba(c))
-        d.ellipse((3, 2, w - 6, h - 12), fill=rgba(shade(c, 1.2)))
-    return f
-
-
-def pine(c, snow=False):
-    def f(d, w, h):
-        rect(d, w // 2 - 1, h - 5, w // 2, h - 1, (80, 58, 40))
-        for i in range(3):
-            y0 = 1 + i * 6
-            d.polygon([(w // 2, y0), (2 + i, y0 + 10), (w - 3 - i, y0 + 10)], fill=rgba(c))
-            if snow:
-                d.line((w // 2 - 2, y0 + 4, w // 2 + 2, y0 + 4), fill=rgba((240, 245, 250)))
-    return f
-
-
-def props():
-    prop("tree_marsh", 16, 24, tree_round((60, 110, 70)))
-    prop("tree_frost", 16, 24, pine((50, 90, 80), snow=True))
-    prop("tree_steppe", 14, 16, tree_round((150, 150, 70), (110, 80, 50)))
-    prop("tree_kiln", 14, 22, lambda d, w, h: (rect(d, 6, 4, 8, h - 1, (110, 70, 55)), rect(d, 3, 6, 6, 7, (110, 70, 55)), rect(d, 8, 9, 11, 10, (110, 70, 55)), px(d, 3, 5, (120, 200, 160))))
-    prop("tree_crown", 12, 20, lambda d, w, h: (rect(d, 4, 2, 7, h - 1, (60, 50, 70)), rect(d, 3, 1, 8, 2, (200, 150, 255))))
-    prop("rock", 14, 10, lambda d, w, h: (d.ellipse((0, 1, 13, 9), fill=rgba((120, 120, 128))), d.ellipse((2, 1, 9, 5), fill=rgba((150, 150, 158)))))
-    prop("reeds", 10, 12, lambda d, w, h: [rect(d, x, 2 + (x % 3), x, h - 1, (90, 130, 70)) for x in (1, 3, 5, 7)])
-    prop("bones", 12, 8, lambda d, w, h: (rect(d, 1, 4, 10, 5, (220, 210, 200)), px(d, 1, 3, (220, 210, 200)), px(d, 10, 6, (220, 210, 200))))
-
-    def bush(full):
-        def f(d, w, h):
-            d.ellipse((0, 2, w - 1, h - 1), fill=rgba((60, 110, 60)))
-            d.ellipse((2, 2, w - 4, h - 5), fill=rgba((80, 140, 70)))
-            if full:
-                for (x, y) in ((3, 5), (8, 4), (6, 8), (10, 8)):
-                    px(d, x, y, (220, 50, 70))
-        return f
-    prop("bush", 14, 12, bush(True))
-    prop("bush_empty", 14, 12, bush(False))
-
-    def ruin(d, w, h):
-        rect(d, 2, 6, 7, h - 1, (150, 145, 135)); rect(d, 2, 4, 8, 6, (170, 165, 155))
-        rect(d, w - 9, 12, w - 4, h - 1, (150, 145, 135)); rect(d, w - 10, 10, w - 3, 12, (170, 165, 155))
-        rect(d, 0, h - 4, w - 1, h - 1, (120, 115, 108))
-        rect(d, 11, h - 7, 18, h - 4, (130, 125, 118))
-    prop("ruin", 32, 28, ruin)
-
-    def shrine(d, w, h):
-        rect(d, 4, h - 5, w - 5, h - 1, (110, 105, 115))
-        rect(d, 10, 6, w - 11, h - 5, (140, 135, 150))
-        d.polygon([(w // 2, 0), (8, 8), (w - 9, 8)], fill=rgba((120, 90, 160)))
-        px(d, w // 2, 12, (230, 200, 255))
-    prop("shrine", 28, 28, shrine)
-
-    def enemy_tent(d, w, h):
-        d.polygon([(w // 2, 2), (1, h - 1), (w - 2, h - 1)], fill=rgba((150, 50, 50)))
-        d.polygon([(w // 2, 6), (w // 2 - 3, h - 1), (w // 2 + 3, h - 1)], fill=rgba((40, 20, 20)))
-        rect(d, w // 2, 0, w // 2, 3, (90, 64, 40))
-    prop("enemy_tent", 22, 18, enemy_tent)
-
-    def signpost(d, w, h):
-        rect(d, 6, 4, 7, h - 1, (110, 80, 50))
-        rect(d, 1, 4, 13, 8, (150, 115, 70)); px(d, 13, 6, (150, 115, 70))
-        rect(d, 2, 10, 11, 13, (150, 115, 70))
-    prop("signpost", 15, 22, signpost)
-
-    # animated 2-frame strips
-    def fire_strip(name, size):
-        strip = Image.new("RGBA", (size * 2, size), (0, 0, 0, 0))
-        for f in range(2):
-            img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-            d = ImageDraw.Draw(img)
-            s = size / 16
-            for i, x in enumerate((3, 6, 9, 12)):
-                rect(d, int(x * s) - 1, int(13 * s), int(x * s) + int(s), int(14 * s), (100, 70, 45))
-            h1 = 6 if f == 0 else 8
-            d.polygon([(int(8 * s), int((13 - h1) * s)), (int(4 * s), int(13 * s)), (int(12 * s), int(13 * s))], fill=rgba((240, 120, 40)))
-            d.polygon([(int((8 - f) * s), int((13 - h1 + 3) * s)), (int(6 * s), int(13 * s)), (int(10 * s), int(13 * s))], fill=rgba((255, 220, 90)))
-            strip.paste(outline(img), (f * size, 0))
-        save(strip, "props", name + ".png")
-    fire_strip("campfire", 16)
-    fire_strip("bigfire", 24)
-
-    def cache_strip(name, glow):
-        strip = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
-        for f in range(2):
-            img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-            d = ImageDraw.Draw(img)
-            d.ellipse((2, 9, 13, 15), fill=rgba((110, 85, 60)))
-            d.ellipse((4, 9, 11, 12), fill=rgba((135, 105, 75)))
-            img = outline(img)
-            d = ImageDraw.Draw(img)
-            pts = [(7, 3), (11, 6), (4, 7)] if f == 0 else [(9, 2), (5, 5), (12, 8)]
-            for (x, y) in pts:
-                px(d, x, y, glow); px(d, x - 1, y, shade(glow, 0.7)); px(d, x + 1, y, shade(glow, 0.7)); px(d, x, y - 1, shade(glow, 0.7)); px(d, x, y + 1, shade(glow, 0.7))
-            strip.paste(img, (f * 16, 0))
-        save(strip, "props", name + ".png")
-    cache_strip("cache", (255, 240, 170))
-    cache_strip("cache_night", (150, 200, 255))
-
-    # pack lying on the ground (ruin / reward)
-    def ground_pack(d, w, h):
-        rect(d, 2, 1, w - 3, h - 2, (225, 215, 190)); rect(d, 2, 1, w - 3, 2, (200, 190, 165))
-        d.ellipse((4, 4, w - 5, h - 5), fill=rgba((180, 50, 50)))
-    prop("ground_pack", 12, 15, ground_pack)
-
-
-# ---------------------------------------------------------------- village buildings
-def buildings():
-    for fac in ("marsh", "frost", "steppe", "kiln", "tide"):
-        F = WORLD["factions"][fac]
-        col, dark, light = F["color"], F["dark"], F["light"]
-
-        def tent(d, w, h):
-            d.polygon([(w // 2, 1), (1, h - 1), (w - 2, h - 1)], fill=rgba(col))
-            d.polygon([(w // 2, 1), (w // 2, h - 1), (w - 2, h - 1)], fill=rgba(shade(col, 0.8)))
-            d.polygon([(w // 2, 8), (w // 2 - 3, h - 1), (w // 2 + 3, h - 1)], fill=rgba((40, 28, 24)))
-            rect(d, w // 2, 0, w // 2, 2, (100, 70, 45))
-        prop_b(f"tent_{fac}", 24, 20, tent)
-
-        def hut(d, w, h):
-            wall = {"marsh": (130, 100, 70), "frost": (110, 80, 55), "steppe": (220, 200, 160), "kiln": (190, 110, 70), "tide": (170, 160, 140)}[fac]
-            if fac == "steppe":  # yurt
-                d.ellipse((2, 8, w - 3, h - 1), fill=rgba(wall))
-                d.polygon([(w // 2, 2), (3, 14), (w - 4, 14)], fill=rgba(col))
-                rect(d, w // 2 - 2, h - 8, w // 2 + 1, h - 1, (60, 40, 30))
-                return
-            if fac in ("marsh", "tide"):  # stilt house
-                for x in (5, w - 6):
-                    rect(d, x, h - 7, x + 1, h - 1, (90, 64, 40))
-                rect(d, 3, 10, w - 4, h - 7, wall)
-                d.polygon([(w // 2, 1), (0, 11), (w - 1, 11)], fill=rgba((150, 140, 80)))
-            else:
-                rect(d, 3, 11, w - 4, h - 1, wall)
-                d.polygon([(w // 2, 1), (0, 12), (w - 1, 12)], fill=rgba(dark if fac == "kiln" else (120, 100, 70)))
-            rect(d, w // 2 - 2, h - 8, w // 2 + 1, h - 1 if fac != "marsh" else h - 7, (60, 40, 30))
-            rect(d, 6, 14, 8, 16, (255, 210, 120))
-        prop_b(f"hut_{fac}", 30, 28, hut)
-
-        def landmark_f(d, w, h, col=col, light=light, fac=fac):
-            rect(d, 6, 18, w - 7, h - 1, shade(col, 0.55))
-            d.polygon([(w // 2, 0), (2, 19), (w - 3, 19)], fill=rgba(shade(col, 0.8)))
-            rect(d, w // 2 - 3, h - 11, w // 2 + 2, h - 1, (50, 34, 26))
-            for x in (10, w - 13):
-                rect(d, x, 23, x + 2, 26, (255, 220, 120))
-            emblem(d, fac, w // 2, 11, light)
-        prop_b(f"landmark_{fac}", 48, 42, landmark_f)
-
-        def house(d, w, h):
-            wall = {"marsh": (150, 120, 85), "frost": (120, 90, 60), "steppe": (230, 210, 170), "kiln": (200, 120, 80), "tide": (190, 180, 160)}[fac]
-            roof = {"marsh": (90, 120, 80), "frost": (70, 60, 55), "steppe": col, "kiln": (120, 60, 40), "tide": (60, 110, 140)}[fac]
-            if fac == "frost":  # longhouse
-                rect(d, 2, 14, w - 3, h - 1, wall)
-                d.polygon([(4, 3), (w - 5, 3), (w - 1, 15), (0, 15)], fill=rgba(roof))
-                px(d, 3, 1, light); px(d, w - 4, 1, light)
-            else:
-                rect(d, 4, 14, w - 5, h - 1, wall)
-                d.polygon([(w // 2, 1), (0, 15), (w - 1, 15)], fill=rgba(roof))
-            rect(d, w // 2 - 2, h - 9, w // 2 + 2, h - 1, (60, 40, 30))
-            for x in (7, w - 10):
-                rect(d, x, 18, x + 2, 20, (255, 210, 120))
-            rect(d, w - 9, 4, w - 7, 9, (90, 80, 75))
-        prop_b(f"house_{fac}", 40, 36, house)
-
-    def landmark(d, w, h):
-        rect(d, 4, 16, w - 5, h - 1, (170, 150, 120))
-        d.polygon([(w // 2, 0), (1, 17), (w - 2, 17)], fill=rgba((150, 60, 60)))
-        rect(d, w // 2 - 3, h - 11, w // 2 + 2, h - 1, (60, 40, 30))
-        for x in (8, w - 11):
-            rect(d, x, 21, x + 2, 24, (255, 220, 120))
-        rect(d, w // 2, 0, w // 2, 0, (255, 220, 90))
-        px(d, w // 2, 6, (255, 220, 90)); rect(d, w // 2 - 1, 7, w // 2 + 1, 9, (255, 220, 90))
-    prop_b("landmark", 48, 40, landmark)
-
-    def abandoned(d, w, h):
-        rect(d, 3, h - 8, 9, h - 1, (90, 80, 70)); rect(d, w - 10, h - 6, w - 4, h - 1, (90, 80, 70))
-        d.line((4, h - 9, w - 6, h - 13), fill=rgba((80, 60, 45)), width=2)
-    prop_b("abandoned", 28, 18, abandoned)
-
-    def palisade(d, w, h):
-        for x in range(0, w, 4):
-            rect(d, x, 3 + (x % 8 == 0), x + 2, h - 1, (120, 85, 50))
-            px(d, x + 1, 2 + (x % 8 == 0), (120, 85, 50))
-        rect(d, 0, h - 8, w - 1, h - 7, (90, 64, 40))
-    prop_b("palisade", 16, 22, palisade)
-
-    def memorial(d, w, h):
-        d.ellipse((1, h - 6, w - 2, h - 1), fill=rgba((80, 90, 60)))
-        rect(d, 5, 4, w - 6, h - 3, (140, 140, 150)); d.ellipse((5, 0, w - 6, 8), fill=rgba((140, 140, 150)))
-        for y in (8, 11, 14):
-            rect(d, 8, y, w - 9, y, (90, 90, 100))
-    prop_b("memorial", 20, 24, memorial)
-
-    def storehouse(d, w, h):
-        rect(d, 3, 12, w - 4, h - 1, (130, 95, 60))
-        d.polygon([(w // 2, 1), (0, 13), (w - 1, 13)], fill=rgba((100, 70, 45)))
-        rect(d, w // 2 - 4, h - 10, w // 2 + 3, h - 1, (80, 55, 35))
-        d.line((w // 2 - 4, h - 10, w // 2 + 3, h - 1), fill=rgba((60, 40, 25)))
-        rect(d, 5, h - 5, 9, h - 1, (225, 215, 190)); px(d, 7, h - 3, (180, 50, 50))
-    prop_b("storehouse", 34, 30, storehouse)
-
-    def bedroll(d, w, h):
-        rect(d, 1, 2, w - 2, h - 2, (140, 100, 70)); rect(d, 1, 2, 4, h - 2, (200, 190, 160))
-    prop_b("bedroll", 14, 7, bedroll)
 
 
 def prop_b(name, w, h, fn):
@@ -701,48 +481,33 @@ def prop_b(name, w, h, fn):
     save(normal_map(img, 1.0), "buildings", name + "_n.png")
 
 
-# ---------------------------------------------------------------- cards & packs
-def cards():
-    for rar, c in WORLD["rarity_colors"].items():
-        img = Image.new("RGBA", (60, 84), (0, 0, 0, 0))
+# ---------------------------------------------------------------- the camp (camp.gd's King tab)
+def camp_tent():
+    F = WORLD["factions"]["steppe"]
+    col = F["color"]
+
+    def tent(d, w, h):
+        d.polygon([(w // 2, 1), (1, h - 1), (w - 2, h - 1)], fill=rgba(col))
+        d.polygon([(w // 2, 1), (w // 2, h - 1), (w - 2, h - 1)], fill=rgba(shade(col, 0.8)))
+        d.polygon([(w // 2, 8), (w // 2 - 3, h - 1), (w // 2 + 3, h - 1)], fill=rgba((40, 28, 24)))
+        rect(d, w // 2, 0, w // 2, 2, (100, 70, 45))
+    prop_b("tent_steppe", 24, 20, tent)
+
+
+def campfire(name="campfire", size=16):
+    """An animated 2-frame strip."""
+    strip = Image.new("RGBA", (size * 2, size), (0, 0, 0, 0))
+    for f in range(2):
+        img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
-        d.rounded_rectangle((0, 0, 59, 83), radius=4, fill=rgba(shade(c, 0.55)))
-        d.rounded_rectangle((2, 2, 57, 81), radius=3, fill=rgba(c))
-        rect(d, 5, 5, 54, 47, (28, 26, 36))  # art window
-        rect(d, 5, 50, 54, 78, (238, 228, 205))  # text box
-        rect(d, 5, 48, 54, 48, shade(c, 0.6))
-        if rar in ("epic", "legendary"):
-            for x in range(8, 52, 6):
-                px(d, x, 3, (255, 255, 255))
-        save(img, "cards", f"frame_{rar}.png")
-    img = Image.new("RGBA", (60, 84), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, 59, 83), radius=4, fill=rgba((60, 40, 40)))
-    d.rounded_rectangle((3, 3, 56, 80), radius=3, fill=rgba((110, 50, 45)))
-    for y in range(6, 80, 6):
-        for x in range(6 + (y % 12) // 2, 56, 6):
-            px(d, x, y, (140, 70, 60))
-    d.ellipse((18, 30, 41, 53), fill=rgba((200, 160, 80)))
-    d.ellipse((22, 34, 37, 49), fill=rgba((150, 50, 40)))
-    rect(d, 28, 38, 31, 45, (230, 200, 120))
-    save(img, "cards", "back.png")
-
-    # the faction pack wrappers (wrapper_<faction>.png) are made by tools/gen_packs.py
-
-
-def emblem(d, fac, cx, cy, c):
-    if fac == "marsh":
-        for i in range(-6, 7, 3):
-            d.line((cx + i, cy + 7, cx + i // 2, cy - 7), fill=rgba(c))
-    elif fac == "frost":
-        d.line((cx - 7, cy, cx + 7, cy), fill=rgba(c)); d.line((cx, cy - 7, cx, cy + 7), fill=rgba(c))
-        d.line((cx - 5, cy - 5, cx + 5, cy + 5), fill=rgba(c)); d.line((cx - 5, cy + 5, cx + 5, cy - 5), fill=rgba(c))
-    elif fac == "steppe":
-        d.polygon([(cx - 8, cy + 2), (cx, cy - 6), (cx + 8, cy + 2), (cx, cy - 1)], fill=rgba(c))
-    elif fac == "kiln":
-        d.rectangle((cx - 5, cy - 6, cx + 5, cy + 6), outline=rgba(c)); d.rectangle((cx - 2, cy - 3, cx + 2, cy + 3), fill=rgba(c))
-    else:
-        d.polygon([(cx - 8, cy + 5), (cx - 8, cy - 4), (cx - 4, cy), (cx, cy - 7), (cx + 4, cy), (cx + 8, cy - 4), (cx + 8, cy + 5)], fill=rgba(c))
+        s = size / 16
+        for i, x in enumerate((3, 6, 9, 12)):
+            rect(d, int(x * s) - 1, int(13 * s), int(x * s) + int(s), int(14 * s), (100, 70, 45))
+        h1 = 6 if f == 0 else 8
+        d.polygon([(int(8 * s), int((13 - h1) * s)), (int(4 * s), int(13 * s)), (int(12 * s), int(13 * s))], fill=rgba((240, 120, 40)))
+        d.polygon([(int((8 - f) * s), int((13 - h1 + 3) * s)), (int(6 * s), int(13 * s)), (int(10 * s), int(13 * s))], fill=rgba((255, 220, 90)))
+        strip.paste(outline(img), (f * size, 0))
+    save(strip, "props", name + ".png")
 
 
 # ---------------------------------------------------------------- icons
@@ -767,270 +532,16 @@ def icons():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    sizes = {}
-    for tid, t in CARDS["types"].items():
-        sizes[tid] = unit_strip(tid, t)
-    names = tiles()
-    tiles(12, "tiles_flat.png")
-    props()
-    buildings()
-    cards()
+    for tid, t in UNIT_TYPES.items():
+        unit_strip(tid, t)
+    camp_tent()
+    campfire()
     icons()
-    portraits()
-    extras()
-    more_props()
-    more_buildings()
     people()
     atmosphere()
     ground_shadow()
     more_icons()
-    with open(os.path.join(OUT, "manifest.json"), "w") as f:
-        json.dump({"unit_sizes": sizes, "terrains": names}, f, indent=1)
-    print("generated", len(sizes), "unit strips")
-
-
-# ---------------------------------------------------------------- round 2: portraits, extras, atmosphere
-def lerp(a, b, t):
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
-
-
-def portraits():
-    """Lit card art: faction sky and ground, a moon or sun, light rays for epic+, the unit with rim light."""
-    for tid, t in CARDS["types"].items():
-        F = WORLD["factions"][t["faction"]]
-        W, H = 50, 43
-        img = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-        p = img.load()
-        sky_top = shade(F["dark"], 0.6)
-        sky_bot = lerp(F["dark"], F["color"], 0.7)
-        ground = shade(F["dark"], 0.8)
-        rar = t["rarity"]
-        for y in range(H):
-            for x in range(W):
-                if y < 31:
-                    c = lerp(sky_top, sky_bot, y / 30.0)
-                    if ((x + y) % 2 == 0) and y % 3 == 0:
-                        c = shade(c, 1.06)
-                else:
-                    c = lerp(ground, shade(ground, 0.55), (y - 31) / 12.0)
-                    if (x * 7 + y * 3) % 11 == 0:
-                        c = shade(c, 1.2)
-                p[x, y] = rgba(c)
-        d = ImageDraw.Draw(img)
-        night = t.get("night", False)
-        orb = (230, 235, 255) if night else (255, 225, 150)
-        d.ellipse((36, 4, 44, 12), fill=rgba(orb))
-        d.ellipse((34, 2, 46, 14), outline=rgba(shade(orb, 0.8)))
-        if rar in ("epic", "legendary"):
-            for k in range(5):  # god rays from the orb
-                x0 = 40 - k * 9
-                d.polygon([(40, 8), (x0 - 2, 31), (x0 + 3, 31)], fill=(255, 255, 230, 40))
-        # silhouetted hills
-        for x in range(W):
-            hh = int(27 + 3 * math.sin(x * 0.25 + len(tid)) + 2 * math.sin(x * 0.7))
-            for y in range(hh, 31):
-                p[x, y] = rgba(shade(F["dark"], 0.5))
-        unit = Image.open(os.path.join(OUT, "units", tid + ".png")).convert("RGBA")
-        size = unit.size[1]
-        fr = unit.crop((0, 0, size, size))
-        k = 2 if size <= 16 else (1.5 if size <= 24 else 1.25)
-        fr = fr.resize((int(size * k), int(size * k)), Image.NEAREST)
-        if rar in ("rare", "epic", "legendary"):
-            halo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            hd = ImageDraw.Draw(halo)
-            hd.ellipse((W // 2 - 16, 8, W // 2 + 16, 40), fill=rgba(WORLD["rarity_colors"][rar], 70))
-            img = Image.alpha_composite(img, halo.filter(ImageFilter.GaussianBlur(3)))
-        # shadow on the ground
-        sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(sh).ellipse((W // 2 - fr.size[0] // 3, H - 6, W // 2 + fr.size[0] // 3, H - 2), fill=(0, 0, 0, 110))
-        img = Image.alpha_composite(img, sh)
-        img.alpha_composite(fr, (W // 2 - fr.size[0] // 2, H - 3 - fr.size[1]))
-        # vignette
-        v = np.array(img).astype(np.float32)
-        yy, xx = np.mgrid[0:H, 0:W]
-        dist = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
-        v[..., :3] *= np.clip(1.15 - dist * 0.45, 0.55, 1.0)[..., None]
-        save(Image.fromarray(v.clip(0, 255).astype(np.uint8), "RGBA"), "portraits", tid + ".png")
-
-
-def extras():
-    # rarity gems: a different SHAPE per rarity, so colour is never the only cue
-    shapes = {
-        "common": lambda d: d.ellipse((1, 1, 8, 8), fill=rgba(WORLD["rarity_colors"]["common"])),
-        "uncommon": lambda d: d.polygon([(4.5, 0), (9, 4.5), (4.5, 9), (0, 4.5)], fill=rgba(WORLD["rarity_colors"]["uncommon"])),
-        "rare": lambda d: d.polygon([(4.5, 0), (9, 9), (0, 9)], fill=rgba(WORLD["rarity_colors"]["rare"])),
-        "epic": lambda d: d.polygon([(4.5, 0), (6, 3), (9, 3.5), (6.5, 6), (7.5, 9), (4.5, 7.5), (1.5, 9), (2.5, 6), (0, 3.5), (3, 3)], fill=rgba(WORLD["rarity_colors"]["epic"])),
-        "legendary": lambda d: d.polygon([(0, 8), (0, 2), (2.5, 5), (4.5, 0), (6.5, 5), (9, 2), (9, 8)], fill=rgba(WORLD["rarity_colors"]["legendary"])),
-    }
-    for r, fn in shapes.items():
-        img = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
-        fn(ImageDraw.Draw(img))
-        save(outline(img), "cards", f"gem_{r}.png")
-    # gilded frame
-    img = Image.new("RGBA", (60, 84), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, 59, 83), radius=4, fill=rgba((150, 110, 30)))
-    d.rounded_rectangle((2, 2, 57, 81), radius=3, fill=rgba((235, 195, 80)))
-    for x in range(4, 58, 3):
-        px(d, x, 1, (255, 245, 200)); px(d, x, 82, (255, 245, 200))
-    rect(d, 5, 5, 54, 47, (28, 26, 36))
-    rect(d, 5, 50, 54, 78, (250, 238, 200))
-    save(img, "cards", "frame_gilded.png")
-    # scar overlay on card art
-    img = Image.new("RGBA", (50, 43), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    for k, (x0, y0) in enumerate(((8, 6), (14, 4), (36, 20))):
-        d.line((x0, y0, x0 + 9, y0 + 12), fill=(150, 20, 20, 200), width=1)
-        for t in range(0, 12, 3):
-            px(d, x0 + t * 0.75 + 1, y0 + t - 1, (230, 200, 190))
-    save(img, "cards", "scar.png")
-    # "NEW!" stamp
-    img = Image.new("RGBA", (30, 14), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, 29, 13), radius=3, fill=rgba((210, 40, 40)), outline=rgba((255, 230, 200)))
-    for i, col in enumerate([[1, 1, 1, 1, 1], [1, 1, 0, 0, 1], [1, 0, 1, 0, 1], [1, 0, 0, 1, 1], [1, 0, 0, 0, 1]]):
-        pass
-    save(img, "cards", "new_stamp.png")
-    # pack wrapper overlays (cond_*, gold_trim) and the cursed / warlord / legend wrappers: tools/gen_packs.py
-
-
-def more_props():
-    def tree_palm(d, w, h):
-        d.line((8, h - 1, 9, 8), fill=rgba((120, 90, 60)), width=2)
-        for ang in range(0, 360, 60):
-            x = 9 + int(8 * math.cos(math.radians(ang))); y = 7 + int(4 * math.sin(math.radians(ang)))
-            d.line((9, 7, x, y + 2), fill=rgba((60, 130, 80)), width=2)
-    prop("tree_tide", 18, 24, tree_palm)
-    prop("shell", 8, 6, lambda d, w, h: (d.ellipse((0, 1, 7, 5), fill=rgba((230, 200, 190))), px(d, 3, 2, (200, 150, 140))))
-
-    def well(d, w, h):
-        d.ellipse((2, h - 10, w - 3, h - 1), fill=rgba((120, 115, 110)))
-        d.ellipse((5, h - 8, w - 6, h - 4), fill=rgba((30, 50, 70)))
-        rect(d, 3, 4, 4, h - 6, (110, 80, 50)); rect(d, w - 5, 4, w - 4, h - 6, (110, 80, 50))
-        d.polygon([(1, 5), (w // 2, 0), (w - 2, 5)], fill=rgba((140, 60, 50)))
-    prop("well", 20, 22, well)
-
-    def fort(d, w, h):
-        rect(d, 2, 12, w - 3, h - 1, (110, 100, 90))
-        for x in range(2, w - 2, 6):
-            rect(d, x, 8, x + 3, 12, (120, 110, 100))
-        rect(d, w // 2 - 4, h - 10, w // 2 + 3, h - 1, (40, 30, 25))
-        rect(d, 6, 16, 8, 18, (255, 210, 120)); rect(d, w - 9, 16, w - 7, 18, (255, 210, 120))
-        rect(d, w // 2, 0, w // 2, 8, (90, 70, 50)); d.polygon([(w // 2 + 1, 0), (w // 2 + 8, 2), (w // 2 + 1, 5)], fill=rgba((170, 50, 50)))
-    prop("fort", 40, 32, fort)
-
-    def bless_shrine(d, w, h):
-        rect(d, 3, h - 4, w - 4, h - 1, (120, 120, 130))
-        rect(d, w // 2 - 3, 6, w // 2 + 2, h - 4, (170, 170, 185))
-        d.ellipse((w // 2 - 5, 0, w // 2 + 4, 9), fill=rgba((250, 230, 150)))
-    prop("bless_shrine", 18, 24, bless_shrine)
-
-    def caravan(d, w, h):
-        rect(d, 4, 8, w - 8, h - 6, (150, 110, 70))
-        d.polygon([(4, 9), (w // 2 - 2, 1), (w - 8, 9)], fill=rgba((220, 200, 160)))
-        for x in (8, w - 12):
-            d.ellipse((x - 3, h - 8, x + 3, h - 1), fill=rgba((70, 50, 35))); px(d, x, h - 5, (160, 130, 90))
-        rect(d, w - 8, 12, w - 2, 13, (110, 80, 50))
-        rect(d, 10, 12, 13, 15, (255, 220, 120))
-    prop("caravan", 34, 24, caravan)
-
-    def scrap(d, w, h):
-        d.polygon([(1, 2), (w - 2, 0), (w - 1, h - 3), (2, h - 1)], fill=rgba((225, 205, 160)))
-        d.line((3, 4, 8, 7, 11, 3), fill=rgba((150, 90, 60)))
-        px(d, 9, 8, (200, 40, 40)); px(d, 10, 8, (200, 40, 40))
-    prop("map_scrap", 13, 11, scrap)
-
-    def lone(d, w, h):
-        rect(d, w // 2, 2, w // 2, h - 1, (110, 80, 50))
-        d.polygon([(w // 2 + 1, 2), (w - 1, 5), (w // 2 + 1, 9)], fill=rgba((255, 215, 90)))
-        px(d, w // 2 + 3, 5, (255, 255, 230))
-        d.ellipse((1, h - 4, w - 2, h - 1), fill=rgba((100, 90, 80)))
-    prop("lone_leader", 12, 20, lone)
-
-    def cursed_cache(d, w, h):
-        d.ellipse((2, 9, 13, 15), fill=rgba((50, 40, 50)))
-        d.ellipse((5, 4, 10, 10), fill=rgba((25, 15, 25)))
-        px(d, 7, 6, (220, 40, 70)); px(d, 8, 7, (220, 40, 70))
-    prop("cursed_cache", 16, 16, cursed_cache)
-
-    def clue(d, w, h):
-        d.ellipse((1, h - 6, w - 2, h - 1), fill=rgba((110, 95, 80)))
-        d.line((3, h - 5, w - 4, 3), fill=rgba((240, 200, 90)), width=2)
-        px(d, w - 4, 2, (255, 250, 200))
-    prop("clue", 14, 14, clue)
-
-    def lair(d, w, h):
-        d.ellipse((0, 4, w - 1, h + 8), fill=rgba((80, 70, 75)))
-        d.ellipse((8, 12, w - 9, h + 6), fill=rgba((10, 6, 12)))
-        for x in (11, 16, 21):
-            d.polygon([(x, 12), (x + 2, 16), (x + 4, 12)], fill=rgba((230, 220, 200)))
-    prop("lair", 34, 24, lair)
-
-    def warlord_tent(d, w, h):
-        d.polygon([(w // 2, 2), (1, h - 1), (w - 2, h - 1)], fill=rgba((110, 30, 30)))
-        d.polygon([(w // 2, 8), (w // 2 - 4, h - 1), (w // 2 + 4, h - 1)], fill=rgba((25, 10, 10)))
-        rect(d, w // 2, 0, w // 2, 4, (90, 64, 40))
-        d.ellipse((w // 2 - 4, 10, w // 2 + 3, 16), fill=rgba((230, 225, 215)))
-        px(d, w // 2 - 2, 12, (20, 10, 10)); px(d, w // 2 + 1, 12, (20, 10, 10))
-    prop("warlord_tent", 30, 24, warlord_tent)
-
-    def foot(d, w, h):
-        d.ellipse((0, 0, 2, 3), fill=(40, 30, 25, 150)); d.ellipse((3, 1, 5, 4), fill=(40, 30, 25, 150))
-    img = Image.new("RGBA", (6, 5), (0, 0, 0, 0)); foot(ImageDraw.Draw(img), 6, 5); save(img, "props", "footprints.png")
-
-    def made_camp(d, w, h):
-        d.polygon([(6, 2), (0, h - 1), (12, h - 1)], fill=rgba((150, 130, 100)))
-        d.polygon([(6, 6), (4, h - 1), (8, h - 1)], fill=rgba((40, 30, 25)))
-    prop("made_camp", 13, 12, made_camp)
-
-
-def more_buildings():
-    def tavern(d, w, h):
-        rect(d, 3, 14, w - 4, h - 1, (140, 100, 65)); d.polygon([(w // 2, 1), (0, 15), (w - 1, 15)], fill=rgba((110, 55, 40)))
-        rect(d, w // 2 - 2, h - 9, w // 2 + 2, h - 1, (60, 40, 30))
-        for x in (7, w - 10):
-            rect(d, x, 18, x + 2, 20, (255, 210, 120))
-        rect(d, w - 6, 10, w - 6, 18, (90, 70, 50)); rect(d, w - 9, 18, w - 3, 21, (200, 160, 60))
-    prop_b("b_tavern", 38, 34, tavern)
-
-    def infirmary(d, w, h):
-        rect(d, 3, 13, w - 4, h - 1, (215, 205, 190)); d.polygon([(w // 2, 2), (0, 14), (w - 1, 14)], fill=rgba((120, 110, 100)))
-        rect(d, w // 2 - 1, 17, w // 2 + 1, 25, (200, 40, 40)); rect(d, w // 2 - 4, 20, w // 2 + 4, 22, (200, 40, 40))
-    prop_b("b_infirmary", 34, 32, infirmary)
-
-    def watchtower(d, w, h):
-        rect(d, 5, 10, 6, h - 1, (100, 75, 50)); rect(d, w - 7, 10, w - 6, h - 1, (100, 75, 50))
-        d.line((5, h - 1, w - 6, 14), fill=rgba((90, 68, 45))); d.line((w - 6, h - 1, 5, 14), fill=rgba((90, 68, 45)))
-        rect(d, 2, 6, w - 3, 11, (120, 90, 60)); d.polygon([(1, 6), (w // 2, 0), (w - 2, 6)], fill=rgba((110, 55, 40)))
-        rect(d, w // 2 - 1, 7, w // 2 + 1, 9, (255, 220, 120))
-    prop_b("b_watchtower", 18, 40, watchtower)
-
-    def training(d, w, h):
-        rect(d, 1, h - 3, w - 2, h - 1, (110, 85, 60))
-        for x in (5, 16, 27):
-            rect(d, x, 6, x + 1, h - 3, (120, 90, 55)); d.ellipse((x - 3, 4, x + 4, 11), fill=rgba((200, 170, 110)))
-            d.ellipse((x - 1, 6, x + 2, 9), fill=rgba((180, 40, 40)))
-    prop_b("b_training", 34, 24, training)
-
-    def granary(d, w, h):
-        d.ellipse((3, 6, w - 4, h - 1), fill=rgba((190, 150, 90))); d.polygon([(w // 2, 0), (1, 12), (w - 2, 12)], fill=rgba((150, 110, 60)))
-        rect(d, w // 2 - 2, h - 8, w // 2 + 1, h - 1, (70, 50, 35))
-    prop_b("b_granary", 26, 30, granary)
-
-    def lantern_shrine(d, w, h):
-        rect(d, 2, h - 4, w - 3, h - 1, (110, 110, 120))
-        for x in (4, w - 6):
-            rect(d, x, 8, x + 1, h - 4, (120, 90, 60))
-        rect(d, 3, 6, w - 4, 8, (130, 50, 40))
-        d.ellipse((w // 2 - 4, 10, w // 2 + 3, 18), fill=rgba((255, 200, 100)))
-    prop_b("b_lantern_shrine", 22, 28, lantern_shrine)
-
-    def statue(d, w, h):
-        rect(d, 2, h - 6, w - 3, h - 1, (110, 110, 120))
-        d.ellipse((w // 2 - 3, 2, w // 2 + 2, 8), fill=rgba((170, 170, 180)))
-        rect(d, w // 2 - 4, 8, w // 2 + 3, h - 6, (160, 160, 170))
-        rect(d, w // 2 + 4, 4, w // 2 + 4, h - 7, (150, 150, 160))
-    prop_b("statue", 16, 30, statue)
+    print("generated", len(UNIT_TYPES), "unit strips")
 
 
 def people():
@@ -1074,17 +585,6 @@ def atmosphere():
     f = (f - f.min()) / (f.max() - f.min())
     img = Image.fromarray((f * 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(2))
     save(img.convert("RGBA"), "fx", "fog_noise.png")
-    # soft light shaft for fires and moonlight
-    W, H = 32, 96
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    p = img.load()
-    for y in range(H):
-        for x in range(W):
-            spread = 4 + y * 0.12
-            dx = abs(x - W / 2) / spread
-            a = max(0.0, 1 - dx) * (1 - y / H) ** 0.6
-            p[x, y] = (255, 230, 180, int(140 * a))
-    save(img, "fx", "light_shaft.png")
     # foreground foliage silhouettes per territory (parallax depth layer)
     for fac in ("marsh", "frost", "steppe", "kiln", "tide", "crown"):
         img = Image.new("RGBA", (120, 70), (0, 0, 0, 0))

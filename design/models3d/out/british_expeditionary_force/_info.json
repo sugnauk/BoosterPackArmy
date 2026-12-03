@@ -1,0 +1,56 @@
+{
+ "id": "british_expeditionary_force",
+ "name": "British Expeditionary Force",
+ "level": 73,
+ "age": 7,
+ "units": [
+  {
+   "id": "rifle_sections",
+   "name": "Rifle Sections",
+   "tris": 2068,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "bayonet_infantry",
+   "name": "Bayonet Infantry",
+   "tris": 1884,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "bren_gun_teams",
+   "name": "Bren Gun Teams",
+   "tris": 3716,
+   "type": "b67_crew",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "field_medics",
+   "name": "Field Medics",
+   "tris": 1836,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "anti_tank_crews",
+   "name": "Anti-Tank Crews",
+   "tris": 3738,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Anti-tank team"
+  },
+  {
+   "id": "universal_carrier",
+   "name": "Universal Carrier",
+   "tris": 4392,
+   "type": "b67_tracked",
+   "boss": false,
+   "role": "Armoured vehicle"
+  }
+ ]
+}

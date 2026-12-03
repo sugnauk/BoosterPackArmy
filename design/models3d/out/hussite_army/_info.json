@@ -1,0 +1,56 @@
+{
+ "id": "hussite_army",
+ "name": "Hussite Army",
+ "level": 46,
+ "age": 4,
+ "units": [
+  {
+   "id": "hussite_brawlers",
+   "name": "Hussite Brawlers",
+   "tris": 1412,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "flail_infantry",
+   "name": "Flail Infantry",
+   "tris": 1712,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "hussite_skirmishers",
+   "name": "Hussite Skirmishers",
+   "tris": 1276,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "hussite_war_drummers",
+   "name": "Hussite War Drummers",
+   "tris": 1712,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "war_wagons",
+   "name": "War Wagons",
+   "tris": 4088,
+   "type": "b32_war_wagon",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "levy_archer",
+   "name": "Levy Archer",
+   "tris": 1728,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

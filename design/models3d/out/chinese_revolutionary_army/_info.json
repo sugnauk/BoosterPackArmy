@@ -1,0 +1,64 @@
+{
+ "id": "chinese_revolutionary_army",
+ "name": "Chinese Revolutionary Army",
+ "level": 80,
+ "age": 8,
+ "units": [
+  {
+   "id": "revolutionary_infantry",
+   "name": "Revolutionary Infantry",
+   "tris": 1640,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "light_machine_gunners",
+   "name": "Light Machine Gunners",
+   "tris": 3000,
+   "type": "b67_crew",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "rifle_scouts",
+   "name": "Rifle Scouts",
+   "tris": 1608,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Scout"
+  },
+  {
+   "id": "field_organisers",
+   "name": "Field Organisers",
+   "tris": 1380,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Command support"
+  },
+  {
+   "id": "mobile_artillery",
+   "name": "Mobile Artillery",
+   "tris": 1798,
+   "type": "b67_gun",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "political_commissar",
+   "name": "Political Commissar",
+   "tris": 1362,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Command support"
+  },
+  {
+   "id": "mao_zedong",
+   "name": "Mao Zedong",
+   "tris": 2040,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

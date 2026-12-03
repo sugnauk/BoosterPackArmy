@@ -1,0 +1,64 @@
+{
+ "id": "royal_navy",
+ "name": "Royal Navy",
+ "level": 63,
+ "age": 6,
+ "units": [
+  {
+   "id": "royal_marines",
+   "name": "Royal Marines",
+   "tris": 1644,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Naval infantry"
+  },
+  {
+   "id": "boarding_pikemen",
+   "name": "Boarding Pikemen",
+   "tris": 1192,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "ship_riflemen",
+   "name": "Ship Riflemen",
+   "tris": 1680,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "signal_midshipman",
+   "name": "Signal Midshipman",
+   "tris": 1536,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "royal_navy_gun_crew",
+   "name": "Royal Navy Gun Crew",
+   "tris": 3406,
+   "type": "b49_cannon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "royal_marine_gunner",
+   "name": "Royal Marine Gunner",
+   "tris": 2214,
+   "type": "b49_cannon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "horatio_nelson",
+   "name": "Horatio Nelson",
+   "tris": 3340,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

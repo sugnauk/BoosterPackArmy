@@ -1,0 +1,56 @@
+{
+ "id": "nanite_collective",
+ "name": "Nanite Collective",
+ "level": 96,
+ "age": 9,
+ "units": [
+  {
+   "id": "self_replicating_machines",
+   "name": "Self-Replicating Machines",
+   "tris": 1032,
+   "type": "b85_beast",
+   "boss": false,
+   "role": "Swarm infantry"
+  },
+  {
+   "id": "nanite_collective_enforcers",
+   "name": "Nanite Collective Enforcers",
+   "tris": 868,
+   "type": "b85_mech",
+   "boss": false,
+   "role": "Combat robot"
+  },
+  {
+   "id": "assembler_drones",
+   "name": "Assembler Drones",
+   "tris": 992,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Support drone"
+  },
+  {
+   "id": "nanite_collective_relay_drone",
+   "name": "Nanite Collective Relay Drone",
+   "tris": 1124,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Relay drone"
+  },
+  {
+   "id": "nanite_collective_battle_tank",
+   "name": "Nanite Collective Battle Tank",
+   "tris": 1268,
+   "type": "b85_tank",
+   "boss": false,
+   "role": "Armoured vehicle"
+  },
+  {
+   "id": "gun_drone",
+   "name": "Gun Drone",
+   "tris": 960,
+   "type": "b85_drone",
+   "boss": false,
+   "role": "Combat drone"
+  }
+ ]
+}

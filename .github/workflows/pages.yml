@@ -69,21 +69,18 @@ jobs:
       - name: Import project
         run: ~/godot/godot --headless --import || true
 
-      - name: Rules tests
-        run: ~/godot/godot --headless --path . --script tests/run_tests.gd
-
-      - name: Flow test
-        run: ~/godot/godot --headless --path . res://tests/flow_test.tscn
       - name: Action rules tests
         run: ~/godot/godot --headless --path . --script tests/action_tests.gd
-      - name: Action flow test
-        run: ~/godot/godot --headless --path . res://tests/action_flow.tscn
       - name: Deckbuilder tests
         run: ~/godot/godot --headless --path . --script tests/deck_tests.gd
       - name: Deckbuilder flow test
         run: ~/godot/godot --headless --path . res://tests/deck_flow.tscn
       - name: Battle bot (the king plays 12 waves on the real battlefield)
         run: ~/godot/godot --headless --path . res://tests/deck_battle.tscn
+      - name: Town rules tests
+        run: ~/godot/godot --headless --path . --script tests/town_tests.gd
+      - name: Town flow test (the hub screen: build, upgrade, era advance, hero offer, binder)
+        run: ~/godot/godot --headless --path . res://tests/town_flow.tscn
 
       - name: Export web build
         run: |

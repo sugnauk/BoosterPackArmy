@@ -1,0 +1,62 @@
+{
+ "holo_grove": {
+  "anchor": [
+   34,
+   26
+  ],
+  "file": "future/nature/holo_grove.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   44
+  ]
+ },
+ "holo_tree": {
+  "anchor": [
+   34,
+   30
+  ],
+  "file": "future/nature/holo_tree.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   48
+  ]
+ },
+ "light_pylon": {
+  "anchor": [
+   34,
+   29
+  ],
+  "file": "future/nature/light_pylon.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   47
+  ]
+ },
+ "planter": {
+  "anchor": [
+   34,
+   18
+  ],
+  "file": "future/nature/planter.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   36
+  ]
+ }
+}

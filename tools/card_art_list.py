@@ -13,6 +13,8 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9}
 RAR = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"]
+# Real 20th-century leaders tied to mass atrocities or repression get a sober, historical portrait (no heroic pose).
+HISTORICAL = {"Adolf Hitler", "Joseph Stalin", "Mao Zedong", "Kim Il-sung", "Fidel Castro", "Ho Chi Minh", "Saddam Hussein"}
 
 
 def key(group):
@@ -41,7 +43,7 @@ def main():
             scene = "%s; %s" % (row["arena"], row["tactic"])
             if row["boss"]:
                 out.append([1, key("w%d_%s" % (w, row["boss"])), row["boss"], "boss (leader card)", w, age, design(age), row["army"],
-                            "army leader", "yes", "Heroic leader portrait. " + scene])
+                            "army leader", "yes", ("Historical leader portrait. " if row["boss"] in HISTORICAL else "Heroic leader portrait. ") + scene])
             for u in ["unit1", "unit2", "unit3", "unit4", "unit5", "unit6_optional"]:
                 n = row[u].strip()
                 if n:

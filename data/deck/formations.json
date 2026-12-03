@@ -1,0 +1,1042 @@
+{
+ "templates": {
+  "mob": {
+   "shape": "loose",
+   "depth": 4,
+   "sp": 1.05,
+   "jitter": 0.35,
+   "ranged": "rear",
+   "cav": "wings",
+   "heavy": "front",
+   "elite": "front",
+   "music": "behind",
+   "support": "rear",
+   "wide": 0.8,
+   "about": "A war band: a ragged mass of fighters, the drums and shamans behind them."
+  },
+  "line": {
+   "shape": "line",
+   "depth": 3,
+   "sp": 1.0,
+   "ranged": "rear",
+   "cav": "wings",
+   "heavy": "front",
+   "elite": "centre",
+   "music": "behind",
+   "support": "rear",
+   "wide": 0.9,
+   "about": "A battle line, ranks and files."
+  },
+  "phalanx": {
+   "shape": "line",
+   "depth": 8,
+   "sp": 1.0,
+   "ranged": "screen",
+   "cav": "wings",
+   "heavy": "front",
+   "elite": "right",
+   "music": "behind",
+   "support": "rear",
+   "wide": 0.8,
+   "about": "Spearmen eight deep, shields locked, light troops screening ahead."
+  },
+  "checker": {
+   "shape": "checker",
+   "depth": 3,
+   "sp": 1.05,
+   "lines": 3,
+   "ranged": "screen",
+   "cav": "wings",
+   "heavy": "front",
+   "elite": "rear",
+   "music": "behind",
+   "support": "rear",
+   "wide": 0.95,
+   "about": "Maniples in a checkerboard: each line covers the gaps of the one ahead."
+  },
+  "crescent": {
+   "shape": "crescent",
+   "depth": 4,
+   "sp": 1.0,
+   "bulge": 3.0,
+   "ranged": "screen",
+   "cav": "wings",
+   "heavy": "front",
+   "elite": "rear",
+   "music": "behind",
+   "support": "rear",
+   "wide": 0.95,
+   "about": "The centre bowed out toward the enemy, the strong wings held back."
+  },
+  "wedge": {
+   "shape": "wedge",
+   "depth": 4,
+   "sp": 0.95,
+   "bulge": 5.0,
+   "ranged": "rear",
+   "cav": "rear",
+   "heavy": "front",
+   "elite": "front",
+   "music": "behind",
+   "support": "rear",
+   "wide": 0.6,
+   "about": "A wedge: the best men at the point, driving into the enemy line."
+  },
+  "horns": {
+   "shape": "horns",
+   "depth": 4,
+   "sp": 1.05,
+   "bulge": -5.0,
+   "ranged": "wings",
+   "cav": "wings",
+   "heavy": "centre",
+   "elite": "rear",
+   "music": "behind",
+   "support": "rear",
+   "wide": 1.0,
+   "about": "The chest holds, the horns run forward round both flanks, the loins wait behind."
+  },
+  "column": {
+   "shape": "column",
+   "depth": 8,
+   "sp": 1.0,
+   "ranged": "screen",
+   "cav": "wings",
+   "guns": "front",
+   "heavy": "front",
+   "elite": "rear",
+   "music": "behind",
+   "support": "rear",
+   "wide": 0.9,
+   "about": "Attack columns behind a skirmish screen, the guns ahead."
+  },
+  "square": {
+   "shape": "square",
+   "depth": 3,
+   "sp": 1.0,
+   "ranged": "rear",
+   "cav": "rear",
+   "guns": "gaps",
+   "heavy": "centre",
+   "elite": "rear",
+   "music": "behind",
+   "support": "behind",
+   "wide": 0.95,
+   "about": "Infantry squares in a chequer, guns between them, cavalry behind."
+  },
+  "tercio": {
+   "shape": "tercio",
+   "depth": 6,
+   "sp": 1.0,
+   "ranged": "wings",
+   "cav": "wings",
+   "guns": "front",
+   "heavy": "front",
+   "elite": "centre",
+   "music": "behind",
+   "support": "rear",
+   "wide": 1.0,
+   "about": "Pike squares with sleeves of shot at their corners."
+  },
+  "trench": {
+   "shape": "trench",
+   "depth": 2,
+   "sp": 1.3,
+   "ranged": "front",
+   "cav": "rear",
+   "guns": "rear",
+   "heavy": "rear",
+   "elite": "rear",
+   "music": "behind",
+   "support": "rear",
+   "wide": 1.0,
+   "about": "Trench lines across the whole front, the guns and reserves behind."
+  },
+  "skirmish": {
+   "shape": "loose",
+   "depth": 2,
+   "sp": 1.6,
+   "jitter": 0.3,
+   "ranged": "front",
+   "cav": "wings",
+   "guns": "rear",
+   "heavy": "front",
+   "elite": "rear",
+   "music": "behind",
+   "support": "rear",
+   "wide": 1.0,
+   "about": "Open order: men spread out in loose lines, using every fold of ground."
+  },
+  "armour": {
+   "shape": "line",
+   "depth": 3,
+   "sp": 1.4,
+   "jitter": 0.15,
+   "ranged": "rear",
+   "cav": "wings",
+   "guns": "rear",
+   "heavy": "front",
+   "elite": "rear",
+   "music": "behind",
+   "support": "rear",
+   "wide": 0.95,
+   "about": "Armour forward, the infantry following in its tracks, the guns behind."
+  },
+  "swarm": {
+   "shape": "loose",
+   "depth": 3,
+   "sp": 1.2,
+   "jitter": 0.45,
+   "ranged": "rear",
+   "cav": "front",
+   "heavy": "front",
+   "elite": "rear",
+   "music": "behind",
+   "support": "rear",
+   "wide": 1.0,
+   "about": "A swarm: drones and fast machines ahead in a loose cloud, the main body behind."
+  }
+ },
+ "stages": {
+  "1": {
+   "layout": "mob",
+   "title": "The Cave Clan's Rush",
+   "note": "Clubmen in a howling mass; the drummers and the shaman keep the beat behind them.",
+   "params": {}
+  },
+  "2": {
+   "layout": "line",
+   "title": "The Bronze Age Shield Line",
+   "note": "Warriors with bronze-edged weapons stand in a rough line, the slingers behind.",
+   "params": {
+    "jitter": 0.2
+   }
+  },
+  "3": {
+   "layout": "phalanx",
+   "title": "The Trojan Host Before the Walls",
+   "note": "Hector's spearmen deep before the Scaean gate, archers at the back.",
+   "params": {
+    "depth": 6,
+    "ranged": "rear"
+   }
+  },
+  "4": {
+   "layout": "line",
+   "title": "Kadesh: the Hittite Chariot Wings",
+   "note": "Hittite infantry in the centre, a mass of chariots on both wings (Kadesh, 1274 BC).",
+   "params": {
+    "cav": "wings",
+    "depth": 4
+   }
+  },
+  "5": {
+   "layout": "phalanx",
+   "title": "The Achaean Ranks at the Ships",
+   "note": "Achaean spearmen in close order, the Myrmidons on the right.",
+   "params": {
+    "depth": 5
+   }
+  },
+  "6": {
+   "layout": "line",
+   "title": "The Egyptian Chariot Wings",
+   "note": "Spear and archer companies in line, the chariot squadrons out on both wings.",
+   "params": {
+    "ranged": "front",
+    "depth": 3
+   }
+  },
+  "7": {
+   "layout": "checker",
+   "title": "The Zhou Chariot Squares",
+   "note": "Chariot squares each with its own foot, in a staggered array.",
+   "params": {
+    "lines": 2
+   }
+  },
+  "8": {
+   "layout": "line",
+   "title": "The Assyrian Assault Line",
+   "note": "Spearmen behind their great shields, archers shooting over them, chariots on the wings.",
+   "params": {
+    "ranged": "rear",
+    "depth": 4
+   }
+  },
+  "9": {
+   "layout": "skirmish",
+   "title": "The Archers of Ta-Seti",
+   "note": "Kush, the Land of the Bow: archers spread wide in front, warriors behind.",
+   "params": {
+    "ranged": "front",
+    "sp": 1.3
+   }
+  },
+  "10": {
+   "layout": "phalanx",
+   "title": "Thermopylae: the Spartan Phalanx",
+   "note": "Three hundred at the Hot Gates: shields locked, eight deep across the narrows.",
+   "params": {
+    "depth": 8,
+    "wide": 0.55
+   }
+  },
+  "11": {
+   "layout": "line",
+   "title": "The Babylonian Gate Guard",
+   "note": "Spearmen before Ishtar's gate, archers on the walls behind.",
+   "params": {
+    "depth": 4,
+    "ranged": "rear"
+   }
+  },
+  "12": {
+   "layout": "line",
+   "title": "Gaugamela: Darius's Line",
+   "note": "A vast line, scythed chariots and cavalry on the wings, the Immortals at the centre.",
+   "params": {
+    "cav": "wings",
+    "elite": "centre",
+    "depth": 3,
+    "heavy": "front"
+   }
+  },
+  "13": {
+   "layout": "phalanx",
+   "title": "The Hoplite Phalanx",
+   "note": "City levies eight deep, the best on the right of the line (Marathon, Plataea).",
+   "params": {
+    "depth": 8,
+    "elite": "right"
+   }
+  },
+  "14": {
+   "layout": "phalanx",
+   "title": "The Macedonian Phalanx",
+   "note": "Sarissa pikes sixteen deep, the Companion cavalry on the right (Granicus, Gaugamela).",
+   "params": {
+    "depth": 10,
+    "cav": "right",
+    "elite": "right",
+    "wide": 0.65
+   }
+  },
+  "15": {
+   "layout": "line",
+   "title": "The Qin Crossbow Ranks",
+   "note": "Crossbowmen in rank on rank ahead of the infantry, as the terracotta army stands.",
+   "params": {
+    "ranged": "front",
+    "depth": 4
+   }
+  },
+  "16": {
+   "layout": "line",
+   "title": "The Mauryan War Elephants",
+   "note": "Elephants ahead of the line, chariots and horse on the wings, archers behind.",
+   "params": {
+    "heavy": "front",
+    "depth": 3
+   }
+  },
+  "17": {
+   "layout": "phalanx",
+   "title": "Raphia: the Seleucid Phalanx",
+   "note": "Pike phalanx with elephants before it and cavalry on the wings.",
+   "params": {
+    "depth": 8,
+    "heavy": "front"
+   }
+  },
+  "18": {
+   "layout": "crescent",
+   "title": "Cannae: the Crescent",
+   "note": "Hannibal's centre bowed out toward Rome, the African veterans and horse on the wings (216 BC).",
+   "params": {}
+  },
+  "19": {
+   "layout": "wedge",
+   "title": "The Gallic Wedge",
+   "note": "Warriors massed in great wedges behind their chieftains, the carnyx horns blaring behind.",
+   "params": {
+    "bulge": 4.0
+   }
+  },
+  "20": {
+   "layout": "checker",
+   "title": "The Triplex Acies",
+   "note": "Hastati, principes and triarii in a checkerboard, the velites screening ahead.",
+   "params": {}
+  },
+  "21": {
+   "layout": "line",
+   "title": "The Han Crossbow Line",
+   "note": "Crossbowmen in front, halberdiers behind, cavalry on the wings.",
+   "params": {
+    "ranged": "front",
+    "depth": 4
+   }
+  },
+  "22": {
+   "layout": "skirmish",
+   "title": "The Numidian Horse",
+   "note": "Light horse in a loose screen on both wings, swarming and wheeling away.",
+   "params": {
+    "cav": "wings",
+    "ranged": "screen"
+   }
+  },
+  "23": {
+   "layout": "phalanx",
+   "title": "The Ptolemaic Guard Phalanx",
+   "note": "The royal guard in a deep pike block, the archers behind.",
+   "params": {
+    "depth": 6,
+    "ranged": "rear",
+    "elite": "centre"
+   }
+  },
+  "24": {
+   "layout": "line",
+   "title": "The Nile Delta Line",
+   "note": "Native infantry in line along the waterways.",
+   "params": {
+    "depth": 3,
+    "ranged": "wings"
+   }
+  },
+  "25": {
+   "layout": "horns",
+   "title": "The Wei Cavalry Horns",
+   "note": "Heavy horse and horse archers sweeping out on both wings.",
+   "params": {
+    "bulge": -4.0
+   }
+  },
+  "26": {
+   "layout": "line",
+   "title": "The Sasanian Elephant Line",
+   "note": "Clibanarii and war elephants ahead, infantry and archers behind.",
+   "params": {
+    "heavy": "front",
+    "ranged": "rear",
+    "depth": 4
+   }
+  },
+  "27": {
+   "layout": "wedge",
+   "title": "Camelot's Knights",
+   "note": "Knights in a wedge behind Arthur's banner.",
+   "params": {
+    "bulge": 3.0,
+    "cav": "front"
+   }
+  },
+  "28": {
+   "layout": "tercio",
+   "title": "The Goguryeo Fortress Host",
+   "note": "Spear blocks with archer sleeves, heavy cavalry on the wings.",
+   "params": {
+    "depth": 5
+   }
+  },
+  "29": {
+   "layout": "skirmish",
+   "title": "The Errant Champions",
+   "note": "Knights errant spread out, each seeking his own fight.",
+   "params": {
+    "sp": 1.5
+   }
+  },
+  "30": {
+   "layout": "wedge",
+   "title": "The Round Table Charge",
+   "note": "The champions at the point, the rest of the host in a wedge behind.",
+   "params": {
+    "bulge": 4.0
+   }
+  },
+  "31": {
+   "layout": "checker",
+   "title": "The Byzantine Tagmata",
+   "note": "Two lines of infantry with cavalry on the wings and the reserve behind (Strategikon).",
+   "params": {
+    "lines": 2,
+    "cav": "wings"
+   }
+  },
+  "32": {
+   "layout": "line",
+   "title": "The Frankish Shield Wall",
+   "note": "A close shield wall, the horse held back.",
+   "params": {
+    "depth": 5,
+    "cav": "rear"
+   }
+  },
+  "33": {
+   "layout": "wedge",
+   "title": "The Carolingian Cavalry",
+   "note": "Armoured horse in a wedge with the foot behind.",
+   "params": {
+    "cav": "front",
+    "bulge": 3.0
+   }
+  },
+  "34": {
+   "layout": "line",
+   "title": "The Shield Wall",
+   "note": "Overlapping shields, five deep, the archers behind (the Great Heathen Army).",
+   "params": {
+    "depth": 5,
+    "sp": 0.95,
+    "ranged": "rear"
+   }
+  },
+  "35": {
+   "layout": "wedge",
+   "title": "The Svinfylking",
+   "note": "The boar's snout: a wedge of champions driving into the line.",
+   "params": {
+    "bulge": 6.0,
+    "wide": 0.5
+   }
+  },
+  "36": {
+   "layout": "line",
+   "title": "The Norman Vanguard",
+   "note": "Archers in front, the foot behind them, the knights last (Hastings).",
+   "params": {
+    "ranged": "front",
+    "cav": "rear",
+    "depth": 3
+   }
+  },
+  "37": {
+   "layout": "line",
+   "title": "Hastings: Duke William's Three Lines",
+   "note": "Archers, then heavy foot, then the mounted knights, in three divisions.",
+   "params": {
+    "ranged": "front",
+    "cav": "rear",
+    "depth": 3,
+    "elite": "rear"
+   }
+  },
+  "38": {
+   "layout": "column",
+   "title": "The Imperial Host",
+   "note": "Knightly divisions in deep columns.",
+   "params": {
+    "depth": 6,
+    "ranged": "rear"
+   }
+  },
+  "39": {
+   "layout": "wedge",
+   "title": "The Templar Charge",
+   "note": "Brother knights knee to knee in a closed wedge, the black-and-white banner at the rear.",
+   "params": {
+    "bulge": 3.0,
+    "cav": "front"
+   }
+  },
+  "40": {
+   "layout": "square",
+   "title": "The Crusader Marching Square",
+   "note": "Foot in a hollow box round the knights and the baggage (Arsuf).",
+   "params": {
+    "cav": "rear"
+   }
+  },
+  "41": {
+   "layout": "crescent",
+   "title": "The Ayyubid Crescent",
+   "note": "Horse archers on the wings, the centre bowed forward to draw the knights in (Hattin).",
+   "params": {
+    "bulge": 2.0
+   }
+  },
+  "42": {
+   "layout": "skirmish",
+   "title": "The Greenwood Ambush",
+   "note": "Outlaw archers scattered through the trees.",
+   "params": {
+    "sp": 1.8,
+    "jitter": 0.45
+   }
+  },
+  "43": {
+   "layout": "swarm",
+   "title": "The Mongol Screen",
+   "note": "A loose screen of horse archers out front, feigning flight.",
+   "params": {
+    "cav": "front",
+    "sp": 1.4
+   }
+  },
+  "44": {
+   "layout": "horns",
+   "title": "The Tumen",
+   "note": "Horse-archer wings far out on both flanks, heavy lancers in the centre (Mohi, 1241).",
+   "params": {
+    "bulge": -6.0
+   }
+  },
+  "45": {
+   "layout": "line",
+   "title": "Agincourt: Longbow Wings",
+   "note": "Dismounted men-at-arms in the centre, longbowmen angled forward on both wings (1415).",
+   "params": {
+    "ranged": "wings",
+    "depth": 4,
+    "bulge": -2.0
+   }
+  },
+  "46": {
+   "layout": "square",
+   "title": "The Hussite Wagon Fort",
+   "note": "War wagons in a square, handgunners inside them.",
+   "params": {
+    "ranged": "rear"
+   }
+  },
+  "47": {
+   "layout": "column",
+   "title": "The Inca Columns",
+   "note": "Slingers ahead, the regiments in columns behind.",
+   "params": {
+    "ranged": "screen",
+    "depth": 5
+   }
+  },
+  "48": {
+   "layout": "line",
+   "title": "Bosworth Field",
+   "note": "A long line of bills and bows, the household horse behind the king.",
+   "params": {
+    "depth": 3,
+    "ranged": "front",
+    "cav": "rear"
+   }
+  },
+  "49": {
+   "layout": "wedge",
+   "title": "The Aztec Jaguar Charge",
+   "note": "Eagle and jaguar warriors at the point, the levies swarming behind.",
+   "params": {
+    "jitter": 0.25,
+    "bulge": 4.0
+   }
+  },
+  "50": {
+   "layout": "tercio",
+   "title": "The Conquistador Square",
+   "note": "Pikes and swords in a block, crossbows and arquebuses at the corners.",
+   "params": {
+    "depth": 4
+   }
+  },
+  "51": {
+   "layout": "crescent",
+   "title": "The Ottoman Battle Order",
+   "note": "Janissaries behind a gun line in the centre, sipahi horse on the wings (Mohacs).",
+   "params": {
+    "guns": "front",
+    "bulge": 1.5
+   }
+  },
+  "52": {
+   "layout": "line",
+   "title": "The Elizabethan Landing",
+   "note": "Musketeers and pikes come ashore in line.",
+   "params": {
+    "depth": 3,
+    "ranged": "front"
+   }
+  },
+  "53": {
+   "layout": "line",
+   "title": "Nagashino: the Volley Lines",
+   "note": "Arquebusiers in three ranks behind the palisade, firing in turn (1575).",
+   "params": {
+    "ranged": "front",
+    "depth": 3,
+    "cav": "rear"
+   }
+  },
+  "54": {
+   "layout": "tercio",
+   "title": "The Joseon Spear Squares",
+   "note": "Spear and shield blocks, archers at their corners.",
+   "params": {
+    "depth": 5
+   }
+  },
+  "55": {
+   "layout": "crescent",
+   "title": "Sekigahara: the Crane's Wing",
+   "note": "The kakuyoku: a crane spreading its wings to envelop the enemy (1600).",
+   "params": {
+    "bulge": -3.0
+   }
+  },
+  "56": {
+   "layout": "skirmish",
+   "title": "The Privateer Rush",
+   "note": "Buccaneers spread out over the beach with pistols and cutlasses.",
+   "params": {
+    "sp": 1.5
+   }
+  },
+  "57": {
+   "layout": "line",
+   "title": "The Boarding Party",
+   "note": "Cutlasses in front, muskets behind.",
+   "params": {
+    "ranged": "rear",
+    "depth": 3,
+    "jitter": 0.2
+   }
+  },
+  "58": {
+   "layout": "line",
+   "title": "The Oblique Order",
+   "note": "Frederick's line refused on one flank, the other wing reinforced (Leuthen).",
+   "params": {
+    "depth": 3,
+    "bulge": 2.0,
+    "cav": "right"
+   }
+  },
+  "59": {
+   "layout": "skirmish",
+   "title": "The Continental Line",
+   "note": "Riflemen in open order ahead of the regulars.",
+   "params": {
+    "ranged": "front",
+    "sp": 1.4
+   }
+  },
+  "60": {
+   "layout": "column",
+   "title": "Austerlitz: the Attack Columns",
+   "note": "Napoleon's columns behind a skirmish screen, the guns forward, the Guard in reserve.",
+   "params": {}
+  },
+  "61": {
+   "layout": "square",
+   "title": "The Russian Squares",
+   "note": "Infantry squares with batteries between them (Borodino).",
+   "params": {}
+  },
+  "62": {
+   "layout": "line",
+   "title": "The Naval Escort Line",
+   "note": "Marines in two ranks, the drummers behind them.",
+   "params": {
+    "depth": 2
+   }
+  },
+  "63": {
+   "layout": "line",
+   "title": "The Royal Marines",
+   "note": "A thin red line two deep, fire by platoons.",
+   "params": {
+    "depth": 2,
+    "ranged": "front"
+   }
+  },
+  "64": {
+   "layout": "square",
+   "title": "Quatre Bras: Squares",
+   "note": "Squares against the cavalry, the colours in the middle.",
+   "params": {}
+  },
+  "65": {
+   "layout": "line",
+   "title": "Waterloo: the Reverse Slope",
+   "note": "Two-deep line lying behind the crest, the guns ahead, the cavalry behind.",
+   "params": {
+    "depth": 2,
+    "guns": "front",
+    "cav": "rear"
+   }
+  },
+  "66": {
+   "layout": "horns",
+   "title": "Isandlwana: the Horns of the Buffalo",
+   "note": "The chest holds, the horns race round both flanks, the loins wait behind (1879).",
+   "params": {}
+  },
+  "67": {
+   "layout": "skirmish",
+   "title": "The Union Skirmish Line",
+   "note": "Skirmishers ahead, the regiments in line behind, the batteries at the back.",
+   "params": {
+    "ranged": "front"
+   }
+  },
+  "68": {
+   "layout": "line",
+   "title": "Cemetery Ridge",
+   "note": "A two-rank line behind the stone wall, the guns along the crest.",
+   "params": {
+    "depth": 2,
+    "guns": "front"
+   }
+  },
+  "69": {
+   "layout": "trench",
+   "title": "The Western Front",
+   "note": "Front-line trench, support trench, machine guns and the guns behind.",
+   "params": {}
+  },
+  "70": {
+   "layout": "swarm",
+   "title": "The Flying Corps Field",
+   "note": "Aircraft circling ahead of the ground crews.",
+   "params": {}
+  },
+  "71": {
+   "layout": "armour",
+   "title": "The Armoured Spearhead",
+   "note": "Tanks in a broad front, motorised infantry behind.",
+   "params": {}
+  },
+  "72": {
+   "layout": "trench",
+   "title": "The Fortified Ridge Line",
+   "note": "Dug in along the crest: machine-gun nests, trenches and the panzer reserve behind.",
+   "params": {
+    "heavy": "rear"
+   }
+  },
+  "73": {
+   "layout": "line",
+   "title": "The Dunkirk Perimeter",
+   "note": "A thin rearguard line among the dunes.",
+   "params": {
+    "depth": 2,
+    "sp": 1.3
+   }
+  },
+  "74": {
+   "layout": "skirmish",
+   "title": "The Blitz Defence",
+   "note": "Defenders scattered through the ruins.",
+   "params": {
+    "sp": 1.7
+   }
+  },
+  "75": {
+   "layout": "trench",
+   "title": "The Bunker Command",
+   "note": "Concrete and trench lines, guns and command behind.",
+   "params": {
+    "depth": 1
+   }
+  },
+  "76": {
+   "layout": "skirmish",
+   "title": "Stalingrad: Every House",
+   "note": "Small groups in the ruins, close and ragged.",
+   "params": {
+    "sp": 1.4,
+    "jitter": 0.45
+   }
+  },
+  "77": {
+   "layout": "armour",
+   "title": "The Red Army Breakthrough",
+   "note": "Tanks with infantry riding behind them, massed guns at the back (Seelow).",
+   "params": {
+    "depth": 4
+   }
+  },
+  "78": {
+   "layout": "trench",
+   "title": "Omaha: the Bluff Defences",
+   "note": "Nests and trenches along the bluffs above the beach.",
+   "params": {
+    "depth": 2
+   }
+  },
+  "79": {
+   "layout": "armour",
+   "title": "The Rhine Crossing",
+   "note": "Armour first over the bridge, infantry close behind.",
+   "params": {}
+  },
+  "80": {
+   "layout": "skirmish",
+   "title": "The Long March Columns",
+   "note": "Guerrilla columns spread across the hills.",
+   "params": {}
+  },
+  "81": {
+   "layout": "trench",
+   "title": "The Korean Border Line",
+   "note": "Dug-in lines along the ridges.",
+   "params": {}
+  },
+  "82": {
+   "layout": "armour",
+   "title": "The T-34 Columns",
+   "note": "Tanks at the head of the infantry.",
+   "params": {
+    "depth": 4
+   }
+  },
+  "83": {
+   "layout": "horns",
+   "title": "The Human Wave",
+   "note": "Massed infantry flowing round both flanks at night.",
+   "params": {
+    "bulge": -4.0,
+    "jitter": 0.2
+   }
+  },
+  "84": {
+   "layout": "skirmish",
+   "title": "The Sierra Maestra Guerrillas",
+   "note": "Small bands spread through the hills.",
+   "params": {
+    "sp": 1.7
+   }
+  },
+  "85": {
+   "layout": "line",
+   "title": "The Bay of Pigs Defence",
+   "note": "Militia in line along the beach road, the guns behind.",
+   "params": {
+    "depth": 2
+   }
+  },
+  "86": {
+   "layout": "trench",
+   "title": "Dien Bien Phu: the Siege Trenches",
+   "note": "Approach trenches dug ever closer, the guns in the hills behind.",
+   "params": {}
+  },
+  "87": {
+   "layout": "skirmish",
+   "title": "The Jungle Ambush",
+   "note": "Fighters scattered in the undergrowth along the river.",
+   "params": {
+    "sp": 1.8,
+    "jitter": 0.45
+   }
+  },
+  "88": {
+   "layout": "armour",
+   "title": "The Tet Offensive",
+   "note": "Infantry with armour pushing through the city.",
+   "params": {
+    "sp": 1.3
+   }
+  },
+  "89": {
+   "layout": "armour",
+   "title": "The Republican Guard",
+   "note": "Tanks hull-down in a broad line, infantry behind.",
+   "params": {
+    "depth": 2
+   }
+  },
+  "90": {
+   "layout": "trench",
+   "title": "The Berm Line",
+   "note": "Infantry in the berm, armour and artillery behind.",
+   "params": {}
+  },
+  "91": {
+   "layout": "swarm",
+   "title": "The Cybernetic Swarm",
+   "note": "Drones in a cloud ahead of the cyborg lines.",
+   "params": {}
+  },
+  "92": {
+   "layout": "line",
+   "title": "The Shield Phalanx",
+   "note": "Machines locked shield to shield in a perfect grid.",
+   "params": {
+    "depth": 5,
+    "jitter": 0.0
+   }
+  },
+  "93": {
+   "layout": "horns",
+   "title": "The Gene Swarm",
+   "note": "Bred beasts pouring round both flanks.",
+   "params": {
+    "jitter": 0.3
+   }
+  },
+  "94": {
+   "layout": "phalanx",
+   "title": "The Martian Phalanx",
+   "note": "Power-armoured ranks eight deep.",
+   "params": {
+    "depth": 8
+   }
+  },
+  "95": {
+   "layout": "checker",
+   "title": "The Solar Legions",
+   "note": "Legions in a checkerboard, the lines covering each other's gaps.",
+   "params": {}
+  },
+  "96": {
+   "layout": "swarm",
+   "title": "The Nanite Cloud",
+   "note": "A grey cloud of machines advancing in no order at all.",
+   "params": {
+    "jitter": 0.5
+   }
+  },
+  "97": {
+   "layout": "column",
+   "title": "The Expedition Columns",
+   "note": "Landing columns with the walkers ahead.",
+   "params": {}
+  },
+  "98": {
+   "layout": "horns",
+   "title": "The Hive",
+   "note": "Swarm-beasts flowing out on both wings round the hive guard.",
+   "params": {
+    "bulge": -6.0
+   }
+  },
+  "99": {
+   "layout": "square",
+   "title": "The Temporal Squares",
+   "note": "Squares of the Order, each guarding its own anchor in time.",
+   "params": {}
+  },
+  "100": {
+   "layout": "wedge",
+   "title": "The Machine Throne's Spearhead",
+   "note": "The war machines in a vast wedge at the throne's command.",
+   "params": {
+    "bulge": 5.0
+   }
+  }
+ },
+ "endless": [
+  "line",
+  "phalanx",
+  "checker",
+  "crescent",
+  "wedge",
+  "horns",
+  "column",
+  "square",
+  "tercio",
+  "skirmish",
+  "armour",
+  "swarm"
+ ]
+}
