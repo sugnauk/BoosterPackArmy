@@ -2264,8 +2264,6 @@ func _end_run() -> void:
 		"Troops lost along the way: %d. Enemies slain: %d." % [run.lost_total, run.kills_total],
 		"The haul banked at home (%d%%): %d gold, %d materials." % [int(round(float(out["banked"]) * 100)), int(out["gold"]), int(out["materials"])]]
 	lines.append("Leadership: +%d XP%s." % [int(out["lead_xp"]), (", %d new point%s to spend in the King tab" % [int(out["lead_levels"]), "" if int(out["lead_levels"]) == 1 else "s"]) if int(out["lead_levels"]) > 0 else ""])
-	if int(out["residents"]) > 0:
-		lines.append("%d survivors (%d heroes) march home and move into the village." % [int(out["residents"]), int(out["heroes"])])
 	var l := UIKit.label("\n".join(lines), 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)

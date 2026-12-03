@@ -297,6 +297,16 @@ func test_migration() -> void:
 	var coin := int(T["coin"])
 	TownRules.ensure(p, NOW + 100.0)
 	ok(int(T["coin"]) == coin and b["heroes_v2"].size() == 1, "migration happens once")
+	# a save from before the village hub: the first village's soldier cards are its residents (a finished card or the
+	# leader is a hero, a hero's duplicate only ranks it up; monsters never moved in)
+	var p4 := {"village": {"armies": [{"faction": "frost", "cards": [{"t": "reed_shield", "fin": "holo", "lead": true},
+		{"t": "reed_shield", "fin": "foil"}, {"t": "rain_bow", "fin": ""}, {"t": "bog_lurker", "fin": ""}]},
+		{"faction": "kiln", "cards": [{"t": "kiln_watch", "fin": ""}, {"t": "jade_priest", "fin": "", "lead": true}]}]}, "bpa": Progress.fresh()}
+	p4["bpa"]["migrated"] = true
+	TownRules.ensure(p4, NOW)
+	var T4 := TownRules.town(p4)
+	ok(int(T4["residents"]) == 4 and int(T4["coin"]) == int(TownRules.econ()["start_coin"]) + 4 * int(M["per_resident"]) + 2 * int(M["per_hero"])
+		and str(T4["migrated"]) == "village", "an older save's first-village armies become the coin credit too (%d coin)" % int(T4["coin"]))
 	# the legacy journal: an army fought at several stages proves only the ages before it
 	var b2 := Progress.fresh()
 	b2["journal"]["factions"] = {"han": 1}

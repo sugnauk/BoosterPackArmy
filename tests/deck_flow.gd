@@ -280,11 +280,9 @@ func _ready() -> void:
 	ds.run.state = "over"
 	ds.run.won_run = true
 	var g0 := int(b["gold"])
-	var r0: int = b["village"]["residents"].size()
 	ds._end_run()
 	await frames(2)
-	check(int(b["gold"]) > g0, "the run pays the village")
-	check(b["village"]["residents"].size() > r0, "survivors of a victory move into the village")
+	check(int(b["gold"]) > g0, "the run banks its haul at home")
 	var deck_hall := false
 	for e in b["hall"]:
 		if e.get("deck", false):

@@ -424,7 +424,6 @@ func _open_camp(tab: String) -> void:
 	var camp := Camp.new()
 	layer.add_child(camp)
 	camp.offset_top = 58
-	camp.start_run.connect(func(sd: int): start_run.emit(sd))
 	camp.edit_king.connect(open_king_creator)
 	camp.changed.connect(func(): refresh())
 	camp._set_tab.call_deferred(tab)

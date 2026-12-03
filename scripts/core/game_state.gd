@@ -14,7 +14,6 @@ var db: DataDB
 var p: Dictionary = {}
 var muted_saves := false  # demo previews never write
 var bpa_note := ""  # one-time message for the camp (migration, interrupted run)
-var home_away := {}  # what the village earned while the game was closed
 
 
 func _ready() -> void:
@@ -40,7 +39,6 @@ func load_or_new() -> void:
 			_fix_types()
 			p["village"]["away"] = int(accrue(now()))
 			bpa_note = Progress.ensure(p, db)
-			home_away = HomeRules.accrue(db, p["bpa"], Time.get_unix_time_from_system())
 			if bpa_note != "":
 				save()
 			return
@@ -147,10 +145,6 @@ func new_profile(hardcore: bool = false) -> void:
 	p["hardcore"] = hardcore
 	Progress.ensure(p, db)
 	save()
-
-
-func setting(key: String) -> Variant:
-	return p["settings"].get(key)
 
 
 func save() -> void:

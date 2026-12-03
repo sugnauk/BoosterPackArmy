@@ -117,7 +117,7 @@ static func ensure(p: Dictionary, now: float) -> void:
 		if not b["binder_v2"].has(k):
 			b["binder_v2"][k] = {}
 	if not b.has("town") or not (b["town"] is Dictionary):
-		b["town"] = _migrate(b, now)
+		b["town"] = _migrate(b, now, _old_village(p))
 	var T: Dictionary = b["town"]
 	var f := fresh(now)
 	for k in f:
@@ -132,13 +132,54 @@ static func ensure(p: Dictionary, now: float) -> void:
 		h["id"] = int(h["id"])
 
 
-static func _migrate(b: Dictionary, now: float) -> Dictionary:
+## The old soldier cards of the first village (profile["village"] and an expedition's armies, before profile["bpa"]):
+## card type -> [class, rarity]. Only these became residents of the village hub.
+const OLD_SOLDIERS := {"reed_shield": ["pikemen", "common"], "rain_bow": ["archer", "common"], "mill_sling": ["archer", "uncommon"],
+	"bell_guard": ["infantry", "rare"], "raven_raider": ["infantry", "common"], "pine_axe": ["infantry", "common"],
+	"hide_guard": ["pikemen", "uncommon"], "drummer": ["infantry", "rare"], "dust_scout": ["infantry", "common"],
+	"horse_archer": ["archer", "common"], "camel_guard": ["pikemen", "uncommon"], "kite_pennant": ["infantry", "rare"],
+	"kiln_watch": ["pikemen", "common"], "glaze_sling": ["archer", "common"], "banner_guard": ["infantry", "uncommon"],
+	"jade_priest": ["infantry", "rare"], "net_caster": ["archer", "common"], "harpooner": ["pikemen", "common"],
+	"reef_warden": ["pikemen", "uncommon"], "tide_singer": ["infantry", "rare"]}
+const OLD_FACTIONS := {"marsh": "militia", "frost": "vikings", "steppe": "mongols", "kiln": "spartans", "tide": "english"}
+
+
+## The village a pre-Town save had: profile["bpa"]["village"] (the village hub), or, for a save older than that, the
+## first village's armies as its residents (soldier cards; a finished card or the leader is a hero, and a hero's
+## duplicate only ranks it up, as the hub counted them). null when there is neither.
+static func _old_village(p: Dictionary) -> Variant:
+	var b := _b(p)
+	if b.get("village", null) is Dictionary:
+		return b["village"]
+	var armies: Array = []
+	if p.get("village", null) is Dictionary:
+		armies.append_array((p["village"] as Dictionary).get("armies", []))
+	if p.get("expedition", null) is Dictionary:
+		armies.append_array((p["expedition"] as Dictionary).get("armies", []))
+	var res: Array = []
+	var seen := {}
+	for a in armies:
+		var fid: String = OLD_FACTIONS.get(str(a.get("faction", "marsh")), "militia")
+		for c in a.get("cards", []):
+			if not OLD_SOLDIERS.has(str(c.get("t", ""))):
+				continue
+			var S: Array = OLD_SOLDIERS[str(c["t"])]
+			var hero: bool = str(c.get("fin", "")) != "" or bool(c.get("lead", false))
+			if hero:
+				var key := "%s|%s|%s" % [fid, S[0], S[1]]
+				if seen.has(key):
+					continue
+				seen[key] = true
+			res.append({"f": fid, "cls": S[0], "r": S[1], "hero": hero})
+	return {"residents": res, "buildings": {"lumber": true}} if not res.is_empty() else null
+
+
+static func _migrate(b: Dictionary, now: float, V: Variant) -> Dictionary:
 	var era := 0
 	for e in range(1, eras().size()):
 		if boss_beaten(b, e):
 			era = e
 	var T := fresh(now, era)
-	var V: Variant = b.get("village", null)
 	if V is Dictionary and (not (V["residents"] as Array).is_empty() or (V.get("buildings", {}) as Dictionary).size() > 1):
 		var M: Dictionary = econ()["migration"]
 		var res: Array = V.get("residents", [])

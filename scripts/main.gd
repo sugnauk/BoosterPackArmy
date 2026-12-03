@@ -1,11 +1,11 @@
 extends Node
-## Routes between the village and the running expedition.
+## Routes between the Town (the hub), a deck run and a Town raid.
 ## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), and the
-## layout previews ?demo=plan, ?demo=fight, ?demo=home, ?demo=globe, ?demo=cards (plan and fight take &wave=N for a campaign
+## layout previews ?demo=plan, ?demo=fight, ?demo=globe, ?demo=cards (plan and fight take &wave=N for a campaign
 ## stage and &boss=N for that stage's boss squadron, &crowd=N for N companies on the board (&mine=S: of stage S's army)
 ## and &nosel=1 for no selection; fight takes &slow=N and &ff=S for captures; globe takes &won=N: the first N stages
 ## conquered), ?demo=army3d&stage=N (a stage's whole army as 3D models); &units=sprite|3d picks how battle units are drawn;
-## (?demo=town&era=N and ?demo=binder: see scripts/town/town_demo.gd; ?home=old opens the old village hub)
+## (?demo=town&era=N and ?demo=binder: see scripts/town/town_demo.gd)
 ## plan and fight take &weather=storm|rain|snow|blizzard|fog|sand|ash|leaves and fight &abil=1|<id> (&every=S) and &ult=S
 ## (the enemy abilities, see below)
 
@@ -124,34 +124,14 @@ func show_screen() -> void:
 	if current:
 		current.queue_free()
 		current = null
-	var bpa: Dictionary = Game.p["bpa"]
-	if bpa["run"] is Dictionary:
-		var f := Field.new(bpa["run"])
-		f.ended.connect(func(_s): show_screen.call_deferred())
-		current = f
-	elif not _old_home():
-		# [town hub] the Town is the hub (scripts/town/town_view.gd): Play starts a deck run; a raid starts a defence battle
-		var tv := TownView.new()
-		tv.start_run.connect(_start_run)
-		tv.raid_start.connect(_start_town_raid)
-		current = tv
-		# [/town hub]
-	else:
-		# home: the live village with the camp menu as its side panel (the deckbuilder and the expedition both start from its Play tab; the old card-battle mode is retired)
-		var h := Home.new()
-		h.deploy.connect(func(_r): show_screen.call_deferred())
-		h.raid_start.connect(_start_raid)
-		h.start_run.connect(_start_run)
-		current = h
+	# [town hub] the Town is the hub (scripts/town/town_view.gd): Play starts a deck run; a raid starts a defence battle
+	var tv := TownView.new()
+	tv.start_run.connect(_start_run)
+	tv.raid_start.connect(_start_town_raid)
+	current = tv
+	# [/town hub]
 	current.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(current)
-
-
-## [town hub] Debug: the old village hub (Home) until it is retired: ?home=old on the web, or settings.old_home.
-func _old_home() -> bool:
-	if bool(Game.p["settings"].get("old_home", false)):
-		return true
-	return OS.has_feature("web") and str(JavaScriptBridge.eval("location.search", true)).contains("home=old")
 
 
 func _start_run(sd: int) -> void:
@@ -193,17 +173,6 @@ func _start_town_raid(raid: Dictionary) -> void:
 		current.queue_free()
 	var r := TownRaid.new().setup(raid)
 	r.ended.connect(func(_res): show_screen.call_deferred())
-	r.process_mode = Node.PROCESS_MODE_PAUSABLE
-	current = r
-	add_child(r)
-
-
-## The old village's raid (Home, ?home=old).
-func _start_raid() -> void:
-	if current:
-		current.queue_free()
-	var r := Raid.new()
-	r.ended.connect(func(): show_screen.call_deferred())
 	r.process_mode = Node.PROCESS_MODE_PAUSABLE
 	current = r
 	add_child(r)
@@ -255,8 +224,8 @@ func _demo(q: String) -> void:
 		var kc := KingCreator.new()
 		add_child(kc)
 		return
-	if q.contains("demo=plan") or q.contains("demo=fight") or q.contains("demo=home") or q.contains("demo=globe"):
-		# layout previews: the deck planning screen (scouted, a company selected), a battle, or the home menu
+	if q.contains("demo=plan") or q.contains("demo=fight") or q.contains("demo=globe"):
+		# layout previews: the deck planning screen (scouted, a company selected), a battle, or the globe
 		layer.queue_free()
 		# [abilities/weather demo] &weather=storm|rain|snow|blizzard|fog|sand|ash|leaves|clear forces the battle's weather;
 		# &abil=1 makes every enemy company cast its ability every few seconds (&abil=<id>: all cast that one, &every=S),
@@ -280,10 +249,6 @@ func _demo(q: String) -> void:
 			var k := KingLook.random(Data, 3)
 			k["created"] = true
 			Game.p["bpa"]["king"] = k
-		if q.contains("demo=home"):
-			var h := Home.new()
-			add_child(h)
-			return
 		_demo_town(q)  # [town power] &town=N: a veteran Town's guard and ability in the battle
 		var ds := DeckScreen.new(4242)
 		add_child(ds)

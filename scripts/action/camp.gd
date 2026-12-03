@@ -3,9 +3,6 @@ extends Control
 ## The King's camp, opened from the Town: the king and his leadership, the Armoury (his gear), the Records (the
 ## journal and the Hall of Fame) and the Settings.
 
-signal deploy(run: Dictionary)
-signal to_village
-
 var db: DataDB
 var b: Dictionary
 var tab := "general"
@@ -17,12 +14,7 @@ var msg_box: PanelContainer
 var chips := {}
 var level_lbl: Label
 var nav: Container
-var embedded := false
 signal changed
-signal place_decor(id: String)
-signal edit_decor
-signal raid_start
-signal start_run(seed: int)
 signal edit_king
 ## One button per area, each with one job (the dock down the side of the menu).
 const TABS := [["general", "King", "crown"], ["armoury", "Armoury", "shield"], ["records", "Records", "scroll"],
@@ -35,14 +27,13 @@ var sub := ""  # the sub-tab inside Records
 func _ready() -> void:
 	db = Data
 	b = Game.p["bpa"]
-	if not embedded:
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := Panel.new()
 	bg.add_theme_stylebox_override("panel", UIKit.sbt("panel_main", 5))
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(bg)
-	if not embedded and get_viewport_rect().size.y >= 600.0:
+	if get_viewport_rect().size.y >= 600.0:
 		_scenery()
 	var outer := VBoxContainer.new()
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -56,8 +47,7 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 6)
 	outer.add_child(top)
-	if not embedded:
-		top.add_child(UIKit.heading("HOME", 26, UIKit.GOLD, false))
+	top.add_child(UIKit.heading("HOME", 26, UIKit.GOLD, false))
 	chips = {}
 	for k in [["gold", "gold"], ["materials", "bag"], ["food", "ration"], ["horses", "charge"], ["salvage", "salvage"]]:
 		var c := UIKit.chip(k[1], "0", 17, UIKit.INK)
@@ -93,7 +83,7 @@ func _ready() -> void:
 	var nav_scroll := ScrollContainer.new()
 	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# phones: two columns, so every area fits without scrolling
-	var dock_w := 92.0 if not embedded else (82.0 if not compact else 64.0)
+	var dock_w := 92.0
 	var cols := 2 if compact else 1
 	nav_scroll.custom_minimum_size = Vector2(dock_w * cols + 4.0 * (cols - 1) + 6.0, 0)
 	body.add_child(nav_scroll)
@@ -400,12 +390,7 @@ func _tab_hall() -> void:
 		var Rg: Dictionary = db.act["regions"].get(e["region"], {"name": "?"})
 		_p("%s  %s in %s, %d:%02d, %d kills%s, score %d" % ["EXTRACTED" if e["extracted"] else "Fell", a["name"], Rg["name"], int(e["time"]) / 60,
 			int(e["time"]) % 60, int(e["kills"]), (", %d bosses" % int(e["bosses"])) if int(e.get("bosses", 0)) > 0 else "", int(e["score"])],
-			UIKit.GREEN if e["extracted"] else UIKit.RED, 16)
-		var strip := HFlowContainer.new()
-		strip.add_theme_constant_override("h_separation", 2)
-		for c in a["cards"]:
-			strip.add_child(ACard.new().setup(c, a["faction"], 0.55, true))
-		content.add_child(strip)
+			UIKit.GREEN if e["extracted"] else UIKit.RED, 16)  # (an expedition from before the deckbuilder)
 
 
 func _tab_settings() -> void:
