@@ -42,7 +42,7 @@ physical rules: lines that hold, flanks that fold, charges that break, gaps that
 ### The loop (unchanged in shape)
 | Step | What happens | What is new |
 |---|---|---|
-| Pack | Free booster after every wave, shop boosters, the beaten army's own pack | Offers come from your **current age** (80%), the previous one (15%) and rarely the next (5%); **every** army you beat now gives its own pack, not just bosses |
+| Pack | The beaten army's own pack (the only free pack), shop boosters | **Every** army you beat gives its own pack, not just bosses; the generic free booster is gone. Your own age's troops are **bought in the shop** with gold: current age (80%), previous (15%), next (5%) |
 | Recon | The enemy army stands on its side of the field | **Free and full:** troop types, counts, formations, stats, abilities, terrain, and auto-written threat cards. Gold scouts reveal the enemy's *orders* |
 | Deploy | Place battalions on the deployment grid | Each battalion gets **facing, formation, order, target priority, engagement**. Overlays show ranges, shield arcs, paths, flank routes, synergy links |
 | Battle | Armies clash; you move and fight with the king | Formed blocks, a hard front line, 1-on-1 duels in the front rank, charges that send soldiers flying, a cinematic camera. A **few limited-charge commands** |
@@ -881,7 +881,7 @@ troop of the next cell. Age IV is blank because Myth troops Ascend in place.
 ### 6.8 Offers by age
 | Source | Current age | Previous age | Next age ("ahead of its time") |
 |---|---|---|---|
-| Free booster, Attack and Style boosters | 80% | 15% | 5% (Rare or better only) |
+| Shop Recruit, Attack and Age boosters | 80% | 15% | 5% (Rare or better only) |
 | Elite and Mythic boosters | 75% | 15% | 10% |
 | Army and boss packs | That army's own troops (captured units, below) | – | – |
 
@@ -893,7 +893,8 @@ troop of the next cell. Age IV is blank because Myth troops Ascend in place.
 ### 6.9 A pack from every army (captured enemy units)
 Today only a boss stage hands you the beaten army's pack (`DeckRun.finish_wave`, about line 1229: the
 `pending.append({"kind": "boss", ...})` sits inside `if W["boss"] != ""`). In v2 **every** won stage gives that
-army's own booster, on top of the free booster from your age's roster:
+army's own booster. **It replaces the generic free booster** (user decision): the army pack is the only free pack per win,
+and your own age's roster troops are sold only in the shop, so gold is how you build your own army.
 
 | Stage won | Pack | Contents | Keep |
 |---|---|---|---|
@@ -904,9 +905,11 @@ army's own booster, on top of the free booster from your age's roster:
 
 - Code: in `finish_wave`, the non-boss branch appends `{"kind": "army", "skin": wave, "art": pack art}`;
   `open_pack` handles `army` like `boss` without the leader card and with the lower rarity floor; `RUN.pack`
-  gets `army_keep` 1 and `boss_keep` 2. The army pack opens automatically after the free booster
-  (`has_auto_pack`).
-- So each win offers two kinds of card: troops of your own age (free booster) and troops of the army you just beat.
+  gets `army_keep` 1 and `boss_keep` 2. The army pack opens automatically (`has_auto_pack`). The old free booster
+  after each wave is removed; the opening starter pack stays so stage 1 is playable.
+- So each win gives one free pack of the army you just beat, and gold buys troops of your own age in the shop.
+- **What gold is for:** your own roster troops (shop boosters and rerolls; the only source), retraining to a later age,
+  the gold scout, deployment-grid expansion and camp improvements. Interest on unspent gold stays, so saving is a choice.
   The Binder gets one page per army, so collecting all 100 armies is a goal of its own.
 
 Captured cards sit alongside the 150 roster troops. Each of an army's six unit types becomes a card with:
@@ -1735,5 +1738,5 @@ The Town guard counts as a Royal guard battalion on Bodyguard when the Town figh
 | 11 | Keep the Endless mode's cut armies at their old stage numbers in the journal? | Keep the old army names with an "Endless" tag; no numbers, so `STAGE_REMAP` never touches Endless |
 | 12 | Replay viewer beyond the mini-map? | Later. The 2 s snapshots (§12.1) are enough for a full 2D replay if wanted |
 | 13 | Do the 10 cut armies keep their army packs in the shop? | **Yes**, as Endless packs, so captured units from them remain collectable |
-| 14 | Two packs per win (free booster + army pack): too many cards? | Keep both, but the army pack shows 3 cards and you keep 1 (boss packs: `pack_size` cards, keep 2). Watch the bench size in bot runs; trim the free booster to keep 1 if it bloats |
+| 14 | Two packs per win (free booster + army pack): too many cards? | **Decided:** the army pack is the only free pack; the free booster is dropped and your own roster is bought with gold. Bots tune shop prices and wave gold so a careful player can buy about one booster per wave |
 | 15 | 150 troops before their art exists? | Ship the roster with stand-in models (the enemy faction model of the same age and role) and placeholder cards, wave by wave (§6.14) |
