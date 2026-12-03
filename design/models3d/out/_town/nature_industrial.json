@@ -1,0 +1,47 @@
+{
+ "lamp_post": {
+  "anchor": [
+   34,
+   31
+  ],
+  "file": "industrial/nature/lamp_post.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   49
+  ]
+ },
+ "plane_tree": {
+  "anchor": [
+   34,
+   33
+  ],
+  "file": "industrial/nature/plane_tree.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   51
+  ]
+ },
+ "plane_trees": {
+  "anchor": [
+   34,
+   30
+  ],
+  "file": "industrial/nature/plane_trees.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   48
+  ]
+ }
+}

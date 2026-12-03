@@ -191,18 +191,46 @@ func _build_ui() -> void:
 	era_title.mouse_filter = Control.MOUSE_FILTER_STOP
 	era_title.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_era_panel())
 	mid.add_child(era_title)
-	era_btn = UIKit.style(UIKit.button("Next era", open_era_panel, fs - 1, Vector2(0, 40)), "seal")
+	era_btn = UIKit.style(UIKit.button("Next era", open_era_panel, fs - 1, Vector2(0, 56 if compact else 44)), "seal")
 	era_btn.name = "EraButton"
 	mid.add_child(era_btn)
+	# King, Heroes, Binder, Settings: in the bar on desktop; on phones a rail down the right edge of big tap targets
+	# (56 layout px is about 44 screen px at the phone UI scale), each an icon over a short label
+	var rail: Container = row
+	if compact:
+		rail = VBoxContainer.new()
+		rail.add_theme_constant_override("separation", 4)
+		rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		rail.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		rail.offset_top = 80
+		rail.offset_right = -10
+		root.add_child(rail)
 	for it in [["King", "crown", _open_camp.bind("general")], ["Heroes", "star", open_heroes], ["Binder", "pack", open_binder],
-			["", "disk", _open_camp.bind("settings")]]:
-		var b := UIKit.button(str(it[0]) if not compact or str(it[0]) == "" else "", it[2], fs - 2, Vector2(44 if compact or str(it[0]) == "" else 0, 40))
-		b.icon = UIKit.icon(str(it[1]))
-		b.expand_icon = false
-		b.name = "Btn" + (str(it[0]) if str(it[0]) != "" else "Settings")
-		b.tooltip_text = str(it[0]) if str(it[0]) != "" else "Settings"
+			["Settings", "disk", _open_camp.bind("settings")]]:
+		var label := str(it[0])
+		var b: Button
+		if compact:
+			b = UIKit.button("", it[2], 12, Vector2(64, 56))
+			var bv := VBoxContainer.new()
+			bv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			bv.alignment = BoxContainer.ALIGNMENT_CENTER
+			bv.add_theme_constant_override("separation", 0)
+			bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(bv)
+			var ic := UIKit.tex_rect(UIKit.icon(str(it[1])), 2.0)
+			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			bv.add_child(ic)
+			var bl := UIKit.label(label, 12, UIKit.BONE, HORIZONTAL_ALIGNMENT_CENTER)
+			bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bv.add_child(bl)
+		else:
+			b = UIKit.button(label if label != "Settings" else "", it[2], fs - 2, Vector2(44 if label == "Settings" else 0, 44))
+			b.icon = UIKit.icon(str(it[1]))
+			b.expand_icon = false
+		b.name = "Btn" + label
+		b.tooltip_text = label
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		row.add_child(b)
+		rail.add_child(b)
 	var row2 := HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 10)
 	rows.add_child(row2)

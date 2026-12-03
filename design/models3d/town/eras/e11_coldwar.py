@@ -182,7 +182,7 @@ def market(k, lvl, rng, L):
         blk(k, x0 + 0.15, y0 + 0.25, Z + 1.25, x1 - 0.25, y1 + 0.05, Z + 1.32, C_D)
     if lvl == 3:
         cyl(k, (1.5, -1.3, Z), (1.5, -1.3, Z + 1.6), 0.1, C, sides=8)
-        cb(k, (1.5, -1.3, Z + 1.75), (0.3, 0.3, 0.3), "glow_red", bevel=0.4) if False else star(k, "f", -1.32, 1.5, Z + 1.7, 0.2)
+        star(k, "f", -1.32, 1.5, Z + 1.7, 0.2)
         for i in range(3):
             car(k, (-1.3 + i * 0.5, -1.5, Z), ("t_paint_blue", "t_cream", OLIVE)[i], rot=90, s=1.2)
     else:
@@ -275,9 +275,12 @@ def wonder(k, lvl, rng, L):
     cyl(k, (0, 0, Z), (0, 0, Z + 0.03), 2.6, C_L, sides=20)
     for i in range(3):
         a = math.pi / 2 + i * 2 * math.pi / 3
-        p0 = V(math.cos(a) * 1.4, math.sin(a) * 1.4, Z)
-        pole(k, p0, V(0, 0, Z + 1.3), 0.18, C)
-        blk(k, p0.x - 0.3, p0.y - 0.3, Z, p0.x + 0.3, p0.y + 0.3, Z + 0.3, C_D)
+        p0 = V(math.cos(a) * 1.75, math.sin(a) * 1.75, Z)
+        # a splayed concrete leg: a thick tapering strut from a footing up to the shaft, with a red band
+        cyl(k, p0 + V(0, 0, 0.25), V(math.cos(a) * 0.25, math.sin(a) * 0.25, Z + 2.0), 0.2, C_L, r1=0.13, sides=8)
+        mid = p0 * 0.55 + V(math.cos(a) * 0.25, math.sin(a) * 0.25, Z + 2.0) * 0.45
+        cyl(k, mid - V(0, 0, 0.05), mid + V(0, 0, 0.05), 0.19, RED, sides=8)
+        blk(k, p0.x - 0.32, p0.y - 0.32, Z, p0.x + 0.32, p0.y + 0.32, Z + 0.3, C_D)
     blk(k, -0.6, -0.6, Z, 0.6, 0.6, Z + 0.5, C)
     on_wall(k, "f", 0, Z, 0.6, 0.35, "glow_window", -0.6)
     H = (2.6, 4.2, 4.2)[lvl - 1]
@@ -312,4 +315,3 @@ def wonder(k, lvl, rng, L):
             flag(k, (-1.6 + i * 0.8, -2.4, Z), 1.1, RED, w=0.3, fh=0.2, pole_col=STEEL)
         for (x, y) in ((-2.3, 1.6), (2.0, 2.0), (2.4, 0.4)):
             tree(k, (x, y, Z), 0.9, rng)
-        cb(k, (0, 0, pz - 0.2), (0.0, 0.0, 0.0), "t_steel") if False else None

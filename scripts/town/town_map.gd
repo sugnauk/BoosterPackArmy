@@ -17,6 +17,8 @@ var objects: Node2D
 var top: Node2D
 var vis := {}            # building id -> {wrap, spr, type, level, era, x, y, statue, smoke, badge}
 var trees: Array = []    # {wrap, cell}
+var fading: Array = []   # trees cleared by an era advance, fading out
+var old_rim: Array = []  # the old era's wild trees, until the advance's dust sweep reaches them
 var shown_era := 0
 var land := Rect2i()
 var grow_from := Rect2i()  # the land before an era advance, while the new land is revealed
@@ -28,6 +30,7 @@ var roads := {}            # Vector2i -> true
 var comp := {}             # road cell -> component id
 var homes_doors: Array = []
 var work_doors: Array = []
+var guard_doors: Array = []  # road cells by the barracks, where the guard patrols
 var walkers: Array = []
 var pool: Array = []
 var ghost: Sprite2D
@@ -317,22 +320,30 @@ func _resort() -> void:
 		var sb := rb.end.x + rb.end.y
 		return sa < sb or (sa == sb and ra.position.x < rb.position.x))
 	var n := items.size()
+	# depth-first, iteratively: each object after everything behind it
 	var state := PackedByteArray()
 	state.resize(n)
 	var out: Array = []
-	var visit: Callable
-	visit = func(i: int) -> void:
-		if state[i] != 0:
-			return
-		state[i] = 1
-		var ri: Rect2i = items[i][0]
-		for j in n:
-			if j != i and state[j] == 0 and behind(items[j][0], ri):
-				visit.call(j)
-		state[i] = 2
-		out.append(i)
-	for i in n:
-		visit.call(i)
+	for root in n:
+		if state[root] != 0:
+			continue
+		var stack: Array = [[root, 0]]
+		state[root] = 1
+		while not stack.is_empty():
+			var top_: Array = stack[-1]
+			var i: int = top_[0]
+			var ri: Rect2i = items[i][0]
+			var j: int = top_[1]
+			while j < n and not (j != i and state[j] == 0 and behind(items[j][0], ri)):
+				j += 1
+			if j < n:
+				top_[1] = j + 1
+				state[j] = 1
+				stack.append([j, 0])
+			else:
+				state[i] = 2
+				out.append(i)
+				stack.pop_back()
 	order_rects.clear()
 	for k in out.size():
 		var it: Array = items[out[k]]
@@ -393,6 +404,17 @@ func _draw_ground() -> void:
 						ground.draw_texture(rt, at + Vector2(0, lift), col)
 			else:
 				_draw_water(c, at, g_outer if reveal < 1.0 else outer)
+	# the selected building: a gold diamond on the ground under it (buildings in front still cover it), its sprite glows
+	if vis.has(selected):
+		var bld := TownRules.find(p, selected)
+		if not bld.is_empty():
+			var r := _rect_of(bld)
+			var a := TownArt.iso(r.position.x, r.position.y) + Vector2(0, -16)
+			var b := TownArt.iso(r.end.x - 1, r.position.y) + Vector2(32, 0)
+			var c2 := TownArt.iso(r.end.x - 1, r.end.y - 1) + Vector2(0, 16)
+			var d := TownArt.iso(r.position.x, r.end.y - 1) + Vector2(-32, 0)
+			ground.draw_colored_polygon(PackedVector2Array([a, b, c2, d]), Color(1, 0.8, 0.35, 0.22))
+			ground.draw_polyline(PackedVector2Array([a, b, c2, d, a]), Color(1, 0.82, 0.4, 0.95), 2.0)
 	if build_grid:
 		var gc := Color(1, 0.9, 0.6, 0.13)
 		for y in range(land.position.y, land.end.y):
@@ -446,6 +468,7 @@ func _scan_roads() -> void:
 					q.append(nb)
 		cid += 1
 	homes_doors.clear()
+	guard_doors.clear()
 	work_doors.clear()
 	for bld in T(p)["buildings"]:
 		var type := str(bld["type"])
@@ -459,6 +482,8 @@ func _scan_roads() -> void:
 			homes_doors.append({"doors": doors, "pop": int(D["pop"][int(bld["level"]) - 1])})
 		else:
 			work_doors.append(doors)
+			if type == "barracks":
+				guard_doors.append_array(doors)
 	_walk_dirty = true
 
 
@@ -519,11 +544,17 @@ func _spawn_walkers() -> void:
 	if starts.is_empty():
 		for wd in work_doors:
 			starts.append_array(wd)
-	for i in n_res + mini(heroes.size(), 8):
-		var hero: Dictionary = heroes[i - n_res] if i >= n_res else {}
+	# the era's elite guard patrols the streets round the barracks (the chosen guard's army, as campaign sprites)
+	var gtex := _guard_tex()
+	var n_guard := mini(6, guard_doors.size() * 2) if gtex else 0
+	n_res = mini(n_res, MAX_WALKERS - mini(heroes.size(), 8) - n_guard)
+	for i in n_res + mini(heroes.size(), 8) + n_guard:
+		var guard := i >= n_res + mini(heroes.size(), 8)
+		var hero: Dictionary = heroes[i - n_res] if i >= n_res and not guard else {}
 		var w: Dictionary = pool.pop_back() if not pool.is_empty() else _new_walker()
-		_dress(w, hero, i)
-		var home: Vector2i = starts[rng.randi() % starts.size()]
+		_dress(w, hero, i, gtex if guard else null)
+		w["guard"] = guard
+		var home: Vector2i = guard_doors[rng.randi() % guard_doors.size()] if guard else starts[rng.randi() % starts.size()]
 		w["home"] = home
 		w["cell"] = home
 		w["path"] = []
@@ -555,10 +586,27 @@ func _new_walker() -> Dictionary:
 	return {"wrap": wrap, "spr": s, "tag": tag}
 
 
-## A resident in a villager's clothes, or a hero as their own unit, with their name ready for a tap.
-func _dress(w: Dictionary, hero: Dictionary, i: int) -> void:
+## The guard's look: a soldier of the chosen guard's army (the campaign sprite of its gate stage's first unit), or null.
+func _guard_tex() -> Texture2D:
+	var P := TownRules.power(p)
+	if (P["guard"] as Dictionary).is_empty():
+		return null
+	var gate: Array = TownRules.era_def(int(P["guard"]["era"]))["gate"]
+	if gate.is_empty():
+		return null
+	var W: Dictionary = (Data.campaign.get("waves", {}) as Dictionary).get(str(int(gate[0])), {})
+	var U: Array = W.get("units", [])
+	if U.is_empty():
+		return null
+	var path := str(U[0].get("se", U[0].get("sprite", "")))
+	return UIKit.tex(path) if ResourceLoader.exists(path) else null
+
+
+## A resident in a villager's clothes, a guard in their army's, or a hero as their own unit (named, for a tap). Small
+## 16 px sprites are drawn at 2x so they read at the town's 1x zoom (the 33 px campaign soldiers already do).
+func _dress(w: Dictionary, hero: Dictionary, i: int, guard_tex: Texture2D = null) -> void:
 	var s: Sprite2D = w["spr"]
-	var tex: Texture2D = null
+	var tex: Texture2D = guard_tex
 	w["hero"] = int(hero.get("id", -1)) if not hero.is_empty() else -1
 	w["name"] = hero_name(hero)
 	if not hero.is_empty():
@@ -572,11 +620,13 @@ func _dress(w: Dictionary, hero: Dictionary, i: int) -> void:
 	s.hframes = maxi(1, tex.get_width() / fs)
 	s.frame = 0
 	s.offset = Vector2(0, -fs / 2.0 + 1)
+	s.scale = Vector2(2, 2) if fs <= 20 else Vector2.ONE
 	s.self_modulate = Color.WHITE
 	var tag: Label = w["tag"]
 	tag.text = str(w["name"])
 	tag.visible = false
-	tag.position = Vector2(-60, -fs - 14)
+	tag.scale = Vector2.ONE / s.scale
+	tag.position = Vector2(-60.0 / s.scale.x, -fs - 14.0 / s.scale.x)
 
 
 func _place_walker(w: Dictionary, at: Vector2) -> void:
@@ -629,6 +679,20 @@ func _step_walkers(dt: float) -> void:
 func _new_trip(w: Dictionary) -> void:
 	var from: Vector2i = w["cell"]
 	var goals: Array = []
+	if w.get("guard", false):
+		# a patrol: up and down the roads within a few tiles of the barracks
+		var hm: Vector2i = w["home"]
+		for c in roads:
+			if comp.get(c, -1) == comp.get(from, -2) and absi(c.x - hm.x) + absi(c.y - hm.y) <= 6 and c != from:
+				goals.append(c)
+		if goals.is_empty():
+			w["wait"] = 5.0
+			return
+		w["path"] = _path(from, goals[randi() % goals.size()])
+		w["i"] = 0
+		w["t"] = 0.0
+		w["wait"] = randf_range(0.5, 2.0)
+		return
 	if from != w["home"]:
 		goals.append(w["home"])
 	for wd in work_doors:
@@ -651,7 +715,7 @@ func walker_at(wp: Vector2) -> Dictionary:
 	var bd := 14.0
 	for w in walkers:
 		var s: Sprite2D = w["spr"]
-		var at := s.global_position + Vector2(0, -8) - global_position
+		var at := s.global_position + Vector2(0, -14) - global_position
 		var d := at.distance_to(wp)
 		if int(w["hero"]) >= 0:
 			d -= 4.0
@@ -725,7 +789,7 @@ func select(id: int) -> void:
 	if vis.has(selected):
 		(vis[selected]["spr"] as Sprite2D).modulate = Color.WHITE
 	selected = id
-	top.queue_redraw()
+	ground.queue_redraw()
 
 
 func _draw_top() -> void:
@@ -737,15 +801,6 @@ func _draw_top() -> void:
 			top.draw_colored_polygon(pts, Color(col, col.a * 0.45))
 			pts.append(pts[0])
 			top.draw_polyline(pts, col, 1.0)
-	if vis.has(selected):
-		var bld := TownRules.find(p, selected)
-		if not bld.is_empty():
-			var r := _rect_of(bld)
-			var a := TownArt.iso(r.position.x, r.position.y) + Vector2(0, -16)
-			var b := TownArt.iso(r.end.x - 1, r.position.y) + Vector2(32, 0)
-			var c2 := TownArt.iso(r.end.x - 1, r.end.y - 1) + Vector2(0, 16)
-			var d := TownArt.iso(r.position.x, r.end.y - 1) + Vector2(-32, 0)
-			top.draw_polyline(PackedVector2Array([a, b, c2, d, a]), Color(1, 0.8, 0.35, 0.9), 2.0)
 
 
 func _process(delta: float) -> void:
@@ -773,12 +828,56 @@ func begin_advance() -> void:
 	reveal = 0.0
 	land = TownRules.bounds(p)
 	shown_era = TownRules.era_of(p)
+	# the new wilds' trees rise with their land; old trees standing where the town's land now reaches fade away
+	# old wild trees still on the rim are swapped for the new era's as the dust sweep passes them
+	fading = trees.filter(func(t): return land.has_point(t["cell"]))
+	old_rim = trees.filter(func(t): return not land.has_point(t["cell"]))
+	trees = []
+	_plant_trees()
+	var g_outer := grow_from.grow(RIM)
+	for t in trees:
+		t["swept"] = not g_outer.has_point(t["cell"])
+	_resort()
+	_tree_reveal()
 	ground.queue_redraw()
+
+
+## Trees during the reveal: those outside the old land's rim come up (fade in, rise 10 px) as their ring of land does,
+## the same ramp _draw_ground uses; the cleared ones fade out.
+func _tree_reveal() -> void:
+	var g_outer := grow_from.grow(RIM)
+	for t in trees:
+		var c: Vector2i = t["cell"]
+		var k := 1.0 if t.get("swept", true) else 0.0
+		if reveal < 1.0 and not g_outer.has_point(c):
+			var d := maxi(maxi(g_outer.position.x - c.x, c.x - g_outer.end.x + 1), maxi(g_outer.position.y - c.y, c.y - g_outer.end.y + 1))
+			k = clampf(reveal * (RIM + 3.0) - d, 0.0, 1.0)
+		var wrap: Node2D = t["wrap"]
+		wrap.modulate.a = k
+		(wrap.get_child(0) as Sprite2D).offset.y = (1.0 - k) * 10.0
+	for t in fading:
+		if is_instance_valid(t["wrap"]):
+			(t["wrap"] as Node2D).modulate.a = clampf(1.0 - reveal * 2.5, 0.0, 1.0)
 
 
 ## The renovation sweep: buildings left of world x take the new era's art. Returns the ids that changed this call.
 func sweep(world_x: float) -> Array:
 	var changed: Array = []
+	var keep: Array = []
+	for t in old_rim:
+		if TownArt.iso(t["cell"].x, t["cell"].y).x <= world_x:
+			if is_instance_valid(t["wrap"]):
+				(t["wrap"] as Node2D).queue_free()
+		else:
+			keep.append(t)
+	old_rim = keep
+	var any := false
+	for t in trees:
+		if not t.get("swept", true) and TownArt.iso(t["cell"].x, t["cell"].y).x <= world_x:
+			t["swept"] = true
+			any = true
+	if any:
+		_tree_reveal()
 	for id in vis:
 		var v: Dictionary = vis[id]
 		var c: Vector2 = v.get("center", Vector2.ZERO)
@@ -794,5 +893,11 @@ func sweep(world_x: float) -> Array:
 func set_reveal(k: float) -> void:
 	reveal = k
 	ground.queue_redraw()
+	_tree_reveal()
 	if k >= 1.0:
+		for t in fading + old_rim:
+			if is_instance_valid(t["wrap"]):
+				(t["wrap"] as Node2D).queue_free()
+		fading = []
+		old_rim = []
 		rebuild()

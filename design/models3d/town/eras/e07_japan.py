@@ -152,7 +152,7 @@ def workshop(k, lvl, rng, L):
         p = (-1.4 + i * 0.5, -0.5, Z)
         cyl(k, p, (p[0], p[1], Z + 0.45), 0.2, "t_plank", r1=0.22, sides=10)
         for z in (0.12, 0.32):
-            cyl(k, (p[0], p[1], Z + z), (p[0], p[1], Z + z + 0.04), 0.215, "t_bamboo" if False else "t_log_dark", sides=10)
+            cyl(k, (p[0], p[1], Z + z), (p[0], p[1], Z + z + 0.04), 0.215, "t_log_dark", sides=10)
     for i in range(3):
         barrel(k, (0.7 + i * 0.22, -0.4, Z), "t_cloth_white", "t_cloth_red", h=0.24, r=0.1)
     if lvl >= 2:
@@ -208,7 +208,6 @@ def market(k, lvl, rng, L):
         pole(k, (-0.2, -0.3, Z), (-0.2, -0.3, Z + 0.85), 0.02, "t_plank_dark")
     if lvl == 3:
         blk(k, -1.9, -1.9, Z - 0.01, -0.3, -0.7, Z + 0.02, "t_water")
-        bridge = [(-1.2 + 0.1 * i, -0.75 - 0.1 * i) for i in range(0)]
         for i in range(6):
             t = i / 5
             z = Z + 0.05 + math.sin(t * math.pi) * 0.2
@@ -230,7 +229,8 @@ def barracks(k, lvl, rng, L):
         blk(k, x0, y0, Z, x1, y1, Z + 0.2, STONE)
         blk(k, x0, y0, Z + 0.2, x1, y1, Z + wall_h, PL)
         hip(k, x0, x1, y0, y1, Z + wall_h, 0.1, TILE, over=0.07, ridge=0.9, thick=0.04)
-    torii(k, (0.6, -1.82, Z), 0.55, 0.8) if lvl == 1 else None
+    if lvl == 1:
+        torii(k, (0.6, -1.82, Z), 0.55, 0.8)
     # the dojo
     x0, x1, y0, y1 = -1.4, 0.6, 0.2, 1.5
     blk(k, x0 - 0.1, y0 - 0.1, Z, x1 + 0.1, y1 + 0.1, Z + 0.12, STONE)
@@ -284,19 +284,25 @@ def decor(k, lvl, rng, L):
 
 @building(ERA, "hero_monument")
 def hero_monument(k, lvl, rng, L):
+    """A sacred standing rock bound with a shimenawa rope and paper streamers, in a bed of raked gravel; lanterns,
+    then a pine and a white banner."""
     pad(k, L, "t_limestone_dark", col2="t_limestone")
-    # a dressed-stone plinth on a gravel bed, with lanterns and a pine
-    w = (0.32, 0.36, 0.4)[lvl - 1]
-    blk(k, -w - 0.12, -w - 0.12, Z, w + 0.12, w + 0.12, Z + 0.12, "t_stone_dark")
-    blk(k, -w, -w, Z + 0.12, w, w, Z + 0.5, STONE, taper=(0.9, 0.9))
-    on_wall(k, "f", 0, Z + 0.2, 0.08, 0.22, "t_black", -w * 0.95)
+    for i in range(4):
+        bx(k, (0, -0.7 + i * 0.12, Z + 0.005), (1.5, 0.03, 0.01), "t_limestone_dark")
+    s = (0.9, 1.0, 1.1)[lvl - 1]
+    cb(k, (0, 0, Z + 0.22 * s), (0.62 * s, 0.55 * s, 0.44 * s), "t_rock", bevel=0.35, rot=(0, 0, 12))
+    cb(k, (0.03, 0.02, Z + 0.48 * s), (0.5 * s, 0.44 * s, 0.14 * s), "t_rock_light", bevel=0.3, rot=(0, 0, 18))
+    cyl(k, (0, 0, Z + 0.3 * s), (0, 0, Z + 0.36 * s), 0.36 * s, "t_hay", sides=10)
+    for x in (-0.15, 0.05, 0.22):
+        bx(k, (x, -0.33 * s, Z + 0.22 * s), (0.05, 0.01, 0.12), "t_white")
+    top = Z + 0.55 * s
     if lvl >= 2:
-        stone_lantern(k, (-0.7, -0.7, Z), 0.9)
-        stone_lantern(k, (0.7, -0.7, Z), 0.9)
+        stone_lantern(k, (-0.72, -0.7, Z), 0.9)
+        stone_lantern(k, (0.72, -0.7, Z), 0.9)
     if lvl == 3:
         tree(k, (0.65, 0.65, Z), 0.85, rng, kind="pine")
         flag(k, (-0.7, 0.7, Z), 1.2, "t_white", w=0.12, fh=0.45, pole_col="t_black", d=(0, 1))
-    k.meta["statue"] = (0, 0, Z + 0.5)
+    k.meta["statue"] = (0, 0, top)
 
 
 @building(ERA, "wonder")

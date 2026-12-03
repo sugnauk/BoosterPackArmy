@@ -641,11 +641,11 @@
    "name": "Campfire",
    "names": {
     "decor": "Standing stone",
-    "food": "Forage hut",
+    "food": "Food cache",
     "hero_monument": "Cairn",
-    "homes": "Bedroll shelter",
+    "homes": "Hide tent",
     "road": "Dirt path",
-    "wonder": "Campfire"
+    "wonder": "Stone circle"
    },
    "unlocks": [
     "homes",
@@ -703,7 +703,7 @@
     "hero_monument": "Kouros statue",
     "homes": "Mud-brick house",
     "road": "Packed-earth road",
-    "wonder": "Megaron",
+    "wonder": "Trojan citadel",
     "workshop": "Bronze smithy"
    },
    "unlocks": [
@@ -751,7 +751,7 @@
    "milestone": 1100,
    "name": "Qin China",
    "names": {
-    "barracks": "Wall segment",
+    "barracks": "Rammed-earth fort",
     "decor": "Stone lion",
     "food": "Rice terrace",
     "hero_monument": "Terracotta statue",
@@ -759,7 +759,7 @@
     "market": "Silk market",
     "road": "Flagstone road",
     "wonder": "Pagoda",
-    "workshop": "Lacquer workshop"
+    "workshop": "Dragon kiln"
    },
    "unlocks": [
     "market"
@@ -812,7 +812,7 @@
     "homes": "Insula",
     "market": "Macellum",
     "road": "Roman road",
-    "wonder": "Forum",
+    "wonder": "Colosseum",
     "workshop": "Fabrica"
    },
    "unlocks": []
@@ -857,7 +857,7 @@
    "milestone": 5500,
    "name": "Pharaoh's Egypt",
    "names": {
-    "barracks": "Medjay post",
+    "barracks": "Pylon fort",
     "decor": "Obelisk",
     "food": "Papyrus field",
     "hero_monument": "Sphinx statue",
@@ -865,7 +865,7 @@
     "market": "Bazaar",
     "road": "Sand road",
     "wonder": "Pyramid",
-    "workshop": "Potter's yard"
+    "workshop": "Mason's yard"
    },
    "unlocks": []
   },
@@ -917,7 +917,7 @@
     "homes": "Thatched cottage",
     "market": "Market cross",
     "road": "Cobbled lane",
-    "wonder": "Castle keep",
+    "wonder": "Castle",
     "workshop": "Blacksmith"
    },
    "unlocks": []
@@ -962,7 +962,7 @@
    "milestone": 19000,
    "name": "Tudor Renaissance",
    "names": {
-    "barracks": "Yeoman barracks",
+    "barracks": "Gatehouse barracks",
     "decor": "Maypole",
     "food": "Orchard",
     "hero_monument": "Bronze bust",
@@ -1074,7 +1074,7 @@
     "market": "Boulevard cafe",
     "road": "Boulevard",
     "wonder": "Triumphal arch",
-    "workshop": "Manufactory"
+    "workshop": "Cannon foundry"
    },
    "unlocks": []
   },
@@ -1119,13 +1119,13 @@
    "name": "1900s Industrial",
    "names": {
     "barracks": "Armoury",
-    "decor": "Gas lamp",
+    "decor": "Bandstand",
     "food": "Cannery",
     "hero_monument": "Bronze statue",
     "homes": "Brick terrace",
     "market": "Department store",
     "road": "Paved road",
-    "wonder": "Rail depot",
+    "wonder": "Railway terminus",
     "workshop": "Factory"
    },
    "unlocks": []
@@ -1174,9 +1174,9 @@
     "food": "Diner",
     "hero_monument": "Deco statue",
     "homes": "Apartment block",
-    "market": "Shopping arcade",
+    "market": "Cinema arcade",
     "road": "Asphalt road",
-    "wonder": "Deco tower",
+    "wonder": "Deco skyscraper",
     "workshop": "Assembly plant"
    },
    "unlocks": []
@@ -1222,13 +1222,13 @@
    "name": "Cold War Concrete",
    "names": {
     "barracks": "Bunker",
-    "decor": "Monument plinth",
+    "decor": "Red star monument",
     "food": "Collective farm",
     "hero_monument": "Heroic statue",
     "homes": "Concrete block",
     "market": "Shopping centre",
     "road": "Highway",
-    "wonder": "Radar tower",
+    "wonder": "TV tower",
     "workshop": "Steel plant"
    },
    "unlocks": []

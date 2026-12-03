@@ -183,7 +183,7 @@ def food_core(k, lvl, rng):
         cyl(k, (0.6, 0.5, Z), (0.6, 0.5, Z + 0.45), 0.25, "t_reed", sides=8)
         cone(k, (0.6, 0.5, Z + 0.45), 0.32, 0.35, "t_thatch", sides=8)
     for i in range(2 if lvl == 1 else 3):
-        sack(k, (0.45 + i * 0.16, -0.55 + i * 0.06, Z), "t_linen" if False else "t_hide")
+        sack(k, (0.45 + i * 0.16, -0.55 + i * 0.06, Z), "t_hide")
     if lvl == 3:
         # a water wheel lifting water to the top terrace
         c = V(0.62, -0.35, Z + 0.4)
@@ -295,16 +295,6 @@ def paifang(k, cx, cy, h):
 @building(ERA, "barracks")
 def barracks(k, lvl, rng, L):
     pad(k, L, "t_grass_dark", col2="t_rammed")
-    if False:
-        blk(k, -0.45, -0.35, Z, 0.45, 0.55, Z + 1.0, "t_rammed", taper=(0.82, 0.82))
-        for zz in (0.3, 0.6):
-            blk(k, -0.45 + 0.08 * zz / 0.5, -0.35 + 0.08 * zz / 0.5, Z + zz, 0.45 - 0.08 * zz / 0.5, 0.55 - 0.08 * zz / 0.5,
-                Z + zz + 0.03, "t_rammed_dark")
-        hall(k, -0.35, -0.22, 0.35, 0.45, Z + 1.0, 0.4, roof_h=0.35, over=0.15)
-        door(k, "f", -0.35, 0.0, 0.24, 0.45, "t_lacquer_dark", frame=TRIM, z=Z)
-        black_banner(k, (0.65, -0.55, Z), 1.35)
-        crossbow_rack(k, (-0.55, -0.7, Z))
-        return
     a = 1.8
     h = (0.7, 0.85, 1.05)[lvl - 1]
     rammed_wall(k, [(-a, -a + 0.4), (-a, a), (a, a)] + ([(a, -a + 0.4)] if lvl > 1 else []), h)
@@ -407,30 +397,34 @@ def lion(k, c, s=1.0, flip=False):
 
 @building(ERA, "hero_monument")
 def hero_monument(k, lvl, rng, L):
+    """A bixi: the great stone turtle that carries a lacquered stele base on its shell. Podium and lions, then
+    lanterns, as it grows."""
     pad(k, L, "t_grass_dark", col2="t_stone_light")
-    if lvl == 1:
-        top = podium(k, -0.45, -0.45, 0.45, 0.45, h=0.45, col="t_stone")
-        bx(k, (0, -0.455, Z + 0.3), (0.6, 0.02, 0.06), "t_lacquer")
-    elif lvl == 2:
-        podium(k, -0.7, -0.7, 0.7, 0.7, h=0.15)
-        blk(k, -0.45, -0.45, Z + 0.15, 0.45, 0.45, Z + 0.62, "t_stone", bevel=0.05)
-        bx(k, (0, -0.455, Z + 0.48), (0.6, 0.02, 0.06), "t_lacquer")
-        top = Z + 0.62
-        for x, y in ((-0.6, -0.72), (0.72, 0.6)):
-            lion(k, (x, y, Z + 0.15), 0.9)
-    else:
-        podium(k, -0.85, -0.85, 0.85, 0.85, h=0.15)
-        blk(k, -0.65, -0.65, Z + 0.15, 0.65, 0.65, Z + 0.3, POD, bevel=0.08)
-        blk(k, -0.42, -0.42, Z + 0.3, 0.42, 0.42, Z + 0.8, "t_stone", bevel=0.05)
-        bx(k, (0, -0.425, Z + 0.68), (0.6, 0.02, 0.06), "t_gold")
-        bx(k, (0, -0.425, Z + 0.55), (0.3, 0.02, 0.08), "t_lacquer")
-        top = Z + 0.8
-        for x, y in ((-0.7, -0.78), (0.78, 0.7)):
-            lion(k, (x, y, Z + 0.15), 1.0)
-        for x, y in ((-0.75, 0.7), (0.7, -0.75)):
-            cyl(k, (x, y, Z + 0.15), (x, y, Z + 0.7), 0.05, COL, sides=6)
-            red_lantern(k, (x, y, Z + 0.78))
-    k.meta["statue"] = (0, 0, top)
+    z = Z if lvl == 1 else podium(k, -0.8, -0.8, 0.8, 0.8, h=0.14)
+    s = (0.9, 1.0, 1.05)[lvl - 1]
+    from town.lib import dome
+    # the shell, its rim, the head (to the front) and four feet
+    cyl(k, (0, 0.05, z), (0, 0.05, z + 0.1 * s), 0.44 * s, "t_stone_dark", sides=12)
+    dome(k, (0, 0.05, z + 0.1 * s), 0.42 * s, "t_stone", sides=12, rings=3, squash=0.55, col2="t_stone_dark")
+    cb(k, (0, -0.48 * s, z + 0.16 * s), (0.16 * s, 0.22 * s, 0.14 * s), "t_stone", bevel=0.35)
+    for sx in (-1, 1):
+        cb(k, (sx * 0.05 * s, -0.59 * s, z + 0.2 * s), (0.03, 0.02, 0.03), "t_black", bevel=0.2)
+        for sy in (-1, 1):
+            cb(k, (sx * 0.36 * s, 0.05 + sy * 0.26 * s, z + 0.05), (0.14 * s, 0.14 * s, 0.1), "t_stone_dark", bevel=0.3)
+    # the lacquered base on the shell
+    zb = z + 0.32 * s
+    blk(k, -0.22, -0.18, zb, 0.22, 0.26, zb + 0.22, COL)
+    blk(k, -0.25, -0.21, zb + 0.22, 0.25, 0.29, zb + 0.27, TRIM)
+    bx(k, (0, -0.185, zb + 0.11), (0.2, 0.01, 0.1), "t_gold")
+    top = zb + 0.27
+    if lvl >= 2:
+        for x, y in ((-0.62, -0.7), (0.7, 0.62)):
+            lion(k, (x, y, z), 0.85)
+    if lvl == 3:
+        for x, y in ((-0.72, 0.68), (0.68, -0.72)):
+            cyl(k, (x, y, z), (x, y, z + 0.55), 0.05, COL, sides=6)
+            red_lantern(k, (x, y, z + 0.63))
+    k.meta["statue"] = (0, 0.04, top)
 
 
 @building(ERA, "wonder")

@@ -174,6 +174,16 @@ def workshop(k, lvl, rng, L):
     for s_ in (-1, 1):
         pole(k, (0.45, -1.1 + s_ * 0.12, Z), (0.45, -1.1 + s_ * 0.12, Z + 0.3), 0.04, "t_log_dark")
     logs(k, (1.3, 1.3, Z), n=5, L=0.6, axis="y")
+    # the shoeing frame by the gate, a hay cart and a coal heap
+    for x in (0.95, 1.55):
+        for y in (-1.0, -0.6):
+            pole(k, (x, y, Z), (x, y, Z + 0.55), 0.04, "t_log_dark")
+    for y in (-1.0, -0.6):
+        pole(k, (0.95, y, Z + 0.5), (1.55, y, Z + 0.5), 0.035, "t_log_dark")
+    cart(k, (1.15, -1.5, Z), rot=0, load=["t_hay", "t_hay"])
+    cb(k, (-1.2, -1.2, Z + 0.1), (0.5, 0.4, 0.2), "t_black", bevel=0.45)
+    cb(k, (-1.15, -1.15, Z + 0.22), (0.3, 0.25, 0.12), "t_iron", bevel=0.45)
+    heraldic_banner(k, "f", y0, 0.35, Z + 0.85, 0.18, 0.4, BLUE)
     if lvl >= 2:
         # the armoury rack of shields and swords
         pole(k, (-1.5, -0.4, Z + 0.55), (-0.7, -0.4, Z + 0.55), 0.05, "t_log_dark")
@@ -298,7 +308,6 @@ def decor(k, lvl, rng, L):
         blk(k, -0.7, 0.5, Z, -0.5, 0.7, Z + 0.15, STONE_D)
         blk(k, -0.64, 0.56, Z + 0.15, -0.56, 0.64, Z + 1.05, STONE)
         blk(k, -0.78, 0.56, Z + 0.8, -0.42, 0.64, Z + 0.88, STONE)
-        heraldic_banner(k, "f", 0.29, 0, Z + 1.25, 0.16, 0.3, RED) if False else None
         flag(k, (0.7, 0.7, Z), 1.3, BLUE, w=0.28, fh=0.2, swallow=True, pole_col="t_iron")
 
 

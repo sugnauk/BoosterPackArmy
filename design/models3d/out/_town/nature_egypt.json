@@ -1,0 +1,62 @@
+{
+ "acacia": {
+  "anchor": [
+   34,
+   24
+  ],
+  "file": "egypt/nature/acacia.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   42
+  ]
+ },
+ "date_palm": {
+  "anchor": [
+   34,
+   35
+  ],
+  "file": "egypt/nature/date_palm.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   53
+  ]
+ },
+ "date_palms": {
+  "anchor": [
+   34,
+   34
+  ],
+  "file": "egypt/nature/date_palms.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   52
+  ]
+ },
+ "papyrus": {
+  "anchor": [
+   34,
+   25
+  ],
+  "file": "egypt/nature/papyrus.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   43
+  ]
+ }
+}

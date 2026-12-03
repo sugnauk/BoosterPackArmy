@@ -87,6 +87,13 @@ func _ready() -> void:
 	check(not TownRules.is_road(p, Vector2i(-3, 0)), "the eraser takes road up")
 	tv.cancel_mode()
 
+	# depth: a home against the wonder's near (+x) side draws after it, though its front corner is no further forward
+	var side := TownRules.place(p, "homes", 2, -1)
+	tv._changed()
+	var wid := int(TownRules.building_at(p, Vector2i(0, 0))["id"])
+	check(not side.is_empty() and (tv.map.vis[int(side["id"])]["wrap"] as Node2D).position.y > (tv.map.vis[wid]["wrap"] as Node2D).position.y,
+		"a small building in front of the wonder's side is drawn over it")
+
 	# the info card: upgrade, move, sell
 	var hid := int(placed["id"])
 	tv.open_info(hid)
@@ -123,6 +130,23 @@ func _ready() -> void:
 	tv.toggle_drawer()
 	check(tv.drawer_row.has_node("Type_workshop"), "and Troy's new buildings are in the drawer")
 	tv.toggle_drawer()
+
+	var trees_up := true
+	for t in tv.map.trees:
+		trees_up = trees_up and (t["wrap"] as Node2D).modulate.a == 1.0
+	check(not tv.map.trees.is_empty() and trees_up and tv.map.fading.is_empty(), "the new wilds' trees have risen with the land")
+	# a barracks musters the era's guard, who patrol the streets
+	var bx := Vector2i(-3, 3)
+	TownRules.place(p, "road", -1, 3)
+	TownRules.place(p, "road", -1, 4)
+	TownRules.place(p, "barracks", -3, 3)
+	tv._changed()
+	await frames(3)
+	var guards := tv.map.walkers.filter(func(w): return w.get("guard", false))
+	check(TownRules.building_at(p, bx).get("type", "") == "barracks" and not guards.is_empty(), "guards patrol by the barracks")
+	check((guards[0]["spr"] as Sprite2D).scale == Vector2.ONE if not guards.is_empty() else false, "in their army's soldier sprite")
+	var res := tv.map.walkers.filter(func(w): return not w.get("guard", false) and int(w["hero"]) < 0)
+	check(not res.is_empty() and (res[0]["spr"] as Sprite2D).scale == Vector2(2, 2), "residents are drawn at 2x to read at 1x zoom")
 
 	# missing era art falls back to the nearest earlier era that has it
 	var late := TownArt.building(12, "homes", 2)

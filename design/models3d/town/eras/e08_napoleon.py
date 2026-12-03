@@ -171,6 +171,14 @@ def market(k, lvl, rng, L):
         for s in (-1, 1):
             cb(k, (p[0] + s * 0.17, p[1], Z + 0.08), (0.08, 0.08, 0.16), "t_plank_dark", bevel=0.3)
     plane_tree(k, (-1.5, -1.5, Z), 0.9, rng)
+    # a green Morris column with its posters, and a flower seller's cart
+    cyl(k, (0.0, -1.5, Z), (0.0, -1.5, Z + 0.75), 0.17, "t_paint_green", sides=10)
+    for i, c in enumerate(("t_cream", "t_paint_red", "t_paint_yel")):
+        a = -2.4 + i * 0.5
+        bx(k, (math.cos(a) * 0.175, -1.5 + math.sin(a) * 0.175, Z + 0.4), (0.12, 0.12, 0.25), c,
+           rot=(0, 0, math.degrees(a)))
+    dome(k, (0.0, -1.5, Z + 0.75), 0.19, "t_paint_green", sides=10, rings=2)
+    cart(k, (-0.75, -1.45, Z), rot=0, load=["t_flower_red", "t_flower_yel", "t_white"])
     if lvl == 1:
         stall(k, (0.9, 0.9, Z), 0.8, 0.5, ["t_paint_blue", "t_white"], goods=("t_crop", "t_flower_red", "t_grape"),
               post=IRON, top=0.6)
@@ -257,14 +265,18 @@ def decor(k, lvl, rng, L):
 
 @building(ERA, "hero_monument")
 def hero_monument(k, lvl, rng, L):
+    """A round limestone drum on a square base, a gilded laurel band and bronze plaques; an iron railing with gilt
+    finials, then a tricolour and a box hedge."""
     pad(k, L, "t_stone", col2="t_stone_light")
-    # a tall pedestal with a bronze plaque and laurels; L3 adds a granite column base and railings
-    w = (0.3, 0.33, 0.36)[lvl - 1]
-    blk(k, -w - 0.15, -w - 0.15, Z, w + 0.15, w + 0.15, Z + 0.12, LIME_D)
-    blk(k, -w, -w, Z + 0.12, w, w, Z + 0.7, LIME)
-    blk(k, -w - 0.05, -w - 0.05, Z + 0.7, w + 0.05, w + 0.05, Z + 0.77, LIME_D)
-    on_wall(k, "f", 0, Z + 0.3, 0.3, 0.2, "t_bronze", -w, depth=0.04)
-    on_wall(k, "r", 0, Z + 0.3, 0.3, 0.2, "t_bronze", w, depth=0.04)
+    w = (0.4, 0.44, 0.48)[lvl - 1]
+    blk(k, -w, -w, Z, w, w, Z + 0.14, LIME_D)
+    blk(k, -w + 0.04, -w + 0.04, Z + 0.14, w - 0.04, w - 0.04, Z + 0.22, LIME)
+    r = w - 0.1
+    cyl(k, (0, 0, Z + 0.22), (0, 0, Z + 0.72), r, LIME, sides=14)
+    cyl(k, (0, 0, Z + 0.56), (0, 0, Z + 0.62), r + 0.015, GOLD, sides=14)
+    cyl(k, (0, 0, Z + 0.72), (0, 0, Z + 0.8), r + 0.06, LIME_D, sides=14)
+    on_wall(k, "f", 0, Z + 0.3, 0.22, 0.18, "t_bronze", -r * 0.97, depth=0.04)
+    on_wall(k, "r", 0, Z + 0.3, 0.22, 0.18, "t_bronze", r * 0.97, depth=0.04)
     if lvl >= 2:
         fence(k, [(-0.8, -0.8), (0.8, -0.8), (0.8, 0.8)], h=0.25, col=IRON, rails=1)
         for (x, y) in ((-0.8, -0.8), (0.8, -0.8), (0.8, 0.8)):
@@ -272,7 +284,7 @@ def hero_monument(k, lvl, rng, L):
     if lvl == 3:
         tricolour(k, (-0.75, 0.75, Z), 1.4)
         bush(k, (0.6, 0.6, Z), 0.6, "t_leaf_dark", "t_leaf")
-    k.meta["statue"] = (0, 0, Z + 0.77)
+    k.meta["statue"] = (0, 0, Z + 0.8)
 
 
 @building(ERA, "wonder")

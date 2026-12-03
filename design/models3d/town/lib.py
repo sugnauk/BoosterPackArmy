@@ -369,12 +369,21 @@ def banner(k, face, plane, a, z, w, h, col, trim=None):
 
 
 def smoke(k, c, n=3, s=0.12, col="t_smoke", rng=None, drift=(0.08, 0.04)):
+    """Chunky puff clusters rising and drifting: each step is a big blob with two smaller lobes beside it, so the
+    plume reads as cloud even at 1x (a single cube per step read as a stick)."""
     c = Vector(c)
+    s = max(s, 0.13)
     cols = [col, "t_smoke_light", col, "t_smoke_light"]
     for i in range(n):
-        f = 1 + i * 0.35
-        cb(k, c + V(drift[0] * i, drift[1] * i, i * s * 1.25), (s * f, s * f, s * f * 0.9), cols[i % 4], bevel=0.35,
-           rot=(0, 0, (rng.uniform(0, 40) if rng else i * 17)))
+        f = 1 + i * 0.4
+        r = s * f
+        p = c + V(drift[0] * i * 1.6, drift[1] * i * 1.6, i * s * 1.5)
+        rot = rng.uniform(0, 40) if rng else i * 17
+        cb(k, p, (r * 1.3, r * 1.3, r * 1.1), cols[i % 4], bevel=0.45, rot=(0, 0, rot))
+        a = math.radians(rot + 35)
+        for sgn, cc in ((1, cols[(i + 1) % 4]), (-1, col)):
+            q = p + V(math.cos(a) * r * 0.75 * sgn, math.sin(a) * r * 0.75 * sgn, -r * 0.25)
+            cb(k, q, (r * 0.85, r * 0.85, r * 0.75), cc, bevel=0.45, rot=(0, 0, rot + 20))
 
 
 def awning(k, x0, x1, y, z, depth, cols, n=5, drop=0.12, face="f"):

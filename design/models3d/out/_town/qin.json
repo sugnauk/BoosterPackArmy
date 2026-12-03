@@ -198,10 +198,10 @@
    37
   ],
   "statue": [
-   34,
-   9
+   35,
+   7
   ],
-  "tris": 112
+  "tris": 576
  },
  "hero_monument_2": {
   "anchor": [
@@ -222,15 +222,15 @@
    40
   ],
   "statue": [
-   34,
-   9
+   35,
+   6
   ],
-  "tris": 508
+  "tris": 972
  },
  "hero_monument_3": {
   "anchor": [
    34,
-   33
+   32
   ],
   "file": "qin/hero_monument_3.png",
   "footprint": [
@@ -239,17 +239,17 @@
   ],
   "origin": [
    34,
-   33
+   32
   ],
   "size": [
    68,
-   51
+   50
   ],
   "statue": [
-   34,
+   35,
    16
   ],
-  "tris": 740
+  "tris": 1148
  },
  "homes_1": {
   "anchor": [
@@ -434,7 +434,7 @@
  "workshop_1": {
   "anchor": [
    66,
-   68
+   71
   ],
   "file": "qin/workshop_1.png",
   "footprint": [
@@ -443,18 +443,18 @@
   ],
   "origin": [
    66,
-   52
+   55
   ],
   "size": [
    132,
-   102
+   105
   ],
-  "tris": 1288
+  "tris": 1552
  },
  "workshop_2": {
   "anchor": [
    66,
-   78
+   81
   ],
   "file": "qin/workshop_2.png",
   "footprint": [
@@ -463,18 +463,18 @@
   ],
   "origin": [
    66,
-   62
+   65
   ],
   "size": [
    132,
-   112
+   115
   ],
-  "tris": 2276
+  "tris": 2540
  },
  "workshop_3": {
   "anchor": [
    66,
-   87
+   90
   ],
   "file": "qin/workshop_3.png",
   "footprint": [
@@ -483,12 +483,12 @@
   ],
   "origin": [
    66,
-   71
+   74
   ],
   "size": [
    132,
-   121
+   124
   ],
-  "tris": 3528
+  "tris": 3792
  }
 }

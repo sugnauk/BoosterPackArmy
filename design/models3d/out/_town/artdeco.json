@@ -329,7 +329,7 @@
    132,
    84
   ],
-  "tris": 340
+  "tris": 1508
  },
  "market_2": {
   "anchor": [
@@ -349,7 +349,7 @@
    132,
    88
   ],
-  "tris": 464
+  "tris": 560
  },
  "market_3": {
   "anchor": [
@@ -369,7 +369,7 @@
    132,
    92
   ],
-  "tris": 1160
+  "tris": 1256
  },
  "wonder_1": {
   "anchor": [
@@ -474,7 +474,7 @@
  "workshop_3": {
   "anchor": [
    66,
-   70
+   71
   ],
   "file": "artdeco/workshop_3.png",
   "footprint": [
@@ -483,12 +483,12 @@
   ],
   "origin": [
    66,
-   54
+   55
   ],
   "size": [
    132,
-   104
+   105
   ],
-  "tris": 2098
+  "tris": 2626
  }
 }

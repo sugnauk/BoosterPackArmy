@@ -2,7 +2,7 @@
 Render the Town's buildings as isometric pixel-art sprites.
 
     cd design/models3d && python3 town/render_town.py [--eras 0-2|campfire,troy|all] [--types homes,food]
-                                                      [--levels 1,2] [--jobs 4] [--no-tiles] [--manifest-only]
+                                                      [--levels 1,2] [--jobs 4] [--no-tiles] [--nature] [--manifest-only]
 
 Pipeline (per sprite):
 1. The era module's builder makes a kit.Kit mesh (town/eras/eNN_<id>.py, helpers in town/lib.py).
@@ -18,15 +18,15 @@ The tile is 64 x 32 px; one tile is 2 Blender units, so 22.63 px per unit horizo
 Output: assets/gen/town/<era>/<type>_<lvl>.png, meta in out/_town/<era>.json; --manifest-only merges those and the
 tiles (town/tiles.py) into assets/gen/town/town_art.json.
 """
+import atexit
 import glob
 import importlib
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
-import atexit
-import shutil
 import tempfile
 import zlib
 
@@ -334,24 +334,30 @@ def render_eras(eras, types, levels):
 
 
 def render_nature():
+    """The common nature set (common/nature/, meta common.json) and each era's own set (<era>/nature/, meta
+    nature_<era>.json)."""
     from PIL import Image
     load_eras()
     from town import lib, nature
     r = Renderer()
-    meta = {}
-    os.makedirs(os.path.join(OUT, "common", "nature"), exist_ok=True)
-    for name in nature.NATURE:
-        k = r.kit.Kit()
-        k.meta = {}
-        lib.BUILDINGS[("common", name)](k, 1, lib.rnd(zlib.crc32(name.encode())), 1.0)
-        img, (ax, ay) = r.render(k, 1)
-        Image.fromarray(img).save(os.path.join(OUT, "common", "nature", name + ".png"), optimize=True)
-        meta[name] = {"file": f"common/nature/{name}.png", "footprint": [1, 1], "anchor": [ax, ay],
-                      "size": [img.shape[1], img.shape[0]]}
-        print(f"  nature/{name}", flush=True)
     os.makedirs(META, exist_ok=True)
-    with open(os.path.join(META, "common.json"), "w") as fh:
-        json.dump(meta, fh, indent=1, sort_keys=True)
+    sets = [("common", "common", nature.NATURE, "common.json")]
+    sets += [("nature/" + e, e, names, f"nature_{e}.json") for e, names in nature.ERA_NATURE.items()]
+    for key, folder, names, meta_name in sets:
+        meta = {}
+        os.makedirs(os.path.join(OUT, folder, "nature"), exist_ok=True)
+        for name in names:
+            k = r.kit.Kit()
+            k.meta = {}
+            lib.BUILDINGS[(key, name)](k, 1, lib.rnd(zlib.crc32(f"{key}/{name}".encode()) if key != "common"
+                                                     else zlib.crc32(name.encode())), 1.0)
+            img, (ax, ay) = r.render(k, 1)
+            Image.fromarray(img).save(os.path.join(OUT, folder, "nature", name + ".png"), optimize=True)
+            meta[name] = {"file": f"{folder}/nature/{name}.png", "footprint": [1, 1], "anchor": [ax, ay],
+                          "size": [img.shape[1], img.shape[0]]}
+            print(f"  {folder}/nature/{name}", flush=True)
+        with open(os.path.join(META, meta_name), "w") as fh:
+            json.dump(meta, fh, indent=1, sort_keys=True)
 
 
 def main():
@@ -386,6 +392,8 @@ def main():
         if "--no-tiles" not in args:
             from town import tiles
             tiles.build(eras)
+            render_nature()
+        elif "--nature" in args:
             render_nature()
     if "--no-manifest" not in args:
         from town import tiles

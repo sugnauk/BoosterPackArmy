@@ -254,7 +254,7 @@
  "homes_1": {
   "anchor": [
    34,
-   35
+   37
   ],
   "file": "camelot/homes_1.png",
   "footprint": [
@@ -263,18 +263,18 @@
   ],
   "origin": [
    34,
-   35
+   37
   ],
   "size": [
    68,
-   53
+   55
   ],
-  "tris": 492
+  "tris": 668
  },
  "homes_2": {
   "anchor": [
    34,
-   44
+   46
   ],
   "file": "camelot/homes_2.png",
   "footprint": [
@@ -283,13 +283,13 @@
   ],
   "origin": [
    34,
-   44
+   46
   ],
   "size": [
    68,
-   62
+   64
   ],
-  "tris": 484
+  "tris": 660
  },
  "homes_3": {
   "anchor": [
@@ -309,7 +309,7 @@
    68,
    69
   ],
-  "tris": 694
+  "tris": 870
  },
  "market_1": {
   "anchor": [
@@ -434,7 +434,7 @@
  "workshop_1": {
   "anchor": [
    66,
-   78
+   79
   ],
   "file": "camelot/workshop_1.png",
   "footprint": [
@@ -443,18 +443,18 @@
   ],
   "origin": [
    66,
-   62
+   63
   ],
   "size": [
    132,
-   112
+   113
   ],
-  "tris": 672
+  "tris": 1312
  },
  "workshop_2": {
   "anchor": [
    66,
-   80
+   82
   ],
   "file": "camelot/workshop_2.png",
   "footprint": [
@@ -463,18 +463,18 @@
   ],
   "origin": [
    66,
-   64
+   66
   ],
   "size": [
    132,
-   114
+   116
   ],
-  "tris": 876
+  "tris": 1516
  },
  "workshop_3": {
   "anchor": [
    66,
-   83
+   85
   ],
   "file": "camelot/workshop_3.png",
   "footprint": [
@@ -483,12 +483,12 @@
   ],
   "origin": [
    66,
-   67
+   69
   ],
   "size": [
    132,
-   117
+   119
   ],
-  "tris": 1044
+  "tris": 1684
  }
 }

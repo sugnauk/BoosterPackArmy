@@ -803,22 +803,42 @@ static func claim_page(p: Dictionary, page_id: String) -> int:
 	return int(pr["reward"])
 
 
-## Puts a card in the binder. Returns {slot, new, page, coin} (coin: a page it completed paid out).
-static func binder_add(p: Dictionary, card: Dictionary) -> Dictionary:
+## Every binder slot a card fills: its slot_id, and for a Warband soldier (src "monster") that the recruit pool also
+## lists, its "recruit:<id>" slot on the Recruits page too (so both pages can be completed).
+static func slot_ids(card: Dictionary) -> Array:
+	var out: Array = []
 	var s := slot_id(card)
-	var pg := page_of(s)
-	if s == "" or pg == "":
-		return {"slot": s, "new": false, "page": "", "coin": 0}
+	if s != "" and page_of(s) != "":
+		out.append(s)
+	if str(card.get("src", "")) == "monster":
+		var rs := "recruit:%s" % str(card.get("id", ""))
+		if page_of(rs) != "":
+			out.append(rs)
+	return out
+
+
+## Puts a card in the binder (every slot it fills: slot_ids). Returns {slot, new, page, coin} for its first slot, with
+## new true if any slot was new and coin summed over the pages it completed; "slots" lists the new ones.
+static func binder_add(p: Dictionary, card: Dictionary) -> Dictionary:
+	var ids := slot_ids(card)
+	if ids.is_empty():
+		return {"slot": slot_id(card), "new": false, "page": "", "coin": 0, "slots": []}
 	var B: Dictionary = _b(p)["binder_v2"]
-	var is_new: bool = not B["slots"].has(s)
-	var e: Dictionary = B["slots"].get(s, {"n": 0, "best": ""})
-	e["n"] = int(e["n"]) + 1
-	if RAR.find(str(card.get("r", ""))) > RAR.find(str(e["best"])):
-		e["best"] = str(card.get("r", ""))
-	if str(card.get("fin", "")) != "":
-		e["fin"] = str(card["fin"])
-	B["slots"][s] = e
-	return {"slot": s, "new": is_new, "page": pg, "coin": claim_page(p, pg) if is_new else 0}
+	var fresh_slots: Array = []
+	var coin := 0
+	for s in ids:
+		var is_new: bool = not B["slots"].has(s)
+		var e: Dictionary = B["slots"].get(s, {"n": 0, "best": ""})
+		e["n"] = int(e["n"]) + 1
+		if RAR.find(str(card.get("r", ""))) > RAR.find(str(e["best"])):
+			e["best"] = str(card.get("r", ""))
+		if str(card.get("fin", "")) != "":
+			e["fin"] = str(card["fin"])
+		B["slots"][s] = e
+		if is_new:
+			fresh_slots.append(s)
+			coin += claim_page(p, page_of(s))
+	return {"slot": ids[0], "new": not fresh_slots.is_empty(), "page": page_of(ids[0]), "coin": coin, "slots": fresh_slots}
 
 
 ## Everything a finished run gives the town (called by Progress.finish_deck_run): records the conquered stages in the
@@ -838,8 +858,7 @@ static func on_run_end(p: Dictionary, report: Dictionary, now: float) -> Diction
 	var pages_coin := 0
 	for e in report.get("cards", []):
 		var r := binder_add(p, e["card"])
-		if r["new"]:
-			fresh_slots.append(r["slot"])
+		fresh_slots.append_array(r["slots"])
 		pages_coin += int(r["coin"])
 	var offer := hero_candidate(report)
 	if not offer.is_empty():

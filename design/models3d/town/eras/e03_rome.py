@@ -152,7 +152,7 @@ def crane(k, base, h, rot=0):
         pole(k, (0, 0.6, 0), (0, 0.35, h), 0.05, "t_plank_dark")
         cyl(k, (-0.08, 0.15, 0.35), (0.08, 0.15, 0.35), 0.33, "t_plank", sides=12)
         cyl(k, (-0.1, 0.15, 0.35), (0.1, 0.15, 0.35), 0.08, "t_plank_dark", sides=8)
-        pole(k, (0, 0.35, h), (0, -0.25, h - 0.55), 0.015, "t_rope" if False else "t_hide_dark")
+        pole(k, (0, 0.35, h), (0, -0.25, h - 0.55), 0.015, "t_hide_dark")
         cb(k, (0, -0.25, h - 0.68), (0.3, 0.24, 0.2), MARBLE, bevel=0.1)
     grow(k, build, rot=rot, move=base)
 
@@ -175,6 +175,11 @@ def workshop(k, lvl, rng, L):
         cb(k, (0.9 + (i % 3) * 0.32, -1.5 + (i // 3) * 0.32, Z + 0.12), (0.28, 0.26, 0.24), MARBLE, bevel=0.08)
     for i in range(3):
         amphora(k, (-1.5 + i * 0.22, -0.2, Z), ("t_clay", "t_clay_dark")[i % 2])
+    # the sculptor's bench with a half-carved bust, and an ox cart bringing marble
+    blk(k, -1.55, -1.2, Z, -0.85, -0.85, Z + 0.3, "t_plank_dark")
+    cb(k, (-1.2, -1.02, Z + 0.45), (0.22, 0.2, 0.3), MARBLE, bevel=0.2)
+    cb(k, (-1.2, -1.02, Z + 0.66), (0.14, 0.14, 0.14), MARBLE, bevel=0.4)
+    cart(k, (0.0, -1.35, Z), rot=0, load=[MARBLE, MARBLE])
     if lvl >= 2:
         crane(k, (1.0, -0.2, Z), 1.8 if lvl == 2 else 2.3)
     if lvl == 3:
@@ -254,7 +259,7 @@ def barracks(k, lvl, rng, L):
                      (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, Z + 0.55), 0.05, "t_log")
         for i in range(6):
             x, y = -1.0 + (i % 3) * 0.75, 0.2 + (i // 3) * 0.8
-            gable(k, x - 0.25, x + 0.25, y - 0.25, y + 0.25, Z, 0.42, "t_leather" if False else "t_hide", end="t_hide_dark",
+            gable(k, x - 0.25, x + 0.25, y - 0.25, y + 0.25, Z, 0.42, "t_hide", end="t_hide_dark",
                   axis="y", over=0.0)
         eagle_standard(k, (0.0, -0.8, Z), 1.4)
         return

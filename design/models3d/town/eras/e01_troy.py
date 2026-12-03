@@ -150,7 +150,7 @@ def food_core(k, lvl, rng):
         silo(k, (-0.4, 0.4, Z + 0.12), 0.36, 0.75)
         silo(k, (0.2, 0.45, Z + 0.12), 0.3, 0.6)
         for i in range(3):
-            sack(k, (0.4 + i * 0.15, -0.55 + i * 0.08, Z), ("t_linen" if False else "t_hide"))
+            sack(k, (0.4 + i * 0.15, -0.55 + i * 0.08, Z), "t_hide")
         ladder(k, (-0.4, -0.1, Z + 0.12), (-0.4, 0.02, Z + 1.0))
     elif lvl == 2:
         blk(k, -0.9, -0.2, Z, 0.85, 0.9, Z + 0.12, FOOT, bevel=0.1)
@@ -349,30 +349,27 @@ def decor(k, lvl, rng, L):
 
 @building(ERA, "hero_monument")
 def hero_monument(k, lvl, rng, L):
+    """A round limestone altar-drum with painted bands on a stepped base; horns of consecration and braziers at L3."""
     pad(k, L, "t_grass_dark", col2="t_limestone_dark")
-    if lvl == 1:
-        blk(k, -0.4, -0.4, Z, 0.4, 0.4, Z + 0.45, "t_limestone", bevel=0.08)
-        bx(k, (0, -0.405, Z + 0.32), (0.8, 0.02, 0.06), "t_paint_red")
-        top = Z + 0.45
-    elif lvl == 2:
-        blk(k, -0.6, -0.6, Z, 0.6, 0.6, Z + 0.15, FOOT, bevel=0.1)
-        blk(k, -0.42, -0.42, Z + 0.15, 0.42, 0.42, Z + 0.62, "t_limestone", bevel=0.08)
-        bx(k, (0, -0.425, Z + 0.5), (0.84, 0.02, 0.06), "t_paint_red")
-        shield(k, "f", -0.42, 0, Z + 0.35, r=0.13)
-        shield(k, "r", 0.42, 0, Z + 0.35, r=0.13)
-        top = Z + 0.62
-    else:
-        blk(k, -0.8, -0.8, Z, 0.8, 0.8, Z + 0.15, FOOT, bevel=0.1)
-        blk(k, -0.62, -0.62, Z + 0.15, 0.62, 0.62, Z + 0.3, "t_limestone_dark", bevel=0.1)
-        blk(k, -0.42, -0.42, Z + 0.3, 0.42, 0.42, Z + 0.78, "t_limestone", bevel=0.08)
-        bx(k, (0, -0.425, Z + 0.66), (0.84, 0.02, 0.06), "t_paint_blue")
-        shield(k, "f", -0.42, 0, Z + 0.5, r=0.14)
-        shield(k, "r", 0.42, 0, Z + 0.5, r=0.14)
-        for x, y in ((-0.6, -0.6), (0.6, 0.6)):
-            horns(k, (x, y, Z + 0.3), 1.0)
-        brazier(k, (-0.7, 0.62, Z + 0.15), 0.4)
-        brazier(k, (0.68, -0.7, Z + 0.15), 0.4)
-        top = Z + 0.78
+    z = Z
+    for i in range(lvl - 1):
+        s = 0.78 - i * 0.14
+        blk(k, -s, -s, z, s, s, z + 0.13, (FOOT, "t_limestone_dark")[i % 2], bevel=0.1)
+        z += 0.13
+    r = (0.36, 0.4, 0.44)[lvl - 1]
+    cyl(k, (0, 0, z), (0, 0, z + 0.08), r + 0.06, "t_limestone_dark", sides=14)
+    cyl(k, (0, 0, z + 0.08), (0, 0, z + 0.5), r, FOOT, sides=14)
+    for zz, c in ((0.22, "t_paint_red"), (0.34, "t_paint_blue")):
+        cyl(k, (0, 0, z + zz), (0, 0, z + zz + 0.05), r + 0.012, c, sides=14)
+    cyl(k, (0, 0, z + 0.5), (0, 0, z + 0.58), r + 0.06, "t_limestone_dark", sides=14)
+    top = z + 0.58
+    if lvl >= 2:
+        shield(k, "f", -r - 0.01, 0, z + 0.12, r=0.1)
+    if lvl == 3:
+        for x, y in ((-0.62, -0.62), (0.62, 0.62)):
+            horns(k, (x, y, Z + 0.26), 1.1)
+        brazier(k, (-0.66, 0.6, Z + 0.26), 0.4)
+        brazier(k, (0.62, -0.66, Z + 0.26), 0.4)
     k.meta["statue"] = (0, 0, top)
 
 
@@ -467,12 +464,18 @@ def food(k, lvl, rng, L):
     pad(k, L, "t_grass_dark", col2="t_rammed")
     grow(k, lambda: food_core(k, lvl, rng), s=1.3, move=(-0.5, 0.5, 0))
     field(k, 0.35, 1.8, -1.8, -0.5, "t_crop", rows=4, axis="y", z=Z, h=0.14)
-    if lvl >= 2:
-        # the threshing floor
-        cyl(k, (1.1, 0.9, Z), (1.1, 0.9, Z + 0.06), 0.6, "t_limestone", sides=12)
-        cyl(k, (1.1, 0.9, Z + 0.06), (1.1, 0.9, Z + 0.08), 0.5, "t_hay", sides=12)
-        for i in range(3):
-            sack(k, (-1.5 + i * 0.25, -1.5, Z), "t_hide")
+    # the threshing floor with its hay, sacks and storage jars
+    tr = (0.45, 0.6, 0.6)[lvl - 1]
+    cyl(k, (1.1, 0.9, Z), (1.1, 0.9, Z + 0.06), tr, "t_limestone", sides=12)
+    cyl(k, (1.1, 0.9, Z + 0.06), (1.1, 0.9, Z + 0.08), tr - 0.1, "t_hay", sides=12)
+    cb(k, (1.0, 0.8, Z + 0.18), (0.3, 0.3, 0.22), "t_hay", bevel=0.4)
+    for i in range(2 + lvl):
+        sack(k, (-1.5 + i * 0.25, -1.5, Z), "t_hide")
+    for i in range(3):
+        amphora(k, (0.3 + i * 0.24, 1.6, Z), ("t_clay", "t_clay_dark")[i % 2])
+    if lvl == 1:
+        tree(k, (1.55, -0.15, Z), 0.9, rng, "cypress")
+        cart(k, (-0.4, -1.4, Z), rot=0, load=["t_crop"])
     if lvl == 3:
         tree(k, (1.6, 1.65, Z), 1.1, rng, "cypress")
         cart(k, (-0.5, -1.4, Z), rot=0, load=["t_crop", "t_crop"])

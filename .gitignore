@@ -7,3 +7,4 @@ __pycache__/
 design/models3d/out/*/_walk.jpg
 design/models3d/out/*/_attack.jpg
 *.whl
+tests/_mapshot.*

@@ -283,8 +283,6 @@ def wonder(k, lvl, rng, L):
     pad(k, L, "t_stone_dark", col2="t_stone")
     # train shed: an arched iron roof over tracks running along Y
     x0, x1, y0, y1 = -1.6, 1.6 if lvl > 1 else 0.4, -0.6, 2.85
-    for x in ((-0.8, 0.8) if lvl > 1 else (-0.6,)):
-        rails(k, x0, x1, 0, Z) if False else None
     for xt in ((-0.75, 0.75) if lvl > 1 else (-0.6,)):
         blk(k, xt - 0.2, -2.9, Z, xt + 0.2, 2.9, Z + 0.03, "t_stone_dark")
         for i in range(38):
@@ -326,6 +324,6 @@ def wonder(k, lvl, rng, L):
             clock(k, face, plane, a, Z + 2.15, 0.2)
         hip(k, cx - 0.45, cx + 0.45, cy - 0.45, cy + 0.45, Z + 2.5, 0.6, SLATE, over=0.05, ridge=0.0)
         flag(k, (cx, cy, Z + 3.1), 0.5, "t_cloth_red", w=0.3, fh=0.2, pole_col="t_black")
-        loco(k, (0.75, 1.0, Z), 1.1, "t_paint_red", axis="y")
+        loco(k, (0.75, -2.15, Z), 1.1, "t_paint_red", axis="y")
         for (x, y) in ((-2.4, -2.4), (-2.4, 2.4)):
             gas_lamp(k, (x, y, Z), 0.9)

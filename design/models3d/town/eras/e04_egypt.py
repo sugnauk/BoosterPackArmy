@@ -12,16 +12,30 @@ ERA = "egypt"
 style(ERA, pad="t_sand", road="sandstone")
 Z = 0.05
 SAND, SAND_D, MUD, MUD_D = "t_sandstone", "t_sandstone_dark", "t_mudbrick", "t_mudbrick_dark"
-BLUE, GOLD = "t_paint_blue", "t_gold"
+BLUE, GOLD, RED = "t_paint_blue", "t_gold", "t_paint_red"
 
 
-def battered(k, x0, y0, x1, y1, z, h, col=MUD, slope=0.12, cornice=SAND, band=BLUE):
+def battered(k, x0, y0, x1, y1, z, h, col=MUD, slope=0.12, cornice=SAND, band=BLUE, frieze=True):
     """A block whose walls lean in (battered), topped by a cavetto cornice and a painted band."""
     w, d = x1 - x0, y1 - y0
     blk(k, x0, y0, z, x1, y1, z + h, col, taper=((w - 2 * slope) / w, (d - 2 * slope) / d))
     s = slope
     if band:
         blk(k, x0 + s - 0.01, y0 + s - 0.01, z + h - 0.14, x1 - s + 0.01, y1 - s + 0.01, z + h - 0.1, band)
+        # a painted frieze under the band: blue, red and gold blocks along the two visible walls
+        if frieze:
+            zf = z + h - 0.24
+            t = (h - 0.24 + 0.05) / h
+            yf, xf = y0 + s * t - 0.012, x1 - s * t + 0.012
+            cols = (BLUE, RED, GOLD, RED)
+            n = max(2, int((x1 - x0 - 2 * s) / 0.13))
+            for i in range(n):
+                a = x0 + s + 0.03 + (x1 - x0 - 2 * s - 0.06) * (i + 0.5) / n
+                bx(k, (a, yf, zf + 0.05), ((x1 - x0 - 2 * s) / n * 0.7, 0.02, 0.08), cols[i % 4])
+            n = max(2, int((y1 - y0 - 2 * s) / 0.13))
+            for i in range(n):
+                a = y0 + s + 0.03 + (y1 - y0 - 2 * s - 0.06) * (i + 0.5) / n
+                bx(k, (xf, a, zf + 0.05), (0.02, (y1 - y0 - 2 * s) / n * 0.7, 0.08), cols[(i + 1) % 4])
     blk(k, x0 + s - 0.06, y0 + s - 0.06, z + h, x1 - s + 0.06, y1 - s + 0.06, z + h + 0.08, cornice,
         taper=(1.0, 1.0))
     return z + h + 0.08
@@ -141,7 +155,7 @@ def food(k, lvl, rng, L):
         battered(k, -1.85, 0.8, -0.8, 1.85, Z, 0.75)
         palm(k, (-0.4, 0.4, Z), 1.1)
         for i in range(3):
-            sack(k, (0.8 + i * 0.2, 0.4, Z), "t_linen" if False else "t_hide")
+            sack(k, (0.8 + i * 0.2, 0.4, Z), "t_hide")
 
 
 @building(ERA, "workshop")
@@ -158,6 +172,22 @@ def workshop(k, lvl, rng, L):
         smoke(k, (x, y, Z + 0.8), n=3, s=0.12, rng=rng)
     for i in range(5):
         pot(k, (-1.6 + (i % 3) * 0.25, -0.15 - (i // 3) * 0.25, Z), ("t_clay", "t_clay_dark")[i % 2])
+    # a striped shade over the potters' wheel, cut blocks waiting for the masons, a painted stela
+    for (x, y) in ((-1.75, -0.75), (-0.95, -0.75)):
+        pole(k, (x, y, Z), (x, y, Z + 0.55), 0.03, "t_log")
+    for i in range(4):
+        quad2(k, (-1.8 + i * 0.22, -0.8, Z + 0.55), (-1.58 + i * 0.22, -0.8, Z + 0.55),
+              (-1.58 + i * 0.22, -0.05, Z + 0.62), (-1.8 + i * 0.22, -0.05, Z + 0.62), (RED, "t_cloth_white")[i % 2],
+              t=0.03)
+    cyl(k, (-1.35, -0.45, Z), (-1.35, -0.45, Z + 0.14), 0.12, "t_plank_dark", sides=8)
+    for i in range(3 + lvl):
+        x, y, zz = 1.0 + (i % 3) * 0.28, -0.4 - (i // 3) * 0.0, Z + (i // 3) * 0.2
+        cb(k, (x, y if i < 3 else y + 0.0, zz + 0.1), (0.26, 0.4, 0.2), (SAND, SAND_D)[i % 2], bevel=0.05)
+    blk(k, -1.5, -1.65, Z, -1.1, -1.45, Z + 0.1, SAND_D)
+    blk(k, -1.45, -1.6, Z + 0.1, -1.15, -1.5, Z + 0.75, "t_limestone")
+    on_wall(k, "f", -1.3, Z + 0.62, 0.26, 0.08, BLUE, -1.6, depth=0.02)
+    on_wall(k, "f", -1.3, Z + 0.4, 0.08, 0.18, RED, -1.6, depth=0.02)
+    on_wall(k, "f", -1.3, Z + 0.25, 0.22, 0.04, GOLD, -1.6, depth=0.02)
     if lvl >= 2:
         # an obelisk lying on its sledge
         blk(k, -0.2, -1.55, Z, 1.6, -1.05, Z + 0.1, "t_plank_dark")
@@ -230,6 +260,16 @@ def barracks(k, lvl, rng, L):
     for x in (-0.65, 0.65):
         battered(k, x - 0.4, -a, x + 0.4, -a + 0.55, Z, h + 0.6, col=SAND, slope=0.1)
         banner(k, "f", -a + 0.1, x, Z + h + 0.4, 0.14, 0.6, BLUE, trim=GOLD)
+        # a tall flag mast in the pylon's recess, with a long streamer
+        mx = x + (0.28 if x > 0 else -0.28)
+        pole(k, (mx, -a - 0.04, Z), (mx, -a - 0.04, Z + h + 1.35), 0.035, "t_log")
+        bx(k, (mx - 0.14, -a - 0.04, Z + h + 1.22), (0.26, 0.015, 0.08), (RED, GOLD)[x > 0])
+        bx(k, (mx - 0.3, -a - 0.04, Z + h + 1.2), (0.12, 0.015, 0.06), (BLUE, RED)[x > 0])
+        # a painted relief of the king smiting, in red, blue and gold
+        on_wall(k, "f", x - 0.05, Z + 0.25, 0.3, 0.38, "t_sand_dark", -a + 0.1, depth=0.02)
+        on_wall(k, "f", x - 0.08, Z + 0.3, 0.08, 0.26, RED, -a + 0.1, depth=0.03)
+        on_wall(k, "f", x - 0.08, Z + 0.52, 0.09, 0.07, BLUE, -a + 0.1, depth=0.03)
+        on_wall(k, "f", x + 0.06, Z + 0.45, 0.12, 0.03, GOLD, -a + 0.1, depth=0.03)
     blk(k, -0.25, -a + 0.05, Z + h + 0.05, 0.25, -a + 0.5, Z + h + 0.3, SAND)
     # the chariot and its horses' trough
     chariot(k, (0.4, 0.0, Z))

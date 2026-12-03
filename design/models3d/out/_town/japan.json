@@ -137,12 +137,12 @@
    132,
    75
   ],
-  "tris": 6616
+  "tris": 6792
  },
  "food_2": {
   "anchor": [
    66,
-   38
+   40
   ],
   "file": "japan/food_2.png",
   "footprint": [
@@ -151,13 +151,13 @@
   ],
   "origin": [
    66,
-   22
+   24
   ],
   "size": [
    132,
-   72
+   74
   ],
-  "tris": 9760
+  "tris": 9936
  },
  "food_3": {
   "anchor": [
@@ -177,7 +177,7 @@
    132,
    76
   ],
-  "tris": 10020
+  "tris": 10196
  },
  "hero_monument_1": {
   "anchor": [
@@ -201,7 +201,7 @@
    34,
    7
   ],
-  "tris": 92
+  "tris": 264
  },
  "hero_monument_2": {
   "anchor": [
@@ -223,9 +223,9 @@
   ],
   "statue": [
    34,
-   7
+   6
   ],
-  "tris": 304
+  "tris": 476
  },
  "hero_monument_3": {
   "anchor": [
@@ -247,9 +247,9 @@
   ],
   "statue": [
    34,
-   29
+   27
   ],
-  "tris": 548
+  "tris": 720
  },
  "homes_1": {
   "anchor": [
@@ -474,7 +474,7 @@
  "workshop_3": {
   "anchor": [
    66,
-   81
+   83
   ],
   "file": "japan/workshop_3.png",
   "footprint": [
@@ -483,12 +483,12 @@
   ],
   "origin": [
    66,
-   65
+   67
   ],
   "size": [
    132,
-   115
+   117
   ],
-  "tris": 1504
+  "tris": 1768
  }
 }

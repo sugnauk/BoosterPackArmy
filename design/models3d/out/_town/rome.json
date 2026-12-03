@@ -434,7 +434,7 @@
  "workshop_1": {
   "anchor": [
    66,
-   75
+   76
   ],
   "file": "rome/workshop_1.png",
   "footprint": [
@@ -443,18 +443,18 @@
   ],
   "origin": [
    66,
-   59
+   60
   ],
   "size": [
    132,
-   109
+   110
   ],
-  "tris": 992
+  "tris": 1548
  },
  "workshop_2": {
   "anchor": [
    66,
-   79
+   80
   ],
   "file": "rome/workshop_2.png",
   "footprint": [
@@ -463,18 +463,18 @@
   ],
   "origin": [
    66,
-   63
+   64
   ],
   "size": [
    132,
-   113
+   114
   ],
-  "tris": 1200
+  "tris": 1756
  },
  "workshop_3": {
   "anchor": [
    66,
-   83
+   84
   ],
   "file": "rome/workshop_3.png",
   "footprint": [
@@ -483,12 +483,12 @@
   ],
   "origin": [
    66,
-   67
+   68
   ],
   "size": [
    132,
-   117
+   118
   ],
-  "tris": 1476
+  "tris": 2032
  }
 }

@@ -1,0 +1,62 @@
+{
+ "bamboo": {
+  "anchor": [
+   34,
+   38
+  ],
+  "file": "qin/nature/bamboo.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   56
+  ]
+ },
+ "bamboo_grove": {
+  "anchor": [
+   34,
+   40
+  ],
+  "file": "qin/nature/bamboo_grove.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   58
+  ]
+ },
+ "scholar_rock": {
+  "anchor": [
+   34,
+   25
+  ],
+  "file": "qin/nature/scholar_rock.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   43
+  ]
+ },
+ "willow": {
+  "anchor": [
+   34,
+   25
+  ],
+  "file": "qin/nature/willow.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   43
+  ]
+ }
+}

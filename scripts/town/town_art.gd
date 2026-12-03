@@ -123,23 +123,29 @@ static func shore(mask: int) -> Texture2D:
 	return tex(str(S[mask]))
 
 
-## A nature sprite (common/nature/<name>.png): {tex, anchor}.
+## A nature sprite: {tex, anchor}. `name` is a common one (common/nature/<name>.png, manifest "nature") or an era's own
+## as "<era_id>/<name>" (manifest "era_nature"), which falls back to a common tree when its art is missing.
 static func nature(name: String) -> Dictionary:
 	var key := "nature|" + name
 	if _entry.has(key):
 		return _entry[key]
 	var out := {}
-	var N: Dictionary = manifest().get("nature", {})
-	if N.has(name):
-		var en: Dictionary = N[name]
+	var en: Variant = null
+	if name.contains("/"):
+		en = manifest().get("era_nature", {}).get(name.get_slice("/", 0), {}).get(name.get_slice("/", 1))
+	else:
+		en = manifest().get("nature", {}).get(name)
+	if en is Dictionary:
 		var t := tex(str(en["file"]))
 		if t:
 			out = {"tex": t, "anchor": Vector2(float(en["anchor"][0]), float(en["anchor"][1]))}
-	if out.is_empty():
+	if out.is_empty() and not name.contains("/"):
 		var t2 := tex("common/nature/%s.png" % name)
 		if t2:
 			# 1x1 sprites are 68 wide (a pixel of outline each side); the tile's centre sits 18 px above the bottom
 			out = {"tex": t2, "anchor": Vector2(t2.get_width() / 2.0, t2.get_height() - 18.0)}
+	if out.is_empty() and name.contains("/"):
+		out = nature("tree_round")
 	_entry[key] = out
 	return out
 
@@ -147,6 +153,12 @@ static func nature(name: String) -> Dictionary:
 ## Which trees grow in an era's wilds (by its look).
 static func era_trees(era: int) -> Array:
 	var id := str(TownRules.era_def(era)["id"])
+	# the era's own trees from the art (manifest "era_nature"), when it has them
+	var own: Dictionary = manifest().get("era_nature", {}).get(id, {})
+	if not own.is_empty():
+		var names: Array = own.keys()
+		names.sort()
+		return names.map(func(n): return "%s/%s" % [id, n])
 	match id:
 		"egypt":
 			return ["tree_palm", "tree_dry", "shrubs", "rocks"]

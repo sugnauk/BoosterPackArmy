@@ -207,7 +207,8 @@ def main():
     out = opt("--out", os.path.join(HERE, "out", "_town"))
     os.makedirs(out, exist_ok=True)
     M = json.load(open(os.path.join(ART, "town_art.json")))
-    eras = [e for e in (opt("--eras") or ",".join(M["eras"])).split(",") if e in M["buildings"]]
+    sel = opt("--eras", "all")
+    eras = [e for e in (",".join(M["eras"]) if sel == "all" else sel).split(",") if e in M["buildings"]]
     for e in eras:
         small = [t for t in M["types"] if t != "wonder"]
         print(era_sheet(M, e, os.path.join(out, f"{e}_sheet.png"), types=small))

@@ -412,6 +412,17 @@ func test_binder() -> void:
 	pr = TownRules.page_progress(p, "era_troy")
 	ok(pr["complete"] and pr["claimed"] and paid == int(pr["reward"]) and paid > 0 and int(T["coin"]) == paid, "completing the page pays its reward")
 	ok(TownRules.claim_page(p, "era_troy") == 0, "only once")
+	# the Recruits page lists the Warband soldiers in the recruit pool too: their monster cards fill those slots
+	var mon := DeckCards.make(db, "monster", "ash_hexer", 0, "rare")
+	var mr := TownRules.binder_add(p, mon)
+	ok(TownRules.slot_ids(mon) == ["monster:ash_hexer", "recruit:ash_hexer"] and (mr["slots"] as Array).size() == 2, "a Warband card fills its Warband and its Recruits slot")
+	for id in db.deck_rec["units"]:
+		var U: Dictionary = db.deck_rec["units"][id]
+		var src := "monster" if str(U.get("src", "")) == "monster" else "recruit"
+		TownRules.binder_add(p, DeckCards.make(db, src, str(id), 0, "common"))
+	var rp := TownRules.page_progress(p, "recruits")
+	ok(rp["complete"] and int(rp["have"]) == int(rp["total"]) and rp["claimed"], "the Recruits page can be completed (100%)")
+	ok(TownRules.page_progress(p, "warband")["complete"], "and so can the Warband page")
 
 
 func test_finish_run() -> void:

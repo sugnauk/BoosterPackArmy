@@ -27,7 +27,7 @@ def ribbon(k, face, plane, a0, a1, z, h=0.1, col="t_window"):
 def fins(k, x, y, z, h, n=3, col=CHROME, axis="x"):
     for i in range(n):
         d = (i - (n - 1) / 2) * 0.1
-        bx(k, (x + (d if axis == "x" else 0), y + (d if axis == "y" else 0), z + h / 2), (0.03, 0.03, h) if True else 0, col)
+        bx(k, (x + (d if axis == "x" else 0), y + (d if axis == "y" else 0), z + h / 2), (0.03, 0.03, h), col)
 
 
 def neon_sign(k, face, plane, a, z, w, h, col=PINK, board="t_black"):
@@ -166,6 +166,18 @@ def market(k, lvl, rng, L):
     for i in range(5):
         bx(k, (0.49, y0 - 0.1, Z + 0.85 + i * (h + 0.0) / 5), (0.02, 0.25, 0.1), (PINK, CYAN, LIME, PINK, CYAN)[i])
     cb(k, (0.55, y0 - 0.1, Z + h + 1.0), (0.12, 0.12, 0.12), CYAN, bevel=0.5)
+    # the ticket booth under the marquee and a queue of cars at the kerb
+    blk(k, -0.75, -1.0, Z, -0.25, -0.65, Z + 0.4, CHROME)
+    on_wall(k, "f", -0.5, Z + 0.15, 0.36, 0.18, "t_window_lit", -1.0)
+    dome(k, (-0.5, -0.82, Z + 0.4), 0.28, "t_paint_red", sides=10, rings=2, squash=0.6)
+    if lvl == 1:
+        for i, c in enumerate(("t_paint_red", "t_deco_teal", "t_paint_yel")):
+            car(k, (0.9 + (i % 2) * 0.55, -1.5 + i * 0.7, Z), c, rot=90, s=1.25)
+        palm(k, (1.6, 1.4, Z), 0.9, rng)
+        palm(k, (-1.6, -1.6, Z), 0.85, rng)
+        for x in (1.0, 1.5):
+            pole(k, (x, 0.6, Z), (x, 0.6, Z + 0.8), 0.025, CHROME)
+            cb(k, (x, 0.6, Z + 0.85), (0.1, 0.1, 0.1), "glow_window", bevel=0.4)
     if lvl >= 2:
         # the shopping arcade with a barrel glass roof
         blk(k, 0.8, -1.0, Z, 1.85, 1.8, Z + 0.7, CR)
@@ -184,10 +196,6 @@ def market(k, lvl, rng, L):
         car(k, (-0.6, -1.5, Z), "t_deco_teal", rot=0, s=1.3)
         for (x, y) in ((1.7, -1.6), (0.2, -1.7)):
             palm(k, (x, y, Z), 0.9, rng)
-        for i in range(6):
-            a = i * math.pi / 3
-            pole(k, (-0.5, -1.0, Z + 0.01), (-0.5 + math.cos(a) * 0.4, -1.0 + math.sin(a) * 0.2, Z + 2.8), 0.01,
-                 "glow_white" if False else "t_cream") if False else None
 
 
 @building(ERA, "barracks")
@@ -310,8 +318,9 @@ def wonder(k, lvl, rng, L):
                 a = -w + 0.15 + (2 * w - 0.3) * j / (n - 1)
                 on_wall(k, face, a, z + 0.1, 0.06, h - 0.15, "t_window_lit" if (i + j) % 3 == 0 else "t_window",
                         plane, depth=0.035)
-                on_wall(k, face, a + (w * 2 - 0.3) / (n - 1) / 2, z, 0.05, h, CR_D if i % 2 == 0 else CR, plane,
-                        depth=0.05) if j < n - 1 else None
+                if j < n - 1:
+                    on_wall(k, face, a + (w * 2 - 0.3) / (n - 1) / 2, z, 0.05, h, CR_D if i % 2 == 0 else CR, plane,
+                            depth=0.05)
         blk(k, -w - 0.03, -w - 0.03, z + h - 0.06, w + 0.03, w + 0.03, z + h, TEAL)
         z += h
     w = tiers[-1][0]

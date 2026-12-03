@@ -150,7 +150,7 @@
       68,
       66
      ],
-     "tris": 1726
+     "tris": 1990
     }
    ],
    "food": [
@@ -212,7 +212,7 @@
       132,
       97
      ],
-     "tris": 2156
+     "tris": 2508
     }
    ],
    "workshop": [
@@ -254,7 +254,7 @@
       132,
       92
      ],
-     "tris": 1312
+     "tris": 1576
     },
     {
      "anchor": [
@@ -274,7 +274,7 @@
       132,
       111
      ],
-     "tris": 2202
+     "tris": 2994
     }
    ],
    "market": [
@@ -460,7 +460,7 @@
       68,
       63
      ],
-     "tris": 1456
+     "tris": 1720
     }
    ],
    "wonder": [
@@ -522,7 +522,7 @@
       196,
       123
      ],
-     "tris": 3176
+     "tris": 3528
     }
    ],
    "hero_monument": [
@@ -682,7 +682,7 @@
       132,
       89
      ],
-     "tris": 1028
+     "tris": 1708
     },
     {
      "anchor": [
@@ -702,7 +702,7 @@
       132,
       93
      ],
-     "tris": 1612
+     "tris": 1880
     },
     {
      "anchor": [
@@ -722,14 +722,14 @@
       132,
       110
      ],
-     "tris": 2432
+     "tris": 2744
     }
    ],
    "workshop": [
     {
      "anchor": [
       66,
-      79
+      81
      ],
      "file": "troy/workshop_1.png",
      "footprint": [
@@ -738,18 +738,18 @@
      ],
      "origin": [
       66,
-      63
+      65
      ],
      "size": [
       132,
-      113
+      115
      ],
-     "tris": 908
+     "tris": 1172
     },
     {
      "anchor": [
       66,
-      88
+      91
      ],
      "file": "troy/workshop_2.png",
      "footprint": [
@@ -758,18 +758,18 @@
      ],
      "origin": [
       66,
-      72
+      75
      ],
      "size": [
       132,
-      122
+      125
      ],
-     "tris": 1568
+     "tris": 2184
     },
     {
      "anchor": [
       66,
-      102
+      106
      ],
      "file": "troy/workshop_3.png",
      "footprint": [
@@ -778,13 +778,13 @@
      ],
      "origin": [
       66,
-      86
+      90
      ],
      "size": [
       132,
-      136
+      140
      ],
-     "tris": 2196
+     "tris": 3164
     }
    ],
    "market": [
@@ -1039,7 +1039,7 @@
     {
      "anchor": [
       34,
-      18
+      20
      ],
      "file": "troy/hero_monument_1.png",
      "footprint": [
@@ -1048,22 +1048,22 @@
      ],
      "origin": [
       34,
-      18
+      20
      ],
      "size": [
       68,
-      36
+      38
      ],
      "statue": [
       34,
       8
      ],
-     "tris": 112
+     "tris": 316
     },
     {
      "anchor": [
       34,
-      22
+      23
      ],
      "file": "troy/hero_monument_2.png",
      "footprint": [
@@ -1072,22 +1072,22 @@
      ],
      "origin": [
       34,
-      22
+      23
      ],
      "size": [
       68,
-      40
+      41
      ],
      "statue": [
       34,
-      9
+      8
      ],
-     "tris": 284
+     "tris": 424
     },
     {
      "anchor": [
       34,
-      28
+      29
      ],
      "file": "troy/hero_monument_3.png",
      "footprint": [
@@ -1096,17 +1096,17 @@
      ],
      "origin": [
       34,
-      28
+      29
      ],
      "size": [
       68,
-      46
+      47
      ],
      "statue": [
       34,
       12
      ],
-     "tris": 704
+     "tris": 844
     }
    ]
   },
@@ -1239,7 +1239,7 @@
     {
      "anchor": [
       66,
-      68
+      71
      ],
      "file": "qin/workshop_1.png",
      "footprint": [
@@ -1248,18 +1248,18 @@
      ],
      "origin": [
       66,
-      52
+      55
      ],
      "size": [
       132,
-      102
+      105
      ],
-     "tris": 1288
+     "tris": 1552
     },
     {
      "anchor": [
       66,
-      78
+      81
      ],
      "file": "qin/workshop_2.png",
      "footprint": [
@@ -1268,18 +1268,18 @@
      ],
      "origin": [
       66,
-      62
+      65
      ],
      "size": [
       132,
-      112
+      115
      ],
-     "tris": 2276
+     "tris": 2540
     },
     {
      "anchor": [
       66,
-      87
+      90
      ],
      "file": "qin/workshop_3.png",
      "footprint": [
@@ -1288,13 +1288,13 @@
      ],
      "origin": [
       66,
-      71
+      74
      ],
      "size": [
       132,
-      121
+      124
      ],
-     "tris": 3528
+     "tris": 3792
     }
    ],
    "market": [
@@ -1565,10 +1565,10 @@
       37
      ],
      "statue": [
-      34,
-      9
+      35,
+      7
      ],
-     "tris": 112
+     "tris": 576
     },
     {
      "anchor": [
@@ -1589,15 +1589,15 @@
       40
      ],
      "statue": [
-      34,
-      9
+      35,
+      6
      ],
-     "tris": 508
+     "tris": 972
     },
     {
      "anchor": [
       34,
-      33
+      32
      ],
      "file": "qin/hero_monument_3.png",
      "footprint": [
@@ -1606,17 +1606,17 @@
      ],
      "origin": [
       34,
-      33
+      32
      ],
      "size": [
       68,
-      51
+      50
      ],
      "statue": [
-      34,
+      35,
       16
      ],
-     "tris": 740
+     "tris": 1148
     }
    ]
   },
@@ -1749,7 +1749,7 @@
     {
      "anchor": [
       66,
-      75
+      76
      ],
      "file": "rome/workshop_1.png",
      "footprint": [
@@ -1758,18 +1758,18 @@
      ],
      "origin": [
       66,
-      59
+      60
      ],
      "size": [
       132,
-      109
+      110
      ],
-     "tris": 992
+     "tris": 1548
     },
     {
      "anchor": [
       66,
-      79
+      80
      ],
      "file": "rome/workshop_2.png",
      "footprint": [
@@ -1778,18 +1778,18 @@
      ],
      "origin": [
       66,
-      63
+      64
      ],
      "size": [
       132,
-      113
+      114
      ],
-     "tris": 1200
+     "tris": 1756
     },
     {
      "anchor": [
       66,
-      83
+      84
      ],
      "file": "rome/workshop_3.png",
      "footprint": [
@@ -1798,13 +1798,13 @@
      ],
      "origin": [
       66,
-      67
+      68
      ],
      "size": [
       132,
-      117
+      118
      ],
-     "tris": 1476
+     "tris": 2032
     }
    ],
    "market": [
@@ -2150,7 +2150,7 @@
       68,
       59
      ],
-     "tris": 322
+     "tris": 454
     },
     {
      "anchor": [
@@ -2170,7 +2170,7 @@
       68,
       63
      ],
-     "tris": 322
+     "tris": 550
     },
     {
      "anchor": [
@@ -2190,7 +2190,7 @@
       68,
       76
      ],
-     "tris": 890
+     "tris": 1118
     }
    ],
    "food": [
@@ -2252,7 +2252,7 @@
       132,
       82
      ],
-     "tris": 2372
+     "tris": 2516
     }
    ],
    "workshop": [
@@ -2274,7 +2274,7 @@
       132,
       85
      ],
-     "tris": 1012
+     "tris": 1840
     },
     {
      "anchor": [
@@ -2294,7 +2294,7 @@
       132,
       85
      ],
-     "tris": 1264
+     "tris": 2400
     },
     {
      "anchor": [
@@ -2314,7 +2314,7 @@
       132,
       85
      ],
-     "tris": 1536
+     "tris": 2716
     }
    ],
    "market": [
@@ -2376,7 +2376,7 @@
       132,
       89
      ],
-     "tris": 2000
+     "tris": 2120
     }
    ],
    "barracks": [
@@ -2398,7 +2398,7 @@
       132,
       83
      ],
-     "tris": 494
+     "tris": 806
     },
     {
      "anchor": [
@@ -2418,7 +2418,7 @@
       132,
       87
      ],
-     "tris": 518
+     "tris": 830
     },
     {
      "anchor": [
@@ -2438,7 +2438,7 @@
       132,
       105
      ],
-     "tris": 894
+     "tris": 1398
     }
    ],
    "decor": [
@@ -2542,7 +2542,7 @@
       196,
       115
      ],
-     "tris": 336
+     "tris": 504
     },
     {
      "anchor": [
@@ -2562,7 +2562,7 @@
       196,
       118
      ],
-     "tris": 974
+     "tris": 1142
     }
    ],
    "hero_monument": [
@@ -2588,7 +2588,7 @@
       34,
       9
      ],
-     "tris": 104
+     "tris": 224
     },
     {
      "anchor": [
@@ -2612,7 +2612,7 @@
       34,
       10
      ],
-     "tris": 116
+     "tris": 236
     },
     {
      "anchor": [
@@ -2636,7 +2636,7 @@
       34,
       12
      ],
-     "tris": 1048
+     "tris": 1168
     }
    ]
   },
@@ -2645,7 +2645,7 @@
     {
      "anchor": [
       34,
-      35
+      37
      ],
      "file": "camelot/homes_1.png",
      "footprint": [
@@ -2654,18 +2654,18 @@
      ],
      "origin": [
       34,
-      35
+      37
      ],
      "size": [
       68,
-      53
+      55
      ],
-     "tris": 492
+     "tris": 668
     },
     {
      "anchor": [
       34,
-      44
+      46
      ],
      "file": "camelot/homes_2.png",
      "footprint": [
@@ -2674,13 +2674,13 @@
      ],
      "origin": [
       34,
-      44
+      46
      ],
      "size": [
       68,
-      62
+      64
      ],
-     "tris": 484
+     "tris": 660
     },
     {
      "anchor": [
@@ -2700,7 +2700,7 @@
       68,
       69
      ],
-     "tris": 694
+     "tris": 870
     }
    ],
    "food": [
@@ -2769,7 +2769,7 @@
     {
      "anchor": [
       66,
-      78
+      79
      ],
      "file": "camelot/workshop_1.png",
      "footprint": [
@@ -2778,18 +2778,18 @@
      ],
      "origin": [
       66,
-      62
+      63
      ],
      "size": [
       132,
-      112
+      113
      ],
-     "tris": 672
+     "tris": 1312
     },
     {
      "anchor": [
       66,
-      80
+      82
      ],
      "file": "camelot/workshop_2.png",
      "footprint": [
@@ -2798,18 +2798,18 @@
      ],
      "origin": [
       66,
-      64
+      66
      ],
      "size": [
       132,
-      114
+      116
      ],
-     "tris": 876
+     "tris": 1516
     },
     {
      "anchor": [
       66,
-      83
+      85
      ],
      "file": "camelot/workshop_3.png",
      "footprint": [
@@ -2818,13 +2818,13 @@
      ],
      "origin": [
       66,
-      67
+      69
      ],
      "size": [
       132,
-      117
+      119
      ],
-     "tris": 1044
+     "tris": 1684
     }
    ],
    "market": [
@@ -3155,7 +3155,7 @@
     {
      "anchor": [
       34,
-      36
+      38
      ],
      "file": "tudor/homes_1.png",
      "footprint": [
@@ -3164,18 +3164,18 @@
      ],
      "origin": [
       34,
-      36
+      38
      ],
      "size": [
       68,
-      54
+      56
      ],
-     "tris": 648
+     "tris": 824
     },
     {
      "anchor": [
       34,
-      52
+      54
      ],
      "file": "tudor/homes_2.png",
      "footprint": [
@@ -3184,18 +3184,18 @@
      ],
      "origin": [
       34,
-      52
+      54
      ],
      "size": [
       68,
-      70
+      72
      ],
-     "tris": 740
+     "tris": 916
     },
     {
      "anchor": [
       34,
-      62
+      64
      ],
      "file": "tudor/homes_3.png",
      "footprint": [
@@ -3204,13 +3204,13 @@
      ],
      "origin": [
       34,
-      62
+      64
      ],
      "size": [
       68,
-      80
+      82
      ],
-     "tris": 1380
+     "tris": 1556
     }
    ],
    "food": [
@@ -3294,7 +3294,7 @@
       132,
       92
      ],
-     "tris": 856
+     "tris": 1032
     },
     {
      "anchor": [
@@ -3314,7 +3314,7 @@
       132,
       92
      ],
-     "tris": 984
+     "tris": 1160
     },
     {
      "anchor": [
@@ -3334,7 +3334,7 @@
       132,
       102
      ],
-     "tris": 1660
+     "tris": 1836
     }
    ],
    "market": [
@@ -3381,7 +3381,7 @@
     {
      "anchor": [
       66,
-      74
+      76
      ],
      "file": "tudor/market_3.png",
      "footprint": [
@@ -3390,13 +3390,13 @@
      ],
      "origin": [
       66,
-      58
+      60
      ],
      "size": [
       132,
-      108
+      110
      ],
-     "tris": 2674
+     "tris": 2850
     }
    ],
    "barracks": [
@@ -3589,7 +3589,7 @@
     {
      "anchor": [
       34,
-      22
+      19
      ],
      "file": "tudor/hero_monument_1.png",
      "footprint": [
@@ -3598,22 +3598,22 @@
      ],
      "origin": [
       34,
-      22
+      19
      ],
      "size": [
       68,
-      40
+      37
      ],
      "statue": [
       34,
-      9
+      6
      ],
-     "tris": 104
+     "tris": 340
     },
     {
      "anchor": [
       34,
-      28
+      20
      ],
      "file": "tudor/hero_monument_2.png",
      "footprint": [
@@ -3622,22 +3622,22 @@
      ],
      "origin": [
       34,
-      28
+      20
      ],
      "size": [
       68,
-      46
+      38
      ],
      "statue": [
       34,
-      15
+      7
      ],
-     "tris": 256
+     "tris": 560
     },
     {
      "anchor": [
       34,
-      45
+      42
      ],
      "file": "tudor/hero_monument_3.png",
      "footprint": [
@@ -3646,17 +3646,17 @@
      ],
      "origin": [
       34,
-      45
+      42
      ],
      "size": [
       68,
-      63
+      60
      ],
      "statue": [
       34,
-      32
+      29
      ],
-     "tris": 392
+     "tris": 696
     }
    ]
   },
@@ -3742,12 +3742,12 @@
       132,
       75
      ],
-     "tris": 6616
+     "tris": 6792
     },
     {
      "anchor": [
       66,
-      38
+      40
      ],
      "file": "japan/food_2.png",
      "footprint": [
@@ -3756,13 +3756,13 @@
      ],
      "origin": [
       66,
-      22
+      24
      ],
      "size": [
       132,
-      72
+      74
      ],
-     "tris": 9760
+     "tris": 9936
     },
     {
      "anchor": [
@@ -3782,7 +3782,7 @@
       132,
       76
      ],
-     "tris": 10020
+     "tris": 10196
     }
    ],
    "workshop": [
@@ -3829,7 +3829,7 @@
     {
      "anchor": [
       66,
-      81
+      83
      ],
      "file": "japan/workshop_3.png",
      "footprint": [
@@ -3838,13 +3838,13 @@
      ],
      "origin": [
       66,
-      65
+      67
      ],
      "size": [
       132,
-      115
+      117
      ],
-     "tris": 1504
+     "tris": 1768
     }
    ],
    "market": [
@@ -4118,7 +4118,7 @@
       34,
       7
      ],
-     "tris": 92
+     "tris": 264
     },
     {
      "anchor": [
@@ -4140,9 +4140,9 @@
      ],
      "statue": [
       34,
-      7
+      6
      ],
-     "tris": 304
+     "tris": 476
     },
     {
      "anchor": [
@@ -4164,9 +4164,9 @@
      ],
      "statue": [
       34,
-      29
+      27
      ],
-     "tris": 548
+     "tris": 720
     }
    ]
   },
@@ -4252,7 +4252,7 @@
       132,
       68
      ],
-     "tris": 2064
+     "tris": 2240
     },
     {
      "anchor": [
@@ -4272,7 +4272,7 @@
       132,
       68
      ],
-     "tris": 3156
+     "tris": 3332
     },
     {
      "anchor": [
@@ -4292,14 +4292,14 @@
       132,
       70
      ],
-     "tris": 4504
+     "tris": 4680
     }
    ],
    "workshop": [
     {
      "anchor": [
       66,
-      58
+      62
      ],
      "file": "napoleon/workshop_1.png",
      "footprint": [
@@ -4308,18 +4308,18 @@
      ],
      "origin": [
       66,
-      42
+      46
      ],
      "size": [
       132,
-      92
+      96
      ],
-     "tris": 940
+     "tris": 1204
     },
     {
      "anchor": [
       66,
-      66
+      69
      ],
      "file": "napoleon/workshop_2.png",
      "footprint": [
@@ -4328,18 +4328,18 @@
      ],
      "origin": [
       66,
-      50
+      53
      ],
      "size": [
       132,
-      100
+      103
      ],
-     "tris": 1172
+     "tris": 1436
     },
     {
      "anchor": [
       66,
-      74
+      77
      ],
      "file": "napoleon/workshop_3.png",
      "footprint": [
@@ -4348,13 +4348,13 @@
      ],
      "origin": [
       66,
-      58
+      61
      ],
      "size": [
       132,
-      108
+      111
      ],
-     "tris": 1740
+     "tris": 2268
     }
    ],
    "market": [
@@ -4376,7 +4376,7 @@
       132,
       92
      ],
-     "tris": 2016
+     "tris": 2396
     },
     {
      "anchor": [
@@ -4396,7 +4396,7 @@
       132,
       99
      ],
-     "tris": 2968
+     "tris": 3348
     },
     {
      "anchor": [
@@ -4416,7 +4416,7 @@
       132,
       101
      ],
-     "tris": 3188
+     "tris": 3568
     }
    ],
    "barracks": [
@@ -4609,9 +4609,33 @@
     {
      "anchor": [
       34,
-      24
+      23
      ],
      "file": "napoleon/hero_monument_1.png",
+     "footprint": [
+      1,
+      1
+     ],
+     "origin": [
+      34,
+      23
+     ],
+     "size": [
+      68,
+      41
+     ],
+     "statue": [
+      34,
+      6
+     ],
+     "tris": 260
+    },
+    {
+     "anchor": [
+      34,
+      24
+     ],
+     "file": "napoleon/hero_monument_2.png",
      "footprint": [
       1,
       1
@@ -4626,33 +4650,9 @@
      ],
      "statue": [
       34,
-      8
+      7
      ],
-     "tris": 116
-    },
-    {
-     "anchor": [
-      34,
-      25
-     ],
-     "file": "napoleon/hero_monument_2.png",
-     "footprint": [
-      1,
-      1
-     ],
-     "origin": [
-      34,
-      25
-     ],
-     "size": [
-      68,
-      43
-     ],
-     "statue": [
-      34,
-      9
-     ],
-     "tris": 416
+     "tris": 560
     },
     {
      "anchor": [
@@ -4674,9 +4674,9 @@
      ],
      "statue": [
       34,
-      30
+      29
      ],
-     "tris": 596
+     "tris": 740
     }
    ]
   },
@@ -4685,7 +4685,7 @@
     {
      "anchor": [
       34,
-      39
+      41
      ],
      "file": "industrial/homes_1.png",
      "footprint": [
@@ -4694,18 +4694,18 @@
      ],
      "origin": [
       34,
-      39
+      41
      ],
      "size": [
       68,
-      57
+      59
      ],
-     "tris": 614
+     "tris": 790
     },
     {
      "anchor": [
       34,
-      47
+      49
      ],
      "file": "industrial/homes_2.png",
      "footprint": [
@@ -4714,18 +4714,18 @@
      ],
      "origin": [
       34,
-      47
+      49
      ],
      "size": [
       68,
-      65
+      67
      ],
-     "tris": 758
+     "tris": 934
     },
     {
      "anchor": [
       34,
-      55
+      57
      ],
      "file": "industrial/homes_3.png",
      "footprint": [
@@ -4734,20 +4734,20 @@
      ],
      "origin": [
       34,
-      55
+      57
      ],
      "size": [
       68,
-      73
+      75
      ],
-     "tris": 1206
+     "tris": 1382
     }
    ],
    "food": [
     {
      "anchor": [
       66,
-      67
+      69
      ],
      "file": "industrial/food_1.png",
      "footprint": [
@@ -4756,18 +4756,18 @@
      ],
      "origin": [
       66,
-      51
+      53
      ],
      "size": [
       132,
-      101
+      103
      ],
-     "tris": 1660
+     "tris": 1924
     },
     {
      "anchor": [
       66,
-      67
+      69
      ],
      "file": "industrial/food_2.png",
      "footprint": [
@@ -4776,18 +4776,18 @@
      ],
      "origin": [
       66,
-      51
+      53
      ],
      "size": [
       132,
-      101
+      103
      ],
-     "tris": 2026
+     "tris": 2290
     },
     {
      "anchor": [
       66,
-      67
+      69
      ],
      "file": "industrial/food_3.png",
      "footprint": [
@@ -4796,20 +4796,20 @@
      ],
      "origin": [
       66,
-      51
+      53
      ],
      "size": [
       132,
-      101
+      103
      ],
-     "tris": 3012
+     "tris": 3628
     }
    ],
    "workshop": [
     {
      "anchor": [
       66,
-      53
+      56
      ],
      "file": "industrial/workshop_1.png",
      "footprint": [
@@ -4818,18 +4818,18 @@
      ],
      "origin": [
       66,
-      37
+      40
      ],
      "size": [
       132,
-      87
+      90
      ],
-     "tris": 1146
+     "tris": 1410
     },
     {
      "anchor": [
       66,
-      86
+      88
      ],
      "file": "industrial/workshop_2.png",
      "footprint": [
@@ -4838,18 +4838,18 @@
      ],
      "origin": [
       66,
-      70
+      72
      ],
      "size": [
       132,
-      120
+      122
      ],
-     "tris": 1480
+     "tris": 2008
     },
     {
      "anchor": [
       66,
-      86
+      88
      ],
      "file": "industrial/workshop_3.png",
      "footprint": [
@@ -4858,13 +4858,13 @@
      ],
      "origin": [
       66,
-      70
+      72
      ],
      "size": [
       132,
-      120
+      122
      ],
-     "tris": 1856
+     "tris": 2648
     }
    ],
    "market": [
@@ -5072,7 +5072,7 @@
       196,
       117
      ],
-     "tris": 1420
+     "tris": 1772
     },
     {
      "anchor": [
@@ -5092,7 +5092,7 @@
       196,
       121
      ],
-     "tris": 2736
+     "tris": 3088
     },
     {
      "anchor": [
@@ -5112,7 +5112,7 @@
       196,
       121
      ],
-     "tris": 3724
+     "tris": 4428
     }
    ],
    "hero_monument": [
@@ -5359,7 +5359,7 @@
     {
      "anchor": [
       66,
-      70
+      71
      ],
      "file": "artdeco/workshop_3.png",
      "footprint": [
@@ -5368,13 +5368,13 @@
      ],
      "origin": [
       66,
-      54
+      55
      ],
      "size": [
       132,
-      104
+      105
      ],
-     "tris": 2098
+     "tris": 2626
     }
    ],
    "market": [
@@ -5396,7 +5396,7 @@
       132,
       84
      ],
-     "tris": 340
+     "tris": 1508
     },
     {
      "anchor": [
@@ -5416,7 +5416,7 @@
       132,
       88
      ],
-     "tris": 464
+     "tris": 560
     },
     {
      "anchor": [
@@ -5436,7 +5436,7 @@
       132,
       92
      ],
-     "tris": 1160
+     "tris": 1256
     }
    ],
    "barracks": [
@@ -5828,8 +5828,8 @@
    "workshop": [
     {
      "anchor": [
-      66,
-      69
+      69,
+      76
      ],
      "file": "coldwar/workshop_1.png",
      "footprint": [
@@ -5837,19 +5837,19 @@
       2
      ],
      "origin": [
-      66,
-      53
+      69,
+      60
      ],
      "size": [
-      132,
-      103
+      138,
+      110
      ],
-     "tris": 618
+     "tris": 970
     },
     {
      "anchor": [
-      66,
-      84
+      74,
+      93
      ],
      "file": "coldwar/workshop_2.png",
      "footprint": [
@@ -5857,19 +5857,19 @@
       2
      ],
      "origin": [
-      66,
-      68
+      74,
+      77
      ],
      "size": [
-      132,
-      118
+      148,
+      127
      ],
-     "tris": 886
+     "tris": 1502
     },
     {
      "anchor": [
-      66,
-      94
+      76,
+      103
      ],
      "file": "coldwar/workshop_3.png",
      "footprint": [
@@ -5877,14 +5877,14 @@
       2
      ],
      "origin": [
-      66,
-      78
+      76,
+      87
      ],
      "size": [
-      132,
-      128
+      152,
+      137
      ],
-     "tris": 1746
+     "tris": 2626
     }
    ],
    "market": [
@@ -6092,7 +6092,7 @@
       196,
       124
      ],
-     "tris": 968
+     "tris": 1100
     },
     {
      "anchor": [
@@ -6112,7 +6112,7 @@
       196,
       171
      ],
-     "tris": 1288
+     "tris": 1420
     },
     {
      "anchor": [
@@ -6132,7 +6132,7 @@
       196,
       191
      ],
-     "tris": 2400
+     "tris": 2532
     }
    ],
    "hero_monument": [
@@ -7218,6 +7218,722 @@
     68,
     44
    ]
+  }
+ },
+ "era_nature": {
+  "troy": {
+   "cypress_row": {
+    "anchor": [
+     34,
+     32
+    ],
+    "file": "troy/nature/cypress_row.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     50
+    ]
+   },
+   "olive": {
+    "anchor": [
+     34,
+     25
+    ],
+    "file": "troy/nature/olive.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     43
+    ]
+   },
+   "olive_grove": {
+    "anchor": [
+     34,
+     24
+    ],
+    "file": "troy/nature/olive_grove.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     42
+    ]
+   },
+   "scrub": {
+    "anchor": [
+     34,
+     18
+    ],
+    "file": "troy/nature/scrub.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     36
+    ]
+   }
+  },
+  "qin": {
+   "bamboo": {
+    "anchor": [
+     34,
+     38
+    ],
+    "file": "qin/nature/bamboo.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     56
+    ]
+   },
+   "bamboo_grove": {
+    "anchor": [
+     34,
+     40
+    ],
+    "file": "qin/nature/bamboo_grove.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     58
+    ]
+   },
+   "scholar_rock": {
+    "anchor": [
+     34,
+     25
+    ],
+    "file": "qin/nature/scholar_rock.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     43
+    ]
+   },
+   "willow": {
+    "anchor": [
+     34,
+     25
+    ],
+    "file": "qin/nature/willow.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     43
+    ]
+   }
+  },
+  "rome": {
+   "cypress_row": {
+    "anchor": [
+     34,
+     32
+    ],
+    "file": "rome/nature/cypress_row.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     50
+    ]
+   },
+   "olive": {
+    "anchor": [
+     34,
+     25
+    ],
+    "file": "rome/nature/olive.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     43
+    ]
+   },
+   "olive_grove": {
+    "anchor": [
+     34,
+     24
+    ],
+    "file": "rome/nature/olive_grove.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     42
+    ]
+   },
+   "scrub": {
+    "anchor": [
+     34,
+     18
+    ],
+    "file": "rome/nature/scrub.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     36
+    ]
+   }
+  },
+  "egypt": {
+   "acacia": {
+    "anchor": [
+     34,
+     24
+    ],
+    "file": "egypt/nature/acacia.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     42
+    ]
+   },
+   "date_palm": {
+    "anchor": [
+     34,
+     35
+    ],
+    "file": "egypt/nature/date_palm.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     53
+    ]
+   },
+   "date_palms": {
+    "anchor": [
+     34,
+     34
+    ],
+    "file": "egypt/nature/date_palms.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     52
+    ]
+   },
+   "papyrus": {
+    "anchor": [
+     34,
+     25
+    ],
+    "file": "egypt/nature/papyrus.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     43
+    ]
+   }
+  },
+  "camelot": {
+   "hawthorn": {
+    "anchor": [
+     34,
+     22
+    ],
+    "file": "camelot/nature/hawthorn.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     40
+    ]
+   },
+   "hedge": {
+    "anchor": [
+     34,
+     24
+    ],
+    "file": "camelot/nature/hedge.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     42
+    ]
+   },
+   "oak": {
+    "anchor": [
+     34,
+     39
+    ],
+    "file": "camelot/nature/oak.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     57
+    ]
+   },
+   "oaks": {
+    "anchor": [
+     34,
+     32
+    ],
+    "file": "camelot/nature/oaks.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     50
+    ]
+   }
+  },
+  "tudor": {
+   "hawthorn": {
+    "anchor": [
+     34,
+     22
+    ],
+    "file": "tudor/nature/hawthorn.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     40
+    ]
+   },
+   "hedge": {
+    "anchor": [
+     34,
+     24
+    ],
+    "file": "tudor/nature/hedge.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     42
+    ]
+   },
+   "oak": {
+    "anchor": [
+     34,
+     38
+    ],
+    "file": "tudor/nature/oak.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     56
+    ]
+   },
+   "oaks": {
+    "anchor": [
+     34,
+     32
+    ],
+    "file": "tudor/nature/oaks.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     50
+    ]
+   }
+  },
+  "japan": {
+   "black_pine": {
+    "anchor": [
+     34,
+     29
+    ],
+    "file": "japan/nature/black_pine.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     47
+    ]
+   },
+   "cherries": {
+    "anchor": [
+     34,
+     26
+    ],
+    "file": "japan/nature/cherries.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     44
+    ]
+   },
+   "cherry": {
+    "anchor": [
+     34,
+     31
+    ],
+    "file": "japan/nature/cherry.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     49
+    ]
+   },
+   "garden_stones": {
+    "anchor": [
+     34,
+     18
+    ],
+    "file": "japan/nature/garden_stones.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     36
+    ]
+   }
+  },
+  "napoleon": {
+   "lamp_post": {
+    "anchor": [
+     34,
+     31
+    ],
+    "file": "napoleon/nature/lamp_post.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     49
+    ]
+   },
+   "plane_tree": {
+    "anchor": [
+     34,
+     33
+    ],
+    "file": "napoleon/nature/plane_tree.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     51
+    ]
+   },
+   "plane_trees": {
+    "anchor": [
+     34,
+     30
+    ],
+    "file": "napoleon/nature/plane_trees.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     48
+    ]
+   },
+   "topiary": {
+    "anchor": [
+     34,
+     22
+    ],
+    "file": "napoleon/nature/topiary.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     40
+    ]
+   }
+  },
+  "industrial": {
+   "lamp_post": {
+    "anchor": [
+     34,
+     31
+    ],
+    "file": "industrial/nature/lamp_post.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     49
+    ]
+   },
+   "plane_tree": {
+    "anchor": [
+     34,
+     33
+    ],
+    "file": "industrial/nature/plane_tree.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     51
+    ]
+   },
+   "plane_trees": {
+    "anchor": [
+     34,
+     30
+    ],
+    "file": "industrial/nature/plane_trees.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     48
+    ]
+   }
+  },
+  "artdeco": {
+   "lamp_post": {
+    "anchor": [
+     34,
+     29
+    ],
+    "file": "artdeco/nature/lamp_post.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     47
+    ]
+   },
+   "palm": {
+    "anchor": [
+     34,
+     27
+    ],
+    "file": "artdeco/nature/palm.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     45
+    ]
+   },
+   "palms": {
+    "anchor": [
+     34,
+     27
+    ],
+    "file": "artdeco/nature/palms.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     45
+    ]
+   },
+   "topiary": {
+    "anchor": [
+     34,
+     22
+    ],
+    "file": "artdeco/nature/topiary.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     40
+    ]
+   }
+  },
+  "coldwar": {
+   "lamp_post": {
+    "anchor": [
+     34,
+     30
+    ],
+    "file": "coldwar/nature/lamp_post.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     48
+    ]
+   },
+   "plane_tree": {
+    "anchor": [
+     34,
+     33
+    ],
+    "file": "coldwar/nature/plane_tree.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     51
+    ]
+   },
+   "plane_trees": {
+    "anchor": [
+     34,
+     30
+    ],
+    "file": "coldwar/nature/plane_trees.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     48
+    ]
+   }
+  },
+  "future": {
+   "holo_grove": {
+    "anchor": [
+     34,
+     26
+    ],
+    "file": "future/nature/holo_grove.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     44
+    ]
+   },
+   "holo_tree": {
+    "anchor": [
+     34,
+     30
+    ],
+    "file": "future/nature/holo_tree.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     48
+    ]
+   },
+   "light_pylon": {
+    "anchor": [
+     34,
+     29
+    ],
+    "file": "future/nature/light_pylon.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     47
+    ]
+   },
+   "planter": {
+    "anchor": [
+     34,
+     18
+    ],
+    "file": "future/nature/planter.png",
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     68,
+     36
+    ]
+   }
   }
  }
 }

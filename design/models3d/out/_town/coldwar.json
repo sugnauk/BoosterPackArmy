@@ -389,7 +389,7 @@
    196,
    124
   ],
-  "tris": 968
+  "tris": 1100
  },
  "wonder_2": {
   "anchor": [
@@ -409,7 +409,7 @@
    196,
    171
   ],
-  "tris": 1288
+  "tris": 1420
  },
  "wonder_3": {
   "anchor": [
@@ -429,12 +429,12 @@
    196,
    191
   ],
-  "tris": 2400
+  "tris": 2532
  },
  "workshop_1": {
   "anchor": [
-   66,
-   69
+   69,
+   76
   ],
   "file": "coldwar/workshop_1.png",
   "footprint": [
@@ -442,19 +442,19 @@
    2
   ],
   "origin": [
-   66,
-   53
+   69,
+   60
   ],
   "size": [
-   132,
-   103
+   138,
+   110
   ],
-  "tris": 618
+  "tris": 970
  },
  "workshop_2": {
   "anchor": [
-   66,
-   84
+   74,
+   93
   ],
   "file": "coldwar/workshop_2.png",
   "footprint": [
@@ -462,19 +462,19 @@
    2
   ],
   "origin": [
-   66,
-   68
+   74,
+   77
   ],
   "size": [
-   132,
-   118
+   148,
+   127
   ],
-  "tris": 886
+  "tris": 1502
  },
  "workshop_3": {
   "anchor": [
-   66,
-   94
+   76,
+   103
   ],
   "file": "coldwar/workshop_3.png",
   "footprint": [
@@ -482,13 +482,13 @@
    2
   ],
   "origin": [
-   66,
-   78
+   76,
+   87
   ],
   "size": [
-   132,
-   128
+   152,
+   137
   ],
-  "tris": 1746
+  "tris": 2626
  }
 }

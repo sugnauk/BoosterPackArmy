@@ -257,22 +257,28 @@ def decor(k, lvl, rng, L):
 
 @building(ERA, "hero_monument")
 def hero_monument(k, lvl, rng, L):
-    pad(k, L, "t_grass_dark", col2="t_cobble")
-    # a brick plinth with a stone cap and a timber canopy at L3
-    w = (0.32, 0.36, 0.4)[lvl - 1]
-    blk(k, -w - 0.15, -w - 0.15, Z, w + 0.15, w + 0.15, Z + 0.1, "t_stone")
-    blk(k, -w, -w, Z + 0.1, w, w, Z + 0.55, BRICK)
-    blk(k, -w - 0.05, -w - 0.05, Z + 0.55, w + 0.05, w + 0.05, Z + 0.62, "t_stone_light")
-    on_wall(k, "f", 0, Z + 0.25, 0.25, 0.18, "t_gold", -w)
+    """An octagonal red-brick plinth with a stone cap in a knot garden: clipped box hedges in a square, then a
+    second ring, then gilded rails and banners."""
+    pad(k, L, "t_grass_dark", col2="t_grass")
+    r = (0.32, 0.36, 0.4)[lvl - 1]
+    cyl(k, (0, 0, Z), (0, 0, Z + 0.1), r + 0.14, "t_stone", sides=8, twist=math.pi / 8)
+    cyl(k, (0, 0, Z + 0.1), (0, 0, Z + 0.55), r, BRICK, sides=8, twist=math.pi / 8)
+    for zz in (0.22, 0.38):
+        cyl(k, (0, 0, Z + zz), (0, 0, Z + zz + 0.03), r + 0.005, BRICK_D, sides=8, twist=math.pi / 8)
+    cyl(k, (0, 0, Z + 0.55), (0, 0, Z + 0.62), r + 0.05, "t_stone_light", sides=8, twist=math.pi / 8)
+    on_wall(k, "f", 0, Z + 0.26, 0.18, 0.14, "t_gold", -r * 0.93)
+    hw = 0.82
+    for (x0, y0, x1, y1) in ((-hw, -hw, hw, -hw + 0.12), (hw - 0.12, -hw, hw, hw), (-hw, hw - 0.12, hw, hw),
+                             (-hw, -hw, -hw + 0.12, hw)):
+        if lvl == 1 and y0 > 0:
+            continue
+        blk(k, x0, y0, Z, x1, y1, Z + 0.14, "t_leaf_dark", bevel=0.3)
     if lvl >= 2:
-        for (x, y) in ((-0.75, -0.75), (0.75, -0.75), (0.75, 0.75), (-0.75, 0.75)):
-            pole(k, (x, y, Z), (x, y, Z + 0.55), 0.04, "t_tar")
-            cyl(k, (x, y, Z + 0.55), (x, y, Z + 0.62), 0.06, "t_gold", sides=6)
-        for (a, b) in (((-0.75, -0.75), (0.75, -0.75)), ((0.75, -0.75), (0.75, 0.75))):
-            pole(k, (a[0], a[1], Z + 0.35), (b[0], b[1], Z + 0.35), 0.02, "t_tar")
+        for (x, y) in ((-0.55, -0.55), (0.55, -0.55), (0.55, 0.55), (-0.55, 0.55)):
+            cb(k, (x, y, Z + 0.12), (0.16, 0.16, 0.22), "t_leaf", bevel=0.45)
     if lvl == 3:
-        flag(k, (-0.75, 0.75, Z), 1.4, "t_cloth_red", w=0.3, fh=0.2, pole_col="t_tar")
-        flag(k, (0.75, -0.75, Z), 1.2, "t_cloth_blue", w=0.26, fh=0.18, pole_col="t_tar")
+        flag(k, (-0.7, 0.7, Z), 1.3, "t_cloth_red", w=0.3, fh=0.2, pole_col="t_tar")
+        flag(k, (0.7, -0.7, Z), 1.1, "t_cloth_blue", w=0.26, fh=0.18, pole_col="t_tar")
     k.meta["statue"] = (0, 0, Z + 0.62)
 
 

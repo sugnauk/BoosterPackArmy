@@ -1,0 +1,62 @@
+{
+ "black_pine": {
+  "anchor": [
+   34,
+   29
+  ],
+  "file": "japan/nature/black_pine.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   47
+  ]
+ },
+ "cherries": {
+  "anchor": [
+   34,
+   26
+  ],
+  "file": "japan/nature/cherries.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   44
+  ]
+ },
+ "cherry": {
+  "anchor": [
+   34,
+   31
+  ],
+  "file": "japan/nature/cherry.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   49
+  ]
+ },
+ "garden_stones": {
+  "anchor": [
+   34,
+   18
+  ],
+  "file": "japan/nature/garden_stones.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   36
+  ]
+ }
+}

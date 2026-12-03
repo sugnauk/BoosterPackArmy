@@ -182,7 +182,7 @@
  "hero_monument_1": {
   "anchor": [
    34,
-   22
+   19
   ],
   "file": "tudor/hero_monument_1.png",
   "footprint": [
@@ -191,22 +191,22 @@
   ],
   "origin": [
    34,
-   22
+   19
   ],
   "size": [
    68,
-   40
+   37
   ],
   "statue": [
    34,
-   9
+   6
   ],
-  "tris": 104
+  "tris": 340
  },
  "hero_monument_2": {
   "anchor": [
    34,
-   28
+   20
   ],
   "file": "tudor/hero_monument_2.png",
   "footprint": [
@@ -215,22 +215,22 @@
   ],
   "origin": [
    34,
-   28
+   20
   ],
   "size": [
    68,
-   46
+   38
   ],
   "statue": [
    34,
-   15
+   7
   ],
-  "tris": 256
+  "tris": 560
  },
  "hero_monument_3": {
   "anchor": [
    34,
-   45
+   42
   ],
   "file": "tudor/hero_monument_3.png",
   "footprint": [
@@ -239,22 +239,22 @@
   ],
   "origin": [
    34,
-   45
+   42
   ],
   "size": [
    68,
-   63
+   60
   ],
   "statue": [
    34,
-   32
+   29
   ],
-  "tris": 392
+  "tris": 696
  },
  "homes_1": {
   "anchor": [
    34,
-   36
+   38
   ],
   "file": "tudor/homes_1.png",
   "footprint": [
@@ -263,18 +263,18 @@
   ],
   "origin": [
    34,
-   36
+   38
   ],
   "size": [
    68,
-   54
+   56
   ],
-  "tris": 648
+  "tris": 824
  },
  "homes_2": {
   "anchor": [
    34,
-   52
+   54
   ],
   "file": "tudor/homes_2.png",
   "footprint": [
@@ -283,18 +283,18 @@
   ],
   "origin": [
    34,
-   52
+   54
   ],
   "size": [
    68,
-   70
+   72
   ],
-  "tris": 740
+  "tris": 916
  },
  "homes_3": {
   "anchor": [
    34,
-   62
+   64
   ],
   "file": "tudor/homes_3.png",
   "footprint": [
@@ -303,13 +303,13 @@
   ],
   "origin": [
    34,
-   62
+   64
   ],
   "size": [
    68,
-   80
+   82
   ],
-  "tris": 1380
+  "tris": 1556
  },
  "market_1": {
   "anchor": [
@@ -354,7 +354,7 @@
  "market_3": {
   "anchor": [
    66,
-   74
+   76
   ],
   "file": "tudor/market_3.png",
   "footprint": [
@@ -363,13 +363,13 @@
   ],
   "origin": [
    66,
-   58
+   60
   ],
   "size": [
    132,
-   108
+   110
   ],
-  "tris": 2674
+  "tris": 2850
  },
  "wonder_1": {
   "anchor": [
@@ -449,7 +449,7 @@
    132,
    92
   ],
-  "tris": 856
+  "tris": 1032
  },
  "workshop_2": {
   "anchor": [
@@ -469,7 +469,7 @@
    132,
    92
   ],
-  "tris": 984
+  "tris": 1160
  },
  "workshop_3": {
   "anchor": [
@@ -489,6 +489,6 @@
    132,
    102
   ],
-  "tris": 1660
+  "tris": 1836
  }
 }

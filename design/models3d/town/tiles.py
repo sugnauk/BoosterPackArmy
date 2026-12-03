@@ -300,6 +300,13 @@ def manifest():
     p = os.path.join(META, "common.json")
     if os.path.exists(p):
         m["nature"] = json.load(open(p))
+    # each era's own wild trees and street furniture; an era without a set (or a name missing from it) falls back to
+    # the common "nature" sprites
+    m["era_nature"] = {}
+    for era in lib.ERAS:
+        p = os.path.join(META, f"nature_{era}.json")
+        if os.path.exists(p):
+            m["era_nature"][era] = json.load(open(p))
     with open(os.path.join(OUT, "town_art.json"), "w") as fh:
         json.dump(m, fh, indent=1)
     print("manifest ->", os.path.join(OUT, "town_art.json"))
