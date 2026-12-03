@@ -1,0 +1,494 @@
+{
+ "barracks_1": {
+  "anchor": [
+   66,
+   43
+  ],
+  "file": "tudor/barracks_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   27
+  ],
+  "size": [
+   132,
+   77
+  ],
+  "tris": 584
+ },
+ "barracks_2": {
+  "anchor": [
+   66,
+   43
+  ],
+  "file": "tudor/barracks_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   27
+  ],
+  "size": [
+   132,
+   77
+  ],
+  "tris": 1088
+ },
+ "barracks_3": {
+  "anchor": [
+   66,
+   43
+  ],
+  "file": "tudor/barracks_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   27
+  ],
+  "size": [
+   132,
+   77
+  ],
+  "tris": 1240
+ },
+ "decor_1": {
+  "anchor": [
+   34,
+   34
+  ],
+  "file": "tudor/decor_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   34
+  ],
+  "size": [
+   68,
+   52
+  ],
+  "tris": 332
+ },
+ "decor_2": {
+  "anchor": [
+   34,
+   40
+  ],
+  "file": "tudor/decor_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   40
+  ],
+  "size": [
+   68,
+   58
+  ],
+  "tris": 572
+ },
+ "decor_3": {
+  "anchor": [
+   34,
+   46
+  ],
+  "file": "tudor/decor_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   46
+  ],
+  "size": [
+   68,
+   64
+  ],
+  "tris": 856
+ },
+ "food_1": {
+  "anchor": [
+   66,
+   36
+  ],
+  "file": "tudor/food_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   20
+  ],
+  "size": [
+   132,
+   70
+  ],
+  "tris": 1460
+ },
+ "food_2": {
+  "anchor": [
+   66,
+   36
+  ],
+  "file": "tudor/food_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   20
+  ],
+  "size": [
+   132,
+   70
+  ],
+  "tris": 2420
+ },
+ "food_3": {
+  "anchor": [
+   66,
+   36
+  ],
+  "file": "tudor/food_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   20
+  ],
+  "size": [
+   132,
+   70
+  ],
+  "tris": 3172
+ },
+ "hero_monument_1": {
+  "anchor": [
+   34,
+   22
+  ],
+  "file": "tudor/hero_monument_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   22
+  ],
+  "size": [
+   68,
+   40
+  ],
+  "statue": [
+   34,
+   9
+  ],
+  "tris": 104
+ },
+ "hero_monument_2": {
+  "anchor": [
+   34,
+   28
+  ],
+  "file": "tudor/hero_monument_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   28
+  ],
+  "size": [
+   68,
+   46
+  ],
+  "statue": [
+   34,
+   15
+  ],
+  "tris": 256
+ },
+ "hero_monument_3": {
+  "anchor": [
+   34,
+   45
+  ],
+  "file": "tudor/hero_monument_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   45
+  ],
+  "size": [
+   68,
+   63
+  ],
+  "statue": [
+   34,
+   32
+  ],
+  "tris": 392
+ },
+ "homes_1": {
+  "anchor": [
+   34,
+   36
+  ],
+  "file": "tudor/homes_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   36
+  ],
+  "size": [
+   68,
+   54
+  ],
+  "tris": 648
+ },
+ "homes_2": {
+  "anchor": [
+   34,
+   52
+  ],
+  "file": "tudor/homes_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   52
+  ],
+  "size": [
+   68,
+   70
+  ],
+  "tris": 740
+ },
+ "homes_3": {
+  "anchor": [
+   34,
+   62
+  ],
+  "file": "tudor/homes_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   62
+  ],
+  "size": [
+   68,
+   80
+  ],
+  "tris": 1380
+ },
+ "market_1": {
+  "anchor": [
+   66,
+   55
+  ],
+  "file": "tudor/market_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   39
+  ],
+  "size": [
+   132,
+   89
+  ],
+  "tris": 1722
+ },
+ "market_2": {
+  "anchor": [
+   66,
+   56
+  ],
+  "file": "tudor/market_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   40
+  ],
+  "size": [
+   132,
+   90
+  ],
+  "tris": 2030
+ },
+ "market_3": {
+  "anchor": [
+   66,
+   74
+  ],
+  "file": "tudor/market_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   58
+  ],
+  "size": [
+   132,
+   108
+  ],
+  "tris": 2674
+ },
+ "wonder_1": {
+  "anchor": [
+   98,
+   62
+  ],
+  "file": "tudor/wonder_1.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   30
+  ],
+  "size": [
+   196,
+   112
+  ],
+  "tris": 1088
+ },
+ "wonder_2": {
+  "anchor": [
+   98,
+   86
+  ],
+  "file": "tudor/wonder_2.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   54
+  ],
+  "size": [
+   196,
+   136
+  ],
+  "tris": 1424
+ },
+ "wonder_3": {
+  "anchor": [
+   98,
+   86
+  ],
+  "file": "tudor/wonder_3.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   54
+  ],
+  "size": [
+   196,
+   136
+  ],
+  "tris": 2462
+ },
+ "workshop_1": {
+  "anchor": [
+   66,
+   58
+  ],
+  "file": "tudor/workshop_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   42
+  ],
+  "size": [
+   132,
+   92
+  ],
+  "tris": 856
+ },
+ "workshop_2": {
+  "anchor": [
+   66,
+   58
+  ],
+  "file": "tudor/workshop_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   42
+  ],
+  "size": [
+   132,
+   92
+  ],
+  "tris": 984
+ },
+ "workshop_3": {
+  "anchor": [
+   66,
+   68
+  ],
+  "file": "tudor/workshop_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   52
+  ],
+  "size": [
+   132,
+   102
+  ],
+  "tris": 1660
+ }
+}

@@ -66,6 +66,7 @@ static func ensure(p: Dictionary, db: DataDB) -> String:
 			if silver > 0:
 				note += " Its %d Silver became %d Gold." % [silver, silver]
 	HomeRules.ensure(p, db, Time.get_unix_time_from_system())
+	TownRules.ensure(p, Time.get_unix_time_from_system())  # the Town hub (an old village becomes a coin credit once)
 	if b["run"] is Dictionary:
 		var r: Dictionary = b["run"]
 		HomeRules.settle(db, b, r["army"], [], false, r.get("region", "greenmarch"), int(b["runs"]))
@@ -646,6 +647,8 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 	for fid in run.beaten:
 		b["journal"]["factions"][fid] = int(b["journal"]["factions"].get(fid, 0)) + 1
 	var score := waves * 100 + bosses * 250 + run.kills_total + (500 if run.won_run else 0)
+	# the Town: coin from the score, conquered stages in the journal, cards in the binder, a hero offer after a decent run
+	var town := TownRules.on_run_end(b, TownRules.run_report(run, score), Time.get_unix_time_from_system())
 	var hall: Array = b["hall"]
 	var entry := {"deck": true, "won": run.won_run, "waves": waves, "kills": run.kills_total, "lost": run.lost_total, "score": score,
 		"seed": run.seed, "cards": cards.slice(0, 12), "extracted": run.won_run, "time": 0, "region": ""}
@@ -657,4 +660,4 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 	b["records"]["extractions" if run.won_run else "deaths"] = int(b["records"]["extractions" if run.won_run else "deaths"]) + 1
 	add_xp(b, db, waves * 40 + bosses * 120)
 	return {"gold": gold, "materials": materials, "horses_lost": int(run.horses_lost), "bred": bred, "banked": keep, "lead_xp": int(lead["xp"]), "lead_levels": int(lead["levels"]),
-		"residents": residents, "heroes": heroes, "score": score}
+		"residents": residents, "heroes": heroes, "score": score, "town": town}

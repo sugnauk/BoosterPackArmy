@@ -1,0 +1,1869 @@
+{
+ "file": "res://assets/gen/props3d/props.p3d",
+ "bytes": 250122,
+ "colours": 93,
+ "groups": {
+  "tree": [
+   "acacia",
+   "birch_a",
+   "birch_b",
+   "burnt_tree",
+   "cactus_a",
+   "cactus_b",
+   "cypress",
+   "dead_a",
+   "dead_b",
+   "dead_snow",
+   "jungle_a",
+   "jungle_b",
+   "oak_a",
+   "oak_autumn",
+   "oak_b",
+   "palm_a",
+   "palm_b",
+   "pine_a",
+   "pine_b",
+   "pine_snow_a",
+   "pine_snow_b",
+   "stump",
+   "willow"
+  ],
+  "future": [
+   "alien_tree",
+   "barrier",
+   "crystal",
+   "crystal_tree",
+   "drone_wreck",
+   "energy_wall",
+   "pylon",
+   "scifi_crate",
+   "scrap"
+  ],
+  "debris": [
+   "arrows",
+   "bones",
+   "cannon_wreck",
+   "cannonballs",
+   "helmet",
+   "shield_down",
+   "skeleton",
+   "skull",
+   "spear_stuck",
+   "sword_stuck"
+  ],
+  "camp": [
+   "banner",
+   "banner_pennant",
+   "banner_torn",
+   "barrel",
+   "barrel_pile",
+   "boat",
+   "cart",
+   "cart_wreck",
+   "command_tent",
+   "crate",
+   "crate_stack",
+   "fence",
+   "gabions",
+   "palisade",
+   "ruin_corner",
+   "ruin_wall",
+   "sack",
+   "sack_pile",
+   "stakes",
+   "tent",
+   "tent_camp",
+   "tent_round",
+   "tent_ruin",
+   "wall_stone",
+   "wall_tower"
+  ],
+  "modern": [
+   "barbed_wire",
+   "bunker",
+   "drum",
+   "helmet_modern",
+   "landing_craft",
+   "sandbags",
+   "shell_crate",
+   "tank_trap"
+  ],
+  "rock": [
+   "boulder",
+   "boulder_snow",
+   "cliff_a",
+   "cliff_b",
+   "rock_flat",
+   "rock_l",
+   "rock_m",
+   "rock_s",
+   "spire"
+  ],
+  "fire": [
+   "brazier",
+   "campfire",
+   "fire_big",
+   "torch_post"
+  ],
+  "bush": [
+   "bush",
+   "bush_dry",
+   "bush_flower",
+   "bush_snow",
+   "fern"
+  ],
+  "decal": [
+   "crater",
+   "mud",
+   "puddle",
+   "scorch",
+   "snow_patch"
+  ],
+  "flower": [
+   "flowers_a",
+   "flowers_b"
+  ],
+  "grass": [
+   "grass_a",
+   "grass_b",
+   "grass_c",
+   "reeds"
+  ],
+  "board": [
+   "plot_plinth",
+   "plot_plinth_ret",
+   "plot_royal",
+   "plot_socket"
+  ]
+ },
+ "props": {
+  "acacia": {
+   "group": "tree",
+   "sway": 0.2,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 156,
+   "verts": 336,
+   "size": [
+    2.8,
+    2.33,
+    2.1
+   ],
+   "height": 2.33,
+   "raw": 4333
+  },
+  "alien_tree": {
+   "group": "future",
+   "sway": 0.25,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 528,
+   "verts": 1152,
+   "size": [
+    2.128,
+    3.3,
+    2.065
+   ],
+   "height": 3.3,
+   "raw": 14729
+  },
+  "arrows": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 120,
+   "verts": 240,
+   "size": [
+    0.27,
+    0.509,
+    0.422
+   ],
+   "height": 0.474,
+   "raw": 3157
+  },
+  "banner": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 300,
+   "verts": 648,
+   "size": [
+    1.0,
+    3.14,
+    0.3
+   ],
+   "height": 3.14,
+   "raw": 8317
+  },
+  "banner_pennant": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 92,
+   "verts": 192,
+   "size": [
+    1.269,
+    3.52,
+    0.139
+   ],
+   "height": 3.52,
+   "raw": 2517
+  },
+  "banner_torn": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 200,
+   "verts": 432,
+   "size": [
+    1.052,
+    2.409,
+    0.3
+   ],
+   "height": 2.405,
+   "raw": 5562
+  },
+  "barbed_wire": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 492,
+   "verts": 1008,
+   "size": [
+    2.714,
+    0.7,
+    0.145
+   ],
+   "height": 0.7,
+   "raw": 13074
+  },
+  "barrel": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 140,
+   "verts": 240,
+   "size": [
+    0.49,
+    0.623,
+    0.49
+   ],
+   "height": 0.623,
+   "raw": 3277
+  },
+  "barrel_pile": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 420,
+   "verts": 720,
+   "size": [
+    1.03,
+    0.628,
+    0.99
+   ],
+   "height": 0.623,
+   "raw": 9762
+  },
+  "barrier": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 144,
+   "verts": 312,
+   "size": [
+    1.7,
+    1.0,
+    0.6
+   ],
+   "height": 1.0,
+   "raw": 4022
+  },
+  "birch_a": {
+   "group": "tree",
+   "sway": 0.35,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 224,
+   "verts": 480,
+   "size": [
+    1.062,
+    3.482,
+    1.043
+   ],
+   "height": 3.482,
+   "raw": 6182
+  },
+  "birch_b": {
+   "group": "tree",
+   "sway": 0.35,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 224,
+   "verts": 480,
+   "size": [
+    1.064,
+    3.848,
+    1.03
+   ],
+   "height": 3.848,
+   "raw": 6182
+  },
+  "boat": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 316,
+   "verts": 672,
+   "size": [
+    2.207,
+    2.19,
+    4.086
+   ],
+   "height": 2.2,
+   "raw": 8651
+  },
+  "bones": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 400,
+   "verts": 864,
+   "size": [
+    0.84,
+    0.08,
+    0.66
+   ],
+   "height": 0.08,
+   "raw": 11076
+  },
+  "boulder": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    2.138,
+    1.104,
+    2.026
+   ],
+   "height": 1.04,
+   "raw": 4934
+  },
+  "boulder_snow": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    2.057,
+    1.059,
+    1.737
+   ],
+   "height": 1.012,
+   "raw": 4939
+  },
+  "brazier": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 432,
+   "verts": 936,
+   "size": [
+    0.931,
+    1.588,
+    0.931
+   ],
+   "height": 1.583,
+   "raw": 11990
+  },
+  "bunker": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 276,
+   "verts": 600,
+   "size": [
+    1.98,
+    0.85,
+    1.962
+   ],
+   "height": 0.85,
+   "raw": 7693
+  },
+  "burnt_tree": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 248,
+   "verts": 528,
+   "size": [
+    1.41,
+    2.395,
+    1.507
+   ],
+   "height": 2.395,
+   "raw": 6809
+  },
+  "bush": {
+   "group": "bush",
+   "sway": 0.3,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    1.295,
+    0.55,
+    1.239
+   ],
+   "height": 0.575,
+   "raw": 4931
+  },
+  "bush_dry": {
+   "group": "bush",
+   "sway": 0.2,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 224,
+   "verts": 480,
+   "size": [
+    1.273,
+    0.6,
+    1.053
+   ],
+   "height": 0.62,
+   "raw": 6183
+  },
+  "bush_flower": {
+   "group": "bush",
+   "sway": 0.3,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 440,
+   "verts": 960,
+   "size": [
+    1.179,
+    0.643,
+    1.212
+   ],
+   "height": 0.668,
+   "raw": 12282
+  },
+  "bush_snow": {
+   "group": "bush",
+   "sway": 0.15,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 220,
+   "verts": 480,
+   "size": [
+    1.437,
+    0.59,
+    0.757
+   ],
+   "height": 0.62,
+   "raw": 6160
+  },
+  "cactus_a": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 280,
+   "verts": 600,
+   "size": [
+    1.08,
+    2.2,
+    0.375
+   ],
+   "height": 2.2,
+   "raw": 7719
+  },
+  "cactus_b": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 192,
+   "verts": 408,
+   "size": [
+    0.72,
+    1.2,
+    0.375
+   ],
+   "height": 1.2,
+   "raw": 5271
+  },
+  "campfire": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 728,
+   "verts": 1584,
+   "size": [
+    1.049,
+    0.733,
+    1.047
+   ],
+   "height": 0.733,
+   "raw": 20247
+  },
+  "cannon_wreck": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 148,
+   "verts": 276,
+   "size": [
+    1.412,
+    0.48,
+    1.359
+   ],
+   "height": 0.44,
+   "raw": 3691
+  },
+  "cannonballs": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    0.523,
+    0.47,
+    0.491
+   ],
+   "height": 0.47,
+   "raw": 4938
+  },
+  "cart": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 520,
+   "verts": 1028,
+   "size": [
+    1.46,
+    1.2,
+    2.268
+   ],
+   "height": 1.252,
+   "raw": 13435
+  },
+  "cart_wreck": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 196,
+   "verts": 384,
+   "size": [
+    1.845,
+    0.838,
+    2.194
+   ],
+   "height": 0.828,
+   "raw": 5057
+  },
+  "cliff_a": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 352,
+   "verts": 768,
+   "size": [
+    2.296,
+    2.837,
+    1.626
+   ],
+   "height": 2.81,
+   "raw": 9830
+  },
+  "cliff_b": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 440,
+   "verts": 960,
+   "size": [
+    3.162,
+    3.737,
+    1.829
+   ],
+   "height": 3.71,
+   "raw": 12278
+  },
+  "command_tent": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 296,
+   "verts": 624,
+   "size": [
+    2.9,
+    3.32,
+    2.49
+   ],
+   "height": 3.32,
+   "raw": 8059
+  },
+  "crate": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 156,
+   "verts": 336,
+   "size": [
+    0.572,
+    0.55,
+    0.627
+   ],
+   "height": 0.55,
+   "raw": 4332
+  },
+  "crate_stack": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 468,
+   "verts": 1008,
+   "size": [
+    1.221,
+    1.0,
+    0.664
+   ],
+   "height": 1.0,
+   "raw": 12930
+  },
+  "crater": {
+   "group": "decal",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": true,
+   "fit": false,
+   "tris": 24,
+   "verts": 27,
+   "size": [
+    2.1,
+    0.006,
+    2.1
+   ],
+   "height": 0.01,
+   "raw": 451
+  },
+  "crystal": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 220,
+   "verts": 480,
+   "size": [
+    0.818,
+    1.72,
+    0.698
+   ],
+   "height": 1.7,
+   "raw": 6158
+  },
+  "crystal_tree": {
+   "group": "future",
+   "sway": 0.1,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 340,
+   "verts": 760,
+   "size": [
+    1.202,
+    2.6,
+    1.248
+   ],
+   "height": 2.6,
+   "raw": 9683
+  },
+  "cypress": {
+   "group": "tree",
+   "sway": 0.15,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 220,
+   "verts": 480,
+   "size": [
+    0.699,
+    3.425,
+    0.699
+   ],
+   "height": 3.425,
+   "raw": 6158
+  },
+  "dead_a": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 204,
+   "verts": 432,
+   "size": [
+    1.714,
+    2.747,
+    1.109
+   ],
+   "height": 2.747,
+   "raw": 5581
+  },
+  "dead_b": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 204,
+   "verts": 432,
+   "size": [
+    1.641,
+    2.395,
+    1.274
+   ],
+   "height": 2.395,
+   "raw": 5581
+  },
+  "dead_snow": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 380,
+   "verts": 816,
+   "size": [
+    1.716,
+    2.659,
+    1.258
+   ],
+   "height": 2.659,
+   "raw": 10480
+  },
+  "drone_wreck": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 224,
+   "verts": 480,
+   "size": [
+    1.552,
+    0.374,
+    1.38
+   ],
+   "height": 0.327,
+   "raw": 6186
+  },
+  "drum": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 140,
+   "verts": 240,
+   "size": [
+    0.51,
+    0.754,
+    0.51
+   ],
+   "height": 0.754,
+   "raw": 3275
+  },
+  "energy_wall": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 324,
+   "verts": 696,
+   "size": [
+    3.3,
+    2.11,
+    0.6
+   ],
+   "height": 2.11,
+   "raw": 8946
+  },
+  "fence": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 156,
+   "verts": 336,
+   "size": [
+    2.241,
+    0.76,
+    0.12
+   ],
+   "height": 0.76,
+   "raw": 4332
+  },
+  "fern": {
+   "group": "bush",
+   "sway": 0.4,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 144,
+   "verts": 288,
+   "size": [
+    1.521,
+    0.198,
+    1.422
+   ],
+   "height": 0.219,
+   "raw": 3779
+  },
+  "fire_big": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 896,
+   "verts": 1944,
+   "size": [
+    1.769,
+    1.415,
+    1.703
+   ],
+   "height": 1.415,
+   "raw": 24855
+  },
+  "flowers_a": {
+   "group": "flower",
+   "sway": 0.8,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 316,
+   "verts": 672,
+   "size": [
+    0.324,
+    0.4,
+    0.264
+   ],
+   "height": 0.392,
+   "raw": 8656
+  },
+  "flowers_b": {
+   "group": "flower",
+   "sway": 0.8,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 316,
+   "verts": 672,
+   "size": [
+    0.363,
+    0.363,
+    0.312
+   ],
+   "height": 0.354,
+   "raw": 8656
+  },
+  "gabions": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 524,
+   "verts": 984,
+   "size": [
+    2.9,
+    1.0,
+    0.69
+   ],
+   "height": 1.0,
+   "raw": 13022
+  },
+  "grass_a": {
+   "group": "grass",
+   "sway": 1.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 48,
+   "verts": 96,
+   "size": [
+    0.253,
+    0.342,
+    0.168
+   ],
+   "height": 0.335,
+   "raw": 1286
+  },
+  "grass_b": {
+   "group": "grass",
+   "sway": 1.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 60,
+   "verts": 120,
+   "size": [
+    0.364,
+    0.45,
+    0.378
+   ],
+   "height": 0.445,
+   "raw": 1598
+  },
+  "grass_c": {
+   "group": "grass",
+   "sway": 0.8,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 36,
+   "verts": 72,
+   "size": [
+    0.17,
+    0.224,
+    0.141
+   ],
+   "height": 0.217,
+   "raw": 974
+  },
+  "helmet": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 132,
+   "verts": 288,
+   "size": [
+    0.506,
+    0.418,
+    0.508
+   ],
+   "height": 0.363,
+   "raw": 3709
+  },
+  "helmet_modern": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 88,
+   "verts": 192,
+   "size": [
+    0.614,
+    0.19,
+    0.626
+   ],
+   "height": 0.19,
+   "raw": 2492
+  },
+  "jungle_a": {
+   "group": "tree",
+   "sway": 0.2,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 420,
+   "verts": 912,
+   "size": [
+    3.962,
+    3.891,
+    3.386
+   ],
+   "height": 3.85,
+   "raw": 11679
+  },
+  "jungle_b": {
+   "group": "tree",
+   "sway": 0.3,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 164,
+   "verts": 336,
+   "size": [
+    1.897,
+    0.989,
+    1.861
+   ],
+   "height": 0.957,
+   "raw": 4383
+  },
+  "landing_craft": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 280,
+   "verts": 600,
+   "size": [
+    1.95,
+    1.567,
+    3.946
+   ],
+   "height": 1.55,
+   "raw": 7724
+  },
+  "mud": {
+   "group": "decal",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": true,
+   "fit": false,
+   "tris": 16,
+   "verts": 18,
+   "size": [
+    2.88,
+    0.003,
+    1.6
+   ],
+   "height": 0.007,
+   "raw": 310
+  },
+  "oak_a": {
+   "group": "tree",
+   "sway": 0.25,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 376,
+   "verts": 816,
+   "size": [
+    2.717,
+    2.578,
+    2.522
+   ],
+   "height": 2.578,
+   "raw": 10452
+  },
+  "oak_autumn": {
+   "group": "tree",
+   "sway": 0.25,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 376,
+   "verts": 816,
+   "size": [
+    2.691,
+    2.535,
+    2.334
+   ],
+   "height": 2.535,
+   "raw": 10457
+  },
+  "oak_b": {
+   "group": "tree",
+   "sway": 0.25,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 376,
+   "verts": 816,
+   "size": [
+    3.058,
+    3.005,
+    3.009
+   ],
+   "height": 3.005,
+   "raw": 10452
+  },
+  "palisade": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 528,
+   "verts": 1128,
+   "size": [
+    3.02,
+    1.594,
+    0.32
+   ],
+   "height": 1.594,
+   "raw": 14487
+  },
+  "palm_a": {
+   "group": "tree",
+   "sway": 0.3,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 584,
+   "verts": 1248,
+   "size": [
+    2.94,
+    3.235,
+    2.709
+   ],
+   "height": 3.23,
+   "raw": 16021
+  },
+  "palm_b": {
+   "group": "tree",
+   "sway": 0.3,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 584,
+   "verts": 1248,
+   "size": [
+    2.947,
+    3.836,
+    2.783
+   ],
+   "height": 3.83,
+   "raw": 16021
+  },
+  "pine_a": {
+   "group": "tree",
+   "sway": 0.12,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 220,
+   "verts": 480,
+   "size": [
+    1.787,
+    3.21,
+    1.787
+   ],
+   "height": 3.21,
+   "raw": 6157
+  },
+  "pine_b": {
+   "group": "tree",
+   "sway": 0.12,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 264,
+   "verts": 576,
+   "size": [
+    1.76,
+    3.955,
+    1.76
+   ],
+   "height": 3.955,
+   "raw": 7381
+  },
+  "pine_snow_a": {
+   "group": "tree",
+   "sway": 0.08,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 484,
+   "verts": 1056,
+   "size": [
+    1.76,
+    3.21,
+    1.76
+   ],
+   "height": 3.21,
+   "raw": 13506
+  },
+  "pine_snow_b": {
+   "group": "tree",
+   "sway": 0.08,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 616,
+   "verts": 1344,
+   "size": [
+    1.832,
+    3.872,
+    1.832
+   ],
+   "height": 3.872,
+   "raw": 17178
+  },
+  "plot_plinth": {
+   "group": "board",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": true,
+   "tris": 20,
+   "verts": 40,
+   "size": [
+    0.98,
+    0.058,
+    0.98
+   ],
+   "height": 0.058,
+   "raw": 562
+  },
+  "plot_plinth_ret": {
+   "group": "board",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": true,
+   "tris": 140,
+   "verts": 356,
+   "size": [
+    0.98,
+    0.105,
+    0.98
+   ],
+   "height": 0.105,
+   "raw": 4446
+  },
+  "plot_royal": {
+   "group": "board",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": true,
+   "tris": 251,
+   "verts": 617,
+   "size": [
+    0.98,
+    0.123,
+    0.98
+   ],
+   "height": 0.123,
+   "raw": 7717
+  },
+  "plot_socket": {
+   "group": "board",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": true,
+   "tris": 150,
+   "verts": 276,
+   "size": [
+    1.0,
+    0.06,
+    1.0
+   ],
+   "height": 0.06,
+   "raw": 3702
+  },
+  "puddle": {
+   "group": "decal",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": true,
+   "fit": false,
+   "tris": 16,
+   "verts": 18,
+   "size": [
+    2.88,
+    0.003,
+    1.76
+   ],
+   "height": 0.007,
+   "raw": 313
+  },
+  "pylon": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 264,
+   "verts": 576,
+   "size": [
+    0.9,
+    3.299,
+    0.9
+   ],
+   "height": 3.299,
+   "raw": 7380
+  },
+  "reeds": {
+   "group": "grass",
+   "sway": 1.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 240,
+   "verts": 504,
+   "size": [
+    0.495,
+    1.132,
+    0.539
+   ],
+   "height": 1.13,
+   "raw": 6516
+  },
+  "rock_flat": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 88,
+   "verts": 192,
+   "size": [
+    1.651,
+    0.23,
+    1.458
+   ],
+   "height": 0.23,
+   "raw": 2488
+  },
+  "rock_l": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 132,
+   "verts": 288,
+   "size": [
+    1.609,
+    0.67,
+    1.2
+   ],
+   "height": 0.616,
+   "raw": 3709
+  },
+  "rock_m": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 88,
+   "verts": 192,
+   "size": [
+    0.782,
+    0.355,
+    0.679
+   ],
+   "height": 0.334,
+   "raw": 2485
+  },
+  "rock_s": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 44,
+   "verts": 96,
+   "size": [
+    0.351,
+    0.158,
+    0.359
+   ],
+   "height": 0.154,
+   "raw": 1261
+  },
+  "ruin_corner": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 1760,
+   "verts": 3840,
+   "size": [
+    2.115,
+    2.681,
+    2.083
+   ],
+   "height": 2.645,
+   "raw": 49002
+  },
+  "ruin_wall": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 1400,
+   "verts": 3048,
+   "size": [
+    3.0,
+    2.745,
+    1.035
+   ],
+   "height": 2.745,
+   "raw": 38920
+  },
+  "sack": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 84,
+   "verts": 188,
+   "size": [
+    0.388,
+    0.45,
+    0.314
+   ],
+   "height": 0.45,
+   "raw": 2419
+  },
+  "sack_pile": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 336,
+   "verts": 752,
+   "size": [
+    0.848,
+    0.75,
+    0.63
+   ],
+   "height": 0.75,
+   "raw": 9576
+  },
+  "sandbags": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 396,
+   "verts": 864,
+   "size": [
+    2.008,
+    0.43,
+    0.338
+   ],
+   "height": 0.43,
+   "raw": 11055
+  },
+  "scifi_crate": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 100,
+   "verts": 216,
+   "size": [
+    0.8,
+    0.65,
+    0.565
+   ],
+   "height": 0.65,
+   "raw": 2802
+  },
+  "scorch": {
+   "group": "decal",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": true,
+   "fit": false,
+   "tris": 16,
+   "verts": 18,
+   "size": [
+    1.9,
+    0.003,
+    1.9
+   ],
+   "height": 0.007,
+   "raw": 313
+  },
+  "scrap": {
+   "group": "future",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    0.707,
+    0.05,
+    0.569
+   ],
+   "height": 0.055,
+   "raw": 4932
+  },
+  "shell_crate": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 248,
+   "verts": 516,
+   "size": [
+    0.95,
+    0.69,
+    0.565
+   ],
+   "height": 0.69,
+   "raw": 6690
+  },
+  "shield_down": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 100,
+   "verts": 192,
+   "size": [
+    0.702,
+    0.16,
+    0.702
+   ],
+   "height": 0.16,
+   "raw": 2562
+  },
+  "skeleton": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 252,
+   "verts": 528,
+   "size": [
+    0.841,
+    0.195,
+    1.664
+   ],
+   "height": 0.19,
+   "raw": 6831
+  },
+  "skull": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "tris": 112,
+   "verts": 240,
+   "size": [
+    0.218,
+    0.195,
+    0.232
+   ],
+   "height": 0.19,
+   "raw": 3108
+  },
+  "snow_patch": {
+   "group": "decal",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": true,
+   "fit": false,
+   "tris": 16,
+   "verts": 18,
+   "size": [
+    2.8,
+    0.003,
+    2.0
+   ],
+   "height": 0.007,
+   "raw": 317
+  },
+  "spear_stuck": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 24,
+   "verts": 48,
+   "size": [
+    0.449,
+    1.938,
+    0.09
+   ],
+   "height": 1.883,
+   "raw": 666
+  },
+  "spire": {
+   "group": "rock",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 176,
+   "verts": 384,
+   "size": [
+    1.066,
+    3.281,
+    1.007
+   ],
+   "height": 3.261,
+   "raw": 4932
+  },
+  "stakes": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 252,
+   "verts": 504,
+   "size": [
+    2.005,
+    1.18,
+    0.965
+   ],
+   "height": 1.154,
+   "raw": 6589
+  },
+  "stump": {
+   "group": "tree",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 132,
+   "verts": 288,
+   "size": [
+    0.983,
+    0.39,
+    0.983
+   ],
+   "height": 0.39,
+   "raw": 3708
+  },
+  "sword_stuck": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 80,
+   "verts": 168,
+   "size": [
+    0.383,
+    0.977,
+    0.08
+   ],
+   "height": 0.975,
+   "raw": 2202
+  },
+  "tank_trap": {
+   "group": "modern",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 132,
+   "verts": 192,
+   "size": [
+    1.006,
+    0.758,
+    0.794
+   ],
+   "height": 0.799,
+   "raw": 2752
+  },
+  "tent": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 322,
+   "verts": 688,
+   "size": [
+    2.88,
+    2.5,
+    2.17
+   ],
+   "height": 2.5,
+   "raw": 8847
+  },
+  "tent_camp": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 410,
+   "verts": 880,
+   "size": [
+    2.68,
+    2.3,
+    2.37
+   ],
+   "height": 2.3,
+   "raw": 11300
+  },
+  "tent_round": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 164,
+   "verts": 354,
+   "size": [
+    1.842,
+    2.39,
+    1.851
+   ],
+   "height": 2.39,
+   "raw": 4565
+  },
+  "tent_ruin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 156,
+   "verts": 336,
+   "size": [
+    1.824,
+    0.768,
+    2.196
+   ],
+   "height": 0.734,
+   "raw": 4336
+  },
+  "torch_post": {
+   "group": "fire",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 396,
+   "verts": 864,
+   "size": [
+    0.28,
+    2.229,
+    0.28
+   ],
+   "height": 2.229,
+   "raw": 11057
+  },
+  "wall_stone": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 1320,
+   "verts": 2880,
+   "size": [
+    3.1,
+    2.23,
+    0.95
+   ],
+   "height": 2.23,
+   "raw": 36761
+  },
+  "wall_tower": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 948,
+   "verts": 2064,
+   "size": [
+    2.38,
+    3.51,
+    2.38
+   ],
+   "height": 3.51,
+   "raw": 26369
+  },
+  "willow": {
+   "group": "tree",
+   "sway": 0.4,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "tris": 340,
+   "verts": 720,
+   "size": [
+    1.9,
+    2.4,
+    1.8
+   ],
+   "height": 2.4,
+   "raw": 9277
+  }
+ }
+}

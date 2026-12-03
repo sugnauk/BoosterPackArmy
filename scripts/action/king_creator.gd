@@ -1,7 +1,9 @@
 class_name KingCreator
 extends Control
-## The King creator: looks (a live paper-doll preview of the in-battle sprite), name and heraldry, origin and class, and
-## voice. Shown on first launch and from the King tab. Edits Game.p["bpa"]["king"] in place; emits `done` when closed.
+## The King creator: looks (a live preview of the general as he fights: his 3D figure from the modular kit (King3D),
+## rendered as pixel art (KingPixelView), turning on its own, dragged round by hand, at rest, marching or striking; the
+## pixel paper doll where 3D is off), name and heraldry, origin and class, and voice. Every look category has its own
+## "?" for a random pick; Randomise rolls a whole new king. Shown on first launch and from the King tab. Edits Game.p["bpa"]["king"] in place; emits `done` when closed.
 
 signal done
 
@@ -10,6 +12,9 @@ var b: Dictionary
 var k: Dictionary
 var tab := "looks"
 var preview: TextureRect
+var view3d: KingPixelView
+var dragging := false
+var narrow := false
 var arms_rect: TextureRect
 var name_lbl: Label
 var body_box: VBoxContainer
@@ -17,8 +22,8 @@ var tabs_box: HBoxContainer
 var frame := 0
 var frame_t := 0.0
 var first := false
-const TABS := [["looks", "Body"], ["hair", "Face & Hair"], ["gear", "Gear"], ["colours", "Colours"], ["heraldry", "Heraldry"],
-	["origin", "Origin & Class"], ["voice", "Voice"]]
+const TABS := [["looks", "Body"], ["hair", "Face & Hair"], ["gear", "Gear"], ["extras", "Extras"], ["colours", "Colours"],
+	["heraldry", "Heraldry"], ["origin", "Origin & Class"], ["voice", "Voice"]]
 const ANIM := [0, 1, 0, 1, 2, 3, 2, 3, 4, 5, 0, 8]
 
 
@@ -30,11 +35,14 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.04, 0.07)
+	bg.color = Color(0.04, 0.03, 0.03)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	add_child(UIKit.backdrop())
-	var root := HBoxContainer.new()
+	var vp := get_viewport_rect().size
+	narrow = vp.x < 760.0 or vp.x < vp.y
+	var root := BoxContainer.new()
+	root.vertical = narrow  # phones held upright: the king on top, the editor below
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.offset_left = 14
 	root.offset_right = -14
@@ -44,7 +52,7 @@ func _ready() -> void:
 	add_child(root)
 	# left: the king
 	var left := UIKit.framed("main", 14)
-	left.custom_minimum_size = Vector2(minf(380.0, get_viewport_rect().size.x * 0.36), 0)
+	left.custom_minimum_size = Vector2(0, 0) if narrow else Vector2(minf(460.0, vp.x * 0.38), 0)
 	root.add_child(left)
 	var lv := VBoxContainer.new()
 	lv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -65,16 +73,36 @@ func _ready() -> void:
 	var pf := PanelContainer.new()
 	pf.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(6, 6, 6, 6)))
 	stage.add_child(pf)
-	preview = TextureRect.new()
-	preview.custom_minimum_size = Vector2(168, 168)
-	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if King3D.enabled():
+		# his 3D figure as pixel art: drag to turn him, he turns slowly by himself otherwise
+		view3d = KingPixelView.new(Vector2i(300, 360) if not narrow else Vector2i(240, 280), 1.75)
+		view3d.spin = 0.5
+		preview = KingPixelView.rect(view3d, 1.0)  # 2x the render pixels of the first cut, same size on screen
+		preview.mouse_filter = Control.MOUSE_FILTER_STOP
+		preview.gui_input.connect(_preview_input)
+		preview.tooltip_text = "Drag to turn him"
+	else:
+		preview = TextureRect.new()
+		preview.custom_minimum_size = Vector2(168, 168)
+		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pf.add_child(preview)
 	name_lbl = UIKit.label("", 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	name_lbl.add_theme_font_override("font", UIKit.font("title"))
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lv.add_child(name_lbl)
+	if view3d:
+		var cb := HBoxContainer.new()
+		cb.alignment = BoxContainer.ALIGNMENT_CENTER
+		cb.add_theme_constant_override("separation", 4)
+		lv.add_child(cb)
+		for c in [["At rest", Units3D.IDLE], ["March", Units3D.WALK], ["Strike", Units3D.ATTACK]]:
+			var bt := UIKit.style(UIKit.button(c[0], _set_clip.bind(c[1]), 14, Vector2(78, 34)), "tab_on" if c[1] == Units3D.IDLE else "tab")
+			bt.set_meta("clip", c[1])
+			cb.add_child(bt)
+		cb.set_meta("clips", true)
+		view3d.set_meta("clip_box", cb)
 	var lb := HBoxContainer.new()
 	lb.alignment = BoxContainer.ALIGNMENT_CENTER
 	lb.add_theme_constant_override("separation", 8)
@@ -84,6 +112,8 @@ func _ready() -> void:
 	# right: the editor
 	var right := UIKit.framed("main", 12)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if narrow:
+		right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(right)
 	var rv := VBoxContainer.new()
 	rv.add_theme_constant_override("separation", 8)
@@ -114,6 +144,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if view3d:
+		return
 	frame_t += delta
 	if frame_t >= 0.22:
 		frame_t = 0.0
@@ -122,6 +154,9 @@ func _process(delta: float) -> void:
 
 
 func _show_frame() -> void:
+	if view3d:
+		view3d.show_look(db, k)
+		return
 	var tex := KingLook.texture(db, k)
 	var a := AtlasTexture.new()
 	a.atlas = tex
@@ -133,6 +168,23 @@ func _refresh_preview() -> void:
 	_show_frame()
 	arms_rect.texture = Heraldry.texture(db, k["arms"])
 	name_lbl.text = KingLook.full_name(k)
+
+
+func _preview_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		dragging = (e as InputEventMouseButton).pressed
+		view3d.spin = 0.0 if dragging else 0.5
+	elif e is InputEventMouseMotion and dragging:
+		view3d.turn((e as InputEventMouseMotion).relative.x * 0.02)
+	elif e is InputEventScreenDrag:
+		view3d.spin = 0.0
+		view3d.turn((e as InputEventScreenDrag).relative.x * 0.02)
+
+
+func _set_clip(c: int) -> void:
+	view3d.set_clip(c)
+	for bt in (view3d.get_meta("clip_box") as Node).get_children():
+		UIKit.style(bt, "tab_on" if int(bt.get_meta("clip")) == c else "tab")
 
 
 func _set_tab(t: String) -> void:
@@ -151,15 +203,18 @@ func _changed() -> void:
 
 # ------------------------------------------------------------------ widgets
 ## "< value >" for one choice from a list.
-func _cycler(label: String, key: String, opts: Array, names: Array = []) -> void:
+## A 3D look category (King3D) gets a "?" that picks one of its options at random.
+func _cycler(label: String, key: String, opts: Array, names: Array = [], rnd := false) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 4 if narrow else 6)
 	body_box.add_child(row)
 	var l := UIKit.label(label, 15, UIKit.DIM)
-	l.custom_minimum_size = Vector2(120, 0)
+	l.custom_minimum_size = Vector2(84 if narrow else 120, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(l)
 	var val := UIKit.label("", 16, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
-	val.custom_minimum_size = Vector2(170, 0)
+	val.custom_minimum_size = Vector2(120 if narrow else 170, 0)
+	val.clip_text = true
 	var show := func() -> void:
 		var i := opts.find(k[key])
 		val.text = str(names[i] if i >= 0 and i < names.size() else str(k[key]).capitalize())
@@ -171,7 +226,29 @@ func _cycler(label: String, key: String, opts: Array, names: Array = []) -> void
 	row.add_child(UIKit.button("<", step.bind(-1), 18, Vector2(44, 40)))
 	row.add_child(val)
 	row.add_child(UIKit.button(">", step.bind(1), 18, Vector2(44, 40)))
+	if rnd:
+		var pick := func() -> void:
+			var cand := opts.filter(func(o): return o != k[key])
+			if cand.is_empty():
+				return
+			if key != "build" and key in King3D.EXTRA_P and randf() < 0.25 and k[key] != "none":
+				k[key] = "none"
+			else:
+				k[key] = cand[randi() % cand.size()]
+			show.call()
+			_changed()
+		var rb := UIKit.button("?", pick, 18, Vector2(40, 40))
+		rb.tooltip_text = "A random %s" % label.to_lower()
+		row.add_child(rb)
 	show.call()
+
+
+## A 3D look category's cycler (its options and names from the kit), or the pixel one where 3D is off.
+func _look(label: String, cat: String) -> void:
+	if King3D.available() and cat in King3D.CATS + ["build"]:
+		_cycler(label, cat, King3D.ids(cat), King3D.names(cat), true)
+	elif cat in KingLook.CATS:
+		_cycler(label, cat, KingLook.options(cat))
 
 
 ## A row of colour swatches for a palette index.
@@ -185,7 +262,7 @@ func _swatches(label: String, key: String, palette: Array) -> void:
 		var c: Array = palette[i]
 		var bt := Button.new()
 		bt.custom_minimum_size = Vector2(34, 34)
-		var sb := UIKit.box(Color8(int(c[0]), int(c[1]), int(c[2])), UIKit.GOLD if int(k[key]) == i else Color(0.05, 0.03, 0.08), 3, 0, 0)
+		var sb := UIKit.box(Color8(int(c[0]), int(c[1]), int(c[2])), UIKit.GOLD if int(k[key]) == i else UIKit.SOOT, 3, 0, 0)
 		for st in ["normal", "hover", "pressed"]:
 			bt.add_theme_stylebox_override(st, sb)
 		var idx := i
@@ -196,26 +273,40 @@ func _swatches(label: String, key: String, palette: Array) -> void:
 # ------------------------------------------------------------------ pages
 func _page_looks() -> void:
 	body_box.add_child(UIKit.heading("Body", 18))
-	_cycler("Build", "build", KingLook.options("build"))
+	_look("Build", "build")
 	_swatches("Skin", "skin", db.act["king"]["skins"])
-	_cycler("Cape", "cape", KingLook.options("cape"))
-	_cycler("Armour", "armour", KingLook.options("armour"))
+	_look("Outfit", "armour")
+	_look("Cape", "cape")
 
 
 func _page_hair() -> void:
 	body_box.add_child(UIKit.heading("Face & Hair", 18))
-	_cycler("Face", "face", KingLook.options("face"))
-	_cycler("Hair", "hair", KingLook.options("hair"))
-	_cycler("Beard", "beard", KingLook.options("beard"))
+	_look("Face", "face")
+	_look("Hair", "hair")
+	_look("Beard", "beard")
+	_look("Moustache", "moustache")
 	_swatches("Hair colour", "hair_col", db.act["king"]["hair_colors"])
 
 
 func _page_gear() -> void:
 	body_box.add_child(UIKit.heading("Gear", 18))
-	_cycler("Headgear", "head", KingLook.options("head"))
-	_cycler("Weapon", "weapon", KingLook.options("weapon"))
-	_cycler("Shield", "shield", KingLook.options("shield"))
-	body_box.add_child(UIKit.label("Looks only: your gear's stats come from the General gear you equip.", 13, UIKit.DIM))
+	_look("Headgear", "head")
+	_look("Weapon", "weapon")
+	_look("Shield", "shield")
+	if King3D.available() and bool(King3D.option("weapon", str(k["weapon"])).get("two", false)):
+		body_box.add_child(UIKit.label("Two hands on the %s: no room for a shield." % King3D.option("weapon", str(k["weapon"]))["name"].to_lower(), 13, UIKit.DIM))
+	var note := UIKit.label("Looks only: your gear's stats come from the General gear you equip.", 13, UIKit.DIM)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body_box.add_child(note)
+
+
+func _page_extras() -> void:
+	body_box.add_child(UIKit.heading("Extras", 18))
+	for c in [["Shoulders", "shoulders"], ["Neck", "neck"], ["Belt", "belt"], ["Hands", "hands"], ["Feet", "feet"],
+			["Back", "back"], ["Companion", "pet"], ["Trinket", "trinket"]]:
+		_look(c[0], c[1])
+	if not King3D.available():
+		body_box.add_child(UIKit.label("Extras show on the 3D general.", 13, UIKit.DIM))
 
 
 func _page_colours() -> void:
@@ -282,7 +373,7 @@ func _page_heraldry() -> void:
 			var c: Array = palette[i]
 			var bt := Button.new()
 			bt.custom_minimum_size = Vector2(30, 30)
-			var sb := UIKit.box(Color8(int(c[0]), int(c[1]), int(c[2])), UIKit.GOLD if int(arms[key]) == i else Color(0.05, 0.03, 0.08), 3, 0, 0)
+			var sb := UIKit.box(Color8(int(c[0]), int(c[1]), int(c[2])), UIKit.GOLD if int(arms[key]) == i else UIKit.SOOT, 3, 0, 0)
 			for st in ["normal", "hover", "pressed"]:
 				bt.add_theme_stylebox_override(st, sb)
 			var idx := i

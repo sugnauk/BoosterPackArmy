@@ -1,0 +1,494 @@
+{
+ "barracks_1": {
+  "anchor": [
+   66,
+   49
+  ],
+  "file": "egypt/barracks_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   33
+  ],
+  "size": [
+   132,
+   83
+  ],
+  "tris": 494
+ },
+ "barracks_2": {
+  "anchor": [
+   66,
+   53
+  ],
+  "file": "egypt/barracks_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   37
+  ],
+  "size": [
+   132,
+   87
+  ],
+  "tris": 518
+ },
+ "barracks_3": {
+  "anchor": [
+   66,
+   71
+  ],
+  "file": "egypt/barracks_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   55
+  ],
+  "size": [
+   132,
+   105
+  ],
+  "tris": 894
+ },
+ "decor_1": {
+  "anchor": [
+   34,
+   38
+  ],
+  "file": "egypt/decor_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   38
+  ],
+  "size": [
+   68,
+   56
+  ],
+  "tris": 218
+ },
+ "decor_2": {
+  "anchor": [
+   34,
+   48
+  ],
+  "file": "egypt/decor_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   48
+  ],
+  "size": [
+   68,
+   66
+  ],
+  "tris": 526
+ },
+ "decor_3": {
+  "anchor": [
+   34,
+   53
+  ],
+  "file": "egypt/decor_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   53
+  ],
+  "size": [
+   68,
+   71
+  ],
+  "tris": 912
+ },
+ "food_1": {
+  "anchor": [
+   66,
+   34
+  ],
+  "file": "egypt/food_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   18
+  ],
+  "size": [
+   132,
+   68
+  ],
+  "tris": 1476
+ },
+ "food_2": {
+  "anchor": [
+   66,
+   34
+  ],
+  "file": "egypt/food_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   18
+  ],
+  "size": [
+   132,
+   68
+  ],
+  "tris": 1784
+ },
+ "food_3": {
+  "anchor": [
+   66,
+   48
+  ],
+  "file": "egypt/food_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   32
+  ],
+  "size": [
+   132,
+   82
+  ],
+  "tris": 2372
+ },
+ "hero_monument_1": {
+  "anchor": [
+   34,
+   20
+  ],
+  "file": "egypt/hero_monument_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   20
+  ],
+  "size": [
+   68,
+   38
+  ],
+  "statue": [
+   34,
+   9
+  ],
+  "tris": 104
+ },
+ "hero_monument_2": {
+  "anchor": [
+   34,
+   25
+  ],
+  "file": "egypt/hero_monument_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   25
+  ],
+  "size": [
+   68,
+   43
+  ],
+  "statue": [
+   34,
+   10
+  ],
+  "tris": 116
+ },
+ "hero_monument_3": {
+  "anchor": [
+   34,
+   30
+  ],
+  "file": "egypt/hero_monument_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   30
+  ],
+  "size": [
+   68,
+   48
+  ],
+  "statue": [
+   34,
+   12
+  ],
+  "tris": 1048
+ },
+ "homes_1": {
+  "anchor": [
+   34,
+   41
+  ],
+  "file": "egypt/homes_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   41
+  ],
+  "size": [
+   68,
+   59
+  ],
+  "tris": 322
+ },
+ "homes_2": {
+  "anchor": [
+   34,
+   45
+  ],
+  "file": "egypt/homes_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   45
+  ],
+  "size": [
+   68,
+   63
+  ],
+  "tris": 322
+ },
+ "homes_3": {
+  "anchor": [
+   34,
+   58
+  ],
+  "file": "egypt/homes_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   58
+  ],
+  "size": [
+   68,
+   76
+  ],
+  "tris": 890
+ },
+ "market_1": {
+  "anchor": [
+   66,
+   41
+  ],
+  "file": "egypt/market_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   25
+  ],
+  "size": [
+   132,
+   75
+  ],
+  "tris": 852
+ },
+ "market_2": {
+  "anchor": [
+   66,
+   55
+  ],
+  "file": "egypt/market_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   39
+  ],
+  "size": [
+   132,
+   89
+  ],
+  "tris": 1844
+ },
+ "market_3": {
+  "anchor": [
+   66,
+   55
+  ],
+  "file": "egypt/market_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   39
+  ],
+  "size": [
+   132,
+   89
+  ],
+  "tris": 2000
+ },
+ "wonder_1": {
+  "anchor": [
+   98,
+   56
+  ],
+  "file": "egypt/wonder_1.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   24
+  ],
+  "size": [
+   196,
+   106
+  ],
+  "tris": 296
+ },
+ "wonder_2": {
+  "anchor": [
+   98,
+   65
+  ],
+  "file": "egypt/wonder_2.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   33
+  ],
+  "size": [
+   196,
+   115
+  ],
+  "tris": 336
+ },
+ "wonder_3": {
+  "anchor": [
+   98,
+   68
+  ],
+  "file": "egypt/wonder_3.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   36
+  ],
+  "size": [
+   196,
+   118
+  ],
+  "tris": 974
+ },
+ "workshop_1": {
+  "anchor": [
+   66,
+   51
+  ],
+  "file": "egypt/workshop_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   35
+  ],
+  "size": [
+   132,
+   85
+  ],
+  "tris": 1012
+ },
+ "workshop_2": {
+  "anchor": [
+   66,
+   51
+  ],
+  "file": "egypt/workshop_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   35
+  ],
+  "size": [
+   132,
+   85
+  ],
+  "tris": 1264
+ },
+ "workshop_3": {
+  "anchor": [
+   66,
+   51
+  ],
+  "file": "egypt/workshop_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   35
+  ],
+  "size": [
+   132,
+   85
+  ],
+  "tris": 1536
+ }
+}

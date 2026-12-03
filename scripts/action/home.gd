@@ -159,9 +159,20 @@ func _build() -> void:
 	# the king holds court by the fire, under his banner
 	var K := KingLook.ensure(db, b)
 	var ks := Sprite2D.new()
-	ks.texture = KingLook.texture(db, K)
-	ks.hframes = 10
-	ks.offset = Vector2(0, -12)
+	if King3D.enabled():
+		# his 3D figure as a little pixel sprite (KingPixelView), idling by the fire
+		var kv := KingPixelView.new(Vector2i(64, 80), 2.5)  # rendered at 2x and drawn at half size: finer pixels
+		kv.yaw = 0.35
+		ks.add_child(kv)
+		kv.show_look(db, K)
+		ks.texture = kv.get_texture()
+		ks.material = KingPixelView.pixel_material()
+		ks.scale = Vector2(0.5, 0.5)
+		ks.offset = Vector2(0, -30)
+	else:
+		ks.texture = KingLook.texture(db, K)
+		ks.hframes = 10
+		ks.offset = Vector2(0, -12)
 	ks.position = g(Vector2(0, 30))
 	ks.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	entities.add_child(ks)

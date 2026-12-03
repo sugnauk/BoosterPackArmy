@@ -121,6 +121,9 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     render = "--no-render" not in argv
     targets = [a for a in argv if not a.startswith("--")] or ["all"]
+    if targets == ["props"]:  # the battlefield props (props/build_props.py)
+        from props import build_props
+        return build_props.main([a for a in argv if a != "props"])
     mods = select(load_factions(), targets)
     if not mods:
         print("No faction matched", targets)

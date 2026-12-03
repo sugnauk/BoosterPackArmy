@@ -1,0 +1,494 @@
+{
+ "barracks_1": {
+  "anchor": [
+   66,
+   84
+  ],
+  "file": "troy/barracks_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   68
+  ],
+  "size": [
+   132,
+   118
+  ],
+  "tris": 1076
+ },
+ "barracks_2": {
+  "anchor": [
+   66,
+   76
+  ],
+  "file": "troy/barracks_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   60
+  ],
+  "size": [
+   132,
+   110
+  ],
+  "tris": 1708
+ },
+ "barracks_3": {
+  "anchor": [
+   66,
+   84
+  ],
+  "file": "troy/barracks_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   68
+  ],
+  "size": [
+   132,
+   118
+  ],
+  "tris": 2652
+ },
+ "decor_1": {
+  "anchor": [
+   34,
+   22
+  ],
+  "file": "troy/decor_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   22
+  ],
+  "size": [
+   68,
+   40
+  ],
+  "tris": 280
+ },
+ "decor_2": {
+  "anchor": [
+   34,
+   37
+  ],
+  "file": "troy/decor_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   37
+  ],
+  "size": [
+   68,
+   55
+  ],
+  "tris": 548
+ },
+ "decor_3": {
+  "anchor": [
+   34,
+   40
+  ],
+  "file": "troy/decor_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   40
+  ],
+  "size": [
+   68,
+   58
+  ],
+  "tris": 944
+ },
+ "food_1": {
+  "anchor": [
+   66,
+   55
+  ],
+  "file": "troy/food_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   39
+  ],
+  "size": [
+   132,
+   89
+  ],
+  "tris": 1028
+ },
+ "food_2": {
+  "anchor": [
+   66,
+   59
+  ],
+  "file": "troy/food_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   43
+  ],
+  "size": [
+   132,
+   93
+  ],
+  "tris": 1612
+ },
+ "food_3": {
+  "anchor": [
+   66,
+   76
+  ],
+  "file": "troy/food_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   60
+  ],
+  "size": [
+   132,
+   110
+  ],
+  "tris": 2432
+ },
+ "hero_monument_1": {
+  "anchor": [
+   34,
+   18
+  ],
+  "file": "troy/hero_monument_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   18
+  ],
+  "size": [
+   68,
+   36
+  ],
+  "statue": [
+   34,
+   8
+  ],
+  "tris": 112
+ },
+ "hero_monument_2": {
+  "anchor": [
+   34,
+   22
+  ],
+  "file": "troy/hero_monument_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   22
+  ],
+  "size": [
+   68,
+   40
+  ],
+  "statue": [
+   34,
+   9
+  ],
+  "tris": 284
+ },
+ "hero_monument_3": {
+  "anchor": [
+   34,
+   28
+  ],
+  "file": "troy/hero_monument_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   28
+  ],
+  "size": [
+   68,
+   46
+  ],
+  "statue": [
+   34,
+   12
+  ],
+  "tris": 704
+ },
+ "homes_1": {
+  "anchor": [
+   34,
+   40
+  ],
+  "file": "troy/homes_1.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   40
+  ],
+  "size": [
+   68,
+   58
+  ],
+  "tris": 820
+ },
+ "homes_2": {
+  "anchor": [
+   34,
+   43
+  ],
+  "file": "troy/homes_2.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   43
+  ],
+  "size": [
+   68,
+   61
+  ],
+  "tris": 1172
+ },
+ "homes_3": {
+  "anchor": [
+   34,
+   59
+  ],
+  "file": "troy/homes_3.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "origin": [
+   34,
+   59
+  ],
+  "size": [
+   68,
+   77
+  ],
+  "tris": 1824
+ },
+ "market_1": {
+  "anchor": [
+   66,
+   61
+  ],
+  "file": "troy/market_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   45
+  ],
+  "size": [
+   132,
+   95
+  ],
+  "tris": 1368
+ },
+ "market_2": {
+  "anchor": [
+   66,
+   61
+  ],
+  "file": "troy/market_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   45
+  ],
+  "size": [
+   132,
+   95
+  ],
+  "tris": 1664
+ },
+ "market_3": {
+  "anchor": [
+   66,
+   74
+  ],
+  "file": "troy/market_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   58
+  ],
+  "size": [
+   132,
+   108
+  ],
+  "tris": 2604
+ },
+ "wonder_1": {
+  "anchor": [
+   98,
+   83
+  ],
+  "file": "troy/wonder_1.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   51
+  ],
+  "size": [
+   196,
+   133
+  ],
+  "tris": 1148
+ },
+ "wonder_2": {
+  "anchor": [
+   98,
+   87
+  ],
+  "file": "troy/wonder_2.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   55
+  ],
+  "size": [
+   196,
+   137
+  ],
+  "tris": 1768
+ },
+ "wonder_3": {
+  "anchor": [
+   98,
+   96
+  ],
+  "file": "troy/wonder_3.png",
+  "footprint": [
+   3,
+   3
+  ],
+  "origin": [
+   98,
+   64
+  ],
+  "size": [
+   196,
+   146
+  ],
+  "tris": 2776
+ },
+ "workshop_1": {
+  "anchor": [
+   66,
+   79
+  ],
+  "file": "troy/workshop_1.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   63
+  ],
+  "size": [
+   132,
+   113
+  ],
+  "tris": 908
+ },
+ "workshop_2": {
+  "anchor": [
+   66,
+   88
+  ],
+  "file": "troy/workshop_2.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   72
+  ],
+  "size": [
+   132,
+   122
+  ],
+  "tris": 1568
+ },
+ "workshop_3": {
+  "anchor": [
+   66,
+   102
+  ],
+  "file": "troy/workshop_3.png",
+  "footprint": [
+   2,
+   2
+  ],
+  "origin": [
+   66,
+   86
+  ],
+  "size": [
+   132,
+   136
+  ],
+  "tris": 2196
+ }
+}

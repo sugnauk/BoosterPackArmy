@@ -17,7 +17,7 @@ static var speed := 1.0
 static var verbose := false
 static var _last_ms := -100000
 
-const GOLD := Color(1.0, 0.82, 0.35)
+const GOLD := Color(0.97, 0.74, 0.34)  # ember gold (the UI theme)
 const BONE := Color(0.93, 0.86, 0.78)
 const BLOOD := Color(0.62, 0.06, 0.06)
 const CONF := [Color(1.0, 0.82, 0.3), Color(0.95, 0.3, 0.25), Color(0.35, 0.7, 1.0), Color(0.45, 0.9, 0.45), Color(1, 1, 1), Color(0.85, 0.45, 1.0)]
@@ -142,7 +142,8 @@ func _ready() -> void:
 	banner.add_theme_constant_override("outline_size", maxi(8, bsz / 7))
 	banner.add_theme_constant_override("shadow_offset_x", maxi(3, bsz / 18))
 	banner.add_theme_constant_override("shadow_offset_y", maxi(4, bsz / 14))
-	banner.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02) if not fell else Color(0.08, 0.0, 0.0))
+	banner.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.02) if not fell else Color(0.08, 0.0, 0.0))
+	banner.add_theme_color_override("font_shadow_color", Color(0.3, 0.05, 0.02, 0.9))
 	shine = ShaderMaterial.new()
 	shine.shader = load("res://shaders/cine_shine.gdshader")
 	banner.material = shine

@@ -1,0 +1,207 @@
+class_name UnitPortrait
+extends Node
+## Pixel-art portraits of the low-poly 3D units for the UI (the army tray, the unit inspector, the trading cards and the
+## booster reveal), in the same look as the general's (KingPixelView): each model is rendered small by an orthographic
+## camera in a world of its own and shown through shaders/king_pixel.gdshader (crisp pixels, banded light, a one-pixel
+## outline).
+##
+## Cheap on the web: a portrait is baked once and cached as plain textures. One render pass of a hidden "studio"
+## viewport bakes up to ROWS units at once, each as a strip of cells: a still (Idle, at rest) and ATK_FRAMES frames of its
+## Attack clip (for the reveal and the inspector, played back as a flip-book). Nothing renders again after that.
+##
+## Which model: the card's own (Units3D.key_for_card: the campaign armies, their commanders), or for your recruits the
+## campaign unit standing in for them (data/deck/recruit_models.json, tools/build_recruit_models.py). Cards with neither,
+## and headless runs (tests), get no portrait: PortraitRect shows the unit's sprite instead.
+
+const CELL := 72           # render px per portrait (square)
+const ATK_FRAMES := 12
+const COLS := 1 + ATK_FRAMES
+const ROWS := 4            # units baked per pass
+const WORLD := 2.0         # world units per cell
+const PITCH := 14.0        # degrees the camera looks down
+const YAW := 0.5           # the model turned three-quarters toward the camera
+const STAND_INS := "res://data/deck/recruit_models.json"
+
+## A unit's baked portrait: `still` and the Attack flip-book `attack`; `done` once baked (or `failed`).
+class Shot extends RefCounted:
+	signal baked
+	var key := ""
+	var still: Texture2D = null
+	var attack: Array = []
+	var done := false
+	var failed := false
+
+static var _inst: UnitPortrait = null
+static var _shots := {}         # model key -> Shot
+static var _stand_in := {}      # recruit id -> model key
+static var _stand_in_loaded := false
+## Off for tests and anything without a real renderer.
+static var force_off := false
+
+var vp: SubViewport
+var cam: Camera3D
+var crowd: ModelCrowd
+var queue: Array = []           # Shots waiting to be baked
+var _busy := false
+
+
+# ------------------------------------------------------------------ which model
+## The model a card's portrait shows ("" for none: show the sprite).
+static func key_for(card: Dictionary, stage := -1) -> String:
+	if card.is_empty():
+		return ""
+	var db: DataDB = Data
+	var k := Units3D.key_for_card(db, card, stage)
+	if k == "" and str(card.get("src", "")) in ["recruit", "monster"]:
+		k = str(stand_ins().get(str(card.get("id", "")), ""))
+	return k if Units3D.has(k) else ""
+
+
+static func stand_ins() -> Dictionary:
+	if not _stand_in_loaded:
+		_stand_in_loaded = true
+		if FileAccess.file_exists(STAND_INS):
+			var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(STAND_INS))
+			if j is Dictionary:
+				_stand_in = (j as Dictionary).get("units", {})
+	return _stand_in
+
+
+## Whether portraits can be baked here (a real renderer, not a headless test run).
+static func available() -> bool:
+	if force_off or Engine.has_meta("headless_test"):
+		return false
+	return DisplayServer.get_name() != "headless" and not Units3D.index().is_empty()
+
+
+## The portrait of a model, baked on demand (watch `baked` unless `done`). Always returns a Shot.
+static func shot(key: String) -> Shot:
+	if _shots.has(key):
+		return _shots[key]
+	var s := Shot.new()
+	s.key = key
+	_shots[key] = s
+	if key == "" or not available() or Units3D.model(key).is_empty():
+		s.failed = true
+		s.done = true
+		return s
+	_studio().queue.append(s)
+	return s
+
+
+## Bake these cards' portraits ahead of time (the bench, a booster's offers), so they're ready when shown.
+static func warm(cards: Array, stage := -1) -> void:
+	for c in cards:
+		var k := key_for(c, stage)
+		if k != "":
+			shot(k)
+
+
+static func _studio() -> UnitPortrait:
+	if _inst == null or not is_instance_valid(_inst):
+		_inst = UnitPortrait.new()
+		_inst.name = "UnitPortraitStudio"
+		var tree := Engine.get_main_loop() as SceneTree
+		tree.root.add_child.call_deferred(_inst)
+	return _inst
+
+
+# ------------------------------------------------------------------ the studio
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	vp = SubViewport.new()
+	vp.size = Vector2i(CELL * COLS, CELL * ROWS)
+	vp.transparent_bg = true
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(vp)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.background_color = Color(0, 0, 0, 0)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.6, 0.68)
+	env.ambient_light_energy = 0.9
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(deg_to_rad(-48), deg_to_rad(35), 0)
+	sun.light_energy = 1.05
+	vp.add_child(sun)
+	cam = Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.size = WORLD * ROWS
+	cam.rotation = Vector3(-deg_to_rad(PITCH), 0, 0)
+	cam.position = -_fwd() * 30.0
+	cam.far = 80.0
+	vp.add_child(cam)
+	crowd = ModelCrowd.new()
+	crowd.shadows = false
+	vp.add_child(crowd)
+
+
+func _fwd() -> Vector3:
+	var p := deg_to_rad(PITCH)
+	return Vector3(0, -sin(p), -cos(p))
+
+
+func _up() -> Vector3:
+	var p := deg_to_rad(PITCH)
+	return Vector3(0, cos(p), -sin(p))
+
+
+## The world point at the centre of cell (c, r).
+func _cell(c: int, r: int) -> Vector3:
+	return Vector3((c - (COLS - 1) / 2.0) * WORLD, 0, 0) + _up() * ((ROWS - 1) / 2.0 - r) * WORLD
+
+
+func _process(_d: float) -> void:
+	if _busy or queue.is_empty():
+		return
+	_bake(queue.slice(0, ROWS))
+	queue = queue.slice(ROWS)
+
+
+func _bake(batch: Array) -> void:
+	_busy = true
+	crowd.clear()
+	var p := deg_to_rad(PITCH)
+	var alen := Units3D.clip_len(Units3D.ATTACK)
+	for r in batch.size():
+		var s: Shot = batch[r]
+		var M := Units3D.model(s.key)
+		var I := Units3D.info(s.key)
+		# (model units: the crowd scales by the model's own size k on top of s0)
+		var h := maxf(0.3, float(I.get("height", 1.0)))
+		var rad := maxf(0.2, float(I.get("radius", 0.3)))
+		var dp: Array = I.get("depth", [-0.4, 0.4])
+		var deep := maxf(absf(float(dp[0])), absf(float(dp[1])))
+		# fit the whole figure (weapon swings mostly included) inside its cell, standing near the cell's lower edge
+		var fit := minf(WORLD * 0.8 / (h * cos(p) + deep * sin(p) * 0.5), WORLD * 0.9 / (2.0 * maxf(rad, deep * 0.7)))
+		var s0 := fit / float(M["k"])
+		for c in COLS:
+			var foot := _cell(c, r) - _up() * WORLD * 0.42
+			if c == 0:
+				crowd.add(s.key, foot, YAW, s0, Units3D.IDLE, Color.WHITE, 0.0, 0.0)
+			else:
+				var tt := float(c - 1) / float(ATK_FRAMES) * alen
+				crowd.add(s.key, foot, YAW, s0, Units3D.ATTACK, Color.WHITE, tt, 0.0)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img: Image = vp.get_texture().get_image() if is_instance_valid(vp) else null
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	crowd.clear()
+	for r in batch.size():
+		var s: Shot = batch[r]
+		if img == null or img.is_empty():
+			s.failed = true
+		else:
+			s.still = ImageTexture.create_from_image(img.get_region(Rect2i(0, r * CELL, CELL, CELL)))
+			for c in range(1, COLS):
+				s.attack.append(ImageTexture.create_from_image(img.get_region(Rect2i(c * CELL, r * CELL, CELL, CELL))))
+		s.done = true
+		s.baked.emit()
+	_busy = false

@@ -218,7 +218,7 @@ func _refresh() -> void:
 	var bd := _badges()
 	for i in TABS.size():
 		var bt: Button = nav.get_child(i)
-		UIKit.style(bt, "tab_on" if TABS[i][0] == tab else "tab")
+		UIKit.style(bt, "std_on" if TABS[i][0] == tab else "std")
 		var nl: Label = bt.find_child("Name", true, false)
 		if nl:
 			nl.text = str(TABS[i][1]) + (" •" if bd.has(TABS[i][0]) else "")
@@ -435,7 +435,7 @@ func _chose(idx: int, armies: Array) -> void:
 func _tab_play() -> void:
 	var go := func() -> void:
 		start_run.emit(randi() % 1000000)
-	var sb := UIKit.style(UIKit.button("START A RUN", go, 26, Vector2(0, 70)), "primary")
+	var sb := UIKit.style(UIKit.button("START A RUN", go, 26, Vector2(0, 70)), "cta")
 	sb.name = "StartRun"
 	content.add_child(sb)
 	if int(b["runs"]) == 0:
@@ -466,11 +466,18 @@ func _tab_general() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	content.add_child(row)
-	var a := AtlasTexture.new()
-	a.atlas = KingLook.texture(db, K)
-	a.region = Rect2(0, 0, 24, 24)
-	var tr := UIKit.tex_rect(a, 4.0)
-	row.add_child(tr)
+	if King3D.enabled():
+		var kv := KingPixelView.new(Vector2i(160, 208), 2.3)  # his 3D figure as pixel art
+		kv.spin = 0.4
+		var tr3 := KingPixelView.rect(kv, 1.0)
+		kv.show_look(db, K)
+		row.add_child(tr3)
+	else:
+		var a := AtlasTexture.new()
+		a.atlas = KingLook.texture(db, K)
+		a.region = Rect2(0, 0, 24, 24)
+		var tr := UIKit.tex_rect(a, 4.0)
+		row.add_child(tr)
 	row.add_child(UIKit.tex_rect(Heraldry.texture(db, K["arms"]), 4.0))
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -673,6 +680,15 @@ func _tab_settings() -> void:
 			_save_refresh()
 		sizes.append(UIKit.button(opt[1], set_size, 15, Vector2(90, 44)))
 	_row("Text size", UIKit.INK, sizes)
+	# the battlefield's pixel look: how big a pixel the 3D world renders at (DeckField.pixel_look)
+	var looks: Array = []
+	for opt in [["off", "Off"], ["fine", "Fine"], ["classic", "Classic"], ["chunky", "Chunky"]]:
+		var lk: String = opt[0]
+		var set_look := func() -> void:
+			S["pixel_look"] = lk
+			_save_refresh()
+		looks.append(UIKit.button(opt[1], set_look, 15, Vector2(90, 44)))
+	_row("Pixel look: %s" % DeckField.pixel_look().capitalize(), UIKit.INK, looks)
 	_p("Booster Pack Army " + UIKit.version(), UIKit.DIM, 14)
 	_h("Controls")
 	_p("Planning: click a stack, then a plot to move it; right click benches; mouse wheel zooms, middle-drag or WASD pans, Fit reframes.\nBattle (you are the king): WASD move, mouse aim, LMB attack (hold for a charged sweep), RMB block (just before a hit: parry), Space dodge, Q/E gear abilities, 1-4 Rally/Charge/Hold/Retreat for your retinue, Esc pause.\nTouch: left stick to move; buttons on the right; attacks auto-aim; pinch and two-finger drag move the planning view.", UIKit.INK, 14)

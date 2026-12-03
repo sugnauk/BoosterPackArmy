@@ -5,12 +5,16 @@ shader_type spatial;
 // INSTANCE_CUSTOM = (row A + blend, row B, hit flash, -): the pose is row A blended toward row B, which is the next
 // frame of the same clip (smooth playback at any speed) or, for a moment after a clip changes, the new clip (a
 // crossfade). Colours are the palette's (sRGB) times the instance colour; alpha below 1 fades by screen-door, like the
-// sprites. The Compatibility renderer lights in sRGB, so the palette goes in as is there.
-render_mode cull_disabled, specular_disabled, diffuse_lambert_wrap;
+// sprites. The Compatibility renderer lights in sRGB, so the palette goes in as is there. Light comes in a few soft
+// bands (shaders/pixel_light.gdshaderinc), like the ground and props, so units read crisp at the pixel look's scale.
+render_mode cull_disabled, specular_disabled;
+#include "res://shaders/pixel_light.gdshaderinc"
 
 uniform highp sampler2D bones : filter_nearest;
 uniform float light_up = 0.4;  // tip normals toward the sky a little so units catch the sun like the sprites do
 uniform float self_lit = 0.07;  // a touch of their own colour, so they still read at dusk and night like the rim-lit sprites
+uniform float light_steps = 3.0;  // banded light (the pixel look); 0 = smooth
+uniform float light_gain = 0.72;  // keeps the banded light about as bright as the wrapped light it replaced
 
 varying vec4 vcol;
 varying float vflash;
@@ -57,4 +61,8 @@ void fragment() {
 	EMISSION = vec3(1.0, 0.95, 0.9) * vflash * 0.25 + c * self_lit;
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	NORMAL = normalize(mix(NORMAL, up, light_up));
+}
+
+void light() {
+	DIFFUSE_LIGHT += pixel_diffuse(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, light_steps) * light_gain;
 }

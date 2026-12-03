@@ -108,12 +108,12 @@ func _ready() -> void:
 	# the layout: every key control on screen, START WAVE in reach without scrolling
 	var vr := ds.get_viewport_rect()
 	var on_screen := true
-	for nm in ["StartWave", "Booster", "Shop", "Menu", "Fit", "Tab_enemy", "Tab_company", "Tab_styles", "Tab_supply", "Tab_board"]:
+	for nm in ["StartWave", "Booster", "Shop", "Menu", "Fit", "Tab_enemy", "Tab_styles", "Tab_supply", "Tab_board", "Tray"]:
 		var c: Control = ds.ui_root.find_child(nm, true, false)
 		if c == null or not c.is_visible_in_tree() or not vr.encloses(c.get_global_rect()):
 			on_screen = false
 			printerr("  off screen or missing: ", nm, " ", c.get_global_rect() if c else "", " in ", vr)
-	check(on_screen, "START WAVE, Booster, Shop, Menu and the panel buttons are all on screen")
+	check(on_screen, "START WAVE, Booster, Shop, Menu, the drawer buttons and the army tray are all on screen")
 	# the 3D battlefield: a board tile seen on screen picks back to the same tile, and sits inside the free view
 	var F := ds.field
 	var picks_ok := true
@@ -132,16 +132,61 @@ func _ready() -> void:
 	check(F.cam.dist > dist_army, "the planning camera closes on the army (Fit shows the whole field)")
 	F.fit_plan_camera()
 	check(F.world3d != null and F.ground_vp.size.x > 0, "the battlefield is a 3D scene with a painted ground")
+	# the board stands on the field in 3D: one tile per plot (sockets, plinths, the king's royal plinth)
+	var n_tiles := 0
+	var royal := false
+	for mi in F.board3d.get_children():
+		if mi is MultiMeshInstance3D and not mi.is_queued_for_deletion():
+			n_tiles += (mi as MultiMeshInstance3D).multimesh.instance_count
+			royal = royal or str(mi.name).begins_with("plot_royal")
+	if n_tiles != ds.run.board.tiles().size() or not royal:
+		printerr("  board tiles: ", n_tiles, " of ", ds.run.board.tiles().size(), " royal ", royal, " ", F.board3d.get_children().map(func(c): return c.name))
+	check(not Props3D.available() or (n_tiles == ds.run.board.tiles().size() and royal), "every plot is a 3D board tile, the king's is royal")
+	# dragging a card shows its company as a see-through ghost on the target plot
+	var gcard: Dictionary = (ds.run.stacks[0]["card"] as Dictionary) if not ds.run.stacks.is_empty() else {}
+	if not gcard.is_empty() and not ds.run.board.tiles().is_empty():
+		F.set_ghost(gcard, ds.run.board.tiles()[0])
+		var g_ok: bool = F._ghost != null and F._ghost.get_child_count() > 0
+		F.clear_ghost()
+		check(g_ok and F._ghost == null, "a dragged card's ghost stands on its plot and clears")
+	# the pixel look: the world renders at whole-pixel scale and its image covers the screen
+	var scr := F.get_viewport().get_visible_rect().size
+	var wr := F.world_rect.get_rect()
+	check(F.pixel >= 1.0 and is_equal_approx(F.pixel, roundf(F.pixel)) and wr.position.x <= 0.0 and wr.position.y <= 0.0
+		and wr.end.x >= scr.x and wr.end.y >= scr.y, "the pixel look: whole-pixel scale, the world image covers the screen")
+	check(ds.drawer == "", "the battlefield comes first: the info drawers start closed")
 	ds._toggle_panel("supply")
 	await frames(1)
-	check(ds.right_panel == "supply" and ds.right_sections["supply"].visible and not ds.right_sections["company"].visible, "each panel button opens its own panel")
-	check(not ds.left_open, "the battlefield comes first: the Enemy panel starts closed")
+	check(ds.drawer == "supply" and ds.drawer_sections["supply"].visible and not ds.drawer_sections["enemy"].visible, "each drawer button opens its own drawer")
 	ds._toggle_panel("enemy")
 	await frames(1)
-	check(ds.left_open, "the Enemy panel opens from its button")
+	check(ds.drawer == "enemy" and ds.drawer_sections["enemy"].is_visible_in_tree() and not ds.drawer_sections["supply"].visible, "the Enemy intel opens from its button, one drawer at a time")
 	ds._toggle_panel("enemy")
 	await frames(1)
-	check(not ds.left_open, "and closes from it")
+	check(ds.drawer == "" and not ds.drawer_panel.visible, "and closes from it")
+	# the army tray and the inspector: a card per benched company; selecting one opens the inspector, which closes again
+	ds.tray_filter = "all"
+	ds._refresh()
+	check(ds.cards.size() == ds.run.stacks.size() and ds.tray_filter == "all", "the tray shows a card for every company (Everyone)")
+	var sid0 := int(ds.run.stacks[0]["sid"])
+	ds._select(sid0)
+	await frames(1)
+	check(ds.inspector.visible and (ds.cards[sid0] as UnitCard).picked and ds.ins["Sell"].text.contains("$"), "selecting a company opens the inspector with its actions")
+	var t_old := ds.run.board.tile_of(sid0)
+	var t_free := ds.run.board.free_near(Vector2i(0, 0))
+	ds._begin_drag(sid0, "board")
+	ds.hover = t_free
+	ds._drag_end(ds.field.cam.screen_of(ds.field.map.post(t_free)))
+	check(ds.drag_sid < 0 and ds.run.board.tile_of(sid0) == t_free and t_free != t_old, "dragging a company onto a free plot moves it there")
+	ds._begin_drag(sid0, "board")
+	ds._drag_end(ds.tray_panel.get_global_rect().get_center())
+	check(ds.run.board.tile_of(sid0) == Vector2i(-1, -1), "dropping it on the tray benches it")
+	ds._bench_or_deploy()
+	check(ds.run.board.tile_of(sid0) != Vector2i(-1, -1), "Deploy puts a benched company on a free plot")
+	ds._deselect()
+	await frames(1)
+	check(not ds.inspector.visible, "closing the selection hides the inspector")
+	ds.tray_filter = "bench"
 	ds._open_shop()
 	await frames(2)
 	check(ds.overlay != null and ds.run.shop.size() == 3, "the shop offers three boosters")

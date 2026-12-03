@@ -10,7 +10,7 @@ signal finished(out: Dictionary)
 signal menu_requested
 
 const FLAT := 1.0  # the ground is drawn top-down, into a texture laid on the 3D ground (see _ready)
-const U := 16.0    # sim px per 3D world unit
+const U := WorldScale.U  # sim px per 3D world unit (one source: WorldScale)
 var db: DataDB
 var run: DeckRun
 var B: Dictionary
@@ -22,7 +22,12 @@ var sim: BattleSim
 var gen: GeneralCtl
 var render: UnitRender3D
 var fx: FxLayer
-var terrain: Node2D
+var ter: Terrain3D            # the faceted low-poly ground (heights, biome)
+var biome := "meadow"         # the look of this stage's field (Terrain3D.BIOMES)
+var era := "ancient"          # the dressing: ancient, gunpowder, modern, future (Terrain3D.era_for)
+var battlefield := {}         # the stage's scenario (Terrain3D.battlefield): ridge, ford, pass, fortress, beach...
+var board3d: Node3D           # the placement board's plots, as 3D tiles (sinks away when the fight starts)
+var _pend := {}               # props waiting to be built: kind -> [[Transform3D, custom]]
 var plan_layer: Node2D
 var plots_layer: Node2D
 var _drag := false
@@ -52,6 +57,7 @@ var boss_name := ""
 var wave_info: Dictionary = {}
 var intro_t := 0.0
 const INTRO_T := 3.2
+var _intro_skip := false  # the player pressed something during the opening move: it plays out faster
 var _intro_from: Array = []  # the planning camera when the wave starts: [target, dist, pitch, yaw]
 var hitstop := 0.0
 var shake := 0.0
@@ -68,20 +74,24 @@ var last_out := {}  # the last battle's results (kept after the field rebuilds)
 var enemy_comp_info: Array = []  # for the planning preview: {card, n, post, plan}
 var torches: Array = []
 var ridges: Array = []  # [ShaderMaterial, base colour, the quad's +x axis] per backdrop layer, lit by _light_3d
-# the 3D battlefield (v0.0.15): flat things draw top-down into ground_vp (its texture is the 3D ground); units, trees
-# and tents stand in world3d; upright 2D drawings (banners, numbers, skulls, angels, projectiles) go on the overlay
+# the 3D battlefield: a faceted low-poly ground mesh (Terrain3D) with the live layer (ground_vp: stains, planning marks,
+# rings) laid over it; low-poly props (Props3D), the plots as 3D tiles and the units stand in world3d; upright 2D
+# drawings (banners, numbers, skulls, angels, projectiles) go on the overlay
 var world_vp: SubViewport     # the 3D world, rendered small (see _fit_world_vp)
 var world_layer: CanvasLayer
 var world_rect: TextureRect
 var pixel := 2.0              # screen pixels per rendered 3D pixel
-var terrain_vp: SubViewport   # the painted terrain, rendered once per map
-var ground_vp: SubViewport    # terrain + stains + plots + planning marks + rings, every frame
-var gres := 1                 # ground texels per sim px: 2 = the HD ground (full effects), 1 on Low effects
+var terrain_vp: SubViewport   # the painted pixel terrain (16x16 swatch cells and decals), rendered once per map
+var terrain: Node2D
+var gres := 1                 # terrain texels per sim px: 2 = the HD ground (full effects), 1 on Low effects
+var ground_vp: SubViewport    # the live ground layer: stains + planning marks + rings, every frame
 var ground: Node2D
 var world3d: Node3D
 var ground_mesh: MeshInstance3D
 var props3d: Node3D
 var sun: DirectionalLight3D
+var fill: DirectionalLight3D  # dusk and night: a cool moonlight fill from behind the camera and a rim from beyond
+var rim: DirectionalLight3D
 var env: WorldEnvironment
 var overlay: CanvasLayer
 var over: Node2D
@@ -105,7 +115,10 @@ var free_off := Vector3.ZERO   # the player's pan away from the fight (drifts ba
 var free_t := 0.0
 var _beat := {}
 var recentre_btn: Button   # the player's wheel/pinch zoom in battle, on top of the automatic framing
-const BATTLE_DIST := 24.0
+## The fight's camera pulls back a little with the world's scale (WorldScale.U): more of the field in view, the
+## soldiers about as tall on screen as before
+const CAM_K := 1.1
+const BATTLE_DIST := 24.0 * CAM_K
 const BATTLE_PITCH := 0.5  # radians (about 29 degrees): low and close in the fight, still readable
 # HUD
 var hud: CanvasLayer
@@ -152,7 +165,8 @@ func setup(run_: DeckRun) -> DeckField:
 
 func _ready() -> void:
 	touch_mode = DisplayServer.is_touchscreen_available()
-	# the ground canvas: painted terrain (static) under stains, plots, planning marks and rings (live), top-down
+	# the ground's pixel-art albedo: the painted terrain (static) and the live layer (stains, planning marks and rings),
+	# both top-down, laid over the faceted 3D ground by its shader
 	terrain_vp = SubViewport.new()
 	terrain_vp.disable_3d = true
 	terrain_vp.transparent_bg = false
@@ -163,7 +177,7 @@ func _ready() -> void:
 	terrain_vp.add_child(terrain)
 	ground_vp = SubViewport.new()
 	ground_vp.disable_3d = true
-	ground_vp.transparent_bg = true  # the live layer over the painted terrain (the ground shader lays one over the other)
+	ground_vp.transparent_bg = true  # the live layer over the terrain mesh's colours (the ground shader lays one over the other)
 	ground_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	ground_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(ground_vp)
@@ -209,13 +223,24 @@ func _ready() -> void:
 	world3d.add_child(ground_mesh)
 	props3d = Node3D.new()
 	world3d.add_child(props3d)
+	board3d = Node3D.new()
+	board3d.name = "Board3D"
+	world3d.add_child(board3d)
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = UIKit.lights_on() and not Engine.has_meta("deck_3d_light")
 	sun.directional_shadow_max_distance = 90.0
 	if Units3D.enabled():
-		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS  # the 3D units: half the shadow passes
+		# the 3D units: one orthogonal shadow pass over the battle's reach
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_max_distance = 60.0
 	sun.shadow_blur = 1.5
 	world3d.add_child(sun)
+	fill = DirectionalLight3D.new()
+	fill.shadow_enabled = false
+	world3d.add_child(fill)
+	rim = DirectionalLight3D.new()
+	rim.shadow_enabled = false
+	world3d.add_child(rim)
 	env = WorldEnvironment.new()
 	env.environment = Environment.new()
 	world3d.add_child(env)
@@ -239,7 +264,11 @@ func _ready() -> void:
 		atmos.build(self)
 		if atmos.post_mat:
 			atmos.post_mat.set_shader_parameter("horizon_haze", 0.0)
-			atmos.post_mat.set_shader_parameter("tilt_shift", 1.0)
+			# no tilt-shift blur: the pixel look keeps every unit crisp, the front squads at the screen's bottom too
+			atmos.post_mat.set_shader_parameter("tilt_shift", 0.0)
+		# the 2D foreground foliage band: lower and lighter, so it frames the shot without hiding the front squads
+		atmos.fg_scale = 1.0
+		atmos.fg_alpha = 0.55
 	_build_hud()
 	rebuild()
 
@@ -282,14 +311,10 @@ func depth_k(p: Vector2) -> float:
 	return clampf(cam.px_per_sim(p) / maxf(0.01, ov_k), 0.35, 1.6)
 
 
-## The hills around the valley floor, in world units (the same function as shaders/ground3d.gdshader).
+## The ground's height at world (x, z): the terrain mesh's own triangle there (almost flat on the valley floor, hills
+## and ridges beyond it), so props and units placed with it sit exactly on the ground.
 func hill_h(x: float, z: float) -> float:
-	var dx := maxf(play_rect.position.x - x, x - play_rect.end.x)
-	var dz := maxf(play_rect.position.y - z, z - play_rect.end.y)
-	var out_d := Vector2(maxf(dx, 0.0), maxf(dz, 0.0)).length()
-	var k := smoothstep(0.0, 7.0, out_d)
-	var wave := 0.65 + 0.35 * sin(x * 0.37 + 1.3) * cos(z * 0.29 - 0.7) + 0.15 * sin(x * 1.1 + z * 0.8)
-	return k * 3.0 * wave
+	return ter.height_at(x, z) if ter else 0.0
 
 
 ## A sprite standing in the 3D world (a cylindrical billboard), feet at sim point p.
@@ -298,8 +323,8 @@ func _billboard(parent: Node3D, tex: Texture2D, p: Vector2, sc := 1.0, tint := C
 	mi.mesh = UnitRender3D.quad()
 	var mat := UnitRender3D.billboard_material(tex, frames)
 	mi.material_override = mat
-	var w := float(tex.get_width()) / frames / U * sc
-	var h := float(tex.get_height()) / U * sc
+	var w := float(tex.get_width()) / frames / WorldScale.ART * sc
+	var h := float(tex.get_height()) / WorldScale.ART * sc
 	var x := p.x / U
 	var z := p.y / U
 	mi.transform = Transform3D(Basis(Vector3(w, 0, 0), Vector3(0, h, 0), Vector3(0, 0, 1)), Vector3(x, hill_h(x, z), z))
@@ -313,12 +338,11 @@ func _billboard(parent: Node3D, tex: Texture2D, p: Vector2, sc := 1.0, tint := C
 # ------------------------------------------------------------------ building
 ## Rebuild the map (if the board or lanes changed) and the army standing on its plots. Call after any planning change.
 func rebuild() -> void:
-	if world_vp and state == "plan" and pixel > 1.0:
-		_fit_world_vp()
 	map = DeckMap.build(db, run, run.seed * 31 + run.wave)
 	wave_info = run.next_wave()
-	if map.key() != map_key:
-		map_key = map.key()
+	var mk := "%s|%d" % [map.key(), _stage()]  # the biome, the era and the enemy's colours follow the stage
+	if mk != map_key:
+		map_key = mk
 		_build_terrain()
 	_build_sim()
 	_env()
@@ -332,20 +356,29 @@ func rebuild() -> void:
 	if state == "plan":
 		plots_layer.modulate.a = 1.0
 		plan_layer.modulate.a = 1.0
+		_build_board3d()
 	plots_layer.queue_redraw()
 	plan_layer.queue_redraw()
 
 
 func _build_terrain() -> void:
+	UnitRender3D.lod_bias = 1.0  # (a static: a new battlefield starts at full detail)
 	for c in terrain.get_children():
 		c.queue_free()
 	for c in props3d.get_children():
 		c.queue_free()
 	torches.clear()
+	_pend.clear()
 	var R: Dictionary = db.act["regions"][map.region]
 	var mp := map.size_px()
-	dust_col = {"frost": Color(0.86, 0.9, 0.95), "steppe": Color(0.72, 0.66, 0.48), "kiln": Color(0.62, 0.46, 0.38),
-		"sand": Color(0.82, 0.76, 0.6)}.get(R["ground"][0], Color(0.6, 0.56, 0.46))
+	biome = Terrain3D.biome_for(_stage(), map.region)
+	era = Terrain3D.era_for(_stage())
+	battlefield = Terrain3D.battlefield(_stage())
+	if battlefield.has("biome"):
+		biome = str(battlefield["biome"])
+	dust_col = {"frost": Color(0.86, 0.9, 0.95), "steppe": Color(0.72, 0.66, 0.48), "savanna": Color(0.74, 0.66, 0.46),
+		"badlands": Color(0.62, 0.46, 0.38), "desert": Color(0.82, 0.76, 0.6), "mars": Color(0.7, 0.45, 0.32),
+		"coast": Color(0.8, 0.75, 0.6), "mud": Color(0.45, 0.4, 0.32)}.get(biome, Color(0.6, 0.56, 0.46))
 	_gear_tex = []
 	for nm in ["helmet", "sword_stuck", "spear_stuck", "shield_down"]:
 		_gear_tex.append(UIKit.tex("res://assets/gen/field/%s.png" % nm))
@@ -353,33 +386,54 @@ func _build_terrain() -> void:
 	var x0 := (map.flank_x(true) - map.colw * 0.5) / U
 	var x1 := (map.flank_x(false) + map.colw * 0.5) / U
 	play_rect = Rect2(Vector2(x0, 0.0), Vector2(x1 - x0, (map.march_y + 50.0) / U))
-	# the painted terrain, top-down (16x16 cells), rendered once into its viewport; the HD ground has two texels per
-	# sim px (finer swatches and decals). The live layer (stains, plots, rings) is separate and drawn over it in 3D.
+	# the faceted ground: the map's tiles pick the colour (grass, its alternate, the trampled no-man's land, the camp)
+	var T := RegionGen.TERRAINS
+	var gi := [T.find(R["ground"][0]), T.find(R["ground"][1]), T.find(R["ground"][2]), T.find("home")]
+	# the painted pixel terrain, top-down (16x16 swatch cells), rendered once into its viewport (the HD ground has two
+	# texels per sim px). The biome picks the swatches: the region's own, or the stage's homeland (sand, snow, jungle...)
+	var rows: Array = Terrain3D.swatches(biome, R["ground"])
+	var remap := {}
+	for k in 4:
+		remap[gi[k]] = T.find(rows[k])
 	gres = 2 if UIKit.lights_on() else 1
 	terrain_vp.size = Vector2i(int(mp.x) * gres, int(mp.y) * gres)
 	ground_vp.size = Vector2i(int(mp.x), int(mp.y))  # the live layer stays at 1x: it redraws every frame
 	terrain.scale = Vector2.ONE * gres
 	var gl := GroundLayer.new(0, 0, map.w, map.h, 0, Vector2(16, 16))
 	gl.res = gres
-	var tree_pos := PackedVector2Array()
 	for y in map.h:
 		for x in map.w:
-			var i := y * map.w + x
-			gl.set_cell(x, y, map.ground[i])
-			if map.tree[i] == 1:
-				tree_pos.append(Vector2(x * 16 + 8 + ((x * 5 + y) % 5) - 2, y * 16 + 12))
-	terrain.add_child(gl.build(map.w * 7 + map.h))  # the terrain node's scale gives the shader gres texels per px
+			var gv := int(map.ground[y * map.w + x])
+			gl.set_cell(x, y, int(remap.get(gv, gv)))
+	terrain.add_child(gl.build(map.w * 7 + map.h))
 	terrain_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	# the 3D ground: a subdivided plane the size of the map, hills outside the valley floor
-	var pm := PlaneMesh.new()
-	var EXT := 70.0  # the land runs this far past the map, into the hills
-	pm.size = Vector2(mp.x / U + EXT * 2.0, mp.y / U + EXT * 2.0)
-	pm.subdivide_width = int(pm.size.x * 0.5)
-	pm.subdivide_depth = int(pm.size.y * 0.5)
-	ground_mesh.mesh = pm
-	ground_mesh.position = Vector3(mp.x / U / 2.0, 0.0, mp.y / U / 2.0)
+	var cls := func(_x: float, _z: float) -> int: return 0
+	ter = Terrain3D.new()
+	ter.era = era
+	ter.scenario = str(battlefield.get("scenario", "open_plain"))
+	ter.rise = float(battlefield.get("rise", 0.0))
+	ter.ez = Vector2(map.top_pad, map.enemy_front) / U
+	var b0 := Vector2(map.col_x(map.c_min) - map.colw, map.field_px - map.rowh) / U
+	var b1 := Vector2(map.col_x(map.c_max) + map.colw, map.row_y(map.rows) + map.rowh) / U
+	ter.flat = Rect2(b0, b1 - b0)
+	ground_mesh.mesh = ter.build(mp / U, play_rect, biome, map.w * 131 + map.h * 7 + _stage(), cls)
+	ground_mesh.position = Vector3.ZERO
+	# the river and ponds
+	var wm := ter.water_mesh()
+	if wm:
+		var wmi := MeshInstance3D.new()
+		wmi.mesh = wm
+		wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var wmat := ShaderMaterial.new()
+		wmat.shader = load("res://shaders/water3d.gdshader")
+		var wc := {"frost": [Color(0.5, 0.64, 0.74), Color(0.7, 0.82, 0.88)], "marsh": [Color(0.24, 0.34, 0.3), Color(0.36, 0.48, 0.4)],
+			"jungle": [Color(0.22, 0.38, 0.34), Color(0.34, 0.52, 0.44)], "alien": [Color(0.24, 0.3, 0.5), Color(0.38, 0.5, 0.7)],
+			"mud": [Color(0.3, 0.3, 0.24), Color(0.42, 0.42, 0.33)]}.get(biome, [Color(0.22, 0.38, 0.5), Color(0.36, 0.56, 0.64)]) as Array
+		wmat.set_shader_parameter("deep", wc[0])
+		wmat.set_shader_parameter("shallow", wc[1])
+		wmi.material_override = wmat
+		props3d.add_child(wmi)  # (cleared with the props on the next map)
 	var gmat: ShaderMaterial = ground_mesh.material_override
-	gmat.set_shader_parameter("play", Vector4(play_rect.position.x, play_rect.position.y, play_rect.end.x, play_rect.end.y))
 	gmat.set_shader_parameter("map_size", mp / U)
 	var GM := GroundLayer.meta()
 	var hd_sw: bool = gres > 1 and GM.has("hd")
@@ -387,70 +441,54 @@ func _build_terrain() -> void:
 	var swp: Array = GM["hd"]["swatch"] if hd_sw else GM.get("swatch", [64, 48])
 	gmat.set_shader_parameter("swatch_px", Vector2(swp[0], swp[1]))
 	gmat.set_shader_parameter("swatch_res", 32.0 if hd_sw else 16.0)
-	gmat.set_shader_parameter("swatch_row", float(RegionGen.TERRAINS.find(R["ground"][1])))
+	gmat.set_shader_parameter("swatch_row", float(T.find(rows[1])))
+	gmat.set_shader_parameter("hill_tint", Terrain3D.col(Terrain3D.BIOMES[biome], "hill").lerp(Color.WHITE, 0.55))
 	_build_backdrop(mp / U)
-	# trees on the hills (one multimesh of billboards)
-	var ttex: Texture2D = UIKit.tex("res://assets/gen/props/%s.png" % R["tree"])
-	var mm := UnitRender3D._make_mm(UnitRender3D.quad())
-	mm.instance_count = tree_pos.size() + 160
-	var n := 0
-	var tw := float(ttex.get_width()) / U
-	var th := float(ttex.get_height()) / U
+	var B: Dictionary = Terrain3D.BIOMES[biome]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.w * 131 + map.h
-	var all_pos: Array = []
-	for p in tree_pos:
-		all_pos.append(p)
-	# extra woods on the far hills behind the enemy and past the flanks
-	for k in 160:
+	# woods: the thin tree line along the map's edges, and more on the hills behind the enemy and past the flanks
+	var trees: Dictionary = B["trees"]
+	var tree_pos: Array = []
+	for y in map.h:
+		for x in map.w:
+			if map.tree[y * map.w + x] == 1 and rng.randf() < clampf(float(B["tree_k"]), 0.3, 1.0):
+				tree_pos.append(Vector2(x * 16 + 8 + rng.randf_range(-5, 5), y * 16 + 8 + rng.randf_range(-5, 5)))
+	var n_far := int(180 * float(B["tree_k"]) * (1.0 if UIKit.lights_on() else 0.6))
+	for k in n_far:
 		var side := k % 3
 		var p2 := Vector2.ZERO
 		if side == 0:
-			p2 = Vector2(rng.randf() * mp.x, rng.randf_range(4.0, maxf(8.0, map.top_pad - 40.0)))
+			p2 = Vector2(rng.randf_range(-30.0, 30.0) * U + rng.randf() * mp.x, rng.randf_range(-26.0 * U, maxf(8.0, map.top_pad - 40.0)))
 		elif side == 1:
-			p2 = Vector2(rng.randf_range(4.0, maxf(8.0, x0 * U - 30.0)), rng.randf() * mp.y)
+			p2 = Vector2(rng.randf_range(-30.0 * U, maxf(8.0, x0 * U - 30.0)), rng.randf_range(-20.0 * U, mp.y + 4.0 * U))
 		else:
-			p2 = Vector2(rng.randf_range(minf(mp.x - 8.0, x1 * U + 30.0), mp.x - 4.0), rng.randf() * mp.y)
-		all_pos.append(p2)
-	var b := PackedFloat32Array()
-	b.resize(all_pos.size() * UnitRender3D.STRIDE)
-	for p in all_pos:
-		var x := (p as Vector2).x / U
-		var z := (p as Vector2).y / U
-		var s := 0.9 + rng.randf() * 0.45
-		var o := n * UnitRender3D.STRIDE
-		b[o] = tw * s
-		b[o + 3] = x
-		b[o + 5] = th * s
-		b[o + 7] = hill_h(x, z)
-		b[o + 10] = 1.0
-		b[o + 11] = z
-		var shade := 0.85 + rng.randf() * 0.2
-		b[o + 12] = shade
-		b[o + 13] = shade
-		b[o + 14] = shade
-		b[o + 15] = 1.0
-		b[o + 17] = 1.0 if rng.randf() < 0.5 else -1.0
-		n += 1
-	mm.instance_count = n
-	mm.buffer = b
-	var trees := MultiMeshInstance3D.new()
-	trees.multimesh = mm
-	trees.material_override = UnitRender3D.billboard_material(ttex, 1)
-	trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if UIKit.lights_on() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	props3d.add_child(trees)
-	# the king's command post and tents behind your line; the enemy's banners along their rear
+			p2 = Vector2(rng.randf_range(minf(mp.x - 8.0, x1 * U + 30.0), mp.x + 30.0 * U), rng.randf_range(-20.0 * U, mp.y + 4.0 * U))
+		tree_pos.append(p2)
+	for p in tree_pos:
+		# nothing tall behind your camp: the fight's camera stands there, and trees would black out the screen's bottom
+		if p.y > map.march_y + 40.0 and p.x / U > x0 - 8.0 and p.x / U < x1 + 8.0:
+			continue
+		if not trees.is_empty():
+			_put(_pick(trees, rng), p, rng.randf_range(0.8, 1.25), Color.WHITE, rng)
+	# the king's command post and tents behind your line; the enemy's tents and banners along their rear
 	var gate := map.gate()
-	var tent_path := "res://assets/gen/buildings/tent_steppe.png" if ResourceLoader.exists("res://assets/gen/buildings/tent_steppe.png") else "res://assets/gen/props/warlord_tent.png"
+	var mine_c := Color(0.25, 0.38, 0.74)
+	_put("command_tent", gate + Vector2(0.0, 58.0), 1.0, mine_c, rng, rng.randf_range(-0.15, 0.15))
 	for k in 3:
-		_billboard(props3d, UIKit.tex(tent_path), gate + Vector2((k - 1) * 70.0, 34.0 + (k % 2) * 10.0))
+		var tp := gate + Vector2((k - 1) * 70.0 + (0.0 if k != 1 else 40.0), 40.0 + (k % 2) * 14.0)
+		_put("tent_camp" if k != 1 else "tent_round", tp, 1.0, mine_c, rng, rng.randf_range(-0.3, 0.3))
 	var Fe: Dictionary = db.deck_f[wave_info["army"]]
 	var fc: Array = Fe["colors"][0]
+	var foe_c := Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.15)
 	var nb := maxi(2, map.cols / 5)
+	var walled: bool = str(battlefield.get("fort", "")) in ["stone", "palisade", "energy", "earthwork"]
 	for k in nb:
-		var bp := Vector2(map.col_x(map.c_min + (map.cols - 1) * (k + 0.5) / nb), maxf(16.0, map.top_pad - 14.0))
-		var bm := _billboard(props3d, UIKit.tex("res://assets/gen/props/warlord_tent.png"), bp)
-		(bm.material_override as ShaderMaterial).set_shader_parameter("tint", Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.3))
+		var bp := Vector2(map.col_x(map.c_min + (map.cols - 1) * (k + 0.5) / nb), maxf(16.0, map.top_pad - 22.0))
+		if walled:
+			continue  # the fortress wall stands there (its banners fly from it)
+		_put("tent" if k % 2 == 0 else "tent_round", bp + Vector2(0, -16.0), 1.0, foe_c, rng, PI + rng.randf_range(-0.3, 0.3))
+		_put("banner", bp + Vector2(26.0, 6.0), 1.0, foe_c, rng, rng.randf_range(-0.3, 0.3))
 	# torches along your camp
 	for k in 4:
 		var tp := Vector2(map.col_x(map.c_min) + (map.col_x(map.c_max) - map.col_x(map.c_min)) * k / 3.0, map.march_y + 6)
@@ -461,7 +499,183 @@ func _build_terrain() -> void:
 		lt.position = BattleCamera.to3d(tp, 1.2)
 		props3d.add_child(lt)
 		torches.append(lt)
+	_dress_banks(rng)
+	_dress_scenario(rng)
 	_dress_field()
+	_flush_props()
+
+
+## Queue a prop at sim point p (on the ground): scale, tint (recoloured faces), yaw (random when NAN).
+func _put(kind: String, p: Vector2, sc := 1.0, tint := Color.WHITE, rng: RandomNumberGenerator = null, yaw := NAN, sc3 := Vector3.ZERO) -> void:
+	var x := p.x / U
+	var z := p.y / U
+	var r := rng if rng else _rng
+	var a := yaw if not is_nan(yaw) else r.randf() * TAU
+	var s3 := sc3 if sc3 != Vector3.ZERO else Vector3(sc, sc, sc)
+	var gy := hill_h(x, z)
+	if gy < -0.12 and not kind.begins_with("plot") and not kind.begins_with("decal") and kind not in ["reeds", "rock_s", "rock_m", "boat", "landing_craft"]:
+		return  # nothing stands in the river or a pond (reeds and stones may)
+	var tr := Transform3D(Basis(Vector3.UP, a).scaled(s3), Vector3(x, gy - (0.0 if kind.begins_with("plot") else 0.03 * s3.y), z))
+	if not _pend.has(kind):
+		_pend[kind] = []
+	_pend[kind].append([tr, Color(tint.r, tint.g, tint.b, r.randf())])
+
+
+## The scenario's set dressing: the fortification behind the enemy's line (stone curtain walls and towers, a palisade,
+## gabions, trenches, bunkers, force fences: the gate stays open over the main lane), boats in the surf on a beach,
+## rock walls down a pass, gutted buildings round a ruined city, outcrops on a mesa's faces.
+func _dress_scenario(rng: RandomNumberGenerator) -> void:
+	var sc := str(battlefield.get("scenario", "open_plain"))
+	var fort := str(battlefield.get("fort", ""))
+	var B: Dictionary = Terrain3D.BIOMES[biome]
+	var rt := Color.html(str(B["stone"]))
+	var px0 := play_rect.position.x * U
+	var px1 := play_rect.end.x * U
+	var cx := map.col_x((map.c_min + map.c_max) / 2.0)
+	var Fe: Dictionary = db.deck_f[wave_info["army"]]
+	var fc: Array = Fe["colors"][0]
+	var foe_c := Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.15)
+	var zw := maxf(10.0, map.top_pad - 20.0)  # the wall line, just behind the enemy's rear rank
+	var gate := 2.4 * U  # half the gate's width
+	if fort != "":
+		var seg: float = {"stone": 3.0, "palisade": 2.95, "earthwork": 2.85, "trench": 1.95, "bunker": 1.95, "energy": 3.25}[fort] * U
+		var kind: String = {"stone": "wall_stone", "palisade": "palisade", "earthwork": "gabions", "trench": "sandbags",
+			"bunker": "sandbags", "energy": "energy_wall"}[fort]
+		var wall_c := rt.lerp(Color(0.86, 0.82, 0.74), 0.35) if fort == "stone" else foe_c
+		if fort in ["trench", "bunker"]:
+			wall_c = Color.WHITE
+		var x := px0 - 10.0 * U
+		var n := 0
+		while x < px1 + 10.0 * U:
+			var mid := x + seg * 0.5
+			if absf(mid - cx) > gate:
+				_put(kind, Vector2(mid, zw + (rng.randf_range(-2.0, 2.0) if fort in ["trench", "bunker"] else 0.0)), 1.0, wall_c, rng,
+					rng.randf_range(-0.03, 0.03) if fort != "trench" else rng.randf_range(-0.12, 0.12))
+				n += 1
+				if fort == "stone" and n % 4 == 0:
+					_put("wall_tower", Vector2(mid, zw - 6.0), 1.0, wall_c, rng, 0.0)
+				if fort == "bunker" and n % 5 == 2:
+					_put("bunker", Vector2(mid, zw - 14.0), 1.0, Color.WHITE, rng, 0.0)
+			x += seg
+		# the gate: towers (or posts) either side, the army's banners over it
+		for sd in [-1.0, 1.0]:
+			var gp := Vector2(cx + sd * (gate + 0.6 * U), zw - 4.0)
+			match fort:
+				"stone":
+					_put("wall_tower", gp, 1.05, wall_c, rng, 0.0)
+				"energy":
+					_put("pylon", gp, 1.0, Color.WHITE, rng, 0.0)
+				"trench", "bunker":
+					_put("sandbags", gp + Vector2(0, 8.0), 1.0, Color.WHITE, rng, sd * 0.5)
+				_:
+					_put("torch_post", gp, 1.0, Color.WHITE, rng, 0.0)
+			_put("banner", gp + Vector2(sd * 10.0, 10.0), 1.1, foe_c, rng, 0.0)
+		if fort in ["trench", "bunker"]:
+			# wire and traps on the flanks of no-man's land (the lanes stay clear)
+			for k in 14:
+				var side := -1.0 if k % 2 == 0 else 1.0
+				var wx := cx + side * rng.randf_range(map.colw * (map.cols * 0.5 + 0.5), (px1 - px0) * 0.5)
+				var wz := rng.randf_range(map.enemy_front + 20.0, map.field_px - 50.0)
+				_put("barbed_wire" if k % 3 != 0 else "tank_trap", Vector2(wx, wz), 1.0, Color.WHITE, rng, rng.randf_range(-0.3, 0.3))
+				_put("mud", Vector2(wx + rng.randf_range(-20, 20), wz + rng.randf_range(-10, 10)), 1.0, Color.WHITE, rng)
+	match sc:
+		"beach_landing":
+			# boats run up on the left flank's surf, a few more in the shallows behind your camp
+			var hull := "landing_craft" if era in ["modern", "future"] else "boat"
+			for k in 6:
+				var bz := lerpf(map.enemy_front + 60.0, map.march_y + 40.0, k / 5.0) + rng.randf_range(-12, 12)
+				_put(hull, Vector2(px0 + rng.randf_range(0.6, 1.6) * U, bz), 1.0, Color.WHITE, rng, PI * 0.5 + rng.randf_range(-0.3, 0.3))
+			for k in 8:
+				var tp := Vector2(rng.randf_range(px0 + 3.0 * U, px1 - U), rng.randf_range(map.enemy_front + 90.0, map.field_px - 30.0))
+				if absf(tp.x - cx) < map.colw * map.cols * 0.5:
+					continue
+				_put("tank_trap" if era == "modern" else "stakes", tp, 1.0, Color.WHITE, rng)
+			for k in 30:
+				_put("rock_s" if k % 3 else "puddle", Vector2(rng.randf_range(px0, px1), rng.randf_range(map.field_px - 80.0, map.march_y + 60.0)), 1.0, rt, rng)
+		"mountain_pass":
+			var cl: Array = B["cliffs"]
+			for k in 26:
+				var side := -1.0 if k % 2 == 0 else 1.0
+				var ex := (px0 - rng.randf_range(0.5, 3.0) * U) if side < 0.0 else (px1 + rng.randf_range(0.5, 3.0) * U)
+				_put(cl[rng.randi() % cl.size()], Vector2(ex, rng.randf_range(-20.0, map.march_y + 60.0)), rng.randf_range(1.0, 1.7), rt.darkened(rng.randf() * 0.2), rng)
+		"plateau":
+			var z0 := (map.enemy_front / U + 1.2 + float(battlefield.get("rise", 3.0)) * 0.8) * U
+			for k in 14:
+				var ox := rng.randf_range(px0, px1)
+				if absf(ox - cx) < 5.0 * U:
+					continue
+				_put("cliff_a" if k % 2 else "rock_l", Vector2(ox, z0 + rng.randf_range(-6, 6)), rng.randf_range(0.9, 1.3), rt.darkened(rng.randf() * 0.2), rng)
+		"ruined_city":
+			var tints := [Color(0.66, 0.63, 0.58), Color(0.7, 0.45, 0.36), Color(0.58, 0.6, 0.64)]
+			for k in 30:
+				var rp := Vector2.ZERO
+				if k % 3 == 0:
+					rp = Vector2(rng.randf_range(px0 - 6.0 * U, px1 + 6.0 * U), rng.randf_range(-40.0, zw))
+				else:
+					var side := -1.0 if k % 2 == 0 else 1.0
+					var off := rng.randf_range(map.colw * (map.cols * 0.5 + 1.0), (px1 - px0) * 0.5 + 6.0 * U)
+					rp = Vector2(cx + side * off, rng.randf_range(0.0, map.march_y))
+				_put("ruin_corner" if rng.randf() < 0.4 else "ruin_wall", rp, rng.randf_range(0.9, 1.2), tints[rng.randi() % 3], rng,
+					rng.randf_range(-0.4, 0.4) + (PI * 0.5 if rng.randf() < 0.3 else 0.0))
+			for k in 50:
+				_put(["rock_s", "rock_m", "scrap", "rock_s"][k % 4], Vector2(rng.randf_range(px0, px1), rng.randf_range(0.0, map.march_y)), 1.0, tints[k % 3], rng)
+			for k in 8:
+				_put("burnt_tree", Vector2(rng.randf_range(px0 - 4.0 * U, px1 + 4.0 * U), rng.randf_range(-30.0, map.march_y)), 1.0, Color.WHITE, rng)
+
+
+## The river's banks and the ponds' rims: reeds, stones, a few bushes (and snow-capped rocks on ice maps).
+func _dress_banks(rng: RandomNumberGenerator) -> void:
+	var B: Dictionary = Terrain3D.BIOMES[biome]
+	var gt := Color.html(str(B["grass"]))
+	var rt := Color.html(str(B["stone"]))
+	var pts: Array = []
+	if not ter.river.is_empty():
+		var w: float = ter.river["w"]
+		for i in (90 if UIKit.lights_on() else 45):
+			var x := rng.randf_range(-24.0, map.size_px().x / U + 24.0)
+			var side := -1.0 if rng.randf() < 0.5 else 1.0
+			pts.append(Vector2(x, ter.river_z(x) + side * (w * rng.randf_range(0.75, 1.25))))
+	for pd in ter.ponds:
+		for i in 10:
+			var a := rng.randf() * TAU
+			pts.append(Vector2(pd.x, pd.y) + Vector2(cos(a), sin(a)) * pd.z * rng.randf_range(0.8, 1.2))
+	for q in pts:
+		var r := rng.randf()
+		var kind := "reeds" if r < 0.55 and biome not in ["frost", "mars", "alien"] else ("rock_s" if r < 0.8 else "rock_m")
+		if r > 0.92:
+			kind = "boulder_snow" if biome == "frost" else "bush"
+		_put(kind, q * U, rng.randf_range(0.8, 1.3), (gt.darkened(0.1) if kind == "reeds" or kind == "bush" else rt.darkened(rng.randf() * 0.2)), rng)
+
+
+## A weighted pick from {kind: weight}.
+static func _pick(w: Dictionary, rng: RandomNumberGenerator) -> String:
+	var tot := 0.0
+	for k in w:
+		tot += float(w[k])
+	var x := rng.randf() * tot
+	for k in w:
+		x -= float(w[k])
+		if x <= 0.0:
+			return k
+	return w.keys()[0]
+
+
+## Build every queued prop: one MultiMesh per kind (shadows from the solid ones when lights are on).
+func _flush_props() -> void:
+	if not Props3D.available():
+		_pend.clear()
+		return
+	var lights := UIKit.lights_on()
+	for kind in _pend:
+		var I := Props3D.info(kind)
+		var sz: Array = I.get("size", [1, 1, 1])
+		# shadows only from the bigger props (trees, tents, outcrops): small debris isn't worth a shadow pass
+		var big := maxf(float(sz[0]), maxf(float(sz[1]), float(sz[2]))) > 0.9
+		var mi := Props3D.multimesh(kind, _pend[kind], lights and big and bool(I.get("shadow", true)))
+		if mi:
+			props3d.add_child(mi)
+	_pend.clear()
+	_apply_look(pixel_look())
 
 
 func _gen_stats() -> Dictionary:
@@ -558,6 +772,9 @@ func _build_sim() -> void:
 	gen.tune(B.get("king", {}))
 	gen.auto_attack = bool(Game.p["settings"].get("auto_attack", touch_mode))
 	render = UnitRender3D.new()
+	if not UIKit.lights_on():
+		UnitRender3D.lod_bias = 1.5  # Low effects: the lighter levels sooner, no unit shadows
+		render.unit_shadows = false
 	world3d.add_child(render)
 	render.setup(sim)
 	fx = FxLayer.new()
@@ -575,6 +792,12 @@ func _build_sim() -> void:
 	stains.z_index = 2
 	ground.add_child(stains)
 	fx.stains = stains
+	# [abilities hook] the enemy abilities' 3D effects (scripts/deck/ability_fx.gd), fed by the sim's casts and impacts
+	if has_meta("abil_fx") and is_instance_valid(get_meta("abil_fx")):
+		(get_meta("abil_fx") as Node).queue_free()
+	set_meta("abil_fx", AbilityFx.new().setup(self, sim))
+	world3d.add_child(get_meta("abil_fx"))
+	# [/abilities hook]
 	var BC := KingLook.blood_colors(db, b)
 	blood_mine = BC["mine"]
 	blood_foe = BC["foe"]
@@ -617,12 +840,18 @@ func _env() -> void:
 		dark = lerpf(1.0, dark, 0.5)
 	var base := Color(float(tn[0]), float(tn[1]), float(tn[2]))
 	canvas_mod.color = base.lerp(Color.WHITE, 0.35)  # the region's tint on the painted ground; light does the rest
-	(ground_mesh.material_override as ShaderMaterial).set_shader_parameter("terrain_tint", canvas_mod.color)
+	var gt := canvas_mod.color
+	if tod != "day" and biome in ["desert", "badlands", "savanna", "steppe", "mars", "wasteland"]:
+		# pale sand under a dusk or moonlit sky reads as snow: keep it warm and a shade darker
+		gt *= Color(0.86, 0.74, 0.6) if tod == "dusk" else Color(0.72, 0.6, 0.48)
+	(ground_mesh.material_override as ShaderMaterial).set_shader_parameter("terrain_tint", gt)
 	set_meta("tod", tod)
 	_light_3d(tod, dark, base)
+	if world_rect and world_rect.material and state == "plan":
+		(world_rect.material as ShaderMaterial).set_shader_parameter("lift", plan_lift())
 	if atmos:
 		var wx := "clear"
-		if map.region == "frostreach":
+		if biome == "frost":
 			wx = "snow"
 		elif run.wave % 4 == 3:
 			wx = "rain"
@@ -630,6 +859,9 @@ func _env() -> void:
 		atmos.set_region(str(db.act["run"]["styles"].get(map.region, "marsh")))
 	if light:
 		light.light_energy = 0.4 if tod == "day" else 1.6
+	# [weather hook] this battle's 3D weather (scripts/deck/weather_fx.gd): eases the light, sky and fog set above
+	WeatherFx.attach(self)
+	# [/weather hook]
 
 
 ## Sun, sky, fog and firelight for the time of day (day, dusk, night) and the region's tint.
@@ -655,7 +887,9 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	E.background_color = sky_c
 	E.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	E.ambient_light_color = sky_c.lerp(Color(0.5, 0.5, 0.55), 0.4)
-	E.ambient_light_energy = {"day": 0.45, "dusk": 0.4, "night": 0.35}[tod]
+	E.ambient_light_energy = {"day": 0.45, "dusk": 0.5, "night": 0.6}[tod]
+	if tod == "night":
+		E.ambient_light_color = Color(0.36, 0.42, 0.62)  # moonlight: dark, but colours still read
 	E.fog_enabled = true
 	E.fog_mode = Environment.FOG_MODE_DEPTH
 	E.fog_light_color = sky_c
@@ -672,7 +906,16 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 		E.glow_bloom = 0.05
 	sun.rotation = Vector3(deg_to_rad({"day": -55.0, "dusk": -22.0, "night": -40.0}[tod]), deg_to_rad(-35.0), 0.0)
 	sun.light_color = {"day": Color(1.0, 0.95, 0.85), "dusk": Color(1.0, 0.68, 0.45), "night": Color(0.55, 0.62, 0.95)}[tod]
-	sun.light_energy = {"day": 0.72, "dusk": 0.6, "night": 0.3}[tod] * lerpf(1.0, dark, 0.3)
+	sun.light_energy = {"day": 0.72, "dusk": 0.6, "night": 0.42}[tod] * lerpf(1.0, dark, 0.3)
+	# dusk and night: the moon fills the faces turned to the camera (it looks north), a cold rim edges the silhouettes
+	fill.rotation = Vector3(deg_to_rad(-35.0), 0.0, 0.0)          # from behind the camera (south), shining north
+	fill.light_color = Color(0.62, 0.7, 1.0)
+	fill.light_energy = {"day": 0.0, "dusk": 0.18, "night": 0.34}[tod]
+	fill.visible = tod != "day"
+	rim.rotation = Vector3(deg_to_rad(-20.0), PI, 0.0)            # from beyond the enemy, shining south
+	rim.light_color = Color(0.7, 0.8, 1.0)
+	rim.light_energy = {"day": 0.0, "dusk": 0.22, "night": 0.4}[tod]
+	rim.visible = tod != "day"
 	# the backdrop: lit from the sun's side, hazed toward the horizon, darker at dusk and night
 	var to_sun := sun.transform.basis.z
 	var shade: float = {"day": 1.0, "dusk": 0.78, "night": 0.42}[tod]
@@ -742,6 +985,8 @@ func fit_plan_camera(all := false) -> void:
 func start_battle() -> void:
 	state = "intro"
 	intro_t = INTRO_T
+	_intro_skip = false
+	clear_ghost()
 	_intro_from = [cam.target, cam.dist, cam.pitch, cam.yaw]
 	t = 0.0
 	sim.march = false
@@ -755,11 +1000,18 @@ func start_battle() -> void:
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(plots_layer, "modulate:a", 0.0, 0.4)
 	tw.tween_property(plan_layer, "modulate:a", 0.0, 0.4)
+	if world_rect.material:
+		tw.tween_property(world_rect.material, "shader_parameter/lift", 1.0, 1.6)
+	tw.tween_property(board3d, "position:y", -0.3, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(func(): board3d.visible = false)
 	var Fe: Dictionary = db.deck_f[wave_info["army"]]
 	var ri := DeckCards.rar_i(wave_info["rarity"])
 	var army_nm := str(wave_info.get("army_name", ""))
 	if army_nm != "":
-		_banner("WAVE %d: %s" % [run.wave, army_nm.to_upper()], "%s: %s" % [Fe["mech_name"], Fe["mech_desc"]])
+		var where := str(battlefield.get("title", ""))
+		var order := formation_title()
+		var sub := ("%s. " % where if where != "" else "") + ("%s. " % order if order != "" else "")
+		_banner("WAVE %d: %s" % [run.wave, army_nm.to_upper()], sub + "%s: %s" % [Fe["mech_name"], Fe["mech_desc"]])
 	else:
 		_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
 	hud.visible = true
@@ -889,19 +1141,34 @@ func _process(delta: float) -> void:
 		_atmos(dt)
 		return
 	if state == "intro":
-		intro_t -= dt
+		intro_t -= dt * (3.0 if _intro_skip else 1.0)  # any input hurries the move along (never a cut)
 		var k := clampf(1.0 - intro_t / INTRO_T, 0.0, 1.0)
 		# one unbroken move from the planning view: up and over the field to an establishing shot low over the enemy's
 		# line (the far ridges and the sky beyond), then down behind the king. A curve through the three poses, eased
 		# at both ends, so the camera never jumps
-		var top := BattleCamera.to3d(Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh * 2.0))
-		var kp := BattleCamera.to3d(sim.pos[0])
-		var u := k * k * (3.0 - 2.0 * k)
-		var A: Array = _intro_from if not _intro_from.is_empty() else [top, 30.0, 0.13, 0.12]
-		cam.target = _thru(A[0], top, kp, u)
-		cam.dist = _thru(float(A[1]), 30.0, BATTLE_DIST, u)
-		cam.pitch = _thru(float(A[2]), 0.13, BATTLE_PITCH, u)
-		cam.yaw = _thru(float(A[3]), 0.12, 0.0, u)
+		var tp2 := Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh * 2.0)
+		# (the camera looks at the ground's own height: an army up on a ridge stays framed all the way through)
+		var top := BattleCamera.to3d(tp2, hill_h(tp2.x / U, tp2.y / U) * 0.7)
+		var kp := BattleCamera.to3d(sim.pos[0], hill_h(sim.pos[0].x / U, sim.pos[0].y / U) * 0.75)
+		var A: Array = _intro_from if not _intro_from.is_empty() else [top, 30.0 * CAM_K, 0.13, 0.12]
+		var D := _drama_pose()
+		if D.is_empty():
+			var u := k * k * (3.0 - 2.0 * k)
+			cam.target = _thru(A[0], top, kp, u)
+			cam.dist = _thru(float(A[1]), 30.0 * CAM_K, BATTLE_DIST, u)
+			cam.pitch = _thru(float(A[2]), 0.13, BATTLE_PITCH, u)
+			cam.yaw = _thru(float(A[3]), 0.12, 0.0, u)
+		else:
+			# the enemy holds the high ground: glide down and round to a low angle from behind your lines looking up at
+			# them, hold it a beat (a slow push in), then rise into the fight's framing. Each leg eases in and out
+			var a := _ease5(clampf(k / 0.4, 0.0, 1.0))
+			var b := _ease5(clampf((k - 0.62) / 0.38, 0.0, 1.0))
+			var push := 1.0 - 0.06 * clampf((k - 0.3) / 0.45, 0.0, 1.0)
+			cam.target = (A[0] as Vector3).lerp(D[0], a).lerp(kp, b)
+			cam.dist = lerpf(lerpf(float(A[1]), float(D[1]) * push, a), BATTLE_DIST, b)
+			cam.pitch = lerpf(lerpf(float(A[2]), float(D[2]), a), BATTLE_PITCH, b)
+			cam.yaw = lerpf(lerpf(float(A[3]), float(D[3]), a), 0.0, b)
+			cam.fov = lerpf(lerpf(36.0, float(D[4]), a), 36.0, b)
 		cam.apply()
 		_place_overlay()
 		sim.step(dt)
@@ -910,6 +1177,7 @@ func _process(delta: float) -> void:
 		top_layer.queue_redraw()
 		if intro_t <= 0.0:
 			state = "battle"
+			cam.fov = 36.0
 			_vel_t = Vector3.ZERO
 			_vel_d = 0.0
 			sim.line_freeze = false
@@ -1340,30 +1608,23 @@ func _badge(f: Font, txt: String, cat: String, mine: bool, is_ret: bool, name :=
 
 
 const FP := "res://assets/gen/field/%s.png"
-# per region: grass/reed tint, rock tint
-const REGION_LOOK := {
-	"greenmarch": [Color(0.55, 0.85, 0.45), Color(0.8, 0.85, 0.78)],
-	"frostreach": [Color(0.8, 0.9, 0.95), Color(0.75, 0.82, 0.95)],
-	"stormsteppe": [Color(1.0, 0.88, 0.5), Color(0.92, 0.85, 0.72)],
-	"kiln": [Color(0.78, 0.6, 0.35), Color(0.95, 0.68, 0.55)],
-	"drowned": [Color(0.55, 0.82, 0.72), Color(0.75, 0.82, 0.85)],
-}
 
 
-## Dress the battlefield (REPLACED-style: a war-torn stage under moody light). Zones:
-## - hills and flanks: grass, reeds, rocks and boulders;
-## - no-man's land: the mess of old battles (weapons in the ground, arrows, shields, helmets, skeletons, bones,
-##   stakes, craters and scorch on the ground) and a few burning wrecks with smoke;
-## - the enemy's rear: torn banners, campfires, barrels; your camp: crates, barrels, a cart, braziers;
+## Dress the battlefield with low-poly props in the biome's and the era's look (a war-torn stage under moody light):
+## - hills and flanks: grass, flowers, reeds, bushes, rocks, boulders and outcrops;
+## - no-man's land: the mess of old battles (by era: blades, arrows, shields, helmets and bones; shot and wrecked guns;
+##   wire, sandbags, tank traps and shell crates; wrecked drones and scrap), craters and scorch, a few fires;
+## - the enemy's rear: torn banners in their colours, bonfires, supplies; your camp: crates, barrels, a cart, braziers;
 ## - your plots stay clear (short grass only), so the board reads.
 ## Fire lights flicker; embers rise and ash drifts over the field (not on Low effects).
 func _dress_field() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.w * 7919 + map.h * 31 + run.wave
-	var look: Array = REGION_LOOK.get(map.region, REGION_LOOK["greenmarch"])
-	var gt: Color = look[0]
-	var rt: Color = look[1]
+	var B: Dictionary = Terrain3D.BIOMES[biome]
+	var gt := Terrain3D.col(B, "grass")
+	var rt := Terrain3D.col(B, "stone")
 	var mp := map.size_px()
+	var lite := not UIKit.lights_on()  # Low effects: fewer props
 	var bx0 := map.col_x(map.c_min) - map.colw * 0.6
 	var bx1 := map.col_x(map.c_max) + map.colw * 0.6
 	var by0 := map.field_px - 6.0
@@ -1374,88 +1635,111 @@ func _dress_field() -> void:
 	var on_board := func(p: Vector2) -> bool: return p.x > bx0 and p.x < bx1 and p.y > by0 and p.y < by1
 	var rnd_in := func(r: Rect2) -> Vector2: return r.position + Vector2(rng.randf() * r.size.x, rng.randf() * r.size.y)
 	var whole := Rect2(Vector2(-400, -500), mp + Vector2(800, 900))
+	var in_play := func(p: Vector2) -> bool: return p.x > px0 and p.x < px1 and p.y > 0 and p.y < play_rect.end.y * U
 	# -- grass everywhere off the board (thicker on the flanks and hills), short tufts on the board
-	var grass: Dictionary = {"grass_a": [], "grass_b": [], "grass_c": [], "grass_d": []}
-	for k in 900:
+	var n_grass := int((900 if not lite else 450) * (0.45 if biome in ["frost", "mars", "desert"] else 1.0))
+	for k in n_grass:
 		var p: Vector2 = rnd_in.call(whole)
-		var kind: String = ["grass_a", "grass_b", "grass_d", "grass_c"][rng.randi() % 4]
+		var kind: String = ["grass_a", "grass_b", "grass_a", "grass_c"][rng.randi() % 4]
 		if on_board.call(p):
 			if rng.randf() < 0.75:
 				continue
 			kind = "grass_c"
-		grass[kind].append([p, rng.randf_range(0.55, 0.95), gt.lightened(0.1).darkened(rng.randf() * 0.15)])
-	for kind in grass:
-		_scatter(kind, grass[kind])
-	if map.region in ["greenmarch", "drowned"]:
-		var rd: Array = []
-		for k in 60:
+		_put(kind, p, rng.randf_range(0.8, 1.3), gt.lightened(0.08).darkened(rng.randf() * 0.2), rng)
+	for k in (60 if not B["flora"].is_empty() else 0):
+		var pf: Vector2 = rnd_in.call(whole)
+		if not on_board.call(pf) and not nml.has_point(pf):
+			_put(B["flora"][rng.randi() % B["flora"].size()], pf, rng.randf_range(0.9, 1.3), gt, rng)
+	if B.get("reeds", false):
+		for k in 70:
 			var p2: Vector2 = rnd_in.call(whole)
 			if not on_board.call(p2) and not nml.has_point(p2):
-				rd.append([p2, rng.randf_range(0.9, 1.3), gt])
-		_scatter("reeds", rd)
-	# -- rocks: small ones scattered, big ones and boulders on the flanks and hills
-	var rocks: Dictionary = {"rock_s": [], "rock_m": [], "rock_l": [], "boulder": []}
-	for k in 260:
+				_put("reeds", p2, rng.randf_range(0.8, 1.2), gt.darkened(0.1), rng)
+	var bushes: Dictionary = B["bush"]
+	if not bushes.is_empty():
+		for k in (90 if not lite else 50):
+			var pb: Vector2 = rnd_in.call(whole)
+			if on_board.call(pb) or nml.has_point(pb) or (in_play.call(pb) and rng.randf() < 0.7):
+				continue
+			_put(_pick(bushes, rng), pb, rng.randf_range(0.8, 1.4), Color.WHITE, rng)
+	# -- rocks: small ones scattered, big ones and boulders on the flanks and hills; outcrops on the hills
+	var snowy := biome == "frost"
+	for k in (260 if not lite else 140):
 		var p3: Vector2 = rnd_in.call(whole)
 		if on_board.call(p3):
 			continue
-		var inside := p3.x > px0 and p3.x < px1 and p3.y > 0 and p3.y < play_rect.end.y * U
-		var kind3: String = ["rock_s", "rock_s", "rock_m"][rng.randi() % 3] if inside else ["rock_m", "rock_l", "boulder", "rock_l"][rng.randi() % 4]
-		rocks[kind3].append([p3, rng.randf_range(0.8, 1.3), rt.darkened(rng.randf() * 0.3)])
-	for kind3 in rocks:
-		_scatter(kind3, rocks[kind3])
-	# -- no-man's land: the mess of old battles
-	var mess: Dictionary = {"sword_stuck": [], "spear_stuck": [], "arrows": [], "helmet": [], "bones": [], "stakes": []}
-	var lying: Dictionary = {"skeleton": [], "shield_down": []}
+		var kind3: String = ["rock_s", "rock_s", "rock_m"][rng.randi() % 3] if in_play.call(p3) else ["rock_m", "rock_l", "boulder", "rock_l", "rock_flat"][rng.randi() % 5]
+		if snowy and kind3 == "boulder":
+			kind3 = "boulder_snow"
+		_put(kind3, p3, rng.randf_range(0.8, 1.3), rt.darkened(rng.randf() * 0.25), rng)
+	var cliffs: Array = B["cliffs"]
+	for k in 18:
+		var pc := Vector2.ZERO
+		match k % 3:
+			0:
+				pc = Vector2(rng.randf_range(-20.0 * U, mp.x + 20.0 * U), rng.randf_range(-22.0 * U, -9.0 * U))
+			1:
+				pc = Vector2(px0 - rng.randf_range(9.0, 24.0) * U, rng.randf_range(-10.0 * U, mp.y))
+			_:
+				pc = Vector2(px1 + rng.randf_range(9.0, 24.0) * U, rng.randf_range(-10.0 * U, mp.y))
+		_put(cliffs[rng.randi() % cliffs.size()], pc, rng.randf_range(0.9, 1.6), rt.darkened(rng.randf() * 0.2), rng)
+	# -- no-man's land: the mess of old battles, in the era's own debris
+	var mess: Array = {"ancient": ["sword_stuck", "spear_stuck", "arrows", "arrows", "helmet", "bones"],
+		"gunpowder": ["sword_stuck", "spear_stuck", "cannonballs", "helmet", "bones", "arrows"],
+		"modern": ["helmet_modern", "helmet_modern", "drum", "skull", "shell_crate", "bones"],
+		"future": ["scrap", "scrap", "helmet_modern", "skull", "drone_wreck", "scifi_crate"]}[era]
+	var lying: Array = {"ancient": ["skeleton", "shield_down"], "gunpowder": ["skeleton", "shield_down", "cannon_wreck"],
+		"modern": ["skeleton", "sandbags", "barbed_wire", "tank_trap"], "future": ["skeleton", "barrier", "drone_wreck"]}[era]
+	var fort: String = {"ancient": "stakes", "gunpowder": "stakes", "modern": "barbed_wire", "future": "barrier"}[era]
 	var nm_area := nml.size.x * nml.size.y / 10000.0
-	for k in int(nm_area * 2.2):
+	var foe_c := Color8(int(db.deck_f[wave_info["army"]]["colors"][0][0]), int(db.deck_f[wave_info["army"]]["colors"][0][1]), int(db.deck_f[wave_info["army"]]["colors"][0][2]))
+	for k in int(nm_area * (2.2 if not lite else 1.4)):
 		var p4: Vector2 = rnd_in.call(nml)
 		var r4 := rng.randf()
 		if r4 < 0.62:
-			var kind4: String = ["sword_stuck", "spear_stuck", "arrows", "arrows", "helmet", "bones"][rng.randi() % 6]
-			mess[kind4].append([p4, rng.randf_range(0.9, 1.2), Color(0.95, 0.95, 0.95)])
+			_put(mess[rng.randi() % mess.size()], p4, rng.randf_range(0.9, 1.2), foe_c, rng)
 		elif r4 < 0.92:
-			lying[["skeleton", "shield_down"][rng.randi() % 2]].append([p4, 1.0, Color.WHITE])
+			_put(lying[rng.randi() % lying.size()], p4, 1.0, foe_c, rng)
 		else:
-			mess["stakes"].append([p4, 1.0, Color.WHITE])
-	for kind4 in mess:
-		_scatter(kind4, mess[kind4])
-	for kind5 in lying:
-		_scatter(kind5, lying[kind5], {"lie": true})
-	# -- the enemy's rear: torn banners in their colours, barrels; your camp: crates, barrels, a cart
-	var Fe: Dictionary = db.deck_f[wave_info["army"]]
-	var fc: Array = Fe["colors"][0]
-	var ban_c := Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.2)
+			_put(fort, p4, 1.0, foe_c, rng, rng.randf_range(-0.4, 0.4))
+	# -- the enemy's rear: torn banners in their colours, supplies; your camp: crates, barrels, a cart
+	var ban_c := foe_c.lightened(0.15)
 	var rear := Rect2(Vector2(px0, maxf(4.0, map.top_pad - 70.0)), Vector2(px1 - px0, 60.0))
-	var banners: Array = []
-	var supplies: Dictionary = {"barrel": [], "crate": [], "cart_wreck": [], "tent_ruin": []}
 	for k in 14:
-		banners.append([rnd_in.call(rear), rng.randf_range(0.9, 1.3), ban_c.darkened(rng.randf() * 0.3)])
+		_put("banner_torn" if k % 3 else "banner_pennant", rnd_in.call(rear), rng.randf_range(0.9, 1.2), ban_c.darkened(rng.randf() * 0.3), rng)
+	var sup: Array = {"ancient": ["barrel", "crate", "tent_ruin", "sack_pile", "barrel_pile"],
+		"gunpowder": ["barrel", "barrel_pile", "crate", "tent_ruin", "cannonballs"],
+		"modern": ["shell_crate", "drum", "crate_stack", "sandbags", "tent_ruin"],
+		"future": ["scifi_crate", "scifi_crate", "barrier", "pylon", "drone_wreck"]}[era]
 	for k in 10:
-		supplies[["barrel", "crate", "tent_ruin"][rng.randi() % 3]].append([rnd_in.call(rear), 1.0, Color.WHITE])
+		_put(sup[rng.randi() % sup.size()], rnd_in.call(rear), 1.0, ban_c, rng)
 	var camp := Rect2(Vector2(map.col_x(map.c_min), map.march_y + 20.0), Vector2(map.col_x(map.c_max) - map.col_x(map.c_min), 50.0))
+	var mine_sup: Array = {"ancient": ["barrel", "crate", "crate_stack", "sack", "sack_pile"],
+		"gunpowder": ["barrel", "barrel_pile", "crate", "crate_stack", "sack_pile"],
+		"modern": ["crate", "crate_stack", "shell_crate", "drum", "sandbags"],
+		"future": ["scifi_crate", "scifi_crate", "crate", "barrier"]}[era]
 	for k in 12:
-		supplies[["barrel", "crate", "crate", "barrel"][rng.randi() % 4]].append([rnd_in.call(camp), 1.0, Color.WHITE])
-	supplies["cart_wreck"].append([camp.position + Vector2(-30, 20), 1.0, Color.WHITE])
-	supplies["cart_wreck"].append([rnd_in.call(nml), 1.0, Color(0.8, 0.75, 0.7)])
-	_scatter("banner_torn", banners)
-	for kind6 in supplies:
-		_scatter(kind6, supplies[kind6])
-	# -- fire: campfires at the enemy's rear and yours, braziers along your line, a few wrecks burning in no-man's land
+		_put(mine_sup[rng.randi() % mine_sup.size()], rnd_in.call(camp), 1.0, Color.WHITE, rng)
+	_put("cart" if era != "future" else "drone_wreck", camp.position + Vector2(-30, 20), 1.0, Color.WHITE, rng)
+	_put("cart_wreck" if era in ["ancient", "gunpowder"] else lying[1], rnd_in.call(nml), 1.0, foe_c, rng)
+	if era in ["ancient", "gunpowder"]:
+		_put("fence", camp.position + Vector2(-50, 50), 1.0, Color.WHITE, rng, rng.randf_range(-0.2, 0.2))
+		_put("palisade", camp.end + Vector2(40, 0), 1.0, Color.WHITE, rng, rng.randf_range(-0.2, 0.2))
+	# -- fire: bonfires at the enemy's rear and yours, braziers along your line, a few wrecks burning in no-man's land
 	var fires_big: Array = []
 	var fires: Array = []
 	for k in 3:
-		fires_big.append([rnd_in.call(rear), 1.0, Color.WHITE])
+		fires_big.append(rnd_in.call(rear))
 	for k in 3:
-		fires.append([rnd_in.call(nml), rng.randf_range(0.9, 1.2), Color.WHITE])
-	fires_big.append([camp.get_center() + Vector2(rng.randf_range(-60, 60), 10), 1.0, Color.WHITE])
-	var braziers: Array = []
+		fires.append(rnd_in.call(nml))
+	fires_big.append(camp.get_center() + Vector2(rng.randf_range(-60, 60), 10))
+	for f in fires_big:
+		_put("fire_big", f, rng.randf_range(0.85, 1.1), Color.WHITE, rng)
+	for f in fires:
+		_put("campfire", f, rng.randf_range(0.9, 1.2), Color.WHITE, rng)
 	for lt in torches:
 		var tp := Vector2((lt as OmniLight3D).position.x, (lt as OmniLight3D).position.z) * U
-		braziers.append([tp, 1.0, Color.WHITE])
-	_scatter("fire_big", fires_big, {"frames": 4, "fps": 8.0, "glow": 1.3, "shadow": false})
-	_scatter("fire", fires, {"frames": 4, "fps": 9.0, "glow": 1.3, "shadow": false})
-	_scatter("brazier", braziers, {"frames": 4, "fps": 8.0, "glow": 1.0})
+		_put("brazier" if era != "future" else "pylon", tp, 1.0, Color.WHITE, rng)
 	fire_lights.clear()
 	if UIKit.lights_on():
 		for f in fires_big + fires:
@@ -1464,19 +1748,28 @@ func _dress_field() -> void:
 			var fl := OmniLight3D.new()
 			fl.light_color = Color(1.0, 0.6, 0.3)
 			fl.omni_range = 8.0
-			fl.position = BattleCamera.to3d(f[0], 18.0)
+			fl.position = BattleCamera.to3d(f, 18.0)
 			fl.position.y += hill_h(fl.position.x, fl.position.z)
 			props3d.add_child(fl)
 			fire_lights.append(fl)
-		_particles(fires_big + fires, nml)
-	# -- the ground remembers: craters, scorch under the fires, mud tracks (painted into the terrain)
+		var fp: Array = []
+		for f in fires_big + fires:
+			fp.append([f])
+		_particles(fp, nml)
+	# -- the ground remembers: craters, scorch under the fires, mud tracks (pixel decals painted into the terrain)
 	var decals: Array = []
-	for k in int(nm_area * 0.5) + 2:
-		decals.append(["decal_crater", rnd_in.call(nml), rng.randf_range(0.8, 1.4)])
+	for k in int(nm_area * (0.5 if era == "ancient" else 0.9)) + 2:
+		decals.append(["decal_crater", rnd_in.call(nml), rng.randf_range(0.8, 1.4) * (1.25 if era == "modern" else 1.0)])
 	for f in fires_big + fires:
-		decals.append(["decal_scorch", f[0], rng.randf_range(0.9, 1.3)])
-	for k in 4:
-		decals.append(["decal_mud", rnd_in.call(Rect2(Vector2(px0, map.field_px - 40.0), Vector2(px1 - px0, map.march_y - map.field_px + 80.0))), 1.0])
+		decals.append(["decal_scorch", f, rng.randf_range(0.9, 1.3)])
+	var mud_r := Rect2(Vector2(px0, map.field_px - 40.0), Vector2(px1 - px0, map.march_y - map.field_px + 80.0))
+	for k in (4 if biome != "mud" else 14):
+		var pm2: Vector2 = rnd_in.call(mud_r)
+		if not on_board.call(pm2):
+			decals.append(["decal_mud", pm2, 1.0])
+	if str(B.get("decal", "")) == "scorch":
+		for k in 8:
+			decals.append(["decal_scorch", rnd_in.call(Rect2(Vector2.ZERO, mp)), rng.randf_range(1.0, 1.6)])
 	for dc in decals:
 		var spr := Sprite2D.new()
 		spr.texture = UIKit.tex(FP % dc[0])
@@ -1485,52 +1778,6 @@ func _dress_field() -> void:
 		spr.scale = Vector2.ONE * float(dc[2])
 		spr.modulate.a = 0.85
 		terrain.add_child(spr)
-
-
-## One MultiMesh of billboards for a prop: items are [sim pos, scale, tint]; opts: frames, fps (animated), glow,
-## lie (laid flat on the ground), shadow (default on, with lights).
-func _scatter(name: String, items: Array, opts := {}) -> void:
-	if items.is_empty():
-		return
-	var tex: Texture2D = UIKit.tex(FP % name)
-	var frames := int(opts.get("frames", 1))
-	var mm := UnitRender3D._make_mm(UnitRender3D.quad())
-	mm.instance_count = items.size()
-	var b := PackedFloat32Array()
-	b.resize(items.size() * UnitRender3D.STRIDE)
-	var w := float(tex.get_width()) / frames / U
-	var h := float(tex.get_height()) / U
-	var n := 0
-	for it in items:
-		var p: Vector2 = it[0]
-		var sc: float = it[1]
-		var col: Color = it[2]
-		var x := p.x / U
-		var z := p.y / U
-		var o := n * UnitRender3D.STRIDE
-		b[o] = w * sc
-		b[o + 3] = x
-		b[o + 5] = h * sc
-		b[o + 7] = hill_h(x, z)
-		b[o + 10] = 1.0
-		b[o + 11] = z
-		b[o + 12] = col.r
-		b[o + 13] = col.g
-		b[o + 14] = col.b
-		b[o + 15] = 1.0
-		b[o + 17] = 1.0 if (n * 7919 + int(p.x)) % 2 == 0 else -1.0
-		b[o + 19] = 10.0 if opts.get("lie", false) else 0.0
-		n += 1
-	mm.buffer = b
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	var mat := UnitRender3D.billboard_material(tex, frames)
-	mat.set_shader_parameter("anim_fps", float(opts.get("fps", 0.0)))
-	mat.set_shader_parameter("glow", float(opts.get("glow", 0.0)))
-	mi.material_override = mat
-	var shadow: bool = opts.get("shadow", true) and not opts.get("lie", false) and UIKit.lights_on()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	props3d.add_child(mi)
 
 
 ## Smoke rising from the fires, embers spiralling up, and ash drifting across the field.
@@ -1700,7 +1947,11 @@ func _perf_guard(delta: float) -> void:
 		sun.shadow_enabled = false
 		env.environment.glow_enabled = false
 		Engine.set_meta("deck_3d_light", true)
+		if render:
+			render.unit_shadows = false
+		UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5)
 	else:
+		UnitRender3D.lod_bias = 2.0
 		_res_drop = minf(2.0, _res_drop + 0.5)
 		_fit_world_vp()
 
@@ -1713,17 +1964,69 @@ func _fit_world_vp() -> void:
 	var phys := Vector2(get_viewport().size)
 	if phys.x <= 0.0 or L.x <= 0.0:
 		return
-	# planning looks at the whole board from afar: full resolution keeps the plots and arrows clean; the fight is close
-	# up, where chunky pixels read as the HD-2D look
-	var chunky := state != "plan"
-	# full resolution (the textures sample with pixel-art anti-aliasing, so pixels stay crisp without crawling as the
-	# camera moves); Low effects renders the fight a little coarser for speed
-	pixel = ((1.0 if UIKit.lights_on() else 1.5) if chunky else 1.0) * _res_drop
-	var S := Vector2i(maxi(16, int(ceil(phys.x / pixel))), maxi(16, int(ceil(phys.y / pixel))))
+	# the pixel look: the 3D renders at 1/pixel of the screen (whole screen pixels, so every world pixel is the same
+	# size), scaled up with nearest filtering. Screens taller than 1080 lines scale the pixel up with them. A struggling
+	# device (the performance guard) renders coarser still
+	var look := pixel_look()
+	var base: float = PIXEL_LOOKS[look]
+	var p := maxi(1, int(floor(base * maxf(1.0, phys.y / 1080.0) + 0.25)))
+	pixel = float(mini(p + roundi((_res_drop - 1.0) * 2.0), p + 2))
+	# one spare world pixel on every side: the camera snaps to whole world pixels and the image slides by the remainder
+	var S := Vector2i(maxi(16, int(ceil(phys.x / pixel)) + 2), maxi(16, int(ceil(phys.y / pixel)) + 2))
 	world_vp.size = S
-	cam.view_scale = L / Vector2(S)
-	# whole-pixel scales stay hard-edged; in-between ones are smoothed rather than drawn with uneven pixels
-	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if is_zero_approx(fmod(pixel, 1.0)) else CanvasItem.TEXTURE_FILTER_LINEAR
+	var k := L / phys  # UI px per screen px
+	cam.view_scale = Vector2(pixel, pixel) * k
+	cam.base_offset = -cam.view_scale  # the spare pixel off the top-left corner
+	cam.snap_h = float(S.y) if look != "off" else 0.0
+	cam.snap_rect = world_rect
+	world_rect.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	world_rect.size = Vector2(S) * cam.view_scale
+	world_rect.position = cam.base_offset
+	cam.view_offset = cam.base_offset
+	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var post := world_rect.material as ShaderMaterial
+	if post == null:
+		post = ShaderMaterial.new()
+		post.shader = load("res://shaders/pixel_post.gdshader")
+		world_rect.material = post
+	post.set_shader_parameter("levels", float(LOOK_LEVELS[look]))
+	post.set_shader_parameter("outline", 0.0 if look == "off" else 1.0)
+	post.set_shader_parameter("lift", plan_lift() if state == "plan" else 1.0)
+	_apply_look(look)
+	cam.apply()
+
+
+## Planning is for reading the board: dusk and night are lifted (a gamma lift in the post pass, so the darks open up
+## and the lights keep their colour); the fight keeps the full mood (start_battle eases it back to 1).
+func plan_lift() -> float:
+	return {"day": 1.0, "dusk": 1.12, "night": 1.28}.get(str(get_meta("tod", "day")), 1.0)
+
+
+## The pixel look's settings (Camp, Settings): how big a pixel the 3D world renders at, in screen pixels at 1080 lines
+## (rounded to whole screen pixels; taller screens scale it up). Fine (the default) is HD indie pixel art: full colour,
+## nearest filtering, the pixel-snapped camera, banded light and coloured one-pixel outlines. Classic and Chunky are the
+## retro options: bigger pixels and a quantised, dithered palette (5-6 bits per channel).
+const PIXEL_LOOKS := {"off": 1.0, "fine": 1.0, "classic": 2.0, "chunky": 3.0}  # (off: the same size as fine, no post pass)
+const LOOK_LEVELS := {"off": 0, "fine": 0, "classic": 48, "chunky": 32}  # colour steps per channel (0: full colour)
+const LOOK_STEPS := {"off": 0.0, "fine": 4.0, "classic": 4.0, "chunky": 3.0}  # bands in the light
+
+
+## The player's pixel look: their setting, else Fine (a slow device coarsens it on its own: _perf_guard). The setting is
+## only saved when the player picks one in Camp, so older saves follow the default.
+static func pixel_look() -> String:
+	var g = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Game")
+	var v := str(g.p.get("settings", {}).get("pixel_look", "")) if g else ""
+	return v if PIXEL_LOOKS.has(v) else "fine"
+
+
+## The look inside the 3D: banded light on the ground, the props and the board.
+func _apply_look(look: String) -> void:
+	var steps: float = LOOK_STEPS[look]
+	(ground_mesh.material_override as ShaderMaterial).set_shader_parameter("light_steps", steps)
+	for holder in [props3d, board3d]:
+		for n in holder.get_children():
+			if n is GeometryInstance3D and n.material_override is ShaderMaterial:
+				(n.material_override as ShaderMaterial).set_shader_parameter("light_steps", steps)
 
 
 ## The fight's camera: frames between the king and where the fighting is (keeping him in shot), eased with smooth
@@ -1741,6 +2044,8 @@ func _battle_cam(dt: float) -> void:
 		var off := want - kp
 		if off.length() > 7.0:
 			want = kp + off.normalized() * 7.0
+	# look at the ground's height there (an elevated enemy keeps both armies and the slope in frame)
+	want.y = hill_h(want.x, want.z) * 0.75
 	var n_alive := 0
 	var foes := 0
 	for i in range(1, sim.n):
@@ -1748,7 +2053,7 @@ func _battle_cam(dt: float) -> void:
 			n_alive += 1
 			if sim.team[i] == 1:
 				foes += 1
-	var base := lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0))
+	var base := lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0)) * CAM_K
 	if foes > 0 and foes <= 5:
 		base *= 0.78  # the last few: push in
 	var dmul := 1.0
@@ -1780,6 +2085,25 @@ func _battle_cam(dt: float) -> void:
 	cam.dist = rd[0]
 	_vel_d = rd[1]
 	cam.pitch = lerpf(cam.pitch, pitch_goal, 1.0 - exp(-dt * 3.0))
+
+
+## The wave's opening low angle when the enemy stands above you (a ridge, a mesa, dunes, a glacis): [target, dist,
+## pitch, yaw, fov] for an eye just behind your board, a man's height up, looking up the slope at their line; or [] on
+## level ground (the opening keeps its establishing shot over their line).
+func _drama_pose() -> Array:
+	if ter == null or float(battlefield.get("rise", 0.0)) < 1.0:
+		return []
+	var e := Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh)
+	var ty := hill_h(e.x / U, e.y / U) * 0.85 + 0.7
+	var cz := map.row_y(map.rows) / U + 1.0  # just behind your rear rank: your army fills the foreground
+	var cy := hill_h(e.x / U, cz) + 1.1
+	var dz := cz - e.y / U
+	var dy := cy - ty
+	return [Vector3(e.x / U, ty, e.y / U), sqrt(dz * dz + dy * dy), atan2(dy, dz), 0.16, 26.0]
+
+
+static func _ease5(x: float) -> float:
+	return x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
 
 
 ## A quadratic curve from a to c that passes through b halfway (u = 0.5): for the wave's opening camera move.
@@ -1898,13 +2222,59 @@ func plot_corners(layer: CanvasItem, r: Rect2, col: Color, arm := 4.0, w := 1.0)
 			layer.draw_rect(Rect2(Vector2(x, vy), Vector2(w, arm)), col)
 
 
-## The board's plots, drawn when the board or the army changes (not every frame). Every plot gets a dark under-stroke so
+## The board's plots as 3D tiles, rebuilt when the board or the army changes. Free plots are low stone sockets with
+## bright corner brackets and a faint cross; occupied plots are bevelled plinths in the company's category colour (the
+## retinue's gold-trimmed); the king's plot is a royal plinth with a gold frame and a crown on its near half. Their top
+## faces carry the live ground layer, so the hover and selection frames and the routes read on them too. One MultiMesh
+## per kind; the whole board sinks into the ground when the fight starts.
+func _build_board3d() -> void:
+	if board3d == null or map == null:
+		return
+	for c in board3d.get_children():
+		c.queue_free()
+	board3d.position = Vector3.ZERO
+	board3d.visible = true
+	if not Props3D.available():
+		return
+	var items := {"plot_socket": [], "plot_plinth": [], "plot_plinth_ret": [], "plot_royal": []}
+	var ret := run.retinue_sid()
+	var sx := (map.colw - 1.5) / U
+	var sz := (map.rowh - 1.5) / U
+	# a free socket's floor: a light neutral stone, a little of the region's ground in it (readable on any field)
+	var sock_c := Color(0.74, 0.72, 0.66).lerp(Color.html(str(Terrain3D.BIOMES[biome]["g"][0])), 0.3)
+	for tile in run.board.tiles():
+		var t: Vector2i = tile
+		var c := map.post(t) / U
+		var sid := run.board.at(t)
+		var kind := "plot_socket"
+		var tint := sock_c
+		if t == run.board.king:
+			kind = "plot_royal"
+		elif sid >= 0:
+			var st := run.stack(sid)
+			tint = cat_col(DeckCards.cat(db, st["card"])) if not st.is_empty() else Color(0.7, 0.7, 0.7)
+			kind = "plot_plinth_ret" if sid == ret else "plot_plinth"
+		var tr := Transform3D(Basis().scaled(Vector3(sx, 1.0, sz)), Vector3(c.x, hill_h(c.x, c.y), c.y))
+		items[kind].append([tr, Color(tint.r, tint.g, tint.b, 0.0492)])  # this phase keeps the board's colours true
+	for kind in items:
+		var mi := Props3D.multimesh(kind, items[kind], false)
+		if mi == null:
+			continue
+		var mat := mi.material_override as ShaderMaterial
+		mat.set_shader_parameter("overlay", true)
+		mat.set_shader_parameter("overlay_tex", ground_vp.get_texture())
+		mat.set_shader_parameter("map_size", map.size_px() / U)
+		board3d.add_child(mi)
+	_apply_look(pixel_look())
+
+
+## The board's plots, flat on the ground (the fallback when the 3D props are missing). Every plot gets a dark under-stroke so
 ## the grid reads on any ground. Free plots are empty sockets: sunken, bright corner brackets and a faint "+".
 ## Occupied plots are raised plates in the company's category colour (bevelled, a dark seam between neighbours);
 ## the general's plot is a royal plate with a gold frame and a crown.
 func _draw_plots() -> void:
-	if map == null:
-		return
+	if map == null or Props3D.available():
+		return  # the plots stand on the field as 3D tiles (_build_board3d); this flat board is the fallback
 	var L := plots_layer
 	for tile in run.board.tiles():
 		var t: Vector2i = tile
@@ -2153,6 +2523,8 @@ func command(c: String) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if state == "intro" and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventScreenTouch or e is InputEventJoypadButton):
+		_intro_skip = true
 	if e is InputEventScreenTouch and not touch_mode:
 		touch_mode = true
 		if stick:
@@ -2330,9 +2702,11 @@ func _build_hud() -> void:
 	vignette.stretch_mode = TextureRect.STRETCH_SCALE
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vignette.modulate.a = 0.0
+	hud_root.add_child(UIKit.vignette(0.35))  # a light dark edge behind the HUD
 	hud_root.add_child(vignette)
 	# top left: the king
-	var kp := UIKit.framed("dark", 10)
+	var kp := PanelContainer.new()
+	kp.add_theme_stylebox_override("panel", UIKit.sbt("panel_dark", 5, Vector4(12, 8, 12, 8)))
 	king_plate = kp
 	kp.position = Vector2(8, 8)
 	kp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2347,8 +2721,7 @@ func _build_hud() -> void:
 	var crown := UIKit.tex_rect(UIKit.icon("crown"), 2.0)
 	crown.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	kh.add_child(crown)
-	king_lbl = UIKit.label(KingLook.full_name(KingLook.ensure(db, Game.p["bpa"])).to_upper(), 20, UIKit.GOLD)
-	king_lbl.add_theme_font_override("font", UIKit.font("title"))
+	king_lbl = UIKit.title_label(KingLook.full_name(KingLook.ensure(db, Game.p["bpa"])).to_upper(), 22, UIKit.GOLD)
 	kh.add_child(king_lbl)
 	king_bar = UIKit.bar("red", 18)
 	king_bar.custom_minimum_size.x = 250
@@ -2401,7 +2774,7 @@ func _build_hud() -> void:
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tc.add_child(toast_box)
 	# top right: pause
-	var pb := UIKit.button("II", func(): menu_requested.emit(), 18, Vector2(48, 44))
+	var pb := UIKit.style(UIKit.button("II", func(): menu_requested.emit(), 18, Vector2(48, 44)), "seal")
 	recentre_btn = UIKit.button("Recentre (F)", recentre, 15, Vector2(130, 44))
 	recentre_btn.name = "Recentre"
 	recentre_btn.visible = false
@@ -2588,7 +2961,7 @@ func _banner(title: String, sub: String) -> void:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_theme_constant_override("separation", 4)
 	banner.add_child(v)
-	var rb := UIKit.ribbon(title, 28)
+	var rb := UIKit.banner(title, 28)
 	v.add_child(rb)
 	var sl := UIKit.label(sub, 16, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2601,6 +2974,7 @@ func _banner(title: String, sub: String) -> void:
 	tw.tween_interval(2.2)
 	tw.tween_property(banner, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(func(): banner.visible = false)
+	UIKit.slam_in(rb, 0.0, "drum")
 
 
 # ------------------------------------------------------------------ the stand-off: both lines, plans, routes, fog
@@ -2633,9 +3007,80 @@ func route(tm: int, plan: String, from: Vector2) -> Array:
 func _preview_enemy() -> void:
 	enemy_comp_info.clear()
 	var F: Dictionary = map.formation
+	# each soldier on his own slot of the order of battle (Formations): local u/v -> the field, the front edge just
+	# behind the enemy's front line
+	var cx := map.col_x((map.c_min + map.c_max) / 2.0)
+	var fy := map.enemy_front - 2.0
 	for c in F.get("companies", []):
-		enemy_comp_info.append({"card": c["card"], "n": int(c["n"]), "post": map.enemy_post(c["tile"]), "plan": str(c["plan"])})
+		var sl: Array = []
+		var post := map.enemy_post(c["tile"])
+		if c.has("slots") and not (c["slots"] as PackedVector2Array).is_empty():
+			var cen := Vector2.ZERO
+			for q in (c["slots"] as PackedVector2Array):
+				var p := Vector2(cx + q.x, fy - q.y)
+				sl.append(p)
+				cen += p
+			post = cen / sl.size()
+		enemy_comp_info.append({"card": c["card"], "n": int(c["n"]), "post": post, "plan": str(c["plan"]), "slots": sl,
+			"role": str(c.get("role", ""))})
 	_build_preview_3d()
+
+
+## The enemy's order of battle by name ("Cannae: the Crescent"), for the banner and the intel.
+func formation_title() -> String:
+	return str((map.formation.get("layout", {}) as Dictionary).get("title", "")) if map else ""
+
+
+var _ghost: Node3D
+var _ghost_at := Vector2i(-999, -999)
+var _ghost_card := {}
+
+
+## While dragging a squad card: a see-through company of its 3D model (its sprite when it has none) standing on the
+## plot it would go to. Cheap to call every drag frame: it only rebuilds when the card or the plot changes.
+func set_ghost(card: Dictionary, tile: Vector2i) -> void:
+	if _ghost and tile == _ghost_at and card == _ghost_card:
+		return
+	clear_ghost()
+	_ghost_at = tile
+	_ghost_card = card
+	_ghost = Node3D.new()
+	world3d.add_child(_ghost)
+	var post: Vector2 = map.post(tile)
+	var st := DeckCards.stats(db, card)
+	var tn: Array = st.get("tint", [1.0, 1.0, 1.0])
+	var tc := Color(float(tn[0]), float(tn[1]), float(tn[2]), 0.55)
+	var key := Units3D.key_for_card(db, card, _stage()) if Units3D.enabled() else ""
+	var offs: Array = []
+	for k in 6:
+		offs.append(Vector2((k % 3 - 1) * 9.0, (k / 3) * 8.0 - 4.0))
+	if key != "":
+		var crowd := ModelCrowd.new()
+		crowd.shadows = false
+		_ghost.add_child(crowd)
+		for o in offs:
+			var wp: Vector2 = (post + o) / U
+			crowd.add(key, Vector3(wp.x, hill_h(wp.x, wp.y), wp.y), PI, 1.0, Units3D.IDLE, tc)
+		for c in crowd.get_children():
+			if c is GeometryInstance3D:
+				(c as GeometryInstance3D).transparency = 0.45
+		return
+	var path := str(st.get("sprite", ""))
+	if path == "" or not ResourceLoader.exists(path):
+		return
+	var tex: Texture2D = UIKit.tex(path)
+	var frames := maxi(1, int(round(float(tex.get_width()) / tex.get_height())))
+	for o in offs:
+		var mi := _billboard(_ghost, tex, post + o, 1.0, tc, frames)
+		mi.transparency = 0.45
+
+
+func clear_ghost() -> void:
+	if _ghost:
+		_ghost.queue_free()
+	_ghost = null
+	_ghost_at = Vector2i(-999, -999)
+	_ghost_card = {}
 
 
 ## While planning: scouted, the enemy's companies stand in 3D where they will fight (a few soldiers each); unscouted,
@@ -2661,6 +3106,13 @@ func _build_preview_3d() -> void:
 			var post: Vector2 = ci["post"]
 			var n := mini(9, maxi(1, int(ci["n"]) / 3))
 			var key := Units3D.key_for_card(db, ci["card"], _stage()) if crowd else ""
+			var sl: Array = ci.get("slots", [])
+			if key != "" and not sl.is_empty():
+				# the real order of battle: every soldier on his slot
+				for q in sl:
+					var wq: Vector2 = q / U
+					crowd.add(key, Vector3(wq.x, hill_h(wq.x, wq.y), wq.y), 0.0, 1.0, Units3D.IDLE, tc)
+				continue
 			if key != "":
 				for k in n:
 					var off := Vector2((k % 3 - 1) * 9.0, (k / 3) * 7.0 - 7.0)
@@ -2671,6 +3123,10 @@ func _build_preview_3d() -> void:
 				continue
 			var tex: Texture2D = UIKit.tex(path)
 			var frames := maxi(1, int(round(float(tex.get_width()) / tex.get_height())))
+			if not sl.is_empty():
+				for q in sl:
+					_billboard(preview3d, tex, q, 1.0, tc, frames)
+				continue
 			for k in n:
 				var off := Vector2((k % 3 - 1) * 9.0, (k / 3) * 7.0 - 7.0)
 				_billboard(preview3d, tex, post + off, 1.0, tc, frames)
@@ -2756,9 +3212,11 @@ func _deploy_lines() -> void:
 		var cols := clampi(int(ceil(sqrt(cnt * 1.6))), 1, 7)
 		var rws := int(ceil(cnt / float(cols)))
 		var ids: Array = []
+		var sl: Array = ci.get("slots", [])
 		for k in cnt:
 			var off := Vector2((k % cols - (cols - 1) / 2.0) * 6.0, (k / cols - (rws - 1) / 2.0) * 5.0)
-			var i := sim.spawn_deck_enemy(sq, post + off)
+			var at: Vector2 = sl[k] if k < sl.size() else post + off  # his slot in the order of battle
+			var i := sim.spawn_deck_enemy(sq, at)
 			sim.face[i] = 1.0
 			sim.set_meta("per_%d" % i, per)
 			ids.append(i)

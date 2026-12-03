@@ -32,6 +32,10 @@ const TYPE_K := {"chariot": 1.25, "beast": 1.6, "elephant": 1.1}
 ## match the ground the unit covers, so feet don't skate.
 const WALK_SPEED := 1.05
 
+## Levels of detail per model (the full mesh, then about 1/2 and 1/4 of its triangles: tools/import_units3d.py);
+## models without them repeat the full mesh.
+const LODS := 3
+
 static var _index := {}
 static var _loaded := false
 static var _cache := {}
@@ -176,10 +180,30 @@ static func stage_for_army(db: DataDB, fid: String) -> int:
 
 ## The model ("faction/unit") a card's soldiers wear, "" for none. `stage` is the wave being fought, for enemy cards
 ## (an enemy's card belongs to the stage it is fought in even before that stage's art exists).
+static var _recruit_si: Variant = null
+
+
+## Recruit card id -> the campaign model it borrows (data/deck/recruit_models.json, tools/build_recruit_models.py).
+static func recruit_stand_ins() -> Dictionary:
+	if _recruit_si == null:
+		_recruit_si = {}
+		var path := "res://data/deck/recruit_models.json"
+		if FileAccess.file_exists(path):
+			var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if j is Dictionary:
+				_recruit_si = (j as Dictionary).get("units", {})
+	return _recruit_si
+
+
 static func key_for_card(db: DataDB, c: Dictionary, stage := -1) -> String:
 	if index().is_empty():
 		return ""
 	var src := str(c.get("src", ""))
+	if src in ["recruit", "monster"]:
+		# recruits have no models of their own: they borrow a campaign model (data/deck/recruit_models.json), the
+		# same stand-in their card portrait shows
+		var k := str(recruit_stand_ins().get(str(c.get("id", "")), ""))
+		return k if has(k) else ""
 	if not src in ["faction", "commander", "basic"]:
 		return ""
 	var w := -1
@@ -243,8 +267,11 @@ static func tag_squad(db: DataDB, c: Dictionary, s: Dictionary, stage := -1) -> 
 
 
 # ------------------------------------------------------------------ the models
-## A model ready to draw: {key, mesh, material, bones (texture), height, radius, boss, type}; {} when missing or broken.
+## A model ready to draw: {key, mesh, lods (LODS meshes, full first), material, bones (texture), height, radius, boss,
+## type}; {} when missing or broken.
 static func model(key: String) -> Dictionary:
+	if key.begins_with(King3D.PREFIX):
+		return King3D.model(key)  # the general, mixed from his kit
 	if _cache.has(key):
 		return _cache[key]
 	var M := _load(key)
@@ -269,7 +296,7 @@ static func _load(key: String) -> Dictionary:
 	if packed.is_empty():
 		return {}
 	var raw := packed.decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE)
-	if raw.size() < 38 or raw.slice(0, 4).get_string_from_ascii() != "U3D1":
+	if raw.size() < 38 or raw.slice(0, 4).get_string_from_ascii() != "U3D3":
 		push_warning("units3d: bad file %s" % path)
 		return {}
 	var nv := raw.decode_u16(4)
@@ -320,10 +347,7 @@ static func _load(key: String) -> Dictionary:
 	for v in nv:
 		UV[v] = Vector2(float(raw[o + v]) + 0.5, 0.0)
 	o += nv
-	var IX := PackedInt32Array()
-	IX.resize(ni)
-	for k in ni:
-		IX[k] = raw.decode_u16(o + k * 2)
+	var IX := _indices(raw, o, ni)
 	o += ni * 2
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
@@ -336,15 +360,63 @@ static func _load(key: String) -> Dictionary:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	# skinning stretches the model well past its rest bounds (spears thrust, riders lean): cull generously
 	mesh.custom_aabb = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(5, 4, 5))
-	var img := Image.create_from_data(nb * 3, nf, false, Image.FORMAT_RGBAH, raw.slice(o, o + nf * nb * 24))
+	var img := Image.create_from_data(nb * 3, nf, false, Image.FORMAT_RGBAH, _anim(raw, o, nf, nb * 12))
+	o += nf * nb * 24
+	# the levels of detail: index lists over the same vertices, about 60% and a quarter of the triangles
+	var lods: Array[Mesh] = [mesh]
+	if o < raw.size():
+		var nl := raw.decode_u8(o)
+		o += 1
+		for l in nl:
+			if o + 4 > raw.size():
+				break
+			var nix := raw.decode_u32(o)
+			o += 4
+			if o + nix * 2 > raw.size():
+				break
+			var LX := _indices(raw, o, nix)
+			o += nix * 2
+			arr[Mesh.ARRAY_INDEX] = LX
+			var lm := ArrayMesh.new()
+			lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			lm.custom_aabb = mesh.custom_aabb
+			lods.append(lm)
+	while lods.size() < LODS:
+		lods.append(lods[lods.size() - 1])
 	var tex := ImageTexture.create_from_image(img)
 	var mat := ShaderMaterial.new()
 	mat.shader = shader()
 	mat.set_shader_parameter("bones", tex)
-	return {"key": key, "mesh": mesh, "material": mat, "bones": tex, "height": float(I.get("height", 1.0)),
+	return {"key": key, "mesh": mesh, "lods": lods, "material": mat, "bones": tex, "height": float(I.get("height", 1.0)),
 		"k": K * type_k(str(I.get("type", "humanoid"))),
 		"radius": float(I.get("radius", 0.3)), "boss": bool(I.get("boss", false)), "type": str(I.get("type", "humanoid")),
 		"verts": nv, "tris": ni / 3, "frames": nf, "nbones": nb}
+
+
+## n triangle indices at o: wrapping 16-bit deltas from the previous index, as byte planes (lows, then highs).
+static func _indices(raw: PackedByteArray, o: int, n: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(n)
+	var acc := 0
+	for k in n:
+		acc = (acc + (raw[o + k] | (raw[o + n + k] << 8))) & 0xFFFF
+		out[k] = acc
+	return out
+
+
+## The bone texture's bytes (nf rows of ch half floats) from its packing at o: each channel's run over the frames as
+## wrapping deltas from the frame before, as byte planes (lows, then highs); rebuilt bit for bit.
+static func _anim(raw: PackedByteArray, o: int, nf: int, ch: int) -> PackedByteArray:
+	var n := nf * ch
+	var out := PackedByteArray()
+	out.resize(n * 2)
+	for c in ch:
+		var acc := 0
+		var s := o + c * nf
+		for f in nf:
+			acc = (acc + (raw[s + f] | (raw[s + n + f] << 8))) & 0xFFFF
+			out.encode_u16((f * ch + c) * 2, acc)
+	return out
 
 
 ## The size boost of a body type ("b85_beast" counts as a beast).

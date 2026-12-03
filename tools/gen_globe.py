@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """The conquest globe: a pixel-art Earth and where each of the 100 campaign stages stands on it.
 
-  assets/gen/globe/earth.png   equirectangular pixel map (512x256): oceans by depth, coasts, ice, tundra, forest,
-                               grassland, jungle and deserts. Coastlines from Natural Earth 1:110m land
-                               (public domain, cached in design/globe/ne_110m_land.geojson).
+  assets/gen/globe/earth.png   equirectangular pixel map (2048x1024, sharp enough to zoom into a region): oceans by
+                               depth, a surf line and a dark rim on every coast, ice, tundra, forest, grassland, jungle
+                               and deserts, and the 100 territories' borders (a dotted line where the nearest stage
+                               changes, on land). Coastlines from Natural Earth 1:110m land (public domain, cached in
+                               design/globe/ne_110m_land.geojson).
+  assets/gen/globe/site_<type>_<state>.png  the landmark on each territory: temple (the ancient ages), castle (the
+                               medieval), city (gunpowder to the world wars), base (the modern and the future), coloured
+                               by state: open (gold), boss (blood), won (steel), passed (ash), locked (iron)
+  assets/gen/globe/ring_next.png  the ring round the next march's target
   assets/gen/globe/clouds.png  blocky cloud cover (alpha), drawn on a second, slowly turning shell
   assets/gen/globe/stars.png   the starfield behind the globe
   data/deck/globe.json         stage -> {place, lat, lon}: each army's homeland or battlefield (the far future's
@@ -12,6 +18,7 @@
 Usage: python3 tools/gen_globe.py
 """
 import json
+import math
 import os
 
 import numpy as np
@@ -19,7 +26,8 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "gen", "globe")
-W, H = 512, 256
+W, H = 2048, 1024
+K = W // 512  # grid steps of the old 512-wide map, so shelves and coasts keep their look
 
 # stage -> (place, lat, lon)
 PLACES = {
@@ -115,9 +123,9 @@ def earth():
     n2 = noise(7, 128, 64)
     img = np.zeros((H, W, 3), np.uint8)
     # the sea: deep water far out, lighter on the shelves, a bright line of surf on the coast
-    near1 = grow(land, 1) & ~land
-    near3 = grow(land, 3) & ~land
-    near7 = grow(land, 7) & ~land
+    near1 = grow(land, 2) & ~land
+    near3 = grow(land, 3 * K) & ~land
+    near7 = grow(land, 7 * K) & ~land
     sea = ~land
     img[sea] = hexc("#173563")
     img[sea & (n2 > 0.55)] = hexc("#1a3b6d")
@@ -137,7 +145,7 @@ def earth():
         dw = np.maximum(dw, 1.0 - np.maximum(np.abs(lat - cy) / ry, np.abs(lon - cx) / rx))
     desert = land & (dw * 2.2 + (n2 - 0.5) * 0.9 + (n1 - 0.5) * 0.8 > 0.55)
     img[desert] = np.where((n2[desert] > 0.5)[:, None], hexc("#d8b86c"), hexc("#c9a65b"))
-    dry = land & ~desert & grow(desert, 2) & ~jungle
+    dry = land & ~desert & grow(desert, 2 * K) & ~jungle
     img[dry] = hexc("#a9a45a")
     taiga = land & (a > 52) & (a <= 66)
     img[taiga] = np.where((n2[taiga] > 0.5)[:, None], hexc("#3f6b48"), hexc("#4a7752"))
@@ -151,8 +159,26 @@ def earth():
     seaice = ice & ~land & (a > 76)
     img[seaice] = hexc("#bcd3e2")
     # a dark rim along every coast keeps the shapes readable at pixel size
-    rim = land & grow(~land, 1)
-    img[rim & ~ice] = (img[rim & ~ice].astype(np.int32) * 0.78).astype(np.uint8)
+    rim = land & grow(~land, 2)
+    img[rim & ~ice] = (img[rim & ~ice].astype(np.int32) * 0.62).astype(np.uint8)
+    # the territories: each land cell belongs to its nearest stage; a dotted dark line where that changes
+    sites = np.array([[math.cos(math.radians(la)) * math.sin(math.radians(lo)), math.sin(math.radians(la)),
+                       math.cos(math.radians(la)) * math.cos(math.radians(lo))] for _, la, lo in PLACES.values()], np.float32)
+    lr, lo_r = np.radians(lat).astype(np.float32), np.radians(lon).astype(np.float32)
+    P = np.stack([np.cos(lr) * np.sin(lo_r), np.sin(lr), np.cos(lr) * np.cos(lo_r)], -1)
+    owner = np.zeros((H, W), np.int16)
+    best = np.full((H, W), -9.0, np.float32)
+    for i, sv in enumerate(sites):
+        d = P @ sv
+        m = d > best
+        best[m] = d[m]
+        owner[m] = i
+    near = best > math.cos(math.radians(14.0))  # far from every stage (open ocean, the empty interiors): no border
+    edge = (owner != np.roll(owner, 1, axis=1)) | (owner != np.roll(owner, 1, axis=0))
+    edge &= land & near & ~ice
+    dots = ((np.arange(W)[None, :] + np.arange(H)[:, None]) % 3) != 0
+    b = edge & dots
+    img[b] = (img[b].astype(np.int32) * 0.55 + np.array([40, 22, 10]) * 0.45).astype(np.uint8)
     return Image.fromarray(img, "RGB")
 
 
@@ -243,6 +269,97 @@ def markers():
     }
     for n, im in out.items():
         im.save(os.path.join(OUT, n + ".png"))
+    for typ, rows in SITES.items():
+        for st, pal in SITE_PAL.items():
+            sprite(rows, dict(pal, k=(10, 8, 8, 255))).save(os.path.join(OUT, "site_%s_%s.png" % (typ, st)))
+    sprite(RING, {"k": (10, 8, 8, 255), "y": (255, 200, 80, 255), "o": (200, 110, 30, 255)}).save(os.path.join(OUT, "ring_next.png"))
+
+
+# landmarks, 15x15: k outline, a body, b shade, h highlight, w window/light
+SITES = {
+    "temple": ["......kkk......",
+               "....kkhhhkk....",
+               "..kkhhhhhhhkk..",
+               ".khhhhhhhhhhhk.",
+               "kkkkkkkkkkkkkkk",
+               ".kaakaakaakaak.",
+               ".kahkahkahkahk.",
+               ".kahkahkahkahk.",
+               ".kahkahkahkahk.",
+               ".kahkahkahkahk.",
+               ".kabkabkabkabk.",
+               "kkkkkkkkkkkkkkk",
+               "kbbbbbbbbbbbbbk",
+               "kkkkkkkkkkkkkkk",
+               "..............."],
+    "castle": ["k.k.k.....k.k.k",
+               "kkkkk.....kkkkk",
+               "khhak.....khhak",
+               "khaak.k.k.khaak",
+               "khaakkkkkkkhaak",
+               "khaakhaaaakhaak",
+               "khaakhaaaakhaak",
+               "khwakhaaaakhwak",
+               "khaakhakkakhaak",
+               "khaakhakwakhaak",
+               "khaakhakwakhaak",
+               "kbbbkbbkwkbkbbk",
+               "kkkkkkkkkkkkkkk",
+               "...............",
+               "..............."],
+    "city": ["..........k....",
+             ".........khk...",
+             "....kk...kak...",
+             "...khak..kak...",
+             "...kwak..kwkkk.",
+             "kk.kaak.kkakhak",
+             "khkkwakkhkakwak",
+             "kakkaakkakwkaak",
+             "kwkkwakkwkakwak",
+             "kakkaakkakakaak",
+             "kakkwakkakwkaak",
+             "kbkkbbkkbkbkbbk",
+             "kkkkkkkkkkkkkkk",
+             "...............",
+             "..............."],
+    "base": [".......k.......",
+             "......khk......",
+             ".....khwak.....",
+             ".....kaaak.....",
+             "..kkkkaaakkkk..",
+             ".khhhhaaahhhhk.",
+             "khaaaawwwaaaabk",
+             "kaaaaaaaaaaaabk",
+             "kaaawaaaaawaabk",
+             "kbbbbbbbbbbbbbk",
+             ".kkkkkkkkkkkkk.",
+             "..k.k.....k.k..",
+             "...............",
+             "...............",
+             "..............."],
+}
+SITE_PAL = {
+    "open": {"a": (232, 168, 62, 255), "b": (140, 80, 22, 255), "h": (255, 222, 140, 255), "w": (255, 250, 210, 255)},
+    "boss": {"a": (190, 44, 34, 255), "b": (96, 16, 12, 255), "h": (240, 110, 80, 255), "w": (255, 210, 120, 255)},
+    "won": {"a": (88, 130, 180, 255), "b": (34, 58, 92, 255), "h": (160, 200, 236, 255), "w": (255, 214, 110, 255)},
+    "passed": {"a": (96, 88, 84, 255), "b": (54, 48, 46, 255), "h": (128, 120, 114, 255), "w": (150, 140, 120, 255)},
+    "locked": {"a": (70, 66, 70, 255), "b": (38, 36, 40, 255), "h": (98, 94, 100, 255), "w": (80, 76, 80, 255)},
+}
+RING = ["....kkkkkkk....",
+        "..kkyyyyyyykk..",
+        ".kyyokkkkkoyyk.",
+        ".kyok.....koyk.",
+        "kyok.......koyk",
+        "kyk.........kyk",
+        "kyk.........kyk",
+        "kyk.........kyk",
+        "kyk.........kyk",
+        "kyk.........kyk",
+        "kyok.......koyk",
+        ".kyok.....koyk.",
+        ".kyyokkkkkoyyk.",
+        "..kkyyyyyyykk..",
+        "....kkkkkkk...."]
 
 
 def main():

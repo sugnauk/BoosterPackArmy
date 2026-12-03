@@ -2,7 +2,8 @@ class_name DeckCardView
 extends Control
 ## A deckbuilder trading card in one of four designs, copied from the user's reference sheets (design/cards/ref_*.png)
 ## and picked by the age the card was won in (DeckCards.design): Vintage, Royal, Neon or Crystal. Every design shows the
-## same things: the card art (tools/gen_portraits.py; the unit sprite until it has art), the name, the same four stats
+## same things: the card art (the unit's 3D model as a pixel portrait, UnitPortrait; else painted art from
+## tools/gen_portraits.py or the unit sprite), the name, the same four stats
 ## (attack, health, range, speed: a segmented bar and the number) and the troop count. The frames are pixel art
 ## (tools/gen_card_frames.py) and data/deck/card_layout.json says where everything sits on each design. "Live" cards
 ## (Legendary and better, or the rare live drop) play a moving picture with a sweeping shine; the card text is the tooltip.
@@ -31,6 +32,8 @@ var _live_t := 0.0
 var _shine: ShaderMaterial = null
 var _art: TextureRect = null
 var _art_pos := Vector2.ZERO
+## The 3D unit's portrait in the art window (null when the card shows its sprite or painted art).
+var portrait: PortraitRect = null
 
 
 func setup(card_: Dictionary, scale_: float = 2.0, up: bool = true) -> DeckCardView:
@@ -188,7 +191,7 @@ func _build() -> void:
 	# the art window: a backdrop in the army's colour, then the art (or the sprite while a card has no art yet)
 	var win := _r(L.get("win", [4, 4, 52, 45]))
 	var bg := ColorRect.new()
-	bg.color = Color(0.16, 0.14, 0.2)
+	bg.color = Color(0.12, 0.1, 0.1)
 	var wc: Array = []
 	if card["src"] in ["faction", "commander"]:
 		wc = db.deck_f[card["id"]]["colors"][1]
@@ -202,7 +205,28 @@ func _build() -> void:
 	add_child(bg)
 	var lp := art_path(db, card, true) if live else ""
 	var ap := art_path(db, card)
-	if lp != "" or ap != "":
+	portrait = null
+	if UnitPortrait.available() and UnitPortrait.key_for(card) != "":
+		# the unit's 3D model as pixel art (UnitPortrait), standing on the window's floor; whole-pixel scale when it fits
+		var clip := Control.new()
+		clip.clip_contents = true
+		clip.position = win.position * k
+		clip.size = win.size * k
+		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(clip)
+		var floor_ := ColorRect.new()
+		floor_.color = Color(0, 0, 0, 0.25)
+		floor_.position = Vector2(0, clip.size.y * 0.66)
+		floor_.size = Vector2(clip.size.x, clip.size.y * 0.34 + 2.0)
+		floor_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip.add_child(floor_)
+		var wh := clip.size.y
+		var ppx := floorf(wh / 56.0) if wh >= 64.0 else wh / 56.0
+		portrait = PortraitRect.new().setup(card, ppx, "still")
+		portrait.size = portrait.custom_minimum_size
+		portrait.position = Vector2((clip.size.x - portrait.size.x) / 2.0, clip.size.y - portrait.size.y * 0.97).round()
+		clip.add_child(portrait)
+	elif lp != "" or ap != "":
 		var t: Texture2D = UIKit.tex(lp if lp != "" else ap)
 		var fw := float(t.get_width()) / (LIVE_FRAMES if lp != "" else 1)
 		var fh := float(t.get_height())

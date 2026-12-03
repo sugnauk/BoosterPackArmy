@@ -1,0 +1,182 @@
+{
+ "flowers": {
+  "anchor": [
+   34,
+   18
+  ],
+  "file": "common/nature/flowers.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   36
+  ]
+ },
+ "pine_snow": {
+  "anchor": [
+   34,
+   41
+  ],
+  "file": "common/nature/pine_snow.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   59
+  ]
+ },
+ "rocks": {
+  "anchor": [
+   34,
+   18
+  ],
+  "file": "common/nature/rocks.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   36
+  ]
+ },
+ "shrubs": {
+  "anchor": [
+   34,
+   18
+  ],
+  "file": "common/nature/shrubs.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   36
+  ]
+ },
+ "tree_blossom": {
+  "anchor": [
+   34,
+   31
+  ],
+  "file": "common/nature/tree_blossom.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   49
+  ]
+ },
+ "tree_cypress": {
+  "anchor": [
+   34,
+   31
+  ],
+  "file": "common/nature/tree_cypress.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   49
+  ]
+ },
+ "tree_dry": {
+  "anchor": [
+   34,
+   26
+  ],
+  "file": "common/nature/tree_dry.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   44
+  ]
+ },
+ "tree_palm": {
+  "anchor": [
+   34,
+   26
+  ],
+  "file": "common/nature/tree_palm.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   44
+  ]
+ },
+ "tree_pine": {
+  "anchor": [
+   34,
+   40
+  ],
+  "file": "common/nature/tree_pine.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   58
+  ]
+ },
+ "tree_round": {
+  "anchor": [
+   34,
+   29
+  ],
+  "file": "common/nature/tree_round.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   47
+  ]
+ },
+ "trees_pine": {
+  "anchor": [
+   34,
+   38
+  ],
+  "file": "common/nature/trees_pine.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   56
+  ]
+ },
+ "trees_round": {
+  "anchor": [
+   34,
+   26
+  ],
+  "file": "common/nature/trees_round.png",
+  "footprint": [
+   1,
+   1
+  ],
+  "size": [
+   68,
+   44
+  ]
+ }
+}

@@ -34,6 +34,8 @@ func _ready() -> void:
 			ET[pair[1]] = float(OS.get_environment(pair[0]))
 	if OS.get_environment("E_STAT") != "":
 		Data.deck_run["enemy_stat"] = float(OS.get_environment("E_STAT"))
+	if OS.get_environment("NO_ABIL") != "":
+		Engine.set_meta("no_abil", true)  # A/B: the enemy abilities off (BattleSim reads it)
 	FL = Data.deck_run["battle"]["flankers"]
 	var waves := int(OS.get_environment("BOT_WAVES")) if OS.get_environment("BOT_WAVES") != "" else 15
 	var only := OS.get_environment("BOT_ONLY")

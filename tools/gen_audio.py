@@ -599,6 +599,195 @@ def cine_sfx():
     write("cine_shine", reverb(sh, mix=0.35), peak=0.28)
 
 
+# ------------------------------------------------------------------ the enemy abilities and battle weather (own RNG: every sound above stays identical)
+def abil_sfx():
+    r = np.random.default_rng(5151)
+
+    def nz(n):
+        return r.standard_normal(n)
+
+    def pink(n):  # this section's own pink and brown noise (the shared ones draw on the global RNG)
+        return signal.lfilter([0.049922035, -0.095993537, 0.050612699, -0.004408786], [1, -2.494956002, 2.017265875, -0.522189400], nz(n)) * 3.0
+
+    def brown(n):
+        x = np.cumsum(nz(n))
+        return bq(x - np.convolve(x, np.ones(512) / 512, "same"), "hp", 20) * 0.05
+
+    def seg(dur):
+        return int(dur * SR), t(dur)
+
+    def boom(dur, f0=40, sweep=70, k=9, crack=0.6, lp=900):
+        n, tt = seg(dur)
+        body = np.sin(2 * np.pi * np.cumsum(f0 + sweep * np.exp(-tt * k)) / SR) * env(n, 0.002, dur * 0.3)
+        rumble = bq(nz(n), "lp", lp) * env(n, 0.004, dur * 0.4) * 1.2
+        cr = bq(nz(n), "hp", 2500) * env(n, 0.0005, 0.03) * crack
+        return body + rumble + cr
+
+    def whoosh(dur, f0=600, f1=2400, q=1.2):
+        n, tt = seg(dur)
+        x = nz(n)
+        out = np.zeros(n)
+        steps = 24
+        for j in range(steps):
+            a, b = j * n // steps, (j + 1) * n // steps
+            f = f0 + (f1 - f0) * (j / steps)
+            out[a:b] = bq(x, "bp", f, q)[a:b]
+        return out * np.sin(np.pi * tt / dur) ** 1.5
+
+    def place(n, parts):
+        out = np.zeros(n)
+        for at, x, g in parts:
+            s0 = int(at * SR)
+            m = min(len(x), n - s0)
+            if m > 0:
+                out[s0:s0 + m] += x[:m] * g
+        return out
+
+    def shot(f=1800, dur=0.35, body=110):
+        n, tt = seg(dur)
+        return (bq(nz(n), "bp", f, 0.7) * env(n, 0.0005, 0.04) * 1.4 + np.sin(2 * np.pi * np.cumsum(body + 200 * np.exp(-tt * 50)) / SR) * env(n, 0.001, 0.06)
+                + bq(nz(n), "lp", 600) * env(n, 0.002, dur * 0.4) * 0.5)
+
+    # thrown and loosed
+    write("abil_throw", whoosh(0.35, 400, 1600) + place(int(0.35 * SR), [(0.0, bq(nz(4000), "lp", 300) * env(4000, 0.001, 0.02), 0.6)]), peak=0.3)
+    n = int(0.6 * SR)
+    bows = np.zeros(n)
+    for j in range(7):
+        m = int(0.12 * SR)
+        tw = osc(220 + r.random() * 120, 0.12, "saw") * env(m, 0.001, 0.03)
+        bows = bows + place(n, [(j * 0.03 + r.random() * 0.02, bq(tw, "lp", 1800), 0.5 + r.random() * 0.3)])
+    write("abil_bows", reverb(bows + whoosh(0.6, 1500, 3500, 2.0) * 0.4, mix=0.15), peak=0.34)
+    n = int(0.9 * SR)
+    hail = np.zeros(n)
+    for j in range(28):
+        m = int(0.05 * SR)
+        hail = hail + place(n, [(r.random() * 0.75, bq(nz(m), "bp", 1200 + r.random() * 1600, 2.0) * env(m, 0.0005, 0.012), 0.4 + r.random() * 0.6)])
+    write("abil_arrows_land", hail + bq(nz(n), "lp", 500) * env(n, 0.01, 0.3) * 0.3, peak=0.32)
+    n, tt = seg(0.4)
+    write("abil_twang", bq(osc(150 * (1 + 0.3 * np.exp(-tt * 30)), 0.4, "saw"), "lp", 2200) * env(n, 0.001, 0.12) + bq(nz(n), "bp", 900, 1.5) * env(n, 0.001, 0.02), peak=0.36)
+    n, tt = seg(0.9)
+    creak = bq(osc(70 + 25 * np.sin(tt * 9), 0.9, "saw"), "bp", 500, 2.0) * env(n, 0.05, 0.4, s=0.4, r=0.2)
+    write("abil_creak", reverb(creak + place(n, [(0.55, whoosh(0.35, 200, 900), 0.8)]), mix=0.2), peak=0.36)
+    write("abil_thunk", place(int(0.3 * SR), [(0.0, bq(nz(3000), "bp", 300, 1.2) * env(3000, 0.001, 0.03), 1.0), (0.0, osc(90, 0.25) * env(int(0.25 * SR), 0.001, 0.06), 0.7)]), peak=0.38)
+    write("abil_splinter", reverb(place(int(0.6 * SR), [(k * 0.04, bq(nz(5000), "bp", 1500 + k * 400, 3.0) * env(5000, 0.0005, 0.03), 1.0 - k * 0.15) for k in range(6)]), mix=0.2), peak=0.38)
+    # impacts and blasts, small to world-ending
+    write("abil_thud", boom(0.6, 38, 50, 14, 0.2, 400), peak=0.42)
+    write("abil_impact", reverb(boom(0.9, 34, 70, 10, 0.8, 1200) + place(int(0.9 * SR), [(0.02, bq(nz(20000), "bp", 700, 0.6) * env(20000, 0.003, 0.15), 0.6)]), mix=0.2), peak=0.48)
+    write("abil_boom_s", reverb(boom(0.8, 46, 80, 14, 0.7, 1500), mix=0.15), peak=0.42)
+    write("abil_boom", reverb(boom(1.6, 32, 70, 7, 0.9, 1100), mix=0.3, size=1.4), peak=0.5)
+    n, tt = seg(5.0)
+    nk = boom(5.0, 22, 60, 2.2, 1.0, 600) * 1.4 + bq(brown(n), "lp", 200) * env(n, 0.3, 2.5) * 30
+    nk += bq(nz(n), "lp", 2500) * env(n, 0.001, 0.4) * 0.8
+    write("abil_nuke", reverb(nk, mix=0.45, size=2.0), peak=0.58)
+    n, tt = seg(3.0)
+    write("abil_orbital", reverb(boom(3.0, 30, 120, 4, 1.0, 1800) + osc(2400 * np.exp(-tt * 3) + 200, 3.0) * env(n, 0.001, 0.25) * 0.4, mix=0.4, size=1.8), peak=0.55)
+    n, tt = seg(1.4)
+    write("abil_charge", reverb(osc(150 + 1400 * (tt / 1.4) ** 2, 1.4, "saw") * env(n, 0.6, 9.0, s=1.0, r=0.05) * 0.25
+          + bq(nz(n), "bp", 3000, 1.0) * (tt / 1.4) ** 2 * 0.4, mix=0.3), peak=0.32)
+    n, tt = seg(3.4)
+    siren = osc(480 + 260 * (0.5 - 0.5 * np.cos(2 * np.pi * tt / 1.7)), 3.4, "saw")
+    write("abil_siren", reverb(bq(siren, "lp", 1600) * env(n, 0.2, 9.0, s=1.0, r=0.4), mix=0.45, size=1.6), peak=0.32)
+    # gunpowder and guns
+    write("abil_musket", reverb(place(int(0.9 * SR), [(r.random() * 0.25, shot(1600 + r.random() * 600, 0.5, 120), 0.6 + r.random() * 0.4) for _ in range(9)]), mix=0.25, size=1.3), peak=0.46)
+    write("abil_cannon", reverb(boom(1.2, 40, 90, 12, 1.0, 1400), mix=0.3, size=1.5), peak=0.5)
+    n, tt = seg(0.8)
+    write("abil_fuse", bq(nz(n), "bp", 4500, 1.5) * (0.6 + 0.4 * (r.random(n) > 0.7)) * env(n, 0.01, 9.0, s=1.0, r=0.05), peak=0.22)
+    write("abil_rifle", reverb(shot(2600, 0.6, 160) + place(int(0.6 * SR), [(0.0, bq(nz(3000), "hp", 5000) * env(3000, 0.0003, 0.004), 1.5)]), mix=0.35, size=1.4), peak=0.44)
+    n = int(1.1 * SR)
+    write("abil_mg", place(n, [(k * 0.07, shot(2000, 0.12, 140), 0.8 + 0.2 * r.random()) for k in range(15)]), peak=0.42)
+    n = int(1.2 * SR)
+    write("abil_flak", reverb(place(n, [(r.random() * 0.9, boom(0.3, 80, 100, 30, 0.8, 2500), 0.7 + 0.3 * r.random()) for _ in range(6)]), mix=0.25), peak=0.42)
+    n, tt = seg(0.9)
+    write("abil_whistle", osc(1900 - 1200 * (tt / 0.9), 0.9) * env(n, 0.05, 9.0, s=1.0, r=0.06) * 0.6 + bq(nz(n), "bp", 1500, 2.0) * 0.15, peak=0.24)
+    n, tt = seg(1.0)
+    write("abil_rocket", reverb(bq(nz(n), "lp", 1800) * env(n, 0.005, 0.5) + whoosh(1.0, 800, 2600) * 0.8, mix=0.2), peak=0.38)
+    n, tt = seg(0.8)
+    radio = bq(nz(n), "bp", 1800, 1.0) * 0.3 * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 7 * tt))) + bq(osc(1000, 0.8, "square"), "bp", 1500, 2.0) * 0.4 * (tt > 0.35) * (tt < 0.55)
+    write("abil_radio", radio * env(n, 0.01, 9.0, s=1.0, r=0.05), peak=0.24)
+    n, tt = seg(2.6)
+    prop = osc(95, 2.6, "saw") * (0.6 + 0.4 * np.sin(2 * np.pi * 28 * tt)) * 0.3 + bq(nz(n), "lp", 700) * 0.5
+    dop = np.exp(-((tt - 1.3) / 0.6) ** 2)
+    write("abil_plane", (bq(prop, "lp", 900) * (1 - dop) + bq(prop, "lp", 2400) * dop) * dop, peak=0.4)
+    n, tt = seg(2.2)
+    dop = np.exp(-((tt - 1.0) / 0.45) ** 2)
+    jn = nz(n)
+    write("abil_jet", reverb((bq(jn, "bp", 1500, 0.6) * (1 - dop) + bq(jn, "bp", 4000, 0.6) * dop) * dop + bq(nz(n), "lp", 300) * dop * 1.5, mix=0.3), peak=0.44)
+    # fire, gas, spit
+    n, tt = seg(1.2)
+    write("abil_fire", bq(nz(n), "lp", 1400) * env(n, 0.05, 0.6) + place(n, [(r.random(), bq(nz(1500), "hp", 3000) * env(1500, 0.0005, 0.005), 0.8) for _ in range(14)]), peak=0.36)
+    write("abil_flame", bq(nz(n), "bp", 900, 0.5) * env(n, 0.03, 9.0, s=1.0, r=0.3) + bq(nz(n), "lp", 200) * env(n, 0.03, 9.0, s=1.0, r=0.3) * 1.5, peak=0.4)
+    n, tt = seg(1.6)
+    write("abil_gas", bq(nz(n), "bp", 5000, 0.6) * env(n, 0.01, 0.9) + bq(nz(n), "lp", 400) * env(n, 0.2, 0.9) * 0.7, peak=0.28)
+    n, tt = seg(0.45)
+    write("abil_spit", bq(nz(n), "bp", 1100, 1.2) * env(n, 0.005, 0.08) + osc(300 * np.exp(-tt * 6), 0.45) * env(n, 0.002, 0.1) * 0.6
+          + place(n, [(0.15 + j * 0.05, osc(600 + j * 150, 0.05) * env(int(0.05 * SR), 0.001, 0.01), 0.3) for j in range(4)]), peak=0.32)
+    # beasts, men and steel
+    n, tt = seg(1.3)
+    growl = bq(osc(55 + 15 * np.sin(tt * 23), 1.3, "saw"), "lp", 700) * (0.7 + 0.3 * nz(n).clip(-1, 1))
+    write("abil_roar", reverb(growl * env(n, 0.06, 0.8, r=0.3) + bq(nz(n), "bp", 400, 0.8) * env(n, 0.05, 0.6) * 0.6, mix=0.35), peak=0.48)
+    write("abil_stomp", reverb(place(int(1.2 * SR), [(k * 0.28, boom(0.4, 36, 40, 18, 0.1, 300), 1.0 - k * 0.15) for k in range(4)]), mix=0.2), peak=0.46)
+    n = int(1.4 * SR)
+    gal = np.zeros(n)
+    for k in range(10):
+        for j, off in enumerate((0.0, 0.05, 0.09)):
+            m = int(0.06 * SR)
+            gal = gal + place(n, [(k * 0.13 + off + r.random() * 0.01, bq(nz(m), "lp", 500) * env(m, 0.001, 0.02), 0.6 + 0.2 * j)])
+    write("abil_gallop", gal * np.linspace(0.5, 1.0, n), peak=0.42)
+    n, tt = seg(1.0)
+    crowd = sum(formant(130 + r.random() * 60, 1.0, r.choice(["a", "o"]), glide=0.1) * (0.5 + r.random() * 0.5) for _ in range(6))
+    write("abil_shout", reverb(crowd * env(n, 0.04, 0.5, r=0.2), mix=0.3), peak=0.4)
+    n, tt = seg(1.6)
+    chant = sum(formant(110 * k, 1.6, "o") for k in (1.0, 1.5, 2.0)) + osc(55, 1.6) * 0.5
+    write("abil_chant", reverb(chant * env(n, 0.3, 9.0, s=1.0, r=0.5), mix=0.5, size=1.5), peak=0.36)
+    write("abil_clang", reverb(fm_bell(410, 0.9, ratio=2.4, index=2.0, decay=0.25) + bq(nz(int(0.9 * SR)), "bp", 3000, 2.0) * env(int(0.9 * SR), 0.0005, 0.02), mix=0.2), peak=0.38)
+    n, tt = seg(0.35)
+    write("abil_slash", whoosh(0.35, 1200, 5200, 1.5) + place(n, [(0.18, bq(nz(4000), "hp", 4000) * env(4000, 0.0005, 0.02), 0.7)]), peak=0.34)
+    write("abil_snap", place(int(0.5 * SR), [(0.0, bq(nz(3000), "bp", 1600, 1.5) * env(3000, 0.0005, 0.01), 1.0), (0.04, bq(nz(9000), "lp", 600) * env(9000, 0.002, 0.05), 0.7)]), peak=0.34)
+    n, tt = seg(1.4)
+    tr = bq(osc(note(62), 1.4, "saw") + osc(note(69), 1.4, "saw") * 0.6, "lp", 2400) * env(n, 0.08, 9.0, s=1.0, r=0.4)
+    write("abil_trumpet", reverb(tr, mix=0.35, size=1.3), peak=0.38)
+    write("abil_chime", reverb(fm_bell(1320, 1.4, ratio=2.0, index=1.2, decay=0.6) + pad_to(fm_bell(1760, 1.2, ratio=2.0, index=0.8, decay=0.5), int(1.4 * SR)) * 0.6, mix=0.45), peak=0.3)
+    # thunder and storms of the gods
+    n, tt = seg(2.0)
+    crack = bq(nz(n), "hp", 1800) * env(n, 0.0005, 0.06) * 1.6 + bq(nz(n), "lp", 300) * env(n, 0.02, 0.8) * 1.4
+    write("abil_thunder", reverb(crack, mix=0.4, size=1.6), peak=0.5)
+    n, tt = seg(0.6)
+    write("abil_zap", bq(osc(90, 0.6, "square") * (r.random(n) > 0.5), "bp", 2500, 0.8) * env(n, 0.002, 0.15) + bq(nz(n), "hp", 3000) * env(n, 0.001, 0.05), peak=0.32)
+    # the future
+    n, tt = seg(0.7)
+    write("abil_laser", reverb(osc(1800 * np.exp(-tt * 2.5) + 300, 0.7, "saw") * env(n, 0.002, 0.3) * 0.4 + osc(70, 0.7) * env(n, 0.002, 0.3) * 0.6, mix=0.25), peak=0.36)
+    n, tt = seg(0.9)
+    write("abil_rail", reverb(osc(3200 * np.exp(-tt * 10) + 120, 0.9, "saw") * env(n, 0.0005, 0.1) * 0.5 + boom(0.9, 60, 120, 25, 1.0, 3000), mix=0.35, size=1.4), peak=0.48)
+    n, tt = seg(1.6)
+    write("abil_drone", bq(osc(180 + 6 * np.sin(tt * 30), 1.6, "saw"), "bp", 900, 1.0) * env(n, 0.2, 9.0, s=1.0, r=0.4) * 0.5 + bq(nz(n), "bp", 2400, 2.0) * 0.2, peak=0.28)
+    n, tt = seg(1.4)
+    write("abil_swarm", bq(sum(osc(240 + 30 * k + 8 * np.sin(tt * (20 + k)), 1.4, "saw") for k in range(5)), "bp", 1300, 0.8) * env(n, 0.15, 9.0, s=1.0, r=0.4), peak=0.26)
+    n, tt = seg(1.0)
+    write("abil_emp", reverb(osc(60 + 30 * np.exp(-tt * 4), 1.0, "square") * env(n, 0.001, 0.4) * 0.5 + bq(nz(n), "bp", 4000, 3.0) * env(n, 0.001, 0.3) * 0.5, mix=0.4), peak=0.42)
+    n, tt = seg(0.8)
+    write("abil_shield_up", reverb(osc(300 + 900 * (tt / 0.8), 0.8, "tri") * env(n, 0.05, 0.3) * 0.4 + fm_bell(1200, 0.8, ratio=1.5, index=0.5, decay=0.3) * 0.4, mix=0.35), peak=0.3)
+    n, tt = seg(0.45)
+    write("abil_blink", osc(2400 * np.exp(-tt * 9) + 200, 0.45) * env(n, 0.002, 0.12) * 0.5 + whoosh(0.45, 3000, 600, 2.0) * 0.6, peak=0.3)
+
+    # ---- weather: thunder near and far (a crack then a long roll, or only the low roll), a storm, a blizzard, a sandstorm
+    n, tt = seg(4.5)
+    roll = sum(bq(nz(n), "lp", 120 + k * 60) * env(n, 0.01 + k * 0.15, 1.2 + k * 0.4) * (1.0 - k * 0.2) for k in range(4))
+    roll *= 0.75 + 0.25 * np.sin(tt * 7 + np.sin(tt * 2.3) * 3)
+    near = bq(nz(n), "hp", 1500) * env(n, 0.0005, 0.08) * 2.0 + place(n, [(0.03, bq(nz(int(0.4 * SR)), "bp", 600, 0.5) * env(int(0.4 * SR), 0.001, 0.12), 1.2)])
+    write("wx_thunder_near", reverb(near + roll * 2.4, mix=0.45, size=2.0), peak=0.55)
+    n, tt = seg(5.0)
+    roll2 = sum(bq(nz(n), "lp", 90 + k * 40) * env(n, 0.3 + k * 0.25, 1.5 + k * 0.3) for k in range(4))
+    write("wx_thunder_far", reverb(roll2 * (0.8 + 0.2 * np.sin(tt * 5)), mix=0.5, size=2.0), peak=0.4)
+    n = int(12 * MSR)
+    lp_ = lambda x, f: bq(x, "lp", f, sr=MSR)
+    storm = bq(pink(n), "bp", 1600, 0.5, sr=MSR) * 0.6 + lp_(pink(n), 350) * 0.6 + lp_(brown(n), 120) * 0.4 * (1 + 0.5 * np.sin(np.arange(n) / MSR * 0.7))
+    write_loop("loop_storm", storm, peak=0.28)
+    tt = np.arange(n) / MSR
+    gust = 0.55 + 0.45 * np.sin(tt * 0.9) * np.sin(tt * 0.37 + 1.0)
+    write_loop("loop_blizzard", bq(pink(n), "bp", 700, 0.9, sr=MSR) * gust + bq(pink(n), "hp", 3500, sr=MSR) * gust * 0.25, peak=0.26)
+    write_loop("loop_sand", bq(pink(n), "bp", 2400, 0.7, sr=MSR) * (0.6 + 0.4 * np.sin(tt * 0.6)) + lp_(pink(n), 250) * 0.5, peak=0.22, xf=2.0)
+
+
 def check():
     import glob
     bad = 0
@@ -621,6 +810,10 @@ def check():
 if __name__ == "__main__":
     if "--check" in sys.argv:
         sys.exit(1 if check() else 0)
+    if "--abil" in sys.argv:  # only the ability and weather sounds (they draw on their own RNG)
+        abil_sfx()
+        check()
+        sys.exit(0)
     for old in ("music_marsh", "music_frost", "music_steppe", "music_kiln", "music_tide", "music_crown"):
         for ext in (".wav", ".wav.import"):
             p = os.path.join(OUT, old + ext)
@@ -631,5 +824,6 @@ if __name__ == "__main__":
     pack_sfx()
     battle_sfx()
     cine_sfx()
+    abil_sfx()
     check()
     print("audio written to", OUT)

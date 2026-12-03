@@ -1,0 +1,1836 @@
+{
+ "art": {
+  "building": "res://assets/gen/town/{era}/{type}_{level}.png",
+  "road": "res://assets/gen/town/{era}/road_{mask}.png",
+  "road_mask": {
+   "E": 2,
+   "N": 1,
+   "S": 4,
+   "W": 8,
+   "doc": "N = (x, y-1), E = (x+1, y), S = (x, y+1), W = (x-1, y)"
+  }
+ },
+ "binder": {
+  "boss_fid_stage": {
+   "achaea": 5,
+   "ayyubid": 42,
+   "aztec": 50,
+   "britain": 65,
+   "byzantium": 33,
+   "camelot": 27,
+   "carthage": 18,
+   "egypt": 7,
+   "england": 45,
+   "grandearmee": 60,
+   "han": 24,
+   "inca": 48,
+   "macedon": 14,
+   "machine": 100,
+   "mongol": 44,
+   "ottoman": 52,
+   "persia": 12,
+   "prussia": 59,
+   "qin": 15,
+   "rome": 20,
+   "russia": 63,
+   "solar": 95,
+   "sparta": 10,
+   "templar": 40,
+   "tokugawa": 55,
+   "troy": 3,
+   "viking": 35,
+   "zulu": 68
+  },
+  "pages": [
+   {
+    "era": 0,
+    "id": "recruits",
+    "name": "Recruits",
+    "reward": {
+     "coin": 1725
+    },
+    "slots": [
+     "recruit:alchemist",
+     "recruit:ash_hexer",
+     "recruit:assault_marine",
+     "recruit:axe_thrower",
+     "recruit:ballista_auto",
+     "recruit:banner_wight",
+     "recruit:battle_monk",
+     "recruit:bayonet_marine",
+     "recruit:beast_hunter",
+     "recruit:beastmaster",
+     "recruit:berserker",
+     "recruit:blade_goblin",
+     "recruit:boar_rider",
+     "recruit:bog_spear",
+     "recruit:bone_archer",
+     "recruit:bone_chirurgeon",
+     "recruit:buccaneer",
+     "recruit:cadet",
+     "recruit:cadet_brawler",
+     "recruit:cadet_marksman",
+     "recruit:cave_bear",
+     "recruit:chaplain",
+     "recruit:clay_brawler",
+     "recruit:clockwork",
+     "recruit:cqb_marine",
+     "recruit:crossbow_squire",
+     "recruit:cutlass_pirate",
+     "recruit:dragon_hoard",
+     "recruit:dragon_priest",
+     "recruit:drake_rider",
+     "recruit:drill_sergeant",
+     "recruit:elder_dragon",
+     "recruit:enchanter",
+     "recruit:field_medic",
+     "recruit:fire_drake",
+     "recruit:fire_mage",
+     "recruit:forge_master",
+     "recruit:gear_mint",
+     "recruit:ghoul",
+     "recruit:gladiator",
+     "recruit:golem",
+     "recruit:grave_marshal",
+     "recruit:grave_robber",
+     "recruit:heavy_bolter",
+     "recruit:herald",
+     "recruit:imperial_potter",
+     "recruit:kiln_master",
+     "recruit:knight",
+     "recruit:legionary",
+     "recruit:logistics_officer",
+     "recruit:mace_brother",
+     "recruit:marine_sniper",
+     "recruit:militia_archer",
+     "recruit:militia_spear",
+     "recruit:musket_pirate",
+     "recruit:necromancer",
+     "recruit:pilum_thrower",
+     "recruit:pitchfork_brawler",
+     "recruit:quartermaster",
+     "recruit:raider_chief",
+     "recruit:recruiting_officer",
+     "recruit:rice_merchant",
+     "recruit:royal_treasurer",
+     "recruit:samurai",
+     "recruit:shanty_singer",
+     "recruit:shield_husk",
+     "recruit:shieldmaiden",
+     "recruit:signifer",
+     "recruit:skald",
+     "recruit:skeleton",
+     "recruit:skeleton_archer",
+     "recruit:space_marine",
+     "recruit:spellblade",
+     "recruit:storm_harrier",
+     "recruit:sumo",
+     "recruit:taiko_drummer",
+     "recruit:tax_collector",
+     "recruit:terracotta_spear",
+     "recruit:terracotta_xbow",
+     "recruit:tinker",
+     "recruit:trapper",
+     "recruit:treasure_hunter",
+     "recruit:village_priest",
+     "recruit:warhorn_caller",
+     "recruit:whelp",
+     "recruit:wolf_pack",
+     "recruit:yumi_archer"
+    ]
+   },
+   {
+    "era": 0,
+    "id": "warband",
+    "name": "The Warband",
+    "reward": {
+     "coin": 200
+    },
+    "slots": [
+     "monster:ash_hexer",
+     "monster:banner_wight",
+     "monster:blade_goblin",
+     "monster:bog_spear",
+     "monster:bone_archer",
+     "monster:bone_chirurgeon",
+     "monster:grave_marshal",
+     "monster:shield_husk",
+     "monster:storm_harrier",
+     "monster:warhorn_caller"
+    ]
+   },
+   {
+    "era": 1,
+    "id": "era_troy",
+    "name": "Bronze Age Troy",
+    "reward": {
+     "coin": 120
+    },
+    "slots": [
+     "commander:troy@3",
+     "faction:troy:0@3",
+     "faction:troy:1@3",
+     "faction:troy:2@3",
+     "faction:troy:3@3",
+     "faction:troy:4@3"
+    ],
+    "stages": [
+     3
+    ]
+   },
+   {
+    "era": 2,
+    "id": "era_qin",
+    "name": "Qin China",
+    "reward": {
+     "coin": 940
+    },
+    "slots": [
+     "commander:achaea@5",
+     "faction:achaea:0@5",
+     "faction:achaea:1@5",
+     "faction:achaea:2@5",
+     "faction:achaea:3@5",
+     "faction:achaea:4@5",
+     "commander:egypt@7",
+     "faction:egypt:0@7",
+     "faction:egypt:1@7",
+     "faction:egypt:2@7",
+     "faction:egypt:3@7",
+     "faction:egypt:4@7",
+     "commander:sparta@10",
+     "faction:sparta:0@10",
+     "faction:sparta:1@10",
+     "faction:sparta:2@10",
+     "faction:sparta:3@10",
+     "faction:sparta:4@10",
+     "commander:persia@12",
+     "faction:persia:0@12",
+     "faction:persia:1@12",
+     "faction:persia:2@12",
+     "faction:persia:3@12",
+     "faction:persia:4@12",
+     "commander:macedon@14",
+     "faction:macedon:0@14",
+     "faction:macedon:1@14",
+     "faction:macedon:2@14",
+     "faction:macedon:3@14",
+     "faction:macedon:4@14",
+     "commander:qin@15",
+     "faction:qin:0@15",
+     "faction:qin:1@15",
+     "faction:qin:2@15",
+     "faction:qin:3@15",
+     "faction:qin:4@15"
+    ],
+    "stages": [
+     5,
+     7,
+     10,
+     12,
+     14,
+     15
+    ]
+   },
+   {
+    "era": 3,
+    "id": "era_rome",
+    "name": "Imperial Rome",
+    "reward": {
+     "coin": 415
+    },
+    "slots": [
+     "commander:carthage@18",
+     "faction:carthage:0@18",
+     "faction:carthage:1@18",
+     "faction:carthage:2@18",
+     "faction:carthage:3@18",
+     "faction:carthage:4@18",
+     "commander:rome@20",
+     "faction:rome:0@20",
+     "faction:rome:1@20",
+     "faction:rome:2@20",
+     "faction:rome:3@20",
+     "faction:rome:4@20"
+    ],
+    "stages": [
+     18,
+     20
+    ]
+   },
+   {
+    "era": 4,
+    "id": "era_egypt",
+    "name": "Pharaoh's Egypt",
+    "reward": {
+     "coin": 275
+    },
+    "slots": [
+     "commander:han@24",
+     "faction:han:0@24",
+     "faction:han:1@24",
+     "faction:han:2@24",
+     "faction:han:3@24",
+     "faction:han:4@24"
+    ],
+    "stages": [
+     24
+    ]
+   },
+   {
+    "era": 5,
+    "id": "era_camelot",
+    "name": "Camelot",
+    "reward": {
+     "coin": 720
+    },
+    "slots": [
+     "commander:han@25",
+     "faction:han:0@25",
+     "faction:han:1@25",
+     "faction:han:2@25",
+     "faction:han:3@25",
+     "faction:han:4@25",
+     "commander:camelot@27",
+     "faction:camelot:0@27",
+     "faction:camelot:1@27",
+     "faction:camelot:2@27",
+     "faction:camelot:3@27",
+     "faction:camelot:4@27"
+    ],
+    "stages": [
+     25,
+     27
+    ]
+   },
+   {
+    "era": 6,
+    "id": "era_tudor",
+    "name": "Tudor Renaissance",
+    "reward": {
+     "coin": 4285
+    },
+    "slots": [
+     "commander:camelot@30",
+     "faction:camelot:0@30",
+     "faction:camelot:1@30",
+     "faction:camelot:2@30",
+     "faction:camelot:3@30",
+     "faction:camelot:4@30",
+     "commander:byzantium@33",
+     "faction:byzantium:0@33",
+     "faction:byzantium:1@33",
+     "faction:byzantium:2@33",
+     "faction:byzantium:3@33",
+     "faction:byzantium:4@33",
+     "commander:viking@35",
+     "faction:viking:0@35",
+     "faction:viking:1@35",
+     "faction:viking:2@35",
+     "faction:viking:3@35",
+     "faction:viking:4@35",
+     "commander:viking@37",
+     "faction:viking:0@37",
+     "faction:viking:1@37",
+     "faction:viking:2@37",
+     "faction:viking:3@37",
+     "faction:viking:4@37",
+     "commander:templar@40",
+     "faction:templar:0@40",
+     "faction:templar:1@40",
+     "faction:templar:2@40",
+     "faction:templar:3@40",
+     "faction:templar:4@40",
+     "commander:ayyubid@42",
+     "faction:ayyubid:0@42",
+     "faction:ayyubid:1@42",
+     "faction:ayyubid:2@42",
+     "faction:ayyubid:3@42",
+     "faction:ayyubid:4@42",
+     "commander:mongol@44",
+     "faction:mongol:0@44",
+     "faction:mongol:1@44",
+     "faction:mongol:2@44",
+     "faction:mongol:3@44",
+     "faction:mongol:4@44",
+     "commander:england@45",
+     "faction:england:0@45",
+     "faction:england:1@45",
+     "faction:england:2@45",
+     "faction:england:3@45",
+     "faction:england:4@45",
+     "commander:inca@48",
+     "faction:inca:0@48",
+     "faction:inca:1@48",
+     "faction:inca:2@48",
+     "faction:inca:3@48",
+     "faction:inca:4@48"
+    ],
+    "stages": [
+     30,
+     33,
+     35,
+     37,
+     40,
+     42,
+     44,
+     45,
+     48
+    ]
+   },
+   {
+    "era": 7,
+    "id": "era_japan",
+    "name": "Feudal Japan",
+    "reward": {
+     "coin": 1885
+    },
+    "slots": [
+     "commander:aztec@50",
+     "faction:aztec:0@50",
+     "faction:aztec:1@50",
+     "faction:aztec:2@50",
+     "faction:aztec:3@50",
+     "faction:aztec:4@50",
+     "commander:ottoman@52",
+     "faction:ottoman:0@52",
+     "faction:ottoman:1@52",
+     "faction:ottoman:2@52",
+     "faction:ottoman:3@52",
+     "faction:ottoman:4@52",
+     "commander:tokugawa@55",
+     "faction:tokugawa:0@55",
+     "faction:tokugawa:1@55",
+     "faction:tokugawa:2@55",
+     "faction:tokugawa:3@55",
+     "faction:tokugawa:4@55"
+    ],
+    "stages": [
+     50,
+     52,
+     55
+    ]
+   },
+   {
+    "era": 8,
+    "id": "era_napoleon",
+    "name": "Napoleonic Empire",
+    "reward": {
+     "coin": 2490
+    },
+    "slots": [
+     "commander:tokugawa@57",
+     "faction:tokugawa:0@57",
+     "faction:tokugawa:1@57",
+     "faction:tokugawa:2@57",
+     "faction:tokugawa:3@57",
+     "faction:tokugawa:4@57",
+     "commander:prussia@59",
+     "faction:prussia:0@59",
+     "faction:prussia:1@59",
+     "faction:prussia:2@59",
+     "faction:prussia:3@59",
+     "faction:prussia:4@59",
+     "commander:grandearmee@60",
+     "faction:grandearmee:0@60",
+     "faction:grandearmee:1@60",
+     "faction:grandearmee:2@60",
+     "faction:grandearmee:3@60",
+     "faction:grandearmee:4@60"
+    ],
+    "stages": [
+     57,
+     59,
+     60
+    ]
+   },
+   {
+    "era": 9,
+    "id": "era_industrial",
+    "name": "1900s Industrial",
+    "reward": {
+     "coin": 3285
+    },
+    "slots": [
+     "commander:russia@63",
+     "faction:russia:0@63",
+     "faction:russia:1@63",
+     "faction:russia:2@63",
+     "faction:russia:3@63",
+     "faction:russia:4@63",
+     "commander:britain@65",
+     "faction:britain:0@65",
+     "faction:britain:1@65",
+     "faction:britain:2@65",
+     "faction:britain:3@65",
+     "faction:britain:4@65",
+     "commander:zulu@68",
+     "faction:zulu:0@68",
+     "faction:zulu:1@68",
+     "faction:zulu:2@68",
+     "faction:zulu:3@68",
+     "faction:zulu:4@68"
+    ],
+    "stages": [
+     63,
+     65,
+     68
+    ]
+   },
+   {
+    "era": 10,
+    "id": "era_artdeco",
+    "name": "1940s Art Deco",
+    "reward": {
+     "coin": 4335
+    },
+    "slots": [
+     "commander:zulu@70",
+     "faction:zulu:0@70",
+     "faction:zulu:1@70",
+     "faction:zulu:2@70",
+     "faction:zulu:3@70",
+     "faction:zulu:4@70",
+     "commander:zulu@72",
+     "faction:zulu:0@72",
+     "faction:zulu:1@72",
+     "faction:zulu:2@72",
+     "faction:zulu:3@72",
+     "faction:zulu:4@72",
+     "commander:zulu@75",
+     "faction:zulu:0@75",
+     "faction:zulu:1@75",
+     "faction:zulu:2@75",
+     "faction:zulu:3@75",
+     "faction:zulu:4@75"
+    ],
+    "stages": [
+     70,
+     72,
+     75
+    ]
+   },
+   {
+    "era": 11,
+    "id": "era_coldwar",
+    "name": "Cold War Concrete",
+    "reward": {
+     "coin": 1910
+    },
+    "slots": [
+     "commander:zulu@77",
+     "faction:zulu:0@77",
+     "faction:zulu:1@77",
+     "faction:zulu:2@77",
+     "faction:zulu:3@77",
+     "faction:zulu:4@77"
+    ],
+    "stages": [
+     77
+    ]
+   },
+   {
+    "era": 12,
+    "id": "era_future",
+    "name": "Future Megacity",
+    "reward": {
+     "coin": 20145
+    },
+    "slots": [
+     "commander:zulu@79",
+     "faction:zulu:0@79",
+     "faction:zulu:1@79",
+     "faction:zulu:2@79",
+     "faction:zulu:3@79",
+     "faction:zulu:4@79",
+     "commander:zulu@80",
+     "faction:zulu:0@80",
+     "faction:zulu:1@80",
+     "faction:zulu:2@80",
+     "faction:zulu:3@80",
+     "faction:zulu:4@80",
+     "commander:zulu@83",
+     "faction:zulu:0@83",
+     "faction:zulu:1@83",
+     "faction:zulu:2@83",
+     "faction:zulu:3@83",
+     "faction:zulu:4@83",
+     "commander:zulu@85",
+     "faction:zulu:0@85",
+     "faction:zulu:1@85",
+     "faction:zulu:2@85",
+     "faction:zulu:3@85",
+     "faction:zulu:4@85",
+     "commander:zulu@88",
+     "faction:zulu:0@88",
+     "faction:zulu:1@88",
+     "faction:zulu:2@88",
+     "faction:zulu:3@88",
+     "faction:zulu:4@88",
+     "commander:zulu@90",
+     "faction:zulu:0@90",
+     "faction:zulu:1@90",
+     "faction:zulu:2@90",
+     "faction:zulu:3@90",
+     "faction:zulu:4@90",
+     "commander:solar@95",
+     "faction:solar:0@95",
+     "faction:solar:1@95",
+     "faction:solar:2@95",
+     "faction:solar:3@95",
+     "faction:solar:4@95",
+     "commander:machine@100",
+     "faction:machine:0@100",
+     "faction:machine:1@100",
+     "faction:machine:2@100",
+     "faction:machine:3@100",
+     "faction:machine:4@100"
+    ],
+    "stages": [
+     79,
+     80,
+     83,
+     85,
+     88,
+     90,
+     95,
+     100
+    ]
+   }
+  ]
+ },
+ "economy": {
+  "appeal_cap": 0.3,
+  "coin_per_score": 0.05,
+  "count_growth": 1.07,
+  "era_mult": 1.32,
+  "income_mult": 1.3,
+  "king": {
+   "dmg": 0.01,
+   "dmg_cap": 0.12,
+   "hp": 0.02,
+   "hp_cap": 0.3
+  },
+  "migration": {
+   "cap": 1500,
+   "per_building": 30,
+   "per_hero": 25,
+   "per_resident": 4
+  },
+  "offline_cap_h": 10,
+  "run_bonus_cap": 0.6,
+  "second_slot_era": 6,
+  "sell_refund": 0.5,
+  "start_coin": 40,
+  "unstaffed": 0.25
+ },
+ "eras": [
+  {
+   "ability": null,
+   "boss": "",
+   "gate": [],
+   "grid": 8,
+   "guard": null,
+   "id": "campfire",
+   "idx": 0,
+   "king": {
+    "dmg": 0.0,
+    "hp": 0.0
+   },
+   "milestone": 0,
+   "name": "Campfire",
+   "names": {
+    "decor": "Standing stone",
+    "food": "Forage hut",
+    "hero_monument": "Cairn",
+    "homes": "Bedroll shelter",
+    "road": "Dirt path",
+    "wonder": "Campfire"
+   },
+   "unlocks": [
+    "homes",
+    "food",
+    "decor",
+    "wonder",
+    "road",
+    "hero_monument"
+   ]
+  },
+  {
+   "ability": {
+    "cap": 0.0,
+    "cd": 30,
+    "desc": "Your army takes 35% less damage for 5 s.",
+    "dmg": 0,
+    "dmg_cut": 0.35,
+    "dur": 5.0,
+    "fx": "shield_glint",
+    "fx_ability": "testudo",
+    "id": "shield_wall",
+    "kind": "aura",
+    "name": "Shield Wall"
+   },
+   "boss": "Hector",
+   "gate": [
+    3
+   ],
+   "grid": 10,
+   "guard": {
+    "dmg": 4.5,
+    "hp": 18,
+    "iv": 1.0,
+    "models": [
+     "trojan_army/trojan_spearmen",
+     "trojan_army/trojan_royal_guard"
+    ],
+    "n": 10,
+    "name": "Trojan Spear Guard",
+    "rng": 2,
+    "role": "front"
+   },
+   "id": "troy",
+   "idx": 1,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 60,
+   "name": "Bronze Age Troy",
+   "names": {
+    "barracks": "Wall tower",
+    "decor": "Cypress and urns",
+    "food": "Granary",
+    "hero_monument": "Kouros statue",
+    "homes": "Mud-brick house",
+    "road": "Packed-earth road",
+    "wonder": "Megaron",
+    "workshop": "Bronze smithy"
+   },
+   "unlocks": [
+    "workshop",
+    "barracks"
+   ]
+  },
+  {
+   "ability": {
+    "cap": 0.08,
+    "cd": 26,
+    "desc": "A rain of bolts on the thickest enemy pack.",
+    "dmg": 6,
+    "fx": "bolts",
+    "fx_ability": "crossbow_volley",
+    "id": "crossbow_volley",
+    "kind": "volley",
+    "n": 30,
+    "name": "Crossbow Volley"
+   },
+   "boss": "Qin Shi Huang",
+   "gate": [
+    15
+   ],
+   "grid": 12,
+   "guard": {
+    "dmg": 5.0,
+    "hp": 20,
+    "iv": 1.0,
+    "models": [
+     "qin_dynasty/qin_spearmen",
+     "qin_dynasty/qin_banner_guard"
+    ],
+    "n": 11,
+    "name": "Terracotta Guard",
+    "rng": 2,
+    "role": "front"
+   },
+   "id": "qin",
+   "idx": 2,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 1100,
+   "name": "Qin China",
+   "names": {
+    "barracks": "Wall segment",
+    "decor": "Stone lion",
+    "food": "Rice terrace",
+    "hero_monument": "Terracotta statue",
+    "homes": "Courtyard house",
+    "market": "Silk market",
+    "road": "Flagstone road",
+    "wonder": "Pagoda",
+    "workshop": "Lacquer workshop"
+   },
+   "unlocks": [
+    "market"
+   ]
+  },
+  {
+   "ability": {
+    "cap": 0.09,
+    "cd": 24,
+    "desc": "Javelins that break the enemy front.",
+    "dmg": 8,
+    "fx": "pilum",
+    "fx_ability": "pilum_volley",
+    "id": "pilum_barrage",
+    "kind": "volley",
+    "n": 30,
+    "name": "Pilum Barrage"
+   },
+   "boss": "Julius Caesar",
+   "gate": [
+    20
+   ],
+   "grid": 14,
+   "guard": {
+    "dmg": 5.5,
+    "hp": 22,
+    "iv": 1.0,
+    "models": [
+     "roman_republic/legionaries",
+     "roman_republic/centurions"
+    ],
+    "n": 12,
+    "name": "Praetorians",
+    "rng": 1,
+    "role": "front"
+   },
+   "id": "rome",
+   "idx": 3,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 2800,
+   "name": "Imperial Rome",
+   "names": {
+    "barracks": "Castra",
+    "decor": "Aqueduct arch",
+    "food": "Villa farm",
+    "hero_monument": "Marble statue",
+    "homes": "Insula",
+    "market": "Macellum",
+    "road": "Roman road",
+    "wonder": "Forum",
+    "workshop": "Fabrica"
+   },
+   "unlocks": []
+  },
+  {
+   "ability": {
+    "cap": 0.0,
+    "cd": 32,
+    "desc": "Heals your army for 15% of its health.",
+    "dmg": 0,
+    "fx": "holy",
+    "fx_ability": "holy_light",
+    "heal": 0.15,
+    "id": "sun_blessing",
+    "kind": "aura",
+    "name": "Sun Blessing"
+   },
+   "boss": "Cleopatra",
+   "gate": [
+    24
+   ],
+   "grid": 16,
+   "guard": {
+    "dmg": 6.0,
+    "hp": 22,
+    "iv": 1.1,
+    "models": [
+     "ptolemaic_egypt/egyptian_guards",
+     "ptolemaic_egypt/nubian_archers"
+    ],
+    "n": 12,
+    "name": "Medjay",
+    "rng": 3,
+    "role": "back"
+   },
+   "id": "egypt",
+   "idx": 4,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 5500,
+   "name": "Pharaoh's Egypt",
+   "names": {
+    "barracks": "Medjay post",
+    "decor": "Obelisk",
+    "food": "Papyrus field",
+    "hero_monument": "Sphinx statue",
+    "homes": "Mud-brick villa",
+    "market": "Bazaar",
+    "road": "Sand road",
+    "wonder": "Pyramid",
+    "workshop": "Potter's yard"
+   },
+   "unlocks": []
+  },
+  {
+   "ability": {
+    "cap": 0.1,
+    "cd": 28,
+    "desc": "Phantom lances ride down one lane.",
+    "dmg": 12,
+    "fx": "lance",
+    "fx_ability": "lance_charge",
+    "id": "cavalry_charge",
+    "kind": "charge",
+    "name": "Cavalry Charge"
+   },
+   "boss": "King Arthur / Richard the Lionheart",
+   "gate": [
+    27,
+    40
+   ],
+   "grid": 18,
+   "guard": {
+    "dmg": 7.0,
+    "hp": 30,
+    "iv": 1.1,
+    "models": [
+     "camelot/legendary_knights",
+     "camelot/camelot_men_at_arms"
+    ],
+    "mounted": true,
+    "n": 8,
+    "name": "Knights of the Round Table",
+    "rng": 1,
+    "role": "front"
+   },
+   "id": "camelot",
+   "idx": 5,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 9500,
+   "name": "Camelot",
+   "names": {
+    "barracks": "Tiltyard",
+    "decor": "Well",
+    "food": "Watermill",
+    "hero_monument": "Knight's effigy",
+    "homes": "Thatched cottage",
+    "market": "Market cross",
+    "road": "Cobbled lane",
+    "wonder": "Castle keep",
+    "workshop": "Blacksmith"
+   },
+   "unlocks": []
+  },
+  {
+   "ability": {
+    "cap": 0.1,
+    "cd": 26,
+    "desc": "Roundshot skips through the enemy ranks.",
+    "dmg": 14,
+    "fx": "cannonball",
+    "fx_ability": "cannon_skip",
+    "id": "cannon_salvo",
+    "kind": "skip",
+    "name": "Cannon Salvo"
+   },
+   "boss": "Henry VIII / Elizabeth I",
+   "gate": [
+    48,
+    52
+   ],
+   "grid": 20,
+   "guard": {
+    "dmg": 7.0,
+    "hp": 26,
+    "iv": 1.0,
+    "models": [
+     "tudor_england/billmen",
+     "tudor_england/longbowmen"
+    ],
+    "n": 12,
+    "name": "Yeoman Guard",
+    "rng": 2,
+    "role": "front"
+   },
+   "id": "tudor",
+   "idx": 6,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 19000,
+   "name": "Tudor Renaissance",
+   "names": {
+    "barracks": "Yeoman barracks",
+    "decor": "Maypole",
+    "food": "Orchard",
+    "hero_monument": "Bronze bust",
+    "homes": "Timber-framed house",
+    "market": "Timber hall",
+    "road": "Cobbled street",
+    "wonder": "Globe theatre",
+    "workshop": "Printing shop"
+   },
+   "unlocks": []
+  },
+  {
+   "ability": {
+    "cap": 0.1,
+    "cd": 24,
+    "desc": "The sky darkens with arrows.",
+    "dmg": 10,
+    "fx": "arrows",
+    "fx_ability": "arrow_storm",
+    "id": "arrow_storm",
+    "kind": "volley",
+    "n": 40,
+    "name": "Arrow Storm"
+   },
+   "boss": "Tokugawa Ieyasu",
+   "gate": [
+    55
+   ],
+   "grid": 24,
+   "guard": {
+    "dmg": 8.0,
+    "hp": 28,
+    "iv": 1.0,
+    "models": [
+     "tokugawa_clan/samurai",
+     "tokugawa_clan/tokugawa_spearmen"
+    ],
+    "n": 12,
+    "name": "Samurai",
+    "rng": 1,
+    "role": "front"
+   },
+   "id": "japan",
+   "idx": 7,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 30000,
+   "name": "Feudal Japan",
+   "names": {
+    "barracks": "Dojo",
+    "decor": "Torii",
+    "food": "Rice paddy",
+    "hero_monument": "Stone lantern statue",
+    "homes": "Machiya",
+    "market": "Tea house",
+    "road": "Gravel road",
+    "wonder": "Castle tenshu",
+    "workshop": "Sake brewery"
+   },
+   "unlocks": []
+  },
+  {
+   "ability": {
+    "cap": 0.1,
+    "cd": 22,
+    "desc": "A rolling volley from a phantom line.",
+    "dmg": 12,
+    "fx": "musket",
+    "fx_ability": "musket_volley",
+    "id": "musket_volley",
+    "kind": "volley",
+    "n": 40,
+    "name": "Musket Volley"
+   },
+   "boss": "Napoleon Bonaparte",
+   "gate": [
+    60
+   ],
+   "grid": 26,
+   "guard": {
+    "dmg": 9.0,
+    "hp": 28,
+    "iv": 1.2,
+    "models": [
+     "french_grande_armee/imperial_guard_grenadier",
+     "french_grande_armee/imperial_guard"
+    ],
+    "n": 12,
+    "name": "Old Guard Grenadiers",
+    "rng": 3,
+    "role": "back"
+   },
+   "id": "napoleon",
+   "idx": 8,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 42000,
+   "name": "Napoleonic Empire",
+   "names": {
+    "barracks": "Caserne",
+    "decor": "Fountain",
+    "food": "Boulangerie",
+    "hero_monument": "Equestrian statue",
+    "homes": "Townhouse",
+    "market": "Boulevard cafe",
+    "road": "Boulevard",
+    "wonder": "Triumphal arch",
+    "workshop": "Manufactory"
+   },
+   "unlocks": []
+  },
+  {
+   "ability": {
+    "cap": 0.11,
+    "cd": 28,
+    "desc": "A walking barrage across the field.",
+    "dmg": 18,
+    "fx": "barrage",
+    "fx_ability": "artillery_barrage",
+    "id": "artillery_barrage",
+    "kind": "walk",
+    "name": "Artillery Barrage"
+   },
+   "boss": "Abraham Lincoln / The Red Baron",
+   "gate": [
+    68,
+    70
+   ],
+   "grid": 30,
+   "guard": {
+    "dmg": 10.0,
+    "hp": 30,
+    "iv": 1.2,
+    "models": [
+     "union_high_command/union_infantry",
+     "union_high_command/sharpshooters"
+    ],
+    "n": 12,
+    "name": "Riflemen",
+    "rng": 4,
+    "role": "back"
+   },
+   "id": "industrial",
+   "idx": 9,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 56000,
+   "name": "1900s Industrial",
+   "names": {
+    "barracks": "Armoury",
+    "decor": "Gas lamp",
+    "food": "Cannery",
+    "hero_monument": "Bronze statue",
+    "homes": "Brick terrace",
+    "market": "Department store",
+    "road": "Paved road",
+    "wonder": "Rail depot",
+    "workshop": "Factory"
+   },
+   "unlocks": []
+  },
+  {
+   "ability": {
+    "cap": 0.08,
+    "cd": 26,
+    "desc": "A fighter strafes an enemy lane.",
+    "dmg": 16,
+    "fx": "strafe",
+    "fx_ability": "strafing_run",
+    "id": "strafing_run",
+    "kind": "flyover",
+    "name": "Strafing Run"
+   },
+   "boss": "Winston Churchill",
+   "gate": [
+    75
+   ],
+   "grid": 32,
+   "guard": {
+    "dmg": 11.0,
+    "hp": 32,
+    "iv": 1.1,
+    "models": [
+     "british_wartime_command/royal_marines",
+     "british_wartime_command/bren_gun_teams"
+    ],
+    "n": 12,
+    "name": "Paratroopers",
+    "rng": 4,
+    "role": "back"
+   },
+   "id": "artdeco",
+   "idx": 10,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 72000,
+   "name": "1940s Art Deco",
+   "names": {
+    "barracks": "Airfield hangar",
+    "decor": "Neon sign",
+    "food": "Diner",
+    "hero_monument": "Deco statue",
+    "homes": "Apartment block",
+    "market": "Shopping arcade",
+    "road": "Asphalt road",
+    "wonder": "Deco tower",
+    "workshop": "Assembly plant"
+   },
+   "unlocks": []
+  },
+  {
+   "ability": {
+    "cap": 0.1,
+    "cd": 26,
+    "desc": "A ripple of rockets saturates an area.",
+    "dmg": 18,
+    "fx": "rockets",
+    "fx_ability": "katyusha",
+    "id": "rocket_barrage",
+    "kind": "strike",
+    "name": "Rocket Barrage"
+   },
+   "boss": "Joseph Stalin / Mao Zedong",
+   "gate": [
+    77,
+    80
+   ],
+   "grid": 36,
+   "guard": {
+    "dmg": 12.0,
+    "hp": 34,
+    "iv": 1.0,
+    "models": [
+     "soviet_red_army/red_army_infantry",
+     "soviet_red_army/machine_gun_teams"
+    ],
+    "n": 12,
+    "name": "Spetsnaz",
+    "rng": 4,
+    "role": "back"
+   },
+   "id": "coldwar",
+   "idx": 11,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 88000,
+   "name": "Cold War Concrete",
+   "names": {
+    "barracks": "Bunker",
+    "decor": "Monument plinth",
+    "food": "Collective farm",
+    "hero_monument": "Heroic statue",
+    "homes": "Concrete block",
+    "market": "Shopping centre",
+    "road": "Highway",
+    "wonder": "Radar tower",
+    "workshop": "Steel plant"
+   },
+   "unlocks": []
+  },
+  {
+   "ability": {
+    "cap": 0.12,
+    "cd": 40,
+    "desc": "A scaled-down beam from orbit.",
+    "dmg": 30,
+    "fx": "orbital",
+    "fx_ability": "orbital_strike",
+    "id": "orbital_strike",
+    "kind": "strike",
+    "name": "Orbital Strike"
+   },
+   "boss": "Emperor Sol / Omega",
+   "gate": [
+    95,
+    100
+   ],
+   "grid": 40,
+   "guard": {
+    "dmg": 14.0,
+    "hp": 40,
+    "iv": 1.0,
+    "models": [
+     "solar_empire/solar_shock_troops",
+     "solar_empire/plasma_knights"
+    ],
+    "n": 12,
+    "name": "Power-Armour Troopers",
+    "rng": 3,
+    "role": "front"
+   },
+   "id": "future",
+   "idx": 12,
+   "king": {
+    "dmg": 0.01,
+    "hp": 0.02
+   },
+   "milestone": 115000,
+   "name": "Future Megacity",
+   "names": {
+    "barracks": "Armour bay",
+    "decor": "Holo tree",
+    "food": "Hydroponic farm",
+    "hero_monument": "Hologram",
+    "homes": "Hab tower",
+    "market": "Sky plaza",
+    "road": "Maglev way",
+    "wonder": "Arcology",
+    "workshop": "Fabricator"
+   },
+   "unlocks": []
+  }
+ ],
+ "heroes": {
+  "max_offer_age_runs": 1,
+  "min_bosses": 1,
+  "min_waves": 5
+ },
+ "legacy": {
+  "age_end": [
+   12,
+   24,
+   35,
+   46,
+   57,
+   68,
+   79,
+   90,
+   100
+  ],
+  "fids": {
+   "achaea": {
+    "min": 5,
+    "single": true
+   },
+   "assyria": {
+    "min": 8,
+    "single": true
+   },
+   "autonomous": {
+    "min": 92,
+    "single": true
+   },
+   "ayyubid": {
+    "min": 41,
+    "single": false
+   },
+   "aztec": {
+    "min": 49,
+    "single": false
+   },
+   "babylon": {
+    "min": 11,
+    "single": true
+   },
+   "britain": {
+    "min": 64,
+    "single": false
+   },
+   "bronzeage": {
+    "min": 2,
+    "single": true
+   },
+   "byzantium": {
+    "min": 31,
+    "single": false
+   },
+   "camelot": {
+    "min": 27,
+    "single": false
+   },
+   "carthage": {
+    "min": 18,
+    "single": true
+   },
+   "chrono": {
+    "min": 99,
+    "single": true
+   },
+   "cyberlegion": {
+    "min": 91,
+    "single": true
+   },
+   "egypt": {
+    "min": 6,
+    "single": false
+   },
+   "england": {
+    "min": 45,
+    "single": true
+   },
+   "gaul": {
+    "min": 19,
+    "single": true
+   },
+   "genetic": {
+    "min": 93,
+    "single": true
+   },
+   "goguryeo": {
+    "min": 28,
+    "single": false
+   },
+   "grandearmee": {
+    "min": 60,
+    "single": true
+   },
+   "han": {
+    "min": 21,
+    "single": false
+   },
+   "hittite": {
+    "min": 4,
+    "single": true
+   },
+   "hive": {
+    "min": 98,
+    "single": true
+   },
+   "hre": {
+    "min": 38,
+    "single": true
+   },
+   "hussite": {
+    "min": 46,
+    "single": true
+   },
+   "inca": {
+    "min": 47,
+    "single": false
+   },
+   "interstellar": {
+    "min": 97,
+    "single": true
+   },
+   "joseon": {
+    "min": 54,
+    "single": true
+   },
+   "kush": {
+    "min": 9,
+    "single": true
+   },
+   "macedon": {
+    "min": 14,
+    "single": true
+   },
+   "machine": {
+    "min": 100,
+    "single": true
+   },
+   "martian": {
+    "min": 94,
+    "single": true
+   },
+   "maurya": {
+    "min": 16,
+    "single": true
+   },
+   "mongol": {
+    "min": 44,
+    "single": true
+   },
+   "nanite": {
+    "min": 96,
+    "single": true
+   },
+   "neanderthal": {
+    "min": 1,
+    "single": true
+   },
+   "oda": {
+    "min": 53,
+    "single": true
+   },
+   "ottoman": {
+    "min": 51,
+    "single": false
+   },
+   "persia": {
+    "min": 12,
+    "single": false
+   },
+   "prussia": {
+    "min": 58,
+    "single": false
+   },
+   "qin": {
+    "min": 15,
+    "single": true
+   },
+   "rome": {
+    "min": 20,
+    "single": true
+   },
+   "russia": {
+    "min": 61,
+    "single": false
+   },
+   "seleucid": {
+    "min": 17,
+    "single": true
+   },
+   "solar": {
+    "min": 95,
+    "single": true
+   },
+   "sparta": {
+    "min": 10,
+    "single": true
+   },
+   "templar": {
+    "min": 39,
+    "single": false
+   },
+   "tokugawa": {
+    "min": 55,
+    "single": false
+   },
+   "troy": {
+    "min": 3,
+    "single": true
+   },
+   "viking": {
+    "min": 34,
+    "single": false
+   },
+   "zulu": {
+    "min": 66,
+    "single": false
+   }
+  }
+ },
+ "raids": {
+  "auto_win_needs_barracks": true,
+  "doc": "troops = troops[0] + troops[1]*era (flat); reward coin = reward[0]*era_mult^era (x reward[1]); repair fee = repair x the building's current-level cost",
+  "grace_h": 6.0,
+  "interval_h": [
+   8.0,
+   16.0
+  ],
+  "min_era": 1,
+  "repair": 0.5,
+  "reward": [
+   60,
+   1.0
+  ],
+  "troops": [
+   30,
+   6
+  ]
+ },
+ "type_order": [
+  "homes",
+  "food",
+  "workshop",
+  "market",
+  "barracks",
+  "decor",
+  "wonder",
+  "road",
+  "hero_monument"
+ ],
+ "types": {
+  "barracks": {
+   "coin_h": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cost": [
+    120,
+    400,
+    1300
+   ],
+   "desc": "Musters your elite guard, and toughens the king a little.",
+   "foot": [
+    2,
+    2
+   ],
+   "jobs": [
+    3,
+    6,
+    9
+   ],
+   "king_hp": [
+    0.005,
+    0.01,
+    0.02
+   ],
+   "max": 2,
+   "name": "Barracks",
+   "pop": [
+    0,
+    0,
+    0
+   ],
+   "unlock": 1
+  },
+  "decor": {
+   "appeal": [
+    0.01,
+    0.02,
+    0.035
+   ],
+   "coin_h": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cost": [
+    20,
+    70,
+    220
+   ],
+   "desc": "Makes the town pleasant: more idle income.",
+   "foot": [
+    1,
+    1
+   ],
+   "jobs": [
+    0,
+    0,
+    0
+   ],
+   "max": 0,
+   "name": "Decoration",
+   "pop": [
+    0,
+    0,
+    0
+   ],
+   "unlock": 0
+  },
+  "food": {
+   "coin_h": [
+    1.125,
+    2.625,
+    5.625
+   ],
+   "cost": [
+    40,
+    130,
+    420
+   ],
+   "desc": "Fields and stores: steady coin.",
+   "foot": [
+    2,
+    2
+   ],
+   "jobs": [
+    4,
+    8,
+    14
+   ],
+   "max": 0,
+   "name": "Food",
+   "pop": [
+    0,
+    0,
+    0
+   ],
+   "unlock": 0
+  },
+  "hero_monument": {
+   "coin_h": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cost": [
+    0,
+    0,
+    0
+   ],
+   "desc": "A statue of one of your heroes. For pride, not power.",
+   "foot": [
+    1,
+    1
+   ],
+   "item": true,
+   "jobs": [
+    0,
+    0,
+    0
+   ],
+   "levels": 1,
+   "max": 0,
+   "name": "Hero Monument",
+   "pop": [
+    0,
+    0,
+    0
+   ],
+   "unlock": 0
+  },
+  "homes": {
+   "coin_h": [
+    0.225,
+    0.525,
+    1.125
+   ],
+   "cost": [
+    12,
+    40,
+    130
+   ],
+   "desc": "Houses residents. Workplaces need people to staff them.",
+   "foot": [
+    1,
+    1
+   ],
+   "jobs": [
+    0,
+    0,
+    0
+   ],
+   "max": 0,
+   "name": "Homes",
+   "pop": [
+    4,
+    9,
+    16
+   ],
+   "unlock": 0
+  },
+  "market": {
+   "coin_h": [
+    1.125,
+    2.625,
+    5.25
+   ],
+   "cost": [
+    150,
+    480,
+    1500
+   ],
+   "desc": "Trade: more coin from every run.",
+   "foot": [
+    2,
+    2
+   ],
+   "jobs": [
+    5,
+    9,
+    15
+   ],
+   "max": 0,
+   "name": "Market",
+   "pop": [
+    0,
+    0,
+    0
+   ],
+   "run_bonus": [
+    0.05,
+    0.1,
+    0.16
+   ],
+   "unlock": 2
+  },
+  "road": {
+   "coin_h": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cost": [
+    2,
+    2,
+    2
+   ],
+   "desc": "Roads join up by themselves.",
+   "flat": true,
+   "foot": [
+    1,
+    1
+   ],
+   "jobs": [
+    0,
+    0,
+    0
+   ],
+   "levels": 1,
+   "max": 0,
+   "name": "Road",
+   "pop": [
+    0,
+    0,
+    0
+   ],
+   "unlock": 0
+  },
+  "wonder": {
+   "coin_h": [
+    0.375,
+    1.5,
+    3.75
+   ],
+   "cost": [
+    0,
+    600,
+    2400
+   ],
+   "desc": "The heart of the town. Its era's king ability is studied here.",
+   "fixed": true,
+   "foot": [
+    3,
+    3
+   ],
+   "jobs": [
+    0,
+    0,
+    0
+   ],
+   "max": 1,
+   "name": "Wonder",
+   "pop": [
+    2,
+    4,
+    8
+   ],
+   "run_bonus": [
+    0.0,
+    0.06,
+    0.12
+   ],
+   "unlock": 0
+  },
+  "workshop": {
+   "coin_h": [
+    2.25,
+    5.25,
+    11.25
+   ],
+   "cost": [
+    90,
+    290,
+    900
+   ],
+   "desc": "Crafts and trades: good coin, needs many workers.",
+   "foot": [
+    2,
+    2
+   ],
+   "jobs": [
+    8,
+    15,
+    26
+   ],
+   "max": 0,
+   "name": "Workshop",
+   "pop": [
+    0,
+    0,
+    0
+   ],
+   "unlock": 1
+  }
+ }
+}

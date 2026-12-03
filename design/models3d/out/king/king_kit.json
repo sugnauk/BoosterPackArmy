@@ -1,0 +1,7134 @@
+{
+ "categories": [
+  {
+   "id": "armour",
+   "name": "Outfit",
+   "options": [
+    {
+     "id": "tunic",
+     "name": "Tunic",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "parts": [
+      "armour/tunic"
+     ]
+    },
+    {
+     "id": "robe",
+     "name": "Robe",
+     "eras": [
+      "any"
+     ],
+     "px": "robe",
+     "parts": [
+      "armour/robe"
+     ]
+    },
+    {
+     "id": "royal_robe",
+     "name": "Royal Robe",
+     "eras": [
+      "ancient",
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "robe",
+     "parts": [
+      "armour/royal_robe"
+     ]
+    },
+    {
+     "id": "chiton",
+     "name": "Chiton",
+     "eras": [
+      "ancient"
+     ],
+     "px": "robe",
+     "parts": [
+      "armour/chiton"
+     ]
+    },
+    {
+     "id": "leather",
+     "name": "Leather Jerkin",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "px": "leather",
+     "parts": [
+      "armour/leather"
+     ]
+    },
+    {
+     "id": "barbarian",
+     "name": "Barbarian Furs",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "px": "leather",
+     "parts": [
+      "armour/barbarian"
+     ]
+    },
+    {
+     "id": "muscle",
+     "name": "Muscle Cuirass",
+     "eras": [
+      "ancient"
+     ],
+     "px": "plate",
+     "parts": [
+      "armour/muscle"
+     ]
+    },
+    {
+     "id": "linothorax",
+     "name": "Linothorax",
+     "eras": [
+      "ancient"
+     ],
+     "px": "leather",
+     "parts": [
+      "armour/linothorax"
+     ]
+    },
+    {
+     "id": "scale",
+     "name": "Scale Armour",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "px": "mail",
+     "parts": [
+      "armour/scale"
+     ]
+    },
+    {
+     "id": "mail",
+     "name": "Mail Hauberk",
+     "eras": [
+      "medieval"
+     ],
+     "px": "mail",
+     "parts": [
+      "armour/mail"
+     ]
+    },
+    {
+     "id": "surcoat",
+     "name": "Heraldic Surcoat",
+     "eras": [
+      "medieval"
+     ],
+     "px": "mail",
+     "anchors": "surcoat",
+     "parts": [
+      "armour/surcoat"
+     ]
+    },
+    {
+     "id": "lamellar",
+     "name": "Lamellar",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "px": "mail",
+     "parts": [
+      "armour/lamellar"
+     ]
+    },
+    {
+     "id": "plate",
+     "name": "Plate Harness",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "plate",
+     "parts": [
+      "armour/plate"
+     ]
+    },
+    {
+     "id": "gambeson",
+     "name": "Gambeson",
+     "eras": [
+      "medieval"
+     ],
+     "px": "leather",
+     "parts": [
+      "armour/gambeson"
+     ]
+    },
+    {
+     "id": "deel",
+     "name": "Steppe Deel",
+     "eras": [
+      "medieval"
+     ],
+     "px": "robe",
+     "parts": [
+      "armour/deel"
+     ]
+    },
+    {
+     "id": "samurai",
+     "name": "Samurai O-yoroi",
+     "eras": [
+      "gunpowder"
+     ],
+     "px": "plate",
+     "parts": [
+      "armour/samurai"
+     ]
+    },
+    {
+     "id": "coat",
+     "name": "Officer's Coat",
+     "eras": [
+      "gunpowder"
+     ],
+     "px": "leather",
+     "parts": [
+      "armour/coat"
+     ]
+    },
+    {
+     "id": "greatcoat",
+     "name": "Greatcoat",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "px": "leather",
+     "parts": [
+      "armour/greatcoat"
+     ]
+    },
+    {
+     "id": "pirate",
+     "name": "Buccaneer's Coat",
+     "eras": [
+      "gunpowder"
+     ],
+     "px": "leather",
+     "parts": [
+      "armour/pirate"
+     ]
+    },
+    {
+     "id": "hussar",
+     "name": "Hussar Pelisse",
+     "eras": [
+      "gunpowder"
+     ],
+     "px": "leather",
+     "parts": [
+      "armour/hussar"
+     ]
+    },
+    {
+     "id": "highland",
+     "name": "Highland Kilt",
+     "eras": [
+      "gunpowder"
+     ],
+     "px": "leather",
+     "parts": [
+      "armour/highland"
+     ]
+    },
+    {
+     "id": "field",
+     "name": "Field Uniform",
+     "eras": [
+      "modern"
+     ],
+     "px": "leather",
+     "parts": [
+      "armour/field"
+     ]
+    },
+    {
+     "id": "power",
+     "name": "Power Armour",
+     "eras": [
+      "future"
+     ],
+     "px": "plate",
+     "parts": [
+      "armour/power"
+     ]
+    },
+    {
+     "id": "cyber",
+     "name": "Cyber Fatigues",
+     "eras": [
+      "future"
+     ],
+     "px": "leather",
+     "parts": [
+      "armour/cyber"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cape",
+   "name": "Cape",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "parts": []
+    },
+    {
+     "id": "short",
+     "name": "Short Cape",
+     "eras": [
+      "ancient",
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "short",
+     "parts": [
+      "cape/short"
+     ]
+    },
+    {
+     "id": "long",
+     "name": "Long Cloak",
+     "eras": [
+      "any"
+     ],
+     "px": "royal",
+     "parts": [
+      "cape/long"
+     ]
+    },
+    {
+     "id": "royal",
+     "name": "Royal Ermine",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "royal",
+     "parts": [
+      "cape/royal"
+     ]
+    },
+    {
+     "id": "fur",
+     "name": "Fur-collared Cloak",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "px": "fur",
+     "parts": [
+      "cape/fur"
+     ]
+    },
+    {
+     "id": "tattered",
+     "name": "Tattered Cloak",
+     "eras": [
+      "ancient",
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "short",
+     "parts": [
+      "cape/tattered"
+     ]
+    },
+    {
+     "id": "mantle",
+     "name": "Mantle",
+     "eras": [
+      "medieval",
+      "gunpowder",
+      "modern"
+     ],
+     "px": "short",
+     "parts": [
+      "cape/mantle"
+     ]
+    },
+    {
+     "id": "pelt",
+     "name": "Wolf Pelt",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "px": "fur",
+     "parts": [
+      "cape/pelt"
+     ]
+    },
+    {
+     "id": "hooded",
+     "name": "Hooded Cloak",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "royal",
+     "parts": [
+      "cape/hooded"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "face",
+   "name": "Face",
+   "options": [
+    {
+     "id": "plain",
+     "name": "Plain",
+     "eras": [
+      "any"
+     ],
+     "px": "plain",
+     "parts": [
+      "face/plain"
+     ]
+    },
+    {
+     "id": "stern",
+     "name": "Stern",
+     "eras": [
+      "any"
+     ],
+     "px": "stern",
+     "parts": [
+      "face/stern"
+     ]
+    },
+    {
+     "id": "kind",
+     "name": "Kindly",
+     "eras": [
+      "any"
+     ],
+     "px": "plain",
+     "parts": [
+      "face/kind"
+     ]
+    },
+    {
+     "id": "fierce",
+     "name": "Fierce",
+     "eras": [
+      "any"
+     ],
+     "px": "stern",
+     "parts": [
+      "face/fierce"
+     ]
+    },
+    {
+     "id": "scarred",
+     "name": "Scarred",
+     "eras": [
+      "any"
+     ],
+     "px": "scarred",
+     "parts": [
+      "face/scarred"
+     ]
+    },
+    {
+     "id": "eyepatch",
+     "name": "Eyepatch",
+     "eras": [
+      "any"
+     ],
+     "px": "scarred",
+     "parts": [
+      "face/eyepatch"
+     ]
+    },
+    {
+     "id": "warpaint",
+     "name": "War Paint",
+     "eras": [
+      "any"
+     ],
+     "px": "painted",
+     "parts": [
+      "face/warpaint"
+     ]
+    },
+    {
+     "id": "tattoo",
+     "name": "Tattooed",
+     "eras": [
+      "any"
+     ],
+     "px": "painted",
+     "parts": [
+      "face/tattoo"
+     ]
+    },
+    {
+     "id": "old",
+     "name": "Weathered",
+     "eras": [
+      "any"
+     ],
+     "px": "stern",
+     "parts": [
+      "face/old"
+     ]
+    },
+    {
+     "id": "squint",
+     "name": "Squinting",
+     "eras": [
+      "any"
+     ],
+     "px": "stern",
+     "parts": [
+      "face/squint"
+     ]
+    },
+    {
+     "id": "young",
+     "name": "Youthful",
+     "eras": [
+      "any"
+     ],
+     "px": "plain",
+     "parts": [
+      "face/young"
+     ]
+    },
+    {
+     "id": "masked",
+     "name": "Masked",
+     "eras": [
+      "any"
+     ],
+     "px": "painted",
+     "parts": [
+      "face/masked"
+     ]
+    },
+    {
+     "id": "cyborg",
+     "name": "Cyber Eye",
+     "eras": [
+      "any"
+     ],
+     "px": "scarred",
+     "parts": [
+      "face/cyborg"
+     ]
+    },
+    {
+     "id": "bigbrow",
+     "name": "Heavy Brow",
+     "eras": [
+      "any"
+     ],
+     "px": "stern",
+     "parts": [
+      "face/bigbrow"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hair",
+   "name": "Hair",
+   "options": [
+    {
+     "id": "bald",
+     "name": "Bald",
+     "eras": [
+      "any"
+     ],
+     "px": "bald",
+     "parts": []
+    },
+    {
+     "id": "buzz",
+     "name": "Buzzed",
+     "eras": [
+      "any"
+     ],
+     "px": "bald",
+     "tail": false,
+     "parts": [
+      "hair/buzz/cap"
+     ],
+     "cap": true
+    },
+    {
+     "id": "short",
+     "name": "Short",
+     "eras": [
+      "any"
+     ],
+     "px": "short",
+     "tail": false,
+     "parts": [
+      "hair/short/cap"
+     ],
+     "cap": true
+    },
+    {
+     "id": "side_part",
+     "name": "Side Part",
+     "eras": [
+      "any"
+     ],
+     "px": "short",
+     "tail": false,
+     "parts": [
+      "hair/side_part/cap"
+     ],
+     "cap": true
+    },
+    {
+     "id": "curly",
+     "name": "Curly",
+     "eras": [
+      "any"
+     ],
+     "px": "short",
+     "tail": false,
+     "parts": [
+      "hair/curly/cap"
+     ],
+     "cap": true
+    },
+    {
+     "id": "afro",
+     "name": "Afro",
+     "eras": [
+      "any"
+     ],
+     "px": "wild",
+     "tail": false,
+     "parts": [
+      "hair/afro/cap"
+     ],
+     "cap": true
+    },
+    {
+     "id": "long",
+     "name": "Long",
+     "eras": [
+      "any"
+     ],
+     "px": "long",
+     "tail": true,
+     "parts": [
+      "hair/long/cap",
+      "hair/long/tail"
+     ],
+     "cap": true
+    },
+    {
+     "id": "shoulder",
+     "name": "Shoulder-length",
+     "eras": [
+      "any"
+     ],
+     "px": "long",
+     "tail": true,
+     "parts": [
+      "hair/shoulder/cap",
+      "hair/shoulder/tail"
+     ],
+     "cap": true
+    },
+    {
+     "id": "ponytail",
+     "name": "Ponytail",
+     "eras": [
+      "any"
+     ],
+     "px": "ponytail",
+     "tail": true,
+     "parts": [
+      "hair/ponytail/cap",
+      "hair/ponytail/tail"
+     ],
+     "cap": true
+    },
+    {
+     "id": "topknot",
+     "name": "Topknot",
+     "eras": [
+      "any"
+     ],
+     "px": "topknot",
+     "tail": false,
+     "parts": [
+      "hair/topknot/cap"
+     ],
+     "cap": true
+    },
+    {
+     "id": "chonmage",
+     "name": "Samurai Knot",
+     "eras": [
+      "any"
+     ],
+     "px": "topknot",
+     "tail": false,
+     "parts": [
+      "hair/chonmage/cap"
+     ],
+     "cap": true
+    },
+    {
+     "id": "mohawk",
+     "name": "Mohawk",
+     "eras": [
+      "any"
+     ],
+     "px": "mohawk",
+     "tail": false,
+     "parts": [
+      "hair/mohawk/cap"
+     ],
+     "cap": true
+    },
+    {
+     "id": "braids",
+     "name": "Braids",
+     "eras": [
+      "any"
+     ],
+     "px": "braids",
+     "tail": true,
+     "parts": [
+      "hair/braids/cap",
+      "hair/braids/tail"
+     ],
+     "cap": true
+    },
+    {
+     "id": "viking",
+     "name": "Viking Braid",
+     "eras": [
+      "any"
+     ],
+     "px": "braids",
+     "tail": true,
+     "parts": [
+      "hair/viking/cap",
+      "hair/viking/tail"
+     ],
+     "cap": true
+    },
+    {
+     "id": "dreadlocks",
+     "name": "Dreadlocks",
+     "eras": [
+      "any"
+     ],
+     "px": "wild",
+     "tail": true,
+     "parts": [
+      "hair/dreadlocks/cap",
+      "hair/dreadlocks/tail"
+     ],
+     "cap": true
+    },
+    {
+     "id": "mullet",
+     "name": "Mullet",
+     "eras": [
+      "any"
+     ],
+     "px": "long",
+     "tail": true,
+     "parts": [
+      "hair/mullet/cap",
+      "hair/mullet/tail"
+     ],
+     "cap": true
+    },
+    {
+     "id": "wild",
+     "name": "Wild",
+     "eras": [
+      "any"
+     ],
+     "px": "wild",
+     "tail": true,
+     "parts": [
+      "hair/wild/cap",
+      "hair/wild/tail"
+     ],
+     "cap": true
+    },
+    {
+     "id": "bun",
+     "name": "Bun",
+     "eras": [
+      "any"
+     ],
+     "px": "topknot",
+     "tail": true,
+     "parts": [
+      "hair/bun/cap",
+      "hair/bun/tail"
+     ],
+     "cap": true
+    },
+    {
+     "id": "slicked",
+     "name": "Slicked Back",
+     "eras": [
+      "any"
+     ],
+     "px": "short",
+     "tail": false,
+     "parts": [
+      "hair/slicked/cap"
+     ],
+     "cap": true
+    },
+    {
+     "id": "pompadour",
+     "name": "Pompadour",
+     "eras": [
+      "any"
+     ],
+     "px": "short",
+     "tail": false,
+     "parts": [
+      "hair/pompadour/cap"
+     ],
+     "cap": true
+    },
+    {
+     "id": "tonsure",
+     "name": "Tonsure",
+     "eras": [
+      "any"
+     ],
+     "px": "bald",
+     "tail": false,
+     "parts": [
+      "hair/tonsure/cap"
+     ],
+     "cap": true
+    },
+    {
+     "id": "long_braid",
+     "name": "Long Braid",
+     "eras": [
+      "any"
+     ],
+     "px": "ponytail",
+     "tail": true,
+     "parts": [
+      "hair/long_braid/cap",
+      "hair/long_braid/tail"
+     ],
+     "cap": true
+    },
+    {
+     "id": "sidelocks",
+     "name": "Sidelocks",
+     "eras": [
+      "any"
+     ],
+     "px": "braids",
+     "tail": true,
+     "parts": [
+      "hair/sidelocks/cap",
+      "hair/sidelocks/tail"
+     ],
+     "cap": true
+    },
+    {
+     "id": "widow",
+     "name": "Receding",
+     "eras": [
+      "any"
+     ],
+     "px": "short",
+     "tail": false,
+     "parts": [
+      "hair/widow/cap"
+     ],
+     "cap": true
+    }
+   ]
+  },
+  {
+   "id": "beard",
+   "name": "Beard",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "px": "none",
+     "parts": []
+    },
+    {
+     "id": "stubble",
+     "name": "Stubble",
+     "eras": [
+      "any"
+     ],
+     "px": "stubble",
+     "parts": [
+      "beard/stubble"
+     ]
+    },
+    {
+     "id": "short",
+     "name": "Short",
+     "eras": [
+      "any"
+     ],
+     "px": "short",
+     "parts": [
+      "beard/short"
+     ]
+    },
+    {
+     "id": "full",
+     "name": "Full",
+     "eras": [
+      "any"
+     ],
+     "px": "short",
+     "parts": [
+      "beard/full"
+     ]
+    },
+    {
+     "id": "long",
+     "name": "Long",
+     "eras": [
+      "any"
+     ],
+     "px": "long",
+     "parts": [
+      "beard/long"
+     ]
+    },
+    {
+     "id": "wizard",
+     "name": "Wizard",
+     "eras": [
+      "any"
+     ],
+     "px": "long",
+     "parts": [
+      "beard/wizard"
+     ]
+    },
+    {
+     "id": "forked",
+     "name": "Forked",
+     "eras": [
+      "any"
+     ],
+     "px": "long",
+     "parts": [
+      "beard/forked"
+     ]
+    },
+    {
+     "id": "braided",
+     "name": "Braided",
+     "eras": [
+      "any"
+     ],
+     "px": "braided",
+     "parts": [
+      "beard/braided"
+     ]
+    },
+    {
+     "id": "twin_braids",
+     "name": "Twin Braids",
+     "eras": [
+      "any"
+     ],
+     "px": "braided",
+     "parts": [
+      "beard/twin_braids"
+     ]
+    },
+    {
+     "id": "goatee",
+     "name": "Goatee",
+     "eras": [
+      "any"
+     ],
+     "px": "short",
+     "parts": [
+      "beard/goatee"
+     ]
+    },
+    {
+     "id": "chinstrap",
+     "name": "Chinstrap",
+     "eras": [
+      "any"
+     ],
+     "px": "stubble",
+     "parts": [
+      "beard/chinstrap"
+     ]
+    },
+    {
+     "id": "muttonchops",
+     "name": "Mutton Chops",
+     "eras": [
+      "any"
+     ],
+     "px": "stubble",
+     "parts": [
+      "beard/muttonchops"
+     ]
+    },
+    {
+     "id": "square",
+     "name": "Royal Square",
+     "eras": [
+      "any"
+     ],
+     "px": "long",
+     "parts": [
+      "beard/square"
+     ]
+    },
+    {
+     "id": "spade",
+     "name": "Spade",
+     "eras": [
+      "any"
+     ],
+     "px": "long",
+     "parts": [
+      "beard/spade"
+     ]
+    },
+    {
+     "id": "soulpatch",
+     "name": "Soul Patch",
+     "eras": [
+      "any"
+     ],
+     "px": "stubble",
+     "parts": [
+      "beard/soulpatch"
+     ]
+    },
+    {
+     "id": "bushy",
+     "name": "Bushy",
+     "eras": [
+      "any"
+     ],
+     "px": "long",
+     "parts": [
+      "beard/bushy"
+     ]
+    },
+    {
+     "id": "ducktail",
+     "name": "Ducktail",
+     "eras": [
+      "any"
+     ],
+     "px": "short",
+     "parts": [
+      "beard/ducktail"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "moustache",
+   "name": "Moustache",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "parts": []
+    },
+    {
+     "id": "plain",
+     "name": "Plain",
+     "eras": [
+      "any"
+     ],
+     "px": "moustache",
+     "parts": [
+      "moustache/plain"
+     ]
+    },
+    {
+     "id": "handlebar",
+     "name": "Handlebar",
+     "eras": [
+      "any"
+     ],
+     "px": "moustache",
+     "parts": [
+      "moustache/handlebar"
+     ]
+    },
+    {
+     "id": "walrus",
+     "name": "Walrus",
+     "eras": [
+      "any"
+     ],
+     "px": "moustache",
+     "parts": [
+      "moustache/walrus"
+     ]
+    },
+    {
+     "id": "imperial",
+     "name": "Imperial",
+     "eras": [
+      "any"
+     ],
+     "px": "moustache",
+     "parts": [
+      "moustache/imperial"
+     ]
+    },
+    {
+     "id": "fu_manchu",
+     "name": "Fu Manchu",
+     "eras": [
+      "any"
+     ],
+     "px": "moustache",
+     "parts": [
+      "moustache/fu_manchu"
+     ]
+    },
+    {
+     "id": "pencil",
+     "name": "Pencil",
+     "eras": [
+      "any"
+     ],
+     "px": "moustache",
+     "parts": [
+      "moustache/pencil"
+     ]
+    },
+    {
+     "id": "horseshoe",
+     "name": "Horseshoe",
+     "eras": [
+      "any"
+     ],
+     "px": "moustache",
+     "parts": [
+      "moustache/horseshoe"
+     ]
+    },
+    {
+     "id": "chevron",
+     "name": "Chevron",
+     "eras": [
+      "any"
+     ],
+     "px": "moustache",
+     "parts": [
+      "moustache/chevron"
+     ]
+    },
+    {
+     "id": "english",
+     "name": "English",
+     "eras": [
+      "any"
+     ],
+     "px": "moustache",
+     "parts": [
+      "moustache/english"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "head",
+   "name": "Headgear",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "hair": "show",
+     "px": "none",
+     "parts": []
+    },
+    {
+     "id": "crown",
+     "name": "Royal Crown",
+     "eras": [
+      "ancient",
+      "medieval",
+      "gunpowder"
+     ],
+     "hair": "show",
+     "px": "crown",
+     "crown": true,
+     "parts": [
+      "head/crown"
+     ]
+    },
+    {
+     "id": "tall_crown",
+     "name": "High Crown",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "hair": "show",
+     "px": "crown",
+     "crown": true,
+     "parts": [
+      "head/tall_crown"
+     ]
+    },
+    {
+     "id": "imperial_crown",
+     "name": "Imperial Crown",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "hair": "show",
+     "px": "crown",
+     "crown": true,
+     "parts": [
+      "head/imperial_crown"
+     ]
+    },
+    {
+     "id": "spiked_crown",
+     "name": "Iron Crown",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "hair": "show",
+     "px": "crown",
+     "crown": true,
+     "parts": [
+      "head/spiked_crown"
+     ]
+    },
+    {
+     "id": "sun_crown",
+     "name": "Sun Crown",
+     "eras": [
+      "ancient",
+      "future"
+     ],
+     "hair": "show",
+     "px": "crown",
+     "crown": true,
+     "parts": [
+      "head/sun_crown"
+     ]
+    },
+    {
+     "id": "circlet",
+     "name": "Circlet",
+     "eras": [
+      "any"
+     ],
+     "hair": "show",
+     "px": "circlet",
+     "crown": true,
+     "parts": [
+      "head/circlet"
+     ]
+    },
+    {
+     "id": "diadem",
+     "name": "Diadem",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "hair": "show",
+     "px": "circlet",
+     "crown": true,
+     "parts": [
+      "head/diadem"
+     ]
+    },
+    {
+     "id": "laurel",
+     "name": "Laurel Wreath",
+     "eras": [
+      "ancient"
+     ],
+     "hair": "show",
+     "px": "laurel",
+     "crown": true,
+     "parts": [
+      "head/laurel"
+     ]
+    },
+    {
+     "id": "horned",
+     "name": "Horned Helm",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "hair": "tail",
+     "px": "horned",
+     "parts": [
+      "head/horned"
+     ]
+    },
+    {
+     "id": "winged",
+     "name": "Winged Helm",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "hair": "tail",
+     "px": "horned",
+     "parts": [
+      "head/winged"
+     ]
+    },
+    {
+     "id": "plumed",
+     "name": "Plumed Helm",
+     "eras": [
+      "ancient"
+     ],
+     "hair": "tail",
+     "px": "plume",
+     "parts": [
+      "head/plumed"
+     ]
+    },
+    {
+     "id": "corinthian",
+     "name": "Corinthian",
+     "eras": [
+      "ancient"
+     ],
+     "hair": "tail",
+     "face": false,
+     "px": "plume",
+     "parts": [
+      "head/corinthian"
+     ]
+    },
+    {
+     "id": "attic",
+     "name": "Attic Helm",
+     "eras": [
+      "ancient"
+     ],
+     "hair": "tail",
+     "px": "plume",
+     "parts": [
+      "head/attic"
+     ]
+    },
+    {
+     "id": "phrygian",
+     "name": "Phrygian Helm",
+     "eras": [
+      "ancient"
+     ],
+     "hair": "tail",
+     "px": "plume",
+     "parts": [
+      "head/phrygian"
+     ]
+    },
+    {
+     "id": "conical",
+     "name": "Conical Helm",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "hair": "tail",
+     "px": "horned",
+     "parts": [
+      "head/conical"
+     ]
+    },
+    {
+     "id": "montefortino",
+     "name": "Montefortino",
+     "eras": [
+      "ancient"
+     ],
+     "hair": "tail",
+     "px": "plume",
+     "parts": [
+      "head/montefortino"
+     ]
+    },
+    {
+     "id": "nasal",
+     "name": "Nasal Helm",
+     "eras": [
+      "medieval"
+     ],
+     "hair": "tail",
+     "px": "horned",
+     "parts": [
+      "head/nasal"
+     ]
+    },
+    {
+     "id": "spangen",
+     "name": "Spectacle Helm",
+     "eras": [
+      "medieval"
+     ],
+     "hair": "tail",
+     "px": "horned",
+     "parts": [
+      "head/spangen"
+     ]
+    },
+    {
+     "id": "great_helm",
+     "name": "Crowned Great Helm",
+     "eras": [
+      "medieval"
+     ],
+     "hair": "hide",
+     "face": false,
+     "beard": false,
+     "px": "horned",
+     "parts": [
+      "head/great_helm"
+     ]
+    },
+    {
+     "id": "bascinet",
+     "name": "Bascinet",
+     "eras": [
+      "medieval"
+     ],
+     "hair": "tail",
+     "px": "horned",
+     "parts": [
+      "head/bascinet"
+     ]
+    },
+    {
+     "id": "visored",
+     "name": "Visored Bascinet",
+     "eras": [
+      "medieval"
+     ],
+     "hair": "hide",
+     "face": false,
+     "beard": false,
+     "px": "horned",
+     "parts": [
+      "head/visored"
+     ]
+    },
+    {
+     "id": "close_helm",
+     "name": "Close Helm",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "hair": "hide",
+     "face": false,
+     "beard": false,
+     "px": "plume",
+     "parts": [
+      "head/close_helm"
+     ]
+    },
+    {
+     "id": "morion",
+     "name": "Morion",
+     "eras": [
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "px": "plume",
+     "parts": [
+      "head/morion"
+     ]
+    },
+    {
+     "id": "kettle",
+     "name": "Kettle Hat",
+     "eras": [
+      "medieval"
+     ],
+     "hair": "tail",
+     "px": "horned",
+     "parts": [
+      "head/kettle"
+     ]
+    },
+    {
+     "id": "mongol",
+     "name": "Steppe Helm",
+     "eras": [
+      "medieval"
+     ],
+     "hair": "tail",
+     "px": "plume",
+     "parts": [
+      "head/mongol"
+     ]
+    },
+    {
+     "id": "fur_hat",
+     "name": "Fur Hat",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "px": "hood",
+     "parts": [
+      "head/fur_hat"
+     ]
+    },
+    {
+     "id": "turban",
+     "name": "Turban",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "px": "hood",
+     "parts": [
+      "head/turban"
+     ]
+    },
+    {
+     "id": "hood",
+     "name": "Hood",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "hair": "hide",
+     "px": "hood",
+     "parts": [
+      "head/hood"
+     ]
+    },
+    {
+     "id": "bear_hood",
+     "name": "Bear Hood",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "hair": "hide",
+     "px": "hood",
+     "parts": [
+      "head/bear_hood"
+     ]
+    },
+    {
+     "id": "tudor",
+     "name": "Tudor Bonnet",
+     "eras": [
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/tudor"
+     ]
+    },
+    {
+     "id": "kabuto",
+     "name": "Kabuto",
+     "eras": [
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "px": "horned",
+     "parts": [
+      "head/kabuto"
+     ]
+    },
+    {
+     "id": "tricorne",
+     "name": "Tricorne",
+     "eras": [
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/tricorne"
+     ]
+    },
+    {
+     "id": "bicorne",
+     "name": "Bicorne",
+     "eras": [
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/bicorne"
+     ]
+    },
+    {
+     "id": "bearskin",
+     "name": "Bearskin",
+     "eras": [
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/bearskin"
+     ]
+    },
+    {
+     "id": "shako",
+     "name": "Shako",
+     "eras": [
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/shako"
+     ]
+    },
+    {
+     "id": "cuirassier",
+     "name": "Cuirassier Helm",
+     "eras": [
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "px": "plume",
+     "parts": [
+      "head/cuirassier"
+     ]
+    },
+    {
+     "id": "papakha",
+     "name": "Papakha",
+     "eras": [
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/papakha"
+     ]
+    },
+    {
+     "id": "jaguar",
+     "name": "Jaguar Helm",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "hair": "hide",
+     "px": "hood",
+     "parts": [
+      "head/jaguar"
+     ]
+    },
+    {
+     "id": "eagle",
+     "name": "Eagle Helm",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "hair": "hide",
+     "px": "hood",
+     "parts": [
+      "head/eagle"
+     ]
+    },
+    {
+     "id": "bandana",
+     "name": "Bandana",
+     "eras": [
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/bandana"
+     ]
+    },
+    {
+     "id": "slouch",
+     "name": "Slouch Hat",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/slouch"
+     ]
+    },
+    {
+     "id": "tophat",
+     "name": "Top Hat",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/tophat"
+     ]
+    },
+    {
+     "id": "pickel",
+     "name": "Pickelhaube",
+     "eras": [
+      "modern"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/pickel"
+     ]
+    },
+    {
+     "id": "peaked",
+     "name": "Peaked Cap",
+     "eras": [
+      "modern"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/peaked"
+     ]
+    },
+    {
+     "id": "beret",
+     "name": "Beret",
+     "eras": [
+      "modern",
+      "future"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/beret"
+     ]
+    },
+    {
+     "id": "ushanka",
+     "name": "Ushanka",
+     "eras": [
+      "modern"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/ushanka"
+     ]
+    },
+    {
+     "id": "war_bonnet",
+     "name": "War Bonnet",
+     "eras": [
+      "gunpowder"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/war_bonnet"
+     ]
+    },
+    {
+     "id": "wizard",
+     "name": "Wizard Hat",
+     "eras": [
+      "any"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/wizard"
+     ]
+    },
+    {
+     "id": "jester",
+     "name": "Jester's Cap",
+     "eras": [
+      "medieval"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/jester"
+     ]
+    },
+    {
+     "id": "sci_helm",
+     "name": "Star Helm",
+     "eras": [
+      "future"
+     ],
+     "hair": "hide",
+     "face": false,
+     "beard": false,
+     "parts": [
+      "head/sci_helm"
+     ]
+    },
+    {
+     "id": "knight_x",
+     "name": "Star Knight",
+     "eras": [
+      "future"
+     ],
+     "hair": "hide",
+     "face": false,
+     "beard": false,
+     "parts": [
+      "head/knight_x"
+     ]
+    },
+    {
+     "id": "visor",
+     "name": "Visor",
+     "eras": [
+      "future"
+     ],
+     "hair": "tail",
+     "parts": [
+      "head/visor"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "weapon",
+   "name": "Weapon",
+   "options": [
+    {
+     "id": "none",
+     "name": "Bare Fists",
+     "eras": [
+      "any"
+     ],
+     "attack": "punch",
+     "px": "sword",
+     "parts": []
+    },
+    {
+     "id": "sword",
+     "name": "Arming Sword",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "px": "sword",
+     "parts": [
+      "weapon/sword"
+     ]
+    },
+    {
+     "id": "leaf_sword",
+     "name": "Leaf Blade",
+     "eras": [
+      "ancient"
+     ],
+     "px": "sword",
+     "parts": [
+      "weapon/leaf_sword"
+     ]
+    },
+    {
+     "id": "khopesh",
+     "name": "Khopesh",
+     "eras": [
+      "ancient"
+     ],
+     "px": "sword",
+     "parts": [
+      "weapon/khopesh"
+     ]
+    },
+    {
+     "id": "greatsword",
+     "name": "Greatsword",
+     "eras": [
+      "medieval"
+     ],
+     "attack": "chop",
+     "two": true,
+     "px": "sword",
+     "parts": [
+      "weapon/greatsword"
+     ]
+    },
+    {
+     "id": "broadsword",
+     "name": "Broadsword",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "sword",
+     "parts": [
+      "weapon/broadsword"
+     ]
+    },
+    {
+     "id": "sabre",
+     "name": "Sabre",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "px": "sword",
+     "parts": [
+      "weapon/sabre"
+     ]
+    },
+    {
+     "id": "scimitar",
+     "name": "Scimitar",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "sword",
+     "parts": [
+      "weapon/scimitar"
+     ]
+    },
+    {
+     "id": "katana",
+     "name": "Katana",
+     "eras": [
+      "gunpowder"
+     ],
+     "px": "sword",
+     "parts": [
+      "weapon/katana"
+     ]
+    },
+    {
+     "id": "rapier",
+     "name": "Rapier",
+     "eras": [
+      "gunpowder"
+     ],
+     "attack": "thrust_low",
+     "px": "sword",
+     "parts": [
+      "weapon/rapier"
+     ]
+    },
+    {
+     "id": "cutlass",
+     "name": "Cutlass",
+     "eras": [
+      "gunpowder"
+     ],
+     "px": "sword",
+     "parts": [
+      "weapon/cutlass"
+     ]
+    },
+    {
+     "id": "axe",
+     "name": "War Axe",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "px": "axe",
+     "parts": [
+      "weapon/axe"
+     ]
+    },
+    {
+     "id": "greataxe",
+     "name": "Great Axe",
+     "eras": [
+      "medieval"
+     ],
+     "attack": "chop",
+     "two": true,
+     "px": "axe",
+     "parts": [
+      "weapon/greataxe"
+     ]
+    },
+    {
+     "id": "mace",
+     "name": "Flanged Mace",
+     "eras": [
+      "medieval"
+     ],
+     "px": "mace",
+     "parts": [
+      "weapon/mace"
+     ]
+    },
+    {
+     "id": "morningstar",
+     "name": "Morning Star",
+     "eras": [
+      "medieval"
+     ],
+     "px": "mace",
+     "parts": [
+      "weapon/morningstar"
+     ]
+    },
+    {
+     "id": "warhammer",
+     "name": "Warhammer",
+     "eras": [
+      "medieval"
+     ],
+     "attack": "chop",
+     "two": true,
+     "px": "mace",
+     "parts": [
+      "weapon/warhammer"
+     ]
+    },
+    {
+     "id": "club",
+     "name": "War Club",
+     "eras": [
+      "ancient"
+     ],
+     "px": "mace",
+     "parts": [
+      "weapon/club"
+     ]
+    },
+    {
+     "id": "spear",
+     "name": "Spear",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "px": "spear",
+     "parts": [
+      "weapon/spear"
+     ]
+    },
+    {
+     "id": "trident",
+     "name": "Trident",
+     "eras": [
+      "ancient",
+      "gunpowder"
+     ],
+     "px": "spear",
+     "parts": [
+      "weapon/trident"
+     ]
+    },
+    {
+     "id": "halberd",
+     "name": "Halberd",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "spear",
+     "parts": [
+      "weapon/halberd"
+     ]
+    },
+    {
+     "id": "naginata",
+     "name": "Naginata",
+     "eras": [
+      "gunpowder"
+     ],
+     "px": "spear",
+     "parts": [
+      "weapon/naginata"
+     ]
+    },
+    {
+     "id": "glaive",
+     "name": "Energy Glaive",
+     "eras": [
+      "future"
+     ],
+     "attack": "thrust",
+     "px": "spear",
+     "parts": [
+      "weapon/glaive"
+     ]
+    },
+    {
+     "id": "sceptre",
+     "name": "Sceptre",
+     "eras": [
+      "any"
+     ],
+     "attack": "command",
+     "px": "mace",
+     "parts": [
+      "weapon/sceptre"
+     ]
+    },
+    {
+     "id": "staff",
+     "name": "Orb Staff",
+     "eras": [
+      "any"
+     ],
+     "attack": "cast",
+     "px": "staff",
+     "parts": [
+      "weapon/staff"
+     ]
+    },
+    {
+     "id": "banner",
+     "name": "War Banner",
+     "eras": [
+      "any"
+     ],
+     "attack": "wave",
+     "px": "staff",
+     "anchors": "flag",
+     "parts": [
+      "weapon/banner"
+     ]
+    },
+    {
+     "id": "bow",
+     "name": "War Bow",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "attack": "king_shoot",
+     "two": true,
+     "px": "bow",
+     "parts": [
+      "weapon/bow"
+     ]
+    },
+    {
+     "id": "pistol",
+     "name": "Flintlock Pistol",
+     "eras": [
+      "gunpowder"
+     ],
+     "attack": "b49_pistol",
+     "px": "sword",
+     "parts": [
+      "weapon/pistol"
+     ]
+    },
+    {
+     "id": "musket",
+     "name": "Musket",
+     "eras": [
+      "gunpowder"
+     ],
+     "attack": "b49_fire",
+     "two": true,
+     "px": "spear",
+     "parts": [
+      "weapon/musket"
+     ]
+    },
+    {
+     "id": "revolver",
+     "name": "Revolver",
+     "eras": [
+      "modern"
+     ],
+     "attack": "b67_pistol",
+     "px": "sword",
+     "parts": [
+      "weapon/revolver"
+     ]
+    },
+    {
+     "id": "rifle",
+     "name": "Rifle",
+     "eras": [
+      "modern"
+     ],
+     "attack": "b85_fire",
+     "two": true,
+     "px": "spear",
+     "parts": [
+      "weapon/rifle"
+     ]
+    },
+    {
+     "id": "laser",
+     "name": "Laser Rifle",
+     "eras": [
+      "future"
+     ],
+     "attack": "b85_fire",
+     "two": true,
+     "px": "spear",
+     "parts": [
+      "weapon/laser"
+     ]
+    },
+    {
+     "id": "blaster",
+     "name": "Blaster",
+     "eras": [
+      "future"
+     ],
+     "attack": "b85_pistol",
+     "px": "sword",
+     "parts": [
+      "weapon/blaster"
+     ]
+    },
+    {
+     "id": "plasma_sword",
+     "name": "Plasma Sword",
+     "eras": [
+      "future"
+     ],
+     "px": "sword",
+     "parts": [
+      "weapon/plasma_sword"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shield",
+   "name": "Shield",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "px": "none",
+     "parts": []
+    },
+    {
+     "id": "round",
+     "name": "Round",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "px": "round",
+     "heraldry": true,
+     "parts": [
+      "shield/round"
+     ]
+    },
+    {
+     "id": "kite",
+     "name": "Kite",
+     "eras": [
+      "medieval"
+     ],
+     "px": "kite",
+     "heraldry": true,
+     "parts": [
+      "shield/kite"
+     ]
+    },
+    {
+     "id": "heater",
+     "name": "Heater",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "kite",
+     "heraldry": true,
+     "parts": [
+      "shield/heater"
+     ]
+    },
+    {
+     "id": "tower",
+     "name": "Tower",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "px": "tower",
+     "heraldry": true,
+     "parts": [
+      "shield/tower"
+     ]
+    },
+    {
+     "id": "buckler",
+     "name": "Buckler",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "round",
+     "heraldry": true,
+     "parts": [
+      "shield/buckler"
+     ]
+    },
+    {
+     "id": "oval",
+     "name": "Oval",
+     "eras": [
+      "ancient"
+     ],
+     "px": "round",
+     "heraldry": true,
+     "parts": [
+      "shield/oval"
+     ]
+    },
+    {
+     "id": "targe",
+     "name": "Targe",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "px": "round",
+     "heraldry": true,
+     "parts": [
+      "shield/targe"
+     ]
+    },
+    {
+     "id": "pavise",
+     "name": "Pavise",
+     "eras": [
+      "medieval"
+     ],
+     "px": "tower",
+     "heraldry": true,
+     "parts": [
+      "shield/pavise"
+     ]
+    },
+    {
+     "id": "energy",
+     "name": "Energy Shield",
+     "eras": [
+      "future"
+     ],
+     "px": "round",
+     "parts": [
+      "shield/energy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shoulders",
+   "name": "Shoulders",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "parts": []
+    },
+    {
+     "id": "plate",
+     "name": "Plate Pauldrons",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "parts": [
+      "shoulders/plate"
+     ]
+    },
+    {
+     "id": "layered",
+     "name": "Layered Lames",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "parts": [
+      "shoulders/layered"
+     ]
+    },
+    {
+     "id": "spiked",
+     "name": "Spiked",
+     "eras": [
+      "ancient",
+      "medieval",
+      "future"
+     ],
+     "parts": [
+      "shoulders/spiked"
+     ]
+    },
+    {
+     "id": "fur",
+     "name": "Fur Mantle",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "parts": [
+      "shoulders/fur"
+     ]
+    },
+    {
+     "id": "epaulettes",
+     "name": "Epaulettes",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "parts": [
+      "shoulders/epaulettes"
+     ]
+    },
+    {
+     "id": "skull",
+     "name": "Skull Pauldrons",
+     "eras": [
+      "medieval",
+      "future"
+     ],
+     "parts": [
+      "shoulders/skull"
+     ]
+    },
+    {
+     "id": "lion",
+     "name": "Lion Pauldrons",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "parts": [
+      "shoulders/lion"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "neck",
+   "name": "Neck",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "parts": []
+    },
+    {
+     "id": "amulet",
+     "name": "Amulet",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "neck/amulet"
+     ]
+    },
+    {
+     "id": "chain",
+     "name": "Chain of Office",
+     "eras": [
+      "medieval",
+      "gunpowder",
+      "modern"
+     ],
+     "parts": [
+      "neck/chain"
+     ]
+    },
+    {
+     "id": "torc",
+     "name": "Torc",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "parts": [
+      "neck/torc"
+     ]
+    },
+    {
+     "id": "claws",
+     "name": "Claw Necklace",
+     "eras": [
+      "ancient"
+     ],
+     "parts": [
+      "neck/claws"
+     ]
+    },
+    {
+     "id": "gorget",
+     "name": "Gorget",
+     "eras": [
+      "gunpowder"
+     ],
+     "parts": [
+      "neck/gorget"
+     ]
+    },
+    {
+     "id": "ruff",
+     "name": "Ruff",
+     "eras": [
+      "gunpowder"
+     ],
+     "parts": [
+      "neck/ruff"
+     ]
+    },
+    {
+     "id": "scarf",
+     "name": "Scarf",
+     "eras": [
+      "modern"
+     ],
+     "parts": [
+      "neck/scarf"
+     ]
+    },
+    {
+     "id": "medals",
+     "name": "Medals",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "parts": [
+      "neck/medals"
+     ]
+    },
+    {
+     "id": "star",
+     "name": "Hero Star",
+     "eras": [
+      "modern"
+     ],
+     "parts": [
+      "neck/star"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "belt",
+   "name": "Belt",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "parts": []
+    },
+    {
+     "id": "pouches",
+     "name": "Pouches",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "belt/pouches"
+     ]
+    },
+    {
+     "id": "dagger",
+     "name": "Dagger",
+     "eras": [
+      "ancient",
+      "medieval",
+      "gunpowder"
+     ],
+     "parts": [
+      "belt/dagger"
+     ]
+    },
+    {
+     "id": "scabbard",
+     "name": "Scabbard",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "parts": [
+      "belt/scabbard"
+     ]
+    },
+    {
+     "id": "potions",
+     "name": "Potions",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "parts": [
+      "belt/potions"
+     ]
+    },
+    {
+     "id": "sash",
+     "name": "Sash",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "parts": [
+      "belt/sash"
+     ]
+    },
+    {
+     "id": "horn",
+     "name": "Powder Horn",
+     "eras": [
+      "gunpowder"
+     ],
+     "parts": [
+      "belt/horn"
+     ]
+    },
+    {
+     "id": "holster",
+     "name": "Holster",
+     "eras": [
+      "modern",
+      "future"
+     ],
+     "parts": [
+      "belt/holster"
+     ]
+    },
+    {
+     "id": "satchel",
+     "name": "Satchel",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "parts": [
+      "belt/satchel"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hands",
+   "name": "Hands",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "parts": []
+    },
+    {
+     "id": "gloves",
+     "name": "Leather Gloves",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "hands/gloves"
+     ]
+    },
+    {
+     "id": "gauntlets",
+     "name": "Gauntlets",
+     "eras": [
+      "medieval",
+      "gunpowder",
+      "future"
+     ],
+     "parts": [
+      "hands/gauntlets"
+     ]
+    },
+    {
+     "id": "white",
+     "name": "White Gloves",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "parts": [
+      "hands/white"
+     ]
+    },
+    {
+     "id": "bracers",
+     "name": "Bracers",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "parts": [
+      "hands/bracers"
+     ]
+    },
+    {
+     "id": "claws",
+     "name": "Claws",
+     "eras": [
+      "medieval",
+      "future"
+     ],
+     "parts": [
+      "hands/claws"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "feet",
+   "name": "Feet",
+   "options": [
+    {
+     "id": "none",
+     "name": "Outfit's Own",
+     "eras": [
+      "any"
+     ],
+     "parts": []
+    },
+    {
+     "id": "tall",
+     "name": "Tall Boots",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "parts": [
+      "feet/tall"
+     ]
+    },
+    {
+     "id": "riding",
+     "name": "Riding Boots",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "parts": [
+      "feet/riding"
+     ]
+    },
+    {
+     "id": "sabatons",
+     "name": "Sabatons",
+     "eras": [
+      "medieval",
+      "future"
+     ],
+     "parts": [
+      "feet/sabatons"
+     ]
+    },
+    {
+     "id": "fur",
+     "name": "Fur Boots",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "parts": [
+      "feet/fur"
+     ]
+    },
+    {
+     "id": "sandals",
+     "name": "Sandals",
+     "eras": [
+      "ancient"
+     ],
+     "parts": [
+      "feet/sandals"
+     ]
+    },
+    {
+     "id": "greaves",
+     "name": "Greaves",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "parts": [
+      "feet/greaves"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "back",
+   "name": "Back",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "parts": []
+    },
+    {
+     "id": "flag",
+     "name": "Back Banner",
+     "eras": [
+      "medieval",
+      "gunpowder"
+     ],
+     "parts": [
+      "back/flag"
+     ]
+    },
+    {
+     "id": "raven",
+     "name": "Raven Standard",
+     "eras": [
+      "medieval"
+     ],
+     "parts": [
+      "back/raven"
+     ]
+    },
+    {
+     "id": "sashimono",
+     "name": "Sashimono",
+     "eras": [
+      "gunpowder"
+     ],
+     "parts": [
+      "back/sashimono"
+     ]
+    },
+    {
+     "id": "quiver",
+     "name": "Quiver",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "parts": [
+      "back/quiver"
+     ]
+    },
+    {
+     "id": "angel",
+     "name": "Angel Wings",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "back/angel"
+     ]
+    },
+    {
+     "id": "bat",
+     "name": "Bat Wings",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "back/bat"
+     ]
+    },
+    {
+     "id": "hussar",
+     "name": "Hussar Wings",
+     "eras": [
+      "gunpowder"
+     ],
+     "parts": [
+      "back/hussar"
+     ]
+    },
+    {
+     "id": "pack",
+     "name": "Field Pack",
+     "eras": [
+      "modern"
+     ],
+     "parts": [
+      "back/pack"
+     ]
+    },
+    {
+     "id": "jetpack",
+     "name": "Jetpack",
+     "eras": [
+      "future"
+     ],
+     "parts": [
+      "back/jetpack"
+     ]
+    },
+    {
+     "id": "greatsword",
+     "name": "Sword on Back",
+     "eras": [
+      "medieval"
+     ],
+     "parts": [
+      "back/greatsword"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pet",
+   "name": "Companion",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "parts": []
+    },
+    {
+     "id": "hawk",
+     "name": "Hawk",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "pet/hawk"
+     ]
+    },
+    {
+     "id": "raven",
+     "name": "Raven",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "pet/raven"
+     ]
+    },
+    {
+     "id": "owl",
+     "name": "Owl",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "pet/owl"
+     ]
+    },
+    {
+     "id": "parrot",
+     "name": "Parrot",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "pet/parrot"
+     ]
+    },
+    {
+     "id": "dove",
+     "name": "Dove",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "pet/dove"
+     ]
+    },
+    {
+     "id": "cat",
+     "name": "Cat",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "pet/cat"
+     ]
+    },
+    {
+     "id": "dragonling",
+     "name": "Dragonling",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "pet/dragonling"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trinket",
+   "name": "Trinket",
+   "options": [
+    {
+     "id": "none",
+     "name": "None",
+     "eras": [
+      "any"
+     ],
+     "parts": []
+    },
+    {
+     "id": "pipe",
+     "name": "Pipe",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "parts": [
+      "trinket/pipe"
+     ]
+    },
+    {
+     "id": "cigar",
+     "name": "Cigar",
+     "eras": [
+      "modern"
+     ],
+     "parts": [
+      "trinket/cigar"
+     ]
+    },
+    {
+     "id": "monocle",
+     "name": "Monocle",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "parts": [
+      "trinket/monocle"
+     ]
+    },
+    {
+     "id": "spectacles",
+     "name": "Spectacles",
+     "eras": [
+      "gunpowder",
+      "modern"
+     ],
+     "parts": [
+      "trinket/spectacles"
+     ]
+    },
+    {
+     "id": "goggles",
+     "name": "Goggles",
+     "eras": [
+      "modern",
+      "future"
+     ],
+     "parts": [
+      "trinket/goggles"
+     ]
+    },
+    {
+     "id": "earring",
+     "name": "Earring",
+     "eras": [
+      "any"
+     ],
+     "parts": [
+      "trinket/earring"
+     ]
+    },
+    {
+     "id": "nose_ring",
+     "name": "Nose Ring",
+     "eras": [
+      "ancient",
+      "medieval"
+     ],
+     "parts": [
+      "trinket/nose_ring"
+     ]
+    },
+    {
+     "id": "headband",
+     "name": "Headband",
+     "eras": [
+      "ancient",
+      "gunpowder"
+     ],
+     "parts": [
+      "trinket/headband"
+     ]
+    }
+   ]
+  }
+ ],
+ "builds": [
+  {
+   "id": "average",
+   "name": "Average",
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "slim",
+   "name": "Slim",
+   "scale": [
+    0.92,
+    1.02,
+    0.94
+   ],
+   "bones": {
+    "spine": [
+     0.9,
+     1,
+     0.92
+    ],
+    "upperarm": [
+     0.88,
+     1,
+     0.88
+    ],
+    "thigh": [
+     0.9,
+     1,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "broad",
+   "name": "Broad",
+   "scale": [
+    1.08,
+    1.0,
+    1.04
+   ],
+   "bones": {
+    "spine": [
+     1.12,
+     1,
+     1.06
+    ],
+    "upperarm": [
+     1.15,
+     1,
+     1.15
+    ],
+    "forearm": [
+     1.1,
+     1,
+     1.1
+    ]
+   },
+   "arm_out": 0.012
+  },
+  {
+   "id": "heavy",
+   "name": "Heavy",
+   "scale": [
+    1.1,
+    0.98,
+    1.1
+   ],
+   "bones": {
+    "spine": [
+     1.22,
+     1,
+     1.25
+    ],
+    "hips": [
+     1.15,
+     1,
+     1.2
+    ],
+    "upperarm": [
+     1.15,
+     1,
+     1.15
+    ],
+    "thigh": [
+     1.15,
+     1,
+     1.15
+    ]
+   },
+   "arm_out": 0.018
+  },
+  {
+   "id": "stout",
+   "name": "Stout",
+   "scale": [
+    1.08,
+    0.88,
+    1.06
+   ],
+   "bones": {
+    "spine": [
+     1.12,
+     1,
+     1.1
+    ],
+    "upperarm": [
+     1.12,
+     1,
+     1.12
+    ]
+   },
+   "arm_out": 0.01
+  },
+  {
+   "id": "tall",
+   "name": "Tall",
+   "scale": [
+    1.0,
+    1.1,
+    1.0
+   ]
+  },
+  {
+   "id": "lanky",
+   "name": "Lanky",
+   "scale": [
+    0.94,
+    1.12,
+    0.94
+   ],
+   "bones": {
+    "spine": [
+     0.92,
+     1,
+     0.92
+    ],
+    "upperarm": [
+     0.9,
+     1,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "towering",
+   "name": "Towering",
+   "scale": [
+    1.08,
+    1.12,
+    1.06
+   ],
+   "bones": {
+    "spine": [
+     1.12,
+     1,
+     1.08
+    ],
+    "upperarm": [
+     1.12,
+     1,
+     1.12
+    ]
+   },
+   "arm_out": 0.012
+  },
+  {
+   "id": "lithe",
+   "name": "Lithe",
+   "scale": [
+    0.95,
+    1.0,
+    0.95
+   ],
+   "bones": {
+    "spine": [
+     0.88,
+     1,
+     0.9
+    ],
+    "hips": [
+     1.06,
+     1,
+     1.0
+    ],
+    "upperarm": [
+     0.86,
+     1,
+     0.86
+    ]
+   },
+   "arm_out": -0.006
+  }
+ ],
+ "anchors": {
+  "shield_round": [
+   {
+    "m": [
+     [
+      0.4887709319591522,
+      -0.034894414246082306,
+      0.8138706088066101,
+      0.2858521044254303
+     ],
+     [
+      -1.7695126475203438e-09,
+      0.9491280913352966,
+      0.040693528950214386,
+      0.3704925775527954
+     ],
+     [
+      -0.8146182298660278,
+      -0.020936651155352592,
+      0.48832234740257263,
+      0.05591127276420593
+     ]
+    ],
+    "bone": "forearm.L",
+    "blender": [
+     [
+      0.4887709319591522,
+      -0.034894414246082306,
+      0.8138706088066101,
+      0.2858521044254303
+     ],
+     [
+      0.8146182298660278,
+      0.020936651155352592,
+      -0.48832234740257263,
+      -0.05591127276420593
+     ],
+     [
+      -1.7695126475203438e-09,
+      0.9491280913352966,
+      0.040693528950214386,
+      0.3704925775527954
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "shield_kite": [
+   {
+    "m": [
+     [
+      0.42188650369644165,
+      -0.030119389295578003,
+      0.7024988532066345,
+      0.2843828797340393
+     ],
+     [
+      -1.5273687870021035e-09,
+      0.8192474246025085,
+      0.035124942660331726,
+      0.4104558527469635
+     ],
+     [
+      -0.7031441330909729,
+      -0.01807163655757904,
+      0.4214993119239807,
+      0.0550297312438488
+     ]
+    ],
+    "bone": "forearm.L",
+    "blender": [
+     [
+      0.42188650369644165,
+      -0.030119389295578003,
+      0.7024988532066345,
+      0.2843828797340393
+     ],
+     [
+      0.7031441330909729,
+      0.01807163655757904,
+      -0.4214993119239807,
+      -0.0550297312438488
+     ],
+     [
+      -1.5273687870021035e-09,
+      0.8192474246025085,
+      0.035124942660331726,
+      0.4104558527469635
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "shield_heater": [
+   {
+    "m": [
+     [
+      0.45275622606277466,
+      -0.03232324868440628,
+      0.7539011836051941,
+      0.2858521044254303
+     ],
+     [
+      -1.639127500396853e-09,
+      0.8791923522949219,
+      0.037695061415433884,
+      0.3704925775527954
+     ],
+     [
+      -0.7545937299728394,
+      -0.019393950700759888,
+      0.4523407220840454,
+      0.05591127276420593
+     ]
+    ],
+    "bone": "forearm.L",
+    "blender": [
+     [
+      0.45275622606277466,
+      -0.03232324868440628,
+      0.7539011836051941,
+      0.2858521044254303
+     ],
+     [
+      0.7545937299728394,
+      0.019393950700759888,
+      -0.4523407220840454,
+      -0.05591127276420593
+     ],
+     [
+      -1.639127500396853e-09,
+      0.8791923522949219,
+      0.037695061415433884,
+      0.3704925775527954
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "shield_tower": [
+   {
+    "m": [
+     [
+      0.5402204990386963,
+      -0.03856750950217247,
+      0.8995411396026611,
+      0.2858521044254303
+     ],
+     [
+      -1.955777095830058e-09,
+      1.0490362644195557,
+      0.044977057725191116,
+      0.3704925775527954
+     ],
+     [
+      -0.9003674387931824,
+      -0.02314050868153572,
+      0.5397247076034546,
+      0.05591127276420593
+     ]
+    ],
+    "bone": "forearm.L",
+    "blender": [
+     [
+      0.5402204990386963,
+      -0.03856750950217247,
+      0.8995411396026611,
+      0.2858521044254303
+     ],
+     [
+      0.9003674387931824,
+      0.02314050868153572,
+      -0.5397247076034546,
+      -0.05591127276420593
+     ],
+     [
+      -1.955777095830058e-09,
+      1.0490362644195557,
+      0.044977057725191116,
+      0.3704925775527954
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "shield_buckler": [
+   {
+    "m": [
+     [
+      0.28297266364097595,
+      -0.0202020313590765,
+      0.4711882472038269,
+      0.2858521044254303
+     ],
+     [
+      -1.0244547432591844e-09,
+      0.5494952201843262,
+      0.023559411987662315,
+      0.3704925775527954
+     ],
+     [
+      -0.4716210961341858,
+      -0.012121220119297504,
+      0.2827129662036896,
+      0.05591127276420593
+     ]
+    ],
+    "bone": "forearm.L",
+    "blender": [
+     [
+      0.28297266364097595,
+      -0.0202020313590765,
+      0.4711882472038269,
+      0.2858521044254303
+     ],
+     [
+      0.4716210961341858,
+      0.012121220119297504,
+      -0.2827129662036896,
+      -0.05591127276420593
+     ],
+     [
+      -1.0244547432591844e-09,
+      0.5494952201843262,
+      0.023559411987662315,
+      0.3704925775527954
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "shield_oval": [
+   {
+    "m": [
+     [
+      0.463046133518219,
+      -0.033057864755392075,
+      0.7710353136062622,
+      0.2858521044254303
+     ],
+     [
+      -1.6763803678543354e-09,
+      0.8991739749908447,
+      0.03855176642537117,
+      0.3704925775527954
+     ],
+     [
+      -0.7717435359954834,
+      -0.019834721460938454,
+      0.46262118220329285,
+      0.05591127276420593
+     ]
+    ],
+    "bone": "forearm.L",
+    "blender": [
+     [
+      0.463046133518219,
+      -0.033057864755392075,
+      0.7710353136062622,
+      0.2858521044254303
+     ],
+     [
+      0.7717435359954834,
+      0.019834721460938454,
+      -0.46262118220329285,
+      -0.05591127276420593
+     ],
+     [
+      -1.6763803678543354e-09,
+      0.8991739749908447,
+      0.03855176642537117,
+      0.3704925775527954
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "shield_targe": [
+   {
+    "m": [
+     [
+      0.4887709319591522,
+      -0.034894414246082306,
+      0.8138706088066101,
+      0.2858521044254303
+     ],
+     [
+      -1.7695126475203438e-09,
+      0.9491280913352966,
+      0.040693528950214386,
+      0.3704925775527954
+     ],
+     [
+      -0.8146182298660278,
+      -0.020936651155352592,
+      0.48832234740257263,
+      0.05591127276420593
+     ]
+    ],
+    "bone": "forearm.L",
+    "blender": [
+     [
+      0.4887709319591522,
+      -0.034894414246082306,
+      0.8138706088066101,
+      0.2858521044254303
+     ],
+     [
+      0.8146182298660278,
+      0.020936651155352592,
+      -0.48832234740257263,
+      -0.05591127276420593
+     ],
+     [
+      -1.7695126475203438e-09,
+      0.9491280913352966,
+      0.040693528950214386,
+      0.3704925775527954
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "shield_pavise": [
+   {
+    "m": [
+     [
+      0.5144957304000854,
+      -0.03673096373677254,
+      0.856705904006958,
+      0.2858521044254303
+     ],
+     [
+      -1.8626449271863521e-09,
+      0.9990822076797485,
+      0.0428352952003479,
+      0.3704925775527954
+     ],
+     [
+      -0.8574928641319275,
+      -0.02203858084976673,
+      0.5140235424041748,
+      0.05591127276420593
+     ]
+    ],
+    "bone": "forearm.L",
+    "blender": [
+     [
+      0.5144957304000854,
+      -0.03673096373677254,
+      0.856705904006958,
+      0.2858521044254303
+     ],
+     [
+      0.8574928641319275,
+      0.02203858084976673,
+      -0.5140235424041748,
+      -0.05591127276420593
+     ],
+     [
+      -1.8626449271863521e-09,
+      0.9990822076797485,
+      0.0428352952003479,
+      0.3704925775527954
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "surcoat": [
+   {
+    "m": [
+     [
+      0.7200000286102295,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.7200000286102295,
+      0.0,
+      0.5849999785423279
+     ],
+     [
+      0.0,
+      0.0,
+      0.7200000286102295,
+      0.08749999850988388
+     ]
+    ],
+    "bone": "spine",
+    "blender": [
+     [
+      0.7200000286102295,
+      0.0,
+      -0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      -0.7200000286102295,
+      -0.08749999850988388
+     ],
+     [
+      0.0,
+      0.7200000286102295,
+      -0.0,
+      0.5849999785423279
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "m": [
+     [
+      -0.7200000286102295,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.7200000286102295,
+      0.0,
+      0.5849999785423279
+     ],
+     [
+      0.0,
+      0.0,
+      -0.7200000286102295,
+      -0.08749999850988388
+     ]
+    ],
+    "bone": "spine",
+    "blender": [
+     [
+      -0.7200000286102295,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      -0.0,
+      0.0,
+      0.7200000286102295,
+      0.08749999850988388
+     ],
+     [
+      -0.0,
+      0.7200000286102295,
+      0.0,
+      0.5849999785423279
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "flag": [
+   {
+    "m": [
+     [
+      0.0,
+      0.0,
+      0.800000011920929,
+      -0.20349998772144318
+     ],
+     [
+      0.0,
+      0.800000011920929,
+      0.0,
+      1.215000033378601
+     ],
+     [
+      -0.800000011920929,
+      0.0,
+      0.0,
+      -0.020000003278255463
+     ]
+    ],
+    "bone": "hand.R",
+    "blender": [
+     [
+      0.0,
+      0.0,
+      0.800000011920929,
+      -0.20349998772144318
+     ],
+     [
+      0.800000011920929,
+      0.0,
+      0.0,
+      0.020000003278255463
+     ],
+     [
+      0.0,
+      0.800000011920929,
+      0.0,
+      1.215000033378601
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   {
+    "m": [
+     [
+      0.0,
+      0.0,
+      -0.800000011920929,
+      -0.21649999916553497
+     ],
+     [
+      0.0,
+      0.800000011920929,
+      0.0,
+      1.215000033378601
+     ],
+     [
+      0.800000011920929,
+      0.0,
+      0.0,
+      -0.020000003278255463
+     ]
+    ],
+    "bone": "hand.R",
+    "blender": [
+     [
+      -0.0,
+      0.0,
+      -0.800000011920929,
+      -0.21649999916553497
+     ],
+     [
+      -0.800000011920929,
+      0.0,
+      -0.0,
+      0.020000003278255463
+     ],
+     [
+      -0.0,
+      0.800000011920929,
+      -0.0,
+      1.215000033378601
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ]
+ },
+ "divisions": [
+  "pale",
+  "fess",
+  "quarterly",
+  "chevron",
+  "saltire",
+  "bend"
+ ],
+ "charges": [
+  "crown",
+  "lion",
+  "eagle",
+  "tower",
+  "sword",
+  "star",
+  "wolf",
+  "dragon",
+  "cross",
+  "tree",
+  "sun"
+ ],
+ "legacy": {
+  "build": {
+   "normal": "average"
+  },
+  "face": {
+   "painted": "warpaint"
+  },
+  "head": {
+   "plume": "plumed"
+  },
+  "beard": {
+   "moustache": "none"
+  }
+ },
+ "sets": {
+  "none": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "none+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "sword": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "sword+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "leaf_sword": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "leaf_sword+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "khopesh": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "khopesh+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "greatsword": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "broadsword": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "broadsword+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "sabre": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "sabre+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "scimitar": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "scimitar+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "katana": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "katana+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "rapier": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "rapier+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "cutlass": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "cutlass+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "axe": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "axe+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "greataxe": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "mace": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "mace+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "morningstar": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "morningstar+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "warhammer": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "club": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "club+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "spear": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "spear+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "trident": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "trident+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "halberd": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "halberd+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "naginata": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "naginata+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "glaive": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "glaive+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "sceptre": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "sceptre+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "staff": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "staff+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "banner": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "banner+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "bow": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L",
+    "proj"
+   ]
+  },
+  "pistol": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L",
+    "flash",
+    "smoke"
+   ]
+  },
+  "pistol+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L",
+    "flash",
+    "smoke"
+   ]
+  },
+  "musket": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L",
+    "flash",
+    "smoke"
+   ]
+  },
+  "revolver": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L",
+    "flash"
+   ]
+  },
+  "revolver+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L",
+    "flash"
+   ]
+  },
+  "rifle": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L",
+    "b85_flash"
+   ]
+  },
+  "laser": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L",
+    "b85_flash"
+   ]
+  },
+  "blaster": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L",
+    "b85_flash"
+   ]
+  },
+  "blaster+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L",
+    "b85_flash"
+   ]
+  },
+  "plasma_sword": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  },
+  "plasma_sword+shield": {
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "head",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "thigh.R",
+    "shin.R",
+    "thigh.L",
+    "shin.L"
+   ]
+  }
+ },
+ "weapon_sets": {
+  "none": "none",
+  "none+shield": "none+shield",
+  "sword": "sword",
+  "sword+shield": "sword+shield",
+  "leaf_sword": "leaf_sword",
+  "leaf_sword+shield": "leaf_sword+shield",
+  "khopesh": "khopesh",
+  "khopesh+shield": "khopesh+shield",
+  "greatsword": "greatsword",
+  "broadsword": "broadsword",
+  "broadsword+shield": "broadsword+shield",
+  "sabre": "sabre",
+  "sabre+shield": "sabre+shield",
+  "scimitar": "scimitar",
+  "scimitar+shield": "scimitar+shield",
+  "katana": "katana",
+  "katana+shield": "katana+shield",
+  "rapier": "rapier",
+  "rapier+shield": "rapier+shield",
+  "cutlass": "cutlass",
+  "cutlass+shield": "cutlass+shield",
+  "axe": "axe",
+  "axe+shield": "axe+shield",
+  "greataxe": "greataxe",
+  "mace": "mace",
+  "mace+shield": "mace+shield",
+  "morningstar": "morningstar",
+  "morningstar+shield": "morningstar+shield",
+  "warhammer": "warhammer",
+  "club": "club",
+  "club+shield": "club+shield",
+  "spear": "spear",
+  "spear+shield": "spear+shield",
+  "trident": "trident",
+  "trident+shield": "trident+shield",
+  "halberd": "halberd",
+  "halberd+shield": "halberd+shield",
+  "naginata": "naginata",
+  "naginata+shield": "naginata+shield",
+  "glaive": "glaive",
+  "glaive+shield": "glaive+shield",
+  "sceptre": "sceptre",
+  "sceptre+shield": "sceptre+shield",
+  "staff": "staff",
+  "staff+shield": "staff+shield",
+  "banner": "banner",
+  "banner+shield": "banner+shield",
+  "bow": "bow",
+  "pistol": "pistol",
+  "pistol+shield": "pistol+shield",
+  "musket": "musket",
+  "revolver": "revolver",
+  "revolver+shield": "revolver+shield",
+  "rifle": "rifle",
+  "laser": "laser",
+  "blaster": "blaster",
+  "blaster+shield": "blaster+shield",
+  "plasma_sword": "plasma_sword",
+  "plasma_sword+shield": "plasma_sword+shield"
+ },
+ "bones": [
+  "root",
+  "hips",
+  "spine",
+  "head",
+  "upperarm.R",
+  "forearm.R",
+  "hand.R",
+  "upperarm.L",
+  "forearm.L",
+  "hand.L",
+  "thigh.R",
+  "shin.R",
+  "thigh.L",
+  "shin.L",
+  "proj",
+  "flash",
+  "smoke",
+  "b85_flash"
+ ],
+ "rest": {
+  "root": [
+   [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   [
+    0.0,
+    0.1,
+    -0.0
+   ]
+  ],
+  "hips": [
+   [
+    0.0,
+    0.42,
+    -0.0
+   ],
+   [
+    0.0,
+    0.49,
+    -0.0
+   ]
+  ],
+  "spine": [
+   [
+    0.0,
+    0.49,
+    -0.0
+   ],
+   [
+    0.0,
+    0.7,
+    -0.0
+   ]
+  ],
+  "head": [
+   [
+    0.0,
+    0.71,
+    -0.0
+   ],
+   [
+    0.0,
+    0.96,
+    -0.0
+   ]
+  ],
+  "upperarm.R": [
+   [
+    -0.155,
+    0.64,
+    -0.0
+   ],
+   [
+    -0.225,
+    0.515,
+    0.03
+   ]
+  ],
+  "forearm.R": [
+   [
+    -0.225,
+    0.515,
+    0.03
+   ],
+   [
+    -0.21,
+    0.465,
+    0.12
+   ]
+  ],
+  "hand.R": [
+   [
+    -0.21,
+    0.465,
+    0.12
+   ],
+   [
+    -0.19991,
+    0.43136,
+    0.18055
+   ]
+  ],
+  "upperarm.L": [
+   [
+    0.155,
+    0.64,
+    -0.0
+   ],
+   [
+    0.222,
+    0.505,
+    -0.0
+   ]
+  ],
+  "forearm.L": [
+   [
+    0.222,
+    0.505,
+    -0.0
+   ],
+   [
+    0.226,
+    0.39,
+    0.05
+   ]
+  ],
+  "hand.L": [
+   [
+    0.226,
+    0.39,
+    0.05
+   ],
+   [
+    0.22823,
+    0.32584,
+    0.0779
+   ]
+  ],
+  "thigh.R": [
+   [
+    -0.075,
+    0.4,
+    -0.0
+   ],
+   [
+    -0.1,
+    0.22,
+    0.015
+   ]
+  ],
+  "shin.R": [
+   [
+    -0.1,
+    0.22,
+    0.015
+   ],
+   [
+    -0.112,
+    0.055,
+    -0.0
+   ]
+  ],
+  "thigh.L": [
+   [
+    0.075,
+    0.4,
+    -0.0
+   ],
+   [
+    0.1,
+    0.22,
+    0.015
+   ]
+  ],
+  "shin.L": [
+   [
+    0.1,
+    0.22,
+    0.015
+   ],
+   [
+    0.112,
+    0.055,
+    -0.0
+   ]
+  ],
+  "proj": [
+   [
+    -0.21,
+    0.465,
+    0.12
+   ],
+   [
+    -0.21,
+    0.469,
+    0.21992
+   ]
+  ],
+  "flash": [
+   [
+    -0.21,
+    0.62175,
+    0.26179
+   ],
+   [
+    -0.21,
+    0.65478,
+    0.29933
+   ]
+  ],
+  "smoke": [
+   [
+    -0.21,
+    0.65478,
+    0.29933
+   ],
+   [
+    -0.21,
+    0.68781,
+    0.33687
+   ]
+  ],
+  "b85_flash": [
+   [
+    0.46673,
+    0.40554,
+    0.01135
+   ],
+   [
+    0.5154,
+    0.39716,
+    0.00354
+   ]
+  ]
+ },
+ "colors": [
+  "king_skin",
+  "leather_dark",
+  "leather",
+  "linen_dark",
+  "king_pri",
+  "king_sec",
+  "king_pri_dark",
+  "king_metal",
+  "king_metal_dark",
+  "king_ermine",
+  "king_sec_dark",
+  "white",
+  "linen",
+  "fur",
+  "fur_dark",
+  "king_metal_light",
+  "linen_white",
+  "bronze",
+  "b32_mail",
+  "b32_mail_dark",
+  "king_field",
+  "b49_lacquer",
+  "black",
+  "red",
+  "iron_dark",
+  "b49_cowhide",
+  "b67_brass",
+  "king_steel_dark",
+  "glow_cyan",
+  "king_steel",
+  "glow_red",
+  "tunic_brown",
+  "tunic_brown_dark",
+  "eye_white",
+  "eye",
+  "king_hair",
+  "king_skin_dark",
+  "red_dark",
+  "teeth",
+  "hair_grey",
+  "king_hair_dark",
+  "purple",
+  "blue",
+  "glow_gold",
+  "tunic_green",
+  "green",
+  "bone",
+  "king_feather",
+  "king_feather_dark",
+  "bear_muzzle",
+  "claw",
+  "b49_fur_black",
+  "glow_amber",
+  "b49_spot",
+  "gold",
+  "b49_quetzal",
+  "b67_star_red",
+  "glow_orange",
+  "bronze_light",
+  "b49_obsidian",
+  "wood",
+  "wood_dark",
+  "b49_brass",
+  "glow_white",
+  "iron",
+  "b49_smoke",
+  "b49_smoke_dark",
+  "b49_steel",
+  "b67_gunmetal",
+  "b85_gunmetal",
+  "b85_gunmetal_dark",
+  "b67_union_blue",
+  "king_glass",
+  "glow_blue",
+  "glow_green",
+  "leather_light",
+  "fur_light",
+  "b32_black",
+  "king_bat",
+  "b67_khaki",
+  "b67_khaki_dark",
+  "king_hawk",
+  "king_beak",
+  "king_hawk_dark",
+  "king_raven",
+  "king_owl",
+  "king_parrot",
+  "king_parrot2",
+  "king_cat",
+  "b67_glass",
+  "king_field2",
+  "king_charge"
+ ],
+ "channels": [
+  "king_skin",
+  "king_pri",
+  "king_sec",
+  "king_pri_dark",
+  "king_metal",
+  "king_metal_dark",
+  "king_sec_dark",
+  "king_metal_light",
+  "king_field",
+  "king_hair",
+  "king_skin_dark",
+  "king_hair_dark",
+  "king_field2",
+  "king_charge"
+ ],
+ "palette": {
+  "king_skin": "#c98b5c",
+  "leather_dark": "#47301c",
+  "leather": "#6e4526",
+  "linen_dark": "#b09a72",
+  "king_pri": "#2f5aa8",
+  "king_sec": "#b0281f",
+  "king_pri_dark": "#1d3a72",
+  "king_metal": "#f0c64a",
+  "king_metal_dark": "#a8842a",
+  "king_ermine": "#f1ede2",
+  "king_sec_dark": "#6f1712",
+  "white": "#ece2c8",
+  "linen": "#d8c7a0",
+  "fur": "#6b4a2e",
+  "fur_dark": "#43301e",
+  "king_metal_light": "#ffe28e",
+  "linen_white": "#efe7d2",
+  "bronze": "#c9922f",
+  "b32_mail": "#7f878e",
+  "b32_mail_dark": "#4b5258",
+  "king_field": "#2f5aa8",
+  "b49_lacquer": "#2a2423",
+  "black": "#1e1a18",
+  "red": "#b0281f",
+  "iron_dark": "#5c6268",
+  "b49_cowhide": "#efe9dc",
+  "b67_brass": "#d6a640",
+  "king_steel_dark": "#6c737b",
+  "glow_cyan": "#3fe8ff",
+  "king_steel": "#b9c0c8",
+  "glow_red": "#ff4433",
+  "tunic_brown": "#8a6a45",
+  "tunic_brown_dark": "#6a4f31",
+  "eye_white": "#f2ece0",
+  "eye": "#1b1310",
+  "king_hair": "#5b3920",
+  "king_skin_dark": "#9a6440",
+  "red_dark": "#6f1712",
+  "teeth": "#efe6cf",
+  "hair_grey": "#8d8378",
+  "king_hair_dark": "#3a2414",
+  "purple": "#5a2f7a",
+  "blue": "#2f5aa8",
+  "glow_gold": "#ffd34d",
+  "tunic_green": "#4f6b3a",
+  "green": "#3f7a3a",
+  "bone": "#e6dcc2",
+  "king_feather": "#f3efe6",
+  "king_feather_dark": "#c9c1b0",
+  "bear_muzzle": "#b48a5e",
+  "claw": "#d8cdb4",
+  "b49_fur_black": "#1b1817",
+  "glow_amber": "#ffb627",
+  "b49_spot": "#33241a",
+  "gold": "#f0c64a",
+  "b49_quetzal": "#16a36e",
+  "b67_star_red": "#cc2a22",
+  "glow_orange": "#ff8a1f",
+  "bronze_light": "#e8bf62",
+  "b49_obsidian": "#2b2733",
+  "wood": "#7c5332",
+  "wood_dark": "#523621",
+  "b49_brass": "#d8ad3e",
+  "glow_white": "#fff6e0",
+  "iron": "#9aa1a8",
+  "b49_smoke": "#dcd8cf",
+  "b49_smoke_dark": "#aaa59b",
+  "b49_steel": "#bcc4cc",
+  "b67_gunmetal": "#34373b",
+  "b85_gunmetal": "#3e4349",
+  "b85_gunmetal_dark": "#25292d",
+  "b67_union_blue": "#24346a",
+  "king_glass": "#bfe3f0",
+  "glow_blue": "#4fa8ff",
+  "glow_green": "#59ff7a",
+  "leather_light": "#94643a",
+  "fur_light": "#a07a52",
+  "b32_black": "#26221f",
+  "king_bat": "#3a2a2e",
+  "b67_khaki": "#8a7b4f",
+  "b67_khaki_dark": "#5e5333",
+  "king_hawk": "#8a5a32",
+  "king_beak": "#e0b23a",
+  "king_hawk_dark": "#4e3220",
+  "king_raven": "#22232b",
+  "king_owl": "#a98a62",
+  "king_parrot": "#2fa84a",
+  "king_parrot2": "#d8352a",
+  "king_cat": "#d08a3a",
+  "b67_glass": "#9fc4d6",
+  "king_field2": "#ece2c8",
+  "king_charge": "#f0c64a"
+ },
+ "parts": {
+  "base/head": {
+   "verts": 384,
+   "tris": 176,
+   "canon": false
+  },
+  "armour/tunic": {
+   "verts": 1704,
+   "tris": 856,
+   "canon": false
+  },
+  "armour/robe": {
+   "verts": 1836,
+   "tris": 916,
+   "canon": false
+  },
+  "armour/royal_robe": {
+   "verts": 2700,
+   "tris": 1364,
+   "canon": false
+  },
+  "armour/chiton": {
+   "verts": 1440,
+   "tris": 700,
+   "canon": false
+  },
+  "armour/leather": {
+   "verts": 1752,
+   "tris": 844,
+   "canon": false
+  },
+  "armour/barbarian": {
+   "verts": 1608,
+   "tris": 792,
+   "canon": false
+  },
+  "armour/muscle": {
+   "verts": 2592,
+   "tris": 1240,
+   "canon": false
+  },
+  "armour/linothorax": {
+   "verts": 2256,
+   "tris": 1088,
+   "canon": false
+  },
+  "armour/scale": {
+   "verts": 1920,
+   "tris": 940,
+   "canon": false
+  },
+  "armour/mail": {
+   "verts": 1656,
+   "tris": 808,
+   "canon": false
+  },
+  "armour/surcoat": {
+   "verts": 1536,
+   "tris": 748,
+   "canon": false
+  },
+  "armour/lamellar": {
+   "verts": 3360,
+   "tris": 1596,
+   "canon": false
+  },
+  "armour/plate": {
+   "verts": 2088,
+   "tris": 988,
+   "canon": false
+  },
+  "armour/gambeson": {
+   "verts": 1584,
+   "tris": 772,
+   "canon": false
+  },
+  "armour/deel": {
+   "verts": 1440,
+   "tris": 688,
+   "canon": false
+  },
+  "armour/samurai": {
+   "verts": 1992,
+   "tris": 960,
+   "canon": false
+  },
+  "armour/coat": {
+   "verts": 2376,
+   "tris": 1132,
+   "canon": false
+  },
+  "armour/greatcoat": {
+   "verts": 1752,
+   "tris": 836,
+   "canon": false
+  },
+  "armour/pirate": {
+   "verts": 1728,
+   "tris": 824,
+   "canon": false
+  },
+  "armour/hussar": {
+   "verts": 1392,
+   "tris": 664,
+   "canon": false
+  },
+  "armour/highland": {
+   "verts": 1992,
+   "tris": 976,
+   "canon": false
+  },
+  "armour/field": {
+   "verts": 1464,
+   "tris": 700,
+   "canon": false
+  },
+  "armour/power": {
+   "verts": 2640,
+   "tris": 1256,
+   "canon": false
+  },
+  "armour/cyber": {
+   "verts": 1668,
+   "tris": 788,
+   "canon": false
+  },
+  "cape/short": {
+   "verts": 312,
+   "tris": 132,
+   "canon": false
+  },
+  "cape/long": {
+   "verts": 312,
+   "tris": 132,
+   "canon": false
+  },
+  "cape/royal": {
+   "verts": 528,
+   "tris": 240,
+   "canon": false
+  },
+  "cape/fur": {
+   "verts": 408,
+   "tris": 180,
+   "canon": false
+  },
+  "cape/tattered": {
+   "verts": 240,
+   "tris": 120,
+   "canon": false
+  },
+  "cape/mantle": {
+   "verts": 120,
+   "tris": 56,
+   "canon": false
+  },
+  "cape/pelt": {
+   "verts": 216,
+   "tris": 104,
+   "canon": false
+  },
+  "cape/hooded": {
+   "verts": 408,
+   "tris": 176,
+   "canon": false
+  },
+  "face/plain": {
+   "verts": 192,
+   "tris": 96,
+   "canon": false
+  },
+  "face/stern": {
+   "verts": 240,
+   "tris": 120,
+   "canon": false
+  },
+  "face/kind": {
+   "verts": 240,
+   "tris": 120,
+   "canon": false
+  },
+  "face/fierce": {
+   "verts": 240,
+   "tris": 120,
+   "canon": false
+  },
+  "face/scarred": {
+   "verts": 216,
+   "tris": 108,
+   "canon": false
+  },
+  "face/eyepatch": {
+   "verts": 324,
+   "tris": 168,
+   "canon": false
+  },
+  "face/warpaint": {
+   "verts": 264,
+   "tris": 132,
+   "canon": false
+  },
+  "face/tattoo": {
+   "verts": 288,
+   "tris": 144,
+   "canon": false
+  },
+  "face/old": {
+   "verts": 336,
+   "tris": 168,
+   "canon": false
+  },
+  "face/squint": {
+   "verts": 168,
+   "tris": 84,
+   "canon": false
+  },
+  "face/young": {
+   "verts": 240,
+   "tris": 120,
+   "canon": false
+  },
+  "face/masked": {
+   "verts": 180,
+   "tris": 96,
+   "canon": false
+  },
+  "face/cyborg": {
+   "verts": 192,
+   "tris": 96,
+   "canon": false
+  },
+  "face/bigbrow": {
+   "verts": 192,
+   "tris": 96,
+   "canon": false
+  },
+  "hair/buzz/cap": {
+   "verts": 120,
+   "tris": 56,
+   "canon": false
+  },
+  "hair/short/cap": {
+   "verts": 264,
+   "tris": 128,
+   "canon": false
+  },
+  "hair/side_part/cap": {
+   "verts": 216,
+   "tris": 104,
+   "canon": false
+  },
+  "hair/curly/cap": {
+   "verts": 1908,
+   "tris": 660,
+   "canon": false
+  },
+  "hair/afro/cap": {
+   "verts": 264,
+   "tris": 92,
+   "canon": false
+  },
+  "hair/long/cap": {
+   "verts": 264,
+   "tris": 128,
+   "canon": false
+  },
+  "hair/long/tail": {
+   "verts": 168,
+   "tris": 84,
+   "canon": false
+  },
+  "hair/shoulder/cap": {
+   "verts": 192,
+   "tris": 92,
+   "canon": false
+  },
+  "hair/shoulder/tail": {
+   "verts": 72,
+   "tris": 36,
+   "canon": false
+  },
+  "hair/ponytail/cap": {
+   "verts": 144,
+   "tris": 68,
+   "canon": false
+  },
+  "hair/ponytail/tail": {
+   "verts": 60,
+   "tris": 32,
+   "canon": false
+  },
+  "hair/topknot/cap": {
+   "verts": 264,
+   "tris": 120,
+   "canon": false
+  },
+  "hair/chonmage/cap": {
+   "verts": 144,
+   "tris": 68,
+   "canon": false
+  },
+  "hair/mohawk/cap": {
+   "verts": 240,
+   "tris": 116,
+   "canon": false
+  },
+  "hair/braids/cap": {
+   "verts": 264,
+   "tris": 128,
+   "canon": false
+  },
+  "hair/braids/tail": {
+   "verts": 672,
+   "tris": 240,
+   "canon": false
+  },
+  "hair/viking/cap": {
+   "verts": 216,
+   "tris": 100,
+   "canon": false
+  },
+  "hair/viking/tail": {
+   "verts": 396,
+   "tris": 140,
+   "canon": false
+  },
+  "hair/dreadlocks/cap": {
+   "verts": 120,
+   "tris": 56,
+   "canon": false
+  },
+  "hair/dreadlocks/tail": {
+   "verts": 216,
+   "tris": 108,
+   "canon": false
+  },
+  "hair/mullet/cap": {
+   "verts": 264,
+   "tris": 128,
+   "canon": false
+  },
+  "hair/mullet/tail": {
+   "verts": 24,
+   "tris": 12,
+   "canon": false
+  },
+  "hair/wild/cap": {
+   "verts": 432,
+   "tris": 212,
+   "canon": false
+  },
+  "hair/wild/tail": {
+   "verts": 96,
+   "tris": 48,
+   "canon": false
+  },
+  "hair/bun/cap": {
+   "verts": 144,
+   "tris": 68,
+   "canon": false
+  },
+  "hair/bun/tail": {
+   "verts": 60,
+   "tris": 20,
+   "canon": false
+  },
+  "hair/slicked/cap": {
+   "verts": 192,
+   "tris": 92,
+   "canon": false
+  },
+  "hair/pompadour/cap": {
+   "verts": 264,
+   "tris": 124,
+   "canon": false
+  },
+  "hair/tonsure/cap": {
+   "verts": 96,
+   "tris": 56,
+   "canon": false
+  },
+  "hair/long_braid/cap": {
+   "verts": 144,
+   "tris": 68,
+   "canon": false
+  },
+  "hair/long_braid/tail": {
+   "verts": 456,
+   "tris": 160,
+   "canon": false
+  },
+  "hair/sidelocks/cap": {
+   "verts": 96,
+   "tris": 44,
+   "canon": false
+  },
+  "hair/sidelocks/tail": {
+   "verts": 480,
+   "tris": 160,
+   "canon": false
+  },
+  "hair/widow/cap": {
+   "verts": 168,
+   "tris": 80,
+   "canon": false
+  },
+  "beard/stubble": {
+   "verts": 144,
+   "tris": 68,
+   "canon": false
+  },
+  "beard/short": {
+   "verts": 144,
+   "tris": 68,
+   "canon": false
+  },
+  "beard/full": {
+   "verts": 192,
+   "tris": 92,
+   "canon": false
+  },
+  "beard/long": {
+   "verts": 144,
+   "tris": 68,
+   "canon": false
+  },
+  "beard/wizard": {
+   "verts": 144,
+   "tris": 66,
+   "canon": false
+  },
+  "beard/forked": {
+   "verts": 192,
+   "tris": 96,
+   "canon": false
+  },
+  "beard/braided": {
+   "verts": 372,
+   "tris": 144,
+   "canon": false
+  },
+  "beard/twin_braids": {
+   "verts": 648,
+   "tris": 244,
+   "canon": false
+  },
+  "beard/goatee": {
+   "verts": 48,
+   "tris": 24,
+   "canon": false
+  },
+  "beard/chinstrap": {
+   "verts": 72,
+   "tris": 36,
+   "canon": false
+  },
+  "beard/muttonchops": {
+   "verts": 48,
+   "tris": 24,
+   "canon": false
+  },
+  "beard/square": {
+   "verts": 96,
+   "tris": 48,
+   "canon": false
+  },
+  "beard/spade": {
+   "verts": 120,
+   "tris": 56,
+   "canon": false
+  },
+  "beard/soulpatch": {
+   "verts": 24,
+   "tris": 12,
+   "canon": false
+  },
+  "beard/bushy": {
+   "verts": 276,
+   "tris": 104,
+   "canon": false
+  },
+  "beard/ducktail": {
+   "verts": 120,
+   "tris": 54,
+   "canon": false
+  },
+  "moustache/plain": {
+   "verts": 24,
+   "tris": 12,
+   "canon": false
+  },
+  "moustache/handlebar": {
+   "verts": 144,
+   "tris": 76,
+   "canon": false
+  },
+  "moustache/walrus": {
+   "verts": 24,
+   "tris": 12,
+   "canon": false
+  },
+  "moustache/imperial": {
+   "verts": 84,
+   "tris": 44,
+   "canon": false
+  },
+  "moustache/fu_manchu": {
+   "verts": 84,
+   "tris": 44,
+   "canon": false
+  },
+  "moustache/pencil": {
+   "verts": 24,
+   "tris": 12,
+   "canon": false
+  },
+  "moustache/horseshoe": {
+   "verts": 72,
+   "tris": 36,
+   "canon": false
+  },
+  "moustache/chevron": {
+   "verts": 24,
+   "tris": 12,
+   "canon": false
+  },
+  "moustache/english": {
+   "verts": 84,
+   "tris": 44,
+   "canon": false
+  },
+  "head/crown": {
+   "verts": 784,
+   "tris": 336,
+   "canon": false
+  },
+  "head/tall_crown": {
+   "verts": 1008,
+   "tris": 478,
+   "canon": false
+  },
+  "head/imperial_crown": {
+   "verts": 960,
+   "tris": 420,
+   "canon": false
+  },
+  "head/spiked_crown": {
+   "verts": 460,
+   "tris": 176,
+   "canon": false
+  },
+  "head/sun_crown": {
+   "verts": 528,
+   "tris": 220,
+   "canon": false
+  },
+  "head/circlet": {
+   "verts": 144,
+   "tris": 72,
+   "canon": false
+  },
+  "head/diadem": {
+   "verts": 162,
+   "tris": 80,
+   "canon": false
+  },
+  "head/laurel": {
+   "verts": 408,
+   "tris": 156,
+   "canon": false
+  },
+  "head/horned": {
+   "verts": 888,
+   "tris": 396,
+   "canon": false
+  },
+  "head/winged": {
+   "verts": 888,
+   "tris": 392,
+   "canon": false
+  },
+  "head/plumed": {
+   "verts": 732,
+   "tris": 316,
+   "canon": false
+  },
+  "head/corinthian": {
+   "verts": 1296,
+   "tris": 592,
+   "canon": false
+  },
+  "head/attic": {
+   "verts": 840,
+   "tris": 412,
+   "canon": false
+  },
+  "head/phrygian": {
+   "verts": 1020,
+   "tris": 504,
+   "canon": false
+  },
+  "head/conical": {
+   "verts": 768,
+   "tris": 346,
+   "canon": false
+  },
+  "head/montefortino": {
+   "verts": 432,
+   "tris": 204,
+   "canon": false
+  },
+  "head/nasal": {
+   "verts": 496,
+   "tris": 270,
+   "canon": false
+  },
+  "head/spangen": {
+   "verts": 908,
+   "tris": 406,
+   "canon": false
+  },
+  "head/great_helm": {
+   "verts": 816,
+   "tris": 396,
+   "canon": false
+  },
+  "head/bascinet": {
+   "verts": 604,
+   "tris": 278,
+   "canon": false
+  },
+  "head/visored": {
+   "verts": 868,
+   "tris": 390,
+   "canon": false
+  },
+  "head/close_helm": {
+   "verts": 384,
+   "tris": 188,
+   "canon": false
+  },
+  "head/morion": {
+   "verts": 576,
+   "tris": 264,
+   "canon": false
+  },
+  "head/kettle": {
+   "verts": 552,
+   "tris": 268,
+   "canon": false
+  },
+  "head/mongol": {
+   "verts": 600,
+   "tris": 312,
+   "canon": false
+  },
+  "head/fur_hat": {
+   "verts": 264,
+   "tris": 132,
+   "canon": false
+  },
+  "head/turban": {
+   "verts": 300,
+   "tris": 164,
+   "canon": false
+  },
+  "head/hood": {
+   "verts": 192,
+   "tris": 92,
+   "canon": false
+  },
+  "head/bear_hood": {
+   "verts": 744,
+   "tris": 340,
+   "canon": false
+  },
+  "head/tudor": {
+   "verts": 408,
+   "tris": 176,
+   "canon": false
+  },
+  "head/kabuto": {
+   "verts": 702,
+   "tris": 384,
+   "canon": false
+  },
+  "head/tricorne": {
+   "verts": 222,
+   "tris": 116,
+   "canon": false
+  },
+  "head/bicorne": {
+   "verts": 402,
+   "tris": 228,
+   "canon": false
+  },
+  "head/bearskin": {
+   "verts": 150,
+   "tris": 76,
+   "canon": false
+  },
+  "head/shako": {
+   "verts": 204,
+   "tris": 116,
+   "canon": false
+  },
+  "head/cuirassier": {
+   "verts": 324,
+   "tris": 160,
+   "canon": false
+  },
+  "head/papakha": {
+   "verts": 156,
+   "tris": 88,
+   "canon": false
+  },
+  "head/jaguar": {
+   "verts": 608,
+   "tris": 248,
+   "canon": false
+  },
+  "head/eagle": {
+   "verts": 624,
+   "tris": 268,
+   "canon": false
+  },
+  "head/bandana": {
+   "verts": 228,
+   "tris": 100,
+   "canon": false
+  },
+  "head/slouch": {
+   "verts": 228,
+   "tris": 136,
+   "canon": false
+  },
+  "head/tophat": {
+   "verts": 204,
+   "tris": 124,
+   "canon": false
+  },
+  "head/pickel": {
+   "verts": 288,
+   "tris": 134,
+   "canon": false
+  },
+  "head/peaked": {
+   "verts": 300,
+   "tris": 164,
+   "canon": false
+  },
+  "head/beret": {
+   "verts": 156,
+   "tris": 80,
+   "canon": false
+  },
+  "head/ushanka": {
+   "verts": 324,
+   "tris": 172,
+   "canon": false
+  },
+  "head/war_bonnet": {
+   "verts": 756,
+   "tris": 284,
+   "canon": false
+  },
+  "head/wizard": {
+   "verts": 236,
+   "tris": 138,
+   "canon": false
+  },
+  "head/jester": {
+   "verts": 288,
+   "tris": 124,
+   "canon": false
+  },
+  "head/sci_helm": {
+   "verts": 240,
+   "tris": 124,
+   "canon": false
+  },
+  "head/knight_x": {
+   "verts": 240,
+   "tris": 116,
+   "canon": false
+  },
+  "head/visor": {
+   "verts": 288,
+   "tris": 148,
+   "canon": false
+  },
+  "weapon/sword": {
+   "verts": 348,
+   "tris": 168,
+   "canon": false
+  },
+  "weapon/leaf_sword": {
+   "verts": 324,
+   "tris": 152,
+   "canon": false
+  },
+  "weapon/khopesh": {
+   "verts": 348,
+   "tris": 168,
+   "canon": false
+  },
+  "weapon/greatsword": {
+   "verts": 348,
+   "tris": 168,
+   "canon": false
+  },
+  "weapon/broadsword": {
+   "verts": 204,
+   "tris": 100,
+   "canon": false
+  },
+  "weapon/sabre": {
+   "verts": 252,
+   "tris": 120,
+   "canon": false
+  },
+  "weapon/scimitar": {
+   "verts": 204,
+   "tris": 100,
+   "canon": false
+  },
+  "weapon/katana": {
+   "verts": 336,
+   "tris": 176,
+   "canon": false
+  },
+  "weapon/rapier": {
+   "verts": 204,
+   "tris": 100,
+   "canon": false
+  },
+  "weapon/cutlass": {
+   "verts": 300,
+   "tris": 148,
+   "canon": false
+  },
+  "weapon/axe": {
+   "verts": 318,
+   "tris": 172,
+   "canon": false
+  },
+  "weapon/greataxe": {
+   "verts": 334,
+   "tris": 178,
+   "canon": false
+  },
+  "weapon/mace": {
+   "verts": 408,
+   "tris": 210,
+   "canon": false
+  },
+  "weapon/morningstar": {
+   "verts": 376,
+   "tris": 170,
+   "canon": false
+  },
+  "weapon/warhammer": {
+   "verts": 232,
+   "tris": 122,
+   "canon": false
+  },
+  "weapon/club": {
+   "verts": 318,
+   "tris": 136,
+   "canon": false
+  },
+  "weapon/spear": {
+   "verts": 352,
+   "tris": 182,
+   "canon": false
+  },
+  "weapon/trident": {
+   "verts": 270,
+   "tris": 140,
+   "canon": false
+  },
+  "weapon/halberd": {
+   "verts": 246,
+   "tris": 124,
+   "canon": false
+  },
+  "weapon/naginata": {
+   "verts": 318,
+   "tris": 168,
+   "canon": false
+  },
+  "weapon/glaive": {
+   "verts": 200,
+   "tris": 92,
+   "canon": false
+  },
+  "weapon/sceptre": {
+   "verts": 372,
+   "tris": 164,
+   "canon": false
+  },
+  "weapon/staff": {
+   "verts": 96,
+   "tris": 40,
+   "canon": false
+  },
+  "weapon/banner": {
+   "verts": 232,
+   "tris": 118,
+   "canon": false
+  },
+  "weapon/bow": {
+   "verts": 450,
+   "tris": 232,
+   "canon": false
+  },
+  "weapon/pistol": {
+   "verts": 540,
+   "tris": 212,
+   "canon": false
+  },
+  "weapon/musket": {
+   "verts": 732,
+   "tris": 320,
+   "canon": false
+  },
+  "weapon/revolver": {
+   "verts": 204,
+   "tris": 92,
+   "canon": false
+  },
+  "weapon/rifle": {
+   "verts": 306,
+   "tris": 136,
+   "canon": false
+  },
+  "weapon/laser": {
+   "verts": 456,
+   "tris": 212,
+   "canon": false
+  },
+  "weapon/blaster": {
+   "verts": 192,
+   "tris": 84,
+   "canon": false
+  },
+  "weapon/plasma_sword": {
+   "verts": 108,
+   "tris": 48,
+   "canon": false
+  },
+  "shield/round": {
+   "verts": 264,
+   "tris": 164,
+   "canon": false
+  },
+  "shield/kite": {
+   "verts": 408,
+   "tris": 196,
+   "canon": false
+  },
+  "shield/heater": {
+   "verts": 348,
+   "tris": 148,
+   "canon": false
+  },
+  "shield/tower": {
+   "verts": 168,
+   "tris": 68,
+   "canon": false
+  },
+  "shield/buckler": {
+   "verts": 216,
+   "tris": 132,
+   "canon": false
+  },
+  "shield/oval": {
+   "verts": 264,
+   "tris": 164,
+   "canon": false
+  },
+  "shield/targe": {
+   "verts": 456,
+   "tris": 228,
+   "canon": false
+  },
+  "shield/pavise": {
+   "verts": 240,
+   "tris": 100,
+   "canon": false
+  },
+  "shield/energy": {
+   "verts": 108,
+   "tris": 60,
+   "canon": false
+  },
+  "shoulders/plate": {
+   "verts": 240,
+   "tris": 112,
+   "canon": false
+  },
+  "shoulders/layered": {
+   "verts": 576,
+   "tris": 264,
+   "canon": false
+  },
+  "shoulders/spiked": {
+   "verts": 288,
+   "tris": 124,
+   "canon": false
+  },
+  "shoulders/fur": {
+   "verts": 240,
+   "tris": 80,
+   "canon": false
+  },
+  "shoulders/epaulettes": {
+   "verts": 288,
+   "tris": 144,
+   "canon": false
+  },
+  "shoulders/skull": {
+   "verts": 480,
+   "tris": 224,
+   "canon": false
+  },
+  "shoulders/lion": {
+   "verts": 360,
+   "tris": 152,
+   "canon": false
+  },
+  "neck/amulet": {
+   "verts": 348,
+   "tris": 168,
+   "canon": false
+  },
+  "neck/chain": {
+   "verts": 468,
+   "tris": 220,
+   "canon": false
+  },
+  "neck/torc": {
+   "verts": 360,
+   "tris": 160,
+   "canon": false
+  },
+  "neck/claws": {
+   "verts": 216,
+   "tris": 108,
+   "canon": false
+  },
+  "neck/gorget": {
+   "verts": 24,
+   "tris": 12,
+   "canon": false
+  },
+  "neck/ruff": {
+   "verts": 420,
+   "tris": 220,
+   "canon": false
+  },
+  "neck/scarf": {
+   "verts": 108,
+   "tris": 60,
+   "canon": false
+  },
+  "neck/medals": {
+   "verts": 96,
+   "tris": 48,
+   "canon": false
+  },
+  "neck/star": {
+   "verts": 60,
+   "tris": 36,
+   "canon": false
+  },
+  "belt/pouches": {
+   "verts": 240,
+   "tris": 112,
+   "canon": false
+  },
+  "belt/dagger": {
+   "verts": 156,
+   "tris": 72,
+   "canon": false
+  },
+  "belt/scabbard": {
+   "verts": 180,
+   "tris": 82,
+   "canon": false
+  },
+  "belt/potions": {
+   "verts": 288,
+   "tris": 156,
+   "canon": false
+  },
+  "belt/sash": {
+   "verts": 96,
+   "tris": 48,
+   "canon": false
+  },
+  "belt/horn": {
+   "verts": 108,
+   "tris": 60,
+   "canon": false
+  },
+  "belt/holster": {
+   "verts": 24,
+   "tris": 12,
+   "canon": false
+  },
+  "belt/satchel": {
+   "verts": 162,
+   "tris": 80,
+   "canon": false
+  },
+  "hands/gloves": {
+   "verts": 288,
+   "tris": 144,
+   "canon": false
+  },
+  "hands/gauntlets": {
+   "verts": 288,
+   "tris": 144,
+   "canon": false
+  },
+  "hands/white": {
+   "verts": 288,
+   "tris": 144,
+   "canon": false
+  },
+  "hands/bracers": {
+   "verts": 192,
+   "tris": 112,
+   "canon": false
+  },
+  "hands/claws": {
+   "verts": 384,
+   "tris": 180,
+   "canon": false
+  },
+  "feet/tall": {
+   "verts": 192,
+   "tris": 104,
+   "canon": false
+  },
+  "feet/riding": {
+   "verts": 288,
+   "tris": 160,
+   "canon": false
+  },
+  "feet/sabatons": {
+   "verts": 312,
+   "tris": 144,
+   "canon": false
+  },
+  "feet/fur": {
+   "verts": 288,
+   "tris": 160,
+   "canon": false
+  },
+  "feet/sandals": {
+   "verts": 336,
+   "tris": 192,
+   "canon": false
+  },
+  "feet/greaves": {
+   "verts": 216,
+   "tris": 96,
+   "canon": false
+  },
+  "back/flag": {
+   "verts": 84,
+   "tris": 40,
+   "canon": false
+  },
+  "back/raven": {
+   "verts": 504,
+   "tris": 264,
+   "canon": false
+  },
+  "back/sashimono": {
+   "verts": 78,
+   "tris": 40,
+   "canon": false
+  },
+  "back/quiver": {
+   "verts": 258,
+   "tris": 132,
+   "canon": false
+  },
+  "back/angel": {
+   "verts": 288,
+   "tris": 96,
+   "canon": false
+  },
+  "back/bat": {
+   "verts": 336,
+   "tris": 160,
+   "canon": false
+  },
+  "back/hussar": {
+   "verts": 492,
+   "tris": 176,
+   "canon": false
+  },
+  "back/pack": {
+   "verts": 120,
+   "tris": 56,
+   "canon": false
+  },
+  "back/jetpack": {
+   "verts": 360,
+   "tris": 188,
+   "canon": false
+  },
+  "back/greatsword": {
+   "verts": 180,
+   "tris": 84,
+   "canon": false
+  },
+  "pet/hawk": {
+   "verts": 256,
+   "tris": 106,
+   "canon": false
+  },
+  "pet/raven": {
+   "verts": 256,
+   "tris": 106,
+   "canon": false
+  },
+  "pet/owl": {
+   "verts": 288,
+   "tris": 118,
+   "canon": false
+  },
+  "pet/parrot": {
+   "verts": 256,
+   "tris": 106,
+   "canon": false
+  },
+  "pet/dove": {
+   "verts": 256,
+   "tris": 106,
+   "canon": false
+  },
+  "pet/cat": {
+   "verts": 230,
+   "tris": 92,
+   "canon": false
+  },
+  "pet/dragonling": {
+   "verts": 200,
+   "tris": 76,
+   "canon": false
+  },
+  "trinket/pipe": {
+   "verts": 66,
+   "tris": 36,
+   "canon": false
+  },
+  "trinket/cigar": {
+   "verts": 72,
+   "tris": 40,
+   "canon": false
+  },
+  "trinket/monocle": {
+   "verts": 144,
+   "tris": 84,
+   "canon": false
+  },
+  "trinket/spectacles": {
+   "verts": 96,
+   "tris": 48,
+   "canon": false
+  },
+  "trinket/goggles": {
+   "verts": 252,
+   "tris": 148,
+   "canon": false
+  },
+  "trinket/earring": {
+   "verts": 48,
+   "tris": 28,
+   "canon": false
+  },
+  "trinket/nose_ring": {
+   "verts": 48,
+   "tris": 28,
+   "canon": false
+  },
+  "trinket/headband": {
+   "verts": 84,
+   "tris": 48,
+   "canon": false
+  },
+  "div/round/pale": {
+   "verts": 72,
+   "tris": 44,
+   "canon": true
+  },
+  "div/round/fess": {
+   "verts": 72,
+   "tris": 44,
+   "canon": true
+  },
+  "div/round/quarterly": {
+   "verts": 96,
+   "tris": 56,
+   "canon": true
+  },
+  "div/round/chevron": {
+   "verts": 60,
+   "tris": 32,
+   "canon": true
+  },
+  "div/round/saltire": {
+   "verts": 96,
+   "tris": 56,
+   "canon": true
+  },
+  "div/round/bend": {
+   "verts": 48,
+   "tris": 28,
+   "canon": true
+  },
+  "div/kite/pale": {
+   "verts": 60,
+   "tris": 36,
+   "canon": true
+  },
+  "div/kite/fess": {
+   "verts": 54,
+   "tris": 32,
+   "canon": true
+  },
+  "div/kite/quarterly": {
+   "verts": 90,
+   "tris": 52,
+   "canon": true
+  },
+  "div/kite/chevron": {
+   "verts": 60,
+   "tris": 32,
+   "canon": true
+  },
+  "div/kite/saltire": {
+   "verts": 84,
+   "tris": 48,
+   "canon": true
+  },
+  "div/kite/bend": {
+   "verts": 42,
+   "tris": 24,
+   "canon": true
+  },
+  "div/heater/pale": {
+   "verts": 42,
+   "tris": 24,
+   "canon": true
+  },
+  "div/heater/fess": {
+   "verts": 42,
+   "tris": 24,
+   "canon": true
+  },
+  "div/heater/quarterly": {
+   "verts": 66,
+   "tris": 36,
+   "canon": true
+  },
+  "div/heater/chevron": {
+   "verts": 60,
+   "tris": 32,
+   "canon": true
+  },
+  "div/heater/saltire": {
+   "verts": 72,
+   "tris": 40,
+   "canon": true
+  },
+  "div/heater/bend": {
+   "verts": 36,
+   "tris": 20,
+   "canon": true
+  },
+  "div/tower/pale": {
+   "verts": 24,
+   "tris": 12,
+   "canon": true
+  },
+  "div/tower/fess": {
+   "verts": 24,
+   "tris": 12,
+   "canon": true
+  },
+  "div/tower/quarterly": {
+   "verts": 48,
+   "tris": 24,
+   "canon": true
+  },
+  "div/tower/chevron": {
+   "verts": 48,
+   "tris": 24,
+   "canon": true
+  },
+  "div/tower/saltire": {
+   "verts": 48,
+   "tris": 24,
+   "canon": true
+  },
+  "div/tower/bend": {
+   "verts": 24,
+   "tris": 12,
+   "canon": true
+  },
+  "div/buckler/pale": {
+   "verts": 60,
+   "tris": 36,
+   "canon": true
+  },
+  "div/buckler/fess": {
+   "verts": 60,
+   "tris": 36,
+   "canon": true
+  },
+  "div/buckler/quarterly": {
+   "verts": 84,
+   "tris": 48,
+   "canon": true
+  },
+  "div/buckler/chevron": {
+   "verts": 108,
+   "tris": 64,
+   "canon": true
+  },
+  "div/buckler/saltire": {
+   "verts": 120,
+   "tris": 72,
+   "canon": true
+  },
+  "div/buckler/bend": {
+   "verts": 60,
+   "tris": 36,
+   "canon": true
+  },
+  "div/oval/pale": {
+   "verts": 72,
+   "tris": 44,
+   "canon": true
+  },
+  "div/oval/fess": {
+   "verts": 72,
+   "tris": 44,
+   "canon": true
+  },
+  "div/oval/quarterly": {
+   "verts": 96,
+   "tris": 56,
+   "canon": true
+  },
+  "div/oval/chevron": {
+   "verts": 72,
+   "tris": 40,
+   "canon": true
+  },
+  "div/oval/saltire": {
+   "verts": 96,
+   "tris": 56,
+   "canon": true
+  },
+  "div/oval/bend": {
+   "verts": 48,
+   "tris": 28,
+   "canon": true
+  },
+  "div/targe/pale": {
+   "verts": 72,
+   "tris": 44,
+   "canon": true
+  },
+  "div/targe/fess": {
+   "verts": 72,
+   "tris": 44,
+   "canon": true
+  },
+  "div/targe/quarterly": {
+   "verts": 96,
+   "tris": 56,
+   "canon": true
+  },
+  "div/targe/chevron": {
+   "verts": 60,
+   "tris": 32,
+   "canon": true
+  },
+  "div/targe/saltire": {
+   "verts": 96,
+   "tris": 56,
+   "canon": true
+  },
+  "div/targe/bend": {
+   "verts": 48,
+   "tris": 28,
+   "canon": true
+  },
+  "div/pavise/pale": {
+   "verts": 30,
+   "tris": 16,
+   "canon": true
+  },
+  "div/pavise/fess": {
+   "verts": 24,
+   "tris": 12,
+   "canon": true
+  },
+  "div/pavise/quarterly": {
+   "verts": 54,
+   "tris": 28,
+   "canon": true
+  },
+  "div/pavise/chevron": {
+   "verts": 48,
+   "tris": 24,
+   "canon": true
+  },
+  "div/pavise/saltire": {
+   "verts": 48,
+   "tris": 24,
+   "canon": true
+  },
+  "div/pavise/bend": {
+   "verts": 24,
+   "tris": 12,
+   "canon": true
+  },
+  "charge/crown": {
+   "verts": 234,
+   "tris": 92,
+   "canon": true
+  },
+  "charge/lion": {
+   "verts": 120,
+   "tris": 60,
+   "canon": true
+  },
+  "charge/eagle": {
+   "verts": 288,
+   "tris": 144,
+   "canon": true
+  },
+  "charge/tower": {
+   "verts": 126,
+   "tris": 76,
+   "canon": true
+  },
+  "charge/sword": {
+   "verts": 138,
+   "tris": 60,
+   "canon": true
+  },
+  "charge/star": {
+   "verts": 240,
+   "tris": 124,
+   "canon": true
+  },
+  "charge/wolf": {
+   "verts": 96,
+   "tris": 56,
+   "canon": true
+  },
+  "charge/dragon": {
+   "verts": 192,
+   "tris": 96,
+   "canon": true
+  },
+  "charge/cross": {
+   "verts": 48,
+   "tris": 24,
+   "canon": true
+  },
+  "charge/tree": {
+   "verts": 264,
+   "tris": 156,
+   "canon": true
+  },
+  "charge/sun": {
+   "verts": 252,
+   "tris": 132,
+   "canon": true
+  }
+ }
+}

@@ -1,0 +1,5487 @@
+{
+ "abilities": {
+  "acid_spit": {
+   "ang": 0.5,
+   "big": false,
+   "burn": 3.0,
+   "cap": 0.07,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.35,
+   "dur": 0.5,
+   "fx": "acid",
+   "kind": "cone",
+   "len": 60,
+   "n": 6,
+   "name": "Acid Spray",
+   "range": 80,
+   "sfx": [
+    [
+     "abil_spit",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "agincourt": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.5,
+   "dmg": 0.5,
+   "fx": "longbow",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 70,
+   "name": "Longbow Rain",
+   "r": 90,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_bows",
+     -2
+    ],
+    [
+     "abil_arrows_land",
+     -4,
+     1.6
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.4,
+   "t": 1.6,
+   "tele": "circle",
+   "tele_t": 0.6,
+   "ult": true
+  },
+  "airstrike_napalm": {
+   "aoe": 18,
+   "big": true,
+   "burn": 5.0,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.6,
+   "dur": 0.8,
+   "fx": "napalm",
+   "kind": "flyover",
+   "len": 200,
+   "n": 8,
+   "name": "Napalm Strike",
+   "range": 280,
+   "sfx": [
+    [
+     "abil_jet",
+     0
+    ],
+    [
+     "abil_fire",
+     -2,
+     1.7
+    ]
+   ],
+   "shake": 5.0,
+   "t": 1.6,
+   "tele": "line",
+   "tele_t": 1.0
+  },
+  "arcane_bolts": {
+   "aoe": 10,
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "arcane",
+   "kind": "volley",
+   "n": 8,
+   "name": "Arcane Bolts",
+   "r": 24,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_zap",
+     -6
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.4,
+   "t": 0.9,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "arrow_storm": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "arrows",
+   "kind": "volley",
+   "n": 24,
+   "name": "Arrow Storm",
+   "r": 34,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_bows",
+     -4
+    ],
+    [
+     "abil_arrows_land",
+     -6,
+     1.1
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.6,
+   "t": 1.2,
+   "tele": "circle",
+   "tele_t": 0.5
+  },
+  "artillery_barrage": {
+   "aoe": 22,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.9,
+   "dt": 0.3,
+   "fx": "barrage",
+   "kind": "walk",
+   "n": 6,
+   "name": "Artillery Barrage",
+   "range": 260,
+   "sfx": [
+    [
+     "abil_whistle",
+     -4,
+     0.6
+    ],
+    [
+     "abil_boom",
+     -2,
+     1.6
+    ]
+   ],
+   "shake": 4.0,
+   "step": 22,
+   "t": 1.6,
+   "tele": "line",
+   "tele_t": 1.0
+  },
+  "axe_throw": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "axes",
+   "kind": "volley",
+   "n": 10,
+   "name": "Axe Storm",
+   "r": 24,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_throw",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.4,
+   "t": 0.8,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "ballista_bolt": {
+   "big": false,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.0,
+   "fx": "ballista",
+   "kind": "line",
+   "len": 200,
+   "n": 6,
+   "name": "Ballista Bolt",
+   "range": 200,
+   "sfx": [
+    [
+     "abil_twang",
+     -2
+    ]
+   ],
+   "shake": 0.0,
+   "t": 0.35,
+   "tele": "line",
+   "tele_t": 0.6,
+   "w": 8
+  },
+  "bayonet_charge": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.9,
+   "dur": 0.5,
+   "fx": "bayonet",
+   "kind": "charge",
+   "knock": 6.0,
+   "len": 60,
+   "n": 5,
+   "name": "Bayonet Charge",
+   "range": 110,
+   "sfx": [
+    [
+     "abil_shout",
+     -4
+    ],
+    [
+     "abil_clang",
+     -8,
+     0.4
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0,
+   "w": 12
+  },
+  "beast_charge": {
+   "big": false,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.0,
+   "dur": 0.7,
+   "fx": "beast",
+   "kind": "charge",
+   "knock": 10.0,
+   "len": 90,
+   "n": 6,
+   "name": "Beast Charge",
+   "range": 150,
+   "sfx": [
+    [
+     "abil_roar",
+     -6
+    ],
+    [
+     "abil_stomp",
+     -6,
+     0.3
+    ]
+   ],
+   "shake": 3.0,
+   "tele": "line",
+   "tele_t": 0.5,
+   "w": 14
+  },
+  "berserker_fury": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.5,
+   "fx": "axes",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 36,
+   "name": "Axe Storm",
+   "r": 60,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_throw",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.0,
+   "t": 0.8,
+   "tele": "",
+   "tele_t": 0.0,
+   "ult": true
+  },
+  "berserker_rage": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 5.0,
+   "fx": "rage",
+   "guard": 0.2,
+   "kind": "aura",
+   "name": "Berserker Rage",
+   "r": 40,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_shout",
+     -2
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "blitzkrieg": {
+   "aoe": 22,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.9,
+   "dur": 1.0,
+   "fx": "bomber",
+   "gen_cap": 0.06,
+   "kind": "flyover",
+   "lanes": 3,
+   "len": 200,
+   "n": 7,
+   "name": "Bombing Run",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_plane",
+     0
+    ],
+    [
+     "abil_whistle",
+     -6,
+     1.2
+    ],
+    [
+     "abil_boom",
+     0,
+     1.7
+    ]
+   ],
+   "shake": 9.0,
+   "t": 1.6,
+   "tele": "line",
+   "tele_t": 1.0,
+   "ult": true
+  },
+  "blot_out_sun": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.55,
+   "dmg": 0.5,
+   "fx": "arrows",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 64,
+   "name": "Arrow Storm",
+   "r": 90,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_bows",
+     -4
+    ],
+    [
+     "abil_arrows_land",
+     -6,
+     1.1
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.4,
+   "t": 1.8,
+   "tele": "circle",
+   "tele_t": 0.5,
+   "ult": true
+  },
+  "boarding_hooks": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "hooks",
+   "kind": "volley",
+   "n": 6,
+   "name": "Boarding Hooks",
+   "pull": 10.0,
+   "r": 20,
+   "range": 110,
+   "sfx": [
+    [
+     "abil_throw",
+     -4
+    ],
+    [
+     "abil_clang",
+     -8,
+     0.6
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.3,
+   "t": 0.6,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "bombing_run": {
+   "aoe": 22,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.9,
+   "dur": 1.0,
+   "fx": "bomber",
+   "kind": "flyover",
+   "len": 200,
+   "n": 6,
+   "name": "Bombing Run",
+   "range": 280,
+   "sfx": [
+    [
+     "abil_plane",
+     0
+    ],
+    [
+     "abil_whistle",
+     -6,
+     1.2
+    ],
+    [
+     "abil_boom",
+     0,
+     1.7
+    ]
+   ],
+   "shake": 6.0,
+   "t": 1.6,
+   "tele": "line",
+   "tele_t": 1.0
+  },
+  "broadside": {
+   "aoe": 12,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.9,
+   "dt": 0.22,
+   "fx": "cannonball",
+   "gen_cap": 0.06,
+   "kind": "skip",
+   "lanes": 4,
+   "n": 5,
+   "name": "Roundshot",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_cannon",
+     0
+    ],
+    [
+     "abil_thud",
+     -6,
+     0.5
+    ]
+   ],
+   "shake": 8.0,
+   "step": 32,
+   "t": 0.5,
+   "tele": "line",
+   "tele_t": 0.5,
+   "ult": true
+  },
+  "call_barrage": {
+   "aoe": 22,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.8,
+   "dt": 0.3,
+   "flare": true,
+   "fx": "barrage",
+   "kind": "walk",
+   "n": 5,
+   "name": "Call the Guns",
+   "range": 260,
+   "sfx": [
+    [
+     "abil_radio",
+     -6
+    ],
+    [
+     "abil_whistle",
+     -4,
+     1.0
+    ],
+    [
+     "abil_boom",
+     -2,
+     2.0
+    ]
+   ],
+   "shake": 4.0,
+   "step": 24,
+   "t": 2.0,
+   "tele": "line",
+   "tele_t": 1.2
+  },
+  "cannon_and_steel": {
+   "aoe": 12,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.9,
+   "dt": 0.22,
+   "fx": "cannonball",
+   "gen_cap": 0.06,
+   "kind": "skip",
+   "lanes": 2,
+   "n": 5,
+   "name": "Roundshot",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_cannon",
+     0
+    ],
+    [
+     "abil_thud",
+     -6,
+     0.5
+    ]
+   ],
+   "shake": 3.0,
+   "step": 32,
+   "t": 0.5,
+   "tele": "line",
+   "tele_t": 0.5,
+   "ult": true
+  },
+  "cannon_skip": {
+   "aoe": 12,
+   "big": false,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.9,
+   "dt": 0.22,
+   "fx": "cannonball",
+   "kind": "skip",
+   "n": 4,
+   "name": "Roundshot",
+   "range": 240,
+   "sfx": [
+    [
+     "abil_cannon",
+     0
+    ],
+    [
+     "abil_thud",
+     -6,
+     0.5
+    ]
+   ],
+   "shake": 3.0,
+   "step": 32,
+   "t": 0.5,
+   "tele": "line",
+   "tele_t": 0.5
+  },
+  "continental_volley": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.5,
+   "flat": true,
+   "fx": "musket",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 44,
+   "name": "Musket Volley",
+   "r": 60,
+   "range": 300,
+   "ranks": 3,
+   "sfx": [
+    [
+     "abil_musket",
+     0
+    ],
+    [
+     "abil_musket",
+     -4,
+     0.12
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.0,
+   "t": 0.25,
+   "tele": "",
+   "tele_t": 0.0,
+   "ult": true
+  },
+  "crossbow_volley": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "flat": true,
+   "fx": "bolts",
+   "kind": "volley",
+   "n": 16,
+   "name": "Crossbow Volley",
+   "r": 22,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_twang",
+     -4
+    ],
+    [
+     "abil_arrows_land",
+     -8,
+     0.5
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.35,
+   "t": 0.55,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "curse_cloud": {
+   "aoe": 30,
+   "big": false,
+   "cap": 0.05,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.15,
+   "dur": 5.0,
+   "fx": "curse",
+   "kind": "cloud",
+   "n": 5,
+   "name": "Curse Cloud",
+   "range": 150,
+   "sfx": [
+    [
+     "abil_gas",
+     -6
+    ]
+   ],
+   "shake": 0.0,
+   "t": 0.8,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "d_day": {
+   "aoe": 22,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.9,
+   "dt": 0.3,
+   "fx": "barrage",
+   "gen_cap": 0.06,
+   "kind": "walk",
+   "lanes": 3,
+   "n": 10,
+   "name": "Artillery Barrage",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_whistle",
+     -4,
+     0.6
+    ],
+    [
+     "abil_boom",
+     -2,
+     1.6
+    ]
+   ],
+   "shake": 8.0,
+   "step": 24,
+   "t": 1.6,
+   "tele": "line",
+   "tele_t": 1.0,
+   "ult": true
+  },
+  "dino_roar": {
+   "big": false,
+   "cap": 0.06,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.4,
+   "fx": "roar",
+   "kind": "pulse",
+   "knock": 8.0,
+   "name": "Primal Roar",
+   "r": 60,
+   "range": 60,
+   "sfx": [
+    [
+     "abil_roar",
+     -2
+    ]
+   ],
+   "shake": 4.0,
+   "stun": 0.5,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "divine_light": {
+   "aoe": 30,
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.3,
+   "dmg": 0.8,
+   "dt": 0.4,
+   "fx": "holy_column",
+   "gen_cap": 0.06,
+   "kind": "strike",
+   "n": 4,
+   "name": "Call Lightning",
+   "r": 60,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_thunder",
+     -2,
+     0.9
+    ]
+   ],
+   "shake": 0.0,
+   "t": 1.8,
+   "tele": "circle",
+   "tele_t": 0.6,
+   "ult": true
+  },
+  "drone_swarm": {
+   "aoe": 12,
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.6,
+   "dt": 0.15,
+   "fx": "drones",
+   "kind": "strike",
+   "n": 6,
+   "name": "Drone Swarm",
+   "r": 30,
+   "range": 240,
+   "sfx": [
+    [
+     "abil_drone",
+     -4
+    ],
+    [
+     "abil_boom_s",
+     -4,
+     1.4
+    ]
+   ],
+   "shake": 0.0,
+   "t": 1.4,
+   "tele": "circle",
+   "tele_t": 0.8
+  },
+  "elephant_stampede": {
+   "big": true,
+   "cap": 0.14,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 1.2,
+   "dur": 0.9,
+   "fx": "elephant",
+   "gen_cap": 0.06,
+   "kind": "charge",
+   "knock": 14.0,
+   "lanes": 3,
+   "len": 150,
+   "n": 6,
+   "name": "Elephant Trample",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_trumpet",
+     -2
+    ],
+    [
+     "abil_stomp",
+     -2,
+     0.4
+    ]
+   ],
+   "shake": 9.0,
+   "tele": "line",
+   "tele_t": 0.6,
+   "ult": true,
+   "w": 20
+  },
+  "elephant_trample": {
+   "big": true,
+   "cap": 0.14,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.2,
+   "dur": 0.9,
+   "fx": "elephant",
+   "kind": "charge",
+   "knock": 14.0,
+   "len": 80,
+   "n": 6,
+   "name": "Elephant Trample",
+   "range": 150,
+   "sfx": [
+    [
+     "abil_trumpet",
+     -2
+    ],
+    [
+     "abil_stomp",
+     -2,
+     0.4
+    ]
+   ],
+   "shake": 6.0,
+   "tele": "line",
+   "tele_t": 0.6,
+   "w": 20
+  },
+  "emp_pulse": {
+   "at_target": true,
+   "big": false,
+   "cap": 0.05,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.3,
+   "fx": "emp",
+   "kind": "pulse",
+   "name": "EMP Pulse",
+   "r": 60,
+   "range": 140,
+   "sfx": [
+    [
+     "abil_emp",
+     -2
+    ]
+   ],
+   "shake": 2.0,
+   "stun": 0.6,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "excalibur": {
+   "aoe": 56,
+   "big": true,
+   "cap": 0.14,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.45,
+   "dmg": 1.2,
+   "dt": 0.2,
+   "fx": "holy_column",
+   "gen_cap": 0.06,
+   "kind": "strike",
+   "n": 1,
+   "name": "Call Lightning",
+   "r": 0,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_thunder",
+     -2,
+     0.9
+    ]
+   ],
+   "shake": 8.0,
+   "t": 2.2,
+   "tele": "circle",
+   "tele_t": 0.6,
+   "ult": true
+  },
+  "field_medic": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 3.0,
+   "fx": "medic",
+   "heal": 0.1,
+   "kind": "aura",
+   "name": "Field Medics",
+   "r": 60,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_chime",
+     -6
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "finest_hour": {
+   "aoe": 8,
+   "big": true,
+   "cap": 0.08,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.5,
+   "dur": 0.9,
+   "fx": "strafe",
+   "gen_cap": 0.06,
+   "kind": "flyover",
+   "lanes": 3,
+   "len": 200,
+   "n": 14,
+   "name": "Strafing Run",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_plane",
+     -2
+    ],
+    [
+     "abil_mg",
+     -4,
+     1.1
+    ]
+   ],
+   "shake": 2.0,
+   "t": 1.2,
+   "tele": "line",
+   "tele_t": 0.8,
+   "ult": true
+  },
+  "fire_arrow_storm": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.3,
+   "dmg": 0.5,
+   "fx": "fire_arrows",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 44,
+   "name": "Fire Arrows",
+   "r": 70,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_bows",
+     -4
+    ],
+    [
+     "abil_fire",
+     -8,
+     1.2
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.2,
+   "t": 1.2,
+   "tele": "circle",
+   "tele_t": 0.5,
+   "ult": true
+  },
+  "fire_arrows": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "fire_arrows",
+   "kind": "volley",
+   "n": 20,
+   "name": "Fire Arrows",
+   "r": 34,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_bows",
+     -4
+    ],
+    [
+     "abil_fire",
+     -8,
+     1.2
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.6,
+   "t": 1.2,
+   "tele": "circle",
+   "tele_t": 0.5
+  },
+  "fire_brand": {
+   "aoe": 22,
+   "big": false,
+   "cap": 0.06,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.25,
+   "dur": 4.0,
+   "fx": "fire_patch",
+   "kind": "cloud",
+   "n": 4,
+   "name": "Fire Brand",
+   "range": 140,
+   "sfx": [
+    [
+     "abil_throw",
+     -8
+    ],
+    [
+     "abil_fire",
+     -6,
+     0.9
+    ]
+   ],
+   "shake": 0.0,
+   "t": 0.9,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "fire_on_the_nile": {
+   "ang": 1.0,
+   "big": true,
+   "burn": 6.0,
+   "cap": 0.08,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.35,
+   "dur": 0.6,
+   "fx": "greek_fire",
+   "gen_cap": 0.06,
+   "kind": "cone",
+   "len": 130,
+   "n": 14,
+   "name": "Greek Fire",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_flame",
+     -4
+    ],
+    [
+     "abil_fire",
+     -8,
+     0.5
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "cone",
+   "tele_t": 0.4,
+   "ult": true
+  },
+  "fireships": {
+   "ang": 0.9,
+   "big": true,
+   "burn": 7.0,
+   "cap": 0.08,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.35,
+   "dur": 0.6,
+   "fx": "fireship",
+   "gen_cap": 0.06,
+   "kind": "cone",
+   "len": 140,
+   "n": 14,
+   "name": "Greek Fire",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_flame",
+     -4
+    ],
+    [
+     "abil_fire",
+     -8,
+     0.5
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "cone",
+   "tele_t": 0.4,
+   "ult": true
+  },
+  "flak_barrage": {
+   "aoe": 12,
+   "big": false,
+   "cap": 0.08,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "dt": 0.1,
+   "fx": "flak",
+   "kind": "strike",
+   "n": 8,
+   "name": "Flak Barrage",
+   "r": 40,
+   "range": 240,
+   "sfx": [
+    [
+     "abil_flak",
+     -2,
+     0.6
+    ]
+   ],
+   "shake": 0.0,
+   "t": 0.8,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "flamethrower": {
+   "ang": 0.4,
+   "big": false,
+   "burn": 4.0,
+   "cap": 0.06,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.3,
+   "dur": 1.0,
+   "fx": "flame",
+   "kind": "cone",
+   "len": 60,
+   "n": 8,
+   "name": "Flamethrower",
+   "range": 70,
+   "sfx": [
+    [
+     "abil_flame",
+     -2
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "cone",
+   "tele_t": 0.4
+  },
+  "gas_cloud": {
+   "aoe": 34,
+   "big": false,
+   "cap": 0.05,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.15,
+   "dur": 6.0,
+   "fx": "gas",
+   "kind": "cloud",
+   "n": 6,
+   "name": "Gas Cloud",
+   "range": 180,
+   "sfx": [
+    [
+     "abil_gas",
+     -4
+    ],
+    [
+     "abil_boom_s",
+     -8,
+     1.0
+    ]
+   ],
+   "shake": 0.0,
+   "t": 1.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "grand_battery": {
+   "aoe": 12,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.9,
+   "dt": 0.22,
+   "fx": "cannonball",
+   "gen_cap": 0.06,
+   "kind": "skip",
+   "lanes": 5,
+   "n": 5,
+   "name": "Roundshot",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_cannon",
+     0
+    ],
+    [
+     "abil_thud",
+     -6,
+     0.5
+    ]
+   ],
+   "shake": 9.0,
+   "step": 32,
+   "t": 0.5,
+   "tele": "line",
+   "tele_t": 0.5,
+   "ult": true
+  },
+  "grapeshot": {
+   "ang": 0.45,
+   "big": false,
+   "cap": 0.08,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "dur": 0.3,
+   "fx": "grapeshot",
+   "kind": "cone",
+   "len": 100,
+   "n": 10,
+   "name": "Grapeshot",
+   "range": 110,
+   "sfx": [
+    [
+     "abil_cannon",
+     0
+    ]
+   ],
+   "shake": 3.0,
+   "tele": "cone",
+   "tele_t": 0.4
+  },
+  "great_guns": {
+   "aoe": 12,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.9,
+   "dt": 0.22,
+   "fx": "cannonball",
+   "gen_cap": 0.06,
+   "kind": "skip",
+   "lanes": 3,
+   "n": 5,
+   "name": "Roundshot",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_cannon",
+     0
+    ],
+    [
+     "abil_thud",
+     -6,
+     0.5
+    ]
+   ],
+   "shake": 3.0,
+   "step": 32,
+   "t": 0.5,
+   "tele": "line",
+   "tele_t": 0.5,
+   "ult": true
+  },
+  "greek_fire": {
+   "ang": 0.6,
+   "big": false,
+   "burn": 4.0,
+   "cap": 0.08,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.35,
+   "dur": 0.6,
+   "fx": "greek_fire",
+   "kind": "cone",
+   "len": 70,
+   "n": 8,
+   "name": "Greek Fire",
+   "range": 90,
+   "sfx": [
+    [
+     "abil_flame",
+     -4
+    ],
+    [
+     "abil_fire",
+     -8,
+     0.5
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "cone",
+   "tele_t": 0.4
+  },
+  "grenade_lob": {
+   "aoe": 14,
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "grenades",
+   "kind": "volley",
+   "n": 4,
+   "name": "Stick Grenades",
+   "r": 18,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_fuse",
+     -8
+    ],
+    [
+     "abil_boom_s",
+     -4,
+     1.0
+    ]
+   ],
+   "shake": 2.0,
+   "stagger": 0.3,
+   "t": 1.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "grenadier_lob": {
+   "aoe": 14,
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "grenades",
+   "kind": "volley",
+   "n": 6,
+   "name": "Grenadiers",
+   "r": 24,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_fuse",
+     -8
+    ],
+    [
+     "abil_boom_s",
+     -4,
+     1.0
+    ]
+   ],
+   "shake": 2.0,
+   "stagger": 0.4,
+   "t": 1.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "guided_missile": {
+   "aoe": 24,
+   "big": true,
+   "cap": 0.14,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.2,
+   "fx": "missile",
+   "kind": "shell",
+   "name": "Guided Missile",
+   "range": 280,
+   "sfx": [
+    [
+     "abil_rocket",
+     -2
+    ],
+    [
+     "abil_boom",
+     0,
+     1.4
+    ]
+   ],
+   "shake": 5.0,
+   "t": 1.4,
+   "tele": "circle",
+   "tele_t": 0.9
+  },
+  "hammer_anvil": {
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 1.1,
+   "dur": 0.6,
+   "fx": "lance",
+   "gen_cap": 0.06,
+   "kind": "charge",
+   "knock": 10.0,
+   "lanes": 3,
+   "len": 160,
+   "n": 7,
+   "name": "Lance Charge",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_gallop",
+     -2
+    ],
+    [
+     "abil_splinter",
+     -4,
+     0.4
+    ]
+   ],
+   "shake": 3.0,
+   "tele": "line",
+   "tele_t": 0.5,
+   "ult": true,
+   "w": 12
+  },
+  "handgonne_volley": {
+   "ang": 0.35,
+   "big": false,
+   "cap": 0.08,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "dur": 0.5,
+   "fx": "handgonne",
+   "kind": "cone",
+   "len": 120,
+   "n": 8,
+   "name": "Handgonne Volley",
+   "range": 130,
+   "sfx": [
+    [
+     "abil_musket",
+     -2
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "handgun_smoke": {
+   "aoe": 30,
+   "big": false,
+   "cap": 0.03,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.1,
+   "dur": 4.0,
+   "fx": "smoke_screen",
+   "kind": "cloud",
+   "n": 3,
+   "name": "Smoke and Rush",
+   "range": 160,
+   "sfx": [
+    [
+     "abil_gas",
+     -6
+    ]
+   ],
+   "shake": 0.0,
+   "t": 0.8,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "hastings_arrows": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.4,
+   "dmg": 0.5,
+   "fx": "arrows",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 56,
+   "name": "Arrow Storm",
+   "r": 80,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_bows",
+     -4
+    ],
+    [
+     "abil_arrows_land",
+     -6,
+     1.1
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.3,
+   "t": 1.7,
+   "tele": "circle",
+   "tele_t": 0.5,
+   "ult": true
+  },
+  "hex_shield": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 5.0,
+   "fx": "hex",
+   "guard": 0.3,
+   "kind": "aura",
+   "name": "Hex Shield",
+   "r": 45,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_shield_up",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "hidden_archers": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.35,
+   "dmg": 0.5,
+   "fx": "arrows",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 44,
+   "name": "Arrow Storm",
+   "r": 70,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_bows",
+     -4
+    ],
+    [
+     "abil_arrows_land",
+     -6,
+     1.1
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.2,
+   "t": 1.6,
+   "tele": "circle",
+   "tele_t": 0.5,
+   "ult": true
+  },
+  "hold_the_square": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.5,
+   "flat": true,
+   "fx": "musket",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 44,
+   "name": "Musket Volley",
+   "r": 60,
+   "range": 300,
+   "ranks": 4,
+   "sfx": [
+    [
+     "abil_musket",
+     0
+    ],
+    [
+     "abil_musket",
+     -4,
+     0.12
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.0,
+   "t": 0.25,
+   "tele": "",
+   "tele_t": 0.0,
+   "ult": true
+  },
+  "holy_banner": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 4.0,
+   "fx": "holy_banner",
+   "guard": 0.1,
+   "heal": 0.08,
+   "kind": "aura",
+   "name": "Holy Banner",
+   "r": 70,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_chime",
+     -4
+    ],
+    [
+     "horn",
+     -10,
+     0.2
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "holy_light": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 3.0,
+   "fx": "holy",
+   "heal": 0.1,
+   "kind": "aura",
+   "name": "Healing Light",
+   "r": 60,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_chime",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "horse_feint": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "flat": true,
+   "fx": "feint",
+   "kind": "volley",
+   "n": 10,
+   "name": "Parthian Feint",
+   "r": 26,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_gallop",
+     -6
+    ],
+    [
+     "abil_bows",
+     -6,
+     0.2
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.5,
+   "t": 0.7,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "javelin_volley": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "javelins",
+   "kind": "volley",
+   "n": 12,
+   "name": "Javelin Volley",
+   "r": 26,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_throw",
+     -5
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.4,
+   "t": 0.9,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "jump_slam": {
+   "aoe": 24,
+   "big": false,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.0,
+   "fx": "jump",
+   "kind": "leap",
+   "name": "Jump-Jet Slam",
+   "range": 130,
+   "sfx": [
+    [
+     "abil_jet",
+     -6
+    ],
+    [
+     "abil_stomp",
+     -2,
+     0.8
+    ]
+   ],
+   "shake": 4.0,
+   "t": 0.8,
+   "tele": "circle",
+   "tele_t": 0.5
+  },
+  "jungle_ambush": {
+   "aoe": 12,
+   "big": true,
+   "cap": 0.07,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.5,
+   "dt": 0.08,
+   "fx": "traps",
+   "gen_cap": 0.06,
+   "kind": "strike",
+   "n": 12,
+   "name": "Jungle Traps",
+   "r": 70,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_snap",
+     -4,
+     0.4
+    ]
+   ],
+   "shake": 0.0,
+   "stun": 0.6,
+   "t": 0.4,
+   "tele": "",
+   "tele_t": 0.0,
+   "ult": true
+  },
+  "jungle_traps": {
+   "aoe": 12,
+   "big": false,
+   "cap": 0.07,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "dt": 0.12,
+   "fx": "traps",
+   "kind": "strike",
+   "n": 4,
+   "name": "Jungle Traps",
+   "r": 26,
+   "range": 150,
+   "sfx": [
+    [
+     "abil_snap",
+     -4,
+     0.4
+    ]
+   ],
+   "shake": 0.0,
+   "stun": 0.6,
+   "t": 0.4,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "katyusha": {
+   "aoe": 14,
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.6,
+   "dt": 0.12,
+   "fx": "rockets",
+   "kind": "strike",
+   "n": 10,
+   "name": "Rocket Ripple",
+   "r": 46,
+   "range": 280,
+   "sfx": [
+    [
+     "abil_rocket",
+     -2
+    ],
+    [
+     "abil_boom",
+     -4,
+     1.4
+    ]
+   ],
+   "shake": 4.0,
+   "t": 1.4,
+   "tele": "circle",
+   "tele_t": 1.0
+  },
+  "katyusha_storm": {
+   "aoe": 14,
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.6,
+   "dt": 0.08,
+   "fx": "rockets",
+   "gen_cap": 0.06,
+   "kind": "strike",
+   "n": 28,
+   "name": "Rocket Ripple",
+   "r": 90,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_rocket",
+     -2
+    ],
+    [
+     "abil_boom",
+     -4,
+     1.4
+    ]
+   ],
+   "shake": 7.0,
+   "t": 1.4,
+   "tele": "circle",
+   "tele_t": 1.0,
+   "ult": true
+  },
+  "knights_charge": {
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 1.1,
+   "dur": 0.6,
+   "fx": "lance",
+   "gen_cap": 0.06,
+   "kind": "charge",
+   "knock": 10.0,
+   "lanes": 3,
+   "len": 160,
+   "n": 7,
+   "name": "Lance Charge",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_gallop",
+     -2
+    ],
+    [
+     "abil_splinter",
+     -4,
+     0.4
+    ]
+   ],
+   "shake": 3.0,
+   "tele": "line",
+   "tele_t": 0.5,
+   "ult": true,
+   "w": 12
+  },
+  "lance_charge": {
+   "big": false,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.1,
+   "dur": 0.6,
+   "fx": "lance",
+   "kind": "charge",
+   "knock": 10.0,
+   "len": 110,
+   "n": 7,
+   "name": "Lance Charge",
+   "range": 170,
+   "sfx": [
+    [
+     "abil_gallop",
+     -2
+    ],
+    [
+     "abil_splinter",
+     -4,
+     0.4
+    ]
+   ],
+   "shake": 3.0,
+   "tele": "line",
+   "tele_t": 0.5,
+   "w": 12
+  },
+  "laser_sweep": {
+   "big": false,
+   "cap": 0.07,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.4,
+   "dur": 1.0,
+   "fx": "laser",
+   "kind": "sweep",
+   "n": 12,
+   "name": "Laser Sweep",
+   "r": 34,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_laser",
+     -2
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "line",
+   "tele_t": 0.4,
+   "w": 8
+  },
+  "leap_strike": {
+   "aoe": 24,
+   "big": false,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.0,
+   "fx": "leap",
+   "kind": "leap",
+   "name": "Champion's Leap",
+   "range": 110,
+   "sfx": [
+    [
+     "whoosh",
+     -2
+    ],
+    [
+     "abil_stomp",
+     -2,
+     0.7
+    ]
+   ],
+   "shake": 4.0,
+   "t": 0.7,
+   "tele": "circle",
+   "tele_t": 0.4
+  },
+  "lightning_call": {
+   "aoe": 14,
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.7,
+   "dt": 0.2,
+   "fx": "lightning",
+   "kind": "strike",
+   "n": 5,
+   "name": "Call Lightning",
+   "r": 34,
+   "range": 180,
+   "sfx": [
+    [
+     "abil_thunder",
+     -2,
+     0.9
+    ]
+   ],
+   "shake": 0.0,
+   "t": 0.9,
+   "tele": "circle",
+   "tele_t": 0.6
+  },
+  "lionheart_trebuchets": {
+   "aoe": 34,
+   "big": true,
+   "cap": 0.15,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 1.3,
+   "dt": 0.6,
+   "fx": "boulder",
+   "gen_cap": 0.06,
+   "kind": "shell",
+   "n": 3,
+   "name": "Trebuchet Stone",
+   "r": 60,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_creak",
+     -2
+    ],
+    [
+     "abil_impact",
+     0,
+     2.0
+    ]
+   ],
+   "shake": 9.0,
+   "t": 2.0,
+   "tele": "circle",
+   "tele_t": 1.2,
+   "ult": true
+  },
+  "longbow_rain": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "longbow",
+   "kind": "volley",
+   "n": 30,
+   "name": "Longbow Rain",
+   "r": 40,
+   "range": 190,
+   "sfx": [
+    [
+     "abil_bows",
+     -2
+    ],
+    [
+     "abil_arrows_land",
+     -4,
+     1.6
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.8,
+   "t": 1.6,
+   "tele": "circle",
+   "tele_t": 0.6
+  },
+  "massed_artillery": {
+   "aoe": 22,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.9,
+   "dt": 0.3,
+   "fx": "barrage",
+   "gen_cap": 0.06,
+   "kind": "walk",
+   "lanes": 2,
+   "n": 10,
+   "name": "Artillery Barrage",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_whistle",
+     -4,
+     0.6
+    ],
+    [
+     "abil_boom",
+     -2,
+     1.6
+    ]
+   ],
+   "shake": 4.0,
+   "step": 24,
+   "t": 1.6,
+   "tele": "line",
+   "tele_t": 1.0,
+   "ult": true
+  },
+  "mg_sweep": {
+   "big": false,
+   "cap": 0.06,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.35,
+   "dur": 1.2,
+   "fx": "tracers",
+   "kind": "sweep",
+   "n": 12,
+   "name": "Tracer Sweep",
+   "r": 40,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_mg",
+     -2
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "line",
+   "tele_t": 0.4,
+   "w": 8
+  },
+  "micro_missiles": {
+   "aoe": 10,
+   "big": false,
+   "cap": 0.08,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.45,
+   "dt": 0.08,
+   "fx": "micro",
+   "kind": "strike",
+   "n": 8,
+   "name": "Micro-Missile Pods",
+   "r": 30,
+   "range": 230,
+   "sfx": [
+    [
+     "abil_rocket",
+     -6
+    ],
+    [
+     "abil_boom_s",
+     -6,
+     1.0
+    ]
+   ],
+   "shake": 0.0,
+   "t": 1.0,
+   "tele": "circle",
+   "tele_t": 0.6
+  },
+  "missile_crisis": {
+   "aoe": 24,
+   "big": true,
+   "cap": 0.14,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 1.2,
+   "dt": 0.4,
+   "fx": "missile",
+   "gen_cap": 0.06,
+   "kind": "shell",
+   "n": 4,
+   "name": "Guided Missile",
+   "r": 70,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_rocket",
+     -2
+    ],
+    [
+     "abil_boom",
+     0,
+     1.4
+    ]
+   ],
+   "shake": 8.0,
+   "t": 1.4,
+   "tele": "circle",
+   "tele_t": 0.9,
+   "ult": true
+  },
+  "mortar_salvo": {
+   "aoe": 16,
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.7,
+   "dt": 0.25,
+   "fx": "mortar",
+   "kind": "strike",
+   "n": 5,
+   "name": "Mortar Salvo",
+   "r": 30,
+   "range": 240,
+   "sfx": [
+    [
+     "abil_thunk",
+     -2
+    ],
+    [
+     "abil_whistle",
+     -8,
+     0.8
+    ],
+    [
+     "abil_boom_s",
+     -2,
+     1.6
+    ]
+   ],
+   "shake": 3.0,
+   "t": 1.6,
+   "tele": "circle",
+   "tele_t": 1.0
+  },
+  "musket_volley": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "flat": true,
+   "fx": "musket",
+   "kind": "volley",
+   "n": 18,
+   "name": "Musket Volley",
+   "r": 26,
+   "range": 180,
+   "sfx": [
+    [
+     "abil_musket",
+     0
+    ],
+    [
+     "abil_musket",
+     -4,
+     0.12
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.25,
+   "t": 0.25,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "myrmidon_wrath": {
+   "aoe": 46,
+   "big": true,
+   "cap": 0.14,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 1.0,
+   "fx": "leap",
+   "gen_cap": 0.06,
+   "kind": "leap",
+   "name": "Champion's Leap",
+   "range": 300,
+   "sfx": [
+    [
+     "whoosh",
+     -2
+    ],
+    [
+     "abil_stomp",
+     -2,
+     0.7
+    ]
+   ],
+   "shake": 8.0,
+   "t": 0.7,
+   "tele": "circle",
+   "tele_t": 0.4,
+   "ult": true
+  },
+  "nagashino": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.5,
+   "flat": true,
+   "fx": "musket",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 48,
+   "name": "Musket Volley",
+   "r": 64,
+   "range": 300,
+   "ranks": 3,
+   "sfx": [
+    [
+     "abil_musket",
+     0
+    ],
+    [
+     "abil_musket",
+     -4,
+     0.12
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.2,
+   "t": 0.25,
+   "tele": "",
+   "tele_t": 0.0,
+   "ult": true
+  },
+  "nanite_repair": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 3.0,
+   "fx": "nanite",
+   "heal": 0.1,
+   "kind": "aura",
+   "name": "Nanite Repair",
+   "r": 60,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_swarm",
+     -6
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "nanite_swarm": {
+   "aoe": 28,
+   "big": false,
+   "cap": 0.05,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.2,
+   "dur": 4.0,
+   "fx": "nanite_cloud",
+   "kind": "cloud",
+   "n": 5,
+   "name": "Nanite Swarm",
+   "range": 150,
+   "sfx": [
+    [
+     "abil_swarm",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "t": 0.8,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "nuke": {
+   "aoe": 150,
+   "big": true,
+   "cap": 0.15,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.6,
+   "dmg": 1.2,
+   "fx": "nuke",
+   "gen_cap": 0.06,
+   "kind": "strike",
+   "n": 1,
+   "name": "Nuclear Strike",
+   "r": 0,
+   "range": 400,
+   "sfx": [
+    [
+     "abil_siren",
+     0
+    ],
+    [
+     "abil_nuke",
+     2,
+     3.4
+    ]
+   ],
+   "shake": 12.0,
+   "t": 3.4,
+   "tele": "circle",
+   "tele_t": 3.4,
+   "ult": true
+  },
+  "orbital_strike": {
+   "aoe": 80,
+   "big": true,
+   "cap": 0.15,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.7,
+   "dmg": 1.2,
+   "fx": "orbital",
+   "gen_cap": 0.06,
+   "kind": "strike",
+   "n": 1,
+   "name": "Orbital Strike",
+   "r": 0,
+   "range": 400,
+   "sfx": [
+    [
+     "abil_charge",
+     0
+    ],
+    [
+     "abil_orbital",
+     2,
+     3.0
+    ]
+   ],
+   "shake": 11.0,
+   "t": 3.0,
+   "tele": "circle",
+   "tele_t": 3.0,
+   "ult": true
+  },
+  "paratroopers": {
+   "aoe": 12,
+   "big": true,
+   "cap": 0.08,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "dt": 0.3,
+   "fx": "para",
+   "kind": "strike",
+   "n": 5,
+   "name": "Paratroopers",
+   "r": 40,
+   "range": 260,
+   "sfx": [
+    [
+     "abil_plane",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "t": 3.0,
+   "tele": "circle",
+   "tele_t": 1.6
+  },
+  "phalanx_push": {
+   "ang": 0.5,
+   "big": false,
+   "cap": 0.08,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.6,
+   "dur": 0.3,
+   "fx": "pike",
+   "kind": "cone",
+   "knock": 10.0,
+   "len": 40,
+   "n": 6,
+   "name": "Phalanx Push",
+   "range": 50,
+   "sfx": [
+    [
+     "abil_clang",
+     -4
+    ],
+    [
+     "abil_stomp",
+     -8
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "pila_testudo": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.5,
+   "fx": "pilum",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 40,
+   "name": "Pilum Volley",
+   "r": 56,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_throw",
+     -4
+    ],
+    [
+     "abil_arrows_land",
+     -6,
+     0.9
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.8,
+   "t": 0.9,
+   "tele": "",
+   "tele_t": 0.0,
+   "ult": true
+  },
+  "pilum_volley": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "pilum",
+   "kind": "volley",
+   "n": 14,
+   "name": "Pilum Volley",
+   "r": 26,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_throw",
+     -4
+    ],
+    [
+     "abil_arrows_land",
+     -6,
+     0.9
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.3,
+   "t": 0.9,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "plasma_slash": {
+   "ang": 0.8,
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.7,
+   "dur": 0.25,
+   "fx": "plasma",
+   "kind": "cone",
+   "knock": 6.0,
+   "len": 44,
+   "n": 6,
+   "name": "Plasma Arc",
+   "range": 50,
+   "sfx": [
+    [
+     "abil_laser",
+     -6
+    ],
+    [
+     "abil_slash",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "railgun": {
+   "big": false,
+   "cap": 0.15,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.3,
+   "fx": "rail",
+   "kind": "line",
+   "len": 260,
+   "n": 10,
+   "name": "Railgun",
+   "range": 260,
+   "sfx": [
+    [
+     "abil_charge",
+     -4
+    ],
+    [
+     "abil_rail",
+     0,
+     1.0
+    ]
+   ],
+   "shake": 4.0,
+   "t": 1.0,
+   "tele": "line",
+   "tele_t": 0.9,
+   "w": 9
+  },
+  "rally_banner": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 4.0,
+   "fx": "rally",
+   "guard": 0.15,
+   "kind": "aura",
+   "name": "Rally",
+   "r": 70,
+   "range": 200,
+   "sfx": [
+    [
+     "horn",
+     -6
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "red_baron": {
+   "aoe": 8,
+   "big": true,
+   "cap": 0.08,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.5,
+   "dur": 0.9,
+   "fx": "strafe_red",
+   "gen_cap": 0.06,
+   "kind": "flyover",
+   "lanes": 2,
+   "len": 200,
+   "n": 14,
+   "name": "Strafing Run",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_plane",
+     -2
+    ],
+    [
+     "abil_mg",
+     -4,
+     1.1
+    ]
+   ],
+   "shake": 2.0,
+   "t": 1.2,
+   "tele": "line",
+   "tele_t": 0.8,
+   "ult": true
+  },
+  "resupply": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 3.0,
+   "fx": "resupply",
+   "heal": 0.08,
+   "kind": "aura",
+   "name": "Resupply",
+   "r": 60,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_chime",
+     -8
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "rock_barrage": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "rocks",
+   "kind": "volley",
+   "n": 12,
+   "name": "Rock Barrage",
+   "r": 28,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_throw",
+     -6
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.5,
+   "t": 1.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "rpg": {
+   "aoe": 18,
+   "big": false,
+   "cap": 0.13,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.1,
+   "fx": "rpg",
+   "kind": "shell",
+   "name": "RPG",
+   "range": 200,
+   "sfx": [
+    [
+     "abil_rocket",
+     -4
+    ],
+    [
+     "abil_boom",
+     -2,
+     0.5
+    ]
+   ],
+   "shake": 3.0,
+   "t": 0.5,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "samurai_dash": {
+   "big": false,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.2,
+   "dur": 0.25,
+   "fx": "ink",
+   "kind": "charge",
+   "len": 80,
+   "move": true,
+   "n": 5,
+   "name": "Iaido Dash",
+   "range": 120,
+   "sfx": [
+    [
+     "abil_slash",
+     -2
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0,
+   "w": 12
+  },
+  "satchel_charge": {
+   "aoe": 26,
+   "big": false,
+   "cap": 0.14,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.1,
+   "fx": "satchel",
+   "kind": "shell",
+   "name": "Satchel Charge",
+   "range": 110,
+   "sfx": [
+    [
+     "abil_fuse",
+     -6
+    ],
+    [
+     "abil_boom",
+     0,
+     1.2
+    ]
+   ],
+   "shake": 5.0,
+   "t": 1.2,
+   "tele": "circle",
+   "tele_t": 0.8
+  },
+  "scud_storm": {
+   "aoe": 24,
+   "big": true,
+   "burn": 5.0,
+   "cap": 0.14,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 1.2,
+   "dt": 0.5,
+   "fx": "missile",
+   "gen_cap": 0.06,
+   "kind": "shell",
+   "n": 5,
+   "name": "Guided Missile",
+   "r": 80,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_rocket",
+     -2
+    ],
+    [
+     "abil_boom",
+     0,
+     1.4
+    ]
+   ],
+   "shake": 8.0,
+   "t": 1.4,
+   "tele": "circle",
+   "tele_t": 0.9,
+   "ult": true
+  },
+  "scythe_run": {
+   "big": false,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.0,
+   "dur": 0.6,
+   "fx": "chariot",
+   "kind": "charge",
+   "knock": 8.0,
+   "len": 100,
+   "n": 7,
+   "name": "Scythe Run",
+   "range": 170,
+   "sfx": [
+    [
+     "abil_gallop",
+     -4
+    ],
+    [
+     "abil_clang",
+     -8,
+     0.3
+    ]
+   ],
+   "shake": 3.0,
+   "tele": "line",
+   "tele_t": 0.5,
+   "w": 14
+  },
+  "shaman_totem": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 3.0,
+   "fx": "totem",
+   "heal": 0.12,
+   "kind": "aura",
+   "name": "Spirit Totem",
+   "r": 60,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_chant",
+     -6
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "sherwood_rain": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.3,
+   "dmg": 0.5,
+   "fx": "longbow",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 48,
+   "name": "Longbow Rain",
+   "r": 70,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_bows",
+     -2
+    ],
+    [
+     "abil_arrows_land",
+     -4,
+     1.6
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.2,
+   "t": 1.6,
+   "tele": "circle",
+   "tele_t": 0.6,
+   "ult": true
+  },
+  "siege_stone": {
+   "aoe": 30,
+   "big": true,
+   "cap": 0.14,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.2,
+   "fx": "boulder",
+   "kind": "shell",
+   "name": "Siege Stone",
+   "range": 220,
+   "sfx": [
+    [
+     "abil_creak",
+     -4
+    ],
+    [
+     "abil_impact",
+     -2,
+     1.8
+    ]
+   ],
+   "shake": 5.0,
+   "t": 1.8,
+   "tele": "circle",
+   "tele_t": 1.0
+  },
+  "sling_barrage": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "sling",
+   "kind": "volley",
+   "n": 16,
+   "name": "Sling Barrage",
+   "r": 30,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_throw",
+     -6
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.5,
+   "t": 0.8,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "snare_traps": {
+   "aoe": 12,
+   "big": false,
+   "cap": 0.06,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.4,
+   "dt": 0.12,
+   "fx": "traps",
+   "kind": "strike",
+   "n": 4,
+   "name": "Snare Traps",
+   "r": 26,
+   "range": 150,
+   "sfx": [
+    [
+     "abil_snap",
+     -4,
+     0.4
+    ]
+   ],
+   "shake": 0.0,
+   "stun": 0.6,
+   "t": 0.4,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "sniper_shot": {
+   "big": false,
+   "cap": 0.18,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.6,
+   "fx": "sniper",
+   "kind": "line",
+   "len": 0,
+   "n": 1,
+   "name": "Sniper Shot",
+   "range": 240,
+   "sfx": [
+    [
+     "abil_rifle",
+     0,
+     0.7
+    ]
+   ],
+   "shake": 0.0,
+   "t": 0.7,
+   "tele": "",
+   "tele_t": 0.0,
+   "w": 5
+  },
+  "solar_beam": {
+   "big": false,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.0,
+   "fx": "solar",
+   "kind": "line",
+   "len": 220,
+   "n": 8,
+   "name": "Solar Beam",
+   "range": 220,
+   "sfx": [
+    [
+     "abil_charge",
+     -6
+    ],
+    [
+     "abil_laser",
+     0,
+     0.8
+    ]
+   ],
+   "shake": 0.0,
+   "t": 0.8,
+   "tele": "line",
+   "tele_t": 0.7,
+   "w": 10
+  },
+  "solar_lance": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.6,
+   "dur": 2.0,
+   "fx": "solar_lance",
+   "gen_cap": 0.06,
+   "kind": "sweep",
+   "n": 20,
+   "name": "Titan Laser",
+   "r": 90,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_charge",
+     -6
+    ],
+    [
+     "abil_laser",
+     0,
+     0.6
+    ]
+   ],
+   "shake": 8.0,
+   "tele": "line",
+   "tele_t": 0.6,
+   "ult": true,
+   "w": 10
+  },
+  "spear_hurl": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "spears",
+   "kind": "volley",
+   "n": 10,
+   "name": "Spear Hurl",
+   "r": 24,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_throw",
+     -6
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.4,
+   "t": 0.9,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "square_glint": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 5.0,
+   "fx": "square",
+   "guard": 0.2,
+   "kind": "aura",
+   "name": "Form Square",
+   "r": 50,
+   "range": 200,
+   "sfx": [
+    [
+     "horn",
+     -6
+    ],
+    [
+     "shield",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "steppe_storm": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.25,
+   "dmg": 0.5,
+   "flat": true,
+   "fx": "feint",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 44,
+   "name": "Parthian Feint",
+   "r": 80,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_gallop",
+     -6
+    ],
+    [
+     "abil_bows",
+     -6,
+     0.2
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.2,
+   "t": 0.7,
+   "tele": "",
+   "tele_t": 0.0,
+   "ult": true
+  },
+  "strafing_run": {
+   "aoe": 8,
+   "big": true,
+   "cap": 0.08,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "dur": 0.9,
+   "fx": "strafe",
+   "kind": "flyover",
+   "len": 200,
+   "n": 10,
+   "name": "Strafing Run",
+   "range": 260,
+   "sfx": [
+    [
+     "abil_plane",
+     -2
+    ],
+    [
+     "abil_mg",
+     -4,
+     1.1
+    ]
+   ],
+   "shake": 2.0,
+   "t": 1.2,
+   "tele": "line",
+   "tele_t": 0.8
+  },
+  "tank_shell": {
+   "aoe": 22,
+   "big": false,
+   "cap": 0.14,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.2,
+   "fx": "tank",
+   "kind": "shell",
+   "name": "Tank Shell",
+   "range": 230,
+   "sfx": [
+    [
+     "abil_cannon",
+     0
+    ],
+    [
+     "abil_boom",
+     -4,
+     0.35
+    ]
+   ],
+   "shake": 4.0,
+   "t": 0.35,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "teleport_strike": {
+   "big": false,
+   "cap": 0.12,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.1,
+   "dur": 0.15,
+   "fx": "teleport",
+   "kind": "charge",
+   "len": 90,
+   "move": true,
+   "n": 5,
+   "name": "Blink Strike",
+   "range": 130,
+   "sfx": [
+    [
+     "abil_blink",
+     -2
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0,
+   "w": 12
+  },
+  "terracotta_volley": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.5,
+   "flat": true,
+   "fx": "bolts",
+   "gen_cap": 0.06,
+   "kind": "volley",
+   "n": 48,
+   "name": "Crossbow Volley",
+   "r": 64,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_twang",
+     -4
+    ],
+    [
+     "abil_arrows_land",
+     -8,
+     0.5
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 1.0,
+   "t": 0.55,
+   "tele": "",
+   "tele_t": 0.0,
+   "ult": true
+  },
+  "testudo": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 5.0,
+   "fx": "shield_glint",
+   "guard": 0.25,
+   "kind": "aura",
+   "name": "Testudo",
+   "r": 50,
+   "range": 200,
+   "sfx": [
+    [
+     "shield",
+     -2
+    ],
+    [
+     "abil_chime",
+     -10,
+     0.2
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "this_is_sparta": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.6,
+   "fx": "kick",
+   "gen_cap": 0.06,
+   "kind": "pulse",
+   "knock": 18.0,
+   "name": "Primal Roar",
+   "r": 90,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_roar",
+     -2
+    ]
+   ],
+   "shake": 9.0,
+   "stun": 0.5,
+   "tele": "",
+   "tele_t": 0.0,
+   "ult": true
+  },
+  "titan_laser": {
+   "big": true,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.6,
+   "dur": 1.4,
+   "fx": "laser_big",
+   "kind": "sweep",
+   "n": 16,
+   "name": "Titan Laser",
+   "r": 50,
+   "range": 240,
+   "sfx": [
+    [
+     "abil_charge",
+     -6
+    ],
+    [
+     "abil_laser",
+     0,
+     0.6
+    ]
+   ],
+   "shake": 4.0,
+   "tele": "line",
+   "tele_t": 0.6,
+   "w": 10
+  },
+  "trafalgar": {
+   "aoe": 12,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.9,
+   "dt": 0.22,
+   "fx": "cannonball",
+   "gen_cap": 0.06,
+   "kind": "skip",
+   "lanes": 5,
+   "n": 6,
+   "name": "Roundshot",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_cannon",
+     0
+    ],
+    [
+     "abil_thud",
+     -6,
+     0.5
+    ]
+   ],
+   "shake": 9.0,
+   "step": 32,
+   "t": 0.5,
+   "tele": "line",
+   "tele_t": 0.5,
+   "ult": true
+  },
+  "trebuchet_stone": {
+   "aoe": 34,
+   "big": true,
+   "cap": 0.15,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.3,
+   "fx": "boulder",
+   "kind": "shell",
+   "name": "Trebuchet Stone",
+   "range": 240,
+   "sfx": [
+    [
+     "abil_creak",
+     -2
+    ],
+    [
+     "abil_impact",
+     0,
+     2.0
+    ]
+   ],
+   "shake": 6.0,
+   "t": 2.0,
+   "tele": "circle",
+   "tele_t": 1.2
+  },
+  "troy_chariots": {
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 1.0,
+   "dur": 0.6,
+   "fx": "chariot",
+   "gen_cap": 0.06,
+   "kind": "charge",
+   "knock": 8.0,
+   "lanes": 3,
+   "len": 150,
+   "n": 7,
+   "name": "Scythe Run",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_gallop",
+     -4
+    ],
+    [
+     "abil_clang",
+     -8,
+     0.3
+    ]
+   ],
+   "shake": 3.0,
+   "tele": "line",
+   "tele_t": 0.5,
+   "ult": true,
+   "w": 14
+  },
+  "union_guns": {
+   "aoe": 22,
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 0.9,
+   "dt": 0.3,
+   "fx": "barrage",
+   "gen_cap": 0.06,
+   "kind": "walk",
+   "lanes": 2,
+   "n": 9,
+   "name": "Artillery Barrage",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_whistle",
+     -4,
+     0.6
+    ],
+    [
+     "abil_boom",
+     -2,
+     1.6
+    ]
+   ],
+   "shake": 4.0,
+   "step": 24,
+   "t": 1.6,
+   "tele": "line",
+   "tele_t": 1.0,
+   "ult": true
+  },
+  "war_cry": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 4.0,
+   "fx": "war_cry",
+   "guard": 0.15,
+   "kind": "aura",
+   "name": "War Cry",
+   "r": 45,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_shout",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "war_drums": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 4.0,
+   "fx": "drums",
+   "guard": 0.15,
+   "kind": "aura",
+   "name": "War Drums",
+   "r": 70,
+   "range": 200,
+   "sfx": [
+    [
+     "drum",
+     0
+    ],
+    [
+     "drum",
+     -2,
+     0.25
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "zulu_horns": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.5,
+   "fx": "horns",
+   "kind": "volley",
+   "n": 12,
+   "name": "Horns of the Buffalo",
+   "r": 30,
+   "range": 140,
+   "sfx": [
+    [
+     "abil_shout",
+     -4
+    ],
+    [
+     "abil_throw",
+     -6,
+     0.3
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.6,
+   "t": 0.8,
+   "tele": "",
+   "tele_t": 0.0
+  }
+ },
+ "ages": {
+  "achaean_army": 1,
+  "achaemenid_persian_empire": 1,
+  "allied_landing_forces": 7,
+  "allied_supreme_headquarters": 7,
+  "anglo_allied_army": 6,
+  "autonomous_republic": 9,
+  "ayyubid_sultanate": 4,
+  "aztec_empire": 5,
+  "blackbeards_fleet": 5,
+  "british_army": 6,
+  "british_expeditionary_force": 7,
+  "british_wartime_command": 7,
+  "bronze_age_tribe": 1,
+  "camelot": 3,
+  "caribbean_privateers": 5,
+  "carolingian_empire": 3,
+  "carthaginian_army": 2,
+  "chinese_revolutionary_army": 8,
+  "chronological_order": 9,
+  "continental_army": 6,
+  "crusader_army": 4,
+  "cuban_revolutionary_army": 8,
+  "cuban_revolutionary_front": 8,
+  "cybernetic_legion": 9,
+  "eastern_front_assault": 7,
+  "eastern_roman_empire": 3,
+  "eastern_zhou_warbands": 1,
+  "egyptian_new_kingdom": 1,
+  "elizabethan_fleet": 5,
+  "english_medieval_army": 4,
+  "extraterrestrial_hive": 9,
+  "frankish_marches": 3,
+  "french_grande_armee": 6,
+  "french_naval_escort": 6,
+  "galactic_machine_empire": 9,
+  "gallic_confederation": 2,
+  "genetic_supremacy": 9,
+  "goguryeo_kingdom": 3,
+  "greek_city_state_coalition": 2,
+  "han_dynasty": 2,
+  "hittite_empire": 1,
+  "holy_roman_empire": 4,
+  "hussite_army": 4,
+  "imperial_flying_corps": 7,
+  "inca_empire": 5,
+  "interstellar_expedition": 9,
+  "interwar_armoured_corps": 7,
+  "iraqi_high_command": 8,
+  "iraqi_republican_guard": 8,
+  "joseon_korea": 5,
+  "kingdom_of_kush": 1,
+  "knights_errant": 3,
+  "knights_templar": 4,
+  "korean_border_forces": 8,
+  "korean_peoples_army": 8,
+  "macedonian_empire": 2,
+  "martian_dominion": 9,
+  "mauryan_empire": 2,
+  "mongol_empire": 4,
+  "mongol_vanguard": 4,
+  "nanite_collective": 9,
+  "nazi_german_army": 7,
+  "neanderthal_tribe": 1,
+  "neo_assyrian_empire": 1,
+  "neo_babylonian_empire": 1,
+  "norman_advance_guard": 4,
+  "norman_conquest": 4,
+  "north_korean_armoured_corps": 8,
+  "north_vietnamese_command": 8,
+  "northern_wei_army": 3,
+  "numidian_kingdom": 2,
+  "oda_clan": 5,
+  "ottoman_empire": 5,
+  "prussian_army": 6,
+  "ptolemaic_egypt": 2,
+  "ptolemaic_royal_guard": 2,
+  "qin_dynasty": 2,
+  "raf_air_defence": 7,
+  "roman_republic": 2,
+  "round_table_champions": 3,
+  "royal_navy": 6,
+  "russian_empire": 6,
+  "sasanian_frontier": 3,
+  "seleucid_empire": 2,
+  "sherwood_outlaws": 4,
+  "solar_empire": 9,
+  "soviet_red_army": 7,
+  "spanish_conquistadors": 5,
+  "spartan_army": 1,
+  "tokugawa_clan": 5,
+  "trojan_army": 1,
+  "tudor_england": 5,
+  "union_army": 6,
+  "union_high_command": 6,
+  "viet_minh_forces": 8,
+  "vietnamese_jungle_army": 8,
+  "viking_great_heathen_army": 3,
+  "viking_kingsguard": 3,
+  "western_front_trenches": 7,
+  "zulu_kingdom": 6
+ },
+ "boss_age": {
+  "1": {
+   "abil": [
+    "arrow_storm",
+    "war_cry"
+   ],
+   "title": "ARROW STORM",
+   "ult": "hidden_archers"
+  },
+  "2": {
+   "abil": [
+    "javelin_volley",
+    "testudo"
+   ],
+   "title": "VOLLEY OF PILA",
+   "ult": "pila_testudo"
+  },
+  "3": {
+   "abil": [
+    "lance_charge",
+    "holy_banner"
+   ],
+   "title": "THE KNIGHTS' CHARGE",
+   "ult": "knights_charge"
+  },
+  "4": {
+   "abil": [
+    "longbow_rain",
+    "lance_charge"
+   ],
+   "title": "RAIN OF LONGBOWS",
+   "ult": "agincourt"
+  },
+  "5": {
+   "abil": [
+    "musket_volley",
+    "cannon_skip"
+   ],
+   "title": "THE GREAT GUNS",
+   "ult": "great_guns"
+  },
+  "6": {
+   "abil": [
+    "musket_volley",
+    "grapeshot"
+   ],
+   "title": "THE GRAND BATTERY",
+   "ult": "grand_battery"
+  },
+  "7": {
+   "abil": [
+    "mg_sweep",
+    "tank_shell"
+   ],
+   "title": "ROCKET STORM",
+   "ult": "katyusha_storm"
+  },
+  "8": {
+   "abil": [
+    "mortar_salvo",
+    "rpg"
+   ],
+   "title": "MISSILE STORM",
+   "ult": "scud_storm"
+  },
+  "9": {
+   "abil": [
+    "railgun",
+    "drone_swarm"
+   ],
+   "title": "SOLAR LANCE",
+   "ult": "solar_lance"
+  }
+ },
+ "bosses": {
+  "Abraham Lincoln": {
+   "abil": [
+    "musket_volley",
+    "cannon_skip"
+   ],
+   "title": "ABRAHAM LINCOLN: THE UNION GUNS",
+   "ult": "union_guns"
+  },
+  "Achilles": {
+   "abil": [
+    "leap_strike",
+    "spear_hurl"
+   ],
+   "title": "ACHILLES: WRATH OF THE MYRMIDONS",
+   "ult": "myrmidon_wrath"
+  },
+  "Adolf Hitler": {
+   "abil": [
+    "tank_shell",
+    "mg_sweep"
+   ],
+   "title": "ADOLF HITLER: BLITZKRIEG",
+   "ult": "blitzkrieg"
+  },
+  "Alexander the Great": {
+   "abil": [
+    "phalanx_push",
+    "javelin_volley"
+   ],
+   "title": "ALEXANDER THE GREAT: HAMMER AND ANVIL",
+   "ult": "hammer_anvil"
+  },
+  "Blackbeard": {
+   "abil": [
+    "boarding_hooks",
+    "grenadier_lob"
+   ],
+   "title": "BLACKBEARD: BROADSIDE",
+   "ult": "broadside"
+  },
+  "Charlemagne": {
+   "abil": [
+    "holy_banner",
+    "lance_charge"
+   ],
+   "title": "CHARLEMAGNE: LIGHT OF THE HOLY BANNER",
+   "ult": "divine_light"
+  },
+  "Cleopatra": {
+   "abil": [
+    "greek_fire",
+    "holy_light"
+   ],
+   "title": "CLEOPATRA: FIRE ON THE NILE",
+   "ult": "fire_on_the_nile"
+  },
+  "Duke of Wellington": {
+   "abil": [
+    "square_glint",
+    "musket_volley"
+   ],
+   "title": "DUKE OF WELLINGTON: HOLD THE SQUARE",
+   "ult": "hold_the_square"
+  },
+  "Dwight D. Eisenhower": {
+   "abil": [
+    "paratroopers",
+    "tank_shell"
+   ],
+   "title": "DWIGHT D. EISENHOWER: D-DAY BOMBARDMENT",
+   "ult": "d_day"
+  },
+  "Elizabeth I": {
+   "abil": [
+    "cannon_skip",
+    "musket_volley"
+   ],
+   "title": "ELIZABETH I: FIRESHIPS",
+   "ult": "fireships"
+  },
+  "Emperor Sol": {
+   "abil": [
+    "solar_beam",
+    "hex_shield"
+   ],
+   "title": "EMPEROR SOL: SOLAR LANCE",
+   "ult": "solar_lance"
+  },
+  "Fidel Castro": {
+   "abil": [
+    "jungle_traps",
+    "rpg"
+   ],
+   "title": "FIDEL CASTRO: MISSILE CRISIS",
+   "ult": "missile_crisis"
+  },
+  "Genghis Khan": {
+   "abil": [
+    "horse_feint",
+    "fire_arrows"
+   ],
+   "title": "GENGHIS KHAN: STORM OF THE STEPPE",
+   "ult": "steppe_storm"
+  },
+  "George Washington": {
+   "abil": [
+    "musket_volley",
+    "rally_banner"
+   ],
+   "title": "GEORGE WASHINGTON: CONTINENTAL VOLLEY",
+   "ult": "continental_volley"
+  },
+  "Hannibal Barca": {
+   "abil": [
+    "elephant_trample",
+    "javelin_volley"
+   ],
+   "title": "HANNIBAL BARCA: ELEPHANT STAMPEDE",
+   "ult": "elephant_stampede"
+  },
+  "Hector": {
+   "abil": [
+    "scythe_run",
+    "spear_hurl"
+   ],
+   "title": "HECTOR: CHARIOT OF TROY",
+   "ult": "troy_chariots"
+  },
+  "Henry V": {
+   "abil": [
+    "longbow_rain",
+    "holy_banner"
+   ],
+   "title": "HENRY V: THE LONGBOWS OF AGINCOURT",
+   "ult": "agincourt"
+  },
+  "Henry VIII": {
+   "abil": [
+    "cannon_skip",
+    "musket_volley"
+   ],
+   "title": "HENRY VIII: THE GREAT GUNS",
+   "ult": "great_guns"
+  },
+  "Hernán Cortés": {
+   "abil": [
+    "musket_volley",
+    "lance_charge"
+   ],
+   "title": "HERNÁN CORTÉS: CANNON AND STEEL",
+   "ult": "cannon_and_steel"
+  },
+  "Ho Chi Minh": {
+   "abil": [
+    "jungle_traps",
+    "mortar_salvo"
+   ],
+   "title": "HO CHI MINH: JUNGLE AMBUSH",
+   "ult": "jungle_ambush"
+  },
+  "Horatio Nelson": {
+   "abil": [
+    "grapeshot",
+    "boarding_hooks"
+   ],
+   "title": "HORATIO NELSON: BROADSIDE OF TRAFALGAR",
+   "ult": "trafalgar"
+  },
+  "Joseph Stalin": {
+   "abil": [
+    "tank_shell",
+    "mg_sweep"
+   ],
+   "title": "JOSEPH STALIN: KATYUSHA STORM",
+   "ult": "katyusha_storm"
+  },
+  "Julius Caesar": {
+   "abil": [
+    "pilum_volley",
+    "testudo"
+   ],
+   "title": "JULIUS CAESAR: TESTUDO AND PILA",
+   "ult": "pila_testudo"
+  },
+  "Kim Il-sung": {
+   "abil": [
+    "mortar_salvo",
+    "rpg"
+   ],
+   "title": "KIM IL-SUNG: NUCLEAR STRIKE",
+   "ult": "nuke"
+  },
+  "King Arthur": {
+   "abil": [
+    "lance_charge",
+    "holy_banner"
+   ],
+   "title": "KING ARTHUR: EXCALIBUR",
+   "ult": "excalibur"
+  },
+  "Lancelot": {
+   "abil": [
+    "lance_charge",
+    "war_cry"
+   ],
+   "title": "LANCELOT: THE KNIGHTS' CHARGE",
+   "ult": "knights_charge"
+  },
+  "Leonidas": {
+   "abil": [
+    "testudo",
+    "spear_hurl"
+   ],
+   "title": "LEONIDAS: THIS IS SPARTA",
+   "ult": "this_is_sparta"
+  },
+  "Mao Zedong": {
+   "abil": [
+    "mortar_salvo",
+    "mg_sweep"
+   ],
+   "title": "MAO ZEDONG: MASSED ARTILLERY",
+   "ult": "massed_artillery"
+  },
+  "Mulan": {
+   "abil": [
+    "fire_arrows",
+    "horse_feint"
+   ],
+   "title": "MULAN: FIRE ARROWS OF THE PASS",
+   "ult": "fire_arrow_storm"
+  },
+  "Napoleon Bonaparte": {
+   "abil": [
+    "cannon_skip",
+    "grapeshot"
+   ],
+   "title": "NAPOLEON BONAPARTE: THE GRAND BATTERY",
+   "ult": "grand_battery"
+  },
+  "Omega": {
+   "abil": [
+    "railgun",
+    "drone_swarm"
+   ],
+   "title": "OMEGA: ORBITAL STRIKE",
+   "ult": "orbital_strike"
+  },
+  "Qin Shi Huang": {
+   "abil": [
+    "crossbow_volley",
+    "war_drums"
+   ],
+   "title": "QIN SHI HUANG: TERRACOTTA CROSSBOWS",
+   "ult": "terracotta_volley"
+  },
+  "Ragnar Lothbrok": {
+   "abil": [
+    "berserker_rage",
+    "axe_throw"
+   ],
+   "title": "RAGNAR LOTHBROK: BERSERKER FURY",
+   "ult": "berserker_fury"
+  },
+  "Richard the Lionheart": {
+   "abil": [
+    "trebuchet_stone",
+    "lance_charge"
+   ],
+   "title": "RICHARD THE LIONHEART: LIONHEART'S TREBUCHETS",
+   "ult": "lionheart_trebuchets"
+  },
+  "Robin Hood": {
+   "abil": [
+    "longbow_rain",
+    "snare_traps"
+   ],
+   "title": "ROBIN HOOD: SHERWOOD ARROW RAIN",
+   "ult": "sherwood_rain"
+  },
+  "Saddam Hussein": {
+   "abil": [
+    "tank_shell",
+    "guided_missile"
+   ],
+   "title": "SADDAM HUSSEIN: SCUD STORM",
+   "ult": "scud_storm"
+  },
+  "Sun Tzu": {
+   "abil": [
+    "arrow_storm",
+    "war_drums"
+   ],
+   "title": "SUN TZU: THE HIDDEN ARCHERS",
+   "ult": "hidden_archers"
+  },
+  "The Red Baron": {
+   "abil": [
+    "mg_sweep",
+    "flak_barrage"
+   ],
+   "title": "THE RED BARON: DOGFIGHT STRAFE",
+   "ult": "red_baron"
+  },
+  "Tokugawa Ieyasu": {
+   "abil": [
+    "samurai_dash",
+    "musket_volley"
+   ],
+   "title": "TOKUGAWA IEYASU: VOLLEY FIRE OF NAGASHINO",
+   "ult": "nagashino"
+  },
+  "William the Conqueror": {
+   "abil": [
+    "lance_charge",
+    "arrow_storm"
+   ],
+   "title": "WILLIAM THE CONQUEROR: THE ARROWS OF HASTINGS",
+   "ult": "hastings_arrows"
+  },
+  "Winston Churchill": {
+   "abil": [
+    "mg_sweep",
+    "artillery_barrage"
+   ],
+   "title": "WINSTON CHURCHILL: THEIR FINEST HOUR",
+   "ult": "finest_hour"
+  },
+  "Xerxes I": {
+   "abil": [
+    "arrow_storm",
+    "war_drums"
+   ],
+   "title": "XERXES I: ARROWS BLOT OUT THE SUN",
+   "ult": "blot_out_sun"
+  }
+ },
+ "groups": {
+  "achaea_0": "beast_charge",
+  "achaea_1": "testudo",
+  "achaea_2": "arcane_bolts",
+  "achaea_3": "lightning_call",
+  "achaea_4": "siege_stone",
+  "asgard_0": "berserker_rage",
+  "asgard_1": "holy_light",
+  "asgard_2": "leap_strike",
+  "asgard_3": "lightning_call",
+  "asgard_4": "siege_stone",
+  "assyria_0": "war_cry",
+  "assyria_1": "testudo",
+  "assyria_2": "sling_barrage",
+  "assyria_3": "war_drums",
+  "assyria_4": "siege_stone",
+  "atlantis_0": "beast_charge",
+  "atlantis_1": "spear_hurl",
+  "atlantis_2": "arcane_bolts",
+  "atlantis_3": "lightning_call",
+  "atlantis_4": "beast_charge",
+  "autonomous_0": "hex_shield",
+  "autonomous_1": "micro_missiles",
+  "autonomous_2": "drone_swarm",
+  "autonomous_3": "emp_pulse",
+  "autonomous_4": "railgun",
+  "ayyubid_0": "war_cry",
+  "ayyubid_1": "spear_hurl",
+  "ayyubid_2": "horse_feint",
+  "ayyubid_3": "war_drums",
+  "ayyubid_4": "lance_charge",
+  "aztec_0": "berserker_rage",
+  "aztec_1": "spear_hurl",
+  "aztec_2": "sling_barrage",
+  "aztec_3": "war_drums",
+  "aztec_4": "leap_strike",
+  "babylon_0": "war_cry",
+  "babylon_1": "spear_hurl",
+  "babylon_2": "arrow_storm",
+  "babylon_3": "war_drums",
+  "babylon_4": "leap_strike",
+  "basic_future_0": "hex_shield",
+  "basic_future_1": "micro_missiles",
+  "basic_future_2": "drone_swarm",
+  "basic_future_3": "emp_pulse",
+  "basic_historical_0": "war_cry",
+  "basic_historical_1": "spear_hurl",
+  "basic_historical_2": "arrow_storm",
+  "basic_historical_3": "war_drums",
+  "basic_myth_0": "beast_charge",
+  "basic_myth_1": "spear_hurl",
+  "basic_myth_2": "arcane_bolts",
+  "basic_myth_3": "lightning_call",
+  "basic_prehistoric_0": "rock_barrage",
+  "basic_prehistoric_1": "spear_hurl",
+  "basic_prehistoric_2": "fire_brand",
+  "basic_prehistoric_3": "shaman_totem",
+  "blackarmy_0": "war_cry",
+  "blackarmy_1": "testudo",
+  "blackarmy_2": "sling_barrage",
+  "blackarmy_3": "war_drums",
+  "blackarmy_4": "leap_strike",
+  "britain_0": "war_cry",
+  "britain_1": "spear_hurl",
+  "britain_2": "musket_volley",
+  "britain_3": "war_drums",
+  "britain_4": "arrow_storm",
+  "bronzeage_0": "rock_barrage",
+  "bronzeage_1": "spear_hurl",
+  "bronzeage_2": "rock_barrage",
+  "bronzeage_3": "shaman_totem",
+  "bronzeage_4": "dino_roar",
+  "burma_0": "war_cry",
+  "burma_1": "spear_hurl",
+  "burma_2": "sling_barrage",
+  "burma_3": "war_drums",
+  "burma_4": "elephant_trample",
+  "byzantium_0": "war_cry",
+  "byzantium_1": "testudo",
+  "byzantium_2": "sling_barrage",
+  "byzantium_3": "war_drums",
+  "byzantium_4": "lance_charge",
+  "camelot_0": "beast_charge",
+  "camelot_1": "spear_hurl",
+  "camelot_2": "arcane_bolts",
+  "camelot_3": "lightning_call",
+  "camelot_4": "lance_charge",
+  "caowei_0": "war_cry",
+  "caowei_1": "spear_hurl",
+  "caowei_2": "sling_barrage",
+  "caowei_3": "war_drums",
+  "caowei_4": "lance_charge",
+  "carthage_0": "war_cry",
+  "carthage_1": "spear_hurl",
+  "carthage_2": "horse_feint",
+  "carthage_3": "war_drums",
+  "carthage_4": "elephant_trample",
+  "ceratopsian_0": "dino_roar",
+  "ceratopsian_1": "spear_hurl",
+  "ceratopsian_2": "fire_brand",
+  "ceratopsian_3": "shaman_totem",
+  "ceratopsian_4": "beast_charge",
+  "chola_0": "war_cry",
+  "chola_1": "war_cry",
+  "chola_2": "sling_barrage",
+  "chola_3": "war_drums",
+  "chola_4": "elephant_trample",
+  "chrono_0": "hex_shield",
+  "chrono_1": "plasma_slash",
+  "chrono_2": "drone_swarm",
+  "chrono_3": "emp_pulse",
+  "chrono_4": "railgun",
+  "comanche_0": "war_cry",
+  "comanche_1": "spear_hurl",
+  "comanche_2": "horse_feint",
+  "comanche_3": "war_drums",
+  "comanche_4": "lance_charge",
+  "cretaceous_0": "beast_charge",
+  "cretaceous_1": "spear_hurl",
+  "cretaceous_2": "fire_brand",
+  "cretaceous_3": "shaman_totem",
+  "cretaceous_4": "dino_roar",
+  "cyberlegion_0": "hex_shield",
+  "cyberlegion_1": "jump_slam",
+  "cyberlegion_2": "drone_swarm",
+  "cyberlegion_3": "emp_pulse",
+  "cyberlegion_4": "railgun",
+  "daiviet_0": "war_cry",
+  "daiviet_1": "spear_hurl",
+  "daiviet_2": "sling_barrage",
+  "daiviet_3": "war_drums",
+  "daiviet_4": "war_cry",
+  "duat_0": "beast_charge",
+  "duat_1": "curse_cloud",
+  "duat_2": "arcane_bolts",
+  "duat_3": "lightning_call",
+  "duat_4": "siege_stone",
+  "egypt_0": "war_cry",
+  "egypt_1": "spear_hurl",
+  "egypt_2": "arrow_storm",
+  "egypt_3": "war_drums",
+  "egypt_4": "scythe_run",
+  "england_0": "war_cry",
+  "england_1": "spear_hurl",
+  "england_2": "arrow_storm",
+  "england_3": "war_drums",
+  "england_4": "leap_strike",
+  "epirus_0": "war_cry",
+  "epirus_1": "phalanx_push",
+  "epirus_2": "sling_barrage",
+  "epirus_3": "war_drums",
+  "epirus_4": "elephant_trample",
+  "ethiopia_0": "war_cry",
+  "ethiopia_1": "spear_hurl",
+  "ethiopia_2": "musket_volley",
+  "ethiopia_3": "war_drums",
+  "ethiopia_4": "lance_charge",
+  "france_0": "leap_strike",
+  "france_1": "spear_hurl",
+  "france_2": "sling_barrage",
+  "france_3": "war_drums",
+  "france_4": "lance_charge",
+  "gaul_0": "berserker_rage",
+  "gaul_1": "spear_hurl",
+  "gaul_2": "sling_barrage",
+  "gaul_3": "war_drums",
+  "gaul_4": "lance_charge",
+  "genetic_0": "hex_shield",
+  "genetic_1": "jump_slam",
+  "genetic_2": "laser_sweep",
+  "genetic_3": "emp_pulse",
+  "genetic_4": "beast_charge",
+  "goguryeo_0": "war_cry",
+  "goguryeo_1": "spear_hurl",
+  "goguryeo_2": "arrow_storm",
+  "goguryeo_3": "war_drums",
+  "goguryeo_4": "lance_charge",
+  "grandearmee_0": "lance_charge",
+  "grandearmee_1": "spear_hurl",
+  "grandearmee_2": "musket_volley",
+  "grandearmee_3": "war_drums",
+  "grandearmee_4": "cannon_skip",
+  "gurkha_0": "berserker_rage",
+  "gurkha_1": "war_cry",
+  "gurkha_2": "sling_barrage",
+  "gurkha_3": "war_drums",
+  "gurkha_4": "leap_strike",
+  "han_0": "war_cry",
+  "han_1": "spear_hurl",
+  "han_2": "crossbow_volley",
+  "han_3": "war_drums",
+  "han_4": "lance_charge",
+  "hittite_0": "war_cry",
+  "hittite_1": "spear_hurl",
+  "hittite_2": "sling_barrage",
+  "hittite_3": "war_drums",
+  "hittite_4": "scythe_run",
+  "hive_0": "acid_spit",
+  "hive_1": "jump_slam",
+  "hive_2": "laser_sweep",
+  "hive_3": "emp_pulse",
+  "hive_4": "acid_spit",
+  "hre_0": "war_cry",
+  "hre_1": "phalanx_push",
+  "hre_2": "sling_barrage",
+  "hre_3": "war_drums",
+  "hre_4": "lance_charge",
+  "huns_0": "war_cry",
+  "huns_1": "spear_hurl",
+  "huns_2": "horse_feint",
+  "huns_3": "war_drums",
+  "huns_4": "lance_charge",
+  "hussite_0": "war_cry",
+  "hussite_1": "war_cry",
+  "hussite_2": "sling_barrage",
+  "hussite_3": "war_drums",
+  "hussite_4": "handgonne_volley",
+  "iceage_0": "dino_roar",
+  "iceage_1": "spear_hurl",
+  "iceage_2": "fire_brand",
+  "iceage_3": "shaman_totem",
+  "iceage_4": "beast_charge",
+  "inca_0": "war_cry",
+  "inca_1": "war_cry",
+  "inca_2": "sling_barrage",
+  "inca_3": "war_drums",
+  "inca_4": "leap_strike",
+  "interstellar_0": "hex_shield",
+  "interstellar_1": "jump_slam",
+  "interstellar_2": "drone_swarm",
+  "interstellar_3": "emp_pulse",
+  "interstellar_4": "railgun",
+  "joseon_0": "war_cry",
+  "joseon_1": "boarding_hooks",
+  "joseon_2": "arrow_storm",
+  "joseon_3": "war_drums",
+  "joseon_4": "leap_strike",
+  "jurassic_0": "dino_roar",
+  "jurassic_1": "spear_hurl",
+  "jurassic_2": "fire_brand",
+  "jurassic_3": "shaman_totem",
+  "jurassic_4": "dino_roar",
+  "khmer_0": "war_cry",
+  "khmer_1": "spear_hurl",
+  "khmer_2": "sling_barrage",
+  "khmer_3": "war_drums",
+  "khmer_4": "elephant_trample",
+  "kush_0": "war_cry",
+  "kush_1": "spear_hurl",
+  "kush_2": "arrow_storm",
+  "kush_3": "war_drums",
+  "kush_4": "scythe_run",
+  "lanka_0": "beast_charge",
+  "lanka_1": "holy_light",
+  "lanka_2": "arcane_bolts",
+  "lanka_3": "lightning_call",
+  "lanka_4": "siege_stone",
+  "macedon_0": "war_cry",
+  "macedon_1": "phalanx_push",
+  "macedon_2": "sling_barrage",
+  "macedon_3": "war_drums",
+  "macedon_4": "lance_charge",
+  "machine_0": "hex_shield",
+  "machine_1": "micro_missiles",
+  "machine_2": "laser_sweep",
+  "machine_3": "emp_pulse",
+  "machine_4": "titan_laser",
+  "majapahit_0": "war_cry",
+  "majapahit_1": "spear_hurl",
+  "majapahit_2": "sling_barrage",
+  "majapahit_3": "war_drums",
+  "majapahit_4": "boarding_hooks",
+  "mali_0": "war_cry",
+  "mali_1": "spear_hurl",
+  "mali_2": "arrow_storm",
+  "mali_3": "war_drums",
+  "mali_4": "lance_charge",
+  "mamluk_0": "war_cry",
+  "mamluk_1": "spear_hurl",
+  "mamluk_2": "horse_feint",
+  "mamluk_3": "war_drums",
+  "mamluk_4": "lance_charge",
+  "mammoth_0": "rock_barrage",
+  "mammoth_1": "spear_hurl",
+  "mammoth_2": "fire_brand",
+  "mammoth_3": "shaman_totem",
+  "mammoth_4": "beast_charge",
+  "mapuche_0": "war_cry",
+  "mapuche_1": "phalanx_push",
+  "mapuche_2": "sling_barrage",
+  "mapuche_3": "war_drums",
+  "mapuche_4": "lance_charge",
+  "maratha_0": "war_cry",
+  "maratha_1": "war_cry",
+  "maratha_2": "sling_barrage",
+  "maratha_3": "war_drums",
+  "maratha_4": "lance_charge",
+  "martian_0": "hex_shield",
+  "martian_1": "jump_slam",
+  "martian_2": "laser_sweep",
+  "martian_3": "emp_pulse",
+  "martian_4": "railgun",
+  "maurya_0": "war_cry",
+  "maurya_1": "spear_hurl",
+  "maurya_2": "arrow_storm",
+  "maurya_3": "war_drums",
+  "maurya_4": "elephant_trample",
+  "ming_0": "war_cry",
+  "ming_1": "phalanx_push",
+  "ming_2": "musket_volley",
+  "ming_3": "war_drums",
+  "ming_4": "leap_strike",
+  "mongol_0": "war_cry",
+  "mongol_1": "spear_hurl",
+  "mongol_2": "horse_feint",
+  "mongol_3": "war_drums",
+  "mongol_4": "lance_charge",
+  "monkey_0": "war_cry",
+  "monkey_1": "holy_light",
+  "monkey_2": "arcane_bolts",
+  "monkey_3": "lightning_call",
+  "monkey_4": "war_cry",
+  "mughal_0": "lance_charge",
+  "mughal_1": "spear_hurl",
+  "mughal_2": "sling_barrage",
+  "mughal_3": "war_drums",
+  "mughal_4": "elephant_trample",
+  "nanite_0": "nanite_swarm",
+  "nanite_1": "jump_slam",
+  "nanite_2": "drone_swarm",
+  "nanite_3": "emp_pulse",
+  "nanite_4": "railgun",
+  "neanderthal_0": "rock_barrage",
+  "neanderthal_1": "spear_hurl",
+  "neanderthal_2": "fire_brand",
+  "neanderthal_3": "shaman_totem",
+  "neanderthal_4": "dino_roar",
+  "oda_0": "war_cry",
+  "oda_1": "spear_hurl",
+  "oda_2": "musket_volley",
+  "oda_3": "war_drums",
+  "oda_4": "leap_strike",
+  "olympian_0": "beast_charge",
+  "olympian_1": "holy_light",
+  "olympian_2": "arcane_bolts",
+  "olympian_3": "lightning_call",
+  "olympian_4": "siege_stone",
+  "ottoman_0": "war_cry",
+  "ottoman_1": "spear_hurl",
+  "ottoman_2": "musket_volley",
+  "ottoman_3": "war_drums",
+  "ottoman_4": "cannon_skip",
+  "persia_0": "war_cry",
+  "persia_1": "spear_hurl",
+  "persia_2": "arrow_storm",
+  "persia_3": "war_drums",
+  "persia_4": "leap_strike",
+  "poland_0": "war_cry",
+  "poland_1": "spear_hurl",
+  "poland_2": "musket_volley",
+  "poland_3": "war_drums",
+  "poland_4": "lance_charge",
+  "primordial_0": "acid_spit",
+  "primordial_1": "spear_hurl",
+  "primordial_2": "fire_brand",
+  "primordial_3": "shaman_totem",
+  "primordial_4": "acid_spit",
+  "prussia_0": "war_cry",
+  "prussia_1": "war_cry",
+  "prussia_2": "musket_volley",
+  "prussia_3": "war_drums",
+  "prussia_4": "leap_strike",
+  "qin_0": "war_cry",
+  "qin_1": "spear_hurl",
+  "qin_2": "crossbow_volley",
+  "qin_3": "war_drums",
+  "qin_4": "scythe_run",
+  "raptors_0": "beast_charge",
+  "raptors_1": "spear_hurl",
+  "raptors_2": "fire_brand",
+  "raptors_3": "shaman_totem",
+  "raptors_4": "beast_charge",
+  "rome_0": "war_cry",
+  "rome_1": "testudo",
+  "rome_2": "sling_barrage",
+  "rome_3": "war_drums",
+  "rome_4": "leap_strike",
+  "russia_0": "war_cry",
+  "russia_1": "spear_hurl",
+  "russia_2": "musket_volley",
+  "russia_3": "war_drums",
+  "russia_4": "horse_feint",
+  "sabretooth_0": "beast_charge",
+  "sabretooth_1": "spear_hurl",
+  "sabretooth_2": "fire_brand",
+  "sabretooth_3": "shaman_totem",
+  "sabretooth_4": "dino_roar",
+  "scotland_0": "berserker_rage",
+  "scotland_1": "phalanx_push",
+  "scotland_2": "sling_barrage",
+  "scotland_3": "war_drums",
+  "scotland_4": "leap_strike",
+  "seleucid_0": "war_cry",
+  "seleucid_1": "phalanx_push",
+  "seleucid_2": "sling_barrage",
+  "seleucid_3": "war_drums",
+  "seleucid_4": "lance_charge",
+  "shuhan_0": "war_cry",
+  "shuhan_1": "spear_hurl",
+  "shuhan_2": "crossbow_volley",
+  "shuhan_3": "war_drums",
+  "shuhan_4": "leap_strike",
+  "siam_0": "war_cry",
+  "siam_1": "war_cry",
+  "siam_2": "sling_barrage",
+  "siam_3": "war_drums",
+  "siam_4": "elephant_trample",
+  "sikh_0": "cannon_skip",
+  "sikh_1": "spear_hurl",
+  "sikh_2": "sling_barrage",
+  "sikh_3": "war_drums",
+  "sikh_4": "leap_strike",
+  "solar_0": "hex_shield",
+  "solar_1": "plasma_slash",
+  "solar_2": "arcane_bolts",
+  "solar_3": "emp_pulse",
+  "solar_4": "railgun",
+  "songhai_0": "war_cry",
+  "songhai_1": "boarding_hooks",
+  "songhai_2": "sling_barrage",
+  "songhai_3": "war_drums",
+  "songhai_4": "lance_charge",
+  "sparta_0": "war_cry",
+  "sparta_1": "testudo",
+  "sparta_2": "sling_barrage",
+  "sparta_3": "war_drums",
+  "sparta_4": "leap_strike",
+  "sumer_0": "war_cry",
+  "sumer_1": "spear_hurl",
+  "sumer_2": "sling_barrage",
+  "sumer_3": "war_drums",
+  "sumer_4": "scythe_run",
+  "sweden_0": "war_cry",
+  "sweden_1": "spear_hurl",
+  "sweden_2": "musket_volley",
+  "sweden_3": "war_drums",
+  "sweden_4": "cannon_skip",
+  "swiss_0": "war_cry",
+  "swiss_1": "phalanx_push",
+  "swiss_2": "sling_barrage",
+  "swiss_3": "war_drums",
+  "swiss_4": "war_cry",
+  "takeda_0": "war_cry",
+  "takeda_1": "phalanx_push",
+  "takeda_2": "sling_barrage",
+  "takeda_3": "war_drums",
+  "takeda_4": "lance_charge",
+  "tang_0": "war_cry",
+  "tang_1": "testudo",
+  "tang_2": "horse_feint",
+  "tang_3": "war_drums",
+  "tang_4": "leap_strike",
+  "templar_0": "war_cry",
+  "templar_1": "spear_hurl",
+  "templar_2": "sling_barrage",
+  "templar_3": "war_drums",
+  "templar_4": "lance_charge",
+  "tercios_0": "war_cry",
+  "tercios_1": "phalanx_push",
+  "tercios_2": "musket_volley",
+  "tercios_3": "war_drums",
+  "tercios_4": "leap_strike",
+  "teutonic_0": "war_cry",
+  "teutonic_1": "spear_hurl",
+  "teutonic_2": "crossbow_volley",
+  "teutonic_3": "war_drums",
+  "teutonic_4": "lance_charge",
+  "tibet_0": "war_cry",
+  "tibet_1": "war_cry",
+  "tibet_2": "sling_barrage",
+  "tibet_3": "war_drums",
+  "tibet_4": "lance_charge",
+  "timurid_0": "war_cry",
+  "timurid_1": "spear_hurl",
+  "timurid_2": "horse_feint",
+  "timurid_3": "war_drums",
+  "timurid_4": "lance_charge",
+  "tokugawa_0": "war_cry",
+  "tokugawa_1": "spear_hurl",
+  "tokugawa_2": "musket_volley",
+  "tokugawa_3": "war_drums",
+  "tokugawa_4": "leap_strike",
+  "troy_0": "scythe_run",
+  "troy_1": "holy_light",
+  "troy_2": "arcane_bolts",
+  "troy_3": "lightning_call",
+  "troy_4": "leap_strike",
+  "underworld_0": "beast_charge",
+  "underworld_1": "curse_cloud",
+  "underworld_2": "arcane_bolts",
+  "underworld_3": "lightning_call",
+  "underworld_4": "beast_charge",
+  "viking_0": "war_cry",
+  "viking_1": "axe_throw",
+  "viking_2": "sling_barrage",
+  "viking_3": "war_drums",
+  "viking_4": "testudo",
+  "wallachia_0": "war_cry",
+  "wallachia_1": "war_cry",
+  "wallachia_2": "sling_barrage",
+  "wallachia_3": "war_drums",
+  "wallachia_4": "lance_charge",
+  "zulu_0": "berserker_rage",
+  "zulu_1": "testudo",
+  "zulu_2": "sling_barrage",
+  "zulu_3": "war_drums",
+  "zulu_4": "leap_strike"
+ },
+ "limits": {
+  "big": 2,
+  "boss_cd": [
+   7.0,
+   10.0
+  ],
+  "casts": 8,
+  "first": [
+   2.0,
+   6.0
+  ],
+  "gap": 0.3,
+  "gen_cap": 0.05,
+  "ult_hp": 0.6,
+  "ult_t": 22.0
+ },
+ "units": {
+  "achaean_army/achaean_archers": "arrow_storm",
+  "achaean_army/achaean_swordsmen": "war_cry",
+  "achaean_army/achilles": "leap_strike",
+  "achaean_army/greek_chariot_guard": "scythe_run",
+  "achaean_army/myrmidon_champions": "leap_strike",
+  "achaean_army/myrmidon_spearmen": "spear_hurl",
+  "achaean_army/war_standard_bearer": "war_drums",
+  "achaemenid_persian_empire/achaemenid_persian_brawlers": "war_cry",
+  "achaemenid_persian_empire/achaemenid_persian_champions": "leap_strike",
+  "achaemenid_persian_empire/achaemenid_persian_war_drummers": "war_drums",
+  "achaemenid_persian_empire/persian_archers": "arrow_storm",
+  "achaemenid_persian_empire/persian_immortals": "leap_strike",
+  "achaemenid_persian_empire/persian_standard_bearer": "war_drums",
+  "achaemenid_persian_empire/xerxes_i": "arrow_storm",
+  "allied_landing_forces/armoured_engineer": "satchel_charge",
+  "allied_landing_forces/combat_engineers": "satchel_charge",
+  "allied_landing_forces/combat_medics": "field_medic",
+  "allied_landing_forces/landing_infantry": "grenade_lob",
+  "allied_landing_forces/machine_gun_teams": "mg_sweep",
+  "allied_landing_forces/sherman_tanks": "tank_shell",
+  "allied_supreme_headquarters/allied_riflemen": "grenade_lob",
+  "allied_supreme_headquarters/artillery_forward_observer": "call_barrage",
+  "allied_supreme_headquarters/combat_engineers": "satchel_charge",
+  "allied_supreme_headquarters/dwight_d_eisenhower": "paratroopers",
+  "allied_supreme_headquarters/sherman_tanks": "tank_shell",
+  "allied_supreme_headquarters/signal_officers": "call_barrage",
+  "allied_supreme_headquarters/tank_destroyers": "tank_shell",
+  "anglo_allied_army/artillery_officers": "rally_banner",
+  "anglo_allied_army/british_dragoons": "bayonet_charge",
+  "anglo_allied_army/british_redcoats": "musket_volley",
+  "anglo_allied_army/duke_of_wellington": "square_glint",
+  "anglo_allied_army/highland_infantry": "berserker_rage",
+  "anglo_allied_army/highland_pikemen": "phalanx_push",
+  "anglo_allied_army/riflemen": "musket_volley",
+  "autonomous_republic/autonomous_battle_tank": "railgun",
+  "autonomous_republic/autonomous_relay_drone": "emp_pulse",
+  "autonomous_republic/autonomous_shock_troops": "hex_shield",
+  "autonomous_republic/combat_robots": "micro_missiles",
+  "autonomous_republic/drones": "drone_swarm",
+  "autonomous_republic/patrol_bot": "micro_missiles",
+  "ayyubid_sultanate/ayyubid_brawlers": "war_cry",
+  "ayyubid_sultanate/ayyubid_spearmen": "phalanx_push",
+  "ayyubid_sultanate/ayyubid_war_drummers": "holy_banner",
+  "ayyubid_sultanate/heavy_cavalry": "lance_charge",
+  "ayyubid_sultanate/levy_spearman": "phalanx_push",
+  "ayyubid_sultanate/mounted_archers": "horse_feint",
+  "aztec_empire/aztec_skirmishers": "sling_barrage",
+  "aztec_empire/aztec_slingers": "sling_barrage",
+  "aztec_empire/aztec_spearmen": "phalanx_push",
+  "aztec_empire/aztec_war_drummers": "war_drums",
+  "aztec_empire/eagle_warriors": "berserker_rage",
+  "aztec_empire/jaguar_warriors": "berserker_rage",
+  "blackbeards_fleet/blackbeard": "boarding_hooks",
+  "blackbeards_fleet/boatswain": "rally_banner",
+  "blackbeards_fleet/buccaneers": "boarding_hooks",
+  "blackbeards_fleet/cannon_gunner": "cannon_skip",
+  "blackbeards_fleet/elite_corsairs": "boarding_hooks",
+  "blackbeards_fleet/flintlock_pistoleers": "musket_volley",
+  "blackbeards_fleet/pike_boarders": "boarding_hooks",
+  "british_army/british_light_cavalry": "bayonet_charge",
+  "british_army/british_redcoats": "musket_volley",
+  "british_army/highland_infantry": "berserker_rage",
+  "british_army/light_dragoons": "bayonet_charge",
+  "british_army/military_drummers": "war_drums",
+  "british_army/riflemen": "musket_volley",
+  "british_expeditionary_force/anti_tank_crews": "rpg",
+  "british_expeditionary_force/bayonet_infantry": "bayonet_charge",
+  "british_expeditionary_force/bren_gun_teams": "mg_sweep",
+  "british_expeditionary_force/field_medics": "field_medic",
+  "british_expeditionary_force/rifle_sections": "grenade_lob",
+  "british_expeditionary_force/universal_carrier": "tank_shell",
+  "british_wartime_command/bren_gun_teams": "mg_sweep",
+  "british_wartime_command/home_guard": "grenade_lob",
+  "british_wartime_command/radar_technicians": "call_barrage",
+  "british_wartime_command/raf_fighter_squadron": "strafing_run",
+  "british_wartime_command/royal_engineers": "satchel_charge",
+  "british_wartime_command/royal_marines": "grenade_lob",
+  "british_wartime_command/winston_churchill": "mg_sweep",
+  "bronze_age_tribe/bronze_age_bruisers": "rock_barrage",
+  "bronze_age_tribe/bronze_age_cave_bear": "dino_roar",
+  "bronze_age_tribe/bronze_age_shaman": "shaman_totem",
+  "bronze_age_tribe/primitive_spearmen": "spear_hurl",
+  "bronze_age_tribe/slingers": "sling_barrage",
+  "bronze_age_tribe/tribesman": "rock_barrage",
+  "camelot/camelot_men_at_arms": "leap_strike",
+  "camelot/crossbowmen": "crossbow_volley",
+  "camelot/grail_standard_bearer": "holy_banner",
+  "camelot/king_arthur": "lance_charge",
+  "camelot/legendary_knights": "lance_charge",
+  "camelot/round_table_squires": "axe_throw",
+  "camelot/royal_herald": "holy_banner",
+  "caribbean_privateers/cutlass_captains": "samurai_dash",
+  "caribbean_privateers/deckhands": "boarding_hooks",
+  "caribbean_privateers/musketeers": "musket_volley",
+  "caribbean_privateers/pike_boarders": "boarding_hooks",
+  "caribbean_privateers/privateer_gunner": "cannon_skip",
+  "caribbean_privateers/shanty_drummer": "war_drums",
+  "carolingian_empire/charlemagne": "holy_banner",
+  "carolingian_empire/frankish_archers": "arrow_storm",
+  "carolingian_empire/frankish_heavy_cavalry": "lance_charge",
+  "carolingian_empire/frankish_infantry": "axe_throw",
+  "carolingian_empire/imperial_chaplain": "holy_light",
+  "carolingian_empire/imperial_herald": "holy_banner",
+  "carolingian_empire/mail_spearmen": "spear_hurl",
+  "carthaginian_army/carthaginian_brawlers": "javelin_volley",
+  "carthaginian_army/carthaginian_spearmen": "phalanx_push",
+  "carthaginian_army/carthaginian_veteran": "leap_strike",
+  "carthaginian_army/carthaginian_war_drummers": "war_drums",
+  "carthaginian_army/hannibal_barca": "elephant_trample",
+  "carthaginian_army/numidian_cavalry": "horse_feint",
+  "carthaginian_army/war_elephants": "elephant_trample",
+  "chinese_revolutionary_army/field_organisers": "rally_banner",
+  "chinese_revolutionary_army/light_machine_gunners": "mg_sweep",
+  "chinese_revolutionary_army/mao_zedong": "mortar_salvo",
+  "chinese_revolutionary_army/mobile_artillery": "artillery_barrage",
+  "chinese_revolutionary_army/political_commissar": "rally_banner",
+  "chinese_revolutionary_army/revolutionary_infantry": "grenade_lob",
+  "chinese_revolutionary_army/rifle_scouts": "jungle_traps",
+  "chronological_order/chronological_battle_tank": "teleport_strike",
+  "chronological_order/chronological_relay_drone": "teleport_strike",
+  "chronological_order/chronological_shock_troops": "teleport_strike",
+  "chronological_order/paradox_drones": "teleport_strike",
+  "chronological_order/security_bot": "micro_missiles",
+  "chronological_order/temporal_warriors": "teleport_strike",
+  "continental_army/continental_artillerist": "cannon_skip",
+  "continental_army/continental_militia": "musket_volley",
+  "continental_army/continental_regulars": "musket_volley",
+  "continental_army/drum_major": "war_drums",
+  "continental_army/george_washington": "musket_volley",
+  "continental_army/light_dragoons": "bayonet_charge",
+  "continental_army/riflemen": "musket_volley",
+  "crusader_army/crossbowmen": "crossbow_volley",
+  "crusader_army/crusader_chaplain": "holy_light",
+  "crusader_army/crusader_crossbowman": "crossbow_volley",
+  "crusader_army/crusader_footmen": "war_cry",
+  "crusader_army/crusader_knights": "lance_charge",
+  "crusader_army/richard_the_lionheart": "trebuchet_stone",
+  "crusader_army/sergeant_spearmen": "phalanx_push",
+  "cuban_revolutionary_army/ambush_rifleman": "jungle_traps",
+  "cuban_revolutionary_army/fidel_castro": "jungle_traps",
+  "cuban_revolutionary_army/guerrilla_fighters": "jungle_traps",
+  "cuban_revolutionary_army/marksmen": "sniper_shot",
+  "cuban_revolutionary_army/mobile_assault_teams": "grenade_lob",
+  "cuban_revolutionary_army/radio_organisers": "call_barrage",
+  "cuban_revolutionary_army/rifle_militia": "grenade_lob",
+  "cuban_revolutionary_front/field_medics": "field_medic",
+  "cuban_revolutionary_front/guerrilla_infantry": "jungle_traps",
+  "cuban_revolutionary_front/light_machine_gunners": "mg_sweep",
+  "cuban_revolutionary_front/mobile_rifle_teams": "grenade_lob",
+  "cuban_revolutionary_front/rebel_scout": "jungle_traps",
+  "cuban_revolutionary_front/rifle_militia": "grenade_lob",
+  "cybernetic_legion/augmented_infantry": "jump_slam",
+  "cybernetic_legion/cybernetic_legion_battle_tank": "railgun",
+  "cybernetic_legion/cybernetic_legion_relay_drone": "emp_pulse",
+  "cybernetic_legion/cybernetic_legion_shock_troops": "hex_shield",
+  "cybernetic_legion/recon_drones": "drone_swarm",
+  "cybernetic_legion/security_bot": "micro_missiles",
+  "eastern_front_assault/field_medics": "field_medic",
+  "eastern_front_assault/medium_tanks": "tank_shell",
+  "eastern_front_assault/rifle_squads": "grenade_lob",
+  "eastern_front_assault/rocket_artillery": "katyusha",
+  "eastern_front_assault/sappers": "satchel_charge",
+  "eastern_front_assault/snipers": "sniper_shot",
+  "eastern_roman_empire/bucellarii": "lance_charge",
+  "eastern_roman_empire/eastern_roman_brawlers": "axe_throw",
+  "eastern_roman_empire/eastern_roman_skirmishers": "javelin_volley",
+  "eastern_roman_empire/eastern_roman_war_drummers": "holy_banner",
+  "eastern_roman_empire/levy_archer": "arrow_storm",
+  "eastern_roman_empire/skutatoi": "testudo",
+  "eastern_zhou_warbands/chariot_scouts": "scythe_run",
+  "eastern_zhou_warbands/composite_bowmen": "arrow_storm",
+  "eastern_zhou_warbands/long_spear_line": "spear_hurl",
+  "eastern_zhou_warbands/shield_infantry": "testudo",
+  "eastern_zhou_warbands/signal_drummers": "war_drums",
+  "eastern_zhou_warbands/sun_tzu": "arrow_storm",
+  "eastern_zhou_warbands/war_banner": "war_drums",
+  "egyptian_new_kingdom/archers": "arrow_storm",
+  "egyptian_new_kingdom/chariots": "scythe_run",
+  "egyptian_new_kingdom/egyptian_brawlers": "war_cry",
+  "egyptian_new_kingdom/egyptian_spearmen": "spear_hurl",
+  "egyptian_new_kingdom/egyptian_war_drummers": "war_drums",
+  "egyptian_new_kingdom/levy_spearman": "spear_hurl",
+  "elizabethan_fleet/billmen": "phalanx_push",
+  "elizabethan_fleet/elizabeth_i": "cannon_skip",
+  "elizabethan_fleet/english_longbowmen": "longbow_rain",
+  "elizabethan_fleet/royal_marines": "boarding_hooks",
+  "elizabethan_fleet/sea_dog_musketeers": "musket_volley",
+  "elizabethan_fleet/ship_gunners": "cannon_skip",
+  "elizabethan_fleet/signal_officers": "war_drums",
+  "english_medieval_army/english_longbowmen": "longbow_rain",
+  "english_medieval_army/english_medieval_brawlers": "war_cry",
+  "english_medieval_army/english_medieval_spearmen": "phalanx_push",
+  "english_medieval_army/english_medieval_war_drummers": "holy_banner",
+  "english_medieval_army/english_shieldman": "testudo",
+  "english_medieval_army/henry_v": "longbow_rain",
+  "english_medieval_army/men_at_arms": "leap_strike",
+  "extraterrestrial_hive/alien_swarm": "acid_spit",
+  "extraterrestrial_hive/brood_warriors": "acid_spit",
+  "extraterrestrial_hive/extraterrestrial_hive_enforcers": "acid_spit",
+  "extraterrestrial_hive/extraterrestrial_hive_relay_drone": "emp_pulse",
+  "extraterrestrial_hive/extraterrestrial_hive_riflemen": "laser_sweep",
+  "extraterrestrial_hive/patrol_bot": "micro_missiles",
+  "frankish_marches/frankish_axemen": "axe_throw",
+  "frankish_marches/frankish_bowman": "arrow_storm",
+  "frankish_marches/javelinmen": "javelin_volley",
+  "frankish_marches/mounted_retainers": "lance_charge",
+  "frankish_marches/royal_chaplain": "holy_light",
+  "frankish_marches/spear_levies": "spear_hurl",
+  "french_grande_armee/artillery_drummers": "war_drums",
+  "french_grande_armee/cuirassiers": "lance_charge",
+  "french_grande_armee/grand_battery": "cannon_skip",
+  "french_grande_armee/imperial_guard": "grenadier_lob",
+  "french_grande_armee/imperial_guard_grenadier": "grenadier_lob",
+  "french_grande_armee/napoleon_bonaparte": "cannon_skip",
+  "french_grande_armee/voltigeurs": "musket_volley",
+  "french_naval_escort/boarding_grenadiers": "grenadier_lob",
+  "french_naval_escort/deck_musketeers": "musket_volley",
+  "french_naval_escort/french_marines": "boarding_hooks",
+  "french_naval_escort/marine_sharpshooter": "sniper_shot",
+  "french_naval_escort/naval_signalman": "war_drums",
+  "french_naval_escort/pike_marines": "phalanx_push",
+  "galactic_machine_empire/autonomous_legions": "micro_missiles",
+  "galactic_machine_empire/galactic_machine_relay_drone": "emp_pulse",
+  "galactic_machine_empire/galactic_machine_riflemen": "laser_sweep",
+  "galactic_machine_empire/galactic_machine_shock_troops": "hex_shield",
+  "galactic_machine_empire/omega": "railgun",
+  "galactic_machine_empire/relay_drone": "emp_pulse",
+  "galactic_machine_empire/titan_robots": "titan_laser",
+  "gallic_confederation/celtic_warriors": "javelin_volley",
+  "gallic_confederation/gallic_cavalry": "horse_feint",
+  "gallic_confederation/gallic_skirmishers": "javelin_volley",
+  "gallic_confederation/gallic_spearmen": "phalanx_push",
+  "gallic_confederation/gallic_war_drummers": "war_drums",
+  "gallic_confederation/levy_archer": "arrow_storm",
+  "genetic_supremacy/engineered_super_soldiers": "jump_slam",
+  "genetic_supremacy/gene_hounds": "beast_charge",
+  "genetic_supremacy/genetic_supremacy_relay_drone": "emp_pulse",
+  "genetic_supremacy/genetic_supremacy_riflemen": "laser_sweep",
+  "genetic_supremacy/genetic_supremacy_shock_troops": "hex_shield",
+  "genetic_supremacy/gun_drone": "drone_swarm",
+  "goguryeo_kingdom/archers": "arrow_storm",
+  "goguryeo_kingdom/armoured_cavalry": "lance_charge",
+  "goguryeo_kingdom/goguryeo_brawlers": "axe_throw",
+  "goguryeo_kingdom/goguryeo_spearmen": "spear_hurl",
+  "goguryeo_kingdom/goguryeo_war_drummers": "holy_banner",
+  "goguryeo_kingdom/levy_archer": "arrow_storm",
+  "greek_city_state_coalition/flute_caller": "war_drums",
+  "greek_city_state_coalition/greek_peltast": "javelin_volley",
+  "greek_city_state_coalition/heavy_cavalry": "lance_charge",
+  "greek_city_state_coalition/hoplites": "phalanx_push",
+  "greek_city_state_coalition/slingers": "sling_barrage",
+  "greek_city_state_coalition/spear_militia": "phalanx_push",
+  "han_dynasty/elite_cavalry": "lance_charge",
+  "han_dynasty/han_brawlers": "javelin_volley",
+  "han_dynasty/han_crossbowmen": "crossbow_volley",
+  "han_dynasty/han_spearmen": "phalanx_push",
+  "han_dynasty/han_war_drummers": "war_drums",
+  "han_dynasty/levy_spearman": "phalanx_push",
+  "hittite_empire/heavy_chariots": "scythe_run",
+  "hittite_empire/hittite_brawlers": "war_cry",
+  "hittite_empire/hittite_skirmishers": "sling_barrage",
+  "hittite_empire/hittite_spearmen": "spear_hurl",
+  "hittite_empire/hittite_war_drummers": "war_drums",
+  "hittite_empire/levy_archer": "arrow_storm",
+  "holy_roman_empire/german_crossbowmen": "crossbow_volley",
+  "holy_roman_empire/imperial_drummer": "holy_banner",
+  "holy_roman_empire/imperial_footman": "war_cry",
+  "holy_roman_empire/imperial_footmen": "war_cry",
+  "holy_roman_empire/imperial_knights": "lance_charge",
+  "holy_roman_empire/mail_spearmen": "phalanx_push",
+  "hussite_army/flail_infantry": "war_cry",
+  "hussite_army/hussite_brawlers": "war_cry",
+  "hussite_army/hussite_skirmishers": "javelin_volley",
+  "hussite_army/hussite_war_drummers": "holy_banner",
+  "hussite_army/levy_archer": "arrow_storm",
+  "hussite_army/war_wagons": "handgonne_volley",
+  "imperial_flying_corps/airfield_machine_gunners": "mg_sweep",
+  "imperial_flying_corps/anti_aircraft_crew": "flak_barrage",
+  "imperial_flying_corps/fighter_pilots": "strafing_run",
+  "imperial_flying_corps/german_field_guards": "grenade_lob",
+  "imperial_flying_corps/ground_signalmen": "call_barrage",
+  "imperial_flying_corps/the_red_baron": "mg_sweep",
+  "imperial_flying_corps/trench_riflemen": "grenade_lob",
+  "inca_empire/inca_brawlers": "war_cry",
+  "inca_empire/inca_champions": "samurai_dash",
+  "inca_empire/inca_war_drummers": "war_drums",
+  "inca_empire/levy_spearman": "phalanx_push",
+  "inca_empire/mace_warriors": "war_cry",
+  "inca_empire/slingers": "sling_barrage",
+  "interstellar_expedition/interstellar_expedition_battle_tank": "railgun",
+  "interstellar_expedition/interstellar_expedition_relay_drone": "emp_pulse",
+  "interstellar_expedition/interstellar_expedition_shock_troops": "hex_shield",
+  "interstellar_expedition/orbital_drones": "drone_swarm",
+  "interstellar_expedition/security_bot": "micro_missiles",
+  "interstellar_expedition/space_marines": "railgun",
+  "interwar_armoured_corps/anti_tank_riflemen": "rpg",
+  "interwar_armoured_corps/armoured_infantry": "grenade_lob",
+  "interwar_armoured_corps/early_light_tanks": "tank_shell",
+  "interwar_armoured_corps/mobile_machine_gunners": "mg_sweep",
+  "interwar_armoured_corps/radio_crew": "call_barrage",
+  "interwar_armoured_corps/scout_car": "tank_shell",
+  "iraqi_high_command/air_defence_missile_crew": "guided_missile",
+  "iraqi_high_command/anti_tank_teams": "rpg",
+  "iraqi_high_command/armoured_tanks": "tank_shell",
+  "iraqi_high_command/bunker_signalmen": "call_barrage",
+  "iraqi_high_command/heavy_machine_gunners": "mg_sweep",
+  "iraqi_high_command/republican_guard_infantry": "grenade_lob",
+  "iraqi_high_command/saddam_hussein": "tank_shell",
+  "iraqi_republican_guard/air_defence_truck": "flak_barrage",
+  "iraqi_republican_guard/anti_tank_teams": "rpg",
+  "iraqi_republican_guard/heavy_machine_gunners": "mg_sweep",
+  "iraqi_republican_guard/infantry_sections": "grenade_lob",
+  "iraqi_republican_guard/main_battle_tanks": "tank_shell",
+  "iraqi_republican_guard/radio_crews": "call_barrage",
+  "joseon_korea/archers": "arrow_storm",
+  "joseon_korea/joseon_cannon_crew": "cannon_skip",
+  "joseon_korea/joseon_korea_brawlers": "war_cry",
+  "joseon_korea/joseon_korea_champions": "samurai_dash",
+  "joseon_korea/joseon_korea_war_drummers": "war_drums",
+  "joseon_korea/naval_marines": "boarding_hooks",
+  "kingdom_of_kush/chariots": "scythe_run",
+  "kingdom_of_kush/kush_brawlers": "war_cry",
+  "kingdom_of_kush/kush_spearmen": "spear_hurl",
+  "kingdom_of_kush/kush_war_drummers": "war_drums",
+  "kingdom_of_kush/levy_brawler": "war_cry",
+  "kingdom_of_kush/nubian_archers": "arrow_storm",
+  "knights_errant/crossbowmen": "crossbow_volley",
+  "knights_errant/errant_knights": "lance_charge",
+  "knights_errant/foot_sergeants": "axe_throw",
+  "knights_errant/knight_herald": "holy_banner",
+  "knights_errant/page_healer": "holy_light",
+  "knights_errant/squires": "axe_throw",
+  "knights_templar/knights_templar_brawlers": "war_cry",
+  "knights_templar/knights_templar_skirmishers": "javelin_volley",
+  "knights_templar/knights_templar_war_drummers": "holy_banner",
+  "knights_templar/levy_archer": "arrow_storm",
+  "knights_templar/sergeants": "war_cry",
+  "knights_templar/templar_knights": "lance_charge",
+  "korean_border_forces/border_infantry": "grenade_lob",
+  "korean_border_forces/field_medics": "field_medic",
+  "korean_border_forces/light_artillery": "artillery_barrage",
+  "korean_border_forces/mortar_teams": "mortar_salvo",
+  "korean_border_forces/mountain_rifles": "grenade_lob",
+  "korean_border_forces/supply_truck": "resupply",
+  "korean_peoples_army/armoured_tanks": "tank_shell",
+  "korean_peoples_army/assault_infantry": "grenade_lob",
+  "korean_peoples_army/forward_observers": "call_barrage",
+  "korean_peoples_army/heavy_machine_gunners": "mg_sweep",
+  "korean_peoples_army/kim_il_sung": "mortar_salvo",
+  "korean_peoples_army/korean_riflemen": "grenade_lob",
+  "korean_peoples_army/recon_squad": "jungle_traps",
+  "macedonian_empire/alexander_the_great": "phalanx_push",
+  "macedonian_empire/companion_cavalry": "lance_charge",
+  "macedonian_empire/companion_scout": "horse_feint",
+  "macedonian_empire/macedonian_brawlers": "javelin_volley",
+  "macedonian_empire/macedonian_skirmishers": "javelin_volley",
+  "macedonian_empire/macedonian_war_drummers": "war_drums",
+  "macedonian_empire/phalangites": "phalanx_push",
+  "martian_dominion/hover_tanks": "railgun",
+  "martian_dominion/martian_dominion_relay_drone": "emp_pulse",
+  "martian_dominion/martian_dominion_riflemen": "laser_sweep",
+  "martian_dominion/martian_dominion_shock_troops": "hex_shield",
+  "martian_dominion/martian_infantry": "jump_slam",
+  "martian_dominion/relay_drone": "emp_pulse",
+  "mauryan_empire/armoured_war_elephants": "elephant_trample",
+  "mauryan_empire/levy_spearman": "phalanx_push",
+  "mauryan_empire/mauryan_archers": "arrow_storm",
+  "mauryan_empire/mauryan_brawlers": "javelin_volley",
+  "mauryan_empire/mauryan_spearmen": "phalanx_push",
+  "mauryan_empire/mauryan_war_drummers": "war_drums",
+  "mongol_empire/genghis_khan": "horse_feint",
+  "mongol_empire/horse_archers": "horse_feint",
+  "mongol_empire/kheshig": "lance_charge",
+  "mongol_empire/mongol_brawlers": "war_cry",
+  "mongol_empire/mongol_scout": "horse_feint",
+  "mongol_empire/mongol_spearmen": "phalanx_push",
+  "mongol_empire/mongol_war_drummers": "holy_banner",
+  "mongol_vanguard/horse_archers": "horse_feint",
+  "mongol_vanguard/kheshig_riders": "lance_charge",
+  "mongol_vanguard/light_lancers": "lance_charge",
+  "mongol_vanguard/mongol_scout": "horse_feint",
+  "mongol_vanguard/steppe_spearmen": "phalanx_push",
+  "mongol_vanguard/war_standard_bearer": "holy_banner",
+  "nanite_collective/assembler_drones": "nanite_repair",
+  "nanite_collective/gun_drone": "drone_swarm",
+  "nanite_collective/nanite_collective_battle_tank": "railgun",
+  "nanite_collective/nanite_collective_enforcers": "micro_missiles",
+  "nanite_collective/nanite_collective_relay_drone": "emp_pulse",
+  "nanite_collective/self_replicating_machines": "nanite_swarm",
+  "nazi_german_army/adolf_hitler": "tank_shell",
+  "nazi_german_army/armoured_halftrack": "tank_shell",
+  "nazi_german_army/machine_gun_teams": "mg_sweep",
+  "nazi_german_army/medium_tanks": "tank_shell",
+  "nazi_german_army/panzergrenadiers": "grenadier_lob",
+  "nazi_german_army/radio_operators": "call_barrage",
+  "nazi_german_army/regular_infantry": "grenade_lob",
+  "neanderthal_tribe/club_warriors": "rock_barrage",
+  "neanderthal_tribe/hunters": "fire_brand",
+  "neanderthal_tribe/neanderthal_cave_bear": "dino_roar",
+  "neanderthal_tribe/neanderthal_shaman": "shaman_totem",
+  "neanderthal_tribe/neanderthal_spear_band": "spear_hurl",
+  "neanderthal_tribe/tribal_drummer": "war_drums",
+  "neo_assyrian_empire/heavy_infantry": "leap_strike",
+  "neo_assyrian_empire/levy_spearman": "spear_hurl",
+  "neo_assyrian_empire/neo-assyrian_brawlers": "war_cry",
+  "neo_assyrian_empire/neo-assyrian_skirmishers": "sling_barrage",
+  "neo_assyrian_empire/neo-assyrian_war_drummers": "war_drums",
+  "neo_assyrian_empire/siege_engineers": "siege_stone",
+  "neo_babylonian_empire/archers": "arrow_storm",
+  "neo_babylonian_empire/levy_archer": "arrow_storm",
+  "neo_babylonian_empire/neo-babylonian_brawlers": "war_cry",
+  "neo_babylonian_empire/neo-babylonian_champions": "leap_strike",
+  "neo_babylonian_empire/neo-babylonian_war_drummers": "war_drums",
+  "neo_babylonian_empire/spearmen": "spear_hurl",
+  "norman_advance_guard/crossbowmen": "crossbow_volley",
+  "norman_advance_guard/horn_blower": "holy_banner",
+  "norman_advance_guard/kite_shield_spearmen": "phalanx_push",
+  "norman_advance_guard/norman_bowman": "arrow_storm",
+  "norman_advance_guard/norman_infantry": "war_cry",
+  "norman_advance_guard/norman_knights": "lance_charge",
+  "norman_conquest/bishops_banner": "holy_banner",
+  "norman_conquest/norman_archers": "arrow_storm",
+  "norman_conquest/norman_heavy_knights": "lance_charge",
+  "norman_conquest/norman_spearmen": "phalanx_push",
+  "norman_conquest/norman_standard_bearer": "holy_banner",
+  "norman_conquest/norman_swordsmen": "war_cry",
+  "norman_conquest/william_the_conqueror": "lance_charge",
+  "north_korean_armoured_corps/anti_tank_teams": "rpg",
+  "north_korean_armoured_corps/heavy_mortar": "mortar_salvo",
+  "north_korean_armoured_corps/korean_infantry": "grenade_lob",
+  "north_korean_armoured_corps/machine_gun_teams": "mg_sweep",
+  "north_korean_armoured_corps/radio_operators": "call_barrage",
+  "north_korean_armoured_corps/t_34_tanks": "tank_shell",
+  "north_vietnamese_command/communications_teams": "airstrike_napalm",
+  "north_vietnamese_command/ho_chi_minh": "jungle_traps",
+  "north_vietnamese_command/infantry_squads": "grenade_lob",
+  "north_vietnamese_command/rifle_snipers": "sniper_shot",
+  "north_vietnamese_command/rocket_teams": "katyusha",
+  "north_vietnamese_command/sapper_units": "satchel_charge",
+  "north_vietnamese_command/tunnel_engineer": "satchel_charge",
+  "northern_wei_army/armoured_horse_guard": "lance_charge",
+  "northern_wei_army/border_spearmen": "spear_hurl",
+  "northern_wei_army/field_drummer": "holy_banner",
+  "northern_wei_army/mounted_bowmen": "horse_feint",
+  "northern_wei_army/mounted_scout": "horse_feint",
+  "northern_wei_army/mulan": "fire_arrows",
+  "northern_wei_army/northern_wei_swordsmen": "axe_throw",
+  "numidian_kingdom/desert_slingers": "sling_barrage",
+  "numidian_kingdom/horn_caller": "war_drums",
+  "numidian_kingdom/javelin_cavalry": "javelin_volley",
+  "numidian_kingdom/light_horse_archer": "horse_feint",
+  "numidian_kingdom/royal_horse_guard": "lance_charge",
+  "numidian_kingdom/tribal_spearmen": "phalanx_push",
+  "oda_clan/levy_archer": "arrow_storm",
+  "oda_clan/matchlock_ashigaru": "musket_volley",
+  "oda_clan/oda_brawlers": "war_cry",
+  "oda_clan/oda_spearmen": "phalanx_push",
+  "oda_clan/oda_war_drummers": "war_drums",
+  "oda_clan/samurai": "samurai_dash",
+  "ottoman_empire/janissaries": "musket_volley",
+  "ottoman_empire/levy_spearman": "phalanx_push",
+  "ottoman_empire/ottoman_brawlers": "war_cry",
+  "ottoman_empire/ottoman_spearmen": "phalanx_push",
+  "ottoman_empire/ottoman_war_drummers": "war_drums",
+  "ottoman_empire/siege_artillery": "cannon_skip",
+  "prussian_army/grenadiers": "grenadier_lob",
+  "prussian_army/line_infantry": "musket_volley",
+  "prussian_army/military_drummers": "war_drums",
+  "prussian_army/prussian_fusiliers": "musket_volley",
+  "prussian_army/prussian_officer": "rally_banner",
+  "prussian_army/veteran_grenadiers": "grenadier_lob",
+  "ptolemaic_egypt/cleopatra": "greek_fire",
+  "ptolemaic_egypt/court_healer": "holy_light",
+  "ptolemaic_egypt/egyptian_guards": "testudo",
+  "ptolemaic_egypt/nubian_archers": "arrow_storm",
+  "ptolemaic_egypt/ptolemaic_cataphracts": "lance_charge",
+  "ptolemaic_egypt/royal_barge_guard": "greek_fire",
+  "ptolemaic_egypt/royal_pikemen": "phalanx_push",
+  "ptolemaic_royal_guard/court_standard_bearer": "war_drums",
+  "ptolemaic_royal_guard/cretan_archer": "arrow_storm",
+  "ptolemaic_royal_guard/palace_shieldguard": "testudo",
+  "ptolemaic_royal_guard/royal_chariot": "scythe_run",
+  "ptolemaic_royal_guard/royal_companion": "lance_charge",
+  "ptolemaic_royal_guard/sarissa_guard": "phalanx_push",
+  "qin_dynasty/crossbowmen": "crossbow_volley",
+  "qin_dynasty/qin_banner_guard": "testudo",
+  "qin_dynasty/qin_brawlers": "javelin_volley",
+  "qin_dynasty/qin_chariots": "scythe_run",
+  "qin_dynasty/qin_shi_huang": "crossbow_volley",
+  "qin_dynasty/qin_spearmen": "phalanx_push",
+  "qin_dynasty/qin_war_drummers": "war_drums",
+  "raf_air_defence/airfield_defenders": "grenade_lob",
+  "raf_air_defence/anti_aircraft_guns": "flak_barrage",
+  "raf_air_defence/fighter_squadrons": "strafing_run",
+  "raf_air_defence/home_guard": "grenade_lob",
+  "raf_air_defence/radar_operators": "call_barrage",
+  "raf_air_defence/raf_ground_crew": "satchel_charge",
+  "roman_republic/centurions": "rally_banner",
+  "roman_republic/julius_caesar": "pilum_volley",
+  "roman_republic/legionaries": "testudo",
+  "roman_republic/roman_brawlers": "javelin_volley",
+  "roman_republic/roman_skirmishers": "javelin_volley",
+  "roman_republic/roman_standard_bearer": "war_drums",
+  "roman_republic/roman_war_drummers": "war_drums",
+  "round_table_champions/champion_knights": "lance_charge",
+  "round_table_champions/champion_squire": "axe_throw",
+  "round_table_champions/crossbow_squires": "crossbow_volley",
+  "round_table_champions/herald": "holy_banner",
+  "round_table_champions/knight_errants": "lance_charge",
+  "round_table_champions/lance_guard": "lance_charge",
+  "round_table_champions/lancelot": "lance_charge",
+  "royal_navy/boarding_pikemen": "boarding_hooks",
+  "royal_navy/horatio_nelson": "grapeshot",
+  "royal_navy/royal_marine_gunner": "cannon_skip",
+  "royal_navy/royal_marines": "boarding_hooks",
+  "royal_navy/royal_navy_gun_crew": "cannon_skip",
+  "royal_navy/ship_riflemen": "musket_volley",
+  "royal_navy/signal_midshipman": "war_drums",
+  "russian_empire/cossacks": "bayonet_charge",
+  "russian_empire/grenadiers": "grenadier_lob",
+  "russian_empire/levy_archer": "arrow_storm",
+  "russian_empire/russian_brawlers": "bayonet_charge",
+  "russian_empire/russian_spearmen": "phalanx_push",
+  "russian_empire/russian_war_drummers": "war_drums",
+  "sasanian_frontier/cataphracts": "lance_charge",
+  "sasanian_frontier/composite_bowmen": "arrow_storm",
+  "sasanian_frontier/long_spearmen": "spear_hurl",
+  "sasanian_frontier/sasanian_scout": "horse_feint",
+  "sasanian_frontier/shield_infantry": "testudo",
+  "sasanian_frontier/zoroastrian_standard_bearer": "holy_banner",
+  "seleucid_empire/cataphracts": "lance_charge",
+  "seleucid_empire/levy_archer": "arrow_storm",
+  "seleucid_empire/phalangites": "phalanx_push",
+  "seleucid_empire/seleucid_brawlers": "javelin_volley",
+  "seleucid_empire/seleucid_skirmishers": "javelin_volley",
+  "seleucid_empire/seleucid_war_drummers": "war_drums",
+  "sherwood_outlaws/forest_trapper": "snare_traps",
+  "sherwood_outlaws/merry_men_scout": "arrow_storm",
+  "sherwood_outlaws/outlaw_brawlers": "war_cry",
+  "sherwood_outlaws/outlaw_champion": "leap_strike",
+  "sherwood_outlaws/robin_hood": "longbow_rain",
+  "sherwood_outlaws/sherwood_longbowmen": "longbow_rain",
+  "sherwood_outlaws/staff_fighters": "war_cry",
+  "solar_empire/emperor_sol": "solar_beam",
+  "solar_empire/plasma_knights": "plasma_slash",
+  "solar_empire/security_bot": "micro_missiles",
+  "solar_empire/solar_battle_tank": "railgun",
+  "solar_empire/solar_relay_drone": "emp_pulse",
+  "solar_empire/solar_shock_troops": "hex_shield",
+  "solar_empire/sun_priests": "solar_beam",
+  "soviet_red_army/anti_tank_riflemen": "rpg",
+  "soviet_red_army/joseph_stalin": "tank_shell",
+  "soviet_red_army/katyusha_rocket_team": "katyusha",
+  "soviet_red_army/machine_gun_teams": "mg_sweep",
+  "soviet_red_army/red_army_infantry": "grenade_lob",
+  "soviet_red_army/signals_officers": "call_barrage",
+  "soviet_red_army/t_34_tanks": "tank_shell",
+  "spanish_conquistadors/arquebusiers": "musket_volley",
+  "spanish_conquistadors/field_chaplain": "holy_light",
+  "spanish_conquistadors/hernan_cortes": "musket_volley",
+  "spanish_conquistadors/mounted_conquistadors": "lance_charge",
+  "spanish_conquistadors/spanish_pikemen": "phalanx_push",
+  "spanish_conquistadors/sword_and_buckler_men": "square_glint",
+  "spanish_conquistadors/tlaxcalan_allied_spearmen": "phalanx_push",
+  "spartan_army/helot_skirmishers": "sling_barrage",
+  "spartan_army/leonidas": "testudo",
+  "spartan_army/spartan_brawlers": "war_cry",
+  "spartan_army/spartan_champions": "leap_strike",
+  "spartan_army/spartan_hoplites": "spear_hurl",
+  "spartan_army/spartan_shield_captain": "rally_banner",
+  "spartan_army/spartan_war_drummers": "war_drums",
+  "tokugawa_clan/matchlock_infantry": "musket_volley",
+  "tokugawa_clan/samurai": "samurai_dash",
+  "tokugawa_clan/tokugawa_banner_guard": "square_glint",
+  "tokugawa_clan/tokugawa_brawlers": "war_cry",
+  "tokugawa_clan/tokugawa_ieyasu": "samurai_dash",
+  "tokugawa_clan/tokugawa_spearmen": "phalanx_push",
+  "tokugawa_clan/tokugawa_war_drummers": "war_drums",
+  "trojan_army/hector": "scythe_run",
+  "trojan_army/trojan_archers": "arrow_storm",
+  "trojan_army/trojan_chariots": "scythe_run",
+  "trojan_army/trojan_royal_guard": "leap_strike",
+  "trojan_army/trojan_shieldbearers": "testudo",
+  "trojan_army/trojan_signalers": "war_drums",
+  "trojan_army/trojan_spearmen": "spear_hurl",
+  "tudor_england/armoury_sergeant": "rally_banner",
+  "tudor_england/billmen": "phalanx_push",
+  "tudor_england/demi_lancers": "lance_charge",
+  "tudor_england/henry_viii": "longbow_rain",
+  "tudor_england/longbowmen": "longbow_rain",
+  "tudor_england/tudor_bombardier": "cannon_skip",
+  "tudor_england/tudor_pikemen": "phalanx_push",
+  "union_army/field_surgeons": "field_medic",
+  "union_army/union_artillery": "cannon_skip",
+  "union_army/union_bayonet_line": "bayonet_charge",
+  "union_army/union_cavalry": "bayonet_charge",
+  "union_army/union_infantry": "musket_volley",
+  "union_army/union_sharpshooters": "sniper_shot",
+  "union_high_command/abraham_lincoln": "musket_volley",
+  "union_high_command/field_medics": "field_medic",
+  "union_high_command/sharpshooters": "sniper_shot",
+  "union_high_command/telegraph_operator": "war_drums",
+  "union_high_command/union_cavalry": "bayonet_charge",
+  "union_high_command/union_guards": "grenadier_lob",
+  "union_high_command/union_infantry": "musket_volley",
+  "viet_minh_forces/bicycle_supply_team": "resupply",
+  "viet_minh_forces/field_medics": "field_medic",
+  "viet_minh_forces/mortar_squads": "mortar_salvo",
+  "viet_minh_forces/rifle_infantry": "grenade_lob",
+  "viet_minh_forces/rifle_scouts": "jungle_traps",
+  "viet_minh_forces/sapper_teams": "satchel_charge",
+  "vietnamese_jungle_army/bamboo_trap_teams": "jungle_traps",
+  "vietnamese_jungle_army/infantry_squads": "grenade_lob",
+  "vietnamese_jungle_army/mortar_teams": "mortar_salvo",
+  "vietnamese_jungle_army/signal_scouts": "call_barrage",
+  "vietnamese_jungle_army/snipers": "sniper_shot",
+  "vietnamese_jungle_army/tunnel_runner": "call_barrage",
+  "viking_great_heathen_army/norse_axemen": "axe_throw",
+  "viking_great_heathen_army/shield_warriors": "testudo",
+  "viking_great_heathen_army/shieldmaiden": "testudo",
+  "viking_great_heathen_army/viking_brawlers": "axe_throw",
+  "viking_great_heathen_army/viking_skirmishers": "javelin_volley",
+  "viking_great_heathen_army/viking_war_drummers": "holy_banner",
+  "viking_kingsguard/axe_throwers": "axe_throw",
+  "viking_kingsguard/berserkers": "berserker_rage",
+  "viking_kingsguard/norse_axemen": "axe_throw",
+  "viking_kingsguard/norse_skald": "holy_banner",
+  "viking_kingsguard/ragnar_lothbrok": "berserker_rage",
+  "viking_kingsguard/shieldwall_warriors": "testudo",
+  "viking_kingsguard/war_drummers": "holy_banner",
+  "western_front_trenches/bayonet_assault_troops": "bayonet_charge",
+  "western_front_trenches/field_medics": "field_medic",
+  "western_front_trenches/machine_gun_teams": "mg_sweep",
+  "western_front_trenches/mortar_crew": "mortar_salvo",
+  "western_front_trenches/trench_infantry": "grenade_lob",
+  "western_front_trenches/trench_runner": "call_barrage",
+  "zulu_kingdom/impi_warriors": "zulu_horns",
+  "zulu_kingdom/young_regiments": "zulu_horns",
+  "zulu_kingdom/zulu_champions": "zulu_horns",
+  "zulu_kingdom/zulu_scout": "zulu_horns",
+  "zulu_kingdom/zulu_skirmishers": "zulu_horns",
+  "zulu_kingdom/zulu_war_drummers": "war_drums"
+ }
+}

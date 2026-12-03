@@ -3,3 +3,7 @@ build/
 *.tmp
 __pycache__/
 .claude/worktrees/
+# regenerable Blender preview renders (build.py), about 88 MB
+design/models3d/out/*/_walk.jpg
+design/models3d/out/*/_attack.jpg
+*.whl
