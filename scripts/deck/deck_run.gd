@@ -302,10 +302,14 @@ func scale_card(c: Dictionary) -> Dictionary:
 
 
 func add_card(c: Dictionary) -> int:
+	if not c.has("age"):
+		c["age"] = mini(current_age(), AGE_END.size())  # the card design remembers the age it was won in
 	var k := DeckCards.key(c)
 	for s in stacks:
 		if DeckCards.key(s["card"]) == k:
 			s["troops"] = int(s["troops"]) + int(c["n"])
+			if bool(c.get("live", false)):
+				s["card"]["live"] = true
 			return int(s["sid"])
 	var sid := next_sid
 	next_sid += 1
@@ -515,6 +519,13 @@ func open_pack(_choice: Dictionary = {}) -> Dictionary:
 		nm = REC["shop"]["kinds"][kind]["name"]
 		if kind == "style":
 			nm = "%s Booster" % REC["styles"][style]["name"]
+	# the card designs follow the age the pack is opened in; a few cards come out "live" (a moving picture, cosmetic only).
+	# The live roll uses its own hash so the run's random stream (and so every other roll) is unchanged.
+	for oi in offers.size():
+		var oc: Dictionary = offers[oi]
+		oc["age"] = mini(current_age(), AGE_END.size())
+		if not DeckCards.is_live(oc) and float(absi(hash("%d:%d:%d:%d" % [seed, wave, next_sid, oi])) % 10000) / 10000.0 < DeckCards.LIVE_CHANCE:
+			oc["live"] = true
 	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "offers": offers, "kept": [], "name": nm,
 		"art": str(p.get("art", pack_art(wave)))}
 	return pack

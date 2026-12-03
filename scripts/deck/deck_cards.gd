@@ -23,6 +23,29 @@ static func make(db: DataDB, src: String, id: String, u: int, r: String, fin: St
 	return c
 
 
+## Which of the four card designs (tools/gen_card_frames.py) a card wears: the age it was won in (its "age" stamp, or the
+## run's current age): Vintage for ages 1-3, Royal 4-5, Neon 6-8, Crystal 9.
+static func design(c: Dictionary, run_age: int = 1) -> String:
+	var a := int(c.get("age", run_age))
+	if a <= 3:
+		return "vintage"
+	if a <= 5:
+		return "royal"
+	if a <= 8:
+		return "neon"
+	return "crystal"
+
+
+## A "live" card has a moving picture: every Legendary, Mythic and Secret card, and any card with the live flag (a rare
+## cosmetic drop from packs; it changes nothing in battle).
+static func is_live(c: Dictionary) -> bool:
+	return rar_i(str(c["r"])) >= 4 or bool(c.get("live", false))
+
+
+## The chance that a pack card comes out live.
+const LIVE_CHANCE := 0.04
+
+
 ## A boss from a boss pack leads this many of their army's troops (one company, on one plot).
 const SQUADRON := 6
 

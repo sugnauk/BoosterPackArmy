@@ -514,6 +514,7 @@ func _fit_all() -> void:
 
 
 func _refresh() -> void:
+	DeckCardView.run_age = mini(run.current_age(), DeckRun.AGE_END.size())
 	var W := run.next_wave()
 	var F: Dictionary = db.deck_f[W["army"]]
 	var ri := DeckCards.rar_i(W["rarity"])
@@ -738,23 +739,37 @@ func _draw_plan(layer: Node2D) -> void:
 	if tally_t >= 0.0:
 		_draw_tally(layer)
 		return
+	# the companies the field singles out (their route, name and badge)
+	field.focus_sid = selected if run.state == "plan" else -1
+	field.hover_sid = run.board.at(hover) if run.state == "plan" and run.board.inside(hover) else -1
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0)
 	# expansion preview
 	if exp_preview != "" and run.state == "plan":
 		for t in run.board.preview(exp_preview, run.expand_n(exp_preview)):
-			layer.draw_rect(field.trect(t, 4.0), Color(0.5, 1, 0.6, 0.35))
-	# the general's plot: a gold frame (bolder while he's picked up, with where he'd go under the pointer)
-	if run.board.inside(run.board.king):
-		var kr := field.trect(run.board.king, 1.0)
-		var pul := 1.0
-		layer.draw_rect(kr, Color(1.0, 0.85, 0.3, 0.12 * pul), true)
-		layer.draw_rect(kr, Color(1.0, 0.85, 0.3, pul), false, 3.0 if king_sel else 2.0)
-		if king_sel and run.board.inside(hover) and hover != run.board.king:
-			layer.draw_rect(field.trect(hover, 1.0), Color(1.0, 0.85, 0.3, 0.6), false, 2.0)
-		# the retinue's plot carries a star
-	var rs := run.retinue_sid()
-	if rs >= 0:
-		var rt := field.trect(run.board.tile_of(rs), 1.0)
-		layer.draw_rect(rt, UIKit.GOLD, false, 2.0)
+			var er := field.prect(t, 1.0)
+			layer.draw_rect(er, Color(0.5, 1, 0.6, 0.22 + 0.15 * pulse))
+			field.plot_frame(layer, er, Color(0.7, 1.0, 0.75, 0.9))
+	# placing (a company or the general picked up): every free plot glows where it can go
+	var placing := run.state == "plan" and (king_sel or (selected >= 0 and not run.stack(selected).is_empty()))
+	if placing:
+		for t in run.board.tiles():
+			if run.board.is_free(t):
+				var fr := field.prect(t, 2.0)
+				layer.draw_rect(fr, Color(0.55, 1.0, 0.6, 0.1 + 0.14 * pulse))
+				field.plot_frame(layer, fr, Color(0.7, 1.0, 0.72, 0.35 + 0.4 * pulse))
+	# the general's plot (the field draws it as a royal plate): bolder while he's picked up
+	if run.board.inside(run.board.king) and king_sel:
+		var kr := field.prect(run.board.king, 0.0)
+		field.plot_frame(layer, kr.grow(1.0), Color(0, 0, 0, 0.8))
+		field.plot_frame(layer, kr, Color(1.0, 0.85, 0.3, 0.6 + 0.4 * pulse), 2.0)
+	# hover: a crisp white frame (green on a free plot while placing, amber where a company would swap)
+	if run.state == "plan" and run.board.inside(hover):
+		var hc := Color(1, 1, 1)
+		if placing and hover != run.board.tile_of(selected) and not (king_sel and hover == run.board.king):
+			hc = Color(0.55, 1.0, 0.55) if run.board.is_free(hover) else Color(1.0, 0.7, 0.3)
+		var hr := field.prect(hover, 0.0)
+		field.plot_frame(layer, hr.grow(1.0), Color(0, 0, 0, 0.85))
+		field.plot_frame(layer, hr, hc, 2.0)
 	# selection and highlights (live preview at the hovered tile)
 	if selected >= 0 and run.state == "plan":
 		var s := run.stack(selected)
@@ -769,8 +784,14 @@ func _draw_plan(layer: Node2D) -> void:
 				for t in A["tiles"]:
 					layer.draw_rect(field.trect(t, 3.0), Color(0.5, 0.8, 1.0, 0.3))
 				for o in A["allies"]:
-					layer.draw_rect(field.trect(run.board.tile_of(int(o)), 1.0), Color(0.6, 1.0, 1.0), false, 2.0)
-				layer.draw_rect(field.trect(at, 0.0), UIKit.GOLD, false, 2.5)
+					field.plot_corners(layer, field.prect(run.board.tile_of(int(o)), 0.0), Color(0.6, 1.0, 1.0), 6.0, 2.0)
+			# the selected company's own plot: a thick gold frame with a dark rim
+			var st := run.board.tile_of(selected)
+			if run.board.inside(st):
+				var sr := field.prect(st, 0.0)
+				field.plot_frame(layer, sr.grow(2.0), Color(0, 0, 0, 0.85))
+				field.plot_frame(layer, sr.grow(1.0), UIKit.GOLD, 2.0)
+				field.plot_corners(layer, sr.grow(3.0), Color(1.0, 0.95, 0.7, 0.6 + 0.4 * pulse), 5.0, 1.0)
 
 
 ## The tally: each buff pulses its source and floats "+2 ATK" / "x1.5" over the stack it boosts; then every stack

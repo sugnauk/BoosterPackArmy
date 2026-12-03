@@ -49,7 +49,7 @@ keep the older armies' look (but fight under their roster name and boss) until t
 (design/campaign/level_roster_13_100.csv, plus the blueprint for 1-12) is the authority: tools/build_campaign.py stops if
 the blueprint and the roster ever disagree.
 
-Your **general stands on the grid** too: he starts each round on his own plot (the gold frame). Click his plot, then
+Your **general stands on the grid** too: he starts each round on his own plot (a royal plate with a gold frame and a crown). Click his plot, then
 another, to move him; a company on that plot swaps with him. The planning camera always frames the whole placing area.
 Enemy archers and casters stand their ground when you close in (they no longer back away).
 Beat wave 100 and the run is won, then it carries on into **Endless**: every wave a random mix of armies, a little
@@ -61,9 +61,13 @@ stronger each time. Each wave:
    gold.
 2. **Set your formation.** Your battle line is a grid of plots facing the enemy's line across no-man's-land: **20 wide by 10 deep** at the start,
    bought bigger 4 columns or 2 rows at a time (60 by 30 by the end game, and no cap in Endless). Every card is a squad;
-   the same unit and rarity merges into one stack with no cap. Selecting a stack lights up the plots and allies it
-   affects and its attack reach. Pick one stack as your **retinue**: it marches with the king and obeys Rally, Charge,
-   Hold and Retreat. Or lead alone. Arrows show each company's plan: straight at the enemy, or, for fast units
+   the same unit and rarity merges into one stack with no cap. The grid reads on any ground: free plots are sunken
+   sockets with bright corner brackets and a faint "+", occupied plots are raised plates in the company's **category
+   colour** (red brawler, orange reach, green ranged, blue support, yellow economy) with a dark seam between neighbours.
+   Selecting a stack frames it in gold, makes every free plot glow where it can go (green under the pointer; amber where
+   it would swap with a company) and lights up the plots and allies it affects and its attack reach. Pick one stack as your **retinue**: it marches with the king and obeys Rally, Charge,
+   Hold and Retreat. Or lead alone. Arrows show the selected and hovered company's plan (every company's, faintly, on
+   a small army): straight at the enemy, or, for fast units
    (cavalry, chariots, beasts) on the outer quarter of your line, a ride round the flank. The enemy is hidden in
    **fog of war**: pay a **scout** (run cash) to see their formation and their flank riders before you commit.
 3. **The tally.** Press START WAVE and every effect is worked out, Balatro-style, into a final **Attack and Health** per
@@ -92,8 +96,9 @@ stronger each time. Each wave:
    alone, and a king who survives rebuilds from his cash. **His aura** is a golden circle on the ground around
    him (dashed rim, a pulse rolling outward): soldiers inside it hit harder and take less damage, so it pays to push
    with your troops rather than hang back. A small ring under every soldier shows its side (blue yours, gold while
-   inside the aura, red the enemy). While planning, each of your battalions carries a plate (category, troops, HP);
-   in the fight the plates are gone so nothing hides the action.
+   inside the aura, red the enemy). While planning, each of your companies carries a small badge in its category colour
+   (icon and troops) sized to fit its plot, so a packed board stays readable; the hovered and the selected company's
+   badge adds its name. In the fight the badges are gone so nothing hides the action.
    **Every death is felt.** Your soldiers die slowly enough to see it: a flash as the blow lands, a stagger back, the
    knees buckling, a heavy topple and a thud with a puff of dust, the colour draining from them as they fall; a helmet
    or sword flies off and lies on the ground a moment. They bleed in the colour you chose in the King
@@ -423,7 +428,7 @@ cells, not a tile grid: each terrain has a seamless, detailed swatch (grass blad
 embers) and a set of scatter decals (tufts, flowers, stones, shrubs, crystals, bones, shells), all from
 `tools/gen_ground.py`. Terrains meet along wobbly, frayed edges with a small lip, decals gather in clumps, repeats are hidden
 by offsetting the swatch per patch, and dithered cloud-shade drifts across the field. The battlefield, village, raids and
-the field all use it. The planning plots are see-through chalk lines with corner stakes, so the ground shows through.
+the field all use it. The planning plots are drawn crisp, one texel per pixel, with a dark under-stroke so they stand out on any terrain.
 
 The art aims at a REPLACED-like mood using generated placeholders: sprites are shaded with a rim light and carry **normal maps**,
 so campfires, lanterns and moonlight wrap around them. A post-process pass adds a soft bloom, cool shadows and warm highlights,

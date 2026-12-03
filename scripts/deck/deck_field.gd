@@ -1255,7 +1255,6 @@ func _follow_cam(dt: float, battle: bool) -> void:
 		light.position = BattleCamera.to3d(sim.pos[0], 14.0)
 
 
-var _ghost := {}  # battalion key -> the trailing "recent damage" fraction (white) behind its HP bar
 
 
 ## Battalions to label: in battle the sim's companies (both sides) plus the retinue; while planning, your squads.
@@ -1295,31 +1294,39 @@ func _battalions() -> Array:
 	return out
 
 
-## One battalion plate, centred on (0, 0): [category icon | troops] over an HP bar; gold edge for the retinue,
-## green for yours, red for theirs.
-func _plate(f: Font, txt: String, cat: String, frac: float, ghost: float, mine: bool, is_ret: bool) -> void:
-	var edge := UIKit.GOLD if is_ret else (Color(0.45, 0.8, 0.45) if mine else Color(0.95, 0.4, 0.35))
-	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-	var icon_w := 9.0 if cat != "" else 0.0
-	var w := maxf(30.0, tw + icon_w + 8.0)
-	var r := Rect2(Vector2(-w / 2.0, -14.0), Vector2(w, 15.0))
-	top_layer.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.6))
-	top_layer.draw_rect(r, Color(0.06, 0.04, 0.09, 0.88))
-	top_layer.draw_rect(r, edge, false, 1.0)
+## A company badge, centred on (0, 0) (its bottom edge on y = 0): [category icon | troops] on the company's colour; a
+## gold rim for the retinue, red for the enemy. `name` (the hovered or selected company) adds a name tab above it.
+## Returns the badge's width (before scaling).
+func _badge_w(f: Font, txt: String) -> float:
+	return f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 14.0
+
+
+func _badge(f: Font, txt: String, cat: String, mine: bool, is_ret: bool, name := "", sel := false) -> void:
+	var col := cat_col(cat)
+	var w := _badge_w(f, txt)
+	var r := Rect2(Vector2(-w / 2.0, -11.0), Vector2(w, 11.0))
+	var rim := UIKit.GOLD if is_ret or sel else (col.lightened(0.25) if mine else Color(1.0, 0.35, 0.3))
+	if sel:
+		# the selected company: a pointer down to its men
+		top_layer.draw_colored_polygon(PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(0, 5)]), PLOT_INK)
+		top_layer.draw_colored_polygon(PackedVector2Array([Vector2(-2.5, 0), Vector2(2.5, 0), Vector2(0, 3.5)]), rim)
+	top_layer.draw_rect(r.grow(1.0), Color(PLOT_INK, 0.85))
+	top_layer.draw_rect(r, Color(col.darkened(0.62), 0.95) if mine else Color(0.22, 0.04, 0.05, 0.95))
+	top_layer.draw_rect(Rect2(r.position, Vector2(r.size.x, 1.0)), Color(rim, 0.9))
+	top_layer.draw_rect(r, rim, false, 1.0)
 	if cat != "":
 		var ip := "res://assets/gen/ui/cat_%s.png" % cat
 		if ResourceLoader.exists(ip):
-			top_layer.draw_texture_rect(UIKit.tex(ip), Rect2(r.position + Vector2(2, 1), Vector2(8, 8)), false)
-	top_layer.draw_string(f, Vector2(r.position.x + 3 + icon_w, r.position.y + 9), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 9,
+			top_layer.draw_texture_rect(UIKit.tex(ip), Rect2(r.position + Vector2(2, 1.5), Vector2(8, 8)), false)
+	top_layer.draw_string(f, Vector2(r.position.x + 11.0, r.position.y + 8.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
 		UIKit.GOLD if is_ret else Color(1, 1, 1))
-	# the HP bar: dark trough, white ghost of recent damage, then the colour of the battalion's health
-	var bar := Rect2(r.position + Vector2(2, 10), Vector2(w - 4, 3))
-	top_layer.draw_rect(bar, Color(0.12, 0.05, 0.05))
-	top_layer.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ghost, bar.size.y)), Color(1, 0.95, 0.85, 0.85))
-	var hc := Color(0.35, 0.85, 0.35) if frac > 0.6 else (Color(0.95, 0.8, 0.25) if frac > 0.3 else Color(0.95, 0.3, 0.25))
-	if not mine:
-		hc = Color(0.9, 0.3, 0.25) if frac > 0.3 else Color(0.6, 0.15, 0.12)
-	top_layer.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hc)
+	if name != "":
+		var nw := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 8.0
+		var nr := Rect2(Vector2(-nw / 2.0, r.position.y - 12.0), Vector2(nw, 10.0))
+		top_layer.draw_rect(nr.grow(1.0), Color(PLOT_INK, 0.85))
+		top_layer.draw_rect(nr, Color(0.07, 0.05, 0.1, 0.95))
+		top_layer.draw_rect(Rect2(nr.position + Vector2(0, nr.size.y - 1.0), Vector2(nr.size.x, 1.0)), rim)
+		top_layer.draw_string(f, nr.position + Vector2(4.0, 7.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.96, 0.88))
 
 
 const FP := "res://assets/gen/field/%s.png"
@@ -1840,14 +1847,97 @@ func _atmos(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ drawing: plots, banners, guides
-## The board's plots: drawn once per rebuild (a 60x30 board is 1800 plots).
+## Company colours by category (plots, badges): one hue each, readable on any ground.
+const CAT_COL := {
+	"brawler": Color(0.93, 0.32, 0.27), "reach": Color(1.0, 0.6, 0.2), "ranged": Color(0.46, 0.86, 0.3),
+	"support": Color(0.36, 0.7, 1.0), "economy": Color(0.98, 0.86, 0.3), "elite": Color(0.76, 0.46, 0.96),
+}
+const PLOT_INK := Color(0.04, 0.03, 0.06)        # the dark under-stroke round every plot
+const PLOT_LIT := Color(1.0, 0.96, 0.84)          # the bright corners of a free plot
+var focus_sid := -1  # the selected company (set by the planning screen): its route, name and plate stand out
+var hover_sid := -1  # the company under the pointer
+
+
+static func cat_col(cat: String) -> Color:
+	return CAT_COL.get(cat, Color(0.8, 0.8, 0.8))
+
+
+## A plot's rectangle snapped to whole ground texels (the live ground layer has one texel per sim px).
+func prect(tile: Vector2i, inset: float) -> Rect2:
+	var r := trect(tile, inset)
+	return Rect2(r.position.round(), r.size.round())
+
+
+## A one-texel frame (filled strips: crisp at one texel per px, unlike outlined rects).
+func plot_frame(layer: CanvasItem, r: Rect2, col: Color, w := 1.0) -> void:
+	layer.draw_rect(Rect2(r.position, Vector2(r.size.x, w)), col)
+	layer.draw_rect(Rect2(Vector2(r.position.x, r.end.y - w), Vector2(r.size.x, w)), col)
+	layer.draw_rect(Rect2(Vector2(r.position.x, r.position.y + w), Vector2(w, r.size.y - w * 2.0)), col)
+	layer.draw_rect(Rect2(Vector2(r.end.x - w, r.position.y + w), Vector2(w, r.size.y - w * 2.0)), col)
+
+
+## Corner brackets (an empty socket's mark, and the selection's).
+func plot_corners(layer: CanvasItem, r: Rect2, col: Color, arm := 4.0, w := 1.0) -> void:
+	for cx in [0, 1]:
+		for cy in [0, 1]:
+			var x := r.position.x if cx == 0 else r.end.x - w
+			var y := r.position.y if cy == 0 else r.end.y - w
+			var hx := r.position.x if cx == 0 else r.end.x - arm
+			var vy := r.position.y if cy == 0 else r.end.y - arm
+			layer.draw_rect(Rect2(Vector2(hx, y), Vector2(arm, w)), col)
+			layer.draw_rect(Rect2(Vector2(x, vy), Vector2(w, arm)), col)
+
+
+## The board's plots, drawn when the board or the army changes (not every frame). Every plot gets a dark under-stroke so
+## the grid reads on any ground. Free plots are empty sockets: sunken, bright corner brackets and a faint "+".
+## Occupied plots are raised plates in the company's category colour (bevelled, a dark seam between neighbours);
+## the general's plot is a royal plate with a gold frame and a crown.
 func _draw_plots() -> void:
 	if map == null:
 		return
-	var p1: Texture2D = UIKit.tex("res://assets/gen/ui/field_plot.png")
-	var p2: Texture2D = UIKit.tex("res://assets/gen/ui/field_plot2.png")
+	var L := plots_layer
 	for tile in run.board.tiles():
-		plots_layer.draw_texture_rect(p1 if (tile.x + tile.y) % 2 == 0 else p2, trect(tile, 0.5), false)
+		var t: Vector2i = tile
+		var r := prect(t, 1.0)
+		var sid := run.board.at(t)
+		L.draw_rect(r.grow(1.0), Color(PLOT_INK, 0.55))  # the under-stroke (and the seam between neighbours)
+		if t == run.board.king:
+			var gold := Color(1.0, 0.84, 0.3)
+			L.draw_rect(r, Color(0.16, 0.1, 0.3, 0.85))
+			plot_frame(L, r, gold)
+			plot_frame(L, r.grow(-1.0), Color(0.55, 0.38, 0.1))
+			# a pixel crown in the plot's lower half (the general stands on its upper half)
+			var c := Vector2(round(r.get_center().x), r.end.y - 6.0)
+			L.draw_rect(Rect2(c + Vector2(-4, 1), Vector2(9, 2)), gold)
+			for dx in [-4, 0, 4]:
+				L.draw_rect(Rect2(c + Vector2(dx, -2), Vector2(1, 3)), gold)
+			L.draw_rect(Rect2(c + Vector2(-2, -1), Vector2(1, 2)), gold)
+			L.draw_rect(Rect2(c + Vector2(2, -1), Vector2(1, 2)), gold)
+			continue
+		if sid >= 0:
+			var s := run.stack(sid)
+			var col := cat_col(DeckCards.cat(db, s["card"])) if not s.is_empty() else Color(0.7, 0.7, 0.7)
+			L.draw_rect(r, Color(col.darkened(0.35), 0.82))
+			# the bevel: lit top and left, shaded bottom and right, a bright rim in the company's colour
+			L.draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(col.lightened(0.55), 0.95))
+			L.draw_rect(Rect2(r.position + Vector2(0, 1), Vector2(1, r.size.y - 1)), Color(col.lightened(0.35), 0.9))
+			L.draw_rect(Rect2(Vector2(r.position.x + 1, r.end.y - 2), Vector2(r.size.x - 1, 2)), Color(col.darkened(0.7), 0.9))
+			L.draw_rect(Rect2(Vector2(r.end.x - 1, r.position.y + 1), Vector2(1, r.size.y - 3)), Color(col.darkened(0.6), 0.9))
+			plot_frame(L, r.grow(-1.0), Color(col, 0.55))
+			if sid == run.retinue_sid():
+				plot_frame(L, r, UIKit.GOLD)
+			continue
+		# a free plot: a sunken socket
+		L.draw_rect(r, Color(0.02, 0.02, 0.05, 0.22))
+		L.draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(0, 0, 0, 0.35))
+		L.draw_rect(Rect2(r.position + Vector2(0, 1), Vector2(1, r.size.y - 1)), Color(0, 0, 0, 0.3))
+		L.draw_rect(Rect2(Vector2(r.position.x + 1, r.end.y - 1), Vector2(r.size.x - 1, 1)), Color(1, 1, 1, 0.16))
+		var ri := r.grow(-1.0)
+		plot_corners(L, Rect2(ri.position + Vector2(1, 1), ri.size), Color(PLOT_INK, 0.8), 4.0)  # the corners' shadow
+		plot_corners(L, ri, Color(PLOT_LIT, 0.92), 4.0)
+		var cc := r.get_center().floor()
+		L.draw_rect(Rect2(cc + Vector2(-2, 0), Vector2(5, 1)), Color(PLOT_LIT, 0.35))
+		L.draw_rect(Rect2(cc + Vector2(0, -2), Vector2(1, 5)), Color(PLOT_LIT, 0.35))
 
 
 func _draw_plan() -> void:
@@ -1874,43 +1964,44 @@ func _draw_top() -> void:
 	if sim == null:
 		return
 	var f := UIKit.font("bold")
-	# while planning, a plate over each of your battalions: its category, troops and HP. Not in the fight: there the
-	# plates hid the action (the strength bar at the top tells the story)
+	# while planning, a badge over each of your companies: its category colour and icon and its troops, sized to fit its
+	# plot so a crowded board stays readable; the hovered and the selected company add their name and draw on top. Not
+	# in the fight: there the badges hid the action (the strength bar at the top tells the story)
 	var groups3: Array = _battalions() if state == "plan" else []
 	var bk: float = top_layer.get_meta("bk", 1.0)
 	var ret := run.retinue_sid()
+	var items: Array = []  # [order, centre, troops, cat, is_ret, sid]
 	for G3 in groups3:
-		var ids: Array = G3["ids"]
 		var cen := Vector2.ZERO
 		var alive_n := 0
-		var hp_sum := 0.0
-		for i in ids:
+		for i in G3["ids"]:
 			if sim.alive[i] == 1:
 				cen += sim.pos[i]
 				alive_n += 1
-				hp_sum += maxf(0.0, sim.hp[i])
 		if alive_n == 0:
 			continue
-		var key: String = G3["key"]
-		var full := maxf(1.0, float(G3["mhp"]))
-		var frac := clampf(hp_sum / full, 0.0, 1.0)
-		# the ghost holds a moment after each hit, then drains down to the bar: [ghost, last frac, hold time]
-		var prev: Array = _ghost.get(key, [frac, frac, 0.0])
-		var ghost: float = float(prev[0])
-		var hold: float = float(prev[2]) - get_process_delta_time()
-		if frac < float(prev[1]) - 0.0001:
-			hold = 0.35
-		if hold <= 0.0:
-			ghost = ghost - get_process_delta_time() * 0.5
-		ghost = maxf(ghost, frac)
-		_ghost[key] = [ghost, frac, hold]
-		var mine: bool = G3["team"] == 0
-		var is_ret: bool = mine and int(G3.get("sid", -1)) == ret
-		var troops := int(round(alive_n * float(G3["per"])))
-		var dk := bk * depth_k(cen / float(alive_n))
-		var c: Vector2 = gs(cen / float(alive_n)) + Vector2(0, -22) * depth_k(cen / float(alive_n))
-		top_layer.draw_set_transform(c, 0.0, Vector2(dk, dk))
-		_plate(f, str(troops), str(G3.get("cat", "")), frac, ghost, mine, is_ret)
+		cen /= float(alive_n)
+		var sid := int(G3.get("sid", -1))
+		var lit := sid >= 0 and (sid == focus_sid or sid == hover_sid)
+		items.append([cen.y + (100000.0 if lit else 0.0), cen, int(round(alive_n * float(G3["per"]))), str(G3.get("cat", "")), sid == ret, sid])
+	items.sort_custom(func(a, b): return a[0] < b[0])  # back to front; the hovered and selected last
+	for it in items:
+		var cen: Vector2 = it[1]
+		var sid: int = it[5]
+		var lit: bool = sid == focus_sid or sid == hover_sid
+		var dk := depth_k(cen)
+		var txt := str(it[2])
+		var sc := bk * dk
+		var nm := ""
+		if lit:
+			var S := run.stack(sid)
+			nm = DeckCards.title(db, S["card"]) if not S.is_empty() else ""
+		else:
+			# never wider than its plot, nor much taller than a row: a packed board reads as a tidy grid of badges
+			var row_px := absf(gs(cen).y - gs(cen - Vector2(0, map.rowh)).y)
+			sc = minf(sc, minf(map.colw * dk * 0.9 / _badge_w(f, txt), row_px / 10.0))
+		top_layer.draw_set_transform(gs(cen) + Vector2(0, -18) * dk, 0.0, Vector2(sc, sc))
+		_badge(f, txt, it[3], true, it[4], nm, sid == focus_sid)
 		top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:
@@ -1923,9 +2014,10 @@ func _draw_top() -> void:
 	if state == "plan" and run.scouted:
 		for ci in enemy_comp_info:
 			var pp: Vector2 = ci["post"]
-			var dk2 := bk * depth_k(pp)
-			top_layer.draw_set_transform(gs(pp) + Vector2(0, -22) * depth_k(pp), 0.0, Vector2(dk2, dk2))
-			_plate(f, str(int(ci["n"])), DeckCards.cat(db, ci["card"]), 1.0, 1.0, false, false)
+			var et := str(int(ci["n"]))
+			var dk2 := minf(bk, map.colw * 0.9 / _badge_w(f, et)) * depth_k(pp)
+			top_layer.draw_set_transform(gs(pp) + Vector2(0, -18) * depth_k(pp), 0.0, Vector2(dk2, dk2))
+			_badge(f, et, DeckCards.cat(db, ci["card"]), false, false)
 			top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# unscouted: the fog's label floats over it
 	if state == "plan" and not run.scouted and map:
@@ -2609,7 +2701,6 @@ func _deploy_lines() -> void:
 	sim.comps.clear()
 	sim.unit_comp.clear()
 	comp_meta.clear()
-	_ghost.clear()
 	sim.flank_hits = [0, 0]
 	# your companies (the retinue stays with the king)
 	var by_squad := {}
@@ -2667,7 +2758,7 @@ func _army_troops() -> int:
 	return int(round(n))
 
 
-func _arrow(pts: Array, col: Color, dashed := false) -> void:
+func _arrow(pts: Array, col: Color, dashed := false, w := 2.0) -> void:
 	if pts.size() < 2:
 		return
 	for k in pts.size() - 1:
@@ -2678,43 +2769,56 @@ func _arrow(pts: Array, col: Color, dashed := false) -> void:
 			var n := int(L / 8.0)
 			for j in n:
 				if j % 2 == 0:
-					plan_layer.draw_line(a.lerp(b2, j / float(maxi(1, n))), a.lerp(b2, (j + 1) / float(maxi(1, n))), col, 2.0)
+					plan_layer.draw_line(a.lerp(b2, j / float(maxi(1, n))), a.lerp(b2, (j + 1) / float(maxi(1, n))), col, w)
 		else:
-			plan_layer.draw_line(a, b2, col, 2.0)
+			plan_layer.draw_line(a, b2, col, w)
 	var e: Vector2 = g(pts[-1])
 	var d: Vector2 = (e - g(pts[-2])).normalized()
-	plan_layer.draw_colored_polygon(PackedVector2Array([e + d * 5.0, e - d * 3.0 + d.orthogonal() * 4.0, e - d * 3.0 - d.orthogonal() * 4.0]), col)
+	var hk := w / 2.0 + 1.0
+	plan_layer.draw_colored_polygon(PackedVector2Array([e + d * (4.0 + hk), e - d * (2.0 + hk) + d.orthogonal() * (3.0 + hk), e - d * (2.0 + hk) - d.orthogonal() * (3.0 + hk)]), col)
 
 
-## Your companies' routes: straight at the enemy, or round the flank.
+## Your companies' routes: straight at the enemy, or round the flank. Only the selected and the hovered company's (a
+## small army shows them all, faintly): a crowded board stays readable.
 func _draw_routes() -> void:
 	var ret := run.retinue_sid()
-	for d in run.deployed():
-		if int(d["sid"]) == ret:
+	var dep := run.deployed()
+	var all_faint := dep.size() <= 8
+	for d in dep:
+		var sid := int(d["sid"])
+		if sid == ret:
 			continue
+		var lit := sid == focus_sid or sid == hover_sid
+		if not lit and not all_faint:
+			continue
+		var a := 1.0 if lit else 0.45
 		var post := map.post(d["tile"])
 		var plan := plan_of(d["card"], int(d["tile"].x), map.cols)
 		var pts: Array = [post]
-		var col := Color(0.6, 0.95, 0.6, 0.55)
+		var col := Color(0.6, 0.95, 0.6, 0.85 * a)
 		match plan:
 			"flank_l", "flank_r":
 				pts.append_array(route(0, plan, post))
-				col = Color(1.0, 0.85, 0.3, 0.8)
+				col = Color(1.0, 0.85, 0.3, 0.95 * a)
 			"skirmish":
 				pts.append(Vector2(post.x, map.field_px - map.gap * 0.45))
-				col = Color(0.6, 0.85, 1.0, 0.5)
+				col = Color(0.6, 0.85, 1.0, 0.85 * a)
 			"escort":
 				pts.append(post + Vector2(0, -28.0))
-				col = Color(0.8, 0.8, 0.8, 0.4)
+				col = Color(0.85, 0.85, 0.85, 0.7 * a)
 			"guard":
 				# a guard holds: a ring round its post instead of an arrow
 				var gc := g(post)
-				plan_layer.draw_arc(gc, 18.0, 0.0, TAU, 28, Color(0.55, 0.75, 1.0, 0.8), 2.0)
-				plan_layer.draw_arc(gc, 22.0, PI * 1.15, PI * 1.85, 10, Color(0.55, 0.75, 1.0, 0.8), 3.0)
+				var rc := Color(0.55, 0.75, 1.0, 0.9 * a)
+				plan_layer.draw_arc(gc, 16.0, 0.0, TAU, 28, Color(PLOT_INK, 0.5 * a), 4.0)
+				plan_layer.draw_arc(gc, 16.0, 0.0, TAU, 28, rc, 2.0)
+				plan_layer.draw_arc(gc, 20.0, PI * 1.15, PI * 1.85, 10, rc, 3.0)
 				continue
 			_:
 				pts.append(Vector2(post.x, map.enemy_front + 6.0))
-		_arrow(pts, col)
+		if lit:
+			_arrow(pts, Color(PLOT_INK, 0.6), false, 4.0)  # a dark under-stroke so the route reads on any ground
+		_arrow(pts, col, false, 2.0)
 
 
 ## The fog over the enemy's side of the field (pay a scout to lift it).

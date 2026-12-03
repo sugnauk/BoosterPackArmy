@@ -1,8 +1,9 @@
 extends Node
 ## Routes between the village and the running expedition.
 ## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), ?demo=oldpack, ?demo=battle, and the layout previews ?demo=plan,
-## ?demo=fight, ?demo=home, ?demo=globe (plan and fight take &wave=N for a campaign stage and &boss=N for that stage's
-## boss squadron; globe takes &won=N: the first N stages conquered)
+## ?demo=fight, ?demo=home, ?demo=globe, ?demo=cards (plan and fight take &wave=N for a campaign stage and &boss=N for that stage's
+## boss squadron, &crowd=N for N companies on the board and &nosel=1 for no selection; globe takes &won=N: the first N
+## stages conquered)
 
 var current: Node
 var portrait_layer: CanvasLayer
@@ -213,9 +214,35 @@ func _demo(q: String) -> void:
 			for t in ds.run.board.tiles():
 				if ds.run.board.is_free(t) and ds.run.place(bsid, t):
 					break
+		# &crowd=N: a crowded board, N varied companies (default 40) packed round the middle of the front, a few gaps
+		var crm := RegEx.create_from_string("crowd=(\\d+)").search(q)
+		if crm:
+			var want := int(crm.get_string(1))
+			want = 40 if want <= 1 else want
+			var ids: Array = []
+			for uid in Data.deck_rec["units"]:
+				if ResourceLoader.exists("res://assets/gen/deck/rec_%s.png" % uid):
+					ids.append(uid)
+			var bd := ds.run.board
+			var free: Array = []
+			for t in bd.tiles():
+				if bd.is_free(t):
+					free.append(t)
+			var mid := Vector2i(bd.cols / 2, 0)
+			free.sort_custom(func(a, b): return absi(a.x - mid.x) * 2 + a.y * 3 < absi(b.x - mid.x) * 2 + b.y * 3)
+			var k := 0
+			for t in free:
+				if k >= want:
+					break
+				if (t.x * 3 + t.y * 5) % 7 == 0:
+					continue  # leave a few gaps
+				var cc := DeckCards.make(Data, "recruit", str(ids[(k * 7) % ids.size()]), 0, ["common", "rare", "epic"][k % 3])
+				cc["split"] = 1000 + k
+				ds.run.place(ds.run.add_card(cc), t)
+				k += 1
 		ds.run.scout()
 		ds._changed()
-		if ds.run.stacks.size() > 0:
+		if ds.run.stacks.size() > 0 and not q.contains("nosel=1"):
 			ds._select(int(ds.run.stacks[0]["sid"]))
 		if q.contains("demo=globe"):
 			var gm := RegEx.create_from_string("won=(\\d+)").search(q)
@@ -234,6 +261,29 @@ func _demo(q: String) -> void:
 		tm.autostart = true
 		tm.timeout.connect(func(): print("demo FPS %d" % Engine.get_frames_per_second()))
 		add_child(tm)
+		return
+	if q.contains("demo=cards"):
+		# the trading-card gallery: one card per rarity from every kind of source, and the card back; &design=vintage|
+		# royal|neon|crystal picks the design (default vintage), &live=1 makes every card live
+		var R: Array = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"]
+		var fids: Array = Data.deck_f.keys()
+		var rids: Array = Data.deck_rec["units"].keys()
+		DeckCardView.force_design = "vintage"
+		for dn in ["vintage", "royal", "neon", "crystal"]:
+			if q.contains("design=" + dn):
+				DeckCardView.force_design = dn
+		var cards := [DeckCards.make(Data, "recruit", str(rids[0]), 0, R[0]), DeckCards.make(Data, "faction", str(fids[3]), 1, R[1]),
+			DeckCards.make(Data, "basic", str(Data.deck_run["basics"].keys()[2]), 0, R[2]), DeckCards.make(Data, "faction", str(fids[40]), 4, R[3]),
+			DeckCards.make(Data, "commander", str(fids[12]), 0, R[4]), DeckCards.make(Data, "monster", str(Data.deck_m.keys()[1]), 0, R[5]),
+			DeckCards.make(Data, "recruit", str(rids[7]), 0, R[6])]
+		if q.contains("live=1"):
+			for c in cards:
+				c["live"] = true
+		var gk := 2.6
+		for i in 8:
+			var cv := DeckCardView.new().setup(cards[mini(i, 6)], gk, i < 7)
+			cv.position = Vector2(60 + (i % 4) * 300, 24 + (i / 4) * 350)
+			layer.add_child(cv)
 		return
 	if q.contains("demo=pack"):
 		# the deck booster opening, with an Epic and a Mythic inside so every celebration shows

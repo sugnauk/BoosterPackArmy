@@ -1,13 +1,36 @@
 class_name DeckCardView
 extends Control
-## A deckbuilder card: rarity frame, the unit's sprite, name, troop count, stats and its effect in a sentence.
+## A deckbuilder trading card in one of four designs, copied from the user's reference sheets (design/cards/ref_*.png)
+## and picked by the age the card was won in (DeckCards.design): Vintage, Royal, Neon or Crystal. Every design shows the
+## same things: the card art (tools/gen_portraits.py; the unit sprite until it has art), the name, the same four stats
+## (attack, health, range, speed: a segmented bar and the number) and the troop count. The frames are pixel art
+## (tools/gen_card_frames.py) and data/deck/card_layout.json says where everything sits on each design. "Live" cards
+## (Legendary and better, or the rare live drop) play a moving picture with a sweeping shine; the card text is the tooltip.
 
 signal clicked
+
+## The run's current age, for cards without an "age" stamp (DeckScreen keeps it up to date).
+static var run_age := 1
+## Shows every card in this design ("" = by age), for previews.
+static var force_design := ""
+static var _layout: Dictionary = {}
+
+const LIVE_FPS := 8.0
+const LIVE_FRAMES := 12
+const STAT_NAMES := {"atk": "ATK", "hp": "HP", "rng": "RNG", "spd": "SPD"}
 
 var card: Dictionary
 var k := 2.0
 var picked := false
 var face_up := true
+var design := "neon"
+var pips := {}            # stat -> 0..5 filled segments, drawn by _draw_bars
+var _texts: Array = []    # queued card text, drawn by _draw_texts
+var _live_art: AtlasTexture = null
+var _live_t := 0.0
+var _shine: ShaderMaterial = null
+var _art: TextureRect = null
+var _art_pos := Vector2.ZERO
 
 
 func setup(card_: Dictionary, scale_: float = 2.0, up: bool = true) -> DeckCardView:
@@ -32,10 +55,35 @@ func set_picked(on: bool) -> void:
 	queue_redraw()
 
 
+static func layout() -> Dictionary:
+	if _layout.is_empty():
+		var f := FileAccess.open("res://data/deck/card_layout.json", FileAccess.READ)
+		if f:
+			_layout = JSON.parse_string(f.get_as_text())
+	return _layout
+
+
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		clicked.emit()
 		accept_event()
+	elif e is InputEventMouseMotion:
+		_tilt(((e as InputEventMouseMotion).position / size) - Vector2(0.5, 0.5))
+	elif e is InputEventScreenDrag:
+		_tilt(((e as InputEventScreenDrag).position / size) - Vector2(0.5, 0.5))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT:
+		_tilt(Vector2.ZERO)
+
+
+## Live cards: the shine follows the pointer and the art shifts against the frame (a little parallax).
+func _tilt(t: Vector2) -> void:
+	if _shine:
+		_shine.set_shader_parameter("tilt", t)
+	if _art and _live_art:
+		_art.position = _art_pos - t * 2.0 * k
 
 
 func _rect(t: Texture2D, pos: Vector2, sz: Vector2) -> TextureRect:
@@ -51,87 +99,245 @@ func _rect(t: Texture2D, pos: Vector2, sz: Vector2) -> TextureRect:
 	return r
 
 
-func _lbl(text: String, fs: float, col: Color, pos: Vector2, sz: Vector2, align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
-	var l := UIKit.label(text, maxi(6, int(fs * k)), col, align)
-	l.add_theme_constant_override("outline_size", 0)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.position = pos * k
-	l.size = sz * k
-	l.clip_text = true
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
-	return l
+## Card text is queued here and drawn by one overlay above everything else (exact boxes, shrink-to-fit, rotation),
+## rather than by Labels, whose theme minimum sizes push small text out of place.
+func _lbl(text: String, fs: float, col: Color, pos: Vector2, sz: Vector2, align := HORIZONTAL_ALIGNMENT_CENTER, rot := 0.0) -> void:
+	_texts.append({"t": text, "fs": fs, "col": col, "r": Rect2(pos, sz), "al": align, "rot": rot})
+
+
+func _font() -> Font:
+	var f := get_theme_font("font", "Label")
+	return f if f else ThemeDB.fallback_font
+
+
+## Draw the queued card text on the overlay: each line shrinks to fit its box (down to 5 px), then is trimmed.
+func _draw_texts(cv: Control) -> void:
+	var f := _font()
+	for e in _texts:
+		var r: Rect2 = e["r"]
+		var box := Rect2(r.position * k, r.size * k)
+		var fs := maxi(5, int(float(e["fs"]) * k))
+		var t: String = e["t"]
+		while fs > 5 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > box.size.x:
+			fs -= 1
+		while t.length() > 1 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > box.size.x:
+			t = t.substr(0, t.length() - 2) + "."
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var x := box.position.x if int(e["al"]) == HORIZONTAL_ALIGNMENT_LEFT else box.position.x + (box.size.x - w) / 2.0
+		var base := box.position.y + box.size.y / 2.0 + (f.get_ascent(fs) - f.get_descent(fs)) / 2.0
+		var rot := deg_to_rad(float(e["rot"]))
+		if rot != 0.0:
+			cv.draw_set_transform(box.get_center(), rot)
+			x -= box.get_center().x
+			base -= box.get_center().y
+		var col: Color = e["col"]
+		var sh := Color(0, 0, 0, 0.55) if col.get_luminance() > 0.5 else Color(1, 1, 1, 0.0)
+		cv.draw_string(f, Vector2(roundf(x) + 1, roundf(base) + 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sh)
+		cv.draw_string(f, Vector2(roundf(x), roundf(base)), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		cv.draw_set_transform(Vector2.ZERO, 0.0)
+
+
+static func _r(a: Array) -> Rect2:
+	return Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
+
+
+## The card art (tools/gen_portraits.py), or "" when it has none yet. live: the 12-frame strip of a live card.
+static func art_path(db: DataDB, c: Dictionary, live := false) -> String:
+	var g := str(DeckCards.stats(db, c)["group"]).to_lower()
+	var key := ""
+	for ch in g:
+		key += ch if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") else "_"
+	var p := "res://assets/gen/cardart/%s%s.png" % [key, "_live" if live else ""]
+	return p if ResourceLoader.exists(p) else ""
+
+
+## How full each stat bar is (0..5 segments): attack and health on a log scale, range and speed on a line.
+static func stat_pips(st: Dictionary, sq: Dictionary) -> Dictionary:
+	var atk := float(st["dmg"]) / maxf(0.3, float(st["iv"]))
+	var lg := func(v: float, lo: float, hi: float) -> float:
+		return clampf(1.0 + log(maxf(v, lo) / lo) / log(hi / lo) * 4.0, 1.0, 5.0)
+	return {"atk": lg.call(atk, 2.0, 40.0), "hp": lg.call(float(st["hp"]) + float(st.get("shield", 0.0)), 12.0, 300.0),
+		"rng": clampf(float(st["rng"]), 1.0, 5.0), "spd": clampf(1.0 + (float(sq.get("speed", 62)) - 40.0) / 72.0 * 4.0, 1.0, 5.0)}
+
+
+static func _animate() -> bool:
+	return UIKit.lights_on()
 
 
 func _build() -> void:
 	UIKit.clear(self)
+	pips = {}
+	_texts = []
+	tooltip_text = ""
+	_live_art = null
+	_shine = null
+	_art = null
+	design = force_design if force_design != "" else DeckCards.design(card, run_age)
+	set_process(false)
 	if not face_up:
-		_rect(UIKit.tex("res://assets/gen/cards/back.png"), Vector2.ZERO, size)
+		_rect(UIKit.tex("res://assets/gen/cards2/%s_back.png" % design), Vector2.ZERO, size)
+		queue_redraw()
 		return
+	var L: Dictionary = layout().get(design, {})
 	var db: DataDB = Data
 	var r: String = card["r"]
-	_rect(UIKit.tex("res://assets/gen/cards/aframe_%s.png" % r), Vector2.ZERO, size)
+	var ri := DeckCards.rar_i(r)
 	var st := DeckCards.stats(db, card)
-	var win := ColorRect.new()
-	win.color = Color(0.16, 0.14, 0.2)
+	var sq := DeckCards.sim_squad(db, card)
+	var live := DeckCards.is_live(card)
+	# the art window: a backdrop in the army's colour, then the art (or the sprite while a card has no art yet)
+	var win := _r(L.get("win", [4, 4, 52, 45]))
+	var bg := ColorRect.new()
+	bg.color = Color(0.16, 0.14, 0.2)
 	var wc: Array = []
 	if card["src"] in ["faction", "commander"]:
 		wc = db.deck_f[card["id"]]["colors"][1]
 	elif card["src"] == "recruit":
 		wc = db.deck_rec["styles"][DeckCards.style(db, card)]["colors"][1]
 	if not wc.is_empty():
-		win.color = Color8(int(wc[0]), int(wc[1]), int(wc[2]))
-	win.position = Vector2(5, 5) * k
-	win.size = Vector2(50, 43) * k
-	win.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(win)
-	var path: String = st["sprite"]
-	if ResourceLoader.exists(path):
-		var tex: Texture2D = UIKit.tex(path)
-		var fs := float(tex.get_height())
+		bg.color = Color8(int(wc[0]), int(wc[1]), int(wc[2])).darkened(0.35)
+	bg.position = (win.position - Vector2(1, 1)) * k
+	bg.size = (win.size + Vector2(2, 6)) * k
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	var lp := art_path(db, card, true) if live else ""
+	var ap := art_path(db, card)
+	if lp != "" or ap != "":
+		var t: Texture2D = UIKit.tex(lp if lp != "" else ap)
+		var fw := float(t.get_width()) / (LIVE_FRAMES if lp != "" else 1)
+		var fh := float(t.get_height())
 		var a := AtlasTexture.new()
-		a.atlas = tex
-		a.region = Rect2(fs * (4 if DeckCards.rar_i(r) >= 2 else 0), 0, fs, fs)
-		var art := 36.0 * k
-		var tr := _rect(a, Vector2(30 * k - art / 2.0, 6.0 * k), Vector2(art, art))
-		var tn: Array = st["tint"]
-		tr.modulate = Color(float(tn[0]), float(tn[1]), float(tn[2]))
-	var dark := Color(0.12, 0.1, 0.1) if r != "secret" else UIKit.INK
-	_lbl(DeckCards.title(db, card), 4.4, dark, Vector2(5, 49.5), Vector2(50, 10))
-	var line := "x%d  ATK %s  HP %s" % [int(card["n"]), _num(float(st["dmg"])), _num(float(st["hp"]))]
-	_lbl(line, 3.8, Color(0.45, 0.2, 0.1) if r != "secret" else UIKit.GOLD, Vector2(4, 59), Vector2(52, 6))
+		a.atlas = t
+		# cover the window: crop the art to the window's shape
+		var want := win.size.x / win.size.y
+		var cw := minf(fw, fh * want)
+		var ch := cw / want
+		a.region = Rect2((fw - cw) / 2.0, 0, cw, ch)
+		_art_pos = win.position * k
+		_art = _rect(a, _art_pos, win.size * k)
+		if lp != "":
+			_live_art = a
+	else:
+		var path: String = st["sprite"]
+		if ResourceLoader.exists(path):
+			var tex: Texture2D = UIKit.tex(path)
+			var fs := float(tex.get_height())
+			var a2 := AtlasTexture.new()
+			a2.atlas = tex
+			a2.region = Rect2(fs * (4 if ri >= 2 else 0), 0, fs, fs)
+			var art := minf(win.size.x, win.size.y) * 0.85 * k
+			var tr := _rect(a2, Vector2((win.position.x + win.size.x / 2.0) * k - art / 2.0, (win.position.y + 1.0) * k), Vector2(art, art))
+			var tn: Array = st["tint"]
+			tr.modulate = Color(float(tn[0]), float(tn[1]), float(tn[2]))
+	_rect(UIKit.tex("res://assets/gen/cards2/%s_%s.png" % [design, r]), Vector2.ZERO, size)
+	var bars := Control.new()
+	bars.size = size
+	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bars.draw.connect(_draw_bars.bind(bars))
+	add_child(bars)
+	var bc: Array = (L.get("bar_col", []) as Array)[ri] if L.has("bar_col") else [220, 220, 230]
+	var rcol := Color8(int(bc[0]), int(bc[1]), int(bc[2]))
+	var light := Color(0.96, 0.95, 0.9)
+	var ink := Color(0.16, 0.1, 0.08)
+	var on_paper := design == "vintage"
+	# the name
+	var N: Dictionary = L.get("name", {})
+	if not N.is_empty():
+		var nc: Array = N.get("col", [1, 1, 1])
+		var al := HORIZONTAL_ALIGNMENT_LEFT if str(N.get("align", "center")) == "left" else HORIZONTAL_ALIGNMENT_CENTER
+		var nr := _r(N["r"])
+		var ntext := DeckCards.title(db, card).get_slice(": ", DeckCards.title(db, card).get_slice_count(": ") - 1).to_upper()
+		_lbl(ntext, float(N["fs"]), Color(float(nc[0]), float(nc[1]), float(nc[2])), nr.position, nr.size, al, float(N.get("rot", 0)))
+	# the same four stats on every design: bars (drawn in _draw), numbers, and on Vintage the column labels
+	pips = stat_pips(st, sq)
+	var nums := {"atk": _num(float(st["dmg"])), "hp": _num(float(st["hp"])), "rng": str(int(st["rng"])),
+		"spd": str(int(round(float(sq.get("speed", 62)))))}
+	for e in L.get("stats", []):
+		var kk := str(e["k"])
+		var nr2 := _r(e["num"])
+		_lbl(nums[kk], 3.8, ink if on_paper else light, nr2.position, nr2.size)
+		if e.has("label"):
+			var lr := _r(e["label"])
+			_lbl(STAT_NAMES[kk], 2.6, light, lr.position, lr.size, HORIZONTAL_ALIGNMENT_LEFT)
+	# the troop count
+	var T: Variant = L.get("troops")
+	if T is Dictionary:
+		var tr2 := _r(T["r"])
+		_lbl("x%d" % int(card["n"]), float(T["fs"]), rcol.lightened(0.25) if not on_paper else Color(1, 0.9, 0.6), tr2.position, tr2.size)
+	# how it fights (scripts/deck/tactics.gd), where the design has room
+	var TA: Variant = L.get("tactic")
+	if TA is Dictionary:
+		var ta := _r(TA["r"])
+		_lbl(Tactics.label(db, card).to_upper(), float(TA["fs"]), Color(0.7, 0.72, 0.8), ta.position, ta.size)
 	var desc: String = st["desc"]
 	if card["src"] == "monster":
 		desc = db.deck_m[card["id"]]["desc"]
-	# how it fights: movement pattern · attack pattern (scripts/deck/tactics.gd)
-	_lbl(Tactics.label(db, card).to_upper(), 3.2, Color(0.15, 0.3, 0.5) if r != "secret" else UIKit.GOLD, Vector2(4, 64.5), Vector2(52, 5))
-	_lbl(desc, 3.1, Color(0.2, 0.18, 0.18) if r != "secret" else UIKit.DIM, Vector2(5, 69.5), Vector2(50, 10), HORIZONTAL_ALIGNMENT_LEFT)
-	# category icon (top left) and style chip (bottom of the art window)
+	tooltip_text = "%s\n%s\n%s" % [DeckCards.title(db, card), Tactics.label(db, card), desc]
+	# the category icon in its badge
 	var ct := DeckCards.cat(db, card)
 	var ip := "res://assets/gen/ui/cat_%s.png" % ct
-	if ResourceLoader.exists(ip):
-		var is_ := 7.0 * k
-		_rect(UIKit.tex(ip), Vector2(4 * k, 3 * k), Vector2(is_, is_))
+	var C: Array = L.get("cat", [])
+	if ResourceLoader.exists(ip) and C.size() == 3:
+		var is_ := float(C[2]) * k
+		_rect(UIKit.tex(ip), Vector2(float(C[0]), float(C[1])) * k + Vector2(0, 0), Vector2(is_, is_))
+	# the recruit's style, as a small tag on the art
 	var stl := DeckCards.style(db, card)
 	if stl != "":
-		var chip := ColorRect.new()
 		var sc: Array = db.deck_rec["styles"][stl]["colors"][0]
-		chip.color = Color8(int(sc[0]), int(sc[1]), int(sc[2]), 220)
-		chip.position = Vector2(5, 42) * k
-		chip.size = Vector2(50, 6) * k
-		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(chip)
-		_lbl("%s %s" % [str(db.deck_rec["styles"][stl]["name"]).to_upper(), str(db.deck_rec["cat_names"].get(ct, ct)).to_upper()], 3.4, Color(1, 0.97, 0.9), Vector2(5, 42.6), Vector2(50, 6))
-	var gs := 7.0 * k
-	_rect(UIKit.tex("res://assets/gen/cards/agem_%s.png" % r), Vector2(53 * k - gs / 2.0, 3 * k), Vector2(gs, gs))
-	if str(card.get("fin", "")) != "" or r == "secret":
+		var tag := ColorRect.new()
+		tag.color = Color8(int(sc[0]), int(sc[1]), int(sc[2]), 215)
+		var ty := win.position.y + (4.0 if design == "neon" else 1.2)
+		tag.position = Vector2(win.position.x + 1.2, ty) * k
+		tag.size = Vector2(20, 3.6) * k
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(tag)
+		_lbl(str(db.deck_rec["styles"][stl]["name"]).to_upper(), 2.6, Color(1, 0.97, 0.9), Vector2(win.position.x + 1.2, ty), Vector2(20, 3.6))
+	# finishes: the old holo sheen; live cards: the moving shine, a LIVE tag and the moving picture
+	if str(card.get("fin", "")) != "":
 		var ov := ColorRect.new()
 		ov.position = Vector2(2, 2) * k
 		ov.size = Vector2(56, 80) * k
 		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ov.material = UIKit.finish_material("holo")
 		add_child(ov)
+	if live:
+		var sh := ColorRect.new()
+		sh.position = Vector2.ZERO
+		sh.size = size
+		sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_shine = ShaderMaterial.new()
+		_shine.shader = preload("res://shaders/card_live.gdshader")
+		_shine.set_shader_parameter("tint", rcol.lightened(0.4))
+		_shine.set_shader_parameter("strength", 0.45 if ri >= 4 else 0.35)
+		sh.material = _shine
+		add_child(sh)
+		var lp2 := Vector2(win.position.x + 1.2, win.position.y + (8.8 if design == "neon" else 6.0) - (4.4 if stl == "" else 0.0))
+		var lt := ColorRect.new()
+		lt.color = Color(0.85, 0.1, 0.2)
+		lt.position = lp2 * k
+		lt.size = Vector2(9.5, 3.6) * k
+		lt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(lt)
+		_lbl("LIVE", 2.8, Color(1, 1, 1), lp2, Vector2(9.5, 3.6))
+		set_process(_live_art != null and _animate())
+	var tx := Control.new()
+	tx.size = size
+	tx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tx.draw.connect(_draw_texts.bind(tx))
+	add_child(tx)
 	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if _live_art == null or not is_visible_in_tree():
+		return
+	_live_t += delta
+	var f := int(_live_t * LIVE_FPS) % LIVE_FRAMES
+	var fw := float(_live_art.atlas.get_width()) / LIVE_FRAMES
+	var reg := _live_art.region
+	var x0 := fmod(reg.position.x, fw)
+	if int(reg.position.x / fw) != f:
+		_live_art.region = Rect2(f * fw + x0, reg.position.y, reg.size.x, reg.size.y)
 
 
 static func _num(v: float) -> String:
@@ -141,3 +347,34 @@ static func _num(v: float) -> String:
 func _draw() -> void:
 	if picked:
 		draw_rect(Rect2(Vector2(-4, -4), size + Vector2(8, 8)), UIKit.GOLD, false, 4.0)
+
+
+## The stat bars, filled in the rarity colour (on a child drawn above the frame).
+func _draw_bars(cv: Control) -> void:
+	if not pips.is_empty():
+		var L: Dictionary = layout().get(design, {})
+		var bc: Array = (L.get("bar_col", []) as Array)[DeckCards.rar_i(str(card["r"]))] if L.has("bar_col") else [220, 220, 230]
+		var col := Color8(int(bc[0]), int(bc[1]), int(bc[2]))
+		for e in L.get("stats", []):
+			var b: Array = e["bar"]
+			var x0 := float(b[0])
+			var y := float(b[1])
+			var x1 := float(b[2])
+			var h := float(b[3])
+			var segs := int(b[4])
+			var sl := float(b[5])
+			var sw := (x1 - x0) / segs
+			var fill := float(pips.get(str(e["k"]), 0.0)) / 5.0 * segs
+			for s_ in segs:
+				var f := clampf(fill - s_, 0.0, 1.0)
+				if f <= 0.0:
+					continue
+				var a := x0 + s_ * sw
+				var w := (sw - 0.25) * f
+				var pts := PackedVector2Array([Vector2(a + sl, y), Vector2(a + sl + w - sl * 0.0, y), Vector2(a + w - sl * 0.0, y + h), Vector2(a, y + h)])
+				if f >= 1.0:
+					pts = PackedVector2Array([Vector2(a + sl, y), Vector2(a + sw - 0.25, y), Vector2(a + sw - 0.25 - sl, y + h), Vector2(a, y + h)])
+				for j in pts.size():
+					pts[j] = (pts[j] * k).floor()
+				cv.draw_colored_polygon(pts, col.darkened(0.25 * (segs - 1 - s_) / maxf(1.0, segs - 1)))
+				cv.draw_line(pts[0], pts[1], col.lightened(0.5), maxf(1.0, floorf(k * 0.5)))
