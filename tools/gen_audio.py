@@ -516,6 +516,89 @@ def battle_sfx():
     write("streak", np.sin(2 * np.pi * np.cumsum(700 + 1400 * tt / 0.18) / SR) * env(n, 0.003, 0.08), peak=0.25)
 
 
+# ------------------------------------------------------------------ wave-end cinematics (own RNG: the sounds above stay identical)
+def cine_sfx():
+    r = np.random.default_rng(2626)
+
+    def nz(n):
+        return r.standard_normal(n)
+
+    def brass(m, dur, a=0.015, d=0.5, s=0.55, rel=0.2, bright=2600):
+        n = int(dur * SR)
+        x = osc(note(m), dur, "saw", vib=0.004, vib_rate=5.5) + osc(note(m) * 1.004, dur, "saw") * 0.5
+        return bq(x, "lp", bright, q=0.8) * env(n, a, d, s=s, r=rel)
+
+    def crash(dur, f=6000):
+        n = int(dur * SR)
+        return bq(nz(n), "hp", f, 0.7) * np.exp(-t(dur) * 3.2) * np.minimum(1, t(dur) / 0.002)
+
+    def thump(dur, f0=46, sweep=90, k=16):
+        n = int(dur * SR)
+        tt = t(dur)
+        return np.sin(2 * np.pi * np.cumsum(f0 + sweep * np.exp(-tt * k)) / SR) * env(n, 0.001, dur * 0.35)
+
+    # the banner lands: a deep thump, a metal ring and a short crash
+    n = int(1.0 * SR)
+    ring = sum(np.sin(2 * np.pi * f * t(1.0)) * np.exp(-t(1.0) * (5 + i * 3)) * (0.5 ** i) for i, f in enumerate((523, 1310, 2093)))
+    write("cine_slam", reverb(thump(1.0) * 1.2 + ring * 0.35 + crash(1.0, 4000) * 0.5, mix=0.3, size=1.3), peak=0.5)
+    # wave cleared: da-da-DAAA, a bright major chord with a cymbal swell
+    dur = 2.4
+    n = int(dur * SR)
+    fan = np.zeros(n)
+    for at, ms, ln in ((0.0, (67, 72), 0.12), (0.13, (67, 72), 0.12), (0.27, (72, 76, 79, 84), 2.1)):
+        s0 = int(at * SR)
+        for m in ms:
+            x = brass(m, ln, d=0.08 if ln < 0.2 else 0.9, s=0.2 if ln < 0.2 else 0.5)
+            fan[s0:s0 + len(x)] += x[:n - s0] * 0.5
+    fan += pad_to(np.concatenate([np.zeros(int(0.27 * SR)), crash(2.0)]), n) * 0.35
+    fan += pad_to(np.concatenate([np.zeros(int(0.27 * SR)), thump(1.0, 55, 60)]), n) * 0.6
+    write("cine_fanfare", reverb(fan, mix=0.32, size=1.2), peak=0.46)
+    # a boss beaten / the campaign won: a rising arpeggio, timpani roll and a long royal chord
+    dur = 4.0
+    n = int(dur * SR)
+    big = np.zeros(n)
+    for i, m in enumerate((60, 64, 67, 72, 76)):
+        s0 = int(i * 0.1 * SR)
+        x = brass(m, 0.16, d=0.1, s=0.3)
+        big[s0:s0 + len(x)] += x * 0.45
+    s0 = int(0.55 * SR)
+    for m in (60, 67, 72, 76, 79, 84):
+        x = brass(m, 3.3, a=0.03, d=1.4, s=0.55, rel=0.6, bright=3000)
+        big[s0:s0 + len(x)] += x[:n - s0] * 0.4
+    for k in range(12):  # the timpani roll into the hit
+        tm = thump(0.3, 70, 40, 22) * (0.25 + 0.5 * k / 12)
+        a0 = int(k * 0.042 * SR)
+        big[a0:a0 + len(tm)] += tm
+    big += pad_to(np.concatenate([np.zeros(s0), thump(1.4, 48, 80) * 1.3 + crash(1.4, 3500)[:int(1.4 * SR)] * 0.6]), n)
+    big += pad_to(np.concatenate([np.zeros(s0), crash(3.0, 7000)]), n) * 0.3
+    write("cine_fanfare_big", reverb(big, mix=0.38, size=1.5), peak=0.5)
+    # the king falls: a very low boom, a sub drop and a rumble that rolls away
+    dur = 3.2
+    n = int(dur * SR)
+    tt = t(dur)
+    boom = np.sin(2 * np.pi * np.cumsum(30 + 70 * np.exp(-tt * 9)) / SR) * env(n, 0.002, 1.3)
+    boom += bq(brown(n), "lp", 180) * np.exp(-tt * 1.4) * np.minimum(1, tt / 0.01) * 1.6
+    boom += bq(nz(n), "lp", 1400) * env(n, 0.001, 0.06) * 0.7
+    write("cine_boom", reverb(boom, mix=0.4, size=1.8), peak=0.55)
+    # the words crack like stone: dry snaps over a grinding scrape
+    dur = 0.9
+    n = int(dur * SR)
+    cr = np.zeros(n)
+    for k in range(7):
+        s0 = int((0.02 + k * 0.09 + r.random() * 0.04) * SR)
+        m = int(0.05 * SR)
+        cr[s0:s0 + m] += bq(nz(m), "bp", 1800 + r.random() * 2600, 2.5) * env(m, 0.0005, 0.012) * (1.0 - k * 0.1)
+    cr += bq(nz(n), "bp", 500, 1.2) * env(n, 0.02, 0.3) * 0.35
+    write("cine_crack", reverb(cr, mix=0.25), peak=0.42)
+    # the shine sweeping across the banner: a quick glassy run up
+    sh = np.zeros(int(0.9 * SR))
+    for i, m in enumerate((84, 88, 91, 96, 100)):
+        b = fm_bell(note(m), 0.6, ratio=2.0, index=0.8, decay=0.18)
+        s0 = int(i * 0.045 * SR)
+        sh[s0:s0 + len(b)] += b * (0.5 + i * 0.1)
+    write("cine_shine", reverb(sh, mix=0.35), peak=0.28)
+
+
 def check():
     import glob
     bad = 0
@@ -547,5 +630,6 @@ if __name__ == "__main__":
     all_music()
     pack_sfx()
     battle_sfx()
+    cine_sfx()
     check()
     print("audio written to", OUT)

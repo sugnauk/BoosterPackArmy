@@ -1,0 +1,8 @@
+level,army,unit,role,file,width_px,height_px,anchor
+10,Spartan Army,Spartan Brawlers,Melee infantry,units/spartan_brawlers.png,16,24,bottom-center
+10,Spartan Army,Spartan Hoplites,Spear infantry,units/spartan_hoplites.png,16,24,bottom-center
+10,Spartan Army,Helot Skirmishers,Skirmisher,units/helot_skirmishers.png,16,24,bottom-center
+10,Spartan Army,Spartan War Drummers,Signal support,units/spartan_war_drummers.png,16,24,bottom-center
+10,Spartan Army,Spartan Champions,Elite infantry,units/spartan_champions.png,24,32,bottom-center
+10,Spartan Army,Spartan Shield Captain,Command support,units/spartan_shield_captain.png,16,24,bottom-center
+10,Spartan Army,Leonidas,Featured boss,units/leonidas.png,48,48,bottom-center

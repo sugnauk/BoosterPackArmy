@@ -1,0 +1,56 @@
+{
+ "id": "greek_city_state_coalition",
+ "name": "Greek City-State Coalition",
+ "level": 13,
+ "age": 2,
+ "units": [
+  {
+   "id": "hoplites",
+   "name": "Hoplites",
+   "tris": 2542,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "spear_militia",
+   "name": "Spear Militia",
+   "tris": 2000,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "slingers",
+   "name": "Slingers",
+   "tris": 1348,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "flute_caller",
+   "name": "Flute Caller",
+   "tris": 1864,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "heavy_cavalry",
+   "name": "Heavy Cavalry",
+   "tris": 3226,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "greek_peltast",
+   "name": "Greek Peltast",
+   "tris": 1788,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  }
+ ]
+}

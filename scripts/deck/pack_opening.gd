@@ -15,7 +15,7 @@ const RCOL := {"common": Color(0.78, 0.74, 0.66), "uncommon": Color(0.45, 0.85, 
 const KIND_COL := {"free": Color(1.0, 0.86, 0.55), "attack": Color(1.0, 0.45, 0.35), "support": Color(0.55, 0.85, 1.0),
 	"economy": Color(1.0, 0.85, 0.3), "style": Color(0.9, 0.7, 1.0), "elite": Color(1.0, 0.78, 0.3),
 	"mythic": Color(1.0, 0.4, 0.3), "premium": Color(1.0, 0.82, 0.35)}
-const STRIP := 18  # wrapper rows above the tear (art px)
+const STRIP := 9  # an older 72 x 100 wrapper's rows above its perforation (art px; tools/gen_packs.py)
 const HOLD := 0.85
 
 var db: DataDB
@@ -48,6 +48,8 @@ var strip: TextureRect
 var body: TextureRect
 var seam: ColorRect
 var tear_line: ColorRect
+var sheen_box: Control  # a band of light sweeping across the sealed foil now and then
+var sheen: ColorRect
 # the pack art: the campaign's layered packs (tools/gen_packs.py: wrapper + the hero breaking out of the tear) or
 # the older single wrappers; PW x PH art pixels, the top `strip_n` rows tear off, drawn at `pps` screen px per pixel
 var PW := 72
@@ -178,6 +180,21 @@ func _build() -> void:
 		pop = UIKit.tex_rect(pop_tex, pps)
 		pop.pivot_offset = pop.size * Vector2(0.5, 0.6)
 		pack_box.add_child(pop)
+	sheen_box = _ignore(Control.new())
+	sheen_box.clip_contents = true
+	sheen_box.position = Vector2(0, strip_n * pps)
+	sheen_box.size = Vector2(PW, PH - strip_n) * pps
+	pack_box.add_child(sheen_box)
+	sheen = ColorRect.new()
+	sheen.color = Color(1, 1, 1, 0.3)
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	sheen.material = add
+	sheen.size = Vector2(PW * pps * 0.16, PH * pps * 1.6)
+	sheen.pivot_offset = sheen.size / 2.0
+	sheen.rotation = 0.5
+	sheen.position = Vector2(-PW * pps, -PH * pps * 0.3)
+	sheen_box.add_child(_ignore(sheen))
 	var at := AtlasTexture.new()
 	at.atlas = wrap_tex
 	at.region = Rect2(0, 0, PW, strip_n)
@@ -275,6 +292,11 @@ func _relayout() -> void:
 	pack_home = (vp - pack_box.size) / 2.0 + Vector2(0, 6)
 	rays.position = vp / 2.0 - rays.size / 2.0
 	halo.position = vp / 2.0 - halo.size / 2.0
+	if sheen and state == "present":
+		# the foil catches the light: a bright band sweeps across it every couple of seconds
+		var ph := fmod(t, 2.4) / 0.8
+		sheen.visible = ph < 1.0 and not reduced
+		sheen.position.x = lerpf(-PW * pps * 0.5, PW * pps * 1.2, minf(ph, 1.0))
 	if state == "present" and pack_box.get_meta("in", false):
 		pack_box.position = pack_home
 	if not views.is_empty():
@@ -308,6 +330,7 @@ func _tear() -> void:
 	state = "deal"
 	dragging = false
 	if not instant:
+		sheen_box.visible = false
 		Sound.sfx("rip", 0.0, 0.03)
 		UIKit.buzz(60)
 		_shake(10.0)
@@ -797,6 +820,11 @@ func _process(delta: float) -> void:
 			tl = Vector2(sin(t * 0.9), sin(t * 1.3) * 0.6)
 		var want := tl * pps * 3.0 + Vector2(0, sin(t * 2.6) * pps * 0.6)
 		pop.position = pop.position.lerp(want, minf(1.0, delta * 8.0))
+	if sheen and state == "present":
+		# the foil catches the light: a bright band sweeps across it every couple of seconds
+		var ph := fmod(t, 2.4) / 0.8
+		sheen.visible = ph < 1.0 and not reduced
+		sheen.position.x = lerpf(-PW * pps * 0.5, PW * pps * 1.2, minf(ph, 1.0))
 	if state == "present" and pack_box.get_meta("in", false):
 		pack_box.position = pack_home + Vector2(0, sin(t * 2.2) * 6.0)
 		pack_box.rotation = sin(t * 1.4) * 0.025

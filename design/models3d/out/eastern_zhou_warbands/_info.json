@@ -1,0 +1,64 @@
+{
+ "id": "eastern_zhou_warbands",
+ "name": "Eastern Zhou Warbands",
+ "level": 7,
+ "age": 1,
+ "units": [
+  {
+   "id": "shield_infantry",
+   "name": "Shield Infantry",
+   "tris": 1960,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "long_spear_line",
+   "name": "Long Spear Line",
+   "tris": 1752,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "composite_bowmen",
+   "name": "Composite Bowmen",
+   "tris": 1714,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "signal_drummers",
+   "name": "Signal Drummers",
+   "tris": 1560,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "chariot_scouts",
+   "name": "Chariot Scouts",
+   "tris": 6242,
+   "type": "chariot",
+   "boss": false,
+   "role": "Chariot"
+  },
+  {
+   "id": "war_banner",
+   "name": "War Banner",
+   "tris": 1290,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "sun_tzu",
+   "name": "Sun Tzu",
+   "tris": 3288,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

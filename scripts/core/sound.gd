@@ -140,7 +140,7 @@ func sfx(name: String, vol_db: float = 0.0, pitch_jitter: float = 0.05, pitch: f
 	player.volume_db = vol_db + randf_range(-1.0, 0.5)
 	player.pitch_scale = maxf(0.3, pitch + randf_range(-pitch_jitter, pitch_jitter))
 	player.play()
-	if name in ["victory", "defeat", "horn", "boss_roar", "charge", "reveal_mythic"]:
+	if name in ["victory", "defeat", "horn", "boss_roar", "charge", "reveal_mythic", "cine_fanfare", "cine_fanfare_big", "cine_boom"]:
 		_duck_t = 1.6
 
 

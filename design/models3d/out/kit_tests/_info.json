@@ -1,0 +1,80 @@
+{
+ "id": "kit_tests",
+ "name": "Kit Tests",
+ "level": 0,
+ "age": 0,
+ "units": [
+  {
+   "id": "test_lancer",
+   "name": "Test Lancer",
+   "tris": 2936,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Cavalry (couched lance)"
+  },
+  {
+   "id": "test_horse_archer",
+   "name": "Test Horse Archer",
+   "tris": 2428,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Cavalry (bow)"
+  },
+  {
+   "id": "test_camel_rider",
+   "name": "Test Camel Rider",
+   "tris": 2724,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Camel (sword)"
+  },
+  {
+   "id": "test_war_elephant",
+   "name": "Test War Elephant",
+   "tris": 6764,
+   "type": "elephant",
+   "boss": false,
+   "role": "War elephant"
+  },
+  {
+   "id": "test_field_gun",
+   "name": "Test Field Gun",
+   "tris": 592,
+   "type": "test_field_gun",
+   "boss": false,
+   "role": "Wheeled gun (placeholder)"
+  },
+  {
+   "id": "test_tank",
+   "name": "Test Tank",
+   "tris": 500,
+   "type": "test_tank",
+   "boss": false,
+   "role": "Tank (placeholder)"
+  },
+  {
+   "id": "test_helicopter",
+   "name": "Test Helicopter",
+   "tris": 264,
+   "type": "test_helicopter",
+   "boss": false,
+   "role": "Helicopter (placeholder)"
+  },
+  {
+   "id": "test_drone",
+   "name": "Test Drone",
+   "tris": 288,
+   "type": "test_drone",
+   "boss": false,
+   "role": "Drone (placeholder)"
+  },
+  {
+   "id": "test_mech",
+   "name": "Test Mech",
+   "tris": 444,
+   "type": "test_mech",
+   "boss": false,
+   "role": "Mech (placeholder)"
+  }
+ ]
+}

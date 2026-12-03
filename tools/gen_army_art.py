@@ -189,30 +189,6 @@ def card_frames():
         G.save(G.outline(g), "cards", f"agem_{rar}.png")
 
 
-def wrappers():
-    for tid, T in ACTION["pack_tiers"].items():
-        c = T["color"]
-        img = Image.new("RGBA", (72, 100), (0, 0, 0, 0))
-        d = ImageDraw.Draw(img)
-        foil = T.get("foil", [200, 200, 210])
-        G.rect(d, 2, 6, 69, 93, foil)
-        rnd = random.Random(len(tid))
-        for _ in range(60):
-            x = rnd.randrange(4, 66); y = rnd.randrange(8, 90); l = rnd.randrange(3, 9)
-            d.line((x, y, x + l, y + rnd.choice((-2, -1, 1, 2))), fill=G.rgba(G.shade(foil, rnd.choice((0.85, 1.12)))))
-        for x in range(2, 70, 4):
-            d.polygon([(x, 6), (x + 2, 1), (x + 4, 6)], fill=G.rgba(G.shade(foil, 0.8)))
-            d.polygon([(x, 93), (x + 2, 98), (x + 4, 93)], fill=G.rgba(G.shade(foil, 0.8)))
-        G.rect(d, 2, 16, 69, 30, c)
-        G.rect(d, 2, 70, 69, 80, c)
-        d.ellipse((18, 34, 53, 67), fill=G.rgba(G.shade(c, 0.6)))
-        d.ellipse((22, 38, 49, 63), fill=G.rgba(c))
-        d.polygon([(28, 58), (28, 45), (32, 50), (36, 42), (40, 50), (44, 45), (44, 58)], fill=G.rgba((255, 240, 200)))
-        for k in range(T.get("stars", 1)):
-            G.px(d, 36 - 3 * (T.get("stars", 1) - 1) + 6 * k, 23, (255, 255, 255))
-        G.save(G.outline(img), "packs", f"booster_{tid}.png")
-
-
 def icons():
     def ic(name, fn):
         img = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
@@ -304,7 +280,7 @@ def main():
     os.makedirs(os.path.join(G.OUT, "home"), exist_ok=True)
     home_art()
     card_frames()
-    wrappers()
+    # the action boosters' wrappers (booster_<tier>.png) are made by tools/gen_packs.py
     icons()
     json.dump(sizes, open(os.path.join(G.OUT, "army", "sizes.json"), "w"), indent=1)
     print("army strips:", len(sizes))

@@ -1,0 +1,8 @@
+level,army,unit,role,file,width_px,height_px,anchor
+5,Achaean Army,Achaean Swordsmen,Melee infantry,units/achaean_swordsmen.png,16,24,bottom-center
+5,Achaean Army,Myrmidon Spearmen,Spear infantry,units/myrmidon_spearmen.png,16,24,bottom-center
+5,Achaean Army,Achaean Archers,Ranged infantry,units/achaean_archers.png,16,24,bottom-center
+5,Achaean Army,War Standard Bearer,Signal support,units/war_standard_bearer.png,16,24,bottom-center
+5,Achaean Army,Myrmidon Champions,Elite infantry,units/myrmidon_champions.png,24,32,bottom-center
+5,Achaean Army,Greek Chariot Guard,Chariot,units/greek_chariot_guard.png,64,64,bottom-center
+5,Achaean Army,Achilles,Featured boss,units/achilles.png,48,48,bottom-center

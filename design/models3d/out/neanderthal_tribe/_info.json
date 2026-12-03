@@ -1,0 +1,56 @@
+{
+ "id": "neanderthal_tribe",
+ "name": "Neanderthal Tribe",
+ "level": 1,
+ "age": 1,
+ "units": [
+  {
+   "id": "club_warriors",
+   "name": "Club Warriors",
+   "tris": 2162,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "neanderthal_spear_band",
+   "name": "Neanderthal Spear Band",
+   "tris": 2016,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "hunters",
+   "name": "Hunters",
+   "tris": 1632,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "neanderthal_shaman",
+   "name": "Neanderthal Shaman",
+   "tris": 2208,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "neanderthal_cave_bear",
+   "name": "Neanderthal Cave Bear",
+   "tris": 1622,
+   "type": "beast",
+   "boss": false,
+   "role": "War beast"
+  },
+  {
+   "id": "tribal_drummer",
+   "name": "Tribal Drummer",
+   "tris": 2388,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  }
+ ]
+}

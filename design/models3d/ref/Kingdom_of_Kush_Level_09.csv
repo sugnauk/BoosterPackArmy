@@ -1,0 +1,7 @@
+level,army,unit,role,file,width_px,height_px,anchor
+9,Kingdom of Kush,Kush Brawlers,Melee infantry,units/kush_brawlers.png,16,24,bottom-center
+9,Kingdom of Kush,Kush Spearmen,Spear infantry,units/kush_spearmen.png,16,24,bottom-center
+9,Kingdom of Kush,Nubian Archers,Ranged infantry,units/nubian_archers.png,16,24,bottom-center
+9,Kingdom of Kush,Kush War Drummers,Signal support,units/kush_war_drummers.png,16,24,bottom-center
+9,Kingdom of Kush,Chariots,Chariot,units/chariots.png,64,64,bottom-center
+9,Kingdom of Kush,Levy Brawler,Melee infantry,units/levy_brawler.png,16,24,bottom-center

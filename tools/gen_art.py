@@ -727,23 +727,7 @@ def cards():
     rect(d, 28, 38, 31, 45, (230, 200, 120))
     save(img, "cards", "back.png")
 
-    for fac, F in WORLD["factions"].items():
-        img = Image.new("RGBA", (72, 100), (0, 0, 0, 0))
-        d = ImageDraw.Draw(img)
-        paper = (226, 214, 186)
-        rect(d, 2, 6, 69, 93, paper)
-        rnd = random.Random(len(fac))
-        for _ in range(40):  # wax-paper crinkles
-            x = rnd.randrange(4, 66); y = rnd.randrange(8, 90); l = rnd.randrange(3, 9)
-            d.line((x, y, x + l, y + rnd.choice((-2, -1, 1, 2))), fill=rgba(shade(paper, 0.9)))
-        for x in range(2, 70, 4):  # crimped ends
-            d.polygon([(x, 6), (x + 2, 1), (x + 4, 6)], fill=rgba(shade(paper, 0.85)))
-            d.polygon([(x, 93), (x + 2, 98), (x + 4, 93)], fill=rgba(shade(paper, 0.85)))
-        rect(d, 2, 22, 69, 26, F["color"]); rect(d, 2, 74, 69, 78, F["color"])
-        d.ellipse((20, 34, 51, 65), fill=rgba(shade(F["color"], 0.7)))
-        d.ellipse((23, 37, 48, 62), fill=rgba(F["color"]))
-        emblem(d, fac, 36, 50, F["light"])
-        save(outline(img), "packs", f"wrapper_{fac}.png")
+    # the faction pack wrappers (wrapper_<faction>.png) are made by tools/gen_packs.py
 
 
 def emblem(d, fac, cx, cy, c):
@@ -907,51 +891,7 @@ def extras():
     for i, col in enumerate([[1, 1, 1, 1, 1], [1, 1, 0, 0, 1], [1, 0, 1, 0, 1], [1, 0, 0, 1, 1], [1, 0, 0, 0, 1]]):
         pass
     save(img, "cards", "new_stamp.png")
-    # wrapper overlays: condition and cursed / gold trim
-    def wrap_overlay(name, fn):
-        img = Image.new("RGBA", (72, 100), (0, 0, 0, 0))
-        fn(ImageDraw.Draw(img))
-        save(img, "packs", name + ".png")
-    wrap_overlay("cond_torn", lambda d: (d.polygon([(50, 6), (70, 6), (70, 40), (62, 30), (58, 18)], fill=(18, 12, 16, 255)),
-                                          d.line((48, 6, 58, 18, 62, 30, 70, 40), fill=rgba((180, 165, 130)), width=2)))
-    def blood(d):
-        rnd = random.Random(3)
-        for _ in range(14):
-            x = rnd.randrange(6, 66); y = rnd.randrange(10, 90); r = rnd.randrange(1, 5)
-            d.ellipse((x, y, x + r, y + r), fill=(120, 10, 10, 200))
-    wrap_overlay("cond_bloodied", blood)
-    def dew(d):
-        rnd = random.Random(9)
-        for _ in range(22):
-            x = rnd.randrange(6, 66); y = rnd.randrange(8, 92)
-            d.point((x, y), fill=(210, 230, 255, 230)); d.point((x + 1, y), fill=(160, 190, 255, 160))
-    wrap_overlay("cond_dew", dew)
-    def gold(d):
-        d.rectangle((2, 20, 69, 21), fill=rgba((240, 200, 80))); d.rectangle((2, 79, 69, 80), fill=rgba((240, 200, 80)))
-        d.rectangle((2, 6, 3, 93), fill=rgba((240, 200, 80))); d.rectangle((68, 6, 69, 93), fill=rgba((240, 200, 80)))
-    wrap_overlay("gold_trim", gold)
-    # cursed wrapper (black wax, bone sigil) and legend / warlord wrappers
-    for name, paper, band, seal, glyph in (("cursed", (70, 60, 70), (30, 20, 30), (20, 10, 20), (200, 40, 60)),
-                                          ("warlord", (200, 180, 150), (120, 30, 30), (90, 20, 20), (240, 200, 120)),
-                                          ("legend", (230, 210, 160), (200, 150, 50), (160, 100, 20), (255, 240, 180))):
-        img = Image.new("RGBA", (72, 100), (0, 0, 0, 0))
-        d = ImageDraw.Draw(img)
-        rect(d, 2, 6, 69, 93, paper)
-        rnd = random.Random(len(name))
-        for _ in range(40):
-            x = rnd.randrange(4, 66); y = rnd.randrange(8, 90)
-            d.line((x, y, x + rnd.randrange(3, 9), y + rnd.choice((-2, 2))), fill=rgba(shade(paper, 0.85)))
-        for x in range(2, 70, 4):
-            d.polygon([(x, 6), (x + 2, 1), (x + 4, 6)], fill=rgba(shade(paper, 0.8)))
-            d.polygon([(x, 93), (x + 2, 98), (x + 4, 93)], fill=rgba(shade(paper, 0.8)))
-        rect(d, 2, 22, 69, 26, band); rect(d, 2, 74, 69, 78, band)
-        d.ellipse((20, 34, 51, 65), fill=rgba(shade(seal, 0.7))); d.ellipse((23, 37, 48, 62), fill=rgba(seal))
-        if name == "cursed":
-            d.ellipse((31, 42, 40, 51), fill=rgba(glyph)); rect(d, 33, 51, 38, 55, glyph)
-            px(d, 33, 46, seal); px(d, 37, 46, seal)
-        else:
-            emblem(d, "crown", 36, 50, glyph)
-        save(outline(img), "packs", f"wrapper_{name}.png")
+    # pack wrapper overlays (cond_*, gold_trim) and the cursed / warlord / legend wrappers: tools/gen_packs.py
 
 
 def more_props():

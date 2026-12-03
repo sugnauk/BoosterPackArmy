@@ -1,0 +1,56 @@
+{
+ "id": "bronze_age_tribe",
+ "name": "Bronze Age Tribe",
+ "level": 2,
+ "age": 1,
+ "units": [
+  {
+   "id": "bronze_age_bruisers",
+   "name": "Bronze Age Bruisers",
+   "tris": 2022,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "primitive_spearmen",
+   "name": "Primitive Spearmen",
+   "tris": 1898,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "slingers",
+   "name": "Slingers",
+   "tris": 1528,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "bronze_age_shaman",
+   "name": "Bronze Age Shaman",
+   "tris": 1876,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "bronze_age_cave_bear",
+   "name": "Bronze Age Cave Bear",
+   "tris": 1752,
+   "type": "beast",
+   "boss": false,
+   "role": "War beast"
+  },
+  {
+   "id": "tribesman",
+   "name": "Tribesman",
+   "tris": 1910,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  }
+ ]
+}

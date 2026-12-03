@@ -1,0 +1,7 @@
+level,army,unit,role,file,width_px,height_px,anchor
+1,Neanderthal Tribe,Club Warriors,Melee infantry,units/club_warriors.png,16,24,bottom-center
+1,Neanderthal Tribe,Neanderthal Spear Band,Spear infantry,units/neanderthal_spear_band.png,16,24,bottom-center
+1,Neanderthal Tribe,Hunters,Skirmisher,units/hunters.png,16,24,bottom-center
+1,Neanderthal Tribe,Neanderthal Shaman,Healing support,units/neanderthal_shaman.png,16,24,bottom-center
+1,Neanderthal Tribe,Neanderthal Cave Bear,War beast,units/neanderthal_cave_bear.png,64,64,bottom-center
+1,Neanderthal Tribe,Tribal Drummer,Signal support,units/tribal_drummer.png,16,24,bottom-center

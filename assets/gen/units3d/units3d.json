@@ -1,0 +1,40 @@
+{
+ "fps": 24,
+ "units": {
+  "spear_band": {
+   "name": "Neanderthal Spear Band",
+   "glb": "res://assets/gen/units3d/spear_band.glb",
+   "clips": {
+    "idle": {
+     "frames": 48,
+     "seconds": 2.0,
+     "loop": true
+    },
+    "march": {
+     "frames": 20,
+     "seconds": 0.833,
+     "loop": true
+    },
+    "attack": {
+     "frames": 22,
+     "seconds": 0.917,
+     "loop": false
+    },
+    "hit": {
+     "frames": 12,
+     "seconds": 0.5,
+     "loop": false
+    },
+    "death": {
+     "frames": 36,
+     "seconds": 1.5,
+     "loop": false
+    }
+   },
+   "tris": 980,
+   "body_tris": 492,
+   "bones": 14,
+   "height_m": 1.813
+  }
+ }
+}

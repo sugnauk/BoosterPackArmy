@@ -1,0 +1,7 @@
+level,army,unit,role,file,width_px,height_px,anchor
+11,Neo-Babylonian Empire,Neo-Babylonian Brawlers,Melee infantry,units/neo-babylonian_brawlers.png,16,24,bottom-center
+11,Neo-Babylonian Empire,Spearmen,Spear infantry,units/spearmen.png,16,24,bottom-center
+11,Neo-Babylonian Empire,Archers,Ranged infantry,units/archers.png,16,24,bottom-center
+11,Neo-Babylonian Empire,Neo-Babylonian War Drummers,Signal support,units/neo-babylonian_war_drummers.png,16,24,bottom-center
+11,Neo-Babylonian Empire,Neo-Babylonian Champions,Elite infantry,units/neo-babylonian_champions.png,24,32,bottom-center
+11,Neo-Babylonian Empire,Levy Archer,Ranged infantry,units/levy_archer.png,16,24,bottom-center

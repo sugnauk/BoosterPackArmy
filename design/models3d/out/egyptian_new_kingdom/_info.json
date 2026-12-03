@@ -1,0 +1,56 @@
+{
+ "id": "egyptian_new_kingdom",
+ "name": "Egyptian New Kingdom",
+ "level": 6,
+ "age": 1,
+ "units": [
+  {
+   "id": "egyptian_brawlers",
+   "name": "Egyptian Brawlers",
+   "tris": 1784,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "egyptian_spearmen",
+   "name": "Egyptian Spearmen",
+   "tris": 2382,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "archers",
+   "name": "Archers",
+   "tris": 2116,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "egyptian_war_drummers",
+   "name": "Egyptian War Drummers",
+   "tris": 2032,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "chariots",
+   "name": "Chariots",
+   "tris": 7128,
+   "type": "chariot",
+   "boss": false,
+   "role": "Chariot"
+  },
+  {
+   "id": "levy_spearman",
+   "name": "Levy Spearman",
+   "tris": 1508,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  }
+ ]
+}

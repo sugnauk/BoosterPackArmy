@@ -1,0 +1,56 @@
+{
+ "id": "kingdom_of_kush",
+ "name": "Kingdom of Kush",
+ "level": 9,
+ "age": 1,
+ "units": [
+  {
+   "id": "kush_brawlers",
+   "name": "Kush Brawlers",
+   "tris": 1784,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "kush_spearmen",
+   "name": "Kush Spearmen",
+   "tris": 2478,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "nubian_archers",
+   "name": "Nubian Archers",
+   "tris": 2172,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "kush_war_drummers",
+   "name": "Kush War Drummers",
+   "tris": 1944,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "chariots",
+   "name": "Chariots",
+   "tris": 7116,
+   "type": "chariot",
+   "boss": false,
+   "role": "Chariot"
+  },
+  {
+   "id": "levy_brawler",
+   "name": "Levy Brawler",
+   "tris": 1428,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  }
+ ]
+}
