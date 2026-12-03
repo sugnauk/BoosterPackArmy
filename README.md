@@ -254,6 +254,23 @@ godot --headless --export-release "Web" build/web/index.html
 
 Serve `build/web/` with any static server. The build has threads off, so it needs no special headers.
 
+The published build uses a **slim web engine**: Godot's release web template rebuilt from source without the modules and
+engine classes the game never uses (`tools/web_build/`: `custom.py` lists each module and why, `profile.gdbuild` the
+disabled classes, `build_template.sh` builds it with emsdk 3.1.64). CI builds it once per Godot version + profile, caches
+it, exports with it (`custom_template/release`) and falls back to the stock template if that fails; the job summary
+shows which one shipped and every file's size. To use it locally:
+
+```bash
+source emsdk/emsdk_env.sh   # emsdk 3.1.64; pip install scons
+tools/web_build/build_template.sh path/to/godot-4.4.1-stable build/slim/web_nothreads_release.zip
+# then point the Web preset's custom_template/release at that zip (don't commit the path), export, and finish:
+python3 tools/web_build/finish_web.py build/web --engine slim
+```
+
+`finish_web.py` swaps in a service worker that caches every file by its content hash, so a returning player only
+downloads what changed (a game update keeps the cached engine). If the game starts using something the profile switched
+off (physics bodies, navigation, Ogg/MP3, glTF, networking, non-Latin text), turn it back on in `tools/web_build/`.
+
 ### Tests
 
 ```bash
@@ -346,6 +363,8 @@ tools/import_units3d.py the 3D army units: bakes design/models3d/out into assets
 tools/gen_art.py        the older monster and soldier strips, icons, fx, and the drawing helpers the other tools share;
                         tools/gen_audio.py sound and music
 tests/                  deck_tests.gd, deck_flow.tscn, deck_battle.tscn, action_tests.gd, town_tests.gd, town_flow.tscn
+tools/web_build/        the slim web engine (custom.py, profile.gdbuild, build_template.sh) and finish_web.py (the
+                        content-hashed service worker and the size report, run after every web export)
 ```
 
 Every number (odds, stats, costs, escalation, doctrines) lives in `data/`.
