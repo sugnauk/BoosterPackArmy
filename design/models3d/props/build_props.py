@@ -117,10 +117,9 @@ def build(only=None, export=True):
     return objs, info
 
 
-def contact_sheet(objs, path):
+def contact_sheet(objs, path, cols=12):
     """Every prop on a grid of tiles, grouped, from the planning camera's angle; labelled with PIL afterwards."""
     sc = bpy.context.scene
-    cols = 12
     cell = 4.6
     order = sorted(objs, key=lambda o: (lib.GROUPS.index(o[1]["group"]), list(lib.PROPS).index(o[0].name)))
     pos = {}
@@ -196,8 +195,11 @@ def main(argv=None):
         if a.startswith("--era="):
             # one era's set on its own sheet (out/_props/_era_<era>.jpg); the library files are left alone
             era = a.split("=", 1)[1]
+            # the recoloured faces in a sample army colour (the game tints them per army)
+            lib.PALETTE_EXTRA.update({"prop_tint": "#c0463a", "prop_tint_mid": "#a33a30", "prop_tint_dark": "#842e27",
+                                      "prop_tint_deep": "#5e221d"})
             objs, _ = build({n for n in lib.PROPS if n.endswith("@" + era)}, export=False)
-            contact_sheet(objs, os.path.join(OUT, f"_era_{era}.png"))
+            contact_sheet(objs, os.path.join(OUT, f"_era_{era}.png"), cols=6)
             return
     objs, info = build(only)
     if "--no-render" not in argv:

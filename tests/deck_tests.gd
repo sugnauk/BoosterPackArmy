@@ -40,6 +40,7 @@ func _init() -> void:
 	test_props3d()
 	test_battlefields()
 	test_formations()
+	test_battle_eras()
 	test_abilities()
 	test_weather()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
@@ -1601,3 +1602,29 @@ func test_weather() -> void:
 	w._build()
 	ok(w.layers.size() >= 3, "a storm has rain, splashes and cloud banks")
 	w.free()
+
+
+func test_battle_eras() -> void:
+	# every stage maps to one of the Town's eras, by the army fought there; every era has its full prop set
+	var bad: Array = []
+	for st in range(1, 121):
+		if not BattleEra.ERAS.has(BattleEra.of(st)):
+			bad.append(st)
+	ok(bad.is_empty(), "every stage (1-120) has a Town era %s" % [bad])
+	ok(BattleEra.of(1) == "campfire" and BattleEra.of(18) == "rome" and BattleEra.of(53) == "japan" and BattleEra.of(60) == "napoleon"
+		and BattleEra.of(72) == "artdeco" and BattleEra.of(85) == "coldwar" and BattleEra.of(99) == "future",
+		"stages take their army's era (Nagashino is Japan, Stalingrad the forties)")
+	var miss: Array = []
+	for e in BattleEra.ERAS:
+		for kd in ["tent", "tent_round", "command_tent", "banner", "fortwall", "tower", "campfire", "fire_big", "brazier",
+				"torch_post", "cart", "cart_wreck", "siege", "stakes", "weapon_rack", "stores"]:
+			if not Props3D.has(kd + "@" + e):
+				miss.append(kd + "@" + e)
+	ok(miss.is_empty(), "every era has its camp, fort, fire and obstacle props %s" % [miss.slice(0, 6)])
+	ok(BattleEra.kind("tent_camp", "rome") == "tent@rome" and BattleEra.kind("rock_s", "rome") == "rock_s"
+		and BattleEra.kind("tent", "") == "tent", "the era swap: variants where they exist, the plain kind elsewhere")
+	var tris := 0
+	for nm in Props3D.index().get("props", {}):
+		if str(nm).ends_with("@rome"):
+			tris += int(Props3D.info(nm)["tris"])
+	ok(tris < 16000, "an era's whole prop set stays within the triangle budget (%d)" % tris)

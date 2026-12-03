@@ -6,7 +6,8 @@ extends RefCounted
 ## ArrayMesh, drawn as one MultiMesh per kind with shaders/prop3d.gdshader.
 ## Vertex colour alpha carries the face's kind: 1 = a fixed colour, 0 = recoloured per instance (the grey is the shade:
 ## banners and tents in the army's colour, plinths in their company's, grass and rocks in the region's), 0.5 = emissive
-## (flames flicker). Per instance, INSTANCE_CUSTOM = (tint r, g, b, phase) (the phase drives sway, flicker and a small
+## (flames flicker), 0.8 = a night light (lamp_* faces: windows, lanterns, searchlight lenses, lit at dusk and night).
+## Per instance, INSTANCE_CUSTOM = (tint r, g, b, phase) (the phase drives sway, flicker and a small
 ## brightness variation).
 
 const INDEX := "res://assets/gen/props3d/props3d.json"
@@ -64,7 +65,7 @@ static func _read_file(path: String) -> void:
 	_cols.clear()
 	for k in nc:
 		var kind := _raw[o + 3]
-		_cols.append(Color8(_raw[o], _raw[o + 1], _raw[o + 2], [255, 0, 128][mini(kind, 2)]))
+		_cols.append(Color8(_raw[o], _raw[o + 1], _raw[o + 2], [255, 0, 128, 204][mini(kind, 3)]))
 		o += 4
 	# walk the records once, noting where each prop starts
 	for k in n:
@@ -146,6 +147,8 @@ static func material(name: String) -> ShaderMaterial:
 	mat.shader = shader()
 	mat.set_shader_parameter("sway", float(I.get("sway", 0.0)))
 	mat.set_shader_parameter("height", maxf(0.1, float(I.get("height", 1.0))))
+	mat.set_shader_parameter("cloth", float(I.get("cloth", 0.0)))    # flags flap, tents breathe (their tinted cloth)
+	mat.set_shader_parameter("billow", float(I.get("billow", 0.0)))
 	return mat
 
 

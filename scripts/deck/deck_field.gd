@@ -25,6 +25,8 @@ var fx: FxLayer
 var ter: Terrain3D            # the faceted low-poly ground (heights, biome)
 var biome := "meadow"         # the look of this stage's field (Terrain3D.BIOMES)
 var era := "ancient"          # the dressing: ancient, gunpowder, modern, future (Terrain3D.era_for)
+var bera := ""                # [era props] the Town era whose prop set dresses this field (BattleEra.of; "" = plain)
+var searchlights: Array = []  # [era props] night searchlight beams (Node3D pivots), shown at dusk and night
 var battlefield := {}         # the stage's scenario (Terrain3D.battlefield): ridge, ford, pass, fortress, beach...
 var board3d: Node3D           # the placement board's plots, as 3D tiles (sinks away when the fight starts)
 var _pend := {}               # props waiting to be built: kind -> [[Transform3D, custom]]
@@ -385,6 +387,9 @@ func _build_terrain() -> void:
 	var mp := map.size_px()
 	biome = Terrain3D.biome_for(_stage(), map.region)
 	era = Terrain3D.era_for(_stage())
+	bera = BattleEra.of(_stage())  # [era props]
+	searchlights.clear()
+	fire_pools = null
 	battlefield = battlefield_override if not battlefield_override.is_empty() else Terrain3D.battlefield(_stage())
 	if battlefield.has("biome"):
 		biome = str(battlefield["biome"])
@@ -519,6 +524,7 @@ func _build_terrain() -> void:
 
 ## Queue a prop at sim point p (on the ground): scale, tint (recoloured faces), yaw (random when NAN).
 func _put(kind: String, p: Vector2, sc := 1.0, tint := Color.WHITE, rng: RandomNumberGenerator = null, yaw := NAN, sc3 := Vector3.ZERO) -> void:
+	kind = BattleEra.kind(kind, bera)  # [era props] the era's own tent, banner, fire, wagon, stakes... when it has one
 	var x := p.x / U
 	var z := p.y / U
 	var r := rng if rng else _rng
@@ -556,6 +562,14 @@ func _dress_scenario(rng: RandomNumberGenerator) -> void:
 		var wall_c := rt.lerp(Color(0.86, 0.82, 0.74), 0.35) if fort == "stone" else foe_c
 		if fort in ["trench", "bunker"]:
 			wall_c = Color.WHITE
+		# [era props] the era's own fortification set (Troy's Cyclopean blocks ... the future's energy fences)
+		var etower := ""
+		if bera != "" and Props3D.has("fortwall@" + bera):
+			kind = "fortwall@" + bera
+			seg = 3.05 * U
+			wall_c = foe_c  # (only the shields and flags on it are recoloured)
+			etower = "tower@" + bera
+		# [/era props]
 		var x := px0 - 10.0 * U
 		var n := 0
 		while x < px1 + 10.0 * U:
@@ -564,23 +578,28 @@ func _dress_scenario(rng: RandomNumberGenerator) -> void:
 				_put(kind, Vector2(mid, zw + (rng.randf_range(-2.0, 2.0) if fort in ["trench", "bunker"] else 0.0)), 1.0, wall_c, rng,
 					rng.randf_range(-0.03, 0.03) if fort != "trench" else rng.randf_range(-0.12, 0.12))
 				n += 1
-				if fort == "stone" and n % 4 == 0:
-					_put("wall_tower", Vector2(mid, zw - 6.0), 1.0, wall_c, rng, 0.0)
+				if (fort == "stone" or etower != "") and n % 4 == 0:
+					_put(etower if etower != "" else "wall_tower", Vector2(mid, zw - 6.0), 1.0, wall_c, rng, 0.0)
+					_era_searchlight(Vector2(mid, zw - 6.0), n)
 				if fort == "bunker" and n % 5 == 2:
 					_put("bunker", Vector2(mid, zw - 14.0), 1.0, Color.WHITE, rng, 0.0)
 			x += seg
 		# the gate: towers (or posts) either side, the army's banners over it
 		for sd in [-1.0, 1.0]:
 			var gp := Vector2(cx + sd * (gate + 0.6 * U), zw - 4.0)
-			match fort:
-				"stone":
-					_put("wall_tower", gp, 1.05, wall_c, rng, 0.0)
-				"energy":
-					_put("pylon", gp, 1.0, Color.WHITE, rng, 0.0)
-				"trench", "bunker":
-					_put("sandbags", gp + Vector2(0, 8.0), 1.0, Color.WHITE, rng, sd * 0.5)
-				_:
-					_put("torch_post", gp, 1.0, Color.WHITE, rng, 0.0)
+			if etower != "":
+				_put(etower, gp, 1.05, wall_c, rng, 0.0)
+				_era_searchlight(gp, int(sd + 2.0))
+			else:
+				match fort:
+					"stone":
+						_put("wall_tower", gp, 1.05, wall_c, rng, 0.0)
+					"energy":
+						_put("pylon", gp, 1.0, Color.WHITE, rng, 0.0)
+					"trench", "bunker":
+						_put("sandbags", gp + Vector2(0, 8.0), 1.0, Color.WHITE, rng, sd * 0.5)
+					_:
+						_put("torch_post", gp, 1.0, Color.WHITE, rng, 0.0)
 			_put("banner", gp + Vector2(sd * 10.0, 10.0), 1.1, foe_c, rng, 0.0)
 		if fort in ["trench", "bunker"]:
 			# wire and traps on the flanks of no-man's land (the lanes stay clear)
@@ -601,14 +620,17 @@ func _dress_scenario(rng: RandomNumberGenerator) -> void:
 				var x: float = cx + sd * half
 				var n := 0
 				while (x - cx) * sd < (px1 - px0) * 0.5 + 8.0 * U:
-					_put("palisade", Vector2(x, zp), 1.0, Color(0.75, 0.6, 0.42), rng, rng.randf_range(-0.03, 0.03))
+					# [era props] the town's wall in its era's style (a stake hedge ... an energy fence)
+					var tw := "fortwall@" + bera if Props3D.has("fortwall@" + bera) else "palisade"
+					_put(tw, Vector2(x, zp), 1.0, Color(0.75, 0.6, 0.42) if tw == "palisade" else Color(0.25, 0.38, 0.74), rng, rng.randf_range(-0.03, 0.03))
 					n += 1
 					if n % 5 == 1:
-						_put("wall_tower", Vector2(x, zp - 4.0), 0.9, Color(0.72, 0.62, 0.5), rng, 0.0)
+						var tt := "tower@" + bera if Props3D.has("tower@" + bera) else "wall_tower"
+						_put(tt, Vector2(x, zp - 4.0), 0.9, Color(0.72, 0.62, 0.5) if tt == "wall_tower" else Color(0.25, 0.38, 0.74), rng, 0.0)
 					x += sd * pseg
 				_put("torch_post", Vector2(cx + sd * (half - 0.8 * U), zp - 6.0), 1.0, Color.WHITE, rng, 0.0)
 				_put("banner", Vector2(cx + sd * (half - 1.6 * U), zp - 2.0), 1.1, Color(0.25, 0.38, 0.74), rng, 0.0)
-			var stores := ["crate_stack", "barrel_pile", "sack_pile", "cart", "barrel", "crate", "sack"]
+			var stores := ["crate_stack", "barrel_pile", "sack_pile", "cart", "barrel", "crate", "sack", "stores@" + bera, "weapon_rack@" + bera]
 			for k in 26:
 				var sd := -1.0 if k % 2 == 0 else 1.0
 				var sp := Vector2(cx + sd * rng.randf_range(half + 1.0 * U, half + 9.0 * U), rng.randf_range(map.field_px - 40.0, zp - 10.0))
@@ -715,6 +737,7 @@ func _flush_props() -> void:
 		if mi:
 			props3d.add_child(mi)
 	_pend.clear()
+	_prop_lamps()  # [era props]
 	_apply_look(pixel_look())
 
 
@@ -1130,6 +1153,7 @@ func _env() -> void:
 	(ground_mesh.material_override as ShaderMaterial).set_shader_parameter("terrain_tint", gt)
 	set_meta("tod", tod)
 	_light_3d(tod, dark, base)
+	_prop_lamps()  # [era props]
 	if world_rect and world_rect.material and state == "plan":
 		(world_rect.material as ShaderMaterial).set_shader_parameter("lift", plan_lift())
 	if atmos:
@@ -1187,6 +1211,11 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 		E.glow_enabled = true
 		E.glow_intensity = 0.6
 		E.glow_bloom = 0.05
+		# [era props] at dusk and night the fires, lamps and neon bloom a little more (it still reads as pixels: the
+		# glow is computed at the 3D viewport's low resolution, before the pixel-look upscale)
+		E.glow_hdr_threshold = {"day": 1.0, "dusk": 0.9, "night": 0.8}[tod]
+		E.glow_intensity = {"day": 0.6, "dusk": 0.75, "night": 0.85}[tod]
+		E.glow_bloom = {"day": 0.05, "dusk": 0.07, "night": 0.09}[tod]
 	sun.rotation = Vector3(deg_to_rad({"day": -55.0, "dusk": -22.0, "night": -40.0}[tod]), deg_to_rad(-35.0), 0.0)
 	sun.light_color = {"day": Color(1.0, 0.95, 0.85), "dusk": Color(1.0, 0.68, 0.45), "night": Color(0.55, 0.62, 0.95)}[tod]
 	sun.light_energy = {"day": 0.72, "dusk": 0.6, "night": 0.42}[tod] * lerpf(1.0, dark, 0.3)
@@ -2030,13 +2059,14 @@ func _dress_field() -> void:
 		_put("fire_big", f, rng.randf_range(0.85, 1.1), Color.WHITE, rng)
 	for f in fires:
 		_put("campfire", f, rng.randf_range(0.9, 1.2), Color.WHITE, rng)
+	_era_camps(rng, rear, camp, nml, foe_c, fires)  # [era props]
 	for lt in torches:
 		var tp := Vector2((lt as OmniLight3D).position.x, (lt as OmniLight3D).position.z) * U
 		_put("brazier" if era != "future" else "pylon", tp, 1.0, Color.WHITE, rng)
 	fire_lights.clear()
 	if UIKit.lights_on():
 		for f in fires_big + fires:
-			if fire_lights.size() >= 4:
+			if fire_lights.size() >= (6 if not Engine.has_meta("deck_3d_light") else 3):
 				break
 			var fl := OmniLight3D.new()
 			fl.light_color = Color(1.0, 0.6, 0.3)
@@ -2049,6 +2079,7 @@ func _dress_field() -> void:
 		for f in fires_big + fires:
 			fp.append([f])
 		_particles(fp, nml)
+	_fire_pools(fires_big, fires)  # [era props] the warm light each fire throws on the ground (unlit: every tier)
 	# -- the ground remembers: craters, scorch under the fires, mud tracks (pixel decals painted into the terrain)
 	var decals: Array = []
 	for k in int(nm_area * (0.5 if era == "ancient" else 0.9)) + 2:
@@ -2170,6 +2201,129 @@ func _particles(fires: Array, nml: Rect2) -> void:
 	props3d.add_child(ash)
 
 
+# ------------------------------------------------------------------ [era props] the era's camp, fires and night lights
+# The Town's 13 eras dress the field (scripts/deck/battle_era.gd, design/models3d/props/eras.py): _put swaps each plain
+# kind for its era variant; this section adds the camp's racks, stores, wagons and cookfires, the wrecks and obstacles
+# in no-man's land, the warm pools of light round the fires and the searchlights' beams; _prop_lamps lights the
+# lamp_* faces (windows, lanterns, searchlights) at dusk and night.
+var fire_pools: MultiMeshInstance3D
+
+
+func _era_camps(rng: RandomNumberGenerator, rear: Rect2, camp: Rect2, nml: Rect2, foe_c: Color, fires: Array) -> void:
+	if bera == "":
+		return
+	var lite := not UIKit.lights_on()
+	var walled: bool = str(battlefield.get("fort", "")) != ""
+	var cx := map.col_x((map.c_min + map.c_max) / 2.0)
+	var half := map.colw * (map.cols * 0.5 + 0.8)
+	# the enemy's camp behind their lines: the lineage's grandest tent in the middle, racks, stores, a wagon, cookfires
+	var r := rear if not walled else Rect2(rear.position, Vector2(rear.size.x, rear.size.y * 0.45))
+	if not walled:
+		_put("command_tent", Vector2(cx + rng.randf_range(-20.0, 20.0), r.position.y + 6.0), 1.0, foe_c, rng, rng.randf_range(-0.2, 0.2))
+	for k in (6 if not lite else 3):
+		var p := r.position + Vector2(rng.randf() * r.size.x, rng.randf() * r.size.y)
+		_put(["weapon_rack@" + bera, "stores@" + bera, "weapon_rack@" + bera, "stores@" + bera, "cart", "tent_round"][k], p, 1.0, foe_c, rng,
+			rng.randf_range(-0.4, 0.4))
+	for k in 2:
+		var cf := r.position + Vector2(r.size.x * (0.3 + 0.4 * k) + rng.randf_range(-30, 30), r.size.y * 0.6)
+		_put("campfire", cf, 1.0, Color.WHITE, rng)
+		fires.append(cf)
+	# no-man's land, off the lanes: the era's broken war machines and field obstacles
+	var side_x := func(sd: float) -> float: return cx + sd * rng.randf_range(half, maxf(half + 10.0, nml.size.x * 0.5))
+	for k in (2 if not lite else 1):
+		var sd := -1.0 if k % 2 == 0 else 1.0
+		_put("siege@" + bera, Vector2(side_x.call(sd), rng.randf_range(nml.position.y + 20.0, nml.end.y - 20.0)), 1.0, foe_c, rng)
+	for k in (8 if not lite else 4):
+		var sd := -1.0 if k % 2 == 0 else 1.0
+		_put("stakes", Vector2(side_x.call(sd), rng.randf_range(nml.position.y, nml.end.y)), 1.0, foe_c, rng, rng.randf_range(-0.3, 0.3))
+	# our camp: a rack and the stores beside the tents (in our colour)
+	var mine_c := Color(0.25, 0.38, 0.74)
+	_put("weapon_rack@" + bera, camp.position + Vector2(camp.size.x * 0.2, 34.0), 1.0, mine_c, rng, rng.randf_range(-0.2, 0.2))
+	_put("stores@" + bera, camp.position + Vector2(camp.size.x * 0.8, 30.0), 1.0, mine_c, rng)
+
+
+## The ground glow under every fire: one MultiMesh of additive discs (unlit, so it costs no light; it flickers with
+## the flames and shows at dusk and night).
+func _fire_pools(big: Array, small: Array) -> void:
+	var pts: Array = []
+	for f in big:
+		pts.append([f, 3.2])
+	for f in small:
+		pts.append([f, 2.0])
+	if pts.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.0, 2.0)
+	mm.mesh = pm
+	mm.instance_count = pts.size()
+	for i in pts.size():
+		var p: Vector2 = pts[i][0] / U
+		var sz: float = pts[i][1]
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(sz, 1.0, sz)), Vector3(p.x, hill_h(p.x, p.y) + 0.05, p.y)))
+		mm.set_instance_custom_data(i, Color(0, 0, 0, randf()))
+	fire_pools = MultiMeshInstance3D.new()
+	fire_pools.multimesh = mm
+	fire_pools.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/fire_pool.gdshader")
+	fire_pools.material_override = mat
+	props3d.add_child(fire_pools)
+
+
+## A searchlight's beam sweeping no-man's land from a tower top (the industrial wars onward; at most four).
+func _era_searchlight(p: Vector2, n: int) -> void:
+	if bera not in ["industrial", "artdeco", "coldwar", "future"] or searchlights.size() >= 4 or not UIKit.lights_on():
+		return
+	var pv := Node3D.new()
+	var x := p.x / U
+	var z := p.y / U
+	pv.position = Vector3(x, hill_h(x, z) + 3.9, z)
+	pv.rotation = Vector3(0.32, 0.0, 0.0)
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.12
+	cm.bottom_radius = 2.4
+	cm.height = 22.0
+	cm.radial_segments = 10
+	cm.rings = 1
+	cm.cap_top = false
+	cm.cap_bottom = false
+	mi.mesh = cm
+	mi.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+	mi.position = Vector3(0.0, 0.0, cm.height * 0.5)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/searchlight.gdshader")
+	mat.set_shader_parameter("col", Color(0.55, 0.95, 1.0) if bera == "future" else Color(1.0, 0.96, 0.82))
+	mat.set_shader_parameter("len", cm.height)
+	mi.material_override = mat
+	pv.add_child(mi)
+	props3d.add_child(pv)
+	var tw := pv.create_tween().set_loops()
+	var a := 0.5 + 0.15 * float(n % 3)
+	pv.rotation.y = -a if n % 2 else a
+	tw.tween_property(pv, "rotation:y", a if n % 2 else -a, 4.5 + float(n % 3)).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(pv, "rotation:y", -a if n % 2 else a, 4.5 + float(n % 3)).set_trans(Tween.TRANS_SINE)
+	searchlights.append(pv)
+
+
+## Night lights: lamp_* faces (windows, lanterns, searchlight lenses) glow at dusk and night; the fire pools and the
+## searchlight beams show with them.
+func _prop_lamps() -> void:
+	var tod := str(get_meta("tod", "day"))
+	var k: float = {"day": 0.0, "dusk": 0.65, "night": 1.0}.get(tod, 0.0)
+	for c in props3d.get_children():
+		if c is MultiMeshInstance3D and c.material_override is ShaderMaterial and c != fire_pools:
+			(c.material_override as ShaderMaterial).set_shader_parameter("lamps", k)
+	if is_instance_valid(fire_pools):
+		(fire_pools.material_override as ShaderMaterial).set_shader_parameter("strength", {"day": 0.12, "dusk": 0.6, "night": 1.0}.get(tod, 0.0))
+	for sl in searchlights:
+		(sl as Node3D).visible = tod != "day" and UIKit.lights_on() and not Engine.has_meta("deck_3d_light")
+# ------------------------------------------------------------------ [/era props]
+
 ## The far distance: layers of ridges behind the enemy's hills and along both flanks (fewer on Low effects).
 func _build_backdrop(sz: Vector2) -> void:
 	var sh: Shader = load("res://shaders/ridge.gdshader")
@@ -2243,6 +2397,12 @@ func _perf_guard(delta: float) -> void:
 		if render:
 			render.unit_shadows = false
 		UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5)
+		# [era props] a struggling device keeps three firelights and drops the searchlight beams (emissive stays)
+		for k in range(3, fire_lights.size()):
+			(fire_lights[k] as OmniLight3D).visible = false
+		for sl in searchlights:
+			(sl as Node3D).visible = false
+		# [/era props]
 	else:
 		UnitRender3D.lod_bias = 2.0
 		_res_drop = minf(2.0, _res_drop + 0.5)

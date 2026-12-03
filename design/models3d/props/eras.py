@@ -23,7 +23,7 @@ import math
 from mathutils import Vector
 
 import kit
-from props.lib import prop, cb, bx, pole, fire_blocks, tri2, add_faces, flame
+from props.lib import prop, cb, bx, pole, tri2, add_faces
 from town import lib as T
 
 kit.PALETTE.update(T.PALETTE_EXTRA)  # the town's t_* colours (the props' palette image includes them)
@@ -62,7 +62,7 @@ STYLE = {
                   stone_l="t_plaster", cloth="t_cloth_white", cloth_d="t_cream_dark", metal="t_iron", trim="t_black",
                   roof="t_roof_grey", roof_d="t_roof_grey_dark", light="lamp_warm"),
     "napoleon": dict(wood="t_plank", wood_d="t_plank_dark", stone="t_dirt", stone_d="t_dirt_dark", stone_l="t_sand",
-                     cloth="t_cloth_white", cloth_d="t_cream_dark", metal="t_iron", trim="t_brass", roof="t_slate",
+                     cloth="t_cloth_white", cloth_d="t_cream_dark", metal="t_iron", trim="t_gold_dark", roof="t_slate",
                      roof_d="t_slate_dark", light="lamp_warm"),
     "industrial": dict(wood="t_plank", wood_d="t_plank_dark", stone="t_sand", stone_d="t_sand_dark", stone_l="t_concrete",
                        cloth="prop_olive", cloth_d="prop_olive_dark", metal="t_iron", trim="t_rust", roof="t_tar",
@@ -256,8 +256,123 @@ def smoke_puffs(k, c, n, s, rng, col="t_smoke"):
            (col, "t_smoke_light")[i % 2], bevel=0.35, rot=(0, 0, rng.uniform(0, 45)))
 
 
+def card(k, c, ang, w, h, col, t=0.03, lean=0.0):
+    """A flame card: a thin, two-sided tongue of fire (wide low, pointed tip, the tip leaning), turned ang radians."""
+    c = V(c)
+    ax = V(math.cos(ang), math.sin(ang), 0)
+    nv = V(-math.sin(ang), math.cos(ang), 0) * (t / 2)
+    tip = ax * lean * w
+    pts = [-ax * w * 0.5, ax * w * 0.5, ax * w * 0.42 + V(0, 0, h * 0.45), tip * 0.6 + ax * w * 0.12 + V(0, 0, h * 0.78),
+           tip + V(0, 0, h), tip * 0.5 - ax * w * 0.2 + V(0, 0, h * 0.62), -ax * w * 0.42 + V(0, 0, h * 0.38)]
+    n = len(pts)
+    v = [c + p - nv for p in pts] + [c + p + nv for p in pts]
+    faces = [list(range(n)), list(range(2 * n - 1, n - 1, -1))] + [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)]
+    k.add(v, faces, col, "root")
+
+
+def blaze(k, c, s, rng, n=4):
+    """A fire in layers: a bed of glowing coals and char, then crossed flame cards (orange outside, amber, a gold core),
+    every card its own emissive tongue so the game's flicker shader licks each one separately."""
+    c = V(c)
+    for i in range(max(4, n + 2)):
+        a = 2 * math.pi * i / max(4, n + 2) + rng.uniform(-0.3, 0.3)
+        r = s * rng.uniform(0.12, 0.32)
+        cb(k, c + V(math.cos(a) * r, math.sin(a) * r, s * 0.04), (s * 0.2, s * 0.16, s * 0.08), ("glow_orange", "prop_char")[i % 2],
+           bevel=0.3, rot=(0, 0, rng.uniform(0, 90)))
+    for i in range(n):
+        a = math.pi * i / n + rng.uniform(-0.2, 0.2)
+        card(k, c + V(rng.uniform(-0.08, 0.08) * s, rng.uniform(-0.08, 0.08) * s, 0), a, s * 0.62, s * rng.uniform(0.95, 1.25),
+             "glow_orange", t=0.04 * s + 0.01, lean=rng.uniform(-0.25, 0.25))
+    for i in range(max(2, n - 1)):
+        a = math.pi * (i + 0.5) / max(2, n - 1)
+        card(k, c + V(0, 0, s * 0.03), a, s * 0.42, s * rng.uniform(0.75, 0.95), "glow_amber", t=0.05 * s + 0.01, lean=rng.uniform(-0.2, 0.2))
+    for a in (0.3, 1.9):
+        card(k, c + V(0, 0, s * 0.05), a, s * 0.24, s * 0.55, "glow_gold", t=0.06 * s + 0.01)
+    cb(k, c + V(rng.uniform(-0.1, 0.1) * s, 0, s * 1.35), (s * 0.08, s * 0.08, s * 0.1), "glow_amber", bevel=0.3)
+
+
+def crate(k, c, s, S, rot=0, col=None):
+    """A crate with a lid, corner battens and a band (stores, wagon loads)."""
+    c = V(c)
+    col = col or S["wood"]
+    cb(k, c + V(0, 0, s * 0.45), (s, s * 0.85, s * 0.9), col, bevel=0.08, rot=(0, 0, rot))
+    cb(k, c + V(0, 0, s * 0.93), (s * 1.06, s * 0.92, s * 0.1), S["wood_d"], bevel=0.12, rot=(0, 0, rot))
+    bx(k, c + V(0, 0, s * 0.45), (s * 1.02, s * 0.87, s * 0.1), S["wood_d"], rot=(0, 0, rot))
+
+
+def amphora(k, c, s=1.0, col="t_clay", col2="t_clay_dark", lie=False):
+    c = V(c)
+    if lie:
+        cyl(k, c + V(-0.3 * s, 0, 0.17 * s), c + V(0.15 * s, 0, 0.17 * s), 0.17 * s, col, r1=0.08 * s, sides=6)
+        cyl(k, c + V(-0.3 * s, 0, 0.17 * s), c + V(-0.5 * s, 0, 0.17 * s), 0.17 * s, col2, r1=0.05 * s, sides=6)
+        return
+    cyl(k, c, c + V(0, 0, 0.12 * s), 0.05 * s, col2, r1=0.14 * s, sides=6)
+    cyl(k, c + V(0, 0, 0.12 * s), c + V(0, 0, 0.5 * s), 0.14 * s, col, r1=0.2 * s, sides=6)
+    cyl(k, c + V(0, 0, 0.5 * s), c + V(0, 0, 0.68 * s), 0.2 * s, col2, r1=0.06 * s, sides=6)
+    cyl(k, c + V(0, 0, 0.68 * s), c + V(0, 0, 0.8 * s), 0.06 * s, col, sides=6)
+    for sx in (-1, 1):
+        pole(k, c + V(sx * 0.07 * s, 0, 0.76 * s), c + V(sx * 0.17 * s, 0, 0.6 * s), 0.03 * s, col2)
+
+
+def sack(k, c, s=1.0, col="prop_sack"):
+    c = V(c)
+    cb(k, c + V(0, 0, 0.18 * s), (0.42 * s, 0.34 * s, 0.36 * s), col, bevel=0.42)
+    cb(k, c + V(0, 0, 0.4 * s), (0.14 * s, 0.12 * s, 0.1 * s), "prop_rope", bevel=0.3)
+
+
+SHIELD = {"campfire": "hide", "troy": "round", "qin": "tall", "rome": "scutum", "egypt": "tall", "camelot": "heater",
+          "tudor": "round", "japan": "none", "napoleon": "none", "industrial": "none", "artdeco": "none", "coldwar": "none",
+          "future": "none"}
+
+
+def shield(k, x, y, z, S, i=0, lean=-14):
+    """The era's shield, leaning (scutum, round bronze aspis, heater, tall hide...)."""
+    shape = SHIELD[S["era"]]
+    if shape == "round":
+        cyl(k, (x, y, z), (x, y - 0.07, z), 0.34, S["metal"] if S["era"] == "troy" else TINT, sides=10)
+        cyl(k, (x, y - 0.08, z), (x, y - 0.1, z), 0.09, S["trim"], sides=6)
+    elif shape == "scutum":
+        cb(k, (x, y, z + 0.06), (0.44, 0.1, 0.92), TINT, bevel=0.14, rot=(lean, 0, 0))
+        bx(k, (x, y - 0.07, z + 0.06), (0.13, 0.04, 0.13), S["trim"], rot=(lean, 0, 0))
+        bx(k, (x, y - 0.06, z + 0.06), (0.04, 0.03, 0.8), TINT_D, rot=(lean, 0, 0))
+    elif shape == "heater":
+        add_faces(k, [V(x - 0.25, y, z + 0.38), V(x + 0.25, y, z + 0.38), V(x + 0.22, y, z + 0.03), V(x, y, z - 0.3),
+                      V(x - 0.22, y, z + 0.03)], [[0, 1, 2, 3, 4], [4, 3, 2, 1, 0]], [TINT, TINT_D])
+    elif shape == "tall":
+        cb(k, (x, y, z + 0.13), (0.36, 0.08, 1.0), TINT if i % 2 else S["cloth_d"], bevel=0.25, rot=(lean, 0, 0))
+    elif shape == "hide":
+        cb(k, (x, y, z + 0.03), (0.45, 0.08, 0.6), (S["cloth"], "t_hide_paint")[i % 2], bevel=0.3, rot=(lean, 0, 0))
+
+
+def camp_clutter(k, rng, S, w, d, big=False):
+    """The tent's story: a pegged ground cloth before the door, a bedroll, a cooking pot, the era's shields leaning by
+    the door, a water jar or a crate (w, d: the tent's footprint; the door faces -Y)."""
+    e = S["era"]
+    hd = d / 2
+    bx(k, (0, -hd - 0.45, 0.015), (w * 0.7, 0.8, 0.03), S["cloth_d"] if e not in ("future",) else S["stone_d"])
+    for sx in (-1, 1):
+        for y in (-hd - 0.08, -hd - 0.82):
+            cb(k, (sx * w * 0.35, y, 0.04), (0.06, 0.06, 0.08), S["wood_d"], bevel=0.2)
+    if e in ("future",):
+        return
+    k.cyl(V(-w * 0.18, -hd - 0.4, 0.09), V(w * 0.12, -hd - 0.4, 0.09), 0.09, 0.09, sides=6, color="t_cloth_red" if e != "campfire" else S["cloth"], bone="root")
+    if SHIELD[e] != "none":
+        shield(k, w / 2 + 0.05, -hd - 0.15, 0.45, S, 0)
+        if big:
+            shield(k, w / 2 - 0.45, -hd - 0.2, 0.45, S, 1)
+    if e in ("industrial", "artdeco", "coldwar"):
+        cb(k, (-w / 2 - 0.15, -hd - 0.3, 0.2), (0.3, 0.14, 0.4), "prop_olive_dark", bevel=0.15)
+        bx(k, (-w / 2 + 0.25, -hd - 0.6, 0.06), (0.4, 0.3, 0.12), "t_iron")
+        return
+    cyl(k, (-w / 2 - 0.2, -hd - 0.3, 0.0), (-w / 2 - 0.2, -hd - 0.3, 0.24), 0.16, "t_iron", r1=0.19, sides=7)
+    cyl(k, (-w / 2 - 0.2, -hd - 0.3, 0.24), (-w / 2 - 0.2, -hd - 0.3, 0.26), 0.17, "t_smoke_light", sides=7)
+    if e in ("troy", "rome", "egypt"):
+        amphora(k, (-w / 2 - 0.1, hd * 0.3, 0), 0.9)
+    elif big:
+        crate(k, (-w / 2 - 0.2, hd * 0.2, 0), 0.45, S)
+
+
 # ------------------------------------------------------------------ the camp: three tents of one lineage
-@era_props("tent", billow=1.0)
 def era_tent(k, rng, S):
     """The soldier's tent (the lineage's smallest)."""
     e = S["era"]
@@ -323,13 +438,14 @@ def era_tent(k, rng, S):
         for x in (-0.6, 0.0, 0.6):
             bx(k, (x, -1.0, 1.0), (0.18, 0.02, 0.5), S["trim"])
     elif e == "camelot":
-        scallops(k, 0, 0, 1.0, 1.95, 6, TINT_D, square=(2.3, 2.1))
+        for y in (-1.0, 1.0):  # pennants on both poles, a heraldic stripe down the door
+            tri2(k, (0.03, y, 2.42), (0.55, y, 2.32), (0.03, y, 2.2), TINT_D, t=0.04)
+        bx(k, (0, -1.03, 0.9), (0.16, 0.02, 1.0), "t_gold")
     elif e == "tudor":
         bx(k, (0, -1.02, 1.25), (0.4, 0.02, 0.4), "t_cloth_white")
         cyl(k, (0, -1.04, 1.25), (0, -1.05, 1.25), 0.12, "t_cloth_red", sides=5)
 
 
-@era_props("tent_round", billow=1.0)
 def era_tent_mid(k, rng, S):
     """The bigger tent (the lineage's middle size): a mess tent, an officers' tent, a guard house."""
     e = S["era"]
@@ -449,7 +565,49 @@ def era_tent_mid(k, rng, S):
     round_tent(k, 1.3, 1.05, 1.45, 10, cl, S)
 
 
+@era_props("tent", billow=1.0)
+def era_tent_l1(k, rng, S):
+    """L1 of the camp's lineage: the soldier's tent and its clutter."""
+    era_tent(k, rng, S)
+    camp_clutter(k, rng, S, 2.2, 2.0)
+
+
+@era_props("tent_round", billow=1.0)
+def era_tent_l2(k, rng, S):
+    """L2: the bigger tent (a mess, an officers' tent, a guard house) and more clutter."""
+    era_tent_mid(k, rng, S)
+    camp_clutter(k, rng, S, 2.6, 2.5, big=True)
+
+
+def weapon_stand(k, x, y, S, n=3):
+    """A guard's stand: a cross-braced post with spears (or the era's arms) leaning in it."""
+    pole(k, (x, y, 0), (x, y, 1.1), 0.07, S["wood_d"])
+    pole(k, (x - 0.3, y, 0.85), (x + 0.3, y, 0.85), 0.05, S["wood_d"])
+    for i in range(n):
+        dx = (i - (n - 1) / 2) * 0.18
+        pole(k, (x + dx * 1.6, y + 0.12, 0), (x + dx, y - 0.04, 2.1), 0.035, S["wood"])
+        cb(k, (x + dx, y - 0.05, 2.18), (0.06, 0.05, 0.18), S["metal"], bevel=0.2, taper=(0.15, 0.15))
+
+
 @era_props("command_tent", billow=0.7)
+def era_command_l3(k, rng, S):
+    """L3, the grandest: the commander's tent, and guards' weapon stands and the era's shields at its corners."""
+    era_command(k, rng, S)
+    e = S["era"]
+    if e in ("campfire", "troy", "qin", "egypt", "camelot", "tudor", "japan"):
+        for sx in (-1, 1):
+            weapon_stand(k, sx * 2.05, -1.75, S)
+            shield(k, sx * 2.05, -1.95, 0.45, S, 1)
+    elif e in ("napoleon", "industrial"):
+        for sx in (-1, 1):
+            for i in range(3):
+                a = 2 * math.pi * i / 3
+                pole(k, (sx * 2.0 + math.cos(a) * 0.3, -1.8 + math.sin(a) * 0.3, 0), (sx * 2.0, -1.8, 1.3), 0.05, S["wood"])
+    elif e in ("artdeco", "coldwar"):
+        sandbags(k, -2.2, -1.3, -1.9, 0, 2, S)
+        sandbags(k, 1.3, 2.2, -1.9, 0, 2, S)
+
+
 def era_command(k, rng, S):
     """The commander's tent (the lineage's grandest): a pavilion, a hall, an HQ."""
     e = S["era"]
@@ -501,11 +659,29 @@ def era_command(k, rng, S):
             cyl(k, (x, -1.5, 0), (x, -1.5, 1.8), 0.09, "t_marble", sides=6)
         T.gable(k, -1.4, 1.4, -1.75, -1.05, 1.8, 0.45, TINT_D, end="t_marble", axis="x", over=0.08)
         bx(k, (0, -1.0, 0.75), (0.8, 0.04, 1.5), TINT_X)
-        for s in (-1, 1):
-            pole(k, (s * 1.75, -1.9, 0), (s * 1.75, -1.9, 2.7), 0.07, S["wood_d"])
+        cb(k, (0, -1.25, 0.06), (3.2, 1.2, 0.12), S["stone_l"], bevel=0.08)          # the paved forecourt
+        # an awning over the door on two spears, a red-and-cream valance
+        for sx in (-1, 1):
+            pole(k, (sx * 0.75, -2.45, 0), (sx * 0.75, -2.45, 1.55), 0.06, S["wood_d"])
+        add_faces(k, [V(-0.85, -1.75, 1.75), V(0.85, -1.75, 1.75), V(0.85, -2.5, 1.5), V(-0.85, -2.5, 1.5)], [[0, 1, 2, 3]], [TINT])
+        for i in range(6):
+            bx(k, (-0.71 + i * 0.284, -2.52, 1.42), (0.14, 0.03, 0.16), (TINT_D, S["cloth"])[i % 2])
+        # the legion's eagle on its pole, wreathed, and a signum either side
+        pole(k, (0, -2.7, 0), (0, -2.7, 3.1), 0.08, S["wood_d"])
+        cb(k, (0, -2.7, 0.1), (0.42, 0.42, 0.2), S["stone"], bevel=0.25)
+        cyl(k, (0, -2.74, 2.75), (0, -2.66, 2.75), 0.2, "t_leaf_dark", sides=10)
+        cb(k, (0, -2.7, 3.2), (0.22, 0.2, 0.24), S["trim"], bevel=0.3)
+        for sx in (-1, 1):
+            tri2(k, (0, -2.7, 3.22), (sx * 0.5, -2.7, 3.55), (sx * 0.14, -2.7, 3.1), S["trim"], t=0.07)
+            pole(k, (sx * 1.75, -1.9, 0), (sx * 1.75, -1.9, 2.7), 0.07, S["wood_d"])
             for z in (1.7, 2.0, 2.3):
-                cyl(k, (s * 1.75, -1.95, z), (s * 1.75, -1.98, z), 0.13, S["trim"], sides=8)
-            cb(k, (s * 1.75, -1.9, 2.8), (0.34, 0.1, 0.22), S["trim"], bevel=0.2)
+                cyl(k, (sx * 1.75, -1.95, z), (sx * 1.75, -1.98, z), 0.13, S["trim"], sides=8)
+            cb(k, (sx * 1.75, -1.9, 2.8), (0.34, 0.1, 0.22), S["trim"], bevel=0.2)
+            weapon_stand(k, sx * 1.25, -2.35, S)
+            shield(k, sx * 1.25, -2.55, 0.45, S, 0)
+        amphora(k, (1.5, 0.9, 0), 1.0)
+        amphora(k, (1.75, 0.6, 0), 0.9)
+        crate(k, (-1.75, 0.8, 0), 0.5, S)
         return
     if e == "egypt":
         # the pharaoh's pavilion: a gilded canopy on papyrus columns over a dais, fans either side
@@ -733,19 +909,40 @@ def era_wall(k, rng, S):
             bx(k, (x, -0.47, 1.0), (0.12, 0.04, 2.0), S["wood"])
         return
     if e == "rome":
-        # the castra's rampart: a turf agger faced with a stake palisade, a walkway, a ditch-front
-        cb(k, (0, 0.15, 0.45), (3.1, 1.1, 0.9), "t_grass_dark", bevel=0.25, taper=(1, 0.7))
-        cb(k, (0, -0.45, 0.04), (3.1, 0.35, 0.08), "t_dirt_dark", bevel=0.2)
-        for i in range(12):
+        # the castra's rampart: the fossa (a V ditch, its spoil heaped into the agger), the agger faced with cut turf in
+        # courses, a pointed-stake palisade along its crest, a plank walkway behind on posts
+        bx(k, (0, -1.05, 0.01), (3.1, 0.5, 0.02), "t_mud")                                # the ditch's dark floor
+        for sy, z in ((-1.35, 0.12), (-0.75, 0.1)):
+            cb(k, (0, sy, z / 2), (3.1, 0.18, z), "t_dirt_dark", bevel=0.3)                  # its lips
+        add_faces(k, [V(-1.55, -0.6, 0), V(1.55, -0.6, 0), V(1.55, -0.2, 1.15), V(-1.55, -0.2, 1.15)], [[0, 1, 2, 3]], ["t_dirt"])
+        for r in range(4):                                                                   # turf courses on the face
+            z = 0.12 + r * 0.27
+            y = -0.56 + r * 0.095
+            for i in range(6 if r % 2 else 5):
+                x = -1.25 + i * 0.5 + (0.0 if r % 2 else 0.25) - (0.25 if r % 2 else 0)
+                if abs(x) > 1.4:
+                    continue
+                cb(k, (x, y, z), (0.46, 0.14, 0.24), ("t_grass_dark", "t_dirt_dark", "t_mud")[(r * 2 + i) % 3], bevel=0.2,
+                   rot=(-20, 0, 0))
+        cb(k, (0, 0.35, 0.6), (3.1, 1.2, 1.2), "t_dirt", bevel=0.08)                       # the agger's core
+        bx(k, (0, 0.35, 1.215), (3.1, 1.2, 0.03), "t_grass_dark")
+        for i in range(12):                                                                  # the palisade
             x = -1.45 + i * 0.264
-            pole(k, (x, -0.05, 0.7), (x, -0.05, 1.95 + (0.12 if i % 2 else 0)), 0.15, (S["wood"], S["wood_d"])[i % 2])
-        pole(k, (-1.5, -0.12, 1.65), (1.5, -0.12, 1.65), 0.08, S["wood_d"])
-        pole(k, (-1.5, -0.12, 1.1), (1.5, -0.12, 1.1), 0.08, S["wood_d"])
+            top = 2.15 + (0.1 if i % 2 else 0)
+            pole(k, (x, -0.12, 1.1), (x, -0.12, top), 0.14, (S["wood"], S["wood_d"])[i % 2])
+            cb(k, (x, -0.12, top + 0.08), (0.12, 0.12, 0.18), S["wood"], bevel=0.2, taper=(0.15, 0.15))
+        for z in (1.45, 1.9):
+            pole(k, (-1.55, -0.2, z), (1.55, -0.2, z), 0.07, S["wood_d"])
+        for i in range(7):                                                                   # the walkway
+            bx(k, (-1.35 + i * 0.45, 0.45, 1.4), (0.42, 0.7, 0.06), (S["wood"], S["wood_d"])[i % 2])
+        for x in (-1.3, 0, 1.3):
+            pole(k, (x, 0.75, 1.2), (x, 0.75, 1.4), 0.08, S["wood_d"])
+        shield(k, 0.7, 0.2, 1.85, S, 0, lean=8)
         return
     if e == "egypt":
         # a battered sandstone wall, a painted band, a cavetto cornice
         cb(k, (0, 0, 1.0), (3.1, 1.0, 2.0), S["stone"], bevel=0.04, taper=(1, 0.78))
-        masonry(k, rng, -1.5, 1.5, 0.05, 1.65, 0.06, 4, 4, y=-0.47 + 0.02, bw=0.75)
+        masonry(k, rng, -1.4, 1.4, 0.05, 1.5, 0.06, 4, (S["stone"], S["stone_d"], S["stone_l"]), y=-0.43, bw=0.75)
         bx(k, (0, -0.42, 1.75), (3.05, 0.06, 0.14), "t_cloth_blue")
         bx(k, (0, -0.43, 1.6), (3.05, 0.06, 0.07), S["trim"])
         cb(k, (0, 0, 2.08), (3.15, 0.95, 0.2), S["stone_l"], bevel=0.1, taper=(1.1, 1.1))
@@ -753,7 +950,7 @@ def era_wall(k, rng, S):
     if e == "camelot":
         # a gothic curtain: coursed grey stone, arrow loops, a corbelled walk and merlons
         cb(k, (0, 0, 0.18), (3.1, 0.95, 0.36), st[1], bevel=0.12)
-        masonry(k, rng, -1.5, 1.5, 0.34, 1.75, 0.74, 4, 4, bw=0.62)
+        masonry(k, rng, -1.5, 1.5, 0.34, 1.75, 0.74, 4, st, bw=0.62)
         for x in (-0.75, 0.75):
             bx(k, (x, -0.38, 1.05), (0.1, 0.06, 0.55), "t_dark")
         cb(k, (0, -0.06, 1.82), (3.1, 0.9, 0.14), st[1], bevel=0.15)
@@ -870,7 +1067,7 @@ def era_tower(k, rng, S):
         for s in (-1, 1):
             pole(k, (s * 0.3, -1.4, 0), (s * 0.3, -1.0, 2.5), 0.07, S["wood_d"])
         cyl(k, (0.8, -0.8, 2.55), (0.8, -0.8, 2.8), 0.2, "t_iron", r1=0.26, sides=6)
-        fire_blocks(k, (0.8, -0.8, 2.75), 0.32, rng, n=3)
+        blaze(k, (0.8, -0.8, 2.75), 0.32, rng, n=3)
         return
     if e == "troy":
         # a square tower of Cyclopean blocks, a bronze-plated gallery, horns of consecration on the parapet
@@ -896,19 +1093,31 @@ def era_tower(k, rng, S):
         T.hip(k, -0.7, 0.7, -0.7, 0.7, 2.9, 0.55, S["roof"], over=0.18, lift=0.16, col2=S["roof_d"])
         return
     if e == "rome":
-        # a timber watchtower on the agger: four posts, braces, a planked gallery, a tiled roof, a signal brazier
-        cb(k, (0, 0, 0.3), (2.4, 2.4, 0.6), "t_grass_dark", bevel=0.3, taper=(0.8, 0.8))
+        # a timber watchtower on a stone footing: four posts, X-braces, a planked gallery with a boarded parapet and
+        # the guards' shields hung along it, a ladder up the front, a tiled roof, a signal brazier
         for x in (-0.8, 0.8):
             for y in (-0.8, 0.8):
-                pole(k, (x, y, 0.5), (x, y, 2.9), 0.15, S["wood"])
-        for y in (-0.8, 0.8):
-            pole(k, (-0.8, y, 0.8), (0.8, y, 2.0), 0.08, S["wood_d"])
-        cb(k, (0, 0, 2.25), (2.0, 2.0, 0.12), S["wood_d"], bevel=0.1)
+                cb(k, (x, y, 0.2), (0.45, 0.45, 0.4), S["stone"], bevel=0.2)
+                pole(k, (x, y, 0.35), (x, y, 3.0), 0.16, S["wood"])
         for s in (-1, 1):
-            bx(k, (0, s * 0.98, 2.55), (2.0, 0.06, 0.5), S["wood"])
-            bx(k, (s * 0.98, 0, 2.55), (0.06, 2.0, 0.5), S["wood"])
-        T.pyramid_roof(k, 0, 0, 1.9, 1.9, 2.95, 0.7, S["roof"], over=0.14, col2=S["roof_d"])
-        bx(k, (0, -1.02, 2.6), (0.6, 0.03, 0.3), TINT)
+            pole(k, (-0.8, s * 0.8, 0.5), (0.8, s * 0.8, 2.0), 0.07, S["wood_d"])
+            pole(k, (0.8, s * 0.8, 0.5), (-0.8, s * 0.8, 2.0), 0.07, S["wood_d"])
+            pole(k, (s * 0.8, -0.8, 0.5), (s * 0.8, 0.8, 2.0), 0.07, S["wood_d"])
+        cb(k, (0, 0, 2.1), (2.1, 2.1, 0.12), S["wood_d"], bevel=0.1)
+        for s in (-1, 1):
+            for i in range(5):
+                bx(k, (-0.84 + i * 0.42, s * 1.02, 2.42), (0.4, 0.06, 0.52), (S["wood"], S["wood_d"])[i % 2])
+                bx(k, (s * 1.02, -0.84 + i * 0.42, 2.42), (0.06, 0.4, 0.52), (S["wood"], S["wood_d"])[i % 2])
+        for x in (-0.6, 0.0, 0.6):
+            shield(k, x, -1.1, 2.25, S, 0, lean=-6)
+        for s in (-1, 1):
+            pole(k, (s * 0.25, -1.55, 0), (s * 0.25, -1.05, 2.1), 0.06, S["wood_d"])
+        for i in range(7):
+            u = (i + 0.5) / 7
+            pole(k, (-0.25, -1.55 + 0.5 * u, 2.1 * u), (0.25, -1.55 + 0.5 * u, 2.1 * u), 0.04, S["wood_d"])
+        T.pyramid_roof(k, 0, 0, 2.0, 2.0, 3.0, 0.75, S["roof"], over=0.16, col2=S["roof_d"])
+        cyl(k, (0.7, 0.7, 2.16), (0.7, 0.7, 2.4), 0.16, "t_bronze", r1=0.22, sides=6)
+        blaze(k, (0.7, 0.7, 2.38), 0.3, rng, n=3)
         return
     if e == "egypt":
         # a pylon gate tower: battered sandstone, a cavetto cornice, a flagstaff and a painted relief band
@@ -1051,7 +1260,7 @@ def era_campfire(k, rng, S):
             a = 2 * math.pi * i / 4 + 0.4
             bx(k, (math.cos(a) * 0.22, math.sin(a) * 0.22, 0.45), (0.1, 0.04, 0.1), "glow_orange", rot=(0, 0, math.degrees(a)))
         bx(k, (0, 0, 0.82), (0.7, 0.06, 0.04), "t_iron")
-        fire_blocks(k, (0, 0, 0.8), 0.45, rng, n=3)
+        blaze(k, (0, 0, 0.8), 0.45, rng, n=3)
         cb(k, (0.7, 0.3, 0.2), (0.4, 0.35, 0.4), S["wood"], bevel=0.15)
         cb(k, (-0.65, 0.35, 0.18), (0.35, 0.35, 0.36), S["wood_d"], bevel=0.15)
         return
@@ -1059,7 +1268,7 @@ def era_campfire(k, rng, S):
         # a heat lamp: a ring stove glowing orange under a hovering emitter
         cyl(k, (0, 0, 0), (0, 0, 0.25), 0.5, S["stone_d"], sides=8)
         cyl(k, (0, 0, 0.25), (0, 0, 0.3), 0.42, "glow_orange", sides=8)
-        flame(k, (0, 0, 0.28), 0.6, 0.25, rng, n=2)
+        blaze(k, (0, 0, 0.28), 0.45, rng, n=3)
         for i in range(3):
             a = 2 * math.pi * i / 3
             pole(k, (math.cos(a) * 0.45, math.sin(a) * 0.45, 0.25), (math.cos(a) * 0.2, math.sin(a) * 0.2, 1.3), 0.05, S["stone"])
@@ -1071,7 +1280,7 @@ def era_campfire(k, rng, S):
         a = math.radians(a)
         d = V(math.cos(a), math.sin(a), 0) * 0.35
         pole(k, -d + V(0, 0, 0.08), d + V(0, 0, 0.12), 0.1, ("prop_bark", "prop_bark_dark")[a > 1])
-    flame(k, (0, 0, 0.1), 0.6, 0.24, rng, n=3)
+    blaze(k, (0, 0, 0.1), 0.55, rng)
     if e in ("campfire", "troy", "japan", "egypt"):
         # a spit on forked sticks: a haunch or fish turning on it
         for s in (-1, 1):
@@ -1097,7 +1306,7 @@ def era_bonfire(k, rng, S):
     if e == "future":
         cyl(k, (0, 0, 0), (0, 0, 0.35), 0.9, S["stone_d"], sides=8)
         cyl(k, (0, 0, 0.35), (0, 0, 0.42), 0.8, "glow_cyan", sides=8)
-        flame(k, (0, 0, 0.4), 1.3, 0.5, rng, n=3)
+        blaze(k, (0, 0, 0.4), 1.0, rng, n=4)
         for i in range(4):
             a = 2 * math.pi * i / 4
             cb(k, (math.cos(a) * 0.95, math.sin(a) * 0.95, 0.7), (0.2, 0.2, 1.3), S["stone"], bevel=0.2)
@@ -1109,7 +1318,7 @@ def era_bonfire(k, rng, S):
             k.cyl(V(x, y, 0), V(x, y, 0.8), 0.3, 0.3, sides=10, color=("t_rust", "prop_olive_dark", "t_iron")[i], bone="root")
         cyl(k, (-0.7, -0.5, 0.0), (-0.7, -0.5, 0.25), 0.4, "t_black", sides=10)
         cb(k, (0.7, 0.4, 0.25), (0.6, 0.5, 0.5), S["wood"], bevel=0.12, rot=(10, 0, 20))
-        flame(k, (0, 0.1, 0.5), 1.3, 0.55, rng, n=4)
+        blaze(k, (0, 0.1, 0.5), 1.0, rng, n=4)
         smoke_puffs(k, (0.2, 0.2, 2.0), 2, 0.4, rng, col="t_smoke_dark")
         return
     cook_ring(k, rng, 0.8, 10, 0.26, S)
@@ -1124,14 +1333,14 @@ def era_bonfire(k, rng, S):
                     pole(k, (o, -0.65, z), (o, 0.65, z), 0.15, ("prop_bark", "prop_bark_dark", "prop_char")[(i + layer) % 3])
                 else:
                     pole(k, (-0.65, o, z), (0.65, o, z), 0.15, ("prop_bark", "prop_bark_dark", "prop_char")[(i + layer) % 3])
-        flame(k, (0, 0, 0.5), 1.4, 0.55, rng, n=4)
+        blaze(k, (0, 0, 0.45), 1.15, rng, n=5)
     else:
         # a tepee of logs, flames through it
         for i in range(6):
             a = 2 * math.pi * i / 6
             pole(k, (math.cos(a) * 0.65, math.sin(a) * 0.65, 0.05), (math.cos(a) * 0.1, math.sin(a) * 0.1, 1.2), 0.13,
                  ("prop_bark", "prop_bark_dark", "prop_char")[i % 3])
-        flame(k, (0, 0, 0.15), 1.5, 0.55, rng, n=4)
+        blaze(k, (0, 0, 0.15), 1.15, rng, n=5)
     if e == "campfire":
         for i in range(4):
             a = 2 * math.pi * i / 4 + 0.6
@@ -1174,7 +1383,7 @@ def era_brazier(k, rng, S):
              "t_bronze" if e in ("troy", "egypt", "rome") else "prop_hoop")
     bowl = {"troy": "t_bronze", "egypt": "t_bronze", "rome": "t_bronze", "campfire": "t_rock_dark"}.get(e, "prop_rust")
     cb(k, (0, 0, 0.95), (0.62, 0.62, 0.3), bowl, bevel=0.2, taper=(1.2, 1.2), rot=(0, 0, 45))
-    flame(k, (0, 0, 1.05), 0.55, 0.22, rng, n=2)
+    blaze(k, (0, 0, 1.08), 0.42, rng)
 
 
 @era_props("torch_post", group="fire")
@@ -1207,7 +1416,7 @@ def era_torch(k, rng, S):
     cb(k, (0, 0, 0.9), (0.12, 0.12, 1.8), S["wood_d"], bevel=0.2)
     cb(k, (0, 0, 1.85), (0.2, 0.2, 0.18), "t_bronze" if e in ("troy", "egypt", "rome", "qin") else "prop_hoop", bevel=0.25)
     cb(k, (0, 0, 0.06), (0.28, 0.28, 0.12), S["stone"], bevel=0.3)
-    flame(k, (0, 0, 1.92), 0.45, 0.15, rng, n=2)
+    blaze(k, (0, 0, 1.93), 0.26, rng, n=3)
 
 
 # ------------------------------------------------------------------ wagons and wrecks
@@ -1240,15 +1449,19 @@ def wagon(k, S, L=2.3, w=1.1, load="sacks", cover=False, wheels=4, chariot=False
             add_faces(k, v, [[0, 1, 2, 3]], [(TINT, TINT_M)[i % 2]])
         return
     if load == "sacks":
-        for i, (x, y) in enumerate(((-0.25, -0.6), (0.25, -0.55), (0, 0.0), (-0.25, 0.55), (0.25, 0.6))):
-            cb(k, (x, y, 0.88), (0.45, 0.5, 0.34), ("prop_sack", "prop_sack_dark")[i % 2], bevel=0.4)
+        for i, (x, y) in enumerate(((-0.25, -0.6), (0.25, -0.55), (-0.25, 0.55), (0.25, 0.6))):
+            sack(k, (x, y, 0.69), 1.1, ("prop_sack", "prop_sack_dark")[i % 2])
+        crate(k, (0, 0, 0.69), 0.5, S)
     elif load == "barrels":
         for y in (-0.6, 0.0, 0.6):
             k.cyl(V(-0.45, y, 0.92), V(0.45, y, 0.92), 0.25, 0.25, sides=8, color=S["wood"], bone="root")
     elif load == "amphorae":
-        for i, (x, y) in enumerate(((-0.25, -0.5), (0.25, -0.3), (-0.2, 0.3), (0.25, 0.55))):
-            cyl(k, (x, y, 0.7), (x, y, 1.15), 0.12, "t_clay", r1=0.2, sides=6)
-            cyl(k, (x, y, 1.15), (x, y, 1.35), 0.2, "t_clay_dark", r1=0.06, sides=6)
+        for i, (x, y) in enumerate(((-0.25, -0.7), (0.22, -0.65), (-0.22, -0.2), (0.25, -0.2))):
+            amphora(k, (x, y, 0.69), 1.0)
+        crate(k, (-0.15, 0.55, 0.69), 0.5, S)
+        sack(k, (0.28, 0.6, 0.69), 1.0)
+        sack(k, (0.2, 0.95, 0.69), 0.9, "prop_sack_dark")
+        pole(k, (-0.55, 0.0, 1.05), (0.55, 0.0, 1.05), 0.03, "prop_rope")
 
 
 def truck(k, S, body, cab_col, mil=True, half=False):
@@ -1369,9 +1582,11 @@ def era_wreck(k, rng, S):
             bx(k, (0.3, 0.3, 1.0), (0.1, 0.8, 0.06), "glow_cyan", rot=(0, 12, 6))
         return
     # a broken wagon or chariot, tipped on its side, its load spilled
-    cb(k, (0, 0, 0.45), (1.0, 2.1, 0.12), "prop_char" if rng.random() < 0.5 else S["wood_d"], bevel=0.12, rot=(0, 55, 4))
-    bx(k, (0.3, 0.0, 0.85), (0.06, 2.0, 0.3), S["wood_d"], rot=(0, 55, 4))
-    wheel(k, (-0.2, -0.6, 0.45), 0.42, S["wood_d"], S["metal"])
+    # the bed lies tipped on one side: its floor tilted up, a side board under it, the other side broken off
+    cb(k, (0, 0, 0.35), (1.0, 2.1, 0.12), S["wood_d"], bevel=0.12, rot=(0, -28, 4))
+    bx(k, (-0.45, 0.0, 0.12), (0.3, 2.0, 0.06), "prop_char", rot=(0, 0, 4))
+    bx(k, (0.85, 0.3, 0.04), (0.3, 1.4, 0.06), S["wood"], rot=(0, 0, 30))
+    wheel(k, (0.3, -0.6, 0.45), 0.42, S["wood_d"], S["metal"])
     cyl(k, (0.9, 0.7, 0.0), (0.9, 0.7, 0.1), 0.42, S["wood_d"], sides=10)
     for i in range(3):
         cb(k, (rng.uniform(-1.0, -0.4), rng.uniform(-0.6, 0.9), 0.14), (0.4, 0.35, 0.28), ("prop_sack", "prop_sack_dark", "t_clay")[i], bevel=0.35)
@@ -1622,12 +1837,19 @@ def era_stores(k, rng, S):
             pole(k, (-0.9, 0.6 - i * 0.12, 0.08), (0.3, 0.75 - i * 0.12, 0.08), 0.12, S["wood"])
         return
     if e in ("troy", "rome", "egypt"):
-        for i, (x, y) in enumerate(((-0.45, 0), (0.0, 0.1), (0.45, -0.05), (-0.2, 0.45), (0.25, 0.5))):
-            cyl(k, (x, y, 0.05), (x, y, 0.45), 0.08, "t_clay", r1=0.2, sides=6)
-            cyl(k, (x, y, 0.45), (x, y, 0.7), 0.2, "t_clay_dark", r1=0.06, sides=6)
-            cyl(k, (x, y, 0.7), (x, y, 0.8), 0.06, "t_clay", sides=6)
-        cb(k, (0.7, -0.45, 0.2), (0.5, 0.5, 0.4), ("prop_sack", S["wood"])[e == "rome"], bevel=0.35)
-        cb(k, (-0.7, -0.4, 0.18), (0.45, 0.4, 0.36), "prop_sack_dark", bevel=0.4)
+        # an amphora rack (a plank frame, a row of jars standing in it), crates with lids, sacks, a jar lying broken
+        for x in (-0.85, 0.15):
+            for y in (-0.05, 0.45):
+                pole(k, (x, y, 0), (x, y, 0.55), 0.05, S["wood_d"])
+        for y in (-0.05, 0.45):
+            pole(k, (-0.9, y, 0.42), (0.2, y, 0.42), 0.05, S["wood_d"])
+        for i in range(4):
+            amphora(k, (-0.72 + i * 0.25, 0.2, 0), 1.0, *(("t_clay", "t_clay_dark"), ("t_ochre", "t_clay_dark"))[i % 2])
+        crate(k, (0.65, 0.15, 0), 0.55, S)
+        crate(k, (0.6, 0.15, 0.55), 0.42, S, rot=15)
+        sack(k, (0.55, -0.5, 0), 1.0)
+        sack(k, (0.15, -0.55, 0), 0.9, "prop_sack_dark")
+        amphora(k, (-0.5, -0.55, 0), 0.9, lie=True)
         return
     if e in ("qin", "japan"):
         # rice bales (tawara) stacked, a sake or water cask
@@ -1657,9 +1879,10 @@ def era_stores(k, rng, S):
         k.cyl(V(x, y, 0), V(x, y, 0.75), 0.27, 0.27, sides=10, color=S["wood"], bone="root")
         for z in (0.15, 0.6):
             k.cyl(V(x, y, z), V(x, y, z + 0.05), 0.285, 0.285, sides=10, color="prop_hoop", bone="root")
-    cb(k, (0.65, -0.1, 0.25), (0.5, 0.5, 0.5), S["wood_d"], bevel=0.1)
-    cb(k, (0.65, -0.1, 0.65), (0.4, 0.4, 0.3), S["wood"], bevel=0.1, rot=(0, 0, 20))
-    cb(k, (-0.2, -0.5, 0.18), (0.5, 0.4, 0.36), "prop_sack", bevel=0.4)
+    crate(k, (0.65, -0.1, 0), 0.55, S)
+    crate(k, (0.62, -0.1, 0.55), 0.42, S, rot=20)
+    sack(k, (-0.2, -0.5, 0), 1.0)
+    sack(k, (0.15, -0.6, 0), 0.85, "prop_sack_dark")
     if e == "napoleon":
         for i, (x, y, z) in enumerate(((0.0, 0.7, 0.1), (0.2, 0.7, 0.1), (0.1, 0.88, 0.1), (0.1, 0.76, 0.27))):
             cb(k, (x, y, z), (0.18, 0.18, 0.18), "t_iron", bevel=0.4)
