@@ -392,6 +392,13 @@ What the battlefield does to stay fast:
 - **Shadows:** units cast no sun shadow (each has a contact blob under it); the props do, on a 2048 shadow map.
 - **Bodies:** a body that has settled is written once into a static MultiMesh per model and level of detail (no shadow,
   never rewritten; an enemy body fades out in the shader) and leaves the per-frame unit lists.
+- **Flying blood** (`fx_blood.gdshader`): every bit is written once, when it's thrown, into a ring of packed slots
+  drawn by one MultiMesh in the 3D world; the shader flies it (drag and gravity) from the throw and the clock, and its
+  stain is queued by landing time. Nothing is done per bit per frame. The Blood setting (Full, Reduced, Off) still
+  decides how much is thrown.
+- **The HUD** tallies every count and the tug of war in one pass over the soldiers five times a second (troops per
+  soldier from a packed table by squad), and sets a label only when its text changes; the king's and the boss's bars
+  follow every frame.
 
 ### Combat benchmark
 

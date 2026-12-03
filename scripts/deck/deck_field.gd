@@ -360,6 +360,7 @@ func _billboard(parent: Node3D, tex: Texture2D, p: Vector2, sc := 1.0, tint := C
 # ------------------------------------------------------------------ building
 ## Rebuild the map (if the board or lanes changed) and the army standing on its plots. Call after any planning change.
 func rebuild() -> void:
+	_arms_tex = null
 	map = DeckMap.build(db, run, run.seed * 31 + run.wave)
 	wave_info = run.next_wave()
 	var mk := "%s|%d" % [map.key(), _stage()]  # the biome, the era and the enemy's colours follow the stage
@@ -891,6 +892,9 @@ func _build_sim() -> void:
 	# change (_ground_live)
 	stains.external = true
 	fx.king_external = true
+	# the flying blood: drawn in the 3D world, flown on the GPU (FxLayer.blood_mesh)
+	fx.ground_h = func(p: Vector2) -> float: return Terrain3D.ground_y(p.x / U, p.y / U)
+	fx.blood_mesh(world3d, U)
 	var gsm := ground_mesh.material_override as ShaderMaterial
 	gsm.set_shader_parameter("stain_tex", stains.texture())
 	gsm.set_shader_parameter("stain_on", true)
@@ -1577,8 +1581,10 @@ func _process_field(delta: float) -> void:
 	_p0 = Prof.t()
 	_hud_t -= dt
 	if _hud_t <= 0.0:
-		_hud_t = 0.1
+		_hud_t = HUD_DT
 		_refresh_hud()
+	else:
+		_hud_bars()
 	Prof.add("hud.refresh", _p0)
 	# the end of the wave: last army standing
 	if sim.general_dead and not king_dead:
@@ -2961,6 +2967,9 @@ func _guard_chip(f: Font, txt: String, name: String) -> void:
 		top_layer.draw_string(f, nr.position + Vector2(4.0, 7.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.96, 0.88))
 
 
+var _arms_tex: Texture2D  # the king's coat of arms on his banner (looked up once per rebuild)
+
+
 func _draw_top() -> void:
 	var _p0 := Prof.t()
 	_draw_top_i()
@@ -3027,10 +3036,11 @@ func _draw_top_i() -> void:
 	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:
 		var kp := gs(sim.pos[0])
-		var K := KingLook.ensure(db, Game.p["bpa"])
+		if _arms_tex == null:
+			_arms_tex = Heraldry.texture(db, KingLook.ensure(db, Game.p["bpa"])["arms"])  # (once per field: not cheap)
 		var bx := kp + Vector2(-9 * sim.face[0], -30)
 		top_layer.draw_line(bx + Vector2(0, 2), bx + Vector2(0, 28), Color(0.35, 0.25, 0.15), 1.0)
-		top_layer.draw_texture_rect(Heraldry.texture(db, K["arms"]), Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
+		top_layer.draw_texture_rect(_arms_tex, Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
 	# scouted, while planning: a plate over each enemy company (troops, full strength)
 	if state == "plan" and run.scouted:
 		for ci in enemy_comp_info:
@@ -3496,60 +3506,121 @@ func _build_hud() -> void:
 	get_viewport().size_changed.connect(_place_abil_bar)
 
 
+## The battle HUD, HUD_DT apart (5 Hz): every count and the tug of war from one pass over the soldiers (troops per
+## soldier looked up by squad from a packed table), each label and chip set only when its text changes. The king's and
+## the boss's bars follow every frame (_hud_bars).
+const HUD_DT := 0.2
+var _sq_per := PackedFloat32Array()  # sim squad -> troops per soldier (-1: no company of yours)
+var _hud_txt := {}  # label key -> the text it shows
+
+
+func _hud_text(key: String, node: Control, text: String) -> void:
+	if _hud_txt.get(key, null) == text:
+		return
+	_hud_txt[key] = text
+	if node is Label:
+		(node as Label).text = text
+	else:
+		UIKit.chip_set(node as PanelContainer, text)
+
+
+func _hud_bars() -> void:
+	if sim == null:
+		return
+	var kh := maxf(0.0, sim.hp[0])
+	if king_bar.max_value != sim.mhp[0]:
+		king_bar.max_value = sim.mhp[0]
+	if king_bar.value != kh:
+		king_bar.value = kh
+	if boss >= 0 and boss_box.visible and boss_bar.value != sim.hp[boss]:
+		boss_bar.value = sim.hp[boss]
+
+
 func _refresh_hud() -> void:
 	if sim == null:
 		return
 	UIKit.use("battle")
-	king_bar.max_value = sim.mhp[0]
-	king_bar.value = maxf(0.0, sim.hp[0])
+	_hud_bars()
 	var ret := run.retinue_sid()
+	var si_r := -1
 	if ret >= 0:
-		var n := 0
-		var si_r := -1
 		for si in squads:
 			if int(squads[si]["sid"]) == ret:
 				si_r = si
-		for i in range(1, sim.n):
-			if sim.squad[i] == si_r and sim.alive[i] == 1 and sim.team[i] == 0:
-				n += 1
-		ret_lbl.text = "Retinue: %s  (%d)" % [squads[si_r]["name"] if si_r >= 0 else "?", int(round(n * float(squads[si_r]["per"]))) if si_r >= 0 else 0]
-	else:
-		ret_lbl.text = "No retinue: you lead alone"
+	# troops per soldier by squad (companies of yours only)
+	var nsq := 0
+	for si in squads:
+		nsq = maxi(nsq, int(si) + 1)
 	if guard_si >= 0:
-		var ga := guard_alive()
-		ret_lbl.text += "\nGuard: %s  (%d)" % [str(guard_def.get("name", "")), int(round(int(ga[0]) * guard_per))]
-	for c in ["rally", "charge", "hold", "retreat"]:
-		btn[c].visible = ret >= 0
-	wave_lbl.text = "WAVE %d" % run.wave if run.raid.is_empty() else "RAID"
-	var left := sim.monsters_alive()
-	var foes := int(round(left * enemy_per))
-	var ours := _army_troops()
-	UIKit.chip_set(foes_chip, str(foes))
-	UIKit.chip_set(camp_chip, str(ours))
-	# strength: health still standing, each unit weighted by the troops it stands for
+		nsq = maxi(nsq, guard_si + 1)
+	if _sq_per.size() != nsq:
+		_sq_per.resize(nsq)
+	_sq_per.fill(-1.0)
+	for si in squads:
+		_sq_per[int(si)] = float(squads[si]["per"])
+	# one pass: your troops, the retinue, the guard, the foes left, and each side's standing health
+	var ours_f := 0.0
+	var ret_n := 0
+	var g_alive := 0
+	var g_all := 0
+	var left := 0
 	var so := 0.0
 	var st := 0.0
-	for i in range(1, sim.n):
-		if sim.alive[i] == 1:
-			if sim.team[i] == 0:
-				var sq: Dictionary = squads.get(sim.squad[i], {})
-				so += maxf(0.0, sim.hp[i]) * float(sq.get("per", 1.0))
-			else:
-				st += maxf(0.0, sim.hp[i]) * enemy_per
+	var n := sim.n
+	if n > 0 and sim.alive[0] == 1 and sim.team[0] == 1:
+		left += 1
+	for i in range(1, n):
+		var tm := sim.team[i]
+		var sq := sim.squad[i]
+		if tm == 0 and sq == guard_si and guard_si >= 0:
+			g_all += 1
+		if sim.alive[i] == 0:
+			continue
+		if tm == 0:
+			var per := _sq_per[sq] if sq >= 0 and sq < nsq else -1.0
+			if per >= 0.0:
+				ours_f += per
+			so += maxf(0.0, sim.hp[i]) * (per if per >= 0.0 else 1.0)
+			if sq == si_r and si_r >= 0:
+				ret_n += 1
+			if sq == guard_si and guard_si >= 0:
+				g_alive += 1
+		else:
+			st += maxf(0.0, sim.hp[i]) * enemy_per
+			if tm == 1:
+				left += 1
+	var rt := "No retinue: you lead alone"
+	if ret >= 0:
+		rt = "Retinue: %s  (%d)" % [squads[si_r]["name"] if si_r >= 0 else "?", int(round(ret_n * float(squads[si_r]["per"]))) if si_r >= 0 else 0]
+	if guard_si >= 0:
+		rt += "\nGuard: %s  (%d)" % [str(guard_def.get("name", "")), int(round(g_alive * guard_per))]
+	_hud_text("ret", ret_lbl, rt)
+	for c in ["rally", "charge", "hold", "retreat"]:
+		btn[c].visible = ret >= 0
+	_hud_text("wave", wave_lbl, "WAVE %d" % run.wave if run.raid.is_empty() else "RAID")
+	var foes := int(round(left * enemy_per))
+	var ours := int(round(ours_f))
+	_hud_text("foes", foes_chip, str(foes))
+	_hud_text("camp", camp_chip, str(ours))
 	tug.ours = so
 	tug.theirs = st
 	tug.ours_n = ours
 	tug.theirs_n = foes
-	UIKit.chip_set(flank_chip, "Flank %d" % int(sim.flank_hits[0]))
-	flank_chip.visible = int(sim.flank_hits[0]) > 0
-	boss_box.visible = boss >= 0 and sim.alive[boss] == 1
-	if boss_box.visible:
-		boss_lbl.text = boss_name
+	var fh := int(sim.flank_hits[0])
+	_hud_text("flank", flank_chip, "Flank %d" % fh)
+	flank_chip.visible = fh > 0
+	var bv := boss >= 0 and sim.alive[boss] == 1
+	if boss_box.visible != bv:
+		boss_box.visible = bv
+	if bv:
+		_hud_text("boss", boss_lbl, boss_name)
 		boss_bar.max_value = sim.mhp[boss]
 		boss_bar.value = sim.hp[boss]
 	var hpf := sim.hp[0] / maxf(1.0, sim.mhp[0])
 	var gm := 0.25 if bool(Game.p["settings"].get("reduced_flashes", false)) else 0.6
-	vignette.modulate.a = maxf(clampf((0.45 - hpf) / 0.3, 0.0, 1.0), grief * gm)
+	var va := maxf(clampf((0.45 - hpf) / 0.3, 0.0, 1.0), grief * gm)
+	if vignette.modulate.a != va:
+		vignette.modulate.a = va
 	if stick:
 		stick.visible = touch_mode
 	for id in ["attack", "block", "dodge"]:
@@ -3902,16 +3973,6 @@ func _deploy_lines() -> void:
 	boss_due = -1.0
 	if str(wave_info.get("boss", "")) != "":
 		_spawn_boss()
-
-
-func _army_troops() -> int:
-	var n := 0.0
-	for si in squads:
-		var S: Dictionary = squads[si]
-		for i in range(1, sim.n):
-			if sim.team[i] == 0 and sim.squad[i] == si and sim.alive[i] == 1:
-				n += float(S["per"])
-	return int(round(n))
 
 
 func _arrow(pts: Array, col: Color, dashed := false, w := 2.0) -> void:

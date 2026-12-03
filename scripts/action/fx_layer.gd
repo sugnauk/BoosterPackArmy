@@ -22,9 +22,26 @@ var charge_ratio := 0.0
 var swing_t := 0.0
 var font: Font
 # deaths and kills: pixel splashes (landing as stains), skull-and-crossbones pops, rising angels, coins
-var bits: Array = []    # {p: Vector2 (sim), z, v: Vector2, vz, col, sz, t, life, stain, tex}
-const MAX_BITS := 1400   # every flying bit at once (blood, coins, gear): the oldest give way
-var _free_bits: Array = []  # spent blood bits, reused by the next splash (no allocation mid-battle)
+var bits: Array = []    # coins and gear: {p: Vector2 (sim), z, v: Vector2, vz, col, sz, t, life, stain, tex}
+const MAX_BITS := 1400   # every flying blood bit at once: the oldest give way
+# The blood bits fly on the GPU (shaders/fx_blood.gdshader works out each one's arc from its throw): a splash writes its
+# bits once into a ring of MAX_BITS slots in packed arrays, and nothing is done per bit per frame. Where and when each
+# lands is known when it's thrown: its stain is queued in a bucket by landing time and painted then.
+const BIT_STRIDE := 16  # per slot: start x, y, velocity x, y | height, upward speed, thrown at, lands after | ground y, size, -, - | colour
+const LAND_HZ := 30.0
+const LAND_NB := 96  # landing buckets (3.2 s ahead; a bit lands within about 1.1 s)
+var b_buf := PackedFloat32Array()
+var b_serial := PackedInt32Array()  # per slot: which throw is in it (a queued landing of an overwritten throw is dropped)
+var b_stain := PackedByteArray()
+var b_next := 0
+var b_dirty := false
+var thrown := 0  # blood bits thrown this battle
+var landed_n := 0  # and landed
+var _lands: Array = []  # per bucket: PackedInt32Array [slot, serial, ...]
+var _land_tick := 0
+var blood_mm: MultiMesh  # the 3D battlefield's blood MultiMesh (blood_mesh()); without it the bits only land
+var blood_mat: ShaderMaterial
+var ground_h: Callable  # sim point -> the ground's height there in world units (the 3D battlefield)
 var jets: Array = []    # arterial bursts: {p, dir, cols, t, dur, rate, power, acc}
 const MAX_JETS := 24
 var skulls: Array = []  # {p, col, t, big}
@@ -63,24 +80,121 @@ func splash(p: Vector2, from: Vector2, cols: Array, n: int, power: float, stain 
 			randf_range(40.0, 110.0), cols[k % cols.size()], 2.0 if randf() < 0.6 else 3.0, stain)
 
 
-## One blood bit, from the spent ones when there are any.
+## The 3D battlefield's flying blood: one MultiMesh of MAX_BITS small squares under `parent` (at the origin), drawn by
+## fx_blood.gdshader from the packed throws.
+func blood_mesh(parent: Node3D, sim_u: float) -> void:
+	_init_bits()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	mm.mesh = q
+	mm.instance_count = MAX_BITS
+	mm.custom_aabb = AABB(Vector3(-512, -64, -512), Vector3(2048, 256, 2048))  # never culled: the bits fly everywhere
+	mm.buffer = b_buf
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	blood_mat = ShaderMaterial.new()
+	blood_mat.shader = load("res://shaders/fx_blood.gdshader")
+	blood_mat.set_shader_parameter("sim_u", sim_u)
+	mi.material_override = blood_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	blood_mm = mm
+	_blood_mi = mi
+
+
+var _blood_mi: MultiMeshInstance3D
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_blood_mi):
+		_blood_mi.queue_free()
+
+
+func _init_bits() -> void:
+	if not b_buf.is_empty():
+		return
+	b_buf.resize(MAX_BITS * BIT_STRIDE)
+	b_serial.resize(MAX_BITS)
+	b_stain.resize(MAX_BITS)
+	_lands.resize(LAND_NB)
+	for k in LAND_NB:
+		_lands[k] = PackedInt32Array()
+	_land_tick = int(floor(_ft * LAND_HZ))
+
+
+## One blood bit thrown now: written once into the next slot of the ring (the oldest gives way), its landing queued.
 func _bit(p: Vector2, z: float, v: Vector2, vz: float, col: Color, sz: float, stain: bool) -> void:
-	if bits.size() >= MAX_BITS:
-		var old: Dictionary = bits.pop_front()
-		if old["tex"] == null and not old.has("spin"):
-			_free_bits.append(old)
-	var bt: Dictionary = _free_bits.pop_back() if not _free_bits.is_empty() else {}
-	bt["p"] = p
-	bt["z"] = z
-	bt["v"] = v
-	bt["vz"] = vz
-	bt["col"] = col
-	bt["sz"] = sz
-	bt["t"] = 0.0
-	bt["life"] = 1.6
-	bt["stain"] = stain
-	bt["tex"] = null
-	bits.append(bt)
+	_init_bits()
+	var sl := b_next
+	b_next = (b_next + 1) % MAX_BITS
+	b_serial[sl] += 1
+	thrown += 1
+	var t1 := (vz + sqrt(vz * vz + 600.0 * maxf(0.0, z))) / 300.0  # z + vz t - 150 t^2 = 0
+	var o := sl * BIT_STRIDE
+	b_buf[o] = p.x
+	b_buf[o + 1] = p.y
+	b_buf[o + 2] = v.x
+	b_buf[o + 3] = v.y
+	b_buf[o + 4] = z
+	b_buf[o + 5] = vz
+	b_buf[o + 6] = _ft
+	b_buf[o + 7] = t1
+	b_buf[o + 8] = float(ground_h.call(p)) if ground_h.is_valid() else 0.0
+	b_buf[o + 9] = sz
+	b_buf[o + 12] = col.r
+	b_buf[o + 13] = col.g
+	b_buf[o + 14] = col.b
+	b_buf[o + 15] = col.a
+	b_stain[sl] = 1 if stain else 0
+	var tk := int(ceil((_ft + t1) * LAND_HZ))
+	var bk: PackedInt32Array = _lands[tk % LAND_NB]
+	bk.append(sl)
+	bk.append(b_serial[sl])
+	_lands[tk % LAND_NB] = bk
+	b_dirty = true
+
+
+## Where the bit in slot sl is `t` seconds after its throw (sim px; the shader flies it the same way).
+func bit_pos(sl: int, t: float) -> Vector2:
+	var o := sl * BIT_STRIDE
+	var e := (1.0 - exp(-2.0 * t)) * 0.5
+	return Vector2(b_buf[o] + b_buf[o + 2] * e, b_buf[o + 1] + b_buf[o + 3] * e)
+
+
+## Blood bits in the air now.
+func alive_bits() -> int:
+	var c := 0
+	for sl in b_serial.size():
+		var o := sl * BIT_STRIDE
+		var t := _ft - b_buf[o + 6]
+		if b_serial[sl] > 0 and t >= -0.001 and t < b_buf[o + 7]:
+			c += 1
+	return c
+
+
+## The bits landing by now: each leaves its stain (unless a later throw took its slot).
+func _land_bits() -> void:
+	if _lands.is_empty():
+		return
+	var now_tick := int(floor(_ft * LAND_HZ))
+	_land_tick = maxi(_land_tick, now_tick - LAND_NB + 1)
+	while _land_tick <= now_tick:
+		var bk: PackedInt32Array = _lands[_land_tick % LAND_NB]
+		if not bk.is_empty():
+			for q in range(0, bk.size(), 2):
+				var sl := bk[q]
+				if b_serial[sl] != bk[q + 1]:
+					continue
+				landed_n += 1
+				if b_stain[sl] == 1 and stains != null:
+					var o := sl * BIT_STRIDE
+					stains.add(bit_pos(sl, b_buf[o + 7]), b_buf[o + 9] * randf_range(1.0, 1.6),
+						Color(Color(b_buf[o + 12], b_buf[o + 13], b_buf[o + 14]), 0.92).darkened(0.3))
+			_lands[_land_tick % LAND_NB] = PackedInt32Array()
+		_land_tick += 1
 
 
 ## An arterial burst: a pulsing jet of blood thrown out along `dir` for `dur` seconds (heavy blows, crits, charges,
@@ -98,7 +212,7 @@ func jet(p: Vector2, dir: Vector2, cols: Array, dur := 0.45, rate := 60.0, power
 func debris(p: Vector2, dir: Vector2, tex: Texture2D, power := 1.0) -> void:
 	if tex == null or (low and randf() < 0.5):
 		return
-	if bits.size() >= MAX_BITS:
+	if bits.size() >= 200:
 		bits.pop_front()
 	var d := dir.rotated(randf_range(-0.7, 0.7))
 	bits.append({"p": p, "z": 12.0, "v": d * randf_range(30.0, 55.0) * power, "vz": randf_range(85.0, 125.0) * power,
@@ -157,7 +271,8 @@ func _process(delta: float) -> void:
 	var _p0 := Prof.t()
 	_process_fx(delta)
 	Prof.add("fx.process", _p0)
-	Prof.put("fx.bits.n", bits.size())
+	if Prof.on:
+		Prof.put("fx.bits.n", alive_bits() + bits.size())
 
 
 func _process_fx(delta: float) -> void:
@@ -187,6 +302,13 @@ func _process_fx(delta: float) -> void:
 				dv * float(j["power"]) * pulse * randf_range(0.6, 1.0), randf_range(80.0, 150.0), jc[randi() % jc.size()],
 				2.0 if randf() < 0.7 else 3.0, true)
 	jets = jets.filter(func(j): return float(j["t"]) < float(j["dur"]))
+	_land_bits()
+	if blood_mm != null:
+		if b_dirty:
+			blood_mm.buffer = b_buf
+		blood_mat.set_shader_parameter("now", _ft)
+	b_dirty = false
+	# coins and gear (few): stepped here
 	var keep: Array = []
 	for bt in bits:
 		bt["t"] = float(bt["t"]) + delta
@@ -216,13 +338,9 @@ func _process_fx(delta: float) -> void:
 				bt["rest"] = true
 				bt["rot"] = PI * 0.5 * roundf(float(bt["rot"]) / (PI * 0.5))
 				keep.append(bt)
-			elif bt["tex"] == null:
-				_free_bits.append(bt)
 			continue
 		if float(bt["t"]) < float(bt["life"]):
 			keep.append(bt)
-		elif bt["tex"] == null and not bt.has("spin"):
-			_free_bits.append(bt)
 	bits = keep
 	for sk in skulls:
 		sk["t"] = float(sk["t"]) + delta

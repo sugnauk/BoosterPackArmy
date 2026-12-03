@@ -1894,15 +1894,22 @@ func test_blood() -> void:
 	ok(st.count == 100 and st.stains.size() <= 64, "stains are painted once, not kept")
 	st.free()
 	var fx := FxLayer.new()
+	var st2 := StainLayer.new()
+	fx.stains = st2
 	for k in 200:
 		fx.splash(Vector2(50, 50), Vector2(40, 50), [Color.RED], 20, 90.0)
-	ok(fx.bits.size() <= FxLayer.MAX_BITS, "the flying bits stay capped (%d)" % fx.bits.size())
+	ok(fx.alive_bits() <= FxLayer.MAX_BITS and fx.b_buf.size() == FxLayer.MAX_BITS * FxLayer.BIT_STRIDE,
+		"the flying bits stay capped in a fixed ring (%d of %d thrown)" % [fx.alive_bits(), fx.thrown])
 	for k in 120:
 		fx._process(0.05)
-	ok(fx.bits.is_empty() and fx._free_bits.size() > 0, "landed bits go back to the pool for reuse")
+	ok(fx.alive_bits() == 0 and fx.landed_n == FxLayer.MAX_BITS and st2.count == FxLayer.MAX_BITS,
+		"every bit still in the air lands as a stain (%d), the overwritten ones never do" % st2.count)
+	var p_land := fx.bit_pos(0, fx.b_buf[7])
+	ok(p_land.distance_to(Vector2(50, 50)) < 90.0, "a bit lands near its wound, thrown away from the blow")
 	fx.jet(Vector2(50, 50), Vector2.RIGHT, [Color.RED], 0.5, 60.0, 110.0)
 	fx._process(0.25)
-	ok(fx.bits.size() > 4 and fx.jets.size() == 1, "an arterial jet pumps blood out over its life")
+	ok(fx.alive_bits() > 4 and fx.jets.size() == 1, "an arterial jet pumps blood out over its life")
 	fx._process(0.3)
 	ok(fx.jets.is_empty(), "and stops")
 	fx.free()
+	st2.free()
