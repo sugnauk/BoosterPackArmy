@@ -448,9 +448,9 @@ waves, the shop, the inspector, the camp, the Town's building cards and popups; 
 glass, cyan rules, amber calls to action) for the battle HUD, the Town's top bar and the title's buttons; **Royal
 Heraldry** (`celebrate`: crimson and gold-leaf cloth) for the banners and headers that celebrate (a booster's name, a won
 wave, victory, a new era, a hero). The deckbuilder's plots and the camp palisade come from `tools/gen_ui_art.py`.
-Text uses three open-licence pixel fonts in `assets/fonts/`: **Handjet Bold** for titles, headers and numbers,
-**Pixelify Sans** for body text and **Tiny5** for the battle HUD (SIL Open Font License; the licence files sit next to the
-fonts). The logo (a torn foil booster wrapper) is drawn by `tools/gen_logo.py` with Silkscreen and Jersey 25, which live
+Text uses four open-licence pixel fonts in `assets/fonts/`: **Handjet Bold** for titles, headers and numbers,
+**Pixelify Sans** for body text and **Tiny5** for the battle HUD, plus **Jersey 10** for the end-of-wave banner (SIL Open
+Font License; the licence files sit next to the fonts). The logo (a torn foil booster wrapper) is drawn by `tools/gen_logo.py` with Silkscreen and Jersey 25, which live
 in `tools/fonts/` with their licences and are not shipped with the game.
 
 All audio is original and synthesised by `tools/gen_audio.py` (numpy + scipy): band-limited sources through biquad
