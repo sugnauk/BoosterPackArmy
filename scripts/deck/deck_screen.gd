@@ -286,6 +286,9 @@ func _layout() -> void:
 	scb.name = "Scout"
 	hud["scout"] = scb
 	nv.add_child(scb)
+	var wmb := UIKit.style(UIKit.button("World map", func(): _open_globe(false), 16, Vector2(inner, 42)), "primary")
+	wmb.name = "WorldMap"
+	nv.add_child(wmb)
 	boss_box = PanelContainer.new()
 	boss_box.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(10, 6, 10, 8), Color(1.0, 0.55, 0.5)))
 	nv.add_child(boss_box)
@@ -1044,7 +1047,39 @@ func _after_report() -> void:
 	_close_overlay()
 	_fit_camera()
 	_refresh()
-	_open_shop()
+	# a choice of territories: the globe opens so you pick where to march (then the shop)
+	if run.open_stages().size() > 1:
+		_open_globe(true)
+	else:
+		_open_shop()
+
+
+# ------------------------------------------------------------------ the conquest globe
+## The 3D globe of the campaign (GlobeView). after_win: opened after a victory; the shop follows it.
+func _open_globe(after_win: bool) -> void:
+	if run.state != "plan":
+		return
+	_close_overlay()
+	var gv := GlobeView.new().setup(run, db, after_win)
+	gv.name = "Globe"
+	top_ui.add_child(gv)
+	overlay = gv
+	field.paused = true
+	gv.chosen.connect(func(w: int):
+		var moved := run.wave != w
+		run.travel(w)
+		_close_overlay()
+		if moved:
+			field.rebuild()
+			_fit_camera()
+		_refresh()
+		_toast("Marching on %s." % str(gv.place(w)["place"]))
+		if after_win:
+			_open_shop())
+	gv.closed.connect(func():
+		_close_overlay()
+		if after_win:
+			_open_shop())
 
 
 # ------------------------------------------------------------------ boosters

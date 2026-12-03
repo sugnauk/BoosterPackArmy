@@ -25,8 +25,19 @@ The king doesn't level up: the army is what wins. He fights with a 3-hit combo, 
 
 ## A run
 
-A campaign is **100 waves, one for each army** in the roster, in order (Macedon, Rome, Sparta, Carthage... the
-prehistoric tribes and beasts, the myths, the far future). **Every 5th wave** the army's commander leads it as a boss.
+**The conquest globe.** The campaign is the conquest of Earth: a 3D pixel globe floating in space (World map in the
+Enemy panel, and after every victory), with the 100 stages as territories where their armies stood: Troy, Thebes,
+Rome, Hastings, Tenochtitlan, Waterloo, Stalingrad... and the far future's Neo-Tokyo and Antarctic Hive. The campaign
+moves through its **nine ages** (I Ancient Legends to IX The Far Future). Within the current age you choose which open
+territory to march on (gold flags; red banners are bosses); its army and difficulty are that stage's own. **Beat every
+boss of the age** to reach the next; the other territories are optional (take them for cash and growth, or march
+straight on the bosses), and once the age is over the ones left are passed by. Beating the last age's bosses wins the
+campaign; Endless follows. Drag to turn the globe, scroll or pinch to zoom, click a territory to see its army and boss;
+your army's shield travels along an arc to the territory you march on. (`scripts/deck/globe_view.gd`; the map, flags
+and places come from `tools/gen_globe.py`, coastlines from Natural Earth.)
+
+The 100 stages are the armies of the level roster, in time order (the prehistoric tribes to the far future); 42 of
+them are led by a featured boss.
 
 The campaign is being rebuilt as **100 stages** (design/campaign/blueprint.md), each with its own hand-drawn army
 (design/art/). Stages with art so far (1-11: the Neanderthal Tribe to the Neo-Babylonian Empire) fight with those units, animated and turning

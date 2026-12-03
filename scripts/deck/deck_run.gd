@@ -43,6 +43,11 @@ var site_leg := 0
 var scouted := false       # paid a scout this wave: the enemy formation is visible
 var origin_heal := 0.0     # Holy See: the wounded heal more
 var deeds := {}            # leadership deeds this expedition: logistics, tactics, recovery, fieldcraft
+# ---- the conquest globe: the 100 stages are territories; within an age you choose which to march on next
+var conquered := {}        # stage -> true once won
+var at_stage := 0          # the territory the army last took (0: still at home)
+## The last stage of each age (I Ancient .. IX Far Future).
+const AGE_END := [12, 24, 35, 46, 57, 68, 79, 90, 100]
 
 
 func _init(db_: DataDB, seed_: int) -> void:
@@ -132,6 +137,61 @@ func boss_name(w: int) -> String:
 	if bn != "" and not is_endless(w):
 		return bn
 	return str(db.deck_f[wave_def(w)["army"]]["commander"])
+
+
+# ------------------------------------------------------------------ the conquest globe
+## The age (1-9) a stage belongs to; 10 for Endless.
+func age_of(w: int) -> int:
+	for a in AGE_END.size():
+		if w <= int(AGE_END[a]):
+			return a + 1
+	return AGE_END.size() + 1
+
+
+func age_stages(a: int) -> Array:
+	var out: Array = []
+	if a < 1 or a > AGE_END.size():
+		return out
+	for w in range(1 if a == 1 else int(AGE_END[a - 2]) + 1, int(AGE_END[a - 1]) + 1):
+		out.append(w)
+	return out
+
+
+## The age being conquered: the first whose bosses are not all beaten (10 once the campaign is won).
+## Its other territories are optional: take them for the loot, or march straight on the bosses.
+func current_age() -> int:
+	for a in range(1, AGE_END.size() + 1):
+		for w in age_stages(a):
+			if is_boss_wave(w) and not conquered.has(w):
+				return a
+	return AGE_END.size() + 1
+
+
+## The territories you can march on now: the current age's unconquered ones (in Endless just the next wave).
+func open_stages() -> Array:
+	if won_run or is_endless(wave):
+		return [wave]
+	var out: Array = []
+	for w in age_stages(current_age()):
+		if not conquered.has(w):
+			out.append(w)
+	return out
+
+
+## A territory of an age already left behind that was never taken.
+func passed_by(w: int) -> bool:
+	return not conquered.has(w) and age_of(w) < current_age()
+
+
+## March on territory w (one of open_stages()) for the next wave. Difficulty is the territory's own: later stages of
+## an age are harder.
+func travel(w: int) -> bool:
+	if state != "plan" or not pack.is_empty() or not open_stages().has(w):
+		return false
+	if w != wave:
+		wave = w
+		scouted = false
+	return true
 
 
 func is_endless(w: int = -1) -> bool:
@@ -1058,6 +1118,8 @@ func finish_wave(out) -> Dictionary:
 		report["growth"] = _grow_after_wave()
 		if not beaten.has(W["army"]):
 			beaten.append(W["army"])
+		conquered[wave] = true
+		at_stage = wave
 		if W["boss"] != "":
 			var SK := skin(int(W["wave"]))
 			if not SK.is_empty() and SK.get("boss") != null:
@@ -1069,14 +1131,19 @@ func finish_wave(out) -> Dictionary:
 				pending.append({"kind": "premium"})
 				report["premium"] = W["army"]
 	history.append(report)
-	if wave == int(RUN["waves"]) and not won_run:
+	if not won_run and not is_endless(wave) and current_age() > AGE_END.size():
 		won_run = true  # the campaign is won; the run carries on into Endless
 		report["victory"] = true
 	var CR: Dictionary = RUN["camp_repair"]
 	if wave % int(CR["every"]) == 0 and camp < int(RUN["camp_hp"]):
 		camp = mini(int(RUN["camp_hp"]), camp + int(CR["hp"]))
 		report["repaired"] = int(CR["hp"])
-	wave += 1
+	# march on: by default the first open territory of the age (choose another on the globe)
+	if won_run or is_endless(wave):
+		wave = maxi(wave, int(RUN["waves"])) + 1
+	else:
+		var op := open_stages()
+		wave = int(op[0]) if not op.is_empty() else int(RUN["waves"]) + 1
 	state = "plan"
 	pending.push_front({"kind": "free", "tier": tier_for_wave(wave)})
 	rerolls = 0

@@ -1,7 +1,8 @@
 extends Node
 ## Routes between the village and the running expedition.
 ## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), ?demo=oldpack, ?demo=battle, and the layout previews ?demo=plan,
-## ?demo=fight, ?demo=home (plan and fight take &wave=N for a campaign stage and &boss=N for that stage's boss squadron)
+## ?demo=fight, ?demo=home, ?demo=globe (plan and fight take &wave=N for a campaign stage and &boss=N for that stage's
+## boss squadron; globe takes &won=N: the first N stages conquered)
 
 var current: Node
 var portrait_layer: CanvasLayer
@@ -176,7 +177,7 @@ func _demo(q: String) -> void:
 	bg.color = Color(0.1, 0.08, 0.12)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
-	if q.contains("demo=plan") or q.contains("demo=fight") or q.contains("demo=home"):
+	if q.contains("demo=plan") or q.contains("demo=fight") or q.contains("demo=home") or q.contains("demo=globe"):
 		# layout previews: the deck planning screen (scouted, a company selected), a battle, or the home menu
 		layer.queue_free()
 		if not Game.p["bpa"].has("king") or not Game.p["bpa"]["king"].get("created", false):
@@ -216,6 +217,13 @@ func _demo(q: String) -> void:
 		ds._changed()
 		if ds.run.stacks.size() > 0:
 			ds._select(int(ds.run.stacks[0]["sid"]))
+		if q.contains("demo=globe"):
+			var gm := RegEx.create_from_string("won=(\\d+)").search(q)
+			for w in range(1, (int(gm.get_string(1)) if gm else 0) + 1):
+				ds.run.conquered[w] = true
+				ds.run.at_stage = w
+			ds.run.wave = int(ds.run.open_stages()[0])
+			ds._open_globe(false)
 		if q.contains("demo=fight"):
 			ds.field.autopilot = true
 			ds._start_wave()
