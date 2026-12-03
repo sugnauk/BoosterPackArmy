@@ -386,6 +386,11 @@ haven't been measured yet. The browser screenshots in development came from head
 
 What the battlefield does to stay fast:
 
+- **A fixed-rate sim:** the fight ticks 20 times a second (`DeckField.sim_hz`) whatever the frame rate, and the units
+  are drawn between the last two ticks (`UnitRender.ipos`; falls by their own clock; headings turn smoothly every frame). Everything
+  that decides a battle (the king's input and abilities, the sim, its events, the end of the wave) runs in the ticks, so
+  a seed plays out the same at 60, 30 or 20 frames a second (`BOT_DT` in `deck_battle` checks it). Below 4 frames a
+  second the game slows down rather than piling up ticks.
 - **The ground** (`ground3d.gdshader`) lays the blood (painted once into its own never-cleared texture) and the king's
   marks (his ring, aim, charge and swing arcs, the golden aura) on itself. The live 2D layer under it (planning marks,
   telegraphs, impact rings) re-renders only on frames those change.

@@ -1454,7 +1454,7 @@ func _ground_live() -> void:
 	gsm.set_shader_parameter("king_on", 1.0 if on else 0.0)
 	if not on:
 		return
-	gsm.set_shader_parameter("king_pos", sim.pos[0])
+	gsm.set_shader_parameter("king_pos", king_pos())
 	gsm.set_shader_parameter("aura_r", fx.aura_r)
 	gsm.set_shader_parameter("aura_t", fx._ft)
 	gsm.set_shader_parameter("king_aim", fx.gen_aim.normalized() if fx.gen_aim.length_squared() > 0.0001 else Vector2.RIGHT)
@@ -1463,13 +1463,60 @@ func _ground_live() -> void:
 	gsm.set_shader_parameter("live_tint", Vector3(canvas_mod.color.r, canvas_mod.color.g, canvas_mod.color.b))
 
 
+## The sim runs at a fixed rate: sim_hz ticks a second (20 by default). Every frame adds its time to an accumulator and
+## the field runs the whole ticks that fit (at most MAX_TICKS a frame: below 4 FPS the game slows rather than
+## spiralling). Everything that decides the battle (the king's input and abilities, the sim, its events, the end of the
+## wave, the opening move's length) runs in the ticks, so a seed plays out the same at any frame rate. The units are
+## drawn between the last two ticks (UnitRender.ipos, by _alpha); the camera, the HUD and the effects run every frame.
+static var sim_hz := 20.0
+const MAX_TICKS := 5
+var _acc := 0.0
+var _alpha := 1.0
+
+
+## The king where he is drawn this frame (between the last two ticks).
+func king_pos() -> Vector2:
+	if sim == null or sim.n == 0:
+		return Vector2.ZERO
+	return render.core.ipos(0) if render != null else sim.pos[0]
+
+
+## Whether another tick fits in the accumulated time (and takes it).
+func _tick_due(n: int) -> bool:
+	var step := 1.0 / sim_hz
+	if n >= MAX_TICKS:
+		_acc = minf(_acc, step)  # a long hitch: no backlog carried into the next frames
+		return false
+	if _acc >= step - 1e-6:
+		_acc -= step
+		return true
+	return false
+
+
+## How far this frame is past the last tick, for the renderer.
+func _interp() -> void:
+	var step := 1.0 / sim_hz
+	_alpha = clampf(_acc / step, 0.0, 1.0)
+	if render:
+		render.core.alpha = _alpha
+		render.core.step_dt = step
+
+
 func _process_field(delta: float) -> void:
 	if fixed_dt > 0.0:
 		delta = fixed_dt
-	var dt := minf(delta, 1.0 / 20.0)
+	var step := 1.0 / sim_hz
+	var real := minf(delta, 0.25)
+	var dt := minf(delta, 1.0 / 20.0)  # the per-frame visuals (camera smoothing, atmosphere), as before
 	if state == "plan":
-		sim.step(dt)
-		sim.events.clear()
+		_acc += real
+		var n := 0
+		while _tick_due(n):
+			n += 1
+			sim.save_prev()
+			sim.step(step)
+			sim.events.clear()
+		_interp()
 		plan_pan(delta)
 		_follow_cam(dt, false)
 		plan_layer.queue_redraw()
@@ -1477,15 +1524,26 @@ func _process_field(delta: float) -> void:
 		_atmos(dt)
 		return
 	if state == "intro":
-		intro_t -= dt * (3.0 if _intro_skip else 1.0)  # any input hurries the move along (never a cut)
-		var k := clampf(1.0 - intro_t / INTRO_T, 0.0, 1.0)
+		var hurry := 3.0 if _intro_skip else 1.0  # any input hurries the move along (never a cut)
+		_acc += real
+		var n := 0
+		while intro_t > 0.0 and _tick_due(n):
+			n += 1
+			sim.save_prev()
+			sim.step(step)
+			sim.events.clear()
+			intro_t -= step * hurry
+		_interp()
+		# the camera moves every frame, at the time the units are drawn at (between the last two ticks)
+		var k := clampf(1.0 - (intro_t + (1.0 - _alpha) * step * hurry) / INTRO_T, 0.0, 1.0)
 		# one unbroken move from the planning view: up and over the field to an establishing shot low over the enemy's
 		# line (the far ridges and the sky beyond), then down behind the king. A curve through the three poses, eased
 		# at both ends, so the camera never jumps
 		var tp2 := Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh * 2.0)
 		# (the camera looks at the ground's own height: an army up on a ridge stays framed all the way through)
 		var top := BattleCamera.to3d(tp2, hill_h(tp2.x / U, tp2.y / U) * 0.7)
-		var kp := BattleCamera.to3d(sim.pos[0], hill_h(sim.pos[0].x / U, sim.pos[0].y / U) * 0.75)
+		var kp0 := king_pos()
+		var kp := BattleCamera.to3d(kp0, hill_h(kp0.x / U, kp0.y / U) * 0.75)
 		var A: Array = _intro_from if not _intro_from.is_empty() else [top, 30.0 * CAM_K, 0.13, 0.12]
 		var D := _drama_pose()
 		if D.is_empty():
@@ -1507,8 +1565,6 @@ func _process_field(delta: float) -> void:
 			cam.fov = lerpf(lerpf(36.0, float(D[4]), a), 36.0, b)
 		cam.apply()
 		_place_overlay()
-		sim.step(dt)
-		sim.events.clear()
 		_atmos(dt)
 		top_layer.queue_redraw()
 		if intro_t <= 0.0:
@@ -1521,28 +1577,61 @@ func _process_field(delta: float) -> void:
 		return
 	if state != "battle":
 		return
-	# the slow-motion finish
-	if end_t >= 0.0:
-		end_t -= delta
-		dt *= 0.3
-		if end_t < 0.0:
-			_finish()
-			return
+	# a hit-stop freezes the fight for a moment (the ticks wait; nothing is skipped)
 	if hitstop > 0.0:
 		hitstop -= delta
 		_follow_cam(delta, true)
 		return
-	t += dt
+	# the slow-motion finish: the ticks come at 0.3x
+	var slow := 0.3 if end_t >= 0.0 else 1.0
+	_acc += real * slow
+	var n := 0
+	while _tick_due(n):
+		n += 1
+		if _battle_tick(step):
+			break
+	if state != "battle":
+		return
+	_interp()
 	var _p0 := Prof.t()
-	_tick_abilities(dt)
-	streak_t -= dt
-	grief = maxf(0.0, grief - dt * 1.1)
-	_death_fx()
+	_death_fx()  # (from what the renderer drew: bodies landing, gear flung)
 	Prof.add("field.fx_spawn", _p0)
 	_p0 = Prof.t()
+	render.gen_frame = gen.frame
+	fx.gen_aim = gen.aim
+	fx.charge_ratio = gen.charge_ratio()
+	fx.swing_t = gen.swing_t
+	_follow_cam(dt * slow, true)
+	_atmos(dt * slow)
+	Prof.add("field.camera_atmos", _p0)
+	top_layer.queue_redraw()
+	_perf_guard(delta)
+	_p0 = Prof.t()
+	_hud_t -= dt
+	if _hud_t <= 0.0:
+		_hud_t = HUD_DT
+		_refresh_hud()
+	else:
+		_hud_bars()
+	Prof.add("hud.refresh", _p0)
+
+
+## One tick of the fight (step seconds of battle time). Returns true when the frame's ticks should stop: the wave
+## ended, or a blow began a hit-stop.
+func _battle_tick(step: float) -> bool:
+	if end_t >= 0.0:
+		end_t -= step / 0.3  # the finish counts down in the player's time (the sim runs at 0.3x)
+		if end_t < 0.0:
+			_finish()
+			return true
+	t += step
+	var _p0 := Prof.t()
+	_tick_abilities(step)
+	streak_t -= step
+	grief = maxf(0.0, grief - step * 1.1)
 	fx.aura_r = sim.aura_r if not king_dead else 0.0
 	var inp := _auto_input() if autopilot else _gather_input()
-	gen.update(dt, inp)
+	gen.update(step, inp)
 	for ev in gen.events:
 		match ev:
 			"swing", "charged":
@@ -1558,8 +1647,9 @@ func _process_field(delta: float) -> void:
 				Sound.sfx("whoosh", -8.0, 0.2)
 	Prof.add("field.general", _p0)
 	_p0 = Prof.t()
-	sim.step(dt)
-	_flow_t -= dt
+	sim.save_prev()
+	sim.step(step)
+	_flow_t -= step
 	if _flow_t <= 0.0:
 		_flow_t = 0.5
 		sim.update_flow(sim.pos[0], 24)
@@ -1568,24 +1658,6 @@ func _process_field(delta: float) -> void:
 	_p0 = Prof.t()
 	_events()
 	Prof.add("field.fx_spawn", _p0)
-	_p0 = Prof.t()
-	render.gen_frame = gen.frame
-	fx.gen_aim = gen.aim
-	fx.charge_ratio = gen.charge_ratio()
-	fx.swing_t = gen.swing_t
-	_follow_cam(dt, true)
-	_atmos(dt)
-	Prof.add("field.camera_atmos", _p0)
-	top_layer.queue_redraw()
-	_perf_guard(delta)
-	_p0 = Prof.t()
-	_hud_t -= dt
-	if _hud_t <= 0.0:
-		_hud_t = HUD_DT
-		_refresh_hud()
-	else:
-		_hud_bars()
-	Prof.add("hud.refresh", _p0)
 	# the end of the wave: last army standing
 	if sim.general_dead and not king_dead:
 		king_dead = true
@@ -1613,6 +1685,7 @@ func _process_field(delta: float) -> void:
 				sim.flags[i] |= BattleSim.F_GONE
 		_toast("The last of the enemy flee the field.", UIKit.INK)
 		end_t = 0.5
+	return hitstop > 0.0
 
 
 func allies_alive() -> int:
@@ -1999,7 +2072,7 @@ func _follow_cam(dt: float, battle: bool) -> void:
 	cam.apply()
 	_place_overlay()
 	if light and sim.alive[0] == 1:
-		light.position = BattleCamera.to3d(sim.pos[0], 14.0)
+		light.position = BattleCamera.to3d(king_pos(), 14.0)
 
 
 ## Battalions to label: in battle the sim's companies (both sides) plus the retinue; while planning, your squads.
@@ -2641,7 +2714,7 @@ func _battle_cam(dt: float) -> void:
 	if _act_t <= 0.0:
 		_act_t = 0.3
 		_act_pt = _action_point()
-	var kp := BattleCamera.to3d(sim.pos[0])
+	var kp := BattleCamera.to3d(king_pos())
 	var want := kp
 	if not king_dead:
 		want = kp.lerp(_act_pt, 0.42)
@@ -3035,7 +3108,7 @@ func _draw_top_i() -> void:
 			top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:
-		var kp := gs(sim.pos[0])
+		var kp := gs(king_pos())
 		if _arms_tex == null:
 			_arms_tex = Heraldry.texture(db, KingLook.ensure(db, Game.p["bpa"])["arms"])  # (once per field: not cheap)
 		var bx := kp + Vector2(-9 * sim.face[0], -30)
