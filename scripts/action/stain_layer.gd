@@ -39,6 +39,10 @@ var _vp: SubViewport
 var _painter: Node2D
 var _area := Vector2.ZERO
 var _fresh := 0  # frames left to keep the painter's last batch empty after a paint
+## The 3D battlefield samples the blood straight from texture() in its ground shader: this node then draws nothing.
+var external := false
+## How many frames the blood texture has been re-rendered on (the live layer it sits in needn't follow it then).
+var paints := 0
 
 
 func set_area(sz: Vector2) -> void:
@@ -93,6 +97,12 @@ func _settle(pl: Array, finish: bool) -> void:
 
 
 func _process(d: float) -> void:
+	var _p0 := Prof.t()
+	_tick(d)
+	Prof.add("stain.process", _p0)
+
+
+func _tick(d: float) -> void:
 	var keep: Array = []
 	for pl in pools:
 		var r0 := float(pl[1])
@@ -112,6 +122,7 @@ func _process(d: float) -> void:
 		_painter.queue_redraw()
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		_fresh = 2
+		paints += 1
 	elif _fresh > 0:
 		_fresh -= 1
 		if _fresh == 0:
@@ -148,9 +159,15 @@ func _draw_item(ci: CanvasItem, it: Array) -> void:
 		ci.draw_rect(Rect2(at + Vector2(-r * 0.3, -r * 0.35).round(), Vector2(2, 1)), Color(col.lightened(0.45), 1.0))
 
 
+## The blood's texture (premultiplied, the area's size in px; null before set_area).
+func texture() -> Texture2D:
+	return _vp.get_texture() if _vp != null else null
+
+
 func _draw() -> void:
 	if _vp != null:
-		draw_texture(_vp.get_texture(), Vector2.ZERO)
+		if not external:
+			draw_texture(_vp.get_texture(), Vector2.ZERO)
 		return
 	# no area given: draw what's pending straight away (it lasts only until the next redraw)
 	for it in _pend:

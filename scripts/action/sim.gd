@@ -923,7 +923,9 @@ func step(dt: float) -> void:
 		if flags[i] & F_GENERAL:
 			continue
 		if (frame + i) % 4 == 0:
+			var _s0 := Prof.t()
 			sep[i] = _separation(i)
+			Prof.add("sim.separation", _s0)
 		if team[i] == 0:
 			if flags[i] & F_SPECTRAL:
 				spectral += 1

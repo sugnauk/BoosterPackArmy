@@ -238,6 +238,7 @@ func _ready() -> void:
 	gm.shader = load("res://shaders/ground3d.gdshader")
 	gm.set_shader_parameter("ground_tex", ground_vp.get_texture())
 	gm.set_shader_parameter("terrain_tex", terrain_vp.get_texture())
+	gm.set_shader_parameter("sim_u", U)
 	ground_mesh.material_override = gm
 	world3d.add_child(ground_mesh)
 	props3d = Node3D.new()
@@ -253,6 +254,8 @@ func _ready() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		sun.directional_shadow_max_distance = 60.0
 	sun.shadow_blur = 1.5
+	# only the props cast the sun's shadow (units have their contact blobs): a 2048 map is enough for them
+	RenderingServer.directional_shadow_atlas_set_size(2048, true)
 	world3d.add_child(sun)
 	fill = DirectionalLight3D.new()
 	fill.shadow_enabled = false
@@ -884,6 +887,13 @@ func _build_sim() -> void:
 	ground.add_child(stains)
 	stains.set_area(map.size_px())  # the ground keeps the battle's blood (painted once into its own texture)
 	fx.stains = stains
+	# the ground shader lays the blood and the king's marks on itself: the live layer redraws only when its own marks
+	# change (_ground_live)
+	stains.external = true
+	fx.king_external = true
+	var gsm := ground_mesh.material_override as ShaderMaterial
+	gsm.set_shader_parameter("stain_tex", stains.texture())
+	gsm.set_shader_parameter("stain_on", true)
 	gore = {"full": 1.0, "reduced": 0.45, "off": 0.0}[blood_level()]
 	_bkind.clear()
 	# [abilities hook] the enemy abilities' 3D effects (scripts/deck/ability_fx.gd), fed by the sim's casts and impacts
@@ -1412,6 +1422,44 @@ func _stage() -> int:
 func _process(delta: float) -> void:
 	if paused:
 		return
+	_process_field(delta)
+	_ground_live()
+
+
+## The ground's live layer (planning marks, rings, telegraphs, impacts) re-renders every frame while planning, and in
+## the fight only on frames those marks are there (and the one after, to clear them); the blood and the king's marks
+## are the ground shader's own (fed here).
+var _live_prev := true
+
+
+func _ground_live() -> void:
+	if ground_mesh == null or sim == null:
+		return
+	var gsm := ground_mesh.material_override as ShaderMaterial
+	if state != "battle":
+		ground_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_live_prev = true
+	else:
+		var live := fx != null and fx.has_flat()
+		ground_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if (live or _live_prev) else SubViewport.UPDATE_DISABLED
+		_live_prev = live
+	if fx == null or not fx.king_external:
+		gsm.set_shader_parameter("king_on", 0.0)
+		return
+	var on := sim.n > 0 and sim.alive[0] == 1
+	gsm.set_shader_parameter("king_on", 1.0 if on else 0.0)
+	if not on:
+		return
+	gsm.set_shader_parameter("king_pos", sim.pos[0])
+	gsm.set_shader_parameter("aura_r", fx.aura_r)
+	gsm.set_shader_parameter("aura_t", fx._ft)
+	gsm.set_shader_parameter("king_aim", fx.gen_aim.normalized() if fx.gen_aim.length_squared() > 0.0001 else Vector2.RIGHT)
+	gsm.set_shader_parameter("king_charge", fx.charge_ratio)
+	gsm.set_shader_parameter("king_swing", minf(1.0, fx.swing_t * 5.0) if fx.swing_t > 0.0 else 0.0)
+	gsm.set_shader_parameter("live_tint", Vector3(canvas_mod.color.r, canvas_mod.color.g, canvas_mod.color.b))
+
+
+func _process_field(delta: float) -> void:
 	if fixed_dt > 0.0:
 		delta = fixed_dt
 	var dt := minf(delta, 1.0 / 20.0)
@@ -1481,10 +1529,13 @@ func _process(delta: float) -> void:
 		_follow_cam(delta, true)
 		return
 	t += dt
+	var _p0 := Prof.t()
 	_tick_abilities(dt)
 	streak_t -= dt
 	grief = maxf(0.0, grief - dt * 1.1)
 	_death_fx()
+	Prof.add("field.fx_spawn", _p0)
+	_p0 = Prof.t()
 	fx.aura_r = sim.aura_r if not king_dead else 0.0
 	var inp := _auto_input() if autopilot else _gather_input()
 	gen.update(dt, inp)
@@ -1501,25 +1552,34 @@ func _process(delta: float) -> void:
 				shake = maxf(shake, 4.0)
 			"dodge":
 				Sound.sfx("whoosh", -8.0, 0.2)
+	Prof.add("field.general", _p0)
+	_p0 = Prof.t()
 	sim.step(dt)
 	_flow_t -= dt
 	if _flow_t <= 0.0:
 		_flow_t = 0.5
 		sim.update_flow(sim.pos[0], 24)
 	sim.leaks.clear()
+	Prof.add("sim.step", _p0)
+	_p0 = Prof.t()
 	_events()
+	Prof.add("field.fx_spawn", _p0)
+	_p0 = Prof.t()
 	render.gen_frame = gen.frame
 	fx.gen_aim = gen.aim
 	fx.charge_ratio = gen.charge_ratio()
 	fx.swing_t = gen.swing_t
 	_follow_cam(dt, true)
 	_atmos(dt)
+	Prof.add("field.camera_atmos", _p0)
 	top_layer.queue_redraw()
 	_perf_guard(delta)
+	_p0 = Prof.t()
 	_hud_t -= dt
 	if _hud_t <= 0.0:
 		_hud_t = 0.1
 		_refresh_hud()
+	Prof.add("hud.refresh", _p0)
 	# the end of the wave: last army standing
 	if sim.general_dead and not king_dead:
 		king_dead = true
@@ -2902,6 +2962,12 @@ func _guard_chip(f: Font, txt: String, name: String) -> void:
 
 
 func _draw_top() -> void:
+	var _p0 := Prof.t()
+	_draw_top_i()
+	Prof.add("hud.draw_top", _p0)
+
+
+func _draw_top_i() -> void:
 	if sim == null:
 		return
 	var f := UIKit.font("bold", "base")

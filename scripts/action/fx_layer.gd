@@ -37,6 +37,10 @@ var low := false
 var _skull_tex: Texture2D
 var _angel_tex: Texture2D
 var _coin_tex: Texture2D
+## The 3D battlefield draws the king's ground marks (his ring, aim, charge and swing arcs, the aura) in its ground
+## shader: this layer then leaves them out, and redraws its flat part only while it has something there (has_flat).
+var king_external := false
+var _flat_prev := true
 
 
 func _ready() -> void:
@@ -150,6 +154,13 @@ func marker(p: Vector2, r: float, col: Color) -> void:
 
 
 func _process(delta: float) -> void:
+	var _p0 := Prof.t()
+	_process_fx(delta)
+	Prof.add("fx.process", _p0)
+	Prof.put("fx.bits.n", bits.size())
+
+
+func _process_fx(delta: float) -> void:
 	_ft += delta
 	for b in booms:
 		b["t"] = float(b["t"]) + delta
@@ -222,9 +233,22 @@ func _process(delta: float) -> void:
 	for an in angels:
 		an["t"] = float(an["t"]) + delta
 	angels = angels.filter(func(an): return float(an["t"]) < 1.8)
-	queue_redraw()
+	if not king_external:
+		queue_redraw()
+	else:
+		# the flat marks are on the 3D ground's live layer: redraw it only while they're there (and once more to clear)
+		var f := has_flat()
+		if f or _flat_prev:
+			queue_redraw()
+		_flat_prev = f
 	if upright:
 		upright.queue_redraw()
+
+
+## Whether the flat layer has anything to draw besides the king's marks (rings, orders, telegraphs, impacts...).
+func has_flat() -> bool:
+	return not (rings.is_empty() and booms.is_empty() and markers.is_empty() and orders.is_empty() and arrow.is_empty()
+		and sim.telegraphs.is_empty() and hero_squads.is_empty() and selected_squad < 0) if sim != null else false
 
 
 func _ellipse(c: Vector2, r: float, col: Color, filled: bool, width: float = 1.0) -> void:
@@ -239,9 +263,11 @@ func _ellipse(c: Vector2, r: float, col: Color, filled: bool, width: float = 1.0
 func _draw() -> void:
 	if sim == null:
 		return
+	var _p0 := Prof.t()
 	_draw_flat()
 	if upright == null:
 		_draw_upright(self)
+	Prof.add("fx.draw", _p0)
 
 
 func _draw_flat() -> void:
@@ -272,7 +298,7 @@ func _draw_flat() -> void:
 				_ellipse(sim.pos[i], 6.0, Color(0.6, 0.9, 1.0, 0.9), false, 1.0)
 	# the commander's aura: a soft golden circle with a slowly turning dashed rim and a pulse rolling outward, so it
 	# is plain which soldiers are fighting under his eye
-	if aura_r > 0.0 and sim.alive[0] == 1:
+	if aura_r > 0.0 and sim.alive[0] == 1 and not king_external:
 		var ap := g(sim.pos[0])
 		draw_set_transform(ap, 0, Vector2(1, flat))
 		draw_circle(Vector2.ZERO, aura_r, Color(1.0, 0.82, 0.35, 0.07))
@@ -284,7 +310,7 @@ func _draw_flat() -> void:
 		draw_arc(Vector2.ZERO, aura_r * pu, 0, TAU, 40, Color(1.0, 0.9, 0.55, 0.35 * (1.0 - pu)), 1.0)
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	# general marker and aim
-	if sim.alive[0] == 1:
+	if sim.alive[0] == 1 and not king_external:
 		var gp := sim.pos[0]
 		_ellipse(gp, 9.0, Color(1, 0.85, 0.4, 0.8), false, 1.0)
 		var a := g(gp) + Vector2(gen_aim.x, gen_aim.y * flat) * 16.0
@@ -396,6 +422,12 @@ func _ability_tele(tg: Dictionary, k: float) -> void:
 func _draw_upright(ci: CanvasItem) -> void:
 	if sim == null:
 		return
+	var _p0 := Prof.t()
+	_draw_upright_i(ci)
+	Prof.add("fx.draw", _p0)
+
+
+func _draw_upright_i(ci: CanvasItem) -> void:
 	# projectiles
 	for k in sim.ppos.size():
 		if sim.palive[k] == 0:
