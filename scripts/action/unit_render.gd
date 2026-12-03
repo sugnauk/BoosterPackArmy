@@ -150,7 +150,7 @@ func _update_falls(delta: float) -> void:
 		if not F["landed"] and dt >= (M_LAND if mine else E_LAND):
 			F["landed"] = true
 			if not skip:
-				landed.append({"p": sim.pos[i] + _fall_offset(i, dt), "mine": mine, "s": sim.scl[i], "dir": F["dir"]})
+				landed.append({"p": sim.pos[i] + _fall_offset(i, dt), "mine": mine, "s": sim.scl[i], "dir": F["dir"], "i": i})
 		if not F["done"] and dt >= fall_time(i):
 			F["done"] = true
 			if skip:

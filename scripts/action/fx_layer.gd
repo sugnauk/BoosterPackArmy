@@ -23,6 +23,10 @@ var swing_t := 0.0
 var font: Font
 # deaths and kills: pixel splashes (landing as stains), skull-and-crossbones pops, rising angels, coins
 var bits: Array = []    # {p: Vector2 (sim), z, v: Vector2, vz, col, sz, t, life, stain, tex}
+const MAX_BITS := 1400   # every flying bit at once (blood, coins, gear): the oldest give way
+var _free_bits: Array = []  # spent blood bits, reused by the next splash (no allocation mid-battle)
+var jets: Array = []    # arterial bursts: {p, dir, cols, t, dur, rate, power, acc}
+const MAX_JETS := 24
 var skulls: Array = []  # {p, col, t, big}
 var angels: Array = []  # {p, t, sway}
 var aura_r := 0.0  # the commander's aura on the ground around him (0 = not drawn)
@@ -50,19 +54,47 @@ func splash(p: Vector2, from: Vector2, cols: Array, n: int, power: float, stain 
 		n = int(ceil(n * 0.5))
 	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP
 	for k in n:
-		if bits.size() >= 1400:
-			bits.pop_front()
 		var dir := d.rotated(randf_range(-0.9, 0.9))
-		bits.append({"p": p + Vector2(randf_range(-2, 2), randf_range(-2, 2)), "z": randf_range(5.0, 10.0),
-			"v": dir * power * randf_range(0.35, 1.0), "vz": randf_range(40.0, 110.0), "col": cols[k % cols.size()],
-			"sz": 2.0 if randf() < 0.6 else 3.0, "t": 0.0, "life": 1.6, "stain": stain, "tex": null})
+		_bit(p + Vector2(randf_range(-2, 2), randf_range(-2, 2)), randf_range(5.0, 10.0), dir * power * randf_range(0.35, 1.0),
+			randf_range(40.0, 110.0), cols[k % cols.size()], 2.0 if randf() < 0.6 else 3.0, stain)
+
+
+## One blood bit, from the spent ones when there are any.
+func _bit(p: Vector2, z: float, v: Vector2, vz: float, col: Color, sz: float, stain: bool) -> void:
+	if bits.size() >= MAX_BITS:
+		var old: Dictionary = bits.pop_front()
+		if old["tex"] == null and not old.has("spin"):
+			_free_bits.append(old)
+	var bt: Dictionary = _free_bits.pop_back() if not _free_bits.is_empty() else {}
+	bt["p"] = p
+	bt["z"] = z
+	bt["v"] = v
+	bt["vz"] = vz
+	bt["col"] = col
+	bt["sz"] = sz
+	bt["t"] = 0.0
+	bt["life"] = 1.6
+	bt["stain"] = stain
+	bt["tex"] = null
+	bits.append(bt)
+
+
+## An arterial burst: a pulsing jet of blood thrown out along `dir` for `dur` seconds (heavy blows, crits, charges,
+## a boss struck), arcing high and raining down as stains.
+func jet(p: Vector2, dir: Vector2, cols: Array, dur := 0.45, rate := 60.0, power := 110.0) -> void:
+	if low:
+		rate *= 0.5
+	if jets.size() >= MAX_JETS:
+		jets.pop_front()
+	jets.append({"p": p, "dir": dir.normalized() if dir.length_squared() > 0.001 else Vector2.UP, "cols": cols, "t": 0.0,
+		"dur": dur, "rate": rate, "power": power, "acc": 0.0})
 
 
 ## Gear knocked off in a death (a helmet, a sword): spins away through the air, bounces, lies a moment, fades.
 func debris(p: Vector2, dir: Vector2, tex: Texture2D, power := 1.0) -> void:
 	if tex == null or (low and randf() < 0.5):
 		return
-	if bits.size() >= 1400:
+	if bits.size() >= MAX_BITS:
 		bits.pop_front()
 	var d := dir.rotated(randf_range(-0.7, 0.7))
 	bits.append({"p": p, "z": 12.0, "v": d * randf_range(30.0, 55.0) * power, "vz": randf_range(85.0, 125.0) * power,
@@ -132,6 +164,18 @@ func _process(delta: float) -> void:
 	for m in markers:
 		m["t"] = float(m["t"]) + delta
 	markers = markers.filter(func(m): return float(m["t"]) < 0.9)
+	for j in jets:
+		j["t"] = float(j["t"]) + delta
+		var pulse := 0.55 + 0.45 * absf(sin(float(j["t"]) * 22.0))  # the heartbeat in the spurt
+		j["acc"] = float(j["acc"]) + float(j["rate"]) * delta * pulse
+		var jc: Array = j["cols"]
+		while float(j["acc"]) >= 1.0:
+			j["acc"] = float(j["acc"]) - 1.0
+			var dv := (j["dir"] as Vector2).rotated(randf_range(-0.28, 0.28))
+			_bit((j["p"] as Vector2) + Vector2(randf_range(-1, 1), randf_range(-1, 1)), randf_range(8.0, 13.0),
+				dv * float(j["power"]) * pulse * randf_range(0.6, 1.0), randf_range(80.0, 150.0), jc[randi() % jc.size()],
+				2.0 if randf() < 0.7 else 3.0, true)
+	jets = jets.filter(func(j): return float(j["t"]) < float(j["dur"]))
 	var keep: Array = []
 	for bt in bits:
 		bt["t"] = float(bt["t"]) + delta
@@ -161,9 +205,13 @@ func _process(delta: float) -> void:
 				bt["rest"] = true
 				bt["rot"] = PI * 0.5 * roundf(float(bt["rot"]) / (PI * 0.5))
 				keep.append(bt)
+			elif bt["tex"] == null:
+				_free_bits.append(bt)
 			continue
 		if float(bt["t"]) < float(bt["life"]):
 			keep.append(bt)
+		elif bt["tex"] == null and not bt.has("spin"):
+			_free_bits.append(bt)
 	bits = keep
 	for sk in skulls:
 		sk["t"] = float(sk["t"]) + delta

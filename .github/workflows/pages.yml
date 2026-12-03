@@ -11,16 +11,77 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: true
+# (concurrency is set per job: a newer push cancels the older build and deploy, but never a slim-template build,
+# which takes about an hour and is cached for every later run)
 
 env:
   GODOT_VERSION: 4.4.1
+  EMSDK_VERSION: 3.1.64  # the Emscripten Godot 4.4 is built with
 
 jobs:
-  build:
+  # The slim web engine: Godot's release web template rebuilt without the modules and classes the game never uses
+  # (tools/web_build/: custom.py, profile.gdbuild, build_template.sh). Built once per Godot version + profile and kept
+  # in the Actions cache; the build job falls back to the stock template whenever this job has nothing for it.
+  slim-template:
     runs-on: ubuntu-latest
+    concurrency:
+      group: slim-template-${{ github.ref }}
+      cancel-in-progress: false
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/web_build
+
+      - name: Cache key
+        id: key
+        run: echo "key=slim-web-template-${GODOT_VERSION}-emsdk${EMSDK_VERSION}-${{ hashFiles('tools/web_build/custom.py', 'tools/web_build/profile.gdbuild', 'tools/web_build/build_template.sh') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the slim template
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/slim-template
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
+      - name: Build the slim template
+        if: steps.cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        id: build
+        timeout-minutes: 150
+        run: |
+          pip install scons==4.8.1
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install "$EMSDK_VERSION" && ~/emsdk/emsdk activate "$EMSDK_VERSION"
+          source ~/emsdk/emsdk_env.sh
+          git clone --depth 1 --branch "${GODOT_VERSION}-stable" https://github.com/godotengine/godot.git ~/godot-src
+          mkdir -p ~/slim-template
+          tools/web_build/build_template.sh ~/godot-src ~/slim-template/web_nothreads_release.zip
+
+      - name: Save the slim template
+        if: steps.cache.outputs.cache-hit != 'true' && steps.build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/slim-template
+          key: ${{ steps.key.outputs.key }}
+
+      - name: Report
+        if: always()
+        run: |
+          if [ "${{ steps.cache.outputs.cache-hit }}" = "true" ]; then echo "Slim web template: cached (${{ steps.key.outputs.key }})" >> "$GITHUB_STEP_SUMMARY";
+          elif [ "${{ steps.build.outcome }}" = "success" ]; then echo "Slim web template: built, $(stat -c%s ~/slim-template/web_nothreads_release.zip) bytes zipped" >> "$GITHUB_STEP_SUMMARY";
+          else echo "Slim web template: build FAILED, this run exports with the stock template" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  build:
+    needs: slim-template
+    # run even when the slim-template job failed: the export then falls back to the stock template
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-${{ github.ref }}
+      cancel-in-progress: true
     outputs:
       version: ${{ steps.version.outputs.version }}
       release: ${{ steps.version.outputs.release }}
@@ -79,14 +140,39 @@ jobs:
         run: ~/godot/godot --headless --path . res://tests/deck_battle.tscn
       - name: Town rules tests
         run: ~/godot/godot --headless --path . --script tests/town_tests.gd
-      - name: Town flow test (the hub screen: build, upgrade, era advance, hero offer, binder)
+      - name: "Town flow test (the hub screen: build, upgrade, era advance, hero offer, binder)"
         run: ~/godot/godot --headless --path . res://tests/town_flow.tscn
 
+      - name: Restore the slim web template
+        id: slim
+        if: needs.slim-template.outputs.key != ''
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/slim-template
+          key: ${{ needs.slim-template.outputs.key }}
+
+      # The slim template when there is one, else (or if exporting with it fails) the stock template.
       - name: Export web build
         run: |
           mkdir -p build/web
-          ~/godot/godot --headless --export-release "Web" build/web/index.html
+          ENGINE=stock
+          if [ -f ~/slim-template/web_nothreads_release.zip ]; then
+            cp export_presets.cfg /tmp/export_presets.stock.cfg
+            sed -i "s|^custom_template/release=.*|custom_template/release=\"$HOME/slim-template/web_nothreads_release.zip\"|" export_presets.cfg
+            if ~/godot/godot --headless --export-release "Web" build/web/index.html && test -f build/web/index.wasm; then
+              ENGINE=slim
+            else
+              echo "::warning::Export with the slim web template failed; falling back to the stock template"
+              rm -rf build/web && mkdir -p build/web
+            fi
+            cp /tmp/export_presets.stock.cfg export_presets.cfg
+          fi
+          if [ "$ENGINE" = stock ]; then
+            ~/godot/godot --headless --export-release "Web" build/web/index.html
+          fi
           test -f build/web/index.wasm
+          python3 tools/web_build/finish_web.py build/web --engine "$ENGINE"
 
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -94,9 +180,13 @@ jobs:
 
   # develop (and pull requests) only build and test; publishing happens from the release branches
   deploy:
-    if: github.event_name != 'pull_request' && github.ref != 'refs/heads/develop'
+    # (spelled out: a plain condition would also skip the deploy when the slim-template job failed)
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request' && github.ref != 'refs/heads/develop' }}
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy-${{ github.ref }}
+      cancel-in-progress: true
     permissions:
       pages: write
       id-token: write

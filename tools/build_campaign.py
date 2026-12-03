@@ -10,6 +10,10 @@ and the supplied, animated art (assets/gen/campaign/wNNN/units.json, from tools/
              units   the six enemy types in roster order: name, sprite (side), se, ne (three-quarter views), front, back
              boss    the featured boss (name, sprite, se, ne), when the stage has one and its art
              pack    the boss pack's art id (tools/gen_packs.py), when there is one
+             subtitle  the army's era and years under its name ("Wehrmacht, 1939–45"), from design/campaign/eras.csv;
+                     left out where unknown (legends, the far future)
+             boss_art  a stage leader's own strip (tools/gen_leaders.py STAGE_LEADERS, assets/gen/deck/wNNN_boss_cmd.png),
+                     for a featured boss whose stage art hasn't arrived
 
 Waves without art keep the existing armies until theirs arrives.
 
@@ -55,6 +59,16 @@ def main():
                 bad.append("level %d %s: blueprint %r, roster %r" % (st["wave"], k, a, b))
     if bad:
         sys.exit("the blueprint disagrees with the level roster:\n" + "\n".join(bad))
+    # the era subtitles: one row per stage, the army's name must match the blueprint's
+    eras = {}
+    ep = os.path.join(ROOT, "design", "campaign", "eras.csv")
+    if os.path.exists(ep):
+        for r in csv.DictReader(open(ep, encoding="utf-8-sig")):
+            eras[int(r["wave"])] = (r["army"], (r.get("subtitle") or "").strip())
+    bad_eras = ["level %s eras.csv %r, blueprint %r" % (st["wave"], eras[int(st["wave"])][0], st["army"])
+                for st in B["stages"] if int(st["wave"]) in eras and eras[int(st["wave"])][0] != st["army"]]
+    if bad_eras:
+        sys.exit("design/campaign/eras.csv disagrees with the blueprint:\n" + "\n".join(bad_eras))
     bosses = {}
     boss_kinds = {}
     roles = {}
@@ -72,9 +86,15 @@ def main():
         fid = order[int(lw) - 1] if lw else last_fid
         last_fid = fid
         mp = os.path.join(GEN, "w%03d" % w, "units.json")
+        sub = eras.get(w, ("", ""))[1]
         if not os.path.exists(mp):
             # no art yet: the stage still fights under its own name and boss, in its source army's old look
             waves[str(w)] = {"army": st["army"], "fid": fid, "units": [], "boss": None, "pack": ""}
+            if sub:
+                waves[str(w)]["subtitle"] = sub
+            ba = os.path.join(ROOT, "assets", "gen", "deck", "w%03d_boss_cmd.png" % w)
+            if st.get("featured_boss") and os.path.exists(ba):
+                waves[str(w)]["boss_art"] = "res://assets/gen/deck/w%03d_boss_cmd.png" % w
             continue
         M = json.load(open(mp))
 
@@ -90,11 +110,14 @@ def main():
         boss = next((entry(u) for u in M["units"] if u["name"].startswith("boss_")), None)
         waves[str(w)] = {"army": st["army"], "fid": fid, "units": units, "boss": boss,
                          "pack": "boss_%d" % w if ("boss_%d" % w) in packs else ""}
+        if sub:
+            waves[str(w)]["subtitle"] = sub
     out = {"bosses": bosses, "boss_kinds": boss_kinds, "roles": roles, "waves": waves}
     with open(os.path.join(ROOT, "data", "deck", "campaign.json"), "w") as f:
         json.dump(out, f, indent=1)
     print("level roster: %d levels checked against the blueprint" % len(roster))
     art = [w for w in sorted(waves, key=int) if waves[w]["units"]]
+    print("era subtitles: %d of %d stages" % (sum(1 for w in waves.values() if w.get("subtitle")), len(waves)))
     print("campaign: %d stages, %d boss stages, %d with art: %s" % (len(waves), len(bosses), len(art), ", ".join(art)))
 
 

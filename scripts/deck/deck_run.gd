@@ -254,6 +254,8 @@ func _wave_entry(w: int) -> Dictionary:
 		"boss_mult": 1.0 + (maxi(1, w / int(RUN["boss_every"])) - 1) * 0.15 if boss != "" else 1.0}
 	if not sk.is_empty():
 		E["army_name"] = str(sk["army"])
+		if str(sk.get("subtitle", "")) != "":
+			E["subtitle"] = str(sk["subtitle"])  # the army's era and years ("Wehrmacht, 1939–45")
 		if has_art(w):
 			E["skin"] = w
 	return E
@@ -484,11 +486,22 @@ func pack_size() -> int:
 	return int(RUN["pack"]["open"]) + int(econ()["pack_extra"])
 
 
-## Open the next pending booster. (`choice` is ignored; kept for older callers.)
-func open_pack(_choice: Dictionary = {}) -> Dictionary:
+## Open the next pending booster. With {"auto": true} only a handed-out booster opens (free, boss, premium), never a
+## bought one: those wait until the player opens them.
+func open_pack(choice: Dictionary = {}) -> Dictionary:
 	if pending.is_empty() or state != "plan" or not pack.is_empty():
 		return {}
-	var p: Dictionary = pending.pop_front()
+	var at := 0
+	if bool(choice.get("auto", false)):
+		at = -1
+		for k in pending.size():
+			if not bool(pending[k].get("bought", false)):
+				at = k
+				break
+		if at < 0:
+			return {}
+	var p: Dictionary = pending[at]
+	pending.remove_at(at)
 	var kind := str(p.get("kind", "free"))
 	var style := str(p.get("style", ""))
 	var odds := odds_for(kind, str(p.get("tier", "")))
@@ -617,42 +630,35 @@ func reroll() -> bool:
 	return true
 
 
-## Buy booster i from the shop: it joins the pending boosters (opened like the free one).
+## Buy ONE of shop booster i. It waits, unopened, with your other bought boosters until you choose to open it
+## (the Boosters button). A slot stays in stock: buy it again for another copy while the cash lasts.
 func buy(i: int) -> bool:
 	if state != "plan" or i < 0 or i >= shop.size():
 		return false
 	var e: Dictionary = shop[i]
-	if bool(e["sold"]) or gold < int(e["price"]):
+	if gold < int(e["price"]):
 		return false
 	gold -= int(e["price"])
-	e["sold"] = true
-	pending.append({"kind": e["kind"], "style": e["style"]})
+	pending.append({"kind": e["kind"], "style": e["style"], "bought": true})
 	return true
 
 
-## How many of shop booster i a "buy" takes: as many as the cash covers (0 when sold, unaffordable or not planning).
-## A slot has no per-unit stock: it sells once, but that one sale takes every copy you can pay for.
-func buy_count(i: int) -> int:
-	if state != "plan" or i < 0 or i >= shop.size():
-		return 0
-	var e: Dictionary = shop[i]
-	var price := int(e["price"])
-	if bool(e["sold"]) or price <= 0:
-		return 0
-	return gold / price
-
-
-## Spend all the cash on shop booster i: buy_count(i) copies join the pending boosters. Returns how many were bought.
-func buy_all(i: int) -> int:
-	var n := buy_count(i)
-	if n <= 0:
-		return 0
-	var e: Dictionary = shop[i]
-	gold -= n * int(e["price"])
-	e["sold"] = true
-	for k in n:
-		pending.append({"kind": e["kind"], "style": e["style"]})
+## Bought boosters still waiting to be opened.
+func bought_count() -> int:
+	var n := 0
+	for p in pending:
+		if bool(p.get("bought", false)):
+			n += 1
 	return n
+
+
+## True when a booster the game hands you (the free one each wave, boss and premium packs) is waiting. Those open on
+## their own; bought ones only open when the player asks.
+func has_auto_pack() -> bool:
+	for p in pending:
+		if not bool(p.get("bought", false)):
+			return true
+	return false
 
 
 func sell_value(sid: int) -> int:
@@ -678,12 +684,15 @@ func sell(sid: int) -> int:
 
 
 # ------------------------------------------------------------------ styles, economy and the pre-battle tally
-## Deployed stacks per style (distinct stacks on the board).
+## Distinct units per style on the board: split halves and other rarities of one soldier count once.
 func style_counts() -> Dictionary:
 	var out := {}
+	var seen := {}
 	for d in deployed():
 		var st := DeckCards.style(db, d["card"])
-		if st != "":
+		var uk := DeckCards.unit_key(d["card"])
+		if st != "" and not seen.has(uk):
+			seen[uk] = true
 			out[st] = int(out.get(st, 0)) + 1
 	return out
 
@@ -715,16 +724,23 @@ func _set_fx() -> Array:
 	return out
 
 
-## Economy and pack perks from deployed cards (and Pirate sets).
+## Economy and pack perks from deployed cards (and Pirate sets). Each unit pays once: copies of one card (split
+## halves, other rarities) don't stack, the strongest counts.
 func econ() -> Dictionary:
 	var out := {"gold_wave": 0, "interest": 0, "gold_kill": 0, "pack_extra": 0, "reroll_free": 0, "rarity_up": 0, "cards": []}
+	var best := {}  # "unit|key" -> [key, v, title]
 	for d in deployed():
 		for e in DeckCards.stats(db, d["card"])["fx"]:
 			var k := str(e["k"])
 			if out.has(k) and k != "cards":
-				out[k] = int(out[k]) + int(e.get("v", 1))
-				if k == "gold_wave":
-					out["cards"].append([DeckCards.title(db, d["card"]), int(e.get("v", 1))])
+				var bk := DeckCards.unit_key(d["card"]) + "|" + k
+				if not best.has(bk) or int(e.get("v", 1)) > int(best[bk][1]):
+					best[bk] = [k, int(e.get("v", 1)), DeckCards.title(db, d["card"])]
+	for bk in best:
+		var k2: String = best[bk][0]
+		out[k2] = int(out[k2]) + int(best[bk][1])
+		if k2 == "gold_wave":
+			out["cards"].append([best[bk][2], int(best[bk][1])])
 	for pe in _set_fx():
 		if str(pe[1].get("k", "")) == "gold_kill":
 			out["gold_kill"] = int(out["gold_kill"]) + int(pe[1]["v"])
@@ -794,18 +810,41 @@ func resolve() -> Dictionary:
 				_apply(R, stat, "add", float(g[stat]))
 				R["log"].append({"k": "grow", "stat": stat, "op": "add", "v": float(g[stat])})
 		out[int(d["sid"])] = R
+	# a support's buff counts once per target: copies of one unit (split halves, other rarities) don't stack, the
+	# strongest copy in range gives it. pick[target sid]["unit#effect"] = [the source sid that applies it, v]
+	var fx_of := {}
+	for d in dep:
+		fx_of[int(d["sid"])] = DeckCards.stats(db, d["card"])["fx"]
+	var pick := {}
+	for d2 in dep:
+		var P := {}
+		var T0: Dictionary = out[int(d2["sid"])]
+		for d in dep:
+			if int(d2["sid"]) == int(d["sid"]):
+				continue
+			var fl: Array = fx_of[int(d["sid"])]
+			for ei in fl.size():
+				var e0: Dictionary = fl[ei]
+				if str(e0["k"]) != "buff" or _cheb(d["tile"], d2["tile"]) > int(e0["r"]) or not _matches(str(e0["to"]), DeckCards.style(db, d["card"]), T0):
+					continue
+				var bk := "%s#%d" % [DeckCards.unit_key(d["card"]), ei]
+				if not P.has(bk) or float(e0["v"]) > float(P[bk][1]):
+					P[bk] = [int(d["sid"]), float(e0["v"])]
+		pick[int(d2["sid"])] = P
 	for op in ["add", "mult"]:
 		for d in dep:
-			var src_style := DeckCards.style(db, d["card"])
-			for e in DeckCards.stats(db, d["card"])["fx"]:
+			var fl2: Array = fx_of[int(d["sid"])]
+			var uk := DeckCards.unit_key(d["card"])
+			for ei2 in fl2.size():
+				var e: Dictionary = fl2[ei2]
 				if str(e["k"]) != "buff" or str(e["op"]) != op:
 					continue
 				for d2 in dep:
-					if int(d2["sid"]) == int(d["sid"]) or _cheb(d["tile"], d2["tile"]) > int(e["r"]):
+					var P2: Dictionary = pick[int(d2["sid"])]
+					var bk2 := "%s#%d" % [uk, ei2]
+					if not P2.has(bk2) or int(P2[bk2][0]) != int(d["sid"]):
 						continue
 					var T: Dictionary = out[int(d2["sid"])]
-					if not _matches(str(e["to"]), src_style, T):
-						continue
 					_apply(T, str(e["stat"]), op, float(e["v"]))
 					var step := {"k": "buff", "from": int(d["sid"]), "to": int(d2["sid"]), "stat": str(e["stat"]), "op": op, "v": float(e["v"])}
 					T["log"].append(step)
@@ -850,6 +889,7 @@ func _grow_after_wave() -> Array:
 	var notes: Array = []
 	var dep := deployed()
 	var add_troops := {}
+	var fed := {}  # "target|unit|kind": one feed per target from each unit (copies don't stack)
 	for d in dep:
 		var s := stack(int(d["sid"]))
 		for e in DeckCards.stats(db, d["card"])["fx"]:
@@ -865,12 +905,16 @@ func _grow_after_wave() -> Array:
 						notes.append("%s +%s %s" % [DeckCards.title(db, d["card"]), str(e["v"]), stat.to_upper()])
 				"feed":
 					for d2 in dep:
-						if int(d2["sid"]) != int(d["sid"]) and _cheb(d["tile"], d2["tile"]) <= 1:
+						var fk := "%d|%s|feed" % [int(d2["sid"]), DeckCards.unit_key(d["card"])]
+						if int(d2["sid"]) != int(d["sid"]) and _cheb(d["tile"], d2["tile"]) <= 1 and not fed.has(fk):
+							fed[fk] = true
 							add_troops[int(d2["sid"])] = float(add_troops.get(int(d2["sid"]), 0.0)) + float(e["v"])
 				"grow_style":
 					var stl := DeckCards.style(db, d["card"])
 					for d3 in dep:
-						if DeckCards.style(db, d3["card"]) == stl:
+						var gk := "%d|%s|grow_style" % [int(d3["sid"]), DeckCards.unit_key(d["card"])]
+						if DeckCards.style(db, d3["card"]) == stl and not fed.has(gk):
+							fed[gk] = true
 							add_troops[int(d3["sid"])] = float(add_troops.get(int(d3["sid"]), 0.0)) + float(e["v"])
 	for pe in _set_fx():
 		if str(pe[1].get("k", "")) == "grow_all":

@@ -1,57 +1,158 @@
 class_name StainLayer
 extends Node2D
-## Blood on the ground: small pixel stains left where splashes land. Drawn above the terrain and below the units, and
-## redrawn only when a stain is added. One per battle (built with the sim, so a new wave starts clean).
+## Blood on the ground: pixel stains where splashes land and pools spreading under the fallen. Drawn above the terrain
+## and below the units. One per battle (built with the sim, so a new wave starts clean).
+##
+## The ground keeps everything: each stain and each step of a pool's spread is painted once into a texture that is
+## never cleared (a SubViewport in CLEAR_MODE_NEVER, re-rendered only on frames that add something), so a battle can
+## soak the field red at the same cost per frame as a clean one: one textured quad, however much blood. Only the
+## pools still spreading (at most SPREADING of them) are repainted, each frame they grow.
+## (sized by `area`: call set_area with the sim's map size; without it the layer falls back to drawing directly)
+
+const BLOOD_LEVELS := ["full", "reduced", "off"]
+
+## The player's Blood setting (Camp > Settings, saved in the profile): full (default), reduced or off. A web preview
+## can force it (?blood=off|reduced|full, for side-by-side captures and performance checks).
+static func blood_level() -> String:
+	if OS.has_feature("web"):
+		var q: Variant = JavaScriptBridge.eval("location.search", true)
+		var m := RegEx.create_from_string("blood=(full|reduced|off)").search(str(q)) if q != null else null
+		if m:
+			return m.get_string(1)
+	var tree := Engine.get_main_loop() as SceneTree
+	var g = tree.root.get_node_or_null("Game") if tree and tree.root else null
+	var v := str(g.p.get("settings", {}).get("blood", "")) if g else ""
+	return v if v in BLOOD_LEVELS else "full"
+
 
 var flat := 0.75  # 1.0 on the 3D battlefield's top-down ground
-const CAP := 3000
-const POOLS := 400
-var stains: Array = []  # [pos (sim space), size, colour]
-var pools: Array = []   # [pos, radius now, radius full, colour, seed]: blood spreading under the fallen
-var _dirty := false
+const SPREADING := 48  # pools spreading at once (older ones finish at once)
+const POOL_MAX := 30.0  # a pool fed by many deaths in one place grows to at most this radius (px)
+const MERGE := 0.8  # a new pool this close (in radii) to a spreading or settled one feeds it instead
+const SETTLED := 256  # settled pools remembered for merging (oldest forgotten; their paint stays)
+var stains: Array = []  # the last few stains added (for tests and debugging): [pos, size, colour]
+var count := 0  # stains painted this battle
+var pools: Array = []   # spreading: [pos, radius now, radius full, colour, seed]
+var settled: Array = [] # [pos, radius, colour, seed]
+var _pend: Array = []   # ["s", pos, size, col] | ["p", pos, r, col, seed] waiting to be painted
+var _vp: SubViewport
+var _painter: Node2D
+var _area := Vector2.ZERO
+var _fresh := 0  # frames left to keep the painter's last batch empty after a paint
+
+
+func set_area(sz: Vector2) -> void:
+	_area = sz
+	if _vp == null:
+		_vp = SubViewport.new()
+		_vp.disable_3d = true
+		_vp.transparent_bg = true
+		_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		_vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
+		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		add_child(_vp)
+		_painter = Node2D.new()
+		_painter.draw.connect(_paint)
+		_vp.add_child(_painter)
+	_vp.size = Vector2i(maxi(1, int(ceil(sz.x))), maxi(1, int(ceil(sz.y * flat))))
+	queue_redraw()
 
 
 func add(p: Vector2, sz: float, col: Color) -> void:
+	count += 1
 	stains.append([p, sz, col])
-	if stains.size() > CAP:
-		stains.remove_at(0)
-	_dirty = true
+	if stains.size() > 64:
+		stains.pop_front()
+	_pend.append(["s", p, sz, col])
 
 
-## A pool of blood under a body: it spreads over a second or two to `r` px.
+## A pool of blood under a body: it spreads over a second or two to `r` px. Falling where blood already pools feeds
+## that pool (it grows, to POOL_MAX) instead of adding another: a hard-fought spot ends up a wide dark slick.
 func pool(p: Vector2, r: float, col: Color) -> void:
+	for pl in pools:
+		if (pl[0] as Vector2).distance_to(p) < float(pl[2]) * MERGE:
+			pl[2] = minf(POOL_MAX, sqrt(float(pl[2]) * float(pl[2]) + r * r * 0.6))
+			return
+	for k in range(settled.size() - 1, -1, -1):
+		var st: Array = settled[k]
+		if (st[0] as Vector2).distance_to(p) < float(st[1]) * MERGE and float(st[1]) < POOL_MAX:
+			settled.remove_at(k)
+			pools.append([st[0], st[1], minf(POOL_MAX, sqrt(float(st[1]) * float(st[1]) + r * r * 0.6)), st[2], st[3]])
+			return
+	if pools.size() >= SPREADING:
+		_settle(pools.pop_front(), true)
 	pools.append([p, 0.5, r, col, randi() % 1000])
-	if pools.size() > POOLS:
-		pools.remove_at(0)
-	_dirty = true
+
+
+func _settle(pl: Array, finish: bool) -> void:
+	if finish:
+		_pend.append(["p", pl[0], pl[2], pl[3], pl[4]])
+	settled.append([pl[0], pl[2], pl[3], pl[4]])
+	if settled.size() > SETTLED:
+		settled.pop_front()
 
 
 func _process(d: float) -> void:
+	var keep: Array = []
 	for pl in pools:
-		if float(pl[1]) < float(pl[2]):
-			pl[1] = minf(float(pl[2]), float(pl[1]) + d * float(pl[2]) * 0.6)
-			_dirty = true
-	if _dirty:
-		_dirty = false
-		queue_redraw()
+		var r0 := float(pl[1])
+		pl[1] = minf(float(pl[2]), r0 + d * maxf(6.0, float(pl[2])) * 0.45)
+		if int(r0) != int(pl[1]) or float(pl[1]) >= float(pl[2]):
+			_pend.append(["p", pl[0], pl[1], pl[3], pl[4]])
+		if float(pl[1]) >= float(pl[2]):
+			_settle(pl, false)
+		else:
+			keep.append(pl)
+	pools = keep
+	if _vp == null:
+		if not _pend.is_empty():
+			queue_redraw()
+		return
+	if not _pend.is_empty():
+		_painter.queue_redraw()
+		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_fresh = 2
+	elif _fresh > 0:
+		_fresh -= 1
+		if _fresh == 0:
+			_painter.queue_redraw()  # an empty batch: a stray re-render can't paint the last one twice
+
+
+## The painter: this frame's new stains and pool growth, onto the never-cleared texture.
+func _paint() -> void:
+	for it in _pend:
+		_draw_item(_painter, it)
+	_pend.clear()
+
+
+func _draw_item(ci: CanvasItem, it: Array) -> void:
+	if str(it[0]) == "s":
+		var p: Vector2 = it[1]
+		var sz: float = it[2]
+		ci.draw_rect(Rect2(Vector2(roundf(p.x), roundf(p.y * flat)), Vector2(sz, maxf(1.0, sz * 0.75))), it[3])
+		return
+	# a pool: an irregular blob (a few overlapping discs), a dark heart and a wet highlight
+	var c: Vector2 = it[1]
+	var r: float = it[2]
+	var col: Color = it[3]
+	var sd: int = it[4]
+	if r < 2.0:
+		return  # too small to read (and a sub-pixel disc can't be triangulated)
+	var at := Vector2(roundf(c.x), roundf(c.y * flat))
+	for k in 4:
+		var a := float((sd * 7 + k * 97) % 360) * PI / 180.0
+		var o := Vector2(cos(a), sin(a) * flat) * r * 0.45
+		ci.draw_circle(at + o, r * (0.55 + 0.1 * k), Color(col, 1.0))
+	ci.draw_circle(at, r * 0.55, Color(col.darkened(0.35), 1.0))
+	if r > 3.0:
+		ci.draw_rect(Rect2(at + Vector2(-r * 0.3, -r * 0.35).round(), Vector2(2, 1)), Color(col.lightened(0.45), 1.0))
 
 
 func _draw() -> void:
-	# pools first: an irregular blob (a few overlapping discs), a dark heart and a wet highlight
-	for pl in pools:
-		var c: Vector2 = pl[0]
-		var r: float = pl[1]
-		var col: Color = pl[3]
-		var sd: int = pl[4]
-		var at := Vector2(roundf(c.x), roundf(c.y * flat))
-		for k in 4:
-			var a := float((sd * 7 + k * 97) % 360) * PI / 180.0
-			var o := Vector2(cos(a), sin(a) * flat) * r * 0.45
-			draw_circle(at + o, r * (0.55 + 0.1 * k), Color(col, 0.85))
-		draw_circle(at, r * 0.55, Color(col.darkened(0.35), 0.95))
-		if r > 3.0:
-			draw_rect(Rect2(at + Vector2(-r * 0.3, -r * 0.35).round(), Vector2(2, 1)), Color(col.lightened(0.45), 0.8))
-	for s in stains:
-		var p: Vector2 = s[0]
-		var sz: float = s[1]
-		draw_rect(Rect2(Vector2(roundf(p.x), roundf(p.y * flat)), Vector2(sz, maxf(1.0, sz * 0.75))), s[2])
+	if _vp != null:
+		draw_texture(_vp.get_texture(), Vector2.ZERO)
+		return
+	# no area given: draw what's pending straight away (it lasts only until the next redraw)
+	for it in _pend:
+		_draw_item(self, it)
+	_pend.clear()

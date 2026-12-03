@@ -343,6 +343,19 @@ def draw_weapon(p, fx, hx, hy, kind, ang, S, f):
             p.line(x0, hy, x0 + 9, hy, "tan")
             p.px(x0 + 9, hy, "steel")
         tip = (bx + 9, hy)
+    elif kind == "pennant":  # a plain swallow-tail banner on a pole, flying clear of the face (no emblem)
+        L = 17
+        seg(-7, L, hc, 1)
+        fc = C(S.get("flag_col")) or NC["red"]
+        cloth = [P2(L - 1, 0), P2(L - 1, 10), P2(L - 4, 7), P2(L - 7, 10), P2(L - 7, 0)]
+        p.poly(cloth, fc)
+        a, b = P2(L - 7, 0), P2(L - 7, 10)
+        p.line(a[0], a[1], b[0], b[1], sh(fc, 0.7), 1)
+        a, b = P2(L - 1, 1), P2(L - 1, 9)
+        p.line(a[0], a[1], b[0], b[1], sh(fc, 1.2), 1)
+        k = P2(L + 1, 0)
+        p.px(k[0], k[1], gc)  # the finial
+        tip = P2(L + 1, 0)
     elif kind == "none":
         tip = (hx, hy)
     return tip
@@ -615,6 +628,12 @@ def draw_torso(p, fx, X, Y, S, ps):
             p.px(X + 6, top + 1, "gold")
         if S.get("sash"):
             p.line(X - 4, top + 2, X + 4, bot - 2, C(S["sash"]), 2)
+        if S.get("strap"):  # a cross-strap over the shoulder to the belt
+            p.line(X + 3, top + 1, X - 3, bot - 1, C(S["strap"]), 1)
+        if S.get("collar_tabs"):  # coloured collar tabs edged in gold
+            p.rect(X + 2, top, X + 4, top + 1, C(S["collar_tabs"]))
+            p.px(X + 4, top, "gold")
+            p.px(X + 2, top + 1, "gold")
         p.rect(X - 4, bot - 1, X + 4, bot, C(S.get("belt")) or NC["white"])
         if a == "longcoat":
             p.poly([(X - 4, bot), (X - 8, bot + 8), (X - 3, bot + 6)], mc)
@@ -718,6 +737,9 @@ def draw_head(p, fx, X, Y, S, ps):
                 p.line(L, T + 8, L, T + 13, sh(hair, 0.8), 1)
                 p.line(R - 2, B, R - 2, B + 4, sh(hair, 0.8), 1)
                 p.px(R - 2, B + 5, "gold")
+        if hs == "forelock":  # side-parted, a lock falling across the brow
+            p.line(L + 2, T + 1, R - 1, T + 2, hair)
+            p.px(R - 2, T + 3, hair)
         if hs == "topknot":
             p.rect(L + 1, T - 3, L + 3, T - 1, hair)
         if hs == "ponytail":
@@ -760,6 +782,9 @@ def draw_head(p, fx, X, Y, S, ps):
         p.rect(R - 1, B - 2, R + 1, B - 2, bc)
     elif bd == "moustache":
         p.rect(R - 2, B - 2, R + 1, B - 2, bc)
+    elif bd == "toothbrush":  # a short, square clip under the nose
+        p.rect(R, B - 2, R + 1, B - 2, bc)
+        p.px(R, B - 1, bc)
     elif bd == "big_moustache":
         p.rect(R - 3, B - 2, R + 2, B - 2, bc)
         p.px(R + 2, B - 1, bc)
@@ -1354,6 +1379,16 @@ def hg_coif(p, fx, L, R, T, B, S, ps):
 
 def hg_cap(p, fx, L, R, T, B, S, ps):  # admiral's peaked cap
     col = C(S.get("hat_col")) or NC["navy"]
+    if S.get("cap_band"):  # an army officer's peaked cap: raised crown, coloured band, gold cord, black visor, no badge
+        p.rect(L - 1, T - 5, R + 2, T - 3, col)
+        p.rect(L, T - 6, R + 1, T - 6, col)
+        p.px(R + 2, T - 6, col)  # the crown rises at the front
+        p.px(R + 3, T - 6, col)
+        p.rect(L - 1, T - 2, R + 2, T - 1, C(S["cap_band"]))
+        p.line(L, T - 2, R + 2, T - 2, "gold")
+        p.line(R - 1, T, R + 3, T, "black", 1)
+        p.px(R + 3, T - 1, "black")
+        return
     p.rect(L - 1, T - 4, R + 1, T, col)
     p.rect(L, T - 5, R, T - 5, col)
     p.line(R - 1, T + 1, R + 3, T + 1, "black", 1)
@@ -1528,7 +1563,8 @@ def draw_arm_weapon(p, fx, X, Y, S, ps, seated=False):
     sx, sy = X + 2, Y - 11
     hand = {"idle": (X + 5, Y - 4), "wind": (X - 1, Y - 18), "strike": (X + 10, Y - 8), "hurt": (X + 3, Y - 3)}[arm]
     wk = S.get("weapon", "sword")
-    poles = ("spear", "lance", "halberd", "trident", "bident", "gungnir", "pike", "stake", "staff", "goldstaff", "wasstaff", "hourglass", "orbstaff", "naginata")
+    poles = ("spear", "lance", "halberd", "trident", "bident", "gungnir", "pike", "stake", "staff", "goldstaff", "wasstaff", "hourglass", "orbstaff", "naginata",
+             "pennant")
     if wk in poles:
         hand = {"idle": (X + 6, Y - 6), "wind": (X + 2, Y - 14), "strike": (X + 10, Y - 9), "hurt": (X + 4, Y - 5)}[arm]
         ang = POLE_ANG[arm]
@@ -2404,6 +2440,19 @@ LEADERS = {
 }
 
 
+# Campaign stages whose featured leader is not their source army's commander get their own strip
+# (assets/gen/deck/w<NNN>_boss_cmd.png; tools/build_campaign.py adds it to the stage as "boss_art").
+# 72, Adolf Hitler (German Wehrmacht), a historical caricature: field-grey tunic, peaked cap with a red band and gold
+# cord, red collar tabs with gold, a brown cross-strap, the toothbrush moustache and forelock, a plain red swallow-tail
+# banner. No insignia of any kind: no party eagle, no armband, no runes or skulls, nothing on the banner.
+STAGE_LEADERS = {
+ 72: D(head="cap", hat_col=(112, 118, 104), cap_band=(178, 34, 34), armor="uniform", main=(112, 118, 104), trim=(92, 98, 86),
+       skin=0, hair=(48, 38, 32), hairstyle="forelock", beard="toothbrush", beard_col=(40, 30, 26), epaulets=False,
+       collar_tabs=(178, 34, 34), strap=(112, 72, 40), belt=(112, 72, 40), weapon="pennant", flag_col=(186, 30, 30),
+       whandle=(70, 60, 50), wguard="gold", aura="none", legs=(70, 72, 66), boots="black", long_sleeve=True),
+}
+
+
 def main(sheet=None):
     import json
     F = json.load(open(os.path.join(G.ROOT, "data", "deck", "factions.json")))
@@ -2416,7 +2465,11 @@ def main(sheet=None):
         G.save(st, OUTDIR, f"{fid}_cmd.png")
         G.save(G.normal_map(st), OUTDIR, f"{fid}_cmd_n.png")
         strips[fid] = st
-    print("leaders:", len(strips))
+    for w, S in STAGE_LEADERS.items():
+        st = strip("w%03d" % w, S)
+        G.save(st, OUTDIR, "w%03d_boss_cmd.png" % w)
+        G.save(G.normal_map(st), OUTDIR, "w%03d_boss_cmd_n.png" % w)
+    print("leaders:", len(strips), "+ stage leaders:", ", ".join(str(w) for w in STAGE_LEADERS))
     if sheet:
         contact(strips, F, sheet)
     return strips
