@@ -1,6 +1,6 @@
 extends Node
 ## Routes between the village and the running expedition.
-## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), ?demo=oldpack, ?demo=battle, and the
+## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), and the
 ## layout previews ?demo=plan, ?demo=fight, ?demo=home, ?demo=globe, ?demo=cards (plan and fight take &wave=N for a campaign
 ## stage and &boss=N for that stage's boss squadron, &crowd=N for N companies on the board (&mine=S: of stage S's army)
 ## and &nosel=1 for no selection; fight takes &slow=N and &ff=S for captures; globe takes &won=N: the first N stages
@@ -207,11 +207,6 @@ func _start_raid() -> void:
 	r.process_mode = Node.PROCESS_MODE_PAUSABLE
 	current = r
 	add_child(r)
-
-
-func _on_set_out(army_ids: Array, pack_uids: Array, daily: bool = false) -> void:
-	Game.start_expedition(army_ids, pack_uids, GameState.daily_seed() if daily else randi(), daily)
-	show_screen.call_deferred()
 
 
 func _demo(q: String) -> void:
@@ -458,35 +453,6 @@ func _demo(q: String) -> void:
 		ds2.pack_seq_total = 0
 		ds2._reveal(pk)
 		return
-	if q.contains("demo=oldpack"):
-		# Find a seed with both a foil and a holo, so every finish shows.
-		var army := {}
-		for s in 400:
-			army = PackRules.open_pack(Data, {"f": "frost", "tier": "night", "seed": 1000 + s}, 1)
-			var fins := {}
-			for c in army["cards"]:
-				fins[c["fin"]] = true
-			if fins.has("foil") and fins.has("holo"):
-				break
-		var pv := PackView.new()
-		layer.add_child(pv)
-		pv.open(army, "frost", "night")
-		pv.finished.connect(func(): get_tree().reload_current_scene())
-	else:
-		var mine := PackRules.starter_army(Data, 1, 3)
-		mine["cards"][0]["lead"] = true
-		mine["cards"][1]["fin"] = "foil"
-		mine["cards"][2]["fin"] = "holo"
-		mine["cards"][1]["sc"] = 2
-		var other := PackRules.open_pack(Data, {"f": "kiln", "tier": "camp", "seed": 77}, 500)
-		other["boss"] = "thorns"
-		var opts := {"night": true, "terrain": "kiln", "ambush": "player", "boss": "thorns", "enemy_bonus": 1}
-		var br := BattleRules.new()
-		br.setup(Data, [mine], other, 4, opts)
-		var bv := BattleView.new()
-		layer.add_child(bv)
-		bv.open(br, "Kettle-Jaw's war-camp (demo)", {"armies": [mine], "enemy": other, "opts": opts})
-		bv.finished.connect(func(_o): get_tree().reload_current_scene())
 
 
 ## A real battle on autopilot, ended on cue (the enemy routed, or the king struck down) so the cinematic plays.
