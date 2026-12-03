@@ -198,6 +198,7 @@ func _save_refresh() -> void:
 
 
 func _refresh() -> void:
+	UIKit.use("plan" if theme == UIKit.theme("plan") else "base")  # rebuilt in the skin the Town gave it
 	refresh_header()
 	var bd := _badges()
 	for i in TABS.size():

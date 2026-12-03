@@ -360,8 +360,6 @@ static func ui_path(name: String) -> String:
 		var p := "res://assets/gen/ui/%s.png" % key
 		if not ResourceLoader.exists(p):
 			p = "res://assets/gen/ui/dark/%s.png" % name
-		if not ResourceLoader.exists(p):
-			p = "res://assets/gen/ui/%s.png" % name
 		_kit_has[key] = p
 	return _kit_has[key]
 

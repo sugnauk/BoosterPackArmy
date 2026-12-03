@@ -12,6 +12,7 @@ extends Node
 var current: Node
 var portrait_layer: CanvasLayer
 var splash: CanvasLayer
+var sound_btn: Button  # the title's Sound toggle
 
 
 func _ready() -> void:
@@ -76,48 +77,116 @@ func _build_splash() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash.add_child(root)
-	# the title where the web loader has it (the upper sky), the actions low over the army
+	UIKit.region(root, "battle")  # the title's buttons: Slim Tactical glass with the amber call to action
+	# the logo where the web loader has it (the upper sky), the actions low over the army
 	var top := VBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.anchor_top = 0.11
-	top.add_theme_constant_override("separation", 4)
+	top.anchor_top = 0.07
+	top.add_theme_constant_override("separation", 2)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
-	var title := UIKit.title_label("BOOSTER PACK ARMY", 112, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	top.add_child(title)
+	# tools/gen_logo.py: drawn 1:1, or at 2/3 on short (phone) screens, still whole art pixels
+	var logo := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/logo.png"), 1.0 if root.get_viewport_rect().size.y >= 560.0 else 2.0 / 3.0)
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	top.add_child(logo)
 	top.add_child(UIKit.label("Every pack is an army. Build it, lead it, bring it home.", 22, UIKit.BONE, HORIZONTAL_ALIGNMENT_CENTER))
-	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	v.offset_top = -190
-	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	v.alignment = BoxContainer.ALIGNMENT_END
-	v.add_theme_constant_override("separation", 10)
-	root.add_child(v)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
-	var play := UIKit.style(UIKit.button("PLAY", _start.bind(false), 40, Vector2(280, 84)), "cta")
-	play.name = "Play"
-	row.add_child(play)
-	row.add_child(UIKit.button("Play fullscreen", _start.bind(true), 22, Vector2(240, 68)))
-	v.add_child(row)
-	v.add_child(UIKit.label(UIKit.version() + "   ·   Tip: on iPhone, tap Share, then Add to Home Screen, to play fullscreen.", 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
-	var pad := Control.new()
-	pad.custom_minimum_size = Vector2(0, 14)
-	v.add_child(pad)
-	UIKit.slam_in(title, 0.35, "")
+	# one big MARCH (straight into a run), an icon dock either side: the Town, the King, Records | Settings, Fullscreen, Sound
+	var h := HBoxContainer.new()
+	h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	h.offset_top = -148
+	h.offset_bottom = -52
+	h.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 10)
+	root.add_child(h)
+	h.add_child(_dock_btn("Town", "home", _start.bind("")))
+	h.add_child(_dock_btn("King", "crown", _start.bind("general")))
+	h.add_child(_dock_btn("Records", "scroll", _start.bind("records")))
+	var march := UIKit.style(UIKit.button("MARCH", _start.bind("march"), 44, Vector2(360, 92)), "cta")
+	march.name = "Play"
+	march.add_theme_font_override("font", UIKit.font("title"))
+	march.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(march)
+	h.add_child(_dock_btn("Settings", "disk", _start.bind("settings")))
+	h.add_child(_dock_btn("Fullscreen", "eye", _fullscreen))
+	sound_btn = _dock_btn("Sound", "rally", _toggle_sound)
+	h.add_child(sound_btn)
+	_show_sound()
+	var ver := UIKit.label(UIKit.version() + "   ·   Tip: on iPhone, tap Share, then Add to Home Screen, to play fullscreen.", 14, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	ver.offset_top = -34
+	root.add_child(ver)
+	UIKit.slam_in(logo, 0.35, "")
 
 
-func _start(fullscreen: bool) -> void:
-	if fullscreen:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+## A square dock button on the title: an icon over a small label.
+func _dock_btn(text: String, ic: String, cb: Callable) -> Button:
+	var b := UIKit.button("", cb, 13, Vector2(76, 76))
+	b.name = "Dock" + text
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var vb := VBoxContainer.new()
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	vb.name = "V"
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icr := UIKit.tex_rect(UIKit.icon(ic), 2.0)
+	icr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(icr)
+	var l := UIKit.label(text, 13, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	l.name = "Text"
+	vb.add_child(l)
+	b.add_child(vb)
+	return b
+
+
+func _sound_on() -> bool:
+	var S: Dictionary = Game.p["settings"]
+	return bool(S.get("music", true)) or bool(S.get("sfx", true))
+
+
+## The dock's Sound button: music and effects both off, or both back on (the same switches as Settings).
+func _toggle_sound() -> void:
+	var on := not _sound_on()
+	Game.p["settings"]["music"] = on
+	Game.p["settings"]["sfx"] = on
+	Game.save()
+	Sound.refresh_music()
+	if on:
+		UIKit.sfx("click")
+	_show_sound()
+
+
+func _show_sound() -> void:
+	if sound_btn == null:
+		return
+	var on := _sound_on()
+	sound_btn.get_node("V/Text").text = "Sound" if on else "Muted"
+	sound_btn.modulate = Color(1, 1, 1) if on else Color(0.62, 0.62, 0.66)
+
+
+func _fullscreen() -> void:
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+## Leave the title: "march" starts a run, a Camp tab ("general", "records", "settings") opens over the Town, "" is the Town.
+func _start(to: String) -> void:
 	Engine.set_meta("splashed", true)
 	get_tree().paused = false
 	Sound.refresh_music()
 	UIKit.sfx("horn", -8.0)
 	var sp := splash
 	splash = null
+	sound_btn = null
 	UIKit.ink_burn(get_tree(), func(): sp.queue_free(), 0.7)
+	var tv := current as TownView
+	if tv == null:
+		return
+	if to == "march":
+		tv._play()
+	elif to != "":
+		tv._open_camp(to)
 
 
 func show_screen() -> void:
