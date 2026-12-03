@@ -1,260 +1,304 @@
 #!/usr/bin/env python3
-"""The player's soldiers: a pool separate from the 100 enemy armies. Writes data/deck/recruits.json.
+"""The player's troops: the v2 era roster (docs/tactical_design_v2.md section 6). Writes data/deck/recruits.json.
 
-Every soldier has a style (a set: Cadets, Terracotta, Dragons, Space Marines...), a category (brawler, reach, ranged,
-support, economy), per-troop stats, a base rarity (packs only offer it at that rarity or above) and effects that resolve
-BEFORE the battle into final Attack and Health (scripts/deck/deck_run.gd resolve()), Balatro-style:
-  buff   {stat: atk|hp, op: add|mult, v, r: plots (0 = adjacent ring 1), to: all|style|cat:<c>|style:<s>}
-  grow   {on: wave, stat: atk|hp|troops, v}        (kept on the stack for the run; troops in %)
-  feed   {v}                                     (adjacent stacks gain v% troops each wave)
-  gold_wave {v}, gold_kill {v} (per 10 kills), interest {v} (raises the interest cap), pack_extra {v},
-  reroll_free {v}, rarity_up {v}
-Battle keywords (reassemble, rise, regen, burn, charge, splash, range) are passed to the real-time battle.
+Source data: design/roster/player_roster.py (150 troops, 15 per age in 10 ages, their classes, branching upgrade lines,
+Legends, Manuals, age sets, the migration of the old recruits) and design/roster/legacy_recruits.py (the 87 recruits of
+v0.0.77, for the Retired binder page and refunds).
+
+Every troop keeps the fields today's battle reads (scripts/deck/deck_cards.gd): hp, dmg, iv, rng (in the old range
+tiles), n, body, look, cat and fx, worked out from its class, so the roster fights in the current sim while the new
+battalion engine (lane A) reads the v2 fields: cls, age, plots, speed, arcs, block, ability, synergy, forms and orders.
+A troop's "style" is its age ("age1".."age10"): age sets replace the old styles (section 6.10).
+
+  buff   {stat: atk|hp, op: add|mult, v, r: plots, to: all|style|cat:<c>|cls:<c>}   (resolved before the battle)
+  charge, splash, burn, regen, fury, wall, anti_charge, reassemble ...                 (battle keywords for today's sim)
 Usage: python3 tools/build_recruits.py
 """
-import json, os
+import json
+import os
+import sys
 
+sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "design", "roster"))
+import player_roster as R  # noqa: E402
+import legacy_recruits as L  # noqa: E402
+
 OUT = os.path.join(ROOT, "data", "deck")
+RARITY = {"C": "common", "U": "uncommon", "R": "rare", "E": "epic", "L": "legendary"}
+RAR_ORDER = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"]
 
-# per-category base stats (per troop): hp, dmg, attack interval, range in tiles (0 = fists), troops per card
-CAT = {
- "brawler": dict(hp=13, dmg=3, iv=0.8, rng=0, n=10),
- "reach":   dict(hp=11, dmg=3, iv=1.0, rng=2, n=9),
- "ranged":  dict(hp=7,  dmg=3, iv=1.3, rng=4, n=8),
- "support": dict(hp=9,  dmg=1, iv=1.2, rng=1, n=5),
- "economy": dict(hp=7,  dmg=1, iv=1.3, rng=1, n=4),
+# ---- how a class fights in today's sim: the old category (deck_cards.gd cat: brawler, reach, ranged, support) and
+# the weapon its projectiles follow
+CLASS_CAT = {"LI": "brawler", "HI": "brawler", "SH": "brawler", "SP": "reach", "AR": "ranged", "SK": "ranged",
+             "LC": "brawler", "HC": "reach", "AT": "ranged", "EN": "support", "SU": "support", "RG": "brawler",
+             "EL": "brawler", "SG": "brawler"}
+CLASS_LOOK = {"LI": {"weapon": "sword"}, "HI": {"weapon": "sword", "helm": "full"}, "SH": {"weapon": "sword", "shield": True},
+              "SP": {"weapon": "spear", "shield": True}, "AR": {"weapon": "bow"}, "SK": {"weapon": "spear"},
+              "LC": {"weapon": "sword", "mount": True}, "HC": {"weapon": "spear", "mount": True, "shield": True},
+              "AT": {"weapon": "none"}, "EN": {"weapon": "none"}, "SU": {"weapon": "drum"},
+              "RG": {"weapon": "spear", "shield": True, "helm": "full"}, "EL": {"weapon": "sword", "helm": "full"}, "SG": {"weapon": "none"}}
+CLASS_BODY = {"LC": "mounted", "HC": "mounted", "AT": "siege", "SG": "siege"}
+# bodies that differ from the class's (speed and size in today's sim)
+BODY = {"war_chariot": "chariot", "golden_chariots": "chariot", "chariot_archers": "chariot", "war_elephant": "elephant",
+        "war_mammoth": "mammoth", "drake_rider": "dragon", "elder_dragon": "dragon", "war_wolves": "hound", "cave_bear": "bear",
+        "eagle_riders": "flyer", "dive_bombers": "flyer", "attack_helicopter": "flyer", "strike_drones": "drone",
+        "repair_drones": "drone", "medium_tank": "tank", "heavy_tank": "tank", "mbt": "tank", "strider_mech": "mech",
+        "titan_walker": "titan", "war_wagon": "wagon", "shield_automata": "robot", "railspear": "robot",
+        "exo_trooper": "armour", "jump_troopers": "armour", "phase_knights": "armour", "psi_templar": "armour",
+        "earth_shaper": "soldier", "siege_ram": "siege", "motorcycle_scouts": "mounted", "recon_jeeps": "mounted",
+        "hover_skimmer": "mounted", "mech_infantry": "soldier"}
+# battle keywords for today's sim, by troop (its ability in a word the sim knows)
+KEYWORDS = {"greek_fire": [{"k": "burn", "v": 0.3}], "fire_mage": [{"k": "burn", "v": 0.3}], "elder_dragon": [{"k": "burn", "v": 0.4}],
+            "flamethrower": [{"k": "burn", "v": 0.3}], "berserker": [{"k": "fury", "v": 1.0}],
+            "immortals": [{"k": "reassemble", "v": 0.2}], "clone_infantry": [{"k": "reassemble", "v": 0.25}],
+            "shield_automata": [{"k": "regen", "v": 0.02}], "repair_drones": [{"k": "regen", "v": 0.03}],
+            "war_elephant": [{"k": "charge", "dmg": 2.0}], "war_mammoth": [{"k": "charge", "dmg": 2.5}],
+            "apprentice": [{"k": "chain", "every": 3, "n": 2}], "mg_team": [{"k": "volley"}], "gatling_gun": [{"k": "volley"}],
+            "arquebusier": [{"k": "volley"}], "line_infantry": [{"k": "volley"}], "qin_crossbow": [{"k": "volley"}],
+            "tang_crossbow": [{"k": "volley"}], "samurai": [{"k": "cleave"}], "varangian": [{"k": "cleave"}]}
+# support troops that heal (x HP to battalions within 2 plots) rather than drive (x ATK)
+HEALERS = ("heal", "Patch", "Medic", "Medevac", "Repair", "Prayer", "Arcane shield", "Field dressing")
+
+# card art and sprites: a troop that takes over an old recruit wears its picture (data/deck: rec_<id>.png and its card
+# art) until its own art is drawn (lane D4); the rest wear their class's placeholder sprite and their 3D stand-in.
+ART = {"club_band": "pitchfork_brawler", "spear_band": "militia_spear", "assyrian_archers": "militia_archer",
+       "temple_drummers": "village_priest", "grenadier": "cadet_brawler", "line_infantry": "cadet", "green_rifle": "cadet_marksman",
+       "old_guard": "drill_sergeant", "gallic_warband": "gladiator", "legionary": "legionary", "peltast": "pilum_thrower",
+       "roman_medicus": "signifer", "hoplite": "terracotta_spear", "qin_crossbow": "terracotta_xbow", "scorpion": "kiln_master",
+       "men_at_arms": "mace_brother", "round_table_knight": "knight", "longbowman": "crossbow_squire", "hospitallers": "herald",
+       "berserker": "berserker", "shieldmaiden": "shieldmaiden", "francisca_throwers": "axe_thrower", "huscarl": "skald",
+       "samurai": "samurai", "arquebusier": "musket_pirate", "ships_surgeon": "taiko_drummer", "privateer": "cutlass_pirate",
+       "shield_squad": "cqb_marine", "mech_infantry": "bayonet_marine", "sniper": "marine_sniper", "field_medic": "field_medic",
+       "jump_troopers": "assault_marine", "exo_trooper": "space_marine", "plasma_riflemen": "heavy_bolter", "phase_knights": "chaplain",
+       "earth_shaper": "golem", "railspear": "clockwork", "railgun": "ballista_auto", "repair_drones": "tinker",
+       "abbey_monks": "battle_monk", "spellblade": "spellblade", "fire_mage": "fire_mage", "enchanter": "enchanter",
+       "scaleguard": "whelp", "drake_rider": "drake_rider", "elder_dragon": "elder_dragon", "war_wolves": "wolf_pack",
+       "war_mammoth": "boar_rider", "cave_bear": "cave_bear", "beastmaster": "beastmaster"}
+# the placeholder sprite of each class (an old recruit's), early ages (I-VI) and late (VII-X)
+PLACEHOLDER = {"LI": ("pitchfork_brawler", "cadet_brawler"), "HI": ("mace_brother", "bayonet_marine"),
+               "SH": ("legionary", "cqb_marine"), "SP": ("militia_spear", "bayonet_marine"), "AR": ("militia_archer", "cadet_marksman"),
+               "SK": ("pilum_thrower", "marine_sniper"), "LC": ("boar_rider", "boar_rider"), "HC": ("knight", "knight"),
+               "AT": ("kiln_master", "ballista_auto"), "EN": ("tinker", "tinker"), "SU": ("village_priest", "field_medic"),
+               "RG": ("herald", "chaplain"), "EL": ("gladiator", "assault_marine"), "SG": ("golem", "golem")}
+
+# ---- campaign roles -> class (section 6.9): captured enemy units take the class of their campaign role
+ROLE_CLASS = {
+    "Melee infantry": "LI", "Naval infantry": "LI", "Swarm infantry": "LI", "Shock infantry": "EL", "Elite infantry": "EL",
+    "Shield infantry": "SH", "Spear infantry": "SP", "Anti-tank team": "SP", "Mechanised infantry": "HI", "Combat robot": "HI",
+    "Engineer": "EN", "Trap specialist": "EN", "Signal support": "SU", "Command support": "SU", "Healing support": "SU",
+    "Logistics support": "SU", "Relay drone": "SU", "Support drone": "SU", "Support vehicle": "SU",
+    "Firearms infantry": "AR", "Ranged infantry": "AR", "Machine-gun team": "AR", "Skirmisher": "SK", "Scout": "SK",
+    "Light cavalry": "LC", "Scout cavalry": "LC", "Ranged cavalry": "LC", "Aircraft": "LC", "Recon drone": "LC", "Combat drone": "LC",
+    "Heavy cavalry": "HC", "Chariot": "HC", "Armoured vehicle": "HC", "Artillery": "AT", "Air defence": "AT", "Ranged support": "AT",
+    "War beast": "SG", "Heavy combat robot": "SG",
 }
 
-# style: name, description, palette (main, dark, light), set bonuses at 2/4/6 distinct units (the top tier capped at the style size)
-STYLES = {
- "cadets": ("Cadets", "Raw recruits who get better every wave.", [[60, 80, 120], [30, 40, 60], [200, 190, 150]],
-            [[{"stat": "atk", "op": "add", "v": 1}], [{"k": "grow_all", "stat": "atk", "v": 1}], [{"stat": "atk", "op": "mult", "v": 1.5}]]),
- "militia": ("Militia", "Cheap, many, and paid for by the village.", [[140, 100, 60], [70, 50, 30], [220, 200, 160]],
-             [[{"stat": "hp", "op": "add", "v": 3}], [{"k": "troops_pct", "v": 0.2}], [{"stat": "hp", "op": "mult", "v": 1.4}]]),
- "knights": ("Knights", "Heavy horse and the heralds who drive them.", [[150, 160, 180], [60, 70, 90], [230, 210, 120]],
-             [[{"k": "charge", "dmg": 2.0}], [{"stat": "hp", "op": "mult", "v": 1.3}], [{"stat": "atk", "op": "mult", "v": 1.5}]]),
- "samurai": ("Samurai", "Disciplined blades and drums.", [[170, 40, 40], [70, 20, 20], [230, 220, 200]],
-             [[{"stat": "atk", "op": "add", "v": 2}], [{"k": "haste", "v": 0.2}], [{"stat": "atk", "op": "mult", "v": 1.6}]]),
- "vikings": ("Vikings", "The more they lose, the harder they hit.", [[110, 80, 60], [50, 40, 30], [200, 190, 170]],
-             [[{"k": "fury", "v": 1.0}], [{"stat": "atk", "op": "mult", "v": 1.3}], [{"stat": "atk", "op": "mult", "v": 1.6}]]),
- "terracotta": ("Terracotta", "Clay soldiers that reassemble.", [[190, 110, 70], [110, 60, 40], [230, 190, 150]],
-                [[{"k": "reassemble", "v": 0.2}], [{"stat": "hp", "op": "mult", "v": 1.3}], [{"k": "reassemble", "v": 0.5}]]),
- "legion": ("Legion", "Shields, javelins and standards.", [[170, 50, 50], [90, 30, 30], [230, 200, 120]],
-            [[{"stat": "hp", "op": "add", "v": 4}], [{"k": "formation", "v": 2}], [{"stat": "hp", "op": "mult", "v": 1.6}]]),
- "marines": ("Marines", "Modern riflemen, medics and logistics.", [[80, 100, 60], [40, 50, 30], [200, 200, 170]],
-             [[{"k": "range", "v": 1}], [{"stat": "atk", "op": "mult", "v": 1.3}], [{"k": "range", "v": 2}]]),
- "spacemarines": ("Space Marines", "Power armour from the far future.", [[50, 70, 150], [20, 30, 70], [220, 200, 90]],
-                  [[{"stat": "hp", "op": "mult", "v": 1.25}], [{"stat": "atk", "op": "mult", "v": 1.3}], [{"stat": "hp", "op": "mult", "v": 1.6}]]),
- "pirates": ("Pirates", "Every kill pays.", [[60, 60, 70], [25, 25, 30], [220, 190, 80]],
-             [[{"k": "gold_kill", "v": 1}], [{"stat": "atk", "op": "add", "v": 3}], [{"k": "gold_kill", "v": 3}]]),
- "arcane": ("Arcane", "Spellcasters and their enchantments.", [[100, 60, 170], [50, 30, 90], [220, 200, 255]],
-            [[{"stat": "atk", "op": "add", "v": 2}], [{"k": "chain", "every": 3, "n": 2}], [{"stat": "atk", "op": "mult", "v": 1.7}]]),
- "undead": ("Undead", "The fallen rise again.", [[150, 160, 140], [60, 70, 60], [200, 230, 200]],
-            [[{"k": "rise", "v": 0.2}], [{"stat": "hp", "op": "add", "v": 5}], [{"k": "rise", "v": 0.5}]]),
- "dragons": ("Dragons", "Few, huge, and on fire.", [[180, 60, 40], [90, 30, 20], [250, 200, 80]],
-             [[{"k": "burn", "v": 0.3}], [{"stat": "hp", "op": "mult", "v": 1.4}], [{"stat": "atk", "op": "mult", "v": 1.8}]]),
- "constructs": ("Constructs", "Golems and clockwork that repair themselves.", [[150, 130, 100], [80, 70, 50], [220, 210, 170]],
-                [[{"k": "regen", "v": 0.03}], [{"stat": "hp", "op": "mult", "v": 1.4}], [{"k": "regen", "v": 0.08}]]),
- "beasts": ("Beasts", "Packs, bears and their masters.", [[120, 100, 70], [60, 50, 35], [210, 190, 150]],
-            [[{"k": "flank", "v": 0.3}], [{"stat": "atk", "op": "mult", "v": 1.3}], [{"k": "haste", "v": 0.3}]]),
- "warband": ("Warband", "The old monster recruits: goblins, wights and hexers.", [[90, 120, 80], [40, 60, 40], [200, 220, 180]],
-             [[{"stat": "atk", "op": "add", "v": 1}], [{"stat": "hp", "op": "mult", "v": 1.2}], [{"stat": "atk", "op": "mult", "v": 1.4}]]),
-}
-
-# (id, name, style, category, base rarity, body, look, stat overrides, effects, description)
-U = []
-
-
-def u(id_, name, style, cat, r, body="soldier", look=None, fx=None, desc="", **st):
-    U.append(dict(id=id_, name=name, style=style, cat=cat, r=r, body=body, look=look or {}, fx=fx or [], desc=desc, st=st))
-
-
-B = lambda stat, op, v, r=1, to="all": {"k": "buff", "stat": stat, "op": op, "v": v, "r": r, "to": to}
-
-# --- Cadets
-u("cadet_brawler", "Boot-Camp Brawler", "cadets", "brawler", "common", look={"weapon": "fist", "helm": "cap"})
-u("cadet", "Cadet", "cadets", "reach", "common", look={"weapon": "spear", "helm": "cap"}, fx=[{"k": "grow", "on": "wave", "stat": "atk", "v": 0.5}],
-  desc="+0.5 ATK every wave it survives.")
-u("cadet_marksman", "Cadet Marksman", "cadets", "ranged", "common", look={"weapon": "gun", "helm": "cap"})
-u("drill_sergeant", "Drill Sergeant", "cadets", "support", "uncommon", look={"weapon": "fist", "helm": "cap"}, fx=[B("atk", "mult", 1.5, 3, "style:cadets")],
-  desc="Cadets within 3 plots: x1.5 ATK.")
-u("recruiting_officer", "Recruiting Officer", "cadets", "economy", "uncommon", look={"weapon": "none", "helm": "cap"}, fx=[{"k": "feed", "v": 10}],
-  desc="Adjacent stacks gain 10% troops every wave.")
-# --- Militia
-u("pitchfork_brawler", "Pitchfork Brawler", "militia", "brawler", "common", look={"weapon": "club"})
-u("militia_spear", "Militia Spears", "militia", "reach", "common", look={"weapon": "spear"}, n=12)
-u("militia_archer", "Militia Archers", "militia", "ranged", "common", look={"weapon": "bow"})
-u("village_priest", "Village Priest", "militia", "support", "common", look={"weapon": "staff", "helm": "hood"}, fx=[B("hp", "mult", 1.2, 1)],
-  desc="Adjacent stacks: x1.2 HP.")
-u("tax_collector", "Tax Collector", "militia", "economy", "common", look={"weapon": "none", "helm": "cap"}, fx=[{"k": "gold_wave", "v": 2}],
-  desc="+2 gold after each wave.")
-# --- Knights
-u("mace_brother", "Mace Brother", "knights", "brawler", "uncommon", look={"weapon": "club", "helm": "bucket"}, hp=16)
-u("knight", "Knight", "knights", "reach", "rare", body="mounted", look={"weapon": "spear", "shield": True, "mount": True, "helm": "bucket"},
-  fx=[{"k": "charge", "dmg": 3.0}], hp=22, dmg=5, n=5, desc="Charges into the first enemy it meets.")
-u("crossbow_squire", "Crossbow Squire", "knights", "ranged", "uncommon", look={"weapon": "bow", "helm": "bucket"}, dmg=4, iv=1.8)
-u("herald", "Herald", "knights", "support", "rare", look={"weapon": "banner", "helm": "bucket"}, fx=[B("atk", "add", 3, 3, "style:knights")],
-  desc="Knights within 3 plots: +3 ATK.")
-u("royal_treasurer", "Royal Treasurer", "knights", "economy", "rare", look={"weapon": "none", "helm": "crown"}, fx=[{"k": "interest", "v": 2}],
-  desc="Interest cap +2.")
-# --- Samurai
-u("sumo", "Sumo Wrestler", "samurai", "brawler", "uncommon", look={"weapon": "fist"}, hp=20, n=6)
-u("samurai", "Samurai", "samurai", "reach", "rare", look={"weapon": "sword", "helm": "full"}, dmg=5)
-u("yumi_archer", "Yumi Archer", "samurai", "ranged", "uncommon", look={"weapon": "bow", "helm": "full"})
-u("taiko_drummer", "Taiko Drummer", "samurai", "support", "rare", look={"weapon": "drum"}, fx=[B("atk", "mult", 1.25, 2)],
-  desc="All stacks within 2 plots: x1.25 ATK.")
-u("rice_merchant", "Rice Merchant", "samurai", "economy", "uncommon", look={"weapon": "none", "helm": "hood"}, fx=[{"k": "gold_wave", "v": 1}, {"k": "interest", "v": 1}],
-  desc="+1 gold per wave; interest cap +1.")
-# --- Vikings
-u("berserker", "Berserker", "vikings", "brawler", "uncommon", look={"weapon": "axe", "helm": "horn"}, fx=[{"k": "fury", "v": 1.0}], dmg=5)
-u("shieldmaiden", "Shieldmaiden", "vikings", "reach", "common", look={"weapon": "spear", "shield": True, "helm": "horn"}, hp=14)
-u("axe_thrower", "Axe Thrower", "vikings", "ranged", "uncommon", look={"weapon": "axe", "helm": "horn"}, rng=3, dmg=4)
-u("skald", "Skald", "vikings", "support", "rare", look={"weapon": "drum", "helm": "fur"}, fx=[B("atk", "mult", 1.3, 2, "style:vikings")],
-  desc="Vikings within 2 plots: x1.3 ATK.")
-u("raider_chief", "Raider Chief", "vikings", "economy", "rare", look={"weapon": "axe", "helm": "horn"}, fx=[{"k": "gold_kill", "v": 2}],
-  desc="+2 gold per 10 kills by your army.")
-# --- Terracotta
-u("clay_brawler", "Clay Brawler", "terracotta", "brawler", "common", look={"weapon": "fist", "helm": "topknot"}, fx=[{"k": "reassemble", "v": 0.15}])
-u("terracotta_spear", "Terracotta Spearman", "terracotta", "reach", "uncommon", look={"weapon": "spear", "helm": "topknot"}, fx=[{"k": "reassemble", "v": 0.25}])
-u("terracotta_xbow", "Terracotta Crossbowman", "terracotta", "ranged", "uncommon", look={"weapon": "bow", "helm": "topknot"}, fx=[{"k": "reassemble", "v": 0.2}], dmg=4, iv=1.7)
-u("kiln_master", "Kiln Master", "terracotta", "support", "rare", look={"weapon": "staff", "helm": "topknot"}, fx=[B("hp", "mult", 1.4, 3, "style:terracotta")],
-  desc="Terracotta within 3 plots: x1.4 HP.")
-u("imperial_potter", "Imperial Potter", "terracotta", "economy", "rare", look={"weapon": "none", "helm": "topknot"}, fx=[{"k": "grow_style", "v": 5}],
-  desc="Every Terracotta stack gains 5% troops each wave.")
-# --- Legion
-u("gladiator", "Gladiator", "legion", "brawler", "uncommon", look={"weapon": "sword", "helm": "full"}, dmg=5, n=6)
-u("legionary", "Legionary", "legion", "reach", "common", look={"weapon": "sword", "shield": True, "helm": "full"}, hp=14)
-u("pilum_thrower", "Pilum Thrower", "legion", "ranged", "common", look={"weapon": "spear", "helm": "full"}, rng=3, dmg=4)
-u("signifer", "Signifer", "legion", "support", "uncommon", look={"weapon": "banner", "helm": "fur"}, fx=[B("atk", "add", 2, 1), B("hp", "add", 4, 1)],
-  desc="Adjacent stacks: +2 ATK, +4 HP.")
-u("quartermaster", "Quartermaster", "legion", "economy", "rare", look={"weapon": "none", "helm": "full"}, fx=[{"k": "pack_extra", "v": 1}],
-  desc="Every booster shows one extra card.")
-# --- Marines
-u("cqb_marine", "CQB Marine", "marines", "brawler", "uncommon", look={"weapon": "fist", "helm": "combat"}, hp=15)
-u("bayonet_marine", "Bayonet Marine", "marines", "reach", "uncommon", look={"weapon": "spear", "helm": "combat"})
-u("marine_sniper", "Marine Sniper", "marines", "ranged", "rare", look={"weapon": "gun", "helm": "combat"}, rng=6, dmg=8, iv=2.5, n=4)
-u("field_medic", "Field Medic", "marines", "support", "rare", look={"weapon": "none", "helm": "combat"}, fx=[B("hp", "mult", 1.4, 2)],
-  desc="All stacks within 2 plots: x1.4 HP.")
-u("logistics_officer", "Logistics Officer", "marines", "economy", "uncommon", look={"weapon": "none", "helm": "combat"}, fx=[{"k": "reroll_free", "v": 1}],
-  desc="One free shop reroll every wave.")
-# --- Space Marines
-u("assault_marine", "Assault Marine", "spacemarines", "brawler", "epic", body="armour", look={"weapon": "fist"}, hp=30, dmg=7, n=4)
-u("space_marine", "Space Marine", "spacemarines", "reach", "epic", body="armour", look={"weapon": "sword"}, hp=32, dmg=6, n=4)
-u("heavy_bolter", "Heavy Gunner", "spacemarines", "ranged", "epic", body="armour", look={"weapon": "gun"}, hp=26, dmg=8, iv=1.0, n=3)
-u("chaplain", "Chaplain", "spacemarines", "support", "legendary", body="armour", look={"weapon": "staff"}, fx=[B("atk", "mult", 1.5, 3, "style:spacemarines")], n=2,
-  desc="Space Marines within 3 plots: x1.5 ATK.")
-u("forge_master", "Forge Master", "spacemarines", "economy", "epic", body="armour", look={"weapon": "none"}, fx=[{"k": "rarity_up", "v": 1}], n=2,
-  desc="Boosters roll one rarity step better more often.")
-# --- Pirates
-u("buccaneer", "Buccaneer", "pirates", "brawler", "common", look={"weapon": "fist", "helm": "bandana"})
-u("cutlass_pirate", "Cutlass Pirate", "pirates", "reach", "common", look={"weapon": "sword", "helm": "tricorn"})
-u("musket_pirate", "Musket Pirate", "pirates", "ranged", "uncommon", look={"weapon": "gun", "helm": "tricorn"}, dmg=5, iv=2.2)
-u("shanty_singer", "Shanty Singer", "pirates", "support", "uncommon", look={"weapon": "drum", "helm": "bandana"}, fx=[B("atk", "mult", 1.15, 2)],
-  desc="All stacks within 2 plots: x1.15 ATK.")
-u("treasure_hunter", "Treasure Hunter", "pirates", "economy", "rare", look={"weapon": "none", "helm": "tricorn"}, fx=[{"k": "gold_kill", "v": 1}, {"k": "gold_wave", "v": 1}],
-  desc="+1 gold per wave and +1 per 10 kills.")
-# --- Arcane
-u("battle_monk", "Battle Monk", "arcane", "brawler", "uncommon", look={"weapon": "fist", "helm": "hood"}, iv=0.6)
-u("spellblade", "Spellblade", "arcane", "reach", "rare", look={"weapon": "sword", "helm": "hood"}, dmg=5, fx=[{"k": "burn", "v": 0.2}])
-u("fire_mage", "Fire Mage", "arcane", "ranged", "rare", look={"weapon": "staff", "helm": "hood"}, dmg=6, iv=2.0, n=4, fx=[{"k": "splash", "r": 1}])
-u("enchanter", "Enchanter", "arcane", "support", "epic", look={"weapon": "staff", "helm": "hood"}, fx=[B("atk", "mult", 1.35, 2)], n=3,
-  desc="All stacks within 2 plots: x1.35 ATK.")
-u("alchemist", "Alchemist", "arcane", "economy", "rare", look={"weapon": "staff", "helm": "hood"}, fx=[{"k": "gold_wave", "v": 1}, {"k": "interest", "v": 1}],
-  desc="+1 gold per wave; interest cap +1.")
-# --- Undead
-u("ghoul", "Ghoul", "undead", "brawler", "common", look={"weapon": "fist", "helm": "skull"}, fx=[{"k": "rise", "v": 0.15}])
-u("skeleton", "Skeleton Warrior", "undead", "reach", "common", look={"weapon": "sword", "helm": "skull"}, fx=[{"k": "rise", "v": 0.2}], n=12, hp=8)
-u("skeleton_archer", "Skeleton Archer", "undead", "ranged", "uncommon", look={"weapon": "bow", "helm": "skull"}, fx=[{"k": "rise", "v": 0.15}])
-u("necromancer", "Necromancer", "undead", "support", "epic", look={"weapon": "staff", "helm": "hood"}, fx=[B("hp", "add", 6, 3, "style:undead"), B("atk", "add", 2, 3, "style:undead")], n=3,
-  desc="Undead within 3 plots: +2 ATK, +6 HP.")
-u("grave_robber", "Grave Robber", "undead", "economy", "uncommon", look={"weapon": "none", "helm": "hood"}, fx=[{"k": "gold_wave", "v": 3}], hp=5,
-  desc="+3 gold after each wave.")
-# --- Dragons
-u("whelp", "Dragon Whelp", "dragons", "brawler", "rare", body="dragon", look={"size": 0}, fx=[{"k": "burn", "v": 0.2}], hp=24, dmg=6, n=4)
-u("drake_rider", "Drake Rider", "dragons", "reach", "epic", body="dragon", look={"size": 1}, hp=45, dmg=9, n=2, fx=[{"k": "charge", "dmg": 3.0}])
-u("fire_drake", "Fire Drake", "dragons", "ranged", "epic", body="dragon", look={"size": 1}, hp=40, dmg=10, iv=2.0, rng=4, n=2, fx=[{"k": "splash", "r": 1}, {"k": "burn", "v": 0.3}])
-u("dragon_priest", "Dragon Priest", "dragons", "support", "epic", look={"weapon": "staff", "helm": "horn"}, fx=[B("hp", "mult", 1.5, 3, "style:dragons"), B("atk", "mult", 1.2, 3, "style:dragons")], n=3,
-  desc="Dragons within 3 plots: x1.5 HP, x1.2 ATK.")
-u("dragon_hoard", "Dragon's Hoard", "dragons", "economy", "legendary", body="dragon", look={"size": 0}, fx=[{"k": "interest", "v": 3}], n=1, hp=30,
-  desc="Interest cap +3: a hoard that grows.")
-u("elder_dragon", "Elder Dragon", "dragons", "reach", "legendary", body="dragon", look={"size": 2}, hp=160, dmg=22, iv=1.8, n=1, fx=[{"k": "burn", "v": 0.4}, {"k": "splash", "r": 1}])
-# --- Constructs
-u("golem", "Stone Golem", "constructs", "brawler", "rare", body="golem", hp=60, dmg=8, iv=1.4, n=2, fx=[{"k": "regen", "v": 0.02}])
-u("clockwork", "Clockwork Soldier", "constructs", "reach", "uncommon", body="robot", look={"weapon": "spear"}, fx=[{"k": "regen", "v": 0.03}])
-u("ballista_auto", "Ballista Automaton", "constructs", "ranged", "rare", body="mech", dmg=9, iv=2.4, rng=5, n=2, hp=30)
-u("tinker", "Tinker", "constructs", "support", "rare", look={"weapon": "staff", "helm": "cap"}, fx=[B("hp", "mult", 1.35, 2, "style:constructs"), B("atk", "add", 2, 2, "style:constructs")],
-  desc="Constructs within 2 plots: x1.35 HP, +2 ATK.")
-u("gear_mint", "Gear Mint", "constructs", "economy", "rare", body="mech", fx=[{"k": "gold_wave", "v": 2}, {"k": "grow", "on": "wave", "stat": "hp", "v": 2}], n=1, hp=40,
-  desc="+2 gold per wave; gains 2 HP every wave.")
-# --- Beasts
-u("wolf_pack", "Wolf Pack", "beasts", "brawler", "common", body="hound", look={"size": 0}, n=8, hp=10, dmg=4, iv=0.7)
-u("boar_rider", "Boar Rider", "beasts", "reach", "uncommon", body="mounted", look={"weapon": "spear", "mount": True}, fx=[{"k": "charge", "dmg": 2.0}], hp=16)
-u("beast_hunter", "Beast Hunter", "beasts", "ranged", "common", look={"weapon": "bow", "helm": "fur"})
-u("beastmaster", "Beastmaster", "beasts", "support", "rare", look={"weapon": "drum", "helm": "fur"}, fx=[B("atk", "mult", 1.4, 3, "style:beasts")],
-  desc="Beasts within 3 plots: x1.4 ATK.")
-u("trapper", "Trapper", "beasts", "economy", "uncommon", look={"weapon": "none", "helm": "fur"}, fx=[{"k": "gold_kill", "v": 1}, {"k": "pack_extra", "v": 1}],
-  desc="+1 gold per 10 kills; boosters show one extra card.")
-u("cave_bear", "Cave Bear", "beasts", "brawler", "rare", body="bear", hp=45, dmg=8, n=2)
-
-# --- Warband: the old Monster recruits (data/deck/monsters.json keeps their stats and art); here they get a style,
-# a category and resolve effects.
-WARBAND = {
- "blade_goblin": ("brawler", []), "shield_husk": ("reach", []), "bog_spear": ("reach", []), "grave_marshal": ("reach", []),
- "bone_archer": ("ranged", []), "ash_hexer": ("ranged", []), "storm_harrier": ("ranged", []),
- "warhorn_caller": ("support", [B("atk", "mult", 1.25, 2)]),
- "banner_wight": ("support", [B("hp", "add", 4, 1)]),
- "bone_chirurgeon": ("support", [B("hp", "mult", 1.2, 1)]),
+# ---- the shop: one buy = one booster that waits unopened (DeckRun.buy). price = base + wave // per_wave.
+SHOP_KINDS = {
+    "recruit": {"name": "Recruit Booster", "desc": "Troops of your age (and a few from the ages either side).", "price": 4, "w": 3, "from": 1, "wrap": "shop_attack"},
+    "attack": {"name": "Attack Booster", "desc": "Fighting troops of your age: infantry, cavalry, shooters.", "price": 4, "w": 2, "from": 1, "wrap": "shop_attack"},
+    "support": {"name": "Support Booster", "desc": "Drummers, medics and engineers of your age: they lift the battalions around them.", "price": 5, "w": 1, "from": 3, "wrap": "shop_support"},
+    "age": {"name": "Age Booster", "desc": "Every card from one age: build toward its age set.", "price": 6, "w": 2, "from": 2, "wrap": "shop_style"},
+    "elite": {"name": "Elite Booster", "desc": "Rare or better, from your age.", "price": 9, "w": 1, "from": 8, "wrap": "shop_elite"},
+    "mythic": {"name": "Mythic Booster", "desc": "Epic or better: the legendary few, now and then a Wonder of the Age of Myth.", "price": 16, "w": 1, "from": 30, "wrap": "shop_mythic"},
+    "legend": {"name": "Legend Booster", "desc": "A Legend for your War Council: small numbers, big rules.", "price": 14, "w": 1, "from": 20, "wrap": "shop_mythic"},
 }
 
 
-# effects that count once per unit: a second copy of the card (a split half, another rarity) adds nothing
-STACKING = ("buff", "feed", "grow_style", "gold_wave", "gold_kill", "interest", "pack_extra", "reroll_free", "rarity_up")
+def troop_stats(t):
+    tid, name, age, c, r, o = t[:6]
+    k = R.CL[c]
+    ak = R.AGE_K ** (age - 1)
+    rk = R.RAR[r][1]
+    n = o.get("n", k[1])
+    hp = k[2] * ak * rk * o.get("hp", 1)
+    atk = k[3] * ak * rk * o.get("atk", 1)
+    return dict(n=n, hp=round(hp, 1), dmg=round(atk, 2), iv=o.get("iv", k[4]), plots=o.get("rng", k[5]),
+                speed=round(o.get("spd", k[6]) / 24.0, 2), arcs=list(o.get("arcs", k[7])), block=k[8])
+
+
+def legacy_rng(c, plots):
+    """The old range tiles today's sim reads (reach table: 0 fists .. 6 long guns)."""
+    if c in ("AR", "SK", "AT") or (plots >= 4 and c not in ("SP",)):
+        return 3 if plots <= 4 else 4 if plots <= 7 else 5 if plots <= 10 else 6
+    return min(plots, 2)
+
+
+def lines():
+    succ, pred = {}, {}
+    for _, cells in R.LINES:
+        seq = [c.split(" / ") for c in cells if c is not None]
+        for a, b in zip(seq, seq[1:]):
+            for x in a:
+                for y in b:
+                    if y not in succ.setdefault(x, []):
+                        succ[x].append(y)
+                    if x not in pred.setdefault(y, []):
+                        pred[y].append(x)
+    return succ, pred
+
+
+def class_fx(tid, c, ability, age):
+    fx = [dict(e) for e in KEYWORDS.get(tid, [])]
+    keys = {e["k"] for e in fx}
+    if c == "HC" and "charge" not in keys:
+        fx.append({"k": "charge", "dmg": 2.0})
+    if c == "AT":
+        fx.append({"k": "splash", "r": 1})
+    if c == "SH":
+        fx.append({"k": "wall"})
+    if c == "SP":
+        fx.append({"k": "anti_charge", "mult": 2.0})
+    if c == "SU":
+        if any(h in ability for h in HEALERS):
+            fx.append({"k": "buff", "stat": "hp", "op": "mult", "v": 1.2, "r": 2, "to": "all"})
+        else:
+            fx.append({"k": "buff", "stat": "atk", "op": "mult", "v": 1.15, "r": 3, "to": "all"})
+    if c == "EN":
+        fx.append({"k": "buff", "stat": "hp", "op": "mult", "v": 1.1, "r": 1, "to": "all"})
+    if c == "RG":
+        fx.append({"k": "formation", "v": 2})
+    return fx
+
+
+def buff_desc(fx):
+    for e in fx:
+        if e["k"] == "buff":
+            return " Battalions within %d plots: x%g %s." % (e["r"], e["v"], "HP" if e["stat"] == "hp" else "ATK")
+    return ""
+
+
+def card_texts(tid, ability, syn_kind, syn):
+    """The card's ability box (name, rules text of at most about 140 characters) and its one-line synergy."""
+    if tid in R.ABILITY_CARD:
+        an, at = R.ABILITY_CARD[tid]
+    else:
+        an, at = ability.split(": ", 1)
+    at = at.replace("×", "x")
+    sn = syn.split(":")[0].split(" (")[0].rstrip(".").strip()
+    st = syn.split(": ", 1)[1].strip() if ": " in syn else R.SYNERGY_TEXT.get(sn, "")
+    if sn == "Hunt" and ": " in syn:
+        st = syn.split(": ", 1)[1].strip()
+    at, st = at[:1].upper() + at[1:], st[:1].upper() + st[1:]
+    assert an and at and len(at) <= 145 and st and len(st) <= 120, (tid, len(at), sn, st)
+    return an, at, sn, st.replace("×", "x"), "Deployment" if syn_kind == "D" else "Dynamic"
 
 
 def main():
+    succ, pred = lines()
+    by_id = {t[0]: t for t in R.T}
+    assert len(by_id) == 150, len(by_id)
+    for a in range(1, 11):
+        rs = sorted(t[4] for t in R.T if t[2] == a)
+        assert len(rs) == 15 and rs.count("C") == 5 and rs.count("U") == 4 and rs.count("R") == 3 and rs.count("E") == 2 and rs.count("L") == 1, (a, rs)
     units = {}
-    for e in U:
-        base = dict(CAT[e["cat"]])
+    for t in R.T:
+        tid, name, age, c, r, o, ability, syn_kind, syn, look_text = t
+        S = troop_stats(t)
+        texts = card_texts(tid, ability, syn_kind, syn)
+        fx = class_fx(tid, c, ability, age)
+        body = BODY.get(tid, CLASS_BODY.get(c, "soldier"))
+        look = dict(CLASS_LOOK[c])
+        if c in ("AR", "SK") and age >= 6 and tid not in ("inca_slingers", "sherwood_outlaw"):
+            look["weapon"] = "gun"
+        if c in ("SK",) and age < 6:
+            look["weapon"] = "bow" if "bow" in ability.lower() else "spear"
+        myth = age == 4
+        ph = PLACEHOLDER[c][0 if age <= 6 else 1]
+        units[tid] = {
+            "name": name, "age": age, "cls": c, "cls_name": R.CL[c][0], "r": RARITY[r], "style": "age%d" % age,
+            "n": S["n"], "hp": S["hp"], "dmg": S["dmg"], "iv": S["iv"], "rng": legacy_rng(c, S["plots"]),
+            "plots": S["plots"], "speed": S["speed"], "arcs": S["arcs"], "block": S["block"],
+            "cat": CLASS_CAT[c] if legacy_rng(c, S["plots"]) < 3 or c in ("SU", "EN") else "ranged",
+            "body": body, "look": look, "fx": fx,
+            "ability": ability, "syn_kind": "deployment" if syn_kind == "D" else "dynamic", "syn": syn, "look_text": look_text,
+            # what the card and the inspector show: the ability box (name + rules text) and the one-line synergy
+            "ability_name": texts[0], "ability_text": texts[1], "syn_name": texts[2], "syn_text": texts[3],
+            "syn_line": "%s (%s): %s" % (texts[2], texts[4], texts[3]),
+            "forms": [f.strip().rstrip("*") for f in R.FORM[c].split(",")], "orders": [x.strip().rstrip("*") for x in R.ORD[c].split(",")],
+            "next": [] if myth else succ.get(tid, []), "prev": [] if myth else pred.get(tid, []), "ascend": myth,
+            "set_w": R.SET_WEIGHT.get(tid, 1),
+            "desc": texts[0] + ": " + texts[1] + buff_desc(fx),
+            "src": "recruit", "art": ART.get(tid, ""), "sprite": ART.get(tid, ph),
+        }
+    # every line step points forward in age
+    for tid, U in units.items():
+        for nx in U["next"]:
+            assert units[nx]["age"] > U["age"], (tid, nx)
+    # ---- the retired cards: the 15 economy cards and the cut Undead keep their old picture for the binder's
+    # Retired page; nothing offers them, and a run turns them into gold (economy) or their new troop (aliases)
+    legacy = {e["id"]: e for e in L.U}
+    retired = list(R.ECONOMY) + [e["id"] for e in L.U if e["style"] in R.RETIRED_STYLES and e["id"] not in R.ECONOMY]
+    for oid in retired:
+        e = legacy[oid]
+        base = dict(L.CAT[e["cat"]])
         base.update(e["st"])
-        units[e["id"]] = {"name": e["name"], "style": e["style"], "cat": e["cat"], "r": e["r"], "body": e["body"], "look": e["look"],
-                          "hp": base["hp"], "dmg": base["dmg"], "iv": base["iv"], "rng": base["rng"], "n": base["n"], "fx": e["fx"],
-                          "desc": e["desc"], "src": "recruit"}
-        if e["desc"] and any(f["k"] in STACKING for f in e["fx"]):
-            units[e["id"]]["desc"] += " Copies don't stack."
-    for mid, (cat, fx) in WARBAND.items():
-        units[mid] = {"style": "warband", "cat": cat, "fx": fx, "src": "monster"}
-    # set tiers count DISTINCT units of a style (split halves and other rarities of one soldier count once), so the
-    # top tier asks for at most as many units as the style has
-    size = {}
-    for v in units.values():
-        size[v["style"]] = size.get(v["style"], 0) + 1
-    styles = {k: {"name": v[0], "desc": v[1], "colors": v[2],
-                  "tiers": [{"n": min(n, size[k]), "fx": fx} for n, fx in zip((2, 4, 6), v[3])]}
-              for k, v in STYLES.items()}
-    out = {"units": units, "styles": styles,
-           "starter": ["cadet", "militia_spear", "militia_archer"],
-           "cats": ["brawler", "reach", "ranged", "support", "economy"],
-           # the shop sells boosters only; three on offer after every wave (price = base + wave // per_wave)
-           "shop": {"slots": 3, "per_wave": 10, "reroll": 2,
-                    "kinds": {"attack": {"name": "Attack Booster", "desc": "Brawlers, reach and ranged soldiers.", "price": 4, "w": 3, "from": 1, "wrap": "shop_attack"},
-                              "support": {"name": "Support Booster", "desc": "Drummers, medics, priests: cards that buff the stacks around them.", "price": 5, "w": 2, "from": 1, "wrap": "shop_support"},
-                              "economy": {"name": "Economy Booster", "desc": "Tax collectors, treasurers, quartermasters: gold, interest and pack perks.", "price": 5, "w": 2, "from": 1, "wrap": "shop_economy"},
-                              "style": {"name": "Style Booster", "desc": "Every card from one style: build toward its set bonus.", "price": 6, "w": 2, "from": 2, "wrap": "shop_style"},
-                              "elite": {"name": "Elite Booster", "desc": "Rare or better, any style.", "price": 9, "w": 1, "from": 8, "wrap": "shop_elite"},
-                              "mythic": {"name": "Mythic Booster", "desc": "Epic or better: dragons, space marines, the legendary few.", "price": 16, "w": 1, "from": 30, "wrap": "shop_mythic"}}},
-           # gold: interest is +1 per `per` gold held at the end of a wave, up to `cap` (economy cards raise the cap)
-           "interest": {"per": 10, "cap": 3},
-           # what a stack sells back for: by rarity, plus 1 per `per_troops` troops
-           "sell": {"rarity": [1, 2, 3, 5, 8, 12, 20], "per_troops": 10},
-           # a recruit's stats rise by this factor for each rarity step above its base rarity
-           "rarity_step": 1.2,
-           "cat_names": {"brawler": "Brawler", "reach": "Reach", "ranged": "Ranged", "support": "Support", "economy": "Economy"}}
-    json.dump(out, open(os.path.join(OUT, "recruits.json"), "w"), indent=1)
-    by = {}
-    for k, v in units.items():
-        by.setdefault(v["style"], []).append(v["cat"])
-    print("recruits:", len(units), "units in", len(styles), "styles")
+        units[oid] = {"name": e["name"], "age": 0, "cls": "", "r": e["r"], "style": "retired", "n": base["n"], "hp": base["hp"],
+                      "dmg": base["dmg"], "iv": base["iv"], "rng": base["rng"], "cat": e["cat"], "body": e["body"], "look": e["look"],
+                      "fx": [], "desc": "Retired: " + (e["desc"] or "a card of the old %s style." % L.STYLES[e["style"]][0]),
+                      "src": "recruit", "retired": True, "old_style": e["style"], "art": oid, "sprite": oid,
+                      "refund": e["cat"] == "economy"}
+    aliases = dict(R.ALIASES)
+    for oid in aliases:
+        assert aliases[oid] in units and not units[aliases[oid]].get("retired"), oid
+    # ---- age sets (section 6.10): tier 1 at 3 distinct troops of an age, tier 2 at 5. The rule is a keyword for the
+    # battalion engine; until it reads them, each tier also carries a small stand-in (x1.1 HP, then x1.1 ATK).
+    styles = {}
+    for a in range(1, 11):
+        rid, rname, rtext = R.AGE_SET[a]
+        styles["age%d" % a] = {
+            "name": R.AGES[a - 1][1], "numeral": R.AGES[a - 1][0], "age": a, "colors": R.AGE_COLORS[a],
+            "desc": "Troops of %s (stages %s)." % (R.AGES[a - 1][1], R.AGES[a - 1][2]),
+            "tiers": [{"n": 3, "name": R.DRILLED[1], "rule": R.DRILLED[2], "fx": [{"k": R.DRILLED[0]}, {"stat": "hp", "op": "mult", "v": 1.1}]},
+                      {"n": 5, "name": rname, "rule": rtext, "fx": [{"k": rid}, {"stat": "atk", "op": "mult", "v": 1.1}]}]}
+    styles["retired"] = {"name": "Retired", "numeral": "", "age": 0, "colors": [[120, 116, 110], [56, 54, 50], [210, 204, 196]],
+                         "desc": "Cards of the old styles, kept in the Binder.", "tiers": []}
+    classes = {c: {"name": v[0], "n": v[1], "plots": v[5], "speed": round(v[6] / 24.0, 2), "arcs": list(v[7]), "block": v[8],
+                   "forms": [f.strip().rstrip("*") for f in R.FORM[c].split(",")], "form": R.FORM[c].split(",")[0].strip().rstrip("*"),
+                   "orders": [x.strip().rstrip("*") for x in R.ORD[c].split(",")], "order": R.ORD[c].split(",")[0].strip().rstrip("*"),
+                   "manual": {"name": R.MANUALS[c][0], "rules": [R.MANUALS[c][1], "+5%% HP and ATK for %s." % v[0].lower(), R.MANUALS[c][2]]},
+                   "cat": CLASS_CAT[c]}
+               for c, v in R.CL.items()}
+    legends = {lid: {"name": nm, "title": ti, "age": a, "rule": rule} for lid, nm, ti, a, rule in R.LEGENDS}
+    sell_r = [1, 2, 3, 5, 8, 12, 20]
+    out = {
+        "units": units, "styles": styles, "classes": classes, "legends": legends, "council": R.COUNCIL,
+        "ages": [{"numeral": A[0], "name": A[1], "stages": A[2]} for A in R.AGES],
+        "aliases": aliases,
+        "retired": retired,
+        "retired_monsters": sorted(L.WARBAND),
+        "refund": R.REFUND,
+        "role_class": ROLE_CLASS,
+        "starter": ["spear_band", "club_band", "slingers"],
+        "cats": ["brawler", "reach", "ranged", "support"],
+        # offers by age (section 6.8): [current, previous, next]; a next-age card is Rare or better. Myth troops are
+        # offered at full odds in the Age of Myth, else only as the Wonder slot of Elite and Mythic boosters.
+        "offers": {"shop": [80, 15, 5], "elite": [75, 15, 10], "next_min": "rare", "wonder": 0.02, "legend_mythic": 0.01},
+        # the packs a win hands out (section 6.9): the beaten army's own pack (the only free pack), a boss's bigger one
+        "packs": {"army": {"open": 3, "keep": 1, "floor": "uncommon"}, "boss": {"keep": 2, "floor": "rare"},
+                  "climax_legend": True, "legend": {"open": 3, "keep": 1}},
+        # retraining (section 6.7): 4 + 2 x target age + troops / 20 gold, once per battalion per wave; Myth troops
+        # Ascend in place for the same price (x1.14 per stat per step). Veteran Cadre: +15% HP two or more ages behind.
+        "retrain": {"base": 4, "per_age": 2, "per_troops": 20, "ascend_k": R.AGE_K, "veteran_hp": 0.15, "veteran_gap": 2},
+        "age_k": R.AGE_K,
+        "shop": {"slots": 3, "per_wave": 10, "reroll": 2, "kinds": SHOP_KINDS, "manual": {"price": 6, "step": 4, "from": 10, "max": 3}},
+        # gold: interest is +1 per `per` gold held at the end of a wave, up to `cap`
+        "interest": {"per": 10, "cap": 3},
+        # gold a wave pays, overriding data/deck/run.json (lane C tunes the economy here; the bots set these numbers)
+        "gold": {"clear": 5, "per_10": 1, "boss": 5},
+        # what a stack sells back for: by rarity, plus 1 per `per_troops` troops
+        "sell": {"rarity": sell_r, "per_troops": 10},
+        # a troop's stats rise by this factor for each rarity step above its base rarity
+        "rarity_step": 1.2,
+        "cat_names": {"brawler": "Melee", "reach": "Reach", "ranged": "Ranged", "support": "Support", "economy": "Economy"},
+    }
+    with open(os.path.join(OUT, "recruits.json"), "w") as f:
+        json.dump(out, f, indent=1)
+        f.write("\n")
+    live = [u for u in units.values() if not u.get("retired")]
+    print("recruits: %d troops in %d ages, %d retired cards, %d aliases, %d legends" % (
+        len(live), 10, len(retired), len(aliases), len(legends)))
 
 
 if __name__ == "__main__":

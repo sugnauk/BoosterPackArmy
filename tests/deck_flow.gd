@@ -78,7 +78,7 @@ func _ready() -> void:
 	# selecting shows highlights: the archer's reach covers field tiles
 	var arch := -1
 	for s in ds.run.stacks:
-		if s["card"]["id"] == "militia_archer":
+		if s["card"]["id"] == "slingers":
 			arch = int(s["sid"])
 	var A := ds.affect(ds.run.stack(arch)["card"], ds.run.board.tile_of(arch), arch)
 	check(A["reach"].size() > 0, "a selected archer shows its attack reach")
