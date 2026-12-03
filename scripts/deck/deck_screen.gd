@@ -740,6 +740,8 @@ func _refresh() -> void:
 	if not SK.is_empty():
 		var U4: Array = SK["units"]
 		cmd_path = str((SK["boss"] as Dictionary)["sprite"]) if (W["boss"] != "" and SK.get("boss") != null) else str(U4[mini(4, U4.size() - 1)]["sprite"])
+	elif W["boss"] != "" and str(run.skin(run.wave).get("boss_art", "")) != "":
+		cmd_path = str(run.skin(run.wave)["boss_art"])  # the stage leader's own strip (tools/gen_leaders.py)
 	if ResourceLoader.exists(cmd_path):
 		var ct: Texture2D = UIKit.tex(cmd_path)
 		var at := AtlasTexture.new()

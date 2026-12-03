@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjw24pconkmit"
-path="res://.godot/imported/w072_boss_cmd_n.png-ee59b3f3ebed1b08ff7e4712a9eb044b.ctex"
+uid="uid://blaahhdh7yeny"
+path="res://.godot/imported/boss_british_wartime_command_cmd.png-53a33be2bc446f0025470f71aaf61f6f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gen/deck/w072_boss_cmd_n.png"
-dest_files=["res://.godot/imported/w072_boss_cmd_n.png-ee59b3f3ebed1b08ff7e4712a9eb044b.ctex"]
+source_file="res://assets/gen/deck/boss_british_wartime_command_cmd.png"
+dest_files=["res://.godot/imported/boss_british_wartime_command_cmd.png-53a33be2bc446f0025470f71aaf61f6f.ctex"]
 
 [params]
 

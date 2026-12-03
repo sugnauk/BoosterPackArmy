@@ -1846,6 +1846,39 @@ func test_subtitles_and_boss_art() -> void:
 	var lc := DeckCards.make(db, "commander", str(W["72"]["fid"]), 0, "legendary")
 	lc["skin"] = 72
 	ok(str(DeckCards.stats(db, lc)["sprite"]) == ba and DeckCards.title(db, lc) == "Adolf Hitler", "the stage-72 boss card wears that art")
+	test_boss_art_unique()
+
+
+## Every boss stage's leader art exists, and no two boss stages wear the same leader: the art a boss card shows is the
+## stage's own boss sprite, else its stage-leader strip (boss_art, tools/gen_leaders.py STAGE_LEADERS, keyed by army id),
+## else its source army's commander. SHARED_OK lists the stages allowed to share art with an earlier one (none today).
+const SHARED_OK := []
+
+
+func test_boss_art_unique() -> void:
+	var W: Dictionary = db.campaign["waves"]
+	var bosses: Dictionary = db.campaign["bosses"]
+	var seen := {}
+	var missing := []
+	var shared := []
+	var stages := bosses.keys()
+	stages.sort_custom(func(a, b): return int(a) < int(b))
+	for w in stages:
+		var c := DeckCards.make(db, "commander", str(W[w]["fid"]), 0, "legendary")
+		c["skin"] = int(w)
+		var sp := str(DeckCards.stats(db, c)["sprite"])
+		if not ResourceLoader.exists(sp):
+			missing.append("%s %s" % [w, sp])
+		if str(W[w].get("boss_art", "")) != "":
+			if sp != str(W[w]["boss_art"]) or DeckCards.title(db, c) != str(bosses[w]):
+				missing.append("%s: the card doesn't wear its boss_art as %s" % [w, bosses[w]])
+			if not ResourceLoader.exists(sp.replace(".png", "_n.png")):
+				missing.append("%s: no normal map" % w)
+		if seen.has(sp) and not SHARED_OK.has(int(w)):
+			shared.append("%s %s = %s %s" % [seen[sp], bosses[seen[sp]], w, bosses[w]])
+		seen[sp] = w
+	ok(stages.size() >= 40 and missing.is_empty(), "every boss stage's leader art exists (%d stages) %s" % [stages.size(), missing])
+	ok(shared.is_empty(), "no two boss stages share leader art: %s" % [shared])
 
 
 ## The stage-72 flag rule: no flag, banner or pennant with a black or white emblem or band on red. Reads the faction
