@@ -5,60 +5,33 @@
  ],
  "strip": 11,
  "packs": {
-  "age_1": {
-   "name": "Ancient Legends",
-   "foil": "ochre",
-   "scene": "cave",
-   "kind": "era",
-   "age": 1,
-   "hero": [
-    1,
-    "cave_bear"
-   ]
-  },
   "boss_3": {
    "name": "Hector's Pack",
-   "foil": "red",
-   "scene": "fire",
+   "foil": "obsidian",
+   "sil": "hector",
    "kind": "boss",
-   "wave": 3,
-   "hero": [
-    3,
-    "boss_hector"
-   ]
+   "wave": 3
   },
   "boss_5": {
    "name": "Achilles' Pack",
-   "foil": "blue",
-   "scene": "day",
+   "foil": "obsidian",
+   "sil": "achilles",
    "kind": "boss",
-   "wave": 5,
-   "hero": [
-    5,
-    "boss_achilles"
-   ]
+   "wave": 5
   },
   "boss_7": {
    "name": "Sun Tzu's Pack",
-   "foil": "teal",
-   "scene": "dusk",
+   "foil": "obsidian",
+   "sil": "suntzu",
    "kind": "boss",
-   "wave": 7,
-   "hero": [
-    7,
-    "boss_sun_tzu"
-   ]
+   "wave": 7
   },
   "boss_10": {
    "name": "Leonidas' Pack",
-   "foil": "bronze",
-   "scene": "fire",
+   "foil": "obsidian",
+   "sil": "leonidas",
    "kind": "boss",
-   "wave": 10,
-   "hero": [
-    10,
-    "boss_leonidas"
-   ]
+   "wave": 10
   },
   "shop_attack": {
    "name": "Attack Booster",
@@ -66,7 +39,6 @@
    "sil": "attack",
    "kind": "shop",
    "shop": "attack",
-   "icon": "swords",
    "gem": "ruby"
   },
   "shop_support": {
@@ -75,7 +47,6 @@
    "sil": "support",
    "kind": "shop",
    "shop": "support",
-   "icon": "drum",
    "gem": "jade"
   },
   "shop_economy": {
@@ -84,30 +55,7 @@
    "sil": "economy",
    "kind": "shop",
    "shop": "economy",
-   "icon": "coin",
-   "gem": "amber",
-   "sparkles": [
-    [
-     18,
-     62
-    ],
-    [
-     64,
-     66
-    ],
-    [
-     15,
-     82
-    ],
-    [
-     68,
-     86
-    ],
-    [
-     42,
-     85
-    ]
-   ]
+   "gem": "topaz"
   },
   "shop_style": {
    "name": "Style Booster",
@@ -115,7 +63,6 @@
    "sil": "style",
    "kind": "shop",
    "shop": "style",
-   "icon": "banner",
    "gem": "pearl"
   },
   "shop_elite": {
@@ -124,7 +71,6 @@
    "sil": "elite",
    "kind": "shop",
    "shop": "elite",
-   "icon": "star",
    "gem": "sapphire",
    "shine": 1
   },
@@ -134,9 +80,80 @@
    "sil": "mythic",
    "kind": "shop",
    "shop": "mythic",
-   "icon": "crystal",
    "gem": "amethyst",
    "shine": 2
+  },
+  "age_1": {
+   "name": "Ancient Legends",
+   "foil": "amber",
+   "sil": "bear",
+   "kind": "era",
+   "age": 1,
+   "gem": "amber"
+  },
+  "age_2": {
+   "name": "Classical Empires",
+   "foil": "bronze",
+   "sil": "legionary",
+   "kind": "era",
+   "age": 2,
+   "gem": "topaz"
+  },
+  "age_3": {
+   "name": "The Age of Legends",
+   "foil": "jade",
+   "sil": "viking",
+   "kind": "era",
+   "age": 3,
+   "gem": "jade"
+  },
+  "age_4": {
+   "name": "Medieval Warfare",
+   "foil": "sapphire",
+   "sil": "lancer",
+   "kind": "era",
+   "age": 4,
+   "gem": "sapphire"
+  },
+  "age_5": {
+   "name": "Exploration and Gunpowder",
+   "foil": "ocean",
+   "sil": "galleon",
+   "kind": "era",
+   "age": 5,
+   "gem": "aqua"
+  },
+  "age_6": {
+   "name": "Revolution and Empire",
+   "foil": "scarlet",
+   "sil": "cannon",
+   "kind": "era",
+   "age": 6,
+   "gem": "ruby"
+  },
+  "age_7": {
+   "name": "The World Wars",
+   "foil": "khaki",
+   "sil": "tank",
+   "kind": "era",
+   "age": 7,
+   "gem": "topaz"
+  },
+  "age_8": {
+   "name": "Cold War and Modern",
+   "foil": "steel",
+   "sil": "helicopter",
+   "kind": "era",
+   "age": 8,
+   "gem": "aqua"
+  },
+  "age_9": {
+   "name": "The Far Future",
+   "foil": "neon",
+   "sil": "mech",
+   "kind": "era",
+   "age": 9,
+   "gem": "amethyst"
   }
  },
  "ages": [

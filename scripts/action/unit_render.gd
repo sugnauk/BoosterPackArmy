@@ -13,6 +13,7 @@ var shadow_mmi: MultiMeshInstance2D
 var shadow_cap := 0
 var gen_frame := -1  # controller override for the general (block/dodge frames)
 var _t := 0.0
+var cheer := 0.0  # > 0: the victors (team 0) hop and raise their weapons for this many seconds (the wave-end cinematic)
 static var _shader: Shader
 
 
@@ -241,6 +242,7 @@ static func _mine_fall(dt: float, side: float, s: float) -> Array:
 ## indices sorted by sheet, stable), start and counts per sheet}. Advances the falls and corpses by `delta`.
 func collect(delta: float) -> Dictionary:
 	_t += delta
+	cheer = maxf(0.0, cheer - delta)
 	var ns: int = sim.sheets.size()
 	var n := sim.n
 	# newly dead units without an event still get a fall (away from where they faced)
@@ -298,6 +300,10 @@ func collect(delta: float) -> Dictionary:
 				col = dead_col(col, sim.team[i] == 0, dt / FALL_T_MINE) if sim.team[i] == 0 else col
 			else:
 				col.a *= clampf(2.5 - sim.dead_t[i], 0.0, 1.0)
+		if cheer > 0.0 and al and sim.team[i] == 0:
+			var hop := sin(_t * 8.0 + i * 1.7)
+			lift = maxf(0.0, hop) * 7.0 * minf(1.0, cheer)
+			frame = 4.0 if hop > 0.2 else 0.0
 		items.append_array(PackedFloat32Array([p.x, p.y, lift, rot, sx, sy, col.r, col.g, col.b, col.a,
 			frame, sim.face[i], flash, 1.0 if (al or (falls.has(i) and frame != 7.0)) else 0.0, k,
 			_side(i) if al else -1.0]))

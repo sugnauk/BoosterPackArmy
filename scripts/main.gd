@@ -178,6 +178,10 @@ func _demo(q: String) -> void:
 	bg.color = Color(0.1, 0.08, 0.12)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
+	if q.contains("demo=model3d"):
+		layer.queue_free()
+		_demo_model3d(q)
+		return
 	if q.contains("demo=plan") or q.contains("demo=fight") or q.contains("demo=home") or q.contains("demo=globe"):
 		# layout previews: the deck planning screen (scouted, a company selected), a battle, or the home menu
 		layer.queue_free()
@@ -262,6 +266,12 @@ func _demo(q: String) -> void:
 		tm.timeout.connect(func(): print("demo FPS %d" % Engine.get_frames_per_second()))
 		add_child(tm)
 		return
+	# the wave-end cinematics: ?demo=clear, clearboss, campaign, death, armylost (&at=T freezes at T s, &slow=N)
+	var cine := RegEx.create_from_string("demo=(clear|clearboss|campaign|death|armylost)(&|$)").search(q)
+	if cine:
+		layer.queue_free()
+		_demo_cinematic(q, cine.get_string(1))
+		return
 	if q.contains("demo=cards"):
 		# the trading-card gallery: one card per rarity from every kind of source, and the card back; &design=vintage|
 		# royal|neon|crystal picks the design (default vintage), &live=1 makes every card live
@@ -335,3 +345,114 @@ func _demo(q: String) -> void:
 		layer.add_child(bv)
 		bv.open(br, "Kettle-Jaw's war-camp (demo)", {"armies": [mine], "enemy": other, "opts": opts})
 		bv.finished.connect(func(_o): get_tree().reload_current_scene())
+
+
+## A real battle on autopilot, ended on cue (the enemy routed, or the king struck down) so the cinematic plays.
+func _demo_cinematic(q: String, which: String) -> void:
+	if not Game.p["bpa"].has("king") or not Game.p["bpa"]["king"].get("created", false):
+		var k := KingLook.random(Data, 3)
+		k["created"] = true
+		Game.p["bpa"]["king"] = k
+	WaveCinematic.verbose = true
+	WaveCinematic.force_kind = {"clear": "", "clearboss": "boss", "campaign": "campaign", "death": "king", "armylost": "army"}[which]
+	var am := RegEx.create_from_string("at=([0-9.]+)").search(q)
+	if am:
+		WaveCinematic.hold_at = float(am.get_string(1))
+	var sm := RegEx.create_from_string("slow=([0-9.]+)").search(q)
+	if sm:
+		WaveCinematic.speed = 1.0 / maxf(1.0, float(sm.get_string(1)))
+	var ds := DeckScreen.new(4242)
+	add_child(ds)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ds._close_overlay()
+	var p := ds.run.pack if not ds.run.pack.is_empty() else ds.run.open_pack()
+	if not p.is_empty():
+		ds.run.keep(0)
+		ds.run.keep(1)
+		ds.run.close_pack()
+	if which == "clearboss":
+		for w in range(2, 40):
+			if ds.run.is_boss_wave(w):
+				ds.run.wave = w
+				break
+	ds._changed()
+	ds.field.autopilot = true
+	ds._start_wave()
+	ds._tally_done()
+	while ds.field.state != "battle":
+		await get_tree().process_frame
+	await get_tree().create_timer(2.5).timeout
+	var sim := ds.field.sim
+	if which in ["death", "armylost"]:
+		sim._kill(0, 0, false)
+	else:
+		for i in sim.n:
+			if sim.team[i] == 1 and sim.alive[i] == 1:
+				sim._kill(i, 0, false)
+
+
+## ?demo=model3d: the first low-poly 3D unit (assets/gen/units3d, tools/gen_units_3d.py) standing on the stage-1
+## battlefield beside the current sprite of the same unit, seen by the battle camera (&dist=N and &pitch=DEG change
+## it: planning uses pitch 52; &slow=N runs the clock N times slower, for frame captures)
+func _demo_model3d(q: String) -> void:
+	var ds := DeckScreen.new(4242)
+	add_child(ds)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ds._close_overlay()
+	ds.run.wave = 1
+	ds.run.scout()
+	ds._changed()
+	for k in 3:
+		await get_tree().process_frame
+	var f: DeckField = ds.field
+	var dm := RegEx.create_from_string("dist=(\\d+)").search(q)
+	var c := f.cam.target + Vector3(0, 0, -3.0)
+	var pm := RegEx.create_from_string("pitch=(\\d+)").search(q)
+	f._plan_goal = [c, float(dm.get_string(1)) if dm else DeckField.BATTLE_DIST,
+		deg_to_rad(float(pm.get_string(1))) if pm else DeckField.BATTLE_PITCH]
+	var sm := RegEx.create_from_string("slow=(\\d+)").search(q)
+	if sm:
+		Engine.time_scale = 1.0 / float(sm.get_string(1))  # for frame-by-frame captures in slow browsers
+	var scn: PackedScene = load("res://assets/gen/units3d/spear_band.glb")
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/unit_model.gdshader")
+	var clips := ["idle", "march", "attack", "hit", "death", "march", "march", "attack"]
+	for k in clips.size():
+		var m: Node3D = scn.instantiate()
+		m.scale = Vector3.ONE * 0.78  # about the sprite's size (its figure is ~1.4 world units tall; the model 1.8 m)
+		var x := c.x - 4.2 + (k % 4) * 1.25
+		var z := c.z + (0.0 if k < 4 else 1.6)
+		m.position = Vector3(x, f.hill_h(x, z), z)
+		m.rotation.y = 0.55
+		f.world3d.add_child(m)
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = mat
+		var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
+		var a: Animation = ap.get_animation(clips[k])
+		a.loop_mode = Animation.LOOP_LINEAR if clips[k] in ["idle", "march"] else Animation.LOOP_NONE
+		ap.play(clips[k])
+		if a.loop_mode == Animation.LOOP_NONE:
+			ap.animation_finished.connect(func(_n): ap.play(clips[k]))  # replay so screenshots catch every beat
+		ap.seek(k * 0.11, true)
+	# the current sprite of the same unit at the battle's scale (16 px per world unit), as upright billboards:
+	# frames 0 (idle), 2 (walk), 5 (strike), 6 (hurt)
+	var tex := UIKit.tex("res://assets/gen/campaign/w001/spear_band.png")
+	var fr := [0, 2, 5, 6, 0, 2, 5, 6]
+	for k in fr.size():
+		var sp := Sprite3D.new()
+		sp.texture = tex
+		sp.hframes = 8
+		sp.frame = fr[k]
+		sp.pixel_size = 1.0 / DeckField.U
+		sp.centered = false
+		sp.offset = Vector2(-tex.get_height() * 0.5, 0)
+		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sp.shaded = true
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		var x := c.x + 1.0 + (k % 4) * 1.25
+		var z := c.z + (0.0 if k < 4 else 1.6)
+		sp.position = Vector3(x, f.hill_h(x, z), z)
+		f.world3d.add_child(sp)

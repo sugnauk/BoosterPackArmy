@@ -967,6 +967,11 @@ func _on_battle_done(out: Dictionary) -> void:
 	for si in field.squads:
 		before[int(field.squads[si]["sid"])] = int(field.squads[si]["troops"])
 	var rep := run.finish_wave(out)
+	# the cinematic (a cleared wave or a fall) plays over the idle battlefield first, then the report comes in
+	if WaveCinematic.enabled():
+		var wc := WaveCinematic.new().setup(field, run, rep)
+		add_child(wc)
+		await wc.done
 	ui.visible = true
 	field.state = "plan"
 	if run.state != "over":
@@ -1061,7 +1066,9 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	nb.name = "Continue"
 	nb.set_meta("foot", true)
 	v.add_child(nb)
-	Sound.sfx("defeat" if fell else "victory")
+	WaveCinematic.entrance(overlay, fell)
+	if not WaveCinematic.just_played():
+		Sound.sfx("defeat" if fell else "victory")
 
 
 func _after_report() -> void:
@@ -1337,12 +1344,24 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 	v.add_theme_constant_override("separation", 4)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
-	var wrap: String = str(c.get("wrap", "wrapper_crown"))
-	var art := UIKit.tex_rect(UIKit.tex("res://assets/gen/packs/%s.png" % wrap), clampf(w / 72.0 * 0.55, 1.0, 2.0))
+	# the shop kind's pack (tools/gen_packs.py: shop_<kind>, 84x128) at a whole-number scale, so the pixels stay crisp;
+	# a style pack's neutral foil takes the style's colour, its hero (the pop-out layer) keeps its own
+	var wrap: String = str(c.get("wrap", "shop_%s" % str(c.get("kind", "attack"))))
+	var back_path := "res://assets/gen/packs/%s_back.png" % wrap
+	var layered := ResourceLoader.exists(back_path)
+	var tex := UIKit.tex(back_path if layered else "res://assets/gen/packs/%s.png" % wrap)
+	var sc := 2.0 if w >= 84.0 * 2.0 + 24.0 else 1.0
+	var art := Control.new()
+	art.custom_minimum_size = Vector2(tex.get_width(), tex.get_height()) * sc
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var body := UIKit.tex_rect(tex, sc)
+	art.add_child(body)
+	if layered:
+		art.add_child(UIKit.tex_rect(UIKit.tex("res://assets/gen/packs/%s_pop.png" % wrap), sc))
 	if str(c.get("style", "")) != "":
 		var col: Array = db.deck_rec["styles"][c["style"]]["colors"][0]
-		art.modulate = Color8(int(col[0]), int(col[1]), int(col[2])).lightened(0.35)
+		body.modulate = Color8(int(col[0]), int(col[1]), int(col[2])).lightened(0.35)
 	v.add_child(art)
 	var n := UIKit.label(str(c["name"]).to_upper(), 20, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	n.add_theme_font_override("font", UIKit.font("title"))
@@ -1497,6 +1516,7 @@ func _end_run() -> void:
 	var out := Progress.finish_deck_run(db, Game.p["bpa"], run)
 	Game.save()
 	var v := _overlay_panel("VICTORY" if run.won_run else "THE RUN IS OVER", 760.0, Color(0.6, 1.2, 0.6) if run.won_run else Color(0.55, 0.55, 0.6))
+	WaveCinematic.entrance(overlay, not run.won_run)
 	var lines := [("Campaign won! Endless waves survived: %d" % maxi(0, run.claimed.size() - int(db.deck_run["waves"]))) if run.won_run else "Waves cleared: %d of %d" % [run.claimed.size(), int(db.deck_run["waves"])],
 		"Troops lost along the way: %d. Enemies slain: %d." % [run.lost_total, run.kills_total],
 		"The haul banked at home (%d%%): %d gold, %d materials." % [int(round(float(out["banked"]) * 100)), int(out["gold"]), int(out["materials"])]]
