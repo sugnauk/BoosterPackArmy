@@ -1,0 +1,129 @@
+{
+ "id": "player_age3",
+ "name": "Your Army: The Age of Legends",
+ "level": 0,
+ "age": 3,
+ "units": [
+  {
+   "id": "fyrd_spear",
+   "name": "Fyrd Spearmen",
+   "tris": 2514,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "shieldmaiden",
+   "name": "Shieldmaiden",
+   "tris": 2298,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "toxotai",
+   "name": "Byzantine Toxotai",
+   "tris": 2208,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Archers"
+  },
+  {
+   "id": "berserker",
+   "name": "Berserker",
+   "tris": 2340,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "sasanian_horse_archer",
+   "name": "Sasanian Horse Archer",
+   "tris": 2736,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "huscarl",
+   "name": "Huscarl",
+   "tris": 2218,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Royal guard"
+  },
+  {
+   "id": "greek_fire",
+   "name": "Greek Fire Siphon",
+   "tris": 4256,
+   "type": "pb_siphon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "round_table_knight",
+   "name": "Knight of the Round Table",
+   "tris": 3120,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "viking_raiders",
+   "name": "Viking Raiders",
+   "tris": 2318,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Light infantry"
+  },
+  {
+   "id": "francisca_throwers",
+   "name": "Francisca Throwers",
+   "tris": 1684,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmishers"
+  },
+  {
+   "id": "tang_crossbow",
+   "name": "Tang Crossbowmen",
+   "tris": 2374,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Archers"
+  },
+  {
+   "id": "abbey_monks",
+   "name": "Abbey Monks",
+   "tris": 1720,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Support"
+  },
+  {
+   "id": "frankish_scara",
+   "name": "Frankish Scara",
+   "tris": 2992,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "varangian",
+   "name": "Varangian Guard",
+   "tris": 2080,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Royal guard"
+  },
+  {
+   "id": "twelve_peers",
+   "name": "The Twelve Peers",
+   "tris": 2346,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  }
+ ],
+ "player": true
+}

@@ -43,6 +43,10 @@ static var _shader: Shader
 static var _fid_stage := {}
 ## ?units=sprite|3d overrides the setting (set from the URL once).
 static var _url_mode := "?"
+## The house colours of your own troops' models (design/models3d/player/, tools/import_units3d.py's player_channels):
+## channel ("pri", "pri_dark", "pri_light", "sec", "sec_dark", "metal", "metal_dark", "charge") -> Color. Empty keeps
+## the baked defaults (the general's gold and blue). Models already loaded keep their colours until clear_cache().
+static var house_colors := {}
 ## Forced off/on by code (tests, demos); "" = follow the setting.
 static var force := ""
 
@@ -311,6 +315,10 @@ static func _load(key: String) -> Dictionary:
 	for k in nc:
 		pal.append(Color8(raw[o + k * 3], raw[o + k * 3 + 1], raw[o + k * 3 + 2]))
 	o += nc * 3
+	var PC: Dictionary = I.get("player_channels", {})
+	for ch in PC:
+		if house_colors.has(ch) and int(PC[ch]) < pal.size():
+			pal[int(PC[ch])] = house_colors[ch]
 	var need := o + nv * 6 + nv * 3 + nv * 2 + ni * 2 + nf * nb * 24
 	if raw.size() < need:
 		push_warning("units3d: short file %s" % path)

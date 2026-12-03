@@ -1103,6 +1103,75 @@
     "levy_spearman"
    ]
   },
+  "player_age1": {
+   "age": 1,
+   "level": 0,
+   "name": "Your Army: Ancient Legends",
+   "player": true,
+   "units": [
+    "club_band",
+    "spear_band",
+    "slingers",
+    "shield_bearers",
+    "composite_bowmen",
+    "temple_drummers",
+    "war_chariot",
+    "spartiate",
+    "khopesh_warriors",
+    "assyrian_archers",
+    "siege_ram",
+    "chariot_archers",
+    "immortals",
+    "myrmidons",
+    "golden_chariots"
+   ]
+  },
+  "player_age2": {
+   "age": 2,
+   "level": 0,
+   "name": "Your Army: Classical Empires",
+   "player": true,
+   "units": [
+    "hoplite",
+    "legionary",
+    "peltast",
+    "qin_crossbow",
+    "numidian_rider",
+    "companion",
+    "scorpion",
+    "war_elephant",
+    "gallic_warband",
+    "cretan_archers",
+    "han_halberdier",
+    "roman_medicus",
+    "sacred_band",
+    "cataphract",
+    "praetorian"
+   ]
+  },
+  "player_age3": {
+   "age": 3,
+   "level": 0,
+   "name": "Your Army: The Age of Legends",
+   "player": true,
+   "units": [
+    "fyrd_spear",
+    "shieldmaiden",
+    "toxotai",
+    "berserker",
+    "sasanian_horse_archer",
+    "huscarl",
+    "greek_fire",
+    "round_table_knight",
+    "viking_raiders",
+    "francisca_throwers",
+    "tang_crossbow",
+    "abbey_monks",
+    "frankish_scara",
+    "varangian",
+    "twelve_peers"
+   ]
+  },
   "prussian_army": {
    "age": 6,
    "level": 58,
@@ -11701,6 +11770,1326 @@
    "tris": 3350,
    "type": "b49_cannon",
    "verts": 6874
+  },
+  "player_age1/assyrian_archers": {
+   "bones": 30,
+   "boss": false,
+   "bytes": 52994,
+   "depth": [
+    -0.238,
+    0.465
+   ],
+   "frames": 91,
+   "height": 1.291,
+   "lods": [
+    2868,
+    1234
+   ],
+   "name": "Assyrian Archer Pair",
+   "path": "res://assets/gen/units3d/player_age1/assyrian_archers.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 18,
+    "metal_dark": 12,
+    "pri": 16,
+    "sec": 3,
+    "sec_dark": 1
+   },
+   "radius": 0.428,
+   "role": "Archers",
+   "tris": 4424,
+   "type": "pb_pair",
+   "verts": 8962
+  },
+  "player_age1/chariot_archers": {
+   "bones": 57,
+   "boss": false,
+   "bytes": 60294,
+   "depth": [
+    -0.447,
+    1.322
+   ],
+   "frames": 91,
+   "height": 1.392,
+   "lods": [
+    4330,
+    1942
+   ],
+   "name": "Chariot Archers",
+   "path": "res://assets/gen/units3d/player_age1/chariot_archers.u3d",
+   "player_channels": {
+    "charge": 23,
+    "metal": 20,
+    "pri": 18,
+    "sec": 5,
+    "sec_dark": 2
+   },
+   "radius": 0.42,
+   "role": "Light cavalry",
+   "tris": 6856,
+   "type": "chariot",
+   "verts": 13950
+  },
+  "player_age1/club_band": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 28532,
+   "depth": [
+    -0.17,
+    0.271
+   ],
+   "frames": 91,
+   "height": 1.227,
+   "lods": [
+    1230,
+    546
+   ],
+   "name": "Club Band",
+   "path": "res://assets/gen/units3d/player_age1/club_band.u3d",
+   "player_channels": {
+    "charge": 16,
+    "metal": 14,
+    "pri": 12,
+    "sec": 1
+   },
+   "radius": 0.296,
+   "role": "Light infantry",
+   "tris": 1924,
+   "type": "humanoid",
+   "verts": 3924
+  },
+  "player_age1/composite_bowmen": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 27271,
+   "depth": [
+    -0.178,
+    0.505
+   ],
+   "frames": 91,
+   "height": 1.123,
+   "lods": [
+    1416,
+    666
+   ],
+   "name": "Composite Bowmen",
+   "path": "res://assets/gen/units3d/player_age1/composite_bowmen.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 15,
+    "pri": 13,
+    "sec": 3,
+    "sec_dark": 1
+   },
+   "radius": 0.194,
+   "role": "Archers",
+   "tris": 2412,
+   "type": "humanoid",
+   "verts": 4836
+  },
+  "player_age1/golden_chariots": {
+   "bones": 57,
+   "boss": false,
+   "bytes": 65448,
+   "depth": [
+    -0.474,
+    1.402
+   ],
+   "frames": 91,
+   "height": 1.566,
+   "lods": [
+    5286,
+    2156
+   ],
+   "name": "Pharaoh's Golden Chariots",
+   "path": "res://assets/gen/units3d/player_age1/golden_chariots.u3d",
+   "player_channels": {
+    "charge": 24,
+    "metal": 21,
+    "metal_dark": 13,
+    "pri": 18,
+    "sec": 5,
+    "sec_dark": 2
+   },
+   "radius": 0.445,
+   "role": "Heavy cavalry",
+   "tris": 7846,
+   "type": "chariot",
+   "verts": 15906
+  },
+  "player_age1/immortals": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 30161,
+   "depth": [
+    -0.22,
+    0.313
+   ],
+   "frames": 91,
+   "height": 1.55,
+   "lods": [
+    1598,
+    646
+   ],
+   "name": "Persian Immortals",
+   "path": "res://assets/gen/units3d/player_age1/immortals.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 15,
+    "metal_dark": 10,
+    "pri": 14,
+    "sec": 3,
+    "sec_dark": 1
+   },
+   "radius": 0.288,
+   "role": "Royal guard",
+   "tris": 2462,
+   "type": "humanoid",
+   "verts": 4924
+  },
+  "player_age1/khopesh_warriors": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 31437,
+   "depth": [
+    -0.169,
+    0.321
+   ],
+   "frames": 91,
+   "height": 1.124,
+   "lods": [
+    1442,
+    640
+   ],
+   "name": "Khopesh Warriors",
+   "path": "res://assets/gen/units3d/player_age1/khopesh_warriors.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 16,
+    "metal_dark": 9,
+    "pri": 14,
+    "sec": 3,
+    "sec_dark": 1
+   },
+   "radius": 0.325,
+   "role": "Light infantry",
+   "tris": 2384,
+   "type": "humanoid",
+   "verts": 4848
+  },
+  "player_age1/myrmidons": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 32926,
+   "depth": [
+    -1.111,
+    0.758
+   ],
+   "frames": 91,
+   "height": 1.513,
+   "lods": [
+    1504,
+    720
+   ],
+   "name": "Myrmidons",
+   "path": "res://assets/gen/units3d/player_age1/myrmidons.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 17,
+    "metal_dark": 11,
+    "pri": 15,
+    "sec": 4,
+    "sec_dark": 2
+   },
+   "radius": 0.511,
+   "role": "Elite infantry",
+   "tris": 2534,
+   "type": "humanoid",
+   "verts": 5162
+  },
+  "player_age1/shield_bearers": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 32447,
+   "depth": [
+    -0.169,
+    0.379
+   ],
+   "frames": 91,
+   "height": 1.13,
+   "lods": [
+    1482,
+    670
+   ],
+   "name": "Bronze Shield-Bearers",
+   "path": "res://assets/gen/units3d/player_age1/shield_bearers.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 16,
+    "metal_dark": 9,
+    "pri": 14,
+    "sec": 2
+   },
+   "radius": 0.265,
+   "role": "Shield infantry",
+   "tris": 2392,
+   "type": "humanoid",
+   "verts": 4968
+  },
+  "player_age1/siege_ram": {
+   "bones": 7,
+   "boss": false,
+   "bytes": 6637,
+   "depth": [
+    -0.6,
+    0.86
+   ],
+   "frames": 91,
+   "height": 0.946,
+   "lods": [
+    1426,
+    462
+   ],
+   "name": "Battering Ram",
+   "path": "res://assets/gen/units3d/player_age1/siege_ram.u3d",
+   "player_channels": {
+    "charge": 10,
+    "metal": 9,
+    "pri": 8,
+    "sec": 0
+   },
+   "radius": 0.355,
+   "role": "Siege units",
+   "tris": 1828,
+   "type": "pb_ram",
+   "verts": 3534
+  },
+  "player_age1/slingers": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 25403,
+   "depth": [
+    -0.194,
+    0.332
+   ],
+   "frames": 91,
+   "height": 1.051,
+   "lods": [
+    1018,
+    538
+   ],
+   "name": "Slingers",
+   "path": "res://assets/gen/units3d/player_age1/slingers.u3d",
+   "player_channels": {
+    "charge": 17,
+    "metal": 15,
+    "pri": 14,
+    "sec": 1
+   },
+   "radius": 0.257,
+   "role": "Skirmishers",
+   "tris": 1724,
+   "type": "humanoid",
+   "verts": 3600
+  },
+  "player_age1/spartiate": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 37218,
+   "depth": [
+    -0.886,
+    0.817
+   ],
+   "frames": 91,
+   "height": 1.257,
+   "lods": [
+    1866,
+    784
+   ],
+   "name": "Spartiate Hoplites",
+   "path": "res://assets/gen/units3d/player_age1/spartiate.u3d",
+   "player_channels": {
+    "charge": 15,
+    "metal": 14,
+    "metal_dark": 9,
+    "pri": 12,
+    "sec": 2
+   },
+   "radius": 0.432,
+   "role": "Elite infantry",
+   "tris": 2882,
+   "type": "humanoid",
+   "verts": 6028
+  },
+  "player_age1/spear_band": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 29376,
+   "depth": [
+    -0.156,
+    0.286
+   ],
+   "frames": 91,
+   "height": 1.38,
+   "lods": [
+    1236,
+    620
+   ],
+   "name": "Bronze Spear Band",
+   "path": "res://assets/gen/units3d/player_age1/spear_band.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 16,
+    "metal_dark": 9,
+    "pri": 14,
+    "sec": 2
+   },
+   "radius": 0.262,
+   "role": "Spearmen",
+   "tris": 2206,
+   "type": "humanoid",
+   "verts": 4486
+  },
+  "player_age1/temple_drummers": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 25958,
+   "depth": [
+    -0.199,
+    0.318
+   ],
+   "frames": 91,
+   "height": 0.955,
+   "lods": [
+    1132,
+    494
+   ],
+   "name": "Temple Drummers",
+   "path": "res://assets/gen/units3d/player_age1/temple_drummers.u3d",
+   "player_channels": {
+    "charge": 14,
+    "metal": 12,
+    "metal_dark": 6,
+    "pri": 10,
+    "sec": 1
+   },
+   "radius": 0.239,
+   "role": "Support",
+   "tris": 1924,
+   "type": "humanoid",
+   "verts": 3846
+  },
+  "player_age1/war_chariot": {
+   "bones": 57,
+   "boss": false,
+   "bytes": 65295,
+   "depth": [
+    -0.447,
+    1.322
+   ],
+   "frames": 91,
+   "height": 1.57,
+   "lods": [
+    4986,
+    2078
+   ],
+   "name": "War Chariot",
+   "path": "res://assets/gen/units3d/player_age1/war_chariot.u3d",
+   "player_channels": {
+    "charge": 25,
+    "metal": 22,
+    "metal_dark": 15,
+    "pri": 20,
+    "sec": 6,
+    "sec_dark": 2
+   },
+   "radius": 0.42,
+   "role": "Heavy cavalry",
+   "tris": 7308,
+   "type": "chariot",
+   "verts": 14958
+  },
+  "player_age2/cataphract": {
+   "bones": 27,
+   "boss": false,
+   "bytes": 35358,
+   "depth": [
+    -0.544,
+    1.662
+   ],
+   "frames": 91,
+   "height": 1.572,
+   "lods": [
+    2482,
+    1062
+   ],
+   "name": "Parthian Cataphract",
+   "path": "res://assets/gen/units3d/player_age2/cataphract.u3d",
+   "player_channels": {
+    "charge": 24,
+    "metal": 21,
+    "pri": 19,
+    "pri_dark": 15,
+    "sec": 5
+   },
+   "radius": 0.256,
+   "role": "Heavy cavalry",
+   "tris": 3644,
+   "type": "cavalry",
+   "verts": 7404
+  },
+  "player_age2/companion": {
+   "bones": 27,
+   "boss": false,
+   "bytes": 34833,
+   "depth": [
+    -0.686,
+    1.488
+   ],
+   "frames": 91,
+   "height": 1.495,
+   "lods": [
+    1996,
+    984
+   ],
+   "name": "Companion Cavalry",
+   "path": "res://assets/gen/units3d/player_age2/companion.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 19,
+    "pri": 17,
+    "sec": 6,
+    "sec_dark": 2
+   },
+   "radius": 0.256,
+   "role": "Heavy cavalry",
+   "tris": 3370,
+   "type": "cavalry",
+   "verts": 6892
+  },
+  "player_age2/cretan_archers": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 26039,
+   "depth": [
+    -0.263,
+    0.505
+   ],
+   "frames": 91,
+   "height": 1.133,
+   "lods": [
+    1164,
+    600
+   ],
+   "name": "Cretan Archers",
+   "path": "res://assets/gen/units3d/player_age2/cretan_archers.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 18,
+    "pri": 16,
+    "pri_dark": 12,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.262,
+   "role": "Archers",
+   "tris": 1956,
+   "type": "humanoid",
+   "verts": 3864
+  },
+  "player_age2/gallic_warband": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 32276,
+   "depth": [
+    -0.168,
+    0.31
+   ],
+   "frames": 91,
+   "height": 1.309,
+   "lods": [
+    1524,
+    702
+   ],
+   "name": "Gallic Warband",
+   "path": "res://assets/gen/units3d/player_age2/gallic_warband.u3d",
+   "player_channels": {
+    "charge": 14,
+    "metal": 12,
+    "metal_dark": 9,
+    "pri": 11,
+    "sec": 1
+   },
+   "radius": 0.291,
+   "role": "Light infantry",
+   "tris": 2572,
+   "type": "humanoid",
+   "verts": 5236
+  },
+  "player_age2/han_halberdier": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 32266,
+   "depth": [
+    -0.169,
+    0.397
+   ],
+   "frames": 91,
+   "height": 1.319,
+   "lods": [
+    1514,
+    600
+   ],
+   "name": "Han Ji Halberdier",
+   "path": "res://assets/gen/units3d/player_age2/han_halberdier.u3d",
+   "player_channels": {
+    "charge": 16,
+    "metal": 14,
+    "pri": 12,
+    "sec": 2
+   },
+   "radius": 0.247,
+   "role": "Spearmen",
+   "tris": 2292,
+   "type": "humanoid",
+   "verts": 4588
+  },
+  "player_age2/hoplite": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 33753,
+   "depth": [
+    -0.923,
+    0.841
+   ],
+   "frames": 91,
+   "height": 1.203,
+   "lods": [
+    1452,
+    718
+   ],
+   "name": "Hoplite",
+   "path": "res://assets/gen/units3d/player_age2/hoplite.u3d",
+   "player_channels": {
+    "charge": 15,
+    "metal": 13,
+    "metal_dark": 8,
+    "pri": 11,
+    "sec": 2
+   },
+   "radius": 0.418,
+   "role": "Spearmen",
+   "tris": 2532,
+   "type": "humanoid",
+   "verts": 5162
+  },
+  "player_age2/legionary": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 31618,
+   "depth": [
+    -0.17,
+    0.321
+   ],
+   "frames": 91,
+   "height": 1.134,
+   "lods": [
+    1558,
+    642
+   ],
+   "name": "Legionary",
+   "path": "res://assets/gen/units3d/player_age2/legionary.u3d",
+   "player_channels": {
+    "charge": 15,
+    "metal": 13,
+    "metal_dark": 10,
+    "pri": 12,
+    "sec": 1
+   },
+   "radius": 0.318,
+   "role": "Shield infantry",
+   "tris": 2300,
+   "type": "humanoid",
+   "verts": 4716
+  },
+  "player_age2/numidian_rider": {
+   "bones": 28,
+   "boss": false,
+   "bytes": 37872,
+   "depth": [
+    -0.491,
+    0.709
+   ],
+   "frames": 91,
+   "height": 1.424,
+   "lods": [
+    1764,
+    810
+   ],
+   "name": "Numidian Javelin Rider",
+   "path": "res://assets/gen/units3d/player_age2/numidian_rider.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 18,
+    "metal_dark": 14,
+    "pri": 16,
+    "pri_dark": 13,
+    "sec": 5
+   },
+   "radius": 0.323,
+   "role": "Light cavalry",
+   "tris": 2936,
+   "type": "cavalry",
+   "verts": 5958
+  },
+  "player_age2/peltast": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 30288,
+   "depth": [
+    -0.454,
+    0.362
+   ],
+   "frames": 91,
+   "height": 1.199,
+   "lods": [
+    1064,
+    498
+   ],
+   "name": "Peltast",
+   "path": "res://assets/gen/units3d/player_age2/peltast.u3d",
+   "player_channels": {
+    "charge": 17,
+    "metal": 15,
+    "pri": 14,
+    "pri_dark": 11,
+    "sec": 1
+   },
+   "radius": 0.327,
+   "role": "Skirmishers",
+   "tris": 1812,
+   "type": "humanoid",
+   "verts": 3672
+  },
+  "player_age2/praetorian": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 33424,
+   "depth": [
+    -0.209,
+    0.33
+   ],
+   "frames": 91,
+   "height": 1.277,
+   "lods": [
+    1538,
+    660
+   ],
+   "name": "Praetorian Guard",
+   "path": "res://assets/gen/units3d/player_age2/praetorian.u3d",
+   "player_channels": {
+    "charge": 17,
+    "metal": 15,
+    "metal_dark": 12,
+    "pri": 14,
+    "sec": 2
+   },
+   "radius": 0.368,
+   "role": "Royal guard",
+   "tris": 2464,
+   "type": "humanoid",
+   "verts": 5036
+  },
+  "player_age2/qin_crossbow": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 29353,
+   "depth": [
+    -0.301,
+    0.263
+   ],
+   "frames": 91,
+   "height": 0.983,
+   "lods": [
+    1682,
+    676
+   ],
+   "name": "Qin Crossbowman",
+   "path": "res://assets/gen/units3d/player_age2/qin_crossbow.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 18,
+    "pri": 16,
+    "sec": 2
+   },
+   "radius": 0.357,
+   "role": "Archers",
+   "tris": 2408,
+   "type": "humanoid",
+   "verts": 5034
+  },
+  "player_age2/roman_medicus": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 23243,
+   "depth": [
+    -0.253,
+    0.304
+   ],
+   "frames": 91,
+   "height": 1.225,
+   "lods": [
+    958,
+    480
+   ],
+   "name": "Roman Medicus",
+   "path": "res://assets/gen/units3d/player_age2/roman_medicus.u3d",
+   "player_channels": {
+    "charge": 17,
+    "metal": 14,
+    "pri": 13,
+    "pri_dark": 8,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.254,
+   "role": "Support",
+   "tris": 1612,
+   "type": "humanoid",
+   "verts": 3264
+  },
+  "player_age2/sacred_band": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 36485,
+   "depth": [
+    -0.181,
+    0.331
+   ],
+   "frames": 91,
+   "height": 1.331,
+   "lods": [
+    1718,
+    750
+   ],
+   "name": "Sacred Band of Carthage",
+   "path": "res://assets/gen/units3d/player_age2/sacred_band.u3d",
+   "player_channels": {
+    "charge": 15,
+    "metal": 12,
+    "metal_dark": 6,
+    "pri": 10,
+    "sec": 2
+   },
+   "radius": 0.32,
+   "role": "Elite infantry",
+   "tris": 2760,
+   "type": "humanoid",
+   "verts": 5700
+  },
+  "player_age2/scorpion": {
+   "bones": 32,
+   "boss": false,
+   "bytes": 48035,
+   "depth": [
+    -0.591,
+    0.666
+   ],
+   "frames": 91,
+   "height": 1.122,
+   "lods": [
+    2194,
+    988
+   ],
+   "name": "Scorpion Ballista",
+   "path": "res://assets/gen/units3d/player_age2/scorpion.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 16,
+    "metal_dark": 12,
+    "pri": 15,
+    "pri_dark": 11,
+    "sec": 2
+   },
+   "radius": 0.546,
+   "role": "Artillery",
+   "tris": 3508,
+   "type": "pb_scorpion",
+   "verts": 7152
+  },
+  "player_age2/war_elephant": {
+   "bones": 61,
+   "boss": false,
+   "bytes": 74149,
+   "depth": [
+    -0.694,
+    1.291
+   ],
+   "frames": 91,
+   "height": 2.571,
+   "lods": [
+    4584,
+    1978
+   ],
+   "name": "War Elephant",
+   "path": "res://assets/gen/units3d/player_age2/war_elephant.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 18,
+    "metal_dark": 15,
+    "pri": 17,
+    "pri_dark": 14,
+    "sec": 3
+   },
+   "radius": 0.487,
+   "role": "Siege units",
+   "tris": 7388,
+   "type": "elephant",
+   "verts": 15326
+  },
+  "player_age3/abbey_monks": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 22585,
+   "depth": [
+    -0.226,
+    0.346
+   ],
+   "frames": 91,
+   "height": 0.985,
+   "lods": [
+    1078,
+    508
+   ],
+   "name": "Abbey Monks",
+   "path": "res://assets/gen/units3d/player_age3/abbey_monks.u3d",
+   "player_channels": {
+    "charge": 16,
+    "metal": 14,
+    "metal_dark": 9,
+    "pri": 13,
+    "sec": 1
+   },
+   "radius": 0.254,
+   "role": "Support",
+   "tris": 1720,
+   "type": "humanoid",
+   "verts": 3444
+  },
+  "player_age3/berserker": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 30062,
+   "depth": [
+    -0.172,
+    0.541
+   ],
+   "frames": 91,
+   "height": 1.193,
+   "lods": [
+    1350,
+    624
+   ],
+   "name": "Berserker",
+   "path": "res://assets/gen/units3d/player_age3/berserker.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 17,
+    "pri": 16,
+    "sec": 2
+   },
+   "radius": 0.296,
+   "role": "Elite infantry",
+   "tris": 2340,
+   "type": "humanoid",
+   "verts": 4818
+  },
+  "player_age3/francisca_throwers": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 26204,
+   "depth": [
+    -0.258,
+    0.341
+   ],
+   "frames": 91,
+   "height": 1.113,
+   "lods": [
+    984,
+    470
+   ],
+   "name": "Francisca Throwers",
+   "path": "res://assets/gen/units3d/player_age3/francisca_throwers.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 16,
+    "pri": 15,
+    "pri_dark": 12,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.268,
+   "role": "Skirmishers",
+   "tris": 1684,
+   "type": "humanoid",
+   "verts": 3348
+  },
+  "player_age3/frankish_scara": {
+   "bones": 27,
+   "boss": false,
+   "bytes": 37325,
+   "depth": [
+    -0.901,
+    1.119
+   ],
+   "frames": 91,
+   "height": 1.544,
+   "lods": [
+    1832,
+    875
+   ],
+   "name": "Frankish Scara",
+   "path": "res://assets/gen/units3d/player_age3/frankish_scara.u3d",
+   "player_channels": {
+    "charge": 23,
+    "metal": 21,
+    "metal_dark": 17,
+    "pri": 20,
+    "sec": 4
+   },
+   "radius": 0.39,
+   "role": "Heavy cavalry",
+   "tris": 2992,
+   "type": "cavalry",
+   "verts": 6126
+  },
+  "player_age3/fyrd_spear": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 32845,
+   "depth": [
+    -0.211,
+    0.298
+   ],
+   "frames": 91,
+   "height": 1.439,
+   "lods": [
+    1568,
+    674
+   ],
+   "name": "Fyrd Spearmen",
+   "path": "res://assets/gen/units3d/player_age3/fyrd_spear.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 16,
+    "metal_dark": 12,
+    "pri": 15,
+    "pri_dark": 11,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.305,
+   "role": "Spearmen",
+   "tris": 2514,
+   "type": "humanoid",
+   "verts": 5008
+  },
+  "player_age3/greek_fire": {
+   "bones": 35,
+   "boss": false,
+   "bytes": 52895,
+   "depth": [
+    -0.733,
+    0.64
+   ],
+   "frames": 91,
+   "height": 1.201,
+   "lods": [
+    2862,
+    1180
+   ],
+   "name": "Greek Fire Siphon",
+   "path": "res://assets/gen/units3d/player_age3/greek_fire.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 17,
+    "pri": 15,
+    "pri_dark": 12,
+    "sec": 2
+   },
+   "radius": 0.596,
+   "role": "Artillery",
+   "tris": 4256,
+   "type": "pb_siphon",
+   "verts": 8664
+  },
+  "player_age3/huscarl": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 30396,
+   "depth": [
+    -0.186,
+    0.762
+   ],
+   "frames": 91,
+   "height": 1.325,
+   "lods": [
+    1412,
+    584
+   ],
+   "name": "Huscarl",
+   "path": "res://assets/gen/units3d/player_age3/huscarl.u3d",
+   "player_channels": {
+    "charge": 15,
+    "metal": 13,
+    "pri": 12,
+    "sec": 1
+   },
+   "radius": 0.312,
+   "role": "Royal guard",
+   "tris": 2218,
+   "type": "humanoid",
+   "verts": 4390
+  },
+  "player_age3/round_table_knight": {
+   "bones": 27,
+   "boss": false,
+   "bytes": 35011,
+   "depth": [
+    -0.579,
+    1.408
+   ],
+   "frames": 91,
+   "height": 1.557,
+   "lods": [
+    2014,
+    876
+   ],
+   "name": "Knight of the Round Table",
+   "path": "res://assets/gen/units3d/player_age3/round_table_knight.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 18,
+    "pri": 16,
+    "sec": 3,
+    "sec_dark": 1
+   },
+   "radius": 0.315,
+   "role": "Heavy cavalry",
+   "tris": 3120,
+   "type": "cavalry",
+   "verts": 6252
+  },
+  "player_age3/sasanian_horse_archer": {
+   "bones": 28,
+   "boss": false,
+   "bytes": 33822,
+   "depth": [
+    -0.491,
+    0.709
+   ],
+   "frames": 91,
+   "height": 1.473,
+   "lods": [
+    1598,
+    788
+   ],
+   "name": "Sasanian Horse Archer",
+   "path": "res://assets/gen/units3d/player_age3/sasanian_horse_archer.u3d",
+   "player_channels": {
+    "charge": 24,
+    "metal": 21,
+    "pri": 19,
+    "pri_dark": 14,
+    "sec": 6,
+    "sec_dark": 2
+   },
+   "radius": 0.217,
+   "role": "Light cavalry",
+   "tris": 2736,
+   "type": "cavalry",
+   "verts": 5568
+  },
+  "player_age3/shieldmaiden": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 31940,
+   "depth": [
+    -0.769,
+    0.715
+   ],
+   "frames": 91,
+   "height": 1.08,
+   "lods": [
+    1392,
+    638
+   ],
+   "name": "Shieldmaiden",
+   "path": "res://assets/gen/units3d/player_age3/shieldmaiden.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 17,
+    "metal_dark": 13,
+    "pri": 16,
+    "pri_dark": 12,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.39,
+   "role": "Shield infantry",
+   "tris": 2298,
+   "type": "humanoid",
+   "verts": 4602
+  },
+  "player_age3/tang_crossbow": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 29171,
+   "depth": [
+    -0.198,
+    0.263
+   ],
+   "frames": 91,
+   "height": 1.193,
+   "lods": [
+    1598,
+    688
+   ],
+   "name": "Tang Crossbowmen",
+   "path": "res://assets/gen/units3d/player_age3/tang_crossbow.u3d",
+   "player_channels": {
+    "charge": 22,
+    "metal": 19,
+    "pri": 17,
+    "pri_dark": 12,
+    "sec": 2
+   },
+   "radius": 0.357,
+   "role": "Archers",
+   "tris": 2374,
+   "type": "humanoid",
+   "verts": 4782
+  },
+  "player_age3/toxotai": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 28466,
+   "depth": [
+    -0.192,
+    0.505
+   ],
+   "frames": 91,
+   "height": 1.133,
+   "lods": [
+    1356,
+    600
+   ],
+   "name": "Byzantine Toxotai",
+   "path": "res://assets/gen/units3d/player_age3/toxotai.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 15,
+    "pri": 13,
+    "pri_dark": 10,
+    "sec": 3,
+    "sec_dark": 1
+   },
+   "radius": 0.217,
+   "role": "Archers",
+   "tris": 2208,
+   "type": "humanoid",
+   "verts": 4392
+  },
+  "player_age3/twelve_peers": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 33892,
+   "depth": [
+    -0.196,
+    0.338
+   ],
+   "frames": 91,
+   "height": 1.492,
+   "lods": [
+    1564,
+    624
+   ],
+   "name": "The Twelve Peers",
+   "path": "res://assets/gen/units3d/player_age3/twelve_peers.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 15,
+    "metal_dark": 10,
+    "pri": 14,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.331,
+   "role": "Elite infantry",
+   "tris": 2346,
+   "type": "humanoid",
+   "verts": 4944
+  },
+  "player_age3/varangian": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 30545,
+   "depth": [
+    -0.189,
+    0.71
+   ],
+   "frames": 91,
+   "height": 1.605,
+   "lods": [
+    1376,
+    550
+   ],
+   "name": "Varangian Guard",
+   "path": "res://assets/gen/units3d/player_age3/varangian.u3d",
+   "player_channels": {
+    "charge": 16,
+    "metal": 14,
+    "metal_dark": 10,
+    "pri": 12,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.464,
+   "role": "Royal guard",
+   "tris": 2080,
+   "type": "humanoid",
+   "verts": 4332
+  },
+  "player_age3/viking_raiders": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 34084,
+   "depth": [
+    -0.114,
+    0.458
+   ],
+   "frames": 91,
+   "height": 1.204,
+   "lods": [
+    1374,
+    626
+   ],
+   "name": "Viking Raiders",
+   "path": "res://assets/gen/units3d/player_age3/viking_raiders.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 16,
+    "metal_dark": 12,
+    "pri": 15,
+    "pri_dark": 11,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.304,
+   "role": "Light infantry",
+   "tris": 2318,
+   "type": "humanoid",
+   "verts": 4730
   },
   "prussian_army/grenadiers": {
    "bones": 14,

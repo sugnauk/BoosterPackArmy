@@ -1630,7 +1630,10 @@ func test_abilities() -> void:
 	# every enemy unit type resolves to an ability: the 3D types, every army's five units, the bosses
 	var U3: Dictionary = Units3D.index().get("units", {})
 	var miss: Array = []
+	var PF: Dictionary = Units3D.index().get("factions", {})
 	for key in U3:
+		if bool((PF.get(str(key).get_slice("/", 0), {}) as Dictionary).get("player", false)):
+			continue  # your own troops' models (their abilities come with the troop, not the model)
 		if not A.has(str((D["units"] as Dictionary).get(key, ""))):
 			miss.append(key)
 	ok(U3.size() > 0 and miss.is_empty(), "every 3D unit type has an ability (%d types, missing %s)" % [U3.size(), miss.slice(0, 5)])
