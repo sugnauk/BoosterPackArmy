@@ -2745,7 +2745,7 @@
     "price": 4,
     "w": 3,
     "from": 1,
-    "wrap": "wrapper_warlord"
+    "wrap": "shop_attack"
    },
    "support": {
     "name": "Support Booster",
@@ -2753,7 +2753,7 @@
     "price": 5,
     "w": 2,
     "from": 1,
-    "wrap": "wrapper_crown"
+    "wrap": "shop_support"
    },
    "economy": {
     "name": "Economy Booster",
@@ -2761,7 +2761,7 @@
     "price": 5,
     "w": 2,
     "from": 1,
-    "wrap": "wrapper_cursed"
+    "wrap": "shop_economy"
    },
    "style": {
     "name": "Style Booster",
@@ -2769,7 +2769,7 @@
     "price": 6,
     "w": 2,
     "from": 2,
-    "wrap": "wrapper_legend"
+    "wrap": "shop_style"
    },
    "elite": {
     "name": "Elite Booster",
@@ -2777,7 +2777,7 @@
     "price": 9,
     "w": 1,
     "from": 8,
-    "wrap": "wrapper_legend"
+    "wrap": "shop_elite"
    },
    "mythic": {
     "name": "Mythic Booster",
@@ -2785,7 +2785,7 @@
     "price": 16,
     "w": 1,
     "from": 30,
-    "wrap": "wrapper_crown"
+    "wrap": "shop_mythic"
    }
   }
  },

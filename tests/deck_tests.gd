@@ -33,6 +33,8 @@ func _init() -> void:
 	test_supply()
 	test_standoff()
 	test_tactics()
+	test_globe()
+	test_card_designs()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -480,7 +482,10 @@ func test_campaign() -> void:
 	var e2 := r.wave_def(140)
 	ok((e1["mix"] as Array).size() >= 2 and float(e2["stat"]) > float(e1["stat"]) and int(e2["troops"]) > int(e1["troops"]), "Endless waves mix armies and keep growing")
 	ok(r.wave_def(101)["mix"] == e1["mix"], "Endless waves are seeded")
-	# clearing wave 100 wins the run without ending it
+	# beating the last boss (wave 100, every earlier boss down) wins the run without ending it
+	for w in range(1, 100):
+		if r.is_boss_wave(w):
+			r.conquered[w] = true
 	r.wave = 100
 	r.state = "combat"
 	var rep := r.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
@@ -1002,3 +1007,57 @@ func test_tactics() -> void:
 	sim._build_grid()
 	sim._cleave(cl, vs[0], 10.0)
 	ok(sim.hp[vs[1]] < before[1] and sim.hp[vs[2]] < before[2] and sim.hp[vs[0]] == before[0], "a cleave catches two beside the target")
+
+
+## The conquest globe: within an age you choose which territory to march on; every boss must fall to move on.
+func test_globe() -> void:
+	var r := DeckRun.new(db, 77)
+	ok(r.current_age() == 1 and r.open_stages() == r.age_stages(1) and r.age_stages(1).size() == 12, "the run opens on Age I's twelve territories")
+	ok(not r.travel(13) and r.travel(5) and r.wave == 5, "march on any open territory of the age; not on a later age")
+	r.state = "combat"
+	r.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	ok(r.conquered.has(5) and r.at_stage == 5 and not r.open_stages().has(5) and r.wave == 1, "a won territory is yours; the march defaults to the first open one")
+	for w in r.age_stages(1):
+		if r.is_boss_wave(w):
+			r.conquered[w] = true
+	ok(r.current_age() == 2 and r.passed_by(1) and r.open_stages().has(13), "beat every boss of the age and the next age opens; the rest are passed by")
+	var G = JSON.parse_string(FileAccess.get_file_as_string("res://data/deck/globe.json"))
+	var placed := true
+	for w in range(1, 101):
+		var P: Dictionary = G["stages"].get(str(w), {})
+		if P.is_empty() or absf(float(P["lat"])) > 90.0 or absf(float(P["lon"])) > 180.0:
+			placed = false
+	ok(placed and (G["ages"] as Array).size() == 9, "all 100 territories stand somewhere on the globe")
+
+
+func test_card_designs() -> void:
+	var c := DeckCards.make(db, "recruit", str(db.deck_rec["units"].keys()[0]), 0, "common")
+	var by_age := []
+	for a in [1, 3, 4, 5, 6, 8, 9]:
+		c["age"] = a
+		by_age.append(DeckCards.design(c))
+	ok(by_age == ["vintage", "vintage", "royal", "royal", "neon", "neon", "crystal"], "the card design follows the age it was won in")
+	c.erase("age")
+	ok(DeckCards.design(c, 7) == "neon", "a card without an age stamp wears the run's current age")
+	var L = JSON.parse_string(FileAccess.get_file_as_string("res://data/deck/card_layout.json"))
+	var same := true
+	for d in ["vintage", "royal", "neon", "crystal"]:
+		var ks := []
+		for e in L[d]["stats"]:
+			ks.append(str(e["k"]))
+		same = same and ks == ["atk", "hp", "rng", "spd"] and L[d].has("win") and L[d]["troops"] is Dictionary
+		same = same and ResourceLoader.exists("res://assets/gen/cards2/%s_back.png" % d)
+		for r in DeckCards.RAR:
+			same = same and ResourceLoader.exists("res://assets/gen/cards2/%s_%s.png" % [d, r])
+	ok(same, "every design shows the same four stats and the troop count, with a frame per rarity and a back")
+	var lg := DeckCards.make(db, "commander", str(db.deck_f.keys()[0]), 0, "legendary")
+	var plain := DeckCards.make(db, "recruit", str(db.deck_rec["units"].keys()[0]), 0, "common")
+	var lv := plain.duplicate()
+	lv["live"] = true
+	var s0 := DeckCards.sim_squad(db, plain)
+	var s1 := DeckCards.sim_squad(db, lv)
+	ok(DeckCards.is_live(lg) and not DeckCards.is_live(plain) and DeckCards.is_live(lv), "Legendary and better are live; so is a card with the live drop")
+	ok(float(s0["hp"]) == float(s1["hp"]) and float(s0["dmg"]) == float(s1["dmg"]) and int(plain["n"]) == int(lv["n"]), "a live card fights exactly like a plain one")
+	var r := DeckRun.new(db, 5)
+	var sid := r.add_card(DeckCards.make(db, "monster", "bog_spear", 0, "rare"))
+	ok(int(r.stack(sid)["card"].get("age", 0)) == 1, "a card added in Age I is stamped with it")

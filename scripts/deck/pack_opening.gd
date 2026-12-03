@@ -151,6 +151,9 @@ func _build() -> void:
 	# the pack: the body, the strip above the tear, the seam (light leaks out of it when something big is inside)
 	pack_box = _ignore(Control.new())
 	var art := str(pk.get("art", ""))
+	var shop_art := _wrap_for(str(pk.get("kind", "free")))
+	if shop_art.begins_with("shop_"):
+		art = shop_art  # a shop booster opens in its own kind's pack, not the age's era pack
 	var wrap_tex: Texture2D
 	var pop_tex: Texture2D = null
 	if art != "" and ResourceLoader.exists("res://assets/gen/packs/%s_back.png" % art):
@@ -240,9 +243,12 @@ func _build() -> void:
 	_relayout()
 
 
+## The wrapper art for a pack kind: a shop kind's own layered pack (tools/gen_packs.py), else an older single wrapper.
 func _wrap_for(kind: String) -> String:
-	return {"attack": "wrapper_warlord", "elite": "wrapper_legend", "style": "wrapper_legend", "economy": "wrapper_cursed",
-		"premium": "wrapper_legend"}.get(kind, "wrapper_crown")
+	if kind in ["attack", "support", "economy", "style", "elite", "mythic"] \
+			and ResourceLoader.exists("res://assets/gen/packs/shop_%s_back.png" % kind):
+		return "shop_%s" % kind
+	return {"premium": "wrapper_legend"}.get(kind, "wrapper_crown")
 
 
 func _label_buttons() -> void:

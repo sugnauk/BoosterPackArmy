@@ -87,6 +87,21 @@ func _ready() -> void:
 	ds._scout()
 	await frames(1)
 	check(ds.run.scouted and ds.field.enemy_comp_info.size() > 0, "a scout reveals the enemy formation")
+	# the conquest globe: open it and march on another territory of the age; the field gets ready for that wave
+	ds._open_globe(false)
+	await frames(3)
+	check(ds.overlay is GlobeView and (ds.overlay as GlobeView).markers.size() == 100, "the world map is a 3D globe with all 100 territories")
+	var gv: GlobeView = ds.overlay
+	check(GlobeView.to3(0.0, 0.0).is_equal_approx(Vector3(0, 0, 1)) and GlobeView.to3(90.0, 0.0).is_equal_approx(Vector3(0, 1, 0)), "latitude and longitude land on the sphere")
+	check(gv.state_of(3) == "open" and gv.state_of(14) == "ahead", "this age's territories are open, later ages wait")
+	gv._select(3)
+	await frames(1)
+	check(gv.info.find_child("March", true, false) != null, "an open territory offers the march")
+	gv.chosen.emit(3)  # (the travel animation, skipped)
+	await frames(2)
+	check(ds.run.wave == 3 and ds.overlay == null and int(ds.field.wave_info["wave"]) == 3, "marching picks the next wave and the field gets ready for it")
+	ds.run.travel(1)
+	ds.field.rebuild()
 	# the styles panel and the shop
 	check(ds.army_lbl.text.find("Cash next wave") >= 0, "the panel shows next wave's cash")
 	check(ds.supply_lbl.text != "" and not ds.hud.has("m_support") and not ds.hud.has("food"), "the camp panel shows the settlement and army, with no village caps on it")
