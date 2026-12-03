@@ -1553,12 +1553,16 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 			hp[src] = minf(mhp[src], hp[src] + amount * ls)
 	elif src >= 0 and lsteal[src] > 0.0 and alive[src] == 1:
 		hp[src] = minf(mhp[src], hp[src] + amount * lsteal[src])
-	if (flags[i] & F_GENERAL) or (src == 0) or amount >= 25.0:
-		_ev("hit", {"pos": pos[i], "n": int(round(amount)), "gen": (flags[i] & F_GENERAL) != 0})
-	elif (int(amount * 31.0) + i * 7 + n) % 10 < 3:
-		# a light spatter for the battlefield to draw (pure feedback; the rules ignore it, and it must not touch the
-		# battle's random stream, so the pick is a hash of the hit)
-		_ev("bleed", {"pos": pos[i], "team": team[i], "from": pos[src] if src >= 0 and src < n else pos[i] - Vector2(face[i], 0.0)})
+	# what the battlefield draws of the blow (pure feedback: the rules ignore these, and they must not touch the
+	# battle's random stream, so the light spatter's pick is a hash of the hit). A charge's blow and every blow on a
+	# boss always show; heavy ones (25+) spray an arterial burst.
+	var charging := src >= 0 and src < n and mstate[src] == 2
+	var from := pos[src] if src >= 0 and src < n else pos[i] - Vector2(face[i], 0.0)
+	if (flags[i] & F_GENERAL) or (src == 0) or amount >= 25.0 or charging:
+		_ev("hit", {"pos": pos[i], "n": int(round(amount)), "gen": (flags[i] & F_GENERAL) != 0, "i": i, "team": team[i],
+			"from": from, "charge": charging, "boss": (flags[i] & F_BOSS) != 0})
+	elif (flags[i] & F_BOSS) or (int(amount * 31.0) + i * 7 + n) % 10 < 5:
+		_ev("bleed", {"pos": pos[i], "team": team[i], "from": from, "i": i, "boss": (flags[i] & F_BOSS) != 0})
 	if (flags[i] & F_BOSS) and hp[i] > 0.0:
 		_boss_hurt(i, amount)
 	if hp[i] <= 0.0:
@@ -1870,7 +1874,7 @@ func gen_melee(origin: Vector2, dir: Vector2, rch: float, arc_deg: float, amount
 		var a := amount * (crit_mult if c else 1.0) * (1.0 + float(mods.get("big", 0.0)) * 0.0)
 		damage(j, a, 0, false)
 		if c:
-			_ev("crit", {"pos": pos[j]})
+			_ev("crit", {"pos": pos[j], "i": j, "from": origin})
 		if knock > 0.0 and not (flags[j] & F_BOSS):
 			_knock(j, d.normalized() * knock)
 		hits += 1

@@ -16,6 +16,9 @@ Scenario fields:
   rise      how far the enemy's ground stands above yours (world units; a soldier is about 1.2)
   fort      what's built behind the enemy's line: "" | stone | palisade | earthwork | trench | bunker | energy
   biome     (optional) the ground to use instead of the stage's own (a beach is always sand)
+  mood      (optional) a colour mood for that stage only: {"sky": [r, g, b] the sky and fog are tinted toward,
+            "amount": 0..1 how far, "fire": [r, g, b] the firelight and embers, "smoke": [r, g, b] the smoke's glow,
+            "fires": extra burning wrecks in no-man's land}
 """
 import json
 import os
@@ -140,6 +143,11 @@ STAGES = {
     100: ("ridge", "The Machine Throne", "energy", 4.2, None),
 }
 
+# per-stage colour moods (stage 72: red firelight, smoke lit red from below, a reddened sky)
+MOODS = {
+    72: {"sky": [0.72, 0.24, 0.18], "amount": 0.42, "fire": [1.0, 0.28, 0.14], "smoke": [0.55, 0.16, 0.12], "fires": 4},
+}
+
 # endless play past stage 100: a rotation that never repeats its neighbour
 ENDLESS = ["high_ground", "river_crossing", "fortress", "valley", "ridge", "mountain_pass", "plateau", "open_plain",
            "ruined_city", "beach_landing"]
@@ -159,6 +167,8 @@ def build():
             e["biome"] = "coast"
         if biome:
             e["biome"] = biome
+        if s in MOODS:
+            e["mood"] = MOODS[s]
         stages[str(s)] = e
     for s in range(1, 100):
         a, b = stages[str(s)]["scenario"], stages[str(s + 1)]["scenario"]

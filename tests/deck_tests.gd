@@ -44,6 +44,7 @@ func _init() -> void:
 	test_abilities()
 	test_weather()
 	test_stage72()
+	test_blood()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -1658,8 +1659,14 @@ func test_stage72() -> void:
 		faction_read = faction_read or f.contains("/factions/l72_german_wehrmacht.py")
 		for m in rx.search_all(t) + ss.search_all(t):
 			hits.append("%s: %s" % [f.get_file(), m.get_string()])
-		if f.contains("/factions/") and (t.contains("b72_red") or t.contains("glow_red")):
-			hits.append(f.get_file() + ": party-echo red")
+		if f.contains("/factions/"):
+			hits.append_array(_flag_rule(f.get_file(), t))
+	# the rule itself catches the old banner (a black band and a black cross on red) and passes a plain red one
+	ok(_flag_rule("a", "\"boss_banner\": \"b72_red\", \"boss_banner2\": \"black\", \"boss_emblem\": None").size() == 1
+		and _flag_rule("b", "\"boss_banner\": \"b72_red\", \"boss_emblem\": \"cross\", \"boss_emblem_color\": \"black\"").size() == 1
+		and _flag_rule("c", "\"pennant\": \"b72_red\", \"pennant_band\": \"white\"").size() == 1
+		and _flag_rule("d", "\"boss_banner\": \"b72_red\", \"boss_banner2\": \"b72_red_dark\", \"boss_emblem\": None").is_empty(),
+		"the flag rule flags black or white on red cloth")
 	ok(faction_read and hits.is_empty(), "no banned insignia or terms in the stage-72 faction file or the data %s" % [hits.slice(0, 6)])
 	# an old save: the old army id is aliased wherever a profile keeps one
 	var p := {"bpa": {"journal": {"stages": {}, "factions": {"nazi_german_army": 2, "german_wehrmacht": 1, "zulu": 1}},
@@ -1674,3 +1681,63 @@ func test_stage72() -> void:
 		and b["binder_v2"]["slots"].size() == 2, "binder slots of the old id keep their cards %s" % [b["binder_v2"]["slots"].keys()])
 	ok(str(b["heroes_v2"][0]["card"]["id"]) == "german_wehrmacht" and b["town"]["folk_seen"] == ["german_wehrmacht__regular_infantry", 72],
 		"heroes and seen town folk follow the rename")
+
+
+## The stage-72 flag rule: no flag, banner or pennant with a black or white emblem or band on red. Reads the faction
+## spec's banner fields (boss_banner, boss_banner2, boss_emblem, boss_emblem_color) and its PENNANT cloth (pennant,
+## pennant_band, pennant_emblem); on red cloth the band must not be black or white and the emblem must be absent or
+## not black or white. Returns the breaches (and a note when no cloth colour could be read at all).
+func _flag_rule(file: String, t: String) -> Array:
+	var V := {}
+	var rx := RegEx.create_from_string("\"(boss_banner2?|boss_emblem(?:_color)?|boss_trim|pennant(?:_band|_emblem)?)\"\\s*:\\s*(\"([^\"]*)\"|None|False)")
+	for m in rx.search_all(t):
+		V[m.get_string(1)] = m.get_string(3) if m.get_string(2).begins_with("\"") else ""
+	var bw := func(c: String) -> bool: return c == "black" or c == "white" or c.contains("white") or c.ends_with("_black")
+	var out: Array = []
+	var cloths := 0
+	for C in [["boss_banner", "boss_banner2", "boss_emblem", "boss_emblem_color"], ["pennant", "pennant_band", "pennant_emblem", ""]]:
+		var cloth := str(V.get(C[0], ""))
+		if cloth == "":
+			continue
+		cloths += 1
+		if not cloth.contains("red"):
+			continue
+		if bw.call(str(V.get(C[1], ""))):
+			out.append("%s: %s band %s on red" % [file, C[0], V[C[1]]])
+		var em := str(V.get(C[2], "diamond" if C[0] == "boss_banner" else ""))  # the kit's default banner emblem
+		var ec := str(V.get(C[3], V.get("boss_trim", ""))) if C[3] != "" else em
+		if em != "" and (bw.call(ec) or bw.call(em)):
+			out.append("%s: %s emblem %s (%s) on red" % [file, C[0], em, ec])
+	if cloths == 0:
+		out.append(file + ": no banner or pennant colours to check")
+	return out
+
+
+## More blood (v0.0.69): the setting defaults to Full; pools fed in one place merge and grow to a cap instead of piling
+## up; the blood bits recycle (pooled) and stay capped; an arterial jet throws bits over its life.
+func test_blood() -> void:
+	ok(StainLayer.blood_level() in ["full", "reduced", "off"] and StainLayer.BLOOD_LEVELS[0] == "full", "a Blood setting, Full by default")
+	var st := StainLayer.new()
+	for k in 40:
+		st.pool(Vector2(100, 100) + Vector2(k % 3, 0), 8.0, Color.RED)
+	ok(st.pools.size() == 1 and float(st.pools[0][2]) <= StainLayer.POOL_MAX, "deaths in one spot feed one growing pool (to a cap)")
+	for k in 200:
+		st.pool(Vector2(k * 50, 0), 8.0, Color.RED)
+	ok(st.pools.size() <= StainLayer.SPREADING and st.settled.size() <= StainLayer.SETTLED, "spreading and remembered pools stay capped")
+	for k in 100:
+		st.add(Vector2(k, k), 2.0, Color.RED)
+	ok(st.count == 100 and st.stains.size() <= 64, "stains are painted once, not kept")
+	st.free()
+	var fx := FxLayer.new()
+	for k in 200:
+		fx.splash(Vector2(50, 50), Vector2(40, 50), [Color.RED], 20, 90.0)
+	ok(fx.bits.size() <= FxLayer.MAX_BITS, "the flying bits stay capped (%d)" % fx.bits.size())
+	for k in 120:
+		fx._process(0.05)
+	ok(fx.bits.is_empty() and fx._free_bits.size() > 0, "landed bits go back to the pool for reuse")
+	fx.jet(Vector2(50, 50), Vector2.RIGHT, [Color.RED], 0.5, 60.0, 110.0)
+	fx._process(0.25)
+	ok(fx.bits.size() > 4 and fx.jets.size() == 1, "an arterial jet pumps blood out over its life")
+	fx._process(0.3)
+	ok(fx.jets.is_empty(), "and stops")
+	fx.free()

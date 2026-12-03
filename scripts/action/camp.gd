@@ -436,6 +436,12 @@ func _tab_settings() -> void:
 			_save_refresh()
 		looks.append(UIKit.button(opt[1], set_look, 15, Vector2(90, 44)))
 	_row("Pixel look: %s" % DeckField.pixel_look().capitalize(), UIKit.INK, looks)
+	# how much blood the battles show (StainLayer.blood_level): Full (default), Reduced or Off
+	var bloods: Array = []
+	for opt in [["full", "Full"], ["reduced", "Reduced"], ["off", "Off"]]:
+		var bl: String = opt[0]
+		bloods.append(UIKit.button(opt[1], func() -> void: S["blood"] = bl; _save_refresh(), 15, Vector2(90, 44)))
+	_row("Blood: %s" % StainLayer.blood_level().capitalize(), UIKit.INK, bloods)
 	_p("Booster Pack Army " + UIKit.version(), UIKit.DIM, 14)
 	_h("Controls")
 	_p("Planning: click a stack, then a plot to move it; right click benches; mouse wheel zooms, middle-drag or WASD pans, Fit reframes.\nBattle (you are the king): WASD move, mouse aim, LMB attack (hold for a charged sweep), RMB block (just before a hit: parry), Space dodge, Q/E gear abilities, 1-4 Rally/Charge/Hold/Retreat for your retinue, Esc pause.\nTouch: left stick to move; buttons on the right; attacks auto-aim; pinch and two-finger drag move the planning view.", UIKit.INK, 14)
