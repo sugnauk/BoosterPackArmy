@@ -59,6 +59,84 @@
     10,
     "boss_leonidas"
    ]
+  },
+  "shop_attack": {
+   "name": "Attack Booster",
+   "foil": "crimson",
+   "sil": "attack",
+   "kind": "shop",
+   "shop": "attack",
+   "icon": "swords",
+   "gem": "ruby"
+  },
+  "shop_support": {
+   "name": "Support Booster",
+   "foil": "emerald",
+   "sil": "support",
+   "kind": "shop",
+   "shop": "support",
+   "icon": "drum",
+   "gem": "jade"
+  },
+  "shop_economy": {
+   "name": "Economy Booster",
+   "foil": "coin",
+   "sil": "economy",
+   "kind": "shop",
+   "shop": "economy",
+   "icon": "coin",
+   "gem": "amber",
+   "sparkles": [
+    [
+     18,
+     62
+    ],
+    [
+     64,
+     66
+    ],
+    [
+     15,
+     82
+    ],
+    [
+     68,
+     86
+    ],
+    [
+     42,
+     85
+    ]
+   ]
+  },
+  "shop_style": {
+   "name": "Style Booster",
+   "foil": "pearl",
+   "sil": "style",
+   "kind": "shop",
+   "shop": "style",
+   "icon": "banner",
+   "gem": "pearl"
+  },
+  "shop_elite": {
+   "name": "Elite Booster",
+   "foil": "azure",
+   "sil": "elite",
+   "kind": "shop",
+   "shop": "elite",
+   "icon": "star",
+   "gem": "sapphire",
+   "shine": 1
+  },
+  "shop_mythic": {
+   "name": "Mythic Booster",
+   "foil": "prism",
+   "sil": "mythic",
+   "kind": "shop",
+   "shop": "mythic",
+   "icon": "crystal",
+   "gem": "amethyst",
+   "shine": 2
   }
  },
  "ages": [

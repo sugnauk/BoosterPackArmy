@@ -225,12 +225,12 @@ def main():
            "cats": ["brawler", "reach", "ranged", "support", "economy"],
            # the shop sells boosters only; three on offer after every wave (price = base + wave // per_wave)
            "shop": {"slots": 3, "per_wave": 10, "reroll": 2,
-                    "kinds": {"attack": {"name": "Attack Booster", "desc": "Brawlers, reach and ranged soldiers.", "price": 4, "w": 3, "from": 1, "wrap": "wrapper_warlord"},
-                              "support": {"name": "Support Booster", "desc": "Drummers, medics, priests: cards that buff the stacks around them.", "price": 5, "w": 2, "from": 1, "wrap": "wrapper_crown"},
-                              "economy": {"name": "Economy Booster", "desc": "Tax collectors, treasurers, quartermasters: gold, interest and pack perks.", "price": 5, "w": 2, "from": 1, "wrap": "wrapper_cursed"},
-                              "style": {"name": "Style Booster", "desc": "Every card from one style: build toward its set bonus.", "price": 6, "w": 2, "from": 2, "wrap": "wrapper_legend"},
-                              "elite": {"name": "Elite Booster", "desc": "Rare or better, any style.", "price": 9, "w": 1, "from": 8, "wrap": "wrapper_legend"},
-                              "mythic": {"name": "Mythic Booster", "desc": "Epic or better: dragons, space marines, the legendary few.", "price": 16, "w": 1, "from": 30, "wrap": "wrapper_crown"}}},
+                    "kinds": {"attack": {"name": "Attack Booster", "desc": "Brawlers, reach and ranged soldiers.", "price": 4, "w": 3, "from": 1, "wrap": "shop_attack"},
+                              "support": {"name": "Support Booster", "desc": "Drummers, medics, priests: cards that buff the stacks around them.", "price": 5, "w": 2, "from": 1, "wrap": "shop_support"},
+                              "economy": {"name": "Economy Booster", "desc": "Tax collectors, treasurers, quartermasters: gold, interest and pack perks.", "price": 5, "w": 2, "from": 1, "wrap": "shop_economy"},
+                              "style": {"name": "Style Booster", "desc": "Every card from one style: build toward its set bonus.", "price": 6, "w": 2, "from": 2, "wrap": "shop_style"},
+                              "elite": {"name": "Elite Booster", "desc": "Rare or better, any style.", "price": 9, "w": 1, "from": 8, "wrap": "shop_elite"},
+                              "mythic": {"name": "Mythic Booster", "desc": "Epic or better: dragons, space marines, the legendary few.", "price": 16, "w": 1, "from": 30, "wrap": "shop_mythic"}}},
            # gold: interest is +1 per `per` gold held at the end of a wave, up to `cap` (economy cards raise the cap)
            "interest": {"per": 10, "cap": 3},
            # what a stack sells back for: by rarity, plus 1 per `per_troops` troops
