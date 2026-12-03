@@ -19,6 +19,9 @@ OUT = os.path.join(ROOT, "assets", "audio")
 SR = 44100
 MSR = 32000
 rng = np.random.default_rng(11)
+# sounds only the retired old hub and expedition used: still drawn below, so the shared random stream (and every
+# sound after them) comes out the same, but no longer written
+RETIRED = {"dig", "swell", "music_night"}
 
 
 # ------------------------------------------------------------------ basics
@@ -36,6 +39,8 @@ def write(name, x, sr=SR, peak=0.5):
     if fade > 0:
         x[:fade] *= np.linspace(0, 1, fade)
         x[-fade:] *= np.linspace(1, 0, fade)
+    if name in RETIRED:
+        return
     os.makedirs(OUT, exist_ok=True)
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
         w.setnchannels(1)
@@ -53,6 +58,8 @@ def write_loop(name, x, sr=MSR, peak=0.5, xf=1.0):
     y = y - np.mean(y)
     m = np.max(np.abs(y)) or 1.0
     y = np.tanh(y / m * 1.1) / np.tanh(1.1) * peak
+    if name in RETIRED:
+        return
     os.makedirs(OUT, exist_ok=True)
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
         w.setnchannels(1)

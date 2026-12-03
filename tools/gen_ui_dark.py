@@ -2,9 +2,9 @@
 """The dark war-epic UI kit: blackened iron, worn bronze, ember gold, blood red, steel blue, bone.
 
 Usage: python3 tools/gen_ui_dark.py   (then: godot --headless --import)
-Writes assets/gen/ui/dark/*.png. Every image the old kit (tools/gen_ui_art.py) makes is drawn again here on the SAME
-pixel grid (same size, same slice margins), so scripts/ui/ui_kit.gd can swap kits without any layout change:
-UIKit.sbt() takes the dark image when it exists. Extra pieces for the new look:
+Writes assets/gen/ui/dark/*.png, the base kit, on one pixel grid (fixed sizes and slice margins), so
+scripts/ui/ui_kit.gd and the skins of tools/gen_ui_skins.py can swap kits without any layout change. Pieces beyond the
+panels, buttons, tabs, chips, bars, pips, ribbon and divider:
 
 - plate_cta.png / plate_cta_hover.png / plate_cta_pressed.png: a heavy forged plate with big rivets for the main call
   to action (START WAVE, Play); 9-slice, 6 art px.

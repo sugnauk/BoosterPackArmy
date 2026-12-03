@@ -85,6 +85,9 @@ func _ready() -> void:
 	var got := TownRules.accrue(p, _now())
 	if int(got["coin"]) >= 1 and float(got["hours"]) > 0.05:
 		toast("While you were away the town earned %s coin (%s)." % [_n(int(got["coin"])), _hours(float(got["hours"]))], UIKit.GREEN)
+	if Game.bpa_note != "":
+		toast(Game.bpa_note, UIKit.GOLD)  # a one-time note from loading the save (the Camp's refund, an interrupted run)
+		Game.bpa_note = ""
 	_check_last_raid()
 	check_arrivals()
 	refresh()
@@ -161,12 +164,15 @@ func _build_ui() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root)
+	# the Town's skins: the HUD bar is Slim Tactical glass (thin, so the map shows); building cards, the info card
+	# and the popups are War Table parchment, where the reading happens; the era banner and a hero are cloth
+	UIKit.region(root, "battle")
 	var vig := UIKit.vignette(0.55)
 	root.add_child(vig)
 	var fs := 15 if compact else 17
 	# the bar along the top
 	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", UIKit.sbt("panel_dark", 5, Vector4(10, 6, 10, 6)))
+	bar.add_theme_stylebox_override("panel", UIKit.sbt("panel_main", 5, Vector4(10, 4, 10, 4)))
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(bar)
@@ -188,7 +194,7 @@ func _build_ui() -> void:
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.add_theme_constant_override("separation", 8)
 	row.add_child(mid)
-	era_title = UIKit.title_label("", 26 if compact else 32, UIKit.BONE, HORIZONTAL_ALIGNMENT_CENTER)
+	era_title = UIKit.title_label("", 26 if compact else 32, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	era_title.mouse_filter = Control.MOUSE_FILTER_STOP
 	era_title.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_era_panel())
 	mid.add_child(era_title)
@@ -221,7 +227,7 @@ func _build_ui() -> void:
 			var ic := UIKit.tex_rect(UIKit.icon(str(it[1])), 2.0)
 			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			bv.add_child(ic)
-			var bl := UIKit.label(label, 12, UIKit.BONE, HORIZONTAL_ALIGNMENT_CENTER)
+			var bl := UIKit.label(label, 12, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 			bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			bv.add_child(bl)
 		else:
@@ -279,6 +285,7 @@ func _on_resize() -> void:
 
 
 func toast(text: String, col: Color = UIKit.INK) -> void:
+	UIKit.use("battle")
 	var l := PanelContainer.new()
 	l.add_theme_stylebox_override("panel", UIKit.sbt("chip_dark", 3, Vector4(12, 5, 12, 7)))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -321,6 +328,7 @@ func check_arrivals() -> Array:
 
 ## Everything in the bars from the profile.
 func refresh() -> void:
+	UIKit.use("battle")
 	var r := TownRules.rates(p)
 	var era := TownRules.era_of(p)
 	_show_coin()
@@ -422,20 +430,21 @@ func _open_camp(tab: String) -> void:
 	layer.layer = 25
 	add_child(layer)
 	var camp := Camp.new()
+	UIKit.region(camp, "plan")  # the King, Records and Settings are War Table parchment
 	layer.add_child(camp)
 	camp.offset_top = 58
-	camp.start_run.connect(func(sd: int): start_run.emit(sd))
 	camp.edit_king.connect(open_king_creator)
 	camp.changed.connect(func(): refresh())
 	camp._set_tab.call_deferred(tab)
 	var head := PanelContainer.new()
-	head.add_theme_stylebox_override("panel", UIKit.sbt("panel_dark", 5, Vector4(14, 6, 14, 6)))
+	UIKit.region(head, "plan")
+	head.add_theme_stylebox_override("panel", UIKit.sbt("panel_main", 5, Vector4(14, 6, 14, 6)))
 	head.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	head.custom_minimum_size = Vector2(0, 58)
 	layer.add_child(head)
 	var h := HBoxContainer.new()
 	head.add_child(h)
-	var t := UIKit.title_label({"general": "THE KING", "settings": "SETTINGS"}.get(tab, tab.to_upper()), 34, UIKit.BONE)
+	var t := UIKit.title_label({"general": "THE KING", "settings": "SETTINGS"}.get(tab, tab.to_upper()), 34, UIKit.GOLD)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(t)
 	var back := UIKit.style(UIKit.button("Back to town", func(): layer.queue_free(); refresh(), 18, Vector2(170, 44)), "primary")
@@ -455,6 +464,8 @@ func _build_drawer() -> void:
 	drawer.visible = false
 	drawer.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(drawer)
+	UIKit.region(drawer, "plan")
+	drawer.add_theme_stylebox_override("panel", UIKit.sbt("panel_main", 5, Vector4(12, 10, 12, 10)))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	drawer.add_child(v)
@@ -492,6 +503,7 @@ func _fill_drawer() -> void:
 	if drawer_row == null or not drawer.visible:
 		return
 	UIKit.clear(drawer_row)
+	UIKit.use("plan")
 	var era := TownRules.era_of(p)
 	var order: Array = TownRules.data()["type_order"]
 	for type in order:
@@ -540,7 +552,7 @@ func _type_card(type: String, locked: bool) -> Control:
 	if locked:
 		pic.modulate = Color(0, 0, 0, 0.75)
 	v.add_child(pic)
-	var nm := UIKit.label(type_name(type), 14 if compact else 15, UIKit.BONE if not locked else UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	var nm := UIKit.label(type_name(type), 14 if compact else 15, UIKit.INK if not locked else UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.clip_text = true
 	v.add_child(nm)
 	if locked:
@@ -605,6 +617,8 @@ func _build_place_bar() -> void:
 	place_bar.visible = false
 	place_bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(place_bar)
+	UIKit.region(place_bar, "plan")
+	place_bar.add_theme_stylebox_override("panel", UIKit.sbt("panel_main", 5, Vector4(14, 8, 14, 8)))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	place_bar.add_child(h)
@@ -818,9 +832,11 @@ func open_info(id: int) -> void:
 		info.add_theme_stylebox_override("panel", UIKit.sbt("panel_main", 5, Vector4(16, 14, 16, 14)))
 		info.mouse_filter = Control.MOUSE_FILTER_STOP
 		root.add_child(info)
+		UIKit.region(info, "plan")
 	info_id = id
 	map.select(id)
 	UIKit.clear(info)
+	UIKit.use("plan")
 	var w := 330.0 if not compact else 300.0
 	info.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	info.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -1274,8 +1290,9 @@ func do_advance() -> bool:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fxl.add_child(box)
+	UIKit.use("celebrate")
 	box.add_child(UIKit.title_label("ERA %s" % roman(era), 40, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	var ban := UIKit.banner(str(TownRules.era_def(era)["name"]).to_upper(), 40 if not compact else 32)
+	var ban := UIKit.cloth(str(TownRules.era_def(era)["name"]).to_upper(), 40 if not compact else 32, true)
 	ban.name = "EraBanner"
 	box.add_child(ban)
 	var subs: Array = ["The town is renovated"]
@@ -1317,7 +1334,10 @@ func _band_tex() -> GradientTexture2D:
 func open_power() -> void:
 	var P := TownRules.power(p)
 	var v := _popup("THE TOWN'S STRENGTH")
-	var kl := UIKit.label("The king fights with +%d%% HP and +%d%% damage from the town (small by design)." % [roundi(float(P["king"]["hp"]) * 100.0), roundi(float(P["king"]["dmg"]) * 100.0)], 15, UIKit.INK)
+	var kt := "The king fights with +%d%% HP and +%d%% damage from the town (small by design)." % [roundi(float(P["king"]["hp"]) * 100.0), roundi(float(P["king"]["dmg"]) * 100.0)]
+	if float(P["king"].get("hp_flat", 0.0)) > 0.0:
+		kt += " General's Vitality: +%d health." % roundi(float(P["king"]["hp_flat"]))
+	var kl := UIKit.label(kt, 15, UIKit.INK)
 	kl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	kl.custom_minimum_size = Vector2(460 if not compact else 380, 0)
 	v.add_child(kl)
@@ -1453,6 +1473,7 @@ func _popup(title: String, wide := false) -> VBoxContainer:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pop_layer.add_child(c)
 	popup = c
+	UIKit.region(c, "plan")
 	var dim := UIKit.dimmer(0.6)
 	dim.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.pressed: _close_popup())
 	c.add_child(dim)
@@ -1556,7 +1577,7 @@ func show_hero_offer() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 8 if not compact else 4)
 	c.add_child(v)
-	var ban := UIKit.banner("A HERO RISES", 34 if not compact else 26)
+	var ban := UIKit.cloth("A HERO RISES", 34 if not compact else 26, true)
 	v.add_child(ban)
 	var card: Dictionary = (offer["card"] as Dictionary).duplicate(true)
 	card["live"] = true

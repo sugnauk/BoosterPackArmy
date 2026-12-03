@@ -14,6 +14,9 @@ const PATH := "res://data/town/town.json"
 ## Road neighbour bits: N (x, y-1) = 1, E (x+1, y) = 2, S (x, y+1) = 4, W (x-1, y) = 8.
 const DIRS := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const RAR := ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"]
+## Renamed army ids: old id -> new id. ensure() rewrites them wherever a profile keeps an army id (journal.factions,
+## binder_v2 slot ids, the heroes' cards, town.folk_seen), so progress made under the old name is kept.
+const FID_ALIASES := {"nazi_german_army": "german_wehrmacht"}
 
 static var _data := {}
 static var _slot_page := {}
@@ -76,7 +79,8 @@ static func sprite(bld: Dictionary, mask: int = 0) -> String:
 static func fresh(now: float, era: int = 0) -> Dictionary:
 	var T := {"v": 1, "era": era, "coin": int(econ()["start_coin"]), "bank": 0.0, "last_tick": now, "uid": 1, "buildings": [],
 		"items": [], "guard": "", "equipped": [], "raid": {}, "next_raid": 0.0, "raids_won": 0, "raids_lost": 0, "last_raid": {},
-		"hero_offer": {}, "migrated": "", "residents": 0, "earned": {"runs": 0, "idle": 0, "raids": 0, "binder": 0}}
+		"hero_offer": {}, "migrated": "", "residents": 0, "earned": {"runs": 0, "idle": 0, "raids": 0, "binder": 0},
+		"king_hp_flat": 0.0}
 	_starter(T)
 	return T
 
@@ -116,8 +120,9 @@ static func ensure(p: Dictionary, now: float) -> void:
 	for k in ["slots", "claimed"]:
 		if not b["binder_v2"].has(k):
 			b["binder_v2"][k] = {}
+	_alias_fids(b)
 	if not b.has("town") or not (b["town"] is Dictionary):
-		b["town"] = _migrate(b, now)
+		b["town"] = _migrate(b, now, _old_village(p))
 	var T: Dictionary = b["town"]
 	var f := fresh(now)
 	for k in f:
@@ -125,6 +130,9 @@ static func ensure(p: Dictionary, now: float) -> void:
 			T[k] = f[k]
 	for k in ["era", "coin", "uid", "raids_won", "raids_lost", "residents"]:
 		T[k] = int(T[k])
+	T["king_hp_flat"] = float(T["king_hp_flat"])
+	if not T.has("camp_refund"):
+		T["camp_refund"] = _camp_refund(b, T)
 	for bld in T["buildings"]:
 		for k in ["id", "level", "era", "x", "y", "spent"]:
 			bld[k] = int(bld.get(k, 0))
@@ -132,13 +140,135 @@ static func ensure(p: Dictionary, now: float) -> void:
 		h["id"] = int(h["id"])
 
 
-static func _migrate(b: Dictionary, now: float) -> Dictionary:
+## The old Camp's retired shop (one time, on the first load after it closed): every owned level of the six gold
+## upgrades and every Warding Charm is refunded as Treasury coin (REFUND_RATE coin per gold paid, capped), and
+## General's Vitality (+20 king health a level) carries on as the town's flat king health (king_hp_flat). Returns
+## what was done; the save's old fields are left as they are.
+const OLD_UPGRADES := {"luck": [150, 350, 700, 1200, 2000], "extra_choice": [400], "finish_hunter": [200, 450, 900],
+	"recruiters": [200, 500, 1000], "insurance": [250, 600], "salvager": [150, 400]}
+const OLD_CHARM_GOLD := 160
+const VITALITY_HP := 20.0
+const VITALITY_MAX := 4
+const REFUND_RATE := 0.5
+const REFUND_CAP := 1500
+
+
+static func _camp_refund(b: Dictionary, T: Dictionary) -> Dictionary:
+	var U: Dictionary = b.get("upgrades", {}) if b.get("upgrades", {}) is Dictionary else {}
+	var gold := 0
+	for id in OLD_UPGRADES:
+		var costs: Array = OLD_UPGRADES[id]
+		for k in clampi(int(U.get(id, 0)), 0, costs.size()):
+			gold += int(costs[k])
+	gold += maxi(0, int(b.get("charms", 0))) * OLD_CHARM_GOLD
+	var coin := mini(REFUND_CAP, int(round(gold * REFUND_RATE)))
+	T["coin"] = int(T["coin"]) + coin
+	var vit := clampi(int(U.get("vitality", 0)), 0, VITALITY_MAX)
+	T["king_hp_flat"] = float(T["king_hp_flat"]) + VITALITY_HP * vit
+	return {"gold": gold, "coin": coin, "vitality": vit}
+
+
+## The old soldier cards of the first village (profile["village"] and an expedition's armies, before profile["bpa"]):
+## card type -> [class, rarity]. Only these became residents of the village hub.
+const OLD_SOLDIERS := {"reed_shield": ["pikemen", "common"], "rain_bow": ["archer", "common"], "mill_sling": ["archer", "uncommon"],
+	"bell_guard": ["infantry", "rare"], "raven_raider": ["infantry", "common"], "pine_axe": ["infantry", "common"],
+	"hide_guard": ["pikemen", "uncommon"], "drummer": ["infantry", "rare"], "dust_scout": ["infantry", "common"],
+	"horse_archer": ["archer", "common"], "camel_guard": ["pikemen", "uncommon"], "kite_pennant": ["infantry", "rare"],
+	"kiln_watch": ["pikemen", "common"], "glaze_sling": ["archer", "common"], "banner_guard": ["infantry", "uncommon"],
+	"jade_priest": ["infantry", "rare"], "net_caster": ["archer", "common"], "harpooner": ["pikemen", "common"],
+	"reef_warden": ["pikemen", "uncommon"], "tide_singer": ["infantry", "rare"]}
+const OLD_FACTIONS := {"marsh": "militia", "frost": "vikings", "steppe": "mongols", "kiln": "spartans", "tide": "english"}
+
+
+## The village a pre-Town save had: profile["bpa"]["village"] (the village hub), or, for a save older than that, the
+## first village's armies as its residents (soldier cards; a finished card or the leader is a hero, and a hero's
+## duplicate only ranks it up, as the hub counted them). null when there is neither.
+static func _old_village(p: Dictionary) -> Variant:
+	var b := _b(p)
+	if b.get("village", null) is Dictionary:
+		return b["village"]
+	var armies: Array = []
+	if p.get("village", null) is Dictionary:
+		armies.append_array((p["village"] as Dictionary).get("armies", []))
+	if p.get("expedition", null) is Dictionary:
+		armies.append_array((p["expedition"] as Dictionary).get("armies", []))
+	var res: Array = []
+	var seen := {}
+	for a in armies:
+		var fid: String = OLD_FACTIONS.get(str(a.get("faction", "marsh")), "militia")
+		for c in a.get("cards", []):
+			if not OLD_SOLDIERS.has(str(c.get("t", ""))):
+				continue
+			var S: Array = OLD_SOLDIERS[str(c["t"])]
+			var hero: bool = str(c.get("fin", "")) != "" or bool(c.get("lead", false))
+			if hero:
+				var key := "%s|%s|%s" % [fid, S[0], S[1]]
+				if seen.has(key):
+					continue
+				seen[key] = true
+			res.append({"f": fid, "cls": S[0], "r": S[1], "hero": hero})
+	return {"residents": res, "buildings": {"lumber": true}} if not res.is_empty() else null
+
+
+## Rewrites renamed army ids (FID_ALIASES) in the profile: dictionary keys of journal.factions and binder_v2 slots,
+## the heroes' card ids and the town's folk_seen entries. Idempotent.
+static func _alias_fids(b: Dictionary) -> void:
+	var J: Dictionary = b["journal"]
+	if J.get("factions", {}) is Dictionary:
+		J["factions"] = _alias_keys(J["factions"], true)
+	var B: Dictionary = b["binder_v2"]
+	if B["slots"] is Dictionary:
+		B["slots"] = _alias_keys(B["slots"], false)
+	for h in b["heroes_v2"]:
+		if h is Dictionary and h.get("card", null) is Dictionary and FID_ALIASES.has(str(h["card"].get("id", ""))):
+			h["card"]["id"] = FID_ALIASES[str(h["card"]["id"])]
+	var T: Variant = b.get("town", null)
+	if T is Dictionary and T.get("folk_seen", null) is Array:
+		var seen: Array = T["folk_seen"]
+		for i in seen.size():
+			if seen[i] is String:
+				seen[i] = _alias_str(seen[i])
+
+
+## A copy of d with renamed ids in its keys; counts add up when both the old and the new key exist (sum), else the
+## entry under the new key wins.
+static func _alias_keys(d: Dictionary, sum: bool) -> Dictionary:
+	var hit := false
+	for k in d:
+		if _alias_str(str(k)) != str(k):
+			hit = true
+			break
+	if not hit:
+		return d
+	var out := {}
+	for k in d:
+		var nk := _alias_str(str(k))
+		if out.has(nk) and sum:
+			out[nk] = int(out[nk]) + int(d[k])
+		elif not out.has(nk) or nk == str(k):
+			out[nk] = d[k]
+	return out
+
+
+## s with every renamed id replaced, as a whole id or as a part of a slot id or folk key ("faction:<id>:..",
+## "<id>__<unit>", "<id>/<unit>").
+static func _alias_str(s: String) -> String:
+	for old in FID_ALIASES:
+		if s == old:
+			return FID_ALIASES[old]
+		for sep in [":", "__", "/", "@"]:
+			s = s.replace(":" + old + sep, ":" + FID_ALIASES[old] + sep)
+			if s.begins_with(old + sep):
+				s = FID_ALIASES[old] + s.substr(old.length())
+	return s
+
+
+static func _migrate(b: Dictionary, now: float, V: Variant) -> Dictionary:
 	var era := 0
 	for e in range(1, eras().size()):
 		if boss_beaten(b, e):
 			era = e
 	var T := fresh(now, era)
-	var V: Variant = b.get("village", null)
 	if V is Dictionary and (not (V["residents"] as Array).is_empty() or (V.get("buildings", {}) as Dictionary).size() > 1):
 		var M: Dictionary = econ()["migration"]
 		var res: Array = V.get("residents", [])
@@ -492,7 +622,7 @@ static func advance(p: Dictionary) -> bool:
 
 # ------------------------------------------------------------------ king power (weak by design)
 ## For battle: {era, guards (every unlocked era's guard), guard (the chosen one: {} without a barracks), barracks,
-## abilities (unlocked), equipped (ability defs), slots, king {hp, dmg}}. Guard stats are flat: they never scale with stage.
+## abilities (unlocked), equipped (ability defs), slots, king {hp, dmg, hp_flat}}. Guard stats are flat: they never scale with stage.
 static func power(p: Dictionary) -> Dictionary:
 	var T := town(p)
 	var era := int(T["era"])
@@ -536,7 +666,7 @@ static func power(p: Dictionary) -> Dictionary:
 	if equipped.is_empty() and not abil.is_empty():
 		equipped.append(abil[-1])
 	return {"era": era, "guards": guards, "guard": guard, "barracks": has_barracks, "abilities": abil, "equipped": equipped,
-		"slots": slots, "king": {"hp": hp, "dmg": dmg}}
+		"slots": slots, "king": {"hp": hp, "dmg": dmg, "hp_flat": float(T.get("king_hp_flat", 0.0))}}
 
 
 static func ability_slots(p: Dictionary) -> int:

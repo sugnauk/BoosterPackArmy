@@ -256,6 +256,7 @@ func _fit_pixels() -> void:
 
 # ------------------------------------------------------------------ UI
 func _build_ui() -> void:
+	UIKit.use("base")  # labels over the dark globe
 	var top := VBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_top = 10
@@ -324,6 +325,7 @@ func _build_ui() -> void:
 
 
 func _select(w: int, glide := true) -> void:
+	UIKit.use("base")
 	sel = w
 	for c in info.get_children():
 		info.remove_child(c)
@@ -722,7 +724,7 @@ func _draw_overlay() -> void:
 			var rs := ring.get_size() * rk
 			overlay.draw_texture_rect(ring, Rect2((ts - rs / 2.0 - Vector2(0, rs.y * 0.22)).round(), rs), false)
 	# numbers under every shown landmark; names for here, the target, the selection and the hovered one
-	var f := UIKit.font("bold")
+	var f := UIKit.font("bold", "base")
 	var ft := UIKit.font("title")
 	for w in shown:
 		var sp: Vector2 = shown[w]
@@ -736,7 +738,7 @@ func _draw_overlay() -> void:
 			bg = Color(0.36, 0.06, 0.05, 0.95)
 		overlay.draw_rect(r.grow(1.0), Color(0.02, 0.015, 0.012))
 		overlay.draw_rect(r, bg)
-		var nc: Color = UIKit.GOLD if st == "open" else (UIKit.BLUE if st == "won" else UIKit.DIM)
+		var nc: Color = UIKit.base("GOLD") if st == "open" else (UIKit.base("BLUE") if st == "won" else UIKit.base("DIM"))
 		overlay.draw_string(f, Vector2(r.position.x + 4.0, r.end.y - 4.0), num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, nc)
 		if w == sel or w == hover or w == here or w == nxt:
 			var nm := str(place(w)["place"]).to_upper()
@@ -745,4 +747,4 @@ func _draw_overlay() -> void:
 			var nw := ft.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 			var np := Vector2(roundf(sp.x - nw / 2.0), r.end.y + 22.0)
 			overlay.draw_string_outline(ft, np, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0.02, 0.015, 0.012))
-			overlay.draw_string(ft, np, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.GOLD if w == nxt else UIKit.BONE)
+			overlay.draw_string(ft, np, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.base("GOLD") if w == nxt else UIKit.base("BONE"))

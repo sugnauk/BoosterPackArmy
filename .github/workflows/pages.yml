@@ -69,15 +69,8 @@ jobs:
       - name: Import project
         run: ~/godot/godot --headless --import || true
 
-      - name: Rules tests
-        run: ~/godot/godot --headless --path . --script tests/run_tests.gd
-
-      - name: Flow test
-        run: ~/godot/godot --headless --path . res://tests/flow_test.tscn
       - name: Action rules tests
         run: ~/godot/godot --headless --path . --script tests/action_tests.gd
-      - name: Action flow test
-        run: ~/godot/godot --headless --path . res://tests/action_flow.tscn
       - name: Deckbuilder tests
         run: ~/godot/godot --headless --path . --script tests/deck_tests.gd
       - name: Deckbuilder flow test

@@ -62,6 +62,7 @@ var pps := 1.0
 var pop: TextureRect  # the hero breaking out (3D: it shifts with the tilt more than the wrapper does)
 var pop_home := Vector2.ZERO
 var title: Label
+var title_bar: PanelContainer  # the pack's name on a gold-leaf cloth ribbon (the celebrate skin); title is its text
 var sub: Label
 var hint: Label
 var foot: HBoxContainer
@@ -229,8 +230,11 @@ func _build() -> void:
 	fx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(fx_layer)
 	# words
-	title = UIKit.title_label(str(pk.get("name", "Booster")).to_upper(), 34, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	add_child(_ignore(title))
+	title_bar = UIKit.cloth(str(pk.get("name", "Booster")).to_upper(), 26)
+	title = title_bar.get_child(0)
+	title.add_theme_color_override("font_color", Color("ffd23f"))
+	add_child(_ignore(title_bar))
+	title_bar.resized.connect(func(): title_bar.position.x = roundf((vp.x - title_bar.size.x) / 2.0))
 	var inside := "%d cards · keep %d" % [pk["offers"].size(), keep_n]
 	var kind := str(pk.get("kind", "free"))
 	if kind in ["premium", "elite"]:
@@ -294,10 +298,10 @@ func _label_buttons() -> void:
 func _relayout() -> void:
 	vp = get_viewport_rect().size
 	var compact := vp.y < 600.0
-	title.position = Vector2(0, 10 if compact else 22)
-	title.size = Vector2(vp.x, 40)
-	title.add_theme_font_size_override("font_size", 26 if compact else 36)
-	sub.position = Vector2(0, title.position.y + (34 if compact else 44))
+	title.add_theme_font_size_override("font_size", 26 if compact else 38)
+	title_bar.reset_size()
+	title_bar.position = Vector2(roundf((vp.x - title_bar.size.x) / 2.0), 4 if compact else 14)
+	sub.position = Vector2(0, title_bar.position.y + title_bar.get_combined_minimum_size().y + (0 if compact else 4))
 	sub.size = Vector2(vp.x, 22)
 	foot.position = Vector2(0, vp.y - (62 if compact else 78))
 	foot.size = Vector2(vp.x, 56)
@@ -463,7 +467,7 @@ func _back_glow(col: Color, sz: Vector2) -> Panel:
 
 ## The free band for the cards: from under the title lines to above the hint (y from, y to).
 func _band() -> Vector2:
-	return Vector2(sub.position.y + (44.0 if vp.y < 600.0 else 56.0), hint.position.y - 4.0)
+	return Vector2(sub.position.y + (30.0 if vp.y < 600.0 else 44.0), hint.position.y - 4.0)
 
 
 ## A slightly arced fan across the middle of the screen.

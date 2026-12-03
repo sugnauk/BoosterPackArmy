@@ -70,7 +70,7 @@
   "7": "eastern_zhou_warbands",
   "70": "imperial_flying_corps",
   "71": "interwar_armoured_corps",
-  "72": "nazi_german_army",
+  "72": "german_wehrmacht",
   "73": "british_expeditionary_force",
   "74": "raf_air_defence",
   "75": "british_wartime_command",
@@ -626,6 +626,20 @@
     "gun_drone"
    ]
   },
+  "german_wehrmacht": {
+   "age": 7,
+   "level": 72,
+   "name": "German Wehrmacht",
+   "units": [
+    "regular_infantry",
+    "panzergrenadiers",
+    "machine_gun_teams",
+    "radio_operators",
+    "medium_tanks",
+    "armoured_halftrack",
+    "adolf_hitler"
+   ]
+  },
   "goguryeo_kingdom": {
    "age": 3,
    "level": 28,
@@ -941,20 +955,6 @@
     "nanite_collective_relay_drone",
     "nanite_collective_battle_tank",
     "gun_drone"
-   ]
-  },
-  "nazi_german_army": {
-   "age": 7,
-   "level": 72,
-   "name": "Nazi German Army",
-   "units": [
-    "regular_infantry",
-    "panzergrenadiers",
-    "machine_gun_teams",
-    "radio_operators",
-    "medium_tanks",
-    "armoured_halftrack",
-    "adolf_hitler"
    ]
   },
   "neanderthal_tribe": {
@@ -6752,6 +6752,160 @@
    "type": "b85_drone",
    "verts": 1968
   },
+  "german_wehrmacht/adolf_hitler": {
+   "bones": 14,
+   "boss": true,
+   "bytes": 26172,
+   "depth": [
+    -0.624,
+    0.624
+   ],
+   "frames": 91,
+   "height": 2.193,
+   "lods": [
+    1910,
+    662
+   ],
+   "name": "Adolf Hitler",
+   "path": "res://assets/gen/units3d/german_wehrmacht/adolf_hitler.u3d",
+   "radius": 0.624,
+   "role": "Featured boss",
+   "tris": 2620,
+   "type": "humanoid",
+   "verts": 5340
+  },
+  "german_wehrmacht/armoured_halftrack": {
+   "bones": 42,
+   "boss": false,
+   "bytes": 47254,
+   "depth": [
+    -0.752,
+    0.725
+   ],
+   "frames": 91,
+   "height": 0.989,
+   "lods": [
+    3406,
+    1366
+   ],
+   "name": "Armoured Halftrack",
+   "path": "res://assets/gen/units3d/german_wehrmacht/armoured_halftrack.u3d",
+   "radius": 0.343,
+   "role": "Armoured vehicle",
+   "tris": 5084,
+   "type": "b67_tracked",
+   "verts": 10158
+  },
+  "german_wehrmacht/machine_gun_teams": {
+   "bones": 30,
+   "boss": false,
+   "bytes": 48537,
+   "depth": [
+    -0.386,
+    0.546
+   ],
+   "frames": 91,
+   "height": 1.03,
+   "lods": [
+    1974,
+    898
+   ],
+   "name": "Machine-Gun Teams",
+   "path": "res://assets/gen/units3d/german_wehrmacht/machine_gun_teams.u3d",
+   "radius": 0.546,
+   "role": "Machine-gun team",
+   "tris": 3056,
+   "type": "b67_crew",
+   "verts": 6240
+  },
+  "german_wehrmacht/medium_tanks": {
+   "bones": 31,
+   "boss": false,
+   "bytes": 30392,
+   "depth": [
+    -0.728,
+    0.734
+   ],
+   "frames": 91,
+   "height": 0.949,
+   "lods": [
+    2262,
+    946
+   ],
+   "name": "Medium Tanks",
+   "path": "res://assets/gen/units3d/german_wehrmacht/medium_tanks.u3d",
+   "radius": 0.416,
+   "role": "Armoured vehicle",
+   "tris": 3744,
+   "type": "b67_tracked",
+   "verts": 7218
+  },
+  "german_wehrmacht/panzergrenadiers": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 27058,
+   "depth": [
+    -0.174,
+    0.312
+   ],
+   "frames": 91,
+   "height": 1.025,
+   "lods": [
+    1432,
+    582
+   ],
+   "name": "Panzergrenadiers",
+   "path": "res://assets/gen/units3d/german_wehrmacht/panzergrenadiers.u3d",
+   "radius": 0.182,
+   "role": "Mechanised infantry",
+   "tris": 2120,
+   "type": "humanoid",
+   "verts": 4272
+  },
+  "german_wehrmacht/radio_operators": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 22450,
+   "depth": [
+    -0.193,
+    0.23
+   ],
+   "frames": 91,
+   "height": 1.309,
+   "lods": [
+    936,
+    412
+   ],
+   "name": "Radio Operators",
+   "path": "res://assets/gen/units3d/german_wehrmacht/radio_operators.u3d",
+   "radius": 0.238,
+   "role": "Signal support",
+   "tris": 1516,
+   "type": "humanoid",
+   "verts": 3126
+  },
+  "german_wehrmacht/regular_infantry": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 29690,
+   "depth": [
+    -0.156,
+    0.496
+   ],
+   "frames": 91,
+   "height": 1.029,
+   "lods": [
+    1320,
+    576
+   ],
+   "name": "Regular Infantry",
+   "path": "res://assets/gen/units3d/german_wehrmacht/regular_infantry.u3d",
+   "radius": 0.258,
+   "role": "Firearms infantry",
+   "tris": 2024,
+   "type": "humanoid",
+   "verts": 4086
+  },
   "goguryeo_kingdom/archers": {
    "bones": 15,
    "boss": false,
@@ -10029,160 +10183,6 @@
    "tris": 1032,
    "type": "b85_beast",
    "verts": 2160
-  },
-  "nazi_german_army/adolf_hitler": {
-   "bones": 14,
-   "boss": true,
-   "bytes": 25930,
-   "depth": [
-    -0.624,
-    0.624
-   ],
-   "frames": 91,
-   "height": 2.193,
-   "lods": [
-    1814,
-    646
-   ],
-   "name": "Adolf Hitler",
-   "path": "res://assets/gen/units3d/nazi_german_army/adolf_hitler.u3d",
-   "radius": 0.624,
-   "role": "Featured boss",
-   "tris": 2524,
-   "type": "humanoid",
-   "verts": 5148
-  },
-  "nazi_german_army/armoured_halftrack": {
-   "bones": 42,
-   "boss": false,
-   "bytes": 47034,
-   "depth": [
-    -0.752,
-    0.725
-   ],
-   "frames": 91,
-   "height": 0.989,
-   "lods": [
-    3334,
-    1356
-   ],
-   "name": "Armoured Halftrack",
-   "path": "res://assets/gen/units3d/nazi_german_army/armoured_halftrack.u3d",
-   "radius": 0.343,
-   "role": "Armoured vehicle",
-   "tris": 5012,
-   "type": "b67_tracked",
-   "verts": 10014
-  },
-  "nazi_german_army/machine_gun_teams": {
-   "bones": 30,
-   "boss": false,
-   "bytes": 48398,
-   "depth": [
-    -0.386,
-    0.546
-   ],
-   "frames": 91,
-   "height": 1.03,
-   "lods": [
-    1926,
-    886
-   ],
-   "name": "Machine-Gun Teams",
-   "path": "res://assets/gen/units3d/nazi_german_army/machine_gun_teams.u3d",
-   "radius": 0.546,
-   "role": "Machine-gun team",
-   "tris": 3008,
-   "type": "b67_crew",
-   "verts": 6144
-  },
-  "nazi_german_army/medium_tanks": {
-   "bones": 31,
-   "boss": false,
-   "bytes": 30297,
-   "depth": [
-    -0.728,
-    0.734
-   ],
-   "frames": 91,
-   "height": 0.949,
-   "lods": [
-    2238,
-    932
-   ],
-   "name": "Medium Tanks",
-   "path": "res://assets/gen/units3d/nazi_german_army/medium_tanks.u3d",
-   "radius": 0.416,
-   "role": "Armoured vehicle",
-   "tris": 3720,
-   "type": "b67_tracked",
-   "verts": 7170
-  },
-  "nazi_german_army/panzergrenadiers": {
-   "bones": 15,
-   "boss": false,
-   "bytes": 26941,
-   "depth": [
-    -0.174,
-    0.312
-   ],
-   "frames": 91,
-   "height": 1.025,
-   "lods": [
-    1384,
-    570
-   ],
-   "name": "Panzergrenadiers",
-   "path": "res://assets/gen/units3d/nazi_german_army/panzergrenadiers.u3d",
-   "radius": 0.182,
-   "role": "Mechanised infantry",
-   "tris": 2072,
-   "type": "humanoid",
-   "verts": 4176
-  },
-  "nazi_german_army/radio_operators": {
-   "bones": 14,
-   "boss": false,
-   "bytes": 22240,
-   "depth": [
-    -0.193,
-    0.23
-   ],
-   "frames": 91,
-   "height": 1.309,
-   "lods": [
-    864,
-    392
-   ],
-   "name": "Radio Operators",
-   "path": "res://assets/gen/units3d/nazi_german_army/radio_operators.u3d",
-   "radius": 0.238,
-   "role": "Signal support",
-   "tris": 1444,
-   "type": "humanoid",
-   "verts": 2982
-  },
-  "nazi_german_army/regular_infantry": {
-   "bones": 15,
-   "boss": false,
-   "bytes": 29547,
-   "depth": [
-    -0.156,
-    0.496
-   ],
-   "frames": 91,
-   "height": 1.029,
-   "lods": [
-    1272,
-    564
-   ],
-   "name": "Regular Infantry",
-   "path": "res://assets/gen/units3d/nazi_german_army/regular_infantry.u3d",
-   "radius": 0.258,
-   "role": "Firearms infantry",
-   "tris": 1976,
-   "type": "humanoid",
-   "verts": 3990
   },
   "neanderthal_tribe/club_warriors": {
    "bones": 14,

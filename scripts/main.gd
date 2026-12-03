@@ -1,17 +1,18 @@
 extends Node
-## Routes between the village and the running expedition.
-## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), ?demo=oldpack, ?demo=battle, and the
-## layout previews ?demo=plan, ?demo=fight, ?demo=home, ?demo=globe, ?demo=cards (plan and fight take &wave=N for a campaign
+## Routes between the Town (the hub), a deck run and a Town raid.
+## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), and the
+## layout previews ?demo=plan, ?demo=fight, ?demo=globe, ?demo=cards (plan and fight take &wave=N for a campaign
 ## stage and &boss=N for that stage's boss squadron, &crowd=N for N companies on the board (&mine=S: of stage S's army)
 ## and &nosel=1 for no selection; fight takes &slow=N and &ff=S for captures; globe takes &won=N: the first N stages
 ## conquered), ?demo=army3d&stage=N (a stage's whole army as 3D models); &units=sprite|3d picks how battle units are drawn;
-## (?demo=town&era=N and ?demo=binder: see scripts/town/town_demo.gd; ?home=old opens the old village hub)
+## (?demo=town&era=N and ?demo=binder: see scripts/town/town_demo.gd)
 ## plan and fight take &weather=storm|rain|snow|blizzard|fog|sand|ash|leaves and fight &abil=1|<id> (&every=S) and &ult=S
 ## (the enemy abilities, see below)
 
 var current: Node
 var portrait_layer: CanvasLayer
 var splash: CanvasLayer
+var sound_btn: Button  # the title's Sound toggle
 
 
 func _ready() -> void:
@@ -76,82 +77,130 @@ func _build_splash() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash.add_child(root)
-	# the title where the web loader has it (the upper sky), the actions low over the army
+	UIKit.region(root, "battle")  # the title's buttons: Slim Tactical glass with the amber call to action
+	# the logo where the web loader has it (the upper sky), the actions low over the army
 	var top := VBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.anchor_top = 0.11
-	top.add_theme_constant_override("separation", 4)
+	top.anchor_top = 0.07
+	top.add_theme_constant_override("separation", 2)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
-	var title := UIKit.title_label("BOOSTER PACK ARMY", 112, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	top.add_child(title)
+	# tools/gen_logo.py: drawn 1:1, or at 2/3 on short (phone) screens, still whole art pixels
+	var logo := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/logo.png"), 1.0 if root.get_viewport_rect().size.y >= 560.0 else 2.0 / 3.0)
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	top.add_child(logo)
 	top.add_child(UIKit.label("Every pack is an army. Build it, lead it, bring it home.", 22, UIKit.BONE, HORIZONTAL_ALIGNMENT_CENTER))
-	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	v.offset_top = -190
-	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	v.alignment = BoxContainer.ALIGNMENT_END
-	v.add_theme_constant_override("separation", 10)
-	root.add_child(v)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
-	var play := UIKit.style(UIKit.button("PLAY", _start.bind(false), 40, Vector2(280, 84)), "cta")
-	play.name = "Play"
-	row.add_child(play)
-	row.add_child(UIKit.button("Play fullscreen", _start.bind(true), 22, Vector2(240, 68)))
-	v.add_child(row)
-	v.add_child(UIKit.label(UIKit.version() + "   ·   Tip: on iPhone, tap Share, then Add to Home Screen, to play fullscreen.", 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
-	var pad := Control.new()
-	pad.custom_minimum_size = Vector2(0, 14)
-	v.add_child(pad)
-	UIKit.slam_in(title, 0.35, "")
+	# one big MARCH (straight into a run), an icon dock either side: the Town, the King, Records | Settings, Fullscreen, Sound
+	var h := HBoxContainer.new()
+	h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	h.offset_top = -148
+	h.offset_bottom = -52
+	h.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 10)
+	root.add_child(h)
+	h.add_child(_dock_btn("Town", "home", _start.bind("")))
+	h.add_child(_dock_btn("King", "crown", _start.bind("general")))
+	h.add_child(_dock_btn("Records", "scroll", _start.bind("records")))
+	var march := UIKit.style(UIKit.button("MARCH", _start.bind("march"), 44, Vector2(360, 92)), "cta")
+	march.name = "Play"
+	march.add_theme_font_override("font", UIKit.font("title"))
+	march.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(march)
+	h.add_child(_dock_btn("Settings", "disk", _start.bind("settings")))
+	h.add_child(_dock_btn("Fullscreen", "eye", _fullscreen))
+	sound_btn = _dock_btn("Sound", "rally", _toggle_sound)
+	h.add_child(sound_btn)
+	_show_sound()
+	var ver := UIKit.label(UIKit.version() + "   ·   Tip: on iPhone, tap Share, then Add to Home Screen, to play fullscreen.", 14, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	ver.offset_top = -34
+	root.add_child(ver)
+	UIKit.slam_in(logo, 0.35, "")
 
 
-func _start(fullscreen: bool) -> void:
-	if fullscreen:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+## A square dock button on the title: an icon over a small label.
+func _dock_btn(text: String, ic: String, cb: Callable) -> Button:
+	var b := UIKit.button("", cb, 13, Vector2(76, 76))
+	b.name = "Dock" + text
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var vb := VBoxContainer.new()
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	vb.name = "V"
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icr := UIKit.tex_rect(UIKit.icon(ic), 2.0)
+	icr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(icr)
+	var l := UIKit.label(text, 13, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	l.name = "Text"
+	vb.add_child(l)
+	b.add_child(vb)
+	return b
+
+
+func _sound_on() -> bool:
+	var S: Dictionary = Game.p["settings"]
+	return bool(S.get("music", true)) or bool(S.get("sfx", true))
+
+
+## The dock's Sound button: music and effects both off, or both back on (the same switches as Settings).
+func _toggle_sound() -> void:
+	var on := not _sound_on()
+	Game.p["settings"]["music"] = on
+	Game.p["settings"]["sfx"] = on
+	Game.save()
+	Sound.refresh_music()
+	if on:
+		UIKit.sfx("click")
+	_show_sound()
+
+
+func _show_sound() -> void:
+	if sound_btn == null:
+		return
+	var on := _sound_on()
+	sound_btn.get_node("V/Text").text = "Sound" if on else "Muted"
+	sound_btn.modulate = Color(1, 1, 1) if on else Color(0.62, 0.62, 0.66)
+
+
+func _fullscreen() -> void:
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+## Leave the title: "march" starts a run, a Camp tab ("general", "records", "settings") opens over the Town, "" is the Town.
+func _start(to: String) -> void:
 	Engine.set_meta("splashed", true)
 	get_tree().paused = false
 	Sound.refresh_music()
 	UIKit.sfx("horn", -8.0)
 	var sp := splash
 	splash = null
+	sound_btn = null
 	UIKit.ink_burn(get_tree(), func(): sp.queue_free(), 0.7)
+	var tv := current as TownView
+	if tv == null:
+		return
+	if to == "march":
+		tv._play()
+	elif to != "":
+		tv._open_camp(to)
 
 
 func show_screen() -> void:
 	if current:
 		current.queue_free()
 		current = null
-	var bpa: Dictionary = Game.p["bpa"]
-	if bpa["run"] is Dictionary:
-		var f := Field.new(bpa["run"])
-		f.ended.connect(func(_s): show_screen.call_deferred())
-		current = f
-	elif not _old_home():
-		# [town hub] the Town is the hub (scripts/town/town_view.gd): Play starts a deck run; a raid starts a defence battle
-		var tv := TownView.new()
-		tv.start_run.connect(_start_run)
-		tv.raid_start.connect(_start_town_raid)
-		current = tv
-		# [/town hub]
-	else:
-		# home: the live village with the camp menu as its side panel (the deckbuilder and the expedition both start from its Play tab; the old card-battle mode is retired)
-		var h := Home.new()
-		h.deploy.connect(func(_r): show_screen.call_deferred())
-		h.raid_start.connect(_start_raid)
-		h.start_run.connect(_start_run)
-		current = h
+	# [town hub] the Town is the hub (scripts/town/town_view.gd): Play starts a deck run; a raid starts a defence battle
+	var tv := TownView.new()
+	tv.start_run.connect(_start_run)
+	tv.raid_start.connect(_start_town_raid)
+	current = tv
+	# [/town hub]
 	current.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(current)
-
-
-## [town hub] Debug: the old village hub (Home) until it is retired: ?home=old on the web, or settings.old_home.
-func _old_home() -> bool:
-	if bool(Game.p["settings"].get("old_home", false)):
-		return true
-	return OS.has_feature("web") and str(JavaScriptBridge.eval("location.search", true)).contains("home=old")
 
 
 func _start_run(sd: int) -> void:
@@ -196,22 +245,6 @@ func _start_town_raid(raid: Dictionary) -> void:
 	r.process_mode = Node.PROCESS_MODE_PAUSABLE
 	current = r
 	add_child(r)
-
-
-## The old village's raid (Home, ?home=old).
-func _start_raid() -> void:
-	if current:
-		current.queue_free()
-	var r := Raid.new()
-	r.ended.connect(func(): show_screen.call_deferred())
-	r.process_mode = Node.PROCESS_MODE_PAUSABLE
-	current = r
-	add_child(r)
-
-
-func _on_set_out(army_ids: Array, pack_uids: Array, daily: bool = false) -> void:
-	Game.start_expedition(army_ids, pack_uids, GameState.daily_seed() if daily else randi(), daily)
-	show_screen.call_deferred()
 
 
 func _demo(q: String) -> void:
@@ -260,8 +293,8 @@ func _demo(q: String) -> void:
 		var kc := KingCreator.new()
 		add_child(kc)
 		return
-	if q.contains("demo=plan") or q.contains("demo=fight") or q.contains("demo=home") or q.contains("demo=globe"):
-		# layout previews: the deck planning screen (scouted, a company selected), a battle, or the home menu
+	if q.contains("demo=plan") or q.contains("demo=fight") or q.contains("demo=globe"):
+		# layout previews: the deck planning screen (scouted, a company selected), a battle, or the globe
 		layer.queue_free()
 		# [abilities/weather demo] &weather=storm|rain|snow|blizzard|fog|sand|ash|leaves|clear forces the battle's weather;
 		# &abil=1 makes every enemy company cast its ability every few seconds (&abil=<id>: all cast that one, &every=S),
@@ -285,10 +318,6 @@ func _demo(q: String) -> void:
 			var k := KingLook.random(Data, 3)
 			k["created"] = true
 			Game.p["bpa"]["king"] = k
-		if q.contains("demo=home"):
-			var h := Home.new()
-			add_child(h)
-			return
 		_demo_town(q)  # [town power] &town=N: a veteran Town's guard and ability in the battle
 		var ds := DeckScreen.new(4242)
 		add_child(ds)
@@ -458,35 +487,6 @@ func _demo(q: String) -> void:
 		ds2.pack_seq_total = 0
 		ds2._reveal(pk)
 		return
-	if q.contains("demo=oldpack"):
-		# Find a seed with both a foil and a holo, so every finish shows.
-		var army := {}
-		for s in 400:
-			army = PackRules.open_pack(Data, {"f": "frost", "tier": "night", "seed": 1000 + s}, 1)
-			var fins := {}
-			for c in army["cards"]:
-				fins[c["fin"]] = true
-			if fins.has("foil") and fins.has("holo"):
-				break
-		var pv := PackView.new()
-		layer.add_child(pv)
-		pv.open(army, "frost", "night")
-		pv.finished.connect(func(): get_tree().reload_current_scene())
-	else:
-		var mine := PackRules.starter_army(Data, 1, 3)
-		mine["cards"][0]["lead"] = true
-		mine["cards"][1]["fin"] = "foil"
-		mine["cards"][2]["fin"] = "holo"
-		mine["cards"][1]["sc"] = 2
-		var other := PackRules.open_pack(Data, {"f": "kiln", "tier": "camp", "seed": 77}, 500)
-		other["boss"] = "thorns"
-		var opts := {"night": true, "terrain": "kiln", "ambush": "player", "boss": "thorns", "enemy_bonus": 1}
-		var br := BattleRules.new()
-		br.setup(Data, [mine], other, 4, opts)
-		var bv := BattleView.new()
-		layer.add_child(bv)
-		bv.open(br, "Kettle-Jaw's war-camp (demo)", {"armies": [mine], "enemy": other, "opts": opts})
-		bv.finished.connect(func(_o): get_tree().reload_current_scene())
 
 
 ## A real battle on autopilot, ended on cue (the enemy routed, or the king struck down) so the cinematic plays.

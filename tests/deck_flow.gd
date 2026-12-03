@@ -1,5 +1,5 @@
 extends Node
-## Drives the real deckbuilder screens: Home -> Play -> booster (keep 2) -> place -> wave -> report -> ... -> end -> village.
+## Drives the real deckbuilder screens: Town -> Play -> booster (keep 2) -> place -> wave -> report -> ... -> end -> the Town's camp.
 ##   godot --headless --path . res://tests/deck_flow.tscn
 
 var failures := 0
@@ -31,16 +31,15 @@ func _ready() -> void:
 	king["created"] = true
 	Game.p["bpa"]["king"] = king
 	var b: Dictionary = Game.p["bpa"]
-	var home := Home.new()
-	add_child(home)
+	var tv := TownView.new()
+	add_child(tv)
 	await frames(3)
-	check(home.camp.tab == "play", "the home menu opens on Play")
 	var got := [-1]
-	home.start_run.connect(func(sd: int): got[0] = sd)
-	home.camp._tab_play()
-	home.camp.start_run.emit(4242)
-	check(got[0] == 4242, "Play starts a run")
-	home.queue_free()
+	tv.start_run.connect(func(sd: int): got[0] = sd)
+	tv.play_btn.pressed.emit()
+	check(got[0] >= 0, "Play in the Town starts a run")
+	tv.queue_free()
+	await frames(1)
 	var ds := DeckScreen.new(4242)
 	add_child(ds)
 	await frames(3)
@@ -281,39 +280,35 @@ func _ready() -> void:
 	ds.run.state = "over"
 	ds.run.won_run = true
 	var g0 := int(b["gold"])
-	var r0: int = b["village"]["residents"].size()
 	ds._end_run()
 	await frames(2)
-	check(int(b["gold"]) > g0, "the run pays the village")
-	check(b["village"]["residents"].size() > r0, "survivors of a victory move into the village")
+	check(int(b["gold"]) > g0, "the run banks its haul at home")
 	var deck_hall := false
 	for e in b["hall"]:
 		if e.get("deck", false):
 			deck_hall = true
 	check(deck_hall, "the run is in the Hall of Fame")
-	var home2 := Home.new()
-	add_child(home2)
-	await frames(4)
-	check(home2.actors.size() > 0, "the new residents walk the village")
+	# the King's camp over the town: every tab opens after a deck run; a leadership point is spent in the King tab
+	var tv2 := TownView.new()
+	add_child(tv2)
+	await frames(3)
+	tv2._open_camp("general")
+	await frames(2)
+	var camp: Camp = null
+	for ch in tv2.popup.get_children():
+		if ch is Camp:
+			camp = ch
+	check(camp != null and camp.tab == "general", "the King opens the camp on its King tab")
 	for t in Camp.TABS:
-		home2.camp._set_tab(t[0])
+		camp._set_tab(t[0])
 		await frames(1)
-	check(true, "every menu tab opens with deck residents and heroes")
-	# the village's army buildings: upgrade the barracks from the Village tab
-	b["gold"] = 1000
-	Supply.acct(Data, b)["materials"] = 100
-	home2.camp._set_tab("village")
-	await frames(1)
-	var sup0 := int(Supply.caps(Data, b["econ"])["support"])
-	home2.camp._build_army("barracks")
-	await frames(1)
-	check(int(Supply.caps(Data, b["econ"])["support"]) == sup0 + 250, "upgrading the barracks in the Village tab raises village support")
+	check(camp.tab == "settings", "every camp tab opens after a deck run")
 	b["econ"]["lead"]["points"] = 1
-	home2.camp._set_tab("general")
+	camp._set_tab("general")
 	await frames(1)
-	home2.camp._lead_point("logistics")
+	camp._lead_point("logistics")
 	check(Supply.rank(b["econ"], "logistics") == 1, "a leadership point is spent in the King tab")
-	home2.queue_free()
+	tv2.queue_free()
 	await frames(2)
 	await _town_power()
 	printerr("deck flow: %d failures" % failures)

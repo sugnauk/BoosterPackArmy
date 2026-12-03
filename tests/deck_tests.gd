@@ -43,6 +43,7 @@ func _init() -> void:
 	test_battle_eras()
 	test_abilities()
 	test_weather()
+	test_stage72()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -1628,3 +1629,48 @@ func test_battle_eras() -> void:
 		if str(nm).ends_with("@rome"):
 			tris += int(Props3D.info(nm)["tris"])
 	ok(tris < 16000, "an era's whole prop set stays within the triangle budget (%d)" % tris)
+
+
+## Stage 72 is the German Wehrmacht (renamed from its old party-era name): the new id everywhere, the boss model kept,
+## no banned insignia or terms in its faction file or in the generated data, and old saves keep their progress.
+func test_stage72() -> void:
+	var C = JSON.parse_string(FileAccess.get_file_as_string("res://data/deck/campaign.json"))
+	ok(str(C["waves"]["72"]["army"]) == "German Wehrmacht" and str(C["bosses"]["72"]) == "Adolf Hitler",
+		"stage 72 is the German Wehrmacht, its boss kept")
+	var U: Dictionary = Units3D.index()
+	ok(str(U["by_level"]["72"]) == "german_wehrmacht" and U["units"].has("german_wehrmacht/adolf_hitler")
+		and FileAccess.file_exists(str(U["units"]["german_wehrmacht/adolf_hitler"]["path"])), "the stage-72 models load under the new id")
+	# banned marks and terms: party and paramilitary insignia, and the party's name
+	var rx := RegEx.create_from_string("(?i)(swastika|hakenkreuz|totenkopf|death'?s[ _-]?head|sig[ _-]?runes?|nazi|\\x{5350}|\\x{534D}|\\x{16CB}|\\x{03DF}\\x{03DF})")
+	var ss := RegEx.create_from_string("(?<![A-Za-z])SS-")
+	var files: Array = ["res://data/deck/campaign.json", "res://data/deck/units3d.json", "res://data/deck/abilities.json",
+		"res://assets/gen/town/folk.json", "res://design/cards/card_art_list.csv", "res://design/campaign/roster.csv"]
+	for f in DirAccess.get_files_at("res://design/models3d/factions"):
+		if f.begins_with("l72_"):
+			files.append("res://design/models3d/factions/" + f)
+	var hits: Array = []
+	var faction_read := false
+	for f in files:
+		var t := FileAccess.get_file_as_string(f)
+		if t == "":
+			hits.append(f + " (unreadable)")
+			continue
+		faction_read = faction_read or f.contains("/factions/l72_german_wehrmacht.py")
+		for m in rx.search_all(t) + ss.search_all(t):
+			hits.append("%s: %s" % [f.get_file(), m.get_string()])
+		if f.contains("/factions/") and (t.contains("b72_red") or t.contains("glow_red")):
+			hits.append(f.get_file() + ": party-echo red")
+	ok(faction_read and hits.is_empty(), "no banned insignia or terms in the stage-72 faction file or the data %s" % [hits.slice(0, 6)])
+	# an old save: the old army id is aliased wherever a profile keeps one
+	var p := {"bpa": {"journal": {"stages": {}, "factions": {"nazi_german_army": 2, "german_wehrmacht": 1, "zulu": 1}},
+		"binder_v2": {"slots": {"faction:nazi_german_army:3@72": {"n": 1, "best": "rare"}, "commander:nazi_german_army@72": {"n": 2, "best": "epic"}}, "claimed": {}},
+		"heroes_v2": [{"id": 4, "card": {"src": "commander", "id": "nazi_german_army", "r": "epic"}, "kills": 3}],
+		"town": {"folk_seen": ["nazi_german_army__regular_infantry", 72]}}}
+	TownRules.ensure(p, 1000.0)
+	TownRules.ensure(p, 1000.0)
+	var b: Dictionary = p["bpa"]
+	ok(b["journal"]["factions"] == {"german_wehrmacht": 3, "zulu": 1}, "old journal entries move to the new id %s" % [b["journal"]["factions"]])
+	ok(b["binder_v2"]["slots"].has("faction:german_wehrmacht:3@72") and int(b["binder_v2"]["slots"]["commander:german_wehrmacht@72"]["n"]) == 2
+		and b["binder_v2"]["slots"].size() == 2, "binder slots of the old id keep their cards %s" % [b["binder_v2"]["slots"].keys()])
+	ok(str(b["heroes_v2"][0]["card"]["id"]) == "german_wehrmacht" and b["town"]["folk_seen"] == ["german_wehrmacht__regular_infantry", 72],
+		"heroes and seen town folk follow the rename")

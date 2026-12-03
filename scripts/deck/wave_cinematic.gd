@@ -40,6 +40,7 @@ var grade: ColorRect  # the screen grade (death)
 var dim: ColorRect
 var flash: ColorRect
 var banner: Label
+var plate: Panel      # a won wave: the title's gold-leaf cloth banner (the celebrate skin)
 var kicker: Label
 var sub: Label
 var cash_lbl: Label
@@ -135,8 +136,22 @@ func _ready() -> void:
 	fx_add.material = am
 	fx_add.draw.connect(_draw_add)
 	root.add_child(fx_add)
-	# the words
+	# the words (a won wave's title rides a crimson-and-gold cloth banner)
 	var bsz := int(clampf(vs.x * (0.115 if not fell else 0.105), 56.0, 168.0))
+	if not fell:
+		bsz = int(bsz * 0.82)
+		plate = Panel.new()
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var prev := UIKit.use("celebrate")
+		var sb := UIKit.sbt("ribbon", 0, Vector4.ZERO)
+		UIKit.use(prev)
+		sb.texture_margin_left = 8 * UIKit.UI_PX
+		sb.texture_margin_right = 8 * UIKit.UI_PX
+		sb.texture_margin_top = 3 * UIKit.UI_PX
+		sb.texture_margin_bottom = 5 * UIKit.UI_PX
+		plate.add_theme_stylebox_override("panel", sb)
+		plate.modulate.a = 0.0
+		root.add_child(plate)
 	kicker = _text("", int(bsz * 0.42), GOLD if not fell else BONE.darkened(0.2))
 	banner = _text(_title(), bsz, GOLD if not fell else BONE)
 	banner.add_theme_constant_override("outline_size", maxi(8, bsz / 7))
@@ -270,12 +285,26 @@ func _process(delta: float) -> void:
 		_win(dt)
 	_cam(dt)
 	_tick_parts(dt)
+	_place_plate()
 	hint.modulate.a = clampf((t - 0.6) * 2.0, 0.0, 0.55) * (1.0 - _fade())
 	fx.queue_redraw()
 	fx_under.queue_redraw()
 	fx_add.queue_redraw()
 	if t >= dur and hold_at < 0.0:
 		_finish()
+
+
+## The cloth banner follows the title: its rect, its slam-in scale and its fade.
+func _place_plate() -> void:
+	if plate == null:
+		return
+	var br := _banner_rect()
+	var padx := br.size.y * 0.75
+	plate.position = br.position - Vector2(padx, br.size.y * 0.02)
+	plate.size = Vector2(br.size.x + padx * 2.0, br.size.y * 1.3)
+	plate.pivot_offset = banner.position + banner.pivot_offset - plate.position
+	plate.scale = banner.scale
+	plate.modulate.a = banner.modulate.a * (1.0 - _fade())
 
 
 func _finish() -> void:

@@ -4,7 +4,7 @@ extends CanvasLayer
 ## war standards, panels, chips, bars, banners, a tooltip and the cards, on one 1280x720 screen. It only uses UIKit, so
 ## it shows exactly what every screen gets.
 
-const SW := [["Obsidian", UIKit.PANEL], ["Iron", Color(0.115, 0.1, 0.11)], ["Bronze", UIKit.EDGE], ["Ember gold", UIKit.GOLD],
+var SW := [["Obsidian", UIKit.PANEL], ["Iron", Color(0.115, 0.1, 0.11)], ["Bronze", UIKit.EDGE], ["Ember gold", UIKit.GOLD],
 	["Ember", UIKit.EMBER], ["Blood", UIKit.RED], ["Steel", UIKit.BLUE], ["Moss", UIKit.GREEN], ["Bone", UIKit.BONE],
 	["Ink", UIKit.INK], ["Ash", UIKit.DIM]]
 

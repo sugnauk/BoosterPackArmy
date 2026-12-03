@@ -191,6 +191,7 @@ func _layout() -> void:
 	ui_root = Control.new()
 	ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.region(ui_root, "plan")  # planning between waves: the War Table skin
 	ui.add_child(ui_root)
 	_build_top()
 	_build_rail()
@@ -205,7 +206,7 @@ func _layout() -> void:
 	tip_lbl = _rich(13 if compact else 14, 230.0)
 	tip.add_child(tip_lbl)
 	ui_root.add_child(tip)
-	toast_lbl = UIKit.label("", 16 if compact else 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	toast_lbl = UIKit.scene(UIKit.label("", 16 if compact else 18, UIKit.base("INK"), HORIZONTAL_ALIGNMENT_CENTER))  # over the field
 	toast_lbl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	toast_lbl.offset_top = -TRAY_H - 40.0
 	toast_lbl.offset_bottom = -TRAY_H - 10.0
@@ -226,6 +227,7 @@ func _rich(fs: int, w: float) -> RichTextLabel:
 	r.add_theme_font_size_override("normal_font_size", fs)
 	r.add_theme_font_size_override("bold_font_size", fs)
 	r.add_theme_color_override("default_color", UIKit.INK)
+	r.add_theme_color_override("font_outline_color", UIKit.OUTLINE)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
 
@@ -253,7 +255,7 @@ func _build_top() -> void:
 	pips.add_theme_constant_override("separation", 1)
 	wv.add_child(pips)
 	for k in 10:
-		var pr := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/pip_off.png"), 0.75 if compact else 1.0)
+		var pr := UIKit.tex_rect(UIKit.tex(UIKit.ui_path("pip_off")), 0.75 if compact else 1.0)
 		pips.add_child(pr)
 		pip_rects.append(pr)
 	hud["leg"] = UIKit.label("", 13, UIKit.DIM)
@@ -387,9 +389,9 @@ func _build_drawer() -> void:
 	foe_mech = _rich(fs - 1, inner)
 	nv.add_child(foe_mech)
 	boss_box = PanelContainer.new()
-	boss_box.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(10, 6, 10, 8), Color(1.0, 0.55, 0.5)))
+	boss_box.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(10, 6, 10, 8), Color(1.0, 0.78, 0.72)))
 	nv.add_child(boss_box)
-	boss_lbl = UIKit.label("", fs - 1, Color(1, 0.7, 0.6))
+	boss_lbl = UIKit.label("", fs - 1, UIKit.RED)
 	boss_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	boss_lbl.custom_minimum_size = Vector2(inner - 24, 0)
 	boss_box.add_child(boss_lbl)
@@ -540,7 +542,7 @@ func _build_inspector() -> void:
 	v.add_child(row)
 	ins["row"] = row
 	for it in [["Lead", "crown", _toggle_retinue, "good"], ["Bench", "retreat", _bench_or_deploy, "normal"], ["Split", "extract", _split_selected, "normal"],
-			["Sell", "gold", _sell_selected, "danger"]]:
+			["Sell", "gold", _sell_selected, "seal"]]:
 		var b := UIKit.button(str(it[0]), it[2], 13 if compact else 14, Vector2(0, 36 if compact else 40))
 		b.name = str(it[0])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -701,6 +703,7 @@ func _fit_all() -> void:
 
 
 func _refresh() -> void:
+	UIKit.use("plan")
 	DeckCardView.run_age = mini(run.current_age(), DeckRun.AGE_END.size())
 	if selected >= 0 and run.stack(selected).is_empty():
 		selected = -1
@@ -722,7 +725,7 @@ func _refresh() -> void:
 			kind = "now"
 		elif run.is_boss_wave(w):
 			kind = "boss"
-		(pip_rects[i] as TextureRect).texture = UIKit.tex("res://assets/gen/ui/pip_%s.png" % kind)
+		(pip_rects[i] as TextureRect).texture = UIKit.tex(UIKit.ui_path("pip_" + kind))
 	UIKit.chip_set(hud["gold"], "$%d" % run.gold)
 	UIKit.chip_set(hud["camp"], "Army %d" % int(Supply.counts(db, run)["soldiers"]))
 	(hud["leg"] as Label).text = Supply.leg_name(db, run.wave).capitalize()
@@ -730,7 +733,7 @@ func _refresh() -> void:
 	(hud["income"] as Label).text = "+$%d next wave" % int(inc["total"])
 	var eb: Button = hud["enemy_chip"]
 	eb.text = ("BOSS: " if W["boss"] != "" else ("" if compact else "Next: ")) + army_nm
-	eb.add_theme_color_override("font_color", UIKit.RED.lightened(0.2) if W["boss"] != "" else UIKit.INK)
+	eb.add_theme_color_override("font_color", UIKit.RED if W["boss"] != "" else UIKit.INK)
 	eb.tooltip_text = "%s: %s. Tap for the enemy intel." % [F["mech_name"], F["mech_desc"]]
 	# ---- the enemy intel
 	var cmd_path := "res://assets/gen/deck/%s_cmd.png" % W["army"]
@@ -746,16 +749,16 @@ func _refresh() -> void:
 	foe_kicker.text = "BOSS WAVE" if W["boss"] != "" else "NEXT WAVE"
 	foe_kicker.add_theme_color_override("font_color", UIKit.RED if W["boss"] != "" else UIKit.DIM)
 	foe_name.text = army_nm
-	foe_name.add_theme_color_override("font_color", db.rarity_color(W["rarity"]).lightened(0.2))
+	foe_name.add_theme_color_override("font_color", UIKit.ink(db.rarity_color(W["rarity"])))
 	foe_sub.text = "%s · %s · %s" % [str(W.get("army_name", F["name"])), str(W["rarity"]).capitalize(), boss_nm if W["boss"] != "" else str(F["era"]).capitalize()]
 	if not (W.get("mix", []) as Array).is_empty():
 		var names: Array = []
 		for a in W["mix"]:
 			names.append(db.deck_f[a]["name"])
 		foe_sub.text = "Endless host: " + ", ".join(names)
-	foe_mech.text = "[color=#f2c860][b]%s.[/b][/color] %s" % [F["mech_name"], F["mech_desc"]]
+	foe_mech.text = "[color=#%s][b]%s.[/b][/color] %s" % [UIKit.hex("GOLD"), F["mech_name"], F["mech_desc"]]
 	if str(F.get("story", "")) != "":
-		foe_mech.text += "\n[color=#9a9488]%s[/color]" % str(F["story"])
+		foe_mech.text += "\n[color=#%s]%s[/color]" % [UIKit.hex("DIM"), str(F["story"])]
 	if run.scouted:
 		var EF := run.enemy_formation(W)
 		var cats := {}
@@ -770,7 +773,7 @@ func _refresh() -> void:
 			parts.append("%d %s" % [int(cats[ct]), ct])
 		UIKit.chip_set(hud["foes"], "%d troops" % int(W["troops"]))
 		UIKit.chip_set(hud["lanes"], "%d flanking" % flanks)
-		foe_mech.text += "\n[color=#9a9488]Scouted: %s. Supports: +%d%% ATK/HP.[/color]" % [", ".join(parts), int(round((float(EF["bonus"]) - 1.0) * 100))]
+		foe_mech.text += "\n[color=#%s]Scouted: %s. Supports: +%d%% ATK/HP.[/color]" % [UIKit.hex("DIM"), ", ".join(parts), int(round((float(EF["bonus"]) - 1.0) * 100))]
 		(hud["scout"] as Button).visible = false
 	else:
 		UIKit.chip_set(hud["foes"], "? troops")
@@ -839,7 +842,7 @@ func _refresh_styles() -> void:
 			var c := ColorRect.new()
 			c.custom_minimum_size = Vector2(7, 10) if (k + 1) % 2 != 0 else Vector2(7, 14)
 			c.size_flags_vertical = Control.SIZE_SHRINK_END
-			c.color = UIKit.GOLD if k < int(S["n"]) else Color(0.22, 0.2, 0.2)
+			c.color = UIKit.GOLD if k < int(S["n"]) else Color(UIKit.INK, 0.2)
 			pips.add_child(c)
 		var nx := UIKit.label(("%d" % int(S["n"])) + (("/%d" % int(S["next"])) if int(S["next"]) > 0 else " max"), 13, UIKit.DIM)
 		h.add_child(nx)
@@ -938,12 +941,12 @@ func _refresh_inspector() -> void:
 		ins["portrait"] = pr
 	var nm := DeckCards.title(db, c)
 	(ins["name"] as Label).text = nm.get_slice(": ", nm.get_slice_count(": ") - 1)
-	(ins["name"] as Label).add_theme_color_override("font_color", rc.lerp(UIKit.INK, 0.25))
+	(ins["name"] as Label).add_theme_color_override("font_color", UIKit.ink(rc.lerp(UIKit.INK, 0.25)))
 	var cat := DeckCards.cat(db, c)
 	var stl := DeckCards.style(db, c)
 	var kind: HBoxContainer = ins["kind"]
 	UIKit.clear(kind)
-	kind.add_child(UIKit.label(r.capitalize(), 13, rc.lightened(0.2)))
+	kind.add_child(UIKit.label(r.capitalize(), 13, UIKit.ink(rc.lightened(0.2))))
 	if stl != "":
 		var ep := "res://assets/gen/ui/deck/style_%s.png" % stl
 		if ResourceLoader.exists(ep):
@@ -994,14 +997,14 @@ func _refresh_inspector() -> void:
 				who = "veteran"
 			"keyword", "supply":
 				who = str(L["name"])
-		parts.append("[color=#8fd27a]%s %s[/color] [color=#9a9488](%s)[/color]" % [tag, str(L["stat"]).to_upper(), who])
+		parts.append("[color=#%s]%s %s[/color] [color=#%s](%s)[/color]" % [UIKit.hex("GREEN"), tag, str(L["stat"]).to_upper(), UIKit.hex("DIM"), who])
 	var bt := ""
 	if not parts.is_empty():
 		bt = ", ".join(parts) + "\n"
 	var desc := str(st["desc"])
 	if str(c["src"]) == "monster":
 		desc = str(db.deck_m[c["id"]]["desc"])
-	bt += "[color=#c9c0b0]%s[/color]" % desc if desc != "" else ""
+	bt += "[color=#%s]%s[/color]" % [UIKit.hex("INK"), desc] if desc != "" else ""
 	(ins["buffs"] as RichTextLabel).text = bt
 	(ins["buffs"] as RichTextLabel).visible = bt != ""
 	# the actions
@@ -1041,19 +1044,21 @@ func _stat_cell(icon: String, label: String, base: float, final: float, pips: fl
 	h.add_child(ic)
 	h.add_child(UIKit.label(label, 11, UIKit.DIM))
 	var boosted := absf(final - base) > 0.05
-	var val := UIKit.label(DeckCardView._num(final), 15 if compact else 17, UIKit.GREEN if final > base + 0.05 else (UIKit.RED if final < base - 0.05 else col))
-	val.add_theme_font_override("font", UIKit.font("bold"))
+	col = UIKit.ink(col)
+	var val := UIKit.label(DeckCardView._num(final), 17 if compact else 20, UIKit.GREEN if final > base + 0.05 else (UIKit.RED if final < base - 0.05 else col))
+	val.add_theme_font_override("font", UIKit.font("num"))
 	val.tooltip_text = ("%s each, %s before boosts" % [DeckCardView._num(final), DeckCardView._num(base)]) if boosted else ""
 	v.add_child(val)
 	var bar := Control.new()
 	bar.custom_minimum_size = Vector2(0, 4)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var off := Color(UIKit.INK, 0.18) if UIKit.skin == "plan" else Color(0.17, 0.15, 0.15)
 	bar.draw.connect(func():
 		var w := bar.size.x
 		var sw := floorf((w - 4.0) / 5.0)
 		for k in 5:
 			var f := clampf(pips - k, 0.0, 1.0)
-			bar.draw_rect(Rect2(k * (sw + 1.0), 0, sw, 4), Color(0.17, 0.15, 0.15))
+			bar.draw_rect(Rect2(k * (sw + 1.0), 0, sw, 4), off)
 			if f > 0.0:
 				bar.draw_rect(Rect2(k * (sw + 1.0), 0, floorf(sw * f), 4), col))
 	v.add_child(bar)
@@ -1071,10 +1076,10 @@ func _punch_inspector() -> void:
 
 
 ## A word floating up from a point (feedback: "+$4", "Deployed").
-func _float_text(t: String, at: Vector2, col: Color = UIKit.GOLD) -> void:
+func _float_text(t: String, at: Vector2, col: Color = UIKit.base("GOLD")) -> void:
 	if ui_root == null or Engine.has_meta("headless_test"):
 		return
-	var l := UIKit.label(t, 18 if compact else 20, col, HORIZONTAL_ALIGNMENT_CENTER)
+	var l := UIKit.scene(UIKit.label(t, 18 if compact else 20, UIKit.lit(col), HORIZONTAL_ALIGNMENT_CENTER))
 	l.add_theme_font_override("font", UIKit.font("title"))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.size = Vector2(220, 30)
@@ -1254,7 +1259,7 @@ func _draw_plan(layer: Node2D) -> void:
 ## The tally: each buff pulses its source and floats "+2 ATK" / "x1.5" over the stack it boosts; then every stack
 ## shows its final ATK and HP.
 func _draw_tally(layer: Node2D) -> void:
-	var f := UIKit.font("bold")
+	var f := UIKit.font("bold", "base")
 	var shown := mini(tally.size(), int(tally_t / TALLY_STEP) + 1)
 	for i in shown:
 		var stp: Dictionary = tally[i]
@@ -1543,9 +1548,10 @@ func _update_tip() -> void:
 	if sid == -1:
 		tip.visible = false
 		return
+	var prev_skin := UIKit.use("plan")  # the tooltip is a parchment card
 	var t := ""
 	if sid == -2:
-		t = "[b][color=#f2c860]The general[/color][/b]\nTap to pick him up, then tap a plot."
+		t = "[b][color=#%s]The general[/color][/b]\nTap to pick him up, then tap a plot." % UIKit.hex("GOLD")
 	else:
 		var s := run.stack(sid)
 		if s.is_empty():
@@ -1554,13 +1560,13 @@ func _update_tip() -> void:
 		var c: Dictionary = s["card"]
 		var st := DeckCards.stats(db, c)
 		var nm := DeckCards.title(db, c)
-		var rc := db.rarity_color(str(c["r"])).lerp(UIKit.INK, 0.2)
+		var rc := UIKit.ink(db.rarity_color(str(c["r"])).lerp(UIKit.INK, 0.2))
 		t = "[b][color=#%s]%s[/color][/b]\n" % [rc.to_html(false), nm.get_slice(": ", nm.get_slice_count(": ") - 1)]
 		t += "%s %s  ·  %d troops\n" % [str(c["r"]).capitalize(), db.deck_rec["cat_names"].get(DeckCards.cat(db, c), ""), int(s["troops"])]
-		t += "[color=#ff9e80]ATK %s[/color]   [color=#8cd8ff]HP %s[/color]   [color=#f2c860]$%d[/color]\n" % [DeckCardView._num(float(st["dmg"])),
-			DeckCardView._num(float(st["hp"])), run.sell_value(sid)]
+		t += "[color=#%s]ATK %s[/color]   [color=#%s]HP %s[/color]   [color=#%s]$%d[/color]\n" % [UIKit.hex("RED"), DeckCardView._num(float(st["dmg"])), UIKit.hex("BLUE"),
+			DeckCardView._num(float(st["hp"])), UIKit.hex("GOLD"), run.sell_value(sid)]
 		var dep := run.board.tile_of(sid) != Vector2i(-1, -1)
-		t += "[color=#9a9488]%s[/color]" % ("Drag to move it · tap to inspect" if dep else "Drag onto the field · tap to inspect")
+		t += "[color=#%s]%s[/color]" % [UIKit.hex("DIM"), "Drag to move it · tap to inspect" if dep else "Drag onto the field · tap to inspect"]
 	tip_lbl.text = t
 	tip.visible = true
 	tip.reset_size()
@@ -1571,6 +1577,7 @@ func _update_tip() -> void:
 	if pos.y + tip.size.y > vs.y - 6.0:
 		pos.y = _mouse.y - tip.size.y - 12.0
 	tip.position = pos.round()
+	UIKit.use(prev_skin)
 
 
 func _toast(t: String) -> void:
@@ -1639,11 +1646,6 @@ func _toggle_retinue() -> void:
 		Sound.sfx("click", -8.0)
 	_changed()
 	_punch_inspector()
-
-
-func _cycle_speed() -> void:
-	speed_i = (speed_i + 1) % SPEEDS.size()
-	_refresh()
 
 
 # ------------------------------------------------------------------ waves
@@ -1729,7 +1731,7 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 		title = "THE KING HAS FALLEN" if rep.get("king_dead", false) else "YOUR ARMY IS DESTROYED"
 	elif rep.get("victory", false):
 		title = "THE CAMPAIGN IS WON"
-	var v := _overlay_panel(title, 900.0, Color(0.55, 0.55, 0.6) if fell else Color(-1, 0, 0))
+	var v := _overlay_panel(title, 900.0, Color(0.55, 0.55, 0.6) if fell else Color(-1, 0, 0), not fell)
 	var chips := HBoxContainer.new()
 	chips.alignment = BoxContainer.ALIGNMENT_CENTER
 	chips.add_theme_constant_override("separation", 6)
@@ -1946,7 +1948,7 @@ func _open_camp() -> void:
 		var b := UIKit.button("%s\n%s" % [A[k]["name"], A[k]["desc"]], func(): _camp(kk), 13, Vector2(420, 74))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if k == "home":
-			UIKit.style(b, "danger")
+			UIKit.style(b, "seal")
 		elif k == "press":
 			UIKit.style(b, "primary")
 		grid.add_child(b)
@@ -1985,10 +1987,10 @@ func _supply_text() -> String:
 	var K := Supply.counts(db, run)
 	var t := "Settlement in [b]%s[/b]\n" % Supply.leg_name(db, run.wave)
 	t += "Army [b]%d[/b] soldiers (%d riding)\n" % [int(K["soldiers"]), int(K["mounted"])]
-	t += "[color=#9a9488]The village doesn't limit the army: field as many as you like.[/color]\n"
+	t += "[color=#%s]The village doesn't limit the army: field as many as you like.[/color]\n" % UIKit.hex("DIM")
 	t += "Haul for the village: %d gold, %d materials" % [int(run.haul["gold"]), int(run.haul["materials"])]
 	if run.fortified:
-		t += "\n[color=#8fd27a]A palisade is raised: +%d%% HP next wave.[/color]" % int(round((float(db.econ["fortify_hp"]) - 1.0) * 100.0))
+		t += "\n[color=#%s]A palisade is raised: +%d%% HP next wave.[/color]" % [UIKit.hex("GREEN"), int(round((float(db.econ["fortify_hp"]) - 1.0) * 100.0))]
 	return t
 
 
@@ -2023,10 +2025,10 @@ func _army_text() -> String:
 	var t := ""
 	for S in run.sets():
 		var nxt := "" if int(S["next"]) < 0 else " (next at %d)" % int(S["next"])
-		var col := "#f2c860" if int(S["tier"]) > 0 else "#9a9488"
+		var col := "#" + UIKit.hex("GOLD" if int(S["tier"]) > 0 else "DIM")
 		t += "[color=%s][b]%s[/b] %d%s[/color]\n" % [col, S["name"], int(S["n"]), nxt]
 	if t == "":
-		t = "[color=#9a9488]Field 2, 4 or 6 stacks of one style for its set bonus.[/color]\n"
+		t = "[color=#%s]Field 2, 4 or 6 stacks of one style for its set bonus.[/color]\n" % UIKit.hex("DIM")
 	var inc := run.income()
 	t += "Cash next wave: [b]+$%d[/b] ($%d" % [int(inc["total"]), int(inc["base"])]
 	if int(inc["boss"]) > 0:
@@ -2035,44 +2037,6 @@ func _army_text() -> String:
 	if int(inc["cards"]) > 0:
 		t += ", cards %d" % int(inc["cards"])
 	t += ")"
-	return t
-
-
-## A stack's resolved numbers and how they were reached (the tally's breakdown).
-func _stack_text(s: Dictionary) -> String:
-	var c: Dictionary = s["card"]
-	var st := DeckCards.stats(db, c)
-	var cat := DeckCards.cat(db, c)
-	var stl := DeckCards.style(db, c)
-	var head := "%s (%s %s%s)" % [DeckCards.title(db, c), str(c["r"]).capitalize(), "" if stl == "" else db.deck_rec["styles"][stl]["name"] + " ",
-		db.deck_rec["cat_names"].get(cat, cat)]
-	var R: Dictionary = run.resolve()["stacks"].get(int(s["sid"]), {})
-	var t := head + "\n"
-	if R.is_empty():
-		t += "%d troops (benched). Each: ATK %s, HP %s." % [int(s["troops"]), DeckCardView._num(float(st["dmg"])), DeckCardView._num(float(st["hp"]))]
-	else:
-		t += "%d troops. Each: ATK %s, HP %s" % [int(R["troops"]), DeckCardView._num(float(R["atk"])), DeckCardView._num(float(R["hp"]))]
-		var parts: Array = []
-		for L in R["log"]:
-			var v := float(L["v"])
-			var tag := ("x%s" % DeckCardView._num(v)) if L["op"] == "mult" else ("+%s" % DeckCardView._num(v))
-			var who := ""
-			match str(L["k"]):
-				"buff":
-					who = DeckCards.title(db, run.stack(int(L["from"]))["card"])
-				"set":
-					who = str(db.deck_rec["styles"][L["style"]]["name"]) + " set"
-				"grow":
-					who = "veteran"
-				"keyword":
-					who = str(L["name"])
-				"supply":
-					who = str(L["name"])
-			parts.append("%s %s (%s)" % [tag, str(L["stat"]).to_upper(), who])
-		if not parts.is_empty():
-			t += "\n" + ", ".join(parts)
-	if str(st["desc"]) != "":
-		t += "\n" + str(st["desc"])
 	return t
 
 
@@ -2108,7 +2072,7 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 		var col: Array = db.deck_rec["styles"][c["style"]]["colors"][0]
 		body.modulate = Color8(int(col[0]), int(col[1]), int(col[2])).lightened(0.35)
 	v.add_child(art)
-	var n := UIKit.label(str(c["name"]).to_upper(), 20, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var n := UIKit.label(str(c["name"]).to_upper(), 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	n.add_theme_font_override("font", UIKit.font("title"))
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2168,10 +2132,11 @@ func _pack_done(picks: Array) -> void:
 
 
 # ------------------------------------------------------------------ overlays, menu, the end
-func _overlay_panel(title: String = "", width: float = 1100.0, title_col: Color = Color(-1, 0, 0)) -> VBoxContainer:
+func _overlay_panel(title: String = "", width: float = 1100.0, title_col: Color = Color(-1, 0, 0), cloth := false) -> VBoxContainer:
 	_close_overlay()
 	overlay = Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UIKit.region(overlay, "plan")
 	top_ui.add_child(overlay)
 	overlay.add_child(UIKit.dimmer(0.72))
 	var cc := CenterContainer.new()
@@ -2182,7 +2147,7 @@ func _overlay_panel(title: String = "", width: float = 1100.0, title_col: Color 
 	cc.add_child(outer)
 	var rb: PanelContainer = null
 	if title != "":
-		rb = UIKit.ribbon(title, 26)
+		rb = UIKit.cloth(title, 26) if cloth else UIKit.ribbon(title, 26)
 		rb.z_index = 1
 		outer.add_child(rb)
 		if title_col.r >= 0.0:
@@ -2243,29 +2208,25 @@ func _close_overlay() -> void:
 		field.paused = false
 
 
-
-
 func _menu() -> void:
 	var v := _overlay_panel("PAUSED", 460.0)
 	field.paused = true
 	v.add_child(UIKit.label("Run seed %d" % run.seed, 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UIKit.style(UIKit.button("Resume", _close_overlay, 22), "primary"))
 	v.add_child(UIKit.button("Fullscreen", func(): UIKit.toggle_fullscreen(), 18, Vector2(0, 50)))
-	v.add_child(UIKit.style(UIKit.button("Abandon the run", func(): run.state = "over"; field.state = "done"; field.hud.visible = false; _end_run(), 18, Vector2(0, 50)), "danger"))
+	v.add_child(UIKit.style(UIKit.button("Abandon the run", func(): run.state = "over"; field.state = "done"; field.hud.visible = false; _end_run(), 18, Vector2(0, 50)), "seal"))
 	v.add_child(UIKit.label("You keep what the village earned so far.", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 
 
 func _end_run() -> void:
 	var out := Progress.finish_deck_run(db, Game.p["bpa"], run)
 	Game.save()
-	var v := _overlay_panel("VICTORY" if run.won_run else "THE RUN IS OVER", 760.0, Color(0.6, 1.2, 0.6) if run.won_run else Color(0.55, 0.55, 0.6))
+	var v := _overlay_panel("VICTORY" if run.won_run else "THE RUN IS OVER", 760.0, Color(-1, 0, 0) if run.won_run else Color(0.55, 0.55, 0.6), run.won_run)
 	WaveCinematic.entrance(overlay, not run.won_run)
 	var lines := [("Campaign won! Endless waves survived: %d" % maxi(0, run.claimed.size() - int(db.deck_run["waves"]))) if run.won_run else "Waves cleared: %d of %d" % [run.claimed.size(), int(db.deck_run["waves"])],
 		"Troops lost along the way: %d. Enemies slain: %d." % [run.lost_total, run.kills_total],
 		"The haul banked at home (%d%%): %d gold, %d materials." % [int(round(float(out["banked"]) * 100)), int(out["gold"]), int(out["materials"])]]
 	lines.append("Leadership: +%d XP%s." % [int(out["lead_xp"]), (", %d new point%s to spend in the King tab" % [int(out["lead_levels"]), "" if int(out["lead_levels"]) == 1 else "s"]) if int(out["lead_levels"]) > 0 else ""])
-	if int(out["residents"]) > 0:
-		lines.append("%d survivors (%d heroes) march home and move into the village." % [int(out["residents"]), int(out["heroes"])])
 	var l := UIKit.label("\n".join(lines), 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)

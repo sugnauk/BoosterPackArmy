@@ -370,7 +370,7 @@ static func _num(v: float) -> String:
 
 func _draw() -> void:
 	if picked:
-		draw_rect(Rect2(Vector2(-4, -4), size + Vector2(8, 8)), UIKit.GOLD, false, 4.0)
+		draw_rect(Rect2(Vector2(-4, -4), size + Vector2(8, 8)), UIKit.base("GOLD"), false, 4.0)
 
 
 ## The stat bars, filled in the rarity colour (on a child drawn above the frame).

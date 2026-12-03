@@ -267,7 +267,11 @@ func test_migration() -> void:
 	ok(TownRules.era_of(p0) == 0 and str(TownRules.town(p0)["migrated"]) == "", "a new player starts at the campfire")
 	# an old profile with a village and a journal: Qin's army beaten, Rome's not
 	var b := Progress.fresh()
-	b["village"] = HomeRules.fresh()
+	# the old village hub's save (bpa.village), as older versions wrote it
+	b["village"] = {"residents": [], "lost": [], "buildings": {"lumber": true}, "last_tick": -1.0,
+		"bank": {"gold": 0.0, "salvage": 0.0, "xp": 0.0}, "uid": 1, "arrivals": [], "migrated_old": true, "away": {}, "raid": {},
+		"next_raid": 0.0, "managers": {}, "decor": [], "festival_until": 0.0, "visitor": {}, "next_visitor": 0.0, "burned": {},
+		"forge_t": 0.0, "fallen_residents": 0, "raids_won": 0}
 	var hero_card := DeckCards.make(db, "faction", "troy", 1, "legendary")
 	hero_card["skin"] = 3
 	b["village"]["residents"] = [
@@ -293,6 +297,35 @@ func test_migration() -> void:
 	var coin := int(T["coin"])
 	TownRules.ensure(p, NOW + 100.0)
 	ok(int(T["coin"]) == coin and b["heroes_v2"].size() == 1, "migration happens once")
+	# a save from before the village hub: the first village's soldier cards are its residents (a finished card or the
+	# leader is a hero, a hero's duplicate only ranks it up; monsters never moved in)
+	var p4 := {"village": {"armies": [{"faction": "frost", "cards": [{"t": "reed_shield", "fin": "holo", "lead": true},
+		{"t": "reed_shield", "fin": "foil"}, {"t": "rain_bow", "fin": ""}, {"t": "bog_lurker", "fin": ""}]},
+		{"faction": "kiln", "cards": [{"t": "kiln_watch", "fin": ""}, {"t": "jade_priest", "fin": "", "lead": true}]}]}, "bpa": Progress.fresh()}
+	p4["bpa"]["migrated"] = true
+	TownRules.ensure(p4, NOW)
+	var T4 := TownRules.town(p4)
+	ok(int(T4["residents"]) == 4 and int(T4["coin"]) == int(TownRules.econ()["start_coin"]) + 4 * int(M["per_resident"]) + 2 * int(M["per_hero"])
+		and str(T4["migrated"]) == "village", "an older save's first-village armies become the coin credit too (%d coin)" % int(T4["coin"]))
+	# the Camp's retired shop: owned upgrade levels and Warding Charms come back once as coin; Vitality stays as health
+	ok(int(TownRules.town(p0)["camp_refund"]["coin"]) == 0 and float(TownRules.power(p0)["king"]["hp_flat"]) == 0.0, "a new player has nothing to refund")
+	var b5 := Progress.fresh()
+	b5["upgrades"] = {"luck": 2, "salvager": 1, "vitality": 3}
+	b5["charms"] = 2
+	var p5 := {"bpa": b5}
+	TownRules.ensure(p5, NOW)
+	var T5 := TownRules.town(p5)
+	var paid := 150 + 350 + 150 + 2 * TownRules.OLD_CHARM_GOLD
+	ok(int(T5["coin"]) == int(TownRules.econ()["start_coin"]) + int(round(paid * TownRules.REFUND_RATE)), "owned upgrades and charms are refunded as coin (%d)" % int(T5["coin"]))
+	ok(float(TownRules.power(p5)["king"]["hp_flat"]) == 60.0, "General's Vitality 3 stays as +60 king health")
+	TownRules.ensure(p5, NOW + 10.0)
+	ok(int(T5["coin"]) == int(TownRules.econ()["start_coin"]) + int(round(paid * TownRules.REFUND_RATE)) and float(T5["king_hp_flat"]) == 60.0, "the refund happens once")
+	var b6 := Progress.fresh()
+	b6["upgrades"] = {"luck": 5, "extra_choice": 1, "finish_hunter": 3, "recruiters": 3, "insurance": 2, "salvager": 2}
+	b6["charms"] = 9
+	var p6 := {"bpa": b6}
+	TownRules.ensure(p6, NOW)
+	ok(int(TownRules.town(p6)["camp_refund"]["coin"]) == TownRules.REFUND_CAP, "a big refund is capped")
 	# the legacy journal: an army fought at several stages proves only the ages before it
 	var b2 := Progress.fresh()
 	b2["journal"]["factions"] = {"han": 1}

@@ -13,12 +13,9 @@
 ## Branches
 - Work on **`develop`**. Publishing happens by merging into the release branch; only open a PR when asked.
 
-## Tests (all nine run in CI)
+## Tests (all six run in CI)
 ```
-godot --headless --path . --script tests/run_tests.gd
-godot --headless --path . res://tests/flow_test.tscn
 godot --headless --path . --script tests/action_tests.gd
-godot --headless --path . res://tests/action_flow.tscn
 godot --headless --path . --script tests/deck_tests.gd
 godot --headless --path . res://tests/deck_flow.tscn
 godot --headless --path . res://tests/deck_battle.tscn

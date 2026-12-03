@@ -745,7 +745,8 @@ func _gen_stats() -> Dictionary:
 	var b: Dictionary = Game.p["bpa"]
 	var loadout := Progress.loadout(b)
 	var gs := GeneralCtl.gear_stats(db, loadout, db.act["general"])
-	gs["hp"] = (float(gs["hp"]) + 20.0 * Progress.upg(b, "vitality")) * float(B.get("king_hp", 1.0))
+	# + the Town's flat king health (the retired General's Vitality, TownRules._camp_refund)
+	gs["hp"] = (float(gs["hp"]) + float(_town_king().get("hp_flat", 0.0))) * float(B.get("king_hp", 1.0))
 	if str(KingLook.ensure(db, b).get("origin", "")) == "oldblood":
 		gs["hp"] = float(gs["hp"]) * 1.1
 	gs["speed"] = float(gs["speed"]) * float(B.get("king", {}).get("speed", 1.0))
@@ -1079,7 +1080,7 @@ func _build_abil_bar() -> void:
 	var keys := ["Q", "E"]
 	for k in mini(2, defs.size()):
 		var D: Dictionary = defs[k]
-		var b := UIKit.style(UIKit.button("", fire_ability.bind(k), 15, Vector2(150, 58)), "seal")
+		var b := UIKit.style(UIKit.button("", fire_ability.bind(k), 15, Vector2(150, 50)), "primary")
 		b.name = "Ability%d" % k
 		b.focus_mode = Control.FOCUS_NONE
 		b.tooltip_text = "%s (%s): %s" % [str(D.get("name", "")), keys[k], str(D.get("desc", ""))]
@@ -1128,7 +1129,7 @@ func _draw_abil_sweep(A: Dictionary) -> void:
 		# the cooldown drains from the right: a dark veil over what's still recharging
 		c.draw_rect(Rect2(Vector2(sz.x * (1.0 - f), 3.0), Vector2(sz.x * f, sz.y - 6.0)), Color(0.02, 0.01, 0.02, 0.55))
 	else:
-		c.draw_rect(Rect2(Vector2(4, sz.y - 5.0), Vector2(sz.x - 8.0, 2.0)), Color(UIKit.GOLD, 0.9))
+		c.draw_rect(Rect2(Vector2(4, sz.y - 5.0), Vector2(sz.x - 8.0, 2.0)), Color(UIKit.base("GOLD"), 0.9))
 
 
 func _env() -> void:
@@ -1242,7 +1243,6 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 		(lt as OmniLight3D).visible = tod != "day" and UIKit.lights_on()  # unlit torches cost as much as lit ones
 
 
-
 ## Frame the whole field, from the enemy's banners to the camp, inside `view_rect` (screen space).
 ## all = true frames the whole field; otherwise your grid plus the enemy's front ranks, so the board gets the space.
 func fit_plan_camera(all := false) -> void:
@@ -1350,52 +1350,6 @@ func squads_start_snapshot() -> void:
 		_start_alive[si] = int(squads[si]["count"])
 
 
-## The enemy army split into groups by unit, arriving lane by lane over the spawn window. Mirrors the tile resolver's mix.
-func _plan_spawns() -> void:
-	groups.clear()
-	var RUN: Dictionary = db.deck_run
-	var W := wave_info
-	var lanes: Array = W["lanes"]
-	var EG := run.enemy_groups(W)
-	enemy_bonus = float(EG["bonus"])
-	var raw: Array = EG["groups"]
-	var troop_sum := 0
-	for r in raw:
-		troop_sum += int(r["n"])
-	enemy_per = maxf(1.0, ceil(float(troop_sum) / float(B["cap_enemy"])))
-	var span := float(B["spawn_time"])
-	var ng := maxi(1, raw.size())
-	for r in raw:
-		var card: Dictionary = r["card"]
-		var cnt := maxi(1, int(ceil(int(r["n"]) / enemy_per)))
-		groups.append({"t": 1.0 + span * float(int(r["k"]) / maxi(1, lanes.size())) / maxf(1.0, ceil(ng / float(lanes.size()))), "lane": int(r["lane"]), "card": card,
-			"count": cnt, "per": float(int(r["n"])) / cnt})
-		enemy_soldiers += cnt
-	groups.sort_custom(func(a, b2): return float(a["t"]) < float(b2["t"]))
-	boss_due = span * 0.45 if str(W.get("boss", "")) != "" else -1.0
-
-
-func _spawn_tick() -> void:
-	var stat := float(db.deck_run.get("enemy_stat", 1.0)) * float(B.get("enemy_k", 1.0)) * float(wave_info.get("stat", 1.0)) * enemy_bonus
-	while not groups.is_empty() and float(groups[0]["t"]) <= t:
-		var gp: Dictionary = groups.pop_front()
-		var s := DeckCards.sim_squad(db, gp["card"], float(gp["per"]), stat)
-		Units3D.tag_squad(db, gp["card"], s, _stage())
-		s["speed"] = float(s["speed"]) * float(db.deck_run["enemy_speed"]) * 1.25
-		for k in int(gp["count"]):
-			var i := sim.spawn_deck_enemy(s, map.spawn_pos(int(gp["lane"]), k) + Vector2(0, -float(k / 5) * 9.0))
-			sim.face[i] = 1.0
-			sim.set_meta("per_%d" % i, float(gp["per"]))
-			spawned += 1
-		if gp == null:
-			break
-		fx.marker(Vector2(map.col_x(int(gp["lane"])), 34.0), 18.0, Color(1, 0.4, 0.3))
-		if (spawned % 3) == 0:
-			Sound.sfx("drum", -10.0)
-	if boss_due >= 0.0 and t >= boss_due and not boss_spawned:
-		_spawn_boss()
-
-
 func _spawn_boss() -> void:
 	var W := wave_info
 	var F: Dictionary = db.deck_f[W["army"]]
@@ -1437,10 +1391,6 @@ func _spawn_boss() -> void:
 ## The campaign stage being fought (its enemies wear that stage's 3D models).
 func _stage() -> int:
 	return int(wave_info.get("wave", run.wave)) if not wave_info.is_empty() else run.wave
-
-
-func _all_spawned() -> bool:
-	return groups.is_empty() and (boss_due < 0.0 or boss_spawned)
 
 
 func _process(delta: float) -> void:
@@ -1647,7 +1597,7 @@ func _events() -> void:
 		match str(ev["k"]):
 			"hit":
 				if ev.get("gen", false):
-					fx.number(ev["pos"], str(ev["n"]), UIKit.RED)
+					fx.number(ev["pos"], str(ev["n"]), UIKit.base("RED"))
 					shake = maxf(shake, clampf(float(ev["n"]) / 6.0, 1.5, 6.0))
 					UIKit.buzz(25)
 					var KP := KingLook.ensure(db, Game.p["bpa"])
@@ -1665,7 +1615,7 @@ func _events() -> void:
 				shake = maxf(shake, 2.0)
 			"flanked":
 				cam_beat(ev["pos"], 1.4, 0.35, 1.18)  # a flank lands: lean toward it and pull back to show it
-				fx.number(ev["pos"], "FLANKED!", UIKit.GOLD if int(ev["team"]) == 1 else UIKit.RED)
+				fx.number(ev["pos"], "FLANKED!", UIKit.base("GOLD") if int(ev["team"]) == 1 else UIKit.base("RED"))
 				Sound.sfx("horn", -12.0, 0.1, 1.3)
 			"death":
 				_on_death(ev, falls < 4)
@@ -1781,13 +1731,13 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 	var ours := src == 0
 	if src > 0 and src < sim.n and sim.squad[src] >= 0 and squads.has(sim.squad[src]):
 		ours = int(squads[sim.squad[src]]["sid"]) == run.retinue_sid()
-	fx.skull(p, UIKit.GOLD if ours else Color(1, 1, 1), 1.0 + (0.4 if elite else 0.0) + (0.8 if is_boss else 0.0))
+	fx.skull(p, UIKit.base("GOLD") if ours else Color(1, 1, 1), 1.0 + (0.4 if elite else 0.0) + (0.8 if is_boss else 0.0))
 	var pitch := 1.0
 	if src == 0:
 		streak = streak + 1 if streak_t > 0.0 else 1
 		streak_t = 2.0
 		pitch = 1.0 + 0.04 * mini(streak, 12)
-		fx.number(p, "+1", UIKit.GOLD)
+		fx.number(p, "+1", UIKit.base("GOLD"))
 		hitstop = maxf(hitstop, 0.03)
 		shake = maxf(shake, 1.5)
 		if streak >= 3:
@@ -1795,19 +1745,19 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 			Sound.sfx("streak", -6.0, 0.0, 1.0 + 0.06 * mini(streak, 12))
 	if loud or src == 0:
 		Sound.sfx("kill", -4.0 if src == 0 else -9.0, 0.05, pitch)
-	_pop(foes_chip, UIKit.GOLD)
+	_pop(foes_chip, UIKit.base("GOLD"))
 	if elite and not is_boss:
 		fx.coins(p, 5)
-		fx.number(p, "ELITE DOWN", UIKit.GOLD)
+		fx.number(p, "ELITE DOWN", UIKit.base("GOLD"))
 		hitstop = maxf(hitstop, 0.12)
 		shake = maxf(shake, 5.0)
 	if is_boss:
-		_toast("%s is slain!" % boss_name, UIKit.GOLD)
+		_toast("%s is slain!" % boss_name, UIKit.base("GOLD"))
 		Sound.sfx("victory", -4.0)
 		shake = maxf(shake, 8.0)
 		fx.coins(p, 14)
 		for k in 6:
-			fx.skull(p + Vector2.from_angle(k * TAU / 6.0) * 22.0, UIKit.GOLD, 1.3)
+			fx.skull(p + Vector2.from_angle(k * TAU / 6.0) * 22.0, UIKit.base("GOLD"), 1.3)
 
 
 ## A quick scale pop and colour flash on a HUD chip (at most every 0.08 s, so a massacre doesn't jitter).
@@ -1853,8 +1803,6 @@ func _follow_cam(dt: float, battle: bool) -> void:
 	_place_overlay()
 	if light and sim.alive[0] == 1:
 		light.position = BattleCamera.to3d(sim.pos[0], 14.0)
-
-
 
 
 ## Battalions to label: in battle the sim's companies (both sides) plus the retinue; while planning, your squads.
@@ -1905,7 +1853,7 @@ func _badge(f: Font, txt: String, cat: String, mine: bool, is_ret: bool, name :=
 	var col := cat_col(cat)
 	var w := _badge_w(f, txt)
 	var r := Rect2(Vector2(-w / 2.0, -11.0), Vector2(w, 11.0))
-	var rim := UIKit.GOLD if is_ret or sel else (col.lightened(0.25) if mine else Color(1.0, 0.35, 0.3))
+	var rim := UIKit.base("GOLD") if is_ret or sel else (col.lightened(0.25) if mine else Color(1.0, 0.35, 0.3))
 	if sel:
 		# the selected company: a pointer down to its men
 		top_layer.draw_colored_polygon(PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(0, 5)]), PLOT_INK)
@@ -1919,7 +1867,7 @@ func _badge(f: Font, txt: String, cat: String, mine: bool, is_ret: bool, name :=
 		if ResourceLoader.exists(ip):
 			top_layer.draw_texture_rect(UIKit.tex(ip), Rect2(r.position + Vector2(2, 1.5), Vector2(8, 8)), false)
 	top_layer.draw_string(f, Vector2(r.position.x + 11.0, r.position.y + 8.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
-		UIKit.GOLD if is_ret else Color(1, 1, 1))
+		UIKit.base("GOLD") if is_ret else Color(1, 1, 1))
 	if name != "":
 		var nw := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 8.0
 		var nr := Rect2(Vector2(-nw / 2.0, r.position.y - 12.0), Vector2(nw, 10.0))
@@ -2758,7 +2706,7 @@ func _draw_plots() -> void:
 			L.draw_rect(Rect2(Vector2(r.end.x - 1, r.position.y + 1), Vector2(1, r.size.y - 3)), Color(col.darkened(0.6), 0.9))
 			plot_frame(L, r.grow(-1.0), Color(col, 0.55))
 			if sid == run.retinue_sid():
-				plot_frame(L, r, UIKit.GOLD)
+				plot_frame(L, r, UIKit.base("GOLD"))
 			continue
 		# a free plot: a sunken socket
 		L.draw_rect(r, Color(0.02, 0.02, 0.05, 0.22))
@@ -2800,26 +2748,26 @@ func _guard_chip(f: Font, txt: String, name: String) -> void:
 	var r := Rect2(Vector2(-w / 2.0, -11.0), Vector2(w, 11.0))
 	top_layer.draw_rect(r.grow(1.0), Color(PLOT_INK, 0.9))
 	top_layer.draw_rect(r, Color(0.1, 0.07, 0.04, 0.96))
-	top_layer.draw_rect(r, UIKit.GOLD, false, 1.0)
+	top_layer.draw_rect(r, UIKit.base("GOLD"), false, 1.0)
 	# the padlock: a shackle over a body
 	var lp := r.position + Vector2(3.0, 2.0)
-	top_layer.draw_rect(Rect2(lp + Vector2(1.0, 0.0), Vector2(4.0, 3.0)), UIKit.GOLD, false, 1.0)
-	top_layer.draw_rect(Rect2(lp + Vector2(0.0, 3.0), Vector2(6.0, 5.0)), UIKit.GOLD)
+	top_layer.draw_rect(Rect2(lp + Vector2(1.0, 0.0), Vector2(4.0, 3.0)), UIKit.base("GOLD"), false, 1.0)
+	top_layer.draw_rect(Rect2(lp + Vector2(0.0, 3.0), Vector2(6.0, 5.0)), UIKit.base("GOLD"))
 	top_layer.draw_rect(Rect2(lp + Vector2(2.5, 4.5), Vector2(1.0, 2.0)), Color(0.1, 0.07, 0.04))
-	top_layer.draw_string(f, Vector2(r.position.x + 12.0, r.position.y + 8.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, UIKit.GOLD)
+	top_layer.draw_string(f, Vector2(r.position.x + 12.0, r.position.y + 8.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, UIKit.base("GOLD"))
 	if name != "":
 		var nw := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 8.0
 		var nr := Rect2(Vector2(-nw / 2.0, r.position.y - 12.0), Vector2(nw, 10.0))
 		top_layer.draw_rect(nr.grow(1.0), Color(PLOT_INK, 0.85))
 		top_layer.draw_rect(nr, Color(0.07, 0.05, 0.1, 0.95))
-		top_layer.draw_rect(Rect2(nr.position + Vector2(0, nr.size.y - 1.0), Vector2(nr.size.x, 1.0)), UIKit.GOLD)
+		top_layer.draw_rect(Rect2(nr.position + Vector2(0, nr.size.y - 1.0), Vector2(nr.size.x, 1.0)), UIKit.base("GOLD"))
 		top_layer.draw_string(f, nr.position + Vector2(4.0, 7.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.96, 0.88))
 
 
 func _draw_top() -> void:
 	if sim == null:
 		return
-	var f := UIKit.font("bold")
+	var f := UIKit.font("bold", "base")
 	# while planning, a badge over each of your companies: its category colour and icon and its troops, sized to fit its
 	# plot so a crowded board stays readable; the hovered and the selected company add their name and draw on top. Not
 	# in the fight: there the badges hid the action (the strength bar at the top tells the story)
@@ -3181,6 +3129,7 @@ func _build_hud() -> void:
 	hud_root = Control.new()
 	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.region(hud_root, "battle")  # the battle HUD: the Slim Tactical skin
 	hud.add_child(hud_root)
 	# a red edge when the king is badly hurt
 	vignette = TextureRect.new()
@@ -3203,37 +3152,38 @@ func _build_hud() -> void:
 	hud_root.add_child(vignette)
 	# top left: the king
 	var kp := PanelContainer.new()
-	kp.add_theme_stylebox_override("panel", UIKit.sbt("panel_dark", 5, Vector4(12, 8, 12, 8)))
+	kp.add_theme_stylebox_override("panel", UIKit.sbt("panel_main", 5, Vector4(10, 6, 10, 6)))
 	king_plate = kp
 	kp.position = Vector2(8, 8)
 	kp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(kp)
 	var kv := VBoxContainer.new()
-	kv.add_theme_constant_override("separation", 3)
+	kv.add_theme_constant_override("separation", 2)
 	kv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	kp.add_child(kv)
 	var kh := HBoxContainer.new()
 	kh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	kv.add_child(kh)
-	var crown := UIKit.tex_rect(UIKit.icon("crown"), 2.0)
+	var crown := UIKit.tex_rect(UIKit.icon("crown"), 1.5)
 	crown.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	kh.add_child(crown)
-	king_lbl = UIKit.title_label(KingLook.full_name(KingLook.ensure(db, Game.p["bpa"])).to_upper(), 22, UIKit.GOLD)
+	king_lbl = UIKit.title_label(KingLook.full_name(KingLook.ensure(db, Game.p["bpa"])).to_upper(), 22, UIKit.INK)
 	kh.add_child(king_lbl)
-	king_bar = UIKit.bar("red", 18)
-	king_bar.custom_minimum_size.x = 250
+	king_bar = UIKit.bar("red", 10)
+	king_bar.custom_minimum_size.x = 220
 	kv.add_child(king_bar)
-	ret_lbl = UIKit.label("", 13, UIKit.INK)
+	ret_lbl = UIKit.label("", 12, UIKit.DIM)
 	kv.add_child(ret_lbl)
 	# top centre: the wave
 	var tc := VBoxContainer.new()
 	tc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	tc.position = Vector2(-230, 8)
+	tc.position = Vector2(-230, 6)
 	tc.custom_minimum_size = Vector2(460, 0)
-	tc.add_theme_constant_override("separation", 6)
+	tc.add_theme_constant_override("separation", 2)
 	tc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(tc)
-	var wp := UIKit.framed("dark", 8)
+	var wp := PanelContainer.new()
+	wp.add_theme_stylebox_override("panel", UIKit.sbt("chip_dark", 3, Vector4(12, 0, 12, 2)))
 	wp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tc.add_child(wp)
@@ -3241,8 +3191,8 @@ func _build_hud() -> void:
 	wh.add_theme_constant_override("separation", 8)
 	wh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wp.add_child(wh)
-	wave_lbl = UIKit.label("", 22, UIKit.GOLD)
-	wave_lbl.add_theme_font_override("font", UIKit.font("title"))
+	wave_lbl = UIKit.label("", 26, UIKit.INK)
+	wave_lbl.add_theme_font_override("font", UIKit.font("num"))
 	wh.add_child(wave_lbl)
 	# the troop counters live on the ends of the tug of war now (kept, hidden, for their pop animations' callers)
 	camp_chip = UIKit.chip("crown", "", 15, Color(0.6, 1.0, 0.6))
@@ -3252,27 +3202,29 @@ func _build_hud() -> void:
 	foes_chip.visible = false
 	wh.add_child(foes_chip)
 	flank_chip = UIKit.chip("charge", "", 13, UIKit.GOLD)
+	flank_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	wh.add_child(flank_chip)
 	# the tug of war: one wide bar the two armies push across
 	tug = BattleTug.new()
 	tug.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	tug.custom_minimum_size = Vector2(500, 46)
+	tug.custom_minimum_size = Vector2(520, 42)
 	tc.add_child(tug)
 	boss_box = VBoxContainer.new()
 	boss_box.visible = false
 	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tc.add_child(boss_box)
-	boss_lbl = UIKit.label("", 16, Color(1, 0.6, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
+	boss_lbl = UIKit.label("", 18, UIKit.RED, HORIZONTAL_ALIGNMENT_CENTER)
+	boss_lbl.add_theme_font_override("font", UIKit.font("title"))
 	boss_box.add_child(boss_lbl)
-	boss_bar = UIKit.bar("violet", 14)
+	boss_bar = UIKit.bar("violet", 10)
 	boss_bar.custom_minimum_size.x = 440
 	boss_box.add_child(boss_bar)
 	toast_box = VBoxContainer.new()
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tc.add_child(toast_box)
 	# top right: pause
-	var pb := UIKit.style(UIKit.button("II", func(): menu_requested.emit(), 18, Vector2(48, 44)), "seal")
-	recentre_btn = UIKit.button("Recentre (F)", recentre, 15, Vector2(130, 44))
+	var pb := UIKit.style(UIKit.button("II", func(): menu_requested.emit(), 18, Vector2(44, 40)), "seal")
+	recentre_btn = UIKit.button("Recentre (F)", recentre, 14, Vector2(124, 40))
 	recentre_btn.name = "Recentre"
 	recentre_btn.visible = false
 	pb.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -3336,6 +3288,7 @@ func _build_hud() -> void:
 func _refresh_hud() -> void:
 	if sim == null:
 		return
+	UIKit.use("battle")
 	king_bar.max_value = sim.mhp[0]
 	king_bar.value = maxf(0.0, sim.hp[0])
 	var ret := run.retinue_sid()
@@ -3398,14 +3351,15 @@ func _toast(text: String, col: Color = UIKit.INK) -> void:
 	for c in toast_box.get_children():
 		if c.has_meta("text") and str(c.get_meta("text")) == text:
 			return  # already showing
+	UIKit.use("battle")
 	var l := PanelContainer.new()
 	l.set_meta("text", text)
 	l.add_theme_stylebox_override("panel", UIKit.sbt("chip_dark", 3, Vector4(12, 4, 12, 6)))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var tl := UIKit.label(text, 16, col, HORIZONTAL_ALIGNMENT_CENTER)
+	var tl := UIKit.label(text, 15, col, HORIZONTAL_ALIGNMENT_CENTER)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tl.custom_minimum_size = Vector2(minf(440.0, UIKit.font("body").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 6), 0)
+	tl.custom_minimum_size = Vector2(minf(440.0, UIKit.font("body").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 6), 0)
 	l.add_child(tl)
 	toast_box.add_child(l)
 	while toast_box.get_child_count() > 3:
@@ -3423,6 +3377,7 @@ func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
 	var path := sprite if sprite != "" else "res://assets/gen/deck/%s_cmd.png" % fid
 	if not ResourceLoader.exists(path) or banner == null:
 		return
+	UIKit.use("battle")
 	var tex: Texture2D = UIKit.tex(path)
 	var h := tex.get_height()
 	var at := AtlasTexture.new()
@@ -3442,7 +3397,7 @@ func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(v)
 	v.add_child(UIKit.label("BOSS", 16, UIKit.RED))
-	var nm := UIKit.label((who if who != "" else str(F["commander"])).to_upper(), 26, UIKit.GOLD)
+	var nm := UIKit.label((who if who != "" else str(F["commander"])).to_upper(), 30, UIKit.INK)
 	nm.add_theme_font_override("font", UIKit.font("title"))
 	v.add_child(nm)
 	v.add_child(UIKit.label(str(wave_info.get("army_name", F["name"])), 15, UIKit.INK))
@@ -3460,6 +3415,7 @@ func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
 
 
 func _banner(title: String, sub: String) -> void:
+	UIKit.use("battle")
 	UIKit.clear(banner)
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3467,7 +3423,7 @@ func _banner(title: String, sub: String) -> void:
 	banner.add_child(v)
 	var rb := UIKit.banner(title, 28)
 	v.add_child(rb)
-	var sl := UIKit.label(sub, 16, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	var sl := UIKit.label(sub, 15, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sl.custom_minimum_size = Vector2(560, 0)
 	v.add_child(sl)
