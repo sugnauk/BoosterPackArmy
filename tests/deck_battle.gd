@@ -9,6 +9,7 @@ extends Node
 ## ET_BASE / ET_LIN / ET_POW / E_STAT (enemy army size and strength). King power from the Town: BOT_TOWN=N (a veteran town
 ## in era N with a barracks, its era's guard and ability), BOT_ABIL=<id> (equip that ability instead). Late stages:
 ## BOT_START=S starts the run at stage S with BOT_PACKS (default S / 2) of that stage's boosters opened first.
+## BOT_DT=<seconds> plays at another frame time (the fixed-rate sim must give the same results).
 
 var failures := 0
 var FL: Array = []
@@ -77,7 +78,8 @@ func play(strat: String, waves: int) -> int:
 	add_child(ds)
 	await frames(3)
 	ds.field.autopilot = true
-	ds.field.fixed_dt = 0.05
+	# BOT_DT: the frame time (default 0.05). The sim ticks at a fixed rate whatever it is, so the results must match
+	ds.field.fixed_dt = float(OS.get_environment("BOT_DT")) if OS.get_environment("BOT_DT") != "" else 0.05
 	var careful := strat == "careful"
 	var cleared := 0
 	var t0 := Time.get_ticks_msec()

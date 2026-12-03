@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4cjqvp5hp6ua"
-path="res://.godot/imported/w072_boss_cmd.png-a72da0494e4ae7f517ba0fcbe29d0b74.ctex"
+uid="uid://lv6semnuwpf1"
+path="res://.godot/imported/boss_iraqi_high_command_cmd_n.png-784b530e8d9a9ff04cb3484e901e9208.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gen/deck/w072_boss_cmd.png"
-dest_files=["res://.godot/imported/w072_boss_cmd.png-a72da0494e4ae7f517ba0fcbe29d0b74.ctex"]
+source_file="res://assets/gen/deck/boss_iraqi_high_command_cmd_n.png"
+dest_files=["res://.godot/imported/boss_iraqi_high_command_cmd_n.png-784b530e8d9a9ff04cb3484e901e9208.ctex"]
 
 [params]
 

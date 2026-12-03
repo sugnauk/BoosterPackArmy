@@ -2,10 +2,11 @@ shader_type spatial;
 // The low-poly 3D army units in battle (scripts/deck/units3d.gd, scripts/deck/unit_render_3d.gd): one MultiMesh per
 // unit type, every instance skinned here on the GPU. Each vertex follows one bone (UV.x = bone + 0.5); `bones` holds
 // every bone's skinning matrix (3 texels: the rows of a 3x4) at every frame of every clip (one row per frame).
-// INSTANCE_CUSTOM = (row A + blend, row B, hit flash, -): the pose is row A blended toward row B, which is the next
+// INSTANCE_CUSTOM = (row A + blend, row B, hit flash, fade end): the pose is row A blended toward row B, which is the next
 // frame of the same clip (smooth playback at any speed) or, for a moment after a clip changes, the new clip (a
 // crossfade). Colours are the palette's (sRGB) times the instance colour; alpha below 1 fades by screen-door, like the
-// sprites. The Compatibility renderer lights in sRGB, so the palette goes in as is there. Light comes in a few soft
+// sprites. A fade end above 0 (a body that will be cleared away, in the corpse clock `fade_now`) fades the instance out
+// over the last FADE_T seconds before it, so the static corpse buffers need no per-frame writes. The Compatibility renderer lights in sRGB, so the palette goes in as is there. Light comes in a few soft
 // bands (shaders/pixel_light.gdshaderinc), like the ground and props, so units read crisp at the pixel look's scale.
 render_mode cull_disabled, specular_disabled;
 #include "res://shaders/pixel_light.gdshaderinc"
@@ -15,6 +16,8 @@ uniform float light_up = 0.4;  // tip normals toward the sky a little so units c
 uniform float self_lit = 0.07;  // a touch of their own colour, so they still read at dusk and night like the rim-lit sprites
 uniform float light_steps = 3.0;  // banded light (the pixel look); 0 = smooth
 uniform float light_gain = 0.72;  // keeps the banded light about as bright as the wrapped light it replaced
+uniform float fade_now = 0.0;  // the corpse clock (UnitRender.now()), for INSTANCE_CUSTOM.w
+const float FADE_T = 1.5;
 
 varying vec4 vcol;
 varying float vflash;
@@ -42,6 +45,9 @@ void vertex() {
 	vec3 n = mat3(m) * NORMAL;
 	NORMAL = n / max(length(n), 1e-5);
 	vcol = COLOR;
+	if (INSTANCE_CUSTOM.w > 0.0) {
+		vcol.a *= clamp((INSTANCE_CUSTOM.w - fade_now) / FADE_T, 0.0, 1.0);
+	}
 	vflash = INSTANCE_CUSTOM.z;
 }
 

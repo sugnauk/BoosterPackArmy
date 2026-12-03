@@ -7,8 +7,10 @@ extends Node3D
 ## Attack timed so its impact frame lands on the sim's hit, Idle when they stand, turned smoothly toward where they go
 ## or whom they fight; the dying topple over in the direction of the blow, the dead lie still. Sprites and models mix.
 ## Each model is drawn at one of three levels of detail by its height on screen (Units3D.LODS: the full mesh close up,
-## about 1/2 and 1/4 of its triangles further off), one MultiMeshInstance3D per level; none of those cast the sun's
-## shadow: a shadow-only twin with the lightest level does, for every soldier of that model (same instance buffer).
+## about 1/2 and 1/4 of its triangles further off), one MultiMeshInstance3D per level. Units cast no sun shadow (their
+## contact shadows are the blobs under them; props keep theirs). A body that has settled is written once into a static
+## MultiMesh per model and level (no shadow, never written per frame; an enemy body fades out in the shader), and
+## leaves the per-frame lists.
 ## 1 world unit = WorldScale.U sim px; sim (x, y) -> world (x / U, lift, y / U). Sprite art keeps WorldScale.ART.
 
 const U := WorldScale.U  # sim px per world unit (one source: WorldScale)
@@ -35,14 +37,22 @@ var mdl_k := PackedFloat32Array()  # each model's size (Units3D.K by body type);
 var mdl_h := PackedFloat32Array()  # each model's standing height in world units (before the unit's own scale)
 var mdl_lod: Array = []  # per model: [Units3D.LODS MultiMeshInstance3D] (null = no model)
 var mdl_lod_cap := PackedInt32Array()  # per model and level (m * LODS + l): instances allocated
-var mdl_shadow: Array = []  # per model: the shadow-only MultiMeshInstance3D (null when lights are off)
+# the settled bodies: per model and level (key m * LODS + l) a static MultiMesh, its instance buffer (kept, written
+# only when a body settles, is cleared away or changes level), how many are in it and which corpse each slot holds
+var st_mmi: Array = []
+var st_buf: Array = []
+var st_n := PackedInt32Array()
+var st_ids: Array = []
+var st_dirty := PackedByteArray()
+var st_where := {}  # corpse id -> [key, slot, corpse]
+var _relod_t := 0.0
 ## The levels of detail: a model this many rendered pixels tall or more is drawn in full, then at about half its
 ## triangles, and below lod_px[1] at about a quarter. lod_bias scales the thresholds (> 1: lighter levels sooner, for
 ## weak devices; 0 = always full).
 static var lod_px := PackedFloat32Array([64.0, 32.0])
 static var lod_bias := 1.0
-## Whether the shadow twins draw (DeckField turns this off with the sun's shadows: no twins, no buffer uploads).
-var unit_shadows := true
+## Kept for callers: units no longer cast sun shadows (no shadow twins), whatever this says.
+var unit_shadows := false
 var _item_lod := PackedByteArray()
 # per unit: the clip playing and its time, the clip faded out of (and its time, how much fade is left), the attack
 # playback rate, the sim's attack timer last frame, alive last frame, the pose last drawn (held while falling)
@@ -80,6 +90,7 @@ var gen_frame: int:
 func setup(sim_: BattleSim) -> void:
 	sim = sim_
 	core.sim = sim_
+	core.track = true
 	if _shader == null:
 		_shader = load("res://shaders/unit_billboard.gdshader")
 	shadow_mmi = MultiMeshInstance3D.new()
@@ -109,6 +120,7 @@ func set_fall(i: int, from: Vector2) -> void:
 
 func clear_corpses() -> void:
 	core.clear_corpses()
+	_clear_static()
 
 
 ## A 1x1 quad standing on its feet (x -0.5..0.5, y 0..1), for billboards.
@@ -169,7 +181,7 @@ func _ensure_sheets() -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = _make_mm(quad())
 		mi.material_override = billboard_material(tex, frames)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if UIKit.lights_on() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		mmis.append(mi)
 		caps.append(0)
@@ -181,9 +193,9 @@ func _ensure_models() -> void:
 		for L in mdl_lod:
 			for mi in L:
 				(mi as MultiMeshInstance3D).multimesh.visible_instance_count = 0
-		for sh in mdl_shadow:
-			if sh:
-				(sh as MultiMeshInstance3D).multimesh.visible_instance_count = 0
+		if not st_where.is_empty():
+			_clear_static()
+		core.skip_model.clear()
 		return
 	_general_model()
 	while mdl.size() < sim.models.size():
@@ -192,10 +204,10 @@ func _ensure_models() -> void:
 		mdl_k.append(float(M.get("k", 0.0)))
 		mdl_h.append(float(M.get("height", 1.0)) * float(M.get("k", 0.0)))
 		var L: Array = []
-		var sh: MultiMeshInstance3D = null
-		if not M.is_empty():
-			var meshes: Array = M.get("lods", [M["mesh"]])
-			for l in Units3D.LODS:
+		var meshes: Array = M.get("lods", [M["mesh"]]) if not M.is_empty() else []
+		for l in Units3D.LODS:
+			var sm: MultiMeshInstance3D = null
+			if not M.is_empty():
 				var li := MultiMeshInstance3D.new()
 				li.multimesh = _make_mm(meshes[mini(l, meshes.size() - 1)])
 				li.material_override = M["material"]
@@ -203,20 +215,26 @@ func _ensure_models() -> void:
 				li.visible = false
 				add_child(li)
 				L.append(li)
-			if UIKit.lights_on():
-				# the sun's shadow of every soldier of this model, from the lightest level (shadows are soft blobs at
-				# the pixel look's scale: a quarter of the triangles casts the same shape)
-				sh = MultiMeshInstance3D.new()
-				sh.multimesh = _make_mm(meshes[meshes.size() - 1])
-				sh.material_override = M["material"]
-				sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-				add_child(sh)
+				sm = MultiMeshInstance3D.new()
+				sm.multimesh = _make_mm(meshes[mini(l, meshes.size() - 1)])
+				sm.material_override = M["material"]
+				sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				sm.visible = false
+				add_child(sm)
+			st_mmi.append(sm)
+			st_buf.append(PackedFloat32Array())
+			st_ids.append(PackedInt32Array())
+			st_n.append(0)
+			st_dirty.append(0)
 		mdl_lod.append(L)
-		mdl_shadow.append(sh)
 		mdl_mmi.append(L[0] if not L.is_empty() else null)
 		mdl_cap.append(0)
 		for l in Units3D.LODS:
 			mdl_lod_cap.append(0)
+	if core.skip_model.size() != mdl.size():
+		core.skip_model.resize(mdl.size())
+		for m in mdl.size():
+			core.skip_model[m] = 1 if mdl_k[m] > 0.0 else 0
 	var n := sim.n
 	if a_clip.size() < n:
 		# (packed arrays are values: each is resized by name)
@@ -345,7 +363,10 @@ func _process(delta: float) -> void:
 	_ensure_sheets()
 	_ensure_models()
 	delta = minf(delta, 0.05)  # like the sim's step: a hitch doesn't fling clips and falls ahead
+	var _p0 := Prof.t()
 	var C := core.collect(delta)
+	Prof.add("units.collect", _p0)
+	_p0 = Prof.t()
 	var L: PackedFloat32Array = C["items"]
 	var order: PackedInt32Array = C["order"]
 	var start: PackedInt32Array = C["start"]
@@ -411,10 +432,6 @@ func _process(delta: float) -> void:
 			continue
 		if need > mdl_cap[m]:
 			mdl_cap[m] = maxi(need + 16, mdl_cap[m] * 2)
-			if mdl_shadow[m] != null:
-				(mdl_shadow[m] as MultiMeshInstance3D).multimesh.instance_count = mdl_cap[m]
-		if mdl_shadow[m] != null:
-			(mdl_shadow[m] as MultiMeshInstance3D).multimesh.visible_instance_count = need
 		var off := 0
 		for l in NL:
 			mfill[m * NL + l] = off  # where this level's soldiers start in the model's buffer
@@ -493,17 +510,18 @@ func _process(delta: float) -> void:
 				part.resize(mdl_lod_cap[ci] * STRIDE)
 				mi.multimesh.buffer = part
 			off += c
-		var sh: MultiMeshInstance3D = mdl_shadow[m]
-		if sh != null:
-			sh.visible = unit_shadows
-			if unit_shadows and mcount[m] > 0:
-				sh.multimesh.buffer = mb
 	ring_mmi.multimesh.visible_instance_count = rc
 	if ring_cap > 0:
 		ring_mmi.multimesh.buffer = rb
 	shadow_mmi.multimesh.visible_instance_count = sc
 	if shadow_cap > 0:
 		shadow_mmi.multimesh.buffer = sb
+	Prof.add("units.write", _p0)
+	_p0 = Prof.t()
+	_static_corpses(delta)
+	Prof.add("units.corpses", _p0)
+	Prof.put("units.count", total)
+	Prof.put("units.static.count", st_where.size())
 
 
 ## Which ring a drawn item stands in: its side's (0 yours, 1 enemy, 2 yours in the aura), 3 for the general in 3D (a
@@ -613,6 +631,166 @@ func _write_model(b: PackedFloat32Array, o: int, L: PackedFloat32Array, a: int, 
 	b[o + 17] = pose.y
 	b[o + 18] = L[a + 12]
 	b[o + 19] = 0.0
+
+
+## The settled bodies: new ones written into their model's static buffer at their level of detail, cleared ones
+## taken out (the last slot moves into the hole), every half second the levels checked against the camera; each
+## buffer is uploaded only on a frame it changed. The fade clock goes to the models' materials.
+func _static_corpses(delta: float) -> void:
+	if not use3d:
+		core.corpse_new.clear()
+		core.corpse_gone.clear()
+		return
+	for id in core.corpse_gone:
+		if st_where.has(id):
+			_st_remove(id)
+	core.corpse_gone.clear()
+	if not core.corpse_new.is_empty():
+		var lp := _lod_params()
+		for c in core.corpse_new:
+			var m: int = c.get("m", -1)
+			if m >= 0 and m < mdl_k.size() and mdl_k[m] > 0.0:
+				_st_add(c, m * Units3D.LODS + _corpse_lod(c, m, lp))
+		core.corpse_new.clear()
+	_relod_t -= delta
+	if _relod_t <= 0.0 and not st_where.is_empty():
+		_relod_t = 0.5
+		var lp := _lod_params()
+		for id in st_where.keys():
+			var W: Array = st_where[id]
+			var key: int = W[0]
+			var m := key / Units3D.LODS
+			var lv := _corpse_lod(W[2], m, lp)
+			if lv != key % Units3D.LODS:
+				var c: Dictionary = W[2]
+				_st_remove(id)
+				_st_add(c, m * Units3D.LODS + lv)
+	var now := core.now()
+	for key in st_mmi.size():
+		var mi: MultiMeshInstance3D = st_mmi[key]
+		if mi == null:
+			continue
+		var n := st_n[key]
+		if st_dirty[key] == 1:
+			st_dirty[key] = 0
+			var buf: PackedFloat32Array = st_buf[key]
+			var cap := buf.size() / STRIDE
+			if mi.multimesh.instance_count != cap:
+				mi.multimesh.instance_count = cap
+			if cap > 0:
+				mi.multimesh.buffer = buf
+			mi.multimesh.visible_instance_count = n
+			mi.visible = n > 0
+	for m in mdl.size():
+		var k0 := m * Units3D.LODS
+		if st_mmi[k0] != null and st_n[k0] + st_n[k0 + 1] + st_n[k0 + 2] > 0:
+			((st_mmi[k0] as MultiMeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("fade_now", now)
+
+
+## [camera position, rendered pixels per world unit at distance 1 (0 = no levels), threshold 0, threshold 1].
+func _lod_params() -> Array:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null or lod_bias <= 0.0:
+		return [Vector3.ZERO, 0.0, 0.0, 0.0]
+	var pxk := float(get_viewport().get_visible_rect().size.y) / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
+	return [cam.global_position, pxk, lod_px[0] * lod_bias, lod_px[1] * lod_bias]
+
+
+func _corpse_lod(c: Dictionary, m: int, lp: Array) -> int:
+	var pxk: float = lp[1]
+	if pxk <= 0.0:
+		return 0
+	var cp: Vector3 = lp[0]
+	var p: Vector2 = c["p"]
+	var dd := Vector3(p.x / U - cp.x, -cp.y, p.y / U - cp.z).length_squared()
+	var hp := mdl_h[m] * float(c["s"]) * pxk
+	var h2 := hp * hp
+	var t0: float = lp[2]
+	var t1: float = lp[3]
+	return 0 if h2 >= t0 * t0 * dd else (1 if h2 >= t1 * t1 * dd else 2)
+
+
+func _st_add(c: Dictionary, key: int) -> void:
+	var n := st_n[key]
+	var buf: PackedFloat32Array = st_buf[key]
+	if (n + 1) * STRIDE > buf.size():
+		buf.resize(maxi(32, n * 2) * STRIDE)
+	_write_corpse(buf, n * STRIDE, c, key / Units3D.LODS)
+	st_buf[key] = buf
+	var ids: PackedInt32Array = st_ids[key]
+	if ids.size() <= n:
+		ids.resize(maxi(32, n * 2))
+	var id: int = c["id"]
+	ids[n] = id
+	st_ids[key] = ids
+	st_where[id] = [key, n, c]
+	st_n[key] = n + 1
+	st_dirty[key] = 1
+
+
+func _st_remove(id: int) -> void:
+	var W: Array = st_where[id]
+	st_where.erase(id)
+	var key: int = W[0]
+	var slot: int = W[1]
+	var last := st_n[key] - 1
+	var buf: PackedFloat32Array = st_buf[key]
+	var ids: PackedInt32Array = st_ids[key]
+	if slot != last:
+		for k in STRIDE:
+			buf[slot * STRIDE + k] = buf[last * STRIDE + k]
+		var moved := ids[last]
+		ids[slot] = moved
+		(st_where[moved] as Array)[1] = slot
+	st_buf[key] = buf
+	st_ids[key] = ids
+	st_n[key] = last
+	st_dirty[key] = 1
+
+
+func _clear_static() -> void:
+	st_where.clear()
+	for key in st_n.size():
+		if st_n[key] > 0 or st_buf[key].size() > 0:
+			st_n[key] = 0
+			st_buf[key] = PackedFloat32Array()
+			st_dirty[key] = 1
+
+
+## A settled body, as _write_model draws a corpse: lying toppled toward the blow at its heading, in the rest pose; an
+## enemy's custom w is the corpse-clock time its fade ends (the shader fades it out; yours stay).
+func _write_corpse(b: PackedFloat32Array, o: int, c: Dictionary, m: int) -> void:
+	var p: Vector2 = c["p"]
+	var x := p.x / U
+	var z := p.y / U
+	var gy := ground_y(x, z)
+	var r0 := float(Units3D.clip_rows(Units3D.IDLE)[0])
+	var s := mdl_k[m] * float(c["s"])
+	var bs := Basis(Vector3.UP, float(c.get("yaw", 0.0))).scaled(Vector3(s, s, s))
+	var fd := Vector2.from_angle((c.get("dir", Vector2.LEFT) as Vector2).angle())
+	bs = Basis(Vector3(fd.y, 0.0, -fd.x).normalized(), PI * 0.5) * bs
+	var col: Color = c["col"]
+	var life: float = c["life"]
+	b[o] = bs.x.x
+	b[o + 1] = bs.y.x
+	b[o + 2] = bs.z.x
+	b[o + 3] = x
+	b[o + 4] = bs.x.y
+	b[o + 5] = bs.y.y
+	b[o + 6] = bs.z.y
+	b[o + 7] = gy + 0.1 * s
+	b[o + 8] = bs.x.z
+	b[o + 9] = bs.y.z
+	b[o + 10] = bs.z.z
+	b[o + 11] = z
+	b[o + 12] = col.r
+	b[o + 13] = col.g
+	b[o + 14] = col.b
+	b[o + 15] = col.a
+	b[o + 16] = r0
+	b[o + 17] = r0
+	b[o + 18] = 0.0
+	b[o + 19] = float(c["born"]) + life if life < 9000.0 else 0.0
 
 
 func _exit_tree() -> void:

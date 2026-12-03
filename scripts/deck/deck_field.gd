@@ -238,6 +238,7 @@ func _ready() -> void:
 	gm.shader = load("res://shaders/ground3d.gdshader")
 	gm.set_shader_parameter("ground_tex", ground_vp.get_texture())
 	gm.set_shader_parameter("terrain_tex", terrain_vp.get_texture())
+	gm.set_shader_parameter("sim_u", U)
 	ground_mesh.material_override = gm
 	world3d.add_child(ground_mesh)
 	props3d = Node3D.new()
@@ -253,6 +254,8 @@ func _ready() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		sun.directional_shadow_max_distance = 60.0
 	sun.shadow_blur = 1.5
+	# only the props cast the sun's shadow (units have their contact blobs): a 2048 map is enough for them
+	RenderingServer.directional_shadow_atlas_set_size(2048, true)
 	world3d.add_child(sun)
 	fill = DirectionalLight3D.new()
 	fill.shadow_enabled = false
@@ -357,6 +360,7 @@ func _billboard(parent: Node3D, tex: Texture2D, p: Vector2, sc := 1.0, tint := C
 # ------------------------------------------------------------------ building
 ## Rebuild the map (if the board or lanes changed) and the army standing on its plots. Call after any planning change.
 func rebuild() -> void:
+	_arms_tex = null
 	map = DeckMap.build(db, run, run.seed * 31 + run.wave)
 	wave_info = run.next_wave()
 	var mk := "%s|%d" % [map.key(), _stage()]  # the biome, the era and the enemy's colours follow the stage
@@ -884,6 +888,16 @@ func _build_sim() -> void:
 	ground.add_child(stains)
 	stains.set_area(map.size_px())  # the ground keeps the battle's blood (painted once into its own texture)
 	fx.stains = stains
+	# the ground shader lays the blood and the king's marks on itself: the live layer redraws only when its own marks
+	# change (_ground_live)
+	stains.external = true
+	fx.king_external = true
+	# the flying blood: drawn in the 3D world, flown on the GPU (FxLayer.blood_mesh)
+	fx.ground_h = func(p: Vector2) -> float: return Terrain3D.ground_y(p.x / U, p.y / U)
+	fx.blood_mesh(world3d, U)
+	var gsm := ground_mesh.material_override as ShaderMaterial
+	gsm.set_shader_parameter("stain_tex", stains.texture())
+	gsm.set_shader_parameter("stain_on", true)
 	gore = {"full": 1.0, "reduced": 0.45, "off": 0.0}[blood_level()]
 	_bkind.clear()
 	# [abilities hook] the enemy abilities' 3D effects (scripts/deck/ability_fx.gd), fed by the sim's casts and impacts
@@ -1412,12 +1426,97 @@ func _stage() -> int:
 func _process(delta: float) -> void:
 	if paused:
 		return
+	_process_field(delta)
+	_ground_live()
+
+
+## The ground's live layer (planning marks, rings, telegraphs, impacts) re-renders every frame while planning, and in
+## the fight only on frames those marks are there (and the one after, to clear them); the blood and the king's marks
+## are the ground shader's own (fed here).
+var _live_prev := true
+
+
+func _ground_live() -> void:
+	if ground_mesh == null or sim == null:
+		return
+	var gsm := ground_mesh.material_override as ShaderMaterial
+	if state != "battle":
+		ground_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_live_prev = true
+	else:
+		var live := fx != null and fx.has_flat()
+		ground_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if (live or _live_prev) else SubViewport.UPDATE_DISABLED
+		_live_prev = live
+	if fx == null or not fx.king_external:
+		gsm.set_shader_parameter("king_on", 0.0)
+		return
+	var on := sim.n > 0 and sim.alive[0] == 1
+	gsm.set_shader_parameter("king_on", 1.0 if on else 0.0)
+	if not on:
+		return
+	gsm.set_shader_parameter("king_pos", king_pos())
+	gsm.set_shader_parameter("aura_r", fx.aura_r)
+	gsm.set_shader_parameter("aura_t", fx._ft)
+	gsm.set_shader_parameter("king_aim", fx.gen_aim.normalized() if fx.gen_aim.length_squared() > 0.0001 else Vector2.RIGHT)
+	gsm.set_shader_parameter("king_charge", fx.charge_ratio)
+	gsm.set_shader_parameter("king_swing", minf(1.0, fx.swing_t * 5.0) if fx.swing_t > 0.0 else 0.0)
+	gsm.set_shader_parameter("live_tint", Vector3(canvas_mod.color.r, canvas_mod.color.g, canvas_mod.color.b))
+
+
+## The sim runs at a fixed rate: sim_hz ticks a second (20 by default). Every frame adds its time to an accumulator and
+## the field runs the whole ticks that fit (at most MAX_TICKS a frame: below 4 FPS the game slows rather than
+## spiralling). Everything that decides the battle (the king's input and abilities, the sim, its events, the end of the
+## wave, the opening move's length) runs in the ticks, so a seed plays out the same at any frame rate. The units are
+## drawn between the last two ticks (UnitRender.ipos, by _alpha); the camera, the HUD and the effects run every frame.
+static var sim_hz := 20.0
+const MAX_TICKS := 5
+var _acc := 0.0
+var _alpha := 1.0
+
+
+## The king where he is drawn this frame (between the last two ticks).
+func king_pos() -> Vector2:
+	if sim == null or sim.n == 0:
+		return Vector2.ZERO
+	return render.core.ipos(0) if render != null else sim.pos[0]
+
+
+## Whether another tick fits in the accumulated time (and takes it).
+func _tick_due(n: int) -> bool:
+	var step := 1.0 / sim_hz
+	if n >= MAX_TICKS:
+		_acc = minf(_acc, step)  # a long hitch: no backlog carried into the next frames
+		return false
+	if _acc >= step - 1e-6:
+		_acc -= step
+		return true
+	return false
+
+
+## How far this frame is past the last tick, for the renderer.
+func _interp() -> void:
+	var step := 1.0 / sim_hz
+	_alpha = clampf(_acc / step, 0.0, 1.0)
+	if render:
+		render.core.alpha = _alpha
+		render.core.step_dt = step
+
+
+func _process_field(delta: float) -> void:
 	if fixed_dt > 0.0:
 		delta = fixed_dt
-	var dt := minf(delta, 1.0 / 20.0)
+	var step := 1.0 / sim_hz
+	var real := minf(delta, 0.25)
+	var dt := minf(delta, 1.0 / 20.0)  # the per-frame visuals (camera smoothing, atmosphere), as before
 	if state == "plan":
-		sim.step(dt)
-		sim.events.clear()
+		_acc += real
+		var n := 0
+		while _tick_due(n):
+			n += 1
+			sim.save_prev()
+			sim.step(step)
+			sim.events.clear()
+		_interp()
 		plan_pan(delta)
 		_follow_cam(dt, false)
 		plan_layer.queue_redraw()
@@ -1425,15 +1524,26 @@ func _process(delta: float) -> void:
 		_atmos(dt)
 		return
 	if state == "intro":
-		intro_t -= dt * (3.0 if _intro_skip else 1.0)  # any input hurries the move along (never a cut)
-		var k := clampf(1.0 - intro_t / INTRO_T, 0.0, 1.0)
+		var hurry := 3.0 if _intro_skip else 1.0  # any input hurries the move along (never a cut)
+		_acc += real
+		var n := 0
+		while intro_t > 0.0 and _tick_due(n):
+			n += 1
+			sim.save_prev()
+			sim.step(step)
+			sim.events.clear()
+			intro_t -= step * hurry
+		_interp()
+		# the camera moves every frame, at the time the units are drawn at (between the last two ticks)
+		var k := clampf(1.0 - (intro_t + (1.0 - _alpha) * step * hurry) / INTRO_T, 0.0, 1.0)
 		# one unbroken move from the planning view: up and over the field to an establishing shot low over the enemy's
 		# line (the far ridges and the sky beyond), then down behind the king. A curve through the three poses, eased
 		# at both ends, so the camera never jumps
 		var tp2 := Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh * 2.0)
 		# (the camera looks at the ground's own height: an army up on a ridge stays framed all the way through)
 		var top := BattleCamera.to3d(tp2, hill_h(tp2.x / U, tp2.y / U) * 0.7)
-		var kp := BattleCamera.to3d(sim.pos[0], hill_h(sim.pos[0].x / U, sim.pos[0].y / U) * 0.75)
+		var kp0 := king_pos()
+		var kp := BattleCamera.to3d(kp0, hill_h(kp0.x / U, kp0.y / U) * 0.75)
 		var A: Array = _intro_from if not _intro_from.is_empty() else [top, 30.0 * CAM_K, 0.13, 0.12]
 		var D := _drama_pose()
 		if D.is_empty():
@@ -1455,8 +1565,6 @@ func _process(delta: float) -> void:
 			cam.fov = lerpf(lerpf(36.0, float(D[4]), a), 36.0, b)
 		cam.apply()
 		_place_overlay()
-		sim.step(dt)
-		sim.events.clear()
 		_atmos(dt)
 		top_layer.queue_redraw()
 		if intro_t <= 0.0:
@@ -1469,25 +1577,61 @@ func _process(delta: float) -> void:
 		return
 	if state != "battle":
 		return
-	# the slow-motion finish
-	if end_t >= 0.0:
-		end_t -= delta
-		dt *= 0.3
-		if end_t < 0.0:
-			_finish()
-			return
+	# a hit-stop freezes the fight for a moment (the ticks wait; nothing is skipped)
 	if hitstop > 0.0:
 		hitstop -= delta
 		_follow_cam(delta, true)
 		return
-	t += dt
-	_tick_abilities(dt)
-	streak_t -= dt
-	grief = maxf(0.0, grief - dt * 1.1)
-	_death_fx()
+	# the slow-motion finish: the ticks come at 0.3x
+	var slow := 0.3 if end_t >= 0.0 else 1.0
+	_acc += real * slow
+	var n := 0
+	while _tick_due(n):
+		n += 1
+		if _battle_tick(step):
+			break
+	if state != "battle":
+		return
+	_interp()
+	var _p0 := Prof.t()
+	_death_fx()  # (from what the renderer drew: bodies landing, gear flung)
+	Prof.add("field.fx_spawn", _p0)
+	_p0 = Prof.t()
+	render.gen_frame = gen.frame
+	fx.gen_aim = gen.aim
+	fx.charge_ratio = gen.charge_ratio()
+	fx.swing_t = gen.swing_t
+	_follow_cam(dt * slow, true)
+	_atmos(dt * slow)
+	Prof.add("field.camera_atmos", _p0)
+	top_layer.queue_redraw()
+	_perf_guard(delta)
+	_p0 = Prof.t()
+	_hud_t -= dt
+	if _hud_t <= 0.0:
+		_hud_t = HUD_DT
+		_refresh_hud()
+	else:
+		_hud_bars()
+	Prof.add("hud.refresh", _p0)
+
+
+## One tick of the fight (step seconds of battle time). Returns true when the frame's ticks should stop: the wave
+## ended, or a blow began a hit-stop.
+func _battle_tick(step: float) -> bool:
+	if end_t >= 0.0:
+		end_t -= step / 0.3  # the finish counts down in the player's time (the sim runs at 0.3x)
+		if end_t < 0.0:
+			_finish()
+			return true
+	t += step
+	var _p0 := Prof.t()
+	_tick_abilities(step)
+	streak_t -= step
+	grief = maxf(0.0, grief - step * 1.1)
 	fx.aura_r = sim.aura_r if not king_dead else 0.0
 	var inp := _auto_input() if autopilot else _gather_input()
-	gen.update(dt, inp)
+	gen.update(step, inp)
 	for ev in gen.events:
 		match ev:
 			"swing", "charged":
@@ -1501,25 +1645,19 @@ func _process(delta: float) -> void:
 				shake = maxf(shake, 4.0)
 			"dodge":
 				Sound.sfx("whoosh", -8.0, 0.2)
-	sim.step(dt)
-	_flow_t -= dt
+	Prof.add("field.general", _p0)
+	_p0 = Prof.t()
+	sim.save_prev()
+	sim.step(step)
+	_flow_t -= step
 	if _flow_t <= 0.0:
 		_flow_t = 0.5
 		sim.update_flow(sim.pos[0], 24)
 	sim.leaks.clear()
+	Prof.add("sim.step", _p0)
+	_p0 = Prof.t()
 	_events()
-	render.gen_frame = gen.frame
-	fx.gen_aim = gen.aim
-	fx.charge_ratio = gen.charge_ratio()
-	fx.swing_t = gen.swing_t
-	_follow_cam(dt, true)
-	_atmos(dt)
-	top_layer.queue_redraw()
-	_perf_guard(delta)
-	_hud_t -= dt
-	if _hud_t <= 0.0:
-		_hud_t = 0.1
-		_refresh_hud()
+	Prof.add("field.fx_spawn", _p0)
 	# the end of the wave: last army standing
 	if sim.general_dead and not king_dead:
 		king_dead = true
@@ -1547,6 +1685,7 @@ func _process(delta: float) -> void:
 				sim.flags[i] |= BattleSim.F_GONE
 		_toast("The last of the enemy flee the field.", UIKit.INK)
 		end_t = 0.5
+	return hitstop > 0.0
 
 
 func allies_alive() -> int:
@@ -1933,7 +2072,7 @@ func _follow_cam(dt: float, battle: bool) -> void:
 	cam.apply()
 	_place_overlay()
 	if light and sim.alive[0] == 1:
-		light.position = BattleCamera.to3d(sim.pos[0], 14.0)
+		light.position = BattleCamera.to3d(king_pos(), 14.0)
 
 
 ## Battalions to label: in battle the sim's companies (both sides) plus the retinue; while planning, your squads.
@@ -2575,7 +2714,7 @@ func _battle_cam(dt: float) -> void:
 	if _act_t <= 0.0:
 		_act_t = 0.3
 		_act_pt = _action_point()
-	var kp := BattleCamera.to3d(sim.pos[0])
+	var kp := BattleCamera.to3d(king_pos())
 	var want := kp
 	if not king_dead:
 		want = kp.lerp(_act_pt, 0.42)
@@ -2901,7 +3040,16 @@ func _guard_chip(f: Font, txt: String, name: String) -> void:
 		top_layer.draw_string(f, nr.position + Vector2(4.0, 7.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.96, 0.88))
 
 
+var _arms_tex: Texture2D  # the king's coat of arms on his banner (looked up once per rebuild)
+
+
 func _draw_top() -> void:
+	var _p0 := Prof.t()
+	_draw_top_i()
+	Prof.add("hud.draw_top", _p0)
+
+
+func _draw_top_i() -> void:
 	if sim == null:
 		return
 	var f := UIKit.font("bold", "base")
@@ -2960,11 +3108,12 @@ func _draw_top() -> void:
 			top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:
-		var kp := gs(sim.pos[0])
-		var K := KingLook.ensure(db, Game.p["bpa"])
+		var kp := gs(king_pos())
+		if _arms_tex == null:
+			_arms_tex = Heraldry.texture(db, KingLook.ensure(db, Game.p["bpa"])["arms"])  # (once per field: not cheap)
 		var bx := kp + Vector2(-9 * sim.face[0], -30)
 		top_layer.draw_line(bx + Vector2(0, 2), bx + Vector2(0, 28), Color(0.35, 0.25, 0.15), 1.0)
-		top_layer.draw_texture_rect(Heraldry.texture(db, K["arms"]), Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
+		top_layer.draw_texture_rect(_arms_tex, Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
 	# scouted, while planning: a plate over each enemy company (troops, full strength)
 	if state == "plan" and run.scouted:
 		for ci in enemy_comp_info:
@@ -3430,60 +3579,121 @@ func _build_hud() -> void:
 	get_viewport().size_changed.connect(_place_abil_bar)
 
 
+## The battle HUD, HUD_DT apart (5 Hz): every count and the tug of war from one pass over the soldiers (troops per
+## soldier looked up by squad from a packed table), each label and chip set only when its text changes. The king's and
+## the boss's bars follow every frame (_hud_bars).
+const HUD_DT := 0.2
+var _sq_per := PackedFloat32Array()  # sim squad -> troops per soldier (-1: no company of yours)
+var _hud_txt := {}  # label key -> the text it shows
+
+
+func _hud_text(key: String, node: Control, text: String) -> void:
+	if _hud_txt.get(key, null) == text:
+		return
+	_hud_txt[key] = text
+	if node is Label:
+		(node as Label).text = text
+	else:
+		UIKit.chip_set(node as PanelContainer, text)
+
+
+func _hud_bars() -> void:
+	if sim == null:
+		return
+	var kh := maxf(0.0, sim.hp[0])
+	if king_bar.max_value != sim.mhp[0]:
+		king_bar.max_value = sim.mhp[0]
+	if king_bar.value != kh:
+		king_bar.value = kh
+	if boss >= 0 and boss_box.visible and boss_bar.value != sim.hp[boss]:
+		boss_bar.value = sim.hp[boss]
+
+
 func _refresh_hud() -> void:
 	if sim == null:
 		return
 	UIKit.use("battle")
-	king_bar.max_value = sim.mhp[0]
-	king_bar.value = maxf(0.0, sim.hp[0])
+	_hud_bars()
 	var ret := run.retinue_sid()
+	var si_r := -1
 	if ret >= 0:
-		var n := 0
-		var si_r := -1
 		for si in squads:
 			if int(squads[si]["sid"]) == ret:
 				si_r = si
-		for i in range(1, sim.n):
-			if sim.squad[i] == si_r and sim.alive[i] == 1 and sim.team[i] == 0:
-				n += 1
-		ret_lbl.text = "Retinue: %s  (%d)" % [squads[si_r]["name"] if si_r >= 0 else "?", int(round(n * float(squads[si_r]["per"]))) if si_r >= 0 else 0]
-	else:
-		ret_lbl.text = "No retinue: you lead alone"
+	# troops per soldier by squad (companies of yours only)
+	var nsq := 0
+	for si in squads:
+		nsq = maxi(nsq, int(si) + 1)
 	if guard_si >= 0:
-		var ga := guard_alive()
-		ret_lbl.text += "\nGuard: %s  (%d)" % [str(guard_def.get("name", "")), int(round(int(ga[0]) * guard_per))]
-	for c in ["rally", "charge", "hold", "retreat"]:
-		btn[c].visible = ret >= 0
-	wave_lbl.text = "WAVE %d" % run.wave if run.raid.is_empty() else "RAID"
-	var left := sim.monsters_alive()
-	var foes := int(round(left * enemy_per))
-	var ours := _army_troops()
-	UIKit.chip_set(foes_chip, str(foes))
-	UIKit.chip_set(camp_chip, str(ours))
-	# strength: health still standing, each unit weighted by the troops it stands for
+		nsq = maxi(nsq, guard_si + 1)
+	if _sq_per.size() != nsq:
+		_sq_per.resize(nsq)
+	_sq_per.fill(-1.0)
+	for si in squads:
+		_sq_per[int(si)] = float(squads[si]["per"])
+	# one pass: your troops, the retinue, the guard, the foes left, and each side's standing health
+	var ours_f := 0.0
+	var ret_n := 0
+	var g_alive := 0
+	var g_all := 0
+	var left := 0
 	var so := 0.0
 	var st := 0.0
-	for i in range(1, sim.n):
-		if sim.alive[i] == 1:
-			if sim.team[i] == 0:
-				var sq: Dictionary = squads.get(sim.squad[i], {})
-				so += maxf(0.0, sim.hp[i]) * float(sq.get("per", 1.0))
-			else:
-				st += maxf(0.0, sim.hp[i]) * enemy_per
+	var n := sim.n
+	if n > 0 and sim.alive[0] == 1 and sim.team[0] == 1:
+		left += 1
+	for i in range(1, n):
+		var tm := sim.team[i]
+		var sq := sim.squad[i]
+		if tm == 0 and sq == guard_si and guard_si >= 0:
+			g_all += 1
+		if sim.alive[i] == 0:
+			continue
+		if tm == 0:
+			var per := _sq_per[sq] if sq >= 0 and sq < nsq else -1.0
+			if per >= 0.0:
+				ours_f += per
+			so += maxf(0.0, sim.hp[i]) * (per if per >= 0.0 else 1.0)
+			if sq == si_r and si_r >= 0:
+				ret_n += 1
+			if sq == guard_si and guard_si >= 0:
+				g_alive += 1
+		else:
+			st += maxf(0.0, sim.hp[i]) * enemy_per
+			if tm == 1:
+				left += 1
+	var rt := "No retinue: you lead alone"
+	if ret >= 0:
+		rt = "Retinue: %s  (%d)" % [squads[si_r]["name"] if si_r >= 0 else "?", int(round(ret_n * float(squads[si_r]["per"]))) if si_r >= 0 else 0]
+	if guard_si >= 0:
+		rt += "\nGuard: %s  (%d)" % [str(guard_def.get("name", "")), int(round(g_alive * guard_per))]
+	_hud_text("ret", ret_lbl, rt)
+	for c in ["rally", "charge", "hold", "retreat"]:
+		btn[c].visible = ret >= 0
+	_hud_text("wave", wave_lbl, "WAVE %d" % run.wave if run.raid.is_empty() else "RAID")
+	var foes := int(round(left * enemy_per))
+	var ours := int(round(ours_f))
+	_hud_text("foes", foes_chip, str(foes))
+	_hud_text("camp", camp_chip, str(ours))
 	tug.ours = so
 	tug.theirs = st
 	tug.ours_n = ours
 	tug.theirs_n = foes
-	UIKit.chip_set(flank_chip, "Flank %d" % int(sim.flank_hits[0]))
-	flank_chip.visible = int(sim.flank_hits[0]) > 0
-	boss_box.visible = boss >= 0 and sim.alive[boss] == 1
-	if boss_box.visible:
-		boss_lbl.text = boss_name
+	var fh := int(sim.flank_hits[0])
+	_hud_text("flank", flank_chip, "Flank %d" % fh)
+	flank_chip.visible = fh > 0
+	var bv := boss >= 0 and sim.alive[boss] == 1
+	if boss_box.visible != bv:
+		boss_box.visible = bv
+	if bv:
+		_hud_text("boss", boss_lbl, boss_name)
 		boss_bar.max_value = sim.mhp[boss]
 		boss_bar.value = sim.hp[boss]
 	var hpf := sim.hp[0] / maxf(1.0, sim.mhp[0])
 	var gm := 0.25 if bool(Game.p["settings"].get("reduced_flashes", false)) else 0.6
-	vignette.modulate.a = maxf(clampf((0.45 - hpf) / 0.3, 0.0, 1.0), grief * gm)
+	var va := maxf(clampf((0.45 - hpf) / 0.3, 0.0, 1.0), grief * gm)
+	if vignette.modulate.a != va:
+		vignette.modulate.a = va
 	if stick:
 		stick.visible = touch_mode
 	for id in ["attack", "block", "dodge"]:
@@ -3836,16 +4046,6 @@ func _deploy_lines() -> void:
 	boss_due = -1.0
 	if str(wave_info.get("boss", "")) != "":
 		_spawn_boss()
-
-
-func _army_troops() -> int:
-	var n := 0.0
-	for si in squads:
-		var S: Dictionary = squads[si]
-		for i in range(1, sim.n):
-			if sim.team[i] == 0 and sim.squad[i] == si and sim.alive[i] == 1:
-				n += float(S["per"])
-	return int(round(n))
 
 
 func _arrow(pts: Array, col: Color, dashed := false, w := 2.0) -> void:
