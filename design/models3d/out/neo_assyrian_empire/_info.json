@@ -1,0 +1,56 @@
+{
+ "id": "neo_assyrian_empire",
+ "name": "Neo-Assyrian Empire",
+ "level": 8,
+ "age": 1,
+ "units": [
+  {
+   "id": "neo-assyrian_brawlers",
+   "name": "Neo-Assyrian Brawlers",
+   "tris": 2068,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "heavy_infantry",
+   "name": "Heavy Infantry",
+   "tris": 3010,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "neo-assyrian_skirmishers",
+   "name": "Neo-Assyrian Skirmishers",
+   "tris": 1640,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "neo-assyrian_war_drummers",
+   "name": "Neo-Assyrian War Drummers",
+   "tris": 2154,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "siege_engineers",
+   "name": "Siege Engineers",
+   "tris": 2126,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineer"
+  },
+  {
+   "id": "levy_spearman",
+   "name": "Levy Spearman",
+   "tris": 1618,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  }
+ ]
+}

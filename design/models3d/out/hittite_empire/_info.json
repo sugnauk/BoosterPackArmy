@@ -1,0 +1,56 @@
+{
+ "id": "hittite_empire",
+ "name": "Hittite Empire",
+ "level": 4,
+ "age": 1,
+ "units": [
+  {
+   "id": "hittite_brawlers",
+   "name": "Hittite Brawlers",
+   "tris": 1478,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "hittite_spearmen",
+   "name": "Hittite Spearmen",
+   "tris": 2232,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "hittite_skirmishers",
+   "name": "Hittite Skirmishers",
+   "tris": 1452,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "hittite_war_drummers",
+   "name": "Hittite War Drummers",
+   "tris": 1814,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "heavy_chariots",
+   "name": "Heavy Chariots",
+   "tris": 8456,
+   "type": "chariot",
+   "boss": false,
+   "role": "Chariot"
+  },
+  {
+   "id": "levy_archer",
+   "name": "Levy Archer",
+   "tris": 1692,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

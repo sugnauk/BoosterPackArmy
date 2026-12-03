@@ -1,0 +1,64 @@
+{
+ "id": "achaean_army",
+ "name": "Achaean Army",
+ "level": 5,
+ "age": 1,
+ "units": [
+  {
+   "id": "achaean_swordsmen",
+   "name": "Achaean Swordsmen",
+   "tris": 2440,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "myrmidon_spearmen",
+   "name": "Myrmidon Spearmen",
+   "tris": 2114,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "achaean_archers",
+   "name": "Achaean Archers",
+   "tris": 1776,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "war_standard_bearer",
+   "name": "War Standard Bearer",
+   "tris": 1956,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "myrmidon_champions",
+   "name": "Myrmidon Champions",
+   "tris": 2684,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "greek_chariot_guard",
+   "name": "Greek Chariot Guard",
+   "tris": 6826,
+   "type": "chariot",
+   "boss": false,
+   "role": "Chariot"
+  },
+  {
+   "id": "achilles",
+   "name": "Achilles",
+   "tris": 4018,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

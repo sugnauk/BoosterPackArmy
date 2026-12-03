@@ -1,0 +1,64 @@
+{
+ "id": "spartan_army",
+ "name": "Spartan Army",
+ "level": 10,
+ "age": 1,
+ "units": [
+  {
+   "id": "spartan_brawlers",
+   "name": "Spartan Brawlers",
+   "tris": 1828,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "spartan_hoplites",
+   "name": "Spartan Hoplites",
+   "tris": 2714,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "helot_skirmishers",
+   "name": "Helot Skirmishers",
+   "tris": 1364,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "spartan_war_drummers",
+   "name": "Spartan War Drummers",
+   "tris": 1770,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "spartan_champions",
+   "name": "Spartan Champions",
+   "tris": 2944,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "spartan_shield_captain",
+   "name": "Spartan Shield Captain",
+   "tris": 2834,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Command support"
+  },
+  {
+   "id": "leonidas",
+   "name": "Leonidas",
+   "tris": 3846,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

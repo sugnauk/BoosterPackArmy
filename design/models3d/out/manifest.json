@@ -1,0 +1,728 @@
+{
+ "ages": {
+  "0": "Kit tests",
+  "1": "I \u00b7 Ancient Legends",
+  "2": "II \u00b7 Classical Empires",
+  "3": "III \u00b7 The Age of Legends",
+  "4": "IV \u00b7 Medieval Warfare",
+  "5": "V \u00b7 Exploration and Gunpowder",
+  "6": "VI \u00b7 Revolution and Empire",
+  "7": "VII \u00b7 The World Wars",
+  "8": "VIII \u00b7 Cold War and Modern",
+  "9": "IX \u00b7 The Far Future"
+ },
+ "factions": [
+  {
+   "id": "neanderthal_tribe",
+   "name": "Neanderthal Tribe",
+   "level": 1,
+   "age": 1,
+   "units": [
+    {
+     "id": "club_warriors",
+     "name": "Club Warriors",
+     "tris": 2162,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    },
+    {
+     "id": "neanderthal_spear_band",
+     "name": "Neanderthal Spear Band",
+     "tris": 2016,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    },
+    {
+     "id": "hunters",
+     "name": "Hunters",
+     "tris": 1632,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Skirmisher"
+    },
+    {
+     "id": "neanderthal_shaman",
+     "name": "Neanderthal Shaman",
+     "tris": 2208,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Healing support"
+    },
+    {
+     "id": "neanderthal_cave_bear",
+     "name": "Neanderthal Cave Bear",
+     "tris": 1622,
+     "type": "beast",
+     "boss": false,
+     "role": "War beast"
+    },
+    {
+     "id": "tribal_drummer",
+     "name": "Tribal Drummer",
+     "tris": 2388,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    }
+   ]
+  },
+  {
+   "id": "bronze_age_tribe",
+   "name": "Bronze Age Tribe",
+   "level": 2,
+   "age": 1,
+   "units": [
+    {
+     "id": "bronze_age_bruisers",
+     "name": "Bronze Age Bruisers",
+     "tris": 2022,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    },
+    {
+     "id": "primitive_spearmen",
+     "name": "Primitive Spearmen",
+     "tris": 1898,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    },
+    {
+     "id": "slingers",
+     "name": "Slingers",
+     "tris": 1528,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Ranged infantry"
+    },
+    {
+     "id": "bronze_age_shaman",
+     "name": "Bronze Age Shaman",
+     "tris": 1876,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Healing support"
+    },
+    {
+     "id": "bronze_age_cave_bear",
+     "name": "Bronze Age Cave Bear",
+     "tris": 1752,
+     "type": "beast",
+     "boss": false,
+     "role": "War beast"
+    },
+    {
+     "id": "tribesman",
+     "name": "Tribesman",
+     "tris": 1910,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    }
+   ]
+  },
+  {
+   "id": "trojan_army",
+   "name": "Trojan Army",
+   "level": 3,
+   "age": 1,
+   "units": [
+    {
+     "id": "trojan_shieldbearers",
+     "name": "Trojan Shieldbearers",
+     "tris": 2100,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Shield infantry"
+    },
+    {
+     "id": "trojan_spearmen",
+     "name": "Trojan Spearmen",
+     "tris": 1874,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    },
+    {
+     "id": "trojan_archers",
+     "name": "Trojan Archers",
+     "tris": 1816,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Ranged infantry"
+    },
+    {
+     "id": "trojan_signalers",
+     "name": "Trojan Signalers",
+     "tris": 1772,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "trojan_chariots",
+     "name": "Trojan Chariots",
+     "tris": 6562,
+     "type": "chariot",
+     "boss": false,
+     "role": "Chariot"
+    },
+    {
+     "id": "trojan_royal_guard",
+     "name": "Trojan Royal Guard",
+     "tris": 2764,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Elite infantry"
+    },
+    {
+     "id": "hector",
+     "name": "Hector",
+     "tris": 3818,
+     "type": "humanoid",
+     "boss": true,
+     "role": "Featured boss"
+    }
+   ]
+  },
+  {
+   "id": "hittite_empire",
+   "name": "Hittite Empire",
+   "level": 4,
+   "age": 1,
+   "units": [
+    {
+     "id": "hittite_brawlers",
+     "name": "Hittite Brawlers",
+     "tris": 1478,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    },
+    {
+     "id": "hittite_spearmen",
+     "name": "Hittite Spearmen",
+     "tris": 2232,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    },
+    {
+     "id": "hittite_skirmishers",
+     "name": "Hittite Skirmishers",
+     "tris": 1452,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Skirmisher"
+    },
+    {
+     "id": "hittite_war_drummers",
+     "name": "Hittite War Drummers",
+     "tris": 1814,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "heavy_chariots",
+     "name": "Heavy Chariots",
+     "tris": 8456,
+     "type": "chariot",
+     "boss": false,
+     "role": "Chariot"
+    },
+    {
+     "id": "levy_archer",
+     "name": "Levy Archer",
+     "tris": 1692,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Ranged infantry"
+    }
+   ]
+  },
+  {
+   "id": "achaean_army",
+   "name": "Achaean Army",
+   "level": 5,
+   "age": 1,
+   "units": [
+    {
+     "id": "achaean_swordsmen",
+     "name": "Achaean Swordsmen",
+     "tris": 2440,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    },
+    {
+     "id": "myrmidon_spearmen",
+     "name": "Myrmidon Spearmen",
+     "tris": 2114,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    },
+    {
+     "id": "achaean_archers",
+     "name": "Achaean Archers",
+     "tris": 1776,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Ranged infantry"
+    },
+    {
+     "id": "war_standard_bearer",
+     "name": "War Standard Bearer",
+     "tris": 1956,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "myrmidon_champions",
+     "name": "Myrmidon Champions",
+     "tris": 2684,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Elite infantry"
+    },
+    {
+     "id": "greek_chariot_guard",
+     "name": "Greek Chariot Guard",
+     "tris": 6826,
+     "type": "chariot",
+     "boss": false,
+     "role": "Chariot"
+    },
+    {
+     "id": "achilles",
+     "name": "Achilles",
+     "tris": 4018,
+     "type": "humanoid",
+     "boss": true,
+     "role": "Featured boss"
+    }
+   ]
+  },
+  {
+   "id": "egyptian_new_kingdom",
+   "name": "Egyptian New Kingdom",
+   "level": 6,
+   "age": 1,
+   "units": [
+    {
+     "id": "egyptian_brawlers",
+     "name": "Egyptian Brawlers",
+     "tris": 1784,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    },
+    {
+     "id": "egyptian_spearmen",
+     "name": "Egyptian Spearmen",
+     "tris": 2382,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    },
+    {
+     "id": "archers",
+     "name": "Archers",
+     "tris": 2116,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Ranged infantry"
+    },
+    {
+     "id": "egyptian_war_drummers",
+     "name": "Egyptian War Drummers",
+     "tris": 2032,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "chariots",
+     "name": "Chariots",
+     "tris": 7128,
+     "type": "chariot",
+     "boss": false,
+     "role": "Chariot"
+    },
+    {
+     "id": "levy_spearman",
+     "name": "Levy Spearman",
+     "tris": 1508,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    }
+   ]
+  },
+  {
+   "id": "eastern_zhou_warbands",
+   "name": "Eastern Zhou Warbands",
+   "level": 7,
+   "age": 1,
+   "units": [
+    {
+     "id": "shield_infantry",
+     "name": "Shield Infantry",
+     "tris": 1960,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Shield infantry"
+    },
+    {
+     "id": "long_spear_line",
+     "name": "Long Spear Line",
+     "tris": 1752,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    },
+    {
+     "id": "composite_bowmen",
+     "name": "Composite Bowmen",
+     "tris": 1714,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Ranged infantry"
+    },
+    {
+     "id": "signal_drummers",
+     "name": "Signal Drummers",
+     "tris": 1560,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "chariot_scouts",
+     "name": "Chariot Scouts",
+     "tris": 6242,
+     "type": "chariot",
+     "boss": false,
+     "role": "Chariot"
+    },
+    {
+     "id": "war_banner",
+     "name": "War Banner",
+     "tris": 1290,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "sun_tzu",
+     "name": "Sun Tzu",
+     "tris": 3288,
+     "type": "humanoid",
+     "boss": true,
+     "role": "Featured boss"
+    }
+   ]
+  },
+  {
+   "id": "neo_assyrian_empire",
+   "name": "Neo-Assyrian Empire",
+   "level": 8,
+   "age": 1,
+   "units": [
+    {
+     "id": "neo-assyrian_brawlers",
+     "name": "Neo-Assyrian Brawlers",
+     "tris": 2068,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    },
+    {
+     "id": "heavy_infantry",
+     "name": "Heavy Infantry",
+     "tris": 3010,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Elite infantry"
+    },
+    {
+     "id": "neo-assyrian_skirmishers",
+     "name": "Neo-Assyrian Skirmishers",
+     "tris": 1640,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Skirmisher"
+    },
+    {
+     "id": "neo-assyrian_war_drummers",
+     "name": "Neo-Assyrian War Drummers",
+     "tris": 2154,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "siege_engineers",
+     "name": "Siege Engineers",
+     "tris": 2126,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Engineer"
+    },
+    {
+     "id": "levy_spearman",
+     "name": "Levy Spearman",
+     "tris": 1618,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    }
+   ]
+  },
+  {
+   "id": "kingdom_of_kush",
+   "name": "Kingdom of Kush",
+   "level": 9,
+   "age": 1,
+   "units": [
+    {
+     "id": "kush_brawlers",
+     "name": "Kush Brawlers",
+     "tris": 1784,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    },
+    {
+     "id": "kush_spearmen",
+     "name": "Kush Spearmen",
+     "tris": 2478,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    },
+    {
+     "id": "nubian_archers",
+     "name": "Nubian Archers",
+     "tris": 2172,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Ranged infantry"
+    },
+    {
+     "id": "kush_war_drummers",
+     "name": "Kush War Drummers",
+     "tris": 1944,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "chariots",
+     "name": "Chariots",
+     "tris": 7116,
+     "type": "chariot",
+     "boss": false,
+     "role": "Chariot"
+    },
+    {
+     "id": "levy_brawler",
+     "name": "Levy Brawler",
+     "tris": 1428,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    }
+   ]
+  },
+  {
+   "id": "spartan_army",
+   "name": "Spartan Army",
+   "level": 10,
+   "age": 1,
+   "units": [
+    {
+     "id": "spartan_brawlers",
+     "name": "Spartan Brawlers",
+     "tris": 1828,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    },
+    {
+     "id": "spartan_hoplites",
+     "name": "Spartan Hoplites",
+     "tris": 2714,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    },
+    {
+     "id": "helot_skirmishers",
+     "name": "Helot Skirmishers",
+     "tris": 1364,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Skirmisher"
+    },
+    {
+     "id": "spartan_war_drummers",
+     "name": "Spartan War Drummers",
+     "tris": 1770,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "spartan_champions",
+     "name": "Spartan Champions",
+     "tris": 2944,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Elite infantry"
+    },
+    {
+     "id": "spartan_shield_captain",
+     "name": "Spartan Shield Captain",
+     "tris": 2834,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Command support"
+    },
+    {
+     "id": "leonidas",
+     "name": "Leonidas",
+     "tris": 3846,
+     "type": "humanoid",
+     "boss": true,
+     "role": "Featured boss"
+    }
+   ]
+  },
+  {
+   "id": "neo_babylonian_empire",
+   "name": "Neo-Babylonian Empire",
+   "level": 11,
+   "age": 1,
+   "units": [
+    {
+     "id": "neo-babylonian_brawlers",
+     "name": "Neo-Babylonian Brawlers",
+     "tris": 1820,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    },
+    {
+     "id": "spearmen",
+     "name": "Spearmen",
+     "tris": 2140,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Spear infantry"
+    },
+    {
+     "id": "archers",
+     "name": "Archers",
+     "tris": 2200,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Ranged infantry"
+    },
+    {
+     "id": "neo-babylonian_war_drummers",
+     "name": "Neo-Babylonian War Drummers",
+     "tris": 2068,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "neo-babylonian_champions",
+     "name": "Neo-Babylonian Champions",
+     "tris": 3080,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Elite infantry"
+    },
+    {
+     "id": "levy_archer",
+     "name": "Levy Archer",
+     "tris": 1384,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Ranged infantry"
+    }
+   ]
+  },
+  {
+   "id": "achaemenid_persian_empire",
+   "name": "Achaemenid Persian Empire",
+   "level": 12,
+   "age": 1,
+   "units": [
+    {
+     "id": "achaemenid_persian_brawlers",
+     "name": "Achaemenid Persian Brawlers",
+     "tris": 1404,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Melee infantry"
+    },
+    {
+     "id": "persian_immortals",
+     "name": "Persian Immortals",
+     "tris": 2664,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Elite infantry"
+    },
+    {
+     "id": "persian_archers",
+     "name": "Persian Archers",
+     "tris": 1976,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Ranged infantry"
+    },
+    {
+     "id": "achaemenid_persian_war_drummers",
+     "name": "Achaemenid Persian War Drummers",
+     "tris": 1568,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "achaemenid_persian_champions",
+     "name": "Achaemenid Persian Champions",
+     "tris": 2282,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Elite infantry"
+    },
+    {
+     "id": "persian_standard_bearer",
+     "name": "Persian Standard Bearer",
+     "tris": 2556,
+     "type": "humanoid",
+     "boss": false,
+     "role": "Signal support"
+    },
+    {
+     "id": "xerxes_i",
+     "name": "Xerxes I",
+     "tris": 5120,
+     "type": "humanoid",
+     "boss": true,
+     "role": "Age climax boss"
+    }
+   ]
+  }
+ ]
+}

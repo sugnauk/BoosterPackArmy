@@ -1,0 +1,64 @@
+{
+ "id": "trojan_army",
+ "name": "Trojan Army",
+ "level": 3,
+ "age": 1,
+ "units": [
+  {
+   "id": "trojan_shieldbearers",
+   "name": "Trojan Shieldbearers",
+   "tris": 2100,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "trojan_spearmen",
+   "name": "Trojan Spearmen",
+   "tris": 1874,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "trojan_archers",
+   "name": "Trojan Archers",
+   "tris": 1816,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "trojan_signalers",
+   "name": "Trojan Signalers",
+   "tris": 1772,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "trojan_chariots",
+   "name": "Trojan Chariots",
+   "tris": 6562,
+   "type": "chariot",
+   "boss": false,
+   "role": "Chariot"
+  },
+  {
+   "id": "trojan_royal_guard",
+   "name": "Trojan Royal Guard",
+   "tris": 2764,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "hector",
+   "name": "Hector",
+   "tris": 3818,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

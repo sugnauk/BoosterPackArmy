@@ -1,0 +1,7 @@
+level,army,unit,role,file,width_px,height_px,anchor
+6,Egyptian New Kingdom,Egyptian Brawlers,Melee infantry,units/egyptian_brawlers.png,16,24,bottom-center
+6,Egyptian New Kingdom,Egyptian Spearmen,Spear infantry,units/egyptian_spearmen.png,16,24,bottom-center
+6,Egyptian New Kingdom,Archers,Ranged infantry,units/archers.png,16,24,bottom-center
+6,Egyptian New Kingdom,Egyptian War Drummers,Signal support,units/egyptian_war_drummers.png,16,24,bottom-center
+6,Egyptian New Kingdom,Chariots,Chariot,units/chariots.png,64,64,bottom-center
+6,Egyptian New Kingdom,Levy Spearman,Spear infantry,units/levy_spearman.png,16,24,bottom-center

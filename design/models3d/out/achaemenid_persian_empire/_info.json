@@ -1,0 +1,64 @@
+{
+ "id": "achaemenid_persian_empire",
+ "name": "Achaemenid Persian Empire",
+ "level": 12,
+ "age": 1,
+ "units": [
+  {
+   "id": "achaemenid_persian_brawlers",
+   "name": "Achaemenid Persian Brawlers",
+   "tris": 1404,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "persian_immortals",
+   "name": "Persian Immortals",
+   "tris": 2664,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "persian_archers",
+   "name": "Persian Archers",
+   "tris": 1976,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "achaemenid_persian_war_drummers",
+   "name": "Achaemenid Persian War Drummers",
+   "tris": 1568,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "achaemenid_persian_champions",
+   "name": "Achaemenid Persian Champions",
+   "tris": 2282,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "persian_standard_bearer",
+   "name": "Persian Standard Bearer",
+   "tris": 2556,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "xerxes_i",
+   "name": "Xerxes I",
+   "tris": 5120,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Age climax boss"
+  }
+ ]
+}

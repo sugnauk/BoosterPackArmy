@@ -1,0 +1,103 @@
+"""
+Build faction models.
+
+    blender -b --factory-startup --python build.py -- <target> [...] [--no-render]
+
+target: a faction id (e.g. spartan_army), a level (L10), an age (age1) or "all".
+Each faction file in factions/ defines FACTION = {"id", "level", "age", "name",
+"style": {...}, "units": {unit_id: {...}}} and may define PALETTE_EXTRA /
+SHADE_EXTRA dicts and register gear, helmets or poses through kit.
+
+Output per faction in out/<id>/: <unit>.glb (rig + Idle/Walk/Attack clips),
+_lineup.png (rest pose), _walk.png, _attack.png (mid-clip poses), _info.json.
+"""
+import bpy, glob, importlib.util, json, math, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import kit  # noqa: E402
+
+
+def load_factions():
+    mods = []
+    for path in sorted(glob.glob(os.path.join(HERE, "factions", "*.py"))):
+        if os.path.basename(path).startswith("_"):
+            continue
+        spec = importlib.util.spec_from_file_location("faction_" + os.path.basename(path)[:-3], path)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        if not hasattr(m, "FACTION"):
+            continue
+        kit.PALETTE.update(getattr(m, "PALETTE_EXTRA", {}))
+        kit.SHADE.update(getattr(m, "SHADE_EXTRA", {}))
+        mods.append(m)
+    return mods
+
+
+def select(mods, targets):
+    out = []
+    for m in mods:
+        F = m.FACTION
+        for t in targets:
+            t = t.lower()
+            if t == "all" or t == F["id"] or t == f"l{F['level']}" or t == f"age{F['age']}":
+                out.append(m)
+                break
+    return out
+
+
+def render_clip(placed, clip, frame, path):
+    sc = bpy.context.scene
+    for arm, _ in placed:
+        for tr in arm.animation_data.nla_tracks:
+            tr.mute = tr.name != clip
+    sc.frame_set(frame)
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+def build_faction(m, render=True):
+    F = m.FACTION
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    mats = kit.palette_materials(kit.make_palette_image())
+    odir = os.path.join(kit.OUT, F["id"])
+    os.makedirs(odir, exist_ok=True)
+    placed, info, x = [], [], 0.0
+    for uid, spec in F["units"].items():
+        u = {**F.get("style", {}), **spec}
+        builder = u.get("build") or kit.BUILDERS[u.get("type", "humanoid")]
+        k = builder(u)
+        arm, ob = kit.make_unit(uid, k, mats)
+        kit.export_glb(arm, ob, os.path.join(odir, uid + ".glb"))
+        kit.mute_tracks(arm)
+        tris = sum(len(f) - 2 for f in k.f)
+        print(f"  {uid}: {tris} tris, {len(k.bones)} bones")
+        info.append({"id": uid, "name": u.get("name", uid.replace("_", " ").title()), "tris": tris,
+                     "type": u.get("type", "humanoid"), "boss": bool(u.get("boss")), "role": u.get("role", "")})
+        half = max(ob.dimensions.x * 0.9, ob.dimensions.y * 0.5, 0.45) * 0.55 + 0.08
+        x += half
+        arm.location.x = x
+        arm.rotation_euler.z = math.radians(-28)
+        x += half
+        placed.append((arm, uid))
+    with open(os.path.join(odir, "_info.json"), "w") as fh:
+        json.dump({"id": F["id"], "name": F["name"], "level": F["level"], "age": F["age"], "units": info}, fh, indent=1)
+    if render:
+        kit.render_lineup(os.path.join(odir, "_lineup.png"), placed, x)
+        render_clip(placed, "Walk", 6, os.path.join(odir, "_walk.png"))
+        render_clip(placed, "Attack", 13, os.path.join(odir, "_attack.png"))
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    render = "--no-render" not in argv
+    targets = [a for a in argv if not a.startswith("--")] or ["all"]
+    mods = select(load_factions(), targets)
+    if not mods:
+        print("No faction matched", targets)
+    for m in mods:
+        print(f"Building L{m.FACTION['level']} {m.FACTION['id']}")
+        build_faction(m, render)
+
+
+main()

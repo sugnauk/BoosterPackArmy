@@ -1,0 +1,56 @@
+{
+ "id": "neo_babylonian_empire",
+ "name": "Neo-Babylonian Empire",
+ "level": 11,
+ "age": 1,
+ "units": [
+  {
+   "id": "neo-babylonian_brawlers",
+   "name": "Neo-Babylonian Brawlers",
+   "tris": 1820,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "spearmen",
+   "name": "Spearmen",
+   "tris": 2140,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "archers",
+   "name": "Archers",
+   "tris": 2200,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "neo-babylonian_war_drummers",
+   "name": "Neo-Babylonian War Drummers",
+   "tris": 2068,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "neo-babylonian_champions",
+   "name": "Neo-Babylonian Champions",
+   "tris": 3080,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "levy_archer",
+   "name": "Levy Archer",
+   "tris": 1384,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  }
+ ]
+}

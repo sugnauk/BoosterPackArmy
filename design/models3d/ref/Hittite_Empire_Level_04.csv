@@ -1,0 +1,7 @@
+level,army,unit,role,file,width_px,height_px,anchor
+4,Hittite Empire,Hittite Brawlers,Melee infantry,units/hittite_brawlers.png,16,24,bottom-center
+4,Hittite Empire,Hittite Spearmen,Spear infantry,units/hittite_spearmen.png,16,24,bottom-center
+4,Hittite Empire,Hittite Skirmishers,Skirmisher,units/hittite_skirmishers.png,16,24,bottom-center
+4,Hittite Empire,Hittite War Drummers,Signal support,units/hittite_war_drummers.png,16,24,bottom-center
+4,Hittite Empire,Heavy Chariots,Chariot,units/heavy_chariots.png,64,64,bottom-center
+4,Hittite Empire,Levy Archer,Ranged infantry,units/levy_archer.png,16,24,bottom-center
