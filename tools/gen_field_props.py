@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Battlefield dressing for the 3D (HD-2D) field, in assets/gen/field/: grass and reeds, rocks and boulders, the mess
-of old battles (weapons stuck in the ground, arrow clusters, dropped shields and helmets, skeletons, bone piles, torn
-banners, wrecked carts, barrels, crates, stakes), fire (animated strips), smoke, embers, and top-down ground decals
-(craters, scorch, mud tracks) for the painted terrain.
+of old battles (arrow clusters, skeletons, bone piles, torn banners, wrecked carts, barrels, crates, stakes), fire
+(animated strips), smoke, embers, and top-down ground decals (craters, scorch, mud tracks) for the painted terrain.
+(Dropped swords, spears, shields and helmets are low-poly and to scale now: design/models3d/props/gear.py.)
 
 REPLACED-style: chunky pixel shapes, a dark outline, a key light from the upper left (rim-lit edges) and cool shadowed
 far sides. Grass, reeds and rocks are drawn in neutral light colours and tinted per region in game.
@@ -120,24 +120,6 @@ def rock(name, w, h, seed, moss=False):
 
 
 # ---------------------------------------------------------------- the mess of old battles
-def sword_stuck():
-    img, d = canvas(8, 18)
-    R(d, 3, 6, 4, 17, (200, 205, 215))  # blade, buried point at the bottom
-    P(d, 3, 7, (240, 245, 250))
-    R(d, 0, 4, 7, 5, (150, 110, 60))  # crossguard
-    R(d, 3, 0, 4, 3, (100, 70, 45))  # grip
-    P(d, 3, 0, (210, 180, 90))  # pommel
-    finish(img, "sword_stuck")
-
-
-def spear_stuck():
-    img, d = canvas(6, 28)
-    R(d, 2, 4, 3, 27, (130, 95, 60))
-    d.polygon([(1, 4), (2, 0), (3, 0), (4, 4)], fill=(200, 205, 215, 255))
-    R(d, 1, 8, 4, 10, (170, 60, 50))  # a rag tied below the head
-    finish(img, "spear_stuck")
-
-
 def arrows():
     img, d = canvas(12, 14)
     for k, (x, lean) in enumerate(((3, -1), (6, 0), (9, 1))):
@@ -146,23 +128,6 @@ def arrows():
         top = (x + lean * 2, 3)
         R(d, top[0] - 1, top[1] - 2, top[0] + 1, top[1], (230, 225, 210))  # fletching
     finish(img, "arrows")
-
-
-def shield_down():
-    img, d = canvas(14, 9)
-    d.ellipse((0, 0, 13, 8), fill=(150, 100, 60, 255))
-    d.ellipse((2, 1, 11, 7), fill=(170, 60, 50, 255))
-    d.ellipse((5, 3, 8, 5), fill=(200, 190, 150, 255))  # boss
-    R(d, 9, 2, 12, 4, (60, 40, 30))  # a split
-    finish(img, "shield_down")
-
-
-def helmet():
-    img, d = canvas(9, 7)
-    d.pieslice((0, 0, 8, 12), 180, 360, fill=(160, 165, 175, 255))
-    R(d, 0, 5, 8, 6, (120, 125, 135))
-    P(d, 2, 2, (220, 225, 235))
-    finish(img, "helmet")
 
 
 def skeleton():
@@ -376,11 +341,7 @@ def main():
     rock("rock_m", 15, 11, 2)
     rock("rock_l", 24, 18, 3, moss=True)
     rock("boulder", 34, 26, 4, moss=True)
-    sword_stuck()
-    spear_stuck()
     arrows()
-    shield_down()
-    helmet()
     skeleton()
     bones()
     banner_torn()
@@ -397,7 +358,7 @@ def main():
     decal_crater()
     decal_scorch()
     decal_mud()
-    print("field props: 32 sprites")
+    print("field props: 28 sprites")
 
 
 if __name__ == "__main__":

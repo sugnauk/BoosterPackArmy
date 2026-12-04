@@ -390,7 +390,7 @@ var cards_fx: CardMoments  # the card moments (FxLayer.death_mark)
 var boss_card := {}  # this wave's boss as a card (its shattering)
 var _mote_light := Color(1, 1, 1)  # the shots' smoke and dust by time of day (FxLayer.set_mote_light)
 var dust_col := Color(0.66, 0.6, 0.5)  # the dust a falling body kicks up (by region)
-var _gear_tex: Array = []  # helmet, sword, spear, shield: knocked off in a death
+var gear: GearLayer  # the gear the dead drop: each man's own, cut from his model (FxLayer.death_mark)
 var stains: StainLayer
 var blood3d: BloodDecals  # the blood as thin sheets on the ground (blood_decals.gd), fed by stains
 var grief := 0.0
@@ -704,9 +704,6 @@ func _build_terrain() -> void:
 		"coast": Color(0.8, 0.75, 0.6), "mud": Color(0.45, 0.4, 0.32)}.get(biome, Color(0.6, 0.56, 0.46))
 	if fx:
 		fx.dust_col = dust_col
-	_gear_tex = []
-	for nm in ["helmet", "sword_stuck", "spear_stuck", "shield_down"]:
-		_gear_tex.append(UIKit.tex("res://assets/gen/field/%s.png" % nm))
 	# the valley floor: from behind the enemy's banners to behind your camp, flank to flank
 	var x0 := (map.flank_x(true) - map.colw * 0.5) / U
 	var x1 := (map.flank_x(false) + map.colw * 0.5) / U
@@ -852,7 +849,9 @@ func _put(kind: String, p: Vector2, sc := 1.0, tint := Color.WHITE, rng: RandomN
 	var gy := hill_h(x, z)
 	if gy < -0.12 and not kind.begins_with("plot") and not kind.begins_with("decal") and kind not in ["reeds", "rock_s", "rock_m", "boat", "landing_craft"]:
 		return  # nothing stands in the river or a pond (reeds and stones may)
-	var tr := Transform3D(Basis(Vector3.UP, a).scaled(s3), Vector3(x, gy - (0.0 if kind.begins_with("plot") else 0.03 * s3.y), z))
+	# (sunk a little to sit in the ground; the thin gear lying flat only a hair: props/gear.py)
+	var sink := 0.0 if kind.begins_with("plot") else (0.004 if kind.contains("_down") else 0.03 * s3.y)
+	var tr := Transform3D(Basis(Vector3.UP, a).scaled(s3), Vector3(x, gy - sink, z))
 	if not _pend.has(kind):
 		_pend[kind] = []
 	_pend[kind].append([tr, Color(tint.r, tint.g, tint.b, r.randf())])
@@ -1259,6 +1258,14 @@ func _build_sim() -> void:
 	fx.ground_h = func(p: Vector2) -> float: return Terrain3D.ground_y(p.x / U, p.y / U)
 	fx.blood_mesh(world3d, U)
 	fx.mote_mesh(world3d, U)  # the shots' smoke, embers, sparks and dust, flown the same way
+	# the gear the dead drop, lying until the wave ends (FxLayer.death_mark)
+	if is_instance_valid(gear):
+		gear.queue_free()
+	gear = GearLayer.new()
+	gear.sim = sim
+	gear.U = U
+	world3d.add_child(gear)
+	fx.gear = gear
 	# the card moments (a boss's card shattering, your rare card burning, an elite's torn): on the overlay
 	if is_instance_valid(cards_fx):
 		cards_fx.queue_free()
@@ -2138,14 +2145,7 @@ func _death_fx() -> void:
 		else:
 			Sound.sfx("fall", -13.0, 0.1, 1.08)
 	render.landed.clear()
-	for F in render.flung:
-		var r := (int(F["i"]) * 13 + 5) % 10
-		var tex: Texture2D = null
-		if F["mine"]:
-			tex = _gear_tex[0] if r < 6 else _gear_tex[1]
-		elif r < 4:
-			tex = _gear_tex[1 + r % 3]
-		fx.debris(F["p"], F["dir"], tex, clampf(float(F["s"]), 0.8, 1.6))
+	# (the gear knocked off is each man's own, in 3D: GearLayer, from FxLayer.death_mark)
 	render.flung.clear()
 
 
@@ -2535,9 +2535,10 @@ func _dress_field() -> void:
 	# -- no-man's land: the mess of old battles, in the era's own debris
 	var mess: Array = {"ancient": ["sword_stuck", "spear_stuck", "arrows", "arrows", "helmet", "bones"],
 		"gunpowder": ["sword_stuck", "spear_stuck", "cannonballs", "helmet", "bones", "arrows"],
-		"modern": ["helmet_modern", "helmet_modern", "drum", "skull", "shell_crate", "bones"],
-		"future": ["scrap", "scrap", "helmet_modern", "skull", "drone_wreck", "scifi_crate"]}[era]
-	var lying: Array = {"ancient": ["skeleton", "shield_down"], "gunpowder": ["skeleton", "shield_down", "cannon_wreck"],
+		"modern": ["helmet", "helmet", "spear_stuck", "drum", "skull", "shell_crate", "bones"],
+		"future": ["scrap", "scrap", "helmet", "spear_stuck", "skull", "drone_wreck", "scifi_crate"]}[era]
+	var lying: Array = {"ancient": ["skeleton", "shield_down", "sword_down", "spear_down"],
+		"gunpowder": ["skeleton", "shield_down", "sword_down", "cannon_wreck"],
 		"modern": ["skeleton", "sandbags", "barbed_wire", "tank_trap"], "future": ["skeleton", "barrier", "drone_wreck"]}[era]
 	var fort: String = {"ancient": "stakes", "gunpowder": "stakes", "modern": "barbed_wire", "future": "barrier"}[era]
 	var nm_area := nml.size.x * nml.size.y / 10000.0
