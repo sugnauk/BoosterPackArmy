@@ -1780,7 +1780,7 @@ Support 1), and the order list in §5 where they differ.
   intentions (§3.1).
 - [x] Open battlefields: a wider field, line / column / wedge formations, woods, hills, hedges and roads that matter,
   prop zones, and lighter planning overlays (§17.6).
-- [ ] Contact and engagement rules at box level (footprints, no pass-through, flank detection; §2.5, §5).
+- [x] Contact and engagement rules at box level (footprints, no pass-through, flank detection; §2.5, §5; §17.7).
 - [ ] Commander items not yet covered (§11).
 - [ ] The post-battle debrief (§12), fed by the battle's tactical log (`BattalionCtl.events`, snapshots and stats).
 
@@ -1961,6 +1961,28 @@ Support 1), and the order list in §5 where they differ.
   - Trees, bushes and rocks are batched (one MultiMesh per prop kind), and the lite preset thins them.
   - The crop fields and the road are painted once into the static ground texture.
   - The sim's lookups are one array read per unit per step.
+
+
+### 17.7 Box contact (as built)
+`BattalionCtl._contact_pass`, ten times a second, with the numbers in `tactics.json` "contact":
+- **Footprints.** Each box, and each enemy company, is a circle round its living men.
+  - It is centred on their bounds, with a radius of half the bounds' longer side (about a block's edge), plus `pad`
+    (6 px).
+  - It is never wider than `max_r` (70 px), so stragglers don't stretch it.
+- **Contact.** Two footprints within `touch` (4 px) are in contact.
+  - The contact counts as engaged: a marching box **halts at the line** and fights.
+  - It does not have to wait for a man to have a target in reach.
+- **No pass-through** (`no_pass`). An enemy company riding a route (a flank ride) stops where its footprint meets a
+  box, and fights it instead of riding through.
+- **Arcs.** A contact is on the box's front, left, right or rear, measured against the way the box faces.
+  - A box faces up the field at the start, then the way it last marched, and it keeps that front when it halts.
+  - Front means within 60° (`side_dot` 0.5); rear means more than 120°.
+- **Flanked.** A new contact off the front is logged as a "flanked" event and counted in the box's stats (the
+  debrief reads both).
+  - The player gets a call-out ("Vanguard is hit on the left flank!"), at most once per box every `event_cd`.
+- `BattalionCtl.arcs_of(bid)` gives a box's arcs in contact now. Three or more means encircled (used by Rally, §11.3).
+- **Cost:** one pass over the living men of each box and company, and boxes × companies circle tests. The battalion
+  tick stays under 0.1 ms.
 
 
 ## 18. Addendum (user request): physics & elemental attacks
