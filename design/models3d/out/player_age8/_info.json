@@ -1,0 +1,129 @@
+{
+ "id": "player_age8",
+ "name": "Your Army: The World Wars",
+ "level": 0,
+ "age": 8,
+ "units": [
+  {
+   "id": "rifle_squad",
+   "name": "Rifle Squad",
+   "tris": 1952,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Light infantry"
+  },
+  {
+   "id": "field_medic",
+   "name": "Field Medic",
+   "tris": 1880,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Support"
+  },
+  {
+   "id": "mg_team",
+   "name": "Machine-Gun Team",
+   "tris": 3574,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "at_team",
+   "name": "Anti-Tank Team",
+   "tris": 3784,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "combat_engineers",
+   "name": "Combat Engineers",
+   "tris": 1896,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineers"
+  },
+  {
+   "id": "stormtroopers",
+   "name": "Stormtroopers",
+   "tris": 2196,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "howitzer",
+   "name": "Heavy Howitzer",
+   "tris": 4856,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "medium_tank",
+   "name": "Medium Tank",
+   "tris": 4274,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "bren_gun",
+   "name": "Light Machine-Gun Team",
+   "tris": 4002,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Skirmishers"
+  },
+  {
+   "id": "mortar_team",
+   "name": "Mortar Team",
+   "tris": 2104,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "motorcycle_scouts",
+   "name": "Motorcycle Scouts",
+   "tris": 4102,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "flamethrower",
+   "name": "Flamethrower",
+   "tris": 2000,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Heavy infantry"
+  },
+  {
+   "id": "dive_bombers",
+   "name": "Dive Bomber",
+   "tris": 1032,
+   "type": "pb_divebomber",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "commandos",
+   "name": "Commandos",
+   "tris": 1780,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "heavy_tank",
+   "name": "Heavy Tank",
+   "tris": 4690,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Heavy cavalry"
+  }
+ ],
+ "player": true
+}

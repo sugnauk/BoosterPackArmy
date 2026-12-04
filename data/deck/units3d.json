@@ -1536,6 +1536,29 @@
     "gatling_gun"
    ]
   },
+  "player_age8": {
+   "age": 8,
+   "level": 0,
+   "name": "Your Army: The World Wars",
+   "player": true,
+   "units": [
+    "rifle_squad",
+    "field_medic",
+    "mg_team",
+    "at_team",
+    "combat_engineers",
+    "stormtroopers",
+    "howitzer",
+    "medium_tank",
+    "bren_gun",
+    "mortar_team",
+    "motorcycle_scouts",
+    "flamethrower",
+    "dive_bombers",
+    "commandos",
+    "heavy_tank"
+   ]
+  },
   "prussian_army": {
    "age": 7,
    "level": 62,
@@ -16131,6 +16154,436 @@
    "tris": 2448,
    "type": "humanoid",
    "verts": 4882
+  },
+  "player_age8/at_team": {
+   "bones": 30,
+   "boss": false,
+   "bytes": 54778,
+   "depth": [
+    -0.459,
+    0.944
+   ],
+   "frames": 91,
+   "height": 1.057,
+   "lods": [
+    2314,
+    1042
+   ],
+   "name": "Anti-Tank Team",
+   "path": "res://assets/gen/units3d/player_age8/at_team.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 18,
+    "pri": 17,
+    "pri_dark": 14,
+    "sec": 2
+   },
+   "radius": 0.555,
+   "role": "Spearmen",
+   "tris": 3784,
+   "type": "pb_house",
+   "verts": 7548
+  },
+  "player_age8/bren_gun": {
+   "bones": 30,
+   "boss": false,
+   "bytes": 53800,
+   "depth": [
+    -0.451,
+    0.602
+   ],
+   "frames": 91,
+   "height": 1.058,
+   "lods": [
+    2540,
+    1122
+   ],
+   "name": "Light Machine-Gun Team",
+   "path": "res://assets/gen/units3d/player_age8/bren_gun.u3d",
+   "player_channels": {
+    "charge": 22,
+    "metal": 20,
+    "pri": 19,
+    "pri_dark": 16,
+    "sec": 2
+   },
+   "radius": 0.576,
+   "role": "Skirmishers",
+   "tris": 4002,
+   "type": "pb_house",
+   "verts": 7998
+  },
+  "player_age8/combat_engineers": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 29118,
+   "depth": [
+    -0.26,
+    0.341
+   ],
+   "frames": 91,
+   "height": 1.059,
+   "lods": [
+    1132,
+    518
+   ],
+   "name": "Combat Engineers",
+   "path": "res://assets/gen/units3d/player_age8/combat_engineers.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 18,
+    "pri": 17,
+    "pri_dark": 14,
+    "sec": 2
+   },
+   "radius": 0.279,
+   "role": "Engineers",
+   "tris": 1896,
+   "type": "humanoid",
+   "verts": 3738
+  },
+  "player_age8/commandos": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 25858,
+   "depth": [
+    -0.171,
+    0.312
+   ],
+   "frames": 91,
+   "height": 0.99,
+   "lods": [
+    1078,
+    484
+   ],
+   "name": "Commandos",
+   "path": "res://assets/gen/units3d/player_age8/commandos.u3d",
+   "player_channels": {
+    "metal": 18,
+    "pri": 17,
+    "pri_dark": 15
+   },
+   "radius": 0.184,
+   "role": "Elite infantry",
+   "tris": 1780,
+   "type": "humanoid",
+   "verts": 3576
+  },
+  "player_age8/dive_bombers": {
+   "bones": 5,
+   "boss": false,
+   "bytes": 8567,
+   "depth": [
+    -0.648,
+    0.53
+   ],
+   "frames": 91,
+   "height": 1.182,
+   "lods": [
+    712,
+    278
+   ],
+   "name": "Dive Bomber",
+   "path": "res://assets/gen/units3d/player_age8/dive_bombers.u3d",
+   "player_channels": {
+    "charge": 8,
+    "metal": 7,
+    "pri": 6,
+    "sec": 1
+   },
+   "radius": 0.827,
+   "role": "Light cavalry",
+   "tris": 1032,
+   "type": "pb_divebomber",
+   "verts": 2080
+  },
+  "player_age8/field_medic": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 25721,
+   "depth": [
+    -0.172,
+    0.245
+   ],
+   "frames": 91,
+   "height": 1.065,
+   "lods": [
+    1056,
+    506
+   ],
+   "name": "Field Medic",
+   "path": "res://assets/gen/units3d/player_age8/field_medic.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 18,
+    "pri": 17,
+    "pri_dark": 13,
+    "sec": 2
+   },
+   "radius": 0.246,
+   "role": "Support",
+   "tris": 1880,
+   "type": "humanoid",
+   "verts": 3708
+  },
+  "player_age8/flamethrower": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 25389,
+   "depth": [
+    -0.194,
+    0.507
+   ],
+   "frames": 91,
+   "height": 1.076,
+   "lods": [
+    1188,
+    590
+   ],
+   "name": "Flamethrower",
+   "path": "res://assets/gen/units3d/player_age8/flamethrower.u3d",
+   "player_channels": {
+    "metal": 16,
+    "pri": 15,
+    "pri_dark": 13
+   },
+   "radius": 0.191,
+   "role": "Heavy infantry",
+   "tris": 2000,
+   "type": "humanoid",
+   "verts": 3978
+  },
+  "player_age8/heavy_tank": {
+   "bones": 35,
+   "boss": false,
+   "bytes": 34507,
+   "depth": [
+    -0.899,
+    1.285
+   ],
+   "frames": 91,
+   "height": 1.296,
+   "lods": [
+    2702,
+    1176
+   ],
+   "name": "Heavy Tank",
+   "path": "res://assets/gen/units3d/player_age8/heavy_tank.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 17,
+    "pri": 16,
+    "pri_dark": 14,
+    "sec": 3
+   },
+   "radius": 0.525,
+   "role": "Heavy cavalry",
+   "tris": 4690,
+   "type": "pb_house",
+   "verts": 8940
+  },
+  "player_age8/howitzer": {
+   "bones": 34,
+   "boss": false,
+   "bytes": 62989,
+   "depth": [
+    -0.774,
+    0.447
+   ],
+   "frames": 91,
+   "height": 1.065,
+   "lods": [
+    2612,
+    1294
+   ],
+   "name": "Heavy Howitzer",
+   "path": "res://assets/gen/units3d/player_age8/howitzer.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 19,
+    "pri": 18,
+    "pri_dark": 14,
+    "sec": 3
+   },
+   "radius": 0.661,
+   "role": "Artillery",
+   "tris": 4856,
+   "type": "pb_house",
+   "verts": 9896
+  },
+  "player_age8/medium_tank": {
+   "bones": 31,
+   "boss": false,
+   "bytes": 34773,
+   "depth": [
+    -0.676,
+    0.693
+   ],
+   "frames": 91,
+   "height": 1.07,
+   "lods": [
+    2490,
+    1098
+   ],
+   "name": "Medium Tank",
+   "path": "res://assets/gen/units3d/player_age8/medium_tank.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 18,
+    "pri": 17,
+    "pri_dark": 14,
+    "sec": 3
+   },
+   "radius": 0.465,
+   "role": "Heavy cavalry",
+   "tris": 4274,
+   "type": "pb_house",
+   "verts": 8172
+  },
+  "player_age8/mg_team": {
+   "bones": 32,
+   "boss": false,
+   "bytes": 48579,
+   "depth": [
+    -0.641,
+    0.37
+   ],
+   "frames": 91,
+   "height": 1.056,
+   "lods": [
+    2080,
+    990
+   ],
+   "name": "Machine-Gun Team",
+   "path": "res://assets/gen/units3d/player_age8/mg_team.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 18,
+    "pri": 17,
+    "pri_dark": 14,
+    "sec": 2
+   },
+   "radius": 0.592,
+   "role": "Firearms infantry",
+   "tris": 3574,
+   "type": "pb_house",
+   "verts": 7128
+  },
+  "player_age8/mortar_team": {
+   "bones": 18,
+   "boss": false,
+   "bytes": 27448,
+   "depth": [
+    -0.58,
+    0.237
+   ],
+   "frames": 91,
+   "height": 1.065,
+   "lods": [
+    1244,
+    572
+   ],
+   "name": "Mortar Team",
+   "path": "res://assets/gen/units3d/player_age8/mortar_team.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 17,
+    "pri": 16,
+    "pri_dark": 14,
+    "sec": 2
+   },
+   "radius": 0.436,
+   "role": "Artillery",
+   "tris": 2104,
+   "type": "pb_house",
+   "verts": 4178
+  },
+  "player_age8/motorcycle_scouts": {
+   "bones": 34,
+   "boss": false,
+   "bytes": 47651,
+   "depth": [
+    -0.38,
+    0.42
+   ],
+   "frames": 91,
+   "height": 1.155,
+   "lods": [
+    2370,
+    1118
+   ],
+   "name": "Motorcycle Scouts",
+   "path": "res://assets/gen/units3d/player_age8/motorcycle_scouts.u3d",
+   "player_channels": {
+    "charge": 23,
+    "metal": 21,
+    "pri": 20,
+    "pri_dark": 16,
+    "sec": 3
+   },
+   "radius": 0.59,
+   "role": "Light cavalry",
+   "tris": 4102,
+   "type": "pb_house",
+   "verts": 8208
+  },
+  "player_age8/rifle_squad": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 27844,
+   "depth": [
+    -0.193,
+    0.28
+   ],
+   "frames": 91,
+   "height": 1.058,
+   "lods": [
+    1200,
+    556
+   ],
+   "name": "Rifle Squad",
+   "path": "res://assets/gen/units3d/player_age8/rifle_squad.u3d",
+   "player_channels": {
+    "charge": 23,
+    "metal": 21,
+    "pri": 20,
+    "pri_dark": 17,
+    "sec": 2
+   },
+   "radius": 0.226,
+   "role": "Light infantry",
+   "tris": 1952,
+   "type": "humanoid",
+   "verts": 3924
+  },
+  "player_age8/stormtroopers": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 32757,
+   "depth": [
+    -0.239,
+    0.341
+   ],
+   "frames": 91,
+   "height": 1.028,
+   "lods": [
+    1318,
+    588
+   ],
+   "name": "Stormtroopers",
+   "path": "res://assets/gen/units3d/player_age8/stormtroopers.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 16,
+    "pri": 15,
+    "pri_dark": 13,
+    "sec": 2
+   },
+   "radius": 0.303,
+   "role": "Elite infantry",
+   "tris": 2196,
+   "type": "humanoid",
+   "verts": 4326
   },
   "prussian_army/grenadiers": {
    "bones": 14,
