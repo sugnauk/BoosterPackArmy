@@ -4,9 +4,10 @@ extends RefCounted
 ##
 ## Skins by region. A screen region asks for a skin with UIKit.region(root, "plan") (its Theme, for the default look of
 ## every Button, PanelContainer and Label under it), which also calls UIKit.use("plan"): the palette below, the 9-slice
-## kit and the body font that UIKit's builders read while the region is built. Every region wears Slate & Parchment:
-## cool slate glass with a faint map grid, thin slate rules with a parchment-cream top rule and dispatch tabs, a soft
-## gold call to action, red-pencil dividers. The regions:
+## kit and the body font that UIKit's builders read while the region is built. Every region wears Slate & Parchment in
+## Field Iron: cool slate glass with a faint map grid, kept clean where text sits, with the grit on the rims (a dark
+## forged-iron frame, chipped corners, rivets, an ember line along the foot), a parchment-cream top rule and dispatch
+## tabs, a forged gold call to action, the amber PLAY plate (play_button), red-pencil dividers. The regions:
 ##   base       screens given no skin.
 ##   plan       planning between waves: placement and the bench, the shop, the unit inspector, camp overlays, the
 ##              Town's building and info panels.
@@ -363,7 +364,7 @@ static func _btn_boxes(kind: String) -> Dictionary:
 		"hover_pressed": sbt("btn_%spressed" % k, 4, ppad)}
 
 
-## Restyle a button: "primary" (ember gold, the main action), "cta" (the big forged plate: START WAVE, Play), "seal" (wax
+## Restyle a button: "primary" (ember gold, the main action), "cta" (the big forged plate: START WAVE), "seal" (wax
 ## red, weighty confirmations), "danger" (blood), "good" (green), "tab"/"tab_on", "std"/"std_on" (war standards), "flat"
 ## or "normal". Primary and cta buttons glow with a slow pulse and land with a heavier sound.
 static func style(b: Button, kind: String) -> Button:
@@ -433,6 +434,165 @@ static func pulse(c: CanvasItem, amount := 0.14, period := 1.8) -> void:
 	var tw := c.create_tween().set_loops()
 	tw.tween_property(c, "self_modulate", Color(1.0 + amount, 1.0 + amount * 0.7, 1.0 + amount * 0.3), period * 0.5).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(c, "self_modulate", Color.WHITE, period * 0.5).set_trans(Tween.TRANS_SINE)
+
+
+## The title's PLAY: the amber plate (tools/gen_ui_skins.py, plate_play*) in its forged frame, the one focal point of the
+## hub. Idle: a dark pool behind it (so the orange lifts off the ember-lit key art), a warm halo that breathes, the plate
+## warming and cooling, a glint sweeping its face and a few sparks off its top edge. Pressed: the plate sinks into the
+## frame, the rim lights ember and sparks burst. On the Low graphics preset only the halo breathes (one tween).
+static func play_button(text: String, cb: Callable, size := Vector2(440, 108), font_size := 76) -> Button:
+	var b := button(text, cb, font_size, size)
+	b.add_theme_font_override("font", font("title"))
+	var boxes := {}
+	for st in ["normal", "hover", "pressed"]:
+		var s := StyleBoxTexture.new()
+		s.texture = tex(ui_path("plate_play" + ("" if st == "normal" else "_" + st)))
+		s.texture_margin_left = 4 * UI_PX
+		s.texture_margin_right = 4 * UI_PX
+		s.texture_margin_top = 4 * UI_PX
+		s.texture_margin_bottom = 7 * UI_PX
+		var down := 6.0 if st == "pressed" else 0.0
+		s.content_margin_left = 24
+		s.content_margin_right = 24
+		s.content_margin_top = 6 + down
+		s.content_margin_bottom = 22 - down
+		boxes[st] = s
+	for st in ["normal", "focus", "disabled"]:
+		b.add_theme_stylebox_override(st, boxes["normal"])
+	b.add_theme_stylebox_override("hover", boxes["hover"])
+	b.add_theme_stylebox_override("pressed", boxes["pressed"])
+	b.add_theme_stylebox_override("hover_pressed", boxes["pressed"])
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, Color("220c02"))  # 5.7:1 on the face's darkest orange
+	b.add_theme_constant_override("outline_size", 0)
+	b.pressed.connect(func(): sfx("stamp", -10.0))
+	_play_fx(b, size)
+	return b
+
+
+static func _soft(col: Color, inner: float, w := 128, h := 64) -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(col, inner))
+	g.add_point(0.5, Color(col, inner * 0.45))
+	g.set_color(g.get_point_count() - 1, Color(col, 0.0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = w
+	t.height = h
+	return t
+
+
+## A soft texture under a button, `grow` px past its edges (drawn behind it, kept to its size).
+static func _behind(b: Button, t: Texture2D, grow: Vector2, add: bool) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.show_behind_parent = true
+	r.position = -grow
+	r.size = b.custom_minimum_size + grow * 2.0
+	if add:
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		r.material = m
+	b.add_child(r)
+	b.resized.connect(func(): r.size = b.size + grow * 2.0)
+	return r
+
+
+static func _play_fx(b: Button, size: Vector2) -> void:
+	# the dark pool under the plate, then the warm halo that breathes
+	# (kept within the gaps either side, so it never draws over the dock buttons beside it)
+	_behind(b, _soft(Color(0.01, 0.008, 0.01), 0.9), Vector2(14, 70), false).name = "Shade"
+	var halo := _behind(b, _soft(Color(1.0, 0.5, 0.12), 0.8), Vector2(12, 40), true)
+	halo.name = "Halo"
+	halo.modulate.a = 0.3
+	var ht := halo.create_tween().set_loops()
+	ht.tween_property(halo, "modulate:a", 0.7, 1.2).set_trans(Tween.TRANS_SINE)
+	ht.tween_property(halo, "modulate:a", 0.3, 1.2).set_trans(Tween.TRANS_SINE)
+	if Gfx.level() == Gfx.LOW:
+		return
+	# the plate warms and cools with the halo
+	var bt := b.create_tween().set_loops()
+	bt.tween_property(b, "self_modulate", Color(1.1, 1.03, 0.94), 1.2).set_trans(Tween.TRANS_SINE)
+	bt.tween_property(b, "self_modulate", Color.WHITE, 1.2).set_trans(Tween.TRANS_SINE)
+	# a glint sweeping the face every few seconds
+	var clip := Control.new()
+	clip.name = "Glint"
+	clip.clip_contents = true
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.position = Vector2(9, 9)
+	clip.size = size - Vector2(18, 30)
+	b.add_child(clip)
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0))
+	g.add_point(0.5, Color(1, 0.96, 0.85, 0.5))
+	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.width = 32
+	gt.height = 4
+	var bar := TextureRect.new()
+	bar.texture = gt
+	bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bar.stretch_mode = TextureRect.STRETCH_SCALE
+	bar.size = Vector2(46, size.y * 1.6)
+	bar.rotation = deg_to_rad(18)
+	bar.position = Vector2(-120, -size.y * 0.4)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var am := CanvasItemMaterial.new()
+	am.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	bar.material = am
+	clip.add_child(bar)
+	var sw := bar.create_tween().set_loops()
+	sw.tween_interval(2.6)
+	sw.tween_property(bar, "position:x", size.x + 80.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sw.tween_property(bar, "position:x", -120.0, 0.0)
+	# a few sparks lifting off the top edge, and a burst on the press
+	_sparks(b, 9, size).name = "Sparks"
+	b.button_down.connect(func():
+		var burst := _sparks(b, 22, size)
+		burst.one_shot = true
+		burst.explosiveness = 0.9
+		burst.preprocess = 0.0
+		burst.initial_velocity_max = 140.0
+		burst.position = size / 2.0
+		burst.emission_rect_extents = Vector2(size.x * 0.45, size.y * 0.35)
+		burst.spread = 80.0
+		burst.finished.connect(burst.queue_free)
+		burst.restart())
+
+
+static func _sparks(b: Control, amount: int, size: Vector2) -> CPUParticles2D:
+	var e := CPUParticles2D.new()
+	e.amount = amount
+	e.lifetime = 1.6
+	e.preprocess = 2.0
+	e.texture = tex(ui_path("ember"))
+	e.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	e.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	e.emission_rect_extents = Vector2(size.x * 0.45, 4)
+	e.position = Vector2(size.x / 2.0, 14)
+	e.direction = Vector2(0, -1)
+	e.spread = 25.0
+	e.gravity = Vector2(0, -20)
+	e.initial_velocity_min = 20.0
+	e.initial_velocity_max = 55.0
+	e.scale_amount_min = 1.0
+	e.scale_amount_max = 2.0
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 0.95, 0.7, 0.0))
+	g.add_point(0.1, Color(1, 0.9, 0.55, 1.0))
+	g.add_point(0.6, Color(1, 0.45, 0.1, 0.8))
+	g.set_color(g.get_point_count() - 1, Color(0.6, 0.15, 0.05, 0.0))
+	e.color_ramp = g
+	b.add_child(e)
+	return e
 
 
 ## A small HUD pill: optional icon plus text.
