@@ -369,6 +369,7 @@ var _bkind := {}
 var dust_col := Color(0.66, 0.6, 0.5)  # the dust a falling body kicks up (by region)
 var _gear_tex: Array = []  # helmet, sword, spear, shield: knocked off in a death
 var stains: StainLayer
+var blood3d: BloodDecals  # the blood as thin sheets on the ground (blood_decals.gd), fed by stains
 var grief := 0.0
 var sq_alive := {}
 var streak := 0
@@ -708,6 +709,12 @@ func _build_terrain() -> void:
 	feat_ground = feat.ground_arrays(map)
 	ground_mesh.mesh = ter.build(mp / U, play_rect, biome, map.w * 131 + map.h * 7 + _stage(), cls)
 	ground_mesh.position = Vector3.ZERO
+	# the blood lies on the ground, not in it: sheets over the same triangles (shown where blood has landed)
+	if blood3d == null:
+		blood3d = BloodDecals.new()
+		blood3d.name = "BloodDecals"
+		world3d.add_child(blood3d)
+	blood3d.build(ter, mp / U, U)
 	# the river and ponds
 	var wm := ter.water_mesh()
 	if wm:
@@ -1194,7 +1201,11 @@ func _build_sim() -> void:
 	fx.bit_scale = FX_BIT_SCALE
 	var gsm := ground_mesh.material_override as ShaderMaterial
 	gsm.set_shader_parameter("stain_tex", stains.texture())
-	gsm.set_shader_parameter("stain_on", true)
+	# the blood is drawn on top of the ground by its own sheets (BloodDecals), not into it
+	gsm.set_shader_parameter("stain_on", blood3d == null)
+	if blood3d:
+		blood3d.reset(stains.texture())
+		stains.on_mark = blood3d.mark
 	gore = {"full": 1.0, "reduced": 0.45, "off": 0.0}[blood_level()]
 	_bkind.clear()
 	# [abilities hook] the enemy abilities' 3D effects (scripts/deck/ability_fx.gd), fed by the sim's casts and impacts
@@ -1535,6 +1546,8 @@ func _ground_live() -> void:
 	if ground_mesh == null or sim == null:
 		return
 	var gsm := ground_mesh.material_override as ShaderMaterial
+	if blood3d:
+		blood3d.tint(canvas_mod.color)
 	if state != "battle":
 		ground_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		_live_prev = true

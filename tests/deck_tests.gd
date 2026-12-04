@@ -2591,7 +2591,7 @@ func test_dispatches() -> void:
 	D2.feed([{"k": "ignite", "pos": Vector2(500, 400), "team": 0}, {"k": "ignite", "pos": Vector2(505, 400), "team": 0},
 		{"k": "ignite", "pos": Vector2(510, 400), "team": 0}], 52.0)
 	var kinds2 := D2.heard.map(func(x): return x["kind"])
-	ok("ff" in kinds2 and "fire" in kinds2, "a third man hurt by our own fire is \"Friendly fire!\", three of ours alight \"Our men are burning!\" %s" % [kinds2])
+	ok("ff" in kinds2 and not ("fire" in kinds2), "a third man hurt by our own fire is \"Friendly fire!\"; men alight are no longer called out %s" % [kinds2])
 
 
 ## Honours (CardFinish): the finish table, tiers, the pack roll and Valour's stats.

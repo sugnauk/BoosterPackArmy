@@ -43,6 +43,8 @@ var _fresh := 0  # frames left to keep the painter's last batch empty after a pa
 var external := false
 ## How many frames the blood texture has been re-rendered on (the live layer it sits in needn't follow it then).
 var paints := 0
+## Told where blood lands (sim point, reach in sim px): the 3D field's BloodDecals show that patch of ground.
+var on_mark := Callable()
 
 
 func set_area(sz: Vector2) -> void:
@@ -64,6 +66,8 @@ func set_area(sz: Vector2) -> void:
 
 func add(p: Vector2, sz: float, col: Color) -> void:
 	count += 1
+	if on_mark.is_valid():
+		on_mark.call(p, sz + 3.0)
 	stains.append([p, sz, col])
 	if stains.size() > 64:
 		stains.pop_front()
@@ -75,6 +79,8 @@ func add(p: Vector2, sz: float, col: Color) -> void:
 ## Around it, a messy scatter of small specks (small and dense, not one big blob).
 func pool(p: Vector2, r: float, col: Color) -> void:
 	r *= 0.6
+	if on_mark.is_valid():
+		on_mark.call(p, POOL_MAX * 1.5)
 	for q in 6:
 		var a := randf() * TAU
 		add(p + Vector2(cos(a), sin(a) * 0.8) * r * randf_range(0.9, 2.2), randf_range(1.0, 2.0), col)
