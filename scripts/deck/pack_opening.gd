@@ -18,7 +18,6 @@ const RCOL := {"common": Color(0.78, 0.74, 0.66), "uncommon": Color(0.45, 0.85, 
 const KIND_COL := {"free": Color(1.0, 0.86, 0.55), "attack": Color(1.0, 0.45, 0.35), "support": Color(0.55, 0.85, 1.0),
 	"economy": Color(1.0, 0.85, 0.3), "style": Color(0.9, 0.7, 1.0), "elite": Color(1.0, 0.78, 0.3),
 	"mythic": Color(1.0, 0.4, 0.3), "premium": Color(1.0, 0.82, 0.35)}
-const STRIP := 9  # an older 72 x 100 wrapper's rows above its perforation (art px; tools/gen_packs.py)
 const HOLD := 0.85
 
 var db: DataDB
@@ -53,13 +52,14 @@ var seam: ColorRect
 var tear_line: ColorRect
 var sheen_box: Control  # a band of light sweeping across the sealed foil now and then
 var sheen: ColorRect
-# the pack art: the campaign's layered packs (tools/gen_packs.py: wrapper + the hero breaking out of the tear) or
-# the older single wrappers; PW x PH art pixels, the top `strip_n` rows tear off, drawn at `pps` screen px per pixel
-var PW := 72
-var PH := 100
-var strip_n := STRIP
+# the pack art (PackArt: the wrapper, the hero, the title); PW x PH art pixels, the top `strip_n` rows tear off,
+# drawn at `pps` screen px per pixel
+var PW := 300
+var PH := 480
+var strip_n := 28
+var foil_mat: ShaderMaterial
 var pps := 1.0
-var pop: TextureRect  # the hero breaking out (3D: it shifts with the tilt more than the wrapper does)
+var pop: Control  # the hero breaking out (3D: it shifts with the tilt more than the wrapper does)
 var pop_home := Vector2.ZERO
 var title: Label
 var title_bar: PanelContainer  # the pack's name on a gold-leaf cloth ribbon (the celebrate skin); title is its text
@@ -164,20 +164,13 @@ func _build() -> void:
 	add_child(cards_layer)
 	# the pack: the body, the strip above the tear, the seam (light leaks out of it when something big is inside)
 	pack_box = _ignore(Control.new())
-	var art := str(pk.get("art", ""))
-	var shop_art := _wrap_for(str(pk.get("kind", "free")))
-	if shop_art.begins_with("shop_"):
-		art = shop_art  # a shop booster opens in its own kind's pack, not the age's era pack
-	var wrap_tex: Texture2D
-	var pop_tex: Texture2D = null
-	if art != "" and ResourceLoader.exists("res://assets/gen/packs/%s_back.png" % art):
-		wrap_tex = UIKit.tex("res://assets/gen/packs/%s_back.png" % art)
-		pop_tex = UIKit.tex("res://assets/gen/packs/%s_pop.png" % art)
-		PW = wrap_tex.get_width()
-		PH = wrap_tex.get_height()
-		strip_n = 11
-	else:
-		wrap_tex = UIKit.tex("res://assets/gen/packs/%s.png" % str(pk.get("wrap", _wrap_for(str(pk.get("kind", "free"))))))
+	var I := PackArt.info(pk)
+	var wrap_tex := PackArt.tex(str(I["back"]))
+	var F := PackArt.frame()
+	PW = int(F.x)
+	PH = int(F.y)
+	strip_n = PackArt.strip_rows()
+	foil_mat = PackArt.foil(str(I["back"]))
 	pps = ps * 100.0 / float(PH)  # the pack stands as tall on screen whatever its art size
 	pack_box.size = Vector2(PW, PH) * pps
 	pack_box.pivot_offset = pack_box.size / 2.0
@@ -185,13 +178,19 @@ func _build() -> void:
 	var ab := AtlasTexture.new()
 	ab.atlas = wrap_tex
 	ab.region = Rect2(0, strip_n, PW, PH - strip_n)
-	body = UIKit.tex_rect(ab, pps)
-	body.position = Vector2(0, strip_n * pps)
+	body = PackArt._tr(ab, Rect2(0, strip_n, PW, PH - strip_n), pps)  # smooth, and free to be smaller than its art
+	body.name = "Body"
+	body.material = foil_mat
 	pack_box.add_child(body)
-	if pop_tex:
-		pop = UIKit.tex_rect(pop_tex, pps)
-		pop.pivot_offset = pop.size * Vector2(0.5, 0.6)
+	# the hero over the wrapper (it leans with the tilt), then the kicker and title over the hero
+	if str(I.get("pop", "")) != "":
+		pop = PackArt.hero(I, pps)
+		pop_home = pop.position
 		pack_box.add_child(pop)
+	if str(I.get("front", "")) != "":
+		pack_box.add_child(PackArt._tr(PackArt.tex(str(I["front"])), PackArt._rect(I["front_rect"]), pps))
+	if str(I.get("title", "")) != "":
+		PackArt.words(pack_box, I, pps)
 	sheen_box = _ignore(Control.new())
 	sheen_box.clip_contents = true
 	sheen_box.position = Vector2(0, strip_n * pps)
@@ -210,21 +209,20 @@ func _build() -> void:
 	var at := AtlasTexture.new()
 	at.atlas = wrap_tex
 	at.region = Rect2(0, 0, PW, strip_n)
-	strip = UIKit.tex_rect(at, pps)
+	strip = PackArt._tr(at, Rect2(0, 0, PW, strip_n), pps)
+	strip.material = foil_mat
 	strip.pivot_offset = Vector2(0, strip_n * pps)
 	pack_box.add_child(strip)
-	if str(pk.get("style", "")) != "":
-		body.modulate = tint.lightened(0.2)
-		strip.modulate = body.modulate
 	seam = ColorRect.new()
 	seam.color = Color(RCOL[DeckCards.RAR[best]], 0.0)
-	seam.position = Vector2(2 * pps, strip_n * pps - pps)
-	seam.size = Vector2((PW - 4) * pps, pps * 2)
+	var u := pps * PH / 128.0  # a seam's and a tear's thickness, as on the old 128-row packs
+	seam.position = Vector2(2 * u, strip_n * pps - u)
+	seam.size = Vector2(PW * pps - 4 * u, u * 2)
 	pack_box.add_child(_ignore(seam))
 	tear_line = ColorRect.new()
 	tear_line.color = Color(1.0, 0.95, 0.75)
-	tear_line.position = Vector2(0, strip_n * pps - pps * 0.5)
-	tear_line.size = Vector2(0, pps)
+	tear_line.position = Vector2(0, strip_n * pps - u * 0.5)
+	tear_line.size = Vector2(0, u)
 	pack_box.add_child(_ignore(tear_line))
 	fx_layer = _ignore(Control.new())
 	fx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -276,14 +274,6 @@ func _build() -> void:
 	ring.visible = false
 	fx_layer.add_child(ring)
 	_relayout()
-
-
-## The wrapper art for a pack kind: a shop kind's own layered pack (tools/gen_packs.py), else an older single wrapper.
-func _wrap_for(kind: String) -> String:
-	if kind in ["attack", "support", "economy", "style", "elite", "mythic"] \
-			and ResourceLoader.exists("res://assets/gen/packs/shop_%s_back.png" % kind):
-		return "shop_%s" % kind
-	return {"premium": "wrapper_legend"}.get(kind, "wrapper_crown")
 
 
 func _label_buttons() -> void:
@@ -874,8 +864,9 @@ func _process(delta: float) -> void:
 		var tl := Vector2(clampf((m.x - c.x) / (vp.x * 0.5), -1.0, 1.0), clampf((m.y - c.y) / (vp.y * 0.5), -1.0, 1.0))
 		if DisplayServer.is_touchscreen_available():
 			tl = Vector2(sin(t * 0.9), sin(t * 1.3) * 0.6)
-		var want := tl * pps * 3.0 + Vector2(0, sin(t * 2.6) * pps * 0.6)
+		var want := pop_home + tl * pack_box.size.y * 0.025 + Vector2(0, sin(t * 2.6) * pack_box.size.y * 0.005)
 		pop.position = pop.position.lerp(want, minf(1.0, delta * 8.0))
+		foil_mat.set_shader_parameter("tilt", tl)
 	if sheen and state == "present":
 		# the foil catches the light: a bright band sweeps across it every couple of seconds
 		var ph := fmod(t, 2.4) / 0.8

@@ -1949,11 +1949,32 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	if not sids.is_empty():
 		var mvp: Dictionary = res[sids[0]]
 		v.add_child(UIKit.label("MVP: %s, %d damage, %d kills" % [mvp["name"], int(mvp["stat"]["dmg"]), int(mvp["kills"])], 15, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	# the pack the fight drops, shown as the pack itself beside what it holds
+	var drop := {}
+	var drop_txt := ""
 	if rep.has("premium"):
 		var who := str(rep.get("boss_pack", db.deck_f[rep["premium"]]["commander"]))
-		var pl := UIKit.label(("%s's defeat drops their own pack: troops from their army, Rare or better." if rep.has("boss_pack") else "%s's defeat drops a premium booster: Rare or better guaranteed.") % who, 16, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		drop = {"kind": "boss" if rep.has("boss_pack") else "premium"}
+		drop_txt = ("%s's defeat drops their own pack: troops from their army, Rare or better." if rep.has("boss_pack") else "%s's defeat drops a premium booster: Rare or better guaranteed.") % who
+	elif rep.has("army_pack"):
+		var an := str(run.skin(int(rep.get("wave", run.wave))).get("army", ""))
+		drop = {"kind": "army"}
+		drop_txt = ("The %s drop their own pack: troops from their army." % an) if an != "" else "The beaten army drops its own pack."
+	if not drop.is_empty():
+		var dw := int(rep.get("wave", run.wave))
+		drop["art_id"] = int(run.skin(dw).get("skin", 0))
+		drop["art"] = DeckRun.pack_art(dw)
+		var drow := HBoxContainer.new()
+		drow.name = "RewardPack"
+		drow.alignment = BoxContainer.ALIGNMENT_CENTER
+		drow.add_theme_constant_override("separation", 14)
+		drow.add_child(PackArt.make(PackArt.info(drop), 96.0, true))
+		var pl := UIKit.label(drop_txt, 16, UIKit.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(pl)
+		pl.custom_minimum_size = Vector2(minf(420.0, get_viewport_rect().size.x * 0.5), 0)
+		pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		drow.add_child(pl)
+		v.add_child(drow)
 	var tsec := UIKit.section(v, "", "dark")
 	var grid := GridContainer.new()
 	grid.columns = 5
@@ -2259,25 +2280,11 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 	v.add_theme_constant_override("separation", 4)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
-	# the shop kind's pack (tools/gen_packs.py: shop_<kind>, 84x128) at a whole-number scale, so the pixels stay crisp;
-	# a style pack's neutral foil takes the style's colour, its hero (the pop-out layer) keeps its own
-	var wrap: String = str(c.get("wrap", "shop_%s" % str(c.get("kind", "attack"))))
-	var back_path := "res://assets/gen/packs/%s_back.png" % wrap
-	var layered := ResourceLoader.exists(back_path)
-	var tex := UIKit.tex(back_path if layered else "res://assets/gen/packs/%s.png" % wrap)
-	# (doubled only where there is room for it: not on a short screen such as a phone held sideways)
-	var sc := 2.0 if w >= 84.0 * 2.0 + 24.0 and get_viewport_rect().size.y >= 560.0 else 1.0
-	var art := Control.new()
-	art.custom_minimum_size = Vector2(tex.get_width(), tex.get_height()) * sc
+	# the shop kind's pack (PackArt: its battle scene under the foil; an Age booster wears its age's pack), drawn smooth;
+	# taller only where there is room for it (not on a short screen such as a phone held sideways)
+	var ph := 256.0 if w >= 84.0 * 2.0 + 24.0 and get_viewport_rect().size.y >= 560.0 else 128.0
+	var art := PackArt.make(PackArt.info(c), ph, true)
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var body := UIKit.tex_rect(tex, sc)
-	art.add_child(body)
-	if layered:
-		art.add_child(UIKit.tex_rect(UIKit.tex("res://assets/gen/packs/%s_pop.png" % wrap), sc))
-	if str(c.get("style", "")) != "":
-		var col: Array = db.deck_rec["styles"][c["style"]]["colors"][0]
-		body.modulate = Color8(int(col[0]), int(col[1]), int(col[2])).lightened(0.35)
 	v.add_child(art)
 	var n := UIKit.label(str(c["name"]).to_upper(), 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	n.add_theme_font_override("font", UIKit.font("title"))

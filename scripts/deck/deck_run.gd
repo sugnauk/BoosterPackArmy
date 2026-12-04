@@ -628,7 +628,8 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 	CardFinish.roll_pack(offers, "%d:%d:%d" % [seed, wave, next_sid], packs_opened == 0)
 	packs_opened += 1
 	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "offers": offers, "kept": [], "name": nm,
-		"art": str(p.get("art", pack_art(wave))), "keep_n": keep_n}
+		"art": str(p.get("art", pack_art(wave))), "keep_n": keep_n,
+		"art_id": int(skin(int(p.get("skin", wave))).get("skin", 0))}  # an army or boss pack's art (PackArt)
 	# an age-climax boss also offers a Legend; a Mythic booster now and then (recruits.json offers.legend_mythic)
 	if kind == "legend" or bool(p.get("legend", false)) or (kind == "mythic" and rng.randf() < float(REC["offers"].get("legend_mythic", 0.0))):
 		pack["legend"] = grant_legend()

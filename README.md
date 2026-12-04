@@ -613,5 +613,5 @@ meant to be replaced by hand-made pixel art at the same sizes; no code changes a
 - `assets/gen/buildings/tent_steppe.png` and `assets/gen/props/campfire.png`: the Camp's tent and fire.
 - `assets/gen/icons/`: ration, pack, crown, sword, heart, shield, star, skull, moon, sun, armour and the command icons.
 - `assets/gen/fx/`: fog noise, shadow, foreground foliage.
-- `assets/gen/packs/`: the booster packs (tools/gen_packs.py).
+- `assets/gen/packs/`: the booster packs (tools/gen_packs.py composites them from the battle scenes tools/gen_pack_scenes.py renders with Blender into build/pack_art/).
 - `assets/audio/`: generated WAVs, all placeholders too.

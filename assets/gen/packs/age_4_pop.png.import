@@ -2,7 +2,7 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnsiutdg0vgn1"
+uid="uid://bl5kbcjk6w7gx"
 path="res://.godot/imported/age_4_pop.png-798a971abd2ee34cec2c09e5364388df.ctex"
 metadata={
 "vram_texture": false
@@ -15,13 +15,13 @@ dest_files=["res://.godot/imported/age_4_pop.png-798a971abd2ee34cec2c09e5364388d
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
