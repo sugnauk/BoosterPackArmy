@@ -1437,7 +1437,7 @@ func test_units3d() -> void:
 ## Your own troops of Ages I to PLAYER_MODEL_AGES (the roster: data/deck/recruits.json) each have their own model
 ## (design/models3d/player/ageN_*.py): in the index under player_ageN/<troop id>, baked, with its house colour channels,
 ## and mapped by data/deck/recruit_models.json (tools/build_recruit_models.py), so the troop wears it.
-const PLAYER_MODEL_AGES := 9  # the ages whose troops have their own models so far
+const PLAYER_MODEL_AGES := 10  # the ages whose troops have their own models so far
 
 func test_player_troop_models() -> void:
 	var ids := {}

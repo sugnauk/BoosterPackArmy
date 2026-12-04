@@ -118,7 +118,8 @@ riders.
 ## Your own troops (player/)
 The player's troops of the roster (docs/tactical_design_v2.md §6.6) are built like a faction, one file per age:
 `player/age1_ancient_legends.py`, `age2_classical_empires.py`, `age3_age_of_legends.py`, `age4_age_of_myth.py`,
-`age5_medieval_warfare.py`, `age6_exploration_and_gunpowder.py`, `age7_revolution_and_empire.py`
+`age5_medieval_warfare.py`, `age6_exploration_and_gunpowder.py`, `age7_revolution_and_empire.py`,
+`age8_the_world_wars.py`, `age9_cold_war_and_modern.py`, `age10_the_far_future.py`
 (`FACTION = {"id": "player_ageN", "level": 0, "age": N, "player": True, ...}`; unit ids = the roster's troop ids).
 - Build: `python3 build.py player` (all of them) or `python3 build.py player_age2`; levels and ages (`L10`, `age1`)
   never pick them. Preview: `python3 player/_lineup.py player_age2 [--per 5] [--only a,b] [--out DIR]`, or a mixed
@@ -132,11 +133,18 @@ The player's troops of the roster (docs/tactical_design_v2.md §6.6) are built l
   the fire siphon), `parts/myth.py` (wyvern, dragon and eagle fliers, wolves, beasts in the house caparison, the
   mammoth, the hound handler, arcane gear), `parts/player_gunpowder.py` (the trebuchet, the war wagon with its pavise
   wall, cannon with an optional horse team and mounted driver, the fire-arrow cart, the Gatling gun; the house
-  banner; apron, saw, hussar wings, gabions, grenade pouch).
+  banner; apron, saw, hussar wings, gabions, grenade pouch), `parts/player_modern.py` (the dive bomber, the
+  gunship, the rocket and missile trucks, the hover skimmer, drone swarms, the four-legged rail walker; `pb_house`
+  wraps any kit builder with national markings off and adds house plaques, stripes, boxes, the banner, sandbags
+  and crates; gear: ghillie, riot shield, night goggles, jump pack, nanite cloud, phase echo, house robe, psi halo).
 - Uniformed eras (gunpowder on): the house colour goes on facings, cuffs, collars, sashes and armbands
   (`house=("sash", "hat_plate")` or `("badge", "armband")`), the plaque on the shako or bearskin plate
   (`hat_plate_at`), a chest badge (`badge_at`), a sashimono or a pavise. Never a real nation's cockade, cross,
   eagle or star.
+- Modern and future eras: slate or sand uniforms and hulls with the house colour on helmet bands, berets, armbands
+  and stripes, the plaque where a national marking would sit (helmets, hull and turret sides, mech chests), the
+  house pennant on an aerial; future armour in `player_sec` plates with `player_pri` trim. The red cross stays on
+  medics as a protective sign.
 - In the game: `tools/import_units3d.py` lists these factions with `"player": true` (no stage) and each unit's
   `player_channels` (where each house colour sits in its colour table: `Units3D.house_colors` recolours them);
   `tools/build_recruit_models.py` maps every troop id to its own model in `data/deck/recruit_models.json`.
