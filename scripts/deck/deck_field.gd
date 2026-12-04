@@ -692,6 +692,7 @@ func _build_terrain() -> void:
 	biome = Terrain3D.biome_for(_stage(), map.region)
 	era = Terrain3D.era_for(_stage())
 	bera = BattleEra.of(_stage())  # [era props]
+	Sound.era = Sound.era_of(bera)  # the war cries, signals and guns of the era
 	searchlights.clear()
 	fire_pools = null
 	battlefield = run.field(_stage())
@@ -1534,11 +1535,11 @@ func start_battle() -> void:
 		_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
 	hud.visible = true
 	_refresh_hud()
-	Sound.sfx("horn", -2.0)
+	Sound.sfx(Sound.of_era("signal"), -1.0, 0.0)  # the era's call to battle: horns, drum and fife, whistles
 	var era: String = db.deck_f[wave_info["army"]]["era"]
 	Sound.music({"historical": "music_battle_hist", "prehistoric": "music_battle_pre", "myth": "music_battle_myth", "future": "music_battle_future"}.get(era, "music_battle_hist"))
 	var K := KingLook.ensure(db, Game.p["bpa"])
-	get_tree().create_timer(0.7).timeout.connect(func(): Sound.sfx("cry_%d" % int(K.get("voice", 0)), 0.0, 0.0, float(K.get("pitch", 1.0))))
+	get_tree().create_timer(1.6).timeout.connect(func(): Sound.sfx("cry_%d" % int(K.get("voice", 0)), 0.0, 0.0, float(K.get("pitch", 1.0))))
 
 
 var _start_alive := {}
@@ -1705,8 +1706,7 @@ func _intro_end() -> void:
 	sim.rush_t = RUSH_T
 	_charge_watch = true
 	disp = Dispatches.new(sim)
-	Sound.sfx("charge", -2.0)
-	Sound.sfx("warcry_host", -3.0, 0.02)
+	Sound.sfx(Sound.of_era("warcry"), 0.0, 0.02)  # the whole host's war cry over the era's signal
 	if _tour_lbl:
 		_tour_lbl.modulate.a = 0.0
 	vignette.modulate = Color(1, 1, 1, 0)
@@ -1896,6 +1896,7 @@ func _finish() -> void:
 	state = "done"
 	cam_mode("cinematic")
 	Sound.drums(-1.0)
+	Sound.bed(-1.0)
 	hud.visible = false
 	last_out = results()
 	finished.emit(last_out)
@@ -1968,7 +1969,8 @@ func _events() -> void:
 					if int(ev["n"]) >= 12:
 						fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
 				elif sounds < 3 and randf() < 0.35:
-					Sound.sfx("clang" if randf() < 0.45 else "hit", -12.0 if sounds > 0 else -9.0, 0.1)
+					var hf := _far(ev["pos"])
+					Sound.sfx("clang" if randf() < 0.5 else ("hit" if randf() < 0.7 else "shield"), (-12.0 if sounds > 0 else -9.0) - 10.0 * hf, 0.1, 1.0 - 0.08 * hf)
 					sounds += 1
 				elif int(ev["n"]) >= 12:
 					fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
@@ -1987,6 +1989,8 @@ func _events() -> void:
 				if near:
 					Sound.sfx("abil_boom_s", -8.0, 0.1)
 					fx.puff(ev["pos"], 1.6)
+				else:
+					Sound.sfx("cannon_far", -9.0, 0.12)  # a gun far down the line
 			# physics & elemental attacks (sim_physics.gd)
 			"knock":
 				if _on_screen(ev["pos"]):
@@ -2015,6 +2019,10 @@ func _events() -> void:
 				if stains:
 					stains.add(ev["pos"], float(ev["r"]) * 1.4, Color(0.07, 0.05, 0.04, 0.75))
 			# (what a shot's hit throws up is the FxLayer's: it sees every shot land, "fx" in physics.json shots)
+			"imp":
+				# only its sound: a thud of a ball or a shaft striking, close by
+				if int(ev["kind"]) <= 2 and _on_screen(ev["pos"]):
+					Sound.sfx("impact_thunk", -14.0 - 8.0 * _far(ev["pos"]), 0.15)
 			"flanked":
 				cam_beat(ev["pos"], 1.4, 0.35, 1.18)  # a flank lands: lean toward it and pull back to show it
 				fx.number(ev["pos"], "FLANKED!", UIKit.base("GOLD") if int(ev["team"]) == 1 else UIKit.base("RED"))
@@ -2035,7 +2043,7 @@ func _events() -> void:
 			"shielded":
 				Sound.sfx("shield_crack", -10.0)
 			"sfx":
-				Sound.sfx("arrow" if str(ev.get("name", "")) == "arrow" else "stamp", -12.0 if str(ev.get("name", "")) == "arrow" else -14.0)
+				_shot_sfx(str(ev.get("name", "")), ev["pos"])
 			"reassemble", "rise":
 				fx.marker(ev["pos"], 10.0, Color(0.5, 1.0, 0.8))
 			"stagger":
@@ -2067,6 +2075,8 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 		"wiped": sq_alive.has(sq0) and int(sq_alive[sq0]) <= 1})
 	if loud:
 		Sound.sfx("hit", -10.0, 0.06, 0.85)
+		if randf() < 0.6:
+			Sound.sfx("death", -8.0 - 8.0 * _far(p), 0.08)  # his cry
 	grief = minf(1.0, grief + 0.1)
 	_pop(camp_chip, Color(1.0, 0.4, 0.35))
 	var sq := int(ev.get("sq", -1))
@@ -2294,6 +2304,8 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 			Sound.sfx("streak", -6.0, 0.0, 1.0 + 0.06 * mini(streak, 12))
 	if loud or src == 0:
 		Sound.sfx("kill", -4.0 if src == 0 else -9.0, 0.05, pitch)
+		if randf() < 0.35:
+			Sound.sfx("death", -13.0 - 8.0 * _far(p), 0.1, 1.06)  # theirs, a little further off
 	_pop(foes_chip, UIKit.base("GOLD"))
 	if elite and not is_boss:
 		fx.coins(p, 5)
@@ -3247,6 +3259,7 @@ func _battle_cam(dt: float) -> void:
 				duels += 1
 	_drum_lv = lerpf(_drum_lv, clampf(duels / 90.0, 0.0, 1.0), 1.0 - exp(-dt * 1.2))
 	Sound.drums(_drum_lv if end_t < 0.0 else -1.0)
+	Sound.bed(_drum_lv if end_t < 0.0 else -1.0)  # the murmur of the fight, with the men fighting
 	var base := lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0)) * CAM_K
 	if foes > 0 and foes <= 5:
 		base *= 0.78  # the last few: push in
@@ -3384,6 +3397,29 @@ func _dispatch_tap() -> void:
 
 
 ## Whether a sim point is in view (so its blow is worth stopping the fight for).
+## How far a sim point is from the middle of the view: 0 under the camera, 1 a screen's width or more away (sounds
+## fall off and darken with it).
+func _far(p: Vector2) -> float:
+	if cam == null:
+		return 0.0
+	return clampf(p.distance_to(Vector2(cam.target.x, cam.target.z) * U) / maxf(1.0, cam.dist * U * 1.1), 0.0, 1.0)
+
+
+## A shot loosed or fired (Sim._fire): a bow close by, a volley's hiss further off; the era's guns, near or far.
+func _shot_sfx(nm: String, p: Vector2) -> void:
+	var f := _far(p)
+	if nm == "arrow":
+		Sound.sfx("bow" if f < 0.5 else "arrow", -10.0 - 9.0 * f, 0.08)
+	elif nm == "shot":
+		var gun: String = {"future": "shot_energy", "modern": "shot_rifle"}.get(Sound.era, "shot_musket")
+		if f < 0.55 or gun == "shot_energy":
+			Sound.sfx(gun, -9.0 - 9.0 * f, 0.08, 1.0 - 0.1 * f)
+		else:
+			Sound.sfx("shot_far", -9.0 - 6.0 * f, 0.1, 1.15 if gun == "shot_rifle" else 1.0)
+	else:
+		Sound.sfx("stamp", -14.0)
+
+
 func _on_screen(p: Vector2) -> bool:
 	var L := get_viewport().get_visible_rect().size
 	return Rect2(Vector2.ZERO, L).grow(-20.0).has_point(cam.screen_of(p))
@@ -3391,6 +3427,7 @@ func _on_screen(p: Vector2) -> bool:
 
 func _exit_tree() -> void:
 	Sound.drums(-1.0)
+	Sound.bed(-1.0)
 
 
 ## A dispatch's look: the camera swings to pos for a moment, then back to the General.
@@ -3871,7 +3908,11 @@ func command(c: String) -> void:
 		var KC := KingLook.ensure(db, Game.p["bpa"])
 		if c == "charge" or c == "rally":
 			Sound.sfx("cry_%d" % int(KC.get("voice", 0)), -2.0, 0.0, float(KC.get("pitch", 1.0)))
-		Sound.sfx("charge" if c == "charge" else "drum", -6.0)
+		if c == "charge":
+			Sound.sfx(Sound.of_era("warcry"), -5.0, 0.03, 1.04)  # the retinue takes up the cry
+			Sound.sfx("charge", -6.0)
+		else:
+			Sound.sfx("drum", -6.0)
 		if c == "charge":
 			fx.marker(p, 30.0, Color(1, 0.6, 0.2))
 		UIKit.buzz(20)

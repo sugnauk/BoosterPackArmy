@@ -345,7 +345,32 @@ func test_sound() -> void:
 			started += 1
 	ok(started == 1, "60 hits in the same instant start only one sound")
 	ok(snd.allow("hit", 10.2, 0) and not snd.allow("hit", 10.4, 3), "a hit can play again after the gap, but never past its live-copy cap")
+	var bed_ok := 0
+	for k in 20:
+		if snd.bed_allow(20.0 + k * 0.001, 0, 16):
+			bed_ok += 1
+	ok(bed_ok == snd.BED_BURST and snd.bed_allow(20.5, 0, 16) and not snd.bed_allow(21.0, 12, 16),
+		"the fight's small sounds share a budget of starts and leave voices free for the war cries")
+	ok(snd.stem("warcry_gunpowder") == "warcry" and snd.stem("shot_far") == "shot_far" and snd.allow("warcry_modern", 30.0, 0)
+		and not snd.allow("warcry_modern", 31.0, 0), "era sounds share their stem's limit (one war cry at a time)")
+	ok(snd.era_of("napoleon") == "gunpowder" and snd.era_of("rome") == "ancient" and snd.era_of("future") == "future"
+		and snd.era_of("") == "medieval", "every battlefield era set has a sound era")
 	snd.free()
+	var era_ok := true
+	for e in ["ancient", "medieval", "gunpowder", "modern", "future"]:
+		for base in ["warcry", "signal"]:
+			if not ResourceLoader.exists("res://assets/audio/%s_%s.ogg" % [base, e]):
+				era_ok = false
+				print("  missing sound %s_%s" % [base, e])
+	for n in ["loop_melee", "loop_volleys", "cannon_far", "bark_alarm", "bark_cheer", "bark_call"]:
+		if not ResourceLoader.exists("res://assets/audio/%s.ogg" % n):
+			era_ok = false
+			print("  missing sound ", n)
+	for n in ["clang_4", "death_4", "bow_2", "shot_musket_2", "shot_rifle_2", "shot_energy_2", "shot_far", "impact_thunk"]:
+		if not ResourceLoader.exists("res://assets/audio/%s.wav" % n):
+			era_ok = false
+			print("  missing sound ", n)
+	ok(era_ok, "every era has its war cry and signal; the fight has its steel, shots, death cries and murmur")
 	var names_ok := true
 	for n in ["click", "flip", "tear", "coin", "chime", "holo", "stamp", "hit_1", "hit_2", "hit_3", "shield", "arrow", "death", "king_hurt",
 			"drum", "horn", "charge", "alarm", "boss_roar", "whoosh", "victory", "defeat", "cheer", "cry_0", "cry_3", "loop_fire",

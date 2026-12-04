@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Original, procedural sound for Booster Pack Army (no third-party samples).
 
-Usage: python3 tools/gen_audio.py        (needs numpy and scipy; writes assets/audio/*.wav)
+Usage: python3 tools/gen_audio.py        (needs numpy, scipy and ffmpeg; writes assets/audio/*.wav and *.ogg)
+       python3 tools/gen_audio.py --war  (only the war cries and the sound of the fight: tools/audio_war.py)
        python3 tools/gen_audio.py --check (prints peak / RMS / clipping / loop-seam for every file)
 
 Built to be clean: band-limited sources through proper biquad filters, click-free envelopes (every sound starts and ends
@@ -22,6 +23,10 @@ rng = np.random.default_rng(11)
 # sounds only the retired old hub and expedition used: still drawn below, so the shared random stream (and every
 # sound after them) comes out the same, but no longer written
 RETIRED = {"dig", "swell", "music_night"}
+# sounds tools/audio_war.py now draws (war cries, voices, steel, shots): still drawn below for the same reason, not written
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import audio_war  # noqa: E402
+SUPERSEDED = audio_war.NAMES
 
 
 # ------------------------------------------------------------------ basics
@@ -39,7 +44,7 @@ def write(name, x, sr=SR, peak=0.5):
     if fade > 0:
         x[:fade] *= np.linspace(0, 1, fade)
         x[-fade:] *= np.linspace(1, 0, fade)
-    if name in RETIRED:
+    if name in RETIRED or name in SUPERSEDED:
         return
     os.makedirs(OUT, exist_ok=True)
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
@@ -955,6 +960,10 @@ if __name__ == "__main__":
         feel_sfx()
         check()
         sys.exit(0)
+    if "--war" in sys.argv:  # only the war cries, voices, steel, shots and battle murmur (tools/audio_war.py)
+        audio_war.build()
+        check()
+        sys.exit(0)
     if "--abil" in sys.argv:  # only the ability and weather sounds (they draw on their own RNG)
         abil_sfx()
         check()
@@ -971,5 +980,6 @@ if __name__ == "__main__":
     cine_sfx()
     abil_sfx()
     feel_sfx()
+    audio_war.build()
     check()
     print("audio written to", OUT)

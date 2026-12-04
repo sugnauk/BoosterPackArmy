@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://b6qlt3owq45bp"
-path="res://.godot/imported/bark_call.wav-57ea107559618918b915f37e5951ee7c.sample"
+uid="uid://ccqenxpltbsnp"
+path="res://.godot/imported/clang_4.wav-f8472e179e2b7d15eac257eee9130405.sample"
 
 [deps]
 
-source_file="res://assets/audio/bark_call.wav"
-dest_files=["res://.godot/imported/bark_call.wav-57ea107559618918b915f37e5951ee7c.sample"]
+source_file="res://assets/audio/clang_4.wav"
+dest_files=["res://.godot/imported/clang_4.wav-f8472e179e2b7d15eac257eee9130405.sample"]
 
 [params]
 
