@@ -213,16 +213,10 @@ static func buzz(ms: int = 40) -> void:
 		s.buzz(ms)
 
 
-## Dynamic 2D lights can be switched off for weak devices (Menu at Low effects, or ?lowfx in the URL).
+## Dynamic lights and the richer effects: off on the Low graphics preset (Gfx: Settings > Graphics, Auto on a phone,
+## or ?lowfx in the URL).
 static func lights_on() -> bool:
-	var g = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Game")
-	if g and bool(g.p.get("settings", {}).get("low_fx", false)):
-		return false
-	if OS.has_feature("web"):
-		var q: Variant = JavaScriptBridge.eval("location.search", true)
-		if q != null and str(q).contains("lowfx"):
-			return false
-	return true
+	return bool(Gfx.k("lights"))
 
 
 static func light_texture() -> Texture2D:

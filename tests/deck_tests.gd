@@ -55,6 +55,9 @@ func _init() -> void:
 	test_house_colors()
 	test_dispatches()
 	test_honours()
+	test_physics()
+	test_shots()
+	test_recon()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -108,7 +111,8 @@ func test_packs() -> void:
 	var sid2 := r3.add_card(c)
 	ok(sid == sid2 and int(r3.stack(sid)["troops"]) > int(c["n"]), "copies of the same unit merge into one stack")
 	var half := r3.split(sid)
-	ok(half > 0 and r3.place(sid, Vector2i(2, 1)) and r3.place(half, Vector2i(0, 1)), "a split stack fields copies on separate tiles")
+	var bx := Battalions.active(r3)
+	ok(half > 0 and r3.place(half, Battalions.free_cell(r3, bx, half)) and r3.battalion_of(half) == bx, "a split stack fields copies on separate tiles")
 	ok(r3.board.tile_of(sid) != r3.board.tile_of(half), "repeated copies occupy separate tiles")
 
 
@@ -385,45 +389,141 @@ func test_era_rules() -> void:
 
 func test_battalions() -> void:
 	var r := DeckRun.new(db, 31)
-	ok(r.battalions.is_empty() and r.battalion_slots() == 3, "a run starts with no battalions and three battalion slots")
-	r.sync_battalions()
-	ok(r.battalions.size() == r.deployed().size() and r.battalions.all(func(b): return r.battalion_sids(int(b["id"])).size() == 1),
-		"today's deployed stacks become one-card battalions")
-	r.battalions.clear()
-	r.stacks.clear()
-	var sp := r.add_card(DeckCards.make(db, "recruit", "spear_band", 0, "common"))
+	ok(r.battalions.size() == 1 and r.battalion_slots() == 3, "a run starts with its first box (three box slots)")
+	var b0 := int(r.battalions[0]["id"])
+	ok(r.deployed().size() == r.stacks.size() and r.deployed().all(func(d): return r.battalion_of(int(d["sid"])) == b0),
+		"the starters stand in the first box")
+	ok(Battalions.active(r) == b0 and not Battalions.is_sealed(r, b0), "the first box is the one being built")
+	# new cards (packs, the shop) join the box being built, fighters in its front row, shooters behind
 	var sl := r.add_card(DeckCards.make(db, "recruit", "slingers", 0, "common"))
-	var cl := r.add_card(DeckCards.make(db, "recruit", "club_band", 0, "common"))
-	var dr := r.add_card(DeckCards.make(db, "recruit", "temple_drummers", 0, "common"))
-	var b1 := r.new_battalion("Vanguard")
-	ok(r.assign(b1, "front", sp) and r.assign(b1, "front", cl) and not r.assign(b1, "front", sl), "the Front holds two cards")
-	ok(r.assign(b1, "second", sl) and not r.assign(b1, "support", sl) and r.assign(b1, "support", dr), "the Support slot takes support troops only")
-	ok(r.battalion_of(sl) == b1 and r.battalion_sids(b1) == [sp, cl, sl, dr], "a battalion lists its cards Front first")
-	var slow := INF
-	for sid in [sp, cl, sl, dr]:
-		slow = minf(slow, float(DeckCards.sim_squad(db, r.stack(sid)["card"])["speed"]))
-	ok(r.battalion_speed(b1) == slow and r.battalion_cost(b1) == 4, "it moves at its slowest card's speed and costs the sum of its cards")
-	var b2 := r.new_battalion()
-	r.new_battalion()
-	ok(r.new_battalion() == -1, "no more battalions than slots")
-	ok(r.assign(b2, "front", cl) and r.battalion_of(cl) == b2 and not r.battalion_sids(b1).has(cl), "moving a card takes it out of its old battalion")
-	ok(r.set_route(b1, [[3, 4], Vector2i(8, 2), [12.5, 6]]) and not r.set_route(b1, [[1, 1], [2, 2], [3, 3], [4, 4]]), "a route has up to three waypoints")
-	ok(r.set_trigger(b1, "after", 40) and int(r.battalion(b1)["trigger"]["v"]) == 20 and r.set_trigger(b2, "engages", b1) and not r.set_trigger(b2, "engages", b2)
-		and not r.set_trigger(b1, "sometime"), "triggers: after N seconds (1-20), when another battalion engages, ...")
-	ok(r.set_end(b1, "pursue") and not r.set_end(b1, "dance"), "an end behaviour from the list")
+	var sp := r.add_card(DeckCards.make(db, "recruit", "spear_band", 0, "uncommon"))
+	ok(r.battalion_of(sl) == b0 and r.battalion_of(sp) == b0, "new cards join the box being built")
+	ok(Battalions.row_of(r, sl) in ["middle", "rear"] and Battalions.row_of(r, sp) == "front", "a shooter takes a back row, a spear the front row")
+	# rules: cards stand in boxes only
+	var out := Vector2i(0, 9) if Battalions.at_tile(r, Vector2i(0, 9)) < 0 and r.board.king != Vector2i(0, 9) else Vector2i(1, 9)
+	ok(not r.place(sl, out) and r.board.tile_of(sl) != out, "a card can't stand outside a box (%s)" % Battalions.why_not(r, sl, out))
+	# sealing: not before ten cards
+	ok(r.seal(b0) == -1, "a box with fewer than ten cards can't be sealed")
+	var n := r.battalion_sids(b0).size()
+	var mk := func(id: String, rr := "common") -> int: return r.add_card(DeckCards.make(db, "recruit", id, 0, rr))
+	var ids := ["club_band", "shield_bearers", "composite_bowmen", "temple_drummers", "khopesh_warriors", "war_chariot", "militia_archer", "slingers", "spear_band", "club_band", "shield_bearers", "composite_bowmen", "khopesh_warriors", "temple_drummers", "war_chariot"]
+	var rars := ["rare", "epic", "rare", "epic", "rare", "epic", "rare", "epic", "rare", "epic", "uncommon", "uncommon", "uncommon", "uncommon", "uncommon"]
+	var k := 0
+	while r.battalion_sids(b0).size() < Battalions.max_cards() and k < ids.size():
+		mk.call(ids[k], rars[k])
+		k += 1
+	ok(r.battalion_sids(b0).size() == Battalions.max_cards(), "a box holds fifteen cards (3 rows of 5)")
+	var extra: int = mk.call("club_band", "legendary")
+	ok(r.board.tile_of(extra) == Vector2i(-1, -1), "a card won while the box is full waits on the bench")
+	var b1 := r.seal(b0)
+	ok(b1 > 0 and Battalions.is_sealed(r, b0) and Battalions.active(r) == b1 and r.battalions.size() == 2, "sealing a box opens the next one")
+	ok(not Battalions.can_place(r, b1, Battalions.at_of(r, b0)) and Battalions.at_of(r, b1).y == Battalions.at_of(r, b0).y,
+		"the next box stands beside the first, clear of it")
+	var nb: int = mk.call("slingers", "legendary")
+	ok(r.battalion_of(nb) == b1, "new cards now go into the new box")
+	ok(r.bench(int(r.battalion_sids(b0)[0])) and r.battalion_sids(b0).size() == 14, "a sealed box can still lose a card down to ten")
+	while r.battalion_sids(b0).size() > Battalions.min_cards():
+		r.bench(int(r.battalion_sids(b0)[0]))
+	var last := int(r.battalion_sids(b0)[0])
+	ok(not r.bench(last) and not r.place(last, Battalions.free_cell(r, b1, last)), "a sealed box at ten keeps its cards")
+	var other := int(r.battalion_sids(b1)[0])
+	ok(r.place(last, r.board.tile_of(other)) and r.battalion_of(last) == b1 and r.battalion_of(other) == b0, "but swapping a card in and out is fine")
+	var t0 := r.board.tile_of(last)
+	var t1 := Battalions.free_cell(r, b1, last)
+	ok(r.place(last, t1) and r.board.tile_of(last) == t1, "rearranging inside a box")
+	ok(not Battalions.multi(r) or r.battalion_sids(b1).size() >= 1, "two boxes with cards plan their attack")
+	# routes, triggers and ends
+	ok(r.set_route(b0, [[3, 4], Vector2i(8, 2), [12.5, 6]]) and not r.set_route(b0, [[1, 1], [2, 2], [3, 3], [4, 4]]), "a route has up to three waypoints")
+	ok(r.set_trigger(b0, "after", 40) and int(r.battalion(b0)["trigger"]["v"]) == 20 and r.set_trigger(b1, "engages", b0) and not r.set_trigger(b1, "engages", b1)
+		and not r.set_trigger(b0, "sometime"), "triggers: after N seconds (1-20), when another box engages, ...")
+	ok(r.set_end(b0, "pursue") and not r.set_end(b0, "dance"), "an end behaviour from the list")
 	var saved: Variant = JSON.parse_string(JSON.stringify(r.battalions_to_save()))
 	var r2 := DeckRun.new(db, 31)
 	r2.stacks = r.stacks.duplicate(true)
 	r2.board = r.board
 	r2.battalions_from_save(saved)
-	ok(JSON.stringify(r2.battalions_to_save()["list"]) == JSON.stringify(r.battalions_to_save()["list"]) and r2.next_bid == r.next_bid, "battalions survive a save and load")
-	r.sell(sp)
-	r.sync_battalions()
-	ok(r.battalion_of(sp) == -1 and r.battalion_sids(b1) == [sl, dr], "a sold card leaves its battalion")
+	ok(JSON.stringify(r2.battalions_to_save()["list"]) == JSON.stringify(r.battalions_to_save()["list"]) and r2.next_bid == r.next_bid
+		and r2.battalion_sids(b0) == r.battalion_sids(b0), "boxes survive a save and load")
+	var slow := INF
+	for sid in r.battalion_sids(b1):
+		slow = minf(slow, float(DeckCards.sim_squad(db, r.stack(sid)["card"])["speed"]))
+	ok(r.battalion_speed(b1) == slow, "a box moves at its slowest card's speed")
+	var s0 := int(r.battalion_sids(b1)[0])
+	r.sell(s0)
+	ok(r.battalion_of(s0) == -1 and not r.battalion_sids(b1).has(s0), "a sold card leaves its box")
+	# old saves (rank slots, or no battalions at all) migrate into boxes
 	var r3 := DeckRun.new(db, 32)
-	r3.battalions_from_save(null)
-	ok(r3.battalions.size() == r3.deployed().size() and r3.battalions.size() > 0, "an older run without battalions loads as one-card battalions")
+	r3.battalions_from_save({"v": 1, "next": 2, "list": [{"id": 1, "name": "Old", "ranks": {"front": [1], "second": [], "support": []}}]})
+	var held := 0
+	for b in r3.battalions:
+		held += r3.battalion_sids(int(b["id"])).size()
+	ok(r3.battalions.size() >= 1 and held == r3.stacks.size(), "an older run loads with its army boxed (%d cards in %d boxes)" % [held, r3.battalions.size()])
+	test_battalion_blocks()
 
+
+## Boxes on the board (scripts/deck/battalions.gd): row roles and combos inside a box, synergies scoped to the box,
+## the auto layout and the pre-battle tidy.
+func test_battalion_blocks() -> void:
+	var r := DeckRun.new(db, 41)
+	for s in r.stacks.duplicate():
+		r.board.bench(int(s["sid"]))
+	r.stacks.clear()
+	var b1 := int(r.battalions[0]["id"])
+	var at := Battalions.at_of(r, b1)
+	var mk := func(id: String) -> int: return r.add_card(DeckCards.make(db, "recruit", id, 0, "common"))
+	var sh: int = mk.call("shield_bearers")
+	var ar: int = mk.call("composite_bowmen")
+	var dr: int = mk.call("temple_drummers")
+	ok(Battalions.slots(r) == 3 and Battalions.cfg().has("rows") and Battalions.block_size() == Vector2i(5, 3), "tactics.json loads; boxes are 5 x 3; three in Age I")
+	ok(Battalions.row_of(r, sh) == "front" and Battalions.row_of(r, ar) == "middle" and Battalions.row_of(r, dr) == "rear",
+		"cards take their rows by role: shields front, bows middle, drummers rear")
+	var X := Battalions.combos(r)
+	var names := X.map(func(x): return str(x["id"]))
+	ok(names.has("shield_bow") and names.has("field_medic") and names.has("row_front"), "row roles and combos: Front rank, Shield and Bow, Field Medic (%s)" % str(names))
+	var R := r.resolve()
+	var base_ar := float(DeckCards.stats(db, r.stack(ar)["card"])["dmg"])
+	ok(float(R["stacks"][ar]["atk"]) > base_ar and R["tally"].any(func(s): return str(s["k"]) == "combo"), "they are part of the tally")
+	# moving the bows to the front row breaks Shield and Bow
+	ok(r.place(ar, at + Vector2i(0, 0)), "rearranging inside the box")
+	ok(not Battalions.combos(r).any(func(x): return str(x["id"]) == "shield_bow"), "the combo needs its rows")
+	# synergies never cross boxes
+	var mkr := func(id: String, rr: String) -> int: return r.add_card(DeckCards.make(db, "recruit", id, 0, rr))
+	for k in 7:
+		mkr.call(["club_band", "spear_band", "slingers", "composite_bowmen", "shield_bearers", "khopesh_warriors", "club_band"][k], ["rare", "rare", "rare", "rare", "rare", "rare", "epic"][k])
+	var b2 := r.seal(b1)
+	var cl: int = mkr.call("club_band", "legendary")
+	ok(b2 > 0 and r.battalion_of(cl) == b2, "the second box takes the next card")
+	ok(Battalions.reach(r, dr, r.board.tile_of(dr), cl, r.board.tile_of(cl)) >= Battalions.FAR and Battalions.reach(r, dr, r.board.tile_of(dr), sh, r.board.tile_of(sh)) <= 2,
+		"a support reaches across its own box, never into another")
+	# moving a box moves its cards; boxes never overlap
+	var at2 := Battalions.at_of(r, b2)
+	ok(not Battalions.place(r, b2, at + Vector2i(1, 0)), "boxes never overlap")
+	var spot := Battalions.find_spot(r, b2, Vector2i(0, 4))
+	ok(spot.x >= 0 and Battalions.place(r, b2, spot) and r.board.tile_of(cl) == spot + (r.board.tile_of(cl) - spot) and r.battalion_of(cl) == b2 and at2 != spot,
+		"moving a box moves its cards")
+	# a lone card on the board isn't fielded; the retinue is
+	var ch: int = mk.call("war_chariot")
+	r.board.bench(ch)
+	r.board.place[Vector2i(r.board.cols - 1, r.board.rows - 1)] = ch
+	r.retinue = -1
+	Battalions.prepare(r)
+	ok(r.board.tile_of(ch) == Vector2i(-1, -1) and r.board.tile_of(sh) != Vector2i(-1, -1), "before a battle, cards outside every box go back to the bench")
+	ok(not Battalions.set_retinue(r, sh) and Battalions.set_retinue(r, cl) and r.battalion_of(cl) < 0 and r.board.tile_of(cl) != Vector2i(-1, -1) and r.retinue_sid() == cl, "the retinue steps out of its box to the king (not out of a sealed box at ten)")
+	# the auto layout: fifteen to a box, strongest first, sealed at ten or more
+	for k in 12:
+		mkr.call(["club_band", "spear_band", "slingers", "composite_bowmen", "shield_bearers", "khopesh_warriors"][k % 6], ["uncommon", "epic"][k / 6])
+	Battalions.organize(r, true)
+	var held := 0
+	for b in r.battalions:
+		held += r.battalion_sids(int(b["id"])).size()
+	var want := mini(r.stacks.size() - 1, Battalions.slots(r) * Battalions.max_cards())
+	ok(r.battalions.size() <= Battalions.slots(r) and held == want and Battalions.is_sealed(r, int(r.battalions[0]["id"])),
+		"Auto boxes the army: %d cards in %d boxes, the full ones sealed" % [held, r.battalions.size()])
+	ok(Battalions.multi(r) and (r.battalion(int(r.battalions[0]["id"]))["route"] as Array).size() == 1 and float(r.battalion(int(r.battalions[0]["id"]))["route"][0][1]) < -4.0,
+		"with two boxes each gets a route at the enemy")
+	var m := DeckMap.build(db, r, 3)
+	var p := Battalions.route_px(m, [4.0, -6.0])
+	ok(Battalions.plot_of(m, p).distance_to(Vector2(4, -6)) < 0.01 and Battalions.route_px(m, [0, 0]) == m.post(Vector2i(0, 0)), "plot units and sim px convert both ways")
 
 func test_rewards() -> void:
 	var r := DeckRun.new(db, 9)
@@ -809,6 +909,8 @@ func _blank(seed_: int = 3) -> DeckRun:
 	for s in r.stacks.duplicate():
 		r.board.bench(int(s["sid"]))
 	r.stacks.clear()
+	r.battalions.clear()
+	r.free_board = true  # the tally on a free board (the box rules have their own tests)
 	return r
 
 
@@ -1030,24 +1132,18 @@ func test_supply() -> void:
 	var r9 := _blank(13)
 	var kn := _put(r9, "round_table_knight", Vector2i(2, 0))
 	r9.stack(kn)["troops"] = 100
-	r9.acct["horses"] = 0
 	var RK: Dictionary = r9.resolve()["stacks"][kn]
 	ok(not RK["log"].any(func(L): return str(L.get("name", "")) == "Too few horses"), "cavalry need no horses from the village")
-	# camp actions between waves
+	# no camp break between waves: the wounded come back by themselves (the old Rest's share on top of the usual)
 	var r5 := _blank(7)
 	var a := _put(r5, "spear_band", Vector2i(2, 0))
 	r5.stack(a)["troops"] = 200
 	r5.state = "combat"
-	r5.finish_wave({"stacks": {a: {"troops": 100, "lost": 100, "kills": 0, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
-	ok(r5.pending_camp, "a camp action is due after each wave")
-	var t0 := int(r5.stack(a)["troops"])
-	r5.camp_action("rest")
-	ok(int(r5.stack(a)["troops"]) > t0 and r5.next_mult > 1.0 and not r5.pending_camp, "resting heals some of the fallen, and the enemy gathers")
-	var r6 := _army(100, 9)
-	r6.state = "combat"
-	r6.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
-	var cash := r6.gold
-	ok(r6.camp_action("improve", "palisade").size() > 0 and r6.fortified and r6.gold < cash, "a palisade is paid for with run cash")
+	var rep5 := r5.finish_wave({"stacks": {a: {"troops": 100, "lost": 100, "kills": 0, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
+	var hk5 := float(Supply.caps(db, r5.acct)["heal"]) + float(db.econ["rest"]["heal"])
+	ok(int(rep5["healed"]) == int(round(100 * hk5)) and int(r5.stack(a)["troops"]) == 100 + int(rep5["healed"]), "the wounded return between waves at the old Rest rate")
+	ok(r5.state == "plan" and r5.next_mult == 1.0, "the next wave is planned straight away, and the enemy doesn't gather")
+	ok(not db.econ.has("camp_actions") and not db.econ.has("improve") and not db.econ.has("press"), "no camp actions in the economy")
 	# the two economies stay apart, and the haul banks at the end
 	var b := Progress.fresh()
 	var Eb := Supply.acct(db, b)
@@ -1060,9 +1156,9 @@ func test_supply() -> void:
 	r7.state = "combat"
 	r7.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
 	ok(int(r7.haul["gold"]) > 0 and int(b["gold"]) == g0, "the haul waits until the expedition ends")
-	r7.camp_action("home")
+	r7.state = "over"
 	var out := Progress.finish_deck_run(db, b, r7)
-	ok(r7.returned_home and int(b["gold"]) == g0 + int(r7.haul["gold"]) and int(Eb["materials"]) == int(r7.haul["materials"]), "returning home banks the whole haul")
+	ok(int(b["gold"]) == g0 + int(r7.haul["gold"]) and not r7.haul.has("materials") and not Eb.has("materials"), "a run's end banks the whole haul: gold for the Armoury")
 	var b8 := Progress.fresh()
 	var r8 := _army(100, 12)
 	r8.acct = Supply.acct(db, b8)
@@ -1071,8 +1167,8 @@ func test_supply() -> void:
 	r8.state = "combat"
 	r8.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": true})
 	Progress.finish_deck_run(db, b8, r8)
-	ok(int(b8["gold"]) == int(round(int(r8.haul["gold"]) * 0.5)), "a defeat banks only half the haul")
-	ok(out.has("bred"), "the stables breed horses after an expedition")
+	ok(int(b8["gold"]) == int(r8.haul["gold"]) and int(r8.haul["gold"]) > 0, "a defeat banks the whole haul too")
+	ok(not out.has("bred") and out.has("binder_new"), "no village stables; the run fills the Binder")
 	# a 5-set whose top rule is a keyword (Volley Fire) resolves without being mistaken for a stat buff
 	var rc := _blank(14)
 	for k in 5:
@@ -1086,8 +1182,6 @@ func test_supply() -> void:
 	var rl := _army(300, 15)
 	rl.state = "combat"
 	rl.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
-	rl.camp_action("rest")
-	ok(int(rl.deeds.get("fieldcraft", 0)) >= 1, "resting in the field earns fieldcraft")
 	var bl := Progress.fresh()
 	rl.acct = Supply.acct(db, bl)
 	var outl := Progress.finish_deck_run(db, bl, rl)
@@ -1121,16 +1215,8 @@ func test_standoff() -> void:
 			minb = mini(minb, int(c["tile"].y))
 	ok(order_ok and (minb == 99 or maxf_ < minb), "melee in the front ranks, ranged and support behind, flankers on the edges")
 	ok(JSON.stringify(r.enemy_formation(r.next_wave())) == JSON.stringify(F), "the enemy formation is seeded")
-	# scouting
-	var rs := DeckRun.new(db, 22)
-	rs.gold = 0
-	ok(not rs.scout(), "a scout costs cash")
-	rs.gold = 20
-	var g0 := rs.gold
-	ok(rs.scout() and rs.scouted and rs.gold == g0 - rs.scout_cost() and not rs.scout(), "a scout reveals the enemy once per wave")
-	rs.state = "combat"
-	rs.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
-	ok(not rs.scouted, "the fog returns for the next wave")
+	# no fog of war: nothing to scout, and nothing in the data to pay for it
+	ok(not db.deck_run.has("scout") and not DeckRun.new(db, 22).has_method("scout"), "no paid scout: the enemy is always in view")
 	# a wiped army is reported, but only the king's fall ends the run (he rebuilds from his cash); no camp damage
 	var ra := _army(50, 23)
 	ra.state = "combat"
@@ -1300,8 +1386,9 @@ func test_timeline() -> void:
 	# an old save's journal through the profile load
 	var b := Progress.fresh()
 	b["journal"]["stages"] = {"1": 1, "11": 1, "12": 2, "36": 1, "100": 1}
+	b.erase("timeline")
 	var p := {"bpa": b}
-	TownRules.ensure(p, 1000.0)
+	Progress.ensure(p, db)
 	ok(b["journal"]["stages"] == {"1": 1, "10": 1, "11": 2, "42": 1, "100": 1}, "an old save's conquered stages land on the right stages %s" % [b["journal"]["stages"]])
 	var lc := DeckCards.make(db, "commander", str(C["waves"]["34"]["fid"]), 0, "legendary")
 	lc["skin"] = 103
@@ -1437,7 +1524,7 @@ func test_units3d() -> void:
 ## Your own troops of Ages I to PLAYER_MODEL_AGES (the roster: data/deck/recruits.json) each have their own model
 ## (design/models3d/player/ageN_*.py): in the index under player_ageN/<troop id>, baked, with its house colour channels,
 ## and mapped by data/deck/recruit_models.json (tools/build_recruit_models.py), so the troop wears it.
-const PLAYER_MODEL_AGES := 9  # the ages whose troops have their own models so far
+const PLAYER_MODEL_AGES := 10  # the ages whose troops have their own models so far
 
 func test_player_troop_models() -> void:
 	var ids := {}
@@ -1708,11 +1795,6 @@ func test_battlefield_variety() -> void:
 	ok(run.last_field["scenario"] == f1["scenario"], "the field fought is remembered")
 	run.last_field = {"scenario": str(Terrain3D.battlefield(107)["scenario"]), "rise": 0.0}
 	ok(run.field(107)["scenario"] != Terrain3D.battlefield(107)["scenario"], "Endless never repeats the last field either")
-	var raidrun := DeckRun.new(db, 6)
-	raidrun.setup_raid({"stage": 12, "troops": 20})
-	raidrun.state = "combat"
-	raidrun.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
-	ok(raidrun.last_field.is_empty(), "a raid at the town gates doesn't count as the stage's field")
 
 
 ## The enemy's order of battle (data/deck/formations.json, Formations): a named historical layout for every stage, a
@@ -2026,7 +2108,7 @@ func test_stage72() -> void:
 	var rx := RegEx.create_from_string("(?i)(swastika|hakenkreuz|totenkopf|death'?s[ _-]?head|sig[ _-]?runes?|nazi|\\x{5350}|\\x{534D}|\\x{16CB}|\\x{03DF}\\x{03DF})")
 	var ss := RegEx.create_from_string("(?<![A-Za-z])SS-")
 	var files: Array = ["res://data/deck/campaign.json", "res://data/deck/units3d.json", "res://data/deck/abilities.json",
-		"res://assets/gen/town/folk.json", "res://design/cards/card_art_list.csv", "res://design/campaign/roster.csv"]
+		"res://design/cards/card_art_list.csv", "res://design/campaign/roster.csv"]
 	for f in DirAccess.get_files_at("res://design/models3d/factions"):
 		if f.begins_with("l72_"):
 			files.append("res://design/models3d/factions/" + f)
@@ -2054,14 +2136,13 @@ func test_stage72() -> void:
 		"binder_v2": {"slots": {"faction:nazi_german_army:3@72": {"n": 1, "best": "rare"}, "commander:nazi_german_army@72": {"n": 2, "best": "epic"}}, "claimed": {}},
 		"heroes_v2": [{"id": 4, "card": {"src": "commander", "id": "nazi_german_army", "r": "epic"}, "kills": 3}],
 		"town": {"folk_seen": ["nazi_german_army__regular_infantry", 72]}}}
-	TownRules.ensure(p, 1000.0)
-	TownRules.ensure(p, 1000.0)
+	Progress.ensure(p, db)
+	Progress.ensure(p, db)
 	var b: Dictionary = p["bpa"]
 	ok(b["journal"]["factions"] == {"german_wehrmacht": 3, "zulu": 1}, "old journal entries move to the new id %s" % [b["journal"]["factions"]])
 	ok(b["binder_v2"]["slots"].has("faction:german_wehrmacht:3") and int(b["binder_v2"]["slots"]["commander:german_wehrmacht@72"]["n"]) == 2
 		and b["binder_v2"]["slots"].size() == 2, "binder slots of the old id keep their cards %s" % [b["binder_v2"]["slots"].keys()])
-	ok(str(b["heroes_v2"][0]["card"]["id"]) == "german_wehrmacht" and b["town"]["folk_seen"] == ["german_wehrmacht__regular_infantry", 72],
-		"heroes and seen town folk follow the rename")
+	ok(not b.has("heroes_v2") and not b.has("town"), "the retired Town and its heroes are dropped")
 
 
 # ------------------------------------------------------------------ copies don't stack (the split exploit)
@@ -2273,9 +2354,11 @@ func test_blood() -> void:
 	for k in 200:
 		st.pool(Vector2(k * 50, 0), 8.0, Color.RED)
 	ok(st.pools.size() <= StainLayer.SPREADING and st.settled.size() <= StainLayer.SETTLED, "spreading and remembered pools stay capped")
+	var c0 := st.count  # (each pool also scatters a few specks around it)
+	ok(c0 > 0, "a pool leaves small specks scattered around it, not one blob")
 	for k in 100:
 		st.add(Vector2(k, k), 2.0, Color.RED)
-	ok(st.count == 100 and st.stains.size() <= 64, "stains are painted once, not kept")
+	ok(st.count == c0 + 100 and st.stains.size() <= 64, "stains are painted once, not kept")
 	st.free()
 	var fx := FxLayer.new()
 	var st2 := StainLayer.new()
@@ -2284,10 +2367,13 @@ func test_blood() -> void:
 		fx.splash(Vector2(50, 50), Vector2(40, 50), [Color.RED], 20, 90.0)
 	ok(fx.alive_bits() <= FxLayer.MAX_BITS and fx.b_buf.size() == FxLayer.MAX_BITS * FxLayer.BIT_STRIDE,
 		"the flying bits stay capped in a fixed ring (%d of %d thrown)" % [fx.alive_bits(), fx.thrown])
+	var specks := 0  # (the fine mist specks the ground only now and then; the bigger droplets may skid a drip trail)
+	for sl in FxLayer.MAX_BITS:
+		specks += fx.b_stain[sl]
 	for k in 120:
 		fx._process(0.05)
-	ok(fx.alive_bits() == 0 and fx.landed_n == FxLayer.MAX_BITS and st2.count == FxLayer.MAX_BITS,
-		"every bit still in the air lands as a stain (%d), the overwritten ones never do" % st2.count)
+	ok(fx.alive_bits() == 0 and fx.landed_n == FxLayer.MAX_BITS and st2.count >= specks and st2.count < specks * 3,
+		"every bit still in the air lands (%d), %d specks and drip trails on the ground; the overwritten ones never do" % [fx.landed_n, st2.count])
 	var p_land := fx.bit_pos(0, fx.b_buf[7])
 	ok(p_land.distance_to(Vector2(50, 50)) < 90.0, "a bit lands near its wound, thrown away from the blow")
 	fx.jet(Vector2(50, 50), Vector2.RIGHT, [Color.RED], 0.5, 60.0, 110.0)
@@ -2382,6 +2468,15 @@ func test_dispatches() -> void:
 	D.post("captain", Vector2.ZERO, t + 2.0)
 	ok(D.heard.filter(func(x): return x["kind"] == "captain").size() == 1, "the same news is not repeated within a while")
 	ok(D.log.size() == 2 and D.heard.size() >= 4, "every dispatch is kept for the debrief")
+	# fire and friendly fire (sim_physics.gd's events)
+	var D2 := Dispatches.new(sim)
+	D2.feed([{"k": "ff", "pos": Vector2(100, 400), "team": 0}, {"k": "ff", "pos": Vector2(102, 400), "team": 0}], 50.0)
+	ok(D2.heard.is_empty(), "one or two of ours hit by our own blasts is no news")
+	D2.feed([{"k": "ff", "pos": Vector2(104, 400), "team": 0}], 51.0)
+	D2.feed([{"k": "ignite", "pos": Vector2(500, 400), "team": 0}, {"k": "ignite", "pos": Vector2(505, 400), "team": 0},
+		{"k": "ignite", "pos": Vector2(510, 400), "team": 0}], 52.0)
+	var kinds2 := D2.heard.map(func(x): return x["kind"])
+	ok("ff" in kinds2 and "fire" in kinds2, "a third man hurt by our own fire is \"Friendly fire!\", three of ours alight \"Our men are burning!\" %s" % [kinds2])
 
 
 ## Honours (CardFinish): the finish table, tiers, the pack roll and Valour's stats.
@@ -2429,3 +2524,385 @@ func test_honours() -> void:
 		if U.has("ability_text") and str(U.get("ability_short", "")) == "":
 			miss += 1
 	ok(miss == 0, "every troop has an ability_short")
+	# the Champion mark: every card that fought in the battle that beat an age's climax boss, and no other
+	var rc := _blank(21)
+	var cw := -1
+	for w in range(1, 60):
+		if rc.is_climax(w):
+			cw = w
+			break
+	var nb := -1
+	for w in range(1, cw):
+		if rc.is_boss_wave(w) and not rc.is_climax(w):
+			nb = w
+	var ca := _put(rc, "spear_band", Vector2i(2, 0))
+	var cb := _put(rc, "club_band", Vector2i(4, 0))
+	var won := func(w: int) -> void:
+		rc.wave = w
+		rc.state = "combat"
+		rc.finish_wave({"stacks": {ca: {"troops": 50, "lost": 0, "kills": 3, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
+	if nb > 0:
+		won.call(nb)
+		ok(not CardFinish.has_mark(rc.stack(ca)["card"], "champion"), "a boss that doesn't close its age gives no Champion mark")
+	ok(cw > 0, "an age has a climax boss")
+	won.call(cw)
+	ok(CardFinish.has_mark(rc.stack(ca)["card"], "champion") and not CardFinish.has_mark(rc.stack(cb)["card"], "champion"),
+		"beating an age's climax boss marks the cards that fought as Champions")
+	ok(CardFinish.label(rc.stack(ca)["card"]).contains("Champion"), "the Champion mark shows in the card's honours label")
+
+
+## Physics & elemental attacks (scripts/action/sim_physics.gd, design v2 §18), both ways round.
+func test_physics() -> void:
+	var blk := PackedByteArray()
+	blk.resize(60 * 60)
+	var mk := func() -> BattleSim:
+		var s := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 3)
+		s.line_mode = true
+		s.spawn_deck_enemy(_psq({}), Vector2(900, 900))  # (index 0: the general's place)
+		return s
+	ok(not SimPhysics.data().is_empty() and SimPhysics.resolve("siege", "", {})["shot"] == "siege"
+		and float(SimPhysics.resolve("elephant", "", {})["trample"]) > 0.0 and float(SimPhysics.resolve("soldier", "", {})["mass"]) == 1.0,
+		"effects come from data: siege lobs, elephants trample, a soldier weighs 1")
+	var card := {"src": "faction", "id": db.deck_f.keys()[0], "u": 0, "r": "common"}
+	ok(DeckCards.sim_squad(db, card).has("phys"), "every squad carries its physics (both sides build theirs the same way)")
+	# a lobbed shot: an arc that peaks mid-flight; the farther, the wider it scatters
+	var sim: BattleSim = mk.call()
+	var gun := sim.spawn_deck_enemy(_psq({"shot": "lob", "blast": 1.0}), Vector2(100, 400))
+	var spread := [0.0, 0.0]
+	for far in 2:
+		var L := 150.0 if far == 0 else 600.0
+		var d2 := 0.0
+		for q in 40:
+			sim._spawn_proj(sim.pos[gun], sim.pos[gun] + Vector2(L, 0), 1.0, 1, BattleSim.PK["bomb"], 20.0, gun, 300.0)
+			var kk := sim.ppos.size() - 1
+			for f in sim.ppos.size():
+				if sim.palive[f] == 1 and sim.phys.pmode[f] == SimPhysics.M_LOB:
+					kk = f
+			var land := sim.ppos[kk] + sim.pvel[kk] * sim.plife[kk]
+			d2 += land.distance_squared_to(sim.pos[gun] + Vector2(L, 0))
+			sim.palive[kk] = 0
+			sim.pfree.append(kk)
+		spread[far] = sqrt(d2 / 40.0)
+	sim._spawn_proj(sim.pos[gun], sim.pos[gun] + Vector2(300, 0), 1.0, 1, BattleSim.PK["bomb"], 20.0, gun, 300.0)
+	var sk := -1
+	for f in sim.ppos.size():
+		if sim.palive[f] == 1:
+			sk = f
+	var T := sim.phys.pt[sk]
+	sim.plife[sk] = T * 0.5
+	var hmid := sim.phys.height(sk)
+	sim.plife[sk] = T * 0.1
+	var hlate := sim.phys.height(sk)
+	ok(hmid > 20.0 and hlate < hmid and spread[1] > spread[0] * 2.0,
+		"a lobbed shot arcs (height %.0f mid-flight) and scatters more with range (%.0f px at 150, %.0f at 600)" % [hmid, spread[0], spread[1]])
+	# a blast knocks a man down (he can't fight until he stands), not an elephant; it hurts either side
+	sim = mk.call()
+	var man := sim.spawn_deck_enemy(_psq({}), Vector2(400, 400))
+	sim.team[man] = 0
+	var foe := sim.spawn_deck_enemy(_psq({}), Vector2(412, 400))
+	var ele := sim.spawn_deck_enemy(_psq({"trample": 1.4, "mass": 6.0}), Vector2(400, 412))
+	sim._build_grid()
+	var gun2 := sim.spawn_deck_enemy(_psq({"shot": "lob", "blast": 1.0}), Vector2(100, 100))
+	sim._spawn_proj(Vector2(390, 395), Vector2(400, 402), 5.0, 1, BattleSim.PK["bomb"], 30.0, gun2, 300.0)
+	var kb := -1
+	for f in sim.ppos.size():
+		if sim.palive[f] == 1:
+			kb = f
+	sim.ppos[kb] = Vector2(402, 402)
+	sim.phys.pmode[kb] = SimPhysics.M_LOB
+	var hp0 := sim.hp[man]
+	sim.palive[kb] = 0
+	sim.pfree.append(kb)
+	sim.phys.land(kb, gun2)
+	ok(sim.phys.is_down(man) and sim.stun[man] > 1.0 and not sim.phys.is_down(ele) and sim.hp[man] < hp0,
+		"a blast knocks a man down and hurts him though he is on the shooter's other side; an elephant stands")
+	ok(sim.hp[foe] < sim.mhp[foe], "friendly fire: the shooters' own men in the blast are hurt too")
+	for q in 60:
+		sim.phys.tick(0.05)
+	ok(not sim.phys.is_down(man), "he gets up again after a while")
+	# a cannonball ploughs a file, losing energy with each man
+	sim = mk.call()
+	var file := []
+	for q in 5:
+		var j := sim.spawn_deck_enemy(_psq({}), Vector2(300 + q * 14, 300))
+		sim.team[j] = 0
+		file.append(j)
+	sim._build_grid()
+	var can := sim.spawn_deck_enemy(_psq({"shot": "cannon", "blast": 0.6}), Vector2(100, 300))
+	sim._spawn_proj(Vector2(280, 300), Vector2(290, 300), 40.0, 1, BattleSim.PK["bomb"], 8.0, can, 300.0)
+	var cb := -1
+	for f in sim.ppos.size():
+		if sim.palive[f] == 1:
+			cb = f
+	sim.ppos[cb] = Vector2(290, 300)
+	sim.pvel[cb] = Vector2(300, 0)
+	sim.palive[cb] = 0
+	sim.pfree.append(cb)
+	sim.phys.land(cb, can)
+	for q in 40:
+		if sim.palive[cb] == 1:
+			sim.phys.roll(cb, 0.05)
+	var lost := []
+	for j in file:
+		lost.append(sim.mhp[j] - sim.hp[j])
+	ok(sim.phys.stats["ploughed"] >= 3 and float(lost[0]) > float(lost[3]), "a cannonball ploughs a file, hitting less hard each man %s" % [lost])
+	# fire: men burn and the ground burns, hurting both sides; rain shortens it; the patches are capped
+	sim = mk.call()
+	var a := sim.spawn_deck_enemy(_psq({}), Vector2(500, 500))
+	var b := sim.spawn_deck_enemy(_psq({}), Vector2(505, 500))
+	sim.team[b] = 0
+	sim._build_grid()
+	sim.phys.ignite(a, -1, Vector2(480, 500))
+	var dry := float(sim.burning[a][1])
+	sim.phys.add_patch(Vector2(503, 500), 26.0, SimPhysics.Q_FIRE)
+	var h0 := [sim.hp[a], sim.hp[b]]
+	sim.phys._patches(0.5)
+	ok(sim.burning.has(a) and sim.hp[a] < float(h0[0]) and sim.hp[b] < float(h0[1]), "a burning patch hurts both sides")
+	sim.weather = "rain"
+	sim.burning.erase(a)
+	sim.phys.ignite(a, -1, Vector2(480, 500))
+	ok(float(sim.burning[a][1]) < dry, "rain shortens the fire")
+	for q in 60:
+		sim.phys.add_patch(Vector2(40 + q * 30, 40), 20.0, SimPhysics.Q_FIRE)
+	ok(sim.phys.qn <= int(SimPhysics.data()["fire"]["patch_cap"]), "the burning patches are capped (%d)" % sim.phys.qn)
+	# men caught in burning ground walk out of it (a short dash from its heart)
+	sim = mk.call()
+	var w := sim.spawn_deck_enemy(_psq({}), Vector2(510, 500))
+	sim._build_grid()
+	sim.phys.add_patch(Vector2(500, 500), 26.0, SimPhysics.Q_FIRE)
+	sim.phys._patches(0.25)
+	for q in 12:
+		sim.phys.tick(0.05)
+	ok(sim.pos[w].x > 515.0 and sim.phys.stats["stepped"] >= 1, "a man in burning ground walks out of it (%.0f px from its heart)" % (sim.pos[w].x - 500.0))
+	# smoke blocks sight: shots through a cloud mostly go astray
+	sim = mk.call()
+	var bow := sim.spawn_deck_enemy(_psq({"ignite": 0.0, "x": 1.0}), Vector2(100, 300))
+	sim.phys.add_patch(Vector2(300, 300), 40.0, SimPhysics.Q_SMOKE, 8.0)
+	var astray := [0, 0]
+	for clear in 2:
+		for q in 40:
+			var to := Vector2(500, 300) if clear == 0 else Vector2(100, 600)
+			sim._spawn_proj(sim.pos[bow], to, 1.0, 1, BattleSim.PK["arrow"], 0.0, bow, 200.0)
+			var kk := -1
+			for f in sim.ppos.size():
+				if sim.palive[f] == 1:
+					kk = f
+			if absf(sim.pvel[kk].angle_to(to - sim.pos[bow])) > 0.2:
+				astray[clear] += 1
+			sim.palive[kk] = 0
+			sim.pfree.append(kk)
+	ok(astray[0] >= 12 and astray[1] == 0, "smoke blocks sight: %d of 40 shots through it go astray, none in the clear" % astray[0])
+	# the enemy's elephant charging tramples your men aside (and the same works the other way round)
+	for side in 2:
+		sim = mk.call()
+		var beast := sim.spawn_deck_enemy(_psq({"trample": 1.4, "mass": 6.0}), Vector2(300, 300))
+		sim.team[beast] = side
+		var vic := []
+		for q in 3:
+			var j := sim.spawn_deck_enemy(_psq({}), Vector2(316, 296 + q * 5))
+			sim.team[j] = 1 - side
+			vic.append(j)
+		sim._build_grid()
+		sim.vel[beast] = Vector2(sim.speed[beast], 0)
+		sim.phys._trample_all()
+		var downs := 0
+		for j in vic:
+			if sim.phys.is_down(j):
+				downs += 1
+		ok(downs >= 1, "%s elephant charging knocks men aside (%d down)" % ["your" if side == 0 else "the enemy's", downs])
+
+
+## Projectiles look like their weapons and behave like them (sim_physics.gd "shots"), on both sides.
+func test_shots() -> void:
+	var P := SimPhysics.data()
+	var S: Dictionary = P["shots"]
+	var US: Dictionary = P["unit_shots"]
+	var missing := []
+	for key in US:
+		if not S.has(str(US[key])):
+			missing.append(key)
+	var no_look := []
+	for id in db.deck_rec["units"]:
+		var U: Dictionary = db.deck_rec["units"][id]
+		if int(U.get("rng", 1)) >= 3 and not US.has("recruit:" + str(id)):
+			no_look.append(id)
+	for fid in db.deck_f:
+		var F: Array = db.deck_f[fid]["units"]
+		for n in F.size():
+			if str(F[n].get("arch", "")) in ["archer", "slinger", "gunner", "crossbow", "horse_archer", "mage", "laser"] \
+					and not US.has("faction:%s:%d" % [fid, n]):
+				no_look.append("%s:%d" % [fid, n])
+	ok(missing.is_empty() and no_look.is_empty() and US.size() > 150,
+		"every ranged unit of both sides has a shot look (%d), every look exists %s %s" % [US.size(), missing, no_look])
+	var kinds := {}
+	for key in US:
+		kinds[str(US[key]).get_slice("@", 0)] = true
+	ok(kinds.has("arrow") and kinds.has("musket") and kinds.has("laser") and kinds.has("javelin") and kinds.has("grenade")
+		and kinds.has("rocket") and kinds.has("cannonball") and kinds.has("sling"), "the shots match the weapons: %s" % [kinds.keys()])
+	var blk := PackedByteArray()
+	blk.resize(60 * 60)
+	var mk := func() -> BattleSim:
+		var s := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 5)
+		s.line_mode = true
+		s.spawn_deck_enemy(_psq({}), Vector2(900, 900))
+		return s
+	var fire := func(sim: BattleSim, shooter: int, to: Vector2, kind: String, aoe := 0.0) -> int:
+		sim._spawn_proj(sim.pos[shooter], to, 10.0, sim.team[shooter], BattleSim.PK[kind], aoe, shooter, 200.0)
+		var kk := -1
+		for f in sim.ppos.size():
+			if sim.palive[f] == 1:
+				kk = f
+		return kk
+	# an arrow flies an arc and sticks where it lands
+	var sim: BattleSim = mk.call()
+	var bow := sim.spawn_deck_enemy(_psq({}, "arrow"), Vector2(100, 300))
+	var ka: int = fire.call(sim, bow, Vector2(300, 300), "arrow")
+	ok(sim.phys.ph[ka] > 5.0 and sim.phys.shots[sim.phys.plook[ka]] == S["arrow"], "an archer's shot is an arrow, flying an arc")
+	for q in 80:
+		sim.step(0.05)
+	var stuck := 0
+	for q in sim.phys.stk_end.size():
+		if sim.phys.stk_end[q] > sim.phys.clock:
+			stuck += 1
+	ok(stuck == 1, "it sticks in the ground where it fell")
+	# a sling stone skips on; the enemy's javelin sticks too (both sides)
+	sim = mk.call()
+	var sl := sim.spawn_deck_enemy(_psq({}, "sling"), Vector2(100, 300))
+	var ks: int = fire.call(sim, sl, Vector2(200, 300), "arrow")
+	sim.ppos[ks] = Vector2(200, 300)
+	sim.plife[ks] = 0.0
+	sim._projectiles(0.0)
+	sim.phys.tick(0.05)
+	ok(sim.palive[ks] == 1 and sim.phys.pmode[ks] == SimPhysics.M_BOUNCE, "a sling stone skips on after it lands")
+	# a grenade is lobbed, rolls a moment, then bursts and knocks men down
+	sim = mk.call()
+	var gren := sim.spawn_deck_enemy(_psq({}, "grenade"), Vector2(100, 300))
+	var men := []
+	for q in 3:
+		var j := sim.spawn_deck_enemy(_psq({}), Vector2(300 + q * 4, 300 + q * 3))
+		sim.team[j] = 0
+		men.append(j)
+	sim._build_grid()
+	var kg: int = fire.call(sim, gren, Vector2(296, 300), "bullet", 18.0)
+	ok(sim.phys.pmode[kg] == SimPhysics.M_LOB, "a grenade is lobbed")
+	sim.ppos[kg] = Vector2(296, 300)
+	sim.plife[kg] = 0.0
+	sim._projectiles(0.0)
+	ok(sim.palive[kg] == 1 and sim.phys.pmode[kg] == SimPhysics.M_FUSE, "it lands and rolls on, fizzing")
+	for q in 30:
+		sim._projectiles(0.05)
+	var dn := 0
+	for j in men:
+		if sim.phys.is_down(j):
+			dn += 1
+	ok(sim.palive[kg] == 0 and dn >= 1, "then bursts, knocking men down (%d)" % dn)
+	# a fire pot shatters into burning ground; a rocket bursts where it lands
+	sim = mk.call()
+	var pot := sim.spawn_deck_enemy(_psq({}, "fire_pot"), Vector2(100, 300))
+	var kp: int = fire.call(sim, pot, Vector2(300, 300), "bomb", 20.0)
+	sim.plife[kp] = 0.0
+	sim._projectiles(0.0)
+	ok(sim.phys.qn >= 1 and sim.phys.qkind[0] == SimPhysics.Q_FIRE, "a fire pot shatters into burning ground")
+	var rk := sim.spawn_deck_enemy(_psq({}, "rocket"), Vector2(100, 500))
+	var vic := sim.spawn_deck_enemy(_psq({}), Vector2(300, 500))
+	sim.team[vic] = 0
+	sim._build_grid()
+	var kr: int = fire.call(sim, rk, Vector2(300, 500), "bullet", 16.0)
+	sim.ppos[kr] = Vector2(300, 500)
+	sim.plife[kr] = 0.0
+	sim._projectiles(0.0)
+	ok(sim.phys.is_down(vic), "a rocket bursts where it lands and knocks men down")
+	# monsters and bosses have looks of their own too (from their names and what they do), by each boss pattern
+	ok(str(US.get("monster:storm_harrier", "")) == "lightning" and str(US.get("monster:bone_archer", "")) == "arrow"
+		and str(US.get("mon:bronze_phoenix", "")) == "fireball" and str(US.get("boss:colossus:bomb", "")) == "clay"
+		and str(US.get("boss:leviathan:spit", "")) == "water", "monsters and bosses throw their own: lightning, arrows, fire, clay, water")
+	sim = mk.call()
+	var mon := sim.spawn_deck_enemy(_psq({}), Vector2(100, 300))
+	sim.phys.set_look(mon, "monster:storm_harrier")
+	var kl: int = fire.call(sim, mon, Vector2(300, 300), "bolt")
+	ok(sim.phys.shots[sim.phys.plook[kl]] == S["lightning"], "a monster's shot is its own look")
+	# a unit's look is for its own attack: an ability's pilum from an archer is a pilum
+	var ar := sim.spawn_deck_enemy(_psq({}, "arrow"), Vector2(100, 400))
+	sim.proj[ar] = BattleSim.PK["arrow"]
+	var kpl: int = fire.call(sim, ar, Vector2(300, 400), "pilum")
+	var kar: int = fire.call(sim, ar, Vector2(300, 420), "arrow")
+	ok(sim.phys.shots[sim.phys.plook[kpl]] == S["pilum"] and sim.phys.shots[sim.phys.plook[kar]] == S["arrow"],
+		"a unit's look is only for its own attack (an ability's pilum stays a pilum)")
+	# a burn keyword's sear does not spread fire; a man ablaze lights at most one neighbour each time
+	sim = mk.call()
+	var crowd := []
+	for q in 9:
+		crowd.append(sim.spawn_deck_enemy(_psq({}), Vector2(300 + (q % 3) * 5, 300 + (q / 3) * 5)))
+	sim._build_grid()
+	sim.burning[crowd[4]] = [1.0, 30.0, -1]
+	for q in 20:
+		sim.phys._spread()
+	ok(sim.burning.size() == 1, "a burn keyword's sear does not set the crowd alight")
+	sim.burning[crowd[4]] = [1.0, 30.0, -1, 1]
+	sim.phys._spread()
+	ok(sim.burning.size() <= 2, "a man ablaze lights one neighbour at most at a time (%d)" % (sim.burning.size() - 1))
+
+
+func _psq(phys: Dictionary, shot := "") -> Dictionary:
+	var P := phys.duplicate()
+	P["mass"] = float(phys.get("mass", 1.0))
+	return {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 100.0, "dmg": 5.0, "armor": 0.0,
+		"speed": 50.0, "cd": 1.0, "range": 14.0, "aoe": 0.0, "proj": "", "role": "melee", "phys": P, "shot": shot}
+
+
+
+## Recon (section 3.1, no fog of war): their plan, riders on a wing, beasts, a shooting army, the guard, the boss.
+func test_recon() -> void:
+	# enemy units of each kind (from any army): a rider, a big beast, a soldier who shoots, the commander's guard
+	var idx := {}
+	for a in db.deck_f:
+		var F: Variant = db.deck_f[a]
+		if not (F is Dictionary) or not (F as Dictionary).has("units"):
+			continue
+		for ui in (F["units"] as Array).size():
+			var u: Dictionary = F["units"][ui]
+			var b := str(u.get("body", ""))
+			if b in ["mounted", "chariot"] and not idx.has("rider"):
+				idx["rider"] = [str(a), ui]
+			elif b in ["elephant", "tank", "cannon"] and not idx.has("big"):
+				idx["big"] = [str(a), ui]
+			elif b == "soldier" and str(u.get("cat", "")) == "ranged" and not idx.has("ranged"):
+				idx["ranged"] = [str(a), ui]
+			elif b == "soldier" and str(u.get("cat", "")) == "elite" and not idx.has("elite"):
+				idx["elite"] = [str(a), ui]
+	ok(idx.size() == 4, "riders, beasts, shooters and guards exist among the enemy armies")
+	if idx.size() < 4:
+		return
+	var mk := func(k: String, n: int, x: int, plan: String, line: String) -> Dictionary:
+		return {"card": {"src": "faction", "id": idx[k][0], "u": int(idx[k][1]), "r": "common", "fin": ""}, "n": n,
+			"tile": Vector2i(x, 0), "plan": plan, "line": line}
+	var comps: Array = [mk.call("rider", 20, 0, "flank_l", "flank"), mk.call("rider", 20, 0, "flank_l", "flank"),
+		mk.call("big", 10, 6, "charge", "front"), mk.call("ranged", 40, 4, "skirmish", "back"),
+		mk.call("ranged", 40, 8, "skirmish", "back"), mk.call("elite", 10, 6, "guard", "back")]
+	var T := Recon.threats_of(db, comps, 12, 1.12)
+	var texts: Array = T.map(func(t): return str(t["text"]))
+	ok(T.size() == 5, "their plan and four threats at most (%d)" % T.size())
+	ok(str(T[0]["icon"]) == "eye" and str(texts[0]).begins_with("Their plan: of 6 companies,") and str(texts[0]).contains("2 ride round a wing")
+		and str(texts[0]).contains("2 stand off and shoot") and str(texts[0]).contains("1 hold by their commander"), "their plan comes first: " + str(texts[0]))
+	ok(str(texts[1]).contains("LEFT wing") and str(texts[1]).contains("×2"), "then riders on the left wing: " + str(texts[1]))
+	ok(str(T[1]["tone"]) == "bad" and str(T[1]["icon"]) == "charge", "a wing threat is red, with the charge icon")
+	ok(texts.any(func(s): return str(s).contains("shields and spears")), "a war beast warns of the line")
+	ok(texts.any(func(s): return str(s).contains("companies shoot")), "a shooting army: close fast")
+	var both := comps.duplicate()
+	both.append(mk.call("rider", 20, 11, "flank_r", "flank"))
+	ok(str(Recon.threats_of(db, both, 12, 1.0)[1]["text"]).begins_with("Riders go round both wings (2 left, 1 right)"),
+		"riders on both wings make one card")
+	var lone := Recon.threats_of(db, [mk.call("big", 1, 6, "charge", "back")], 12, 1.0)
+	ok(lone.size() <= 3 and str(lone[1]["icon"]) == "danger", "a lone beast: the plan, then its card")
+	# a boss wave: where and when he strikes comes first
+	var bl := Recon.boss_card({"boss": "lane", "boss_lane": 1, "lanes": [1, 5, 9]}, 12)
+	ok(str(bl["text"]).contains("(left)") and str(bl["text"]).contains("3 s in"), "a lane boss: his side and his timing: " + str(bl["text"]))
+	ok(str(Recon.boss_card({"boss": "area"}, 12)["text"]).contains("red plots") and Recon.boss_card({"boss": ""}, 12).is_empty(),
+		"an area boss shells the red plots; no boss, no card")
+	# the real thing, on a run: free, no scout
+	var r := DeckRun.new(db, 5)
+	var R := Recon.threats(r, r.next_wave())
+	ok(R.size() >= 1 and R.size() <= 5 and R.all(func(t): return str(t["text"]) != "" and UIKit.icon(str(t["icon"])) != null),
+		"a run's recon cards have text and icons, no scout needed")
+	r.wave = 5
+	ok(str(Recon.threats(r, r.next_wave())[0]["text"]).begins_with("Boss:"), "on a boss wave the boss card leads")

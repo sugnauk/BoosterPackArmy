@@ -1,7 +1,7 @@
 class_name Camp
 extends Control
-## The King's camp, opened from the Town: the king and his leadership, the Armoury (his gear), the Records (the
-## journal and the Hall of Fame) and the Settings.
+## The King's camp, opened from the title (scripts/hub.gd): the king and his leadership, the Armoury (his gear), the
+## Records (the journal and the Hall of Fame) and the Settings.
 
 var db: DataDB
 var b: Dictionary
@@ -49,7 +49,7 @@ func _ready() -> void:
 	outer.add_child(top)
 	top.add_child(UIKit.heading("HOME", 26, UIKit.GOLD, false))
 	chips = {}
-	for k in [["gold", "gold"], ["materials", "bag"], ["food", "ration"], ["horses", "charge"], ["salvage", "salvage"]]:
+	for k in [["gold", "gold"], ["salvage", "salvage"]]:
 		var c := UIKit.chip(k[1], "0", 17, UIKit.INK)
 		top.add_child(c)
 		chips[k[0]] = c
@@ -198,7 +198,7 @@ func _save_refresh() -> void:
 
 
 func _refresh() -> void:
-	UIKit.use("plan" if theme == UIKit.theme("plan") else "base")  # rebuilt in the skin the Town gave it
+	UIKit.use("plan" if theme == UIKit.theme("plan") else "base")  # rebuilt in the skin the title gave it
 	refresh_header()
 	var bd := _badges()
 	for i in TABS.size():
@@ -216,12 +216,7 @@ func refresh_header() -> void:
 	var lv := int(b["level"])
 	header.text = "Gold %d    Salvage %d    Renown %d    Level %d%s" % [int(b["gold"]), int(b["salvage"]), int(b["renown"]), lv,
 		("    Prestige %d" % int(b["prestige"])) if int(b["prestige"]) > 0 else ""]
-	var E := Supply.acct(db, b)
-	var C := Supply.caps(db, E)
 	UIKit.chip_set(chips["gold"], str(int(b["gold"])))
-	UIKit.chip_set(chips["materials"], str(int(E["materials"])))
-	UIKit.chip_set(chips["food"], "%d/%d" % [int(E["food"]), int(C["storage"])])
-	UIKit.chip_set(chips["horses"], "%d/%d" % [int(E["horses"]), int(C["herd"])])
 	UIKit.chip_set(chips["salvage"], str(int(b["salvage"])))
 	level_lbl.text = "Level %d%s" % [lv, ("  ·  Prestige %d" % int(b["prestige"])) if int(b["prestige"]) > 0 else ""]
 	var bounds := Progress.xp_bounds(db, lv)
@@ -387,7 +382,7 @@ func _tab_hall() -> void:
 func _tab_settings() -> void:
 	_h("Settings")
 	var S: Dictionary = Game.p["settings"]
-	for pair in [["auto_attack", "Auto-attack (your general swings at nearby monsters)"], ["music", "Music"], ["sfx", "Sound effects"], ["haptics", "Vibration"], ["low_fx", "Low effects (no dynamic lights)"], ["units_3d", "3D units in battle (off: pixel sprites)"], ["reduced_flashes", "Reduced flashes"], ["pack_warn", "Ask before keeping fewer booster cards than allowed"]]:
+	for pair in [["auto_attack", "Auto-attack (your general swings at nearby monsters)"], ["music", "Music"], ["sfx", "Sound effects"], ["haptics", "Vibration"], ["units_3d", "3D units in battle (off: pixel sprites)"], ["reduced_flashes", "Reduced flashes"], ["pack_warn", "Ask before keeping fewer booster cards than allowed"], ["quick_battle", "Dev: quick battles (no 3D fight, dots and a skip button; from the next run)"]]:
 		var key: String = pair[0]
 		var dflt := key in ["pack_warn", "units_3d"]  # on unless switched off
 		var on: bool = bool(S.get(key, dflt))
@@ -396,6 +391,22 @@ func _tab_settings() -> void:
 			Sound.refresh_music()
 			_save_refresh()
 		_row("%s: %s" % [pair[1], "on" if on else "off"], UIKit.INK, [UIKit.button("Toggle", tog, 15, Vector2(110, 44))])
+	# the graphics preset (Gfx): Auto is Low on a phone and High elsewhere; Low drops the render scale, shadows, glow and
+	# lights and thins every effect (the battles play the same); from the next battle
+	var gq: Array = []
+	var cur := str(S.get("graphics", "auto"))
+	if cur == "auto" and bool(S.get("low_fx", false)):
+		cur = "low"
+	for opt in [["auto", "Auto"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]]:
+		var gk: String = opt[0]
+		var set_g := func() -> void:
+			S["graphics"] = gk
+			S["low_fx"] = false
+			_save_refresh()
+		var gb := UIKit.button(opt[1] + (" *" if gk == cur else ""), set_g, 14, Vector2(72, 44))
+		gq.append(gb)
+	var now := "Auto (%s)" % Gfx.NAMES[Gfx.level()].capitalize() if cur == "auto" else cur.capitalize()
+	_row("Graphics: %s" % now, UIKit.INK, gq)
 	_h("Volume")
 	for vp in [["vol_music", "Music"], ["vol_sfx", "Effects"], ["vol_amb", "Ambience"]]:
 		var vkey: String = vp[0]

@@ -13,6 +13,8 @@ func ok(cond: bool, msg: String) -> void:
 	if not cond:
 		fails += 1
 		print("FAIL: ", msg)
+	elif OS.get_environment("VERBOSE") != "":
+		print("ok  ", msg)
 
 
 func _init() -> void:
@@ -25,6 +27,7 @@ func _init() -> void:
 	test_sound()
 	test_army_economy()
 	test_interpolation()
+	test_battalion_routes()
 	print("action tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -275,6 +278,18 @@ func test_king() -> void:
 		if img.get_width() != 240 or img.get_height() != 24 or img.is_invisible():
 			shapes_ok = false
 	ok(shapes_ok, "random kings compose into a visible 240x24 strip")
+	var full_ok := true
+	var bloods := {}
+	var eras := {}
+	for s in 40:
+		var kf := KingLook.random(db, 500 + s, true)
+		bloods[int(kf["blood"])] = true
+		eras[str(kf.get("era", ""))] = true
+		if King3D.available():
+			for cat in King3D.CATS + ["build"]:
+				if not King3D.has_option(cat, str(kf.get(cat, ""))):
+					full_ok = false
+	ok(full_ok and bloods.size() > 1 and (eras.size() > 2 or not King3D.available()), "Randomise all rolls valid looks across eras and blood colours")
 	var k1 := KingLook.random(db, 7)
 	var key := KingLook.sprite_key(db, k1)
 	ok(key.begins_with("king://") and UIKit.tex(key) != null and UIKit.lit_tex(key) != null, "the composed king is a texture the renderer can load by key")
@@ -335,34 +350,20 @@ func test_sound() -> void:
 	ok(layout != null, "the bus layout (music, effects, ambience, limiter) loads")
 
 
-## The village's army buildings (data/economy.json): gold and materials raise the capacities of every future expedition.
+## The King's account (data/economy.json): leadership and the wounded's recovery; the retired village's stores and
+## buildings are gone.
 func test_army_economy() -> void:
 	var b := Progress.fresh()
 	var E := Supply.acct(db, b)
-	var C0 := Supply.caps(db, E)
-	ok(int(C0["support"]) == 250 and int(C0["camp"]) == 250 and int(C0["produce"]) == 3, "a new village supports 250 soldiers")
-	ok(not Supply.build(db, b, "barracks"), "building needs gold and materials")
-	b["gold"] = 2000
-	E["materials"] = 200
-	ok(Supply.build(db, b, "barracks") and int(Supply.caps(db, E)["support"]) == 500, "Barracks & Command Hall: +250 village support")
-	ok(int(b["gold"]) == 2000 - 120 and int(E["materials"]) == 200 - 10, "paid in gold and materials")
-	ok(int(Supply.cost(db, E, "barracks")["gold"]) > 120, "each level costs more")
-	ok(Supply.build(db, b, "farms") and int(Supply.caps(db, E)["produce"]) == 6, "Farms: +3 crates a wave")
-	ok(Supply.build(db, b, "granary") and int(Supply.caps(db, E)["storage"]) == 18 and int(Supply.caps(db, E)["delivery"]) == 6, "Granary & Depot: +9 storage, +3 delivery")
-	ok(Supply.build(db, b, "tentwright") and int(Supply.caps(db, E)["camp"]) == 500, "Tentwright: +250 tents")
-	ok(Supply.build(db, b, "roads") and int(Supply.caps(db, E)["reach"]) == 3, "Roads: +1 route reach")
-	ok(not Supply.build(db, b, "workshop"), "the Workshop needs a chosen upgrade")
-	ok(Supply.build(db, b, "workshop", "wagons"), "Workshop: an upgrade can be chosen and built")
-	ok(not Supply.workshop_offer(db, E).has("wagons"), "a taken workshop upgrade isn't offered again")
-	Supply.build(db, b, "stables")
-	var h0 := int(E["horses"])
-	ok(Supply.breed(db, E) > 0 and int(E["horses"]) > h0 and int(E["horses"]) <= int(Supply.caps(db, E)["herd"]), "the stables breed horses up to the herd's size")
-	# an old profile gains the economy
+	ok(is_equal_approx(float(Supply.caps(db, E)["heal"]), float(db.econ["heal"])), "a new King's wounded recover at the base rate")
+	E["lead"]["ranks"]["recovery"] = 2
+	ok(float(Supply.caps(db, E)["heal"]) > float(db.econ["heal"]), "Recovery ranks heal more")
+	ok(not E.has("materials") and not db.econ.has("buildings"), "no village stores or buildings")
+	# an old profile gains the account
 	var old := {"bpa": Progress.fresh()}
 	old["bpa"].erase("econ")
 	Progress.ensure(old, db)
-	ok(old["bpa"].has("econ") and int(old["bpa"]["econ"]["food"]) == 9, "an older save gains the village economy")
-
+	ok(old["bpa"].has("econ") and int(old["bpa"]["econ"]["lead"]["level"]) == 0, "an older save gains the King's account")
 
 
 ## The field ticks the sim at a fixed rate and draws the units between the last two ticks (UnitRender.ipos).
@@ -383,3 +384,174 @@ func test_interpolation() -> void:
 	sim.pos[0] = before + Vector2(400, 0)
 	core.alpha = 0.5
 	ok(core.ipos(0) == sim.pos[0], "a jump (teleport, respawn) is not smeared across the step")
+
+
+# ------------------------------------------------------------------ battalions on routes (design v2 section 17)
+## What BattalionCtl reads from the battlefield (DeckField): the sim, the run, the map, the squads, the old company plans.
+class FieldStub extends Node:
+	var sim: BattleSim
+	var run: DeckRun
+	var map: DeckMap
+	var squads := {}
+	var autopilot := false
+	func plan_of(_c: Dictionary, _x: int, _cols: int) -> String:
+		return "charge"
+	func route(_tm: int, _plan: String, _from: Vector2) -> Array:
+		return []
+
+
+## A battle of battalions: `bats` is [{cards: [[recruit id, rank], ..], route: [[x, y], ..], trigger: [kind, v], end}];
+## the enemy is a block of `foes` club men standing guard at plot `foe_at` (plot units). Built as DeckField builds one.
+func bat_battle(bats: Array, foes: int, foe_at: Vector2, seed_ := 7) -> FieldStub:
+	var r := DeckRun.new(db, seed_)
+	for s in r.stacks.duplicate():
+		r.board.bench(int(s["sid"]))
+	r.stacks.clear()
+	r.battalions.clear()
+	r.next_bid = 1
+	var x := 2
+	for B in bats:
+		var bid := r.new_battalion("B%d" % r.next_bid, true)
+		r.battalion(bid)["at"] = [x, 0]
+		var used := {}
+		for cr in B["cards"]:
+			var sid := r.add_card(DeckCards.make(db, "recruit", str(cr[0]), 0, "common"))
+			r.board.bench(sid)
+			var row := {"front": 0, "second": 1, "middle": 1, "support": 2, "rear": 2}[str(cr[1])] as int
+			var col := int(used.get(row, 0))
+			used[row] = col + 1
+			r.board.place[Vector2i(x + col, row)] = sid
+		x += 6
+		r.set_route(bid, B.get("route", []))
+		var tr: Array = B.get("trigger", ["now", 0])
+		r.set_trigger(bid, str(tr[0]), int(tr[1]))
+		r.set_end(bid, str(B.get("end", "hold")))
+	var F := FieldStub.new()
+	F.run = r
+	F.map = DeckMap.build(db, r, 3)
+	F.sim = BattleSim.new(db, F.map.to_sim_map(), seed_)
+	var sim := F.sim
+	var build := {"squads": [], "doctrine": {}, "mods": {}, "faction": "militia", "ability": "levy"}
+	var dep := r.deployed()
+	for d in dep:
+		var q := DeckCards.sim_squad(db, d["card"], 1.0)
+		q["n"] = int(d["troops"])
+		F.squads[build["squads"].size()] = {"sid": int(d["sid"]), "tile": d["tile"], "card": d["card"]}
+		build["squads"].append(q)
+	sim.setup_army(build, F.map.gate(), db.act["general"])
+	var by_squad := {}
+	for i in range(1, sim.n):
+		if not by_squad.has(sim.squad[i]):
+			by_squad[sim.squad[i]] = []
+		by_squad[sim.squad[i]].append(i)
+	for si in by_squad:
+		sim.posted[si] = true
+		var c: Vector2 = F.map.post(F.squads[si]["tile"])
+		var ids: Array = by_squad[si]
+		for k in ids.size():
+			sim.pos[ids[k]] = c + Vector2((k % 5 - 2) * 5.0, (k / 5) * 4.0 - 4.0)
+			sim.anchor[ids[k]] = sim.pos[ids[k]]
+	sim.line_mode = true
+	if foes > 0:
+		var q2 := DeckCards.sim_squad(db, DeckCards.make(db, "recruit", "club_band", 0, "common"), 1.0)
+		var fp := Battalions.route_px(F.map, [foe_at.x, foe_at.y])
+		var ids2: Array = []
+		for k in foes:
+			ids2.append(sim.spawn_deck_enemy(q2, fp + Vector2((k % 6 - 2.5) * 6.0, (k / 6) * 5.0)))
+		sim.add_company(1, ids2, "guard", [], fp)
+	F.set_meta("ctl", BattalionCtl.new().deploy(F, by_squad, true))
+	return F
+
+
+func bat_run(F: FieldStub, secs: float, until := Callable()) -> float:
+	var ctl: BattalionCtl = F.get_meta("ctl")
+	var dt := 0.05
+	var t0 := ctl.t
+	while ctl.t - t0 < secs:
+		F.sim.save_prev()
+		F.sim.step(dt)
+		ctl.tick(dt)
+		if until.is_valid() and until.call():
+			break
+	return ctl.t
+
+
+func test_battalion_routes() -> void:
+	# 1. a battalion follows its drawn route in formation: every man keeps his slot round the moving anchor
+	var F := bat_battle([{"cards": [["club_band", "front"], ["slingers", "second"]], "route": [[3.0, -4.0], [8.0, -6.0]], "end": "hold"}], 0, Vector2.ZERO)
+	var ctl: BattalionCtl = F.get_meta("ctl")
+	var st: Dictionary = ctl.bats[0]
+	var slot := func(i: int) -> Vector2:
+		var ci: int = F.sim.unit_comp[i]
+		return (F.sim.comps[ci]["offs"][i] as Vector2) + (st["off"][ci] as Vector2)
+	var goal := Battalions.route_px(F.map, [8.0, -6.0])
+	var worst := [0.0, 0.0]  # (lambdas capture locals by value: keep the tally in an array)
+	var t_end := bat_run(F, 30.0, func():
+		# the block's shape: each man's place relative to the block's centre against his slot relative to the slots'
+		var ids: Array = st["ids"]
+		var cp := Vector2.ZERO
+		var co := Vector2.ZERO
+		for i in ids:
+			cp += F.sim.pos[i] / ids.size()
+			co += (slot.call(i) as Vector2) / ids.size()
+		var mean := 0.0
+		for i in ids:
+			var d := (F.sim.pos[i] - cp).distance_to((slot.call(i) as Vector2) - co)
+			mean += d / ids.size()
+			worst[0] = maxf(worst[0], d)
+		worst[1] = maxf(worst[1], mean)
+		return str(st["state"]) == "end")
+	ok(str(st["state"]) == "end" and ctl.anchor(st).distance_to(goal) < 14.0, "a battalion marches its route to the last waypoint (%.1fs, %s)" % [t_end, str(ctl.anchor(st))])
+	ok(worst[1] < 12.0, "its men keep their places in the block on the march (mean off-slot at worst %.1f px, one man %.1f)" % [worst[1], worst[0]])
+	ok(ctl.events.any(func(e): return str(e["kind"]) == "arrive"), "the arrival is logged")
+	# 2. After N seconds: it stands until then
+	F = bat_battle([{"cards": [["club_band", "front"]], "route": [[3.0, -6.0]], "trigger": ["after", 4]}], 0, Vector2.ZERO)
+	ctl = F.get_meta("ctl")
+	st = ctl.bats[0]
+	var a0: Vector2 = ctl.anchor(st)
+	bat_run(F, 3.5)
+	var still := (ctl.anchor(st)).distance_to(a0) < 2.0
+	bat_run(F, 2.0)
+	ok(still and str(st["state"]) == "march" and float(st["fired_t"]) >= 4.0, "After 4 s: it waits, then marches (fired at %.1f)" % float(st["fired_t"]))
+	# 3. hammer and anvil: the anvil marches straight in; the hammer, set to move When the anvil engages, rides round
+	F = bat_battle([
+		{"cards": [["shield_bearers", "front"], ["club_band", "front"]], "route": [[4.0, -12.0]], "end": "engage"},
+		{"cards": [["war_chariot", "front"]], "route": [[14.0, -8.0], [9.0, -14.0]], "trigger": ["engages", 1], "end": "engage"}], 18, Vector2(4.5, -13.5))
+	ctl = F.get_meta("ctl")
+	var anvil: Dictionary = ctl.by_bid[1]
+	var hammer: Dictionary = ctl.by_bid[2]
+	var waited := [true]
+	bat_run(F, 60.0, func():
+		if not bool(anvil["ever"]) and str(hammer["state"]) != "wait":
+			waited[0] = false
+		return bool(hammer["ever"]))
+	ok(waited[0] and float(hammer["fired_t"]) >= float(anvil["contact_t"]) and float(anvil["contact_t"]) > 0.0,
+		"When X engages: the hammer waits for the anvil's contact (%.1fs), then goes (%.1fs)" % [float(anvil["contact_t"]), float(hammer["fired_t"])])
+	ok(bool(hammer["ever"]) and float(hammer["contact_t"]) - float(anvil["contact_t"]) < 25.0, "both battalions are in the fight at the same time (hammer in at %.1fs)" % float(hammer["contact_t"]))
+	# 4. contact: a marching battalion halts at the enemy line and fights (it doesn't walk through)
+	F = bat_battle([{"cards": [["club_band", "front"], ["spear_band", "front"]], "route": [[3.0, -20.0]], "end": "hold"}], 18, Vector2(3.5, -9.0))
+	ctl = F.get_meta("ctl")
+	st = ctl.bats[0]
+	bat_run(F, 30.0, func(): return str(st["state"]) == "contact")
+	var foe_y := Battalions.route_px(F.map, [3.5, -9.0]).y
+	ok(str(st["state"]) == "contact" and (ctl.anchor(st)).y > foe_y - 20.0, "a battalion halts at contact instead of marching through (%s)" % str(st["state"]))
+	# 5. On signal, and a mid-battle Re-order
+	F = bat_battle([{"cards": [["club_band", "front"]], "route": [[3.0, -4.0]], "trigger": ["signal", 0]},
+		{"cards": [["spear_band", "front"]], "route": [], "end": "hold"}], 0, Vector2.ZERO)
+	ctl = F.get_meta("ctl")
+	bat_run(F, 2.0)
+	ok(str(ctl.by_bid[1]["state"]) == "wait" and ctl.sound_horn() and not ctl.sound_horn(), "On signal: it waits for the horn, which sounds once")
+	bat_run(F, 0.3)
+	ok(str(ctl.by_bid[1]["state"]) == "march", "the horn releases it")
+	var to := Battalions.route_px(F.map, [9.0, -5.0])
+	ok(ctl.reorder(2, [to], "hold") and int(ctl.charges["reorder"]) == 1 and not ctl.reorder(2, [to]), "Re-order spends a charge; the shared gap blocks the next command")
+	bat_run(F, 25.0, func(): return str(ctl.by_bid[2]["state"]) == "end")
+	ok(ctl.anchor(ctl.by_bid[2]).distance_to(to) < 14.0, "a re-ordered battalion marches its new route")
+	ok(F.sim.no_rout, "no routing in battalion battles")
+	# 6. cheap: the controller's tick
+	var t0 := Time.get_ticks_usec()
+	for k in 200:
+		ctl.tick(0.1)
+	var us := (Time.get_ticks_usec() - t0) / 200.0
+	ok(us < 500.0, "a battalion tick costs %.0f us (2 battalions)" % us)
+	print("  battalion tick: %.0f us" % us)

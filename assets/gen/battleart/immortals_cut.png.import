@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/immortals_cut.png-3d71faa379909d1f5d45926ed78
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

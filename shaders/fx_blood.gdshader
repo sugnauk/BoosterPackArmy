@@ -30,6 +30,9 @@ void vertex() {
 	float z = max(0.0, r1.x + r1.y * t - 150.0 * t * t);
 	vec3 w = vec3(p.x / sim_u, r2.x + z / sim_u, p.y / sim_u);
 	vec3 v = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
+	// a bit flying right at the lens (the camera low behind the General) would fill the view as a flat square: shrink
+	// it away near the camera
+	sz *= smoothstep(1.5, 4.0, -v.z);
 	v.xy += VERTEX.xy * (sz / sim_u);
 	VERTEX = v;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);  // lit like the ground it falls on

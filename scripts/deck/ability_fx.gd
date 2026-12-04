@@ -194,9 +194,8 @@ func setup(field_: Node, sim_: BattleSim) -> AbilityFx:
 func _ready() -> void:
 	_rng.seed = 4242
 	low = (not UIKit.lights_on()) if is_inside_tree() else false  # headless tests build it outside a tree: full quality
-	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
-		low = true  # phones: the light pools, sprites only
-	quality = 0.45 if low else 1.0
+	quality = float(Gfx.k("ability")) if is_inside_tree() else 1.0  # (by the graphics preset: Low is the light pools,
+	# sprites only)
 	meshes_on = not low
 	var caps: Array = CAP_LO if low else CAP_HI
 	var atlas: Texture2D = load("res://assets/gen/fx/abil_atlas.png") if ResourceLoader.exists("res://assets/gen/fx/abil_atlas.png") else null
@@ -241,7 +240,7 @@ func _process(_dt: float) -> void:
 		return
 	now = sim.t
 	if field and "render_scale" in field:
-		quality = (0.45 if low else 1.0) * (1.0 if float(field.get("render_scale")) >= 1.0 else 0.65)
+		quality = float(Gfx.k("ability")) * (1.0 if float(field.get("render_scale")) >= float(Gfx.k("render")) else 0.65)
 	# timed calls (sounds, shakes, flashes on impact)
 	if not _later.is_empty():
 		var keep: Array = []

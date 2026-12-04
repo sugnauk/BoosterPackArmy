@@ -1,19 +1,17 @@
 extends Node
-## Routes between the Town (the hub), a deck run and a Town raid.
+## Routes between the title menu (the hub: scripts/hub.gd) and a deck run.
 ## Web-only preview hooks (never touch the save): ?demo=pack (the deck booster opening), and the
 ## layout previews ?demo=plan, ?demo=fight, ?demo=globe, ?demo=cards (plan and fight take &wave=N for a campaign
 ## stage and &boss=N for that stage's boss squadron, &crowd=N for N companies on the board (&mine=S: of stage S's army)
 ## and &nosel=1 for no selection; fight takes &slow=N and &ff=S for captures; globe takes &won=N: the first N stages
 ## conquered), ?demo=army3d&stage=N (a stage's whole army as 3D models); &units=sprite|3d picks how battle units are drawn;
-## (?demo=town&era=N and ?demo=binder: see scripts/town/town_demo.gd)
+## ?demo=binder: a well-thumbed Binder (&page=<id>, &sheet=N)
 ## plan and fight take &weather=storm|rain|snow|blizzard|fog|sand|ash|leaves and fight &abil=1|<id> (&every=S) and &ult=S
 ## (the enemy abilities, see below)
 ## &hon=1 on cards, pack, plan (and binder) shows cards with honours (CardFinish.showcase)
 
 var current: Node
 var portrait_layer: CanvasLayer
-var splash: CanvasLayer
-var sound_btn: Button  # the title's Sound toggle
 
 
 func _ready() -> void:
@@ -27,8 +25,6 @@ func _ready() -> void:
 			return
 	show_screen()
 	_build_portrait_guard()
-	if OS.has_feature("web") and not Engine.has_meta("splashed"):
-		_build_splash()
 
 
 ## Phones held upright get a "turn sideways" card and the game pauses until they do.
@@ -63,147 +59,16 @@ func _process(_d: float) -> void:
 	var upright := sz.y > sz.x * 1.05
 	if upright != portrait_layer.visible:
 		portrait_layer.visible = upright
-		get_tree().paused = upright or splash != null
-
-
-## A title card on the web: the first tap unlocks audio and can go fullscreen.
-func _build_splash() -> void:
-	get_tree().paused = true
-	splash = CanvasLayer.new()
-	splash.layer = 90
-	splash.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(splash)
-	UIKit.key_art_backdrop(splash)
-	var root := Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	splash.add_child(root)
-	UIKit.region(root, "battle")  # the title's buttons: slate glass with the gold call to action
-	# the logo where the web loader has it (the upper sky), the actions low over the army
-	var top := VBoxContainer.new()
-	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.anchor_top = 0.07
-	top.add_theme_constant_override("separation", 2)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(top)
-	# tools/gen_logo.py: drawn 1:1, or at 2/3 on short (phone) screens, still whole art pixels
-	var logo := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/logo.png"), 1.0)
-	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	top.add_child(logo)
-	var fit := func():
-		logo.custom_minimum_size = logo.texture.get_size() * (1.0 if root.size.y >= 560.0 else 2.0 / 3.0)
-	root.resized.connect(fit)
-	fit.call()
-	top.add_child(UIKit.label("Every pack is an army. Build it, lead it, bring it home.", 22, UIKit.BONE, HORIZONTAL_ALIGNMENT_CENTER))
-	# one big MARCH (straight into a run), an icon dock either side: the Town, the King, Records | Settings, Fullscreen, Sound
-	var h := HBoxContainer.new()
-	h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	h.offset_top = -148
-	h.offset_bottom = -52
-	h.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 10)
-	root.add_child(h)
-	h.add_child(_dock_btn("Town", "home", _start.bind("")))
-	h.add_child(_dock_btn("King", "crown", _start.bind("general")))
-	h.add_child(_dock_btn("Records", "scroll", _start.bind("records")))
-	var march := UIKit.style(UIKit.button("MARCH", _start.bind("march"), 44, Vector2(360, 92)), "cta")
-	march.name = "Play"
-	march.add_theme_font_override("font", UIKit.font("title"))
-	march.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(march)
-	h.add_child(_dock_btn("Settings", "disk", _start.bind("settings")))
-	h.add_child(_dock_btn("Fullscreen", "eye", _fullscreen))
-	sound_btn = _dock_btn("Sound", "rally", _toggle_sound)
-	h.add_child(sound_btn)
-	_show_sound()
-	var ver := UIKit.label(UIKit.version() + "   ·   Tip: on iPhone, tap Share, then Add to Home Screen, to play fullscreen.", 14, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	ver.offset_top = -34
-	root.add_child(ver)
-	UIKit.slam_in(logo, 0.35, "")
-
-
-## A square dock button on the title: an icon over a small label.
-func _dock_btn(text: String, ic: String, cb: Callable) -> Button:
-	var b := UIKit.button("", cb, 13, Vector2(76, 76))
-	b.name = "Dock" + text
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var vb := VBoxContainer.new()
-	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 2)
-	vb.name = "V"
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var icr := UIKit.tex_rect(UIKit.icon(ic), 2.0)
-	icr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vb.add_child(icr)
-	var l := UIKit.label(text, 13, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
-	l.name = "Text"
-	vb.add_child(l)
-	b.add_child(vb)
-	return b
-
-
-func _sound_on() -> bool:
-	var S: Dictionary = Game.p["settings"]
-	return bool(S.get("music", true)) or bool(S.get("sfx", true))
-
-
-## The dock's Sound button: music and effects both off, or both back on (the same switches as Settings).
-func _toggle_sound() -> void:
-	var on := not _sound_on()
-	Game.p["settings"]["music"] = on
-	Game.p["settings"]["sfx"] = on
-	Game.save()
-	Sound.refresh_music()
-	if on:
-		UIKit.sfx("click")
-	_show_sound()
-
-
-func _show_sound() -> void:
-	if sound_btn == null:
-		return
-	var on := _sound_on()
-	sound_btn.get_node("V/Text").text = "Sound" if on else "Muted"
-	sound_btn.modulate = Color(1, 1, 1) if on else Color(0.62, 0.62, 0.66)
-
-
-func _fullscreen() -> void:
-	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
-
-
-## Leave the title: "march" starts a run, a Camp tab ("general", "records", "settings") opens over the Town, "" is the Town.
-func _start(to: String) -> void:
-	Engine.set_meta("splashed", true)
-	get_tree().paused = false
-	Sound.refresh_music()
-	UIKit.sfx("horn", -8.0)
-	var sp := splash
-	splash = null
-	sound_btn = null
-	UIKit.ink_burn(get_tree(), func(): sp.queue_free(), 0.7)
-	var tv := current as TownView
-	if tv == null:
-		return
-	if to == "march":
-		tv._play()
-	elif to != "":
-		tv._open_camp(to)
+		get_tree().paused = upright
 
 
 func show_screen() -> void:
 	if current:
 		current.queue_free()
 		current = null
-	# [town hub] the Town is the hub (scripts/town/town_view.gd): Play starts a deck run; a raid starts a defence battle
-	var tv := TownView.new()
-	tv.start_run.connect(_start_run)
-	tv.raid_start.connect(_start_town_raid)
-	current = tv
-	# [/town hub]
+	var hub := Hub.new()
+	hub.start_run.connect(_start_run)
+	current = hub
 	current.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(current)
 
@@ -218,40 +83,6 @@ func _start_run(sd: int) -> void:
 	add_child(d)
 
 
-## [town power] Demos: &town=N gives the profile a veteran Town in era N (a barracks, that era's guard and ability;
-## &tabil=<id> equips another, &tabil2=<id> a second).
-func _demo_town(q: String) -> void:
-	var tm := RegEx.create_from_string("town=(\\d+)").search(q)
-	if tm == null:
-		return
-	var era := clampi(int(tm.get_string(1)), 1, TownRules.eras().size() - 1)
-	TownRules.ensure(Game.p, Time.get_unix_time_from_system())
-	var T := TownRules.town(Game.p)
-	T["era"] = era
-	if TownRules.count_type(Game.p, "barracks") == 0:
-		T["buildings"].append({"id": 9990, "type": "barracks", "level": 1, "era": era, "x": 5, "y": 5, "spent": 0, "damaged": false})
-	TownRules.set_guard(Game.p, str(TownRules.era_def(era)["id"]))
-	var ids: Array = [str(TownRules.era_def(era)["ability"]["id"])]
-	var am := RegEx.create_from_string("tabil=([a-z_]+)").search(q)
-	if am:
-		ids = [am.get_string(1)]
-	var am2 := RegEx.create_from_string("tabil2=([a-z_]+)").search(q)
-	if am2:
-		ids.append(am2.get_string(1))
-	TownRules.equip(Game.p, ids)
-
-
-## [town hub] A defence raid on the Town: a short battle on the deck engine (scripts/town/town_raid.gd), then back.
-func _start_town_raid(raid: Dictionary) -> void:
-	if current:
-		current.queue_free()
-	var r := TownRaid.new().setup(raid)
-	r.ended.connect(func(_res): show_screen.call_deferred())
-	r.process_mode = Node.PROCESS_MODE_PAUSABLE
-	current = r
-	add_child(r)
-
-
 func _demo(q: String) -> void:
 	Game.muted_saves = true
 	if q.contains("hills=1"):
@@ -262,9 +93,9 @@ func _demo(q: String) -> void:
 	bg.color = Color(0.04, 0.03, 0.03)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
-	if q.contains("demo=town") or q.contains("demo=binder"):
+	if q.contains("demo=binder"):
 		layer.queue_free()
-		TownDemo.run(self, q)  # [town hub] ?demo=town&era=N, ?demo=binder (scripts/town/town_demo.gd)
+		_demo_binder(q)
 		return
 	if q.contains("demo=model3d") or q.contains("demo=army3d") or q.contains("demo=king3d"):
 		layer.queue_free()
@@ -299,7 +130,7 @@ func _demo(q: String) -> void:
 		add_child(kc)
 		return
 	if q.contains("demo=plan") or q.contains("demo=fight") or q.contains("demo=globe"):
-		# layout previews: the deck planning screen (scouted, a company selected), a battle, or the globe
+		# layout previews: the deck planning screen (a company selected), a battle, or the globe
 		layer.queue_free()
 		# [abilities/weather demo] &weather=storm|rain|snow|blizzard|fog|sand|ash|leaves|clear forces the battle's weather;
 		# &abil=1 makes every enemy company cast its ability every few seconds (&abil=<id>: all cast that one, &every=S),
@@ -323,7 +154,6 @@ func _demo(q: String) -> void:
 			var k := KingLook.random(Data, 3)
 			k["created"] = true
 			Game.p["bpa"]["king"] = k
-		_demo_town(q)  # [town power] &town=N: a veteran Town's guard and ability in the battle
 		var ds := DeckScreen.new(4242)
 		add_child(ds)
 		await get_tree().process_frame
@@ -391,7 +221,6 @@ func _demo(q: String) -> void:
 			ds.run.stacks[0]["card"]["val"] = true
 			ds.run.stacks[0]["card"]["id"] = hc3["id"]
 			ds.run.stacks[0]["card"]["r"] = hc3["r"]
-		ds.run.scout()
 		ds._changed()
 		if ds.run.stacks.size() > 0 and not q.contains("nosel=1"):
 			ds._select(int(ds.run.stacks[0]["sid"]))
@@ -404,7 +233,6 @@ func _demo(q: String) -> void:
 			ds._open_globe(false)
 		if q.contains("demo=fight"):
 			ds.field.autopilot = true
-			ds.field.auto_abil = not q.contains("abilauto=0")  # [town power] fire the king's abilities by hand
 			ds._start_wave()
 			ds._tally_done()
 			# captures in slow browsers: &slow=N runs the clock N times slower, &ff=S skips S seconds of the battle
@@ -425,25 +253,6 @@ func _demo(q: String) -> void:
 			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 			ds.field.sim.n if ds.field and ds.field.sim else 0, Units3D.enabled()]))
 		add_child(tm)
-		return
-	if q.contains("demo=raid"):
-		# [town power] a defence raid on the Town: ?demo=raid&era=N (default 6; &wait=1 shows the call to arms first)
-		layer.queue_free()
-		if not Game.p["bpa"].has("king") or not Game.p["bpa"]["king"].get("created", false):
-			var kr := KingLook.random(Data, 3)
-			kr["created"] = true
-			Game.p["bpa"]["king"] = kr
-		var erm := RegEx.create_from_string("era=(\\d+)").search(q)
-		var era := int(erm.get_string(1)) if erm else 6
-		_demo_town("town=%d" % era)
-		var RD: Dictionary = TownRules.data()["raids"]
-		var raid := {"at": 1.0, "deadline": 1e12, "era": era, "stage": int(TownRules.era_def(era)["gate"][0]),
-			"troops": int(RD["troops"][0]) + int(RD["troops"][1]) * era}
-		TownRules.town(Game.p)["raid"] = raid
-		var rb := TownRaid.new().setup(raid, 3)
-		if not q.contains("wait=1"):
-			rb.autostart = 0.6
-		add_child(rb)
 		return
 	# the wave-end cinematics: ?demo=clear, clearboss, campaign, death, armylost (&at=T freezes at T s, &slow=N)
 	var cine := RegEx.create_from_string("demo=(clear|clearboss|campaign|death|armylost)(&|$)").search(q)
@@ -468,20 +277,18 @@ func _demo(q: String) -> void:
 		if q.contains("live=1"):
 			for c in cards:
 				c["live"] = true
+		# both galleries wrap to the screen's width (a phone held sideways gets fewer cards a row) and scroll
+		var flow := _card_gallery(layer)
 		if q.contains("hon=1"):
-			# every honour once (CardFinish.showcase): two rows of seven
+			# every honour once (CardFinish.showcase)
 			var hc := CardFinish.showcase(Data)
-			var hk := 2.4
+			var hk := clampf((flow.custom_minimum_size.x - 14.0) / 2.0 / 60.0, 1.4, 2.4)
 			for i in hc.size():
-				var hv := DeckCardView.new().setup(hc[i], hk, true)
-				hv.position = Vector2(24 + (i % 7) * (60 * hk + 14), 24 + (i / 7) * (84 * hk + 20))
-				layer.add_child(hv)
+				flow.add_child(DeckCardView.new().setup(hc[i], hk, true))
 			return
-		var gk := 2.6
+		var gk := clampf((flow.custom_minimum_size.x - 14.0) / 2.0 / 60.0, 1.4, 2.6)
 		for i in 8:
-			var cv := DeckCardView.new().setup(cards[mini(i, 6)], gk, i < 7)
-			cv.position = Vector2(60 + (i % 4) * 300, 24 + (i / 4) * 350)
-			layer.add_child(cv)
+			flow.add_child(DeckCardView.new().setup(cards[mini(i, 6)], gk, i < 7))
 		return
 	if q.contains("demo=style"):
 		layer.queue_free()
@@ -515,6 +322,34 @@ func _demo(q: String) -> void:
 		ds2.pack_seq_total = 0
 		ds2._reveal(pk)
 		return
+
+
+## ?demo=binder: the Binder over the title, a seeded collection in it (&page=<id> opens that page, &sheet=N turns N
+## sheets; &hon=1 adds cards with honours).
+func _demo_binder(q: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var R := ["common", "common", "uncommon", "rare", "epic", "legendary", "mythic"]
+	for rid in Data.deck_rec["units"]:
+		if rng.randf() < 0.6:
+			BinderRules.add(Game.p, DeckCards.make(Data, "recruit", str(rid), 0, R[rng.randi() % R.size()]))
+	for pg in ["army_troy", "army_achaea", "army_egypt", "army_sparta"]:
+		for s in BinderRules.page_def(pg).get("slots", []):
+			if pg == "army_troy" or rng.randf() < 0.45:
+				var c := Binder.slot_card(str(s), R[rng.randi() % R.size()])
+				if not c.is_empty():
+					BinderRules.add(Game.p, c)
+	if q.contains("hon=1"):
+		for hc in CardFinish.showcase(Data):
+			BinderRules.add(Game.p, hc)
+	var hub := Hub.new()
+	add_child(hub)
+	var pm := RegEx.create_from_string("page=([a-z_0-9]+)").search(q)
+	var bn := hub.open_binder(pm.get_string(1) if pm else "")
+	var sm := RegEx.create_from_string("sheet=(\\d+)").search(q)
+	for i in (int(sm.get_string(1)) if sm else 0):
+		await get_tree().create_timer(0.5).timeout
+		bn.flip(1)
 
 
 ## A real battle on autopilot, ended on cue (the enemy routed, or the king struck down) so the cinematic plays.
@@ -600,7 +435,6 @@ func _demo_model3d(q: String) -> void:
 	await get_tree().process_frame
 	ds._close_overlay()
 	ds.run.wave = stage
-	ds.run.scout()
 	ds._changed()
 	for k in 3:
 		await get_tree().process_frame
@@ -631,3 +465,28 @@ func _demo_model3d(q: String) -> void:
 			var z := c.z - 1.6 + r * 1.7
 			crowd.add(key, Vector3(x, f.hill_h(x, z), z), 0.35, 1.0, [Units3D.IDLE, Units3D.WALK, Units3D.ATTACK][r], Color.WHITE, k * 0.13)
 	print("demo army3d: stage %d, %s, %d units" % [stage, fid, units.size()])
+
+
+## The cards demo's gallery: a scrolling flow that wraps the cards to the screen's width.
+func _card_gallery(layer: CanvasLayer) -> HFlowContainer:
+	var vs := get_viewport().get_visible_rect().size
+	var sc := ScrollContainer.new()
+	sc.name = "Gallery"
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.position = Vector2.ZERO
+	sc.size = vs
+	layer.add_child(sc)
+	var m := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, 24 if vs.x >= 700.0 else 12)
+	sc.add_child(m)
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 14)
+	flow.add_theme_constant_override("v_separation", 20)
+	flow.custom_minimum_size = Vector2(vs.x - (48.0 if vs.x >= 700.0 else 24.0), 0)
+	m.add_child(flow)
+	get_viewport().size_changed.connect(func() -> void:
+		var v2 := get_viewport().get_visible_rect().size
+		sc.size = v2
+		flow.custom_minimum_size.x = v2.x - (48.0 if v2.x >= 700.0 else 24.0))
+	return flow

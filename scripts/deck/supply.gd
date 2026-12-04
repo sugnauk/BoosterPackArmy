@@ -1,18 +1,15 @@
 class_name Supply
 extends RefCounted
-## The village economy (data/economy.json): its stores, the army buildings, the haul an expedition brings home and the
-## king's leadership. Pure and static over two dictionaries:
-##   E   = the village's economy state (profile["bpa"]["econ"]): materials, food (granary), horses, building levels,
-##         workshop perks, leadership;
+## The army's economy (data/economy.json): the campaign's legs, the wounded's recovery, the spoils a run brings home
+## and the King's leadership, which carries over between runs. Pure and static over two dictionaries:
+##   E   = the King's account (profile["bpa"]["econ"]): his leadership (older saves also keep the retired village's
+##         stores and buildings there; nothing reads them);
 ##   run = the DeckRun.
-## The village does not restrict the army: there is no support cap, and no food, tents or horses an expedition can run
-## short of. Every army is available and fights at full strength whatever the village has built.
+## Nothing restricts the army: there is no support cap, and no food, tents or horses a run can run short of.
 
 
-static func fresh(db: DataDB) -> Dictionary:
-	var S: Dictionary = db.econ["start"]
-	return {"materials": int(S["materials"]), "food": int(S["food"]), "horses": int(S["horses"]), "levels": {}, "workshop": [],
-		"lead": {"xp": 0, "level": 0, "points": 0, "ranks": {}, "deeds": {}}}
+static func fresh(_db: DataDB) -> Dictionary:
+	return {"lead": {"xp": 0, "level": 0, "points": 0, "ranks": {}, "deeds": {}}}
 
 
 ## The economy state stored on the profile, created (and typed) on demand.
@@ -24,10 +21,6 @@ static func acct(db: DataDB, b: Dictionary) -> Dictionary:
 	for k in f:
 		if not E.has(k):
 			E[k] = f[k]
-	for k in ["materials", "food", "horses"]:
-		E[k] = int(E[k])
-	for k in E["levels"]:
-		E["levels"][k] = int(E["levels"][k])
 	var L: Dictionary = E["lead"]
 	for k in f["lead"]:
 		if not L.has(k):
@@ -39,37 +32,18 @@ static func acct(db: DataDB, b: Dictionary) -> Dictionary:
 	return E
 
 
-static func level(E: Dictionary, id: String) -> int:
-	return int(E.get("levels", {}).get(id, 0))
-
-
 static func rank(E: Dictionary, branch: String) -> int:
 	return int(E.get("lead", {}).get("ranks", {}).get(branch, 0))
 
 
-static func has_perk(E: Dictionary, perk: String) -> bool:
-	return (E.get("workshop", []) as Array).has(perk)
-
-
-## What the village's buildings amount to (shown in the village; none of it limits the army), and the share of a
-## wave's losses that recover between waves.
+## The share of a wave's losses that recover between waves.
 static func caps(db: DataDB, E: Dictionary) -> Dictionary:
-	var out := {}
-	var BL: Dictionary = db.econ["buildings"]
-	for id in BL:
-		var Bd: Dictionary = BL[id]
-		var lv := level(E, id)
-		for k in Bd["base"]:
-			out[k] = int(out.get(k, 0)) + int(Bd["base"][k])
-		for k in Bd["per"]:
-			out[k] = int(out.get(k, 0)) + int(Bd["per"][k]) * lv
-	out["heal"] = float(db.econ["heal"]) * (1.0 + 0.1 * rank(E, "recovery"))  # the wounded recover between waves
-	return out
+	return {"heal": float(db.econ["heal"]) * (1.0 + 0.1 * rank(E, "recovery"))}
 
 
 # ------------------------------------------------------------------ the army
-## The village no longer limits the army: no support cap, no food, tents or horses to run short of. What's left is
-## counting the army (for the HUD and the leadership deeds) and naming where the front is.
+## Nothing limits the army: no support cap, no food, tents or horses to run short of. What's left is counting the army
+## (for the HUD and the leadership deeds) and naming where the front is.
 static func is_mounted(db: DataDB, card: Dictionary) -> bool:
 	return DeckCards.body(db, card) in ["mounted", "chariot", "camel"]
 
@@ -94,54 +68,6 @@ static func leg(db: DataDB, wave: int) -> int:
 static func leg_name(db: DataDB, wave: int) -> String:
 	var L: Array = db.econ["legs"]
 	return str(L[leg(db, wave)]["name"]) if leg(db, wave) < L.size() else "the endless frontier"
-
-
-# ------------------------------------------------------------------ village construction
-static func cost(db: DataDB, E: Dictionary, id: String) -> Dictionary:
-	var Bd: Dictionary = db.econ["buildings"][id]
-	var lv := level(E, id)
-	var g: Array = Bd["cost"]["gold"]
-	var m: Array = Bd["cost"]["materials"]
-	return {"gold": int(g[0]) + int(g[1]) * lv, "materials": int(m[0]) + int(m[1]) * lv}
-
-
-static func can_build(db: DataDB, b: Dictionary, id: String) -> bool:
-	var E := acct(db, b)
-	var c := cost(db, E, id)
-	return level(E, id) < int(db.econ["buildings"][id]["max"]) and int(b["gold"]) >= int(c["gold"]) and int(E["materials"]) >= int(c["materials"])
-
-
-## Upgrade a building (gold + materials). The Workshop also takes the chosen perk.
-static func build(db: DataDB, b: Dictionary, id: String, perk: String = "") -> bool:
-	if not can_build(db, b, id):
-		return false
-	var E := acct(db, b)
-	if id == "workshop" and (perk == "" or has_perk(E, perk) or not db.econ["workshop_perks"].has(perk)):
-		return false
-	var c := cost(db, E, id)
-	b["gold"] = int(b["gold"]) - int(c["gold"])
-	E["materials"] = int(E["materials"]) - int(c["materials"])
-	E["levels"][id] = level(E, id) + 1
-	if id == "workshop":
-		E["workshop"].append(perk)
-	return true
-
-
-## Three Workshop perks to choose between at the next level (the ones not taken yet, in a fixed order).
-static func workshop_offer(db: DataDB, E: Dictionary) -> Array:
-	var out: Array = []
-	for k in db.econ["workshop_perks"]:
-		if not has_perk(E, k) and out.size() < 3:
-			out.append(k)
-	return out
-
-
-## After an expedition the stables breed horses, up to the herd's capacity.
-static func breed(db: DataDB, E: Dictionary) -> int:
-	var C := caps(db, E)
-	var before := int(E["horses"])
-	E["horses"] = mini(int(C["herd"]), before + int(C["breed"]))
-	return int(E["horses"]) - before
 
 
 # ------------------------------------------------------------------ leadership (deeds -> XP -> points -> branch ranks)

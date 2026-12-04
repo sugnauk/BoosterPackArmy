@@ -6,13 +6,17 @@ extends Node
 ##            flanks, scouts, rests before bosses, forages when food runs short, keeps cash for interest;
 ##   greedy:  keeps whatever brings the most troops, over-expands, no scouting, presses on regardless.
 ## Balance is being reworked: the bots must play through; their wave counts are reported, not enforced. Env overrides for tuning: BOT_WAVES, BOT_ONLY (careful|greedy),
-## ET_BASE / ET_LIN / ET_POW / E_STAT (enemy army size and strength). King power from the Town: BOT_TOWN=N (a veteran town
-## in era N with a barracks, its era's guard and ability), BOT_ABIL=<id> (equip that ability instead). Late stages:
+## ET_BASE / ET_LIN / ET_POW / E_STAT (enemy army size and strength). Late stages:
 ## BOT_START=S starts the run at stage S with BOT_PACKS (default S / 2) of that stage's boosters opened first.
 ## BOT_DT=<seconds> plays at another frame time (the fixed-rate sim must give the same results).
+## BOT_QUICK=1 fights every wave as a quick battle (QuickBattle: the same ticks, no 3D presentation; 2-3x
+## faster, the sim being most of the cost). Each wave's line starts with its wall time, so a full and a quick run can be set side by side; BOT_PROF=1
+## adds where the time went (the Prof timing hooks).
+## tests/quick_battle.tscn plays the same waves both ways and checks the outcomes match.
 
 var failures := 0
 var FL: Array = []
+var outcomes: Array = []  # per wave: what the battle left behind (tests/quick_battle.gd compares them)
 
 
 func check(cond: bool, msg: String) -> void:
@@ -59,7 +63,8 @@ func _ready() -> void:
 	get_tree().quit(1 if failures > 0 else 0)
 
 
-func play(strat: String, waves: int) -> int:
+## quick: 1 quick battles, 0 the full 3D battle, -1 as BOT_QUICK says.
+func play(strat: String, waves: int, quick := -1) -> int:
 	Game.save_path = "user://deck_battle_profile%s.json" % OS.get_environment("BOT_TAG")  # (BOT_TAG: parallel runs)
 	Game.new_profile()
 	# a fixed king, so the origin (e.g. a premium first booster) doesn't vary between runs
@@ -67,21 +72,19 @@ func play(strat: String, waves: int) -> int:
 	king["origin"] = "coastal"
 	king["created"] = true
 	Game.p["bpa"]["king"] = king
-	if OS.get_environment("BOT_TOWN") != "":
-		_veteran_town(int(OS.get_environment("BOT_TOWN")), OS.get_environment("BOT_ABIL"))
-	if OS.get_environment("BOT_VILLAGE") != "":
-		var lv := int(OS.get_environment("BOT_VILLAGE"))
-		var E := Supply.acct(Data, Game.p["bpa"])
-		for id in ["farms", "granary", "barracks", "tentwright", "roads", "stables"]:
-			E["levels"][id] = lv
 	var ds := DeckScreen.new(2024)
 	add_child(ds)
 	await frames(3)
 	ds.field.autopilot = true
+	if quick >= 0:
+		ds.field.quick = quick == 1
+	printerr("  [%s] %s battles" % [strat, "quick" if ds.field.quick else "full 3D"])
 	# BOT_DT: the frame time (default 0.05). The sim ticks at a fixed rate whatever it is, so the results must match
 	ds.field.fixed_dt = float(OS.get_environment("BOT_DT")) if OS.get_environment("BOT_DT") != "" else 0.05
 	var careful := strat == "careful"
 	var cleared := 0
+	Prof.on = OS.get_environment("BOT_PROF") != ""  # BOT_PROF=1: where the time goes (the combat timing hooks)
+	Prof.acc = {}
 	var t0 := Time.get_ticks_msec()
 	var start := int(OS.get_environment("BOT_START")) if OS.get_environment("BOT_START") != "" else 1
 	if start > 1:
@@ -95,6 +98,8 @@ func play(strat: String, waves: int) -> int:
 			r0.pending.append({"kind": "free", "tier": r0.tier_for_wave(start)})
 		r0.gold += start * 6
 	var btime := 0.0
+	var wall := 0.0
+	var nw := 0
 	var bought := 0
 	var retrains := 0
 	var gold_in := 0
@@ -102,12 +107,6 @@ func play(strat: String, waves: int) -> int:
 		var r := ds.run
 		ds._close_overlay()
 		r.close_pack()
-		# break camp
-		if r.pending_camp:
-			var act := "press"
-			if careful and r.is_boss_wave(r.wave):
-				act = "rest"
-			r.camp_action(act)
 		# the shop
 		var reserve := (10 if r.wave > 4 else 0) if careful else 0
 		for i in r.shop.size():
@@ -150,58 +149,76 @@ func play(strat: String, waves: int) -> int:
 		else:
 			while r.gold >= r.expand_cost() and r.board.cols < 40:
 				r.expand("right" if r.expansions % 2 == 0 else "left")
-		_deploy(r, careful)
+		# the retinue first (the biggest front-line company marches with the king), then the battalions
 		var best := -1
 		var bn := 0
-		for s in r.deployed():
+		for s in r.stacks:
 			if DeckCards.is_front(Data, s["card"]) and not FL.has(DeckCards.body(Data, s["card"])) and int(s["troops"]) > bn:
 				bn = int(s["troops"])
 				best = int(s["sid"])
-		r.retinue = best
-		if careful:
-			r.scout()
+		Battalions.set_retinue(r, best)
+		_deploy(r, careful)
 		ds._changed()
+		if OS.get_environment("BOT_DEBUG") != "":
+			var dn := 0
+			for s in r.deployed():
+				dn += int(s["troops"])
+			printerr("    retinue %d at %s king %s" % [r.retinue, str(r.board.tile_of(r.retinue)), str(r.board.king)])
+			printerr("    pre: stacks %d deployed %d (%d troops of %d) battalions %s" % [r.stacks.size(), r.deployed().size(), dn, r.troops_total(), str(r.battalions.map(func(b): return [b["name"], r.battalion_sids(int(b["id"])).size(), b.get("sealed", false)]))])
+		var w0 := Time.get_ticks_msec()
 		ds._start_wave()
+		if OS.get_environment("BOT_DEBUG") != "":
+			var dn2 := 0
+			for s in r.deployed():
+				dn2 += int(s["troops"])
+			printerr("    start: deployed %d (%d troops)" % [r.deployed().size(), dn2])
+			for s in r.stacks:
+				if r.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
+					printerr("      benched %d %s %d troops (%s/%s)" % [int(s["sid"]), str(s["card"].get("unit", s["card"].get("id", "?"))), int(s["troops"]), DeckCards.cat(Data, s["card"]), Tactics.move_of(Data, s["card"])])
 		ds._tally_done()
 		var guard := 0
 		while ds.overlay == null and guard < 40000:
 			guard += 1
 			await get_tree().process_frame
+		var ws := (Time.get_ticks_msec() - w0) / 1000.0
+		wall += ws
+		nw += 1
 		var rep: Dictionary = r.history[-1] if not r.history.is_empty() else {}
+		outcomes.append(_outcome(ds, rep))
 		gold_in += int(rep.get("gold", 0))
 		btime += float(ds.field.last_out.get("time", 0.0))
-		printerr("  [%s] %3.0fs (contact %.0fs)  wave %d vs %s (%s%s): enemy %d, lost %d, army %d (%d stacks), flank %d/%d, %s" % [strat, float(ds.field.last_out.get("time", 0.0)), float(ds.field.last_out.get("first_kill", -1.0)),
+		printerr("  [%s] %5.1fs wall %3.0fs (contact %.0fs)  wave %d vs %s (%s%s): enemy %d, lost %d, army %d (%d stacks), flank %d/%d, %s" % [strat, ws, float(ds.field.last_out.get("time", 0.0)), float(ds.field.last_out.get("first_kill", -1.0)),
 			rep.get("wave", 0), rep.get("army", "?"), r.wave_def(int(rep.get("wave", 1)))["rarity"], ", BOSS" if str(rep.get("boss", "")) != "" else "",
 			int(r.wave_def(int(rep.get("wave", 1)))["troops"]), int(rep.get("lost", 0)), r.troops_total(), r.stacks.size(), int(ds.field.last_out.get("flank_hits", 0)), int(ds.field.last_out.get("flanked", 0)),
-			"KING FELL" if rep.get("king_dead", false) else ("ARMY LOST" if rep.get("army_lost", false) else "won")]
-			+ ("  (guard %d/%d, %d dmg, %d kills; casts %s)" % [int(ds.field.last_out["guard"][0]), int(ds.field.last_out["guard"][1]), int(ds.field.last_out["guard_dmg"]), int(ds.field.last_out["guard_kills"]), str(ds.field.last_out["abil_casts"])] if ds.field.guard_si >= 0 or not ds.field.abil.is_empty() else ""))
+			"KING FELL" if rep.get("king_dead", false) else ("ARMY LOST" if rep.get("army_lost", false) else "won")])
 		if r.state == "over":
 			break
 		cleared += 1
 		ds._close_overlay()
 		ds._after_report()
 		await frames(2)
-	printerr("  [%s] %d waves in %.1fs (battle time %.0fs)" % [strat, cleared, (Time.get_ticks_msec() - t0) / 1000.0, btime])
+	printerr("  [%s] %d waves in %.1fs (battle time %.0fs; battles %.1fs wall, %.1fs a wave)" % [strat, cleared, (Time.get_ticks_msec() - t0) / 1000.0, btime, wall, wall / maxf(1.0, nw)])
+	if Prof.on:
+		var keys: Array = Prof.acc.keys()
+		keys.sort_custom(func(x, y): return int(Prof.acc[x]) > int(Prof.acc[y]))
+		printerr("  [%s] time by part: %s" % [strat, ", ".join(keys.map(func(k): return "%s %.1fs" % [k, Prof.acc[k] / 1e6]))])
 	printerr("  [%s] economy: %d gold earned, %d boosters bought (%.2f per wave), %d retrains, %d gold left" % [strat, gold_in, bought, float(bought) / maxf(1.0, cleared), retrains, ds.run.gold])
 	ds.queue_free()
 	await frames(2)
 	return cleared
 
 
-## A veteran Town in era `era`: a barracks, that era's guard and ability (or `abil`), the king's step for the era.
-func _veteran_town(era: int, abil: String) -> void:
-	TownRules.ensure(Game.p, Time.get_unix_time_from_system())
-	var T := TownRules.town(Game.p)
-	T["era"] = era
-	TownRules.place(Game.p, "barracks", 2, 2)
-	if TownRules.count_type(Game.p, "barracks") == 0:
-		T["buildings"].append({"id": 999, "type": "barracks", "level": 1, "era": era, "x": 4, "y": 4, "spent": 0, "damaged": false})
-	TownRules.set_guard(Game.p, str(TownRules.era_def(era)["id"]))
-	var id := abil if abil != "" else str(TownRules.era_def(era)["ability"]["id"])
-	TownRules.equip(Game.p, [id])
-	var P := TownRules.power(Game.p)
-	printerr("  town: era %d, guard %s, abilities %s, king +%d%% hp +%d%% dmg" % [era, str(P["guard"].get("name", "-")),
-		str(P["equipped"].map(func(a): return a["name"])), int(P["king"]["hp"] * 100), int(P["king"]["dmg"] * 100)])
+## What a wave's battle decided: the report and the field's results (kept for comparing a full and a quick run).
+func _outcome(ds: DeckScreen, rep: Dictionary) -> Dictionary:
+	var L: Dictionary = ds.field.last_out
+	var st := {}
+	for sid in L.get("stacks", {}):
+		var S: Dictionary = L["stacks"][sid]
+		st[int(sid)] = [int(S["troops"]), int(S["lost"]), int(S["kills"])]
+	return {"wave": int(rep.get("wave", 0)), "lost": int(rep.get("lost", 0)), "king_dead": bool(L.get("king_dead", false)),
+		"army_lost": bool(L.get("army_lost", false)), "time": float(L.get("time", 0.0)), "first_kill": float(L.get("first_kill", -1.0)),
+		"king_kills": int(L.get("king_kills", 0)), "flank": [int(L.get("flank_hits", 0)), int(L.get("flanked", 0))],
+		"stacks": st, "gold": ds.run.gold}
 
 
 func _value(c: Dictionary, careful: bool) -> float:
@@ -216,61 +233,21 @@ func _value(c: Dictionary, careful: bool) -> float:
 	return float(st["dmg"]) * float(st["hp"]) * float(c["n"]) * (1.0 + 0.25 * DeckCards.rar_i(c["r"]))
 
 
-## careful: melee centred in the front rank, supports right behind them, ranged behind those, fast units on both edges.
-## greedy: everything left to right, front rank first.
+## The army in boxes (design v2 section 17): both bots box the army with Auto (strongest cards first, 15 to a box,
+## each laid out by role). With two boxes or more, careful times them: the first box goes at once and the others move
+## When it engages; greedy sends every box straight in at once.
 func _deploy(r: DeckRun, careful: bool) -> void:
-	for s in r.stacks:
-		r.board.bench(int(s["sid"]))
-	var cols := r.board.cols
-	if not careful:
-		for s in r.stacks:
-			for t in r.board.tiles():
-				if r.board.at(t) < 0:
-					r.place(int(s["sid"]), t)
-					break
+	Battalions.organize(r, true)
+	if not Battalions.multi(r):
 		return
-	var melee: Array = []
-	var ranged: Array = []
-	var support: Array = []
-	var fast: Array = []
-	for s in r.stacks:
-		var c: Dictionary = s["card"]
-		var cat := DeckCards.cat(Data, c)
-		if FL.has(DeckCards.body(Data, c)):
-			fast.append(s)
-		elif cat in ["support", "economy"]:
-			support.append(s)
-		elif cat == "ranged":
-			ranged.append(s)
-		else:
-			melee.append(s)
-	var mid := cols / 2
-	var order: Array = [0]
-	for k in range(1, cols):
-		order.append(k)
-		order.append(-k)
-	var rows := [[melee, 0], [support, 1], [ranged, 2]]
-	for pair in rows:
-		var L: Array = pair[0]
-		var y: int = pair[1]
-		var k := 0
-		for s in L:
-			while k < order.size():
-				var t := Vector2i(mid + int(order[k]), y)
-				k += 1
-				if r.board.inside(t) and r.board.at(t) < 0 and t.x > 1 and t.x < cols - 2:
-					r.place(int(s["sid"]), t)
-					break
-	for j in fast.size():
-		var x := 0 if j % 2 == 0 else cols - 1
-		for y in r.board.rows:
-			var t2 := Vector2i(x, y)
-			if r.board.at(t2) < 0:
-				r.place(int(fast[j]["sid"]), t2)
-				break
-	for s in r.stacks:
-		if r.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
-			for t in r.board.tiles():
-				if r.board.at(t) < 0:
-					r.place(int(s["sid"]), t)
-					break
+	var first := int(r.battalions[0]["id"])
+	for b in r.battalions:
+		var bid := int(b["id"])
+		if r.battalion_sids(bid).is_empty():
+			continue
+		if careful and bid != first and OS.get_environment("BOT_NOW") == "":
+			r.set_trigger(bid, "engages", first)
+		elif not careful:
+			var at := Battalions.at_of(r, bid)
+			r.set_route(bid, [[at.x + 2.0, -13.0]])
+		r.set_end(bid, "engage")

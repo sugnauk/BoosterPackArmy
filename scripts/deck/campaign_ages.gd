@@ -17,7 +17,7 @@ const MYTH_LAST := 110
 const VOID_MARINES := 111
 ## Old stage -> new stage for every army of the first timeline still in the campaign (tools/campaign_stages.py).
 ## The ten cut armies (old 9, 17, 26, 28, 46, 54, 67, 71, 82, 87) and the replaced Autonomous Republic (old 92) are
-## missing: they fight on in Endless and as Town raiders, under their old number as art id.
+## missing: they fight on in Endless, under their old number as art id.
 const STAGE_REMAP := {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 10: 9, 11: 10, 12: 11, 13: 12, 14: 13, 15: 14,
 	16: 15, 18: 16, 19: 17, 20: 18, 21: 19, 22: 20, 23: 21, 24: 22, 25: 23, 27: 24, 29: 25, 30: 26, 31: 27, 32: 28,
 	33: 29, 34: 30, 35: 31, 36: 42, 37: 43, 38: 44, 39: 45, 40: 46, 41: 47, 42: 48, 43: 49, 44: 50, 45: 51, 47: 52,
@@ -61,7 +61,7 @@ static func skin_of(stage: int) -> int:
 	return int(W.get("skin", stage))
 
 
-## The campaign stage an army (by art id) stands on, 0 for the cut armies of Endless and raids.
+## The campaign stage an army (by art id) stands on, 0 for the cut armies of Endless.
 static func stage_of_skin(art: int) -> int:
 	if _art_stage.is_empty():
 		var W: Dictionary = campaign().get("waves", {})
@@ -87,7 +87,7 @@ static func age_of_skin(art: int) -> int:
 	return 1
 
 
-## The art ids of the armies cut from the campaign (Endless rotation, Town raids).
+## The art ids of the armies cut from the campaign (the Endless rotation).
 static func endless_skins() -> Array:
 	return (campaign().get("endless", []) as Array).map(func(a): return int(a))
 
@@ -98,10 +98,9 @@ static func remap_stage(old: int) -> int:
 
 
 ## Moves a profile (profile["bpa"]) from the first timeline onto this one, once (bpa.timeline): the journal's
-## conquered stages (a cut stage already won stays won, as an Endless territory in journal.endless, by art id) and a
-## raid waiting at the gates, and the heroes' card ages (the age a card was won in: old ages IV-IX are V-X now). Cards'
-## art, the binder, the heroes' armies and the folk key on art ids and need nothing. A fresh profile (no journal yet)
-## just starts on this timeline. Returns true if anything was moved.
+## conquered stages (a cut stage already won stays won, as an Endless territory in journal.endless, by art id). Cards'
+## art and the binder key on art ids and need nothing. A fresh profile (no journal yet) just starts on this timeline.
+## Returns true if anything was moved.
 static func remap_profile(b: Dictionary) -> bool:
 	if int(b.get("timeline", 0)) >= TIMELINE:
 		return false
@@ -123,18 +122,4 @@ static func remap_profile(b: Dictionary) -> bool:
 		J["stages"] = out
 		if not gone.is_empty():
 			J["endless"] = gone
-	if b.get("heroes_v2", null) is Array:
-		for h in b["heroes_v2"]:
-			if h is Dictionary and h.get("card", null) is Dictionary and int(h["card"].get("age", 0)) >= MYTH_AGE:
-				h["card"]["age"] = int(h["card"]["age"]) + 1
-				moved = true
-	var T: Variant = b.get("town", null)
-	if T is Dictionary and T.get("raid", null) is Dictionary and not (T["raid"] as Dictionary).is_empty():
-		var R: Dictionary = T["raid"]
-		var n2 := remap_stage(int(R.get("stage", 0)))
-		if n2 > 0:
-			R["stage"] = n2
-		else:
-			R["skin"] = int(R.get("stage", 0))  # its army left the campaign: it raids as itself
-		moved = true
 	return moved

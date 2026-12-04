@@ -49,6 +49,8 @@ var angels: Array = []  # {p, t, sway}
 var aura_r := 0.0  # the commander's aura on the ground around him (0 = not drawn)
 var _ft := 0.0
 var puffs: Array = []   # dust kicked up where a body lands: {p, t, s, col}
+var sparks: Array = []  # a shot's hit: a few short sparks flying out (off armour; an energy bolt's flash): {p, t, col}
+const MAX_SPARKS := 48
 var stains: StainLayer
 var low := false
 var _skull_tex: Texture2D
@@ -60,26 +62,37 @@ var king_external := false
 var _flat_prev := true
 ## The blood bits' size against their default (the 3D battlefield draws them smaller).
 var bit_scale := 1.0
+## The effects' share of the desktop caps on this graphics preset (Gfx: High 1, Medium 0.5, Low 0.25): blood, sparks,
+## dust, flames and shots drawn in full.
+var fx_k := 1.0
 
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	z_index = 2
 	low = not UIKit.lights_on()
+	fx_k = float(Gfx.k("fx"))
 	_skull_tex = UIKit.tex("res://assets/gen/fx/skull.png")
 	_angel_tex = UIKit.tex("res://assets/gen/fx/angel.png")
 	_coin_tex = UIKit.tex("res://assets/gen/fx/coin_px.png")
 
 
-## A splash of n pixel bits away from `from`, arcing up and landing (as a stain, when `stain`).
+## A splash away from `from`: n small droplets in a short, tight spray cone, and a fine mist of smaller ones around
+## the wound, falling close; each lands as a speck (when `stain`). Small, dense and messy, not a few big blobs.
+## The lower graphics presets throw fewer (Low half): the same look at a lower count.
 func splash(p: Vector2, from: Vector2, cols: Array, n: int, power: float, stain := true) -> void:
-	if low:
-		n = int(ceil(n * 0.5))
+	if fx_k < 1.0:
+		n = int(ceil(n * (fx_k + 0.25)))
 	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP
 	for k in n:
-		var dir := d.rotated(randf_range(-0.9, 0.9))
-		_bit(p + Vector2(randf_range(-2, 2), randf_range(-2, 2)), randf_range(5.0, 10.0), dir * power * randf_range(0.35, 1.0),
-			randf_range(40.0, 110.0), cols[k % cols.size()], 2.0 if randf() < 0.6 else 3.0, stain)
+		var dir := d.rotated(randf_range(-0.45, 0.45))
+		_bit(p + Vector2(randf_range(-1.5, 1.5), randf_range(-1.5, 1.5)), randf_range(5.0, 10.0),
+			dir * power * randf_range(0.3, 1.0), randf_range(30.0, 90.0), cols[k % cols.size()], randf_range(1.4, 2.4), stain)
+	# the mist: finer still, slower, a wider cone; about half of it specks the ground
+	for k in int(ceil(n * 0.8)):
+		var dir := d.rotated(randf_range(-1.3, 1.3))
+		_bit(p + Vector2(randf_range(-2, 2), randf_range(-2, 2)), randf_range(6.0, 11.0), dir * power * randf_range(0.08, 0.45),
+			randf_range(10.0, 45.0), cols[k % cols.size()], randf_range(0.8, 1.2), stain and randf() < 0.5)
 
 
 ## The 3D battlefield's flying blood: one MultiMesh of MAX_BITS small squares under `parent` (at the origin), drawn by
@@ -194,9 +207,17 @@ func _land_bits() -> void:
 				landed_n += 1
 				if b_stain[sl] == 1 and stains != null:
 					var o := sl * BIT_STRIDE
-					# (the stain from the bit's own size, before bit_scale, a little smaller)
-					stains.add(bit_pos(sl, b_buf[o + 7]), b_buf[o + 9] / bit_scale * 0.7 * randf_range(1.0, 1.6),
-						Color(Color(b_buf[o + 12], b_buf[o + 13], b_buf[o + 14]), 0.92).darkened(0.3))
+					# (the speck from the bit's own size, before bit_scale, a little smaller)
+					var at := bit_pos(sl, b_buf[o + 7])
+					var sz := maxf(1.0, b_buf[o + 9] / bit_scale * 0.7 * randf_range(0.8, 1.3))
+					var col := Color(Color(b_buf[o + 12], b_buf[o + 13], b_buf[o + 14]), 0.92).darkened(0.3)
+					stains.add(at, sz, col)
+					# the bigger droplets that land fast skid on: a short drip trail, thinning, along their way
+					var v := Vector2(b_buf[o + 2], b_buf[o + 3])
+					if sz >= 1.5 and v.length_squared() > 900.0 and randf() < 0.4:
+						var u := v.normalized()
+						for st in randi_range(2, 4):
+							stains.add(at + u * (1.6 + st * 1.4) + u.orthogonal() * randf_range(-0.5, 0.5), 1.0, col)
 			_lands[_land_tick % LAND_NB] = PackedInt32Array()
 		_land_tick += 1
 
@@ -204,8 +225,8 @@ func _land_bits() -> void:
 ## An arterial burst: a pulsing jet of blood thrown out along `dir` for `dur` seconds (heavy blows, crits, charges,
 ## a boss struck), arcing high and raining down as stains.
 func jet(p: Vector2, dir: Vector2, cols: Array, dur := 0.45, rate := 60.0, power := 110.0) -> void:
-	if low:
-		rate *= 0.5
+	if fx_k < 1.0:
+		rate *= fx_k + 0.25
 	if jets.size() >= MAX_JETS:
 		jets.pop_front()
 	jets.append({"p": p, "dir": dir.normalized() if dir.length_squared() > 0.001 else Vector2.UP, "cols": cols, "t": 0.0,
@@ -224,9 +245,16 @@ func debris(p: Vector2, dir: Vector2, tex: Texture2D, power := 1.0) -> void:
 		"spin": randf_range(9.0, 15.0) * (1.0 if randf() < 0.5 else -1.0), "rest": false})
 
 
+## A shot's hit: a few short sparks flying out from p (in `col`).
+func spark(p: Vector2, col := Color(1.0, 0.85, 0.45)) -> void:
+	if sparks.size() >= maxi(8, int(MAX_SPARKS * fx_k)):
+		sparks.pop_front()
+	sparks.append({"p": p, "t": 0.0, "col": col, "a": randf() * TAU})
+
+
 ## A ring of dust where a body hits the ground.
 func puff(p: Vector2, s := 1.0, col := Color(0.66, 0.6, 0.5)) -> void:
-	if puffs.size() >= 48:
+	if puffs.size() >= maxi(8, int(32 * fx_k)):
 		puffs.pop_front()
 	puffs.append({"p": p, "t": 0.0, "s": s, "col": col})
 
@@ -283,6 +311,10 @@ func _process_fx(delta: float) -> void:
 	_ft += delta
 	for b in booms:
 		b["t"] = float(b["t"]) + delta
+	if not sparks.is_empty():
+		for sp in sparks:
+			sp["t"] = float(sp["t"]) + delta
+		sparks = sparks.filter(func(sp): return float(sp["t"]) < 0.18)
 	booms = booms.filter(func(b): return float(b["t"]) < 0.45)
 	for nm in numbers:
 		nm["t"] = float(nm["t"]) + delta
@@ -304,7 +336,7 @@ func _process_fx(delta: float) -> void:
 			var dv := (j["dir"] as Vector2).rotated(randf_range(-0.28, 0.28))
 			_bit((j["p"] as Vector2) + Vector2(randf_range(-1, 1), randf_range(-1, 1)), randf_range(8.0, 13.0),
 				dv * float(j["power"]) * pulse * randf_range(0.6, 1.0), randf_range(80.0, 150.0), jc[randi() % jc.size()],
-				2.0 if randf() < 0.7 else 3.0, true)
+				randf_range(1.0, 1.8), true)
 	jets = jets.filter(func(j): return float(j["t"]) < float(j["dur"]))
 	_land_bits()
 	if blood_mm != null:
@@ -550,43 +582,53 @@ func _draw_upright(ci: CanvasItem) -> void:
 
 
 func _draw_upright_i(ci: CanvasItem) -> void:
-	# projectiles
-	for k in sim.ppos.size():
-		if sim.palive[k] == 0:
-			continue
-		_at(ci, sim.ppos[k])
-		var p := Vector2(0, -6)
-		var v := sim.pvel[k].normalized()
-		var vv := Vector2(v.x, v.y * flat)
-		match sim.pkind[k]:
-			0, 6:
-				ci.draw_line(p - vv * (5.0 if sim.pkind[k] == 0 else 8.0), p, Color(0.95, 0.9, 0.75), 1.0)
-			1:
-				ci.draw_line(p - vv * 3.0, p, Color(1, 0.95, 0.6), 1.0)
-			2:
-				ci.draw_circle(p, 2.0, Color(0.5, 0.8, 1.0))
-			3:
-				ci.draw_circle(p, 2.5, Color(0.6, 0.9, 0.3))
-			4:
-				ci.draw_circle(p, 3.0, Color(1.0, 0.55, 0.15))
-				ci.draw_circle(p, 1.5, Color(1.0, 0.95, 0.6))
-			5:
-				ci.draw_line(p - vv.orthogonal() * 2.0, p + vv.orthogonal() * 2.0, Color(0.85, 0.85, 0.9), 2.0)
-			7:
-				ci.draw_circle(p, 2.5, Color(0.3, 0.3, 0.3))
-				ci.draw_circle(p - vv * 2.0, 1.2, Color(1, 0.6, 0.2))
+	var PH := sim.phys
+	# burning ground, poison and smoke (sim_physics.gd patches): a glow on the ground, flames or haze over it
+	if PH != null and PH.qn > 0:
+		_draw_patches(ci, PH)
+	# projectiles, each drawn as its weapon (SimPhysics.shots: an arrow with its fletching, a javelin, a stone, a tracer, a
+	# beam in its army's colour...), tilted along its arc, with a shadow on the ground under a high one; far ones and any
+	# past the cap are a plain streak. Stuck arrows and javelins too. Each look is a mesh baked once; a frame only writes
+	# each shot's place, heading and size into one MultiMesh per look (a draw call per look in the air, not per shot).
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var _q0 := Prof.t()
+	if PH != null and PH.on:
+		_draw_shots(ci, PH)
+	Prof.add("fx.draw.shots", _q0)
+	_q0 = Prof.t()
+	# men on fire: flickering flames on the nearest (far ones, or past the cap, only glow)
+	if PH != null and not sim.burning.is_empty():
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_draw_burning(ci)
+	Prof.add("fx.draw.fire", _q0)
+	_q0 = Prof.t()
 	# splashes and coins
 	# dust where bodies land: puffs rolling outward and up, thinning as they go
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for pf in puffs:
 		var t := float(pf["t"]) / 0.55
 		var ps := float(pf["s"])
 		var pc: Color = pf["col"]
-		_at(ci, pf["p"])
+		var o := gu(pf["p"])
+		var K := float(proj_k.call(pf["p"])) if proj_k.is_valid() else 1.0
 		var R := (4.0 + 10.0 * (1.0 - pow(1.0 - t, 2.0))) * ps
-		for q in 7:
-			var an := float(q) / 7.0 * TAU + 0.4
+		for q in 5:
+			var an := float(q) / 5.0 * TAU + 0.4
 			var c := Vector2(cos(an) * R, sin(an) * R * 0.32 - 2.0 - t * 5.0 * ps)
-			ci.draw_circle(c.round(), maxf(1.0, (2.5 + 2.5 * t) * ps * (0.8 + 0.2 * sin(an * 3.0))), Color(pc, 0.55 * (1.0 - t)))
+			_dot(ci, o + c.round() * K, maxf(1.0, (2.5 + 2.5 * t) * ps * (0.8 + 0.2 * sin(an * 3.0))) * K, Color(pc, 0.55 * (1.0 - t)))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for sp in sparks:
+		var o := gu(sp["p"])
+		var K := minf(1.2, float(proj_k.call(sp["p"]))) if proj_k.is_valid() else 1.0
+		var t := float(sp["t"]) / 0.18
+		var c: Color = sp["col"]
+		c.a = 1.0 - t
+		for q in 4:
+			var d := Vector2.from_angle(float(sp["a"]) + q * 1.7)
+			d.y *= flat
+			var a0 := o + Vector2(0, -5) * K + d * (1.0 + 5.0 * t) * K
+			var nn := d.orthogonal() * 0.4 * K
+			_quad(ci, a0 + nn, a0 - nn, a0 + d * 2.5 * K - nn, a0 + d * 2.5 * K + nn, c)
 	for bt in bits:
 		_at(ci, bt["p"])
 		var bp := Vector2(0, -float(bt["z"]))
@@ -602,6 +644,8 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 			ci.draw_texture(tx, (bp - tx.get_size() / 2.0).round())
 		else:
 			ci.draw_rect(Rect2(bp.round(), Vector2(bt["sz"], bt["sz"])), bt["col"])
+	Prof.add("fx.draw.puffs_bits", _q0)
+	_q0 = Prof.t()
 	# angels: rise, sway, flap; fade in then out
 	if _angel_tex:
 		var aw := _angel_tex.get_width() / 2.0
@@ -637,3 +681,315 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 func _at(ci: CanvasItem, p: Vector2) -> void:
 	var k := float(proj_k.call(p)) if proj_k.is_valid() else 1.0
 	ci.draw_set_transform(gu(p), 0.0, Vector2(k, k))
+
+
+
+## Small round dots and flame triangles as canvas primitives (at most 4 points each), which the renderer batches;
+## draw_circle and draw_colored_polygon cost a draw call apiece, too many for phones when hundreds are about.
+const _OCT := [Vector2(1, 0), Vector2(0.7071, 0.7071), Vector2(0, 1), Vector2(-0.7071, 0.7071), Vector2(-1, 0),
+	Vector2(-0.7071, -0.7071), Vector2(0, -1), Vector2(0.7071, -0.7071)]
+static var _c4 := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+static var _nouv := PackedVector2Array()
+
+
+func _dot(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	_c4.fill(col)
+	if r < 0.6:
+		ci.draw_primitive(PackedVector2Array([c + Vector2(-r, -r), c + Vector2(r, -r), c + Vector2(r, r), c + Vector2(-r, r)]), _c4, _nouv)
+		return
+	# an octagon in three quads that do not overlap (so see-through dots stay even)
+	var P: Array[Vector2] = []
+	for v in _OCT:
+		P.append(c + v * r)
+	ci.draw_primitive(PackedVector2Array([P[0], P[1], P[2], P[3]]), _c4, _nouv)
+	ci.draw_primitive(PackedVector2Array([P[3], P[4], P[5], P[6]]), _c4, _nouv)
+	ci.draw_primitive(PackedVector2Array([P[6], P[7], P[0], P[3]]), _c4, _nouv)
+
+
+## A triangle sent as a quad with its last corner doubled: the renderer starts a new batch whenever a primitive's point
+## count changes, so mixing 3- and 4-point primitives (an arrow's head, shaft and fletching) cost a draw call each.
+func _tri(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
+	_c4.fill(col)
+	ci.draw_primitive(PackedVector2Array([pts[0], pts[1], pts[2], pts[2]]), _c4, _nouv)
+
+
+func _quad(ci: CanvasItem, a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
+	_c4.fill(col)
+	ci.draw_primitive(PackedVector2Array([a, b, c, d]), _c4, _nouv)
+
+
+static func _col(c: Variant) -> Color:
+	var a: Array = c
+	return Color(float(a[0]), float(a[1]), float(a[2]), float(a[3]) if a.size() > 3 else 1.0)
+
+
+## Shots as MultiMeshes: bucket 0 round dots (shadows, shots with no look), 1 far streaks, 2 + n look n.
+const MM_CAP := 768
+var _mm: Array = []
+var _mm_cnt := PackedInt32Array()
+var _mm_buf := PackedFloat32Array()
+var _mm_n := -1
+var _lk_main := PackedColorArray()
+var _lk_spin := PackedByteArray()
+var _lk_wob := PackedFloat32Array()
+var _jc := {}  # this frame's projection near each 32-px cell: [origin, d/dx, d/dy] on the overlay
+
+
+func _mm_setup(PH: SimPhysics) -> void:
+	_mm_n = PH.shots.size()
+	_mm.clear()
+	var nb := _mm_n + 2
+	_mm_cnt.resize(nb)
+	_mm_buf.resize(nb * MM_CAP * 12)
+	_lk_main.resize(_mm_n)
+	_lk_spin.resize(_mm_n)
+	_lk_wob.resize(_mm_n)
+	_mm.append(_new_mm(_bake([["d", 0.0, 1.0, [1, 1, 1, 1]]], [])))
+	_mm.append(_new_mm(_bake([["q", -5.0, 0.0, 1.0, [1, 1, 1, 1]]], [])))
+	for lk in _mm_n:
+		var L: Dictionary = PH.shots[lk]
+		_mm.append(null)  # (baked when first seen)
+		var P0: Array = (L["parts"] as Array)[0]
+		_lk_main[lk] = _col(P0[4] if str(P0[0]) != "d" else P0[3])
+		_lk_spin[lk] = 1 if L.has("spin") else 0
+		_lk_wob[lk] = float(L.get("wobble", 0.0))
+
+
+func _new_mm(mesh: Mesh) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_2D
+	mm.use_colors = true
+	mm.mesh = mesh
+	return mm
+
+
+## A look's parts (physics.json "shots") as one mesh: x along its flight, y across, 1 unit = 1 overlay px at size 1.
+static func _bake(parts: Array, trail: Array) -> ArrayMesh:
+	var V := PackedVector2Array()
+	var C := PackedColorArray()
+	var tri := func(a: Vector2, b: Vector2, c: Vector2, col: Color) -> void:
+		V.append_array([a, b, c])
+		C.append_array([col, col, col])
+	if not trail.is_empty():
+		tri.call(Vector2(0, 1), Vector2(0, -1), Vector2(-float(trail[0]), 0), _col(trail[1]))
+	for P in parts:
+		var a: Array = P
+		match str(a[0]):
+			"q":
+				var w := float(a[3]) * 0.5
+				var c := _col(a[4])
+				tri.call(Vector2(float(a[1]), w), Vector2(float(a[2]), w), Vector2(float(a[2]), -w), c)
+				tri.call(Vector2(float(a[1]), w), Vector2(float(a[2]), -w), Vector2(float(a[1]), -w), c)
+			"t":
+				var w := float(a[3]) * 0.5
+				tri.call(Vector2(float(a[1]), w), Vector2(float(a[1]), -w), Vector2(float(a[2]), 0), _col(a[4]))
+			"f":
+				var w := float(a[3]) * 0.5
+				var c := _col(a[4])
+				tri.call(Vector2(float(a[1]), 0), Vector2(float(a[2]), 0), Vector2(float(a[1]), w), c)
+				tri.call(Vector2(float(a[1]), 0), Vector2(float(a[2]), 0), Vector2(float(a[1]), -w), c)
+			"d":
+				var c := _col(a[3])
+				var o := Vector2(float(a[1]), 0)
+				var r := maxf(0.5, float(a[2]))
+				for q in 8:
+					tri.call(o, o + _OCT[q] * r, o + _OCT[(q + 1) % 8] * r, c)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_COLOR] = C
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+## One shot into bucket b: at p, its x axis X and y axis Y (heading and size on the overlay), tinted col.
+func _put(b: int, p: Vector2, X: Vector2, Y: Vector2, col: Color) -> void:
+	var n := _mm_cnt[b]
+	if n >= MM_CAP:
+		return
+	_mm_cnt[b] = n + 1
+	var i := (b * MM_CAP + n) * 12
+	_mm_buf[i] = X.x
+	_mm_buf[i + 1] = Y.x
+	_mm_buf[i + 3] = p.x
+	_mm_buf[i + 4] = X.y
+	_mm_buf[i + 5] = Y.y
+	_mm_buf[i + 7] = p.y
+	_mm_buf[i + 8] = col.r
+	_mm_buf[i + 9] = col.g
+	_mm_buf[i + 10] = col.b
+	_mm_buf[i + 11] = col.a
+
+
+## Where sim point p is on the overlay, and how the overlay stretches there (d/dx, d/dy per sim px): projected once per
+## 32-px cell a frame and carried across it, where each shot asked the camera four times.
+func _proj3(p: Vector2) -> Array:
+	if not proj.is_valid():
+		return [g(p), Vector2(1, 0), Vector2(0, flat)]
+	var cx := floori(p.x / 32.0)
+	var cy := floori(p.y / 32.0)
+	var key := cx * 65536 + cy
+	var J: Array = _jc.get(key, [])
+	if J.is_empty():
+		var c := Vector2(cx * 32.0 + 16.0, cy * 32.0 + 16.0)
+		var o: Vector2 = proj.call(c)
+		J = [o, (proj.call(c + Vector2(16, 0)) - o) / 16.0, (proj.call(c + Vector2(0, 16)) - o) / 16.0, c]
+		_jc[key] = J
+	var d: Vector2 = p - J[3]
+	return [J[0] + J[1] * d.x + J[2] * d.y, J[1], J[2]]
+
+
+func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
+	if _mm_n != PH.shots.size():
+		_mm_setup(PH)
+	_mm_cnt.fill(0)
+	_jc.clear()
+	var three := proj.is_valid()
+	var cap := int(int(PH.D["shots_fx"]["drawn"]) * fx_k)
+	var far_k := float(PH.D["shots_fx"]["far_k"])
+	var whz := float(PH.D["shots_fx"]["wobble_hz"]) * TAU
+	var shadow := Color(0, 0, 0, 0.25)
+	# stuck arrows and javelins: pointing down into the ground along their flight, fading out at the end
+	for q in PH.stk_pos.size():
+		var left := PH.stk_end[q] - PH.clock
+		var lk := PH.stk_look[q]
+		if left <= 0.0 or lk < 0:
+			continue
+		var J := _proj3(PH.stk_pos[q])
+		var K := minf(1.2, clampf((J[1] as Vector2).length(), 0.35, 1.6)) if three else 1.0
+		if K < 0.45:
+			continue
+		var a := PH.stk_ang[q]
+		var sd := (Vector2(cos(a), sin(a) * flat) * 0.55 + Vector2(0, 0.8)).normalized()
+		_put(2 + lk, J[0] + Vector2(0, 1.0) * K, sd * K, sd.orthogonal() * K, Color(1, 1, 1, clampf(left / 0.5, 0.0, 1.0)))
+	var drawn_n := 0
+	var _t1 := Prof.t()
+	var live := 0
+	for k in sim.ppos.size():
+		if sim.palive[k] == 0:
+			continue
+		live += 1
+		var J := _proj3(sim.ppos[k])
+		var o: Vector2 = J[0]
+		# (near the camera a shot would swell to a blob: kept about its size)
+		var K := minf(1.2, clampf((J[1] as Vector2).length(), 0.35, 1.6)) if three else 1.0
+		var h := PH.height(k)
+		var md := int(PH.pmode[k]) if k < PH.pmode.size() else 0
+		var lk := int(PH.plook[k]) if k < PH.plook.size() else -1
+		var p := o + Vector2(0, -6.0 - h) * K
+		if md >= SimPhysics.M_ROLL:
+			p = o + Vector2(0, -3) * K  # rolling, ploughing, skipping: on the ground
+		elif h > 3.0:
+			_put(0, o + Vector2(0, -1) * K, Vector2(2.2 * K, 0), Vector2(0, 2.2 * K), shadow)  # its shadow
+		# its heading on screen: 4 sim px along its flight as the view shows them, tipped up or down by its arc
+		var v := sim.pvel[k]
+		var spd := v.length()
+		var sd := Vector2.RIGHT
+		if spd > 0.1:
+			sd = ((J[1] as Vector2) * v.x + (J[2] as Vector2) * v.y) / spd * 4.0
+			if h > 0.0 and PH.pt[k] > 0.0:
+				var u := clampf(1.0 - sim.plife[k] / PH.pt[k], 0.0, 1.0)
+				sd.y -= 4.0 * PH.ph[k] * (1.0 - 2.0 * u) / PH.pt[k] / spd * 4.0 * K
+			sd = sd.normalized() if sd.length_squared() > 0.0001 else Vector2.RIGHT
+		if lk < 0:
+			_put(0, p, Vector2(1.5 * K, 0), Vector2(0, 1.5 * K), Color(0.9, 0.85, 0.7))
+			continue
+		if K < far_k or drawn_n >= cap:
+			_put(1, p, sd * K, sd.orthogonal() * K, _lk_main[lk])  # far, or past the cap: a plain streak in its colour
+			continue
+		drawn_n += 1
+		if _lk_spin[lk] == 1:
+			sd = sd.rotated(fmod(sim.plife[k] * 14.0 + float(k), TAU))
+		if _lk_wob[lk] > 0.0:
+			p += sd.orthogonal() * sin(sim.plife[k] * whz + float(k)) * _lk_wob[lk] * 1.6 * K
+		_put(2 + lk, p, sd * K, sd.orthogonal() * K, Color.WHITE)
+	Prof.add("fx.shots.loop", _t1)
+	Prof.put("fx.shots.n", live)
+	Prof.put("fx.shots.cells", _jc.size())
+	_t1 = Prof.t()
+	# shadows and dots under, then the looks, then the streaks
+	for b in [0] + range(2, _mm_n + 2) + [1]:
+		var n := _mm_cnt[b]
+		if n == 0:
+			continue
+		var mm: MultiMesh = _mm[b]
+		if mm == null:
+			var L: Dictionary = PH.shots[b - 2]
+			mm = _new_mm(_bake(L["parts"], L.get("trail", [])))
+			_mm[b] = mm
+		# (its size grows in steps and stays: resizing a MultiMesh every frame reallocates it on the GPU)
+		var cap_n := mm.instance_count
+		if n > cap_n:
+			cap_n = mini(MM_CAP, maxi(32, nearest_po2(n)))
+			mm.instance_count = cap_n
+		mm.visible_instance_count = n
+		mm.buffer = _mm_buf.slice(b * MM_CAP * 12, (b * MM_CAP + cap_n) * 12)
+		ci.draw_multimesh(mm, null)
+	Prof.add("fx.shots.flush", _t1)
+
+
+const FLAME_CAP := 24
+const PATCH_FLAMES := 5
+
+
+func _flame(ci: CanvasItem, at: Vector2, h: float, t: float, seed_: float, a: float = 1.0) -> void:
+	var fl := 0.75 + 0.25 * sin(t * 17.0 + seed_ * 5.1)
+	var hh := h * fl
+	var w := h * 0.38  # (at, h: already in the overlay's scale for that spot)
+	_tri(ci, PackedVector2Array([at + Vector2(-w, 0), at + Vector2(w, 0), at + Vector2(sin(t * 9.0 + seed_) * w * 0.5, -hh)]), Color(1.0, 0.45, 0.1, 0.85 * a))
+	_tri(ci, PackedVector2Array([at + Vector2(-w * 0.5, 0), at + Vector2(w * 0.5, 0), at + Vector2(sin(t * 11.0 + seed_ * 2.0) * w * 0.3, -hh * 0.62)]), Color(1.0, 0.9, 0.4, 0.9 * a))
+
+
+func _draw_burning(ci: CanvasItem) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var drawn := 0
+	var glows := 0
+	for j in sim.burning.keys():
+		if j >= sim.n or sim.alive[j] == 0:
+			continue
+		var p: Vector2 = sim.pos[j]
+		var k := float(proj_k.call(p)) if proj_k.is_valid() else 1.0
+		var o := gu(p)
+		if drawn >= maxi(6, int(FLAME_CAP * fx_k)) or k < 0.45:
+			glows += 1
+			if glows > maxi(6, int(FLAME_CAP * fx_k)) * 2:
+				continue  # (beyond that, none: lag first)
+			_dot(ci, o + Vector2(0, -8) * k, 2.5 * k, Color(1.0, 0.4, 0.1, 0.7))  # (far, or past the cap: a glow)
+			continue
+		drawn += 1
+		if (sim.burning[j] as Array).size() < 4:
+			# a burn keyword's sear (a set's or a card's damage over time): a small lick of flame, not a man ablaze
+			_flame(ci, o + Vector2(1, -6) * k, 4.0 * k, t, float(j), 0.7)
+			continue
+		_flame(ci, o + Vector2(-2, -4) * k, 9.0 * k, t, float(j))
+		_flame(ci, o + Vector2(3, -9) * k, 7.0 * k, t, float(j) + 1.7)
+
+
+func _draw_patches(ci: CanvasItem, PH: SimPhysics) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for q in PH.qn:
+		var p: Vector2 = PH.qpos[q]
+		var r: float = PH.qr[q]
+		var life := clampf(PH.qt[q] / maxf(0.1, PH.qt0[q]), 0.0, 1.0)
+		var a := minf(1.0, life * 3.0)
+		var k := float(proj_k.call(p)) if proj_k.is_valid() else 1.0
+		ci.draw_set_transform(gu(p), 0.0, Vector2(k, k * 0.42))
+		match int(PH.qkind[q]):
+			SimPhysics.Q_FIRE:
+				ci.draw_circle(Vector2.ZERO, r, Color(1.0, 0.35, 0.05, 0.28 * a))
+				ci.draw_circle(Vector2.ZERO, r * 0.6, Color(1.0, 0.6, 0.15, 0.3 * a))
+				if k >= 0.45:
+					ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+					var o := gu(p)
+					for f in (PATCH_FLAMES if fx_k >= 0.5 else 3):
+						var an := float(f) * 2.4 + float(q)
+						var off := Vector2(cos(an), sin(an) * 0.42) * r * (0.25 + 0.65 * fmod(float(f) * 0.37, 1.0))
+						_flame(ci, o + off * k, (8.0 + 5.0 * fmod(float(f) * 0.61, 1.0)) * a * k, t, an)
+			SimPhysics.Q_POISON:
+				ci.draw_circle(Vector2(0, -r * 0.5), r, Color(0.45, 0.8, 0.2, 0.22 * a))
+			SimPhysics.Q_SMOKE:
+				ci.draw_circle(Vector2(0, -r * 0.8), r, Color(0.6, 0.6, 0.62, 0.45 * a))
+			SimPhysics.Q_FROST:
+				ci.draw_circle(Vector2.ZERO, r, Color(0.6, 0.85, 1.0, 0.3 * a))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

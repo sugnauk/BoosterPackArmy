@@ -286,6 +286,11 @@ B.update({
     },
 })
 
+# every other troop gets a recipe put together from its age's theatres and its kind (auto_battles.py)
+import auto_battles
+for _k, _v in auto_battles.all_recipes(skip=B).items():
+    B.setdefault(_k, _v)
+
 
 def job(rid):
     r = B[rid]

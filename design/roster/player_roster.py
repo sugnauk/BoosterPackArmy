@@ -275,7 +275,7 @@ SYNERGY_TEXT = {
 LEGENDS = [
 ("leonidas", "Leonidas", "The Hot Gates", 1, "Spearmen may use Shield wall; your Shield walls on Hold cannot be Broken in (a Break-in becomes Held)."),
 ("hannibal", "Hannibal", "Cannae", 2, "Crescent for all infantry; an enemy battalion in contact with two of yours counts as Encircled."),
-("sun_tzu", "Sun Tzu", "The Art of War", 2, "Recon reveals enemy orders and hidden battalions free."),
+("sun_tzu", "Sun Tzu", "The Art of War", 2, "+1 Re-order every battle: change the plan once the enemy shows his."),
 ("king_arthur", "King Arthur", "The Round Table", 3, "Heavy cavalry may take Protect and Bodyguard; the king's aura is 50% wider."),
 ("merlin", "Merlin", "The Sleeping Wizard", 4, "The first of your battalions to be destroyed each battle returns once at 40% strength."),
 ("genghis_khan", "Genghis Khan", "The Tumen", 5, "Light cavalry may Charge; Flank routes go 2 plots wider; feigned retreats mark for +30% (stacking with the Mongol Horse Archer)."),

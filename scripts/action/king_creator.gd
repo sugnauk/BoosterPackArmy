@@ -3,7 +3,7 @@ extends Control
 ## The King creator: looks (a live preview of the general as he fights: his 3D figure from the modular kit (King3D),
 ## rendered as pixel art (KingPixelView), turning on its own, dragged round by hand, at rest, marching or striking; the
 ## pixel paper doll where 3D is off), name and heraldry, origin and class, and voice. Every look category has its own
-## "?" for a random pick; Randomise rolls a whole new king. Shown on first launch and from the King tab. Edits Game.p["bpa"]["king"] in place; emits `done` when closed.
+## "?" for a random pick; "Randomise all" rolls every choice afresh (looks, era, colours, blood, arms, name, origin, voice). Shown on first launch and from the King tab. Edits Game.p["bpa"]["king"] in place; emits `done` when closed.
 
 signal done
 
@@ -107,7 +107,7 @@ func _ready() -> void:
 	lb.alignment = BoxContainer.ALIGNMENT_CENTER
 	lb.add_theme_constant_override("separation", 8)
 	lv.add_child(lb)
-	lb.add_child(UIKit.button("Randomise", _randomise, 16, Vector2(130, 46)))
+	lb.add_child(UIKit.style(UIKit.button("Randomise all", _randomise, 16, Vector2(150, 46)), "good"))
 	lb.add_child(UIKit.style(UIKit.button("Done", _finish, 20, Vector2(130, 46)), "primary"))
 	# right: the editor
 	var right := UIKit.framed("main", 12)
@@ -434,10 +434,9 @@ func _page_voice() -> void:
 
 func _randomise() -> void:
 	var created := bool(k.get("created", false))
-	var r := KingLook.random(db, randi())
+	var r := KingLook.random(db, randi(), true)
 	for key in r:
-		if key != "blood":
-			k[key] = r[key]
+		k[key] = r[key]
 	k["created"] = created
 	_changed()
 	_set_tab(tab)

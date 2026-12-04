@@ -64,6 +64,8 @@ static func label(c: Dictionary) -> String:
 		parts.append("Valour")
 	if surface(c) != "":
 		parts.append(finish_name(c))
+	if has_mark(c, "champion"):
+		parts.append("Champion")
 	return " · ".join(parts)
 
 
@@ -121,6 +123,13 @@ static func roll_pack(offers: Array, key: String, first := false) -> Array:
 	if first:
 		_mark(offers[rng.randi() % offers.size()], "first_muster")
 	return out
+
+
+## The Champion mark (no pack gives it): DeckRun.finish_wave hands it to every card that fought in the battle that beat
+## an age's climax boss (the age's last boss stage). It shows on the inspector's kind line and, on a card with honours,
+## as a stamp on the art.
+static func mark_champion(c: Dictionary) -> void:
+	_mark(c, "champion")
 
 
 static func _mark(c: Dictionary, m: String) -> void:

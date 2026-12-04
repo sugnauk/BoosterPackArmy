@@ -1,0 +1,205 @@
+extends SceneTree
+## Headless tests for what carries over between runs (no Town any more): the Binder's pages and slots
+## (scripts/deck/binder_rules.gd, data/deck/binder.json), a finished run's record (Progress.finish_deck_run), and old
+## saves: the retired Town, its coin, raids and heroes are dropped while the binder, the King, the records, the settings
+## and the campaign progress are kept (Progress.ensure, BinderRules.migrate, CampaignAges.remap_profile).
+## Run: godot --headless --path . --script tests/hub_tests.gd
+
+var fails := 0
+var checks := 0
+var db: DataDB
+
+
+func ok(cond: bool, msg: String) -> void:
+	checks += 1
+	if not cond:
+		fails += 1
+		print("FAIL: ", msg)
+
+
+func _init() -> void:
+	db = DataDB.new()
+	test_pages()
+	test_binder()
+	test_finish_run()
+	test_old_town_save()
+	test_old_binder()
+	test_old_timeline()
+	test_town_gone()
+	print("hub tests: %d checks, %d failures" % [checks, fails])
+	quit(1 if fails > 0 else 0)
+
+
+## A brand-new profile (bpa only), as a load leaves it.
+func profile() -> Dictionary:
+	var p := {"bpa": Progress.fresh()}
+	Progress.ensure(p, db)
+	return p
+
+
+func test_pages() -> void:
+	var P := BinderRules.pages()
+	var kinds := {}
+	for pg in P:
+		kinds[str(pg.get("kind", ""))] = int(kinds.get(str(pg.get("kind", "")), 0)) + 1
+	var armies := {}
+	for st in db.campaign["waves"]:
+		armies[str(db.campaign["waves"][st]["fid"])] = true
+	ok(str(P[0]["id"]) == "age1" and int(kinds.get("troops", 0)) == 10 and int(kinds.get("army", 0)) == armies.size() and str(P[-1]["id"]) == "retired",
+		"pages: the troops of each age, one per army, then the Retired (%s)" % str(kinds))
+	var all_slots := {}
+	var dup := false
+	for pg in P:
+		for s in pg["slots"]:
+			dup = dup or all_slots.has(s)
+			all_slots[s] = true
+	ok(not dup, "every slot is on one page")
+	var nrec := 0
+	for id in db.deck_rec["units"]:
+		nrec += 1
+		if not all_slots.has("recruit:" + str(id)):
+			nrec = -999
+	ok(nrec == db.deck_rec["units"].size(), "every troop and retired card has a slot")
+	var nboss: int = db.campaign["bosses"].size()
+	ok(all_slots.size() == db.deck_rec["units"].size() + db.deck_m.size() + nboss + armies.size() * 5, "every boss and each army's five units have slots")
+	var troy := BinderRules.page_def("army_troy")
+	ok(JSON.stringify(troy["slots"]) == JSON.stringify(["commander:troy@3", "faction:troy:0", "faction:troy:1", "faction:troy:2", "faction:troy:3", "faction:troy:4"]),
+		"the Trojan page holds Hector and his army")
+	ok(not BinderRules.pages().any(func(pg): return (pg as Dictionary).has("reward")), "pages pay no coin (the Treasury is gone)")
+
+
+func test_binder() -> void:
+	var cmd := DeckCards.make(db, "commander", "troy", 0, "legendary")
+	cmd["skin"] = 3
+	ok(BinderRules.slot_id(cmd) == "commander:troy@3" and BinderRules.slot_id(DeckCards.make(db, "recruit", "hoplite", 0, "rare")) == "recruit:hoplite", "cards map to slots")
+	ok(BinderRules.slot_id({"src": "basic", "id": "x", "u": 0, "r": "common"}) == "", "era basics aren't collected")
+	var p := profile()
+	var r := BinderRules.add(p, cmd)
+	ok(r["new"] and str(r["page"]) == "army_troy" and (r["completed"] as Array).is_empty(), "a new slot fills")
+	ok(not BinderRules.add(p, cmd)["new"], "a duplicate isn't new")
+	var pr := BinderRules.page_progress(p, "army_troy")
+	ok(int(pr["have"]) == 1 and int(pr["total"]) == 6 and not pr["complete"], "page progress: 1 of 6")
+	var done: Array = []
+	for u in 5:
+		var c := DeckCards.make(db, "faction", "troy", u, "rare")
+		c["skin"] = 2 + u  # captured at any stage, the unit fills its army's slot
+		done.append_array(BinderRules.add(p, c)["completed"])
+	ok(BinderRules.page_progress(p, "army_troy")["complete"] and done == ["army_troy"], "the last card completes the page, once")
+	var mon := DeckCards.make(db, "monster", "ash_hexer", 0, "rare")
+	var mr := BinderRules.add(p, mon)
+	ok(BinderRules.slot_ids(mon) == ["monster:ash_hexer"] and (mr["slots"] as Array).size() == 1 and str(mr["page"]) == "retired", "a Warband card fills its Retired slot")
+	var rare := DeckCards.make(db, "recruit", "hoplite", 0, "epic")
+	BinderRules.add(p, DeckCards.make(db, "recruit", "hoplite", 0, "common"))
+	BinderRules.add(p, rare)
+	ok(str(p["bpa"]["binder_v2"]["slots"]["recruit:hoplite"]["best"]) == "epic" and int(p["bpa"]["binder_v2"]["slots"]["recruit:hoplite"]["n"]) == 2,
+		"a pocket keeps its best rarity and counts copies")
+	var T := BinderRules.total(p)
+	ok(T.x == 8 and T.y == 501, "the whole binder's count (%d / %d)" % [T.x, T.y])
+
+
+func test_finish_run() -> void:
+	var p := profile()
+	var b: Dictionary = p["bpa"]
+	var run := DeckRun.new(db, 11)
+	ok(run.roster_log.size() == run.stacks.size(), "the run logs every company it fields")
+	var sid0 := int(run.stacks[0]["sid"])
+	var res := {}
+	for s in run.stacks:
+		res[int(s["sid"])] = {"troops": int(s["troops"]), "lost": 0, "kills": 30 if int(s["sid"]) == sid0 else 5}
+	for w in [1, 2, 3]:
+		run.wave = w
+		run.state = "combat"
+		run.finish_wave({"stacks": res, "camp_dmg": 0, "king_dead": false})
+	run.conquered[3] = true
+	var gold := int(b["gold"])
+	var out := Progress.finish_deck_run(db, b, run)
+	ok(int(b["gold"]) == gold + int(out["gold"]) and int(out["gold"]) > 0, "the spoils are banked as gold for the Armoury")
+	ok(not out.has("town") and not out.has("materials") and not b.has("town"), "no Treasury coin, no materials, no town")
+	ok(b["journal"]["stages"].has("3"), "conquered stages go in the journal")
+	ok(not (out["binder_new"] as Array).is_empty() and b["binder_v2"]["slots"].has(BinderRules.slot_id(run.stacks[0]["card"])), "the run's cards fill binder slots")
+	ok(not b.has("heroes_v2"), "no hero offer")
+	ok(int(b["runs"]) == 1 and b["hall"].size() == 1, "the run is in the records")
+
+
+## A save from the Town's days: its town (buildings, Treasury coin, a raid at the gates, a hero offer), its hero
+## collection and an old village are dropped; the binder, the King, the records, the settings and the journal stay.
+func test_old_town_save() -> void:
+	var b := Progress.fresh()
+	b["timeline"] = CampaignAges.TIMELINE
+	b["town"] = {"v": 1, "era": 4, "coin": 9000, "buildings": [{"id": 1, "type": "barracks", "level": 2}],
+		"raid": {"at": 1.0, "deadline": 2.0, "era": 4, "stage": 14, "troops": 54}, "hero_offer": {"card": {"src": "recruit", "id": "hoplite"}},
+		"guard": "egypt", "equipped": ["sandstorm"], "king_hp_flat": 60.0, "camp_refund": {"coin": 100, "vitality": 3, "gold": 200}}
+	b["heroes_v2"] = [{"id": 1, "card": {"src": "faction", "id": "troy", "u": 1, "r": "epic", "skin": 3}, "kills": 9}]
+	b["village"] = {"residents": [], "buildings": {"lumber": true}}
+	b["binder_v2"] = {"slots": {"faction:troy:1": {"n": 1, "best": "epic"}, "commander:troy@3": {"n": 2, "best": "legendary"}},
+		"claimed": {"army_troy": true}, "layout": 3}
+	b["journal"]["stages"] = {"3": 1, "14": 2}
+	b["records"]["extractions"] = 4
+	b["hall"] = [{"deck": true, "won": false, "waves": 12, "score": 1500}]
+	var king := KingLook.random(db, 7)
+	king["created"] = true
+	b["king"] = king
+	b["gold"] = 321
+	var p := {"bpa": b, "settings": {"music": false, "ui_scale": 1.2}}
+	var note := Progress.ensure(p, db)
+	ok(not b.has("town") and not b.has("heroes_v2") and not b.has("village"), "the Town, its heroes and the old village are dropped")
+	ok(b["binder_v2"]["slots"].size() == 2 and int(b["binder_v2"]["slots"]["commander:troy@3"]["n"]) == 2, "the binder is kept")
+	ok(b["journal"]["stages"] == {"3": 1, "14": 2} and int(b["records"]["extractions"]) == 4 and b["hall"].size() == 1, "the journal and records are kept")
+	ok(b["king"] == king and int(b["gold"]) == 321, "the King and his Armoury gold are kept")
+	ok(p["settings"]["music"] == false, "the settings are kept")
+	ok(note == "", "no note about refunds or coin")
+	var before := JSON.stringify(b)
+	Progress.ensure(p, db)
+	ok(JSON.stringify(b) == before, "loading again changes nothing")
+
+
+## An old (v0.0.84) binder: era pages, stage-tagged units, old recruit ids.
+func test_old_binder() -> void:
+	var po := {"bpa": Progress.fresh()}
+	po["bpa"]["timeline"] = CampaignAges.TIMELINE
+	po["bpa"]["binder_v2"] = {"slots": {"recruit:militia_archer": {"n": 2, "best": "rare"}, "recruit:assyrian_archers": {"n": 1, "best": "common"},
+		"recruit:tax_collector": {"n": 1, "best": "common"}, "commander:troy@3": {"n": 1, "best": "legendary"}}, "claimed": {"era_troy": true}}
+	var B: Dictionary = po["bpa"]["binder_v2"]
+	for u in 5:
+		B["slots"]["faction:troy:%d@3" % u] = {"n": 1, "best": "epic"}
+	Progress.ensure(po, db)
+	var S: Dictionary = B["slots"]
+	ok(S.has("recruit:assyrian_archers") and int(S["recruit:assyrian_archers"]["n"]) == 3 and str(S["recruit:assyrian_archers"]["best"]) == "rare" and not S.has("recruit:militia_archer"),
+		"old recruit slots move to the troop that took them over")
+	ok(S.has("recruit:tax_collector") and BinderRules.page_of("recruit:tax_collector") == "retired", "a cut card keeps its slot on the Retired page")
+	ok(S.has("faction:troy:0") and not S.has("faction:troy:0@3") and BinderRules.page_progress(po, "army_troy")["complete"], "captured units lose their stage tag")
+	var before := JSON.stringify(B)
+	Progress.ensure(po, db)
+	ok(JSON.stringify(B) == before, "the binder migration runs once")
+	# a renamed army: its binder slots and journal entries move to the new id
+	var pr := {"bpa": {"journal": {"stages": {}, "factions": {"nazi_german_army": 2, "german_wehrmacht": 1}},
+		"binder_v2": {"slots": {"faction:nazi_german_army:3@72": {"n": 1, "best": "rare"}, "commander:nazi_german_army@72": {"n": 2, "best": "epic"}}}}}
+	Progress.ensure(pr, db)
+	var b: Dictionary = pr["bpa"]
+	ok(b["journal"]["factions"] == {"german_wehrmacht": 3} and b["binder_v2"]["slots"].has("faction:german_wehrmacht:3")
+		and b["binder_v2"]["slots"].has("commander:german_wehrmacht@72"), "a renamed army keeps its journal and binder entries")
+
+
+## A save from before the Age of Myth (no bpa.timeline): its conquered stages move onto the new timeline (a cut stage won
+## stays won as an Endless territory); a raid that was waiting at the gates goes with the Town. Once only.
+func test_old_timeline() -> void:
+	var b := Progress.fresh()
+	b["journal"]["stages"] = {"3": 1, "9": 2, "15": 1, "40": 1, "72": 3}
+	b["binder_v2"] = {"slots": {"commander:troy@3": {"n": 1, "best": "rare"}}}
+	b["town"] = {"raid": {"at": 1.0, "deadline": 2.0, "era": 2, "stage": 15, "troops": 40}}
+	var p := {"bpa": b}
+	Progress.ensure(p, db)
+	var J: Dictionary = b["journal"]
+	ok(int(b["timeline"]) == CampaignAges.TIMELINE and J["stages"] == {"3": 1, "14": 1, "46": 1, "74": 3}
+		and J.get("endless", {}) == {"9": 2}, "an old save's stages land on the new timeline %s %s" % [J["stages"], J.get("endless", {})])
+	ok(b["binder_v2"]["slots"].has("commander:troy@3") and not b.has("town"), "binder slots key on art ids and need nothing; the raid is gone")
+	Progress.ensure(p, db)
+	ok(J["stages"] == {"3": 1, "14": 1, "46": 1, "74": 3}, "the remap runs once")
+
+
+## The Town's code, data and art are gone; the building sources stay for the battlefield ruins.
+func test_town_gone() -> void:
+	for path in ["res://scripts/town/town_rules.gd", "res://scripts/town/town_view.gd", "res://data/town/town.json", "res://assets/gen/town/folk.json"]:
+		ok(not FileAccess.file_exists(path), "%s is gone" % path)
+	ok(FileAccess.file_exists("res://data/deck/binder.json") and ResourceLoader.exists("res://scripts/deck/binder.gd"), "the Binder lives in scripts/deck")
+	ok(not db.econ.has("buildings") and not db.econ["haul"].has("materials"), "no village buildings or materials in the economy")

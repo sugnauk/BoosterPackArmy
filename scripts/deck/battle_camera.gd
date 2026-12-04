@@ -19,6 +19,9 @@ var view_offset := Vector2.ZERO  # where the rendered image's corner sits on scr
 var snap_h := 0.0  # the rendered image's height in world pixels (0 = no snapping)
 var base_offset := Vector2.ZERO
 var snap_rect: Control
+## The top-down planning view (design v2 section 17.5): straight down and orthographic. `dist` still sets the framing
+## (the view is as wide as a perspective view's at that distance), so fit() and zooming work unchanged.
+var ortho := false
 var _rng := RandomNumberGenerator.new()
 
 
@@ -32,6 +35,11 @@ func apply() -> void:
 	yaw = clampf(yaw, -yaw_limit, yaw_limit)
 	var b := Basis.from_euler(Vector3(-pitch, yaw, 0.0))
 	transform = Transform3D(b, target + b * Vector3(0, 0, dist))
+	if ortho:
+		projection = PROJECTION_ORTHOGONAL
+		size = 2.0 * dist * tan(deg_to_rad(fov) * 0.5)
+	elif projection != PROJECTION_PERSPECTIVE:
+		projection = PROJECTION_PERSPECTIVE
 	if shake > 0.0:
 		h_offset = _rng.randf_range(-shake, shake) * 0.02 * dist / 30.0
 		v_offset = _rng.randf_range(-shake, shake) * 0.02 * dist / 30.0

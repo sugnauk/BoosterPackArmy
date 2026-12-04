@@ -77,9 +77,6 @@ static func attach(f: Node) -> WeatherFx:
 	var k := pick(stage, str(f.get("biome")), wave, seed_)
 	if Engine.has_meta("weather"):
 		k = str(Engine.get_meta("weather"))
-	var wo: Variant = f.get("weather_override")
-	if wo is String and wo != "":
-		k = wo  # (a raid on the town: fair weather)
 	var w := WeatherFx.new()
 	w.field = f
 	w.kind = k if KINDS.has(k) else "clear"
@@ -91,9 +88,7 @@ static func attach(f: Node) -> WeatherFx:
 func _ready() -> void:
 	_rng.seed = 909
 	low = not UIKit.lights_on() if is_inside_tree() else false
-	scale_n = 0.3 if low else 1.0
-	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
-		scale_n *= 0.6
+	scale_n = float(Gfx.k("weather")) if is_inside_tree() else 1.0  # (by the graphics preset)
 	_build()
 	_mood()
 	# the screen-space atmosphere keeps its fog and grade, matched to the weather; its flat 2D rain and snow give way
@@ -302,7 +297,7 @@ func _process(dt: float) -> void:
 		if cam != null:
 			var tg: Vector3 = cam.target
 			center = Vector3(tg.x, AbilityFx.gy(tg.x, tg.z), tg.z)  # the weather box stands on the terrain under the view
-		if float(field.get("render_scale")) < 1.0 and scale_n > 0.5:
+		if float(field.get("render_scale")) < float(Gfx.k("render")) and scale_n > 0.5:
 			# the performance guard stepped in: thin every layer
 			scale_n = 0.5
 			for L in layers:

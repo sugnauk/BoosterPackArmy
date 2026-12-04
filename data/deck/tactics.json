@@ -1,0 +1,336 @@
+{
+ "version": 1,
+ "block": {
+  "cols": 5,
+  "rows": 3,
+  "row_names": [
+   "front",
+   "middle",
+   "rear"
+  ],
+  "gap": 1,
+  "min": 10,
+  "max": 15,
+  "lines": [
+   0,
+   4
+  ],
+  "multi": 2
+ },
+ "slots": {
+  "base": 3,
+  "max": 6,
+  "age_steps": [
+   3,
+   6,
+   9
+  ]
+ },
+ "route": {
+  "tick_hz": 10,
+  "arrive_r": 10.0,
+  "march_r": 34.0,
+  "hold_r": 70.0,
+  "engage_r": 220.0,
+  "pursue_r": 900.0,
+  "resume_t": 1.5,
+  "attacked_hp": 0.02,
+  "hunt_t": 75.0,
+  "stall_t": 2.0,
+  "default_trigger": "now",
+  "default_end": "engage",
+  "horn_auto_t": 6.0
+ },
+ "contact": {
+  "pad": 6.0,
+  "touch": 4.0,
+  "max_r": 70.0,
+  "no_pass": true,
+  "side_dot": 0.5
+ },
+ "commander": {
+  "aura": {
+   "r": 90.0,
+   "dmg": 0.25
+  },
+  "no_rout": true,
+  "gap": 15.0,
+  "commands": [
+   {
+    "id": "reorder",
+    "name": "Re-order",
+    "key": "5",
+    "charges": 2,
+    "icon": "scroll",
+    "desc": "Redraw one battalion's route on the tactical map."
+   },
+   {
+    "id": "reserves",
+    "name": "Call Reserves",
+    "key": "6",
+    "charges": 1,
+    "icon": "camp",
+    "desc": "Every reserve battalion marches in on the route you draw."
+   },
+   {
+    "id": "hold",
+    "name": "Hold the Line",
+    "key": "7",
+    "charges": 1,
+    "icon": "shield",
+    "t": 8.0,
+    "dr": 0.3,
+    "plots": 3,
+    "desc": "Battalions within 3 plots of the king stop and brace for 8 s: they take 30% less damage."
+   },
+   {
+    "id": "rally",
+    "name": "Rally",
+    "key": "8",
+    "charges": 1,
+    "icon": "rally",
+    "desc": "Battalions in the king's aura close their ranks: gaps fill and the stunned stand up."
+   }
+  ],
+  "horn": {
+   "name": "Horn",
+   "key": "H",
+   "desc": "Releases every battalion set to move On signal."
+  },
+  "reserve": {
+   "behind": 46.0,
+   "enter_speed": 1.2
+  }
+ },
+ "combos": [
+  {
+   "id": "shield_bow",
+   "name": "Shield and Bow",
+   "kind": "rank",
+   "need": {
+    "front": [
+     "SH",
+     "RG"
+    ],
+    "middle": [
+     "AR",
+     "SK"
+    ]
+   },
+   "to": "middle",
+   "stat": "atk",
+   "op": "mult",
+   "v": 1.15,
+   "desc": "Shields in the front row, shooters in the middle: the shooters +15% ATK."
+  },
+  {
+   "id": "pike_shot",
+   "name": "Pike and Shot",
+   "kind": "rank",
+   "need": {
+    "front": [
+     "SP"
+    ],
+    "middle": [
+     "AR",
+     "SK"
+    ]
+   },
+   "to": "front",
+   "stat": "hp",
+   "op": "mult",
+   "v": 1.15,
+   "desc": "Spears in front, shot in the middle: the spears +15% HP."
+  },
+  {
+   "id": "spear_over",
+   "name": "Second-rank spears",
+   "kind": "rank",
+   "need": {
+    "front": [
+     "LI",
+     "HI",
+     "SH",
+     "EL",
+     "RG"
+    ],
+    "middle": [
+     "SP"
+    ]
+   },
+   "to": "middle",
+   "stat": "atk",
+   "op": "mult",
+   "v": 1.15,
+   "desc": "Spears in the middle row strike over the front: +15% ATK."
+  },
+  {
+   "id": "shield_wall",
+   "name": "Shield Wall",
+   "kind": "rank",
+   "need": {
+    "front": [
+     "SH",
+     "SH"
+    ]
+   },
+   "to": "front",
+   "stat": "hp",
+   "op": "mult",
+   "v": 1.2,
+   "desc": "Two shield cards in the front row: both +20% HP."
+  },
+  {
+   "id": "field_medic",
+   "name": "Field Medic",
+   "kind": "rank",
+   "need": {
+    "rear": [
+     "SU"
+    ]
+   },
+   "to": "all",
+   "stat": "hp",
+   "op": "mult",
+   "v": 1.08,
+   "desc": "A Support card in the rear row: the whole box +8% HP."
+  },
+  {
+   "id": "sappers",
+   "name": "Sappers",
+   "kind": "rank",
+   "need": {
+    "rear": [
+     "EN"
+    ]
+   },
+   "to": "front",
+   "stat": "hp",
+   "op": "mult",
+   "v": 1.1,
+   "desc": "Engineers in the rear row dig in the front row: +10% HP."
+  },
+  {
+   "id": "battery",
+   "name": "Covered Battery",
+   "kind": "rank",
+   "need": {
+    "front": [
+     "LI",
+     "HI",
+     "SH",
+     "SP",
+     "EL",
+     "RG"
+    ],
+    "rear": [
+     "AT",
+     "SG"
+    ]
+   },
+   "to": "rear",
+   "stat": "atk",
+   "op": "mult",
+   "v": 1.15,
+   "desc": "Guns in the rear row behind front-row infantry: +15% ATK."
+  }
+ ],
+ "rows": {
+  "front": {
+   "name": "Front rank",
+   "cats": [
+    "brawler",
+    "elite",
+    "reach"
+   ],
+   "stat": "hp",
+   "op": "mult",
+   "v": 1.08,
+   "desc": "Fighters in the front row: +8% HP."
+  },
+  "middle": {
+   "name": "Second rank",
+   "cats": [
+    "reach",
+    "ranged"
+   ],
+   "stat": "atk",
+   "op": "mult",
+   "v": 1.06,
+   "desc": "Spears and shooters in the middle row strike over the front: +6% ATK."
+  },
+  "rear": {
+   "name": "Rear rank",
+   "cats": [
+    "ranged",
+    "support",
+    "economy"
+   ],
+   "stat": "atk",
+   "op": "mult",
+   "v": 1.08,
+   "desc": "Shooters and supports in the rear row, out of reach: +8% ATK."
+  }
+ },
+ "planner": {
+  "default_view": "top",
+  "min_target_px": 44,
+  "waypoint_r": 12,
+  "zoom": [
+   0.45,
+   2.6
+  ]
+ },
+ "recon": {
+  "max_cards": 5,
+  "boss_first": 3.0,
+  "boss_every": [
+   3.0,
+   4.2
+  ],
+  "wing": 0.34,
+  "ranged_share": 0.4,
+  "cav_min": 1,
+  "big_min": 1,
+  "big": [
+   "elephant",
+   "tank",
+   "giant",
+   "cannon",
+   "siege",
+   "mammoth",
+   "trex",
+   "stego",
+   "sauropod",
+   "ankylo",
+   "trike",
+   "rhino",
+   "titan",
+   "wagon"
+  ],
+  "elite_min": 1,
+  "brawler_min": 3,
+  "support_bonus": 0.12
+ },
+ "debrief": {
+  "tick_hz": 2,
+  "snap_s": 2.0,
+  "event_cd": 10.0,
+  "loss_score": 50,
+  "isolated_r": 90.0,
+  "isolated_t": 3.0,
+  "underperformed": {
+   "dmg_share": 0.4,
+   "idle": 0.5
+  },
+  "top": 3,
+  "tips": {
+   "flanked": "Put a spear or shield battalion on that end, or keep a reserve behind it.",
+   "isolated": "Draw routes that arrive together: use When X engages to time the second battalion.",
+   "underperformed": "Give idle battalions a route, or set them to Engage at the end of it.",
+   "king_hurt": "Keep a battalion near the king: Hold the Line braces everyone within 3 plots.",
+   "late": "Battalions set On signal wait for your horn (H): sound it once the lines have met.",
+   "lost_bat": "A box that fights alone is lost: time it with When X engages, or give it a spear or shield front row."
+  }
+ }
+}

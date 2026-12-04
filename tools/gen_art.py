@@ -5,7 +5,7 @@ All sprites are drawn procedurally from simple shapes with a 1px dark outline,
 so the lit-pixel-art pipeline (nearest filtering, fixed pixel scale, 2D lights)
 can be built and tuned before hand-made art replaces these files.
 
-Writes the unit strips (assets/gen/units), the camp's tent and fire, icons, people and fx; the drawing
+Writes the unit strips (assets/gen/units), the camp's tent and fire, icons and fx; the drawing
 helpers are shared by the other tools/gen_*.py scripts.
 
 Usage: python3 tools/gen_art.py   (writes into assets/gen/)
@@ -537,40 +537,10 @@ def main():
     camp_tent()
     campfire()
     icons()
-    people()
     atmosphere()
     ground_shadow()
     more_icons()
     print("generated", len(UNIT_TYPES), "unit strips")
-
-
-def people():
-    """Small figures for the village: elders, villagers and visitors (2 frames each)."""
-    figs = {
-        "elder": ((110, 90, 120), (200, 200, 205), True),
-        "villager": ((150, 110, 70), (230, 190, 150), False),
-        "trader": ((150, 60, 50), (230, 190, 150), False),
-        "bard": ((60, 110, 150), (230, 190, 150), False),
-        "refugee": ((110, 100, 90), (200, 160, 130), False),
-    }
-    for name, (robe, skin, staff) in figs.items():
-        strip = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
-        for f in range(2):
-            img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-            d = ImageDraw.Draw(img)
-            b = f
-            rect(d, 6, 7 + b, 9, 14, robe); rect(d, 5, 13, 10, 15, shade(robe, 0.8))
-            rect(d, 6, 3 + b, 9, 6 + b, skin)
-            if name == "elder":
-                rect(d, 6, 6 + b, 9, 8 + b, (230, 230, 235))
-            if staff:
-                rect(d, 11, 3, 11, 15, (120, 90, 60))
-            if name == "trader":
-                rect(d, 2, 8 + b, 5, 12 + b, (200, 170, 100))
-            if name == "bard":
-                d.ellipse((10, 8 + b, 13, 12 + b), fill=rgba((180, 120, 60)))
-            strip.paste(rim_shade(outline(img)), (f * 16, 0))
-        save(strip, "people", name + ".png")
 
 
 def atmosphere():

@@ -192,6 +192,7 @@ var rival_goal := Vector2.ZERO
 var rival_has_goal := false
 # deckbuilder battles: squads pinned to board posts, enemies marching on the camp, per-squad stats
 var posted := {}  # squad index -> true: holds its post (anchor) and ignores the general's commands
+var no_rout := false  # [battalions hook] design v2: nothing panics or routs (scripts/deck/battalion_ctl.gd sets it)
 var march := false  # enemies march toward the camp line instead of hunting the general
 var march_y := 0.0  # the camp line (world y); an enemy that crosses it leaks
 # ---- line battles (the deckbuilder's stand-off): both armies fight as companies that march, flank and charge
@@ -232,6 +233,7 @@ var abil_gap := 0.0
 var abil_guard := {}         # unit -> [time left, damage cut]
 var abil_stats := {"casts": 0, "ults": 0, "hits": 0, "dmg": 0.0, "by": {}}
 var _abil_budget = null      # (abil_cast with ov.budget) the cast's damage pool, shared by its hits: {left}
+var phys: SimPhysics  # physics & elemental attacks (scripts/action/sim_physics.gd, design v2 §18)
 var abil_rng := RandomNumberGenerator.new()  # its own stream: switching abilities off leaves the battle's rolls as they were
 
 
@@ -239,6 +241,7 @@ func _init(db_: DataDB, map: Dictionary, seed_: int = 1) -> void:
 	db = db_
 	rng.seed = seed_
 	abil_rng.seed = seed_ * 7 + 3
+	phys = SimPhysics.new(self, seed_)
 	abil_on = not Engine.has_meta("no_abil")
 	if Engine.has_meta("abil_demo"):
 		abil_demo = (Engine.get_meta("abil_demo") as Dictionary).duplicate()  # main.gd's showcase (?demo=fight&abil=...)
@@ -306,6 +309,7 @@ func _new_unit() -> int:
 	cls_name.append("")
 	ccell.append(0)
 	citems.append(0)
+	phys.grow()
 	return i
 
 
@@ -325,6 +329,7 @@ func _reset_unit(i: int) -> void:
 	set_kw.erase(i)
 	kw_hits.erase(i)
 	burning.erase(i)
+	phys.reset(i)
 	aoe[i] = 0.0
 	heal[i] = 0.0
 	mstate[i] = 0
@@ -407,6 +412,7 @@ func _make_soldier(s: Dictionary, si: int, fid: String) -> int:
 	aura[i] = float(s["aura"])
 	lsteal[i] = float(mods.get("lifesteal", 0.0))
 	proj[i] = int(PK.get(s["proj"], -1)) if s["proj"] != "" else -1
+	phys.assign(i, s)
 	rad[i] = 5.0 if int(s["size"]) <= 16 else 10.0
 	team[i] = 0
 	match str(s["role"]):
@@ -528,6 +534,7 @@ func spawn_monster(mid: String, at: Vector2, opts: Dictionary = {}) -> int:
 	aoe[i] = float(M.get("aoe", 0.0))
 	role[i] = MROLES.get(M["role"], M_SWARM)
 	proj[i] = int(PK.get(M.get("proj", ""), -1))
+	phys.set_look(i, "mon:" + mid)  # (its spit or fireball; and none left over from whoever had this slot)
 	var size: int = int(M["size"])
 	scl[i] = float(M.get("scale", 1.0))
 	sheet[i] = sheet_index("res://assets/gen/units/%s.png" % M.get("sprite", mid), size)
@@ -607,6 +614,7 @@ func spawn_deck_enemy(s: Dictionary, at: Vector2) -> int:
 	reach[i] = float(s["range"])
 	aoe[i] = float(s["aoe"])
 	proj[i] = int(PK.get(s["proj"], -1)) if str(s["proj"]) != "" else -1
+	phys.assign(i, s)
 	match str(s["role"]):
 		"ranged":
 			role[i] = M_RANGED
@@ -956,6 +964,7 @@ func step(dt: float) -> void:
 			_monster(i, dt)
 	fallen = dead_allies
 	_projectiles(dt)
+	phys.tick(dt)
 	_telegraphs(dt)
 	_pending(dt)
 	_abil_tick(dt)  # (with the enemy abilities off it only lands the casts in flight: the king's own)
@@ -982,7 +991,7 @@ func _ally(i: int, dt: float) -> void:
 	cd[i] -= dt * rate
 	if prime[i] > 0.0 and not (flags[i] & F_MOUNTED) and role[i] != R_CAV and apat[i] != Tactics.A_LANCE:
 		prime[i] -= dt  # pila cooldown
-	var spd := speed[i] * (1.0 + _buff("speed")) * (1.0 + stance_val("speed")) * weather_speed
+	var spd := speed[i] * (1.0 + _buff("speed")) * (1.0 + stance_val("speed")) * weather_speed * phys.speed_k(i)
 	if _buff("testudo") > 0.0:
 		spd *= 0.65
 	var md: int = Mode.HOLD if posted.has(squad[i]) else mode
@@ -1003,7 +1012,7 @@ func _ally(i: int, dt: float) -> void:
 		morale[i] = maxf(0.0, morale[i] - 0.03 * dt)
 	else:
 		morale[i] = minf(1.0, morale[i] + 0.01 * dt)
-	if morale[i] < float(MO["rout"]) and not (flags[i] & F_SPECTRAL):
+	if morale[i] < float(MO["rout"]) and not (flags[i] & F_SPECTRAL) and not no_rout:
 		flags[i] |= F_ROUT
 	# routing militia (and anyone whose nerve breaks)
 	var rout := float(doc.get("rout", 0.0))
@@ -1065,7 +1074,7 @@ func _ally(i: int, dt: float) -> void:
 		else:
 			_arrive(i, home, spd, dt)
 		if role[i] == R_CAV and vel[i].length() > spd * 0.6:
-			prime[i] += dt
+			prime[i] += dt * phys.charge_k()
 		return
 	var d := pos[tg] - pos[i]
 	var dist := d.length()
@@ -1118,8 +1127,8 @@ func _ally(i: int, dt: float) -> void:
 		else:
 			_move(i, _steer(i, pos[tg]) * spd * (1.25 if md == Mode.CHARGE else 1.0), dt)
 			if role[i] == R_CAV or (flags[i] & F_MOUNTED) or apat[i] == Tactics.A_LANCE:
-				prime[i] += dt
-	if (flags[i] & F_TRAMPLE) and vel[i].length() > 15.0 and (frame + i) % 20 == 0:
+				prime[i] += dt * phys.charge_k()
+	if (flags[i] & F_TRAMPLE) and vel[i].length() > 15.0 and (frame + i) % 20 == 0 and not phys.on:
 		_trample(i)
 
 
@@ -1237,6 +1246,7 @@ func _melee(i: int, tg: int) -> void:
 		prime[i] = 0.0
 		_ev("lance", {"pos": pos[tg]})
 	damage(tg, amount, i, false)
+	phys.blow(i, tg)
 	if apat[i] == Tactics.A_CLEAVE:
 		_cleave(i, tg, amount)
 	if set_kw.has(i):
@@ -1369,7 +1379,7 @@ func _monster(i: int, dt: float) -> void:
 	var d := pos[tg] - pos[i]
 	var dist := d.length()
 	var r := reach[i] + rad[tg] + rad[i] * 0.5
-	var spd := speed[i]
+	var spd := speed[i] * phys.speed_k(i)
 	if role[i] == M_RANGED or role[i] == M_CASTER:
 		if dist <= r:
 			# shooters stand their ground when you close in (they used to back off, so they were hard to catch)
@@ -1407,12 +1417,13 @@ func _monster(i: int, dt: float) -> void:
 					prime[i] = 0.0
 					_ev("lance", {"pos": pos[tg]})
 				damage(tg, amount, i, false)
+				phys.blow(i, tg)
 				if apat[i] == Tactics.A_CLEAVE:
 					_cleave(i, tg, amount)
 	else:
 		_move(i, _steer(i, pos[tg]) * spd, dt)
 		if apat[i] == Tactics.A_LANCE and not (flags[i] & F_BOSS):
-			prime[i] += dt
+			prime[i] += dt * phys.charge_k()
 
 
 func prime_dir(i: int) -> Vector2:
@@ -1881,6 +1892,7 @@ func _spawn_proj(from: Vector2, to: Vector2, amount: float, tm: int, kind: int, 
 	pkind[k] = kind
 	palive[k] = 1
 	psrc[k] = src
+	phys.shot(k, src, from, to)
 
 
 func spawn_projectile(from: Vector2, to: Vector2, amount: float, tm: int, kind: String, area: float, spd: float = 300.0) -> void:
@@ -1890,6 +1902,9 @@ func spawn_projectile(from: Vector2, to: Vector2, amount: float, tm: int, kind: 
 func _projectiles(dt: float) -> void:
 	for k in ppos.size():
 		if palive[k] == 0:
+			continue
+		if k < phys.pmode.size() and phys.pmode[k] >= SimPhysics.M_ROLL:
+			phys.roll(k, dt)
 			continue
 		ppos[k] += pvel[k] * dt
 		plife[k] -= dt
@@ -1901,6 +1916,8 @@ func _projectiles(dt: float) -> void:
 		var src := psrc[k]
 		if src >= 0 and (alive[src] == 0 or team[src] != pteam[k]):
 			src = -1
+		if phys.land(k, src):
+			continue
 		if paoe[k] > 0.0:
 			_ev("boom", {"pos": ppos[k], "r": paoe[k], "kind": pkind[k]})
 			for j in units_in(ppos[k], paoe[k], hit_team):
@@ -2573,6 +2590,7 @@ func abil_cast(i: int, id: String, tp: Vector2, crew: Array = [], ult := false, 
 	var cap := float(ov.get("cap", S.get("cap", 0.1)))
 	var gcap := float(ov.get("gcap", S.get("gen_cap", AbilityBook.limits().get("gen_cap", 0.05))))
 	var n_ := int(ov.get("n", S.get("n", 1)))
+	phys.ability_cast(id, S, from, dir, tp, i)
 	_abil_budget = {"left": float(ov["budget"])} if ov.has("budget") else null
 	var r_ := float(S.get("r", 0.0))
 	var aoe_ := float(S.get("aoe", 0.0))

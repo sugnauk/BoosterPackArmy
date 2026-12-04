@@ -303,6 +303,30 @@ static func keyword_mult(db: DataDB, fx_list: Array) -> Array:
 ## features by data/deck/run.json "battle". `per` = how many troops this soldier stands for (big armies stay cheap).
 ## `res` = this stack's resolved numbers from DeckRun.resolve() ({atk, hp, fx}): when given, the soldier fights with exactly
 ## that Attack and Health (keyword damage bonuses were already folded in) plus any style-set battle keywords.
+## The archetype of a card's unit ("" for recruits and monsters).
+static func arch_of(db: DataDB, c: Dictionary) -> String:
+	match str(c.get("src", "")):
+		"faction":
+			var F: Dictionary = db.deck_f.get(c["id"], {})
+			return str(F["units"][int(c["u"])].get("arch", "")) if not F.is_empty() else ""
+		"basic":
+			return str(db.deck_run["basics"][c["id"]][int(c["u"])].get("arch", ""))
+	return ""
+
+
+## The key a card's unit has in data tables made per unit (physics.json "unit_shots"): recruit:<id>, faction:<army>:<n>,
+## basic:<era>:<n>.
+static func shot_key(c: Dictionary) -> String:
+	match str(c.get("src", "")):
+		"faction", "basic":
+			return "%s:%s:%d" % [str(c["src"]), str(c["id"]), int(c.get("u", 0))]
+		"recruit":
+			return "recruit:" + str(c["id"])
+		"monster":
+			return "monster:" + str(c["id"])
+	return ""
+
+
 static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: float = 1.0, res: Dictionary = {}) -> Dictionary:
 	var B: Dictionary = db.deck_run["battle"]
 	var st := stats(db, c)
@@ -330,6 +354,10 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 	var aoe := 0.0
 	var s := {"name": st["name"], "cls": str(st["group"]), "sprite": st["sprite"], "views": st.get("views", {}), "n": 1, "heal": 0.0, "regen": 0.0, "aura": 0.0,
 		"mounted": bd == "mounted", "trample": (B["big"] as Array).has(bd), "siege": bd in ["siege", "cannon"], "rise": 0.0}
+	# physics & elemental attacks (design v2 §18): by body type, archetype and the unit's own data; the same for both sides
+	s["phys"] = SimPhysics.resolve(bd, arch_of(db, c), st.get("phys", {}))
+	# what its shots look like (and do): from the data, by its card (physics.json "unit_shots")
+	s["shot"] = SimPhysics.shot_of(shot_key(c))
 	if ranged:
 		proj = "arrow"
 		var lk := look(db, c)

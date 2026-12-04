@@ -1398,6 +1398,29 @@
     "golden_chariots"
    ]
   },
+  "player_age10": {
+   "age": 10,
+   "level": 0,
+   "name": "Your Army: The Far Future",
+   "player": true,
+   "units": [
+    "shield_automata",
+    "railspear",
+    "exo_trooper",
+    "hover_skimmer",
+    "repair_drones",
+    "jump_troopers",
+    "railgun",
+    "strider_mech",
+    "strike_drones",
+    "plasma_riflemen",
+    "clone_infantry",
+    "nanite_engineers",
+    "phase_knights",
+    "titan_walker",
+    "psi_templar"
+   ]
+  },
   "player_age2": {
    "age": 2,
    "level": 0,
@@ -13554,6 +13577,445 @@
    "tris": 7308,
    "type": "chariot",
    "verts": 14958
+  },
+  "player_age10/clone_infantry": {
+   "bones": 31,
+   "boss": false,
+   "bytes": 42598,
+   "depth": [
+    -0.452,
+    0.61
+   ],
+   "frames": 91,
+   "height": 1.067,
+   "lods": [
+    2056,
+    1168
+   ],
+   "name": "Clone Infantry",
+   "path": "res://assets/gen/units3d/player_age10/clone_infantry.u3d",
+   "player_channels": {
+    "charge": 10,
+    "metal": 9,
+    "pri": 7,
+    "pri_dark": 5,
+    "sec": 2
+   },
+   "radius": 0.468,
+   "role": "Light infantry",
+   "tris": 4336,
+   "type": "pb_house",
+   "verts": 9012
+  },
+  "player_age10/exo_trooper": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 31960,
+   "depth": [
+    -0.25,
+    0.532
+   ],
+   "frames": 91,
+   "height": 1.227,
+   "lods": [
+    1042,
+    602
+   ],
+   "name": "Exo Trooper",
+   "path": "res://assets/gen/units3d/player_age10/exo_trooper.u3d",
+   "player_channels": {
+    "charge": 9,
+    "metal": 8,
+    "pri": 7,
+    "pri_dark": 6,
+    "sec": 3,
+    "sec_dark": 1
+   },
+   "radius": 0.24,
+   "role": "Heavy infantry",
+   "tris": 2204,
+   "type": "humanoid",
+   "verts": 4590
+  },
+  "player_age10/hover_skimmer": {
+   "bones": 32,
+   "boss": false,
+   "bytes": 29447,
+   "depth": [
+    -0.454,
+    0.559
+   ],
+   "frames": 91,
+   "height": 1.179,
+   "lods": [
+    1784,
+    930
+   ],
+   "name": "Hover Skimmer",
+   "path": "res://assets/gen/units3d/player_age10/hover_skimmer.u3d",
+   "player_channels": {
+    "charge": 9,
+    "metal": 8,
+    "pri": 7,
+    "pri_dark": 6,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.372,
+   "role": "Light cavalry",
+   "tris": 3358,
+   "type": "pb_skimmer",
+   "verts": 6882
+  },
+  "player_age10/jump_troopers": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 33903,
+   "depth": [
+    -0.247,
+    0.276
+   ],
+   "frames": 91,
+   "height": 1.309,
+   "lods": [
+    1126,
+    626
+   ],
+   "name": "Jump Troopers",
+   "path": "res://assets/gen/units3d/player_age10/jump_troopers.u3d",
+   "player_channels": {
+    "charge": 10,
+    "metal": 8,
+    "pri": 7,
+    "pri_dark": 6,
+    "sec": 3,
+    "sec_dark": 1
+   },
+   "radius": 0.291,
+   "role": "Elite infantry",
+   "tris": 2300,
+   "type": "humanoid",
+   "verts": 4728
+  },
+  "player_age10/nanite_engineers": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 28710,
+   "depth": [
+    -0.19,
+    0.27
+   ],
+   "frames": 91,
+   "height": 1.041,
+   "lods": [
+    1172,
+    694
+   ],
+   "name": "Nanite Engineers",
+   "path": "res://assets/gen/units3d/player_age10/nanite_engineers.u3d",
+   "player_channels": {
+    "charge": 9,
+    "metal": 8,
+    "pri": 7,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.308,
+   "role": "Engineers",
+   "tris": 2592,
+   "type": "humanoid",
+   "verts": 5730
+  },
+  "player_age10/phase_knights": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 32313,
+   "depth": [
+    -0.221,
+    0.506
+   ],
+   "frames": 91,
+   "height": 1.197,
+   "lods": [
+    1226,
+    616
+   ],
+   "name": "Phase Knights",
+   "path": "res://assets/gen/units3d/player_age10/phase_knights.u3d",
+   "player_channels": {
+    "charge": 9,
+    "metal": 7,
+    "metal_dark": 5,
+    "pri": 6,
+    "pri_dark": 3,
+    "sec": 1,
+    "sec_dark": 0
+   },
+   "radius": 0.296,
+   "role": "Royal guard",
+   "tris": 2296,
+   "type": "humanoid",
+   "verts": 4806
+  },
+  "player_age10/plasma_riflemen": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 32242,
+   "depth": [
+    -0.205,
+    0.463
+   ],
+   "frames": 91,
+   "height": 1.067,
+   "lods": [
+    1042,
+    610
+   ],
+   "name": "Plasma Riflemen",
+   "path": "res://assets/gen/units3d/player_age10/plasma_riflemen.u3d",
+   "player_channels": {
+    "charge": 10,
+    "metal": 9,
+    "pri": 8,
+    "pri_dark": 7,
+    "sec": 2
+   },
+   "radius": 0.208,
+   "role": "Firearms infantry",
+   "tris": 2232,
+   "type": "humanoid",
+   "verts": 4614
+  },
+  "player_age10/psi_templar": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 29393,
+   "depth": [
+    -0.198,
+    0.276
+   ],
+   "frames": 91,
+   "height": 1.309,
+   "lods": [
+    1182,
+    558
+   ],
+   "name": "Psi Templar",
+   "path": "res://assets/gen/units3d/player_age10/psi_templar.u3d",
+   "player_channels": {
+    "charge": 15,
+    "metal": 12,
+    "pri": 11,
+    "pri_dark": 8,
+    "sec": 4,
+    "sec_dark": 2
+   },
+   "radius": 0.291,
+   "role": "Elite infantry",
+   "tris": 1904,
+   "type": "humanoid",
+   "verts": 3912
+  },
+  "player_age10/railgun": {
+   "bones": 17,
+   "boss": false,
+   "bytes": 10180,
+   "depth": [
+    -0.549,
+    1.505
+   ],
+   "frames": 91,
+   "height": 0.98,
+   "lods": [
+    1118,
+    578
+   ],
+   "name": "Railgun",
+   "path": "res://assets/gen/units3d/player_age10/railgun.u3d",
+   "player_channels": {
+    "charge": 9,
+    "metal": 8,
+    "pri": 7,
+    "sec": 3,
+    "sec_dark": 1
+   },
+   "radius": 0.344,
+   "role": "Artillery",
+   "tris": 1898,
+   "type": "pb_house",
+   "verts": 3594
+  },
+  "player_age10/railspear": {
+   "bones": 13,
+   "boss": false,
+   "bytes": 12284,
+   "depth": [
+    -0.365,
+    1.22
+   ],
+   "frames": 91,
+   "height": 0.75,
+   "lods": [
+    528,
+    316
+   ],
+   "name": "Railspear Walker",
+   "path": "res://assets/gen/units3d/player_age10/railspear.u3d",
+   "player_channels": {
+    "charge": 6,
+    "metal": 5,
+    "pri": 4,
+    "sec": 1,
+    "sec_dark": 0
+   },
+   "radius": 0.405,
+   "role": "Spearmen",
+   "tris": 908,
+   "type": "pb_quadwalker",
+   "verts": 2040
+  },
+  "player_age10/repair_drones": {
+   "bones": 32,
+   "boss": false,
+   "bytes": 33947,
+   "depth": [
+    -0.359,
+    0.457
+   ],
+   "frames": 91,
+   "height": 0.958,
+   "lods": [
+    3370,
+    1060
+   ],
+   "name": "Repair Drones",
+   "path": "res://assets/gen/units3d/player_age10/repair_drones.u3d",
+   "player_channels": {
+    "charge": 7,
+    "metal": 6,
+    "pri": 5,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.492,
+   "role": "Support",
+   "tris": 4100,
+   "type": "pb_swarm",
+   "verts": 8610
+  },
+  "player_age10/shield_automata": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 32657,
+   "depth": [
+    -0.213,
+    0.366
+   ],
+   "frames": 91,
+   "height": 1.187,
+   "lods": [
+    1202,
+    652
+   ],
+   "name": "Shield Automata",
+   "path": "res://assets/gen/units3d/player_age10/shield_automata.u3d",
+   "player_channels": {
+    "charge": 9,
+    "metal": 8,
+    "pri": 7,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.373,
+   "role": "Shield infantry",
+   "tris": 2424,
+   "type": "humanoid",
+   "verts": 5058
+  },
+  "player_age10/strider_mech": {
+   "bones": 13,
+   "boss": false,
+   "bytes": 11078,
+   "depth": [
+    -0.19,
+    0.525
+   ],
+   "frames": 91,
+   "height": 1.73,
+   "lods": [
+    678,
+    392
+   ],
+   "name": "Strider Mech",
+   "path": "res://assets/gen/units3d/player_age10/strider_mech.u3d",
+   "player_channels": {
+    "charge": 7,
+    "metal": 6,
+    "pri": 5,
+    "sec": 1
+   },
+   "radius": 0.358,
+   "role": "Heavy cavalry",
+   "tris": 1274,
+   "type": "pb_house",
+   "verts": 2676
+  },
+  "player_age10/strike_drones": {
+   "bones": 26,
+   "boss": false,
+   "bytes": 25768,
+   "depth": [
+    -0.476,
+    0.243
+   ],
+   "frames": 91,
+   "height": 0.991,
+   "lods": [
+    2464,
+    824
+   ],
+   "name": "Strike Drones",
+   "path": "res://assets/gen/units3d/player_age10/strike_drones.u3d",
+   "player_channels": {
+    "charge": 6,
+    "metal": 5,
+    "pri": 4,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.528,
+   "role": "Skirmishers",
+   "tris": 2992,
+   "type": "pb_swarm",
+   "verts": 6144
+  },
+  "player_age10/titan_walker": {
+   "bones": 13,
+   "boss": false,
+   "bytes": 11637,
+   "depth": [
+    -0.517,
+    0.744
+   ],
+   "frames": 91,
+   "height": 2.682,
+   "lods": [
+    728,
+    422
+   ],
+   "name": "Titan Walker",
+   "path": "res://assets/gen/units3d/player_age10/titan_walker.u3d",
+   "player_channels": {
+    "charge": 8,
+    "metal": 7,
+    "pri": 6,
+    "sec": 2
+   },
+   "radius": 0.665,
+   "role": "Siege units",
+   "tris": 1310,
+   "type": "pb_house",
+   "verts": 2748
   },
   "player_age2/cataphract": {
    "bones": 27,

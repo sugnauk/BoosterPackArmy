@@ -1,0 +1,129 @@
+{
+ "id": "player_age10",
+ "name": "Your Army: The Far Future",
+ "level": 0,
+ "age": 10,
+ "units": [
+  {
+   "id": "shield_automata",
+   "name": "Shield Automata",
+   "tris": 2424,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "railspear",
+   "name": "Railspear Walker",
+   "tris": 908,
+   "type": "pb_quadwalker",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "exo_trooper",
+   "name": "Exo Trooper",
+   "tris": 2204,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Heavy infantry"
+  },
+  {
+   "id": "hover_skimmer",
+   "name": "Hover Skimmer",
+   "tris": 3358,
+   "type": "pb_skimmer",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "repair_drones",
+   "name": "Repair Drones",
+   "tris": 4100,
+   "type": "pb_swarm",
+   "boss": false,
+   "role": "Support"
+  },
+  {
+   "id": "jump_troopers",
+   "name": "Jump Troopers",
+   "tris": 2300,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "railgun",
+   "name": "Railgun",
+   "tris": 1898,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "strider_mech",
+   "name": "Strider Mech",
+   "tris": 1274,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "strike_drones",
+   "name": "Strike Drones",
+   "tris": 2992,
+   "type": "pb_swarm",
+   "boss": false,
+   "role": "Skirmishers"
+  },
+  {
+   "id": "plasma_riflemen",
+   "name": "Plasma Riflemen",
+   "tris": 2232,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "clone_infantry",
+   "name": "Clone Infantry",
+   "tris": 4336,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Light infantry"
+  },
+  {
+   "id": "nanite_engineers",
+   "name": "Nanite Engineers",
+   "tris": 2592,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineers"
+  },
+  {
+   "id": "phase_knights",
+   "name": "Phase Knights",
+   "tris": 2296,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Royal guard"
+  },
+  {
+   "id": "titan_walker",
+   "name": "Titan Walker",
+   "tris": 1310,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Siege units"
+  },
+  {
+   "id": "psi_templar",
+   "name": "Psi Templar",
+   "tris": 1904,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  }
+ ],
+ "player": true
+}

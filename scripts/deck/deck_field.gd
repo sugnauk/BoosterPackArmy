@@ -1,7 +1,7 @@
 class_name DeckField
 extends Node2D
 ## The deckbuilder's battlefield on the survival engine: a stand-off. Between waves your formation stands on its plots
-## facing the enemy line across no-man's-land (hidden in fog unless you paid a scout). When the wave starts the grid
+## facing the enemy line across no-man's-land (all of it in plain view: no fog of war). When the wave starts the grid
 ## fades away and both armies go all out: companies advance, archers skirmish, fast units on the ends of a line ride
 ## round the flank and hit from the side or rear (sim.gd line mode). You play the KING and command your retinue. The
 ## wave is won when the enemy army is destroyed; the run is lost if the king falls or your whole army is wiped out.
@@ -25,7 +25,7 @@ var fx: FxLayer
 var ter: Terrain3D            # the faceted low-poly ground (heights, biome)
 var biome := "meadow"         # the look of this stage's field (Terrain3D.BIOMES)
 var era := "ancient"          # the dressing: ancient, gunpowder, modern, future (Terrain3D.era_for)
-var bera := ""                # [era props] the Town era whose prop set dresses this field (BattleEra.of; "" = plain)
+var bera := ""                # [era props] the era whose prop set dresses this field (BattleEra.of; "" = plain)
 var searchlights: Array = []  # [era props] night searchlight beams (Node3D pivots), shown at dusk and night
 var battlefield := {}         # the stage's scenario (Terrain3D.battlefield): ridge, ford, pass, fortress, beach...
 var board3d: Node3D           # the placement board's plots, as 3D tiles (sinks away when the fight starts)
@@ -43,18 +43,7 @@ var light: OmniLight3D
 var draw_hook: Callable  # the planning overlay (DeckScreen): func(layer: Node2D) -> void
 var state := "plan"  # plan, intro, battle, done
 var squads := {}  # sim squad index -> {sid, count, troops, per, name}
-# ---- the Town's king power (run.town_power; TownRules.power): flat, never scaled by the stage
-var guard_si := -1    # the elite guard's sim squad (-1: none). Not in `squads`: it is no card on the board, it marches
-                      # with the king like the retinue and musters again at full strength every wave
-var guard_def := {}   # its town.json def (hp, dmg, iv, rng, n, role, models, name)
-var guard_per := 1.0  # troops per guard soldier
-var abil: Array = []  # the king's abilities: {def, cd (battle seconds left), btn}
-var abil_bar: HBoxContainer
 var first_kill_t := -1.0  # battle time of the first death (how long the armies took to close)
-var auto_abil := true  # the autopilot fires the king's abilities too (demos turn it off to fire them by hand)
-var battlefield_override := {}
-var tod_override := ""        # a raid: the time of day ("day", "dusk", "night"; "" follows the stage)
-var weather_override := ""    # a raid: the weather (WeatherFx.KINDS; "" follows the stage)  # a raid: the arena to fight on instead of the stage's ({scenario: "town", ...})
 var groups: Array = []  # enemy spawn plan, sorted by time: {t, lane, card, n}
 var enemy_per := 1.0
 var enemy_bonus := 1.0  # the enemy supports' tally: x ATK and HP for the whole wave
@@ -284,10 +273,12 @@ var shake := 0.0
 var slowmo := 0.0  # seconds of slow motion left (a boss or a captain falling, the charge landing)
 const SLOWMO_K := 0.35  # how fast the fight runs in it
 var _heavy_cd := 0.0  # heavy blows' hit-stops: at most one every so often
+var _knock_cd := 0.0  # knockdowns' hit-stops, likewise
 var _drum_lv := 0.0  # the war drums' level (the duels on the field, eased)
 var end_t := -1.0
 var autopilot := false
 var fixed_dt := 0.0  # tests: step by a fixed time each frame
+var quick := false  # [quick battle] the fight without its 3D presentation (QuickBattle: ?quick, BOT_QUICK=1, Settings)
 var paused := false
 var touch_mode := false
 var view_rect := Rect2(0, 0, 800, 600)  # screen area the planning camera fits the field into
@@ -327,6 +318,8 @@ var _plan_snap := true       # the first framing of a map is immediate
 var preview3d: Node3D
 var fire_lights: Array = []
 var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
+var top_down := true  # [battalions hook] the planning view: straight down (design v2 section 17.5) or the angled 3D look
+var bctl: BattalionCtl  # [battalions hook] your battalions' routes, triggers and the commander's commands (battalion_ctl.gd)
 var _slow_t := 0.0  # seconds of slow frames in a row (the performance guard)
 var battle_dist := 24.0
 var zoom_mul := 0.0  # the zoom drawn now, eased toward zoom_goal (0 his shoulder, 1 the commander's view)
@@ -396,6 +389,7 @@ func setup(run_: DeckRun) -> DeckField:
 
 func _ready() -> void:
 	touch_mode = DisplayServer.is_touchscreen_available()
+	quick = quick or QuickBattle.wanted()
 	# the ground's pixel-art albedo: the painted terrain (static) and the live layer (stains, planning marks and rings),
 	# both top-down, laid over the faceted 3D ground by its shader
 	terrain_vp = SubViewport.new()
@@ -459,7 +453,7 @@ func _ready() -> void:
 	board3d.name = "Board3D"
 	world3d.add_child(board3d)
 	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = UIKit.lights_on() and not Engine.has_meta("deck_3d_light")
+	sun.shadow_enabled = UIKit.lights_on() and bool(Gfx.k("shadows")) and not Engine.has_meta("deck_3d_light")
 	sun.directional_shadow_max_distance = 90.0
 	if Units3D.enabled():
 		# the 3D units: one orthogonal shadow pass over the battle's reach
@@ -481,6 +475,7 @@ func _ready() -> void:
 	cam = BattleCamera.new()
 	world3d.add_child(cam)
 	cam.current = true
+	render_scale = float(Gfx.k("render"))  # the graphics preset's (Low 0.67, Medium 0.85, High 1)
 	_fit_world_vp()
 	get_viewport().size_changed.connect(_fit_world_vp)
 	# upright drawings over the 3D scene, scaled to the world's size on screen
@@ -597,7 +592,7 @@ func rebuild() -> void:
 
 
 func _build_terrain() -> void:
-	UnitRender3D.lod_bias = 1.0  # (a static: a new battlefield starts at full detail)
+	UnitRender3D.lod_bias = float(Gfx.k("lod"))  # (a static: a new battlefield starts at the preset's detail)
 	for c in terrain.get_children():
 		c.queue_free()
 	for c in props3d.get_children():
@@ -611,7 +606,7 @@ func _build_terrain() -> void:
 	bera = BattleEra.of(_stage())  # [era props]
 	searchlights.clear()
 	fire_pools = null
-	battlefield = battlefield_override if not battlefield_override.is_empty() else run.field(_stage())
+	battlefield = run.field(_stage())
 	if battlefield.has("biome"):
 		biome = str(battlefield["biome"])
 	dust_col = {"frost": Color(0.86, 0.9, 0.95), "steppe": Color(0.72, 0.66, 0.48), "savanna": Color(0.74, 0.66, 0.46),
@@ -831,37 +826,6 @@ func _dress_scenario(rng: RandomNumberGenerator) -> void:
 				_put("barbed_wire" if k % 3 != 0 else "tank_trap", Vector2(wx, wz), 1.0, Color.WHITE, rng, rng.randf_range(-0.3, 0.3))
 				_put("mud", Vector2(wx + rng.randf_range(-20, 20), wz + rng.randf_range(-10, 10)), 1.0, Color.WHITE, rng)
 	match sc:
-		"town":
-			# a raid on your town: its palisade wings either side of your camp (the gate is your board), towers at the
-			# corners, stores and carts in the lanes behind, fences round the fields
-			var zp := map.march_y + 34.0
-			var half := map.colw * (map.cols * 0.5 + 1.2)
-			var pseg := 2.95 * U
-			for sd in [-1.0, 1.0]:
-				var x: float = cx + sd * half
-				var n := 0
-				while (x - cx) * sd < (px1 - px0) * 0.5 + 8.0 * U:
-					# [era props] the town's wall in its era's style (a stake hedge ... an energy fence)
-					var tw := "fortwall@" + bera if Props3D.has("fortwall@" + bera) else "palisade"
-					_put(tw, Vector2(x, zp), 1.0, Color(0.75, 0.6, 0.42) if tw == "palisade" else Color(0.25, 0.38, 0.74), rng, rng.randf_range(-0.03, 0.03))
-					n += 1
-					if n % 5 == 1:
-						var tt := "tower@" + bera if Props3D.has("tower@" + bera) else "wall_tower"
-						_put(tt, Vector2(x, zp - 4.0), 0.9, Color(0.72, 0.62, 0.5) if tt == "wall_tower" else Color(0.25, 0.38, 0.74), rng, 0.0)
-					x += sd * pseg
-				_put("torch_post", Vector2(cx + sd * (half - 0.8 * U), zp - 6.0), 1.0, Color.WHITE, rng, 0.0)
-				_put("banner", Vector2(cx + sd * (half - 1.6 * U), zp - 2.0), 1.1, Color(0.25, 0.38, 0.74), rng, 0.0)
-			var stores := ["crate_stack", "barrel_pile", "sack_pile", "cart", "barrel", "crate", "sack", "stores@" + bera, "weapon_rack@" + bera]
-			for k in 26:
-				var sd := -1.0 if k % 2 == 0 else 1.0
-				var sp := Vector2(cx + sd * rng.randf_range(half + 1.0 * U, half + 9.0 * U), rng.randf_range(map.field_px - 40.0, zp - 10.0))
-				_put(stores[k % stores.size()], sp, 1.0, Color.WHITE, rng)
-			for k in 12:
-				var sd := -1.0 if k % 2 == 0 else 1.0
-				var fp := Vector2(cx + sd * rng.randf_range(half + 3.0 * U, (px1 - px0) * 0.5), rng.randf_range(map.enemy_front + 60.0, map.field_px - 60.0))
-				_put("fence", fp, 1.0, Color(0.7, 0.58, 0.42), rng, rng.randf_range(-0.2, 0.2) + (PI * 0.5 if k % 3 == 0 else 0.0))
-			for k in 4:
-				_put("campfire" if k % 2 == 0 else "brazier", Vector2(cx + (k - 1.5) * map.colw * 1.5, map.march_y + 18.0), 1.0, Color.WHITE, rng)
 		"beach_landing":
 			# boats run up on the left flank's surf, a few more in the shallows behind your camp
 			var hull := "landing_craft" if era in ["modern", "future"] else "boat"
@@ -965,18 +929,11 @@ func _gen_stats() -> Dictionary:
 	var b: Dictionary = Game.p["bpa"]
 	var loadout := Progress.loadout(b)
 	var gs := GeneralCtl.gear_stats(db, loadout, db.act["general"])
-	# + the Town's flat king health (the retired General's Vitality, TownRules._camp_refund)
-	gs["hp"] = (float(gs["hp"]) + float(_town_king().get("hp_flat", 0.0))) * float(B.get("king_hp", 1.0))
+	gs["hp"] = float(gs["hp"]) * float(B.get("king_hp", 1.0))
 	if str(KingLook.ensure(db, b).get("origin", "")) == "oldblood":
 		gs["hp"] = float(gs["hp"]) * 1.1
 	gs["speed"] = float(gs["speed"]) * float(B.get("king", {}).get("speed", 1.0))
-	# the Town's small king step (weak by design: a few % of health)
-	gs["hp"] = float(gs["hp"]) * (1.0 + float(_town_king().get("hp", 0.0)))
 	return gs
-
-
-func _town_king() -> Dictionary:
-	return run.town_power.get("king", {}) if run and run.town_power.get("king") is Dictionary else {}
 
 
 ## Your troops' models wear the King's colours (KingLook.house_colors): set before any battle model loads; the model
@@ -999,6 +956,7 @@ func _build_sim() -> void:
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
+	bctl = null
 	sim.dmg_scale = BATTLE_DMG
 	sim.march_y = map.march_y
 	var dep := run.deployed()
@@ -1025,12 +983,6 @@ func _build_sim() -> void:
 		squads[si] = {"sid": int(d["sid"]), "count": count, "troops": troops, "per": float(fielded) / count, "name": DeckCards.title(db, d["card"]),
 			"tile": d["tile"], "card": d["card"]}
 	# the general starts the round on his own plot of the grid (behind the gate when he has none)
-	# the Town's elite guard: one more squad that forms up round the king (flat stats, the era's own 3D models)
-	guard_si = -1
-	guard_def = run.guard()
-	if not guard_def.is_empty():
-		guard_si = build["squads"].size()
-		build["squads"].append(guard_squad(guard_def, per))
 	run.board.place_king()
 	var kpos := map.post(run.board.king) if run.board.inside(run.board.king) else map.gate() + Vector2(0, -6)
 	sim.setup_army(build, kpos, _gen_stats())
@@ -1047,15 +999,6 @@ func _build_sim() -> void:
 	var ret_ids: Array = []
 	for si in by_squad:
 		var ids: Array = by_squad[si]
-		if si == guard_si:
-			# the guard's two models: its leaders (every fourth man) and the rank and file
-			var M: Array = guard_def.get("models", [])
-			for k in ids.size():
-				var key := str(M[1] if k % 4 == 0 and M.size() > 1 else (M[0] if not M.is_empty() else ""))
-				if Units3D.has(key):
-					sim.model[ids[k]] = sim.model_index(key)
-			ret_ids.append_array(ids)
-			continue
 		var S: Dictionary = squads[si]
 		if int(S["sid"]) == ret and ret >= 0:
 			ret_ids.append_array(ids)
@@ -1089,11 +1032,10 @@ func _build_sim() -> void:
 	gen = GeneralCtl.new()
 	gen.setup(sim, db, Progress.loadout(b), str(b.get("gen_class", "warlord")))
 	gen.tune(B.get("king", {}))
-	gen.dmg_mult *= 1.0 + float(_town_king().get("dmg", 0.0))
 	gen.auto_attack = bool(Game.p["settings"].get("auto_attack", touch_mode))
 	render = UnitRender3D.new()
-	if not UIKit.lights_on():
-		UnitRender3D.lod_bias = 1.5  # Low effects: the lighter levels sooner, no unit shadows
+	UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, float(Gfx.k("lod")))  # the lighter levels sooner below High
+	if not UIKit.lights_on() or not bool(Gfx.k("shadows")):
 		render.unit_shadows = false
 	world3d.add_child(render)
 	render.setup(sim)
@@ -1101,6 +1043,8 @@ func _build_sim() -> void:
 	fx.sim = sim
 	fx.flat = FLAT
 	fx.upright = over
+	# (the overlay draws the upright things: shots in the air, numbers, skulls, angels)
+	over.draw.connect(fx._draw_upright.bind(over))
 	fx.proj = gs
 	fx.proj_k = depth_k
 	ground.add_child(fx)
@@ -1161,225 +1105,6 @@ func _king_sprite() -> String:
 	return KingLook.sprite_key(db, KingLook.ensure(db, Game.p["bpa"]))
 
 
-# ------------------------------------------------------------------ the Town's king power: the elite guard and abilities
-## The elite guard as a sim squad: the town.json def's flat card-unit stats (hp, dmg, iv, rng, n), never scaled by the
-## stage. It moves and fights like a recruit of its kind (spearmen, archers or knights) and wears its era's models.
-## `per`: troops per sim soldier (the army's).
-func guard_squad(G: Dictionary, per: float) -> Dictionary:
-	var rng_t := int(G.get("rng", 1))
-	var mounted := bool(G.get("mounted", false))
-	var rid := "knight" if mounted else ("militia_archer" if rng_t >= 3 else "militia_spear")
-	var card := DeckCards.make(db, "recruit", rid, 0, "common")
-	var s := DeckCards.sim_squad(db, card, 1.0)
-	var n := maxi(1, int(G.get("n", 10)))
-	var count := maxi(1, int(ceil(n / maxf(1.0, per))))
-	guard_per = float(n) / count
-	var reach_tbl: Array = B["reach"]
-	s["name"] = str(G.get("name", "Guard"))
-	s["n"] = count
-	s["hp"] = float(G.get("hp", 20)) * float(B["hp_k"]) * guard_per
-	s["dmg"] = float(G.get("dmg", 4)) * float(B["dmg_k"]) * guard_per
-	s["cd"] = float(G.get("iv", 1.0))
-	s["range"] = float(reach_tbl[clampi(rng_t, 0, reach_tbl.size() - 1)])
-	s["armor"] = maxf(float(s["armor"]), 0.15)
-	s["role"] = "ranged" if rng_t >= 3 else ("cavalry" if mounted else "melee")
-	if rng_t >= 3:
-		s["proj"] = "bullet" if int(G.get("era", 0)) >= 8 else "arrow"
-	s["aoe"] = 0.0
-	s["tint"] = Color.WHITE
-	var M: Array = G.get("models", [])
-	if not M.is_empty() and Units3D.has(str(M[0])):
-		s["model"] = str(M[0])
-	s["guard"] = true
-	return s
-
-
-## The guard soldiers on the field: [alive, mustered].
-func guard_alive() -> Array:
-	var a := 0
-	var m := 0
-	if guard_si < 0 or sim == null:
-		return [0, 0]
-	for i in range(1, sim.n):
-		if sim.team[i] == 0 and sim.squad[i] == guard_si:
-			m += 1
-			if sim.alive[i] == 1:
-				a += 1
-	return [a, m]
-
-
-## Fire king ability k (the HUD button, Q / E, or the autopilot). Only in the fight, when it's ready. Damage lands through
-## the sim: flat per hit, the whole cast capped at `cap` of the enemy army's full health; the shield wall cuts the damage your army takes for a few
-## seconds; the blessing heals it. Returns whether it fired.
-func fire_ability(k: int) -> bool:
-	if k < 0 or k >= abil.size() or state != "battle" or king_dead or sim == null or sim.alive[0] == 0:
-		return false
-	var A: Dictionary = abil[k]
-	if float(A["cd"]) > 0.0:
-		return false
-	var D: Dictionary = A["def"]
-	var kind := str(D.get("kind", ""))
-	var tp := sim.pos[0]
-	if kind != "aura":
-		var tg := ability_target()
-		if tg.x < -9000.0:
-			return false  # nobody to hit
-		tp = tg
-	A["cd"] = float(D.get("cd", 30.0))
-	A["casts"] = int(A.get("casts", 0)) + 1
-	var id := str(D.get("fx_ability", D.get("id", "")))
-	if kind == "aura":
-		var cut := float(D.get("dmg_cut", 0.0))
-		var heal := float(D.get("heal", 0.0))
-		var dur := float(D.get("dur", 4.0))
-		for j in sim.n:
-			if sim.team[j] != 0 or sim.alive[j] == 0:
-				continue
-			if heal > 0.0:
-				sim.hp[j] = minf(sim.mhp[j], sim.hp[j] + sim.mhp[j] * heal)
-			if cut > 0.0:
-				sim.abil_guard[j] = [dur, cut]
-		# the effect only (no sim hits): straight to the 3D effects, over the whole army
-		var ax: Node = get_meta("abil_fx") if has_meta("abil_fx") else null
-		if ax and is_instance_valid(ax):
-			ax.call("play", {"k": "abil", "id": id, "src": 0, "from": sim.pos[0], "to": sim.pos[0], "dir": Vector2.UP,
-				"pts": [[0.0, sim.pos[0], 160.0]], "srcs": PackedVector2Array(), "team": 0, "ult": false, "title": "",
-				"lanes": 1, "boss": false, "r": 160.0, "dur": dur, "who": 24})
-	else:
-		# flat damage per hit (card units, like the guard's): it kills early soldiers outright and barely scratches late
-		# ones. The cap: one cast deals at most `cap` of the enemy army's full health
-		var army_hp := 0.0
-		for j in range(1, sim.n):
-			if sim.team[j] == 1 and sim.alive[j] == 1:
-				army_hp += sim.mhp[j]
-		var ov := {"amt": float(D.get("dmg", 0.0)) * float(B["dmg_k"]), "cap": 1.0, "gcap": 0.05,
-			"budget": float(D.get("cap", 0.1)) * army_hp}
-		if D.has("n"):
-			ov["n"] = int(D["n"])
-		if kind in ["charge", "flyover", "skip", "walk"]:
-			# lanes and runs start from your side of the target, whatever the king's distance
-			ov["from"] = tp + (sim.pos[0] - tp).normalized() * minf(90.0, sim.pos[0].distance_to(tp))
-		sim.abil_cast(0, id, tp, [], false, "", ov)
-	_toast(str(D.get("name", "Ability")).to_upper() + "!", UIKit.GOLD)
-	_refresh_abil()
-	return true
-
-
-## Where a king's strike aims: the thickest knot of enemies (sampled), else the enemy's front man. (-99999, ..) when none.
-func ability_target() -> Vector2:
-	var foes: Array = []
-	for i in range(1, sim.n):
-		if sim.team[i] == 1 and sim.alive[i] == 1:
-			foes.append(i)
-	if foes.is_empty():
-		return Vector2(-99999, -99999)
-	var best := -1
-	var bn := -1
-	var step := maxi(1, foes.size() / 40)
-	for k in range(0, foes.size(), step):
-		var j: int = foes[k]
-		var m := sim.units_in(sim.pos[j], 40.0, 1).size()
-		# a little pull toward the front: a knot near your lines counts for more
-		var score := m * 4 - int(sim.pos[j].distance_to(sim.pos[0]) / 60.0)
-		if score > bn:
-			bn = score
-			best = j
-	return sim.pos[best]
-
-
-func _tick_abilities(dt: float) -> void:
-	for A in abil:
-		A["cd"] = maxf(0.0, float(A["cd"]) - dt)
-	if autopilot and auto_abil and t > 0.5:
-		for k in abil.size():
-			if float(abil[k]["cd"]) <= 0.0 and sim.monsters_alive() > 0:
-				var D: Dictionary = abil[k]["def"]
-				# the bot: heals when the army is hurt, walls when it's engaged, strikes when there's a crowd
-				if str(D.get("kind", "")) == "aura" and float(D.get("heal", 0.0)) > 0.0 and _army_hurt() < 0.2:
-					continue
-				fire_ability(k)
-
-
-func _army_hurt() -> float:
-	var h := 0.0
-	var m := 0.0
-	for i in range(1, sim.n):
-		if sim.team[i] == 0 and sim.alive[i] == 1:
-			h += sim.hp[i]
-			m += sim.mhp[i]
-	return 1.0 - h / maxf(1.0, m)
-
-
-## The ability buttons (bottom centre): wax seals with the ability's name, its key, and the cooldown sweeping round.
-func _build_abil_bar() -> void:
-	abil.clear()
-	var defs := run.king_abilities()
-	if defs.is_empty():
-		return
-	var host := Control.new()
-	host.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud_root.add_child(host)
-	abil_bar = HBoxContainer.new()
-	abil_bar.name = "AbilityBar"
-	abil_bar.add_theme_constant_override("separation", 10)
-	abil_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	host.add_child(abil_bar)
-	var keys := ["Q", "E"]
-	for k in mini(2, defs.size()):
-		var D: Dictionary = defs[k]
-		var b := UIKit.style(UIKit.button("", fire_ability.bind(k), 15, Vector2(150, 50)), "primary")
-		b.name = "Ability%d" % k
-		b.focus_mode = Control.FOCUS_NONE
-		b.tooltip_text = "%s (%s): %s" % [str(D.get("name", "")), keys[k], str(D.get("desc", ""))]
-		var sweep := Control.new()
-		sweep.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(sweep)
-		var A := {"def": D, "cd": 0.0, "btn": b, "sweep": sweep, "key": keys[k], "casts": 0}
-		sweep.draw.connect(_draw_abil_sweep.bind(A))
-		abil_bar.add_child(b)
-		abil.append(A)
-	_place_abil_bar()
-	_refresh_abil()
-
-
-## Bottom centre, clear of the touch buttons (bottom right) and the stick (bottom left).
-func _place_abil_bar() -> void:
-	if abil_bar == null:
-		return
-	var w := abil_bar.get_combined_minimum_size()
-	var vs := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720)
-	var x := -w.x / 2.0
-	if touch_mode and vs.x < 1000.0:
-		x = -w.x / 2.0 - 40.0  # phones: nudge left of the attack cluster
-	abil_bar.position = Vector2(x, -w.y - (14.0 if not touch_mode else 10.0))
-
-
-func _refresh_abil() -> void:
-	for A in abil:
-		var b: Button = A["btn"]
-		var D: Dictionary = A["def"]
-		var cd := float(A["cd"])
-		var nm := str(D.get("name", ""))
-		var ready_txt := nm if touch_mode else "%s  [%s]" % [nm, A["key"]]  # (no keys on a touch screen)
-		b.text = ready_txt if cd <= 0.0 else ("%s  %ds" % [nm, int(ceil(cd))])
-		b.modulate = Color(1, 1, 1) if cd <= 0.0 else Color(0.62, 0.6, 0.6)
-		(A["sweep"] as Control).queue_redraw()
-
-
-func _draw_abil_sweep(A: Dictionary) -> void:
-	var c: Control = A["sweep"]
-	var D: Dictionary = A["def"]
-	var f := clampf(float(A["cd"]) / maxf(1.0, float(D.get("cd", 30.0))), 0.0, 1.0)
-	var sz := c.size
-	if f > 0.0:
-		# the cooldown drains from the right: a dark veil over what's still recharging
-		c.draw_rect(Rect2(Vector2(sz.x * (1.0 - f), 3.0), Vector2(sz.x * f, sz.y - 6.0)), Color(0.02, 0.01, 0.02, 0.55))
-	else:
-		c.draw_rect(Rect2(Vector2(4, sz.y - 5.0), Vector2(sz.x - 8.0, 2.0)), Color(UIKit.base("GOLD"), 0.9))
-
-
 func _env() -> void:
 	var R: Dictionary = db.act["regions"][map.region]
 	var tn: Array = R["tint"]
@@ -1388,8 +1113,6 @@ func _env() -> void:
 		tod = "night"
 	elif run.wave >= 6:
 		tod = "dusk"
-	if tod_override != "":
-		tod = tod_override
 	var dark := {"day": 1.0, "dusk": 0.82, "night": 0.62}[tod] as float
 	if not UIKit.lights_on():
 		dark = lerpf(1.0, dark, 0.5)
@@ -1409,7 +1132,7 @@ func _env() -> void:
 		var wx := "clear"
 		if biome == "frost":
 			wx = "snow"
-		elif run.wave % 4 == 3 and weather_override == "":
+		elif run.wave % 4 == 3:
 			wx = "rain"
 		atmos.set_weather(wx)
 		atmos.set_region(str(db.act["run"]["styles"].get(map.region, "marsh")))
@@ -1460,7 +1183,7 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	E.fog_sky_affect = 0.0
 	E.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	E.tonemap_exposure = 0.9
-	if UIKit.lights_on() and not Engine.has_meta("deck_3d_light"):
+	if UIKit.lights_on() and bool(Gfx.k("glow")) and not Engine.has_meta("deck_3d_light"):
 		E.glow_enabled = true
 		E.glow_intensity = 0.6
 		E.glow_bloom = 0.05
@@ -1494,7 +1217,7 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 		var lt: OmniLight3D = torches[k]
 		lt.light_energy = {"day": 0.0, "dusk": 0.8, "night": 1.6}[tod]
 		# unlit torches cost as much as lit ones; a phone lights two (each light is a pass per mesh it reaches)
-		lt.visible = tod != "day" and UIKit.lights_on() and (k < 2 or not is_phone())
+		lt.visible = tod != "day" and UIKit.lights_on() and (k < 2 or Gfx.level() == Gfx.HIGH)
 
 
 ## Frame the whole field, from the enemy's banners to the camp, inside `view_rect` (screen space).
@@ -1509,7 +1232,7 @@ func fit_plan_camera(all := false) -> void:
 		# the board grows the frame grows with it
 		var R := Rect2()
 		var first := true
-		var tiles: Array = run.board.tiles()
+		var tiles: Array = Battalions.plan_tiles(run)  # [battalions hook] the boxes
 		for tl in tiles:
 			var tr := trect(tl, 0.0)
 			R = tr if first else R.merge(tr)
@@ -1534,7 +1257,8 @@ func fit_plan_camera(all := false) -> void:
 	# solve the framing, then glide there (opening a panel or selecting shouldn't jolt the view)
 	var was := [cam.target, cam.dist, cam.pitch, cam.yaw]
 	cam.yaw = 0.0
-	cam.pitch = deg_to_rad(52.0)
+	cam.ortho = top_down and state == "plan"  # [battalions hook] the top-down planning view
+	cam.pitch = PI * 0.5 - 0.001 if cam.ortho else deg_to_rad(52.0)
 	cam.fit(Rect2(Vector2(x0, top), Vector2(x1 - x0, bottom - top)), view_rect)
 	plan_dist = cam.dist
 	_plan_goal = [cam.target, cam.dist, cam.pitch]
@@ -1554,16 +1278,17 @@ func start_battle() -> void:
 	_intro_skip = false
 	_boss_intro = []
 	clear_ghost()
+	cam.ortho = false  # [battalions hook] the opening tour swings down from the top-down view
 	_intro_from = [cam.target, cam.dist, cam.pitch, cam.yaw]
 	t = 0.0
 	first_kill_t = -1.0
-	for A in abil:
-		A["cd"] = 0.0  # the king's abilities are ready as the battle starts
-		A["casts"] = 0
 	sim.march = false
 	squads_start_snapshot()
 	_deploy_lines()
-	_build_tour()
+	_build_tour()  # (sets the opening move's length: the quick battle plays it too, unseen)
+	if quick:
+		QuickBattle.begin(self)
+		return
 	_fit_world_vp()
 	if preview3d:
 		preview3d.queue_free()
@@ -1579,9 +1304,7 @@ func start_battle() -> void:
 	var Fe: Dictionary = db.deck_f[wave_info["army"]]
 	var ri := DeckCards.rar_i(wave_info["rarity"])
 	var army_nm := str(wave_info.get("army_name", ""))
-	if not run.raid.is_empty():
-		_banner("RAID: %s" % (army_nm if army_nm != "" else str(Fe["name"])).to_upper(), "%s. Hold them off and the town is safe; if the king falls, they break in." % str(battlefield.get("title", "The Town Gates")))
-	elif army_nm != "":
+	if army_nm != "":
 		var where := str(battlefield.get("title", ""))
 		var order := formation_title()
 		var sub := ("%s. " % where if where != "" else "") + ("%s. " % order if order != "" else "")
@@ -1668,6 +1391,9 @@ func _stage() -> int:
 func _process(delta: float) -> void:
 	if paused:
 		return
+	if quick and (state == "intro" or state == "battle"):
+		QuickBattle.frame(self)  # [quick battle] the same ticks, no 3D: as many as fit in the frame
+		return
 	_process_field(delta)
 	_ground_live()
 
@@ -1744,6 +1470,24 @@ func _interp() -> void:
 		render.core.step_dt = step
 
 
+## The opening move is over: the horn, and both lines charge (the quick battle calls it too: QuickBattle.frame).
+func _intro_end() -> void:
+	state = "battle"
+	_vel_t = Vector3.ZERO
+	_vel_d = 0.0
+	sim.line_freeze = false
+	# the horn, and both lines charge
+	sim.rush_t = RUSH_T
+	_charge_watch = true
+	disp = Dispatches.new(sim)
+	Sound.sfx("charge", -2.0)
+	Sound.sfx("warcry_host", -3.0, 0.02)
+	if _tour_lbl:
+		_tour_lbl.modulate.a = 0.0
+	vignette.modulate = Color(1, 1, 1, 0)
+	_toast("CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. If the king falls, all is lost.", UIKit.GOLD)
+
+
 func _process_field(delta: float) -> void:
 	if fixed_dt > 0.0:
 		delta = fixed_dt
@@ -1783,20 +1527,7 @@ func _process_field(delta: float) -> void:
 		_atmos(dt)
 		top_layer.queue_redraw()
 		if intro_t <= 0.0:
-			state = "battle"
-			_vel_t = Vector3.ZERO
-			_vel_d = 0.0
-			sim.line_freeze = false
-			# the horn, and both lines charge
-			sim.rush_t = RUSH_T
-			_charge_watch = true
-			disp = Dispatches.new(sim)
-			Sound.sfx("charge", -2.0)
-			Sound.sfx("warcry_host", -3.0, 0.02)
-			if _tour_lbl:
-				_tour_lbl.modulate.a = 0.0
-			vignette.modulate = Color(1, 1, 1, 0)
-			_toast("CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. If the king falls, all is lost.", UIKit.GOLD)
+			_intro_end()
 		return
 	if state != "battle":
 		return
@@ -1811,6 +1542,7 @@ func _process_field(delta: float) -> void:
 		slowmo -= real
 		slow = minf(slow, lerpf(1.0, SLOWMO_K, clampf(slowmo / 0.35, 0.0, 1.0)))
 	_heavy_cd -= real
+	_knock_cd -= real
 	_acc += real * slow
 	var n := 0
 	while _tick_due(n):
@@ -1853,7 +1585,6 @@ func _battle_tick(step: float) -> bool:
 			return true
 	t += step
 	var _p0 := Prof.t()
-	_tick_abilities(step)
 	streak_t -= step
 	grief = maxf(0.0, grief - step * 1.1)
 	fx.aura_r = sim.aura_r if not king_dead else 0.0
@@ -1876,6 +1607,8 @@ func _battle_tick(step: float) -> bool:
 	_p0 = Prof.t()
 	sim.save_prev()
 	sim.step(step)
+	if bctl:
+		bctl.tick(step)  # [battalions hook]
 	_flow_t -= step
 	if _flow_t <= 0.0:
 		_flow_t = 0.5
@@ -1928,6 +1661,8 @@ func camp_damage() -> int:
 
 
 func _finish() -> void:
+	if quick:
+		QuickBattle.end(self)
 	state = "done"
 	Sound.drums(-1.0)
 	hud.visible = false
@@ -1967,13 +1702,15 @@ func results() -> Dictionary:
 			"stat": {"dmg": float(sim.squad_dealt.get(si, 0.0)), "heal": float(sim.squad_heal.get(si, 0.0)), "absorbed": 0.0, "horn": {}},
 			"name": S["name"]}
 	return {"stacks": out, "camp_dmg": camp_damage(), "king_dead": king_dead, "army_lost": army_lost, "king_kills": sim.gen_kills, "time": t,
-		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1], "first_kill": first_kill_t, "guard": guard_alive(), "guard_dmg": float(sim.squad_dealt.get(guard_si, 0.0)), "guard_kills": int(sim.squad_kills.get(guard_si, 0)),
-		"abil_casts": abil.map(func(A): return int(A.get("casts", 0))),
+		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1], "first_kill": first_kill_t,
 		"dispatches": disp.heard.map(func(D): return {"t": D["t"], "kind": D["kind"], "text": D["text"]}) if disp != null else []}
 
 
 # ------------------------------------------------------------------ events and feel
 func _events() -> void:
+	if quick:
+		QuickBattle.events(self)  # [quick battle] only what the outcome reads; no effects
+		return
 	if disp != null and state == "battle":
 		disp.feed(sim.events, sim.t)
 	var sounds := 0
@@ -2013,7 +1750,54 @@ func _events() -> void:
 				_gore_jet(ci, sim.team[ci] if ci >= 0 and ci < sim.n else 1, ev["pos"], ev.get("from", ev["pos"]), 0.4)
 			"boom":
 				fx.boom(ev["pos"], float(ev["r"]), int(ev["kind"]))
-				shake = maxf(shake, 2.0)
+				var near := _on_screen(ev["pos"])
+				shake = maxf(shake, (2.0 + float(ev["r"]) * 0.08) if near else 1.0)
+				if near:
+					Sound.sfx("abil_boom_s", -8.0, 0.1)
+					fx.puff(ev["pos"], 1.6)
+			# physics & elemental attacks (sim_physics.gd)
+			"knock":
+				if _on_screen(ev["pos"]):
+					fx.puff(ev["pos"], 0.8)
+					if _knock_cd <= 0.0 and float(ev["v"]) > 120.0:
+						_knock_cd = 0.35
+						hitstop = maxf(hitstop, 0.05)
+						Sound.sfx("grunt", -8.0, 0.15)
+			"plough":
+				fx.puff(ev["pos"], 1.0)
+				if _on_screen(ev["pos"]):
+					Sound.sfx("abil_thud", -8.0, 0.1)
+					shake = maxf(shake, 3.0)
+			"skip":
+				fx.puff(ev["pos"], 1.3)
+				if _on_screen(ev["pos"]):
+					Sound.sfx("abil_impact", -9.0, 0.1)
+					hitstop = maxf(hitstop, 0.04)
+			"ignite":
+				if _on_screen(ev["pos"]):
+					Sound.sfx("abil_fire", -12.0, 0.15)
+			"patch":
+				if _on_screen(ev["pos"]) and int(ev["kind"]) == SimPhysics.Q_FIRE:
+					Sound.sfx("abil_flame", -10.0, 0.1)
+			"scorch":
+				if stains:
+					stains.add(ev["pos"], float(ev["r"]) * 1.4, Color(0.07, 0.05, 0.04, 0.75))
+			"imp":
+				# what a shot's hit throws up (sim_physics.gd: by its look), only where it can be seen
+				if _on_screen(ev["pos"]):
+					match int(ev["kind"]):
+						1:
+							fx.spark(ev["pos"])
+						2:
+							fx.puff(ev["pos"], 0.45, dust_col)
+						3:
+							fx.spark(ev["pos"], Color(1.0, 0.55, 0.2))
+							if stains:
+								stains.add(ev["pos"], 2.5, Color(0.08, 0.06, 0.05, 0.8))
+						4:
+							fx.puff(ev["pos"], 0.4, Color(0.55, 0.8, 0.3))
+						5:
+							fx.spark(ev["pos"], Color(0.8, 0.9, 1.0))
 			"flanked":
 				cam_beat(ev["pos"], 1.4, 0.35, 1.18)  # a flank lands: lean toward it and pull back to show it
 				fx.number(ev["pos"], "FLANKED!", UIKit.base("GOLD") if int(ev["team"]) == 1 else UIKit.base("RED"))
@@ -2199,12 +1983,12 @@ func _blood_cols(i: int, team: int) -> Array:
 	return [bc, bc.darkened(0.3), bc.lightened(0.12)]
 
 
-## A spatter of bits thrown away from the blow: about 3 in 10 of n on Full, half that on Reduced (the bits are small,
-## FX_BIT_SCALE: the fight stays readable through them).
+## A spatter thrown away from the blow: about 6 in 10 of n droplets on Full (and a finer mist around them, FxLayer.splash),
+## half that on Reduced. The droplets are tiny (FX_BIT_SCALE), so many of them keep the fight readable.
 func _gore_spurt(i: int, team: int, p: Vector2, from: Vector2, n: int, power: float) -> void:
 	if gore <= 0.0:
 		return
-	var k := int(ceil(n * (0.3 if gore >= 1.0 else 0.15)))
+	var k := int(ceil(n * (0.6 if gore >= 1.0 else 0.3)))
 	fx.splash(p, from, _blood_cols(i, team), k, power * (0.85 if gore >= 1.0 else 0.75))
 
 
@@ -2216,7 +2000,7 @@ func _gore_jet(i: int, team: int, p: Vector2, from: Vector2, dur: float) -> void
 		_gore_spurt(i, team, p, from, 8, 60.0)
 		return
 	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP.rotated(randf_range(-1.0, 1.0))
-	fx.jet(p + d * 2.0, d.rotated(randf_range(-0.35, 0.35)), _blood_cols(i, team), dur, 24.0, 110.0)
+	fx.jet(p + d * 2.0, d.rotated(randf_range(-0.35, 0.35)), _blood_cols(i, team), dur, 40.0, 110.0)
 
 
 ## The blood of a hit event: heavy blows (25+), charges and blows on a boss spurt and burst; the rest spatter.
@@ -2545,7 +2329,7 @@ func _dress_field() -> void:
 	fire_lights.clear()
 	if UIKit.lights_on():
 		for f in fires_big + fires:
-			if fire_lights.size() >= (6 if not Engine.has_meta("deck_3d_light") and not is_phone() else 3):
+			if fire_lights.size() >= (6 if not Engine.has_meta("deck_3d_light") and Gfx.level() == Gfx.HIGH else 3):
 				break
 			var fl := OmniLight3D.new()
 			fl.light_color = _mood_col("fire") if _mood().has("fire") else Color(1.0, 0.6, 0.3)
@@ -2697,7 +2481,7 @@ func _particles(fires: Array, nml: Rect2) -> void:
 
 
 # ------------------------------------------------------------------ [era props] the era's camp, fires and night lights
-# The Town's 13 eras dress the field (scripts/deck/battle_era.gd, design/models3d/props/eras.py): _put swaps each plain
+# The 13 eras dress the field (scripts/deck/battle_era.gd, design/models3d/props/eras.py): _put swaps each plain
 # kind for its era variant; this section adds the camp's racks, stores, wagons and cookfires, the wrecks and obstacles
 # in no-man's land, the warm pools of light round the fires and the searchlights' beams; _prop_lamps lights the
 # lamp_* faces (windows, lanterns, searchlights) at dusk and night.
@@ -2816,7 +2600,7 @@ func _prop_lamps() -> void:
 	if is_instance_valid(fire_pools):
 		(fire_pools.material_override as ShaderMaterial).set_shader_parameter("strength", {"day": 0.12, "dusk": 0.6, "night": 1.0}.get(tod, 0.0))
 	for sl in searchlights:
-		(sl as Node3D).visible = tod != "day" and UIKit.lights_on() and not Engine.has_meta("deck_3d_light") and not is_phone()
+		(sl as Node3D).visible = tod != "day" and UIKit.lights_on() and not Engine.has_meta("deck_3d_light") and Gfx.level() == Gfx.HIGH
 # ------------------------------------------------------------------ [/era props]
 
 ## The far distance: layers of ridges behind the enemy's hills and along both flanks (fewer on Low effects).
@@ -2877,7 +2661,7 @@ func _build_backdrop(sz: Vector2) -> void:
 ## 1/45 s for 1.5 s): first sun shadows, glow and the extra lights; then dynamic resolution, the 3D rendered at
 ## RES_STEPS of the screen (scaled up smoothly), a step at a time. With time to spare for a while (under 1/57 s for 8 s)
 ## the resolution steps back up; shadows stay off for the session.
-const RES_STEPS := [1.0, 0.75, 0.67]
+const RES_STEPS := [1.0, 0.85, 0.75, 0.67, 0.6, 0.5]
 var render_scale := 1.0
 var _fast_t := 0.0
 var _ft := 0.0  # the smoothed frame time
@@ -2900,14 +2684,24 @@ func _perf_guard(delta: float) -> void:
 		_ft = 0.0
 		if sun.shadow_enabled:
 			_light_drop()
-		elif render_scale > RES_STEPS[RES_STEPS.size() - 1]:
-			render_scale = RES_STEPS[mini(RES_STEPS.find(render_scale) + 1, RES_STEPS.size() - 1)]
+		elif render_scale > float(Gfx.k("render_floor")) + 0.001:
+			render_scale = _res_step(1)
 			UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5 if render_scale > 0.7 else 2.0)
 			_fit_world_vp()
-	elif _fast_t > 8.0 and render_scale < 1.0:
+	elif _fast_t > 8.0 and render_scale < float(Gfx.k("render")) - 0.001:
 		_fast_t = 0.0
-		render_scale = RES_STEPS[maxi(0, RES_STEPS.find(render_scale) - 1)]
+		render_scale = _res_step(-1)
 		_fit_world_vp()
+
+
+## The next render scale down (d 1) or up (d -1) from here, within the graphics preset's range.
+func _res_step(d: int) -> float:
+	var at := 0
+	for q in RES_STEPS.size():
+		if RES_STEPS[q] >= render_scale - 0.001:
+			at = q
+	var r: float = RES_STEPS[clampi(at + d, 0, RES_STEPS.size() - 1)]
+	return clampf(r, float(Gfx.k("render_floor")), float(Gfx.k("render")))
 
 
 ## The first step down: no sun shadows or glow, lighter levels of detail sooner, fewer lights.
@@ -2934,8 +2728,10 @@ func _cap_lights(n: int) -> void:
 		(torches[k] as OmniLight3D).visible = false
 
 
+## A phone: the effects' phone limits (also on a desktop bench at a phone-shaped window: tests/perf_bench.gd sets
+## the "phone_limits" meta, so its phone-size runs measure what a phone draws).
 static func is_phone() -> bool:
-	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+	return Gfx.phone()
 
 
 ## Size the 3D viewport: the screen's own resolution times render_scale (dynamic resolution), drawn over the whole
@@ -3093,7 +2889,7 @@ func _battle_cam(dt: float) -> void:
 	# the levels of detail: close in, more soldiers are near the lens, so the full mesh is kept for the nearest
 	UnitRender3D.lod_px = PackedFloat32Array([lerpf(110.0, 64.0, e), lerpf(48.0, 32.0, e)])
 	if render:
-		render.occ_on = not king_dead and e < 0.6
+		render.occ_on = not king_dead and e < 0.6 and bool(Gfx.k("occ"))
 		render.occ_king = _g3(kp2, 1.0) + Vector3(0, 0.6, 0)
 	if not king_dead and peek < 0.05:
 		_keep_king()
@@ -3311,6 +3107,7 @@ func _build_board3d() -> void:
 	if board3d == null or map == null:
 		return
 	for c in board3d.get_children():
+		board3d.remove_child(c)  # out of the tree now, so the new tiles keep their names (plot_royal...)
 		c.queue_free()
 	board3d.position = Vector3.ZERO
 	board3d.visible = true
@@ -3326,6 +3123,8 @@ func _build_board3d() -> void:
 		var t: Vector2i = tile
 		var c := map.post(t) / U
 		var sid := run.board.at(t)
+		if sid < 0 and t != run.board.king and not Battalions.on_board(run, t):
+			continue  # [battalions hook] only the boxes' plots
 		var kind := "plot_socket"
 		var tint := sock_c
 		if t == run.board.king:
@@ -3359,6 +3158,8 @@ func _draw_plots() -> void:
 		var t: Vector2i = tile
 		var r := prect(t, 1.0)
 		var sid := run.board.at(t)
+		if sid < 0 and t != run.board.king and not Battalions.on_board(run, t):
+			continue  # [battalions hook] only the boxes' plots
 		L.draw_rect(r.grow(1.0), Color(PLOT_INK, 0.55))  # the under-stroke (and the seam between neighbours)
 		if t == run.board.king:
 			var gold := Color(1.0, 0.84, 0.3)
@@ -3404,10 +3205,7 @@ func _draw_plan() -> void:
 		return
 	if state == "plan":
 		_draw_routes()
-		if run.scouted:
-			_draw_enemy_preview()
-		else:
-			_draw_fog()
+		_draw_enemy_preview()
 		if wave_info.get("boss", "") == "lane" and wave_info.has("boss_lane"):
 			var bx: int = wave_info["boss_lane"]
 			var x := map.col_x(bx)
@@ -3417,29 +3215,6 @@ func _draw_plan() -> void:
 				plan_layer.draw_rect(trect(Vector2i(int(a[0]), int(a[1])), 3.0), Color(1, 0.2, 0.15, 0.35))
 		if draw_hook.is_valid():
 			draw_hook.call(plan_layer)
-
-
-## The guard's chip, centred on (0, 0) (bottom edge on y = 0): a padlock, GUARD and its troops in gold on a dark plate,
-## its name in a tab above.
-func _guard_chip(f: Font, txt: String, name: String) -> void:
-	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 18.0
-	var r := Rect2(Vector2(-w / 2.0, -11.0), Vector2(w, 11.0))
-	top_layer.draw_rect(r.grow(1.0), Color(PLOT_INK, 0.9))
-	top_layer.draw_rect(r, Color(0.1, 0.07, 0.04, 0.96))
-	top_layer.draw_rect(r, UIKit.base("GOLD"), false, 1.0)
-	# the padlock: a shackle over a body
-	var lp := r.position + Vector2(3.0, 2.0)
-	top_layer.draw_rect(Rect2(lp + Vector2(1.0, 0.0), Vector2(4.0, 3.0)), UIKit.base("GOLD"), false, 1.0)
-	top_layer.draw_rect(Rect2(lp + Vector2(0.0, 3.0), Vector2(6.0, 5.0)), UIKit.base("GOLD"))
-	top_layer.draw_rect(Rect2(lp + Vector2(2.5, 4.5), Vector2(1.0, 2.0)), Color(0.1, 0.07, 0.04))
-	top_layer.draw_string(f, Vector2(r.position.x + 12.0, r.position.y + 8.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, UIKit.base("GOLD"))
-	if name != "":
-		var nw := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 8.0
-		var nr := Rect2(Vector2(-nw / 2.0, r.position.y - 12.0), Vector2(nw, 10.0))
-		top_layer.draw_rect(nr.grow(1.0), Color(PLOT_INK, 0.85))
-		top_layer.draw_rect(nr, Color(0.07, 0.05, 0.1, 0.95))
-		top_layer.draw_rect(Rect2(nr.position + Vector2(0, nr.size.y - 1.0), Vector2(nr.size.x, 1.0)), UIKit.base("GOLD"))
-		top_layer.draw_string(f, nr.position + Vector2(4.0, 7.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.96, 0.88))
 
 
 var _arms_tex: Texture2D  # the king's coat of arms on his banner (looked up once per rebuild)
@@ -3495,20 +3270,6 @@ func _draw_top_i() -> void:
 		top_layer.draw_set_transform(gs(cen) + Vector2(0, -18) * dk, 0.0, Vector2(sc, sc))
 		_badge(f, txt, it[3], true, it[4], nm, sid == focus_sid)
 		top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# the Town's elite guard: a locked chip by the king (it is no card on the board: it always marches with him)
-	if state == "plan" and guard_si >= 0:
-		var gc := Vector2.ZERO
-		var gn := 0
-		for i in range(1, sim.n):
-			if sim.team[i] == 0 and sim.squad[i] == guard_si and sim.alive[i] == 1:
-				gc += sim.pos[i]
-				gn += 1
-		if gn > 0:
-			gc /= float(gn)
-			var dk := depth_k(gc)
-			top_layer.draw_set_transform(gs(gc) + Vector2(0, -20) * dk, 0.0, Vector2(bk * dk, bk * dk))
-			_guard_chip(f, "GUARD %d" % int(round(gn * guard_per)), str(guard_def.get("name", "")))
-			top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:
 		var kp := gs(king_pos())
@@ -3517,8 +3278,8 @@ func _draw_top_i() -> void:
 		var bx := kp + Vector2(-9 * sim.face[0], -30)
 		top_layer.draw_line(bx + Vector2(0, 2), bx + Vector2(0, 28), Color(0.35, 0.25, 0.15), 1.0)
 		top_layer.draw_texture_rect(_arms_tex, Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
-	# scouted, while planning: a plate over each enemy company (troops, full strength)
-	if state == "plan" and run.scouted:
+	# while planning: a plate over each enemy company (troops, full strength)
+	if state == "plan":
 		for ci in enemy_comp_info:
 			var pp: Vector2 = ci["post"]
 			var et := str(int(ci["n"]))
@@ -3526,14 +3287,6 @@ func _draw_top_i() -> void:
 			top_layer.draw_set_transform(gs(pp) + Vector2(0, -18) * depth_k(pp), 0.0, Vector2(dk2, dk2))
 			_badge(f, et, DeckCards.cat(db, ci["card"]), false, false)
 			top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# unscouted: the fog's label floats over it
-	if state == "plan" and not run.scouted and map:
-		var txt := "FOG OF WAR: send a scout to see their army"
-		var fs := int(ceil(15.0 * UIKit.screen_k()))
-		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var lp := gs(Vector2(map.size_px().x / 2.0, map.enemy_front - map.rowh)) - Vector2(tw / 2.0, 0)
-		top_layer.draw_string_outline(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.8))
-		top_layer.draw_string(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f6ecd4"))
 	# boss lane telegraph during the battle
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
 		var bx := sim.pos[boss].x
@@ -3579,17 +3332,11 @@ func _gather_input() -> Dictionary:
 			block = block or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	var dodge := _edge("space", Input.is_physical_key_pressed(KEY_SPACE)) or bool(_key_prev.get("dodge_btn", false))
 	_key_prev["dodge_btn"] = false
-	# Q / E: the king's abilities from the Town (the old relics when he has none)
+	# Q / E: the king's relics
 	if _edge("q", Input.is_physical_key_pressed(KEY_Q)):
-		if abil.size() > 0:
-			fire_ability(0)
-		else:
-			gen.use_ability("relic1", _aim_point())
+		gen.use_ability("relic1", _aim_point())
 	if _edge("e", Input.is_physical_key_pressed(KEY_E)):
-		if abil.size() > 1:
-			fire_ability(1)
-		else:
-			gen.use_ability("relic2", _aim_point())
+		gen.use_ability("relic2", _aim_point())
 	var keys := [KEY_1, KEY_2, KEY_3, KEY_4]
 	var cmds := ["rally", "charge", "hold", "retreat"]
 	for k in 4:
@@ -3751,7 +3498,8 @@ func _plan_cam_input(e: InputEvent) -> void:
 			var ang := (b2 - a).angle()
 			if _pinch0 > 0.0:
 				_zoom_at(d / _pinch0, (a + b2) / 2.0)
-				cam.yaw -= wrapf(ang - float(get_meta("twist", ang)), -PI, PI)
+				if not cam.ortho:
+					cam.yaw -= wrapf(ang - float(get_meta("twist", ang)), -PI, PI)
 			_pinch0 = d
 			set_meta("twist", ang)
 			_pan_screen(prev, e.position, 0.5)
@@ -3988,8 +3736,6 @@ func _build_hud() -> void:
 		cl.add_child(tb)
 		btn[c] = tb
 		btn[c].pressed.connect(command.bind(c))
-	_build_abil_bar()
-	get_viewport().size_changed.connect(_place_abil_bar)
 
 
 ## The battle HUD, HUD_DT apart (5 Hz): every count and the tug of war from one pass over the soldiers (troops per
@@ -4037,18 +3783,14 @@ func _refresh_hud() -> void:
 	var nsq := 0
 	for si in squads:
 		nsq = maxi(nsq, int(si) + 1)
-	if guard_si >= 0:
-		nsq = maxi(nsq, guard_si + 1)
 	if _sq_per.size() != nsq:
 		_sq_per.resize(nsq)
 	_sq_per.fill(-1.0)
 	for si in squads:
 		_sq_per[int(si)] = float(squads[si]["per"])
-	# one pass: your troops, the retinue, the guard, the foes left, and each side's standing health
+	# one pass: your troops, the retinue, the foes left, and each side's standing health
 	var ours_f := 0.0
 	var ret_n := 0
-	var g_alive := 0
-	var g_all := 0
 	var left := 0
 	var so := 0.0
 	var st := 0.0
@@ -4058,8 +3800,6 @@ func _refresh_hud() -> void:
 	for i in range(1, n):
 		var tm := sim.team[i]
 		var sq := sim.squad[i]
-		if tm == 0 and sq == guard_si and guard_si >= 0:
-			g_all += 1
 		if sim.alive[i] == 0:
 			continue
 		if tm == 0:
@@ -4069,8 +3809,6 @@ func _refresh_hud() -> void:
 			so += maxf(0.0, sim.hp[i]) * (per if per >= 0.0 else 1.0)
 			if sq == si_r and si_r >= 0:
 				ret_n += 1
-			if sq == guard_si and guard_si >= 0:
-				g_alive += 1
 		else:
 			st += maxf(0.0, sim.hp[i]) * enemy_per
 			if tm == 1:
@@ -4078,12 +3816,10 @@ func _refresh_hud() -> void:
 	var rt := "No retinue: you lead alone"
 	if ret >= 0:
 		rt = "Retinue: %s  (%d)" % [squads[si_r]["name"] if si_r >= 0 else "?", int(round(ret_n * float(squads[si_r]["per"]))) if si_r >= 0 else 0]
-	if guard_si >= 0:
-		rt += "\nGuard: %s  (%d)" % [str(guard_def.get("name", "")), int(round(g_alive * guard_per))]
 	_hud_text("ret", ret_lbl, rt)
 	for c in ["rally", "charge", "hold", "retreat"]:
 		btn[c].visible = ret >= 0
-	_hud_text("wave", wave_lbl, "WAVE %d" % run.wave if run.raid.is_empty() else "RAID")
+	_hud_text("wave", wave_lbl, "WAVE %d" % run.wave)
 	var foes := int(round(left * enemy_per))
 	var ours := int(round(ours_f))
 	_hud_text("foes", foes_chip, str(foes))
@@ -4111,8 +3847,6 @@ func _refresh_hud() -> void:
 		stick.visible = touch_mode
 	for id in ["attack", "block", "dodge"]:
 		btn[id].visible = touch_mode
-	_refresh_abil()
-	_place_abil_bar()
 
 
 func _toast(text: String, col: Color = UIKit.INK) -> void:
@@ -4235,7 +3969,7 @@ func route(tm: int, plan: String, from: Vector2) -> Array:
 	return [Vector2(fx_, from.y + (-24.0 if tm == 0 else 24.0)), Vector2(fx_, back), Vector2(inner, back)]
 
 
-## The enemy formation as it will stand (for the scouted preview and for deployment).
+## The enemy formation as it will stand (for the planning preview and for deployment).
 func _preview_enemy() -> void:
 	enemy_comp_info.clear()
 	var F: Dictionary = map.formation
@@ -4315,8 +4049,8 @@ func clear_ghost() -> void:
 	_ghost_card = {}
 
 
-## While planning: scouted, the enemy's companies stand in 3D where they will fight (a few soldiers each); unscouted,
-## a bank of fog hangs over their half of the field. Both go when the wave starts.
+## While planning, the enemy's companies stand in 3D where they will fight (every soldier on his slot when the
+## company has a 3D model), in plain view: there is no fog of war. They go when the wave starts.
 func _build_preview_3d() -> void:
 	if preview3d:
 		preview3d.queue_free()
@@ -4324,83 +4058,43 @@ func _build_preview_3d() -> void:
 	world3d.add_child(preview3d)
 	if state != "plan":
 		return
-	if run.scouted:
-		# companies with a 3D model stand as that model (at rest, facing your line), the rest as their sprites
-		var crowd: ModelCrowd = null
-		if Units3D.enabled():
-			crowd = ModelCrowd.new()
-			preview3d.add_child(crowd)
-		for ci in enemy_comp_info:
-			var st := DeckCards.stats(db, ci["card"])
-			var path: String = st["sprite"]
-			var tn: Array = st["tint"]
-			var tc := Color(float(tn[0]), float(tn[1]), float(tn[2]))
-			var post: Vector2 = ci["post"]
-			var n := mini(9, maxi(1, int(ci["n"]) / 3))
-			var key := Units3D.key_for_card(db, ci["card"], _stage()) if crowd else ""
-			var sl: Array = ci.get("slots", [])
-			if key != "" and not sl.is_empty():
-				# the real order of battle: every soldier on his slot
-				for q in sl:
-					var wq: Vector2 = q / U
-					crowd.add(key, Vector3(wq.x, hill_h(wq.x, wq.y), wq.y), 0.0, 1.0, Units3D.IDLE, tc)
-				continue
-			if key != "":
-				for k in n:
-					var off := Vector2((k % 3 - 1) * 9.0, (k / 3) * 7.0 - 7.0)
-					var wp := (post + off) / U
-					crowd.add(key, Vector3(wp.x, hill_h(wp.x, wp.y), wp.y), 0.0, 1.0, Units3D.IDLE, tc)
-				continue
-			if not ResourceLoader.exists(path):
-				continue
-			var tex: Texture2D = UIKit.tex(path)
-			var frames := maxi(1, int(round(float(tex.get_width()) / tex.get_height())))
-			if not sl.is_empty():
-				for q in sl:
-					_billboard(preview3d, tex, q, 1.0, tc, frames)
-				continue
+	# companies with a 3D model stand as that model (at rest, facing your line), the rest as their sprites
+	var crowd: ModelCrowd = null
+	if Units3D.enabled():
+		crowd = ModelCrowd.new()
+		preview3d.add_child(crowd)
+	for ci in enemy_comp_info:
+		var st := DeckCards.stats(db, ci["card"])
+		var path: String = st["sprite"]
+		var tn: Array = st["tint"]
+		var tc := Color(float(tn[0]), float(tn[1]), float(tn[2]))
+		var post: Vector2 = ci["post"]
+		var n := mini(9, maxi(1, int(ci["n"]) / 3))
+		var key := Units3D.key_for_card(db, ci["card"], _stage()) if crowd else ""
+		var sl: Array = ci.get("slots", [])
+		if key != "" and not sl.is_empty():
+			# the real order of battle: every soldier on his slot
+			for q in sl:
+				var wq: Vector2 = q / U
+				crowd.add(key, Vector3(wq.x, hill_h(wq.x, wq.y), wq.y), 0.0, 1.0, Units3D.IDLE, tc)
+			continue
+		if key != "":
 			for k in n:
 				var off := Vector2((k % 3 - 1) * 9.0, (k / 3) * 7.0 - 7.0)
-				_billboard(preview3d, tex, post + off, 1.0, tc, frames)
-		return
-	# the fog bank: sheets of mist at rising heights, and a curtain along its open edge
-	var mp := map.size_px() / U
-	var bot := (map.enemy_front + map.gap * 0.35) / U
-	var fc := Color(0.78, 0.8, 0.86) if str(get_meta("tod", "day")) == "day" else Color(0.45, 0.48, 0.6)
-	var sh: Shader = load("res://shaders/fog_bank.gdshader")
-	var noise: Texture2D = UIKit.tex("res://assets/gen/fx/fog_noise.png")
-	var heights := [0.35, 1.1, 2.0, 3.1, 4.4]
-	for k in heights.size():
-		var mi := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(mp.x + 40.0, bot + 20.0)
-		mi.mesh = pm
-		mi.position = Vector3(mp.x / 2.0, heights[k], (bot - 20.0) / 2.0)
-		var mat := ShaderMaterial.new()
-		mat.shader = sh
-		mat.set_shader_parameter("noise_tex", noise)
-		mat.set_shader_parameter("fog_col", fc)
-		mat.set_shader_parameter("layer", float(k))
-		mat.set_shader_parameter("density", 0.62 - k * 0.07)
-		mat.set_shader_parameter("edge", 0.18)
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		preview3d.add_child(mi)
-	var cur := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(mp.x + 40.0, 6.0)
-	cur.mesh = qm
-	cur.position = Vector3(mp.x / 2.0, 3.0, bot)
-	var cm := ShaderMaterial.new()
-	cm.shader = sh
-	cm.set_shader_parameter("noise_tex", noise)
-	cm.set_shader_parameter("fog_col", fc)
-	cm.set_shader_parameter("curtain", 1.0)
-	cm.set_shader_parameter("density", 0.85)
-	cur.material_override = cm
-	cur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	preview3d.add_child(cur)
-
+				var wp := (post + off) / U
+				crowd.add(key, Vector3(wp.x, hill_h(wp.x, wp.y), wp.y), 0.0, 1.0, Units3D.IDLE, tc)
+			continue
+		if not ResourceLoader.exists(path):
+			continue
+		var tex: Texture2D = UIKit.tex(path)
+		var frames := maxi(1, int(round(float(tex.get_width()) / tex.get_height())))
+		if not sl.is_empty():
+			for q in sl:
+				_billboard(preview3d, tex, q, 1.0, tc, frames)
+			continue
+		for k in n:
+			var off := Vector2((k % 3 - 1) * 9.0, (k / 3) * 7.0 - 7.0)
+			_billboard(preview3d, tex, post + off, 1.0, tc, frames)
 
 ## Both armies take the field as companies: yours from your plots, theirs from their formation.
 func _deploy_lines() -> void:
@@ -4419,11 +4113,11 @@ func _deploy_lines() -> void:
 			if not by_squad.has(sim.squad[i]):
 				by_squad[sim.squad[i]] = []
 			by_squad[sim.squad[i]].append(i)
-	for si in by_squad:
-		var S: Dictionary = squads[si]
-		var post := map.post(S["tile"])
-		var plan := plan_of(S["card"], int(S["tile"].x), map.cols)
-		sim.add_company(0, by_squad[si], plan, route(0, plan, post), post)
+	# [battalions hook] your army marches as battalions on their drawn routes (scripts/deck/battalion_ctl.gd)
+	bctl = BattalionCtl.new().deploy(self, by_squad)
+	bctl.said.connect(func(tx: String, col: Color): _toast(tx, col))
+	BattleCommands.attach(self, bctl)
+	# [/battalions hook]
 	# the enemy line
 	var stat := float(db.deck_run.get("enemy_stat", 1.0)) * float(B.get("enemy_k", 1.0)) * float(wave_info.get("stat", 1.0))
 	var F: Dictionary = map.formation
@@ -4524,15 +4218,7 @@ func _draw_routes() -> void:
 		_arrow(pts, col, false, 2.0)
 
 
-## The fog over the enemy's side of the field (pay a scout to lift it).
-func _draw_fog() -> void:
-	# the fog itself hangs in 3D (_build_preview_3d); on the ground just a soft shadow under it
-	var w := map.size_px().x
-	var bot := map.enemy_front + map.gap * 0.35
-	plan_layer.draw_rect(Rect2(Vector2(0, 0), Vector2(w, bot * FLAT)), Color(0.55, 0.58, 0.65, 0.35))
-
-
-## Scouted: the enemy companies standing in their formation, and their flank routes.
+## The enemy companies standing in their formation, and their flank routes.
 func _draw_enemy_preview() -> void:
 	# the soldiers stand in 3D and carry plates (_build_preview_3d, _draw_top); here a dark patch marks their ground
 	for ci in enemy_comp_info:

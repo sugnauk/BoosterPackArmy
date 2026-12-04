@@ -13,15 +13,18 @@
 ## Branches
 - Work on **`develop`**. Publishing happens by merging into the release branch; only open a PR when asked.
 
-## Tests (all six run in CI)
+## Tests (all seven run in CI)
 ```
 godot --headless --path . --script tests/action_tests.gd
 godot --headless --path . --script tests/deck_tests.gd
 godot --headless --path . res://tests/deck_flow.tscn
-godot --headless --path . res://tests/deck_battle.tscn
-godot --headless --path . --script tests/town_tests.gd
-godot --headless --path . res://tests/town_flow.tscn
+BOT_QUICK=1 godot --headless --path . res://tests/deck_battle.tscn
+godot --headless --path . res://tests/quick_battle.tscn
+godot --headless --path . --script tests/hub_tests.gd
+godot --headless --path . res://tests/hub_flow.tscn
 ```
+- `BOT_QUICK=1` fights the bot's waves as quick battles (the same ticks without the 3D presentation; outcomes are
+  identical, which `quick_battle.tscn` checks). Drop it to watch the bots on the full 3D battlefield.
 
 ## Generated content
 - Data and art come from the scripts in `tools/` (`build_roster.py`, `build_recruits.py`, `gen_deck_art.py`,
