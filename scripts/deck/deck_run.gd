@@ -64,6 +64,12 @@ var legends: Array = []    # the Legends on your War Council (recruits.json "leg
 ## route and a trigger. See the battalions section below; the planning UI and the sim build on this later.
 var battalions: Array = []
 var next_bid := 1
+## The last battlefield fought, {scenario, rise} ({} for none): the next one never repeats it, nor puts the enemy up high
+## twice running (Terrain3D.battlefield_after). Starts from the profile's (bpa.last_field), so a new run after a fall
+## doesn't open on the field it fell on.
+var last_field := {}
+var _field := {}
+var _field_at := -1
 
 
 func _init(db_: DataDB, seed_: int) -> void:
@@ -1636,6 +1642,21 @@ func king_abilities() -> Array:
 	return town_power.get("equipped", []) if town_power.get("equipped") is Array else []
 
 
+## Stage st's battlefield for this run's next battle (Terrain3D.battlefield_after last_field), the same until it's fought.
+func field(st: int) -> Dictionary:
+	if _field_at != st or _field.is_empty():
+		_field = Terrain3D.battlefield_after(st, last_field)
+		_field_at = st
+	return _field
+
+
+## The battle at stage st was fought on its field: the next one must follow it.
+func _fought_on(st: int) -> void:
+	var F := field(st)
+	last_field = {"scenario": str(F.get("scenario", "")), "rise": float(F.get("rise", 0.0))}
+	_field_at = -1
+
+
 ## Set up a defence raid: the run fights one wave, raid.stage's army with raid.troops soldiers.
 func setup_raid(r: Dictionary) -> void:
 	raid = r.duplicate(true)
@@ -1689,6 +1710,8 @@ func start_wave() -> DeckSim:
 func finish_wave(out) -> Dictionary:
 	if state != "combat":
 		return {}
+	if raid.is_empty():
+		_fought_on(wave)  # (a raid fights at the town's gates, not on the stage's field)
 	var res: Dictionary
 	var camp_hit := 0
 	var king_dead := false

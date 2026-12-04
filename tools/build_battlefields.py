@@ -54,10 +54,10 @@ STAGES = {
     1: ("valley", "The Cave Valley", "", None, None),
     2: ("open_plain", "The Grazing Plain", "", None, None),
     3: ("fortress", "Before the Walls of Troy", "stone", None, None),
-    4: ("plateau", "The Anatolian Plateau", "", None, None),
+    4: ("open_plain", "The Field of Kadesh", "", None, None),
     5: ("beach_landing", "The Beached Ships", "palisade", 2.2, None),
     6: ("river_crossing", "The Nile Ford", "", None, None),
-    7: ("high_ground", "The Loess Heights", "", None, None),
+    7: ("valley", "The Loess Gullies", "", None, None),
     8: ("plateau", "The Assyrian Mound", "", 2.6, None),
     9: ("ridge", "The Heights of Meroe", "", 3.4, None),
     10: ("mountain_pass", "Thermopylae, the Hot Gates", "stone", 1.0, None),
@@ -91,7 +91,7 @@ STAGES = {
     38: ("river_crossing", "The Danube Crossing", "", None, None),
     39: ("fortress", "The Templar Keep", "stone", None, None),
     40: ("high_ground", "The Horns of Hattin", "", None, None),
-    41: ("plateau", "The Desert Citadel Mesa", "", None, None),
+    41: ("fortress", "The Desert Citadel", "stone", None, None),
     42: ("valley", "Sherwood Hollow", "", None, None),
     43: ("open_plain", "The Endless Steppe", "", None, None),
     44: ("river_crossing", "The Sajo Bridge", "", None, None),
@@ -113,21 +113,21 @@ STAGES = {
     60: ("high_ground", "The Pratzen Heights", "", None, None),
     61: ("fortress", "The Great Redoubt", "earthwork", 2.0, None),
     62: ("beach_landing", "The Channel Coast", "earthwork", None, None),
-    63: ("plateau", "The Cliffs of Dover", "", 3.2, None),
+    63: ("river_crossing", "The Thames Estuary", "", None, None),
     64: ("valley", "The Peninsular Valley", "", None, None),
     65: ("ridge", "Mont-Saint-Jean Ridge", "", None, None),
-    66: ("high_ground", "The Slopes of Isandlwana", "", None, None),
+    66: ("open_plain", "The Plain of Isandlwana", "", None, None),
     67: ("river_crossing", "Antietam Creek", "", None, None),
     68: ("ridge", "Cemetery Ridge", "earthwork", None, None),
     69: ("fortress", "No Man's Land", "trench", 0.4, None),
     70: ("open_plain", "The Aerodrome Field", "", None, None),
     71: ("high_ground", "The Armoured Heights", "", None, None),
     72: ("ridge", "The Fortified Ridge", "bunker", 4.0, None),
-    73: ("beach_landing", "The Beaches of Dunkirk", "", 2.0, None),
+    73: ("river_crossing", "The Canal Line at Dunkirk", "", None, None),
     74: ("ruined_city", "The Blitz", "", None, None),
     75: ("fortress", "The Citadel Bunkers", "bunker", None, None),
     76: ("ruined_city", "The Ruins of Stalingrad", "", None, None),
-    77: ("high_ground", "The Seelow Heights", "trench", None, None),
+    77: ("river_crossing", "The Oder Crossing", "trench", None, None),
     78: ("beach_landing", "Omaha Beach", "bunker", 3.4, None),
     79: ("river_crossing", "The Rhine at Remagen", "", None, None),
     80: ("mountain_pass", "The Luding Gorge", "", None, None),
@@ -136,7 +136,7 @@ STAGES = {
     83: ("ridge", "Heartbreak Ridge", "trench", None, None),
     84: ("mountain_pass", "The Sierra Maestra", "", None, None),
     85: ("beach_landing", "The Bay of Pigs", "", None, None),
-    86: ("high_ground", "The Hills of Dien Bien Phu", "trench", None, None),
+    86: ("valley", "The Valley of Dien Bien Phu", "trench", None, None),
     87: ("river_crossing", "The Mekong Delta", "", None, None),
     88: ("ruined_city", "The Citadel of Hue", "", None, None),
     89: ("high_ground", "The Desert Escarpment", "", None, None),
@@ -145,7 +145,7 @@ STAGES = {
     92: ("fortress", "The Autonomous Citadel", "energy", None, None),
     93: ("valley", "The Gene Gardens", "", None, None),
     94: ("plateau", "The Olympus Mesa", "energy", None, None),
-    95: ("high_ground", "The Solar Heights", "", None, None),
+    95: ("open_plain", "The Solar Fields", "", None, None),
     96: ("ruined_city", "The Grey Goo City", "", None, None),
     97: ("river_crossing", "The Alien River", "", None, None),
     98: ("valley", "The Hive Canyon", "", None, None),
@@ -160,7 +160,7 @@ STAGES = {
     106: ("open_plain", "The Orc War Camp", "palisade", None, "badlands"),
     107: ("mountain_pass", "The Giants' Pass", "", 1.6, "frost"),
     108: ("ridge", "The Barrow Field", "", 2.4, "marsh"),
-    109: ("plateau", "The Scorched Caldera", "", 2.6, "wasteland"),
+    109: ("valley", "The Scorched Caldera", "", None, "wasteland"),
     110: ("fortress", "The Obsidian Citadel", "stone", None, "badlands"),
     # the Far Future's Void Marine Chapter
     111: ("open_plain", "The Orbital Landing Zone", "", None, "wasteland"),
@@ -170,7 +170,7 @@ STAGES = {
 TERRAIN = {
     101: ["forest"], 102: ["high_ground", "fortifications"], 103: ["forest"], 104: ["lava", "narrow_passage"],
     105: ["high_ground"], 106: ["fortifications"], 107: ["narrow_passage"], 108: ["high_ground"],
-    109: ["high_ground", "lava"], 110: ["fortifications"], 111: [],
+    109: ["lava"], 110: ["fortifications"], 111: [],
 }
 
 # per-army colour moods, by art id (72, the Wehrmacht: red firelight, smoke lit red from below, a reddened sky)
@@ -186,9 +186,14 @@ MOODS = {
     110: {"sky": [0.4, 0.26, 0.56], "amount": 0.36},
 }
 
-# endless play past stage 100: a rotation that never repeats its neighbour
-ENDLESS = ["high_ground", "river_crossing", "fortress", "valley", "ridge", "mountain_pass", "plateau", "open_plain",
-           "ruined_city", "beach_landing"]
+# endless play past stage 100 (stage s fights ENDLESS[s % 10]): a rotation that never repeats its neighbour and never
+# puts the enemy up high twice running, round the wrap too and on from stage 100
+ENDLESS = ["high_ground", "river_crossing", "ridge", "valley", "plateau", "mountain_pass", "beach_landing", "open_plain",
+           "fortress", "ruined_city"]
+
+# "the enemy on a hill": a scenario that stands them this high (or a stage raised this far) reads as one to the player,
+# so no two battles in a row are (scripts/deck/terrain3d.gd HIGH_RISE, the runtime guard for what the order can't cover)
+HIGH_RISE = 2.5
 
 FORTS = ["", "stone", "palisade", "earthwork", "trench", "bunker", "energy"]
 
@@ -210,11 +215,33 @@ def entry(art):
     return e
 
 
+def high(e):
+    """Whether a battlefield puts the enemy up high (high_ground, ridge, plateau, beach_landing, or a raised stage)."""
+    return SCENARIOS[e["scenario"]]["rise"] >= HIGH_RISE or e["rise"] >= HIGH_RISE
+
+
+def played(stages, endless_n=30):
+    """The battlefields in the order a run meets them: campaign stages 1-100 (roster.csv's timeline, after the cuts;
+    a run takes each age's first open territory by default), then Endless."""
+    out = [stages[str(s)] for s in range(1, 101)]
+    for s in range(101, 101 + endless_n):
+        sc = ENDLESS[s % len(ENDLESS)]
+        out.append({"scenario": sc, "rise": SCENARIOS[sc]["rise"]})
+    return out
+
+
+def clashes(seq):
+    """(back-to-back repeats, back-to-back high-ground pairs) as lists of 1-based positions in seq."""
+    rep = [i for i in range(1, len(seq)) if seq[i - 1]["scenario"] == seq[i]["scenario"]]
+    hi = [i for i in range(1, len(seq)) if high(seq[i - 1]) and high(seq[i])]
+    return rep, hi
+
+
 def build():
     stages = {str(s): entry(a) for s, a in sorted(CS.stage_art().items())}
-    for s in range(1, 100):
-        a, b = stages[str(s)]["scenario"], stages[str(s + 1)]["scenario"]
-        assert a != b, "stages %d and %d share %s" % (s, s + 1, a)
+    rep, hi = clashes(played(stages))
+    assert not rep, "the same scenario twice running after stages %s" % rep
+    assert not hi, "the enemy up high twice running after stages %s" % hi
     skins = {str(r["art_id"]): entry(r["art_id"]) for r in CS.endless()}
     return {"scenarios": SCENARIOS, "stages": stages, "skins": skins, "endless": ENDLESS}
 

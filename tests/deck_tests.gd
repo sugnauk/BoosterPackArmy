@@ -1614,6 +1614,7 @@ func test_battlefields() -> void:
 		and (Terrain3D.battlefield(35).get("terrain", []) as Array).has("lava") and Terrain3D.battlefield(92)["title"] == "The Orbital Landing Zone",
 		"the Age of Myth fights in its own arenas; the Void Marines land on stage 92")
 	ok(S.has(Terrain3D.battlefield(137)["scenario"]), "endless stages rotate through the scenarios")
+	test_battlefield_variety()
 	# a typical map: play area x 5..55, the enemy at z 2.5..10, the board from z 23.75
 	var cls := func(_x: float, _z: float) -> int: return 0
 	for sc in S:
@@ -1647,6 +1648,70 @@ func test_battlefields() -> void:
 			ok(T.height_at(30, rz) < Terrain3D.WATER_Y and T.height_at(30, rz) > -0.5 and rz > 10.0 and rz < 23.0, "the ford crosses no-man's land, knee-deep")
 		if sc == "beach_landing":
 			ok(T.water_mesh() != null and T.height_at(30, 44) < Terrain3D.WATER_Y and T.height_at(1, 20) < Terrain3D.WATER_Y, "the beach has the sea behind and beside it")
+
+
+## No battlefield twice in a row, and never the enemy up high twice running (the player's "on a hill five times"):
+## battlefields.json's order (stages 1-100 as a run takes them, then Endless) keeps both rules on its own, and the
+## runtime guard (Terrain3D.battlefield_after, DeckRun.field / last_field) keeps them wherever the order can't: a new run
+## after a fall on the same field, territories taken out of order within an age, Endless.
+func test_battlefield_variety() -> void:
+	var played: Array = []
+	for st in range(1, 141):
+		played.append(st)
+	var bad: Array = []
+	var prev := {}
+	for st in played:
+		var e: Dictionary = Terrain3D.battlefield(st)
+		if not Terrain3D.follows(prev, e):
+			bad.append(st)
+		prev = e
+	ok(bad.is_empty(), "in the order played, no stage repeats the last one's field or puts the enemy up high twice running %s" % [bad])
+	# the guard leaves that order alone
+	var swapped: Array = []
+	prev = {}
+	for st in played:
+		var e := Terrain3D.battlefield_after(st, prev)
+		if e.has("was"):
+			swapped.append(st)
+		prev = e
+	ok(swapped.is_empty(), "a run through the stages in order fights each on its own field %s" % [swapped])
+	# a new run after a fall on the Cave Valley's field: stage 1 isn't a valley again, and keeps its name
+	var v := Terrain3D.battlefield(1)
+	var r1 := Terrain3D.battlefield_after(1, {"scenario": v["scenario"], "rise": v["rise"]})
+	ok(r1["scenario"] != v["scenario"] and r1["title"] == v["title"] and Terrain3D.follows(v, r1)
+		and r1 == Terrain3D.battlefield_after(1, v), "a retry doesn't open on the field it fell on (%s), the same pick every time" % r1["scenario"])
+	# up high after up high: the Horns of Hattin after a ridge comes down off the hill; a fortress after a fortress keeps its walls
+	var h := Terrain3D.battlefield_after(46, {"scenario": "ridge", "rise": 3.8})
+	ok(Terrain3D.is_high(Terrain3D.battlefield(46)) and not Terrain3D.is_high(h) and h["title"] == "The Horns of Hattin",
+		"no high ground right after high ground (%s)" % h["scenario"])
+	var fo := Terrain3D.battlefield_after(3, {"scenario": "fortress", "rise": 1.3})
+	ok(fo["scenario"] != "fortress" and fo["fort"] == "stone" and fo["title"] == Terrain3D.battlefield(3)["title"],
+		"a fortress after a fortress keeps its walls on other ground (%s)" % fo["scenario"])
+	# territories taken in any order within an age, and Endless after any stage: every pair follows
+	var pairs := 0
+	var broke: Array = []
+	for a in range(1, 141):
+		var A := Terrain3D.battlefield(a)
+		for b in range(maxi(1, a - 10), mini(140, a + 10) + 1):
+			var e := Terrain3D.battlefield_after(b, A)
+			pairs += 1
+			if not Terrain3D.follows(A, e) or e["fort"] != Terrain3D.battlefield(b)["fort"]:
+				broke.append([a, b])
+	ok(broke.is_empty(), "any stage after any other nearby (%d pairs, Endless too) gets a different field, forts kept %s" % [pairs, broke.slice(0, 8)])
+	# the run remembers: a fall carried over from the profile, and each battle fought becomes the next one's last field
+	var run := DeckRun.new(db, 5)
+	run.last_field = {"scenario": str(v["scenario"]), "rise": float(v["rise"])}
+	var f1 := run.field(1)
+	ok(f1["scenario"] != v["scenario"] and run.field(1) == f1, "a new run doesn't open on the last run's field, and keeps the field it showed")
+	run._fought_on(1)
+	ok(run.last_field["scenario"] == f1["scenario"], "the field fought is remembered")
+	run.last_field = {"scenario": str(Terrain3D.battlefield(107)["scenario"]), "rise": 0.0}
+	ok(run.field(107)["scenario"] != Terrain3D.battlefield(107)["scenario"], "Endless never repeats the last field either")
+	var raidrun := DeckRun.new(db, 6)
+	raidrun.setup_raid({"stage": 12, "troops": 20})
+	raidrun.state = "combat"
+	raidrun.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
+	ok(raidrun.last_field.is_empty(), "a raid at the town gates doesn't count as the stage's field")
 
 
 ## The enemy's order of battle (data/deck/formations.json, Formations): a named historical layout for every stage, a

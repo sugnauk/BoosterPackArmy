@@ -153,6 +153,55 @@ static func battlefield(stage: int) -> Dictionary:
 	return {"scenario": "open_plain", "title": "", "rise": 0.0, "fort": ""}
 
 
+## "The enemy on a hill": a scenario that stands them this high, or a stage raised this far, reads as one to the player
+## (tools/build_battlefields.py HIGH_RISE). No two battles in a row are.
+const HIGH_RISE := 2.5
+## What a stage's field can turn into when it would repeat the last one (deterministic, by stage). No beach: it needs
+## the coast and the sea behind you.
+const SWAP_TO := ["open_plain", "valley", "river_crossing", "mountain_pass", "fortress", "ruined_city", "high_ground",
+	"ridge", "plateau"]
+
+
+## Whether battlefield e (or a {scenario, rise}) puts the enemy up high.
+static func is_high(e: Dictionary) -> bool:
+	battlefield(1)  # (loads the file)
+	var S: Dictionary = (_bf.get("scenarios", {}) as Dictionary).get(str(e.get("scenario", "")), {})
+	return float(S.get("rise", 0.0)) >= HIGH_RISE or float(e.get("rise", 0.0)) >= HIGH_RISE
+
+
+## Whether e may follow prev (the last field fought, {scenario, rise}; {} for none): not the same scenario, and not the
+## enemy up high twice running.
+static func follows(prev: Dictionary, e: Dictionary) -> bool:
+	if prev.is_empty():
+		return true
+	return str(prev.get("scenario", "")) != str(e.get("scenario", "")) and not (is_high(prev) and is_high(e))
+
+
+## Stage's battlefield, fought right after prev ({scenario, rise} of the last battle; {} for none): its own when that
+## follows prev, else the same stage (title, fort, biome, mood) on another scenario, picked by stage. The guard for what
+## battlefields.json's order can't cover: a new run after a fall, territories taken out of order, Endless.
+static func battlefield_after(stage: int, prev: Dictionary) -> Dictionary:
+	var B := battlefield(stage)
+	if follows(prev, B):
+		return B
+	var S: Dictionary = _bf.get("scenarios", {})
+	var n := SWAP_TO.size()
+	for k in n:
+		var sc: String = SWAP_TO[(stage * 7 + k) % n]
+		if not S.has(sc) or sc == str(B.get("scenario", "")) or (sc == "ruined_city" and stage <= 100 and era_for(stage) == "ancient"):
+			continue
+		var e := B.duplicate(true)
+		e["scenario"] = sc
+		e["rise"] = float(S[sc]["rise"])
+		if not follows(prev, e):
+			continue
+		if e.get("terrain") is Array and not is_high(e):
+			(e["terrain"] as Array).erase("high_ground")
+		e["was"] = str(B.get("scenario", ""))
+		return e
+	return B
+
+
 static func col(B: Dictionary, key: String) -> Color:
 	return Color.html(str(B[key]))
 

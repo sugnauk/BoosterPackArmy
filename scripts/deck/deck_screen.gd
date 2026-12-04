@@ -107,6 +107,8 @@ func _ready() -> void:
 	db = Data
 	run = DeckRun.new(db, seed_)
 	run.acct = Supply.acct(db, Game.p["bpa"])  # the village banks this expedition's haul (it doesn't limit the army)
+	if Game.p["bpa"].get("last_field") is Dictionary:
+		run.last_field = (Game.p["bpa"]["last_field"] as Dictionary).duplicate()  # the field the last run ended on
 	run.apply_origin(str(KingLook.ensure(db, Game.p["bpa"]).get("origin", "")))
 	if Game.p["bpa"].get("town") is Dictionary:
 		run.town_power = TownRules.power(Game.p)  # the Town's elite guard, the king's abilities and his small stat step

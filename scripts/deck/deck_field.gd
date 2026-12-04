@@ -611,7 +611,7 @@ func _build_terrain() -> void:
 	bera = BattleEra.of(_stage())  # [era props]
 	searchlights.clear()
 	fire_pools = null
-	battlefield = battlefield_override if not battlefield_override.is_empty() else Terrain3D.battlefield(_stage())
+	battlefield = battlefield_override if not battlefield_override.is_empty() else run.field(_stage())
 	if battlefield.has("biome"):
 		biome = str(battlefield["biome"])
 	dust_col = {"frost": Color(0.86, 0.9, 0.95), "steppe": Color(0.72, 0.66, 0.48), "savanna": Color(0.74, 0.66, 0.46),
