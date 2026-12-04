@@ -278,6 +278,7 @@ var _drum_lv := 0.0  # the war drums' level (the duels on the field, eased)
 var end_t := -1.0
 var autopilot := false
 var fixed_dt := 0.0  # tests: step by a fixed time each frame
+var quick := false  # [quick battle] the fight without its 3D presentation (QuickBattle: ?quick, BOT_QUICK=1, Settings)
 var paused := false
 var touch_mode := false
 var view_rect := Rect2(0, 0, 800, 600)  # screen area the planning camera fits the field into
@@ -388,6 +389,7 @@ func setup(run_: DeckRun) -> DeckField:
 
 func _ready() -> void:
 	touch_mode = DisplayServer.is_touchscreen_available()
+	quick = quick or QuickBattle.wanted()
 	# the ground's pixel-art albedo: the painted terrain (static) and the live layer (stains, planning marks and rings),
 	# both top-down, laid over the faceted 3D ground by its shader
 	terrain_vp = SubViewport.new()
@@ -1283,7 +1285,10 @@ func start_battle() -> void:
 	sim.march = false
 	squads_start_snapshot()
 	_deploy_lines()
-	_build_tour()
+	_build_tour()  # (sets the opening move's length: the quick battle plays it too, unseen)
+	if quick:
+		QuickBattle.begin(self)
+		return
 	_fit_world_vp()
 	if preview3d:
 		preview3d.queue_free()
@@ -1386,6 +1391,9 @@ func _stage() -> int:
 func _process(delta: float) -> void:
 	if paused:
 		return
+	if quick and (state == "intro" or state == "battle"):
+		QuickBattle.frame(self)  # [quick battle] the same ticks, no 3D: as many as fit in the frame
+		return
 	_process_field(delta)
 	_ground_live()
 
@@ -1462,6 +1470,24 @@ func _interp() -> void:
 		render.core.step_dt = step
 
 
+## The opening move is over: the horn, and both lines charge (the quick battle calls it too: QuickBattle.frame).
+func _intro_end() -> void:
+	state = "battle"
+	_vel_t = Vector3.ZERO
+	_vel_d = 0.0
+	sim.line_freeze = false
+	# the horn, and both lines charge
+	sim.rush_t = RUSH_T
+	_charge_watch = true
+	disp = Dispatches.new(sim)
+	Sound.sfx("charge", -2.0)
+	Sound.sfx("warcry_host", -3.0, 0.02)
+	if _tour_lbl:
+		_tour_lbl.modulate.a = 0.0
+	vignette.modulate = Color(1, 1, 1, 0)
+	_toast("CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. If the king falls, all is lost.", UIKit.GOLD)
+
+
 func _process_field(delta: float) -> void:
 	if fixed_dt > 0.0:
 		delta = fixed_dt
@@ -1501,20 +1527,7 @@ func _process_field(delta: float) -> void:
 		_atmos(dt)
 		top_layer.queue_redraw()
 		if intro_t <= 0.0:
-			state = "battle"
-			_vel_t = Vector3.ZERO
-			_vel_d = 0.0
-			sim.line_freeze = false
-			# the horn, and both lines charge
-			sim.rush_t = RUSH_T
-			_charge_watch = true
-			disp = Dispatches.new(sim)
-			Sound.sfx("charge", -2.0)
-			Sound.sfx("warcry_host", -3.0, 0.02)
-			if _tour_lbl:
-				_tour_lbl.modulate.a = 0.0
-			vignette.modulate = Color(1, 1, 1, 0)
-			_toast("CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. If the king falls, all is lost.", UIKit.GOLD)
+			_intro_end()
 		return
 	if state != "battle":
 		return
@@ -1648,6 +1661,8 @@ func camp_damage() -> int:
 
 
 func _finish() -> void:
+	if quick:
+		QuickBattle.end(self)
 	state = "done"
 	Sound.drums(-1.0)
 	hud.visible = false
@@ -1693,6 +1708,9 @@ func results() -> Dictionary:
 
 # ------------------------------------------------------------------ events and feel
 func _events() -> void:
+	if quick:
+		QuickBattle.events(self)  # [quick battle] only what the outcome reads; no effects
+		return
 	if disp != null and state == "battle":
 		disp.feed(sim.events, sim.t)
 	var sounds := 0

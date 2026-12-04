@@ -1890,7 +1890,7 @@ func _on_battle_done(out: Dictionary) -> void:
 		before[int(field.squads[si]["sid"])] = int(field.squads[si]["troops"])
 	var rep := run.finish_wave(out)
 	# the cinematic (a cleared wave or a fall) plays over the idle battlefield first, then the report comes in
-	if WaveCinematic.enabled():
+	if WaveCinematic.enabled() and not field.quick:  # (a quick battle goes straight to the report)
 		var wc := WaveCinematic.new().setup(field, run, rep)
 		add_child(wc)
 		await wc.done

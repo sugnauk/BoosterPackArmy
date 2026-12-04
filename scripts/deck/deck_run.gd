@@ -570,7 +570,13 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 			if k == 0 and DeckCards.rar_i(r) < ri0:
 				r = DeckCards.RAR[ri0]
 			offers.append(scale_card(captured(fid, rng.randi() % 5, r, st)))
-		offers.shuffle()
+		# the run's own stream, not the global one (the battle's effects roll that: a full and a quick battle must leave
+		# the same packs behind them)
+		for k in range(offers.size() - 1, 0, -1):
+			var j := rng.randi() % (k + 1)
+			var tmp = offers[k]
+			offers[k] = offers[j]
+			offers[j] = tmp
 	elif kind == "boss":
 		# a boss pack: troops from the beaten army (in its own art), Rare or better
 		var SK := skin(int(p.get("skin", wave)))

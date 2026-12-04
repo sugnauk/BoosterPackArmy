@@ -382,7 +382,7 @@ func _tab_hall() -> void:
 func _tab_settings() -> void:
 	_h("Settings")
 	var S: Dictionary = Game.p["settings"]
-	for pair in [["auto_attack", "Auto-attack (your general swings at nearby monsters)"], ["music", "Music"], ["sfx", "Sound effects"], ["haptics", "Vibration"], ["units_3d", "3D units in battle (off: pixel sprites)"], ["reduced_flashes", "Reduced flashes"], ["pack_warn", "Ask before keeping fewer booster cards than allowed"]]:
+	for pair in [["auto_attack", "Auto-attack (your general swings at nearby monsters)"], ["music", "Music"], ["sfx", "Sound effects"], ["haptics", "Vibration"], ["units_3d", "3D units in battle (off: pixel sprites)"], ["reduced_flashes", "Reduced flashes"], ["pack_warn", "Ask before keeping fewer booster cards than allowed"], ["quick_battle", "Dev: quick battles (no 3D fight, dots and a skip button; from the next run)"]]:
 		var key: String = pair[0]
 		var dflt := key in ["pack_warn", "units_3d"]  # on unless switched off
 		var on: bool = bool(S.get(key, dflt))

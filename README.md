@@ -285,7 +285,11 @@ godot --headless --path . res://tests/deck_flow.tscn
 ```
 
 ```bash
-godot --headless --path . res://tests/deck_battle.tscn
+BOT_QUICK=1 godot --headless --path . res://tests/deck_battle.tscn
+```
+
+```bash
+godot --headless --path . res://tests/quick_battle.tscn
 ```
 
 ```bash
@@ -311,6 +315,25 @@ winning at 100 without ending, the king's fall ending a run), all 100 armies hav
 benchmark. `deck_flow.tscn` drives the real screens from the title's MARCH through packs, a wave on the battlefield and the
 end of the run, including the shop and the tally. `deck_battle.tscn` runs two **battle bots** (careful and greedy). Each buys boosters, and a scripted king plays 15 waves on the real battlefield (both early
 bosses included) and must clear at least 6.
+With `BOT_QUICK=1` (as CI runs it) every wave is a **quick battle** (below); without it the bots fight on the full 3D
+battlefield. Each wave's line starts with its wall time, so the two can be set side by side; `BOT_PROF=1` adds where the
+time went. `quick_battle.tscn` plays the careful bot's first 3 waves and the greedy bot's first 2 (its boxes on drawn
+routes), once in full 3D and once quick from the same seed, and checks every wave ends identically: the winner, each
+company's troops, losses and kills, the battle's length to the tick, the king's kills, flanks and the
+gold.
+
+**Quick battles** (for playtesting the shop, packs and battalions fast): add `?quick` to the web URL, set `BOT_QUICK=1`
+for the bots, or switch on *Dev: quick battles* in Settings (from the next run). The fight is the real one: every tick
+is `DeckField._battle_tick` (the sim and its physics, the battalions, the king on autopilot), and the
+unseen opening move keeps its length. What is skipped is the presentation: no 3D unit models or animation, effects,
+blood, shots, weather, camera beats, opening tour or cinematics, hit-stops or slow motion. Each frame runs as many ticks
+as fit in 12 ms, and the screen shows the armies as dots from above, the battle clock and a **Skip to result** button;
+the wave then ends in the normal report. `scripts/deck/quick_battle.gd` holds it; DeckField only has guards (`quick`).
+Outcomes match the full battle exactly because nothing the battle decides reads the presentation: the hit-stops and
+slow motion only delay ticks, and the one logic roll that used the global random stream (the order of an army pack's
+offers, which the battle's effects also roll) now uses the run's own. The speedup is bounded by the sim itself (about
+half to two thirds of a full battle's time headless): about 2-3x. Measured in CPU seconds a wave, careful bot,
+waves 1-10: 11.3 full, 5.2 quick; stage 72 (BOT_START=72): 14.5 full, 6.2 quick.
 
 `action_tests.gd` covers the battle engine the deck battlefield runs on (`scripts/action/sim.gd`): squads built from real
 deck cards fighting on their own, ranged units keeping their distance, abilities, commands and cooldowns, the general's
@@ -318,11 +341,11 @@ parry and block, and a 600-unit benchmark. `hub_tests.gd` covers what carries ov
 slots, a finished run's record, and old saves (the Town, its coin, raids and heroes dropped; the binder, the King, records,
 settings and campaign progress kept). `hub_flow.tscn` drives the title menu: an old save loading, MARCH into a run and
 back, the Binder, the King, Records and Settings.
-GitHub Actions runs all six on every push and then publishes the web build to GitHub Pages.
+GitHub Actions runs all seven on every push and then publishes the web build to GitHub Pages.
 
 ## Branches and versions
 
-- **`develop`** is where new work goes. Every push to it (and every pull request) is built and runs all six test suites,
+- **`develop`** is where new work goes. Every push to it (and every pull request) is built and runs all seven test suites,
   but it doesn't change the live game.
 - **Publishing:** merging `develop` into the release branch (`claude/gallant-dirac-ixjz1u`, the repository's default; `main` also
   publishes) builds, tests and deploys to GitHub Pages.
@@ -367,7 +390,7 @@ tools/gen_army_art.py   the general, barricade and rival strips, command icons (
 tools/import_units3d.py the 3D army units: bakes design/models3d/out into assets/gen/units3d + data/deck/units3d.json
 tools/gen_art.py        the older monster and soldier strips, icons, fx, and the drawing helpers the other tools share;
                         tools/gen_audio.py sound and music
-tests/                  deck_tests.gd, deck_flow.tscn, deck_battle.tscn, action_tests.gd, hub_tests.gd, hub_flow.tscn,
+tests/                  deck_tests.gd, deck_flow.tscn, deck_battle.tscn, quick_battle.tscn, action_tests.gd, hub_tests.gd, hub_flow.tscn,
                         perf_bench.tscn (the combat benchmark, not a CI suite)
 tools/web_build/        the slim web engine (custom.py, profile.gdbuild, build_template.sh) and finish_web.py (the
                         content-hashed service worker and the size report, run after every web export)
