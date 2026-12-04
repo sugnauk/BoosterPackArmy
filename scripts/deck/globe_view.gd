@@ -1,6 +1,6 @@
 class_name GlobeView
 extends Control
-## The conquest globe: a 3D pixel Earth floating in space, with the campaign's 100 territories where their armies stood.
+## The conquest globe: a low-poly Earth floating in space, with the campaign's 100 territories where their armies stood.
 ## Drag to turn it, scroll or pinch to zoom, click a territory to see who holds it.
 ##
 ## Each territory shows a landmark of its era (temple, castle, city, base) coloured by its state: gold open, blood a
@@ -9,14 +9,25 @@ extends Control
 ## the next march (gold, marching dashes, an arrowhead, a ring on the target). The camera glides in to frame where you
 ## are and where you go next; marching pulls back out to the whole age, the army's shield travels the route, and it
 ## glides in again (DeckRun.travel picks the next wave). Markers shrink as you pull out, and the lesser ones step aside
-## where they would overlap. Art from tools/gen_globe.py; places from data/deck/globe.json.
+## where they would overlap.
+## The world is a faceted icosphere (built once, from tools/gen_globe.py's relief map: flat-shaded land and sea, the
+## continents raised, the ranges higher, the ice sheets white), with low-poly clouds drifting over it; the landmarks
+## and the army's shield are low-poly props (design/models3d/props/globe.py) in their state's colour, standing on the
+## ground and turned to face you, a fixed size on screen. Places from data/deck/globe.json.
 
 signal chosen(stage: int)
 signal closed
 
-const SHRINK := 3            # the 3D renders at a third of the screen's resolution, scaled up: chunky pixels
+const SHRINK := 1            # the 3D renders at the screen's resolution (it was a third: chunky pixels)
 const DIST := 4.2
 const FOV := 32.0
+const MARK_PX := 46.0        # a landmark's height on screen (px, at full size: smaller pulled out, mark_k)
+## The landmarks' colours by state (their prop_tint faces): gold open, blood a boss, steel yours, ash passed, iron ahead.
+## (Bright: the props' shader takes them to linear light, where mid tones go dark.)
+const STATE_COL := {"open": Color(1.0, 0.8, 0.32), "boss": Color(0.98, 0.32, 0.24), "won": Color(0.6, 0.78, 1.0),
+	"passed": Color(0.72, 0.68, 0.62), "locked": Color(0.58, 0.57, 0.62)}
+
+
 
 var run: DeckRun
 var db: DataDB
@@ -28,10 +39,13 @@ var vp: SubViewport
 var cam: Camera3D
 var holder: Node3D           # floats
 var pivot: Node3D            # turns
-var markers := {}            # stage -> Sprite3D
-var token: Sprite3D
-var trail: MeshInstance3D
-var trail_mesh: ImmediateMesh
+var markers := {}            # stage -> Node3D: the spot on the ground where its landmark stands (drawn by site_mm)
+var site_mm := {}            # site type -> MultiMeshInstance3D of its landmarks
+var site_of := {}            # stage -> [site type, instance]
+var token: Node3D            # where the army's shield stands
+var token_mm: MultiMeshInstance3D
+var clouds: Node3D
+var sun: DirectionalLight3D
 var yaw := 0.0
 var pitch := 0.35
 var yaw_v := 0.0
@@ -66,9 +80,7 @@ func setup(run_: DeckRun, db_: DataDB, choose_ := false) -> GlobeView:
 
 
 static func to3(lat: float, lon: float) -> Vector3:
-	var la := deg_to_rad(lat)
-	var lo := deg_to_rad(lon)
-	return Vector3(cos(la) * sin(lo), sin(la), cos(la) * cos(lo))
+	return GlobeWorld.to3(lat, lon)
 
 
 func place(w: int) -> Dictionary:
@@ -86,13 +98,14 @@ func _ready() -> void:
 	vpc = SubViewportContainer.new()
 	vpc.stretch = true
 	vpc.stretch_shrink = SHRINK
-	vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vpc.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	vpc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vpc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(vpc)
 	vp = SubViewport.new()
 	vp.own_world_3d = true
 	vp.transparent_bg = false
+	vp.msaa_3d = Viewport.MSAA_2X  # (clean facet edges)
 	vpc.add_child(vp)
 	_build_world()
 	_build_ui()
@@ -115,12 +128,20 @@ func _build_world() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.02, 0.016, 0.022)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.5, 0.55, 0.7)
+	env.ambient_light_energy = 0.9
 	we.environment = env
 	vp.add_child(we)
 	cam = Camera3D.new()
 	cam.fov = FOV
 	cam.position = Vector3(0, 0, DIST)
 	vp.add_child(cam)
+	# the sun rides with the camera: the lit side always faces you (the globe's own shader takes the same direction)
+	sun = DirectionalLight3D.new()
+	sun.basis = Basis.looking_at(-Vector3(-0.55, 0.45, 0.7).normalized())
+	sun.light_energy = 1.5
+	cam.add_child(sun)
 	# the stars, far behind
 	var st := MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -137,39 +158,85 @@ func _build_world() -> void:
 	vp.add_child(holder)
 	pivot = Node3D.new()
 	holder.add_child(pivot)
-	var sh: Shader = load("res://shaders/globe.gdshader")
-	pivot.add_child(_sphere(1.0, sh, {"map_tex": UIKit.tex("res://assets/gen/globe/earth.png")}))
-	pivot.add_child(_sphere(1.018, sh, {"map_tex": UIKit.tex("res://assets/gen/globe/clouds.png"), "clouds": true, "spin": 0.004}))
+	var earth := MeshInstance3D.new()
+	earth.mesh = GlobeWorld.mesh()
+	var gm := ShaderMaterial.new()
+	gm.shader = load("res://shaders/globe.gdshader")
+	earth.material_override = gm
+	earth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(earth)
 	holder.add_child(_sphere(1.09, load("res://shaders/globe_atmo.gdshader"), {}))
+	_build_clouds(gm)
+	# the landmarks: a spot on the ground per territory, one MultiMesh per kind of landmark
+	var by_type := {}
 	for k in (G.get("stages", {}) as Dictionary):
 		var w := int(k)
-		var s := Sprite3D.new()
-		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		s.no_depth_test = false
-		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		s.shaded = false
-		s.position = to3(float(G["stages"][k]["lat"]), float(G["stages"][k]["lon"])) * 1.012
-		pivot.add_child(s)
-		markers[w] = s
-	token = Sprite3D.new()
-	token.texture = UIKit.tex("res://assets/gen/globe/army.png")
-	token.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	token.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	token.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	token.shaded = false
-	token.no_depth_test = false
+		var a := Node3D.new()
+		var d := to3(float(G["stages"][k]["lat"]), float(G["stages"][k]["lon"]))
+		a.position = d * GlobeWorld.surface(d)
+		pivot.add_child(a)
+		markers[w] = a
+		var ty := site_type(w)
+		if not by_type.has(ty):
+			by_type[ty] = []
+		site_of[w] = [ty, (by_type[ty] as Array).size()]
+		(by_type[ty] as Array).append(w)
+	for ty in by_type:
+		var items: Array = []
+		for w in by_type[ty]:
+			items.append([Transform3D(), Color(1, 1, 1, 0.5)])
+		var mi := Props3D.multimesh("globe_" + str(ty), items, false)
+		if mi:
+			pivot.add_child(mi)
+			site_mm[ty] = mi
+	token = Node3D.new()
 	pivot.add_child(token)
-	trail_mesh = ImmediateMesh.new()
-	trail = MeshInstance3D.new()
-	trail.mesh = trail_mesh
-	var tm := StandardMaterial3D.new()
-	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	tm.vertex_color_use_as_albedo = true
-	trail.material_override = tm
-	pivot.add_child(trail)
+	token_mm = Props3D.multimesh("globe_army", [[Transform3D(), _house_col()]], false)
+	if token_mm:
+		pivot.add_child(token_mm)
 	_paint_markers()
 	_place_token(run.at_stage if run.at_stage > 0 else 1)
+
+
+## Your army's colour (the King's house), for the shield that marks where it stands.
+func _house_col() -> Color:
+	var g := get_node_or_null("/root/Game")
+	if g and db and g.get("p") is Dictionary and (g.get("p") as Dictionary).get("bpa") is Dictionary:
+		var HC := KingLook.house_colors(db, KingLook.ensure(db, g.get("p")["bpa"]))
+		var c: Color = HC.get("pri", Color(0.16, 0.35, 0.78))
+		return Color(c.r, c.g, c.b, 0.5)
+	return Color(0.16, 0.35, 0.78, 0.5)
+
+
+## Low-poly clouds: faceted puffs drifting over the world (they clear away as you close in).
+func _build_clouds(gm: ShaderMaterial) -> void:
+	clouds = Node3D.new()
+	pivot.add_child(clouds)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = FxMeshes.make("blob")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var n := 22
+	mm.instance_count = n * 3
+	for i in n:
+		var up := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.75, 0.75), rng.randf_range(-1, 1)).normalized()
+		var ref := Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT
+		var x := ref.cross(up).normalized()
+		var bs := Basis(x, up, x.cross(up))
+		var big := rng.randf_range(0.7, 1.3)
+		for j in 3:  # three lumps to a cloud, the middle one biggest
+			var o := x * (j - 1) * 0.06 * big + x.cross(up) * rng.randf_range(-0.02, 0.02)
+			var sc := Vector3(rng.randf_range(0.07, 0.1), rng.randf_range(0.03, 0.045), rng.randf_range(0.05, 0.08)) * big
+			sc *= 1.2 if j == 1 else 0.85
+			mm.set_instance_transform(i * 3 + j, Transform3D(bs * Basis.from_scale(sc), up * (1.075 + (0.012 if j == 1 else 0.0)) + o))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var cm := gm.duplicate() as ShaderMaterial
+	cm.set_shader_parameter("cloud", true)
+	mi.material_override = cm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	clouds.add_child(mi)
 
 
 func _sphere(r: float, sh: Shader, params: Dictionary) -> MeshInstance3D:
@@ -207,15 +274,14 @@ func _paint_markers() -> void:
 	for w in markers:
 		states[w] = state_of(w)
 	for w in markers:
-		var s: Sprite3D = markers[w]
 		var boss := run.is_boss_wave(w)
 		var st := state_of(w)
-		var col: String = {"won": "won", "open": "boss" if boss else "open", "passed": "passed"}.get(st, "locked")
-		s.texture = UIKit.tex("res://assets/gen/globe/site_%s_%s.png" % [site_type(w), col])
-		s.modulate = Color(1, 0.6, 0.55) if st == "ahead" and boss else Color.WHITE
-		# the landmark stands on its spot
-		s.offset = Vector2(0, s.texture.get_height() / 2.0 - 1.0)
-		s.set_meta("flag", true)
+		var col: Color = STATE_COL[{"won": "won", "open": "boss" if boss else "open", "passed": "passed"}.get(st, "locked")]
+		if st == "ahead" and boss:
+			col = col.lerp(Color(0.9, 0.42, 0.36), 0.6)  # a boss of a later age: iron with a blood cast
+		var so: Array = site_of[w]
+		if site_mm.has(so[0]):
+			(site_mm[so[0]] as MultiMeshInstance3D).multimesh.set_instance_custom_data(int(so[1]), Color(col.r, col.g, col.b, 0.5))
 	route_done.clear()
 	for w in run.conquered:
 		route_done.append(int(w))
@@ -244,20 +310,52 @@ func _here() -> int:
 
 
 func _place_token(w: int) -> void:
-	var P := place(w)
-	token.position = to3(float(P["lat"]), float(P["lon"])) * 1.03
-	token.offset = Vector2(0, 6)
+	var d := to3v(w)
+	token.position = d * GlobeWorld.surface(d)
 
 
-## Size sprite pixels to match the render's pixels, whatever the window and zoom.
+## How big the landmarks are drawn: full size close in, smaller pulled out (mark_k).
 func _fit_pixels() -> void:
-	var h := maxf(120.0, size.y / SHRINK)
-	# whole render pixels at the globe's surface (the camera is zoom - 1 from it), a little smaller pulled out
-	mark_k = clampf(remap(zoom, 4.6, 1.6, 0.55, 1.0), 0.55, 1.0)
-	var ps := 2.0 * (zoom - 0.9) * tan(deg_to_rad(FOV) / 2.0) / h * 0.9
+	mark_k = clampf(remap(zoom, 4.6, 1.6, 0.7, 1.0), 0.7, 1.0)
+
+
+## World units a screen pixel spans at a point (at its distance from the camera).
+func _px_world(gp: Vector3) -> float:
+	var h := maxf(120.0, vp.size.y if vp else size.y)
+	return 2.0 * cam.global_position.distance_to(gp) * tan(deg_to_rad(FOV) / 2.0) / h
+
+
+## The landmarks (and the army's shield) stand on their spots, upright on the ground, turned toward the camera and sized
+## to a fixed height on screen; the open ones pulse, the selected and hovered ones grow, the decluttered ones hide.
+func _place_markers() -> void:
+	var cam_l := pivot.global_transform.affine_inverse() * cam.global_position
+	var pulse := 1.0 + 0.1 * sin(t * 4.0)
 	for w in markers:
-		(markers[w] as Sprite3D).pixel_size = ps * mark_k
-	token.pixel_size = ps
+		var a: Node3D = markers[w]
+		var so: Array = site_of[w]
+		if not site_mm.has(so[0]):
+			continue
+		var mm: MultiMesh = (site_mm[so[0]] as MultiMeshInstance3D).multimesh
+		if not a.visible:
+			mm.set_instance_transform(int(so[1]), Transform3D(Basis().scaled(Vector3.ONE * 1e-4), a.position))  # (hidden)
+			continue
+		var k := (pulse if state_of(w) == "open" else 1.0) * (1.3 if w == sel or w == hover else 1.0)
+		mm.set_instance_transform(int(so[1]), _stand(a.position, cam_l, MARK_PX * mark_k * k * _px_world(a.global_position)))
+	if token_mm:
+		token_mm.multimesh.set_instance_transform(0, _stand(token.position, cam_l, MARK_PX * 1.15 * _px_world(token.global_position)))
+
+
+## A transform standing a model at p (on the globe, in its own space) upright on the ground, facing toward `look`.
+func _stand(p: Vector3, look: Vector3, sc: float) -> Transform3D:
+	var up := p.normalized()
+	var f := look - p
+	f -= up * f.dot(up)
+	if f.length_squared() < 1e-8:
+		f = Vector3.UP - up * up.y
+		if f.length_squared() < 1e-8:
+			f = Vector3.FORWARD
+	f = f.normalized()
+	return Transform3D(Basis(up.cross(f), up, f) * Basis.from_scale(Vector3(sc, sc, sc)), p)
 
 
 # ------------------------------------------------------------------ UI
@@ -369,35 +467,15 @@ func _select(w: int, glide := true) -> void:
 		info.add_child(mb)
 
 
-## The route from where the army stands to the selected territory: a dotted arc lifted off the surface.
+## The route is drawn in 2D over the render (_draw_overlay): thicker and crisper than lines in 3D.
 func _draw_trail() -> void:
-	trail_mesh.clear_surfaces()
 	if overlay:
 		overlay.queue_redraw()
-	if true:
-		return  # the route is drawn in 2D over the render (_draw_overlay): thicker and crisper than lines in 3D
-	if sel < 1 or state_of(sel) != "open":
-		return
-	var A := place(run.at_stage if run.at_stage > 0 else 1)
-	var B := place(sel)
-	var a := to3(float(A["lat"]), float(A["lon"]))
-	var b := to3(float(B["lat"]), float(B["lon"]))
-	if a.distance_to(b) < 0.001:
-		return
-	trail_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	var n := 40
-	for k in n:
-		if k % 2 == 1:
-			continue
-		for e in [k, k + 1]:
-			var f := float(e) / n
-			trail_mesh.surface_set_color(Color(1.0, 0.85, 0.3))
-			trail_mesh.surface_add_vertex(_arc(a, b, f))
-	trail_mesh.surface_end()
 
 
 func _arc(a: Vector3, b: Vector3, f: float) -> Vector3:
-	return a.slerp(b, f).normalized() * (1.02 + 0.12 * sin(PI * f) * clampf(a.distance_to(b), 0.2, 1.0))
+	var d := a.slerp(b, f).normalized()
+	return d * maxf(GlobeWorld.surface(d), 1.0 + 0.12 * sin(PI * f) * clampf(a.distance_to(b), 0.2, 1.0))
 
 
 func _march(w: int) -> void:
@@ -522,16 +600,16 @@ func _stop_fly() -> void:
 ## The territory under a screen point: the nearest marker facing the camera, within a few pixels.
 func _pick(p: Vector2) -> int:
 	var best := -1
-	var bd := 22.0
+	var bd := 24.0
 	var cp := cam.global_position
 	for w in markers:
-		var s: Sprite3D = markers[w]
-		var gp := s.global_position
+		var a: Node3D = markers[w]
+		var gp := a.global_position
 		if gp.dot(cp - gp) <= 0.0:
 			continue  # round the back of the world
-		if not s.visible:
+		if not a.visible:
 			continue
-		var sp := _screen(gp) + Vector2(0, -s.texture.get_height() * 0.45 * SHRINK * 0.9 * mark_k)
+		var sp := _screen(gp) + Vector2(0, -MARK_PX * 0.45 * mark_k)  # (the landmark's middle)
 		var d := sp.distance_to(p)
 		if d < bd:
 			bd = d
@@ -562,12 +640,10 @@ func _process(dt: float) -> void:
 		if sel < 1 and absf(yaw_v) < 0.05:
 			yaw += 0.06 * dt  # idle: the world turns slowly
 	pivot.basis = Basis(Vector3.RIGHT, pitch) * Basis(Vector3.UP, yaw)
-	# open territories pulse
-	var pulse := 1.0 + 0.1 * sin(t * 4.0)
-	for w in markers:
-		var s: Sprite3D = markers[w]
-		s.scale = Vector3.ONE * ((pulse if state_of(w) == "open" else 1.0) * (1.3 if w == sel or w == hover else 1.0))
+	clouds.rotation.y += dt * 0.012  # the clouds drift east
+	clouds.visible = zoom > 2.6  # (and clear away as you close in)
 	_declutter()
+	_place_markers()
 	overlay.queue_redraw()
 	if travel_t < 0.0 and travel_to > 0:
 		travel_t = minf(0.0, travel_t + dt)
@@ -578,7 +654,7 @@ func _process(dt: float) -> void:
 		var A := place(run.at_stage if run.at_stage > 0 else 1)
 		var B := place(travel_to)
 		var f := smoothstep(0.0, 1.0, minf(1.0, travel_t))
-		token.position = _arc(to3(float(A["lat"]), float(A["lon"])), to3(float(B["lat"]), float(B["lon"])), f) * 1.01
+		token.position = _arc(to3(float(A["lat"]), float(A["lon"])), to3(float(B["lat"]), float(B["lon"])), f)
 		if travel_t >= 1.15:
 			travel_t = -1.0
 			var to := travel_to
@@ -600,7 +676,7 @@ func _screen(gp: Vector3) -> Vector2:
 
 
 func _gp(w: int) -> Vector3:
-	return (markers[w] as Sprite3D).global_position if markers.has(w) else Vector3.ZERO
+	return (markers[w] as Node3D).global_position if markers.has(w) else Vector3.ZERO
 
 
 ## The marker that matters most where several would overlap: the selection and the hovered one, then the next march
@@ -626,10 +702,10 @@ func _declutter() -> void:
 	for w in order:
 		ranks[w] = _rank(int(w), nxt)
 	order.sort_custom(func(a, b): return ranks[a] < ranks[b] or (ranks[a] == ranks[b] and a < b))
-	var gap := 15.0 * SHRINK * 0.9 * mark_k * 1.15  # a landmark is 15 sprite px (each 0.9 of a render px), and its number
+	var gap := MARK_PX * 0.85 * mark_k  # a landmark's width on screen, and its number
 	var placed: Array = []
 	for w in order:
-		var s: Sprite3D = markers[w]
+		var s: Node3D = markers[w]
 		var sp := _screen(s.global_position)
 		var ok := sp.x >= 0.0
 		if ok:
@@ -649,7 +725,8 @@ func _arc_pts(a: Vector3, b: Vector3, lift := 1.0) -> Array:
 	var n := clampi(int(a.distance_to(b) * 60.0), 6, 48)
 	for k in n + 1:
 		var f := float(k) / n
-		var p := a.slerp(b, f).normalized() * (1.012 + 0.08 * lift * sin(PI * f) * clampf(a.distance_to(b), 0.1, 1.0))
+		var d := a.slerp(b, f).normalized()
+		var p := d * maxf(GlobeWorld.surface(d) + 0.006, 1.012 + 0.08 * lift * sin(PI * f) * clampf(a.distance_to(b), 0.1, 1.0))
 		var sp := _screen(pivot.global_transform * p)
 		out.append(sp if sp.x >= 0.0 else null)
 	return out
@@ -727,10 +804,12 @@ func _draw_overlay() -> void:
 			overlay.draw_colored_polygon(tri, Color(1.0, 0.8, 0.36))
 		var ts := _screen(_gp(nxt))
 		if ts.x >= 0.0:
-			var ring: Texture2D = UIKit.tex("res://assets/gen/globe/ring_next.png")
-			var rk := roundf(SHRINK * (1.3 + 0.2 * sin(t * 5.0)) * maxf(0.7, mark_k))
-			var rs := ring.get_size() * rk
-			overlay.draw_texture_rect(ring, Rect2((ts - rs / 2.0 - Vector2(0, rs.y * 0.22)).round(), rs), false)
+			# a gold ring round the target's foot, lying on the ground
+			var rr := MARK_PX * 0.62 * (1.0 + 0.1 * sin(t * 5.0)) * maxf(0.7, mark_k)
+			overlay.draw_set_transform(ts + Vector2(0, -2.0), 0.0, Vector2(1.0, 0.5))
+			overlay.draw_arc(Vector2.ZERO, rr, 0.0, TAU, 40, Color(0.02, 0.015, 0.01, 0.9), 8.0, true)
+			overlay.draw_arc(Vector2.ZERO, rr, 0.0, TAU, 40, Color(1.0, 0.8, 0.36), 4.0, true)
+			overlay.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# numbers under every shown landmark; names for here, the target, the selection and the hovered one
 	var f := UIKit.font("bold", "base")
 	var ft := UIKit.font("title")

@@ -1035,36 +1035,6 @@
     2.229
    ]
   },
-  "sword_stuck": {
-   "group": "debris",
-   "sway": 0.0,
-   "shadow": true,
-   "flat": false,
-   "fit": false,
-   "cloth": 0.0,
-   "billow": 0.0,
-   "tris": 80,
-   "size": [
-    0.383,
-    0.08,
-    0.977
-   ]
-  },
-  "spear_stuck": {
-   "group": "debris",
-   "sway": 0.0,
-   "shadow": true,
-   "flat": false,
-   "fit": false,
-   "cloth": 0.0,
-   "billow": 0.0,
-   "tris": 24,
-   "size": [
-    0.449,
-    0.09,
-    1.938
-   ]
-  },
   "arrows": {
    "group": "debris",
    "sway": 0.0,
@@ -1075,39 +1045,9 @@
    "billow": 0.0,
    "tris": 120,
    "size": [
-    0.27,
-    0.422,
-    0.509
-   ]
-  },
-  "helmet": {
-   "group": "debris",
-   "sway": 0.0,
-   "shadow": true,
-   "flat": false,
-   "fit": false,
-   "cloth": 0.0,
-   "billow": 0.0,
-   "tris": 132,
-   "size": [
-    0.506,
-    0.508,
-    0.418
-   ]
-  },
-  "shield_down": {
-   "group": "debris",
-   "sway": 0.0,
-   "shadow": false,
-   "flat": false,
-   "fit": false,
-   "cloth": 0.0,
-   "billow": 0.0,
-   "tris": 100,
-   "size": [
-    0.702,
-    0.702,
-    0.16
+    0.175,
+    0.274,
+    0.331
    ]
   },
   "bones": {
@@ -1120,9 +1060,9 @@
    "billow": 0.0,
    "tris": 400,
    "size": [
-    0.84,
-    0.66,
-    0.08
+    0.504,
+    0.396,
+    0.048
    ]
   },
   "skull": {
@@ -1135,9 +1075,9 @@
    "billow": 0.0,
    "tris": 112,
    "size": [
-    0.218,
-    0.232,
-    0.195
+    0.131,
+    0.139,
+    0.117
    ]
   },
   "skeleton": {
@@ -1150,9 +1090,9 @@
    "billow": 0.0,
    "tris": 252,
    "size": [
-    0.841,
-    1.664,
-    0.195
+    0.504,
+    0.999,
+    0.117
    ]
   },
   "cannonballs": {
@@ -1165,9 +1105,9 @@
    "billow": 0.0,
    "tris": 176,
    "size": [
-    0.523,
-    0.491,
-    0.47
+    0.178,
+    0.167,
+    0.16
    ]
   },
   "cannon_wreck": {
@@ -1255,9 +1195,9 @@
    "billow": 0.0,
    "tris": 88,
    "size": [
-    0.614,
-    0.626,
-    0.19
+    0.246,
+    0.25,
+    0.076
    ]
   },
   "drum": {
@@ -5324,6 +5264,1341 @@
     5.949,
     1.063
    ]
+  },
+  "sword_down@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 78,
+   "size": [
+    0.408,
+    0.105,
+    0.068
+   ]
+  },
+  "spear_down@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    1.13,
+    0.04,
+    0.028
+   ]
+  },
+  "shield_down@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 60,
+   "size": [
+    0.448,
+    0.293,
+    0.029
+   ]
+  },
+  "helmet@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 96,
+   "size": [
+    0.153,
+    0.156,
+    0.124
+   ]
+  },
+  "sword_stuck@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 78,
+   "size": [
+    0.068,
+    0.128,
+    0.406
+   ]
+  },
+  "spear_stuck@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    0.028,
+    0.543,
+    1.004
+   ]
+  },
+  "sword_down@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 60,
+   "size": [
+    0.42,
+    0.07,
+    0.032
+   ]
+  },
+  "spear_down@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    1.354,
+    0.04,
+    0.028
+   ]
+  },
+  "shield_down@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 140,
+   "size": [
+    0.504,
+    0.504,
+    0.05
+   ]
+  },
+  "helmet@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "size": [
+    0.157,
+    0.175,
+    0.216
+   ]
+  },
+  "sword_stuck@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 60,
+   "size": [
+    0.032,
+    0.081,
+    0.415
+   ]
+  },
+  "spear_stuck@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    0.028,
+    0.648,
+    1.202
+   ]
+  },
+  "sword_down@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "size": [
+    0.472,
+    0.06,
+    0.032
+   ]
+  },
+  "spear_down@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 80,
+   "size": [
+    1.466,
+    0.127,
+    0.028
+   ]
+  },
+  "shield_down@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 96,
+   "size": [
+    0.504,
+    0.308,
+    0.045
+   ]
+  },
+  "helmet@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 96,
+   "size": [
+    0.144,
+    0.146,
+    0.103
+   ]
+  },
+  "sword_stuck@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "size": [
+    0.032,
+    0.09,
+    0.466
+   ]
+  },
+  "spear_stuck@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 80,
+   "size": [
+    0.028,
+    0.737,
+    1.301
+   ]
+  },
+  "sword_down@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "size": [
+    0.377,
+    0.065,
+    0.032
+   ]
+  },
+  "spear_down@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 58,
+   "size": [
+    1.13,
+    0.032,
+    0.032
+   ]
+  },
+  "shield_down@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 116,
+   "size": [
+    0.588,
+    0.366,
+    0.097
+   ]
+  },
+  "helmet@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 144,
+   "size": [
+    0.186,
+    0.194,
+    0.207
+   ]
+  },
+  "sword_stuck@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "size": [
+    0.032,
+    0.08,
+    0.372
+   ]
+  },
+  "spear_stuck@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 58,
+   "size": [
+    0.032,
+    0.543,
+    1.004
+   ]
+  },
+  "sword_down@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 100,
+   "size": [
+    0.356,
+    0.088,
+    0.032
+   ]
+  },
+  "spear_down@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    1.13,
+    0.04,
+    0.028
+   ]
+  },
+  "shield_down@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 128,
+   "size": [
+    0.56,
+    0.28,
+    0.04
+   ]
+  },
+  "helmet@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 96,
+   "size": [
+    0.144,
+    0.146,
+    0.103
+   ]
+  },
+  "sword_stuck@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 100,
+   "size": [
+    0.032,
+    0.107,
+    0.356
+   ]
+  },
+  "spear_stuck@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    0.028,
+    0.543,
+    1.004
+   ]
+  },
+  "sword_down@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "size": [
+    0.556,
+    0.12,
+    0.032
+   ]
+  },
+  "spear_down@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    1.354,
+    0.04,
+    0.028
+   ]
+  },
+  "shield_down@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 60,
+   "size": [
+    0.42,
+    0.336,
+    0.035
+   ]
+  },
+  "helmet@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 80,
+   "size": [
+    0.159,
+    0.167,
+    0.179
+   ]
+  },
+  "sword_stuck@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "size": [
+    0.032,
+    0.126,
+    0.549
+   ]
+  },
+  "spear_stuck@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    0.028,
+    0.648,
+    1.202
+   ]
+  },
+  "sword_down@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "size": [
+    0.584,
+    0.12,
+    0.032
+   ]
+  },
+  "spear_down@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 88,
+   "size": [
+    1.186,
+    0.16,
+    0.028
+   ]
+  },
+  "shield_down@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 124,
+   "size": [
+    0.308,
+    0.308,
+    0.08
+   ]
+  },
+  "helmet@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 144,
+   "size": [
+    0.255,
+    0.248,
+    0.172
+   ]
+  },
+  "sword_stuck@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "size": [
+    0.032,
+    0.13,
+    0.577
+   ]
+  },
+  "spear_stuck@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 88,
+   "size": [
+    0.028,
+    0.639,
+    1.054
+   ]
+  },
+  "sword_down@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "size": [
+    0.556,
+    0.061,
+    0.048
+   ]
+  },
+  "spear_down@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    1.466,
+    0.032,
+    0.028
+   ]
+  },
+  "shield_down@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "size": [
+    0.728,
+    0.075,
+    0.025
+   ]
+  },
+  "helmet@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 136,
+   "size": [
+    0.214,
+    0.243,
+    0.142
+   ]
+  },
+  "sword_stuck@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "size": [
+    0.048,
+    0.133,
+    0.544
+   ]
+  },
+  "spear_stuck@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    0.028,
+    0.701,
+    1.301
+   ]
+  },
+  "sword_down@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 108,
+   "size": [
+    0.527,
+    0.076,
+    0.032
+   ]
+  },
+  "spear_down@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "size": [
+    1.072,
+    0.075,
+    0.025
+   ]
+  },
+  "shield_down@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "size": [
+    0.84,
+    0.075,
+    0.025
+   ]
+  },
+  "helmet@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 100,
+   "size": [
+    0.165,
+    0.222,
+    0.223
+   ]
+  },
+  "sword_stuck@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 108,
+   "size": [
+    0.032,
+    0.149,
+    0.514
+   ]
+  },
+  "spear_stuck@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "size": [
+    0.025,
+    0.171,
+    1.068
+   ]
+  },
+  "sword_down@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 108,
+   "size": [
+    0.527,
+    0.076,
+    0.032
+   ]
+  },
+  "spear_down@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 152,
+   "size": [
+    0.876,
+    0.094,
+    0.029
+   ]
+  },
+  "shield_down@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "size": [
+    0.7,
+    0.094,
+    0.029
+   ]
+  },
+  "helmet@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 120,
+   "size": [
+    0.239,
+    0.233,
+    0.111
+   ]
+  },
+  "sword_stuck@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 108,
+   "size": [
+    0.032,
+    0.149,
+    0.514
+   ]
+  },
+  "spear_stuck@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 152,
+   "size": [
+    0.029,
+    0.151,
+    0.873
+   ]
+  },
+  "sword_down@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "size": [
+    0.276,
+    0.035,
+    0.032
+   ]
+  },
+  "spear_down@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 152,
+   "size": [
+    0.792,
+    0.094,
+    0.029
+   ]
+  },
+  "shield_down@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "size": [
+    0.616,
+    0.094,
+    0.029
+   ]
+  },
+  "helmet@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 124,
+   "size": [
+    0.18,
+    0.188,
+    0.14
+   ]
+  },
+  "sword_stuck@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "size": [
+    0.032,
+    0.061,
+    0.273
+   ]
+  },
+  "spear_stuck@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 152,
+   "size": [
+    0.029,
+    0.142,
+    0.789
+   ]
+  },
+  "sword_down@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "size": [
+    0.248,
+    0.035,
+    0.032
+   ]
+  },
+  "spear_down@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "size": [
+    0.68,
+    0.17,
+    0.028
+   ]
+  },
+  "shield_down@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 92,
+   "size": [
+    0.504,
+    0.17,
+    0.028
+   ]
+  },
+  "helmet@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 140,
+   "size": [
+    0.173,
+    0.17,
+    0.132
+   ]
+  },
+  "sword_stuck@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "size": [
+    0.032,
+    0.057,
+    0.245
+   ]
+  },
+  "spear_stuck@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "size": [
+    0.028,
+    0.19,
+    0.677
+   ]
+  },
+  "sword_down@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 76,
+   "size": [
+    0.532,
+    0.048,
+    0.048
+   ]
+  },
+  "spear_down@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 92,
+   "size": [
+    0.56,
+    0.113,
+    0.035
+   ]
+  },
+  "shield_down@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 92,
+   "size": [
+    0.56,
+    0.113,
+    0.035
+   ]
+  },
+  "helmet@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 108,
+   "size": [
+    0.155,
+    0.176,
+    0.146
+   ]
+  },
+  "sword_stuck@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 76,
+   "size": [
+    0.048,
+    0.1,
+    0.528
+   ]
+  },
+  "spear_stuck@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 92,
+   "size": [
+    0.035,
+    0.127,
+    0.561
+   ]
+  },
+  "sword_down": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "size": [
+    0.556,
+    0.12,
+    0.032
+   ]
+  },
+  "spear_down": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    1.354,
+    0.04,
+    0.028
+   ]
+  },
+  "shield_down": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 60,
+   "size": [
+    0.42,
+    0.336,
+    0.035
+   ]
+  },
+  "helmet": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 80,
+   "size": [
+    0.159,
+    0.167,
+    0.179
+   ]
+  },
+  "sword_stuck": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "size": [
+    0.032,
+    0.126,
+    0.549
+   ]
+  },
+  "spear_stuck": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "size": [
+    0.028,
+    0.648,
+    1.202
+   ]
+  },
+  "globe_temple": {
+   "group": "globe",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 380,
+   "size": [
+    0.924,
+    0.924,
+    0.945
+   ]
+  },
+  "globe_castle": {
+   "group": "globe",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 404,
+   "size": [
+    0.924,
+    0.924,
+    1.15
+   ]
+  },
+  "globe_city": {
+   "group": "globe",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 368,
+   "size": [
+    0.961,
+    0.961,
+    0.96
+   ]
+  },
+  "globe_base": {
+   "group": "globe",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 266,
+   "size": [
+    0.961,
+    0.961,
+    0.905
+   ]
+  },
+  "globe_army": {
+   "group": "globe",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 186,
+   "size": [
+    0.72,
+    0.244,
+    1.1
+   ]
   }
  },
  "groups": [
@@ -5338,6 +6613,7 @@
   "modern",
   "future",
   "decal",
-  "board"
+  "board",
+  "globe"
  ]
 }

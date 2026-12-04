@@ -36,7 +36,9 @@ than `out/`. One faction takes about two minutes with Cycles renders, seconds wi
 ## The battlefield props
 `props/` builds the battlefield's static props in the units' language (chamfered blocks, square posts, the kit palette
 plus `prop_*` colours): trees, bushes, grass, rocks and cliffs per biome (`nature.py`), tents, banners, supplies, fires,
-debris and era dressing (`camp.py`), and the placement board's tiles (`board.py`). `prop_tint*` greys are recoloured in
+debris and era dressing (`camp.py`), the dropped arms and armour of every era, true to scale (`gear.py`: swords,
+spears, shields and helmets, lying or stuck in the ground, strewn over the battlefield; what a fallen man drops is his own kit, cut from his model by `tools/gen_gear3d.py`), the conquest
+globe's landmarks (`globe.py`), and the placement board's tiles (`board.py`). `prop_tint*` greys are recoloured in
 the game (army colours, region grass and stone).
 ```
 cd design/models3d && python3 build.py props [--no-render]   # or python3 props/build_props.py [--only a,b]

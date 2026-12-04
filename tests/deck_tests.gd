@@ -1491,6 +1491,16 @@ func test_globe() -> void:
 		if str(G["stages"][str(w)].get("region", "")) == "The Mythic Isles":
 			isles += 1
 	ok(isles == 10 and (G.get("skins", {}) as Dictionary).size() == 11, "the Age of Myth holds the Mythic Isles; the cut armies keep a place")
+	# the low-poly world: a faceted icosphere, the land raised over the sea, a landmark model per era of territory
+	var gm := GlobeWorld.mesh()
+	ok(gm != null and gm.get_faces().size() == 20 * GlobeWorld.FREQ * GlobeWorld.FREQ * 3, "the globe is a faceted icosphere")
+	var srf := func(lat: float, lon: float) -> float: return GlobeWorld.surface(GlobeWorld.to3(lat, lon))
+	ok(srf.call(41.9, 12.5) > 1.004 and srf.call(0.0, -150.0) == 1.0 and srf.call(31.0, 86.0) > srf.call(48.0, 2.0),
+		"land stands over the sea, the Himalaya over France")
+	var lm_ok := Props3D.has("globe_army")
+	for ty in ["temple", "castle", "city", "base"]:
+		lm_ok = lm_ok and Props3D.has("globe_" + ty)
+	ok(lm_ok, "each era's landmark and the army's shield are low-poly models")
 
 
 ## The ten-age timeline (scripts/deck/campaign_ages.gd, tools/campaign_stages.py): the Age of Myth at stages 32-41,
@@ -1811,6 +1821,17 @@ func test_props3d() -> void:
 		var a := Props3D.mesh(nm).get_aabb() if Props3D.has(nm) else AABB()
 		ok(Props3D.has(nm) and absf(a.size.x - 1.0) < 0.05 and absf(a.size.z - 1.0) < 0.05 and a.size.y < 0.2,
 			"the board piece %s is a flat 1 x 1 tile" % nm)
+	# the battlefield's strewn gear, true to scale beside a soldier (~1.0 unit to the crown = 1.8 m): every era has its set
+	var gear_ok := true
+	for e in BattleEra.ERAS:
+		for nm in ["sword_down", "spear_down", "shield_down", "helmet", "sword_stuck", "spear_stuck"]:
+			gear_ok = gear_ok and Props3D.has("%s@%s" % [nm, e])
+	ok(gear_ok, "every era drops its own sword, spear, shield and helmet")
+	var sw := Props3D.mesh("sword_down@camelot").get_aabb().size
+	var sh := Props3D.mesh("shield_down@troy").get_aabb().size
+	var hm := Props3D.mesh("helmet@rome").get_aabb().size
+	ok(sw.x > 0.45 and sw.x < 0.65 and sw.y < 0.08 and sh.x > 0.4 and sh.x < 0.6 and hm.x < 0.3,
+		"a sword is ~1 m (0.56 units), a shield ~0.9 m, a helmet a head wide %s %s %s" % [sw, sh, hm])
 	var T := Terrain3D.new()
 	T.flat = Rect2(12, 14, 16, 10)  # the board
 	var mesh := T.build(Vector2(40, 30), Rect2(5, 0, 30, 28), "meadow", 7, func(_x: float, _z: float) -> int: return 0)
@@ -3070,7 +3091,20 @@ func test_death_mark_hook() -> void:
 	fx.free()
 	ok(not ResourceLoader.exists("res://assets/gen/fx/skull.png") and not ResourceLoader.exists("res://assets/gen/fx/angel.png"),
 		"the skull and angel sprites are no longer generated")
-	# a gold notch for the king's kills
+	# what a fall leaves: his own era's gear (cut from his model's kit), a gold notch for the king's kills
+	var GI := GearLayer.index()
+	var U: Dictionary = GI.get("units", {})
+	var helm := {}
+	for key in U:
+		for pi in U[key]:
+			var P := GearLayer.faction(str(key).get_slice("/", 0))
+			if int(pi) < P.size() and str(P[int(pi)]["kind"]) == "helmet":
+				helm[str(key).get_slice("/", 0)] = true
+		if helm.size() >= 12:
+			break
+	var A := GearLayer.faction("achaean_army")
+	ok(U.size() > 500 and helm.size() >= 12 and not A.is_empty() and (A[0]["mesh"] as ArrayMesh).get_surface_count() == 1,
+		"every army's men drop their own gear: %d units, helmets in %d armies" % [U.size(), helm.size()])
 	var blk := PackedByteArray()
 	blk.resize(60 * 60)
 	var sim := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 5)
@@ -3078,6 +3112,18 @@ func test_death_mark_hook() -> void:
 	var j := sim.spawn_deck_enemy(_psq({}), Vector2(300, 300))
 	sim.models.append("achaean_army/achaean_swordsmen")
 	sim.model[j] = sim.models.size() - 1
+	var hp0 := sim.hp[j]
+	var gl := GearLayer.new()
+	gl.sim = sim
+	gl.drop_p = {"helmet": 1.0, "shield": 1.0, "weapon": 1.0, "banner": 1.0}
+	gl.drop(j, sim.pos[j], sim.pos[j] - Vector2(10, 0), 1.0, true)
+	for f in 120:
+		gl._process(1.0 / 30.0)
+	var rested := gl._live.all(func(e): return bool(e["rest"]))
+	ok(gl.has_gear(j) and gl.dropped >= 2 and gl.pieces_on_ground() >= 1 and rested and gl._banners.size() == 1 and sim.hp[j] == hp0,
+		"a fallen man's gear is tossed, bounces and settles (%d pieces), a boss's banner topples; the sim untouched" % gl.dropped)
+	gl.clear()
+	gl.free()
 	var fx2 := FxLayer.new()
 	fx2.sim = sim
 	for k in 7:

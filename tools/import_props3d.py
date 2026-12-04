@@ -160,7 +160,7 @@ def sheet(path, baked, table, index):
     cols = 10
     cw, ch = 200, 190
     order = sorted(baked, key=lambda b: (["tree", "bush", "grass", "flower", "rock", "camp", "fire", "debris", "modern",
-                                         "future", "decal", "board"].index(index[b[0]]["group"]), b[0]))
+                                         "future", "decal", "board", "globe"].index(index[b[0]]["group"]), b[0]))
     rows = (len(order) + cols - 1) // cols
     im = Image.new("RGB", (cols * cw, rows * ch), (40, 44, 52))
     dr = ImageDraw.Draw(im)

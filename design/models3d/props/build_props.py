@@ -23,7 +23,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import kit  # noqa: E402
 from props import lib  # noqa: E402
-from props import nature, camp, board, eras, ruins  # noqa: E402,F401  (they register their props)
+from props import nature, camp, board, eras, ruins, gear, globe  # noqa: E402,F401  (they register their props)
 
 OUT = os.path.join(kit.OUT, "_props")
 
@@ -50,7 +50,7 @@ def palette_image():
     return img
 
 
-def make_mesh(name, k, mats):
+def make_mesh(name, k, mats, two_sided=False):
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in k.v], [], k.f)
     me.update()
@@ -59,7 +59,8 @@ def make_mesh(name, k, mats):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bm.normal_update()
     # faces lying on the ground can only be seen from above: point any that came out facing down back up
-    flip = [f for f in bm.faces if f.normal.z < -0.5 and all(v.co.z < 0.1 for v in f.verts)]
+    # (not for pieces that tumble through the air: props/gear.py)
+    flip = [] if two_sided else [f for f in bm.faces if f.normal.z < -0.5 and all(v.co.z < 0.1 for v in f.verts)]
     if flip:
         bmesh.ops.reverse_faces(bm, faces=flip)
     bm.to_mesh(me)
@@ -94,7 +95,7 @@ def build(only=None, export=True):
             continue
         k = kit.Kit()
         P["fn"](k, lib.rnd(P["seed"]))
-        ob = make_mesh(name, k, mats)
+        ob = make_mesh(name, k, mats, P.get("two_sided", False))
         tris = sum(len(f) - 2 for f in k.f)
         lo = Vector((min(v.x for v in k.v), min(v.y for v in k.v), min(v.z for v in k.v)))
         hi = Vector((max(v.x for v in k.v), max(v.y for v in k.v), max(v.z for v in k.v)))

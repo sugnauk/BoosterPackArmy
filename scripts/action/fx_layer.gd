@@ -22,7 +22,7 @@ var charge_ratio := 0.0
 var swing_t := 0.0
 var font: Font
 # deaths and kills: pixel splashes (landing as stains), coins (a mark over each fall: death_mark, none drawn yet)
-var bits: Array = []    # coins and gear: {p: Vector2 (sim), z, v: Vector2, vz, col, sz, t, life, stain, tex}
+var bits: Array = []    # coins: {p: Vector2 (sim), z, v: Vector2, vz, col, sz, t, life, stain, tex} (gear: GearLayer, 3D)
 const MAX_BITS := 1400   # every flying blood bit at once: the oldest give way
 # The blood bits fly on the GPU (shaders/fx_blood.gdshader works out each one's arc from its throw): a splash writes its
 # bits once into a ring of MAX_BITS slots in packed arrays, and nothing is done per bit per frame. Where and when each
@@ -249,18 +249,6 @@ func jet(p: Vector2, dir: Vector2, cols: Array, dur := 0.45, rate := 60.0, power
 		"dur": dur, "rate": rate, "power": power, "acc": 0.0})
 
 
-## Gear knocked off in a death (a helmet, a sword): spins away through the air, bounces, lies a moment, fades.
-func debris(p: Vector2, dir: Vector2, tex: Texture2D, power := 1.0) -> void:
-	if tex == null or (low and randf() < 0.5):
-		return
-	if bits.size() >= 200:
-		bits.pop_front()
-	var d := dir.rotated(randf_range(-0.7, 0.7))
-	bits.append({"p": p, "z": 12.0, "v": d * randf_range(30.0, 55.0) * power, "vz": randf_range(85.0, 125.0) * power,
-		"col": Color.WHITE, "sz": 1.0, "t": 0.0, "life": 2.6, "stain": false, "tex": tex, "rot": randf() * TAU,
-		"spin": randf_range(9.0, 15.0) * (1.0 if randf() < 0.5 else -1.0), "rest": false})
-
-
 ## A shot's hit: a few short sparks flying out from p (in `col`).
 func spark(p: Vector2, col := Color(1.0, 0.85, 0.45)) -> void:
 	if sparks.size() >= maxi(8, int(MAX_SPARKS * fx_k)):
@@ -284,8 +272,11 @@ func coins(p: Vector2, n: int) -> void:
 ## The mark a fall leaves, called on every death and kill (`who`: "fallen" one of yours, "kill" an enemy, "boss";
 ## `big` its size, elites and bosses bigger; `gold` when the king or his retinue made the kill; info: i the dead
 ## unit, src the killer, from where the blow came, col his army's colour): a gold tally notch for the king's and his
-## retinue's kills, and the card moments (`card_sink`: the field's CardMoments). Drawn only.
+## retinue's kills, his gear tossed off him (GearLayer, a boss's banner toppling) and the card moments (`card_sink`:
+## the field's CardMoments). Drawn only.
 func death_mark(p: Vector2, who: String, big := 1.0, gold := false, info := {}) -> void:
+	if gear != null:
+		gear.drop(int(info.get("i", -1)), p, info.get("from", p), big, who == "boss", info.get("col", Color(0.7, 0.15, 0.12)))
 	if gold:
 		_notch(int(info.get("src", -1)), p)
 	if card_sink.is_valid():
@@ -301,6 +292,8 @@ var card_sink: Callable  # (p, who, info): the field's card moments
 var tally := {}  # hero unit -> {n, t (since his last kill)}
 var notch_fly: Array = []  # {from (sim), hero, t}
 
+
+var gear: GearLayer  # the 3D battlefield's dropped gear (the field sets it)
 
 func _notch(src: int, p: Vector2) -> void:
 	if sim == null or src < 0 or src >= sim.n:
@@ -445,16 +438,10 @@ func _process_fx(delta: float) -> void:
 	_step_feel(delta)
 	if not tally.is_empty():
 		_step_notches(delta)
-	# coins and gear (few): stepped here
+	# coins (few): stepped here
 	var keep: Array = []
 	for bt in bits:
 		bt["t"] = float(bt["t"]) + delta
-		if bt.get("rest", false):
-			if float(bt["t"]) < float(bt["life"]):
-				keep.append(bt)
-			continue
-		if bt.has("spin"):
-			bt["rot"] = float(bt["rot"]) + float(bt["spin"]) * delta
 		bt["vz"] = float(bt["vz"]) - 300.0 * delta
 		bt["z"] = float(bt["z"]) + float(bt["vz"]) * delta
 		bt["p"] = (bt["p"] as Vector2) + (bt["v"] as Vector2) * delta
@@ -464,16 +451,7 @@ func _process_fx(delta: float) -> void:
 				stains.add(bt["p"], float(bt["sz"]) * randf_range(1.0, 1.6), Color(bt["col"], 0.92).darkened(0.3))
 			if bt["tex"] != null and float(bt["vz"]) < -40.0:
 				bt["z"] = 0.0
-				bt["vz"] = -float(bt["vz"]) * 0.4  # coins and gear bounce once
-				if bt.has("spin"):
-					bt["spin"] = float(bt["spin"]) * 0.4
-					bt["v"] = (bt["v"] as Vector2) * 0.5
-				keep.append(bt)
-			elif bt.has("spin"):
-				# gear comes to rest, flat on its side, then fades
-				bt["z"] = 0.0
-				bt["rest"] = true
-				bt["rot"] = PI * 0.5 * roundf(float(bt["rot"]) / (PI * 0.5))
+				bt["vz"] = -float(bt["vz"]) * 0.4  # coins bounce once
 				keep.append(bt)
 			continue
 		if float(bt["t"]) < float(bt["life"]):
@@ -722,14 +700,7 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 	for bt in bits:
 		_at(ci, bt["p"])
 		var bp := Vector2(0, -float(bt["z"]))
-		if bt.has("spin"):
-			# flung gear: spinning about its centre, fading at the end
-			var tx: Texture2D = bt["tex"]
-			var k := float(proj_k.call(bt["p"])) if proj_k.is_valid() else 1.0
-			ci.draw_set_transform(gu(bt["p"]) + bp * k, float(bt["rot"]), Vector2(k, k))
-			var fa := clampf((float(bt["life"]) - float(bt["t"])) / 0.5, 0.0, 1.0)
-			ci.draw_texture(tx, (-tx.get_size() / 2.0).round(), Color(1, 1, 1, fa))
-		elif bt["tex"] != null:
+		if bt["tex"] != null:
 			var tx: Texture2D = bt["tex"]
 			ci.draw_texture(tx, (bp - tx.get_size() / 2.0).round())
 		else:
