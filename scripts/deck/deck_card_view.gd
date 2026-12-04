@@ -140,6 +140,10 @@ func _draw_texts(cv: Control) -> void:
 			# text straight on the art (the honours face): a soft dark halo all round instead of a panel
 			for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1)]:
 				cv.draw_string(f, Vector2(roundf(x), roundf(base)) + o, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.42))
+		if bool(e.get("emboss", false)):
+			# struck into the plate (the Standard face's name): a light edge above, a dark one below
+			cv.draw_string(f, Vector2(roundf(x), roundf(base)) - Vector2(0, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.35))
+			sh = Color(0, 0, 0, 0.75)
 		cv.draw_string(f, Vector2(roundf(x) + 1, roundf(base) + 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sh)
 		cv.draw_string(f, Vector2(roundf(x), roundf(base)), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		cv.draw_set_transform(Vector2.ZERO, 0.0)
@@ -189,6 +193,11 @@ func _build() -> void:
 	# a card with honours (CardFinish) wears the art-first face instead
 	if CardFinish.honoured(card):
 		CardFace.build(self)
+		queue_redraw()
+		return
+	# a Standard recruit with its posed figure (tools/gen_standard_cards.py) wears the Field plate face
+	if CardFace.std_ok(card):
+		CardFace.build_standard(self)
 		queue_redraw()
 		return
 	var L: Dictionary = layout().get(design, {})

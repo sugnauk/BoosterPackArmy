@@ -18,6 +18,9 @@ const ART := "res://assets/gen/battleart/%s%s.png"
 const HON := "res://assets/gen/honours/%s.png"
 ## finishes whose hero breaks out of the frame (the mockups' Renown, Glory and Immortal, bar these)
 const NO_BREAKOUT := ["altart", "scarred", "starfield"]
+## The Standard face ("Field plate", tools/gen_standard_cards.py): its layers, and its window in mockup units.
+const STD := "res://assets/gen/standard/%s.png"
+const STD_WIN := Rect2(9.0, 25.0, 102.0, 77.0)
 
 
 ## The battle-shot art of a card ("" when it has none yet): recruits only, by troop id. kind: "", "_cut", "_sky", "_alt".
@@ -26,6 +29,73 @@ static func art_path(c: Dictionary, kind := "") -> String:
 		return ""
 	var p := ART % [str(c["id"]), kind]
 	return p if ResourceLoader.exists(p) else ""
+
+
+## Whether a card wears the Standard Field plate face: a recruit without honours whose posed figure has been made.
+static func std_ok(c: Dictionary) -> bool:
+	return str(c.get("src", "")) == "recruit" and ResourceLoader.exists(STD % ("fig/" + str(c.get("id", ""))))
+
+
+## The family (the plate's colour) of a Standard recruit, by its class (tools/honours/card3.py FAMILY).
+static func std_family(c: Dictionary) -> String:
+	var U: Dictionary = (Data as DataDB).deck_rec["units"].get(c["id"], {})
+	var fam := {"Archers": "ranged", "Skirmishers": "ranged", "Light cavalry": "mounted", "Heavy cavalry": "mounted",
+		"Artillery": "engine", "Siege units": "engine", "Engineers": "engine", "Support": "command", "Royal guard": "command"}
+	return str(fam.get(str(U.get("cls_name", "")), "foot"))
+
+
+## The Standard face: the window's spotlight and the troop's posed figure (both tagged "std_layer": the 3D card draws
+## them itself, with parallax), the plate over them (the window cut out), the class emblem watermark, then the text.
+static func build_standard(v: DeckCardView) -> void:
+	var c: Dictionary = v.card
+	var db: DataDB = Data
+	var u := v.size.x / 120.0
+	var fam := std_family(c)
+	var wr := Rect2(STD_WIN.position * u, STD_WIN.size * u)
+	_tex(v, UIKit.tex(STD % ("spot_" + fam)), wr.position, wr.size, true).set_meta("std_layer", "spot")
+	_tex(v, UIKit.tex(STD % ("fig/" + str(c["id"]))), wr.position, wr.size, true).set_meta("std_layer", "fig")
+	_tex(v, UIKit.tex(STD % ("plate_" + fam)), Vector2.ZERO, v.size, true)
+	var U: Dictionary = db.deck_rec["units"].get(c["id"], {})
+	var ep := STD % ("emblem_" + str(U.get("cls_name", "")).to_lower().replace(" ", "_"))
+	if ResourceLoader.exists(ep):
+		var em := _tex(v, UIKit.tex(ep), Vector2(88.0, 104.0) * u, Vector2(22.0, 22.0) * u, true)
+		em.modulate = Color(1, 1, 1, 0.3)
+	v.tooltip_text = "%s\n%s" % [DeckCards.title(db, c), str(DeckCards.stats(db, c)["desc"])]
+	_std_texts(v, c, db, U)
+	var tx := Control.new()
+	tx.size = v.size
+	tx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tx.draw.connect(v._draw_texts.bind(tx))
+	v.add_child(tx)
+
+
+static func _std_texts(v: DeckCardView, c: Dictionary, db: DataDB, U: Dictionary) -> void:
+	var st := DeckCards.stats(db, c)
+	var sq := DeckCards.sim_squad(db, c)
+	var nm := DeckCards.title(db, c)
+	nm = nm.get_slice(": ", nm.get_slice_count(": ") - 1)
+	_t(v, nm, Rect2(7.0, 4.5, 86.0, 13.0), 13.5, TXT, "title")
+	v._texts[-1]["emboss"] = true
+	_t(v, "×%d" % int(c["n"]), Rect2(93.0, 4.5, 20.0, 13.0), 13.0, ACC, "title", HORIZONTAL_ALIGNMENT_RIGHT)
+	var sub := ""
+	if not U.is_empty():
+		sub = "%s · %s" % [ROM[clampi(int(U.get("age", 0)), 0, 10)], str(U.get("cls_name", ""))]
+	_t(v, sub, Rect2(7.3, 17.2, 80.0, 6.4), 5.6, Color8(236, 228, 212), "bold")
+	var ash := str(U.get("ability_short", ""))
+	if ash == "":
+		ash = str(st["desc"]).get_slice(". ", 0)
+	_t(v, str(U.get("ability_name", Tactics.label(db, c))), Rect2(9.0, 104.5, 78.0, 8.0), 8.4, ACC, "title")
+	_t(v, ash, Rect2(9.0, 113.0, 102.0, 7.0), 6.4, TXT, "body")
+	var sy := 168.0 - 19.5
+	var vals := [["ATK", DeckCardView._num(float(st["dmg"]))], ["HP", DeckCardView._num(float(st["hp"]))],
+		["RNG", str(int(st["rng"]))], ["SPD", str(int(round(float(sq.get("speed", 62)))))]]
+	var cw := 102.0 / 4.0
+	for i in vals.size():
+		var x0 := 9.0 + i * cw
+		_t(v, str(vals[i][0]), Rect2(x0, sy + 2.2, 9.0, 5.8), 4.6, Color8(190, 182, 168), "bold")
+		_t(v, str(vals[i][1]), Rect2(x0 + 9.0, sy, cw - 10.0, 9.5), 10.5, TXT, "title")
+	var r := str(c["r"])
+	_t(v, r.to_upper(), Rect2(9.0, 168.0 - 9.2, 40.0, 4.6), 4.4, db.rarity_color(r).lightened(0.15), "bold")
 
 
 static func build(v: DeckCardView) -> void:

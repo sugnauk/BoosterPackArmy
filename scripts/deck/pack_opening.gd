@@ -635,7 +635,7 @@ func _flip(i: int) -> void:
 	tw.tween_callback(func():
 		busy[i] = false
 		_after_flips()
-		if ri >= 3:
+		if ri >= 3 or CardFinish.honoured(cv.card):
 			_showcase(i))
 	Sound.sfx("flip", -4.0, 0.0, 1.0 + ri * 0.09)
 
@@ -1274,6 +1274,7 @@ func _face_up_fx(i: int, ri: int) -> void:
 
 var _show_queue: Array = []
 var _spot: ColorRect
+var _spot3d: Card3DView = null   # the spotlit card in 3D (Card3DView), over its flat twin while it is shown
 
 
 ## Epic and better step into the spotlight: the card grows in the middle of the screen, its unit swinging, then goes
@@ -1307,10 +1308,14 @@ func _showcase(i: int) -> void:
 	show_tw.tween_property(cv, "rotation", 0.0, 0.2 * sp)
 	show_tw.tween_property(_spot, "color:a", 0.6, 0.2 * sp)
 	show_tw.chain().tween_callback(func():
+		if Card3DView.available() and show_i == i:
+			_spot3d = Card3DView.new().setup(cv.card, Rect2(cv.position + cv.size / 2.0 * (Vector2.ONE - Vector2(S, S)), cv.size * S))
+			cards_layer.add_child(_spot3d)
+			cv.modulate.a = 0.0
 		if cv.portrait:
 			cv.portrait.punch()
 		_burst(vp / 2.0, [col, col.lightened(0.5), Color.WHITE], 18, 300.0, "res://assets/gen/fx/pack_spark.png", 0.8, 1.2))
-	show_tw.chain().tween_interval(1.15 * sp)
+	show_tw.chain().tween_interval((1.9 if Card3DView.available() else 1.15) * sp)
 	show_tw.chain().tween_callback(_end_showcase)
 	Sound.sfx("whoosh", -6.0, 0.0, 0.8)
 
@@ -1323,6 +1328,10 @@ func _end_showcase() -> void:
 	if show_tw and show_tw.is_valid():
 		show_tw.kill()
 	var cv: DeckCardView = views[i]
+	if _spot3d:
+		_spot3d.queue_free()
+		_spot3d = null
+	cv.modulate.a = 1.0
 	if crays[i] != null:
 		(crays[i] as Control).visible = true
 	var tw := create_tween().set_parallel()

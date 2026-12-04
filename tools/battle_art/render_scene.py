@@ -15,6 +15,9 @@ sc.cycles.device = "CPU"
 sc.cycles.samples = int(J.get("samples", 20))
 sc.cycles.use_denoising = True
 sc.cycles.max_bounces = 3
+if J.get("threads"):
+    sc.render.threads_mode = "FIXED"  # (a busy machine: leave cores for the rest)
+    sc.render.threads = int(J["threads"])
 sc.render.resolution_x, sc.render.resolution_y = J["w"], J["h"]
 sc.render.resolution_percentage = 100
 sc.render.image_settings.file_format = "PNG"
