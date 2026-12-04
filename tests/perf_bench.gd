@@ -325,13 +325,13 @@ func _ablate(F: DeckField, what: String) -> void:
 			"noglow":
 				F.env.environment.glow_enabled = false
 			"halfres":
-				F._res_drop = 1.5  # pixel 2: a quarter of the pixels
+				F.render_scale = 0.67  # dynamic resolution's lowest step
 				F._fit_world_vp()
 			"nohud":
 				F.hud.visible = false
 				F.overlay.visible = false
 			"noparticles":
-				for n in F.world3d.find_children("*", "GPUParticles3D", true, false):
+				for n in F.world3d.find_children("*", "GPUParticles3D", true, false) + F.world3d.find_children("*", "CPUParticles3D", true, false):
 					(n as Node3D).visible = false
 				for n in F.world3d.find_children("*", "CPUParticles3D", true, false):
 					(n as Node3D).visible = false

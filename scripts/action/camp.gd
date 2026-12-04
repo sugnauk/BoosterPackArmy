@@ -427,15 +427,6 @@ func _tab_settings() -> void:
 			_save_refresh()
 		sizes.append(UIKit.button(opt[1], set_size, 15, Vector2(90, 44)))
 	_row("Text size", UIKit.INK, sizes)
-	# the battlefield's pixel look: how big a pixel the 3D world renders at (DeckField.pixel_look)
-	var looks: Array = []
-	for opt in [["off", "Off"], ["fine", "Fine"], ["classic", "Classic"], ["chunky", "Chunky"]]:
-		var lk: String = opt[0]
-		var set_look := func() -> void:
-			S["pixel_look"] = lk
-			_save_refresh()
-		looks.append(UIKit.button(opt[1], set_look, 15, Vector2(90, 44)))
-	_row("Pixel look: %s" % DeckField.pixel_look().capitalize(), UIKit.INK, looks)
 	# how much blood the battles show (StainLayer.blood_level): Full (default), Reduced or Off
 	var bloods: Array = []
 	for opt in [["full", "Full"], ["reduced", "Reduced"], ["off", "Off"]]:

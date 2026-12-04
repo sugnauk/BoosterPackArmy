@@ -148,11 +148,14 @@ func _ready() -> void:
 		var g_ok: bool = F._ghost != null and F._ghost.get_child_count() > 0
 		F.clear_ghost()
 		check(g_ok and F._ghost == null, "a dragged card's ghost stands on its plot and clears")
-	# the pixel look: the world renders at whole-pixel scale and its image covers the screen
+	# the world renders at the screen's resolution, drawn smoothly over the whole screen
 	var scr := F.get_viewport().get_visible_rect().size
 	var wr := F.world_rect.get_rect()
-	check(F.pixel >= 1.0 and is_equal_approx(F.pixel, roundf(F.pixel)) and wr.position.x <= 0.0 and wr.position.y <= 0.0
-		and wr.end.x >= scr.x and wr.end.y >= scr.y, "the pixel look: whole-pixel scale, the world image covers the screen")
+	var phys := Vector2(F.get_viewport().size)
+	check(is_equal_approx(F.render_scale, 1.0) and absi(F.world_vp.size.x - int(round(phys.x))) <= 1
+		and F.world_rect.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR and wr.position.x <= 0.0
+		and wr.position.y <= 0.0 and wr.end.x >= scr.x - 0.5 and wr.end.y >= scr.y - 0.5,
+		"the world renders at full resolution, smoothly filtered, over the whole screen")
 	check(ds.drawer == "", "the battlefield comes first: the info drawers start closed")
 	ds._toggle_panel("supply")
 	await frames(1)

@@ -94,7 +94,7 @@ var ridges: Array = []  # [ShaderMaterial, base colour, the quad's +x axis] per 
 var world_vp: SubViewport     # the 3D world, rendered small (see _fit_world_vp)
 var world_layer: CanvasLayer
 var world_rect: TextureRect
-var pixel := 2.0              # screen pixels per rendered 3D pixel
+var pixel := 1.0              # screen pixels per rendered 3D pixel (above 1 only under dynamic resolution)
 var terrain_vp: SubViewport   # the painted pixel terrain (16x16 swatch cells and decals), rendered once per map
 var terrain: Node2D
 var gres := 1                 # terrain texels per sim px: 2 = the HD ground (full effects), 1 on Low effects
@@ -118,7 +118,7 @@ var _plan_snap := true       # the first framing of a map is immediate
 var preview3d: Node3D
 var fire_lights: Array = []
 var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
-var _slow_t := 0.0  # seconds spent under 35 FPS: past 4, sun shadows and glow switch off for the session
+var _slow_t := 0.0  # seconds of slow frames in a row (the performance guard)
 var battle_dist := 24.0
 var zoom_mul := 1.0
 var _act_pt := Vector3.ZERO
@@ -213,8 +213,8 @@ func _ready() -> void:
 	plan_layer.draw.connect(_draw_plan)
 	ground.add_child(plan_layer)
 	# the 3D world
-	# the 3D world renders into its own low-resolution viewport, shown full screen with hard pixel edges: the whole
-	# scene keeps a chunky, pixel-perfect HD-2D look whatever the screen size (and costs a quarter of the pixels)
+	# the 3D world renders into its own viewport at the screen's resolution (lower on a struggling device: the
+	# performance guard's dynamic resolution), drawn full screen with smooth filtering (_fit_world_vp)
 	world_vp = SubViewport.new()
 	world_vp.own_world_3d = true
 	world_vp.transparent_bg = false
@@ -228,7 +228,7 @@ func _ready() -> void:
 	world_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	world_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	world_rect.stretch_mode = TextureRect.STRETCH_SCALE
-	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	world_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	world_layer.add_child(world_rect)
 	world3d = Node3D.new()
@@ -747,7 +747,6 @@ func _flush_props() -> void:
 			props3d.add_child(mi)
 	_pend.clear()
 	_prop_lamps()  # [era props]
-	_apply_look(pixel_look())
 
 
 func _gen_stats() -> Dictionary:
@@ -1264,9 +1263,11 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 		m.set_shader_parameter("col", (rg[1] as Color).lerp(tint, 0.1) * Color(shade, shade, shade))
 		m.set_shader_parameter("snow_col", Color(0.93, 0.95, 1.0) * (sun.light_color * 0.5 + Color(0.5, 0.5, 0.5)) * Color(shade, shade, shade))
 		m.set_shader_parameter("sun_x", 1.0 if to_sun.dot(rg[2]) >= 0.0 else -1.0)
-	for lt in torches:
-		(lt as OmniLight3D).light_energy = {"day": 0.0, "dusk": 0.8, "night": 1.6}[tod]
-		(lt as OmniLight3D).visible = tod != "day" and UIKit.lights_on()  # unlit torches cost as much as lit ones
+	for k in torches.size():
+		var lt: OmniLight3D = torches[k]
+		lt.light_energy = {"day": 0.0, "dusk": 0.8, "night": 1.6}[tod]
+		# unlit torches cost as much as lit ones; a phone lights two (each light is a pass per mesh it reaches)
+		lt.visible = tod != "day" and UIKit.lights_on() and (k < 2 or not is_phone())
 
 
 ## Frame the whole field, from the enemy's banners to the camp, inside `view_rect` (screen space).
@@ -2284,7 +2285,7 @@ func _dress_field() -> void:
 	fire_lights.clear()
 	if UIKit.lights_on():
 		for f in fires_big + fires:
-			if fire_lights.size() >= (6 if not Engine.has_meta("deck_3d_light") else 3):
+			if fire_lights.size() >= (6 if not Engine.has_meta("deck_3d_light") and not is_phone() else 3):
 				break
 			var fl := OmniLight3D.new()
 			fl.light_color = _mood_col("fire") if _mood().has("fire") else Color(1.0, 0.6, 0.3)
@@ -2359,7 +2360,7 @@ func _particles(fires: Array, nml: Rect2) -> void:
 		q.size = Vector2(1.6, 1.6)
 		q.material = smoke_mat
 		sm.mesh = q
-		sm.amount = 10
+		sm.amount = 10 * fires.size()
 		sm.lifetime = 5.0
 		sm.preprocess = 5.0
 		sm.direction = Vector3(0.25, 1, 0)
@@ -2374,25 +2375,23 @@ func _particles(fires: Array, nml: Rect2) -> void:
 		grow.add_point(Vector2(1, 2.6))
 		sm.scale_amount_curve = grow
 		sm.color_ramp = fade
-		sm.position = pos
 		props3d.add_child(sm)
 		var em := CPUParticles3D.new()
 		var q2 := QuadMesh.new()
 		q2.size = Vector2(0.2, 0.2)
 		q2.material = ember_mat
 		em.mesh = q2
-		em.amount = 14
+		em.amount = 14 * fires.size()
 		em.lifetime = 2.4
 		em.preprocess = 2.4
-		em.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		em.emission_sphere_radius = 0.4
+		em.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		em.emission_points = ember_pts
 		em.direction = Vector3(0, 1, 0)
 		em.spread = 30.0
 		em.gravity = Vector3(0.2, 0.7, 0)
 		em.initial_velocity_min = 0.6
 		em.initial_velocity_max = 1.6
 		em.color_ramp = hot
-		em.position = pos
 		props3d.add_child(em)
 	# ash and dust drifting over the field
 	var ash := CPUParticles3D.new()
@@ -2545,7 +2544,7 @@ func _prop_lamps() -> void:
 	if is_instance_valid(fire_pools):
 		(fire_pools.material_override as ShaderMaterial).set_shader_parameter("strength", {"day": 0.12, "dusk": 0.6, "night": 1.0}.get(tod, 0.0))
 	for sl in searchlights:
-		(sl as Node3D).visible = tod != "day" and UIKit.lights_on() and not Engine.has_meta("deck_3d_light")
+		(sl as Node3D).visible = tod != "day" and UIKit.lights_on() and not Engine.has_meta("deck_3d_light") and not is_phone()
 # ------------------------------------------------------------------ [/era props]
 
 ## The far distance: layers of ridges behind the enemy's hills and along both flanks (fewer on Low effects).
@@ -2557,9 +2556,19 @@ func _build_backdrop(sz: Vector2) -> void:
 		[30.0, 12.0, 0.5, 0.25, 1.0, Color(0.13, 0.17, 0.13), 0.0, 0.0, 0.3, 60.0],
 		[70.0, 40.0, 0.5, 0.4, 0.0, Color(0.25, 0.26, 0.32), 0.35, 0.08, 0.35, 90.0],
 		[125.0, 84.0, 0.52, 0.46, 0.0, Color(0.34, 0.36, 0.48), 0.8, 0.22, 0.35, 150.0],
+	# one smoke system and one ember system for all the fires (emitting from points at each: two particle systems
+	# instead of two a fire)
+	var smoke_pts := PackedVector3Array()
+	var ember_pts := PackedVector3Array()
+	var erng := RandomNumberGenerator.new()
+	erng.seed = 77
 	]
 	if not UIKit.lights_on():
 		layers = layers.slice(0, 2)
+		smoke_pts.append(pos)
+		for k in 6:  # embers rise from anywhere in the fire
+			ember_pts.append(pos + Vector3(erng.randf_range(-0.4, 0.4), erng.randf_range(-0.2, 0.3), erng.randf_range(-0.4, 0.4)))
+	if not fires.is_empty():
 	var cx := sz.x / 2.0
 	for k in layers.size():
 		var L: Array = layers[k]
@@ -2568,6 +2577,8 @@ func _build_backdrop(sz: Vector2) -> void:
 		var w: float = sz.x + d * 3.0
 		# behind the enemy (north) and along both flanks (west, east)
 		for side in 3:
+		sm.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		sm.emission_points = smoke_pts
 			var mi := MeshInstance3D.new()
 			var qm := QuadMesh.new()
 			var span: float = w if side == 0 else sz.y + d * 2.0
@@ -2602,108 +2613,103 @@ func _build_backdrop(sz: Vector2) -> void:
 			ridges.append([mat, L[5], mi.transform.basis.x])
 
 
-## A weak device keeps the 3D look but drops the costly parts: first sun shadows and glow, then (still slow) it renders
-## the 3D at a lower resolution, a step at a time.
-var _res_drop := 1.0  # extra render scale from the performance guard (1 = full resolution)
+## A weak device keeps the 3D look but drops the costly parts. When frames run slow (the smoothed frame time over
+## 1/45 s for 1.5 s): first sun shadows, glow and the extra lights; then dynamic resolution, the 3D rendered at
+## RES_STEPS of the screen (scaled up smoothly), a step at a time. With time to spare for a while (under 1/57 s for 8 s)
+## the resolution steps back up; shadows stay off for the session.
+const RES_STEPS := [1.0, 0.75, 0.67]
+var render_scale := 1.0
+var _fast_t := 0.0
+var _ft := 0.0  # the smoothed frame time
 
 
 func _perf_guard(delta: float) -> void:
-	if fixed_dt > 0.0 or _res_drop >= 2.0:
+	if fixed_dt > 0.0:
 		return
-	_slow_t = _slow_t + delta if Engine.get_frames_per_second() < 35 else maxf(0.0, _slow_t - delta)
-	if _slow_t <= 4.0:
-		return
-	_slow_t = 0.0
-	if sun.shadow_enabled:
-		sun.shadow_enabled = false
-		env.environment.glow_enabled = false
-		Engine.set_meta("deck_3d_light", true)
-		if render:
-			render.unit_shadows = false
-		UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5)
-		# [era props] a struggling device keeps three firelights and drops the searchlight beams (emissive stays)
-		for k in range(3, fire_lights.size()):
-			(fire_lights[k] as OmniLight3D).visible = false
-		for sl in searchlights:
-			(sl as Node3D).visible = false
-		# [/era props]
+	_ft = delta if _ft <= 0.0 else lerpf(_ft, delta, 0.06)
+	if _ft > 1.0 / 45.0:
+		_slow_t += delta
+		_fast_t = 0.0
+	elif _ft < 1.0 / 57.0:
+		_fast_t += delta
+		_slow_t = 0.0
 	else:
-		UnitRender3D.lod_bias = 2.0
-		_res_drop = minf(2.0, _res_drop + 0.5)
+		_slow_t = maxf(0.0, _slow_t - delta)
+	if _slow_t > 1.5:
+		_slow_t = 0.0
+		_ft = 0.0
+		if sun.shadow_enabled:
+			_light_drop()
+		elif render_scale > RES_STEPS[RES_STEPS.size() - 1]:
+			render_scale = RES_STEPS[mini(RES_STEPS.find(render_scale) + 1, RES_STEPS.size() - 1)]
+			UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5 if render_scale > 0.7 else 2.0)
+			_fit_world_vp()
+	elif _fast_t > 8.0 and render_scale < 1.0:
+		_fast_t = 0.0
+		render_scale = RES_STEPS[maxi(0, RES_STEPS.find(render_scale) - 1)]
 		_fit_world_vp()
 
 
-## Size the 3D viewport: full resolution (the pixel textures are sampled with pixel-art anti-aliasing, so they stay
-## crisp and steady as the camera moves); coarser on Low effects or a struggling device. The camera maps between those
-## pixels and the UI's (logical) coordinates.
+## The first step down: no sun shadows or glow, lighter levels of detail sooner, fewer lights.
+func _light_drop() -> void:
+	sun.shadow_enabled = false
+	env.environment.glow_enabled = false
+	Engine.set_meta("deck_3d_light", true)
+	if render:
+		render.unit_shadows = false
+	UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5)
+	_cap_lights(3)
+
+
+## At most n of the fires' lights lit (the nearest the middle of the field first: they are in shot most) and the
+## searchlight beams off (emissive stays). Phones start here (lights cost a pass per lit mesh in this renderer).
+func _cap_lights(n: int) -> void:
+	# [era props]
+	for k in range(n, fire_lights.size()):
+		(fire_lights[k] as OmniLight3D).visible = false
+	for sl in searchlights:
+		(sl as Node3D).visible = false
+	# [/era props]
+	for k in range(2, torches.size()):
+		(torches[k] as OmniLight3D).visible = false
+
+
+static func is_phone() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+
+
+## Size the 3D viewport: the screen's own resolution times render_scale (dynamic resolution), drawn over the whole
+## screen with smooth filtering. The camera maps between those pixels and the UI's (logical) coordinates.
 func _fit_world_vp() -> void:
 	var L := get_viewport().get_visible_rect().size
 	var phys := Vector2(get_viewport().size)
 	if phys.x <= 0.0 or L.x <= 0.0:
 		return
-	# the pixel look: the 3D renders at 1/pixel of the screen (whole screen pixels, so every world pixel is the same
-	# size), scaled up with nearest filtering. Screens taller than 1080 lines scale the pixel up with them. A struggling
-	# device (the performance guard) renders coarser still
-	var look := pixel_look()
-	var base: float = PIXEL_LOOKS[look]
-	var p := maxi(1, int(floor(base * maxf(1.0, phys.y / 1080.0) + 0.25)))
-	pixel = float(mini(p + roundi((_res_drop - 1.0) * 2.0), p + 2))
-	# one spare world pixel on every side: the camera snaps to whole world pixels and the image slides by the remainder
-	var S := Vector2i(maxi(16, int(ceil(phys.x / pixel)) + 2), maxi(16, int(ceil(phys.y / pixel)) + 2))
+	var S := Vector2i(maxi(16, int(round(phys.x * render_scale))), maxi(16, int(round(phys.y * render_scale))))
 	world_vp.size = S
-	var k := L / phys  # UI px per screen px
-	cam.view_scale = Vector2(pixel, pixel) * k
-	cam.base_offset = -cam.view_scale  # the spare pixel off the top-left corner
-	cam.snap_h = float(S.y) if look != "off" else 0.0
-	cam.snap_rect = world_rect
+	pixel = phys.x / float(S.x)
+	cam.view_scale = L / Vector2(S)
+	cam.base_offset = Vector2.ZERO
+	cam.snap_h = 0.0
+	cam.snap_rect = null
 	world_rect.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	world_rect.size = Vector2(S) * cam.view_scale
-	world_rect.position = cam.base_offset
-	cam.view_offset = cam.base_offset
-	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	world_rect.position = Vector2.ZERO
+	world_rect.size = L
+	cam.view_offset = Vector2.ZERO
+	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var post := world_rect.material as ShaderMaterial
 	if post == null:
 		post = ShaderMaterial.new()
-		post.shader = load("res://shaders/pixel_post.gdshader")
+		post.shader = load("res://shaders/world_post.gdshader")
 		world_rect.material = post
-	post.set_shader_parameter("levels", float(LOOK_LEVELS[look]))
-	post.set_shader_parameter("outline", 0.0 if look == "off" else 1.0)
 	post.set_shader_parameter("lift", plan_lift() if state == "plan" else 1.0)
-	_apply_look(look)
 	cam.apply()
 
 
-## Planning is for reading the board: dusk and night are lifted (a gamma lift in the post pass, so the darks open up
-## and the lights keep their colour); the fight keeps the full mood (start_battle eases it back to 1).
+## Planning is for reading the board: dusk and night are lifted (a gamma lift as the world image is drawn, so the darks
+## open up and the lights keep their colour); the fight keeps the full mood (start_battle eases it back to 1).
 func plan_lift() -> float:
 	return {"day": 1.0, "dusk": 1.12, "night": 1.28}.get(str(get_meta("tod", "day")), 1.0)
-
-
-## The pixel look's settings (Camp, Settings): how big a pixel the 3D world renders at, in screen pixels at 1080 lines
-## (rounded to whole screen pixels; taller screens scale it up). Fine (the default) is HD indie pixel art: full colour,
-## nearest filtering, the pixel-snapped camera, banded light and coloured one-pixel outlines. Classic and Chunky are the
-## retro options: bigger pixels and a quantised, dithered palette (5-6 bits per channel).
-const PIXEL_LOOKS := {"off": 1.0, "fine": 1.0, "classic": 2.0, "chunky": 3.0}  # (off: the same size as fine, no post pass)
-const LOOK_LEVELS := {"off": 0, "fine": 0, "classic": 48, "chunky": 32}  # colour steps per channel (0: full colour)
-const LOOK_STEPS := {"off": 0.0, "fine": 4.0, "classic": 4.0, "chunky": 3.0}  # bands in the light
-
-
-## The player's pixel look: their setting, else Fine (a slow device coarsens it on its own: _perf_guard). The setting is
-## only saved when the player picks one in Camp, so older saves follow the default.
-static func pixel_look() -> String:
-	var g = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Game")
-	var v := str(g.p.get("settings", {}).get("pixel_look", "")) if g else ""
-	return v if PIXEL_LOOKS.has(v) else "fine"
-
-
-## The look inside the 3D: banded light on the ground, the props and the board.
-func _apply_look(look: String) -> void:
-	var steps: float = LOOK_STEPS[look]
-	(ground_mesh.material_override as ShaderMaterial).set_shader_parameter("light_steps", steps)
-	for holder in [props3d, board3d]:
-		for n in holder.get_children():
-			if n is GeometryInstance3D and n.material_override is ShaderMaterial:
-				(n.material_override as ShaderMaterial).set_shader_parameter("light_steps", steps)
 
 
 ## The fight's camera: frames between the king and where the fighting is (keeping him in shot), eased with smooth
@@ -2942,7 +2948,6 @@ func _build_board3d() -> void:
 		mat.set_shader_parameter("overlay_tex", ground_vp.get_texture())
 		mat.set_shader_parameter("map_size", map.size_px() / U)
 		board3d.add_child(mi)
-	_apply_look(pixel_look())
 
 
 ## The board's plots, flat on the ground (the fallback when the 3D props are missing). Every plot gets a dark under-stroke so

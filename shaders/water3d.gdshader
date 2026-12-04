@@ -8,7 +8,7 @@ render_mode cull_disabled, specular_disabled;
 uniform vec3 deep : source_color = vec3(0.2, 0.36, 0.46);
 uniform vec3 shallow : source_color = vec3(0.36, 0.56, 0.62);
 uniform vec3 glint : source_color = vec3(0.78, 0.88, 0.9);
-uniform float light_steps = 3.0;
+uniform float light_steps = 0.0;  // banded light (> 0: that many bands); 0 = smooth
 
 varying vec3 wpos;
 

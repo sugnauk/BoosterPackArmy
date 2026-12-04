@@ -18,7 +18,7 @@ render_mode cull_disabled, specular_disabled;
 uniform highp sampler2D bones : filter_nearest;
 uniform float light_up = 0.4;  // tip normals toward the sky a little so units catch the sun like the sprites do
 uniform float self_lit = 0.07;  // a touch of their own colour, so they still read at dusk and night like the rim-lit sprites
-uniform float light_steps = 3.0;  // banded light (the pixel look); 0 = smooth
+uniform float light_steps = 0.0;  // banded light (> 0: that many bands); 0 = smooth
 uniform float light_gain = 0.72;  // keeps the banded light about as bright as the wrapped light it replaced
 uniform float vat_now = 0.0;  // the renderer's clock (UnitRender.now()) wrapped to WRAP seconds
 uniform vec3 clip_s = vec3(0.0, 48.0, 68.0);  // each clip's first row (Idle, Walk, Attack), frames and whether it loops
