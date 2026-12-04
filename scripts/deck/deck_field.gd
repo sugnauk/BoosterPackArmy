@@ -1,7 +1,7 @@
 class_name DeckField
 extends Node2D
 ## The deckbuilder's battlefield on the survival engine: a stand-off. Between waves your formation stands on its plots
-## facing the enemy line across no-man's-land (hidden in fog unless you paid a scout). When the wave starts the grid
+## facing the enemy line across no-man's-land (all of it in plain view: no fog of war). When the wave starts the grid
 ## fades away and both armies go all out: companies advance, archers skirmish, fast units on the ends of a line ride
 ## round the flank and hit from the side or rear (sim.gd line mode). You play the KING and command your retinue. The
 ## wave is won when the enemy army is destroyed; the run is lost if the king falls or your whole army is wiped out.
@@ -3369,6 +3369,7 @@ func _build_board3d() -> void:
 	if board3d == null or map == null:
 		return
 	for c in board3d.get_children():
+		board3d.remove_child(c)  # out of the tree now, so the new tiles keep their names (plot_royal...)
 		c.queue_free()
 	board3d.position = Vector3.ZERO
 	board3d.visible = true
@@ -3466,10 +3467,7 @@ func _draw_plan() -> void:
 		return
 	if state == "plan":
 		_draw_routes()
-		if run.scouted:
-			_draw_enemy_preview()
-		else:
-			_draw_fog()
+		_draw_enemy_preview()
 		if wave_info.get("boss", "") == "lane" and wave_info.has("boss_lane"):
 			var bx: int = wave_info["boss_lane"]
 			var x := map.col_x(bx)
@@ -3579,8 +3577,8 @@ func _draw_top_i() -> void:
 		var bx := kp + Vector2(-9 * sim.face[0], -30)
 		top_layer.draw_line(bx + Vector2(0, 2), bx + Vector2(0, 28), Color(0.35, 0.25, 0.15), 1.0)
 		top_layer.draw_texture_rect(_arms_tex, Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
-	# scouted, while planning: a plate over each enemy company (troops, full strength)
-	if state == "plan" and run.scouted:
+	# while planning: a plate over each enemy company (troops, full strength)
+	if state == "plan":
 		for ci in enemy_comp_info:
 			var pp: Vector2 = ci["post"]
 			var et := str(int(ci["n"]))
@@ -3588,14 +3586,6 @@ func _draw_top_i() -> void:
 			top_layer.draw_set_transform(gs(pp) + Vector2(0, -18) * depth_k(pp), 0.0, Vector2(dk2, dk2))
 			_badge(f, et, DeckCards.cat(db, ci["card"]), false, false)
 			top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# unscouted: the fog's label floats over it
-	if state == "plan" and not run.scouted and map:
-		var txt := "FOG OF WAR: send a scout to see their army"
-		var fs := int(ceil(15.0 * UIKit.screen_k()))
-		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var lp := gs(Vector2(map.size_px().x / 2.0, map.enemy_front - map.rowh)) - Vector2(tw / 2.0, 0)
-		top_layer.draw_string_outline(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.8))
-		top_layer.draw_string(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f6ecd4"))
 	# boss lane telegraph during the battle
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
 		var bx := sim.pos[boss].x
@@ -4298,7 +4288,7 @@ func route(tm: int, plan: String, from: Vector2) -> Array:
 	return [Vector2(fx_, from.y + (-24.0 if tm == 0 else 24.0)), Vector2(fx_, back), Vector2(inner, back)]
 
 
-## The enemy formation as it will stand (for the scouted preview and for deployment).
+## The enemy formation as it will stand (for the planning preview and for deployment).
 func _preview_enemy() -> void:
 	enemy_comp_info.clear()
 	var F: Dictionary = map.formation
@@ -4378,8 +4368,8 @@ func clear_ghost() -> void:
 	_ghost_card = {}
 
 
-## While planning: scouted, the enemy's companies stand in 3D where they will fight (a few soldiers each); unscouted,
-## a bank of fog hangs over their half of the field. Both go when the wave starts.
+## While planning, the enemy's companies stand in 3D where they will fight (every soldier on his slot when the
+## company has a 3D model), in plain view: there is no fog of war. They go when the wave starts.
 func _build_preview_3d() -> void:
 	if preview3d:
 		preview3d.queue_free()
@@ -4387,83 +4377,43 @@ func _build_preview_3d() -> void:
 	world3d.add_child(preview3d)
 	if state != "plan":
 		return
-	if run.scouted:
-		# companies with a 3D model stand as that model (at rest, facing your line), the rest as their sprites
-		var crowd: ModelCrowd = null
-		if Units3D.enabled():
-			crowd = ModelCrowd.new()
-			preview3d.add_child(crowd)
-		for ci in enemy_comp_info:
-			var st := DeckCards.stats(db, ci["card"])
-			var path: String = st["sprite"]
-			var tn: Array = st["tint"]
-			var tc := Color(float(tn[0]), float(tn[1]), float(tn[2]))
-			var post: Vector2 = ci["post"]
-			var n := mini(9, maxi(1, int(ci["n"]) / 3))
-			var key := Units3D.key_for_card(db, ci["card"], _stage()) if crowd else ""
-			var sl: Array = ci.get("slots", [])
-			if key != "" and not sl.is_empty():
-				# the real order of battle: every soldier on his slot
-				for q in sl:
-					var wq: Vector2 = q / U
-					crowd.add(key, Vector3(wq.x, hill_h(wq.x, wq.y), wq.y), 0.0, 1.0, Units3D.IDLE, tc)
-				continue
-			if key != "":
-				for k in n:
-					var off := Vector2((k % 3 - 1) * 9.0, (k / 3) * 7.0 - 7.0)
-					var wp := (post + off) / U
-					crowd.add(key, Vector3(wp.x, hill_h(wp.x, wp.y), wp.y), 0.0, 1.0, Units3D.IDLE, tc)
-				continue
-			if not ResourceLoader.exists(path):
-				continue
-			var tex: Texture2D = UIKit.tex(path)
-			var frames := maxi(1, int(round(float(tex.get_width()) / tex.get_height())))
-			if not sl.is_empty():
-				for q in sl:
-					_billboard(preview3d, tex, q, 1.0, tc, frames)
-				continue
+	# companies with a 3D model stand as that model (at rest, facing your line), the rest as their sprites
+	var crowd: ModelCrowd = null
+	if Units3D.enabled():
+		crowd = ModelCrowd.new()
+		preview3d.add_child(crowd)
+	for ci in enemy_comp_info:
+		var st := DeckCards.stats(db, ci["card"])
+		var path: String = st["sprite"]
+		var tn: Array = st["tint"]
+		var tc := Color(float(tn[0]), float(tn[1]), float(tn[2]))
+		var post: Vector2 = ci["post"]
+		var n := mini(9, maxi(1, int(ci["n"]) / 3))
+		var key := Units3D.key_for_card(db, ci["card"], _stage()) if crowd else ""
+		var sl: Array = ci.get("slots", [])
+		if key != "" and not sl.is_empty():
+			# the real order of battle: every soldier on his slot
+			for q in sl:
+				var wq: Vector2 = q / U
+				crowd.add(key, Vector3(wq.x, hill_h(wq.x, wq.y), wq.y), 0.0, 1.0, Units3D.IDLE, tc)
+			continue
+		if key != "":
 			for k in n:
 				var off := Vector2((k % 3 - 1) * 9.0, (k / 3) * 7.0 - 7.0)
-				_billboard(preview3d, tex, post + off, 1.0, tc, frames)
-		return
-	# the fog bank: sheets of mist at rising heights, and a curtain along its open edge
-	var mp := map.size_px() / U
-	var bot := (map.enemy_front + map.gap * 0.35) / U
-	var fc := Color(0.78, 0.8, 0.86) if str(get_meta("tod", "day")) == "day" else Color(0.45, 0.48, 0.6)
-	var sh: Shader = load("res://shaders/fog_bank.gdshader")
-	var noise: Texture2D = UIKit.tex("res://assets/gen/fx/fog_noise.png")
-	var heights := [0.35, 1.1, 2.0, 3.1, 4.4]
-	for k in heights.size():
-		var mi := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(mp.x + 40.0, bot + 20.0)
-		mi.mesh = pm
-		mi.position = Vector3(mp.x / 2.0, heights[k], (bot - 20.0) / 2.0)
-		var mat := ShaderMaterial.new()
-		mat.shader = sh
-		mat.set_shader_parameter("noise_tex", noise)
-		mat.set_shader_parameter("fog_col", fc)
-		mat.set_shader_parameter("layer", float(k))
-		mat.set_shader_parameter("density", 0.62 - k * 0.07)
-		mat.set_shader_parameter("edge", 0.18)
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		preview3d.add_child(mi)
-	var cur := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(mp.x + 40.0, 6.0)
-	cur.mesh = qm
-	cur.position = Vector3(mp.x / 2.0, 3.0, bot)
-	var cm := ShaderMaterial.new()
-	cm.shader = sh
-	cm.set_shader_parameter("noise_tex", noise)
-	cm.set_shader_parameter("fog_col", fc)
-	cm.set_shader_parameter("curtain", 1.0)
-	cm.set_shader_parameter("density", 0.85)
-	cur.material_override = cm
-	cur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	preview3d.add_child(cur)
-
+				var wp := (post + off) / U
+				crowd.add(key, Vector3(wp.x, hill_h(wp.x, wp.y), wp.y), 0.0, 1.0, Units3D.IDLE, tc)
+			continue
+		if not ResourceLoader.exists(path):
+			continue
+		var tex: Texture2D = UIKit.tex(path)
+		var frames := maxi(1, int(round(float(tex.get_width()) / tex.get_height())))
+		if not sl.is_empty():
+			for q in sl:
+				_billboard(preview3d, tex, q, 1.0, tc, frames)
+			continue
+		for k in n:
+			var off := Vector2((k % 3 - 1) * 9.0, (k / 3) * 7.0 - 7.0)
+			_billboard(preview3d, tex, post + off, 1.0, tc, frames)
 
 ## Both armies take the field as companies: yours from your plots, theirs from their formation.
 func _deploy_lines() -> void:
@@ -4587,15 +4537,7 @@ func _draw_routes() -> void:
 		_arrow(pts, col, false, 2.0)
 
 
-## The fog over the enemy's side of the field (pay a scout to lift it).
-func _draw_fog() -> void:
-	# the fog itself hangs in 3D (_build_preview_3d); on the ground just a soft shadow under it
-	var w := map.size_px().x
-	var bot := map.enemy_front + map.gap * 0.35
-	plan_layer.draw_rect(Rect2(Vector2(0, 0), Vector2(w, bot * FLAT)), Color(0.55, 0.58, 0.65, 0.35))
-
-
-## Scouted: the enemy companies standing in their formation, and their flank routes.
+## The enemy companies standing in their formation, and their flank routes.
 func _draw_enemy_preview() -> void:
 	# the soldiers stand in 3D and carry plates (_build_preview_3d, _draw_top); here a dark patch marks their ground
 	for ci in enemy_comp_info:

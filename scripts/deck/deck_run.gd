@@ -38,7 +38,6 @@ var horses_lost := 0
 var next_mult := 1.0       # the next wave's troop multiplier (ambush)
 var last_losses := {}      # sid -> troops lost in the last wave
 var site_leg := 0
-var scouted := false       # paid a scout this wave: the enemy formation is visible
 var origin_heal := 0.0     # Holy See: the wounded heal more
 var deeds := {}            # leadership deeds this expedition: logistics, tactics, recovery, fieldcraft
 # ---- the conquest globe: the 100 stages are territories; within an age you choose which to march on next
@@ -205,7 +204,6 @@ func travel(w: int) -> bool:
 		return false
 	if w != wave:
 		wave = w
-		scouted = false
 	return true
 
 
@@ -1211,8 +1209,6 @@ func grant_legend(id: String = "") -> String:
 	if id == "" or not ch.has(id):
 		id = str(ch[rng.randi() % ch.size()])
 	legends.append(id)
-	if id == "sun_tzu":
-		scouted = true
 	return id
 
 
@@ -1538,20 +1534,6 @@ func enemy_formation(W: Dictionary) -> Dictionary:
 		"layout": {"id": LY["id"], "title": LY["title"], "note": LY["note"]}}
 
 
-## A scout reveals the enemy formation for this wave (run cash). Fieldcraft makes scouting cheaper.
-func scout_cost() -> int:
-	var SC: Dictionary = RUN["scout"]
-	return maxi(1, int(SC["base"]) + int(SC["per_10"]) * ((wave - 1) / 10) - Supply.rank(acct, "fieldcraft"))
-
-
-func scout() -> bool:
-	if scouted or state != "plan" or gold < scout_cost():
-		return false
-	gold -= scout_cost()
-	scouted = true
-	return true
-
-
 func _weighted(prng: RandomNumberGenerator, units: Array, w: Dictionary, ri: int) -> int:
 	var ws: Array = []
 	var tot := 0.0
@@ -1762,7 +1744,6 @@ func finish_wave(out) -> Dictionary:
 	free_rerolls = int(econ()["reroll_free"])
 	_roll_shop()
 	next_mult = 1.0
-	scouted = legends.has("sun_tzu")  # Sun Tzu: recon is free
 	return report
 
 

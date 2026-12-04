@@ -59,7 +59,14 @@ func _ready() -> void:
 	ds._close_overlay()
 	r.close_pack()
 	r.pending.clear()
-	r.scouted = true
+	# 0. no fog of war: the recon cards (the enemy itself is shot below, with two boxes on the field)
+	ds._changed()
+	await frames(4)
+	ds._toggle_panel("enemy")
+	await frames(10)
+	await shot("recon")
+	ds._toggle_panel("enemy")
+	await frames(3)
 	# 1. the first box, being built: a few cards short of sealing
 	for c in _cards(6, 1):
 		r.add_card(DeckCards.make(Data, "recruit", str(c[0]), 0, str(c[1])))
@@ -109,8 +116,31 @@ func _ready() -> void:
 	ds.field.fit_plan_camera(true)
 	await frames(30)
 	await shot("routes_3d")
-	ds.field.top_down = true
+	# no fog of war: the whole enemy army in plain view, top-down (Fit: the whole field) and close in 3D
 	ds.planner.select(-1)
+	ds.field.top_down = true
+	ds._fit_camera(true)
+	await frames(30)
+	await shot("enemy_top")
+	var Fp: DeckField = ds.field
+	var ER := Rect2()
+	var fe := true
+	for ci in Fp.enemy_comp_info:
+		for q in (ci.get("slots", [ci["post"]]) as Array):
+			var gq: Vector2 = Fp.g(q)
+			ER = Rect2(gq, Vector2.ZERO) if fe else ER.expand(gq)
+			fe = false
+	ER = ER.grow_individual(Fp.map.colw, Fp.map.rowh * 1.5, Fp.map.colw, Fp.map.rowh * 0.5)
+	Fp.top_down = false
+	Fp.cam.ortho = false
+	Fp.cam.yaw = 0.0
+	Fp.cam.pitch = deg_to_rad(40.0)
+	Fp.cam.fit(ER, Fp.view_rect)
+	Fp._plan_goal = [Fp.cam.target, Fp.cam.dist, Fp.cam.pitch]
+	await frames(30)
+	await shot("enemy_3d")
+	ds.field.top_down = true
+	ds.field.fit_plan_camera(true)
 	# 5. the battle
 	ds._start_wave()
 	ds._tally_done()

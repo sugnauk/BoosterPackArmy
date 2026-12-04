@@ -122,14 +122,21 @@ PLANNER = {
     "zoom": [0.45, 2.6],             # the top view's zoom range (1 = the whole field fits)
 }
 
-# ---- recon (section 3.1): the threat cards, auto-written from the enemy's order of battle
+# ---- recon (section 3.1): no fog of war, so recon is free intel on the enemy's intentions, auto-written from their
+# order of battle: how their line advances, who rides round which wing, when the boss strikes, and the counters.
 RECON = {
-    "max_cards": 4,
-    "wing": 0.34,                    # the outer third of the enemy line is a wing
-    "ranged_share": 0.5,             # half the companies or more shoot: "close fast"
-    "cav_min": 2,                    # this many mounted companies on one wing is a threat
+    "max_cards": 5,                  # their plan, then the threats (a boss wave's card comes first)
+    "boss_first": 3.0,               # s: the boss's first strike (sim.gd spawn_deck_boss "pt")
+    "boss_every": [3.0, 4.2],        # s: then between strikes (sim.gd boss patterns)
+    "wing": 0.34,                  # the outer third of the enemy line is a wing
+    "ranged_share": 0.4,             # this share of their troops shoots: "close fast"
+    "cav_min": 1,                    # this many riding companies on one wing is a threat
     "big_min": 1,                    # war beasts and machines
-    "might_ratio_warn": 1.3,         # enemy Might this much above yours: a warning card
+    "big": ["elephant", "tank", "giant", "cannon", "siege", "mammoth", "trex", "stego", "sauropod", "ankylo",
+            "trike", "rhino", "titan", "wagon"],
+    "elite_min": 1,                  # the commander's guard
+    "brawler_min": 3,                # brawler companies in their front line
+    "support_bonus": 0.12,           # their supports' buff at least this much: "reach their rear"
 }
 
 # ---- the tactical log and the debrief (section 12)

@@ -301,7 +301,7 @@ func _demo(q: String) -> void:
 		add_child(kc)
 		return
 	if q.contains("demo=plan") or q.contains("demo=fight") or q.contains("demo=globe"):
-		# layout previews: the deck planning screen (scouted, a company selected), a battle, or the globe
+		# layout previews: the deck planning screen (a company selected), a battle, or the globe
 		layer.queue_free()
 		# [abilities/weather demo] &weather=storm|rain|snow|blizzard|fog|sand|ash|leaves|clear forces the battle's weather;
 		# &abil=1 makes every enemy company cast its ability every few seconds (&abil=<id>: all cast that one, &every=S),
@@ -393,7 +393,6 @@ func _demo(q: String) -> void:
 			ds.run.stacks[0]["card"]["val"] = true
 			ds.run.stacks[0]["card"]["id"] = hc3["id"]
 			ds.run.stacks[0]["card"]["r"] = hc3["r"]
-		ds.run.scout()
 		ds._changed()
 		if ds.run.stacks.size() > 0 and not q.contains("nosel=1"):
 			ds._select(int(ds.run.stacks[0]["sid"]))
@@ -600,7 +599,6 @@ func _demo_model3d(q: String) -> void:
 	await get_tree().process_frame
 	ds._close_overlay()
 	ds.run.wave = stage
-	ds.run.scout()
 	ds._changed()
 	for k in 3:
 		await get_tree().process_frame

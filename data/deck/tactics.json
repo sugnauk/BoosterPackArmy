@@ -282,12 +282,35 @@
   ]
  },
  "recon": {
-  "max_cards": 4,
+  "max_cards": 5,
+  "boss_first": 3.0,
+  "boss_every": [
+   3.0,
+   4.2
+  ],
   "wing": 0.34,
-  "ranged_share": 0.5,
-  "cav_min": 2,
+  "ranged_share": 0.4,
+  "cav_min": 1,
   "big_min": 1,
-  "might_ratio_warn": 1.3
+  "big": [
+   "elephant",
+   "tank",
+   "giant",
+   "cannon",
+   "siege",
+   "mammoth",
+   "trex",
+   "stego",
+   "sauropod",
+   "ankylo",
+   "trike",
+   "rhino",
+   "titan",
+   "wagon"
+  ],
+  "elite_min": 1,
+  "brawler_min": 3,
+  "support_bonus": 0.12
  },
  "debrief": {
   "tick_hz": 2,

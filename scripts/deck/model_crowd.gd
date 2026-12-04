@@ -1,6 +1,6 @@
 class_name ModelCrowd
 extends Node3D
-## A handful of 3D army units outside the battle sim (the scouted enemy companies while planning, demos): one
+## A handful of 3D army units outside the battle sim (the enemy companies while planning, demos): one
 ## MultiMeshInstance3D per model, each instance looping its own clip (Idle, Walk, or Attack with a breath between
 ## swings), drawn with the battle's shader (shaders/unit_vat.gdshader) so they look exactly like the fighting units.
 

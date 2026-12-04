@@ -57,6 +57,7 @@ func _init() -> void:
 	test_honours()
 	test_physics()
 	test_shots()
+	test_recon()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -1215,16 +1216,8 @@ func test_standoff() -> void:
 			minb = mini(minb, int(c["tile"].y))
 	ok(order_ok and (minb == 99 or maxf_ < minb), "melee in the front ranks, ranged and support behind, flankers on the edges")
 	ok(JSON.stringify(r.enemy_formation(r.next_wave())) == JSON.stringify(F), "the enemy formation is seeded")
-	# scouting
-	var rs := DeckRun.new(db, 22)
-	rs.gold = 0
-	ok(not rs.scout(), "a scout costs cash")
-	rs.gold = 20
-	var g0 := rs.gold
-	ok(rs.scout() and rs.scouted and rs.gold == g0 - rs.scout_cost() and not rs.scout(), "a scout reveals the enemy once per wave")
-	rs.state = "combat"
-	rs.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
-	ok(not rs.scouted, "the fog returns for the next wave")
+	# no fog of war: nothing to scout, and nothing in the data to pay for it
+	ok(not db.deck_run.has("scout") and not DeckRun.new(db, 22).has_method("scout"), "no paid scout: the enemy is always in view")
 	# a wiped army is reported, but only the king's fall ends the run (he rebuilds from his cash); no camp damage
 	var ra := _army(50, 23)
 	ra.state = "combat"
@@ -2832,3 +2825,61 @@ func _psq(phys: Dictionary, shot := "") -> Dictionary:
 	P["mass"] = float(phys.get("mass", 1.0))
 	return {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 100.0, "dmg": 5.0, "armor": 0.0,
 		"speed": 50.0, "cd": 1.0, "range": 14.0, "aoe": 0.0, "proj": "", "role": "melee", "phys": P, "shot": shot}
+
+
+
+## Recon (section 3.1, no fog of war): their plan, riders on a wing, beasts, a shooting army, the guard, the boss.
+func test_recon() -> void:
+	# enemy units of each kind (from any army): a rider, a big beast, a soldier who shoots, the commander's guard
+	var idx := {}
+	for a in db.deck_f:
+		var F: Variant = db.deck_f[a]
+		if not (F is Dictionary) or not (F as Dictionary).has("units"):
+			continue
+		for ui in (F["units"] as Array).size():
+			var u: Dictionary = F["units"][ui]
+			var b := str(u.get("body", ""))
+			if b in ["mounted", "chariot"] and not idx.has("rider"):
+				idx["rider"] = [str(a), ui]
+			elif b in ["elephant", "tank", "cannon"] and not idx.has("big"):
+				idx["big"] = [str(a), ui]
+			elif b == "soldier" and str(u.get("cat", "")) == "ranged" and not idx.has("ranged"):
+				idx["ranged"] = [str(a), ui]
+			elif b == "soldier" and str(u.get("cat", "")) == "elite" and not idx.has("elite"):
+				idx["elite"] = [str(a), ui]
+	ok(idx.size() == 4, "riders, beasts, shooters and guards exist among the enemy armies")
+	if idx.size() < 4:
+		return
+	var mk := func(k: String, n: int, x: int, plan: String, line: String) -> Dictionary:
+		return {"card": {"src": "faction", "id": idx[k][0], "u": int(idx[k][1]), "r": "common", "fin": ""}, "n": n,
+			"tile": Vector2i(x, 0), "plan": plan, "line": line}
+	var comps: Array = [mk.call("rider", 20, 0, "flank_l", "flank"), mk.call("rider", 20, 0, "flank_l", "flank"),
+		mk.call("big", 10, 6, "charge", "front"), mk.call("ranged", 40, 4, "skirmish", "back"),
+		mk.call("ranged", 40, 8, "skirmish", "back"), mk.call("elite", 10, 6, "guard", "back")]
+	var T := Recon.threats_of(db, comps, 12, 1.12)
+	var texts: Array = T.map(func(t): return str(t["text"]))
+	ok(T.size() == 5, "their plan and four threats at most (%d)" % T.size())
+	ok(str(T[0]["icon"]) == "eye" and str(texts[0]).begins_with("Their plan: of 6 companies,") and str(texts[0]).contains("2 ride round a wing")
+		and str(texts[0]).contains("2 stand off and shoot") and str(texts[0]).contains("1 hold by their commander"), "their plan comes first: " + str(texts[0]))
+	ok(str(texts[1]).contains("LEFT wing") and str(texts[1]).contains("×2"), "then riders on the left wing: " + str(texts[1]))
+	ok(str(T[1]["tone"]) == "bad" and str(T[1]["icon"]) == "charge", "a wing threat is red, with the charge icon")
+	ok(texts.any(func(s): return str(s).contains("shields and spears")), "a war beast warns of the line")
+	ok(texts.any(func(s): return str(s).contains("companies shoot")), "a shooting army: close fast")
+	var both := comps.duplicate()
+	both.append(mk.call("rider", 20, 11, "flank_r", "flank"))
+	ok(str(Recon.threats_of(db, both, 12, 1.0)[1]["text"]).begins_with("Riders go round both wings (2 left, 1 right)"),
+		"riders on both wings make one card")
+	var lone := Recon.threats_of(db, [mk.call("big", 1, 6, "charge", "back")], 12, 1.0)
+	ok(lone.size() <= 3 and str(lone[1]["icon"]) == "danger", "a lone beast: the plan, then its card")
+	# a boss wave: where and when he strikes comes first
+	var bl := Recon.boss_card({"boss": "lane", "boss_lane": 1, "lanes": [1, 5, 9]}, 12)
+	ok(str(bl["text"]).contains("(left)") and str(bl["text"]).contains("3 s in"), "a lane boss: his side and his timing: " + str(bl["text"]))
+	ok(str(Recon.boss_card({"boss": "area"}, 12)["text"]).contains("red plots") and Recon.boss_card({"boss": ""}, 12).is_empty(),
+		"an area boss shells the red plots; no boss, no card")
+	# the real thing, on a run: free, no scout
+	var r := DeckRun.new(db, 5)
+	var R := Recon.threats(r, r.next_wave())
+	ok(R.size() >= 1 and R.size() <= 5 and R.all(func(t): return str(t["text"]) != "" and UIKit.icon(str(t["icon"])) != null),
+		"a run's recon cards have text and icons, no scout needed")
+	r.wave = 5
+	ok(str(Recon.threats(r, r.next_wave())[0]["text"]).begins_with("Boss:"), "on a boss wave the boss card leads")

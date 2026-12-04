@@ -68,8 +68,9 @@ stronger each time. Each wave:
    it would swap with a company) and lights up the plots and allies it affects and its attack reach. Pick one stack as your **retinue**: it marches with the king and obeys Rally, Charge,
    Hold and Retreat. Or lead alone. Arrows show the selected and hovered company's plan (every company's, faintly, on
    a small army): straight at the enemy, or, for fast units
-   (cavalry, chariots, beasts) on the outer quarter of your line, a ride round the flank. The enemy is hidden in
-   **fog of war**: pay a **scout** (run cash) to see their formation and their flank riders before you commit.
+   (cavalry, chariots, beasts) on the outer quarter of your line, a ride round the flank. There is **no fog of war**:
+   the whole enemy army, its boss and its formation stand in plain view while you plan, and the Enemy panel's free
+   recon cards say what they will do (their plan, riders on a wing, the boss's timing) and the counter to each.
 3. **The tally.** Press START WAVE and every effect is worked out, Balatro-style, into a final **Attack and Health** per
    troop for each stack: base card and rarity, then scaling (veterans), then buffer cards' **adds**, then their
    **multipliers**, then **style sets**, in board order. Each support card pulses and floats "+2 ATK" or "x1.5" over the
@@ -166,7 +167,7 @@ The run ends when the **king falls** (or you abandon it, or return home); losing
 **Difficulty.** Enemy armies grow to roughly match a well-run army: about 60 at wave 1, 300 by wave 6 and 600 by
 wave 12. That's past what a fresh village can support (250), so your first expedition shows you what to build. In the
 battle-bot tests, a **careful** king clears about 13 waves on a fresh village: quality over quantity, staying near
-support, supports behind the melee, fast units on the flanks, scouting, and resting before bosses. A **greedy** king
+support, supports behind the melee, fast units on the flanks, and resting before bosses. A **greedy** king
 who takes every big company and over-expands falls first. With three levels in each core building, the same careful
 king clears 25 waves and more.
 
@@ -498,8 +499,8 @@ phones), far effects draw cheaper, and the overlay's dots and flames are batched
 While planning,
 both panels start closed so the battlefield fills the screen (the Unit panel opens when you pick a company), the
 camera glides in close on your army (its plots and soldiers fill the view, a little room round them for the next
-placement) and pulls back to fit as the army grows (Fit shows the whole field), and text, buttons and bench cards are bigger. Unscouted, a drifting fog bank hangs
-over the enemy's half; scouted, their companies stand there in 3D with plates. Overlay plates, numbers, skulls and
+placement) and pulls back to fit as the army grows (Fit shows the whole field), and text, buttons and bench cards are bigger. The enemy's companies
+stand on their half in 3D with plates (no fog of war). Overlay plates, numbers, skulls and
 angels are sized for their own depth. Planning: right-drag or Q/E turns the view, the wheel zooms toward the cursor,
 middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C turn the wide view, the wheel or a pinch zooms between his shoulder and the commander's view,
 middle-drag pans, and WASD stays relative to the camera. Low effects renders the fight coarser, without shadows and with the
@@ -510,7 +511,7 @@ Walk loop played at the speed of its feet), striking (the Attack clip started so
 hit), standing at ease (Idle), turning smoothly toward where it goes or whom it fights, toppling over toward the blow
 when it dies and lying still after. Rings, contact shadows, sun shadows, the hit flash, the fall and corpse rules, the
 wave-end cheer and the pixel-render look are the sprites'. Models and sprites mix freely: recruits, monsters, the king
-and stages without models keep their sprites. The scouted enemy preview while planning uses the models too.
+and stages without models keep their sprites. The enemy preview while planning uses the models too.
 - Source: the procedural Blender kit in `design/models3d/` (its README) builds `out/<faction>/<unit>.glb`.
 - Import: `python3 tools/import_units3d.py` bakes every faction there (rerun it whenever more arrive; `--check`
   compares a few baked poses with the glb) into `assets/gen/units3d/<faction>/<unit>.u3d` and the index

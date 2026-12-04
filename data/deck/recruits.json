@@ -11794,7 +11794,7 @@
    "name": "Sun Tzu",
    "title": "The Art of War",
    "age": 2,
-   "rule": "Recon reveals enemy orders and hidden battalions free."
+   "rule": "+1 Re-order every battle: change the plan once the enemy shows his."
   },
   "king_arthur": {
    "name": "King Arthur",

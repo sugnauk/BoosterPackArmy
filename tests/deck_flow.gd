@@ -82,10 +82,9 @@ func _ready() -> void:
 			arch = int(s["sid"])
 	var A := ds.affect(ds.run.stack(arch)["card"], ds.run.board.tile_of(arch), arch)
 	check(A["reach"].size() > 0, "a selected archer shows its attack reach")
-	ds.run.gold = 20
-	ds._scout()
-	await frames(1)
-	check(ds.run.scouted and ds.field.enemy_comp_info.size() > 0, "a scout reveals the enemy formation")
+	# no fog of war: the enemy formation stands in plain view while you plan, and there is no scout to pay
+	check(ds.field.enemy_comp_info.size() > 0 and ds.field.preview3d.get_child_count() > 0, "the enemy army stands in plain view while planning")
+	check(ds.find_child("Scout", true, false) == null, "no Scout button")
 	# the conquest globe: open it and march on another territory of the age; the field gets ready for that wave
 	ds._open_globe(false)
 	await frames(3)

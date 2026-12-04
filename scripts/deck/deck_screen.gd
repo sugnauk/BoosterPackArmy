@@ -31,6 +31,8 @@ var foe_kicker: Label
 var foe_name: Label
 var foe_sub: Label
 var foe_mech: RichTextLabel
+var threat_box: VBoxContainer
+var threat_key := ""
 var boss_box: PanelContainer
 var boss_lbl: Label
 var btn_pack: Button
@@ -390,6 +392,11 @@ func _build_drawer() -> void:
 	fr.add_child(hud["foes"])
 	hud["lanes"] = UIKit.chip("danger", "", 13)
 	fr.add_child(hud["lanes"])
+	# [recon hook] the threat cards (scripts/deck/recon.gd)
+	threat_box = VBoxContainer.new()
+	threat_box.name = "Threats"
+	threat_box.add_theme_constant_override("separation", 4)
+	nv.add_child(threat_box)
 	foe_mech = _rich(fs - 1, inner)
 	nv.add_child(foe_mech)
 	boss_box = PanelContainer.new()
@@ -399,10 +406,6 @@ func _build_drawer() -> void:
 	boss_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	boss_lbl.custom_minimum_size = Vector2(inner - 24, 0)
 	boss_box.add_child(boss_lbl)
-	var scb := UIKit.style(UIKit.button("Scout", _scout, 15, Vector2(inner, 40)), "good")
-	scb.name = "Scout"
-	hud["scout"] = scb
-	nv.add_child(scb)
 	var wmb := UIKit.button("World map", func(): _open_globe(false), 15, Vector2(inner, 40))
 	wmb.name = "WorldMap"
 	nv.add_child(wmb)
@@ -854,29 +857,22 @@ func _refresh() -> void:
 	foe_mech.text = "[color=#%s][b]%s.[/b][/color] %s" % [UIKit.hex("GOLD"), F["mech_name"], F["mech_desc"]]
 	if str(F.get("story", "")) != "":
 		foe_mech.text += "\n[color=#%s]%s[/color]" % [UIKit.hex("DIM"), str(F["story"])]
-	if run.scouted:
-		var EF := run.enemy_formation(W)
-		var cats := {}
-		var flanks := 0
-		for c in EF["companies"]:
-			var ct := DeckCards.cat(db, c["card"])
-			cats[ct] = int(cats.get(ct, 0)) + int(c["n"])
-			if str(c["plan"]).begins_with("flank"):
-				flanks += 1
-		var parts: Array = []
-		for ct in cats:
-			parts.append("%d %s" % [int(cats[ct]), ct])
-		UIKit.chip_set(hud["foes"], "%d troops" % int(W["troops"]))
-		UIKit.chip_set(hud["lanes"], "%d flanking" % flanks)
-		foe_mech.text += "\n[color=#%s]Scouted: %s. Supports: +%d%% ATK/HP.[/color]" % [UIKit.hex("DIM"), ", ".join(parts), int(round((float(EF["bonus"]) - 1.0) * 100))]
-		(hud["scout"] as Button).visible = false
-	else:
-		UIKit.chip_set(hud["foes"], "? troops")
-		UIKit.chip_set(hud["lanes"], "fog of war")
-		var sb: Button = hud["scout"]
-		sb.visible = true
-		sb.text = "Send a scout ($%d)" % run.scout_cost()
-		sb.disabled = run.gold < run.scout_cost() or run.state != "plan"
+	# no fog of war: their whole army is in plain view
+	var EF := run.enemy_formation(W)
+	var cats := {}
+	var flanks := 0
+	for c in EF["companies"]:
+		var ct := DeckCards.cat(db, c["card"])
+		cats[ct] = int(cats.get(ct, 0)) + int(c["n"])
+		if str(c["plan"]).begins_with("flank"):
+			flanks += 1
+	var parts: Array = []
+	for ct in cats:
+		parts.append("%d %s" % [int(cats[ct]), ct])
+	UIKit.chip_set(hud["foes"], "%d troops" % int(W["troops"]))
+	UIKit.chip_set(hud["lanes"], "%d flanking" % flanks)
+	foe_mech.text += "\n[color=#%s]Their army: %s. Supports: +%d%% ATK/HP.[/color]" % [UIKit.hex("DIM"), ", ".join(parts), int(round((float(EF["bonus"]) - 1.0) * 100))]
+	_refresh_threats(W)
 	boss_box.visible = W["boss"] != ""
 	if W["boss"] == "lane":
 		boss_lbl.text = "%s charges down the red lane. Wall it off." % F["commander"]
@@ -2132,13 +2128,6 @@ func _leave_shop() -> void:
 	_open_pack_flow(true)
 
 
-func _scout() -> void:
-	if run.scout():
-		Sound.sfx("horn", -8.0)
-		_toast("Your scouts return: the enemy line is mapped.")
-		_changed()
-
-
 ## The camp panel: where the settlement is, the army (the village doesn't limit its size) and the haul so far.
 func _supply_text() -> String:
 	var K := Supply.counts(db, run)
@@ -2204,6 +2193,41 @@ func _sell_selected() -> void:
 
 
 ## The Styles & Cash panel: set progress (2/4/6) and the income breakdown for the next wave.
+## [recon hook] The threat cards in the enemy intel (scripts/deck/recon.gd): an icon and a line each, red for the
+## dangerous ones. Rebuilt only when the wave or the board width changes.
+func _refresh_threats(W: Dictionary) -> void:
+	if threat_box == null:
+		return
+	var key := "%d|%s|%d" % [int(W.get("wave", run.wave)), str(W.get("army", "")), run.board.cols]
+	if key == threat_key:
+		return
+	threat_key = key
+	for c in threat_box.get_children():
+		c.queue_free()
+	var cards := Recon.threats(run, W)
+	if cards.is_empty():
+		return
+	threat_box.add_child(UIKit.label("WHAT THEY WILL DO", 14, UIKit.DIM))
+	var fs := 14 if compact else 15
+	for t in cards:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		threat_box.add_child(row)
+		var ic := TextureRect.new()
+		ic.texture = UIKit.icon(str(t["icon"]))
+		ic.custom_minimum_size = Vector2(20, 20)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(ic)
+		var col: Color = {"bad": UIKit.RED, "warn": UIKit.GOLD}.get(str(t["tone"]), UIKit.DIM)
+		var lb := UIKit.label(str(t["text"]), fs, col)
+		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lb.custom_minimum_size = Vector2(DRAWER_W - 34.0 - 26.0, 0)
+		row.add_child(lb)
+
+
 func _army_text() -> String:
 	var t := ""
 	for S in run.sets():

@@ -43,7 +43,7 @@ physical rules: lines that hold, flanks that fold, charges that break, gaps that
 | Step | What happens | What is new |
 |---|---|---|
 | Pack | The beaten army's own pack (the only free pack), shop boosters | **Every** army you beat gives its own pack, not just bosses; the generic free booster is gone. Your own age's troops are **bought in the shop** with gold: current age (80%), previous (15%), next (5%) |
-| Recon | The enemy army stands on its side of the field | **Free and full:** troop types, counts, formations, stats, abilities, terrain, and auto-written threat cards. Gold scouts reveal the enemy's *orders* |
+| Recon | The enemy army stands on its side of the field | **No fog of war (user decision):** the whole enemy army, its boss, formation and positions are in plain view while you plan. Recon is **free** intel on their *intentions*: how their line will advance, who rides round which wing, when the boss strikes, and the counters (§3.1) |
 | Deploy | Place battalions on the deployment grid | Each battalion gets **facing, formation, order, target priority, engagement**. Overlays show ranges, shield arcs, paths, flank routes, synergy links |
 | Battle | Armies clash; you move and fight with the king | Formed blocks, a hard front line, 1-on-1 duels in the front rank, charges that send soldiers flying, a cinematic camera. A **few limited-charge commands** |
 | Debrief | Gold, growth, packs | A **tactical analysis**: which flank broke, who was isolated, what your synergies did |
@@ -68,7 +68,7 @@ physical rules: lines that hold, flanks that fold, charges that break, gaps that
 ### What changes for the player
 | Today | v2 |
 |---|---|
-| Scouting costs gold, otherwise fog | Recon is free; gold buys the enemy's intentions |
+| Scouting costs gold, otherwise fog | No fog and no scout: everything is visible, and recon reads their intentions for free |
 | Only boss stages give the beaten army's pack | Every won stage gives that army's pack; bosses give a bigger one |
 | A stack charges, flanks or guards by its card | You choose formation, facing, order, target and engagement per battalion |
 | Soldiers jostle, interpenetrate and shuffle | Blocks hold their slots; the front line is a wall; duels are 1-on-1 |
@@ -311,16 +311,34 @@ cavalry ×2 on your LEFT". You then set each of your battalions like a chess pie
 faces, how it is arranged, what it does when the battle starts, whom it goes for and how far it chases. Lines and
 arcs on the field show what each choice means before you commit.
 
-### 3.1 Recon screen (War Table skin)
-Opened automatically at the start of every plan phase; the field camera frames the enemy half.
+### 3.1 Recon (no fog of war; user decision)
+**There is no fog of war.** While you plan, the whole enemy army stands on its side of the field in plain view, in 3D
+and in the top-down planner: every unit (each soldier on his slot), the boss, their formation and their positions.
+There is no paid scout. Recon is **free intel on what they will do**, written from their order of battle by
+`scripts/deck/recon.gd` and shown in the Enemy panel as "What they will do":
+
+| Card | When | Example |
+|---|---|---|
+| The boss (boss waves, first) | A lane or barrage boss | "Boss: he charges down the red lane (left) about 3 s in, then every 3-4 s: keep it clear or wall it off with shields." |
+| Their plan (always) | Every wave | "Their plan: of 21 companies, 8 charge straight in, 2 stand off and shoot, 2 follow behind, 9 ride round a wing." |
+| Riders on a wing | Riding or flanking companies on a wing | "Elite Cavalry ride round your LEFT wing: put spears on that end." (one card when both wings) |
+| War beasts and machines | Elephants, tanks, giants, cannon... | "Asgard Giant ×2: shields and spears in front, don't let them break your line." |
+| A shooting army | 40% or more of their men shoot | "10 of 23 companies shoot (51% of their men): close fast." |
+| The commander's guard | Elite companies on foot | "The commander stands behind Samurai: send your strongest box at it." |
+| A brawling front | 3 or more brawler companies in their front line | "6 brawler companies in their front line: spears in your front row." |
+| Their supports | Their supports' buff of +12% or more | "Their supports give +16% ATK and HP: reach their rear." |
+
+At most 5 cards (the boss card, their plan, then the threats in that order). Each names a counter. The thresholds
+are in `tactics.json` → `recon` (`tools/build_tactics.py`). Smoke in battle still blocks sight (the physics work); that
+is a battle effect, not fog over the plan. Troop abilities and enemy doctrines that say "hidden" (ambushes, reserves)
+are shown in plain view too; recon says when they will move.
 
 | Element | Content |
 |---|---|
-| Enemy battalions | 3D, standing in formation (today's `_build_preview_3d`), each with a plate: class icon, troop count, formation icon |
-| Tap a battalion | Inspector sheet: name, classification, troops, ATK, HP, range, speed, directional profile (a small arc diagram), abilities, the army's tactic line from `roster.csv` |
-| Threat cards (auto) | Up to 4 lines from rules: cavalry mass on a wing ("Heavy cavalry ×2, LEFT wing"), ranged-heavy ("5 of 8 battalions shoot: close fast"), artillery ("2 batteries: spread out, no Square"), commander protected ("Commander behind a Royal guard"), reserves ("Hidden reserve: 1 battalion"), terrain ("River: crossing only at the ford") |
+| Enemy battalions | 3D, standing in formation (`_build_preview_3d`), with a plate each: class icon, troop count |
+| Tap a battalion | Inspector sheet: name, classification, troops, ATK, HP, range, speed, abilities, the army's tactic line |
+| Recon cards | The table above |
 | Terrain | Overlays for passable, slow, blocked, high ground, cover, crossings (§10) |
-| Gold scout (existing `scout()` cost) | Reveals the enemy's **orders** (arrows and rings, as for your own) and any **hidden** battalions (ambush, reserves). Exact timings stay hidden |
 | Strength bar | Army Might vs Enemy Might, labelled "Strength, not a prediction" |
 
 ### 3.2 Deployment grid
@@ -353,7 +371,7 @@ row of large icon buttons (48 px targets), only the options its classification a
 | Attack range | Ring (melee: a thin band on the footprint's front) | `rng` |
 | Defensive coverage | Coloured wedges on the footprint: front arc solid, side hatched, rear red | §2.6 profile × formation |
 | Intended path | Arrow along the A* path to the order's first goal; dashed past contact | §2.9, §5 |
-| Enemy flank routes | Red dashed arrows from each enemy Flank/Charge battalion to its likely target (needs the scout for the enemy's actual orders; otherwise drawn from enemy classes that *can* flank, marked "possible") | §5 |
+| Enemy flank routes | Red dashed arrows from each enemy Flank/Charge battalion to its likely target (drawn from their actual orders: there is no fog) | §5 |
 | Synergy links | Gold lines between battalions in a deployment synergy; blue dotted for dynamic ones that would be live at the start | §7 |
 | Protected allies | Shield icon and line from a Protect/Bodyguard battalion to its charge; the commander's guard ring | §5 |
 | Congestion warning | Orange cells where the deployment already exceeds the density limit | §2.8 |
@@ -909,7 +927,7 @@ and your own age's roster troops are sold only in the shop, so gold is how you b
   after each wave is removed; the opening starter pack stays so stage 1 is playable.
 - So each win gives one free pack of the army you just beat, and gold buys troops of your own age in the shop.
 - **What gold is for:** your own roster troops (shop boosters and rerolls; the only source), retraining to a later age,
-  the gold scout, deployment-grid expansion and camp improvements. Interest on unspent gold stays, so saving is a choice.
+  deployment-grid expansion and camp improvements. Interest on unspent gold stays, so saving is a choice.
   The Binder gets one page per army, so collecting all 100 armies is a goal of its own.
 
 Captured cards sit alongside the 150 roster troops. Each of an army's six unit types becomes a card with:
@@ -956,7 +974,7 @@ Cross-age (Dynamic): **Veteran Cadre** (§6.7), **Combined Arms** (3 classes wit
 |---|---|---|
 | Leonidas, The Hot Gates | I | Spearmen may use Shield wall; your Shield walls on Hold cannot be Broken in (a Break-in becomes Held) |
 | Hannibal, Cannae | II | Crescent for all infantry; an enemy battalion in contact with two of yours counts as Encircled |
-| Sun Tzu, The Art of War | II | Recon reveals enemy orders and hidden battalions free |
+| Sun Tzu, The Art of War | II | +1 Re-order every battle (recon is free for everyone now) |
 | King Arthur, The Round Table | III | Heavy cavalry may take Protect and Bodyguard; the king's aura is 50% wider |
 | Merlin, The Sleeping Wizard | IV | The first of your battalions to be destroyed each battle returns once at 40% strength |
 | Genghis Khan, The Tumen | V | Light cavalry may Charge; Flank routes go 2 plots wider; feigned retreats mark for +30% (stacking with the Mongol Horse Archer) |
@@ -1176,7 +1194,7 @@ the generator may use and how the enemy commander reacts.
 | **L0** | I | Advance and Hold only; target Nearest; one formation for the whole army; no reserves |
 | **L1** | II, III | One special order per army (Flank, Skirmish or Charge); braced spears; target Ranged or Weakest |
 | **L2** | IV, V, VI | Two special orders; 1 Reserve battalion; uses terrain posts (high ground, bridge ends, walls); Protect for its shooters |
-| **L3** | VII, VIII | Hidden reserves (shown only by a gold scout); feigned retreat (Skirmish then Countercharge); Focus commander; Intercept |
+| **L3** | VII, VIII | Reserves held back (in plain view; recon says when they come); feigned retreat (Skirmish then Countercharge); Focus commander; Intercept |
 | **L4** | IX, X | Everything; the enemy commander re-orders one battalion every 30 s (§9.2); feeds reserves into breaches; spreads out against your artillery |
 
 Boss stages are one level higher (at most L4). The levels come from `enemy_plans.json → doctrine` and can be tuned
@@ -1651,7 +1669,7 @@ message starts with the version, all nine suites green, generated data only thro
 | Phase | Brief priority | Scope | Main files | Tests | Checkpoint (playable) |
 |---|---|---|---|---|---|
 | **0 Perf rebuild** | (performance) | Fixed 20 Hz step + interpolation; render tiers; static corpses; animation state in the shader; ground viewport on change; no unit sun shadows; FX in packed arrays; HUD from events; dynamic resolution (§2.10–2.12, fixes A–J) | `sim.gd`, `deck_field.gd` (`_process`), `unit_render_3d.gd`, FX and HUD scripts | perf gate (§14.1); all suites unchanged | Wave 95 at ≥ 45 fps desktop web, ≥ 20 on a mid phone; battles look the same |
-| **1 Recon** | 1 | Free full recon, inspector sheet, threat cards, gold scout reveals orders | `scripts/deck/recon.gd` (new), `deck_screen.gd`, `deck_run.gd` (`scout`) | deck_flow: recon opens, cards match the army | Every stage shows its enemy and 1–4 threats |
+| **1 Recon** | 1 | No fog; free recon of their intentions, inspector sheet | `scripts/deck/recon.gd` (new), `deck_screen.gd`, `deck_field.gd` | deck_flow: the enemy in plain view; deck_tests: the cards match the army | Every stage shows its whole enemy, its plan and 0–4 threats |
 | **2 Battalions and orders** | 2 | `battalion.gd`, `orders.gd`, `tactics.json` (+ `tools/build_tactics.py`); the order card; 13 orders, targeting, engagement on today's soldier movement | `scripts/battle/*`, `deck_board.gd`, `tactics.gd` (→ defaults) | action_tests: each order's path and trigger | Orders visibly change what battalions do |
 | **3 Contact and engagement** | 3 | Contact edges, duels, queued ranks, same-team spacing; `_separation`, `_line_tick` and **all morale** removed | `contact.gd` (new), `sim.gd` | Look checks (§14.2), determinism | The clash looks like formed lines |
 | **4 Directional defence** | 4 | Arcs and class profiles; `_facing_mult` replaced | `sim.gd` (`damage`), `tactics.json` | Scenario 3 | Flank hits visibly hurt |
@@ -1758,7 +1776,8 @@ Support 1), and the order list in §5 where they differ.
 - [x] The field spawns each box as one block laid out from its grid; one box fights as before.
 - [x] Routes, triggers, the top-down planner and Re-order, switched on from two boxes.
 - [x] Bots re-tuned (both play through 15 waves); lag benchmarks at waves 9, 72 and 95.
-- [ ] Recon threat cards (§3.1).
+- [x] No fog of war: the enemy army in plain view while planning; the paid scout removed. Recon is free intel on their
+  intentions (§3.1).
 - [ ] Contact and engagement rules at box level (footprints, no pass-through, flank detection; §2.5, §5).
 - [ ] Commander items not yet covered (§11).
 - [ ] The post-battle debrief (§12), fed by the battle's tactical log (`BattalionCtl.events`, snapshots and stats).
@@ -1806,7 +1825,7 @@ Support 1), and the order list in §5 where they differ.
   manoeuvre (charge, flank, skirmish, guard).
 - **From two boxes on,** each box gets a **route**: drag from the gold knob in front of the box to draw a path, and up to
   3 waypoints are kept.
-  - Routes are shown as arrows, with the enemy's known positions from recon.
+  - Routes are shown as arrows over the whole enemy army (no fog).
   - A box with no route marches straight at the enemy line; shooter-heavy boxes stop at bow range.
 - Each box gets a **trigger** for when it moves:
   - **At once**;
@@ -1874,7 +1893,7 @@ Support 1), and the order list in §5 where they differ.
 - **From two boxes, also drawn:**
   - the facing arrow, the routes, the waypoints, the trigger and end chips;
   - the reserve strip;
-  - the enemy's companies from recon in red.
+  - the enemy's companies in red (all of them: no fog).
 - **Touch and mouse:**
   - Pinch or the scroll wheel zooms.
   - Two fingers or the middle mouse button pan.

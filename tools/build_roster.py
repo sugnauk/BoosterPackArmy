@@ -398,8 +398,6 @@ run = {
  "cats": CATS,
  # enemy supports: each support group in a wave adds this to the whole wave's ATK and HP (resolved before the battle)
  "enemy_support": {"atk": 0.08, "hp": 0.08, "cap": 0.4},
- # fog of war: pay a scout (run cash) to see the enemy's formation before the battle
- "scout": {"base": 3, "per_10": 1},
  # how often an enemy group is one of the army's signature units rather than the era's shared basics, by wave rarity
  "sig_share": [0.3, 0.45, 0.6, 0.7, 0.8, 0.9, 0.95],
  "sig_w": {"brawler": 1.0, "reach": 1.2, "ranged": 1.0, "support": 0.6, "elite": 0.5}, "basic_w": {"brawler": 1.0, "reach": 1.2, "ranged": 1.0, "support": 0.4},

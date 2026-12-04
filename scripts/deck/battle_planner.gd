@@ -153,8 +153,8 @@ func _start_px(bid: int) -> Vector2:
 func _draw() -> void:
 	var font := UIKit.font("bold")
 	var M := multi()
+	_draw_enemy(font)  # no fog of war: their whole army, always
 	if M:
-		_draw_enemy(font)
 		# the reserve strip behind your camp line
 		var m := field.map
 		var ry := m.march_y + float(Battalions.cfg()["commander"]["reserve"]["behind"])
@@ -202,8 +202,10 @@ func _draw() -> void:
 		draw_string(font, kp + Vector2(k_px(19.0), _fs * 0.35), "Drag: route", HORIZONTAL_ALIGNMENT_LEFT, -1, _fs, UIKit.base("GOLD"))
 
 
-## The enemy's companies (recon): red blocks with their names.
+## The enemy's companies (all of them: no fog of war): red blocks with their names and their flank routes.
 func _draw_enemy(font: Font) -> void:
+	var taken: Array = []  # the name plates drawn so far: a plate that would overlap one is left out (zoomed out)
+	var fs := maxi(14, _fs - 2)
 	for ci in field.enemy_comp_info:
 		var post: Vector2 = ci["post"]
 		var sl: Array = ci.get("slots", [])
@@ -214,15 +216,21 @@ func _draw_enemy(font: Font) -> void:
 				r = r.expand(q)
 			r = r.grow(3.0)
 		var P := _poly(r)
-		draw_colored_polygon(P, Color(RED, 0.32))
+		draw_colored_polygon(P, Color(RED, 0.32 if field.top_down else 0.07))  # (in 3D the soldiers show through)
 		draw_polyline(P + PackedVector2Array([P[0]]), Color(RED, 0.9), 2.0)
 		var c := (P[0] + P[2]) * 0.5
-		if str(ci["plan"]).begins_with("flank") and run.scouted:
+		if str(ci["plan"]).begins_with("flank"):
 			var pts: Array = [post]
 			pts.append_array(field.route(1, str(ci["plan"]), post))
 			_route_line(pts.map(func(p): return S(p)), Color(RED, 0.8), true)
 		if absf(P[1].x - P[0].x) > k_px(30.0):
-			_plate(c, DeckCards.title(run.db, ci["card"]), Color(RED, 0.85), font, _fs - 2)
+			var nm := DeckCards.title(run.db, ci["card"])
+			var w := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var pr := Rect2(c - Vector2(w * 0.5 + 6, fs * 0.5 + 3), Vector2(w + 12, fs + 6))
+			if taken.any(func(t): return (t as Rect2).intersects(pr)):
+				continue
+			taken.append(pr)
+			_plate(c, nm, Color(RED, 0.85), font, fs)
 
 
 func _draw_box(b: Dictionary, font: Font, M: bool) -> void:

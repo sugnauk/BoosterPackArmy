@@ -153,8 +153,6 @@ func play(strat: String, waves: int) -> int:
 				best = int(s["sid"])
 		Battalions.set_retinue(r, best)
 		_deploy(r, careful)
-		if careful:
-			r.scout()
 		ds._changed()
 		if OS.get_environment("BOT_DEBUG") != "":
 			var dn := 0

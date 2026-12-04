@@ -130,6 +130,8 @@ func deploy(field: Node, by_squad: Dictionary, every_box := false) -> BattalionC
 	sim.aura_dmg = maxf(sim.aura_dmg, float(A["dmg"]))
 	for c in T["commander"]["commands"]:
 		charges[str(c["id"])] = int(c["charges"])
+	if F.run and F.run.legends.has("sun_tzu"):
+		charges["reorder"] = int(charges.get("reorder", 0)) + 1  # Sun Tzu on the War Council: one more Re-order
 	gap = 0.0
 	var tree := Engine.get_main_loop() as SceneTree
 	var game: Node = tree.root.get_node_or_null("Game") if tree else null
