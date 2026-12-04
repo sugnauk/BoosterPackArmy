@@ -259,6 +259,23 @@ func _ready() -> void:
 	check(ds.run.pack.is_empty() and not (ds.overlay is PackOpening), "a bought booster doesn't open on its own")
 	check(ds.overlay.find_child("OpenNow", true, false) != null and ds.shop_stack != null and ds.shop_stack.count() == pend + 1,
 		"after a buy the shop offers Open now, with the bought pack in its stack")
+	# the trading-card feel on the packs: under the pointer a pack leans and grows, then settles back exactly
+	var hovers := ds.overlay.find_children("Hover", "PackHover", true, false)
+	check(hovers.size() >= 3, "every pack in the shop has the hover feel")
+	if not hovers.is_empty():
+		var hv: PackHover = hovers[0]
+		var r0 := hv.art.rotation
+		var s0 := hv.art.scale
+		hv._enter()
+		await frames(12)
+		check(hv.art.scale.x > s0.x * 1.02, "a hovered pack grows toward you")
+		hv.over = false
+		hv.squash = 0.0
+		for f in 120:
+			if not hv._live:
+				break
+			await frames(1)
+		check(not hv._live and hv.art.scale == s0 and is_equal_approx(hv.art.rotation, r0), "and settles back where it was")
 	ds._buy(0)
 	await frames(2)
 	var rise := int(Data.deck_rec["shop"]["rise"])
@@ -283,6 +300,7 @@ func _ready() -> void:
 	check(vr0.grow(2.0).encloses(stk.get_global_rect()) and not stk.get_global_rect().intersects(ds.tray_panel.get_global_rect()),
 		"the stack sits in the field's corner, clear of the tray")
 	check(ds.btn_pack.text == "Open all (2)", "the tray's button opens them all")
+	check(stk.fan.get_children().all(func(c): return c.get_node_or_null("Hover") is PackHover), "the waiting packs have the hover feel too")
 	ds._close_overlay()
 	ds._open_pack_flow()
 	await frames(2)
