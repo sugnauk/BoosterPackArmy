@@ -480,7 +480,12 @@ on the flanks and hills; no-man's land littered with the mess of old battles (sw
 ground, arrow clusters, shields, helmets, skeletons, bones, stakes, wrecked carts) over craters, scorch marks and mud
 tracks painted into the ground; torn banners in the enemy's colours and campfires behind their line; crates,
 barrels and braziers in your camp; burning wrecks with flickering firelight, smoke columns and rising embers, and
-ash drifting across the field. Your plots stay clear so the board reads. The 3D renders at full resolution and every
+ash drifting across the field. Round the field, clear of the lanes and the boxes, stand **ruined buildings** in the
+era's style, the old Town's buildings remade battle-damaged (`design/models3d/props/ruins.py`: a house, a farmstead and
+a hall per era, roofs fallen in, walls broken off, timber burnt black, rubble at their feet; shell holes and a crater
+from the Napoleonic era on): farms on the plains, a burning hamlet by a ford, gutted halls round a fortress or a dead
+city (`tools/build_battlefields.py` "ruins", scaled by the biome). Some still burn. They aren't destructible, and the
+Medium and Low graphics presets stand fewer. Your plots stay clear so the board reads. The 3D renders at full resolution and every
 pixel texture is sampled with pixel-art anti-aliasing (texel centres held, only the one-screen-pixel seam between
 texels blended), so sprites and ground stay crisp and steady while the camera moves, with no shimmer or crawl. The
 battlefield's ground is HD: twice the texels per pixel of the 2D maps (`swatches_hd.png`, `decals_hd.png`, finer grass,

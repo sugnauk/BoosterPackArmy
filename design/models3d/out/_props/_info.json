@@ -4739,6 +4739,591 @@
     0.823,
     0.96
    ]
+  },
+  "ruin_house@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 994,
+   "size": [
+    3.32,
+    3.354,
+    1.322
+   ]
+  },
+  "ruin_farm@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 716,
+   "size": [
+    2.576,
+    2.786,
+    1.197
+   ]
+  },
+  "ruin_hall@campfire": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1068,
+   "size": [
+    5.871,
+    5.436,
+    1.879
+   ]
+  },
+  "ruin_house@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1088,
+   "size": [
+    3.552,
+    3.45,
+    2.316
+   ]
+  },
+  "ruin_farm@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1072,
+   "size": [
+    4.915,
+    5.12,
+    1.493
+   ]
+  },
+  "ruin_hall@troy": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1100,
+   "size": [
+    5.781,
+    5.768,
+    2.271
+   ]
+  },
+  "ruin_house@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1058,
+   "size": [
+    3.311,
+    3.331,
+    1.348
+   ]
+  },
+  "ruin_farm@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 576,
+   "size": [
+    2.422,
+    2.706,
+    1.108
+   ]
+  },
+  "ruin_hall@qin": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    6.003,
+    6.489,
+    2.247
+   ]
+  },
+  "ruin_house@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 984,
+   "size": [
+    3.119,
+    2.35,
+    1.877
+   ]
+  },
+  "ruin_farm@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    5.745,
+    5.37,
+    0.907
+   ]
+  },
+  "ruin_hall@rome": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    5.909,
+    5.903,
+    1.579
+   ]
+  },
+  "ruin_house@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    3.845,
+    3.673,
+    2.42
+   ]
+  },
+  "ruin_farm@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1076,
+   "size": [
+    5.536,
+    5.63,
+    1.024
+   ]
+  },
+  "ruin_hall@egypt": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    5.538,
+    5.696,
+    2.443
+   ]
+  },
+  "ruin_house@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 440,
+   "size": [
+    2.668,
+    2.953,
+    2.37
+   ]
+  },
+  "ruin_farm@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1096,
+   "size": [
+    5.49,
+    6.002,
+    2.43
+   ]
+  },
+  "ruin_hall@camelot": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1100,
+   "size": [
+    5.07,
+    5.256,
+    2.253
+   ]
+  },
+  "ruin_house@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1100,
+   "size": [
+    3.018,
+    3.863,
+    1.918
+   ]
+  },
+  "ruin_farm@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1100,
+   "size": [
+    4.529,
+    5.836,
+    0.895
+   ]
+  },
+  "ruin_hall@tudor": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1100,
+   "size": [
+    5.351,
+    6.09,
+    1.361
+   ]
+  },
+  "ruin_house@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1018,
+   "size": [
+    3.983,
+    3.474,
+    1.153
+   ]
+  },
+  "ruin_farm@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 822,
+   "size": [
+    3.937,
+    3.354,
+    0.828
+   ]
+  },
+  "ruin_hall@japan": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1088,
+   "size": [
+    5.488,
+    4.563,
+    1.639
+   ]
+  },
+  "ruin_house@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1100,
+   "size": [
+    4.886,
+    2.963,
+    1.826
+   ]
+  },
+  "ruin_farm@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    6.823,
+    5.748,
+    0.901
+   ]
+  },
+  "ruin_hall@napoleon": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    7.87,
+    5.829,
+    1.768
+   ]
+  },
+  "ruin_house@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    4.343,
+    3.364,
+    1.932
+   ]
+  },
+  "ruin_farm@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    6.88,
+    4.156,
+    1.259
+   ]
+  },
+  "ruin_hall@industrial": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    7.313,
+    5.475,
+    2.82
+   ]
+  },
+  "ruin_house@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1100,
+   "size": [
+    4.832,
+    3.681,
+    1.857
+   ]
+  },
+  "ruin_farm@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    7.309,
+    5.761,
+    1.037
+   ]
+  },
+  "ruin_hall@artdeco": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    6.965,
+    5.841,
+    1.404
+   ]
+  },
+  "ruin_house@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    5.501,
+    3.381,
+    1.991
+   ]
+  },
+  "ruin_farm@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    7.614,
+    5.299,
+    1.598
+   ]
+  },
+  "ruin_hall@coldwar": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    8.488,
+    6.0,
+    1.454
+   ]
+  },
+  "ruin_house@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1096,
+   "size": [
+    4.492,
+    3.38,
+    1.506
+   ]
+  },
+  "ruin_farm@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    6.282,
+    5.06,
+    1.05
+   ]
+  },
+  "ruin_hall@future": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 1092,
+   "size": [
+    7.124,
+    5.949,
+    1.063
+   ]
   }
  },
  "groups": [

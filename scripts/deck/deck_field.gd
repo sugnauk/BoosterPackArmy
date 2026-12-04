@@ -791,6 +791,7 @@ func _build_terrain() -> void:
 		torches.append(lt)
 	_dress_banks(rng)
 	_dress_scenario(rng)
+	_dress_ruins(rng.seed)  # [ruins]
 	_dress_field()
 	_flush_props()
 
@@ -925,6 +926,72 @@ func _dress_scenario(rng: RandomNumberGenerator) -> void:
 				_put(["rock_s", "rock_m", "scrap", "rock_s"][k % 4], Vector2(rng.randf_range(px0, px1), rng.randf_range(0.0, map.march_y)), 1.0, tints[k % 3], rng)
 			for k in 8:
 				_put("burnt_tree", Vector2(rng.randf_range(px0 - 4.0 * U, px1 + 4.0 * U), rng.randf_range(-30.0, map.march_y)), 1.0, Color.WHITE, rng)
+
+
+## [ruins] Battle-damaged buildings round the field, in the era's style (design/models3d/props/ruins.py): farms on the
+## plains, a burning hamlet by a ford, gutted halls round a fortress or a dead city (data/deck/battlefields.json "ruins",
+## scaled by the biome). They stand in the field's dressing zones (prop_zones: clear of the lanes and the boxes), never
+## on top of each other; a burning one has the era's fire in it. Fewer on the Medium and Low graphics presets (Low:
+## Auto on a phone).
+## Its own random stream, so the rest of the dressing stays as it was.
+func _dress_ruins(seed_: int) -> void:
+	if bera == "":
+		return
+	var R := Terrain3D.ruins(str(battlefield.get("scenario", "open_plain")), biome)
+	if R.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ ^ 0x52a1
+	var zones: Array = prop_zones(str(R.get("where", "village")))
+	if zones.is_empty():
+		zones = prop_zones()
+	if zones.is_empty():
+		return
+	var cut: float = [0.4, 0.75, 1.0][Gfx.level()]
+	var placed: Array = []  # [sim point, radius]
+	for kind in ["hall", "house", "farm"]:
+		var k := BattleEra.kind("ruin_" + kind, bera)
+		if not Props3D.has(k):
+			continue
+		var sz: Array = Props3D.info(k).get("size", [3.0, 3.0, 2.0])
+		var rad := 0.5 * Vector2(float(sz[0]), float(sz[1])).length() * U * 0.8  # (the rubble's edge may overlap)
+		var n := int(floorf(float(R.get(kind, 0.0)) * cut + rng.randf()))
+		for i in n:
+			for attempt in 16:
+				var z: Rect2 = _ruin_zone(zones, rad, rng)
+				if z.size == Vector2.ZERO:
+					break
+				var p := Vector2(rng.randf_range(z.position.x + rad, z.end.x - rad), rng.randf_range(z.position.y + rad, z.end.y - rad))
+				if placed.any(func(q): return p.distance_to(q[0]) < rad + float(q[1])):
+					continue
+				placed.append([p, rad])
+				var yaw := rng.randf() * TAU
+				_put(k, p, rng.randf_range(0.92, 1.08), Color.WHITE, rng, yaw)
+				_put("scorch", p + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)), rad / U * 0.7, Color.WHITE, rng)
+				if rng.randf() < float(R.get("burning", 0.0)):
+					# still burning: the era's fire in the shell (emissive, flickering: no extra light)
+					var f := Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)) * rad
+					_put("fire_big", p + f, rng.randf_range(0.8, 1.05), Color.WHITE, rng)
+					if kind != "farm" and rng.randf() < 0.5:
+						_put("campfire", p - f * 1.4, rng.randf_range(0.8, 1.0), Color.WHITE, rng)
+				break
+
+
+## A dressing zone (prop_zones: sim px) big enough for a ruin of radius rad, picked by area; Rect2() when none is.
+func _ruin_zone(zones: Array, rad: float, rng: RandomNumberGenerator) -> Rect2:
+	var fit: Array = []
+	var tot := 0.0
+	for z in zones:
+		var r: Rect2 = z
+		if r.size.x > rad * 2.0 and r.size.y > rad * 2.0:
+			fit.append(r)
+			tot += r.get_area()
+	var a := rng.randf() * tot
+	for r in fit:
+		a -= (r as Rect2).get_area()
+		if a <= 0.0:
+			return r
+	return fit.back() if not fit.is_empty() else Rect2()
 
 
 ## The river's banks and the ponds' rims: reeds, stones, a few bushes (and snow-capped rocks on ice maps).
@@ -4358,4 +4425,3 @@ func _draw_enemy_preview() -> void:
 			var pts: Array = [post]
 			pts.append_array(route(1, str(ci["plan"]), post))
 			_arrow(pts, Color(1.0, 0.35, 0.3, 0.8), true)
-

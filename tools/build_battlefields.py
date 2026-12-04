@@ -33,7 +33,15 @@ on damage taken): BattleSim.ground_k / ground_def, per sim tile.
 
 The tables are keyed by army art id (tools/campaign_stages.py: the first timeline's stage, 101+ for the armies added
 since); the file is written per campaign stage (design/campaign/roster.csv's timeline) and, under "skins", per art id
-for the cut armies that fight on in Endless and Town raids.
+for the cut armies that fight on in Endless.
+
+"ruins" (RUINS below): the battle-damaged buildings each scenario stands round the field, out of the fighting lanes
+(design/models3d/props/ruins.py: a house, a farmstead and a hall in every era's style), and how many of them burn:
+  house / farm / hall   how many of each (before the biome's and the phone's cuts)
+  burning               the share that are still on fire (the era's fire beside them)
+  where                 which of the field's dressing zones they stand in ("village" or "farm"; a pass and a beach
+                        have none, so no ruins)
+biome_ruins scales them by the ground: few farms in a desert, none in the void, fewer on alien worlds.
 """
 import json
 import os
@@ -225,6 +233,25 @@ MOODS = {
 ENDLESS = ["high_ground", "river_crossing", "ridge", "valley", "plateau", "mountain_pass", "beach_landing", "open_plain",
            "fortress", "ruined_city"]
 
+# The ruined buildings round each scenario: farms on the plains, a burning hamlet by the ford, gutted halls round a
+# fortress and a dead city (scripts/deck/deck_field.gd places them, era by era; see the docstring)
+RUINS = {
+    "open_plain": {"farm": 3, "house": 1, "hall": 0, "burning": 0.25, "where": "farm"},
+    "high_ground": {"farm": 1, "house": 2, "hall": 0, "burning": 0.2, "where": "village"},
+    "ridge": {"farm": 1, "house": 1, "hall": 0, "burning": 0.2, "where": "village"},
+    "river_crossing": {"farm": 1, "house": 4, "hall": 0, "burning": 0.7, "where": "village"},
+    "fortress": {"farm": 0, "house": 2, "hall": 2, "burning": 0.4, "where": "village"},
+    "valley": {"farm": 2, "house": 1, "hall": 0, "burning": 0.2, "where": "farm"},
+    "plateau": {"farm": 0, "house": 1, "hall": 1, "burning": 0.2, "where": "village"},
+    "ruined_city": {"farm": 0, "house": 4, "hall": 3, "burning": 0.35, "where": "village"},
+}
+# per biome: a factor on the count of each kind (missing = 1)
+BIOME_RUINS = {
+    "desert": {"farm": 0.3}, "badlands": {"farm": 0.3}, "frost": {"farm": 0.5}, "steppe": {"house": 0.6},
+    "jungle": {"farm": 0.5, "house": 0.7, "hall": 0.5}, "marsh": {"farm": 0.5}, "wasteland": {"farm": 0.2, "house": 1.2},
+    "mud": {"farm": 0.5}, "alien": {"farm": 0.0, "house": 0.4, "hall": 0.5}, "mars": {"farm": 0.0, "house": 0.6},
+}
+
 # "the enemy on a hill": a scenario that stands them this high (or a stage raised this far) reads as one to the player,
 # so no two battles in a row are (scripts/deck/terrain3d.gd HIGH_RISE, the runtime guard for what the order can't cover)
 HIGH_RISE = 2.5
@@ -277,7 +304,11 @@ def build():
     assert not rep, "the same scenario twice running after stages %s" % rep
     assert not hi, "the enemy up high twice running after stages %s" % hi
     skins = {str(r["art_id"]): entry(r["art_id"]) for r in CS.endless()}
-    return {"scenarios": SCENARIOS, "effects": EFFECTS, "stages": stages, "skins": skins, "endless": ENDLESS}
+    for sc, r in RUINS.items():
+        assert sc in SCENARIOS, sc
+        assert r["where"] in ("village", "farm"), (sc, r["where"])
+    return {"scenarios": SCENARIOS, "effects": EFFECTS, "stages": stages, "skins": skins, "endless": ENDLESS,
+            "ruins": RUINS, "biome_ruins": BIOME_RUINS}
 
 
 def main():

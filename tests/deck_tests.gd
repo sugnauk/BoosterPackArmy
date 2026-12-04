@@ -2190,9 +2190,24 @@ func test_battle_eras() -> void:
 		and BattleEra.kind("tent", "") == "tent", "the era swap: variants where they exist, the plain kind elsewhere")
 	var tris := 0
 	for nm in Props3D.index().get("props", {}):
-		if str(nm).ends_with("@rome"):
+		if str(nm).ends_with("@rome") and not str(nm).begins_with("ruin_"):
 			tris += int(Props3D.info(nm)["tris"])
 	ok(tris < 16000, "an era's whole prop set stays within the triangle budget (%d)" % tris)
+	# [ruins] every era has its three ruined buildings, each in a low triangle budget; every scenario names its ruins
+	var rmiss: Array = []
+	var rbig: Array = []
+	for e in BattleEra.ERAS:
+		for kd in ["ruin_house", "ruin_farm", "ruin_hall"]:
+			if not Props3D.has(kd + "@" + e):
+				rmiss.append(kd + "@" + e)
+			elif int(Props3D.info(kd + "@" + e)["tris"]) > 1200:
+				rbig.append(kd + "@" + e)
+	ok(rmiss.is_empty() and rbig.is_empty(), "every era has its ruins, each under 1200 triangles %s %s" % [rmiss.slice(0, 4), rbig.slice(0, 4)])
+	var R := Terrain3D.ruins("river_crossing", "meadow")
+	ok(float(R.get("house", 0)) >= 3.0 and float(R.get("burning", 0)) > 0.5 and str(R.get("where", "")) != ""
+		and float(Terrain3D.ruins("open_plain", "meadow").get("farm", 0)) >= 2.0
+		and float(Terrain3D.ruins("open_plain", "alien").get("farm", 1)) == 0.0,
+		"ruins by scenario and biome: a burning hamlet at a ford, farms on a plain, none on an alien world")
 
 
 ## Stage 74 (art id 72) is the German Wehrmacht (renamed from its old party-era name): the new id everywhere, the boss model kept,

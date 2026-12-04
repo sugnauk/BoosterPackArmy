@@ -153,6 +153,21 @@ static func battlefield(stage: int) -> Dictionary:
 	return {"scenario": "open_plain", "title": "", "rise": 0.0, "fort": ""}
 
 
+## The ruined buildings a scenario stands round its field, scaled by the biome (battlefields.json "ruins" and
+## "biome_ruins", from tools/build_battlefields.py): {house, farm, hall (how many), burning (the share on fire),
+## where (the dressing zone they stand in)}; {} for none.
+static func ruins(scenario: String, biome_id: String) -> Dictionary:
+	battlefield(1)  # (loads the file)
+	var R: Dictionary = (_bf.get("ruins", {}) as Dictionary).get(scenario, {})
+	if R.is_empty():
+		return {}
+	var out := R.duplicate()
+	var f: Dictionary = (_bf.get("biome_ruins", {}) as Dictionary).get(biome_id, {})
+	for k in ["house", "farm", "hall"]:
+		out[k] = float(R.get(k, 0)) * float(f.get(k, 1.0))
+	return out
+
+
 ## "The enemy on a hill": a scenario that stands them this high, or a stage raised this far, reads as one to the player
 ## (tools/build_battlefields.py HIGH_RISE). No two battles in a row are.
 const HIGH_RISE := 2.5
