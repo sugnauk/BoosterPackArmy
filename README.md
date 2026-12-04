@@ -484,10 +484,12 @@ whoever is where they land, friends too; a boulder rolls on and a cannonball plo
 each man; blasts and big chargers (chariots, elephants, mammoths, beasts) knock men down: flung, lying, getting up,
 fighting none of the while (bosses and heavy beasts stand). Dragons, fire troops and fire abilities set men alight
 (damage over time, a short panic, a low chance to spread) and the ground burning in patches that hurt anyone inside and
-leave a scorch; rain and snow shorten fires; frost slows, gas leaves poison clouds, smoke screens. The battle runs at
+leave a scorch, and men caught in it walk out; rain and snow shorten fires; frost slows, gas leaves poison clouds, and
+smoke blocks sight (most shots through a cloud go astray). The messengers call "Friendly fire!" and "Our men are
+burning!". A charge is spent once it hits, and a man just up again braces a moment. The battle runs at
 a slower, readable pace (marching ×0.75, the charge's build-up ×0.8, lobbed shots and arrows longer in the air).
-Everything is pooled arrays with fixed caps (24 patches, 64 men down, 40 burning men drawn with flames; half on
-phones), and far effects draw cheaper.
+Everything is pooled arrays with fixed caps (24 patches, 64 men down, 24 burning men drawn with flames; half on
+phones), far effects draw cheaper, and the overlay's dots and flames are batched primitives.
 While planning,
 both panels start closed so the battlefield fills the screen (the Unit panel opens when you pick a company), the
 camera glides in close on your army (its plots and soldiers fill the view, a little room round them for the next

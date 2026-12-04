@@ -157,6 +157,7 @@
   "patch_t": 6.0,
   "spread_p": 0.08,
   "spread_r": 14.0,
+  "step_t": 0.5,
   "wet_k": {
    "blizzard": 0.5,
    "rain": 0.5,
@@ -244,7 +245,7 @@
   "speed": 90.0
  },
  "smoke": {
-  "miss": 0.5,
+  "miss": 0.6,
   "r": 40.0,
   "t": 8.0
  },

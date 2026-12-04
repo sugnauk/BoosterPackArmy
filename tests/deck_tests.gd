@@ -2381,6 +2381,15 @@ func test_dispatches() -> void:
 	D.post("captain", Vector2.ZERO, t + 2.0)
 	ok(D.heard.filter(func(x): return x["kind"] == "captain").size() == 1, "the same news is not repeated within a while")
 	ok(D.log.size() == 2 and D.heard.size() >= 4, "every dispatch is kept for the debrief")
+	# fire and friendly fire (sim_physics.gd's events)
+	var D2 := Dispatches.new(sim)
+	D2.feed([{"k": "ff", "pos": Vector2(100, 400), "team": 0}, {"k": "ff", "pos": Vector2(102, 400), "team": 0}], 50.0)
+	ok(D2.heard.is_empty(), "one or two of ours hit by our own blasts is no news")
+	D2.feed([{"k": "ff", "pos": Vector2(104, 400), "team": 0}], 51.0)
+	D2.feed([{"k": "ignite", "pos": Vector2(500, 400), "team": 0}, {"k": "ignite", "pos": Vector2(505, 400), "team": 0},
+		{"k": "ignite", "pos": Vector2(510, 400), "team": 0}], 52.0)
+	var kinds2 := D2.heard.map(func(x): return x["kind"])
+	ok("ff" in kinds2 and "fire" in kinds2, "a third man hurt by our own fire is \"Friendly fire!\", three of ours alight \"Our men are burning!\" %s" % [kinds2])
 
 
 ## Honours (CardFinish): the finish table, tiers, the pack roll and Valour's stats.
@@ -2569,6 +2578,33 @@ func test_physics() -> void:
 	for q in 60:
 		sim.phys.add_patch(Vector2(40 + q * 30, 40), 20.0, SimPhysics.Q_FIRE)
 	ok(sim.phys.qn <= int(SimPhysics.data()["fire"]["patch_cap"]), "the burning patches are capped (%d)" % sim.phys.qn)
+	# men caught in burning ground walk out of it (a short dash from its heart)
+	sim = mk.call()
+	var w := sim.spawn_deck_enemy(_psq({}), Vector2(510, 500))
+	sim._build_grid()
+	sim.phys.add_patch(Vector2(500, 500), 26.0, SimPhysics.Q_FIRE)
+	sim.phys._patches(0.25)
+	for q in 12:
+		sim.phys.tick(0.05)
+	ok(sim.pos[w].x > 515.0 and sim.phys.stats["stepped"] >= 1, "a man in burning ground walks out of it (%.0f px from its heart)" % (sim.pos[w].x - 500.0))
+	# smoke blocks sight: shots through a cloud mostly go astray
+	sim = mk.call()
+	var bow := sim.spawn_deck_enemy(_psq({"ignite": 0.0, "x": 1.0}), Vector2(100, 300))
+	sim.phys.add_patch(Vector2(300, 300), 40.0, SimPhysics.Q_SMOKE, 8.0)
+	var astray := [0, 0]
+	for clear in 2:
+		for q in 40:
+			var to := Vector2(500, 300) if clear == 0 else Vector2(100, 600)
+			sim._spawn_proj(sim.pos[bow], to, 1.0, 1, BattleSim.PK["arrow"], 0.0, bow, 200.0)
+			var kk := -1
+			for f in sim.ppos.size():
+				if sim.palive[f] == 1:
+					kk = f
+			if absf(sim.pvel[kk].angle_to(to - sim.pos[bow])) > 0.2:
+				astray[clear] += 1
+			sim.palive[kk] = 0
+			sim.pfree.append(kk)
+	ok(astray[0] >= 12 and astray[1] == 0, "smoke blocks sight: %d of 40 shots through it go astray, none in the clear" % astray[0])
 	# the enemy's elephant charging tramples your men aside (and the same works the other way round)
 	for side in 2:
 		sim = mk.call()

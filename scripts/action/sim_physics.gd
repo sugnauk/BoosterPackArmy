@@ -64,7 +64,7 @@ var qn := 0
 var _acc := 0.0
 var _spread_acc := 0.0
 var rng := RandomNumberGenerator.new()  # its own stream: the battle's own rolls stay as they were
-var stats := {"knocked": 0, "ploughed": 0, "ignited": 0, "patches": 0, "ff": 0.0}
+var stats := {"knocked": 0, "ploughed": 0, "ignited": 0, "patches": 0, "ff": 0.0, "blind": 0, "stepped": 0}
 
 
 static func data() -> Dictionary:
@@ -278,6 +278,19 @@ func patch_at(p: Vector2, kind: int) -> int:
 	return -1
 
 
+## Whether the line from a to b passes through a smoke cloud (it blocks sight: shots through it mostly go astray).
+func _through_smoke(a: Vector2, b: Vector2) -> bool:
+	for q in qn:
+		if qkind[q] != Q_SMOKE:
+			continue
+		var c := qpos[q]
+		var ab := b - a
+		var u := clampf((c - a).dot(ab) / maxf(1.0, ab.length_squared()), 0.0, 1.0)
+		if (a + ab * u).distance_squared_to(c) < qr[q] * qr[q]:
+			return true
+	return false
+
+
 # ------------------------------------------------------------------ shots
 func _grow_shots() -> void:
 	while pmode.size() < sim.ppos.size():
@@ -298,6 +311,9 @@ func shot(k_: int, src: int, from: Vector2, to: Vector2) -> void:
 		return
 	var sh: int = int(SHOT.get(str((specs[pspec[k_]] as Dictionary).get("shot", "")), 0)) if pspec[k_] >= 0 else 0
 	var spd := sim.pvel[k_].length()
+	if sh == M_STRAIGHT and _through_smoke(from, to) and rng.randf() < k("smoke", "miss"):
+		sim.pvel[k_] = sim.pvel[k_].rotated(rng.randf_range(0.25, 0.6) * (1.0 if rng.randf() < 0.5 else -1.0))
+		stats["blind"] += 1  # (can't see the mark through the smoke: it goes astray)
 	if sh == M_STRAIGHT:
 		if sim.pkind[k_] != BattleSim.PK["bullet"]:
 			var pk := k("pace", "arrow")
@@ -411,6 +427,8 @@ func _hit(j: int, amount: float, src: int, tm: int) -> void:
 	if sim.team[j] == tm:
 		amount *= float(D["friendly_fire"]["k"])
 		stats["ff"] = float(stats["ff"]) + amount
+		if amount > 0.0:
+			sim._ev("ff", {"pos": sim.pos[j], "i": j, "team": tm})
 	if amount > 0.0:
 		sim.damage(j, amount, src, true)
 
@@ -553,6 +571,10 @@ func _patches(dt: float) -> void:
 					sim.damage(j, sim.mhp[j] * k("fire", "patch_dps") * dt * ((0.12 if (sim.flags[j] & BattleSim.F_BOSS) != 0 else 1.0)), -1, true)
 					if rng.randf() < 0.15:
 						ignite(j, -1, qpos[q])
+					# and men walk out of it (not the big beasts, nor the knocked down): a short dash away from its heart
+					if mass[j] < 3.0 and down[j] <= 0.0 and not panic.has(j) and (sim.flags[j] & BattleSim.F_GENERAL) == 0:
+						panic[j] = [k("fire", "step_t"), qpos[q]]
+						stats["stepped"] += 1
 			Q_POISON:
 				for j in sim.units_in(qpos[q], qr[q], -1):
 					sim.damage(j, sim.mhp[j] * k("poison", "dps") * dt * ((0.12 if (sim.flags[j] & BattleSim.F_BOSS) != 0 else 1.0)), -1, true)

@@ -12,7 +12,9 @@ extends RefCounted
 ##   nearest enemy there rides;
 ## - reserves: on one side of the fight their engaged men outnumber yours 1.7 to 1 (8 at least);
 ## - archers overrun: three or more of your shooters hurt with an enemy at arm's length;
-## - a boss walking on (one not there at the start), a boss slain, an enemy captain (elite) down.
+## - a boss walking on (one not there at the start), a boss slain, an enemy captain (elite) down;
+## - fire and friendly fire (sim_physics.gd): three or more of your men set alight, or hurt by your own side's blasts,
+##   within 3 s; five or more of theirs set alight.
 ## Rate limits: one banner at a time, GAP seconds apart (a much more urgent one may cut in after a second), the same
 ## kind at most every COOL seconds; a dispatch not shown within STALE seconds is dropped.
 
@@ -29,6 +31,9 @@ const KINDS := {
 	"reserves_l": ["Reserves needed on the left!", 3, "bark_call"],
 	"reserves_r": ["Reserves needed on the right!", 3, "bark_call"],
 	"captain": ["Their captain is down!", 2, "bark_cheer"],
+	"ff": ["Friendly fire! We're hitting our own!", 4, "bark_alarm"],
+	"fire": ["Our men are burning!", 4, "bark_alarm"],
+	"fire_them": ["Their line is ablaze!", 2, "bark_cheer"],
 }
 const GAP := 3.5
 const COOL := 14.0
@@ -46,6 +51,8 @@ var _kind_t := {}
 var _hist := {}  # company -> [[t, alive], ...] (the last BREAK_WIN seconds)
 var _start := {}  # company -> men at the start
 var _rear: Array = []  # [t, pos] of your men struck from behind
+var _burn: Array = [[], []]  # per side: [t, pos] of men set alight
+var _ff: Array = []  # [t, pos] of your men hurt by your own side's blasts
 var _bosses := {}
 var _scan_t := -1.0
 var _first := true
@@ -62,11 +69,28 @@ func feed(events: Array, t: float) -> void:
 			"flanked":
 				if int(ev.get("team", 1)) == 0:
 					_rear.append([t, ev["pos"]])
+			"ignite":
+				var side := clampi(int(ev.get("team", 1)), 0, 1)
+				_burn[side] = _recent(_burn[side], t, ev["pos"])
+				if (_burn[side] as Array).size() >= (3 if side == 0 else 5):
+					post("fire" if side == 0 else "fire_them", ev["pos"], t)
+			"ff":
+				if int(ev.get("team", 1)) == 0:
+					_ff = _recent(_ff, t, ev["pos"])
+					if _ff.size() >= 3:
+						post("ff", ev["pos"], t)
 			"kill":
 				if bool(ev.get("boss", false)):
 					post("boss_down", ev["pos"], t)
 				elif bool(ev.get("elite", false)):
 					post("captain", ev["pos"], t)
+
+
+## The last 3 s of a list of [t, pos], with this one added.
+func _recent(L: Array, t: float, p: Vector2) -> Array:
+	var out := L.filter(func(e): return t - float(e[0]) < 3.0)
+	out.append([t, p])
+	return out
 
 
 ## Look over the field (every SCAN seconds of battle time).
