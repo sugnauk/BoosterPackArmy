@@ -52,6 +52,7 @@ func _init() -> void:
 	test_set_keywords()
 	test_subtitles_and_boss_art()
 	test_blood()
+	test_house_colors()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -2227,3 +2228,41 @@ func test_blood() -> void:
 	ok(fx.jets.is_empty(), "and stops")
 	fx.free()
 	st2.free()
+
+
+## Your troops wear the King's colours: KingLook.house_colors fills every channel of the player models, and a player
+## model loaded with them takes them (Units3D.house_colors, then clear_cache).
+func test_house_colors() -> void:
+	var k := KingLook.random(db, 7)
+	var HC := KingLook.house_colors(db, k)
+	var all := true
+	for ch in ["pri", "pri_dark", "pri_light", "sec", "sec_dark", "metal", "metal_dark", "charge"]:
+		all = all and HC.has(ch) and HC[ch] is Color
+	ok(all and HC["pri"] == KingLook.tint_of(db, k, "primary") and HC["metal"] == KingLook.tint_of(db, k, "metal"),
+		"the King's colours map onto every house channel")
+	var key := ""
+	for u in (Units3D.index().get("units", {}) as Dictionary):
+		if not (Units3D.info(u).get("player_channels", {}) as Dictionary).is_empty():
+			key = u
+			break
+	if key == "":
+		return
+	var old := Units3D.house_colors
+	Units3D.house_colors = {}
+	Units3D.clear_cache()
+	var M0 := Units3D.model(key)
+	var c0: PackedColorArray = (M0["mesh"] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	Units3D.house_colors = {"pri": Color(0.1, 0.9, 0.2), "sec": Color(0.9, 0.1, 0.8), "metal": Color(0.2, 0.2, 0.9),
+		"charge": Color(0.0, 1.0, 1.0)}
+	Units3D.clear_cache()
+	var M1 := Units3D.model(key)
+	var c1: PackedColorArray = (M1["mesh"] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var green := false
+	for c in c1:
+		if absf(c.r - 0.1) < 0.02 and absf(c.g - 0.9) < 0.02 and absf(c.b - 0.2) < 0.02:
+			green = true
+			break
+	ok(c0 != c1 and green, "a player model loads in the house colours (%s)" % key)
+	Units3D.house_colors = old
+	Units3D.clear_cache()
+

@@ -10,6 +10,8 @@ shader_type spatial;
 //   times on the wrapped clock. The shader plays the clip (looping or held at its end) and crossfades from the old pose
 //   for XFADE seconds after the change, so a soldier's instance is written only when his clip, speed or place changes.
 // Colours are the palette's (sRGB) times the instance colour; alpha below 1 fades by screen-door, like the sprites.
+// Close behind the General (occ_r > 0) a soldier standing between the lens (occ_eye) and him (occ_king) fades to a
+// ghost, so he is never hidden by his own men.
 // The Compatibility renderer lights in sRGB, so the palette goes in as is there. Light comes in a few soft bands
 // (shaders/pixel_light.gdshaderinc), like the ground and props.
 render_mode cull_disabled, specular_disabled;
@@ -24,6 +26,9 @@ uniform float vat_now = 0.0;  // the renderer's clock (UnitRender.now()) wrapped
 uniform vec3 clip_s = vec3(0.0, 48.0, 68.0);  // each clip's first row (Idle, Walk, Attack), frames and whether it loops
 uniform vec3 clip_n = vec3(48.0, 20.0, 23.0);
 uniform vec3 clip_loop = vec3(1.0, 1.0, 0.0);
+uniform vec3 occ_eye = vec3(0.0);
+uniform vec3 occ_king = vec3(0.0);
+uniform float occ_r = 0.0;  // how near the line of sight a soldier fades (world units); 0 = off
 const float FADE_T = 1.5;
 const float WRAP = 32.0;
 const float FPS = 24.0;
@@ -92,6 +97,16 @@ void vertex() {
 		}
 	}
 	VERTEX = (m * vec4(VERTEX, 1.0)).xyz;
+	if (occ_r > 0.0) {
+		vec3 o = (MODEL_MATRIX * vec4(0.0, 0.5, 0.0, 1.0)).xyz;
+		vec3 sg = occ_king - occ_eye;
+		float L = length(sg);
+		float t = clamp(dot(o - occ_eye, sg) / max(L * L, 1e-4), 0.0, 1.0);
+		// (not him, nor the men just beside him: only those nearer the lens)
+		float near_k = 1.0 - smoothstep(L - 0.9, L - 0.45, t * L);
+		float d = length(o - (occ_eye + sg * t));
+		vcol.a *= 1.0 - 0.8 * near_k * (1.0 - smoothstep(occ_r * 0.6, occ_r, d));
+	}
 	vec3 nn = mat3(m) * NORMAL;
 	NORMAL = nn / max(length(nn), 1e-5);
 }

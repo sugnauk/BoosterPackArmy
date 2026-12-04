@@ -92,6 +92,22 @@ static func blood_colors(db: DataDB, b: Dictionary) -> Dictionary:
 	return {"mine": mine, "foe": Color(0.25, 0.4, 0.95) if too_red(mine) else Color(0.72, 0.08, 0.1)}
 
 
+## The house colours your troops' models wear (Units3D.house_colors): the King's primary and secondary colours, his
+## metal and his arms' charge tincture, each channel with the shades the models bake (dark and light).
+static func house_colors(db: DataDB, k: Dictionary) -> Dictionary:
+	var pri := tint_of(db, k, "primary")
+	var sec := tint_of(db, k, "secondary")
+	var met := tint_of(db, k, "metal")
+	var T: Array = (db.act["king"]["heraldry"] as Dictionary).get("tinctures", [])
+	var arms: Dictionary = k.get("arms", {}) if k.get("arms") is Dictionary else {}
+	var ch := met
+	if not T.is_empty() and arms.has("tincture"):
+		var c: Array = T[int(arms["tincture"]) % T.size()]
+		ch = Color8(int(c[0]), int(c[1]), int(c[2]))
+	return {"pri": pri, "pri_dark": pri.darkened(0.35), "pri_light": pri.lightened(0.25), "sec": sec,
+		"sec_dark": sec.darkened(0.35), "metal": met, "metal_dark": met.darkened(0.35), "charge": ch}
+
+
 static func too_red(c: Color) -> bool:
 	var red := Color(0.7, 0.09, 0.12)
 	var d := Vector3(c.r - red.r, c.g - red.g, c.b - red.b).length() * 255.0

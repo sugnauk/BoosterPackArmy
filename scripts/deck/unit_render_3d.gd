@@ -70,6 +70,9 @@ var _relod_t := 0.0
 ## triangles, and below lod_px[1] at about a quarter. lod_bias scales the thresholds (> 1: lighter levels sooner, for
 ## weak devices; 0 = always full).
 static var lod_px := PackedFloat32Array([64.0, 32.0])
+## Close behind the General the field fades the men between the lens and him (DeckField._battle_cam sets these).
+var occ_on := false
+var occ_king := Vector3.ZERO
 static var lod_bias := 1.0
 ## Kept for callers: units no longer cast sun shadows (no shadow twins), whatever this says.
 var unit_shadows := false
@@ -553,11 +556,19 @@ func _flush_models(clock: float) -> void:
 			q -= 1
 	var vnow := fposmod(clock, VAT_WRAP)
 	var NL := Units3D.LODS
+	var c3 := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var occ_r := 0.75 if occ_on and c3 != null else 0.0
+	var eye := c3.global_position if c3 != null else Vector3.ZERO
 	for m in mdl.size():
 		var LM: Array = mdl_lod[m]
 		if LM.is_empty():
 			continue
-		((mdl[m] as Dictionary)["material"] as ShaderMaterial).set_shader_parameter("vat_now", vnow)
+		var mat := (mdl[m] as Dictionary)["material"] as ShaderMaterial
+		mat.set_shader_parameter("vat_now", vnow)
+		mat.set_shader_parameter("occ_r", occ_r)
+		if occ_r > 0.0:
+			mat.set_shader_parameter("occ_eye", eye)
+			mat.set_shader_parameter("occ_king", occ_king)
 		for l in NL:
 			var key := m * NL + l
 			var mi: MultiMeshInstance3D = LM[l]

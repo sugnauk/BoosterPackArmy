@@ -103,7 +103,11 @@ func _build_tour() -> void:
 			cen += p
 			nf += 1
 	var kp0 := king_pos()
+	_head = Vector2(0, -1)
+	zoom_mul = zoom_goal
 	var home := [_g3(kp0, 0.75), BATTLE_DIST, BATTLE_PITCH, 0.0, 36.0]
+	if zoom_goal < 0.5:
+		home = _shoulder_pose(kp0, _head)
 	if nf == 0:
 		_tour.append([2.0, null, home, false, "", ""])
 	else:
@@ -145,7 +149,7 @@ func _build_tour() -> void:
 		# along their front, left to right
 		var fy := hi.y
 		_tour.append([1.5, [_g3(Vector2(lo.x, fy), 0.7), 13.0, 0.2, -0.32, 36.0], [_g3(Vector2(hi.x, fy), 0.7), 13.0, 0.2, 0.3, 36.0], true, "", ""])
-		_tour.append([1.2, null, home, false, "", ""])
+		_tour.append([1.6, null, home, false, "", ""])
 	_tour_len = 0.0
 	for S in _tour:
 		_tour_len += float(S[0])
@@ -319,7 +323,7 @@ var fire_lights: Array = []
 var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
 var _slow_t := 0.0  # seconds of slow frames in a row (the performance guard)
 var battle_dist := 24.0
-var zoom_mul := 1.0
+var zoom_mul := 0.0  # the zoom drawn now, eased toward zoom_goal (0 his shoulder, 1 the commander's view)
 var _act_pt := Vector3.ZERO
 var _act_t := 0.0
 var _vel_t := Vector3.ZERO
@@ -966,12 +970,25 @@ func _town_king() -> Dictionary:
 	return run.town_power.get("king", {}) if run and run.town_power.get("king") is Dictionary else {}
 
 
+## Your troops' models wear the King's colours (KingLook.house_colors): set before any battle model loads; the model
+## cache is cleared only when the colours change (the next models load in them).
+func _house_colors() -> void:
+	var g = get_tree().root.get_node_or_null("Game") if is_inside_tree() else null
+	if g == null or not (g.p.get("bpa", {}) is Dictionary):
+		return
+	var HC := KingLook.house_colors(db, KingLook.ensure(db, g.p["bpa"]))
+	if HC != Units3D.house_colors:
+		Units3D.house_colors = HC
+		Units3D.clear_cache()
+
+
 func _build_sim() -> void:
 	if render:
 		render.queue_free()
 	if fx:
 		fx.queue_free()
 	var b: Dictionary = Game.p["bpa"]
+	_house_colors()
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
 	sim.dmg_scale = BATTLE_DMG
 	sim.march_y = map.march_y
@@ -1758,7 +1775,6 @@ func _process_field(delta: float) -> void:
 		top_layer.queue_redraw()
 		if intro_t <= 0.0:
 			state = "battle"
-			cam.fov = 36.0
 			_vel_t = Vector3.ZERO
 			_vel_d = 0.0
 			sim.line_freeze = false
@@ -2265,7 +2281,12 @@ func _follow_cam(dt: float, battle: bool) -> void:
 			turn -= 1.0
 		cam.yaw += turn * 1.1 * dt
 	elif not _orbit_drag:
-		cam.yaw = lerpf(cam.yaw, 0.0, minf(1.0, dt * 0.6))
+		cam.yaw = lerp_angle(cam.yaw, 0.0, minf(1.0, dt * 0.6))
+	if not battle and state != "intro":
+		cam.yaw_limit = maxf(deg_to_rad(28.0), absf(cam.yaw))
+		cam.fov = lerpf(cam.fov, 36.0, minf(1.0, dt * 3.0))
+		if render:
+			render.occ_on = false
 	if not battle and state == "plan" and not _plan_goal.is_empty() and not _drag and not _orbit_drag:
 		var gk := 1.0 - exp(-dt * 7.0)
 		cam.target = cam.target.lerp(_plan_goal[0], gk)
@@ -2918,22 +2939,62 @@ func plan_lift() -> float:
 	return {"day": 1.0, "dusk": 1.12, "night": 1.28}.get(str(get_meta("tod", "day")), 1.0)
 
 
-## The fight's camera: frames between the king and where the fighting is (keeping him in shot), eased with smooth
-## damping; plays short beats (the boss entrance, a flank landing, the last few, the end); the player can pan away
-## (it drifts back after a while, or Recentre / F) and zoom on top.
+## The fight's camera. By default low behind the General, over his shoulder among his men (about 5 m back and 2 m up),
+## looking where he faces or walks (smoothed): you are in the fight. Wheel or pinch zooms out smoothly to the
+## commander's view (high, framing between him and where the fighting is, with beats: the boss, a flank landing, the
+## last few, the end) and further, and back in; F or a double tap returns to his shoulder. The player can pan around
+## him in the wide view (it drifts back). Whatever the beat, pan or zoom, while the king lives he stays inside KEEP_BOX
+## on screen (_keep_king); a dispatch's peek (peek_at) may look away for a moment. Troops between the lens and him fade
+## (unit_vat.gdshader's occlusion).
+const ZOOM_MIN := 0.0  # over his shoulder
+const ZOOM_MAX := 1.8  # 1 = the commander's view; above it, wider still
+## The part of the screen the king never leaves in the fight (fractions of its width and height: the middle 70% across
+## and 65% down, clear of the HUD at the top).
+const KEEP_BOX := Rect2(0.15, 0.22, 0.7, 0.65)
+## The shoulder view, in world units (a man is about one unit tall, so 1 m is about 0.55): behind, up, ahead of him
+## (where it looks), its field of view.
+const SHOULDER := {"back": 2.9, "up": 1.15, "ahead": 2.2, "fov": 52.0}
+static var zoom_goal := 0.0  # the player's zoom (kept from wave to wave)
+var _look := Vector3.ZERO  # the lead ahead of the king (world units, smoothed)
+var _head := Vector2(0, -1)  # where he faces or walks (sim space, smoothed)
+var _peek := {}  # a dispatch's look: {pos (Vector3), t, dur}
+
+
+## The shoulder pose for a king at kp (sim) heading `h`: [target, dist, pitch, yaw, fov].
+func _shoulder_pose(kp: Vector2, h: Vector2) -> Array:
+	var k3 := _g3(kp, 1.0)
+	var d := h.normalized() if h.length_squared() > 0.0001 else Vector2(0, -1)
+	var tgt := k3 + Vector3(d.x, 0.0, d.y) * float(SHOULDER["ahead"]) + Vector3(0, 0.55, 0)
+	tgt.y = maxf(tgt.y, hill_h(tgt.x, tgt.z) + 0.4)
+	var back := float(SHOULDER["back"]) + float(SHOULDER["ahead"])
+	var up := float(SHOULDER["up"]) + k3.y - tgt.y + 0.55
+	return [tgt, sqrt(back * back + up * up), atan2(up, back), atan2(-d.x, -d.y), float(SHOULDER["fov"])]
+
+
 func _battle_cam(dt: float) -> void:
 	_act_t -= dt
 	if _act_t <= 0.0:
 		_act_t = 0.3
 		_act_pt = _action_point()
-	var kp := BattleCamera.to3d(king_pos())
-	var want := kp
+	zoom_mul = lerpf(zoom_mul, zoom_goal, 1.0 - exp(-dt * 5.0))
+	var e := smoothstep(0.0, 1.0, minf(zoom_mul, 1.0))  # 0 his shoulder, 1 the commander's view
+	var kp2 := king_pos()
+	var kp := BattleCamera.to3d(kp2)
+	# where he heads: his walk when he moves, else where he faces (his drawn speed between the last two ticks)
+	var kv := Vector3.ZERO
+	if not king_dead and sim.pos_prev.size() > 0:
+		var v := (sim.pos[0] - sim.pos_prev[0]) * sim_hz / U
+		if v.length() < 12.0:
+			kv = Vector3(v.x, 0.0, v.y)
+		var hd := Vector2(v.x, v.y) if v.length() > 0.6 else sim.gen_face
+		if hd.length_squared() > 0.0001:
+			var a := lerp_angle(_head.angle(), hd.angle(), 1.0 - exp(-dt * 2.2))
+			_head = Vector2.from_angle(a)
+	_look = _look.lerp((kv * 0.45).limit_length(3.0), 1.0 - exp(-dt * 2.5))
+	# the commander's view
+	var want := kp + _look
 	if not king_dead:
-		want = kp.lerp(_act_pt, 0.42)
-		var off := want - kp
-		if off.length() > 7.0:
-			want = kp + off.normalized() * 7.0
-	# look at the ground's height there (an elevated enemy keeps both armies and the slope in frame)
+		want += (kp.lerp(_act_pt, 0.42) - kp).limit_length(7.0)
 	want.y = hill_h(want.x, want.z) * 0.75
 	var n_alive := 0
 	var foes := 0
@@ -2945,35 +3006,90 @@ func _battle_cam(dt: float) -> void:
 	var base := lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0)) * CAM_K
 	if foes > 0 and foes <= 5:
 		base *= 0.78  # the last few: push in
-	var dmul := 1.0
+	var dmul := maxf(1.0, zoom_mul)
 	var pitch_goal := BATTLE_PITCH
 	if not _beat.is_empty():
 		_beat["t"] = float(_beat["t"]) + dt
 		var u := clampf(float(_beat["t"]) / float(_beat["dur"]), 0.0, 1.0)
 		var env := sin(u * PI) if u < 1.0 else 0.0
-		env = minf(1.0, env * 1.6)
+		env = minf(1.0, env * 1.6) * e  # (beats belong to the wide view)
 		want = want.lerp(_beat["pos"], float(_beat["w"]) * env)
-		dmul = lerpf(1.0, float(_beat["dist"]), env)
+		dmul *= lerpf(1.0, float(_beat["dist"]), env)
 		pitch_goal = lerpf(BATTLE_PITCH, float(_beat.get("pitch", BATTLE_PITCH)), env)
 		if u >= 1.0:
 			_beat = {}
 	if end_t >= 0.0 and not king_dead:
-		cam.yaw += dt * 0.35  # the end of the wave: a slow turn round the field
+		cam.yaw += dt * 0.35 * e  # the end of the wave: a slow turn round the field
 		dmul *= 0.85
 	free_t += dt
 	if free_t > 6.0:
 		free_off = free_off.lerp(Vector3.ZERO, 1.0 - exp(-dt * 1.5))
-	want += free_off
+	want += free_off * e
 	if recentre_btn:
-		recentre_btn.visible = free_off.length() > 1.0
-	battle_dist = base * zoom_mul * dmul
-	var r := _damp3(cam.target, want, _vel_t, 0.35, dt)
+		recentre_btn.visible = free_off.length() > 1.0 and e > 0.5
+	# his shoulder, blended with the commander's view by the zoom
+	var S := _shoulder_pose(kp2, _head) if not king_dead else [want, base, BATTLE_PITCH, 0.0, 36.0]
+	var peek := 0.0
+	if not _peek.is_empty():
+		_peek["t"] = float(_peek["t"]) + dt
+		var pu := clampf(float(_peek["t"]) / float(_peek["dur"]), 0.0, 1.0)
+		peek = minf(1.0, sin(pu * PI) * 2.0)
+		want = want.lerp(_peek["pos"], peek * 0.85)
+		e = maxf(e, peek)
+		if pu >= 1.0:
+			_peek = {}
+	battle_dist = lerpf(float(S[1]), base * dmul, e)
+	var goal_t: Vector3 = (S[0] as Vector3).lerp(want, e)
+	var r := _damp3(cam.target, goal_t, _vel_t, lerpf(0.22, 0.35, e), dt)
 	cam.target = r[0]
 	_vel_t = r[1]
-	var rd := _damp(cam.dist, battle_dist, _vel_d, 0.6, dt)
+	var rd := _damp(cam.dist, battle_dist, _vel_d, lerpf(0.3, 0.6, e), dt)
 	cam.dist = rd[0]
 	_vel_d = rd[1]
-	cam.pitch = lerpf(cam.pitch, pitch_goal, 1.0 - exp(-dt * 3.0))
+	cam.pitch = lerpf(cam.pitch, lerpf(float(S[2]), pitch_goal, e), 1.0 - exp(-dt * 4.0))
+	# yaw: behind him close in; the player's own turn (Z / C) in the wide view
+	cam.yaw_limit = lerpf(PI, deg_to_rad(28.0), e)
+	if e < 0.999:
+		cam.yaw = lerp_angle(cam.yaw, float(S[3]), (1.0 - exp(-dt * 3.0)) * (1.0 - e))
+	cam.fov = lerpf(float(S[4]), 36.0, e)
+	# the levels of detail: close in, more soldiers are near the lens, so the full mesh is kept for the nearest
+	UnitRender3D.lod_px = PackedFloat32Array([lerpf(110.0, 64.0, e), lerpf(48.0, 32.0, e)])
+	if render:
+		render.occ_on = not king_dead and e < 0.6
+		render.occ_king = _g3(kp2, 1.0) + Vector3(0, 0.6, 0)
+	if not king_dead and peek < 0.05:
+		_keep_king()
+
+
+## A dispatch's look: the camera swings to pos for a moment, then back to the General.
+func peek_at(pos: Vector2, dur := 2.4) -> void:
+	_peek = {"pos": _g3(pos, 0.75), "t": 0.0, "dur": dur}
+
+
+## The hard guarantee: where the king would be drawn with this frame's camera; if outside KEEP_BOX, the camera's
+## target slides (on the ground) just far enough to bring him back to its edge.
+func _keep_king() -> void:
+	var L := get_viewport().get_visible_rect().size
+	if L.x <= 0.0:
+		return
+	var box := Rect2(KEEP_BOX.position * L, KEEP_BOX.size * L).grow(-12.0)  # (inset: a shake must not nudge him out)
+	var kp := king_pos()
+	for it in 3:
+		cam.apply()
+		var sp := cam.screen_of(kp)
+		var cl := Vector2(clampf(sp.x, box.position.x, box.end.x), clampf(sp.y, box.position.y, box.end.y))
+		if cl.distance_squared_to(sp) < 0.25:
+			return
+		var d := (cam.ground_at(sp) - cam.ground_at(cl)) / U
+		cam.target += Vector3(d.x, 0.0, d.y)
+		free_off += Vector3(d.x, 0.0, d.y)  # (a pan that would push him out goes no further)
+		_vel_t = Vector3.ZERO
+
+
+## Zoom in battle by a factor (wheel notch 1.1, pinch ratio): f > 1 goes out from his shoulder toward the commander's
+## view and wider (four notches from one to the other), f < 1 comes back in; eased, remembered for the next waves.
+func _battle_zoom(f: float) -> void:
+	zoom_goal = clampf(zoom_goal + log(maxf(0.01, f)) * 2.6, ZOOM_MIN, ZOOM_MAX)
 
 
 ## The opening tour's low angle when the enemy stands above you (a ridge, a mesa, dunes, a glacis): [target, dist,
@@ -3019,6 +3135,7 @@ func cam_beat(pos: Vector2, dur: float, w: float, dist: float, pitch := -1.0) ->
 func recentre() -> void:
 	free_off = Vector3.ZERO
 	free_t = 0.0
+	zoom_goal = ZOOM_MIN
 
 
 ## Smooth damping (critically damped spring): eases in and out, never overshoots, frame-rate independent.
@@ -3498,14 +3615,18 @@ func _unhandled_input(e: InputEvent) -> void:
 			var ps: Array = _touches.values()
 			var d: float = (ps[0] as Vector2).distance_to(ps[1])
 			if _pinch0 > 0.0:
-				zoom_mul = clampf(zoom_mul * _pinch0 / maxf(1.0, d), 0.55, 1.6)
+				_battle_zoom(_pinch0 / maxf(1.0, d))
 			_pinch0 = d
 			_free_pan(prev, e.position, 0.5)
+	if e is InputEventScreenTouch and e.pressed and e.double_tap:
+		recentre()
+	if e is InputEventMagnifyGesture:
+		_battle_zoom(1.0 / maxf(0.01, e.factor))
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom_mul = clampf(zoom_mul / 1.1, 0.55, 1.6)
+			_battle_zoom(1.0 / 1.1)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom_mul = clampf(zoom_mul * 1.1, 0.55, 1.6)
+			_battle_zoom(1.1)
 
 
 ## Planning view: wheel zooms toward the cursor, middle-drag pans, right-drag (or Q/E) turns the view around the field;
@@ -3558,7 +3679,7 @@ func _plan_cam_input(e: InputEvent) -> void:
 func _free_pan(a: Vector2, b: Vector2, factor := 1.0) -> void:
 	var d := (cam.ground_at(a) - cam.ground_at(b)) * factor / U
 	free_off += Vector3(d.x, 0.0, d.y)
-	free_off = free_off.limit_length(30.0)
+	free_off = free_off.limit_length(10.0 * maxf(0.3, zoom_mul))  # a look around him (_keep_king holds him in the frame)
 	free_t = 0.0
 
 

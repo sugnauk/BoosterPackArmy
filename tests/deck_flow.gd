@@ -304,6 +304,43 @@ func _ready() -> void:
 	check(ds.field.free_off == Vector3.ZERO, "Recentre brings the camera back to the fight")
 	ds.field.cam_beat(ds.field.sim.pos[0], 1.0, 0.5, 0.7)
 	check(not ds.field._beat.is_empty(), "the battle camera plays beats (boss, flanks, the end)")
+	check(ds.field._tour.size() >= 3 and ds.field._tour_len >= 4.0, "the wave opens with a tour of the enemy (%d shots, %.1fs)" % [ds.field._tour.size(), ds.field._tour_len])
+	# the live battle keeps the king in frame whatever pulls the camera away: a beat far off, a hard pan, both zooms
+	var gw := 0
+	while ds.field.state != "battle" and gw < 2000:
+		gw += 1
+		await get_tree().process_frame
+	check(ds.field.sim.rush_t > 0.0 or ds.field.first_kill_t >= 0.0, "the battle opens with both lines charging")
+	F = ds.field
+	check(DeckField.zoom_goal > 0.0 or (F.cam.dist < 9.0 and F.cam.fov > 45.0),
+		"the tour swoops down to the General's shoulder (dist %.1f, fov %.0f)" % [F.cam.dist, F.cam.fov])
+	var Lsz := F.get_viewport().get_visible_rect().size
+	var box := Rect2(DeckField.KEEP_BOX.position * Lsz, DeckField.KEEP_BOX.size * Lsz).grow(2.0)
+	var far := Vector2(F.map.col_x(F.map.c_min), F.map.enemy_front - 300.0)
+	var inside := true
+	var worst := Vector2.ZERO
+	var close := {}
+	for k in 90:
+		if k % 30 == 0:
+			F._beat = {}
+			F.cam_beat(far, 3.0, 1.0, 1.3)
+			F._battle_zoom(0.3 if k == 30 else 3.0)
+		F.free_off = Vector3(-40.0, 0.0, -40.0)
+		await get_tree().process_frame
+		if F.state != "battle" or F.king_dead:
+			break
+		if k == 59:
+			close = {"dist": F.cam.dist, "occ": F.render.occ_on, "lim": F.cam.yaw_limit}
+		var sp := F.cam.screen_of(F.king_pos())
+		if not box.has_point(sp):
+			inside = false
+			worst = sp
+			printerr("  out of the box at frame %d: zoom %.2f dist %.1f pitch %.2f yaw %.2f fov %.0f view %s peek %s" % [k, F.zoom_mul, F.cam.dist, F.cam.pitch, F.cam.yaw, F.cam.fov, Lsz, F._peek])
+	check(inside, "the king never leaves the frame in battle (beats, pans, zoom) %s" % [worst])
+	check(close.is_empty() or (float(close["dist"]) < 9.0 and bool(close["occ"]) and float(close["lim"]) > 3.0),
+		"zoomed in, the camera rides low behind him and fades the men in the way %s" % [close])
+	F.recentre()
+	check(DeckField.zoom_goal == DeckField.ZOOM_MIN, "F / a double tap goes back to his shoulder")
 	var guard := 0
 	while ds.overlay == null and guard < 20000:
 		guard += 1

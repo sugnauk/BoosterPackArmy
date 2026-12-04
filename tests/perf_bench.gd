@@ -1,7 +1,8 @@
 extends Node
 ## The combat benchmark (not a CI suite: a measuring tool; README "Combat benchmark").
 ##   xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 res://tests/perf_bench.tscn
-## Env: PB_WAVES="1,9,30,72,95"  PB_FRAMES=600  PB_DT=0.0333  PB_OUT=<json path>  PB_LIGHT=1 (degraded: perf guard's
+## Env (also PB_ZOOM, PB_LODB, PB_ZOOM2 / PB_ZOOM2_AT: the fight camera's zoom, the LOD bias, a zoom change at frame N):
+## PB_WAVES="1,9,30,72,95"  PB_FRAMES=600  PB_DT=0.0333  PB_OUT=<json path>  PB_LIGHT=1 (degraded: perf guard's
 ## "deck_3d_light" tier)  PB_SKIP=60 (frames ignored at the start of the fight)  PB_SHOT=<dir> (screenshots of the whole
 ## screen, every PB_SHOT_EVERY frames)  PB_ABL=<ablations, see _ablate>  PB_COLL=1 (collision metrics)  PB_DUMP=1
 ## Fixed seed, fixed king, fixed bot (the greedy deploy of tests/deck_battle.gd) -> repeatable armies.
@@ -95,6 +96,9 @@ func bench(start: int) -> Dictionary:
 	var dt := float(_env("PB_DT")) if _env("PB_DT") != "" else 1.0 / 30.0
 	F.fixed_dt = dt
 	var ff := _env("PB_NOFF") == ""
+	# PB_ZOOM: the fight camera's zoom (0 the General's shoulder, 1 the commander's view); PB_LODB: UnitRender3D.lod_bias
+	DeckField.zoom_goal = float(_env("PB_ZOOM")) if _env("PB_ZOOM") != "" else 0.0
+	UnitRender3D.lod_bias = float(_env("PB_LODB")) if _env("PB_LODB") != "" else 1.0
 	if ff:
 		# the intro, hurried and unrendered (the measurement is the fight)
 		F.world_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -136,6 +140,8 @@ func bench(start: int) -> Dictionary:
 	var PR := RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME
 	var OB := RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME
 	for k in nframes:
+		if _env("PB_ZOOM2") != "" and k == int(_env("PB_ZOOM2_AT")):
+			DeckField.zoom_goal = float(_env("PB_ZOOM2"))  # (a zoom partway: the GIFs' shoulder-to-commander move)
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		var acc := Prof.take()
