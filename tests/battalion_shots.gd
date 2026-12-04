@@ -1,0 +1,167 @@
+extends Node
+## Screenshots of the box editor, the planner and the battle (not a CI suite: a capture tool for reviews).
+##   xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/battalion_shots.tscn
+## Env: SHOT_DIR (where the PNGs go), SHOT_TAG (a name suffix, e.g. 1280), SHOT_SEQ=1 (also a frame sequence of the
+## march, for a GIF).
+## Shots: box_editor (one box being built), sealed (the first box sealed, the second open), second_box (the second box
+## filling), routes (two boxes with routes and triggers, top-down), routes_3d (the angled view), march (the boxes on
+## their routes), trigger (a box released by its trigger), reorder (the tactical map, a new route drawn), reorder_after.
+
+var dir := ""
+var tag := ""
+
+
+func frames(n: int) -> void:
+	for k in n:
+		await get_tree().process_frame
+
+
+func shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("%s/%s_%s.png" % [dir, name, tag])
+	printerr("  shot %s_%s" % [name, tag])
+
+
+## Recruits of the first ages, distinct (a rarity each so they never merge), strongest roles first.
+func _cards(n: int, salt: int) -> Array:
+	var ids: Array = []
+	for id in Data.deck_rec["units"]:
+		var u: Dictionary = Data.deck_rec["units"][id]
+		if str(u.get("style", "")) in ["age1", "age2"] and not bool(u.get("retired", false)) and not bool(u.get("refund", false)):
+			ids.append(str(id))
+	ids.sort()
+	var out: Array = []
+	var rs := ["common", "uncommon", "rare", "epic"]
+	for k in n:
+		out.append([ids[(k * 7 + salt) % ids.size()], rs[(k + salt) % rs.size()]])
+	return out
+
+
+func _ready() -> void:
+	dir = OS.get_environment("SHOT_DIR") if OS.get_environment("SHOT_DIR") != "" else ProjectSettings.globalize_path("user://")
+	tag = OS.get_environment("SHOT_TAG") if OS.get_environment("SHOT_TAG") != "" else str(get_viewport().get_visible_rect().size.x)
+	Game.save_path = "user://battalion_shots_profile.json"
+	Game.new_profile()
+	seed(77)
+	var king := KingLook.random(Data, 1)
+	king["origin"] = "coastal"
+	king["created"] = true
+	Game.p["bpa"]["king"] = king
+	var ds := DeckScreen.new(2024)
+	add_child(ds)
+	await frames(3)
+	var r: DeckRun = ds.run
+	r.wave = 6
+	r.at_stage = 5
+	for k in range(1, 6):
+		r.conquered[k] = true
+	ds._close_overlay()
+	r.close_pack()
+	r.pending.clear()
+	r.scouted = true
+	# 1. the first box, being built: a few cards short of sealing
+	for c in _cards(6, 1):
+		r.add_card(DeckCards.make(Data, "recruit", str(c[0]), 0, str(c[1])))
+	var b1 := int(r.battalions[0]["id"])
+	ds._changed()
+	await frames(4)
+	ds._fit_camera(false)
+	ds.planner.select(b1)
+	await frames(30)
+	await shot("box_editor")
+	# 2. sealed: the next box opens
+	for c in _cards(3, 5):
+		r.add_card(DeckCards.make(Data, "recruit", str(c[0]), 0, str(c[1])))
+	ds._changed()
+	await frames(3)
+	ds.planner.seal(b1)
+	await frames(25)
+	ds._fit_camera(false)
+	await frames(10)
+	await shot("sealed")
+	# 3. the second box fills
+	for c in _cards(9, 11):
+		r.add_card(DeckCards.make(Data, "recruit", str(c[0]), 0, str(c[1])))
+	ds._changed()
+	var b2 := Battalions.active(r)
+	await frames(4)
+	ds._fit_camera(false)
+	ds.planner.select(b2)
+	await frames(25)
+	await shot("second_box")
+	# 4. two boxes: routes and triggers
+	var a1 := Battalions.at_of(r, b1)
+	var a2 := Battalions.at_of(r, b2)
+	r.set_route(b1, [[a1.x + 2.0, -6.0], [a1.x + 3.0, -13.0]])
+	r.set_trigger(b1, "now")
+	r.set_end(b1, "engage")
+	r.set_route(b2, [[a2.x + 4.0, -4.0], [a2.x + 4.0, -14.0], [a2.x, -16.0]])
+	r.set_trigger(b2, "after", 6)
+	r.set_end(b2, "engage")
+	ds._changed()
+	await frames(4)
+	ds._fit_camera(true)
+	ds.planner.select(b2)
+	await frames(30)
+	await shot("routes")
+	ds.field.top_down = false
+	ds.field.fit_plan_camera(true)
+	await frames(30)
+	await shot("routes_3d")
+	ds.field.top_down = true
+	ds.planner.select(-1)
+	# 5. the battle
+	ds._start_wave()
+	ds._tally_done()
+	var F: DeckField = ds.field
+	F.autopilot = true
+	F.fixed_dt = 1.0 / 30.0
+	F._intro_skip = true
+	var g := 0
+	while F.state != "battle" and g < 3000:
+		g += 1
+		await get_tree().process_frame
+	DeckField.zoom_goal = 1.4
+	var seq := OS.get_environment("SHOT_SEQ") != ""
+	for k in 60:
+		await get_tree().process_frame
+		if seq and k % 3 == 0:
+			await shot("seq_%03d" % k)
+	await shot("march")
+	# wait for the timed trigger (After 6 s) to release the second box
+	var fired := false
+	g = 0
+	while F.state == "battle" and g < 900 and not fired and F.bctl:
+		g += 1
+		await get_tree().process_frame
+		if seq and g % 3 == 0:
+			await shot("seq_%03d" % (60 + g))
+		for e in F.bctl.events:
+			if str(e["kind"]) == "trigger":
+				fired = true
+	await frames(6)
+	await shot("trigger")
+	# Re-order on the tactical map
+	var bc: BattleCommands = null
+	for c in F.get_children():
+		if c is CanvasLayer and c.get_child_count() > 0 and c.get_child(0) is BattleCommands:
+			bc = c.get_child(0)
+	if bc and F.state == "battle":
+		F.bctl.gap = 0.0
+		var tm := bc.open_map("reorder")
+		await frames(2)
+		var live: Array = F.bctl.bats.filter(func(s): return str(s["state"]) != "lost")
+		if not live.is_empty():
+			var st: Dictionary = live[-1]
+			tm.sel = int(st["bid"])
+			var a: Vector2 = F.bctl.anchor(st)
+			tm.pts = [a + Vector2(-90, -40), a + Vector2(-60, -160)]
+			tm._refresh()
+		await frames(3)
+		await shot("reorder")
+		tm.commit()
+		await frames(45)
+		await shot("reorder_after")
+	printerr("  shots done (%s)" % dir)
+	get_tree().quit(0)

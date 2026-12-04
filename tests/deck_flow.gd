@@ -138,9 +138,14 @@ func _ready() -> void:
 		if mi is MultiMeshInstance3D and not mi.is_queued_for_deletion():
 			n_tiles += (mi as MultiMeshInstance3D).multimesh.instance_count
 			royal = royal or str(mi.name).begins_with("plot_royal")
-	if n_tiles != ds.run.board.tiles().size() or not royal:
-		printerr("  board tiles: ", n_tiles, " of ", ds.run.board.tiles().size(), " royal ", royal, " ", F.board3d.get_children().map(func(c): return c.name))
-	check(not Props3D.available() or (n_tiles == ds.run.board.tiles().size() and royal), "every plot is a 3D board tile, the king's is royal")
+	# only the plots that matter stand: the boxes' plots, any plot holding a card, and the king's
+	var shown := 0
+	for t in ds.run.board.tiles():
+		if ds.run.board.at(t) >= 0 or t == ds.run.board.king or Battalions.on_board(ds.run, t):
+			shown += 1
+	if n_tiles != shown or not royal:
+		printerr("  board tiles: ", n_tiles, " of ", shown, " royal ", royal, " ", F.board3d.get_children().map(func(c): return c.name))
+	check(not Props3D.available() or (n_tiles == shown and royal), "every box plot is a 3D board tile, the king's is royal")
 	# dragging a card shows its company as a see-through ghost on the target plot
 	var gcard: Dictionary = (ds.run.stacks[0]["card"] as Dictionary) if not ds.run.stacks.is_empty() else {}
 	if not gcard.is_empty() and not ds.run.board.tiles().is_empty():
@@ -175,11 +180,11 @@ func _ready() -> void:
 	await frames(1)
 	check(ds.inspector.visible and (ds.cards[sid0] as UnitCard).picked and ds.ins["Sell"].text.contains("$"), "selecting a company opens the inspector with its actions")
 	var t_old := ds.run.board.tile_of(sid0)
-	var t_free := ds.run.board.free_near(Vector2i(0, 0))
+	var t_free := Battalions.free_cell(ds.run, ds.run.battalion_of(sid0), sid0)  # a free plot in its box
 	ds._begin_drag(sid0, "board")
 	ds.hover = t_free
 	ds._drag_end(ds.field.cam.screen_of(ds.field.map.post(t_free)))
-	check(ds.drag_sid < 0 and ds.run.board.tile_of(sid0) == t_free and t_free != t_old, "dragging a company onto a free plot moves it there")
+	check(ds.drag_sid < 0 and ds.run.board.tile_of(sid0) == t_free and t_free != t_old, "dragging a company onto a free plot of its box moves it there")
 	ds._begin_drag(sid0, "board")
 	ds._drag_end(ds.tray_panel.get_global_rect().get_center())
 	check(ds.run.board.tile_of(sid0) == Vector2i(-1, -1), "dropping it on the tray benches it")

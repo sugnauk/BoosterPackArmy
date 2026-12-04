@@ -109,7 +109,8 @@ func test_packs() -> void:
 	var sid2 := r3.add_card(c)
 	ok(sid == sid2 and int(r3.stack(sid)["troops"]) > int(c["n"]), "copies of the same unit merge into one stack")
 	var half := r3.split(sid)
-	ok(half > 0 and r3.place(sid, Vector2i(2, 1)) and r3.place(half, Vector2i(0, 1)), "a split stack fields copies on separate tiles")
+	var bx := Battalions.active(r3)
+	ok(half > 0 and r3.place(half, Battalions.free_cell(r3, bx, half)) and r3.battalion_of(half) == bx, "a split stack fields copies on separate tiles")
 	ok(r3.board.tile_of(sid) != r3.board.tile_of(half), "repeated copies occupy separate tiles")
 
 
@@ -386,45 +387,141 @@ func test_era_rules() -> void:
 
 func test_battalions() -> void:
 	var r := DeckRun.new(db, 31)
-	ok(r.battalions.is_empty() and r.battalion_slots() == 3, "a run starts with no battalions and three battalion slots")
-	r.sync_battalions()
-	ok(r.battalions.size() == r.deployed().size() and r.battalions.all(func(b): return r.battalion_sids(int(b["id"])).size() == 1),
-		"today's deployed stacks become one-card battalions")
-	r.battalions.clear()
-	r.stacks.clear()
-	var sp := r.add_card(DeckCards.make(db, "recruit", "spear_band", 0, "common"))
+	ok(r.battalions.size() == 1 and r.battalion_slots() == 3, "a run starts with its first box (three box slots)")
+	var b0 := int(r.battalions[0]["id"])
+	ok(r.deployed().size() == r.stacks.size() and r.deployed().all(func(d): return r.battalion_of(int(d["sid"])) == b0),
+		"the starters stand in the first box")
+	ok(Battalions.active(r) == b0 and not Battalions.is_sealed(r, b0), "the first box is the one being built")
+	# new cards (packs, the shop) join the box being built, fighters in its front row, shooters behind
 	var sl := r.add_card(DeckCards.make(db, "recruit", "slingers", 0, "common"))
-	var cl := r.add_card(DeckCards.make(db, "recruit", "club_band", 0, "common"))
-	var dr := r.add_card(DeckCards.make(db, "recruit", "temple_drummers", 0, "common"))
-	var b1 := r.new_battalion("Vanguard")
-	ok(r.assign(b1, "front", sp) and r.assign(b1, "front", cl) and not r.assign(b1, "front", sl), "the Front holds two cards")
-	ok(r.assign(b1, "second", sl) and not r.assign(b1, "support", sl) and r.assign(b1, "support", dr), "the Support slot takes support troops only")
-	ok(r.battalion_of(sl) == b1 and r.battalion_sids(b1) == [sp, cl, sl, dr], "a battalion lists its cards Front first")
-	var slow := INF
-	for sid in [sp, cl, sl, dr]:
-		slow = minf(slow, float(DeckCards.sim_squad(db, r.stack(sid)["card"])["speed"]))
-	ok(r.battalion_speed(b1) == slow and r.battalion_cost(b1) == 4, "it moves at its slowest card's speed and costs the sum of its cards")
-	var b2 := r.new_battalion()
-	r.new_battalion()
-	ok(r.new_battalion() == -1, "no more battalions than slots")
-	ok(r.assign(b2, "front", cl) and r.battalion_of(cl) == b2 and not r.battalion_sids(b1).has(cl), "moving a card takes it out of its old battalion")
-	ok(r.set_route(b1, [[3, 4], Vector2i(8, 2), [12.5, 6]]) and not r.set_route(b1, [[1, 1], [2, 2], [3, 3], [4, 4]]), "a route has up to three waypoints")
-	ok(r.set_trigger(b1, "after", 40) and int(r.battalion(b1)["trigger"]["v"]) == 20 and r.set_trigger(b2, "engages", b1) and not r.set_trigger(b2, "engages", b2)
-		and not r.set_trigger(b1, "sometime"), "triggers: after N seconds (1-20), when another battalion engages, ...")
-	ok(r.set_end(b1, "pursue") and not r.set_end(b1, "dance"), "an end behaviour from the list")
+	var sp := r.add_card(DeckCards.make(db, "recruit", "spear_band", 0, "uncommon"))
+	ok(r.battalion_of(sl) == b0 and r.battalion_of(sp) == b0, "new cards join the box being built")
+	ok(Battalions.row_of(r, sl) in ["middle", "rear"] and Battalions.row_of(r, sp) == "front", "a shooter takes a back row, a spear the front row")
+	# rules: cards stand in boxes only
+	var out := Vector2i(0, 9) if Battalions.at_tile(r, Vector2i(0, 9)) < 0 and r.board.king != Vector2i(0, 9) else Vector2i(1, 9)
+	ok(not r.place(sl, out) and r.board.tile_of(sl) != out, "a card can't stand outside a box (%s)" % Battalions.why_not(r, sl, out))
+	# sealing: not before ten cards
+	ok(r.seal(b0) == -1, "a box with fewer than ten cards can't be sealed")
+	var n := r.battalion_sids(b0).size()
+	var mk := func(id: String, rr := "common") -> int: return r.add_card(DeckCards.make(db, "recruit", id, 0, rr))
+	var ids := ["club_band", "shield_bearers", "composite_bowmen", "temple_drummers", "khopesh_warriors", "war_chariot", "militia_archer", "slingers", "spear_band", "club_band", "shield_bearers", "composite_bowmen", "khopesh_warriors", "temple_drummers", "war_chariot"]
+	var rars := ["rare", "epic", "rare", "epic", "rare", "epic", "rare", "epic", "rare", "epic", "uncommon", "uncommon", "uncommon", "uncommon", "uncommon"]
+	var k := 0
+	while r.battalion_sids(b0).size() < Battalions.max_cards() and k < ids.size():
+		mk.call(ids[k], rars[k])
+		k += 1
+	ok(r.battalion_sids(b0).size() == Battalions.max_cards(), "a box holds fifteen cards (3 rows of 5)")
+	var extra: int = mk.call("club_band", "legendary")
+	ok(r.board.tile_of(extra) == Vector2i(-1, -1), "a card won while the box is full waits on the bench")
+	var b1 := r.seal(b0)
+	ok(b1 > 0 and Battalions.is_sealed(r, b0) and Battalions.active(r) == b1 and r.battalions.size() == 2, "sealing a box opens the next one")
+	ok(not Battalions.can_place(r, b1, Battalions.at_of(r, b0)) and Battalions.at_of(r, b1).y == Battalions.at_of(r, b0).y,
+		"the next box stands beside the first, clear of it")
+	var nb: int = mk.call("slingers", "legendary")
+	ok(r.battalion_of(nb) == b1, "new cards now go into the new box")
+	ok(r.bench(int(r.battalion_sids(b0)[0])) and r.battalion_sids(b0).size() == 14, "a sealed box can still lose a card down to ten")
+	while r.battalion_sids(b0).size() > Battalions.min_cards():
+		r.bench(int(r.battalion_sids(b0)[0]))
+	var last := int(r.battalion_sids(b0)[0])
+	ok(not r.bench(last) and not r.place(last, Battalions.free_cell(r, b1, last)), "a sealed box at ten keeps its cards")
+	var other := int(r.battalion_sids(b1)[0])
+	ok(r.place(last, r.board.tile_of(other)) and r.battalion_of(last) == b1 and r.battalion_of(other) == b0, "but swapping a card in and out is fine")
+	var t0 := r.board.tile_of(last)
+	var t1 := Battalions.free_cell(r, b1, last)
+	ok(r.place(last, t1) and r.board.tile_of(last) == t1, "rearranging inside a box")
+	ok(not Battalions.multi(r) or r.battalion_sids(b1).size() >= 1, "two boxes with cards plan their attack")
+	# routes, triggers and ends
+	ok(r.set_route(b0, [[3, 4], Vector2i(8, 2), [12.5, 6]]) and not r.set_route(b0, [[1, 1], [2, 2], [3, 3], [4, 4]]), "a route has up to three waypoints")
+	ok(r.set_trigger(b0, "after", 40) and int(r.battalion(b0)["trigger"]["v"]) == 20 and r.set_trigger(b1, "engages", b0) and not r.set_trigger(b1, "engages", b1)
+		and not r.set_trigger(b0, "sometime"), "triggers: after N seconds (1-20), when another box engages, ...")
+	ok(r.set_end(b0, "pursue") and not r.set_end(b0, "dance"), "an end behaviour from the list")
 	var saved: Variant = JSON.parse_string(JSON.stringify(r.battalions_to_save()))
 	var r2 := DeckRun.new(db, 31)
 	r2.stacks = r.stacks.duplicate(true)
 	r2.board = r.board
 	r2.battalions_from_save(saved)
-	ok(JSON.stringify(r2.battalions_to_save()["list"]) == JSON.stringify(r.battalions_to_save()["list"]) and r2.next_bid == r.next_bid, "battalions survive a save and load")
-	r.sell(sp)
-	r.sync_battalions()
-	ok(r.battalion_of(sp) == -1 and r.battalion_sids(b1) == [sl, dr], "a sold card leaves its battalion")
+	ok(JSON.stringify(r2.battalions_to_save()["list"]) == JSON.stringify(r.battalions_to_save()["list"]) and r2.next_bid == r.next_bid
+		and r2.battalion_sids(b0) == r.battalion_sids(b0), "boxes survive a save and load")
+	var slow := INF
+	for sid in r.battalion_sids(b1):
+		slow = minf(slow, float(DeckCards.sim_squad(db, r.stack(sid)["card"])["speed"]))
+	ok(r.battalion_speed(b1) == slow, "a box moves at its slowest card's speed")
+	var s0 := int(r.battalion_sids(b1)[0])
+	r.sell(s0)
+	ok(r.battalion_of(s0) == -1 and not r.battalion_sids(b1).has(s0), "a sold card leaves its box")
+	# old saves (rank slots, or no battalions at all) migrate into boxes
 	var r3 := DeckRun.new(db, 32)
-	r3.battalions_from_save(null)
-	ok(r3.battalions.size() == r3.deployed().size() and r3.battalions.size() > 0, "an older run without battalions loads as one-card battalions")
+	r3.battalions_from_save({"v": 1, "next": 2, "list": [{"id": 1, "name": "Old", "ranks": {"front": [1], "second": [], "support": []}}]})
+	var held := 0
+	for b in r3.battalions:
+		held += r3.battalion_sids(int(b["id"])).size()
+	ok(r3.battalions.size() >= 1 and held == r3.stacks.size(), "an older run loads with its army boxed (%d cards in %d boxes)" % [held, r3.battalions.size()])
+	test_battalion_blocks()
 
+
+## Boxes on the board (scripts/deck/battalions.gd): row roles and combos inside a box, synergies scoped to the box,
+## the auto layout and the pre-battle tidy.
+func test_battalion_blocks() -> void:
+	var r := DeckRun.new(db, 41)
+	for s in r.stacks.duplicate():
+		r.board.bench(int(s["sid"]))
+	r.stacks.clear()
+	var b1 := int(r.battalions[0]["id"])
+	var at := Battalions.at_of(r, b1)
+	var mk := func(id: String) -> int: return r.add_card(DeckCards.make(db, "recruit", id, 0, "common"))
+	var sh: int = mk.call("shield_bearers")
+	var ar: int = mk.call("composite_bowmen")
+	var dr: int = mk.call("temple_drummers")
+	ok(Battalions.slots(r) == 3 and Battalions.cfg().has("rows") and Battalions.block_size() == Vector2i(5, 3), "tactics.json loads; boxes are 5 x 3; three in Age I")
+	ok(Battalions.row_of(r, sh) == "front" and Battalions.row_of(r, ar) == "middle" and Battalions.row_of(r, dr) == "rear",
+		"cards take their rows by role: shields front, bows middle, drummers rear")
+	var X := Battalions.combos(r)
+	var names := X.map(func(x): return str(x["id"]))
+	ok(names.has("shield_bow") and names.has("field_medic") and names.has("row_front"), "row roles and combos: Front rank, Shield and Bow, Field Medic (%s)" % str(names))
+	var R := r.resolve()
+	var base_ar := float(DeckCards.stats(db, r.stack(ar)["card"])["dmg"])
+	ok(float(R["stacks"][ar]["atk"]) > base_ar and R["tally"].any(func(s): return str(s["k"]) == "combo"), "they are part of the tally")
+	# moving the bows to the front row breaks Shield and Bow
+	ok(r.place(ar, at + Vector2i(0, 0)), "rearranging inside the box")
+	ok(not Battalions.combos(r).any(func(x): return str(x["id"]) == "shield_bow"), "the combo needs its rows")
+	# synergies never cross boxes
+	var mkr := func(id: String, rr: String) -> int: return r.add_card(DeckCards.make(db, "recruit", id, 0, rr))
+	for k in 7:
+		mkr.call(["club_band", "spear_band", "slingers", "composite_bowmen", "shield_bearers", "khopesh_warriors", "club_band"][k], ["rare", "rare", "rare", "rare", "rare", "rare", "epic"][k])
+	var b2 := r.seal(b1)
+	var cl: int = mkr.call("club_band", "legendary")
+	ok(b2 > 0 and r.battalion_of(cl) == b2, "the second box takes the next card")
+	ok(Battalions.reach(r, dr, r.board.tile_of(dr), cl, r.board.tile_of(cl)) >= Battalions.FAR and Battalions.reach(r, dr, r.board.tile_of(dr), sh, r.board.tile_of(sh)) <= 2,
+		"a support reaches across its own box, never into another")
+	# moving a box moves its cards; boxes never overlap
+	var at2 := Battalions.at_of(r, b2)
+	ok(not Battalions.place(r, b2, at + Vector2i(1, 0)), "boxes never overlap")
+	var spot := Battalions.find_spot(r, b2, Vector2i(0, 4))
+	ok(spot.x >= 0 and Battalions.place(r, b2, spot) and r.board.tile_of(cl) == spot + (r.board.tile_of(cl) - spot) and r.battalion_of(cl) == b2 and at2 != spot,
+		"moving a box moves its cards")
+	# a lone card on the board isn't fielded; the retinue is
+	var ch: int = mk.call("war_chariot")
+	r.board.bench(ch)
+	r.board.place[Vector2i(r.board.cols - 1, r.board.rows - 1)] = ch
+	r.retinue = -1
+	Battalions.prepare(r)
+	ok(r.board.tile_of(ch) == Vector2i(-1, -1) and r.board.tile_of(sh) != Vector2i(-1, -1), "before a battle, cards outside every box go back to the bench")
+	ok(not Battalions.set_retinue(r, sh) and Battalions.set_retinue(r, cl) and r.battalion_of(cl) < 0 and r.board.tile_of(cl) != Vector2i(-1, -1) and r.retinue_sid() == cl, "the retinue steps out of its box to the king (not out of a sealed box at ten)")
+	# the auto layout: fifteen to a box, strongest first, sealed at ten or more
+	for k in 12:
+		mkr.call(["club_band", "spear_band", "slingers", "composite_bowmen", "shield_bearers", "khopesh_warriors"][k % 6], ["uncommon", "epic"][k / 6])
+	Battalions.organize(r, true)
+	var held := 0
+	for b in r.battalions:
+		held += r.battalion_sids(int(b["id"])).size()
+	var want := mini(r.stacks.size() - 1, Battalions.slots(r) * Battalions.max_cards())
+	ok(r.battalions.size() <= Battalions.slots(r) and held == want and Battalions.is_sealed(r, int(r.battalions[0]["id"])),
+		"Auto boxes the army: %d cards in %d boxes, the full ones sealed" % [held, r.battalions.size()])
+	ok(Battalions.multi(r) and (r.battalion(int(r.battalions[0]["id"]))["route"] as Array).size() == 1 and float(r.battalion(int(r.battalions[0]["id"]))["route"][0][1]) < -4.0,
+		"with two boxes each gets a route at the enemy")
+	var m := DeckMap.build(db, r, 3)
+	var p := Battalions.route_px(m, [4.0, -6.0])
+	ok(Battalions.plot_of(m, p).distance_to(Vector2(4, -6)) < 0.01 and Battalions.route_px(m, [0, 0]) == m.post(Vector2i(0, 0)), "plot units and sim px convert both ways")
 
 func test_rewards() -> void:
 	var r := DeckRun.new(db, 9)
@@ -810,6 +907,8 @@ func _blank(seed_: int = 3) -> DeckRun:
 	for s in r.stacks.duplicate():
 		r.board.bench(int(s["sid"]))
 	r.stacks.clear()
+	r.battalions.clear()
+	r.free_board = true  # the tally on a free board (the box rules have their own tests)
 	return r
 
 

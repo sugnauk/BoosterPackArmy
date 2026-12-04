@@ -433,10 +433,5 @@ func _value(c: Dictionary) -> float:
 
 
 func _deploy(r: DeckRun) -> void:
-	for s in r.stacks:
-		r.board.bench(int(s["sid"]))
-	for s in r.stacks:
-		for t in r.board.tiles():
-			if r.board.at(t) < 0:
-				r.place(int(s["sid"]), t)
-				break
+	# the army in boxes (design v2 section 17): Auto, strongest cards first, 15 to a box, every box straight in
+	Battalions.organize(r, true)

@@ -1743,74 +1743,144 @@ The Town guard counts as a Royal guard battalion on Bodyguard when the Town figh
 
 ---
 
-## 17. Addendum (user decision): build your battalions, draw their routes
-The user's direction, after looking at line-of-battle war sims: the player commands several battalions that go in
-different directions of their own choosing, and places the troops into each battalion. This replaces the one-card-one-
-battalion deployment in §3 and the order list in §5 where they differ.
+## 17. Addendum (user decision): build your battalions one box at a time, then draw their routes
+The user's direction: units form squads, squads form battalions, and battalions form the army. You build **one
+battalion at a time**. A battalion is a **box** of 10–15 cards that fight together. Once a box is done you seal it and
+build the next. With one box you just work inside it. From two boxes on, you also plan the attack (routes, triggers),
+and you keep designing the boxes. A poorly built box can lose even with a great attack plan, and the reverse.
 
-### 17.1 Mixed battalions with ranks
-- The army is 3–6 **battalions** (3 at the start; more slots unlock with Command, Legends and the Town's Muster Tents).
-- Each battalion has rank slots: **Front** (2 cards), **Second** (2 cards), **Support** (1 card). Cards are troop cards
-  from the bench, dragged into slots.
-  - **Front** takes the contact and duels.
-  - **Second** fights over the front rank where its class allows: spears and pikes strike, missile troops shoot over.
-  - **Support** holds medics, standard-bearers, artillery, musicians and Legends' aura troops.
-- **What the battalion takes from its cards:**
-  - It moves at its slowest card's speed.
-  - Its formation choices are the formations all its front cards allow.
-  - Its Command cost is the sum of its cards.
-- Synergies (§7) are checked inside a battalion (rank combos such as Pike-and-Shot or Shield-and-Bow) and between
-  neighbouring battalions (flank cover, Hammer and Anvil).
+This replaces the one-card-one-battalion deployment in §3, the rank slots of the first §17 draft (Front 2 / Second 2 /
+Support 1), and the order list in §5 where they differ.
 
-### 17.2 Routes and triggers (before battle)
-- Each battalion gets a **route**: drag from the battalion to draw a path with up to 3 waypoints on the map.
+### 17.0 Build checklist (battle side; kept up to date)
+- [x] Boxes: data and rules in `DeckRun` + `scripts/deck/battalions.gd`; older saves migrate into boxes.
+- [x] The box editor: the box bar (a tab per box, Seal), the box panel, the 5 × 3 grid drawn on the field.
+- [x] The field spawns each box as one block laid out from its grid; one box fights as before.
+- [x] Routes, triggers, the top-down planner and Re-order, switched on from two boxes.
+- [x] Bots re-tuned (both play through 15 waves); lag benchmarks at waves 9, 72 and 95.
+- [ ] Recon threat cards (§3.1).
+- [ ] Contact and engagement rules at box level (footprints, no pass-through, flank detection; §2.5, §5).
+- [ ] Commander items not yet covered (§11).
+- [ ] The post-battle debrief (§12), fed by the battle's tactical log (`BattalionCtl.events`, snapshots and stats).
+
+### 17.1 The box
+- **A card is a squad. A box is a battalion:** its own small grid of **3 rows × 5 slots** (front, middle, rear), one
+  card per slot, so 10–15 cards.
+- **One box is open at a time: the box being built.**
+  - New cards (packs, the shop, captures) go straight into it, in the row their role wants.
+    - Fighters take the front row.
+    - Spears and shooters take the middle row.
+    - Shooters and supports take the rear row.
+  - When it is full, new cards wait on the bench.
+- **Sealing:**
+  - You can seal the open box once it holds **10 or more** cards; the next box then opens beside it.
+  - Sealed boxes stay **editable**: you can rearrange, swap and upgrade their cards.
+  - A sealed box never drops below 10. A card leaves it only by swapping with another.
+- **Boxes per army:** 3 to start, plus one more as your troops reach Ages III, VI and IX, up to 6
+  (`tactics.json` → `slots`).
+- **Synergies are scoped to the box.**
+  - **Row roles:**
+    - a fighter in the front row gets +8% HP;
+    - a spear or shooter in the middle row gets +6% ATK;
+    - a shooter or support in the rear row gets +8% ATK.
+  - **Row combos:**
+    - Shield and Bow;
+    - Pike and Shot;
+    - second-row spears;
+    - Shield Wall;
+    - Field Medic;
+    - Sappers;
+    - Covered Battery.
+  - **Adjacency:** a support's buff range counts plots on the box's grid, and **never reaches into another box**.
+  - Age sets (§6.10) still count the whole army.
+- **What a box takes from its cards:** it marches at its slowest card's speed; its size is the sum of its squads.
+- **On the deployment board,** each box is a 5 × 3 block of plots.
+  - Boxes stand on the front line, then on a second line behind it.
+  - From two boxes on, you can drag a box's name plate to move it, and its cards move with it.
+  - A card outside every box doesn't fight. The one exception is the king's retinue, which stands by the king.
+- **Data:** `tactics.json` → `block` (the size, `min` 10, `max` 15, the box lines), `rows` (the row roles) and
+  `combos`, all written by `tools/build_tactics.py`.
+
+### 17.2 Routes and triggers (from two boxes)
+- **With a single box,** there are no routes. The box advances as the army always has: each squad keeps its own
+  manoeuvre (charge, flank, skirmish, guard).
+- **From two boxes on,** each box gets a **route**: drag from the gold knob in front of the box to draw a path, and up to
+  3 waypoints are kept.
   - Routes are shown as arrows, with the enemy's known positions from recon.
-  - A battalion with no route holds its ground and faces its set facing.
-- Each battalion gets a **trigger** for when it moves:
+  - A box with no route marches straight at the enemy line; shooter-heavy boxes stop at bow range.
+- Each box gets a **trigger** for when it moves:
   - **At once**;
   - **After N seconds** (1–20);
   - **When attacked**;
-  - **When battalion X engages**, for timed hammer-and-anvil;
-  - **On signal**: the king's horn ability releases every battalion set to "On signal".
-- **At the end of its route** a battalion follows its engagement order (§5): Hold, Engage nearest, Pursue, or Return
-  to its start.
-- The 13 orders of §5 become route styles and end behaviours instead of a list.
-  - Flank = a route round the side.
-  - Intercept = the end behaviour "Engage what crosses my path".
-  - Skirmish = the "keep distance" end behaviour for missile battalions.
+  - **When box X engages**, for timed hammer-and-anvil;
+  - **On signal**: the king's horn releases every box set to "On signal".
+- **At the end of its route** a box does one of four things:
+  - **Hold** its ground.
+  - **Engage**: its squads break out of the box and fight their own way, each with its own manoeuvre.
+  - **Pursue**: anything on the field.
+  - **Return** to its start.
+- No stalemates: a box at an Engage end with nothing in reach goes looking after 2 s of quiet. After 75 s, every box
+  still standing goes.
 
 ### 17.3 In battle
-- **The king is played exactly as today.** Battalions follow their routes on their own.
-- **The four commander commands (§11.3) work on battalions:**
-  - **Re-order** redraws one battalion's route mid-battle (limited charges).
-  - **Call Reserves** brings a reserve battalion in on a drawn route.
-  - **Hold the Line** and **Rally to the Standard** are unchanged.
+- **The king is played exactly as today.** Boxes follow their routes on their own.
+- **On the march, a box holds its shape.**
+  - Every squad keeps its place in the box, and they all move at the box's pace.
+  - The box halts at contact and marches on once it is clear.
+- **The commander's commands (§11.3) work on boxes:**
+  - **Re-order** redraws one box's route mid-battle (2 charges).
+  - **Call Reserves** brings every reserve box in on a drawn route.
+  - **Hold the Line** braces the boxes near the king.
+  - **Rally** closes their ranks.
+  - Re-order and Call Reserves open the tactical map; the battle pauses while you draw.
+- No morale and no routing: the commander's aura (fight harder near the General) is all that is left (§11.2).
+- **Lag:** the controller keeps per-box state only, at 10 Hz.
+  - No soldier paths on his own; each squad is a sim company as before.
+  - It costs about 20–30 µs a tick for two boxes.
 
-### 17.4 Implementation impact
-- **Phase 2:** builds the battalion builder (rank slots on the deployment screen) and route drawing (a path editor with
-  waypoints and trigger chips) instead of the order card.
-- **Phase 5:** pathing follows waypoints (AStarGrid2D between them).
-- **Data:** `tactics.json` gets `battalion_slots`, `rank_rules` and `triggers`.
-- **Tests:** scenario tests cover three things:
-  - two battalions on different routes meeting at the same time (hammer and anvil);
-  - "When X engages" timing;
-  - a mid-battle Re-order.
+### 17.4 Implementation (as built)
+- **`DeckRun`** (`scripts/deck/deck_run.gd`) holds the stacks, the board and the boxes.
+  - Box records: `{id, name, at, sealed, route, trigger, end, reserve}`.
+  - Membership is where a card stands on the board, so saves, the tally and the field all read the same thing.
+  - Its functions: `place` and `bench` (with the box rules), `seal`, `battalion_sids`, `battalion_of`, routes,
+    triggers and ends.
+  - Saves are `v 2`. Older saves (rank slots, or no battalions at all) are boxed for you, strongest cards first.
+- **`Battalions`** (`scripts/deck/battalions.gd`) holds:
+  - the rules (`can_put`, `can_bench`);
+  - auto-placing new cards and sealing;
+  - the Auto layout (`organize`);
+  - the box geometry and the default routes;
+  - the row roles and combos in the tally;
+  - box-scoped reach.
+- **`BattlePlanner`** (`scripts/deck/battle_planner.gd`) is the box editor and the top-down planner:
+  - the box bar and the box panel;
+  - the 5 × 3 grids, routes, knobs and trigger chips drawn over the field.
+  - Taps on plots fall through to the planning screen's own card drag and drop.
+- **`BattalionCtl`** (`scripts/deck/battalion_ctl.gd`) runs the battle from two boxes.
+  - Other files that support it: `battle_commands.gd`, `tactical_map.gd`.
+  - The hook in `deck_field.gd` is one call in `_deploy_lines` and one in `_battle_tick`.
+- **Tests:**
+  - `deck_tests` covers the box rules, sealing, migration, row roles and combos, and scoped reach.
+  - `action_tests` covers routes, triggers, hammer and anvil, contact, the horn, Re-order and the tick cost.
+  - `deck_battle`: both bots box their army with Auto.
 
 ### 17.5 Top-down planning view (user request)
-- The deployment screen gets a **top-down map view**, for placing troops and drawing routes when the field gets busy.
-  - It uses an orthographic camera straight down over the 3D battlefield.
-  - It is the default for deployment and route drawing.
-  - A toggle switches back to the angled 3D view for a look.
+- The deployment screen shows the field **top-down** by default (an orthographic camera straight down).
+  - A toggle switches back to the angled 3D view.
+  - The camera frames the boxes.
 - **In top-down:**
-  - Battalions draw as clear blocks: the team colour, a facing arrow and a rank outline, with small class icons for
-    their cards and a name plate.
-  - Routes, waypoints, trigger chips, ranges, arcs and synergy links draw on top.
-  - Enemy battalions from recon draw the same way in red.
-  - Terrain reads as a clean map: roads, rivers, forests, high ground with contour shading.
-  - Tapping a block opens its battalion builder.
-- **Zoom:** pinch, or scroll and drag. The view snaps to fit the whole field.
-- **The start of battle** pans down from top-down into the battle camera (it also drives the intro tour).
-- **In battle,** an optional top-down tactical map is available for the Re-order and Call Reserves commands.
+  - Each box draws as its 5 × 3 grid with row names and a role icon on each filled slot.
+  - Its name plate shows its number, name, how full it is (n/15) and whether it is sealed or being built.
+- **From two boxes, also drawn:**
+  - the facing arrow, the routes, the waypoints, the trigger and end chips;
+  - the reserve strip;
+  - the enemy's companies from recon in red.
+- **Touch and mouse:**
+  - Pinch or the scroll wheel zooms.
+  - Two fingers or the middle mouse button pan.
+  - Every handle is at least 44 px on a phone (844 px landscape).
+- **The start of battle** swings down from top-down into the battle camera.
+- **In battle,** the tactical map (top-down, paused) is where Re-order and Call Reserves draw their routes.
 
 
 ## 18. Addendum (user request): physics & elemental attacks

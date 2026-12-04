@@ -144,18 +144,33 @@ func play(strat: String, waves: int) -> int:
 		else:
 			while r.gold >= r.expand_cost() and r.board.cols < 40:
 				r.expand("right" if r.expansions % 2 == 0 else "left")
-		_deploy(r, careful)
+		# the retinue first (the biggest front-line company marches with the king), then the battalions
 		var best := -1
 		var bn := 0
-		for s in r.deployed():
+		for s in r.stacks:
 			if DeckCards.is_front(Data, s["card"]) and not FL.has(DeckCards.body(Data, s["card"])) and int(s["troops"]) > bn:
 				bn = int(s["troops"])
 				best = int(s["sid"])
-		r.retinue = best
+		Battalions.set_retinue(r, best)
+		_deploy(r, careful)
 		if careful:
 			r.scout()
 		ds._changed()
+		if OS.get_environment("BOT_DEBUG") != "":
+			var dn := 0
+			for s in r.deployed():
+				dn += int(s["troops"])
+			printerr("    retinue %d at %s king %s" % [r.retinue, str(r.board.tile_of(r.retinue)), str(r.board.king)])
+			printerr("    pre: stacks %d deployed %d (%d troops of %d) battalions %s" % [r.stacks.size(), r.deployed().size(), dn, r.troops_total(), str(r.battalions.map(func(b): return [b["name"], r.battalion_sids(int(b["id"])).size(), b.get("sealed", false)]))])
 		ds._start_wave()
+		if OS.get_environment("BOT_DEBUG") != "":
+			var dn2 := 0
+			for s in r.deployed():
+				dn2 += int(s["troops"])
+			printerr("    start: deployed %d (%d troops)" % [r.deployed().size(), dn2])
+			for s in r.stacks:
+				if r.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
+					printerr("      benched %d %s %d troops (%s/%s)" % [int(s["sid"]), str(s["card"].get("unit", s["card"].get("id", "?"))), int(s["troops"]), DeckCards.cat(Data, s["card"]), Tactics.move_of(Data, s["card"])])
 		ds._tally_done()
 		var guard := 0
 		while ds.overlay == null and guard < 40000:
@@ -210,61 +225,21 @@ func _value(c: Dictionary, careful: bool) -> float:
 	return float(st["dmg"]) * float(st["hp"]) * float(c["n"]) * (1.0 + 0.25 * DeckCards.rar_i(c["r"]))
 
 
-## careful: melee centred in the front rank, supports right behind them, ranged behind those, fast units on both edges.
-## greedy: everything left to right, front rank first.
+## The army in boxes (design v2 section 17): both bots box the army with Auto (strongest cards first, 15 to a box,
+## each laid out by role). With two boxes or more, careful times them: the first box goes at once and the others move
+## When it engages; greedy sends every box straight in at once.
 func _deploy(r: DeckRun, careful: bool) -> void:
-	for s in r.stacks:
-		r.board.bench(int(s["sid"]))
-	var cols := r.board.cols
-	if not careful:
-		for s in r.stacks:
-			for t in r.board.tiles():
-				if r.board.at(t) < 0:
-					r.place(int(s["sid"]), t)
-					break
+	Battalions.organize(r, true)
+	if not Battalions.multi(r):
 		return
-	var melee: Array = []
-	var ranged: Array = []
-	var support: Array = []
-	var fast: Array = []
-	for s in r.stacks:
-		var c: Dictionary = s["card"]
-		var cat := DeckCards.cat(Data, c)
-		if FL.has(DeckCards.body(Data, c)):
-			fast.append(s)
-		elif cat in ["support", "economy"]:
-			support.append(s)
-		elif cat == "ranged":
-			ranged.append(s)
-		else:
-			melee.append(s)
-	var mid := cols / 2
-	var order: Array = [0]
-	for k in range(1, cols):
-		order.append(k)
-		order.append(-k)
-	var rows := [[melee, 0], [support, 1], [ranged, 2]]
-	for pair in rows:
-		var L: Array = pair[0]
-		var y: int = pair[1]
-		var k := 0
-		for s in L:
-			while k < order.size():
-				var t := Vector2i(mid + int(order[k]), y)
-				k += 1
-				if r.board.inside(t) and r.board.at(t) < 0 and t.x > 1 and t.x < cols - 2:
-					r.place(int(s["sid"]), t)
-					break
-	for j in fast.size():
-		var x := 0 if j % 2 == 0 else cols - 1
-		for y in r.board.rows:
-			var t2 := Vector2i(x, y)
-			if r.board.at(t2) < 0:
-				r.place(int(fast[j]["sid"]), t2)
-				break
-	for s in r.stacks:
-		if r.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
-			for t in r.board.tiles():
-				if r.board.at(t) < 0:
-					r.place(int(s["sid"]), t)
-					break
+	var first := int(r.battalions[0]["id"])
+	for b in r.battalions:
+		var bid := int(b["id"])
+		if r.battalion_sids(bid).is_empty():
+			continue
+		if careful and bid != first and OS.get_environment("BOT_NOW") == "":
+			r.set_trigger(bid, "engages", first)
+		elif not careful:
+			var at := Battalions.at_of(r, bid)
+			r.set_route(bid, [[at.x + 2.0, -13.0]])
+		r.set_end(bid, "engage")

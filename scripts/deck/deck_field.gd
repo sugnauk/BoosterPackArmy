@@ -328,6 +328,8 @@ var _plan_snap := true       # the first framing of a map is immediate
 var preview3d: Node3D
 var fire_lights: Array = []
 var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
+var top_down := true  # [battalions hook] the planning view: straight down (design v2 section 17.5) or the angled 3D look
+var bctl: BattalionCtl  # [battalions hook] your battalions' routes, triggers and the commander's commands (battalion_ctl.gd)
 var _slow_t := 0.0  # seconds of slow frames in a row (the performance guard)
 var battle_dist := 24.0
 var zoom_mul := 0.0  # the zoom drawn now, eased toward zoom_goal (0 his shoulder, 1 the commander's view)
@@ -1000,6 +1002,7 @@ func _build_sim() -> void:
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
+	bctl = null
 	sim.dmg_scale = BATTLE_DMG
 	sim.march_y = map.march_y
 	var dep := run.deployed()
@@ -1512,7 +1515,7 @@ func fit_plan_camera(all := false) -> void:
 		# the board grows the frame grows with it
 		var R := Rect2()
 		var first := true
-		var tiles: Array = run.board.tiles()
+		var tiles: Array = Battalions.plan_tiles(run)  # [battalions hook] the boxes
 		for tl in tiles:
 			var tr := trect(tl, 0.0)
 			R = tr if first else R.merge(tr)
@@ -1537,7 +1540,8 @@ func fit_plan_camera(all := false) -> void:
 	# solve the framing, then glide there (opening a panel or selecting shouldn't jolt the view)
 	var was := [cam.target, cam.dist, cam.pitch, cam.yaw]
 	cam.yaw = 0.0
-	cam.pitch = deg_to_rad(52.0)
+	cam.ortho = top_down and state == "plan"  # [battalions hook] the top-down planning view
+	cam.pitch = PI * 0.5 - 0.001 if cam.ortho else deg_to_rad(52.0)
 	cam.fit(Rect2(Vector2(x0, top), Vector2(x1 - x0, bottom - top)), view_rect)
 	plan_dist = cam.dist
 	_plan_goal = [cam.target, cam.dist, cam.pitch]
@@ -1557,6 +1561,7 @@ func start_battle() -> void:
 	_intro_skip = false
 	_boss_intro = []
 	clear_ghost()
+	cam.ortho = false  # [battalions hook] the opening tour swings down from the top-down view
 	_intro_from = [cam.target, cam.dist, cam.pitch, cam.yaw]
 	t = 0.0
 	first_kill_t = -1.0
@@ -1880,6 +1885,8 @@ func _battle_tick(step: float) -> bool:
 	_p0 = Prof.t()
 	sim.save_prev()
 	sim.step(step)
+	if bctl:
+		bctl.tick(step)  # [battalions hook]
 	_flow_t -= step
 	if _flow_t <= 0.0:
 		_flow_t = 0.5
@@ -3361,6 +3368,8 @@ func _build_board3d() -> void:
 		var t: Vector2i = tile
 		var c := map.post(t) / U
 		var sid := run.board.at(t)
+		if sid < 0 and t != run.board.king and not Battalions.on_board(run, t):
+			continue  # [battalions hook] only the boxes' plots
 		var kind := "plot_socket"
 		var tint := sock_c
 		if t == run.board.king:
@@ -3394,6 +3403,8 @@ func _draw_plots() -> void:
 		var t: Vector2i = tile
 		var r := prect(t, 1.0)
 		var sid := run.board.at(t)
+		if sid < 0 and t != run.board.king and not Battalions.on_board(run, t):
+			continue  # [battalions hook] only the boxes' plots
 		L.draw_rect(r.grow(1.0), Color(PLOT_INK, 0.55))  # the under-stroke (and the seam between neighbours)
 		if t == run.board.king:
 			var gold := Color(1.0, 0.84, 0.3)
@@ -3786,7 +3797,8 @@ func _plan_cam_input(e: InputEvent) -> void:
 			var ang := (b2 - a).angle()
 			if _pinch0 > 0.0:
 				_zoom_at(d / _pinch0, (a + b2) / 2.0)
-				cam.yaw -= wrapf(ang - float(get_meta("twist", ang)), -PI, PI)
+				if not cam.ortho:
+					cam.yaw -= wrapf(ang - float(get_meta("twist", ang)), -PI, PI)
 			_pinch0 = d
 			set_meta("twist", ang)
 			_pan_screen(prev, e.position, 0.5)
@@ -4454,11 +4466,11 @@ func _deploy_lines() -> void:
 			if not by_squad.has(sim.squad[i]):
 				by_squad[sim.squad[i]] = []
 			by_squad[sim.squad[i]].append(i)
-	for si in by_squad:
-		var S: Dictionary = squads[si]
-		var post := map.post(S["tile"])
-		var plan := plan_of(S["card"], int(S["tile"].x), map.cols)
-		sim.add_company(0, by_squad[si], plan, route(0, plan, post), post)
+	# [battalions hook] your army marches as battalions on their drawn routes (scripts/deck/battalion_ctl.gd)
+	bctl = BattalionCtl.new().deploy(self, by_squad)
+	bctl.said.connect(func(tx: String, col: Color): _toast(tx, col))
+	BattleCommands.attach(self, bctl)
+	# [/battalions hook]
 	# the enemy line
 	var stat := float(db.deck_run.get("enemy_stat", 1.0)) * float(B.get("enemy_k", 1.0)) * float(wave_info.get("stat", 1.0))
 	var F: Dictionary = map.formation

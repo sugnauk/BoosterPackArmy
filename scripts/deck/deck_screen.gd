@@ -89,6 +89,7 @@ var _tip_card := -1            # the tray card under the pointer (its tooltip)
 var toast_lbl: Label
 var _resize_t := -1.0
 # ---- dragging a company (from the tray or the board) onto a plot
+var planner: BattlePlanner  # [battalions hook] battalions, routes and triggers on the top-down map
 var drag_sid := -1
 var drag_from := ""            # tray or board
 var drag_ghost: Control
@@ -118,6 +119,7 @@ func _ready() -> void:
 	field.finished.connect(_on_battle_done)
 	field.menu_requested.connect(_menu)
 	_build_ui()
+	planner = BattlePlanner.attach(self)  # [battalions hook] the top-down planner (scripts/deck/battle_planner.gd)
 	_fit_camera()
 	_refresh()
 	Sound.music("music_plan")
@@ -1306,7 +1308,7 @@ func affect(card: Dictionary, at: Vector2i, sid: int) -> Dictionary:
 			r = maxi(r, int(e.get("r", 1)))
 		var my_style := DeckCards.style(db, card)
 		for t in run.board.tiles():
-			var d := DeckRun._cheb(t, at)
+			var d := Battalions.reach(run, sid, at, -1, t)  # [battalions hook] synergies stay in the box
 			if d > r or d == 0:
 				continue
 			tiles.append(t)
@@ -1372,6 +1374,8 @@ func _draw_plan(layer: Node2D) -> void:
 		var strong := drag_sid >= 0
 		var quiet := not strong and not king_sel and run.board.inside(from)
 		for t in run.board.tiles():
+			if Battalions.at_tile(run, t) < 0:
+				continue  # [battalions hook] cards stand in boxes only
 			if quiet:
 				if run.board.is_free(t):
 					field.plot_corners(layer, field.prect(t, 2.0), Color(0.7, 1.0, 0.72, 0.25 + 0.25 * pulse), 3.0, 1.0)
@@ -1537,7 +1541,8 @@ func _place(sid: int, t: Vector2i) -> bool:
 	var other := run.board.at(t)
 	if not run.place(sid, t):
 		Sound.sfx("click", -6.0, 0.0, 0.7)
-		_toast("It can't go there.")
+		var why := Battalions.why_not(run, sid, t)  # [battalions hook]
+		_toast(why if why != "" else "It can't go there.")
 		return false
 	Sound.sfx("stamp", -6.0, 0.05, 1.0 if was != Vector2i(-1, -1) else 1.1)
 	UIKit.buzz(25)
@@ -1643,6 +1648,11 @@ func _drag_move(p: Vector2) -> void:
 			col = UIKit.GREEN
 	else:
 		txt = "Cancel"
+	var plt := planner.drop_label(drag_sid, p) if planner and k != "bench" else ""  # [battalions hook]
+	if plt != "":
+		txt = plt  # the box rules: it can't go there
+		col = UIKit.EMBER
+		k = ""
 	drag_lbl.text = txt
 	drag_lbl.add_theme_color_override("font_color", col)
 	# a see-through 3D squad standing on the target plot (DeckField rebuilds it only when the plot changes)
@@ -1764,7 +1774,9 @@ func _toast(t: String) -> void:
 func _bench_selected() -> void:
 	if selected >= 0 and run.board.tile_of(selected) != Vector2i(-1, -1):
 		var t := run.board.tile_of(selected)
-		run.bench(selected)
+		if not run.bench(selected):  # [battalions hook] a sealed box keeps its minimum
+			_toast("A sealed box keeps at least %d cards: swap instead." % Battalions.min_cards())
+			return
 		if run.retinue == selected:
 			run.retinue = -1
 		Sound.sfx("whoosh", -8.0, 0.05, 0.9)
@@ -1779,9 +1791,10 @@ func _bench_or_deploy() -> void:
 	if run.board.tile_of(selected) != Vector2i(-1, -1):
 		_bench_selected()
 		return
-	var t := run.board.free_near(Vector2i(run.board.cols / 2, 0))
+	var a := Battalions.active(run)  # [battalions hook] into the box being built
+	var t := Battalions.free_cell(run, a, selected) if a >= 0 else Vector2i(-1, -1)
 	if t == Vector2i(-1, -1):
-		_toast("The board is full: grow it (Board) or bench someone.")
+		_toast("The box is full: seal it to open the next one, or bench someone." if a >= 0 else "Every box is sealed and full: swap a card in.")
 		return
 	_place(selected, t)
 
@@ -1809,7 +1822,9 @@ func _expand(sd: String) -> void:
 
 func _toggle_retinue() -> void:
 	if selected >= 0 and run.board.tile_of(selected) != Vector2i(-1, -1) and run.retinue_sid() != selected:
-		run.retinue = selected
+		if not Battalions.set_retinue(run, selected):  # [battalions hook] the retinue steps out of its box
+			_toast("A sealed box keeps at least %d cards." % Battalions.min_cards())
+			return
 		Sound.sfx("horn", -10.0)
 		_float_at_tile(run.board.tile_of(selected), "Leads the retinue", UIKit.GOLD)
 	else:
@@ -1821,6 +1836,9 @@ func _toggle_retinue() -> void:
 
 # ------------------------------------------------------------------ waves
 func _start_wave() -> void:
+	# [battalions hook] the field takes battalions: tidy them (an army without any is laid out for you)
+	if run.state == "plan" and Battalions.prepare(run):
+		field.rebuild()
 	if run.state != "plan" or run.deployed().is_empty():
 		if run.deployed().is_empty():
 			_toast("Deploy at least one stack first.")

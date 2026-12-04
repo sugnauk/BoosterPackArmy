@@ -57,9 +57,10 @@ var REC_ALIASES: Dictionary = {}
 var retrained := {}        # sid -> the wave it was last retrained in (once per battalion per wave)
 var manuals := {}          # class -> Manual level (1-3)
 var legends: Array = []    # the Legends on your War Council (recruits.json "legends" ids)
-## The army as mixed battalions (docs/tactical_design_v2.md section 17): each holds stack sids in rank slots, a drawn
-## route and a trigger. See the battalions section below; the planning UI and the sim build on this later.
+## The army in boxes (docs/tactical_design_v2.md section 17): each box is a battalion of 10-15 cards on a 5 x 3 block of
+## the board, with a drawn route and a trigger. See the battalions section below and scripts/deck/battalions.gd.
 var battalions: Array = []
+var free_board := false  # no boxes: cards stand on any plot (the tally's unit tests)
 var next_bid := 1
 ## The last battlefield fought, {scenario, rise} ({} for none): the next one never repeats it, nor puts the enemy up high
 ## twice running (Terrain3D.battlefield_after). Starts from the profile's (bpa.last_field), so a new run after a fall
@@ -80,17 +81,9 @@ func _init(db_: DataDB, seed_: int) -> void:
 	camp = int(RUN["camp_hp"])
 	gold = int(RUN["start_gold"])
 	board = DeckBoard.new(int(RUN["board"]["cols"]), int(RUN["board"]["rows"]))
+	# the first box (section 17): the starters join it, fighters in its front row, archers behind
 	for rid in REC["starter"]:
 		add_card(DeckCards.make(db, "recruit", rid, 0, REC["units"][rid]["r"]))
-	# starter formation: the melee stacks in front, the archers behind
-	var mid := board.cols / 2
-	var front := 0
-	for s in stacks:
-		if DeckCards.is_front(db, s["card"]):
-			board.put(int(s["sid"]), Vector2i(clampi(mid - 1 + front, 0, board.cols - 1), 0))
-			front += 1
-		else:
-			board.put(int(s["sid"]), Vector2i(mid, 1))
 	board.place_king()
 	_plan_waves()
 	pending.append({"kind": "free", "tier": tier_for_wave(wave)})
@@ -115,11 +108,7 @@ func _plan_waves() -> void:
 func apply_origin(oid: String) -> void:
 	match oid:
 		"highland":
-			var sid := add_card(DeckCards.make(db, "recruit", "spear_band", 0, "uncommon"))
-			for t in board.tiles():
-				if board.is_free(t) and t.y == 1:
-					board.put(sid, t)
-					break
+			add_card(DeckCards.make(db, "recruit", "spear_band", 0, "uncommon"))  # it joins the box
 		"coastal":
 			gold += 5
 		"holy":
@@ -362,6 +351,7 @@ func add_card(c: Dictionary) -> int:
 	next_sid += 1
 	stacks.append({"sid": sid, "card": c, "troops": int(c["n"])})
 	roster_log[sid] = {"card": c, "kills": 0}
+	Battalions.auto_place(self, sid)  # into the box being built (section 17), or the bench when it is full
 	return sid
 
 
@@ -388,15 +378,20 @@ func split(sid: int) -> int:
 	return nid
 
 
+## Put a card on a plot (swapping with whoever stands there). Cards stand in boxes (Battalions.can_put): a sealed box
+## never drops below its minimum.
 func place(sid: int, t: Vector2i) -> bool:
-	if state != "plan" or stack(sid).is_empty():
+	if state != "plan" or stack(sid).is_empty() or not Battalions.can_put(self, sid, t):
 		return false
 	return board.put(sid, t)
 
 
-func bench(sid: int) -> void:
-	if state == "plan":
-		board.bench(sid)
+## Back to the bench; false when the card's box is sealed and at its minimum.
+func bench(sid: int) -> bool:
+	if state != "plan" or not Battalions.can_bench(self, sid):
+		return false
+	board.bench(sid)
+	return true
 
 
 func deployed() -> Array:
@@ -433,6 +428,7 @@ func expand(side: String) -> bool:
 	gold -= c
 	expansions += 1
 	board.expand(side, expand_n(side))
+	Battalions.shift(self, Vector2i(expand_n(side), 0) if side == "left" else (Vector2i(0, expand_n(side)) if side == "front" else Vector2i.ZERO))
 	return true
 
 
@@ -985,7 +981,7 @@ func resolve() -> Dictionary:
 			var fl: Array = fx_of[int(d["sid"])]
 			for ei in fl.size():
 				var e0: Dictionary = fl[ei]
-				if str(e0["k"]) != "buff" or _cheb(d["tile"], d2["tile"]) > int(e0["r"]) or not _matches(str(e0["to"]), DeckCards.style(db, d["card"]), T0):
+				if str(e0["k"]) != "buff" or Battalions.reach(self, int(d["sid"]), d["tile"], int(d2["sid"]), d2["tile"]) > int(e0["r"]) or not _matches(str(e0["to"]), DeckCards.style(db, d["card"]), T0):
 					continue
 				var bk := "%s#%d" % [DeckCards.unit_key(d["card"]), ei]
 				if not P.has(bk) or float(e0["v"]) > float(P[bk][1]):
@@ -1009,6 +1005,8 @@ func resolve() -> Dictionary:
 					var step := {"k": "buff", "from": int(d["sid"]), "to": int(d2["sid"]), "stat": str(e["stat"]), "op": op, "v": float(e["v"])}
 					T["log"].append(step)
 					tally.append(step)
+	# the boxes' row roles and combos (section 17.1; scripts/deck/battalions.gd, tactics.json "rows", "combos")
+	Battalions.apply_combos(self, out, tally)
 	for pe in _set_fx():
 		var stl: String = pe[0]
 		var e: Dictionary = pe[1]
@@ -1263,21 +1261,19 @@ func migrate() -> Dictionary:
 	return out
 
 
-# ------------------------------------------------------------------ battalions (section 17)
-## A battalion: {id, name, ranks: {front: [sid, ..], second: [..], support: [..]}, route: [[x, y], ..] (up to
-## max_waypoints, battlefield tiles), trigger: {kind, v}, end, facing}. Rank sizes, the Support classes, the trigger and
-## end kinds come from recruits.json "battalion". Today's board still places stacks one per plot: sync_battalions()
-## turns every deployed stack that isn't in a battalion yet into a one-card battalion (Front), which is also how an
-## older run without battalions migrates (battalions_from_save).
+# ------------------------------------------------------------------ battalions (section 17, the box model)
+## A battalion is a box: {id, name, at: [x, y] (its block's front-left plot on the board), sealed, route: [[x, y], ..]
+## (up to max_waypoints, plot units), trigger: {kind, v}, end, reserve}. Its cards are the ones standing on its block's
+## plots (scripts/deck/battalions.gd: the rules, sealing, the auto layout, row roles and combos). Trigger and end
+## names come from recruits.json "battalion"; the box's size from tactics.json "block".
 func bat_cfg() -> Dictionary:
-	return REC.get("battalion", {"ranks": {"front": 2, "second": 2, "support": 1}, "rank_order": ["front", "second", "support"],
-		"support_classes": [], "slots": {"base": 3, "max": 6}, "max_waypoints": 3, "triggers": ["now"], "after_s": [1, 20], "ends": ["hold"]})
+	return REC.get("battalion", {"max_waypoints": 3, "triggers": ["now", "after", "attacked", "engages", "signal"],
+		"after_s": [1, 20], "ends": ["hold", "engage", "pursue", "return"]})
 
 
-## How many battalions you may field (3 to start; Command, Legends and the Muster Tents add more later).
+## How many boxes you may field (3 to start, more as your troops age).
 func battalion_slots() -> int:
-	var S: Dictionary = bat_cfg()["slots"]
-	return clampi(int(S["base"]), 1, int(S["max"]))
+	return Battalions.slots(self)
 
 
 func battalion(bid: int) -> Dictionary:
@@ -1287,26 +1283,20 @@ func battalion(bid: int) -> Dictionary:
 	return {}
 
 
-## The battalion that holds stack sid (-1: none).
+## The box stack sid stands in (-1: none).
 func battalion_of(sid: int) -> int:
-	for b in battalions:
-		for rk in b["ranks"]:
-			if (b["ranks"][rk] as Array).has(sid):
-				return int(b["id"])
-	return -1
+	var t := board.tile_of(sid)
+	return -1 if t.x < 0 else Battalions.at_tile(self, t)
 
 
-## A new empty battalion (holding its ground, moving at once). force: past the slot limit (the one-card migration).
+## A new empty box record (no block yet: Battalions.create places it). force: past the slot limit.
 func new_battalion(nm: String = "", force := false) -> int:
 	if not force and battalions.size() >= battalion_slots():
 		return -1
-	var ranks := {}
-	for rk in bat_cfg()["rank_order"]:
-		ranks[rk] = []
 	var bid := next_bid
 	next_bid += 1
-	battalions.append({"id": bid, "name": nm if nm != "" else "Battalion %d" % bid, "ranks": ranks, "route": [],
-		"trigger": {"kind": "now", "v": 0}, "end": "hold", "facing": 0})
+	battalions.append({"id": bid, "name": nm if nm != "" else "Battalion %d" % bid, "sealed": false, "route": [],
+		"trigger": {"kind": "now", "v": 0}, "end": "engage", "facing": 0})
 	return bid
 
 
@@ -1317,48 +1307,14 @@ func remove_battalion(bid: int) -> void:
 			b["trigger"] = {"kind": "now", "v": 0}
 
 
-## Whether stack sid's card may stand in rank rk: the Support slot takes support classes only (medics, standards,
-## artillery, engineers); Front and Second take any troop.
-func rank_ok(rk: String, sid: int) -> bool:
-	var s := stack(sid)
-	if s.is_empty() or not (bat_cfg()["ranks"] as Dictionary).has(rk):
-		return false
-	if rk == "support":
-		return (bat_cfg()["support_classes"] as Array).has(card_class(s["card"])) or str(s["card"]["src"]) == "monster" and DeckCards.cat(db, s["card"]) == "support"
-	return true
-
-
-## Put stack sid into rank rk of battalion bid (out of any battalion it was in). False when the rank is full or the
-## card doesn't fit it.
-func assign(bid: int, rk: String, sid: int) -> bool:
-	var b := battalion(bid)
-	if b.is_empty() or not rank_ok(rk, sid):
-		return false
-	var R: Array = b["ranks"][rk]
-	if R.has(sid):
-		return true
-	if R.size() >= int(bat_cfg()["ranks"][rk]):
-		return false
-	unassign(sid)
-	R.append(sid)
-	return true
-
-
-func unassign(sid: int) -> void:
-	for b in battalions:
-		for rk in b["ranks"]:
-			(b["ranks"][rk] as Array).erase(sid)
-
-
-## The stacks of battalion bid, Front first.
+## The cards of box bid, front row first.
 func battalion_sids(bid: int) -> Array:
-	var b := battalion(bid)
-	var out: Array = []
-	if b.is_empty():
-		return out
-	for rk in bat_cfg()["rank_order"]:
-		out.append_array(b["ranks"].get(rk, []))
-	return out
+	return Battalions.members(self, bid)
+
+
+## Seal box bid (10 cards or more); the next box opens. -1: it can't be sealed.
+func seal(bid: int) -> int:
+	return Battalions.seal(self, bid) if state == "plan" else -1
 
 
 ## A battalion moves at its slowest card's speed (0 when empty).
@@ -1394,6 +1350,7 @@ func set_route(bid: int, pts: Array) -> bool:
 			return false
 		R.append([float(pt[0]) if pt is Array else float(pt.x), float(pt[1]) if pt is Array else float(pt.y)])
 	b["route"] = R
+	b["route_set"] = true
 	return true
 
 
@@ -1424,33 +1381,25 @@ func set_end(bid: int, e: String) -> bool:
 	return true
 
 
-## Keep the battalions in step with the stacks: sold or merged stacks leave (an emptied battalion stays), and every deployed
-## stack not in a battalion becomes a one-card battalion (Front), past the slot limit if need be (today's deployment).
+## Keep the boxes in step with the board: a run always has a box to build, and an army standing outside every box (an
+## older run) is boxed for you (Battalions.organize).
 func sync_battalions() -> void:
-	var live := {}
-	for s in stacks:
-		live[int(s["sid"])] = true
-	for b in battalions:
-		for rk in b["ranks"]:
-			b["ranks"][rk] = (b["ranks"][rk] as Array).filter(func(x): return live.has(int(x)))
-	for d in deployed():
-		var sid := int(d["sid"])
-		if battalion_of(sid) < 0:
-			var bid := new_battalion(DeckCards.title(db, d["card"]), true)
-			battalion(bid)["ranks"]["front"].append(sid)
+	if battalions.is_empty() and not deployed().is_empty():
+		Battalions.organize(self)
+	Battalions.ensure_active(self)
 
 
-## The battalions as saved: {v, next, list}.
+## The boxes as saved: {v, next, list}.
 func battalions_to_save() -> Dictionary:
-	return {"v": 1, "next": next_bid, "list": battalions.duplicate(true)}
+	return {"v": 2, "next": next_bid, "list": battalions.duplicate(true)}
 
 
-## Load saved battalions (JSON numbers come back as floats); a save without them (older runs) gets one battalion per
-## deployed stack.
+## Load saved boxes (JSON numbers come back as floats). Saves from before boxes (v 1 rank slots, or none at all) are
+## migrated: the army deployed then is boxed (Battalions.organize), the strongest cards first.
 func battalions_from_save(d: Variant) -> void:
 	battalions = []
 	next_bid = 1
-	if d is Dictionary and d.get("list", null) is Array:
+	if d is Dictionary and int(d.get("v", 1)) >= 2 and d.get("list", null) is Array:
 		next_bid = int(d.get("next", 1))
 		for b0 in d["list"]:
 			if not b0 is Dictionary:
@@ -1458,18 +1407,21 @@ func battalions_from_save(d: Variant) -> void:
 			var b: Dictionary = (b0 as Dictionary).duplicate(true)
 			b["id"] = int(b["id"])
 			next_bid = maxi(next_bid, int(b["id"]) + 1)
-			var ranks := {}
-			for rk in bat_cfg()["rank_order"]:
-				ranks[rk] = ((b.get("ranks", {}) as Dictionary).get(rk, []) as Array).map(func(x): return int(x))
-			b["ranks"] = ranks
 			var T: Dictionary = b.get("trigger", {})
 			b["trigger"] = {"kind": str(T.get("kind", "now")), "v": int(T.get("v", 0))}
-			for k in [["route", []], ["end", "hold"], ["facing", 0], ["name", "Battalion %d" % int(b["id"])]]:
+			for k in [["route", []], ["end", "engage"], ["facing", 0], ["sealed", false], ["name", "Battalion %d" % int(b["id"])]]:
 				if not b.has(k[0]):
 					b[k[0]] = k[1]
+			if b.get("at", null) is Array and (b["at"] as Array).size() == 2:
+				b["at"] = [int(b["at"][0]), int(b["at"][1])]
 			b["facing"] = int(b["facing"])
+			b["sealed"] = bool(b["sealed"])
 			battalions.append(b)
-	sync_battalions()
+		Battalions.ensure_active(self)
+		return
+	if not deployed().is_empty():
+		Battalions.organize(self)
+	Battalions.ensure_active(self)
 
 
 # ------------------------------------------------------------------ enemy waves

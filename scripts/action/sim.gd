@@ -192,6 +192,7 @@ var rival_goal := Vector2.ZERO
 var rival_has_goal := false
 # deckbuilder battles: squads pinned to board posts, enemies marching on the camp, per-squad stats
 var posted := {}  # squad index -> true: holds its post (anchor) and ignores the general's commands
+var no_rout := false  # [battalions hook] design v2: nothing panics or routs (scripts/deck/battalion_ctl.gd sets it)
 var march := false  # enemies march toward the camp line instead of hunting the general
 var march_y := 0.0  # the camp line (world y); an enemy that crosses it leaks
 # ---- line battles (the deckbuilder's stand-off): both armies fight as companies that march, flank and charge
@@ -1010,7 +1011,7 @@ func _ally(i: int, dt: float) -> void:
 		morale[i] = maxf(0.0, morale[i] - 0.03 * dt)
 	else:
 		morale[i] = minf(1.0, morale[i] + 0.01 * dt)
-	if morale[i] < float(MO["rout"]) and not (flags[i] & F_SPECTRAL):
+	if morale[i] < float(MO["rout"]) and not (flags[i] & F_SPECTRAL) and not no_rout:
 		flags[i] |= F_ROUT
 	# routing militia (and anyone whose nerve breaks)
 	var rout := float(doc.get("rout", 0.0))
