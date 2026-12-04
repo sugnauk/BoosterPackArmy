@@ -53,6 +53,7 @@ func _init() -> void:
 	test_subtitles_and_boss_art()
 	test_blood()
 	test_house_colors()
+	test_dispatches()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -2266,3 +2267,50 @@ func test_house_colors() -> void:
 	Units3D.house_colors = old
 	Units3D.clear_cache()
 
+
+
+## The messengers (scripts/deck/dispatches.gd): a company losing a quarter of its men within a few seconds is "breaking"
+## on its side of the line, three blows from behind are "on our rear", a captain or a boss falling is news; the most
+## urgent shows first, one at a time, the same kind not again for a while; everything is kept for the debrief.
+func test_dispatches() -> void:
+	var blk := PackedByteArray()
+	blk.resize(40 * 40)
+	var sim := BattleSim.new(db, {"w": 40, "h": 40, "tile": 16, "blocked": blk}, 1)
+	sim.line_mode = true
+	var sq := {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 100.0, "dmg": 5.0, "armor": 0.0,
+		"speed": 50.0, "cd": 1.0, "range": 14.0, "aoe": 0.0, "proj": "", "role": "melee"}
+	sim.spawn_deck_enemy(sq, Vector2(320, 500))  # (index 0: the general's place)
+	var left := []
+	for k in 8:
+		var i := sim.spawn_deck_enemy(sq, Vector2(100 + k * 6, 400))
+		sim.team[i] = 0
+		left.append(i)
+	for k in 8:
+		var i := sim.spawn_deck_enemy(sq, Vector2(520 + k * 6, 400))
+		sim.team[i] = 0
+	sim.comps.append({"team": 0, "ids": left})
+	var D := Dispatches.new(sim)
+	D.scan(0.0)
+	for k in 4:
+		sim.alive[left[k]] = 0
+	var t := 0.0
+	while t < 4.6:
+		t += 0.5
+		D.scan(t)
+	var kinds := D.heard.map(func(x): return x["kind"])
+	ok(kinds.has("break_l") and not kinds.has("break_r"), "a company losing men fast is the left flank breaking %s" % [kinds])
+	D.feed([{"k": "kill", "pos": Vector2(300, 200), "elite": true}, {"k": "kill", "pos": Vector2(310, 200), "boss": true}], t)
+	for k in 3:
+		D.feed([{"k": "flanked", "pos": Vector2(110, 420), "team": 0}], t)
+	D.scan(t + 0.5)
+	kinds = D.heard.map(func(x): return x["kind"])
+	ok(kinds.has("captain") and kinds.has("boss_down") and (kinds.has("rear") or kinds.has("rear_cav")),
+		"a captain down, a boss slain and blows from behind are reported %s" % [kinds])
+	var first := D.next(t + 0.5)
+	ok(str(first.get("kind", "")) == "boss_down", "the most urgent dispatch shows first")
+	ok(D.next(t + 1.0).is_empty(), "one at a time: the next waits")
+	var second := D.next(t + 0.5 + Dispatches.GAP)
+	ok(int(second.get("prio", 0)) == 5, "then the next most urgent (the rear)")
+	D.post("captain", Vector2.ZERO, t + 2.0)
+	ok(D.heard.filter(func(x): return x["kind"] == "captain").size() == 1, "the same news is not repeated within a while")
+	ok(D.log.size() == 2 and D.heard.size() >= 4, "every dispatch is kept for the debrief")

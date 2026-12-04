@@ -331,6 +331,9 @@ var _vel_d := 0.0
 var free_off := Vector3.ZERO   # the player's pan away from the fight (drifts back after a while)
 var free_t := 0.0
 var _beat := {}
+var disp: Dispatches  # the messengers: news from the field (scripts/deck/dispatches.gd)
+var disp_btn: Button  # the dispatch on show (tap: the camera looks there for a moment)
+var _disp_left := 0.0
 var recentre_btn: Button   # the player's wheel/pinch zoom in battle, on top of the automatic framing
 ## The fight's camera pulls back a little with the world's scale (WorldScale.U): more of the field in view, the
 ## soldiers about as tall on screen as before
@@ -1781,6 +1784,7 @@ func _process_field(delta: float) -> void:
 			# the horn, and both lines charge
 			sim.rush_t = RUSH_T
 			_charge_watch = true
+			disp = Dispatches.new(sim)
 			Sound.sfx("charge", -2.0)
 			if _tour_lbl:
 				_tour_lbl.modulate.a = 0.0
@@ -1952,11 +1956,14 @@ func results() -> Dictionary:
 			"name": S["name"]}
 	return {"stacks": out, "camp_dmg": camp_damage(), "king_dead": king_dead, "army_lost": army_lost, "king_kills": sim.gen_kills, "time": t,
 		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1], "first_kill": first_kill_t, "guard": guard_alive(), "guard_dmg": float(sim.squad_dealt.get(guard_si, 0.0)), "guard_kills": int(sim.squad_kills.get(guard_si, 0)),
-		"abil_casts": abil.map(func(A): return int(A.get("casts", 0)))}
+		"abil_casts": abil.map(func(A): return int(A.get("casts", 0))),
+		"dispatches": disp.heard.map(func(D): return {"t": D["t"], "kind": D["kind"], "text": D["text"]}) if disp != null else []}
 
 
 # ------------------------------------------------------------------ events and feel
 func _events() -> void:
+	if disp != null and state == "battle":
+		disp.feed(sim.events, sim.t)
 	var sounds := 0
 	var falls := 0
 	var kills := 0
@@ -3059,6 +3066,39 @@ func _battle_cam(dt: float) -> void:
 		render.occ_king = _g3(kp2, 1.0) + Vector3(0, 0.6, 0)
 	if not king_dead and peek < 0.05:
 		_keep_king()
+	_dispatch_tick(dt)
+
+
+## The messengers: scan the field, show the next dispatch (a banner and a voiced bark), let it fade.
+func _dispatch_tick(dt: float) -> void:
+	if disp == null or disp_btn == null or state != "battle" or end_t >= 0.0:
+		return
+	disp.scan(sim.t)
+	if _disp_left > 0.0:
+		_disp_left -= dt
+		disp_btn.modulate.a = clampf(_disp_left / 0.4, 0.0, 1.0)
+		if _disp_left <= 0.0:
+			disp_btn.visible = false
+	var D := disp.next(sim.t)
+	if D.is_empty():
+		return
+	var good := str(D["voice"]) == "bark_cheer"
+	disp_btn.text = ("  %s  " % D["text"]).to_upper() if int(D["prio"]) >= 6 else "  %s  " % D["text"]
+	disp_btn.modulate = Color(1.0, 0.9, 0.55) if good else Color(1.0, 0.62, 0.55)
+	disp_btn.set_meta("pos", D["pos"])
+	disp_btn.visible = true
+	disp_btn.pivot_offset = disp_btn.size * 0.5
+	disp_btn.scale = Vector2(1.15, 1.15)
+	disp_btn.create_tween().tween_property(disp_btn, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
+	_disp_left = 3.2
+	Sound.sfx(str(D["voice"]), -3.0, 0.08)
+
+
+## Tap a dispatch: the camera swings there for a moment, then back to the General.
+func _dispatch_tap() -> void:
+	if disp_btn and disp_btn.has_meta("pos"):
+		peek_at(disp_btn.get_meta("pos"))
+	_disp_left = minf(_disp_left, 0.4)
 
 
 ## A dispatch's look: the camera swings to pos for a moment, then back to the General.
@@ -3841,6 +3881,11 @@ func _build_hud() -> void:
 	toast_box = VBoxContainer.new()
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tc.add_child(toast_box)
+	disp_btn = UIKit.button("", _dispatch_tap, 17, Vector2(0, 38))
+	disp_btn.name = "Dispatch"
+	disp_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	disp_btn.visible = false
+	tc.add_child(disp_btn)
 	# top right: pause
 	var pb := UIKit.style(UIKit.button("II", func(): menu_requested.emit(), 18, Vector2(44, 40)), "seal")
 	recentre_btn = UIKit.button("Recentre (F)", recentre, 14, Vector2(124, 40))
