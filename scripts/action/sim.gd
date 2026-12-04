@@ -78,6 +78,12 @@ var alive := PackedByteArray()
 ## Render interpolation (the field steps the sim at a fixed rate and draws between steps): where every unit stood and
 ## whether it was alive before the last step (save_prev).
 var pos_prev := PackedVector2Array()
+## Every blow's damage, both sides, after armour (the deck battles slow the killing down: DeckField.BATTLE_DMG).
+var dmg_scale := 1.0
+## The charge at the start of a battle: while it lasts both lines run (companies and men faster, fading out over its
+## last second); the field cuts it short where the lines meet.
+var rush_t := 0.0
+const RUSH_K := 0.7
 var alive_prev := PackedByteArray()
 var mstate := PackedByteArray()
 var role := PackedInt32Array()
@@ -847,6 +853,8 @@ func _steer(i: int, goal: Vector2) -> Vector2:
 
 
 func _move(i: int, v: Vector2, dt: float) -> void:
+	if rush_t > 0.0:
+		v *= 1.0 + RUSH_K * minf(1.0, rush_t)
 	v += sep[i] * 7.0
 	vel[i] = v
 	var p := pos[i]
@@ -885,6 +893,8 @@ func save_prev() -> void:
 
 func step(dt: float) -> void:
 	t += dt
+	if rush_t > 0.0:
+		rush_t = maxf(0.0, rush_t - dt)
 	frame += 1
 	_build_grid()
 	if line_mode:
@@ -1580,6 +1590,7 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 		amount *= 1.0 - ar
 	if team[i] == 0 and float(doc.get("brittle", 0.0)) > 0.0 and amount > mhp[i] * float(doc["brittle"]):
 		stun[i] = 0.6
+	amount *= dmg_scale
 	hp[i] -= amount
 	hurt[i] = 0.14
 	if src >= 0 and not _burn_tick and set_kw.has(src) and float(set_kw[src].get("burn", 0.0)) > 0.0 and not (flags[i] & F_GENERAL):
@@ -2358,7 +2369,7 @@ func _line_tick(dt: float) -> void:
 						if best >= 0:
 							goal = (comps[best]["anchor"] as Vector2) + Vector2(0, 40.0 if tm == 0 else -40.0)
 			if go:
-				a = a.move_toward(goal, float(C["speed"]) * dt)
+				a = a.move_toward(goal, float(C["speed"]) * dt * (1.0 + RUSH_K * minf(1.0, rush_t)))
 		C["anchor"] = a
 		for i in live:
 			anchor[i] = a + (C["offs"][i] as Vector2)

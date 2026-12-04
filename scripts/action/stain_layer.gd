@@ -27,7 +27,7 @@ static func blood_level() -> String:
 
 var flat := 0.75  # 1.0 on the 3D battlefield's top-down ground
 const SPREADING := 48  # pools spreading at once (older ones finish at once)
-const POOL_MAX := 30.0  # a pool fed by many deaths in one place grows to at most this radius (px)
+const POOL_MAX := 22.0  # a pool fed by many deaths in one place grows to at most this radius (px)
 const MERGE := 0.8  # a new pool this close (in radii) to a spreading or settled one feeds it instead
 const SETTLED := 256  # settled pools remembered for merging (oldest forgotten; their paint stays)
 var stains: Array = []  # the last few stains added (for tests and debugging): [pos, size, colour]

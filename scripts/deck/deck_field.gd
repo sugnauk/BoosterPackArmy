@@ -70,9 +70,208 @@ var siege_t := 0.0
 var boss_name := ""
 var wave_info: Dictionary = {}
 var intro_t := 0.0
-const INTRO_T := 3.2
+const INTRO_T := 3.2  # (the opening tour sets its own length: _build_tour)
 var _intro_skip := false  # the player pressed something during the opening move: it plays out faster
 var _intro_from: Array = []  # the planning camera when the wave starts: [target, dist, pitch, yaw]
+## The opening tour (any input hurries it, never cuts it): a wide shot of the enemy army, the boss (if there is one)
+## made terrible (a low push-in, the roar, the shake, a red edge, his card), quick cuts past each enemy troop type with
+## its name, a pan along their front, then down behind the king; the horn, and both lines charge (BattleSim.rush_t)
+## until they meet (a hit-stop and dust). Each shot: [seconds, start pose (null: from where the last one ended), end
+## pose, cut in, name shown, what it starts]; a pose: [target, dist, pitch, yaw, fov].
+var _tour: Array = []
+var _tour_len := 0.0
+var _tour_i := -1
+var _tour_lbl: Label
+var _boss_intro: Array = []  # the boss's entrance, held for his shot: [army, army id, sprite, name]
+var _dread := 0.0  # the boss shot's red edge (fades)
+var _charge_watch := false  # the lines are charging: the first blow is the clash
+const RUSH_T := 3.0
+
+
+func _build_tour() -> void:
+	_tour.clear()
+	_tour_i = -1
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var cen := Vector2.ZERO
+	var nf := 0
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1:
+			var p := sim.pos[i]
+			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+			cen += p
+			nf += 1
+	var kp0 := king_pos()
+	var home := [_g3(kp0, 0.75), BATTLE_DIST, BATTLE_PITCH, 0.0, 36.0]
+	if nf == 0:
+		_tour.append([2.0, null, home, false, "", ""])
+	else:
+		cen /= nf
+		var c3 := _g3(cen, 0.7)
+		# the enemy host, wide and high, drifting
+		_tour.append([1.5, null, [c3, 30.0 * CAM_K, 0.3, -0.05, 36.0], false, "", ""])
+		_tour[0][2] = [c3, 27.0 * CAM_K, 0.27, 0.08, 36.0]
+		# the enemy holds the high ground: from just behind your lines, looking up the slope at them
+		var D := _drama_pose()
+		if not D.is_empty():
+			_tour.append([1.3, D, [D[0], float(D[1]) * 0.94, D[2], D[3], float(D[4]) - 2.0], true, "", ""])
+		# the boss: low, close, pushing in slowly
+		if boss >= 0 and sim.alive[boss] == 1:
+			var b3 := _g3(sim.pos[boss], 1.0) + Vector3(0, 1.0, 0)
+			_tour.append([1.9, [b3, 8.5, 0.08, 0.38, 34.0], [b3, 6.0, 0.04, 0.24, 30.0], true, "", "boss"])
+		# each troop type, a quick cut with its name (up to four)
+		var seen := {}
+		var side := 1.0
+		for ci in sim.comps.size():
+			var C: Dictionary = sim.comps[ci]
+			if int(C["team"]) != 1 or not comp_meta.has(ci) or seen.size() >= 4:
+				continue
+			var nm := DeckCards.title(db, comp_meta[ci]["card"])
+			if nm == "" or seen.has(nm):
+				continue
+			var cc := Vector2.ZERO
+			var k := 0
+			for i in C["ids"]:
+				if sim.alive[i] == 1:
+					cc += sim.pos[i]
+					k += 1
+			if k == 0:
+				continue
+			seen[nm] = true
+			var t3 := _g3(cc / k, 0.8) + Vector3(0, 0.4, 0)
+			_tour.append([0.62, [t3, 10.0, 0.22, 0.3 * side, 34.0], [t3, 8.8, 0.2, 0.2 * side, 34.0], true, nm, ""])
+			side = -side
+		# along their front, left to right
+		var fy := hi.y
+		_tour.append([1.5, [_g3(Vector2(lo.x, fy), 0.7), 13.0, 0.2, -0.32, 36.0], [_g3(Vector2(hi.x, fy), 0.7), 13.0, 0.2, 0.3, 36.0], true, "", ""])
+		_tour.append([1.2, null, home, false, "", ""])
+	_tour_len = 0.0
+	for S in _tour:
+		_tour_len += float(S[0])
+	intro_t = _tour_len
+
+
+## A sim point as a camera target: on the ground there (times `k` of its height, as the battle camera frames it).
+func _g3(p: Vector2, k: float) -> Vector3:
+	return BattleCamera.to3d(p, hill_h(p.x / U, p.y / U) * k)
+
+
+## The tour's camera `el` seconds in.
+func _tour_cam(el: float, dt: float) -> void:
+	var t0 := 0.0
+	for k in _tour.size():
+		var S: Array = _tour[k]
+		var d: float = S[0]
+		if el > t0 + d and k < _tour.size() - 1:
+			t0 += d
+			continue
+		if k != _tour_i:
+			_tour_i = k
+			_shot(k)
+		var u := clampf((el - t0) / d, 0.0, 1.0)
+		var A: Array = S[1] if S[1] != null else _tour_from(k)
+		var Bp: Array = S[2]
+		# a cut drifts on from where it cuts in (eased out); the rest glide between poses (eased both ends)
+		var e := (1.0 - (1.0 - u) * (1.0 - u)) if bool(S[3]) else _ease5(u)
+		cam.target = (A[0] as Vector3).lerp(Bp[0], e)
+		cam.dist = lerpf(float(A[1]), float(Bp[1]), e)
+		cam.pitch = lerpf(float(A[2]), float(Bp[2]), e)
+		cam.yaw = lerpf(float(A[3]), float(Bp[3]), e)
+		cam.fov = lerpf(float(A[4]), float(Bp[4]), e)
+		break
+	cam.shake = shake
+	shake = maxf(0.0, shake - dt * 10.0)
+	_dread = maxf(0.0, _dread - dt * 0.4)
+	vignette.modulate = Color(1.0, 0.85, 0.85, _dread * 0.9)
+
+
+## Where shot k starts when it has no pose of its own: where the one before ended (the planning camera for the first).
+func _tour_from(k: int) -> Array:
+	if k == 0:
+		var P: Array = _intro_from if not _intro_from.is_empty() else [cam.target, cam.dist, cam.pitch, cam.yaw]
+		return [P[0], P[1], P[2], P[3], 36.0]
+	return _tour[k - 1][2]
+
+
+## A shot begins: its name card, and the boss's entrance on his.
+func _shot(k: int) -> void:
+	var S: Array = _tour[k]
+	if str(S[4]) != "":
+		_tour_name(str(S[4]))
+	if str(S[5]) == "boss":
+		Sound.sfx("boss_roar", 2.0)
+		Sound.music("music_boss", 0.8)
+		shake = 9.0
+		_dread = 1.0
+		UIKit.buzz(60)
+		if not _boss_intro.is_empty():
+			_toast("%s takes the field!" % str(_boss_intro[3]), Color(1, 0.5, 0.4))
+			_boss_card(_boss_intro[0], str(_boss_intro[1]), str(_boss_intro[2]), str(_boss_intro[3]))
+			_boss_intro = []
+	elif k > 0 and bool(S[3]):
+		Sound.sfx("whoosh", -14.0, 0.15)
+
+
+## A troop type's name, big in the lower third, for its cut.
+func _tour_name(text: String) -> void:
+	if _tour_lbl == null:
+		_tour_lbl = UIKit.label("", 30, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		_tour_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		_tour_lbl.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_tour_lbl.custom_minimum_size = Vector2(600, 0)
+		_tour_lbl.position.y -= 170.0
+		_tour_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud_root.add_child(_tour_lbl)
+	_tour_lbl.text = text.to_upper()
+	_tour_lbl.modulate.a = 1.0
+	var tw := _tour_lbl.create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_property(_tour_lbl, "modulate:a", 0.0, 0.25)
+
+
+## The clash: the first blow after the charge. A hit-stop, a jolt, dust thrown up where the lines meet.
+func _clash(p: Vector2) -> void:
+	_charge_watch = false
+	sim.rush_t = minf(sim.rush_t, 0.3)
+	hitstop = 0.14
+	shake = maxf(shake, 7.0)
+	UIKit.buzz(50)
+	Sound.sfx("hit", 0.0)
+	Sound.sfx("cine_slam", -6.0)
+	var dust := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.4, 1.4)
+	var m := StandardMaterial3D.new()
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = UIKit.tex(FP % "smoke")
+	q.material = m
+	dust.mesh = q
+	dust.one_shot = true
+	dust.explosiveness = 0.9
+	dust.amount = 26
+	dust.lifetime = 1.4
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(6.0, 0.2, 1.5)
+	dust.direction = Vector3(0, 1, 0)
+	dust.spread = 70.0
+	dust.gravity = Vector3(0, -0.6, 0)
+	dust.initial_velocity_min = 1.5
+	dust.initial_velocity_max = 3.5
+	dust.scale_amount_min = 0.7
+	dust.scale_amount_max = 1.6
+	var g := Gradient.new()
+	g.set_color(0, Color(0.72, 0.64, 0.5, 0.75))
+	g.set_color(1, Color(0.6, 0.55, 0.45, 0.0))
+	dust.color_ramp = g
+	dust.position = _g3(p, 1.0) + Vector3(0, 0.3, 0)
+	world3d.add_child(dust)
+	dust.emitting = true
+	get_tree().create_timer(2.0).timeout.connect(dust.queue_free)
+
 var hitstop := 0.0
 var shake := 0.0
 var slowmo := 0.0
@@ -774,6 +973,7 @@ func _build_sim() -> void:
 		fx.queue_free()
 	var b: Dictionary = Game.p["bpa"]
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
+	sim.dmg_scale = BATTLE_DMG
 	sim.march_y = map.march_y
 	var dep := run.deployed()
 	var total := 0
@@ -894,6 +1094,7 @@ func _build_sim() -> void:
 	# the flying blood: drawn in the 3D world, flown on the GPU (FxLayer.blood_mesh)
 	fx.ground_h = func(p: Vector2) -> float: return Terrain3D.ground_y(p.x / U, p.y / U)
 	fx.blood_mesh(world3d, U)
+	fx.bit_scale = FX_BIT_SCALE
 	var gsm := ground_mesh.material_override as ShaderMaterial
 	gsm.set_shader_parameter("stain_tex", stains.texture())
 	gsm.set_shader_parameter("stain_on", true)
@@ -1325,6 +1526,7 @@ func start_battle() -> void:
 	state = "intro"
 	intro_t = INTRO_T
 	_intro_skip = false
+	_boss_intro = []
 	clear_ghost()
 	_intro_from = [cam.target, cam.dist, cam.pitch, cam.yaw]
 	t = 0.0
@@ -1335,6 +1537,7 @@ func start_battle() -> void:
 	sim.march = false
 	squads_start_snapshot()
 	_deploy_lines()
+	_build_tour()
 	_fit_world_vp()
 	if preview3d:
 		preview3d.queue_free()
@@ -1403,6 +1606,18 @@ func _spawn_boss() -> void:
 	boss_name = str(SB["name"]) if not SB.is_empty() else run.boss_name(int(W.get("wave", run.wave)))
 	boss_spawned = true
 	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), 30.0), pats, boss_name)
+	if state == "intro":
+		# he makes his entrance in the opening tour (_shot)
+		_boss_intro = [F, str(W["army"]), str(s["sprite"]), boss_name]
+		if W["boss"] == "area":
+			var areas0: Array = []
+			for a in W.get("area", []):
+				areas0.append(map.post(Vector2i(int(a[0]), int(a[1]))))
+			sim.boss_info[boss]["areas"] = areas0
+			sim.boss_info[boss]["pt"] = 4.0
+		enemy_soldiers += 1
+		spawned += 1
+		return
 	cam_beat(sim.pos[boss], 3.0, 0.8, 0.62, 0.38)  # the boss entrance: lean in, low
 	if W["boss"] == "area":
 		var areas: Array = []
@@ -1525,7 +1740,7 @@ func _process_field(delta: float) -> void:
 		_atmos(dt)
 		return
 	if state == "intro":
-		var hurry := 3.0 if _intro_skip else 1.0  # any input hurries the move along (never a cut)
+		var hurry := 3.0 if _intro_skip else 1.0  # any input hurries the tour along (never a cut)
 		_acc += real
 		var n := 0
 		while intro_t > 0.0 and _tick_due(n):
@@ -1536,34 +1751,7 @@ func _process_field(delta: float) -> void:
 			intro_t -= step * hurry
 		_interp()
 		# the camera moves every frame, at the time the units are drawn at (between the last two ticks)
-		var k := clampf(1.0 - (intro_t + (1.0 - _alpha) * step * hurry) / INTRO_T, 0.0, 1.0)
-		# one unbroken move from the planning view: up and over the field to an establishing shot low over the enemy's
-		# line (the far ridges and the sky beyond), then down behind the king. A curve through the three poses, eased
-		# at both ends, so the camera never jumps
-		var tp2 := Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh * 2.0)
-		# (the camera looks at the ground's own height: an army up on a ridge stays framed all the way through)
-		var top := BattleCamera.to3d(tp2, hill_h(tp2.x / U, tp2.y / U) * 0.7)
-		var kp0 := king_pos()
-		var kp := BattleCamera.to3d(kp0, hill_h(kp0.x / U, kp0.y / U) * 0.75)
-		var A: Array = _intro_from if not _intro_from.is_empty() else [top, 30.0 * CAM_K, 0.13, 0.12]
-		var D := _drama_pose()
-		if D.is_empty():
-			var u := k * k * (3.0 - 2.0 * k)
-			cam.target = _thru(A[0], top, kp, u)
-			cam.dist = _thru(float(A[1]), 30.0 * CAM_K, BATTLE_DIST, u)
-			cam.pitch = _thru(float(A[2]), 0.13, BATTLE_PITCH, u)
-			cam.yaw = _thru(float(A[3]), 0.12, 0.0, u)
-		else:
-			# the enemy holds the high ground: glide down and round to a low angle from behind your lines looking up at
-			# them, hold it a beat (a slow push in), then rise into the fight's framing. Each leg eases in and out
-			var a := _ease5(clampf(k / 0.4, 0.0, 1.0))
-			var b := _ease5(clampf((k - 0.62) / 0.38, 0.0, 1.0))
-			var push := 1.0 - 0.06 * clampf((k - 0.3) / 0.45, 0.0, 1.0)
-			cam.target = (A[0] as Vector3).lerp(D[0], a).lerp(kp, b)
-			cam.dist = lerpf(lerpf(float(A[1]), float(D[1]) * push, a), BATTLE_DIST, b)
-			cam.pitch = lerpf(lerpf(float(A[2]), float(D[2]), a), BATTLE_PITCH, b)
-			cam.yaw = lerpf(lerpf(float(A[3]), float(D[3]), a), 0.0, b)
-			cam.fov = lerpf(lerpf(36.0, float(D[4]), a), 36.0, b)
+		_tour_cam(clampf(_tour_len - (intro_t + (1.0 - _alpha) * step * hurry), 0.0, _tour_len), dt * hurry)
 		cam.apply()
 		_place_overlay()
 		_atmos(dt)
@@ -1574,6 +1762,13 @@ func _process_field(delta: float) -> void:
 			_vel_t = Vector3.ZERO
 			_vel_d = 0.0
 			sim.line_freeze = false
+			# the horn, and both lines charge
+			sim.rush_t = RUSH_T
+			_charge_watch = true
+			Sound.sfx("charge", -2.0)
+			if _tour_lbl:
+				_tour_lbl.modulate.a = 0.0
+			vignette.modulate = Color(1, 1, 1, 0)
 			_toast("CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. If the king falls, all is lost.", UIKit.GOLD)
 		return
 	if state != "battle":
@@ -1752,6 +1947,8 @@ func _events() -> void:
 	for ev in sim.events:
 		match str(ev["k"]):
 			"hit":
+				if _charge_watch and not ev.get("gen", false):
+					_clash(ev["pos"])
 				if ev.get("gen", false):
 					fx.number(ev["pos"], str(ev["n"]), UIKit.base("RED"))
 					shake = maxf(shake, clampf(float(ev["n"]) / 6.0, 1.5, 6.0))
@@ -1896,8 +2093,18 @@ static func blood_level() -> String:
 
 
 ## Pool sizes by the setting (Reduced keeps them small, as they were before v0.0.69).
+## Damage in the deck battles, both sides, against the sim's own numbers: the lines hold and kills land one by one
+## instead of melting. (Much of a battle is the march and the flanking, so the fighting lasts about 30% longer at half
+## damage: the deck_battle bots' fights ran 1.37x and 1.27x as long, every wave still won; 0.7 gave only 1.03-1.16x.)
+const BATTLE_DMG := 0.5
+
+
+## The flying bits' size in the 3D battlefield, against the 2D view's (whose bits were sized for sprites).
+const FX_BIT_SCALE := 0.4
+
+
 func gore_r() -> float:
-	return 1.0 if gore >= 1.0 else 0.75
+	return 0.75 if gore >= 1.0 else 0.55
 
 
 ## What a unit bleeds: "blood" (its side's colour), "oil" (machines, vehicles, drones), "dust" (the bony undead),
@@ -1946,14 +2153,13 @@ func _blood_cols(i: int, team: int) -> Array:
 	return [bc, bc.darkened(0.3), bc.lightened(0.12)]
 
 
-## A spatter of n bits thrown away from the blow (n and the throw scale with the setting).
+## A spatter of bits thrown away from the blow: about 3 in 10 of n on Full, half that on Reduced (the bits are small,
+## FX_BIT_SCALE: the fight stays readable through them).
 func _gore_spurt(i: int, team: int, p: Vector2, from: Vector2, n: int, power: float) -> void:
 	if gore <= 0.0:
 		return
-	var k := int(ceil(n * gore))
-	if gore < 1.0:
-		k = int(ceil(k * 0.6))  # Reduced: about the old amounts
-	fx.splash(p, from, _blood_cols(i, team), k, power * (1.0 if gore >= 1.0 else 0.75))
+	var k := int(ceil(n * (0.3 if gore >= 1.0 else 0.15)))
+	fx.splash(p, from, _blood_cols(i, team), k, power * (0.85 if gore >= 1.0 else 0.75))
 
 
 ## An arterial burst: a pulsing jet thrown out of the wound, away from the blow (Full only; Reduced gets a spurt).
@@ -1964,7 +2170,7 @@ func _gore_jet(i: int, team: int, p: Vector2, from: Vector2, dur: float) -> void
 		_gore_spurt(i, team, p, from, 8, 60.0)
 		return
 	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP.rotated(randf_range(-1.0, 1.0))
-	fx.jet(p + d * 2.0, d.rotated(randf_range(-0.35, 0.35)), _blood_cols(i, team), dur, 70.0, 120.0)
+	fx.jet(p + d * 2.0, d.rotated(randf_range(-0.35, 0.35)), _blood_cols(i, team), dur, 24.0, 110.0)
 
 
 ## The blood of a hit event: heavy blows (25+), charges and blows on a boss spurt and burst; the rest spatter.
@@ -2352,9 +2558,19 @@ func _particles(fires: Array, nml: Rect2) -> void:
 		fade.set_color(1, Color(sc.lerp(Color(0.4, 0.38, 0.36), 0.35), 0.6))
 		hot.set_color(0, Color(1, 0.6, 0.35, 1))
 		hot.set_color(1, Color(_mood_col("fire"), 0))
+	# one smoke system and one ember system for all the fires (emitting from points at each: two particle systems
+	# instead of two a fire)
+	var smoke_pts := PackedVector3Array()
+	var ember_pts := PackedVector3Array()
+	var erng := RandomNumberGenerator.new()
+	erng.seed = 77
 	for f in fires:
 		var pos := BattleCamera.to3d(f[0])
 		pos.y = hill_h(pos.x, pos.z) + 0.8
+		smoke_pts.append(pos)
+		for k in 6:  # embers rise from anywhere in the fire
+			ember_pts.append(pos + Vector3(erng.randf_range(-0.4, 0.4), erng.randf_range(-0.2, 0.3), erng.randf_range(-0.4, 0.4)))
+	if not fires.is_empty():
 		var sm := CPUParticles3D.new()
 		var q := QuadMesh.new()
 		q.size = Vector2(1.6, 1.6)
@@ -2363,6 +2579,8 @@ func _particles(fires: Array, nml: Rect2) -> void:
 		sm.amount = 10 * fires.size()
 		sm.lifetime = 5.0
 		sm.preprocess = 5.0
+		sm.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		sm.emission_points = smoke_pts
 		sm.direction = Vector3(0.25, 1, 0)
 		sm.spread = 12.0
 		sm.gravity = Vector3(0.15, 0.35, 0)
@@ -2556,19 +2774,9 @@ func _build_backdrop(sz: Vector2) -> void:
 		[30.0, 12.0, 0.5, 0.25, 1.0, Color(0.13, 0.17, 0.13), 0.0, 0.0, 0.3, 60.0],
 		[70.0, 40.0, 0.5, 0.4, 0.0, Color(0.25, 0.26, 0.32), 0.35, 0.08, 0.35, 90.0],
 		[125.0, 84.0, 0.52, 0.46, 0.0, Color(0.34, 0.36, 0.48), 0.8, 0.22, 0.35, 150.0],
-	# one smoke system and one ember system for all the fires (emitting from points at each: two particle systems
-	# instead of two a fire)
-	var smoke_pts := PackedVector3Array()
-	var ember_pts := PackedVector3Array()
-	var erng := RandomNumberGenerator.new()
-	erng.seed = 77
 	]
 	if not UIKit.lights_on():
 		layers = layers.slice(0, 2)
-		smoke_pts.append(pos)
-		for k in 6:  # embers rise from anywhere in the fire
-			ember_pts.append(pos + Vector3(erng.randf_range(-0.4, 0.4), erng.randf_range(-0.2, 0.3), erng.randf_range(-0.4, 0.4)))
-	if not fires.is_empty():
 	var cx := sz.x / 2.0
 	for k in layers.size():
 		var L: Array = layers[k]
@@ -2577,8 +2785,6 @@ func _build_backdrop(sz: Vector2) -> void:
 		var w: float = sz.x + d * 3.0
 		# behind the enemy (north) and along both flanks (west, east)
 		for side in 3:
-		sm.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
-		sm.emission_points = smoke_pts
 			var mi := MeshInstance3D.new()
 			var qm := QuadMesh.new()
 			var span: float = w if side == 0 else sz.y + d * 2.0
@@ -2770,9 +2976,9 @@ func _battle_cam(dt: float) -> void:
 	cam.pitch = lerpf(cam.pitch, pitch_goal, 1.0 - exp(-dt * 3.0))
 
 
-## The wave's opening low angle when the enemy stands above you (a ridge, a mesa, dunes, a glacis): [target, dist,
+## The opening tour's low angle when the enemy stands above you (a ridge, a mesa, dunes, a glacis): [target, dist,
 ## pitch, yaw, fov] for an eye just behind your board, a man's height up, looking up the slope at their line; or [] on
-## level ground (the opening keeps its establishing shot over their line).
+## level ground.
 func _drama_pose() -> Array:
 	if ter == null or float(battlefield.get("rise", 0.0)) < 1.0:
 		return []
@@ -2787,13 +2993,6 @@ func _drama_pose() -> Array:
 
 static func _ease5(x: float) -> float:
 	return x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
-
-
-## A quadratic curve from a to c that passes through b halfway (u = 0.5): for the wave's opening camera move.
-static func _thru(a: Variant, b: Variant, c: Variant, u: float) -> Variant:
-	var ctl: Variant = b * 2.0 - (a + c) * 0.5
-	var v := 1.0 - u
-	return a * (v * v) + ctl * (2.0 * v * u) + c * (u * u)
 
 
 ## Where the fighting is: the middle of every unit swinging or being hit right now (the king if nothing is).
