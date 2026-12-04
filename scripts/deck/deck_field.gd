@@ -385,6 +385,7 @@ const OIL_TYPES := ["b85_drone", "b85_mech", "b85_tank", "b85_hovertank", "b85_t
 	"b67_plane", "b49_cannon", "b32_cannon", "b32_war_wagon"]
 var gore := 1.0
 var _bkind := {}
+var _mote_light := Color(1, 1, 1)  # the shots' smoke and dust by time of day (FxLayer.set_mote_light)
 var dust_col := Color(0.66, 0.6, 0.5)  # the dust a falling body kicks up (by region)
 var _gear_tex: Array = []  # helmet, sword, spear, shield: knocked off in a death
 var stains: StainLayer
@@ -697,6 +698,8 @@ func _build_terrain() -> void:
 	dust_col = {"frost": Color(0.86, 0.9, 0.95), "steppe": Color(0.72, 0.66, 0.48), "savanna": Color(0.74, 0.66, 0.46),
 		"badlands": Color(0.62, 0.46, 0.38), "desert": Color(0.82, 0.76, 0.6), "mars": Color(0.7, 0.45, 0.32),
 		"coast": Color(0.8, 0.75, 0.6), "mud": Color(0.45, 0.4, 0.32)}.get(biome, Color(0.6, 0.56, 0.46))
+	if fx:
+		fx.dust_col = dust_col
 	_gear_tex = []
 	for nm in ["helmet", "sword_stuck", "spear_stuck", "shield_down"]:
 		_gear_tex.append(UIKit.tex("res://assets/gen/field/%s.png" % nm))
@@ -1250,6 +1253,9 @@ func _build_sim() -> void:
 	# the flying blood: drawn in the 3D world, flown on the GPU (FxLayer.blood_mesh)
 	fx.ground_h = func(p: Vector2) -> float: return Terrain3D.ground_y(p.x / U, p.y / U)
 	fx.blood_mesh(world3d, U)
+	fx.mote_mesh(world3d, U)  # the shots' smoke, embers, sparks and dust, flown the same way
+	fx.dust_col = dust_col
+	fx.set_mote_light(_mote_light)
 	fx.bit_scale = FX_BIT_SCALE
 	var gsm := ground_mesh.material_override as ShaderMaterial
 	gsm.set_shader_parameter("stain_tex", stains.texture())
@@ -1385,6 +1391,9 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	sun.rotation = Vector3(deg_to_rad({"day": -55.0, "dusk": -22.0, "night": -40.0}[tod]), deg_to_rad(-35.0), 0.0)
 	sun.light_color = {"day": Color(1.0, 0.95, 0.85), "dusk": Color(1.0, 0.68, 0.45), "night": Color(0.55, 0.62, 0.95)}[tod]
 	sun.light_energy = {"day": 0.72, "dusk": 0.6, "night": 0.42}[tod] * lerpf(1.0, dark, 0.3)
+	_mote_light = {"day": Color(1, 1, 1), "dusk": Color(0.85, 0.7, 0.6), "night": Color(0.45, 0.5, 0.7)}[tod]
+	if fx:
+		fx.set_mote_light(_mote_light)
 	# dusk and night: the moon fills the faces turned to the camera (it looks north), a cold rim edges the silhouettes
 	fill.rotation = Vector3(deg_to_rad(-35.0), 0.0, 0.0)          # from behind the camera (south), shining north
 	fill.light_color = Color(0.62, 0.7, 1.0)
@@ -1993,22 +2002,7 @@ func _events() -> void:
 			"scorch":
 				if stains:
 					stains.add(ev["pos"], float(ev["r"]) * 1.4, Color(0.07, 0.05, 0.04, 0.75))
-			"imp":
-				# what a shot's hit throws up (sim_physics.gd: by its look), only where it can be seen
-				if _on_screen(ev["pos"]):
-					match int(ev["kind"]):
-						1:
-							fx.spark(ev["pos"])
-						2:
-							fx.puff(ev["pos"], 0.45, dust_col)
-						3:
-							fx.spark(ev["pos"], Color(1.0, 0.55, 0.2))
-							if stains:
-								stains.add(ev["pos"], 2.5, Color(0.08, 0.06, 0.05, 0.8))
-						4:
-							fx.puff(ev["pos"], 0.4, Color(0.55, 0.8, 0.3))
-						5:
-							fx.spark(ev["pos"], Color(0.8, 0.9, 1.0))
+			# (what a shot's hit throws up is the FxLayer's: it sees every shot land, "fx" in physics.json shots)
 			"flanked":
 				cam_beat(ev["pos"], 1.4, 0.35, 1.18)  # a flank lands: lean toward it and pull back to show it
 				fx.number(ev["pos"], "FLANKED!", UIKit.base("GOLD") if int(ev["team"]) == 1 else UIKit.base("RED"))

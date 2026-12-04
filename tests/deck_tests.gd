@@ -2875,6 +2875,21 @@ func test_shots() -> void:
 		kinds[str(US[key]).get_slice("@", 0)] = true
 	ok(kinds.has("arrow") and kinds.has("musket") and kinds.has("laser") and kinds.has("javelin") and kinds.has("grenade")
 		and kinds.has("rocket") and kinds.has("cannonball") and kinds.has("sling"), "the shots match the weapons: %s" % [kinds.keys()])
+	# each family has its own feel (drawn only): a known impact, trail and muzzle
+	var hits := ["arrow", "bolt", "heavy", "pebble", "bullet", "plough", "crater", "clay", "shell", "shrapnel", "blast", "fire",
+		"scorch", "beam", "plasma", "rail", "zap", "magic", "psi", "goo", "frost", "splash"]
+	var bad := []
+	var fam := {}
+	for nm in S:
+		var FX: Dictionary = (S[nm] as Dictionary).get("fx", {})
+		var tr: Array = FX.get("trail", ["smoke", 1])
+		var mz: Array = FX.get("muzzle", ["smoke", 1])
+		if not str(FX.get("hit", "")) in hits or not FxLayer.TRAILS.has(str(tr[0])) or not FxLayer.MUZZLES.has(str(mz[0])):
+			bad.append(nm)
+		fam[str(FX.get("hit", ""))] = true
+	ok(bad.is_empty() and fam.size() >= 18 and S["musket"]["fx"].has("muzzle") and S["rocket"]["fx"]["trail"][0] == "smoke"
+		and S["arrow"]["fx"].has("flex") and S["cannonball"]["fx"]["hit"] == "plough",
+		"every shot has its own feel: %d impact families, none unknown %s" % [fam.size(), bad])
 	var blk := PackedByteArray()
 	blk.resize(60 * 60)
 	var mk := func() -> BattleSim:

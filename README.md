@@ -532,7 +532,16 @@ Every shot looks like its weapon, on both sides (physics.json `shots`, stamped p
 text with era defaults, by `tools/build_physics.py` from the generated troops, armies, monsters and bosses; a boss by
 each pattern that throws): fletched arrows and javelins arc and stick in the ground, sling stones skip on, grenades roll
 on a fuse and burst, rockets wobble, fire pots shatter into burning ground, musket tracers, plasma and lasers in the
-army's colour, a harrier's lightning, a leviathan's water, a colossus's clay; hits throw sparks, dust or scorch. Each
+army's colour, a harrier's lightning, a leviathan's water, a colossus's clay. Each family feels its own (`fx` per
+shot, drawn only, never part of the battle): arrows flex off the string and quiver where they stick, javelins and pila
+nose up, sway, plunge and glance off men end over end, sling stones skip in low hops, crossbow bolts fly flat with a
+speed streak, fire arrows and fireballs shed embers, musket balls are all but invisible behind a cloud of smoke at the
+muzzle, cannonballs bounce and plough a furrow throwing clods, siege stones tumble and land in a burst of dust,
+grenades fizz on their fuse then flash and fling shrapnel, rockets weave on a smoke trail, lasers draw out as beams,
+plasma pulses, lightning re-forks every frame, spells trail circling motes; each hit has its own impact (dirt and clods,
+sparks off armour, a splash in the river or a pond, a scorch, a burst of colour). The smoke, embers, sparks, dust and
+droplets are motes flown on the GPU (`shaders/fx_motes.gdshader`, written once each, like the blood), thinned by the
+graphics preset (a ring of 2048 on High, 512 on Low, fewer per hit). Each
 look is a mesh baked once and drawn as one MultiMesh (a frame only writes each shot's place and heading); past a cap
 (500, half on phones) and far away a shot is a plain streak, with at most 96 stuck in the ground. Men truly ablaze
 carry the fire to one neighbour at a time; a burn keyword's sear only smoulders. Friends under a falling shell take
