@@ -4,7 +4,9 @@ extends Node
 ## Env (also PB_ZOOM, PB_LODB, PB_ZOOM2 / PB_ZOOM2_AT: the fight camera's zoom, the LOD bias, a zoom change at frame N):
 ## PB_WAVES="1,9,30,72,95"  PB_FRAMES=600  PB_DT=0.0333  PB_OUT=<json path>  PB_LIGHT=1 (degraded: perf guard's
 ## "deck_3d_light" tier)  PB_SKIP=60 (frames ignored at the start of the fight)  PB_SHOT=<dir> (screenshots of the whole
-## screen, every PB_SHOT_EVERY frames)  PB_ABL=<ablations, see _ablate>  PB_COLL=1 (collision metrics)  PB_DUMP=1
+## screen, every PB_SHOT_EVERY frames)  PB_PHONE=1/0 (the phone limits on or off; by default on when the window is
+## phone-shaped, wider than 2:1, e.g. 2400x1080 or 844x390; then the graphics preset's Auto is Low)
+## PB_GFX=low|medium|high (the graphics preset, Gfx; default its Auto)  PB_ABL=<ablations, see _ablate>  PB_COLL=1 (collision metrics)  PB_DUMP=1
 ## Fixed seed, fixed king, fixed bot (the greedy deploy of tests/deck_battle.gd) -> repeatable armies.
 
 var FL: Array = []
@@ -18,6 +20,13 @@ func _ready() -> void:
 		Engine.set_meta("deck_3d_light", true)
 	if _env("PB_HEADLESS") != "":
 		Engine.set_meta("headless_test", true)
+	var vs := Vector2(DisplayServer.window_get_size())
+	if _env("PB_PHONE") == "1" or (_env("PB_PHONE") != "0" and vs.y > 0.0 and vs.x / vs.y > 2.0):
+		Engine.set_meta("phone_limits", true)
+		printerr("perf_bench: phone limits (window %s)" % [vs])
+	if _env("PB_GFX") in Gfx.NAMES:
+		Engine.set_meta("gfx_level", Gfx.NAMES.find(_env("PB_GFX")))
+	printerr("perf_bench: graphics %s" % Gfx.NAMES[Gfx.level()])
 	FL = Data.deck_run["battle"]["flankers"]
 	var waves := (_env("PB_WAVES") if _env("PB_WAVES") != "" else "1,9,30,72,95").split(",")
 	for w in waves:
@@ -185,8 +194,13 @@ func bench(start: int) -> Dictionary:
 			break
 	Prof.on = false
 	print("PB_MEASURE_END")
-	printerr("  wave %d physics: %s, patches now %d, men down now %d" % [start, F.sim.phys.stats, F.sim.phys.qn, F.sim.phys.knocked.size()])
+	printerr("  wave %d physics: %s, patches now %d, men down now %d, burning now %d, our dealt %.0f" % [start, F.sim.phys.stats,
+		F.sim.phys.qn, F.sim.phys.knocked.size(), F.sim.burning.size(), float(F.sim.stats["dealt"])])
 	var info := _scene_info(F)
+	info["phone_limits"] = Engine.has_meta("phone_limits")
+	info["physics_on"] = F.sim.phys != null and F.sim.phys.on
+	info["gfx"] = Gfx.NAMES[Gfx.level()]
+	info["render_scale"] = F.render_scale
 	var summary := _summarise(start, rows.slice(skip), info)
 	ds.queue_free()
 	await frames(3)

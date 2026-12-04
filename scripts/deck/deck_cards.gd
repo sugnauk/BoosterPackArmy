@@ -322,6 +322,8 @@ static func shot_key(c: Dictionary) -> String:
 			return "%s:%s:%d" % [str(c["src"]), str(c["id"]), int(c.get("u", 0))]
 		"recruit":
 			return "recruit:" + str(c["id"])
+		"monster":
+			return "monster:" + str(c["id"])
 	return ""
 
 

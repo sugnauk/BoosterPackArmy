@@ -451,7 +451,7 @@ func _ready() -> void:
 	board3d.name = "Board3D"
 	world3d.add_child(board3d)
 	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = UIKit.lights_on() and not Engine.has_meta("deck_3d_light")
+	sun.shadow_enabled = UIKit.lights_on() and bool(Gfx.k("shadows")) and not Engine.has_meta("deck_3d_light")
 	sun.directional_shadow_max_distance = 90.0
 	if Units3D.enabled():
 		# the 3D units: one orthogonal shadow pass over the battle's reach
@@ -473,6 +473,7 @@ func _ready() -> void:
 	cam = BattleCamera.new()
 	world3d.add_child(cam)
 	cam.current = true
+	render_scale = float(Gfx.k("render"))  # the graphics preset's (Low 0.67, Medium 0.85, High 1)
 	_fit_world_vp()
 	get_viewport().size_changed.connect(_fit_world_vp)
 	# upright drawings over the 3D scene, scaled to the world's size on screen
@@ -589,7 +590,7 @@ func rebuild() -> void:
 
 
 func _build_terrain() -> void:
-	UnitRender3D.lod_bias = 1.0  # (a static: a new battlefield starts at full detail)
+	UnitRender3D.lod_bias = float(Gfx.k("lod"))  # (a static: a new battlefield starts at the preset's detail)
 	for c in terrain.get_children():
 		c.queue_free()
 	for c in props3d.get_children():
@@ -1031,8 +1032,8 @@ func _build_sim() -> void:
 	gen.tune(B.get("king", {}))
 	gen.auto_attack = bool(Game.p["settings"].get("auto_attack", touch_mode))
 	render = UnitRender3D.new()
-	if not UIKit.lights_on():
-		UnitRender3D.lod_bias = 1.5  # Low effects: the lighter levels sooner, no unit shadows
+	UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, float(Gfx.k("lod")))  # the lighter levels sooner below High
+	if not UIKit.lights_on() or not bool(Gfx.k("shadows")):
 		render.unit_shadows = false
 	world3d.add_child(render)
 	render.setup(sim)
@@ -1180,7 +1181,7 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	E.fog_sky_affect = 0.0
 	E.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	E.tonemap_exposure = 0.9
-	if UIKit.lights_on() and not Engine.has_meta("deck_3d_light"):
+	if UIKit.lights_on() and bool(Gfx.k("glow")) and not Engine.has_meta("deck_3d_light"):
 		E.glow_enabled = true
 		E.glow_intensity = 0.6
 		E.glow_bloom = 0.05
@@ -1214,7 +1215,7 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 		var lt: OmniLight3D = torches[k]
 		lt.light_energy = {"day": 0.0, "dusk": 0.8, "night": 1.6}[tod]
 		# unlit torches cost as much as lit ones; a phone lights two (each light is a pass per mesh it reaches)
-		lt.visible = tod != "day" and UIKit.lights_on() and (k < 2 or not is_phone())
+		lt.visible = tod != "day" and UIKit.lights_on() and (k < 2 or Gfx.level() == Gfx.HIGH)
 
 
 ## Frame the whole field, from the enemy's banners to the camp, inside `view_rect` (screen space).
@@ -2310,7 +2311,7 @@ func _dress_field() -> void:
 	fire_lights.clear()
 	if UIKit.lights_on():
 		for f in fires_big + fires:
-			if fire_lights.size() >= (6 if not Engine.has_meta("deck_3d_light") and not is_phone() else 3):
+			if fire_lights.size() >= (6 if not Engine.has_meta("deck_3d_light") and Gfx.level() == Gfx.HIGH else 3):
 				break
 			var fl := OmniLight3D.new()
 			fl.light_color = _mood_col("fire") if _mood().has("fire") else Color(1.0, 0.6, 0.3)
@@ -2581,7 +2582,7 @@ func _prop_lamps() -> void:
 	if is_instance_valid(fire_pools):
 		(fire_pools.material_override as ShaderMaterial).set_shader_parameter("strength", {"day": 0.12, "dusk": 0.6, "night": 1.0}.get(tod, 0.0))
 	for sl in searchlights:
-		(sl as Node3D).visible = tod != "day" and UIKit.lights_on() and not Engine.has_meta("deck_3d_light") and not is_phone()
+		(sl as Node3D).visible = tod != "day" and UIKit.lights_on() and not Engine.has_meta("deck_3d_light") and Gfx.level() == Gfx.HIGH
 # ------------------------------------------------------------------ [/era props]
 
 ## The far distance: layers of ridges behind the enemy's hills and along both flanks (fewer on Low effects).
@@ -2642,7 +2643,7 @@ func _build_backdrop(sz: Vector2) -> void:
 ## 1/45 s for 1.5 s): first sun shadows, glow and the extra lights; then dynamic resolution, the 3D rendered at
 ## RES_STEPS of the screen (scaled up smoothly), a step at a time. With time to spare for a while (under 1/57 s for 8 s)
 ## the resolution steps back up; shadows stay off for the session.
-const RES_STEPS := [1.0, 0.75, 0.67]
+const RES_STEPS := [1.0, 0.85, 0.75, 0.67, 0.6, 0.5]
 var render_scale := 1.0
 var _fast_t := 0.0
 var _ft := 0.0  # the smoothed frame time
@@ -2665,14 +2666,24 @@ func _perf_guard(delta: float) -> void:
 		_ft = 0.0
 		if sun.shadow_enabled:
 			_light_drop()
-		elif render_scale > RES_STEPS[RES_STEPS.size() - 1]:
-			render_scale = RES_STEPS[mini(RES_STEPS.find(render_scale) + 1, RES_STEPS.size() - 1)]
+		elif render_scale > float(Gfx.k("render_floor")) + 0.001:
+			render_scale = _res_step(1)
 			UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5 if render_scale > 0.7 else 2.0)
 			_fit_world_vp()
-	elif _fast_t > 8.0 and render_scale < 1.0:
+	elif _fast_t > 8.0 and render_scale < float(Gfx.k("render")) - 0.001:
 		_fast_t = 0.0
-		render_scale = RES_STEPS[maxi(0, RES_STEPS.find(render_scale) - 1)]
+		render_scale = _res_step(-1)
 		_fit_world_vp()
+
+
+## The next render scale down (d 1) or up (d -1) from here, within the graphics preset's range.
+func _res_step(d: int) -> float:
+	var at := 0
+	for q in RES_STEPS.size():
+		if RES_STEPS[q] >= render_scale - 0.001:
+			at = q
+	var r: float = RES_STEPS[clampi(at + d, 0, RES_STEPS.size() - 1)]
+	return clampf(r, float(Gfx.k("render_floor")), float(Gfx.k("render")))
 
 
 ## The first step down: no sun shadows or glow, lighter levels of detail sooner, fewer lights.
@@ -2699,8 +2710,10 @@ func _cap_lights(n: int) -> void:
 		(torches[k] as OmniLight3D).visible = false
 
 
+## A phone: the effects' phone limits (also on a desktop bench at a phone-shaped window: tests/perf_bench.gd sets
+## the "phone_limits" meta, so its phone-size runs measure what a phone draws).
 static func is_phone() -> bool:
-	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+	return Gfx.phone()
 
 
 ## Size the 3D viewport: the screen's own resolution times render_scale (dynamic resolution), drawn over the whole
@@ -2858,7 +2871,7 @@ func _battle_cam(dt: float) -> void:
 	# the levels of detail: close in, more soldiers are near the lens, so the full mesh is kept for the nearest
 	UnitRender3D.lod_px = PackedFloat32Array([lerpf(110.0, 64.0, e), lerpf(48.0, 32.0, e)])
 	if render:
-		render.occ_on = not king_dead and e < 0.6
+		render.occ_on = not king_dead and e < 0.6 and bool(Gfx.k("occ"))
 		render.occ_king = _g3(kp2, 1.0) + Vector3(0, 0.6, 0)
 	if not king_dead and peek < 0.05:
 		_keep_king()

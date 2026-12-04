@@ -534,6 +534,7 @@ func spawn_monster(mid: String, at: Vector2, opts: Dictionary = {}) -> int:
 	aoe[i] = float(M.get("aoe", 0.0))
 	role[i] = MROLES.get(M["role"], M_SWARM)
 	proj[i] = int(PK.get(M.get("proj", ""), -1))
+	phys.set_look(i, "mon:" + mid)  # (its spit or fireball; and none left over from whoever had this slot)
 	var size: int = int(M["size"])
 	scl[i] = float(M.get("scale", 1.0))
 	sheet[i] = sheet_index("res://assets/gen/units/%s.png" % M.get("sprite", mid), size)

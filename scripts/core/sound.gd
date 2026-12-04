@@ -29,7 +29,7 @@ var _drums: Array[AudioStreamPlayer] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for i in VOICES:
+	for i in (VOICES if Gfx.level() > Gfx.LOW else 10):  # (fewer voices to mix on the Low graphics preset)
 		var p := AudioStreamPlayer.new()
 		p.bus = &"SFX"
 		add_child(p)

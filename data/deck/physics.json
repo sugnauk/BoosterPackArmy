@@ -148,6 +148,7 @@
  "fire": {
   "burn_dps": 0.05,
   "burn_t": 4.0,
+  "ground_p": 0.5,
   "panic_t": 1.2,
   "patch_cap": 24,
   "patch_cap_phone": 12,
@@ -166,7 +167,7 @@
   }
  },
  "friendly_fire": {
-  "k": 1.0
+  "k": 0.4
  },
  "frost": {
   "slow_k": 0.55,
@@ -432,6 +433,35 @@
      ]
     ]
    ]
+  },
+  "clay": {
+   "imp": "dust",
+   "imp_p": 1.0,
+   "parts": [
+    [
+     "d",
+     0,
+     3.6,
+     [
+      0.62,
+      0.42,
+      0.28,
+      1.0
+     ]
+    ],
+    [
+     "d",
+     -1.0,
+     1.4,
+     [
+      0.78,
+      0.58,
+      0.4,
+      1.0
+     ]
+    ]
+   ],
+   "spin": true
   },
   "dart": {
    "arc": 0.06,
@@ -959,13 +989,56 @@
     ]
    ]
   },
+  "lightning": {
+   "imp": "flash",
+   "imp_p": 0.6,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -10,
+     -5,
+     0.8,
+     [
+      0.75,
+      0.85,
+      1.0,
+      0.8
+     ]
+    ],
+    [
+     "q",
+     -5,
+     0,
+     0.8,
+     [
+      0.9,
+      0.95,
+      1.0,
+      1.0
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.8,
+     [
+      0.6,
+      0.75,
+      1.0,
+      0.6
+     ]
+    ]
+   ],
+   "wobble": 1.2
+  },
   "mg": {
    "imp": "spark",
    "imp_p": 0.12,
    "parts": [
     [
      "q",
-     -12,
+     -7,
      0,
      0.6,
      [
@@ -1443,7 +1516,7 @@
    "parts": [
     [
      "q",
-     -10,
+     -6,
      0,
      0.7,
      [
@@ -2058,6 +2131,44 @@
     ]
    ],
    "spin": true
+  },
+  "water": {
+   "arc": 0.1,
+   "imp": "splash",
+   "imp_p": 0.6,
+   "parts": [
+    [
+     "d",
+     0,
+     2.6,
+     [
+      0.35,
+      0.6,
+      0.95,
+      0.8
+     ]
+    ],
+    [
+     "d",
+     0.5,
+     1.2,
+     [
+      0.8,
+      0.92,
+      1.0,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    7,
+    [
+     0.4,
+     0.65,
+     1.0,
+     0.35
+    ]
+   ]
   }
  },
  "shots_fx": {
@@ -2082,6 +2193,9 @@
   "basic:myth:3": "spell@873",
   "basic:prehistoric:2": "spear",
   "basic:prehistoric:3": "spell@484",
+  "boss:colossus:bomb": "clay",
+  "boss:leviathan:spit": "water",
+  "boss:phoenix:fire": "fireball",
   "faction:achaea:2": "arrow",
   "faction:achaea:3": "spell@873",
   "faction:asgard:2": "javelin",
@@ -2226,6 +2340,11 @@
   "faction:viking:2": "sling",
   "faction:wallachia:2": "sling",
   "faction:zulu:2": "sling",
+  "mon:bronze_phoenix": "fireball",
+  "mon:lantern_toad": "spit",
+  "monster:ash_hexer": "spell@468",
+  "monster:bone_archer": "arrow",
+  "monster:storm_harrier": "lightning",
   "recruit:apprentice": "spell@468",
   "recruit:arquebusier": "musket",
   "recruit:assyrian_archers": "arrow",

@@ -64,9 +64,10 @@ var plook := PackedInt32Array()  # what it looks like (index into shots)
 # what shots look like and do (physics.json "shots"); each unit's (by its squad's "shot")
 var shots: Array = []
 var _shot_ix := {}
+var _pk_name := PackedStringArray()  # BattleSim.PK names by number
 var kind_shot := PackedInt32Array()  # by the sim's projectile kind (BattleSim.PK): for shooters with no look of their own
 var look := PackedInt32Array()  # per unit
-# stuck arrows and javelins: a ring (at most shots_fx.stuck, half on phones)
+# stuck arrows and javelins: a ring (at most shots_fx.stuck, scaled by the graphics preset)
 var stk_pos := PackedVector2Array()
 var stk_ang := PackedFloat32Array()
 var stk_look := PackedInt32Array()
@@ -84,7 +85,8 @@ var qn := 0
 var _acc := 0.0
 var _spread_acc := 0.0
 var rng := RandomNumberGenerator.new()  # its own stream: the battle's own rolls stay as they were
-var stats := {"knocked": 0, "ploughed": 0, "ignited": 0, "patches": 0, "ff": 0.0, "blind": 0, "stepped": 0}
+var stats := {"knocked": 0, "ploughed": 0, "ignited": 0, "patches": 0, "ff": 0.0, "blind": 0, "stepped": 0,
+	"hit": 0.0, "ig_shot": 0, "ig_blast": 0, "ig_pot": 0, "ig_blow": 0, "ig_ability": 0, "ig_ground": 0, "ig_spread": 0}
 
 
 static func data() -> Dictionary:
@@ -120,7 +122,7 @@ func _init(s: BattleSim, seed_: int = 1) -> void:
 	rng.seed = seed_ * 13 + 5
 	D = data()
 	on = not D.is_empty()
-	phone = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+	phone = Gfx.phone()
 	var cap := int(D["fire"]["patch_cap_phone" if phone else "patch_cap"]) if on else 0
 	qpos.resize(cap)
 	qr.resize(cap)
@@ -138,9 +140,11 @@ func _load_shots() -> void:
 		shots.append(S[nm])
 	var KS: Dictionary = D.get("kind_shots", {})
 	kind_shot.resize(BattleSim.PK.size())
+	_pk_name.resize(BattleSim.PK.size())
 	for kn in BattleSim.PK:
 		kind_shot[int(BattleSim.PK[kn])] = int(_shot_ix.get(str(KS.get(kn, "")), -1))
-	var n := int(D["shots_fx"]["stuck"]) / (2 if phone else 1)
+		_pk_name[int(BattleSim.PK[kn])] = kn
+	var n := Gfx.cap(int(D["shots_fx"]["stuck"]), 16)  # (a ring of what is drawn: by the graphics preset)
 	stk_pos.resize(n)
 	stk_ang.resize(n)
 	stk_look.resize(n)
@@ -149,6 +153,12 @@ func _load_shots() -> void:
 
 
 ## A unit's shot look by its card (DeckCards.sim_squad): "" when it has none of its own (it then shoots its kind's).
+## A unit's look by its key in physics.json "unit_shots" (a monster: "mon:<id>"), for units spawned without a squad.
+func set_look(i: int, key: String) -> void:
+	if on and i < look.size():
+		look[i] = int(_shot_ix.get(str((D.get("unit_shots", {}) as Dictionary).get(key, "")), -1))
+
+
 static func shot_of(key: String) -> String:
 	var P := data()
 	return str((P.get("unit_shots", {}) as Dictionary).get(key, "")) if not P.is_empty() else ""
@@ -268,8 +278,8 @@ func pose(i: int) -> Vector3:
 	return Vector3(tilt, kz[i], kv[i].angle() if kv[i].length_squared() > 1.0 else 0.0)
 
 
-## Set man j alight (src: who did it).
-func ignite(j: int, src: int, from: Vector2) -> void:
+## Set man j alight (src: who did it; why: how, for the stats: shot, blast, pot, blow, ability, ground, spread).
+func ignite(j: int, src: int, from: Vector2, why := "shot") -> void:
 	if not on or sim.alive[j] == 0 or (sim.flags[j] & BattleSim.F_GENERAL) != 0:
 		return
 	var boss := (sim.flags[j] & BattleSim.F_BOSS) != 0
@@ -277,10 +287,11 @@ func ignite(j: int, src: int, from: Vector2) -> void:
 	var t := k("fire", "burn_t") * _wet()
 	if not sim.burning.has(j):
 		stats["ignited"] += 1
+		stats["ig_" + why] += 1
 		sim._ev("ignite", {"pos": sim.pos[j], "i": j, "team": sim.team[j]})
 		if not boss and mass[j] < 3.0:
 			panic[j] = [k("fire", "panic_t"), from]
-	sim.burning[j] = [dps, t, src]
+	sim.burning[j] = [dps, t, src, 1]  # (the 1: on fire, drawn in flames; a burn keyword's sear is 3 long)
 
 
 func _wet() -> float:
@@ -361,7 +372,15 @@ func shot(k_: int, src: int, from: Vector2, to: Vector2) -> void:
 	plook[k_] = -1
 	if not on:
 		return
-	var lk := look[src] if src >= 0 and src < look.size() else -1
+	# the shooter's own look for its own attack; a boss's patterns by the boss ("boss:<id>:<kind>"); anything else
+	# (an ability's javelin from a musketeer, a monster's fan of spit) by its kind
+	var lk := -1
+	if src >= 0 and src < look.size():
+		var bid := str((sim.boss_info.get(src, {}) as Dictionary).get("id", ""))
+		if bid != "" and sim.proj[src] != sim.pkind[k_]:
+			lk = int(_shot_ix.get(str((D.get("unit_shots", {}) as Dictionary).get("boss:%s:%s" % [bid, _pk_name[sim.pkind[k_]]], "")), -1))
+		elif sim.proj[src] < 0 or sim.proj[src] == sim.pkind[k_]:
+			lk = look[src]
 	if lk < 0 and sim.pkind[k_] < kind_shot.size():
 		lk = kind_shot[sim.pkind[k_]]
 	plook[k_] = lk
@@ -476,7 +495,7 @@ func _burst(k_: int, src: int, blast: float, P: Dictionary) -> void:
 			if away.length_squared() < 0.25:
 				away = Vector2.from_angle(rng.randf() * TAU)  # (right under it: flung any way)
 			knock(j, away.normalized() * k("knock", "blast_kb") * blast * fall)
-	_elements(P, p, r, src)
+	_elements(P, p, r, src, "blast")
 
 
 ## A fire pot or a fireball breaks where it lands: burning ground, and the men there may catch.
@@ -484,7 +503,7 @@ func _shatter(p: Vector2, src: int) -> void:
 	add_patch(p, k("fire", "patch_r") * 0.8, Q_FIRE)
 	for j in sim.units_in(p, 14.0, -1):
 		if rng.randf() < 0.5:
-			ignite(j, src, p)
+			ignite(j, src, p, "pot")
 
 
 ## What a landing throws up (sparks off armour, dust, scorch, a splash, a flash): an "imp" event, only now and then
@@ -586,6 +605,7 @@ func _hit(j: int, amount: float, src: int, tm: int) -> void:
 		if amount > 0.0:
 			sim._ev("ff", {"pos": sim.pos[j], "i": j, "team": tm})
 	if amount > 0.0:
+		stats["hit"] = float(stats["hit"]) + amount
 		sim.damage(j, amount, src, true)
 
 
@@ -599,7 +619,7 @@ func _straight_fx(k_: int, src: int) -> void:
 
 
 ## Fire, frost, poison and smoke where a shot or a blow lands (chances from the shooter's or the ability's data).
-func _elements(P: Dictionary, p: Vector2, r: float, src: int) -> void:
+func _elements(P: Dictionary, p: Vector2, r: float, src: int, why := "shot") -> void:
 	if P.is_empty():
 		return
 	var ig := float(P.get("ignite", 0.0))
@@ -607,7 +627,7 @@ func _elements(P: Dictionary, p: Vector2, r: float, src: int) -> void:
 	if ig > 0.0 or sl > 0.0:
 		for j in sim.units_in(p, maxf(12.0, r), -1):
 			if ig > 0.0 and rng.randf() < ig:
-				ignite(j, src, p)
+				ignite(j, src, p, why)
 			if sl > 0.0 and rng.randf() < sl:
 				slow[j] = k("frost", "slow_t")
 	if float(P.get("patch", 0.0)) > 0.0 and rng.randf() < float(P["patch"]):
@@ -625,7 +645,7 @@ func blow(src: int, j: int) -> void:
 	var P: Dictionary = specs[spec[src]]
 	var ig := float(P.get("ignite", 0.0))
 	if ig > 0.0 and rng.randf() < ig * 0.5:
-		ignite(j, src, sim.pos[src])
+		ignite(j, src, sim.pos[src], "blow")
 	var sl := float(P.get("slow", 0.0))
 	if sl > 0.0 and rng.randf() < sl:
 		slow[j] = k("frost", "slow_t")
@@ -640,9 +660,9 @@ func ability_cast(id: String, S: Dictionary, from: Vector2, dir: Vector2, tp: Ve
 	if str(S.get("kind", "")) == "cone":
 		var ln := float(S.get("len", 60.0))
 		for u in [0.45, 0.9]:
-			_elements(P, from + dir * ln * u, maxf(14.0, ln * 0.3), src)
+			_elements(P, from + dir * ln * u, maxf(14.0, ln * 0.3), src, "ability")
 	else:
-		_elements(P, tp, float(S.get("r", 30.0)), src)
+		_elements(P, tp, float(S.get("r", 30.0)), src, "ability")
 
 
 # ------------------------------------------------------------------ each step
@@ -740,8 +760,8 @@ func _patches(dt: float) -> void:
 					if (sim.flags[j] & BattleSim.F_FLY) != 0:
 						continue
 					sim.damage(j, sim.mhp[j] * k("fire", "patch_dps") * dt * ((0.12 if (sim.flags[j] & BattleSim.F_BOSS) != 0 else 1.0)), -1, true)
-					if rng.randf() < 0.15:
-						ignite(j, -1, qpos[q])
+					if rng.randf() < k("fire", "ground_p") * dt:
+						ignite(j, -1, qpos[q], "ground")
 					# and men walk out of it (not the big beasts, nor the knocked down): a short dash away from its heart
 					if mass[j] < 3.0 and down[j] <= 0.0 and not panic.has(j) and (sim.flags[j] & BattleSim.F_GENERAL) == 0:
 						panic[j] = [k("fire", "step_t"), qpos[q]]
@@ -755,18 +775,20 @@ func _patches(dt: float) -> void:
 		q += 1
 
 
-## Fire jumps from the burning to men beside them (at a low chance a second).
+## Fire jumps from the burning to men beside them (at a low chance a second): only from men truly ablaze (not a burn
+## keyword's sear), and to one man at most each time, so in a packed crowd it smoulders on instead of sweeping it.
 func _spread() -> void:
 	if sim.burning.is_empty():
 		return
 	var r := k("fire", "spread_r")
 	var pr := k("fire", "spread_p")
 	for i in sim.burning.keys():
-		if sim.alive[i] == 0:
+		if sim.alive[i] == 0 or (sim.burning[i] as Array).size() < 4:
 			continue
 		for j in sim.units_in(sim.pos[i], r, -1):
 			if j != i and not sim.burning.has(j) and rng.randf() < pr:
-				ignite(j, -1, sim.pos[i])
+				ignite(j, -1, sim.pos[i], "spread")
+				break
 
 
 ## Big chargers bowl men aside (both sides): a charging beast or rider moving fast pushes away lighter men in its path.

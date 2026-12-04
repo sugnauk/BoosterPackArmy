@@ -79,12 +79,15 @@ KNOBS = {
              "trex": 5.0, "sauropod": 8.0, "stego": 4.0, "trike": 4.0, "ankylo": 5.0, "armour": 4.0, "siege": 3.0,
              "cannon": 3.0, "wagon": 3.0, "default": 1.0},
     "fire": {"burn_dps": 0.05, "burn_t": 4.0, "panic_t": 1.2, "spread_r": 14.0, "spread_p": 0.08, "patch_dps": 0.08,
+             "ground_p": 0.5,
              "patch_t": 6.0, "patch_r": 26.0, "step_t": 0.5, "patch_cap": 24, "patch_cap_phone": 12, "patch_merge": 18.0,
              "wet_k": {"rain": 0.5, "snow": 0.6, "storm": 0.4, "blizzard": 0.5}},
     "frost": {"slow_k": 0.55, "slow_t": 2.5},
     "poison": {"dps": 0.04, "cloud_t": 6.0, "cloud_r": 30.0},
     "smoke": {"t": 8.0, "r": 40.0, "miss": 0.6},
-    "friendly_fire": {"k": 1.0},
+    # friends under a falling shell or a burst take this much of it (they see it coming and go flat): it still costs a
+    # careless gunner, but stays a share of the fight (about a tenth of what the shells deal, waves 62/72) and not most
+    "friendly_fire": {"k": 0.4},
     "pace": {"move": 0.75, "charge": 0.8, "shot": 0.6, "arrow": 0.8},
     "fx": {"far": 45.0, "burn_drawn": 40, "trails": 48},
     # projectiles: drawn in full up to "drawn" at once (the rest, and the far ones, as a plain streak); stuck arrows and
@@ -135,8 +138,8 @@ SHOTS = {
              "stick": 1.5, "imp": "dust", "imp_p": 0.1},
     "musket": {"parts": [["q", -6, 0, 0.9, [1.0, 0.92, 0.6, 0.5]], ["d", 0, 0.9, [1.0, 1.0, 0.85, 1.0]]], "imp": "spark",
                "imp_p": 0.25},
-    "rifle": {"parts": [["q", -10, 0, 0.7, [1.0, 0.95, 0.65, 0.6]]], "imp": "spark", "imp_p": 0.2},
-    "mg": {"parts": [["q", -12, 0, 0.6, [1.0, 0.8, 0.4, 0.7]]], "imp": "spark", "imp_p": 0.12},
+    "rifle": {"parts": [["q", -6, 0, 0.7, [1.0, 0.95, 0.65, 0.6]]], "imp": "spark", "imp_p": 0.2},
+    "mg": {"parts": [["q", -7, 0, 0.6, [1.0, 0.8, 0.4, 0.7]]], "imp": "spark", "imp_p": 0.12},
     "cannonball": {"parts": [["d", 0, 2.6, [0.16, 0.16, 0.17, 1.0]], ["d", -0.8, 0.9, [0.45, 0.45, 0.47, 1.0]]],
                    "imp": "dust", "imp_p": 1.0},
     "shell": {"parts": [["q", -3, 1, 2.0, [0.35, 0.37, 0.3, 1.0]], ["t", 1, 2.6, 2.0, [0.6, 0.5, 0.25, 1.0]]],
@@ -169,6 +172,13 @@ SHOTS = {
              "imp": "splash", "imp_p": 0.4},
     "ice": {"parts": [["t", -3, 2.5, 2.2, [0.7, 0.9, 1.0, 0.9]], ["q", -3, 0, 0.6, [1.0, 1.0, 1.0, 0.9]]],
             "trail": [6, [0.7, 0.9, 1.0, 0.35]], "imp": "flash", "imp_p": 0.3},
+    "lightning": {"parts": [["q", -10, -5, 0.8, [0.75, 0.85, 1.0, 0.8]], ["q", -5, 0, 0.8, [0.9, 0.95, 1.0, 1.0]],
+                            ["d", 0, 1.8, [0.6, 0.75, 1.0, 0.6]]], "mode": "direct", "wobble": 1.2, "imp": "flash",
+                  "imp_p": 0.6},
+    "water": {"parts": [["d", 0, 2.6, [0.35, 0.6, 0.95, 0.8]], ["d", 0.5, 1.2, [0.8, 0.92, 1.0, 1.0]]],
+              "trail": [7, [0.4, 0.65, 1.0, 0.35]], "arc": 0.1, "imp": "splash", "imp_p": 0.6},
+    "clay": {"parts": [["d", 0, 3.6, [0.62, 0.42, 0.28, 1.0]], ["d", -1.0, 1.4, [0.78, 0.58, 0.4, 1.0]]], "spin": True,
+             "imp": "dust", "imp_p": 1.0},
 }
 # energy colours: by the player's age (the modern ages red, the Far Future cyan) and by each enemy army's own colour
 AGE_BEAM = {8: [1.0, 0.3, 0.2], 9: [1.0, 0.25, 0.25], 10: [0.3, 0.95, 1.0]}
@@ -182,7 +192,7 @@ KIND_DEFAULT = {"arrow": "arrow", "bullet": "musket", "bolt": "spell", "spit": "
 WORDS = [
     (("greek fire", "siphon", "naphtha", "fire pot", "firepot"), "fire_pot"),
     (("fire arrow", "flaming arrow", "rocket arrow"), "fire_arrow"),
-    (("fireball", "fire mage", "flame"), "fireball"),
+    (("fireball", "fire mage", "flame", "phoenix", "ember"), "fireball"),
     (("frost", "ice$"), "ice"),
     (("grenad",), "grenade"),
     (("mortar",), "mortar"),
@@ -208,6 +218,12 @@ WORDS = [
     (("blowgun", "blowpipe", "dart$", "darts$"), "dart"),
     (("bow$", "bows$", "longbow", "archer", "arrow"), "arrow"),
     (("wand", "staff", "mage$", "mages$", "wizard", "sorcer", "spell"), "spell"),
+    # (monsters: after the weapons, so a "Water-cooled machine gun" stays a machine gun)
+    (("lightning", "thunder", "harrier"), "lightning"),
+    (("leviathan", "kraken"), "water"),
+    (("toad", "venom", "acid", "bile"), "spit"),
+    (("clay$", "golem"), "clay"),
+    (("hexer", "hex$", "curse", "witch", "warlock"), "spell"),
 ]
 _RX = [(re.compile("|".join(r"\b" + re.escape(w.rstrip("$")) + (r"\b" if w.endswith("$") else "") for w in ws)), sh)
        for ws, sh in WORDS]
@@ -352,6 +368,24 @@ def unit_shots(shots):
             sh = pick_shot(str(u.get("name", "")), arch, u.get("body", ""), age, u.get("look", {}).get("weapon", ""))
             col = f.get("colors", [[200, 80, 80]])[0] if arch not in SPELL_COL else None
             out["faction:%s:%d" % (fid, n)] = shot_variant(shots, sh, colour_of(sh, arch, age, col))
+    # monsters (the deck's monster cards; the old action mode's monsters and bosses): the same words, from their name and
+    # what they do; a boss by each pattern that throws something (its fireball, its spit, its rocks)
+    for mid, m in json.load(open(os.path.join(D, "monsters.json"))).items():
+        if int(m.get("rng", 1)) >= 3:
+            sh = pick_shot(str(m.get("name", "")), "", "monster", 4, "", str(m.get("desc", "")))
+            out["monster:" + mid] = shot_variant(shots, sh, colour_of(sh, "", 4, None))
+    A = json.load(open(os.path.join(ROOT, "data", "action.json")))
+    for mid, m in A["monsters"].items():
+        if m.get("role") in ("ranged", "caster"):
+            sh = _words(str(m.get("name", ""))) or ("fireball" if m["role"] == "caster" else "spit")
+            out["mon:" + mid] = shot_variant(shots, sh, colour_of(sh, "", 4, None))
+    PAT_KIND = {"fireball": "fire", "spit_fan": "spit", "rock_throw": "bomb"}
+    for bid, b in A["bosses"].items():
+        base = str(A["monsters"].get(b.get("base", ""), {}).get("name", ""))
+        for pat in b.get("patterns", []):
+            if pat in PAT_KIND:
+                sh = _words(" ".join([str(b.get("name", "")), base])) or KIND_DEFAULT[PAT_KIND[pat]]
+                out["boss:%s:%s" % (bid, PAT_KIND[pat])] = shot_variant(shots, sh, colour_of(sh, "", 4, None))
     B = json.load(open(os.path.join(D, "run.json")))["basics"]
     for era, units in B.items():
         age = era_age.get(era, 5)

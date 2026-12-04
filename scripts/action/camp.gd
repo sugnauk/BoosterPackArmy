@@ -382,7 +382,7 @@ func _tab_hall() -> void:
 func _tab_settings() -> void:
 	_h("Settings")
 	var S: Dictionary = Game.p["settings"]
-	for pair in [["auto_attack", "Auto-attack (your general swings at nearby monsters)"], ["music", "Music"], ["sfx", "Sound effects"], ["haptics", "Vibration"], ["low_fx", "Low effects (no dynamic lights)"], ["units_3d", "3D units in battle (off: pixel sprites)"], ["reduced_flashes", "Reduced flashes"], ["pack_warn", "Ask before keeping fewer booster cards than allowed"]]:
+	for pair in [["auto_attack", "Auto-attack (your general swings at nearby monsters)"], ["music", "Music"], ["sfx", "Sound effects"], ["haptics", "Vibration"], ["units_3d", "3D units in battle (off: pixel sprites)"], ["reduced_flashes", "Reduced flashes"], ["pack_warn", "Ask before keeping fewer booster cards than allowed"]]:
 		var key: String = pair[0]
 		var dflt := key in ["pack_warn", "units_3d"]  # on unless switched off
 		var on: bool = bool(S.get(key, dflt))
@@ -391,6 +391,22 @@ func _tab_settings() -> void:
 			Sound.refresh_music()
 			_save_refresh()
 		_row("%s: %s" % [pair[1], "on" if on else "off"], UIKit.INK, [UIKit.button("Toggle", tog, 15, Vector2(110, 44))])
+	# the graphics preset (Gfx): Auto is Low on a phone and High elsewhere; Low drops the render scale, shadows, glow and
+	# lights and thins every effect (the battles play the same); from the next battle
+	var gq: Array = []
+	var cur := str(S.get("graphics", "auto"))
+	if cur == "auto" and bool(S.get("low_fx", false)):
+		cur = "low"
+	for opt in [["auto", "Auto"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]]:
+		var gk: String = opt[0]
+		var set_g := func() -> void:
+			S["graphics"] = gk
+			S["low_fx"] = false
+			_save_refresh()
+		var gb := UIKit.button(opt[1] + (" *" if gk == cur else ""), set_g, 14, Vector2(72, 44))
+		gq.append(gb)
+	var now := "Auto (%s)" % Gfx.NAMES[Gfx.level()].capitalize() if cur == "auto" else cur.capitalize()
+	_row("Graphics: %s" % now, UIKit.INK, gq)
 	_h("Volume")
 	for vp in [["vol_music", "Music"], ["vol_sfx", "Effects"], ["vol_amb", "Ambience"]]:
 		var vkey: String = vp[0]

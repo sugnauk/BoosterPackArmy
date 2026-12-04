@@ -236,8 +236,13 @@ runs the battles.
 | Pause | Esc | II |
 
 On short screens (phones held sideways) the interface scales up and the deck screen switches to a compact layout. Settings
-has volume sliders (music, effects, ambience), text size, vibration, **Low effects** (no dynamic lights; also `?lowfx` in
-the URL), reduced flashes and fullscreen. On iPhone, Share, then Add to Home Screen, installs it as a fullscreen app.
+has volume sliders (music, effects, ambience), text size, vibration, **Graphics** (Auto, Low, Medium, High; Auto is
+Low on a phone and High elsewhere; `?lowfx` in the URL means Low), reduced flashes and fullscreen. The preset
+(`scripts/core/gfx.gd`, the one place anything asks "is this a phone?") sets the battlefield's render scale and how low
+the dynamic resolution may go, shadows, glow and lights, the units' level of detail, the effects' caps (blood, sparks,
+dust, flames, shots, stuck arrows), weather and ability particles, the see-through troops in the shoulder view and the
+sound voices. Low: render scale 0.67 (floor 0.5), no shadows, glow or dynamic lights, a quarter of the effects; Medium:
+0.85, glow and three lights, half the effects; High: everything. The battles play the same on every preset. On iPhone, Share, then Add to Home Screen, installs it as a fullscreen app.
 
 ## Run it locally
 
@@ -420,6 +425,10 @@ greedy deploy of `deck_battle`), fast-forwards to first contact, then records pe
 hooks in the code (`scripts/core/prof.gd`: the sim, gathering and writing the units, effects, HUD; off and nearly free
 outside the benchmark), draw calls and primitives per viewport.
 
+A phone-shaped window (wider than 2:1, e.g. 2400x1080) takes the phone limits, so Auto graphics is Low there;
+`PB_GFX=low|medium|high` picks a preset. `tests/screen_bench.tscn` times the title menu (the hub) and a wave's planning view the same
+way (`SB_WAVE`, `SB_FRAMES`, `SB_OUT`, `SB_SHOT`).
+
 ```
 # headless: script CPU only (no rendering)
 PB_WAVES=1,9,30,72,95 PB_FRAMES=300 PB_OUT=/tmp/bench.json godot --headless --path . res://tests/perf_bench.tscn
@@ -487,10 +496,14 @@ smoke blocks sight (most shots through a cloud go astray). The messengers call "
 burning!". A charge is spent once it hits, and a man just up again braces a moment. The battle runs at
 a slower, readable pace (marching ×0.75, the charge's build-up ×0.8, lobbed shots and arrows longer in the air).
 Every shot looks like its weapon, on both sides (physics.json `shots`, stamped per unit from its name, look and attack
-text with era defaults): fletched arrows and javelins arc and stick in the ground, sling stones skip on, grenades roll
+text with era defaults, by `tools/build_physics.py` from the generated troops, armies, monsters and bosses; a boss by
+each pattern that throws): fletched arrows and javelins arc and stick in the ground, sling stones skip on, grenades roll
 on a fuse and burst, rockets wobble, fire pots shatter into burning ground, musket tracers, plasma and lasers in the
-army's colour; hits throw sparks, dust or scorch. Shots are drawn past a cap (500, half on phones) and far away as a
-plain streak, with at most 96 stuck in the ground.
+army's colour, a harrier's lightning, a leviathan's water, a colossus's clay; hits throw sparks, dust or scorch. Each
+look is a mesh baked once and drawn as one MultiMesh (a frame only writes each shot's place and heading); past a cap
+(500, half on phones) and far away a shot is a plain streak, with at most 96 stuck in the ground. Men truly ablaze
+carry the fire to one neighbour at a time; a burn keyword's sear only smoulders. Friends under a falling shell take
+0.4 of it (`friendly_fire.k`).
 Everything is pooled arrays with fixed caps (24 patches, 64 men down, 24 burning men drawn with flames; half on
 phones), far effects draw cheaper, and the overlay's dots and flames are batched primitives.
 While planning,
@@ -500,7 +513,7 @@ placement) and pulls back to fit as the army grows (Fit shows the whole field), 
 stand on their half in 3D with plates (no fog of war). Overlay plates, numbers, skulls and
 angels are sized for their own depth. Planning: right-drag or Q/E turns the view, the wheel zooms toward the cursor,
 middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C turn the wide view, the wheel or a pinch zooms between his shoulder and the commander's view,
-middle-drag pans, and WASD stays relative to the camera. Low effects renders the fight coarser, without shadows and with the
+middle-drag pans, and WASD stays relative to the camera. The Low graphics preset renders the fight coarser, without shadows and with the
 standard ground; on a slow device shadows and glow switch off by themselves, then the resolution steps down.
 
 **3D army units.** Every army unit with a low-poly model fights as that model instead of its sprite: walking (the
@@ -539,7 +552,7 @@ by offsetting the swatch per patch, and dithered cloud-shade drifts across the f
 The art aims at a REPLACED-like mood using generated placeholders: sprites are shaded with a rim light and carry **normal maps**,
 so campfires, lanterns and moonlight wrap around them. A post-process pass adds a soft bloom, cool shadows and warm highlights,
 a vignette and film grain. Drifting fog, rain and snow layers and a dark foreground foliage layer that parallaxes faster than the
-ground add depth, and light shafts rise over fires. **Low effects** turns the lights and the grade off.
+ground add depth, and light shafts rise over fires. The **Low** graphics preset turns the lights and the grade off.
 
 **Interface.** The UI is a 9-slice kit called **Slate & Parchment**: cool slate glass panels with a faint map grid, thin
 rules with a parchment-cream top edge and a dispatch-tab notch, parchment folder tabs, a soft gold call to action,

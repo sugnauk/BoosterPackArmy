@@ -2812,6 +2812,35 @@ func test_shots() -> void:
 	sim.plife[kr] = 0.0
 	sim._projectiles(0.0)
 	ok(sim.phys.is_down(vic), "a rocket bursts where it lands and knocks men down")
+	# monsters and bosses have looks of their own too (from their names and what they do), by each boss pattern
+	ok(str(US.get("monster:storm_harrier", "")) == "lightning" and str(US.get("monster:bone_archer", "")) == "arrow"
+		and str(US.get("mon:bronze_phoenix", "")) == "fireball" and str(US.get("boss:colossus:bomb", "")) == "clay"
+		and str(US.get("boss:leviathan:spit", "")) == "water", "monsters and bosses throw their own: lightning, arrows, fire, clay, water")
+	sim = mk.call()
+	var mon := sim.spawn_deck_enemy(_psq({}), Vector2(100, 300))
+	sim.phys.set_look(mon, "monster:storm_harrier")
+	var kl: int = fire.call(sim, mon, Vector2(300, 300), "bolt")
+	ok(sim.phys.shots[sim.phys.plook[kl]] == S["lightning"], "a monster's shot is its own look")
+	# a unit's look is for its own attack: an ability's pilum from an archer is a pilum
+	var ar := sim.spawn_deck_enemy(_psq({}, "arrow"), Vector2(100, 400))
+	sim.proj[ar] = BattleSim.PK["arrow"]
+	var kpl: int = fire.call(sim, ar, Vector2(300, 400), "pilum")
+	var kar: int = fire.call(sim, ar, Vector2(300, 420), "arrow")
+	ok(sim.phys.shots[sim.phys.plook[kpl]] == S["pilum"] and sim.phys.shots[sim.phys.plook[kar]] == S["arrow"],
+		"a unit's look is only for its own attack (an ability's pilum stays a pilum)")
+	# a burn keyword's sear does not spread fire; a man ablaze lights at most one neighbour each time
+	sim = mk.call()
+	var crowd := []
+	for q in 9:
+		crowd.append(sim.spawn_deck_enemy(_psq({}), Vector2(300 + (q % 3) * 5, 300 + (q / 3) * 5)))
+	sim._build_grid()
+	sim.burning[crowd[4]] = [1.0, 30.0, -1]
+	for q in 20:
+		sim.phys._spread()
+	ok(sim.burning.size() == 1, "a burn keyword's sear does not set the crowd alight")
+	sim.burning[crowd[4]] = [1.0, 30.0, -1, 1]
+	sim.phys._spread()
+	ok(sim.burning.size() <= 2, "a man ablaze lights one neighbour at most at a time (%d)" % (sim.burning.size() - 1))
 
 
 func _psq(phys: Dictionary, shot := "") -> Dictionary:
