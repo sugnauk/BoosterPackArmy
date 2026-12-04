@@ -594,7 +594,8 @@ func call_reserves(pts: Array) -> bool:
 	return true
 
 
-## Hold the Line: battalions within `plots` plots of the king stop and brace for t seconds (damage taken x(1-dr)).
+## Hold the Line (section 11.3): battalions within `plots` plots of the king stop and brace for t seconds: blows from
+## their front are cut by dr, and a charge into that front breaks on it (no breaking in). They do not move meanwhile.
 func hold_line() -> bool:
 	if not can("hold"):
 		return false
@@ -614,29 +615,39 @@ func hold_line() -> bool:
 		st["state"] = ST_BRACE
 		st["brace_t"] = float(D["t"])
 		_mode(st, "hold")
+		var fr := facing(st)
 		for i in st["ids"]:
 			if sim.alive[i] == 1:
-				sim.abil_guard[i] = [float(D["t"]), float(D["dr"])]
+				sim.brace[i] = [float(D["t"]), float(D["dr"]), fr, float(D.get("front_dot", 0.35)), float(D.get("charge_k", 0.3)), float(D.get("stun", 1.5))]
+		_log("hold", st, {"pos": anchor(st)})
 		n += 1
 	said.emit("Hold the line! %d battalion%s brace" % [n, "" if n == 1 else "s"], UIKit.GOLD)
 	return true
 
 
-## Rally to the Standard: battalions in the king's aura close their ranks (the living take the front slots, the gaps
-## close) and the stunned stand up. It doesn't heal.
+## Rally to the Standard (section 11.3): battalions in the king's aura close their ranks (the living take the front
+## slots, the gaps close) and the stunned stand up. It doesn't heal, and a box in contact on 3 arcs or more (Encircled)
+## can't hear it.
 func rally() -> bool:
 	if not can("rally"):
 		return false
 	_spend("rally")
+	var enc := int(cmd_def("rally").get("encircled", 3))
 	var n := 0
+	var cut := 0
 	for st in bats:
 		if str(st["state"]) in ["lost", ST_RESERVE]:
 			continue
 		if anchor(st).distance_to(sim.pos[0]) > sim.aura_r + 40.0:
 			continue
+		if (st.get("arcs", {}) as Dictionary).size() >= enc:
+			cut += 1  # encircled: no room to re-form
+			continue
 		close_ranks(st)
+		_log("rally", st, {"pos": anchor(st)})
 		n += 1
-	said.emit("Rally to the standard! %d battalion%s close ranks" % [n, "" if n == 1 else "s"], UIKit.GOLD)
+	said.emit("Rally to the standard! %d battalion%s close ranks%s" % [n, "" if n == 1 else "s",
+		(" (%d encircled)" % cut) if cut > 0 else ""], UIKit.GOLD)
 	return true
 
 

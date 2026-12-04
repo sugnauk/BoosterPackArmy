@@ -234,6 +234,7 @@ var abil_q: Array = []       # scheduled impacts: [time left, pos, r, amount, ca
 var abil_live: Array = []    # casts in flight: [time left, big]
 var abil_gap := 0.0
 var abil_guard := {}         # unit -> [time left, damage cut]
+var brace := {}              # [hold] Hold the Line: unit -> [time left, frontal cut, front dir, front_dot, charge_k, stun]
 var abil_stats := {"casts": 0, "ults": 0, "hits": 0, "dmg": 0.0, "by": {}}
 var _abil_budget = null      # (abil_cast with ov.budget) the cast's damage pool, shared by its hits: {left}
 var phys: SimPhysics  # physics & elemental attacks (scripts/action/sim_physics.gd, design v2 §18)
@@ -1564,6 +1565,15 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 		amount *= 1.0 - Tactics.GUARD_DR  # braced on its post
 	if not abil_guard.is_empty() and abil_guard.has(i):
 		amount *= 1.0 - float(abil_guard[i][1])  # a shield wall, war cry or energy shield (abilities)
+	if not brace.is_empty() and src >= 0 and brace.has(i):
+		var Bc: Array = brace[i]
+		if (Bc[2] as Vector2).dot((pos[src] - pos[i]).normalized()) >= float(Bc[3]):
+			amount *= 1.0 - float(Bc[1])  # [hold] braced: blows from the front are cut
+			if mstate[src] == 2:
+				amount *= float(Bc[4])  # [hold] a charge breaks on the braced front: no breaking in
+				stun[src] = maxf(stun[src], float(Bc[5]))
+				mstate[src] = 0
+				_ev("braced", {"pos": pos[i]})
 	amount *= ground_at(ground_def, pos[i])  # [terrain hook] high ground, cover
 	if team[i] == 0 and not (flags[i] & F_GENERAL):
 		if aura_in[i] == 1 and aura_def > 0.0:
@@ -2469,6 +2479,11 @@ func _abil_tick(dt: float) -> void:
 			abil_live.remove_at(k)
 		else:
 			k += 1
+	if not brace.is_empty():
+		for j in brace.keys():
+			brace[j][0] = float(brace[j][0]) - dt
+			if float(brace[j][0]) <= 0.0 or alive[j] == 0:
+				brace.erase(j)
 	if not abil_guard.is_empty():
 		for j in abil_guard.keys():
 			abil_guard[j][0] = float(abil_guard[j][0]) - dt

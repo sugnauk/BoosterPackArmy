@@ -631,6 +631,48 @@ func test_battalion_routes() -> void:
 	bat_run(F, 25.0, func(): return str(ctl.by_bid[2]["state"]) == "end")
 	ok(ctl.anchor(ctl.by_bid[2]).distance_to(to) < 14.0, "a re-ordered battalion marches its new route")
 	ok(F.sim.no_rout, "no routing in battalion battles")
+	# 5b. [hold] Hold the Line (section 11.3): a braced box takes less from the front (not the rear) and a charge breaks on it
+	F = bat_battle([{"cards": [["shield_bearers", "front"], ["club_band", "front"]], "route": [], "end": "hold"}], 0, Vector2.ZERO)
+	ctl = F.get_meta("ctl")
+	st = ctl.bats[0]
+	F.sim.pos[0] = ctl.anchor(st) + Vector2(0, 30)  # the king beside the box
+	ok(ctl.hold_line() and str(st["state"]) == "brace" and (st["ids"] as Array).all(func(i): return F.sim.brace.has(i)),
+		"Hold the Line: a box near the king braces")
+	var i0: int = (st["ids"] as Array)[0]
+	var qf := DeckCards.sim_squad(db, DeckCards.make(db, "recruit", "club_band", 0, "common"), 1.0)
+	var jf := F.sim.spawn_deck_enemy(qf, F.sim.pos[i0] + Vector2(0, -30))
+	var jr := F.sim.spawn_deck_enemy(qf, F.sim.pos[i0] + Vector2(0, 30))
+	var took := func(j: int) -> float:
+		var tot := 0.0
+		for k in 40:
+			F.sim.hp[i0] = 1e6
+			F.sim.damage(i0, 10.0, j, false)
+			tot += 1e6 - F.sim.hp[i0]
+		return tot
+	var tf: float = took.call(jf)
+	var tr: float = took.call(jr)
+	ok(tf < tr * 0.8, "braced: blows from the front are cut, from the rear not (%.0f against %.0f)" % [tf, tr])
+	F.sim.mstate[jf] = 2
+	F.sim.hp[i0] = 1e6
+	F.sim.damage(i0, 10.0, jf, false)
+	ok(F.sim.stun[jf] >= 1.0 and F.sim.mstate[jf] == 0, "a charge into a braced front breaks on it (the charger stunned)")
+	# [rally] Rally to the Standard: the ranks close, except in a box Encircled (in contact on 3 arcs)
+	var C0: Dictionary = F.sim.comps[int(st["cis"][0])]
+	var front_i := -1
+	for i in C0["ids"]:
+		if front_i < 0 or (C0["offs"][i] as Vector2).y < (C0["offs"][front_i] as Vector2).y:
+			front_i = i
+	var hole: Vector2 = C0["offs"][front_i]
+	F.sim.alive[front_i] = 0
+	st["arcs"] = {"front": 1, "left": 1, "right": 1}
+	ctl.gap = 0.0
+	ok(ctl.rally() and not (C0["ids"] as Array).any(func(i): return F.sim.alive[i] == 1 and C0["offs"][i] == hole),
+		"Rally: an Encircled box (3 arcs) can't re-form")
+	st["arcs"] = {}
+	ctl.gap = 0.0
+	ctl.charges["rally"] = 1
+	ok(ctl.rally() and (C0["ids"] as Array).any(func(i): return F.sim.alive[i] == 1 and C0["offs"][i] == hole),
+		"Rally: otherwise the living close up into the gap at the front")
 	# 6. cheap: the controller's tick
 	var t0 := Time.get_ticks_usec()
 	for k in 200:

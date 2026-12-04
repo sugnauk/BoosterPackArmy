@@ -81,7 +81,10 @@
     "t": 8.0,
     "dr": 0.3,
     "plots": 3,
-    "desc": "Battalions within 3 plots of the king stop and brace for 8 s: they take 30% less damage."
+    "front_dot": 0.35,
+    "charge_k": 0.3,
+    "stun": 1.5,
+    "desc": "Battalions within 3 plots of the king stop and brace for 8 s: 30% less damage from the front, and charges break on them."
    },
    {
     "id": "rally",
@@ -89,7 +92,8 @@
     "key": "8",
     "charges": 1,
     "icon": "rally",
-    "desc": "Battalions in the king's aura close their ranks: gaps fill and the stunned stand up."
+    "encircled": 3,
+    "desc": "Battalions in the king's aura close their ranks: gaps fill and the stunned stand up. Not a box Encircled (in contact on 3 sides)."
    }
   ],
   "horn": {

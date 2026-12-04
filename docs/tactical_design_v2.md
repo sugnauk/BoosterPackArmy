@@ -1781,7 +1781,8 @@ Support 1), and the order list in §5 where they differ.
 - [x] Open battlefields: a wider field, line / column / wedge formations, woods, hills, hedges and roads that matter,
   prop zones, and lighter planning overlays (§17.6).
 - [x] Contact and engagement rules at box level (footprints, no pass-through, flank detection; §2.5, §5; §17.7).
-- [ ] Commander items not yet covered (§11).
+- [x] Hold the Line and Rally to the Standard as §11.3 has them (§17.10). Other commander items (§11) are not yet
+  covered.
 - [x] The post-battle debrief (§12), fed by the battle's tactical log (`BattalionCtl.events`, snapshots and stats;
   §17.8).
 - [x] Terrain that matters: woods, hedges, rocks, hills and roads change speed and damage for whole boxes (a box's
@@ -2022,6 +2023,22 @@ events and the 2 s snapshots, plus each card's damage from the wave report.
   - a numbered pin where each event happened (red when it went badly).
 - **One or two tips** from `tactics.json` "debrief" "tips", keyed by the worst events. They never suggest buying
   anything.
+
+
+### 17.10 Hold the Line and Rally to the Standard (as built, §11.3)
+Both are `BattalionCtl` commands (`hold_line()`, `rally()`), with their numbers in `tactics.json` "commander"
+"commands" (`tools/build_tactics.py`).
+- **Hold the Line** (1 charge): every box within 3 plots of the king stops and braces for 8 s.
+  - Blows from its front are cut by 30%. The front is within `front_dot` of the way the box faces. Blows from the
+    flanks and rear are not cut (`BattleSim.brace`).
+  - A charge into the braced front breaks on it, so the enemy can't break in: the charge does ×0.3 damage and the
+    charger is stunned for 1.5 s.
+  - The box doesn't move while braced, then carries on with its orders.
+- **Rally to the Standard** (1 charge): every box in the king's aura closes its ranks. The living take the front
+  slots, the gaps fill, and stunned men stand up.
+  - It doesn't heal.
+  - A box in contact on 3 arcs or more (Encircled) can't re-form. The toast says how many were cut off.
+- Both are logged (`hold`, `rally`) with the battle's other events.
 
 
 ## 18. Addendum (user request): physics & elemental attacks

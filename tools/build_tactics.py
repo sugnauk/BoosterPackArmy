@@ -79,10 +79,14 @@ COMMANDER = {
          "desc": "Redraw one battalion's route on the tactical map."},
         {"id": "reserves", "name": "Call Reserves", "key": "6", "charges": 1, "icon": "camp",
          "desc": "Every reserve battalion marches in on the route you draw."},
+        # Hold the Line (section 11.3): the cut is to blows from the front (within front_dot of the way the box faces);
+        # a charge into a braced front breaks on it (its damage x charge_k, the charger stunned stun s): no breaking in
         {"id": "hold", "name": "Hold the Line", "key": "7", "charges": 1, "icon": "shield", "t": 8.0, "dr": 0.3, "plots": 3,
-         "desc": "Battalions within 3 plots of the king stop and brace for 8 s: they take 30% less damage."},
-        {"id": "rally", "name": "Rally", "key": "8", "charges": 1, "icon": "rally",
-         "desc": "Battalions in the king's aura close their ranks: gaps fill and the stunned stand up."},
+         "front_dot": 0.35, "charge_k": 0.3, "stun": 1.5,
+         "desc": "Battalions within 3 plots of the king stop and brace for 8 s: 30% less damage from the front, and charges break on them."},
+        # Rally to the Standard: no effect on a box in contact on encircled+ arcs (Encircled); it does not heal
+        {"id": "rally", "name": "Rally", "key": "8", "charges": 1, "icon": "rally", "encircled": 3,
+         "desc": "Battalions in the king's aura close their ranks: gaps fill and the stunned stand up. Not a box Encircled (in contact on 3 sides)."},
     ],
     "horn": {"name": "Horn", "key": "H", "desc": "Releases every battalion set to move On signal."},
     "reserve": {"behind": 46.0, "enter_speed": 1.2},
