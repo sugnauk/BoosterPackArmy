@@ -385,6 +385,8 @@ const OIL_TYPES := ["b85_drone", "b85_mech", "b85_tank", "b85_hovertank", "b85_t
 	"b67_plane", "b49_cannon", "b32_cannon", "b32_war_wagon"]
 var gore := 1.0
 var _bkind := {}
+var cards_fx: CardMoments  # the card moments (FxLayer.death_mark)
+var boss_card := {}  # this wave's boss as a card (its shattering)
 var _mote_light := Color(1, 1, 1)  # the shots' smoke and dust by time of day (FxLayer.set_mote_light)
 var dust_col := Color(0.66, 0.6, 0.5)  # the dust a falling body kicks up (by region)
 var _gear_tex: Array = []  # helmet, sword, spear, shield: knocked off in a death
@@ -1254,6 +1256,15 @@ func _build_sim() -> void:
 	fx.ground_h = func(p: Vector2) -> float: return Terrain3D.ground_y(p.x / U, p.y / U)
 	fx.blood_mesh(world3d, U)
 	fx.mote_mesh(world3d, U)  # the shots' smoke, embers, sparks and dust, flown the same way
+	# the card moments (a boss's card shattering, your rare card burning, an elite's torn): on the overlay
+	if is_instance_valid(cards_fx):
+		cards_fx.queue_free()
+	cards_fx = CardMoments.new()
+	cards_fx.proj = gs
+	cards_fx.proj_k = depth_k
+	cards_fx.max_on = 2 if fx.low else CardMoments.MAX_ON
+	over.add_child(cards_fx)
+	fx.card_sink = _card_moment
 	fx.dust_col = dust_col
 	fx.set_mote_light(_mote_light)
 	fx.bit_scale = FX_BIT_SCALE
@@ -1544,6 +1555,7 @@ func _spawn_boss() -> void:
 	var F: Dictionary = db.deck_f[W["army"]]
 	var BS: Dictionary = db.deck_run["boss_stats"]
 	var card := {"src": "commander", "id": W["army"], "u": 0, "r": "legendary", "fin": ""}
+	boss_card = card
 	if W.has("skin"):
 		card["skin"] = int(W["skin"])
 	var s := DeckCards.sim_squad(db, card, 1.0)
@@ -2050,7 +2062,9 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 		render.set_fall(i, from)
 	_gore_spurt(i, 0, p, from, 26, 80.0)
 	_pool_under(p, from, _blood_cols(i, 0)[0], 8.0)
-	fx.death_mark(p, "fallen")
+	var sq0 := int(ev.get("sq", -1))
+	fx.death_mark(p, "fallen", 1.0, false, {"i": i, "from": from, "sq": sq0,
+		"wiped": sq_alive.has(sq0) and int(sq_alive[sq0]) <= 1})
 	if loud:
 		Sound.sfx("hit", -10.0, 0.06, 0.85)
 	grief = minf(1.0, grief + 0.1)
@@ -2065,6 +2079,27 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 		if squads.has(sq) and int(squads[sq]["sid"]) == run.retinue_sid() and king_plate:
 			king_plate.modulate = Color(1.0, 0.55, 0.5)
 			create_tween().tween_property(king_plate, "modulate", Color.WHITE, 0.4)
+
+
+## A death's card moment, only for those that matter: a boss's card shatters, one of your Rare-or-better (or
+## honour-finish) cards wiped out burns, an elite your side kills has its card torn in half.
+func _card_moment(p: Vector2, who: String, info: Dictionary) -> void:
+	if cards_fx == null:
+		return
+	match who:
+		"boss":
+			cards_fx.play("shatter", boss_card, p)
+		"kill":
+			if info.get("elite", false) and info.get("ours", false):
+				var ci := int(sim.unit_comp.get(int(info.get("i", -1)), -1))
+				if comp_meta.has(ci):
+					cards_fx.play("tear", comp_meta[ci]["card"], p, int(comp_meta[ci].get("n", 1)))
+		"fallen":
+			var sq := int(info.get("sq", -1))
+			if info.get("wiped", false) and squads.has(sq):
+				var c: Dictionary = squads[sq]["card"]
+				if DeckCards.rar_i(str(c.get("r", "common"))) >= DeckCards.rar_i("rare") or CardFinish.honoured(c):
+					cards_fx.play("burn", c, p)
 
 
 ## The death animations' beats (UnitRender): gear flies off at the blow; when a body hits the ground, a puff of dust,
@@ -2243,7 +2278,9 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 	var ours := src == 0
 	if src > 0 and src < sim.n and sim.squad[src] >= 0 and squads.has(sim.squad[src]):
 		ours = int(squads[sim.squad[src]]["sid"]) == run.retinue_sid()
-	fx.death_mark(p, "boss" if is_boss else "kill", 1.0 + (0.4 if elite else 0.0) + (0.8 if is_boss else 0.0), ours)
+	fx.death_mark(p, "boss" if is_boss else "kill", 1.0 + (0.4 if elite else 0.0) + (0.8 if is_boss else 0.0), ours,
+		{"i": i, "src": src, "from": from, "elite": elite, "ours": src >= 0 and src < sim.n and sim.team[src] == 0,
+			"col": tint if tint != Color.WHITE else Color(0.7, 0.15, 0.12)})
 	var pitch := 1.0
 	if src == 0:
 		streak = streak + 1 if streak_t > 0.0 else 1
@@ -4601,7 +4638,7 @@ func _deploy_lines() -> void:
 			spawned += 1
 		enemy_soldiers += cnt
 		var cidx := sim.add_company(1, ids, str(ci["plan"]), route(1, str(ci["plan"]), post), post)
-		comp_meta[cidx] = {"card": ci["card"], "per": per}
+		comp_meta[cidx] = {"card": ci["card"], "per": per, "n": cnt}
 	boss_due = -1.0
 	if str(wave_info.get("boss", "")) != "":
 		_spawn_boss()

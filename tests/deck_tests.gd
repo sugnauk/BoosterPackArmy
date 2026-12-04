@@ -3042,6 +3042,35 @@ func test_death_mark_hook() -> void:
 	fx.free()
 	ok(not ResourceLoader.exists("res://assets/gen/fx/skull.png") and not ResourceLoader.exists("res://assets/gen/fx/angel.png"),
 		"the skull and angel sprites are no longer generated")
+	# a gold notch for the king's kills
+	var blk := PackedByteArray()
+	blk.resize(60 * 60)
+	var sim := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 5)
+	sim.line_mode = true
+	var j := sim.spawn_deck_enemy(_psq({}), Vector2(300, 300))
+	sim.models.append("achaean_army/achaean_swordsmen")
+	sim.model[j] = sim.models.size() - 1
+	var fx2 := FxLayer.new()
+	fx2.sim = sim
+	for k in 7:
+		fx2.death_mark(Vector2(310, 300), "kill", 1.0, true, {"src": j})
+	fx2._step_notches(0.1)
+	ok(int(fx2.tally[j]["n"]) == 7 and fx2.notch_fly.size() == 7, "the king's kills are notched in gates of five over him")
+	fx2.free()
+	# the card moments: the real card cut into shards / two halves (the whole card between them) / one burning sheet
+	var area := func(kind: String) -> float:
+		var ar := 0.0
+		for poly in CardMoments.cut(kind, 120.0, 168.0):
+			var pp: PackedVector2Array = poly
+			var a1 := 0.0
+			for q in pp.size():
+				a1 += pp[q].cross(pp[(q + 1) % pp.size()]) * 0.5
+			ar += absf(a1)
+		return ar
+	ok(CardMoments.cut("shatter", 120.0, 168.0).size() == 24 and CardMoments.cut("tear", 120.0, 168.0).size() == 2
+		and absf(area.call("shatter") - 120.0 * 168.0) < 1.0 and absf(area.call("tear") - 120.0 * 168.0) < 1.0
+		and CardMoments.MAX_ON <= 3 and CardMoments.LIFE <= 1.5,
+		"a boss's card shatters into 24 shards, an elite's tears in two, yours burns whole; at most 3 at once, ~1.35 s")
 
 
 func _psq(phys: Dictionary, shot := "") -> Dictionary:

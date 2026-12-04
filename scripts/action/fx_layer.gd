@@ -263,12 +263,97 @@ func coins(p: Vector2, n: int) -> void:
 			"col": Color.WHITE, "sz": 1.0, "t": 0.0, "life": 1.4, "stain": false, "tex": _coin_tex})
 
 
-## The hook for a mark over a fall, called on every death and kill. Nothing is drawn here yet: the rising angel and
-## the skull and crossbones were retired, and a new concept goes in this one place. `who` is "fallen" (one of yours),
-## "kill" (an enemy) or "boss"; `big` is its size (elites and bosses bigger); `gold` when the king or his retinue
-## made the kill.
-func death_mark(_p: Vector2, _who: String, _big := 1.0, _gold := false) -> void:
-	pass
+## The mark a fall leaves, called on every death and kill (`who`: "fallen" one of yours, "kill" an enemy, "boss";
+## `big` its size, elites and bosses bigger; `gold` when the king or his retinue made the kill; info: i the dead
+## unit, src the killer, from where the blow came, col his army's colour): a gold tally notch for the king's and his
+## retinue's kills, and the card moments (`card_sink`: the field's CardMoments). Drawn only.
+func death_mark(p: Vector2, who: String, big := 1.0, gold := false, info := {}) -> void:
+	if gold:
+		_notch(int(info.get("src", -1)), p)
+	if card_sink.is_valid():
+		card_sink.call(p, who, info)
+
+
+# ---------------------------------------------------------------- gold notches: the king's and his retinue's tally
+# Each kill flicks a small gold slash up from the body to a tally over the hero who made it; every fifth strikes
+# through the four before it (a gate), so the count reads at a glance. It shows a while after his last kill, then fades.
+const NOTCH_SHOW := 2.6
+const NOTCH_FLY := 0.35
+var card_sink: Callable  # (p, who, info): the field's card moments
+var tally := {}  # hero unit -> {n, t (since his last kill)}
+var notch_fly: Array = []  # {from (sim), hero, t}
+
+
+func _notch(src: int, p: Vector2) -> void:
+	if sim == null or src < 0 or src >= sim.n:
+		return
+	var T: Dictionary = tally.get(src, {"n": 0, "t": 0.0})
+	T["n"] = int(T["n"]) + 1
+	T["t"] = -NOTCH_FLY
+	tally[src] = T
+	if notch_fly.size() < maxi(4, int(16 * fx_k)):
+		notch_fly.append({"from": p, "hero": src, "t": 0.0})
+
+
+func _step_notches(delta: float) -> void:
+	for h in tally:
+		tally[h]["t"] = float(tally[h]["t"]) + delta
+	if not notch_fly.is_empty():
+		for f in notch_fly:
+			f["t"] = float(f["t"]) + delta
+		notch_fly = notch_fly.filter(func(f): return float(f["t"]) < NOTCH_FLY)
+
+
+## A hero's tally over his head: gates of five (four upright slashes and one across), the last one filling.
+func _draw_notches(ci: CanvasItem) -> void:
+	var gold := Color(1.0, 0.82, 0.3)
+	var shown := 0
+	for h in tally:
+		var T: Dictionary = tally[h]
+		var age := float(T["t"])
+		if age > NOTCH_SHOW or h >= sim.n or sim.alive[h] == 0 or shown >= 4:
+			continue
+		shown += 1
+		var a := clampf((NOTCH_SHOW - age) / 0.5, 0.0, 1.0)
+		var K := float(proj_k.call(sim.pos[h])) if proj_k.is_valid() else 1.0
+		var o := gu(sim.pos[h]) + Vector2(0, -30.0) * K
+		var n := int(T["n"])
+		var gates := mini(4, (n - 1) / 5 + 1)
+		var first := maxi(0, (n - 1) / 5 + 1 - gates)  # (past four gates the oldest scroll away: a "+" says so)
+		var w := 7.0 * K
+		var x0 := o.x - (gates * w + (gates - 1) * 2.0 * K) * 0.5
+		var c := Color(gold, a)
+		var sh := Color(0.15, 0.1, 0.02, a * 0.7)
+		for gi in gates:
+			var g := first + gi
+			var in_gate := mini(5, n - g * 5)
+			var gx := x0 + gi * (w + 2.0 * K)
+			for s in mini(4, in_gate):
+				var sx := gx + (s + 0.5) * w / 4.0
+				_quad(ci, Vector2(sx - 0.5 * K, o.y + 3.5 * K) + Vector2(0.5, 0.5) * K, Vector2(sx + 0.5 * K, o.y + 3.5 * K) + Vector2(0.5, 0.5) * K,
+					Vector2(sx + 1.3 * K, o.y - 3.5 * K) + Vector2(0.5, 0.5) * K, Vector2(sx + 0.3 * K, o.y - 3.5 * K) + Vector2(0.5, 0.5) * K, sh)
+				_quad(ci, Vector2(sx - 0.5 * K, o.y + 3.5 * K), Vector2(sx + 0.5 * K, o.y + 3.5 * K),
+					Vector2(sx + 1.3 * K, o.y - 3.5 * K), Vector2(sx + 0.3 * K, o.y - 3.5 * K), c)
+			if in_gate == 5:
+				var a0 := Vector2(gx - 0.8 * K, o.y + 1.8 * K)
+				var a1 := Vector2(gx + w + 0.8 * K, o.y - 1.8 * K)
+				var nn := (a1 - a0).normalized().orthogonal() * 0.55 * K
+				_quad(ci, a0 + nn, a0 - nn, a1 - nn, a1 + nn, c)
+		if first > 0:
+			_dot(ci, Vector2(x0 - 3.0 * K, o.y), 1.0 * K, c)
+	# the slashes in flight: from the body up to its hero's tally
+	for f in notch_fly:
+		var h := int(f["hero"])
+		if h >= sim.n:
+			continue
+		var u := float(f["t"]) / NOTCH_FLY
+		var K := float(proj_k.call(sim.pos[h])) if proj_k.is_valid() else 1.0
+		var a0 := gu(f["from"]) + Vector2(0, -8.0) * K
+		var a1 := gu(sim.pos[h]) + Vector2(0, -30.0) * K
+		var at := a0.lerp(a1, u * u * (3.0 - 2.0 * u)) + Vector2(0, -10.0 * sin(u * PI)) * K
+		var d := Vector2(0.5, -1.0).normalized().rotated(u * TAU) * 3.5 * K
+		var nn := d.orthogonal().normalized() * 0.6 * K
+		_quad(ci, at - d + nn, at - d - nn, at + d - nn, at + d + nn, Color(gold, 1.0 - 0.3 * u))
 
 
 func g(p: Vector2) -> Vector2:
@@ -340,6 +425,8 @@ func _process_fx(delta: float) -> void:
 		blood_mat.set_shader_parameter("now", _ft)
 	b_dirty = false
 	_step_feel(delta)
+	if not tally.is_empty():
+		_step_notches(delta)
 	# coins and gear (few): stepped here
 	var keep: Array = []
 	for bt in bits:
@@ -631,6 +718,8 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 			ci.draw_rect(Rect2(bp.round(), Vector2(bt["sz"], bt["sz"])), bt["col"])
 	Prof.add("fx.draw.puffs_bits", _q0)
 	_q0 = Prof.t()
+	if not tally.is_empty():
+		_draw_notches(ci)
 	for nm in numbers:
 		var k := float(nm["t"]) / 0.8
 		_at(ci, nm["pos"])

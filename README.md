@@ -114,7 +114,10 @@ stronger each time. Each wave:
    stay on the field for the wave, the troop count blinks and the screen's edge reddens when many fall at once, and a
    company wiped out tolls a bell. Enemies are flung away with a white flash and a splash and a crunchy ting; each one is squashed by the hit, launched
    through the air turning over (some in a full spin) and slammed into the dirt with a bounce and a puff of dust; the
-   king's kills chain into a streak, and elites and bosses burst with coins.
+   king's kills chain into a streak, and elites and bosses burst with coins. A few deaths get their card: a boss's card
+   flips out of him and shatters into foil shards, one of your Rare-or-better (or honour-finish) cards wiped out flips
+   out small and burns away from its edges in red, and an elite your side kills has its card torn in half. Every kill
+   by the king or his retinue flicks a small gold notch up from the body, tallied over him in gates of five.
 5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
    breakdown, flank hits landed and taken, and what grew.
 
