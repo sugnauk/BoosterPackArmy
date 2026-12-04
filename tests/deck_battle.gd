@@ -83,6 +83,7 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	ds.field.fixed_dt = float(OS.get_environment("BOT_DT")) if OS.get_environment("BOT_DT") != "" else 0.05
 	var careful := strat == "careful"
 	var cleared := 0
+	var debriefs := 0
 	Prof.on = OS.get_environment("BOT_PROF") != ""  # BOT_PROF=1: where the time goes (the combat timing hooks)
 	Prof.acc = {}
 	var t0 := Time.get_ticks_msec()
@@ -191,6 +192,12 @@ func play(strat: String, waves: int, quick := -1) -> int:
 			rep.get("wave", 0), rep.get("army", "?"), r.wave_def(int(rep.get("wave", 1)))["rarity"], ", BOSS" if str(rep.get("boss", "")) != "" else "",
 			int(r.wave_def(int(rep.get("wave", 1)))["troops"]), int(rep.get("lost", 0)), r.troops_total(), r.stacks.size(), int(ds.field.last_out.get("flank_hits", 0)), int(ds.field.last_out.get("flanked", 0)),
 			"KING FELL" if rep.get("king_dead", false) else ("ARMY LOST" if rep.get("army_lost", false) else "won")])
+		# [debrief] from two boxes the report explains the battle (section 12)
+		var dbx: Node = ds.overlay.find_child("Debrief", true, false) if ds.overlay else null
+		if dbx:
+			debriefs += 1
+			if debriefs <= 2:
+				printerr("    debrief: %s" % " | ".join(dbx.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)))
 		if r.state == "over":
 			break
 		cleared += 1

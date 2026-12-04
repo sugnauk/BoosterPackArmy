@@ -535,6 +535,56 @@ func test_battalion_routes() -> void:
 	bat_run(F, 30.0, func(): return str(st["state"]) == "contact")
 	var foe_y := Battalions.route_px(F.map, [3.5, -9.0]).y
 	ok(str(st["state"]) == "contact" and (ctl.anchor(st)).y > foe_y - 20.0, "a battalion halts at contact instead of marching through (%s)" % str(st["state"]))
+	ok(not ctl.arcs_of(1).is_empty() and ctl.contacts.any(func(c): return int(c["bid"]) == 1),
+		"its footprint touches theirs: a contact on its %s" % str(ctl.arcs_of(1)))
+	# 4b. arcs: front, flanks and rear against the way a box faces
+	var up := Vector2.UP
+	ok(BattalionCtl.arc_of(up, Vector2(0, -10), 0.5) == "front" and BattalionCtl.arc_of(up, Vector2(0, 10), 0.5) == "rear"
+		and BattalionCtl.arc_of(up, Vector2(-10, 0), 0.5) == "left" and BattalionCtl.arc_of(up, Vector2(10, 0), 0.5) == "right",
+		"contact arcs: front, left, right and rear of the way a box faces")
+	# 4c. flanked: a box holding its ground, foes come at its side; and no pass-through for a company riding a route
+	F = bat_battle([{"cards": [["shield_bearers", "front"], ["club_band", "front"]], "route": [], "end": "hold"}], 0, Vector2.ZERO)
+	ctl = F.get_meta("ctl")
+	st = ctl.bats[0]
+	var bc: Vector2 = ctl.anchor(st)
+	var q3 := DeckCards.sim_squad(db, DeckCards.make(db, "recruit", "club_band", 0, "common"), 1.0)
+	var ids3: Array = []
+	for k in 12:
+		ids3.append(F.sim.spawn_deck_enemy(q3, bc + Vector2(260.0 + (k % 4) * 6.0, (k / 4) * 5.0)))
+	# they ride a route that runs right through the box and on behind it
+	var eci := F.sim.add_company(1, ids3, "flank_r", [bc + Vector2(-260.0, 0.0), bc + Vector2(-260.0, 300.0)], bc + Vector2(260.0, 0.0))
+	F.sim.comps[eci]["lock"] = true
+	var min_x := [INF]
+	bat_run(F, 25.0, func():
+		var ec := Vector2.ZERO
+		var n := 0
+		for i in ids3:
+			if F.sim.alive[i] == 1:
+				ec += F.sim.pos[i]
+				n += 1
+		if n > 0:
+			min_x[0] = minf(min_x[0], (ec / n).x)
+		return false)
+	ok(ctl.events.any(func(e): return str(e["kind"]) == "flanked" and str(e["arc"]) in ["left", "right"]) and int(ctl.stats[1]["flanked"]) >= 1,
+		"a blow on a box's side is logged as a flank (%d)" % int(ctl.stats[1]["flanked"]))
+	ok((F.sim.comps[eci]["wps"] as Array).is_empty() and min_x[0] > bc.x - 40.0,
+		"no pass-through: the riders stop where they meet the box (their centre got to %.0f, the box's at %.0f)" % [min_x[0] - bc.x, 0.0])
+	# 4d. [terrain] rough ground slows a march (BattleSim.ground_k): the same route takes longer through woods
+	var t_open := 0.0
+	var t_wood := 0.0
+	for rough in [false, true]:
+		F = bat_battle([{"cards": [["club_band", "front"]], "route": [[3.0, -8.0]], "end": "hold"}], 0, Vector2.ZERO)
+		ctl = F.get_meta("ctl")
+		st = ctl.bats[0]
+		if rough:
+			F.sim.ground_k.resize(F.sim.mw * F.sim.mh)
+			F.sim.ground_k.fill(0.6)
+		var tt := bat_run(F, 40.0, func(): return str(st["state"]) == "end")
+		if rough:
+			t_wood = tt
+		else:
+			t_open = tt
+	ok(t_wood > t_open * 1.3, "rough ground slows the march (%.1fs through woods, %.1fs in the open)" % [t_wood, t_open])
 	# 5. On signal, and a mid-battle Re-order
 	F = bat_battle([{"cards": [["club_band", "front"]], "route": [[3.0, -4.0]], "trigger": ["signal", 0]},
 		{"cards": [["spear_band", "front"]], "route": [], "end": "hold"}], 0, Vector2.ZERO)

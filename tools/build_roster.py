@@ -429,8 +429,9 @@ run = {
   "cap_ally": 340, "cap_enemy": 300,
   "spawn_time": 26.0, "groups": 6, "timeout": 150.0,
   # an open battlefield, not a board: plots far enough apart that companies stand as separate blocks, open ground on
-  # both flanks to ride round, and a wide no-man's-land (docs/tactical_design_v2.md section 17.6)
-  "lane_w": 36, "row_h": 28, "field_px": 520, "margin_cols": 6,
+  # both flanks to ride round, and a wide no-man's-land (docs/tactical_design_v2.md section 17.6). Plots 30 x 24: at
+  # 36 x 28 a lone box stood so thin that the enemy flowed through its gaps (the wave 3 boss reached the king).
+  "lane_w": 30, "row_h": 24, "field_px": 520, "margin_cols": 6,
   "boss_hp": 1400, "boss_dmg": 34, "boss_speed": 34, "boss_leak": 3, "king_hp": 1.0,
   # the king on the deck battlefield is a chess king: slow, a short sidestep instead of a dash, steady melee without
   # burst (no crits, a modest charged blow); he decides the last few fights and the early waves, not the whole battle

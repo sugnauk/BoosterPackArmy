@@ -292,7 +292,7 @@ var torches: Array = []
 var ridges: Array = []  # [ShaderMaterial, base colour, the quad's +x axis] per backdrop layer, lit by _light_3d
 # the 3D battlefield: a faceted low-poly ground mesh (Terrain3D) with the live layer (ground_vp: stains, planning marks,
 # rings) laid over it; low-poly props (Props3D), the plots as 3D tiles and the units stand in world3d; upright 2D
-# drawings (banners, numbers, skulls, angels, projectiles) go on the overlay
+# drawings (banners, numbers, projectiles) go on the overlay
 var world_vp: SubViewport     # the 3D world, rendered small (see _fit_world_vp)
 var world_layer: CanvasLayer
 var world_rect: TextureRect
@@ -791,6 +791,7 @@ func _build_terrain() -> void:
 		torches.append(lt)
 	_dress_banks(rng)
 	_dress_scenario(rng)
+	_dress_ruins(rng.seed)  # [ruins]
 	_dress_field()
 	_flush_props()
 
@@ -925,6 +926,72 @@ func _dress_scenario(rng: RandomNumberGenerator) -> void:
 				_put(["rock_s", "rock_m", "scrap", "rock_s"][k % 4], Vector2(rng.randf_range(px0, px1), rng.randf_range(0.0, map.march_y)), 1.0, tints[k % 3], rng)
 			for k in 8:
 				_put("burnt_tree", Vector2(rng.randf_range(px0 - 4.0 * U, px1 + 4.0 * U), rng.randf_range(-30.0, map.march_y)), 1.0, Color.WHITE, rng)
+
+
+## [ruins] Battle-damaged buildings round the field, in the era's style (design/models3d/props/ruins.py): farms on the
+## plains, a burning hamlet by a ford, gutted halls round a fortress or a dead city (data/deck/battlefields.json "ruins",
+## scaled by the biome). They stand in the field's dressing zones (prop_zones: clear of the lanes and the boxes), never
+## on top of each other; a burning one has the era's fire in it. Fewer on the Medium and Low graphics presets (Low:
+## Auto on a phone).
+## Its own random stream, so the rest of the dressing stays as it was.
+func _dress_ruins(seed_: int) -> void:
+	if bera == "":
+		return
+	var R := Terrain3D.ruins(str(battlefield.get("scenario", "open_plain")), biome)
+	if R.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ ^ 0x52a1
+	var zones: Array = prop_zones(str(R.get("where", "village")))
+	if zones.is_empty():
+		zones = prop_zones()
+	if zones.is_empty():
+		return
+	var cut: float = [0.4, 0.75, 1.0][Gfx.level()]
+	var placed: Array = []  # [sim point, radius]
+	for kind in ["hall", "house", "farm"]:
+		var k := BattleEra.kind("ruin_" + kind, bera)
+		if not Props3D.has(k):
+			continue
+		var sz: Array = Props3D.info(k).get("size", [3.0, 3.0, 2.0])
+		var rad := 0.5 * Vector2(float(sz[0]), float(sz[1])).length() * U * 0.8  # (the rubble's edge may overlap)
+		var n := int(floorf(float(R.get(kind, 0.0)) * cut + rng.randf()))
+		for i in n:
+			for attempt in 16:
+				var z: Rect2 = _ruin_zone(zones, rad, rng)
+				if z.size == Vector2.ZERO:
+					break
+				var p := Vector2(rng.randf_range(z.position.x + rad, z.end.x - rad), rng.randf_range(z.position.y + rad, z.end.y - rad))
+				if placed.any(func(q): return p.distance_to(q[0]) < rad + float(q[1])):
+					continue
+				placed.append([p, rad])
+				var yaw := rng.randf() * TAU
+				_put(k, p, rng.randf_range(0.92, 1.08), Color.WHITE, rng, yaw)
+				_put("scorch", p + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)), rad / U * 0.7, Color.WHITE, rng)
+				if rng.randf() < float(R.get("burning", 0.0)):
+					# still burning: the era's fire in the shell (emissive, flickering: no extra light)
+					var f := Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)) * rad
+					_put("fire_big", p + f, rng.randf_range(0.8, 1.05), Color.WHITE, rng)
+					if kind != "farm" and rng.randf() < 0.5:
+						_put("campfire", p - f * 1.4, rng.randf_range(0.8, 1.0), Color.WHITE, rng)
+				break
+
+
+## A dressing zone (prop_zones: sim px) big enough for a ruin of radius rad, picked by area; Rect2() when none is.
+func _ruin_zone(zones: Array, rad: float, rng: RandomNumberGenerator) -> Rect2:
+	var fit: Array = []
+	var tot := 0.0
+	for z in zones:
+		var r: Rect2 = z
+		if r.size.x > rad * 2.0 and r.size.y > rad * 2.0:
+			fit.append(r)
+			tot += r.get_area()
+	var a := rng.randf() * tot
+	for r in fit:
+		a -= (r as Rect2).get_area()
+		if a <= 0.0:
+			return r
+	return fit.back() if not fit.is_empty() else Rect2()
 
 
 ## The river's banks and the ponds' rims: reeds, stones, a few bushes (and snow-capped rocks on ice maps).
@@ -1103,7 +1170,7 @@ func _build_sim() -> void:
 	fx.sim = sim
 	fx.flat = FLAT
 	fx.upright = over
-	# (the overlay draws the upright things: shots in the air, numbers, skulls, angels)
+	# (the overlay draws the upright things: shots in the air, numbers)
 	over.draw.connect(fx._draw_upright.bind(over))
 	fx.proj = gs
 	fx.proj_k = depth_k
@@ -1765,7 +1832,8 @@ func results() -> Dictionary:
 			"name": S["name"]}
 	return {"stacks": out, "camp_dmg": camp_damage(), "king_dead": king_dead, "army_lost": army_lost, "king_kills": sim.gen_kills, "time": t,
 		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1], "first_kill": first_kill_t,
-		"dispatches": disp.heard.map(func(D): return {"t": D["t"], "kind": D["kind"], "text": D["text"]}) if disp != null else []}
+		"dispatches": disp.heard.map(func(D): return {"t": D["t"], "kind": D["kind"], "text": D["text"]}) if disp != null else [],
+		"debrief": bctl.debrief_data() if bctl and not bctl.bats.is_empty() else {}}  # [debrief] section 12
 
 
 # ------------------------------------------------------------------ events and feel
@@ -1897,7 +1965,7 @@ func _events() -> void:
 	sim.events.clear()
 
 
-## One of yours falls: knocked back and toppling, a splash of your army's blood, a small angel rising, a thud; the
+## One of yours falls: knocked back and toppling, a splash of your army's blood, a thud; the
 ## troop count blinks and the edge of the screen reddens with how many fall at once. A company wiped out tolls.
 func _on_death(ev: Dictionary, loud: bool) -> void:
 	var p: Vector2 = ev["pos"]
@@ -1907,7 +1975,7 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 		render.set_fall(i, from)
 	_gore_spurt(i, 0, p, from, 26, 80.0)
 	_pool_under(p, from, _blood_cols(i, 0)[0], 8.0)
-	fx.angel(p)
+	fx.death_mark(p, "fallen")
 	if loud:
 		Sound.sfx("hit", -10.0, 0.06, 0.85)
 	grief = minf(1.0, grief + 0.1)
@@ -2078,8 +2146,8 @@ func _gore_hit(ev: Dictionary) -> void:
 		_gore_jet(i, tm, ev["pos"], from, 0.5 if heavy else 0.3)
 
 
-## An enemy drops: flung away from the blow with a white flash, a splash of their blood, a skull and crossbones pops
-## up (gold when the king or the retinue made the kill), a crunchy ting; the foes counter pops. The king's kills chain
+## An enemy drops: flung away from the blow with a white flash, a splash of their blood, a crunchy ting; the foes
+## counter pops. The king's kills chain
 ## into a streak; elites and bosses burst bigger.
 func _on_kill(ev: Dictionary, loud: bool) -> void:
 	if first_kill_t < 0.0 and state == "battle":
@@ -2100,7 +2168,7 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 	var ours := src == 0
 	if src > 0 and src < sim.n and sim.squad[src] >= 0 and squads.has(sim.squad[src]):
 		ours = int(squads[sim.squad[src]]["sid"]) == run.retinue_sid()
-	fx.skull(p, UIKit.base("GOLD") if ours else Color(1, 1, 1), 1.0 + (0.4 if elite else 0.0) + (0.8 if is_boss else 0.0))
+	fx.death_mark(p, "boss" if is_boss else "kill", 1.0 + (0.4 if elite else 0.0) + (0.8 if is_boss else 0.0), ours)
 	var pitch := 1.0
 	if src == 0:
 		streak = streak + 1 if streak_t > 0.0 else 1
@@ -2128,8 +2196,6 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 		slowmo = maxf(slowmo, 1.4)
 		shake = maxf(shake, 8.0)
 		fx.coins(p, 14)
-		for k in 6:
-			fx.skull(p + Vector2.from_angle(k * TAU / 6.0) * 22.0, UIKit.base("GOLD"), 1.3)
 
 
 ## A quick scale pop and colour flash on a HUD chip (at most every 0.08 s, so a massacre doesn't jitter).
@@ -4359,4 +4425,3 @@ func _draw_enemy_preview() -> void:
 			var pts: Array = [post]
 			pts.append_array(route(1, str(ci["plan"]), post))
 			_arrow(pts, Color(1.0, 0.35, 0.3, 0.8), true)
-

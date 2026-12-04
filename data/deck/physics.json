@@ -151,7 +151,6 @@
   "ground_p": 0.5,
   "panic_t": 1.2,
   "patch_cap": 24,
-  "patch_cap_phone": 12,
   "patch_dps": 0.08,
   "patch_merge": 18.0,
   "patch_r": 26.0,
@@ -191,7 +190,6 @@
  "knock": {
   "blast_kb": 220.0,
   "cap": 64,
-  "cap_phone": 32,
   "down_t": 0.8,
   "friction": 6.0,
   "getup_t": 0.7,

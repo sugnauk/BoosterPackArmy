@@ -36,7 +36,6 @@ static var _data := {}
 
 var sim: BattleSim
 var D: Dictionary
-var phone := false
 var on := true  # (tests: off reproduces the battles from before)
 # per unit
 var spec := PackedInt32Array()  # index into specs (-1: no effects)
@@ -122,8 +121,8 @@ func _init(s: BattleSim, seed_: int = 1) -> void:
 	rng.seed = seed_ * 13 + 5
 	D = data()
 	on = not D.is_empty()
-	phone = Gfx.phone()
-	var cap := int(D["fire"]["patch_cap_phone" if phone else "patch_cap"]) if on else 0
+	# (one cap on every device: the battle must not depend on the graphics preset; the presets only draw less)
+	var cap := int(D["fire"]["patch_cap"]) if on else 0
 	qpos.resize(cap)
 	qr.resize(cap)
 	qt.resize(cap)
@@ -248,7 +247,7 @@ func knock(j: int, impulse: Vector2) -> void:
 		return
 	if down[j] <= 0.0 and grace[j] > 0.0:
 		return  # just up again: he braces himself
-	if down[j] <= 0.0 and knocked.size() >= int(D["knock"]["cap_phone" if phone else "cap"]):
+	if down[j] <= 0.0 and knocked.size() >= int(D["knock"]["cap"]):
 		sim.stun[j] = maxf(sim.stun[j], 0.4)
 		return
 	v = v.limit_length(k("knock", "max_fly") * k("knock", "friction"))

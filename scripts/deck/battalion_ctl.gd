@@ -36,6 +36,14 @@ const ST_CONTACT := "contact"
 const ST_END := "end"
 const ST_RESERVE := "reserve"
 const ST_BRACE := "brace"
+const ARCS := ["front", "left", "right", "rear"]
+
+# [contact] box-level contact (docs/tactical_design_v2.md sections 2.5 and 5; tactics.json "contact"), at tick_hz:
+# each box and each enemy company is a footprint (a circle round its living men); footprints that touch are in contact,
+# on an arc of the box (front, left, right, rear, against the way it faces). A marching box halts at the line, an enemy
+# company riding a route halts where it meets a box (no pass-through), and contact off the front is a flank.
+var efp: Array = []      # this tick's enemy footprints: [Vector3(x, y, r)] by company index (r < 0: none)
+var contacts: Array = []  # this tick's contacts: [{bid, ci, arc, pos}]
 
 
 ## Field your battalions: by_squad maps each posted sim squad to its soldier ids. Squads in no battalion (a test or an
@@ -244,6 +252,7 @@ func tick(step: float) -> void:
 	var _p0 := Prof.t()
 	if not horn and bool(F.get("autopilot")) and t >= float(T["route"]["horn_auto_t"]):
 		sound_horn()  # the bots' king sounds the horn once the lines are moving
+	_contact_pass()
 	for st in bats:
 		_tick_bat(st, el)
 	_unstall(el)
@@ -268,6 +277,8 @@ func _tick_bat(st: Dictionary, el: float) -> void:
 		var tg := sim.target[i]
 		if not engaged and tg >= 0 and sim.alive[tg] == 1 and sim.team[tg] != 0 and sim.pos[i].distance_to(sim.pos[tg]) < sim.reach[i] + 30.0:
 			engaged = true
+	if not (st.get("arcs", {}) as Dictionary).is_empty():
+		engaged = true  # [contact] its footprint touches an enemy's
 	var S: Dictionary = stats[st["bid"]]
 	S["lost"] = int(st["n0"]) - live
 	if live == 0:
@@ -294,6 +305,11 @@ func _tick_bat(st: Dictionary, el: float) -> void:
 	elif str(st["state"]) in [ST_WAIT, ST_END] and str(st.get("mode", "")) == "hold":
 		S["idle_t"] = float(S["idle_t"]) + el
 	st["engaged"] = engaged
+	if not sim.ground_def.is_empty():
+		if engaged and sim.ground_at(sim.ground_def, a) < 0.999:
+			S["cover_t"] = float(S.get("cover_t", 0.0)) + el  # [terrain] fighting from woods, hedges, rocks, a hilltop
+		if str(st["state"]) == ST_MARCH and sim.ground_at(sim.ground_k, a) < 0.999:
+			S["slow_t"] = float(S.get("slow_t", 0.0)) + el  # [terrain] marching through rough ground
 	match str(st["state"]):
 		ST_WAIT:
 			if _triggered(st, attacked):
@@ -340,6 +356,114 @@ func _tick_bat(st: Dictionary, el: float) -> void:
 					_mode(st, str(st.get("prev_mode", "hold")))
 				else:
 					_mode(st, "hold")
+
+
+## A footprint: the circle round the living men of ids (centre, radius), padded, never wider than max_r. r < 0: none.
+## One pass: the centre of their bounds, the radius half the bounds' longer side (a block's edge, about).
+func _footprint(ids: Array) -> Vector3:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for i in ids:
+		if sim.alive[i] == 1:
+			var q: Vector2 = sim.pos[i]
+			lo = lo.min(q)
+			hi = hi.max(q)
+	if lo.x == INF:
+		return Vector3(0, 0, -1)
+	var c := (lo + hi) * 0.5
+	var K: Dictionary = T["contact"]
+	return Vector3(c.x, c.y, minf(maxf(hi.x - lo.x, hi.y - lo.y) * 0.5, float(K["max_r"])) + float(K["pad"]))
+
+
+## The way box st faces: up the field at the start, then the way it last marched (it keeps that front when it halts,
+## so a blow from the side is a flank).
+func facing(st: Dictionary) -> Vector2:
+	var C := company(st)
+	if str(st["state"]) == ST_MARCH and not (C["wps"] as Array).is_empty():
+		var a := anchor(st)
+		var w: Vector2 = (C["wps"] as Array)[0] - (st["off"][int(st["ci"])] as Vector2)
+		if w.distance_to(a) > 2.0:
+			st["face"] = (w - a).normalized()
+	return st.get("face", Vector2.UP)
+
+
+## The arc of a box facing f that a foe at direction d (from the box) is on: front, left, right or rear.
+static func arc_of(f: Vector2, d: Vector2, side_dot: float) -> String:
+	var k := f.dot(d.normalized())
+	if k >= side_dot:
+		return "front"
+	if k <= -side_dot:
+		return "rear"
+	return "left" if f.cross(d) < 0.0 else "right"
+
+
+## [contact] Footprints, contacts, the halt at the line and flank detection (once per controller tick).
+func _contact_pass() -> void:
+	var K: Dictionary = T["contact"]
+	efp.resize(sim.comps.size())
+	for ci in sim.comps.size():
+		var C: Dictionary = sim.comps[ci]
+		efp[ci] = _footprint(C["ids"]) if int(C["team"]) == 1 else Vector3(0, 0, -1)
+	contacts.clear()
+	var touch := float(K["touch"])
+	var sd := float(K["side_dot"])
+	for st in bats:
+		var arcs := {}
+		if str(st["state"]) in ["lost", ST_RESERVE]:
+			st["arcs"] = arcs
+			continue
+		var fp := _footprint(st["ids"])
+		st["fp"] = fp
+		if fp.z < 0.0:
+			st["arcs"] = arcs
+			continue
+		var c := Vector2(fp.x, fp.y)
+		var f := facing(st)
+		for ci in efp.size():
+			var e: Vector3 = efp[ci]
+			if e.z < 0.0:
+				continue
+			var ec := Vector2(e.x, e.y)
+			if c.distance_to(ec) - fp.z - e.z > touch:
+				continue
+			var arc := arc_of(f, ec - c, sd)
+			arcs[arc] = true
+			contacts.append({"bid": int(st["bid"]), "ci": ci, "arc": arc, "pos": c.lerp(ec, fp.z / maxf(1.0, fp.z + e.z))})
+			# no pass-through: an enemy company riding a route stops where it meets a box, and fights it
+			if bool(K["no_pass"]):
+				var EC: Dictionary = sim.comps[ci]
+				if not (EC["wps"] as Array).is_empty():
+					EC["wps"] = []
+					EC["lock"] = false
+		# a new arc off the front: flanked (logged once per arc while the contact lasts)
+		var was: Dictionary = st.get("arcs", {})
+		for arc in arcs:
+			if arc != "front" and not was.has(arc):
+				stats[st["bid"]]["flanked"] = int(stats[st["bid"]]["flanked"]) + 1
+				_log("flanked", st, {"arc": arc, "pos": c})
+				if t - float(st.get("flank_said", -99.0)) >= float(T["debrief"]["event_cd"]):
+					st["flank_said"] = t  # (one call-out per box every event_cd seconds: a melee would flood the screen)
+					said.emit("%s is hit on the %s!" % [str(st["name"]), "rear" if arc == "rear" else "%s flank" % arc], UIKit.RED)
+		st["arcs"] = arcs
+
+
+## Everything the debrief needs (Debrief.build): the boxes, their stats, the log, the snapshots, the battle's length.
+func debrief_data() -> Dictionary:
+	var B: Array = []
+	var first := INF
+	for st in bats:
+		B.append({"bid": int(st["bid"]), "name": str(st["name"]), "sids": (st["sids"] as Array).duplicate(),
+			"trigger": str(st["trigger"]["kind"]), "ever": bool(st["ever"])})
+		if bool(st["ever"]):
+			first = minf(first, float(st["contact_t"]))
+	return {"boxes": B, "stats": stats.duplicate(true), "events": events.duplicate(true), "snaps": snaps.duplicate(true),
+		"time": t, "first_contact": first, "king_hurt": sim.alive[0] == 0 or sim.hp[0] < sim.mhp[0] * 0.5}
+
+
+## Box bid's arcs in contact now (front, left, right, rear); 3 or more: encircled.
+func arcs_of(bid: int) -> Array:
+	var st: Dictionary = by_bid.get(bid, {})
+	return (st.get("arcs", {}) as Dictionary).keys()
 
 
 ## No stalemates: when no battalion has been in contact for stall_t, those standing at an Engage end go looking for
@@ -589,5 +713,5 @@ func _snapshot() -> void:
 	var L: Array = []
 	for st in bats:
 		var a: Vector2 = anchor(st)
-		L.append([int(st["bid"]), snappedf(a.x, 1.0), snappedf(a.y, 1.0), int(st.get("live", st["n0"]))])
+		L.append([int(st["bid"]), snappedf(a.x, 1.0), snappedf(a.y, 1.0), int(st.get("live", st["n0"])), bool(st.get("engaged", false))])
 	snaps.append([snappedf(t, 0.1), L, snappedf(sim.pos[0].x, 1.0), snappedf(sim.pos[0].y, 1.0)])

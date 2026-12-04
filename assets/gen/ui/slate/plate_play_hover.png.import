@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmbnn0vp14eav"
-path="res://.godot/imported/angel.png-9e7fca4966437e6a50e79ca814e8409f.ctex"
+uid="uid://75p10qpwb75t"
+path="res://.godot/imported/plate_play_hover.png-e40bd0e14cc982aa6d6b986dd55f539b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gen/fx/angel.png"
-dest_files=["res://.godot/imported/angel.png-9e7fca4966437e6a50e79ca814e8409f.ctex"]
+source_file="res://assets/gen/ui/slate/plate_play_hover.png"
+dest_files=["res://.godot/imported/plate_play_hover.png-e40bd0e14cc982aa6d6b986dd55f539b.ctex"]
 
 [params]
 

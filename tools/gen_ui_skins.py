@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """The UI kit UIKit draws every region with (scripts/ui/ui_kit.gd, UIKit.region / UIKit.use): Slate & Parchment.
 
-  slate       the whole kit: cool slate glass panels with a faint map grid, thin slate rules with a parchment-cream
-              top rule and dispatch-tab notch, parchment folder tabs, a soft gold call to action, red-pencil dividers.
-              Planning, the battle HUD, the Town, the title and every overlay.
+  slate       the whole kit, in Field Iron: cool slate glass kept clean where text sits, with the grit on the rims - a
+              dark forged-iron frame, chipped corners, rivets, a little rust and scorch, and an ember line along the
+              foot - a parchment-cream top rule and dispatch-tab notch, parchment folder tabs, a forged gold call to
+              action, the amber PLAY plate, red-pencil dividers. Planning, the battle HUD, the title and every overlay.
+              The wear lives only in the corner pieces (inside the slice margins), and every edge and centre is uniform,
+              so a 9-slice stretched or tiled to any width never repeats a scratch.
   slate_gold  the celebration pieces in brighter gold (ribbon, banner, divider, ember, chip_gold): the celebrate
               region's headers and banners; everything else in that region falls back to slate.
 
@@ -102,7 +105,47 @@ EDGE = (84, 98, 112, 255)
 PARCH, PARCH_DK, PARCH_HI = H("e6d6b0"), H("7a6c50"), H("f6ecd4")
 GOLD, GOLD_HI, GOLD_DK, GOLD_MARK = H("d8b860"), H("f0d890"), H("7a6224"), H("3a2c08")
 PENCIL = H("c8463a")
-BTN, BTN_HOV = (32, 40, 48, 230), (44, 54, 64, 238)
+BTN, BTN_HOV = (34, 42, 50, 236), (46, 56, 66, 240)
+# Field Iron: the logo's dark iron and ember, on the rims
+SOOT_LINE = H("06070a")  # the outline of the iron pieces
+IRON, IRON_HI, IRON_LO = H("2b2b30"), H("6a6e74"), H("141418")
+RIVET_HI, RIVET_MD, RIVET_LO = H("a49e94"), H("7a756e"), H("3c3836")
+RUST, RUST_DK = H("8a4620"), H("4a2410")
+EMBER, EMBER_HI, EMBER_DK = H("e0702a"), H("ffb050"), H("8a3410")
+SCORCH = H("0c0806")
+
+
+def rivet(px, x, y):
+    """A 2x2 rivet head: lit top-left, dark foot."""
+    px[x, y] = RIVET_HI
+    px[x + 1, y] = RIVET_MD
+    px[x, y + 1] = RIVET_MD
+    px[x + 1, y + 1] = RIVET_LO
+
+
+def chip_wear(px, pts):
+    """Chipped corners: bites out of the outline (transparent) with the iron behind them darkened."""
+    for (x, y, clear) in pts:
+        px[x, y] = CLEAR if clear else IRON_LO
+
+
+def iron_rim(px, w, h, top, body, rim_hi, foot, cut=2, foot_rows=1):
+    """The common Field Iron piece: outline, a 1-px iron rim (lit along the top), a clean body, an ember line along the
+    foot. Everything along an edge is uniform; the caller adds corner wear inside the slice margins."""
+    rect(px, 0, top, w - 1, h - 1, SOOT_LINE)
+    rect(px, 1, top + 1, w - 2, h - 2, IRON)
+    hline(px, 1, w - 2, top + 1, rim_hi)
+    rect(px, 2, top + 2, w - 3, h - 3, body)
+    for k in range(foot_rows):
+        hline(px, 2, w - 3, h - 2 - k, foot)
+    for y in range(cut):
+        for x in range(cut - y):
+            for (a, b) in ((x, top + y), (w - 1 - x, top + y), (x, h - 1 - y), (w - 1 - x, h - 1 - y)):
+                px[a, b] = CLEAR
+    # the cut corners get their own outline pixel, so the iron never shows raw
+    for (a, b) in ((cut, top + 1), (1, top + cut), (w - 1 - cut, top + 1), (w - 2, top + cut), (1, h - 1 - cut),
+                   (cut, h - 2), (w - 2, h - 1 - cut), (w - 1 - cut, h - 2)):
+        px[a, b] = SOOT_LINE
 
 
 def slate(gold=False):
@@ -116,19 +159,30 @@ def slate(gold=False):
         return mix(body, PARCH[:3] + (255,), 0.07)[:3] + (body[3],)
 
     def panel(name, body, edge, accent):
+        # slice margin 5: rows / columns 0-4 and 19-23 are the frame; corners carry the wear
         img, px = new(24, 24)
-        rect(px, 1, 1, 22, 22, body)
+        iron_rim(px, 24, 24, 0, body, shade(IRON_HI, 0.9), shade(EMBER_DK, 0.9))
+        hline(px, 2, 21, 2, IRON)  # a 2-px iron frame (body starts on row / column 3)
+        vline(px, 2, 2, 21, IRON)
+        vline(px, 21, 2, 21, IRON)
+        hline(px, 2, 21, 21, IRON_LO)
+        hline(px, 2, 21, 22, shade(EMBER_DK, 0.9))
         # the map grid: one faint line through the first centre column and row (the centre tiles, so it repeats)
-        for i in range(1, 23):
+        for i in range(3, 21):
             px[i, 5] = grid_px(body)
             px[5, i] = grid_px(body)
-        border(px, 0, 0, 23, 23, edge, 1)
         if accent:
-            hline(px, 1, 22, 0, accent)
-            hline(px, 1, 22, 1, accent[:3] + (70,))
-            for x in (0, 23):
-                vline(px, x, 0, 3, accent)
-            rect(px, 2, 0, 4, 1, PARCH)  # a dispatch-tab notch on the top rule
+            hline(px, 3, 20, 3, accent)  # the parchment-cream top rule, inside the iron
+            hline(px, 3, 20, 4, accent[:3] + (60,))
+            rect(px, 1, 1, 3, 2, PARCH_HI)  # the dispatch-tab notch, in the corner piece
+        for (x, y) in ((2, 2), (20, 2), (2, 19), (20, 19)) if not accent else ((20, 1), (2, 19), (20, 19)):
+            rivet(px, x, y)
+        # wear in the corner pieces only: chips, a fleck of rust, scorch at the lower corners
+        chip_wear(px, [(4, 0, True), (0, 3, True), (23, 4, True), (19, 23, True), (1, 4, False), (22, 18, False)])
+        for (x, y) in ((1, 20), (3, 22), (22, 21), (21, 22), (4, 21)):
+            px[x, y] = mix(px[x, y], SCORCH, 0.6)
+        px[22, 3] = RUST
+        px[1, 17] = RUST_DK
         save(img, "panel_" + name)
 
     panel("main", GLASS, EDGE, acc)
@@ -139,34 +193,39 @@ def slate(gold=False):
         img, px = new(12, 12)
         rect(px, 1, 1, 10, 10, body)
         border(px, 0, 0, 11, 11, edge)
+        hline(px, 1, 10, 0, IRON_LO[:3] + (220,))  # the well's shadowed lip
         save(img, "inset_" + name)
 
     inset("dark", (0, 0, 0, 100), (255, 255, 255, 26))
     inset("light", (255, 255, 255, 18), acc[:3] + (90,))
 
-    def button(name, body, edge, pressed=False, under=None):
+    def button(name, body, rim, foot, pressed=False, worn=True):
+        # slice margin 4: a clean body; rivets, chips and scorch only in the 4x4 corners
         img, px = new(16, 16)
         top = 1 if pressed else 0
-        rect(px, 1, top + 1, 14, 14, body)
-        border(px, 0, top, 15, 15, edge, 1)
-        if under:
-            hline(px, 1, 14, 15, under)
-            hline(px, 1, 14, 14, under)
+        iron_rim(px, 16, 16, top, body, rim, foot)
+        if worn:
+            px[2, top + 2] = RIVET_HI  # a rivet head in each top corner (1 px: the corners are small)
+            px[13, top + 2] = RIVET_MD
+            chip_wear(px, [(5 if top == 0 else 6, top, True), (15, 3 + top, True), (1, 12, False)])
+            for (x, y) in ((2, 13), (3, 14), (13, 13), (12, 14)):
+                px[x, y] = mix(px[x, y], SCORCH, 0.55)
+            px[14, 12] = RUST
         save(img, "btn_" + name)
 
-    button("normal", BTN, shade(EDGE, 1.25))
-    button("hover", BTN_HOV, acc)
-    button("pressed", shade(BTN, 0.7), acc, True)
-    button("disabled", (22, 24, 26, 180), (54, 58, 62, 255))
-    button("primary", cta, cta_hi, under=cta_dk)
-    button("primary_hover", cta_hi, shade(cta_hi, 1.15), under=cta_dk)
-    button("primary_pressed", shade(cta, 0.9), cta_dk, True)
-    button("danger", H("9a2a24"), H("d8604e"), under=H("4a0e0a"))
-    button("danger_hover", H("b0342c"), H("ea7a66"), under=H("4a0e0a"))
-    button("danger_pressed", H("80201a"), H("d8604e"), True)
-    button("good", H("3e6a3a"), H("86c070"), under=H("1c3218"))
-    button("good_hover", H("4a7c44"), H("9cd286"), under=H("1c3218"))
-    button("good_pressed", H("325a2e"), H("86c070"), True)
+    button("normal", BTN, IRON_HI, EMBER_DK)
+    button("hover", BTN_HOV, acc, EMBER)
+    button("pressed", shade(BTN, 0.75), PARCH_DK, EMBER_HI, True)
+    button("disabled", (24, 26, 28, 190), H("343438"), H("26201c"), worn=False)
+    button("primary", cta, cta_hi, EMBER)
+    button("primary_hover", cta_hi, H("fff0c0"), EMBER_HI)
+    button("primary_pressed", shade(cta, 0.88), cta_hi, EMBER_HI, True)
+    button("danger", H("9a2a24"), H("d8604e"), EMBER)
+    button("danger_hover", H("b0342c"), H("ea7a66"), EMBER_HI)
+    button("danger_pressed", H("80201a"), H("d8604e"), EMBER_HI, True)
+    button("good", H("3e6a3a"), H("86c070"), EMBER_DK)
+    button("good_hover", H("4a7c44"), H("9cd286"), EMBER)
+    button("good_pressed", H("325a2e"), H("86c070"), EMBER_HI, True)
 
     def tab(name, body, line):
         img, px = new(12, 12)
@@ -189,6 +248,7 @@ def slate(gold=False):
         rect(px, 1, 1, 8, 8, body)
         border(px, 0, 0, 9, 9, edge, 1)
         vline(px, 0, 2, 7, edge)
+        hline(px, 2, 7, 9, EMBER_DK[:3] + (200,))  # the ember line along the foot
         save(img, "chip_" + name)
 
     chip("dark", (GLASS2[0], GLASS2[1], GLASS2[2], 210), (255, 255, 255, 40))
@@ -256,17 +316,20 @@ def slate(gold=False):
     save(img, "bg_tile")
 
     def plate(name, hot=0.0, pressed=False):
+        # slice margin 6: a gold face in a riveted iron frame; the face stays clean for the word
         img, px = new(24, 24)
-        top = 1 if pressed else 0
-        rect(px, 0, top, 23, 23, shade(cta, 1 + 0.08 * hot))
-        hline(px, 0, 23, top, cta_hi)
+        top = 2 if pressed else 0
+        face = shade(cta, 1 + 0.08 * hot)
+        iron_rim(px, 24, 24, top, face, IRON_HI, EMBER if hot or pressed else EMBER_DK, foot_rows=1)
+        hline(px, 2, 21, top + 2, cta_hi)  # the lit bevel of the face
         if not pressed:
-            hline(px, 0, 23, 22, cta_dk)
-            hline(px, 0, 23, 23, cta_dk)
-        for (x, y, dx, dy) in ((2, top + 2, 1, 1), (21, top + 2, -1, 1), (2, 20, 1, -1), (21, 20, -1, -1)):
-            for i in range(3):
-                px[x + dx * i, y] = GOLD_MARK
-                px[x, y + dy * i] = GOLD_MARK
+            hline(px, 2, 21, 21, cta_dk)  # the face's dark lip
+        for (x, y) in ((2, top + 2), (20, top + 2), (2, 19), (20, 19)):
+            rivet(px, x, y)
+        chip_wear(px, [(6, top, True), (23, 4 + top, True), (0, 19, True), (18, 23, True)])
+        for (x, y) in ((1, 21), (3, 22), (22, 21)):
+            px[x, y] = mix(px[x, y], SCORCH, 0.6)
+        px[22, 2 + top] = RUST
         save(img, name)
 
     plate("plate_cta")
@@ -276,8 +339,9 @@ def slate(gold=False):
     def seal(name, body, edge, pressed=False):
         img, px = new(16, 16)
         top = 1 if pressed else 0
-        rect(px, 0, top, 15, 15, body)
-        border(px, 0, top, 15, 15, edge)
+        iron_rim(px, 16, 16, top, body, edge, EMBER_DK if not pressed else EMBER)
+        px[2, top + 2] = RIVET_HI
+        px[13, top + 2] = RIVET_MD
         save(img, name)
 
     seal("seal", H("3a5a7a"), H("80b6ea"))
@@ -294,6 +358,10 @@ def slate(gold=False):
     std("std_off", (GLASS[0], GLASS[1], GLASS[2], 160), None)
     std("std_on", BTN_HOV, acc)
 
+    if not gold:
+        for st in ("normal", "hover", "pressed"):
+            save(play_plate(st), "plate_play" + ("" if st == "normal" else "_" + st))
+
     vignette((3, 4, 6), 0.55)
     grain((255, 255, 255), 0.0)
     mote((255, 236, 170) if gold else (230, 220, 190), sparkle=gold)
@@ -303,6 +371,47 @@ def slate(gold=False):
         px[i, 0] = acc
         px[0, i] = acc
     save(img, "frame_corner")
+
+
+def play_plate(state):
+    """The title's PLAY: a hot amber-orange face in a heavy, near-black forged frame (the dark frame is what lifts the
+    orange off the ember-lit key art), rivets and wear in the corners only. 40x32 art; UIKit slices it 4 / 4 / 4 / 7
+    (left, top, right, bottom), so the face and every edge stretch clean."""
+    top_c, foot_c, light_c, dark_c, glow_c = H("ffa040"), H("e86a1e"), H("ffd090"), H("5a1e06"), H("ffc060")
+    w, h = 40, 32
+    img, px = new(w, h)
+    pressed = state == "pressed"
+    t = 2 if pressed else 0
+    frame = H("19181b")
+    rect(px, 0, t, w - 1, h - 1, SOOT_LINE)
+    rect(px, 1, t + 1, w - 2, h - 2, frame)
+    hline(px, 2, w - 3, t + 1, H("4a484c"))  # a cold steel highlight along the top of the frame
+    if not pressed:
+        rect(px, 1, h - 4, w - 2, h - 2, H("0e0d10"))  # the deep foot: the plate stands proud
+    face_b = h - 6 if not pressed else h - 4
+    hot = 1.08 if state == "hover" else (0.9 if pressed else 1.0)
+    for y in range(t + 3, face_b + 1):
+        k = (y - t - 3) / max(1, face_b - t - 3)
+        hline(px, 3, w - 4, y, shade(mix(top_c, foot_c, k), hot))
+    hline(px, 3, w - 4, t + 3, shade(light_c, hot))  # the lit bevel
+    hline(px, 3, w - 4, face_b, dark_c)  # the dark lip
+    vline(px, 3, t + 4, face_b - 1, mix(light_c, top_c, 0.5))
+    vline(px, w - 4, t + 4, face_b - 1, shade(foot_c, 0.85))
+    if state != "normal":  # the rim lights ember
+        hline(px, 3, w - 4, t + 2, glow_c)
+        vline(px, 2, t + 3, face_b, glow_c)
+        vline(px, w - 3, t + 3, face_b, glow_c)
+    fb = h - 6 if not pressed else h - 4
+    for (x, y) in ((1, t + 1), (w - 3, t + 1), (1, fb), (w - 3, fb)):
+        rivet(px, x, y)
+    for y in range(2):
+        for x in range(2 - y):
+            for (a, b) in ((x, t + y), (w - 1 - x, t + y), (x, h - 1 - y), (w - 1 - x, h - 1 - y)):
+                px[a, b] = CLEAR
+    chip_wear(px, [(3, t, True), (w - 1, t + 3, True), (0, h - 4, True), (w - 4, h - 1, True)])
+    px[w - 2, h - 3] = RUST
+    px[1, h - 3] = RUST_DK
+    return img
 
 
 # --------------------------------------------------------------------------- shared atmosphere pieces
@@ -360,7 +469,8 @@ KITS = {
     "slate": (lambda: slate(False), BUTTONS + BARS + SEALS + [
         "panel_main", "panel_dark", "panel_parch", "inset_dark", "inset_light", "tab_on", "tab_off", "chip_dark",
         "chip_gold", "ribbon", "banner", "divider", "grab_normal", "grab_hover", "scroll_bg", "pip_on", "pip_off",
-        "pip_boss", "pip_now", "plate_cta", "plate_cta_hover", "plate_cta_pressed", "std_on", "std_off", "bg_tile",
+        "pip_boss", "pip_now", "plate_cta", "plate_cta_hover", "plate_cta_pressed", "plate_play", "plate_play_hover",
+        "plate_play_pressed", "std_on", "std_off", "bg_tile",
         "vignette", "grain", "ember", "smoke", "frame_corner"]),
     "slate_gold": (lambda: slate(True), ["ribbon", "banner", "divider", "ember", "chip_gold"]),
 }

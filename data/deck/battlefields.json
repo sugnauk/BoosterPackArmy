@@ -1204,5 +1204,101 @@
   "open_plain",
   "fortress",
   "ruined_city"
- ]
+ ],
+ "ruins": {
+  "open_plain": {
+   "farm": 3,
+   "house": 1,
+   "hall": 0,
+   "burning": 0.25,
+   "where": "farm"
+  },
+  "high_ground": {
+   "farm": 1,
+   "house": 2,
+   "hall": 0,
+   "burning": 0.2,
+   "where": "village"
+  },
+  "ridge": {
+   "farm": 1,
+   "house": 1,
+   "hall": 0,
+   "burning": 0.2,
+   "where": "village"
+  },
+  "river_crossing": {
+   "farm": 1,
+   "house": 4,
+   "hall": 0,
+   "burning": 0.7,
+   "where": "village"
+  },
+  "fortress": {
+   "farm": 0,
+   "house": 2,
+   "hall": 2,
+   "burning": 0.4,
+   "where": "village"
+  },
+  "valley": {
+   "farm": 2,
+   "house": 1,
+   "hall": 0,
+   "burning": 0.2,
+   "where": "farm"
+  },
+  "plateau": {
+   "farm": 0,
+   "house": 1,
+   "hall": 1,
+   "burning": 0.2,
+   "where": "village"
+  },
+  "ruined_city": {
+   "farm": 0,
+   "house": 4,
+   "hall": 3,
+   "burning": 0.35,
+   "where": "village"
+  }
+ },
+ "biome_ruins": {
+  "desert": {
+   "farm": 0.3
+  },
+  "badlands": {
+   "farm": 0.3
+  },
+  "frost": {
+   "farm": 0.5
+  },
+  "steppe": {
+   "house": 0.6
+  },
+  "jungle": {
+   "farm": 0.5,
+   "house": 0.7,
+   "hall": 0.5
+  },
+  "marsh": {
+   "farm": 0.5
+  },
+  "wasteland": {
+   "farm": 0.2,
+   "house": 1.2
+  },
+  "mud": {
+   "farm": 0.5
+  },
+  "alien": {
+   "farm": 0.0,
+   "house": 0.4,
+   "hall": 0.5
+  },
+  "mars": {
+   "farm": 0.0,
+   "house": 0.6
+  }
+ }
 }

@@ -136,6 +136,41 @@ static func _side(fx_cols: float, cols: int, wing: float) -> String:
 	return "LEFT" if fx < wing else ("RIGHT" if fx > 1.0 - wing else "CENTRE")
 
 
+## [terrain] The ground between the armies (FieldFeatures), in one sentence: where the woods, hedges, rocks, hills and
+## the road lie (your left, the centre, your right) and what each does in battle (battlefields.json "effects").
+static func ground(F: FieldFeatures, map: DeckMap) -> Dictionary:
+	if F == null or map == null:
+		return {}
+	var cx := map.col_x((map.c_min + map.c_max) / 2.0)
+	var third := (map.col_x(map.c_max) - map.col_x(map.c_min)) * 0.5
+	var side := func(x: float) -> String:
+		return "the centre" if absf(x - cx) < third else ("your left" if x < cx else "your right")
+	var where := func(pts: Array) -> String:
+		var S: Array = []
+		for p in pts:
+			var w: String = side.call(float(p.x))
+			if not S.has(w):
+				S.append(w)
+		return " and ".join(S) if S.size() <= 2 else "all along the field"
+	var E: Dictionary = FieldFeatures.data("")["effects"]
+	var pct := func(kind: String, key: String) -> int:
+		return int(round(absf(1.0 - float((E.get(kind, {}) as Dictionary).get(key, 1.0))) * 100.0))
+	var parts: Array = []
+	if not F.woods.is_empty():
+		parts.append("woods on %s (%d%% slower, %d%% less damage taken in them)" % [where.call(F.woods), pct.call("wood", "speed"), pct.call("wood", "def")])
+	if not F.hedges.is_empty():
+		parts.append("hedges on %s (slow to cross, cover behind them)" % where.call(F.hedges.map(func(h): return (h[0] + h[1]) * 0.5)))
+	if not F.rocks.is_empty():
+		parts.append("rocks on %s (slow going, some cover)" % where.call(F.rocks))
+	if not F.hills.is_empty():
+		parts.append("a hill on %s (%d%% less damage taken on its top)" % [where.call(F.hills), pct.call("hill", "def")])
+	if F.road.size() >= 2:
+		parts.append("a road down %s (%d%% quicker)" % [side.call(float(F.road[0].x)), pct.call("road", "speed")])
+	if parts.is_empty():
+		return {}
+	return _card("camp", "The ground: " + "; ".join(parts) + ".", "")
+
+
 static func _card(icon: String, text: String, tone: String) -> Dictionary:
 	return {"icon": icon, "text": text, "tone": tone}
 

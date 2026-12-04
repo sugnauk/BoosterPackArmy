@@ -167,6 +167,7 @@ DEBRIEF = {
         "king_hurt": "Keep a battalion near the king: Hold the Line braces everyone within 3 plots.",
         "late": "Battalions set On signal wait for your horn (H): sound it once the lines have met.",
         "lost_bat": "A box that fights alone is lost: time it with When X engages, or give it a spear or shield front row.",
+        "slowed": "Rough ground slows a box: draw its route round the woods and hedges, or down the road.",
     },
 }
 

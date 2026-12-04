@@ -1,6 +1,6 @@
 class_name Hub
 extends CanvasLayer
-## The title menu, and the hub between runs: one big MARCH (straight into a run) with a dock either side: the Binder,
+## The title menu, and the hub between runs: one big PLAY (straight into a run) with a dock either side: the Binder,
 ## the King, Records | Settings, Fullscreen, Sound. Runs are the whole game; what carries over between them is the
 ## Binder (BinderRules), the King's look, the records and the settings. The Binder and the Camp's tabs (the King,
 ## Records, Settings) open full screen over the title, each with a way back.
@@ -20,7 +20,7 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	UIKit.region(root, "battle")  # the title's buttons: slate glass with the gold call to action
+	UIKit.region(root, "battle")  # the title's buttons: Field Iron, with the amber PLAY
 	# the logo where the web loader has it (the upper sky), the actions low over the army
 	var top := VBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -42,8 +42,8 @@ func _ready() -> void:
 	var h := HBoxContainer.new()
 	h.name = "Dock"
 	h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	h.offset_top = -148
-	h.offset_bottom = -52
+	h.offset_top = -170
+	h.offset_bottom = -50
 	h.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 10)
@@ -51,9 +51,8 @@ func _ready() -> void:
 	h.add_child(_dock_btn("Binder", "pack", open_binder.bind("")))
 	h.add_child(_dock_btn("King", "crown", open_camp.bind("general")))
 	h.add_child(_dock_btn("Records", "scroll", open_camp.bind("records")))
-	var march := UIKit.style(UIKit.button("MARCH", march, 44, Vector2(360, 92)), "cta")
+	var march := UIKit.play_button("PLAY", march)
 	march.name = "Play"
-	march.add_theme_font_override("font", UIKit.font("title"))
 	march.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(march)
 	h.add_child(_dock_btn("Settings", "disk", open_camp.bind("settings")))
@@ -108,7 +107,7 @@ func toast(text: String, col: Color = UIKit.GOLD) -> void:
 	tw.tween_callback(l.queue_free)
 
 
-## MARCH: a new run (a new player makes their King first).
+## PLAY: a new run (a new player makes their King first).
 func march() -> void:
 	if overlay != null:
 		return

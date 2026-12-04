@@ -57,6 +57,8 @@ func _init() -> void:
 	test_honours()
 	test_physics()
 	test_shots()
+	test_gfx_same_battle()
+	test_death_mark_hook()
 	test_recon()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -525,6 +527,44 @@ func test_battalion_blocks() -> void:
 	var p := Battalions.route_px(m, [4.0, -6.0])
 	ok(Battalions.plot_of(m, p).distance_to(Vector2(4, -6)) < 0.01 and Battalions.route_px(m, [0, 0]) == m.post(Vector2i(0, 0)), "plot units and sim px convert both ways")
 	test_open_field(r, m)
+	test_debrief()
+
+
+## [debrief] The post-battle report from a battle's log (section 12): plain sentences, a verdict, at most two tips.
+func test_debrief() -> void:
+	var D := {"time": 60.0, "first_contact": 8.0, "king_hurt": false,
+		"boxes": [{"bid": 1, "name": "Vanguard", "sids": [11, 12], "trigger": "now", "ever": true},
+			{"bid": 2, "name": "Main", "sids": [21], "trigger": "after", "ever": true},
+			{"bid": 3, "name": "Rear", "sids": [31], "trigger": "signal", "ever": false}],
+		"stats": {1: {"lost": 30, "n0": 40, "contact_t": 40.0, "idle_t": 5.0, "flanked": 1, "cover_t": 12.0},
+			2: {"lost": 2, "n0": 30, "contact_t": 30.0, "idle_t": 10.0, "flanked": 0, "slow_t": 6.0},
+			3: {"lost": 0, "n0": 20, "contact_t": 0.0, "idle_t": 60.0, "flanked": 0}},
+		"events": [{"t": 8.0, "kind": "contact", "bid": 1, "name": "Vanguard", "pos": Vector2(100, 100)},
+			{"t": 42.0, "kind": "flanked", "bid": 1, "name": "Vanguard", "arc": "left", "pos": Vector2(90, 80)},
+			{"t": 44.0, "kind": "flanked", "bid": 1, "name": "Vanguard", "arc": "rear", "pos": Vector2(90, 80)}],
+		"snaps": [[2.0, [[1, 100.0, 300.0, 40, false], [2, 300.0, 300.0, 30, false]], 200.0, 400.0],
+			[20.0, [[1, 100.0, 120.0, 30, true], [2, 300.0, 140.0, 30, true]], 200.0, 380.0],
+			[40.0, [[1, 100.0, 100.0, 20, true], [2, 400.0, 100.0, 28, true]], 200.0, 380.0],
+			[46.0, [[1, 100.0, 100.0, 10, true], [2, 400.0, 100.0, 28, true]], 200.0, 380.0]]}
+	var stacks := {11: {"stat": {"dmg": 300.0}}, 12: {"stat": {"dmg": 100.0}}, 21: {"stat": {"dmg": 900.0}}, 31: {"stat": {"dmg": 0.0}}}
+	var R := Debrief.build(D, stacks, true)
+	var all: Array = (R["all"] as Array).map(func(L): return str(L["text"]))
+	ok(str(R["verdict"]).begins_with("Won: ") and (R["lines"] as Array).size() <= 3 and (R["tips"] as Array).size() <= 2 and not (R["tips"] as Array).is_empty(),
+		"the debrief: a verdict, the top three events, one or two tips (%s)" % str(R["verdict"]))
+	ok(all.any(func(t): return t.contains("struck Vanguard on its left flank at 0:42")), "a flank is reported where and when it happened")
+	ok(all.filter(func(t): return t.contains("struck Vanguard")).size() == 1, "a rule fires once per box per event_cd (the rear blow 2 s later is folded in)")
+	ok(all.any(func(t): return t.contains("Vanguard fought on its own")), "a box in contact with no friend near is reported cut off")
+	ok(all.any(func(t): return t.contains("Rear waited for a horn that never sounded")), "a box left waiting On signal is reported")
+	ok(all.any(func(t): return t.contains("Main did the most work: 69%")), "the box that did the work is named (%s)" % str(all))
+	ok(all.any(func(t): return t.contains("from cover")) and all.any(func(t): return t.contains("rough ground")), "the ground is in the report: cover and rough going")
+	var times: Array = (R["lines"] as Array).map(func(L): return float(L["t"]))
+	var sorted_t := times.duplicate()
+	sorted_t.sort()
+	ok(times == sorted_t, "the report reads in the order things happened")
+	var M := DebriefMap.make(D, R["lines"], Vector2(260, 170))
+	ok(M.field.has_point(Vector2(400, 100)) and M.order == [1, 2, 3], "the debrief map frames every box's path")
+	M.free()
+	ok(Debrief.clock(75.0) == "1:15", "times read m:ss")
 
 
 ## [open field] Formations, the battlefield's own ground (FieldFeatures) and the sim's terrain arrays.
@@ -563,6 +603,9 @@ func test_open_field(r: DeckRun, m: DeckMap) -> void:
 	ok(FieldFeatures.place(m, "mountain_pass", "grass", 77).zones.is_empty(), "a mountain pass has no room for villages")
 	var D := FieldFeatures.place(m, "open_plain", "desert", 77)
 	ok(D.hedges.is_empty() and D.fields.is_empty(), "a desert has no hedges or crop fields")
+	var gt := str(Recon.ground(F1, m).get("text", ""))
+	ok(gt.begins_with("The ground: woods on") and gt.contains("% slower") and gt.contains("quicker"), "recon describes the ground and what it does: %s" % gt)
+	ok(Recon.ground(FieldFeatures.new(), m).is_empty(), "no ground card on a bare field")
 	var G := F1.ground_arrays(m)
 	var sk: PackedFloat32Array = G[0]
 	var dk: PackedFloat32Array = G[1]
@@ -2147,9 +2190,24 @@ func test_battle_eras() -> void:
 		and BattleEra.kind("tent", "") == "tent", "the era swap: variants where they exist, the plain kind elsewhere")
 	var tris := 0
 	for nm in Props3D.index().get("props", {}):
-		if str(nm).ends_with("@rome"):
+		if str(nm).ends_with("@rome") and not str(nm).begins_with("ruin_"):
 			tris += int(Props3D.info(nm)["tris"])
 	ok(tris < 16000, "an era's whole prop set stays within the triangle budget (%d)" % tris)
+	# [ruins] every era has its three ruined buildings, each in a low triangle budget; every scenario names its ruins
+	var rmiss: Array = []
+	var rbig: Array = []
+	for e in BattleEra.ERAS:
+		for kd in ["ruin_house", "ruin_farm", "ruin_hall"]:
+			if not Props3D.has(kd + "@" + e):
+				rmiss.append(kd + "@" + e)
+			elif int(Props3D.info(kd + "@" + e)["tris"]) > 1200:
+				rbig.append(kd + "@" + e)
+	ok(rmiss.is_empty() and rbig.is_empty(), "every era has its ruins, each under 1200 triangles %s %s" % [rmiss.slice(0, 4), rbig.slice(0, 4)])
+	var R := Terrain3D.ruins("river_crossing", "meadow")
+	ok(float(R.get("house", 0)) >= 3.0 and float(R.get("burning", 0)) > 0.5 and str(R.get("where", "")) != ""
+		and float(Terrain3D.ruins("open_plain", "meadow").get("farm", 0)) >= 2.0
+		and float(Terrain3D.ruins("open_plain", "alien").get("farm", 1)) == 0.0,
+		"ruins by scenario and biome: a burning hamlet at a ford, farms on a plain, none on an alien world")
 
 
 ## Stage 74 (art id 72) is the German Wehrmacht (renamed from its old party-era name): the new id everywhere, the boss model kept,
@@ -2898,6 +2956,56 @@ func test_shots() -> void:
 	sim.burning[crowd[4]] = [1.0, 30.0, -1, 1]
 	sim.phys._spread()
 	ok(sim.burning.size() <= 2, "a man ablaze lights one neighbour at most at a time (%d)" % (sim.burning.size() - 1))
+
+
+## The graphics preset only changes what is drawn: the same fight (shells, fire pots, a charge, men knocked down and
+## burning, past the old phone caps) ends the same on Low (a phone) as on High.
+func test_gfx_same_battle() -> void:
+	var outs := []
+	for lv in [Gfx.LOW, Gfx.HIGH]:
+		Engine.set_meta("gfx_level", lv)
+		if lv == Gfx.LOW:
+			Engine.set_meta("phone_limits", true)
+		var blk := PackedByteArray()
+		blk.resize(60 * 60)
+		var sim := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 11)
+		sim.line_mode = true
+		for q in 40:
+			var sq := _psq({}) if q % 4 != 0 else _psq({"blast": 1.0, "shot": "lob", "patch": 0.6, "ignite": 0.4}, "grenade")
+			if q % 4 == 0:
+				sq["role"] = "ranged"
+				sq["range"] = 160.0
+				sq["proj"] = "bomb"
+				sq["aoe"] = 24.0
+			var j := sim.spawn_deck_enemy(sq, Vector2(300 + (q % 8) * 12, 200 + (q / 8) * 12))
+			sim.team[j] = 0
+		for q in 60:
+			sim.spawn_deck_enemy(_psq({"trample": 1.0, "mass": 4.0} if q % 6 == 0 else {}, "fire_pot" if q % 5 == 0 else ""),
+				Vector2(300 + (q % 10) * 10, 420 + (q / 10) * 10))
+		for q in 400:
+			sim.step(0.05)
+		var hp := 0.0
+		var alive := 0
+		for i in sim.n:
+			if sim.alive[i] == 1:
+				alive += 1
+				hp += sim.hp[i]
+		outs.append([alive, snappedf(hp, 0.01), sim.phys.stats["knocked"], sim.phys.stats["patches"], sim.phys.stats["ignited"]])
+		Engine.remove_meta("gfx_level")
+		Engine.remove_meta("phone_limits")
+	ok(outs[0] == outs[1] and int(outs[1][2]) > 0, "the same battle ends the same on Low (phone) and High: %s / %s" % [outs[0], outs[1]])
+
+
+## The angel and the skull and crossbones are gone (sprites and all); every fall still goes through one hook for the
+## next concept.
+func test_death_mark_hook() -> void:
+	var fx := FxLayer.new()
+	ok(fx.has_method("death_mark") and not fx.has_method("skull") and not fx.has_method("angel"),
+		"falls go through FxLayer.death_mark; the skull and angel pops are gone")
+	fx.death_mark(Vector2(10, 10), "kill", 1.4, true)
+	fx.free()
+	ok(not ResourceLoader.exists("res://assets/gen/fx/skull.png") and not ResourceLoader.exists("res://assets/gen/fx/angel.png"),
+		"the skull and angel sprites are no longer generated")
 
 
 func _psq(phys: Dictionary, shot := "") -> Dictionary:

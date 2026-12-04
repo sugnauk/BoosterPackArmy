@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqohewfkgskgv"
-path="res://.godot/imported/skull.png-87c8d57b7fc4c125af8a0baa2543002e.ctex"
+uid="uid://iv72wyxunctq"
+path="res://.godot/imported/plate_play_pressed.png-101d2f1a94be422ec9ddc638c0b32030.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gen/fx/skull.png"
-dest_files=["res://.godot/imported/skull.png-87c8d57b7fc4c125af8a0baa2543002e.ctex"]
+source_file="res://assets/gen/ui/slate/plate_play_pressed.png"
+dest_files=["res://.godot/imported/plate_play_pressed.png-101d2f1a94be422ec9ddc638c0b32030.ctex"]
 
 [params]
 

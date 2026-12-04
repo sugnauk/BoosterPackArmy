@@ -242,5 +242,25 @@ func _ready() -> void:
 		tm.commit()
 		await frames(45)
 		await shot("reorder_after")
+	# the debrief (section 12): fight on, fast, to the end of the wave, then the report
+	F.fixed_dt = 0.2  # (several ticks a frame: a capture, not a look at the fight)
+	var gw := 0
+	while ds.overlay == null and gw < 6000:
+		gw += 1
+		await get_tree().process_frame
+	await frames(40)
+	var dbx: Node = ds.overlay.find_child("Debrief", true, false) if ds.overlay else null
+	if dbx:
+		var sc: ScrollContainer = null
+		var pn: Node = dbx.get_parent()
+		while pn and sc == null:
+			if pn is ScrollContainer:
+				sc = pn
+			pn = pn.get_parent()
+		if sc:
+			sc.ensure_control_visible(dbx)
+		await frames(5)
+	printerr("  debrief %s" % ("shown" if dbx else "missing"))
+	await shot("debrief")
 	printerr("  shots done (%s)" % dir)
 	get_tree().quit(0)

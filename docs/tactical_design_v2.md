@@ -1780,9 +1780,13 @@ Support 1), and the order list in §5 where they differ.
   intentions (§3.1).
 - [x] Open battlefields: a wider field, line / column / wedge formations, woods, hills, hedges and roads that matter,
   prop zones, and lighter planning overlays (§17.6).
-- [ ] Contact and engagement rules at box level (footprints, no pass-through, flank detection; §2.5, §5).
+- [x] Contact and engagement rules at box level (footprints, no pass-through, flank detection; §2.5, §5; §17.7).
 - [ ] Commander items not yet covered (§11).
-- [ ] The post-battle debrief (§12), fed by the battle's tactical log (`BattalionCtl.events`, snapshots and stats).
+- [x] The post-battle debrief (§12), fed by the battle's tactical log (`BattalionCtl.events`, snapshots and stats;
+  §17.8).
+- [x] Terrain that matters: woods, hedges, rocks, hills and roads change speed and damage for whole boxes (a box's
+  anchor slows with its men), recon names the ground and the debrief reports cover and rough going (§17.6).
+- [ ] Early-game difficulty: a careless army starts losing by mid-game; a well-built one still wins.
 
 ### 17.1 The box
 - **A card is a squad. A box is a battalion:** its own small grid of **3 rows × 5 slots** (front, middle, rear), one
@@ -1905,7 +1909,8 @@ Support 1), and the order list in §5 where they differ.
 
 ### 17.6 Open battlefields (user request: "more like open battlefields than boxes")
 - **A wider field** (`run.json` "battle", from `tools/build_roster.py`):
-  - plots are 36 × 28 px (were 24 × 20), so companies stand as separate blocks;
+  - plots are 30 × 24 px (were 24 × 20), so companies stand as separate blocks. At 36 × 28, tried first, a lone box
+    stood so thin that the enemy flowed through its gaps: the careful bot's king fell to the wave 3 boss;
   - 400 px of open ground on each flank (was 210) to ride round;
   - a 340 px no-man's-land (was 260).
   - The enemy's order of battle takes its frontage from the same numbers, so it spreads out with it.
@@ -1913,7 +1918,7 @@ Support 1), and the order list in §5 where they differ.
 - **Formations.** From two boxes, each box stands and marches as a **line**, a **column** or a **wedge**
   (`tactics.json` "forms", `tools/build_tactics.py`). The default is a line.
   - The 5 × 3 grid is opened out round the box's centre:
-    - a line stands on the grid itself (36 px plots: already a broad front);
+    - a line stands on the grid itself (30 px plots: already a broad front);
     - a column is 0.45 × as wide and 1.7 × as deep;
     - in a wedge the wings trail back behind the point.
   - The units stand there while you plan (`DeckField.stand_post`), and that is where the battle starts them.
@@ -1936,7 +1941,12 @@ Support 1), and the order list in §5 where they differ.
     | Hill top | | × 0.88 |
     | Road | × 1.15 | |
 
-  - Flyers ignore the speed factor.
+  - Flyers ignore the speed factor. A marching company's anchor slows with its men, so a whole box takes longer
+    through a wood.
+  - Recon names the ground before the battle (`Recon.ground`): "The ground: woods on your left (35% slower, 15%
+    less damage taken in them); a road down your right (15% quicker)".
+  - The debrief reports a box that fought from cover or lost time on rough ground. The tip for rough ground is to
+    route round it, or down the road.
   - The hills are part of the terrain mesh (`Terrain3D.shape`), so units climb them, and the land runs on to the
     horizon past both flanks.
   - The battlefield-variety rules (v0.1.3: scenario, rise, ford, pass, walls) stand as before.
@@ -1961,6 +1971,57 @@ Support 1), and the order list in §5 where they differ.
   - Trees, bushes and rocks are batched (one MultiMesh per prop kind), and the lite preset thins them.
   - The crop fields and the road are painted once into the static ground texture.
   - The sim's lookups are one array read per unit per step.
+
+
+### 17.7 Box contact (as built)
+`BattalionCtl._contact_pass`, ten times a second, with the numbers in `tactics.json` "contact":
+- **Footprints.** Each box, and each enemy company, is a circle round its living men.
+  - It is centred on their bounds, with a radius of half the bounds' longer side (about a block's edge), plus `pad`
+    (6 px).
+  - It is never wider than `max_r` (70 px), so stragglers don't stretch it.
+- **Contact.** Two footprints within `touch` (4 px) are in contact.
+  - The contact counts as engaged: a marching box **halts at the line** and fights.
+  - It does not have to wait for a man to have a target in reach.
+- **No pass-through** (`no_pass`). An enemy company riding a route (a flank ride) stops where its footprint meets a
+  box, and fights it instead of riding through.
+- **Arcs.** A contact is on the box's front, left, right or rear, measured against the way the box faces.
+  - A box faces up the field at the start, then the way it last marched, and it keeps that front when it halts.
+  - Front means within 60° (`side_dot` 0.5); rear means more than 120°.
+- **Flanked.** A new contact off the front is logged as a "flanked" event and counted in the box's stats (the
+  debrief reads both).
+  - The player gets a call-out ("Vanguard is hit on the left flank!"), at most once per box every `event_cd`.
+- `BattalionCtl.arcs_of(bid)` gives a box's arcs in contact now. Three or more means encircled (used by Rally, §11.3).
+- **Cost:** one pass over the living men of each box and company, and boxes × companies circle tests. The battalion
+  tick stays under 0.1 ms.
+
+
+### 17.8 The debrief (as built)
+After every battle fought with two boxes or more, the wave report has a **BATTLE REPORT** section. It is built by
+`scripts/deck/debrief.gd` (`Debrief.build`) from `BattalionCtl.debrief_data()`: the boxes, their stats, the log's
+events and the 2 s snapshots, plus each card's damage from the wave report.
+- **The verdict:** "Won: …" or "Lost: …" and the biggest thing that happened.
+- **The top 3 events,** by impact score, told in the order they happened and numbered:
+
+  | Event | Sentence |
+  |---|---|
+  | Flanked | "The enemy struck Vanguard on its left flank at 0:42." |
+  | Box wiped out | "Main was wiped out at 1:05." |
+  | Cut off | "Vanguard fought on its own, cut off from support, from 0:20." Read from the snapshots: in contact, with no friendly box within `isolated_r`, for `isolated_t`. |
+  | Barely fought | Under `dmg_share` of a fair share of the damage, and idle more than half the battle. |
+  | Waited for a horn | Set On signal, and the horn never sounded. |
+  | King hurt | The king fell below half health. |
+  | Cover (§17.6) | The box fought from cover. |
+  | Rough ground (§17.6) | The box lost time crossing rough ground. |
+  | First contact | Who met their line first. |
+  | Most work | Which box did the most work. |
+
+  - A rule fires once per box per `event_cd`.
+- **A small map** (`DebriefMap`):
+  - each box's path from the snapshots, with its number where it ended;
+  - the king's path in gold;
+  - a numbered pin where each event happened (red when it went badly).
+- **One or two tips** from `tactics.json` "debrief" "tips", keyed by the worst events. They never suggest buying
+  anything.
 
 
 ## 18. Addendum (user request): physics & elemental attacks

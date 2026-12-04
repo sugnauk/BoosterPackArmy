@@ -1975,6 +1975,7 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 		pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		drow.add_child(pl)
 		v.add_child(drow)
+	_debrief(v, out, res, not fell)
 	var tsec := UIKit.section(v, "", "dark")
 	var grid := GridContainer.new()
 	grid.columns = 5
@@ -2012,6 +2013,41 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	WaveCinematic.entrance(overlay, fell)
 	if not WaveCinematic.just_played():
 		Sound.sfx("defeat" if fell else "victory")
+
+
+## [debrief] Why the battle went the way it did (docs/tactical_design_v2.md section 12; Debrief): the verdict, the
+## numbered events beside a small map of where they happened, and one or two tips. From two boxes (the log is theirs).
+func _debrief(v: VBoxContainer, out: Dictionary, stacks: Dictionary, won: bool) -> void:
+	var D: Dictionary = out.get("debrief", {})
+	if D.is_empty() or (D.get("boxes", []) as Array).size() < 2:
+		return
+	var R := Debrief.build(D, stacks, won)
+	var sec := UIKit.section(v, "BATTLE REPORT", "dark")
+	sec.name = "Debrief"
+	var vl := UIKit.label(str(R["verdict"]), 17, UIKit.GREEN if won else UIKit.RED)
+	vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sec.add_child(vl)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	sec.add_child(row)
+	var phone := get_viewport_rect().size.x < 1000.0
+	var msz := Vector2(200, 130) if phone else Vector2(260, 170)
+	row.add_child(DebriefMap.make(D, R["lines"], msz))
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 4)
+	row.add_child(col)
+	var k := 0
+	for L in R["lines"]:
+		k += 1
+		var bad := str(L["kind"]) in ["flanked", "lost_bat", "isolated", "king_hurt", "late", "underperformed", "slowed"]
+		var l := UIKit.label("%d. %s" % [k, str(L["text"])], 14, UIKit.RED.lightened(0.25) if bad else UIKit.INK)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(l)
+	for tp in R["tips"]:
+		var tl := UIKit.label("Tip: " + str(tp), 14, UIKit.GOLD)
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(tl)
 
 
 func _after_report() -> void:
@@ -2218,13 +2254,16 @@ func _sell_selected() -> void:
 func _refresh_threats(W: Dictionary) -> void:
 	if threat_box == null:
 		return
-	var key := "%d|%s|%d" % [int(W.get("wave", run.wave)), str(W.get("army", "")), run.board.cols]
+	var key := "%d|%s|%d|%d" % [int(W.get("wave", run.wave)), str(W.get("army", "")), run.board.cols, field.feat.get_instance_id() if field.feat else 0]
 	if key == threat_key:
 		return
 	threat_key = key
 	for c in threat_box.get_children():
 		c.queue_free()
 	var cards := Recon.threats(run, W)
+	var gc := Recon.ground(field.feat, field.map)  # [terrain] what the ground between the armies does
+	if not gc.is_empty():
+		cards.append(gc)
 	if cards.is_empty():
 		return
 	threat_box.add_child(UIKit.label("WHAT THEY WILL DO", 14, UIKit.DIM))
