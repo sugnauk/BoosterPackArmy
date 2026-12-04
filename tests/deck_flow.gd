@@ -43,7 +43,27 @@ func _ready() -> void:
 	var ds := DeckScreen.new(4242)
 	add_child(ds)
 	await frames(3)
-	check(ds.overlay != null and not ds.run.pack.is_empty(), "the free booster opens straight away")
+	# the starting hand: five different packs, pick three
+	check(ds.overlay != null and ds.overlay.name == "StartHand" and ds.run.pending.is_empty(), "a run opens on the starting hand")
+	check(ds.start_tiles.size() == 5 and ds.run.start_pick_n() == 3, "five starting packs to choose three from")
+	var hand_txt := _all_text(ds.overlay)
+	check(hand_txt.contains(str(ds.run.start_hand[0]["pitch"])) and hand_txt.contains("WILDCARD BOOSTER"), "each starting pack shows its name and its pitch")
+	var sob: Button = ds.overlay.find_child("StartOpen", true, false)
+	check(sob != null and sob.disabled, "nothing opens until three are picked")
+	(ds.start_tiles[0] as Button).pressed.emit()
+	ds._toggle_start(3)
+	ds._toggle_start(3)
+	ds._toggle_start(1)
+	ds._toggle_start(4)
+	check(ds.start_sel == [0, 1, 4] and not sob.disabled and sob.text.contains("Open these 3"), "tapping picks and unpicks a pack; three picked")
+	ds._toggle_start(2)
+	check(ds.start_sel == [1, 4, 2], "a fourth pick replaces the oldest")
+	sob.pressed.emit()
+	await frames(2)
+	check(ds.overlay is PackOpening and ds.run.pending.size() == 2 and (ds.overlay as PackOpening).pack_total == 3,
+		"the three picks open one after another (pack 1 of 3)")
+	check(str(ds.run.pack.get("handout", "")) == "start" and ds.run.pack["name"] == "Support Booster", "the first pick opens first, handed out")
+	check(ds.overlay != null and not ds.run.pack.is_empty(), "the first starting pack opens straight away")
 	# flip all four, keep two
 	check(ds.overlay is PackOpening, "the booster opens as a pack to tear")
 	var po: PackOpening = ds.overlay
@@ -67,7 +87,20 @@ func _ready() -> void:
 	var before := ds.run.stacks.size()
 	ds._finish_pack(views)
 	await frames(2)
-	check(ds.run.pack.is_empty() and ds.run.stacks.size() >= before, "kept cards join the roster")
+	check(ds.run.stacks.size() >= before, "kept cards join the roster")
+	check(ds.overlay is PackOpening and ds.run.pending.size() == 1, "the next starting pack opens on its own")
+	var nst := 0
+	while ds.overlay is PackOpening and nst < 5:
+		var vs0: Array = (ds.overlay as PackOpening).views
+		for i in vs0.size():
+			ds._card_tap(vs0, i)
+		ds._card_tap(vs0, 0)
+		ds._card_tap(vs0, 1)
+		ds._finish_pack(vs0)
+		nst += 1
+		await frames(2)
+	check(nst == 2 and ds.run.pending.is_empty() and ds.run.pack.is_empty() and ds.overlay == null, "all three starting packs opened, then the plan")
+	check(ds.run.stacks.size() >= 5, "the army begins from the starters and the starting picks")
 	# place anything on the bench
 	for s in ds.run.stacks:
 		if ds.run.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
@@ -224,6 +257,8 @@ func _ready() -> void:
 	await frames(2)
 	check(ds.run.gold == 50 - price0 and ds.run.pending.size() == pend + 1, "one buy takes one booster and one price")
 	check(ds.run.pack.is_empty() and not (ds.overlay is PackOpening), "a bought booster doesn't open on its own")
+	check(ds.overlay.find_child("OpenNow", true, false) != null and ds.shop_stack != null and ds.shop_stack.count() == pend + 1,
+		"after a buy the shop offers Open now, with the bought pack in its stack")
 	ds._buy(0)
 	await frames(2)
 	var rise := int(Data.deck_rec["shop"]["rise"])
@@ -240,6 +275,14 @@ func _ready() -> void:
 		opened += 1
 		await frames(2)
 	check(ds.run.bought_count() == 2, "leaving the shop leaves the bought boosters unopened")
+	# the waiting packs in plain sight: a fanned stack in the corner of the field, a count badge, Open all
+	ds._place_stack()
+	var stk: PackStack = ds.pack_stack
+	check(stk.visible and stk.count() == 2 and stk.fan.get_child_count() == 2 and stk.badge_lbl.text == "2", "the bought packs wait in plain sight, fanned, with a count")
+	var vr0: Rect2 = ds.field.view_rect
+	check(vr0.grow(2.0).encloses(stk.get_global_rect()) and not stk.get_global_rect().intersects(ds.tray_panel.get_global_rect()),
+		"the stack sits in the field's corner, clear of the tray")
+	check(ds.btn_pack.text == "Open all (2)", "the tray's button opens them all")
 	ds._close_overlay()
 	ds._open_pack_flow()
 	await frames(2)
@@ -268,6 +311,29 @@ func _ready() -> void:
 	check(ds.overlay != null and ds.overlay.get_meta("v").get_child_count() > 0, "the shop opens again")
 	ds._leave_shop()
 	await frames(2)
+	for s in ds.run.stacks:
+		if ds.run.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
+			for t in ds.run.board.tiles():
+				if ds.run.board.at(t) < 0:
+					ds.run.place(int(s["sid"]), t)
+					break
+	ds._changed()
+	# START WAVE with a pack still waiting asks to open it first
+	ds.run.pending.append({"kind": "attack", "style": "", "bought": true})
+	ds._refresh()
+	ds._start_wave()
+	check(ds.overlay != null and ds.overlay.name == "OpenFirst" and ds.tally_t < 0.0 and _all_text(ds.overlay).contains("Open your 1 pack first?"),
+		"START WAVE with a pack unopened asks: open it first?")
+	(ds.overlay.find_child("Open", true, false) as Button).pressed.emit()
+	await frames(2)
+	check(ds.overlay is PackOpening, "Open opens it")
+	var vw4: Array = (ds.overlay as PackOpening).views
+	for i in vw4.size():
+		ds._card_tap(vw4, i)
+	ds._card_tap(vw4, 0)
+	ds._finish_pack(vw4)
+	await frames(2)
+	check(ds.run.pending.is_empty() and ds.overlay == null, "and then back to the plan")
 	for s in ds.run.stacks:
 		if ds.run.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
 			for t in ds.run.board.tiles():

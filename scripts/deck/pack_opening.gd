@@ -19,6 +19,7 @@ const KIND_COL := {"free": Color(1.0, 0.86, 0.55), "attack": Color(1.0, 0.45, 0.
 	"economy": Color(1.0, 0.85, 0.3), "style": Color(0.9, 0.7, 1.0), "elite": Color(1.0, 0.78, 0.3),
 	"mythic": Color(1.0, 0.4, 0.3), "premium": Color(1.0, 0.82, 0.35)}
 const HOLD := 0.85
+const HINT := "Drag across the top to tear it open  ·  or tap"
 
 var db: DataDB
 var pk: Dictionary
@@ -28,7 +29,7 @@ var bench_target := Vector2.ZERO
 var pack_no := 1
 var pack_total := 1
 
-var state := "present"  # present, deal, reveal, done
+var state := "present"  # arrive, present, deal, reveal, done
 var views: Array = []
 var picks: Array = []
 var instant := false
@@ -99,6 +100,8 @@ var fglows: Array = []      # the rarity glow behind each face-up card (Rare and
 var show_i := -1            # the card in the spotlight
 var show_tw: Tween
 var summary: Control
+var handout: PackHandout  # how a handed-out pack arrives (state "arrive"), before it can be torn
+var from_rect := Rect2()  # where a starting pick flies in from (its tile on the hand)
 
 
 func open(pk_: Dictionary, ctx: Dictionary) -> PackOpening:
@@ -109,6 +112,7 @@ func open(pk_: Dictionary, ctx: Dictionary) -> PackOpening:
 	bench_target = ctx.get("bench", Vector2.ZERO)
 	pack_no = int(ctx.get("no", 1))
 	pack_total = int(ctx.get("total", 1))
+	from_rect = ctx.get("from", Rect2())
 	instant = Engine.has_meta("headless_test")
 	fast = bool(Game.p["settings"].get("pack_fast", false))
 	reduced = bool(Game.p["settings"].get("reduced_flashes", false))
@@ -128,9 +132,31 @@ func open(pk_: Dictionary, ctx: Dictionary) -> PackOpening:
 	resized.connect(_relayout)
 	if instant:
 		_tear()
+	elif str(pk.get("handout", "")) != "":
+		_arrive(str(pk["handout"]))
 	else:
 		_present()
 	return self
+
+
+## A pack the game hands you arrives in its own scene (PackHandout); a tap skips it.
+func _arrive(kind: String) -> void:
+	state = "arrive"
+	handout = PackHandout.new().setup(self, kind)
+	add_child(handout)
+	move_child(handout, rays.get_index())  # behind the rays, the pack and the words
+	handout.arrived.connect(_arrived)
+	handout.play()
+
+
+func _arrived() -> void:
+	if state != "arrive":
+		return
+	state = "present"
+	hint.text = HINT
+	pack_box.set_meta("in", true)
+	if fast:
+		get_tree().create_timer(0.45).timeout.connect(func(): if state == "present": _tear())
 
 
 # ------------------------------------------------------------------ building
@@ -243,7 +269,7 @@ func _build() -> void:
 		inside = "Pack %d of %d  ·  " % [pack_no, pack_total] + inside
 	sub = UIKit.label(inside, 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	add_child(_ignore(sub))
-	hint = UIKit.label("Drag across the top to tear it open  ·  or tap", 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	hint = UIKit.label(HINT, 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_ignore(hint))
 	foot = HBoxContainer.new()
@@ -771,7 +797,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	if e.keycode in [KEY_SPACE, KEY_ENTER]:
-		if state == "present":
+		if state == "arrive":
+			handout.finish()
+		elif state == "present":
 			_tear()
 		elif state == "deal":
 			_to_reveal()
@@ -789,6 +817,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _press(p: Vector2) -> void:
 	match state:
+		"arrive":
+			handout.finish()
 		"present":
 			dragging = true
 			drag_x0 = p.x
@@ -1072,6 +1102,8 @@ func _all_up() -> bool:
 
 ## Skip: every card turns at once (no celebrations); you still choose the keepers.
 func skip() -> void:
+	if state == "arrive":
+		handout.finish()
 	if state == "present":
 		_tear()
 	if state == "deal":

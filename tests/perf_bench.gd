@@ -73,6 +73,8 @@ func bench(start: int) -> Dictionary:
 	add_child(ds)
 	await frames(3)
 	var r: DeckRun = ds.run
+	if not r.start_hand.is_empty():
+		r.pick_start(range(r.start_pick_n()))
 	if start > 1:
 		r.wave = start
 		r.at_stage = start - 1

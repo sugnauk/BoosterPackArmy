@@ -10,7 +10,7 @@ extends RefCounted
 ## and sub line are written here, in the spots the fixed packs' titles take.
 
 const DIR := "res://assets/gen/packs/"
-const SHOP := {"recruit": "shop_attack", "attack": "shop_attack", "support": "shop_support", "economy": "shop_support",
+const SHOP := {"recruit": "shop_recruit", "attack": "shop_attack", "support": "shop_support", "economy": "shop_support",
 	"elite": "shop_elite", "mythic": "shop_mythic", "legend": "legend", "premium": "legend"}
 const THUMB_POP := 1.32  # how much the hero grows on a small tile
 
@@ -52,7 +52,9 @@ static func info(p: Dictionary) -> Dictionary:
 		out.merge({"back": A["plate"], "pop": "army_" + art_id, "pop_rect": A["pop"], "glow_rect": A["pop_glow"], "title": A["title"],
 			"sub": A["sub"]}, true)
 	else:
-		var id := str(SHOP.get(kind, ""))
+		var id := str(p.get("wrap", ""))  # a pack can name its own wrapper (the starting wildcard wears the Elite's)
+		if not packs.has(id):
+			id = str(SHOP.get(kind, ""))
 		var style := str(p.get("style", ""))
 		if id == "" and style.begins_with("age"):
 			id = "age_" + style.substr(3)

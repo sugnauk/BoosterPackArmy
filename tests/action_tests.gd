@@ -325,7 +325,15 @@ func test_king() -> void:
 	ok(r3.stacks.size() == n0 + 1 and r3.deployed().size() == n0 + 1, "Highland origin: an extra Bog Spear squad, deployed")
 	var r4 := DeckRun.new(db, 5)
 	r4.apply_origin("merchant")
-	ok(r4.pending[0]["kind"] == "premium", "Merchant origin: the first booster is premium")
+	var wild: Array = r4.start_hand.filter(func(h): return bool(h.get("wild", false)))
+	ok(wild.size() == 1 and bool(wild[0].get("premium", false)), "Merchant origin: the starting hand's wildcard is premium")
+	var wi := r4.start_hand.find(wild[0])
+	var others: Array = range(r4.start_hand.size()).filter(func(i): return i != wi)
+	r4.pick_start([wi] + others.slice(0, r4.start_pick_n() - 1))
+	var best := 0
+	for c in r4.open_pack()["offers"]:
+		best = maxi(best, DeckCards.rar_i(c["r"]))
+	ok(best >= 2, "Merchant origin: the premium wildcard holds a Rare or better")
 
 
 ## The mixer: a busy melee can't pile up copies of one sound; new and old effect names exist; buses are set up.
@@ -337,7 +345,32 @@ func test_sound() -> void:
 			started += 1
 	ok(started == 1, "60 hits in the same instant start only one sound")
 	ok(snd.allow("hit", 10.2, 0) and not snd.allow("hit", 10.4, 3), "a hit can play again after the gap, but never past its live-copy cap")
+	var bed_ok := 0
+	for k in 20:
+		if snd.bed_allow(20.0 + k * 0.001, 0, 16):
+			bed_ok += 1
+	ok(bed_ok == snd.BED_BURST and snd.bed_allow(20.5, 0, 16) and not snd.bed_allow(21.0, 12, 16),
+		"the fight's small sounds share a budget of starts and leave voices free for the war cries")
+	ok(snd.stem("warcry_gunpowder") == "warcry" and snd.stem("shot_far") == "shot_far" and snd.allow("warcry_modern", 30.0, 0)
+		and not snd.allow("warcry_modern", 31.0, 0), "era sounds share their stem's limit (one war cry at a time)")
+	ok(snd.era_of("napoleon") == "gunpowder" and snd.era_of("rome") == "ancient" and snd.era_of("future") == "future"
+		and snd.era_of("") == "medieval", "every battlefield era set has a sound era")
 	snd.free()
+	var era_ok := true
+	for e in ["ancient", "medieval", "gunpowder", "modern", "future"]:
+		for base in ["warcry", "signal"]:
+			if not ResourceLoader.exists("res://assets/audio/%s_%s.ogg" % [base, e]):
+				era_ok = false
+				print("  missing sound %s_%s" % [base, e])
+	for n in ["loop_melee", "loop_volleys", "cannon_far", "bark_alarm", "bark_cheer", "bark_call"]:
+		if not ResourceLoader.exists("res://assets/audio/%s.ogg" % n):
+			era_ok = false
+			print("  missing sound ", n)
+	for n in ["clang_4", "death_4", "bow_2", "shot_musket_2", "shot_rifle_2", "shot_energy_2", "shot_far", "impact_thunk"]:
+		if not ResourceLoader.exists("res://assets/audio/%s.wav" % n):
+			era_ok = false
+			print("  missing sound ", n)
+	ok(era_ok, "every era has its war cry and signal; the fight has its steel, shots, death cries and murmur")
 	var names_ok := true
 	for n in ["click", "flip", "tear", "coin", "chime", "holo", "stamp", "hit_1", "hit_2", "hit_3", "shield", "arrow", "death", "king_hurt",
 			"drum", "horn", "charge", "alarm", "boss_roar", "whoosh", "victory", "defeat", "cheer", "cry_0", "cry_3", "loop_fire",

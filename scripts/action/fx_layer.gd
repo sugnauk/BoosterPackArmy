@@ -68,6 +68,8 @@ func _ready() -> void:
 	z_index = 2
 	low = not UIKit.lights_on()
 	fx_k = float(Gfx.k("fx"))
+	em_k = 0.25 + 0.75 * fx_k
+	max_motes = maxi(512, int(2048 * fx_k))
 	_coin_tex = UIKit.tex("res://assets/gen/fx/coin_px.png")
 
 
@@ -120,6 +122,8 @@ var _blood_mi: MultiMeshInstance3D
 func _exit_tree() -> void:
 	if is_instance_valid(_blood_mi):
 		_blood_mi.queue_free()
+	if is_instance_valid(_mote_mi):
+		_mote_mi.queue_free()
 
 
 func _init_bits() -> void:
@@ -259,12 +263,97 @@ func coins(p: Vector2, n: int) -> void:
 			"col": Color.WHITE, "sz": 1.0, "t": 0.0, "life": 1.4, "stain": false, "tex": _coin_tex})
 
 
-## The hook for a mark over a fall, called on every death and kill. Nothing is drawn here yet: the rising angel and
-## the skull and crossbones were retired, and a new concept goes in this one place. `who` is "fallen" (one of yours),
-## "kill" (an enemy) or "boss"; `big` is its size (elites and bosses bigger); `gold` when the king or his retinue
-## made the kill.
-func death_mark(_p: Vector2, _who: String, _big := 1.0, _gold := false) -> void:
-	pass
+## The mark a fall leaves, called on every death and kill (`who`: "fallen" one of yours, "kill" an enemy, "boss";
+## `big` its size, elites and bosses bigger; `gold` when the king or his retinue made the kill; info: i the dead
+## unit, src the killer, from where the blow came, col his army's colour): a gold tally notch for the king's and his
+## retinue's kills, and the card moments (`card_sink`: the field's CardMoments). Drawn only.
+func death_mark(p: Vector2, who: String, big := 1.0, gold := false, info := {}) -> void:
+	if gold:
+		_notch(int(info.get("src", -1)), p)
+	if card_sink.is_valid():
+		card_sink.call(p, who, info)
+
+
+# ---------------------------------------------------------------- gold notches: the king's and his retinue's tally
+# Each kill flicks a small gold slash up from the body to a tally over the hero who made it; every fifth strikes
+# through the four before it (a gate), so the count reads at a glance. It shows a while after his last kill, then fades.
+const NOTCH_SHOW := 2.6
+const NOTCH_FLY := 0.35
+var card_sink: Callable  # (p, who, info): the field's card moments
+var tally := {}  # hero unit -> {n, t (since his last kill)}
+var notch_fly: Array = []  # {from (sim), hero, t}
+
+
+func _notch(src: int, p: Vector2) -> void:
+	if sim == null or src < 0 or src >= sim.n:
+		return
+	var T: Dictionary = tally.get(src, {"n": 0, "t": 0.0})
+	T["n"] = int(T["n"]) + 1
+	T["t"] = -NOTCH_FLY
+	tally[src] = T
+	if notch_fly.size() < maxi(4, int(16 * fx_k)):
+		notch_fly.append({"from": p, "hero": src, "t": 0.0})
+
+
+func _step_notches(delta: float) -> void:
+	for h in tally:
+		tally[h]["t"] = float(tally[h]["t"]) + delta
+	if not notch_fly.is_empty():
+		for f in notch_fly:
+			f["t"] = float(f["t"]) + delta
+		notch_fly = notch_fly.filter(func(f): return float(f["t"]) < NOTCH_FLY)
+
+
+## A hero's tally over his head: gates of five (four upright slashes and one across), the last one filling.
+func _draw_notches(ci: CanvasItem) -> void:
+	var gold := Color(1.0, 0.82, 0.3)
+	var shown := 0
+	for h in tally:
+		var T: Dictionary = tally[h]
+		var age := float(T["t"])
+		if age > NOTCH_SHOW or h >= sim.n or sim.alive[h] == 0 or shown >= 4:
+			continue
+		shown += 1
+		var a := clampf((NOTCH_SHOW - age) / 0.5, 0.0, 1.0)
+		var K := float(proj_k.call(sim.pos[h])) if proj_k.is_valid() else 1.0
+		var o := gu(sim.pos[h]) + Vector2(0, -30.0) * K
+		var n := int(T["n"])
+		var gates := mini(4, (n - 1) / 5 + 1)
+		var first := maxi(0, (n - 1) / 5 + 1 - gates)  # (past four gates the oldest scroll away: a "+" says so)
+		var w := 7.0 * K
+		var x0 := o.x - (gates * w + (gates - 1) * 2.0 * K) * 0.5
+		var c := Color(gold, a)
+		var sh := Color(0.15, 0.1, 0.02, a * 0.7)
+		for gi in gates:
+			var g := first + gi
+			var in_gate := mini(5, n - g * 5)
+			var gx := x0 + gi * (w + 2.0 * K)
+			for s in mini(4, in_gate):
+				var sx := gx + (s + 0.5) * w / 4.0
+				_quad(ci, Vector2(sx - 0.5 * K, o.y + 3.5 * K) + Vector2(0.5, 0.5) * K, Vector2(sx + 0.5 * K, o.y + 3.5 * K) + Vector2(0.5, 0.5) * K,
+					Vector2(sx + 1.3 * K, o.y - 3.5 * K) + Vector2(0.5, 0.5) * K, Vector2(sx + 0.3 * K, o.y - 3.5 * K) + Vector2(0.5, 0.5) * K, sh)
+				_quad(ci, Vector2(sx - 0.5 * K, o.y + 3.5 * K), Vector2(sx + 0.5 * K, o.y + 3.5 * K),
+					Vector2(sx + 1.3 * K, o.y - 3.5 * K), Vector2(sx + 0.3 * K, o.y - 3.5 * K), c)
+			if in_gate == 5:
+				var a0 := Vector2(gx - 0.8 * K, o.y + 1.8 * K)
+				var a1 := Vector2(gx + w + 0.8 * K, o.y - 1.8 * K)
+				var nn := (a1 - a0).normalized().orthogonal() * 0.55 * K
+				_quad(ci, a0 + nn, a0 - nn, a1 - nn, a1 + nn, c)
+		if first > 0:
+			_dot(ci, Vector2(x0 - 3.0 * K, o.y), 1.0 * K, c)
+	# the slashes in flight: from the body up to its hero's tally
+	for f in notch_fly:
+		var h := int(f["hero"])
+		if h >= sim.n:
+			continue
+		var u := float(f["t"]) / NOTCH_FLY
+		var K := float(proj_k.call(sim.pos[h])) if proj_k.is_valid() else 1.0
+		var a0 := gu(f["from"]) + Vector2(0, -8.0) * K
+		var a1 := gu(sim.pos[h]) + Vector2(0, -30.0) * K
+		var at := a0.lerp(a1, u * u * (3.0 - 2.0 * u)) + Vector2(0, -10.0 * sin(u * PI)) * K
+		var d := Vector2(0.5, -1.0).normalized().rotated(u * TAU) * 3.5 * K
+		var nn := d.orthogonal().normalized() * 0.6 * K
+		_quad(ci, at - d + nn, at - d - nn, at + d - nn, at + d + nn, Color(gold, 1.0 - 0.3 * u))
 
 
 func g(p: Vector2) -> Vector2:
@@ -295,6 +384,7 @@ func _process(delta: float) -> void:
 	Prof.add("fx.process", _p0)
 	if Prof.on:
 		Prof.put("fx.bits.n", alive_bits() + bits.size())
+		Prof.put("fx.motes.thrown", motes_n)
 
 
 func _process_fx(delta: float) -> void:
@@ -334,6 +424,9 @@ func _process_fx(delta: float) -> void:
 			blood_mm.buffer = b_buf
 		blood_mat.set_shader_parameter("now", _ft)
 	b_dirty = false
+	_step_feel(delta)
+	if not tally.is_empty():
+		_step_notches(delta)
 	# coins and gear (few): stepped here
 	var keep: Array = []
 	for bt in bits:
@@ -625,6 +718,8 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 			ci.draw_rect(Rect2(bp.round(), Vector2(bt["sz"], bt["sz"])), bt["col"])
 	Prof.add("fx.draw.puffs_bits", _q0)
 	_q0 = Prof.t()
+	if not tally.is_empty():
+		_draw_notches(ci)
 	for nm in numbers:
 		var k := float(nm["t"]) / 0.8
 		_at(ci, nm["pos"])
@@ -686,7 +781,7 @@ var _mm_cnt := PackedInt32Array()
 var _mm_buf := PackedFloat32Array()
 var _mm_n := -1
 var _lk_main := PackedColorArray()
-var _lk_spin := PackedByteArray()
+var _lk_spin := PackedFloat32Array()  # how fast it tumbles (rad/s; 0 not at all)
 var _lk_wob := PackedFloat32Array()
 var _jc := {}  # this frame's projection near each 32-px cell: [origin, d/dx, d/dy] on the overlay
 
@@ -700,6 +795,9 @@ func _mm_setup(PH: SimPhysics) -> void:
 	_lk_main.resize(_mm_n)
 	_lk_spin.resize(_mm_n)
 	_lk_wob.resize(_mm_n)
+	for A in [_lk_hit, _lk_trail, _lk_trail_r, _lk_muz, _lk_muz_s, _lk_flex, _lk_heavy, _lk_glance, _lk_beam, _lk_len, _lk_flick,
+			_lk_squash, _lk_orbit, _lk_jag, _lk_hop]:
+		A.resize(_mm_n)
 	_mm.append(_new_mm(_bake([["d", 0.0, 1.0, [1, 1, 1, 1]]], [])))
 	_mm.append(_new_mm(_bake([["q", -5.0, 0.0, 1.0, [1, 1, 1, 1]]], [])))
 	for lk in _mm_n:
@@ -707,8 +805,30 @@ func _mm_setup(PH: SimPhysics) -> void:
 		_mm.append(null)  # (baked when first seen)
 		var P0: Array = (L["parts"] as Array)[0]
 		_lk_main[lk] = _col(P0[4] if str(P0[0]) != "d" else P0[3])
-		_lk_spin[lk] = 1 if L.has("spin") else 0
+		var FX: Dictionary = L.get("fx", {})
+		_lk_spin[lk] = float(FX.get("spin", 14.0)) if L.has("spin") else 0.0
 		_lk_wob[lk] = float(L.get("wobble", 0.0))
+		_lk_hit[lk] = str(FX.get("hit", "arrow"))
+		var tr: Array = FX.get("trail", [])
+		_lk_trail[lk] = int(TRAILS.get(str(tr[0]), 0)) if tr.size() == 2 else 0
+		_lk_trail_r[lk] = float(tr[1]) if tr.size() == 2 else 0.0
+		var mz: Array = FX.get("muzzle", [])
+		_lk_muz[lk] = int(MUZZLES.get(str(mz[0]), 0)) if mz.size() == 2 else 0
+		_lk_muz_s[lk] = float(mz[1]) if mz.size() == 2 else 0.0
+		_lk_flex[lk] = float(FX.get("flex", 0.0))
+		_lk_heavy[lk] = float(FX.get("heavy", 0.0))
+		_lk_glance[lk] = float(FX.get("glance", 0.0))
+		_lk_beam[lk] = float(FX.get("beam", 0.0))
+		var ln := 1.0
+		for P in L["parts"]:
+			if str(P[0]) == "q":
+				ln = maxf(ln, -float(P[1]))
+		_lk_len[lk] = ln
+		_lk_flick[lk] = float(FX.get("flicker", 0.0))
+		_lk_squash[lk] = float(FX.get("squash", 0.0))
+		_lk_orbit[lk] = int(FX.get("orbit", 0))
+		_lk_jag[lk] = int(FX.get("jag", 0))
+		_lk_hop[lk] = float(FX.get("hop", 0.0))
 
 
 func _new_mm(mesh: Mesh) -> MultiMesh:
@@ -806,7 +926,13 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 	var far_k := float(PH.D["shots_fx"]["far_k"])
 	var whz := float(PH.D["shots_fx"]["wobble_hz"]) * TAU
 	var shadow := Color(0, 0, 0, 0.25)
-	# stuck arrows and javelins: pointing down into the ground along their flight, fading out at the end
+	# the shots' feel (smoke, embers, sparks, dust: the 3D battlefield's motes) only where it can be seen
+	var feel := three and mote_mm != null
+	var vr := Rect2()
+	if feel:
+		var xf := ci.get_global_transform_with_canvas().affine_inverse()
+		vr = (xf * Rect2(Vector2.ZERO, ci.get_viewport_rect().size)).grow(24.0)
+	# stuck arrows and javelins: pointing down into the ground along their flight, quivering a moment, fading at the end
 	for q in PH.stk_pos.size():
 		var left := PH.stk_end[q] - PH.clock
 		var lk := PH.stk_look[q]
@@ -817,13 +943,60 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 		if K < 0.45:
 			continue
 		var a := PH.stk_ang[q]
+		var since := PH.clock - PH.stk_t0[q] if q < PH.stk_t0.size() else 9.0
+		if since < 0.7:
+			if _lk_flex[lk] > 0.0:
+				a += sin(since * 48.0) * exp(-since * 7.0) * 0.45 * _lk_flex[lk]  # (the shaft flexes as it bites)
+			elif _lk_heavy[lk] > 0.0:
+				a += sin(since * 24.0) * exp(-since * 6.0) * 0.22  # (a heavy shaft sways)
 		var sd := (Vector2(cos(a), sin(a) * flat) * 0.55 + Vector2(0, 0.8)).normalized()
 		_put(2 + lk, J[0] + Vector2(0, 1.0) * K, sd * K, sd.orthogonal() * K, Color(1, 1, 1, clampf(left / 0.5, 0.0, 1.0)))
+	# what glanced off a man: tumbling end over end, then lying a moment
+	for tb in tumbles:
+		var J := _proj3(tb["p"])
+		var K := minf(1.2, clampf((J[1] as Vector2).length(), 0.35, 1.6)) if three else 1.0
+		var sd := Vector2.from_angle(float(tb["a"]))
+		sd.y *= 0.8
+		var fa := clampf((TUMBLE_T - float(tb["t"])) / 0.4, 0.0, 1.0)
+		_put(2 + int(tb["lk"]), J[0] + Vector2(0, -float(tb["z"]) - 1.0) * K, sd * K, sd.orthogonal() * K, Color(1, 1, 1, fa))
 	var drawn_n := 0
 	var _t1 := Prof.t()
 	var live := 0
-	for k in sim.ppos.size():
-		if sim.palive[k] == 0:
+	var nsl := sim.ppos.size()
+	_sl_grow(nsl)
+	var frame := Engine.get_process_frames()
+	for k in nsl:
+		var alive := sim.palive[k] == 1
+		var was := _sl_alive[k] == 1
+		var md := int(PH.pmode[k]) if k < PH.pmode.size() else 0
+		var lk := int(PH.plook[k]) if k < PH.plook.size() else -1
+		if was or alive:
+			# a shot fired, landed, or done rolling since the last frame: its muzzle, its impact
+			var fl0 := _sl_mode[k] < SimPhysics.M_ROLL
+			var reused := alive and was and md < SimPhysics.M_ROLL and (sim.plife[k] > _sl_life[k] + 0.0005 or not fl0)
+			if was and (not alive or reused or (fl0 and md >= SimPhysics.M_ROLL)):
+				if feel and _sl_lk[k] >= 0:
+					var at: Vector2 = _sl_pos[k] + _sl_vel[k] * _sl_life[k] if reused else sim.ppos[k]
+					var rec: String = _lk_hit[_sl_lk[k]]
+					if not fl0:
+						rec = rec if int(_sl_mode[k]) == SimPhysics.M_FUSE else "pebble"  # (done rolling: the burst, or a stop)
+					elif alive and not reused and md == SimPhysics.M_FUSE:
+						rec = "pebble"  # (a grenade lands and rolls: its burst comes later)
+					_impact_fx(at, _sl_lk[k], rec, int(_sl_team[k]), _sl_vel[k], vr)
+			if alive and (not was or reused):
+				_sl_t0[k] = _ft
+				_sl_from[k] = sim.ppos[k]
+				_sl_acc[k] = 0.0
+				if feel and lk >= 0 and _lk_muz[lk] > 0:
+					_muzzle_fx(sim.ppos[k], sim.pvel[k], lk, vr)
+			_sl_alive[k] = 1 if alive else 0
+			_sl_mode[k] = md
+			_sl_life[k] = sim.plife[k]
+			_sl_lk[k] = lk
+			_sl_pos[k] = sim.ppos[k]
+			_sl_vel[k] = sim.pvel[k]
+			_sl_team[k] = sim.pteam[k]
+		if not alive:
 			continue
 		live += 1
 		var J := _proj3(sim.ppos[k])
@@ -831,22 +1004,38 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 		# (near the camera a shot would swell to a blob: kept about its size)
 		var K := minf(1.2, clampf((J[1] as Vector2).length(), 0.35, 1.6)) if three else 1.0
 		var h := PH.height(k)
-		var md := int(PH.pmode[k]) if k < PH.pmode.size() else 0
-		var lk := int(PH.plook[k]) if k < PH.plook.size() else -1
 		var p := o + Vector2(0, -6.0 - h) * K
+		var z := h + 6.0
 		if md >= SimPhysics.M_ROLL:
 			p = o + Vector2(0, -3) * K  # rolling, ploughing, skipping: on the ground
+			z = 3.0
+			if lk >= 0 and _lk_hop[lk] > 0.0 and (md == SimPhysics.M_BOUNCE or md == SimPhysics.M_PLOUGH):
+				# a skipping stone hops low and quick; a cannonball bounces, each touch shorter, ploughing up the ground
+				var w := 14.0 if md == SimPhysics.M_BOUNCE else TAU * 2.0
+				var env := clampf(sim.plife[k] * 2.0, 0.0, 1.0) if md == SimPhysics.M_BOUNCE else PH.pe[k]
+				var ph_ := sim.plife[k] * w
+				var hh := _lk_hop[lk] * absf(sin(ph_)) * env
+				p.y -= hh * K
+				z += hh
+				var hop := int(ph_ / PI)
+				if hop != _sl_hop[k]:
+					_sl_hop[k] = hop
+					if feel and vr.has_point(o):
+						_touch_fx(sim.ppos[k], sim.pvel[k], md == SimPhysics.M_PLOUGH, env)
 		elif h > 3.0:
 			_put(0, o + Vector2(0, -1) * K, Vector2(2.2 * K, 0), Vector2(0, 2.2 * K), shadow)  # its shadow
 		# its heading on screen: 4 sim px along its flight as the view shows them, tipped up or down by its arc
 		var v := sim.pvel[k]
 		var spd := v.length()
 		var sd := Vector2.RIGHT
+		var heavy := _lk_heavy[lk] if lk >= 0 else 0.0
+		var age := _ft - _sl_t0[k]
 		if spd > 0.1:
 			sd = ((J[1] as Vector2) * v.x + (J[2] as Vector2) * v.y) / spd * 4.0
 			if h > 0.0 and PH.pt[k] > 0.0:
 				var u := clampf(1.0 - sim.plife[k] / PH.pt[k], 0.0, 1.0)
-				sd.y -= 4.0 * PH.ph[k] * (1.0 - 2.0 * u) / PH.pt[k] / spd * 4.0 * K
+				# (a heavy javelin noses up harder and plunges harder)
+				sd.y -= 4.0 * PH.ph[k] * (1.0 - 2.0 * u) / PH.pt[k] / spd * 4.0 * K * (1.0 + 0.7 * heavy)
 			sd = sd.normalized() if sd.length_squared() > 0.0001 else Vector2.RIGHT
 		if lk < 0:
 			_put(0, p, Vector2(1.5 * K, 0), Vector2(0, 1.5 * K), Color(0.9, 0.85, 0.7))
@@ -855,11 +1044,50 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 			_put(1, p, sd * K, sd.orthogonal() * K, _lk_main[lk])  # far, or past the cap: a plain streak in its colour
 			continue
 		drawn_n += 1
-		if _lk_spin[lk] == 1:
-			sd = sd.rotated(fmod(sim.plife[k] * 14.0 + float(k), TAU))
+		if _lk_spin[lk] > 0.0:
+			sd = sd.rotated(fmod(sim.plife[k] * _lk_spin[lk] + float(k), TAU))
+		elif heavy > 0.0:
+			sd = sd.rotated(sin(age * 7.0 + float(k)) * 0.07 * heavy)  # (its weight sways it)
 		if _lk_wob[lk] > 0.0:
 			p += sd.orthogonal() * sin(sim.plife[k] * whz + float(k)) * _lk_wob[lk] * 1.6 * K
-		_put(2 + lk, p, sd * K, sd.orthogonal() * K, Color.WHITE)
+		if _lk_flex[lk] > 0.0 and age < 0.4:
+			p += sd.orthogonal() * sin(age * 60.0) * exp(-age * 9.0) * 1.3 * K * _lk_flex[lk]  # (off the string: it flexes)
+		var X := sd * K
+		var Y := sd.orthogonal() * K
+		if _lk_beam[lk] > 0.0:
+			# a beam: drawn out from the muzzle to its full length
+			X *= clampf(sim.ppos[k].distance_to(_sl_from[k]), 3.0, _lk_beam[lk]) / _lk_len[lk]
+		if _lk_flick[lk] > 0.0:
+			var s := 1.0 + _lk_flick[lk] * sin(_ft * 31.0 + float(k) * 2.3)
+			X *= s
+			Y *= s
+		if _lk_squash[lk] > 0.0:
+			X *= 1.0 + _lk_squash[lk] * 0.5
+			Y *= 1.0 - _lk_squash[lk] * 0.25
+		if _lk_jag[lk] > 0:
+			# lightning: re-forked every frame
+			if (frame + k) % 2 == 1:
+				Y = -Y
+			X *= 0.8 + 0.4 * fposmod(sin(float(k) * 12.9898 + float(frame) * 78.233) * 43758.5, 1.0)
+		_put(2 + lk, p, X, Y, Color.WHITE)
+		if _lk_orbit[lk] > 0:
+			# a spell: motes circling it
+			var oc := _lk_main[lk].lightened(0.4)
+			oc.a = 0.9
+			for q in _lk_orbit[lk]:
+				var an := _ft * 11.0 + float(k) * 1.7 + float(q) * TAU / float(_lk_orbit[lk])
+				_put(0, p + Vector2(cos(an) * 3.6, sin(an) * 1.8) * K, Vector2(0.8 * K, 0), Vector2(0, 0.8 * K), oc)
+		if feel and _lk_trail[lk] > 0 and vr.has_point(o):
+			var tk := _lk_trail[lk]
+			var ground := md >= SimPhysics.M_ROLL
+			if (tk == T_DUST) == ground or tk == T_FUSE:
+				_sl_acc[k] += _lk_trail_r[lk] * em_k * _dt
+				var n := 0
+				while _sl_acc[k] >= 1.0 and n < 3:
+					_sl_acc[k] -= 1.0
+					n += 1
+					_trail_fx(tk, sim.ppos[k] - v * randf() * _dt, z, v, _lk_main[lk])
+				_sl_acc[k] = minf(_sl_acc[k], 1.0)
 	Prof.add("fx.shots.loop", _t1)
 	Prof.put("fx.shots.n", live)
 	Prof.put("fx.shots.cells", _jc.size())
@@ -883,6 +1111,417 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 		mm.buffer = _mm_buf.slice(b * MM_CAP * 12, (b * MM_CAP + cap_n) * 12)
 		ci.draw_multimesh(mm, null)
 	Prof.add("fx.shots.flush", _t1)
+
+
+# ---------------------------------------------------------------- the shots' feel: smoke, embers, sparks, dust
+# Each family of shot has its own muzzle, trail and impact (physics.json "shots" ... "fx"), thrown as motes: small
+# quads flown on the GPU (fx_motes.gdshader) from one write each, in a ring of MAX_MOTES (the oldest give way), drawn
+# in the 3D world so the camera moving doesn't drag them. All of it is drawn only: it reads the sim, never changes it,
+# and rolls its own dice (never the battle's). The graphics preset thins it (em_k: fewer motes a hit, a smaller ring,
+# a budget a frame), never the battle.
+const MOTE_STRIDE := 20  # transform 12 (the throw), colour 4, custom 4
+const T_SMOKE := 1
+const T_EMBER := 2
+const T_SPARK := 3
+const T_FROST := 4
+const T_GOO := 5
+const T_DRIP := 6
+const T_FUSE := 7
+const T_DUST := 8
+const TRAILS := {"smoke": T_SMOKE, "ember": T_EMBER, "spark": T_SPARK, "frost": T_FROST, "goo": T_GOO, "drip": T_DRIP,
+	"fuse": T_FUSE, "dust": T_DUST}
+const MUZZLES := {"smoke": 1, "flash": 2, "blast": 3}
+const WATER_Y := -0.22  # Terrain3D.WATER_Y: ground below it is under the river or a pond
+const TUMBLE_T := 1.6
+var dust_col := Color(0.66, 0.6, 0.5)  # the ground's dust (the field sets it by region)
+var max_motes := 2048
+var em_k := 1.0  # motes per effect against High
+var m_buf := PackedFloat32Array()
+var m_next := 0
+var m_dirty := false
+var m_budget := 0  # motes left this frame
+var mote_mm: MultiMesh
+var mote_mat: ShaderMaterial
+var _mote_mi: MultiMeshInstance3D
+var motes_n := 0  # thrown this battle (benches)
+var tumbles: Array = []  # glanced off a man: {p, z, v, vz, a, w, t, lk}
+var _dt := 0.016
+var _sl_alive := PackedByteArray()
+var _sl_mode := PackedByteArray()
+var _sl_team := PackedByteArray()
+var _sl_life := PackedFloat32Array()
+var _sl_t0 := PackedFloat32Array()
+var _sl_acc := PackedFloat32Array()
+var _sl_hop := PackedInt32Array()
+var _sl_lk := PackedInt32Array()
+var _sl_pos := PackedVector2Array()
+var _sl_vel := PackedVector2Array()
+var _sl_from := PackedVector2Array()
+var _lk_hit := PackedStringArray()
+var _lk_trail := PackedByteArray()
+var _lk_trail_r := PackedFloat32Array()
+var _lk_muz := PackedByteArray()
+var _lk_muz_s := PackedFloat32Array()
+var _lk_flex := PackedFloat32Array()
+var _lk_heavy := PackedFloat32Array()
+var _lk_glance := PackedFloat32Array()
+var _lk_beam := PackedFloat32Array()
+var _lk_len := PackedFloat32Array()
+var _lk_flick := PackedFloat32Array()
+var _lk_squash := PackedFloat32Array()
+var _lk_orbit := PackedByteArray()
+var _lk_jag := PackedByteArray()
+var _lk_hop := PackedFloat32Array()
+
+
+func _sl_grow(n: int) -> void:
+	if _sl_alive.size() >= n:
+		return
+	_sl_alive.resize(n)
+	_sl_mode.resize(n)
+	_sl_team.resize(n)
+	_sl_life.resize(n)
+	_sl_t0.resize(n)
+	_sl_acc.resize(n)
+	_sl_hop.resize(n)
+	_sl_lk.resize(n)
+	_sl_pos.resize(n)
+	_sl_vel.resize(n)
+	_sl_from.resize(n)
+
+
+## The 3D battlefield's motes: one MultiMesh of max_motes quads under `parent` (at the origin), flown by fx_motes.gdshader.
+func mote_mesh(parent: Node3D, sim_u: float) -> void:
+	m_buf.resize(max_motes * MOTE_STRIDE)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	mm.mesh = q
+	mm.instance_count = max_motes
+	mm.custom_aabb = AABB(Vector3(-512, -64, -512), Vector3(2048, 256, 2048))  # never culled: they fly everywhere
+	mm.buffer = m_buf
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mote_mat = ShaderMaterial.new()
+	mote_mat.shader = load("res://shaders/fx_motes.gdshader")
+	mote_mat.set_shader_parameter("sim_u", sim_u)
+	mi.material_override = mote_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	mote_mm = mm
+	_mote_mi = mi
+
+
+## The light on the field for the motes that aren't glowing (smoke and dust dim at dusk and night).
+func set_mote_light(c: Color) -> void:
+	if mote_mat:
+		mote_mat.set_shader_parameter("amb", Vector3(c.r, c.g, c.b))
+
+
+## One mote thrown now from p (sim px), z up: moving v (sim px/s, slowed by drag), vz up, falling by grav (< 0 rises),
+## sized s0 to s1 over its life, fading; streak stretches it along its motion, glow keeps it bright at night.
+func _mote(p: Vector2, z: float, v: Vector2, vz: float, col: Color, s0: float, s1: float, life: float, grav: float,
+		drag: float, streak := 0.0, glow := 0.0, fade_in := 0.0) -> void:
+	if m_budget <= 0 or m_buf.is_empty():
+		return
+	m_budget -= 1
+	motes_n += 1
+	var o := m_next * MOTE_STRIDE
+	m_next = (m_next + 1) % max_motes
+	m_buf[o] = p.x
+	m_buf[o + 1] = p.y
+	m_buf[o + 2] = v.x
+	m_buf[o + 3] = v.y
+	m_buf[o + 4] = z
+	m_buf[o + 5] = vz
+	m_buf[o + 6] = _ft
+	m_buf[o + 7] = life
+	m_buf[o + 8] = float(ground_h.call(p)) if ground_h.is_valid() else 0.0
+	m_buf[o + 9] = s0
+	m_buf[o + 10] = grav
+	m_buf[o + 11] = drag
+	m_buf[o + 12] = col.r
+	m_buf[o + 13] = col.g
+	m_buf[o + 14] = col.b
+	m_buf[o + 15] = col.a
+	m_buf[o + 16] = s1
+	m_buf[o + 17] = streak
+	m_buf[o + 18] = glow
+	m_buf[o + 19] = fade_in
+	m_dirty = true
+
+
+## How many motes an effect of n throws on this preset (at least one).
+func _n(n: float) -> int:
+	return maxi(1, int(round(n * em_k)))
+
+
+static func _rv(r: float) -> Vector2:
+	return Vector2.from_angle(randf() * TAU) * r * sqrt(randf())
+
+
+func _wet(p: Vector2) -> bool:
+	return ground_h.is_valid() and float(ground_h.call(p)) < WATER_Y
+
+
+## A shot leaving: the smoke and flash at a musket's, a cannon's muzzle (in front of the shooter), a rocket's
+## backblast, the flare of a beam.
+func _muzzle_fx(p: Vector2, v: Vector2, lk: int, vr: Rect2) -> void:
+	if not vr.has_point(_proj3(p)[0]):
+		return
+	var d := v.normalized() if v.length_squared() > 0.01 else Vector2.RIGHT
+	var s := _lk_muz_s[lk]
+	match int(_lk_muz[lk]):
+		1:
+			_mote(p + d * 2.0, 7.0, d * 20.0, 0.0, Color(1.0, 0.8, 0.4, 0.95), 3.5 * s, 2.0 * s, 0.08, 0.0, 0.0, 0.0, 1.0)
+			for q in _n(2.0 + 2.0 * s):
+				var gr := randf_range(0.78, 0.92)
+				_mote(p + d * randf_range(2.0, 5.0) * s, randf_range(5.0, 8.0), d * randf_range(18.0, 45.0) * s + _rv(10.0),
+					randf_range(2.0, 8.0), Color(gr, gr, gr * 0.97, 0.55), 2.0 * s, randf_range(6.0, 9.0) * s,
+					randf_range(1.1, 1.8) * (0.7 + 0.3 * s), -6.0, 2.2, 0.0, 0.0, 0.05)
+		2:
+			var c := _lk_main[lk].lightened(0.5)
+			c.a = 0.9
+			_mote(p + d * 2.0, 7.0, Vector2.ZERO, 0.0, c, 4.0 * s, 1.0 * s, 0.09, 0.0, 0.0, 0.0, 1.0)
+		3:
+			_mote(p, 6.0, -d * 30.0, 0.0, Color(1.0, 0.7, 0.3, 0.9), 3.0 * s, 1.5 * s, 0.1, 0.0, 3.0, 0.0, 1.0)
+			for q in _n(3.0):
+				_mote(p - d * randf_range(1.0, 4.0), randf_range(4.0, 7.0), -d * randf_range(20.0, 50.0) + _rv(12.0), 4.0,
+					Color(0.8, 0.8, 0.78, 0.5), 2.0 * s, 7.0 * s, randf_range(0.9, 1.4), -5.0, 2.5)
+
+
+## One mote of a shot's trail behind it.
+func _trail_fx(tk: int, p: Vector2, z: float, v: Vector2, col: Color) -> void:
+	match tk:
+		T_SMOKE:
+			var gr := randf_range(0.62, 0.8)
+			_mote(p, z, -v * 0.04 + _rv(6.0), randf_range(1.0, 4.0), Color(gr, gr, gr, 0.42), 1.6, randf_range(5.0, 7.5),
+				randf_range(1.0, 1.6), -4.0, 1.6, 0.0, 0.0, 0.03)
+			if randf() < 0.5:
+				_mote(p, z, -v * 0.1, 0.0, Color(1.0, 0.7, 0.25, 0.8), 1.4, 0.5, 0.12, 0.0, 2.0, 0.0, 1.0)
+		T_EMBER:
+			_mote(p, z, -v * 0.05 + _rv(10.0), randf_range(5.0, 20.0), Color(1.0, randf_range(0.45, 0.8), 0.15, 0.95),
+				randf_range(0.7, 1.1), 0.25, randf_range(0.35, 0.6), 45.0, 1.0, 0.0, 1.0)
+			if randf() < 0.2:
+				_mote(p, z, _rv(4.0), 3.0, Color(0.35, 0.33, 0.32, 0.35), 1.5, 4.0, 0.8, -6.0, 1.5)
+		T_SPARK:
+			var c := col.lightened(0.35)
+			c.a = 0.9
+			_mote(p, z, -v * 0.03 + _rv(12.0), randf_range(-5.0, 5.0), c, 0.9, 0.2, randf_range(0.25, 0.45), 0.0, 2.0, 0.0, 1.0)
+		T_FROST:
+			_mote(p, z, _rv(8.0), randf_range(-4.0, 4.0), Color(0.85, 0.95, 1.0, 0.85), 0.8, 0.3, 0.45, 30.0, 1.5, 0.0, 1.0)
+		T_GOO:
+			_mote(p, z, v * 0.15 + _rv(6.0), randf_range(0.0, 10.0), Color(0.55, 0.85, 0.3, 0.9), 1.0, 0.8, 0.5, 300.0, 0.5)
+		T_DRIP:
+			_mote(p, z, v * 0.15 + _rv(6.0), randf_range(0.0, 10.0), Color(0.55, 0.75, 1.0, 0.8), 0.9, 0.6, 0.45, 300.0, 0.5)
+		T_FUSE:
+			_mote(p, z + 1.0, _rv(25.0), randf_range(25.0, 55.0), Color(1.0, 0.9, 0.5, 1.0), 0.5, 0.3, 0.22, 250.0, 1.0, 1.0, 1.0)
+		T_DUST:
+			_mote(p, 1.0, -v * 0.1 + _rv(5.0), randf_range(2.0, 6.0), Color(dust_col, 0.5), 2.0, 5.5, randf_range(0.6, 0.9),
+				-3.0, 2.0)
+
+
+## A skipping stone or a bouncing ball touching down: a kick of dust; a ball ploughs a furrow and throws clods.
+func _touch_fx(p: Vector2, v: Vector2, plough: bool, e: float) -> void:
+	if _wet(p):
+		_droplets(p, 3.0 if plough else 1.5, 0.8 if plough else 0.5)
+		return
+	if not plough:
+		_mote(p, 1.0, v * 0.1 + _rv(6.0), 4.0, Color(dust_col, 0.5), 1.5, 3.5, 0.5, -3.0, 2.0)
+		return
+	_dustburst(p, 0.6 + 0.5 * e, 3.0)
+	_clods(p, v * 0.25, 4.0 * e + 1.0, 1.0)
+	if stains:
+		var u := v.normalized()
+		for st in 3:
+			stains.add(p - u * (2.5 * st), 2.2 - 0.4 * st, Color(dust_col.darkened(0.55), 0.6))
+
+
+func _dustburst(p: Vector2, s: float, n: float, col := Color(0, 0, 0, 0)) -> void:
+	var c := dust_col if col.a == 0.0 else col
+	for q in _n(n):
+		var d := Vector2.from_angle(randf() * TAU)
+		_mote(p + d * 2.0 * s, randf_range(1.0, 3.0), d * randf_range(14.0, 36.0) * s, randf_range(6.0, 16.0) * s,
+			Color(c.lightened(randf_range(0.0, 0.15)), 0.55), 3.0 * s, randf_range(7.0, 10.0) * s, randf_range(0.7, 1.2), -4.0, 3.0)
+
+
+func _clods(p: Vector2, v: Vector2, n: float, s: float, col := Color(0, 0, 0, 0)) -> void:
+	var c := dust_col.darkened(0.45) if col.a == 0.0 else col
+	for q in _n(n):
+		_mote(p, 2.0, v + _rv(55.0 * s), randf_range(50.0, 120.0) * s, Color(c.darkened(randf_range(0.0, 0.25)), 1.0),
+			randf_range(0.9, 1.7) * s, randf_range(0.8, 1.4) * s, randf_range(0.6, 0.9), 300.0, 1.2)
+
+
+func _sparks(p: Vector2, z: float, n: float, col: Color, power := 1.0) -> void:
+	for q in _n(n):
+		_mote(p, z, _rv(130.0 * power) + Vector2.from_angle(randf() * TAU) * 30.0 * power, randf_range(20.0, 80.0) * power,
+			Color(col.lightened(randf_range(0.0, 0.3)), 1.0), 0.6, 0.35, randf_range(0.18, 0.32), 300.0, 2.0, 1.0, 1.0)
+
+
+func _smoke(p: Vector2, z: float, n: float, s: float, dark: float) -> void:
+	for q in _n(n):
+		var gr := randf_range(0.5, 0.7) * (1.0 - dark)
+		_mote(p + _rv(3.0 * s), z, _rv(14.0 * s), randf_range(4.0, 12.0), Color(gr, gr, gr, 0.5), 3.0 * s,
+			randf_range(8.0, 12.0) * s, randf_range(1.2, 2.0), -7.0, 1.8, 0.0, 0.0, 0.06)
+
+
+func _flash(p: Vector2, z: float, s: float, col: Color) -> void:
+	_mote(p, z, Vector2.ZERO, 0.0, col, 7.0 * s, 12.0 * s, 0.12, 0.0, 0.0, 0.0, 1.0)
+
+
+func _glow(p: Vector2, z: float, n: float, col: Color, speed: float, life: float) -> void:
+	var c := col.lightened(0.3)
+	c.a = 0.9
+	for q in _n(n):
+		var d := Vector2.from_angle(randf() * TAU)
+		_mote(p, z, d * speed * randf_range(0.6, 1.0), randf_range(-10.0, 20.0), c, 1.4, 0.3, life * randf_range(0.7, 1.1),
+			0.0, 4.0, 0.0, 1.0)
+
+
+func _droplets(p: Vector2, n: float, s: float) -> void:
+	for q in _n(n * 2.0):
+		_mote(p, 1.0, _rv(40.0 * s), randf_range(60.0, 130.0) * s, Color(0.75, 0.88, 1.0, 0.9), 1.0 * s, 0.7 * s,
+			randf_range(0.4, 0.65), 300.0, 1.0, 0.6, 0.6)
+	_mote(p, 0.5, Vector2.ZERO, 0.0, Color(0.85, 0.95, 1.0, 0.5), 2.0 * s, 9.0 * s, 0.45, 0.0, 0.0)
+
+
+func _stain(p: Vector2, r: float, col: Color) -> void:
+	if stains:
+		stains.add(p, r, col)
+
+
+## A shot's hit, by its family (physics.json shots "fx" "hit"): dust and clods off the ground, sparks off a man's
+## armour (and now and then the shot glancing off him, tumbling), a splash in water, a burst, a scorch.
+func _impact_fx(p: Vector2, lk: int, rec: String, tm: int, v: Vector2, vr: Rect2) -> void:
+	if not vr.has_point(_proj3(p)[0]):
+		return
+	var col := _lk_main[lk]
+	col.a = 1.0
+	var energy := rec in ["beam", "plasma", "rail", "zap", "magic", "psi", "fire", "scorch"]
+	if not energy and rec != "splash" and _wet(p):
+		var big := rec in ["crater", "clay", "plough", "shell", "shrapnel", "blast"]
+		_droplets(p, 5.0 if big else 2.0, 1.4 if big else 0.6)
+		if not big:
+			return
+	var man := -1
+	if rec in ["arrow", "bolt", "heavy", "bullet", "pebble"]:
+		man = sim.nearest(p, 7.0, 1 - tm)
+	var metal := man >= 0 and man < sim.armor.size() and sim.armor[man] > 0.0
+	match rec:
+		"arrow", "bolt", "heavy", "bullet", "pebble":
+			if metal:
+				_sparks(p, 7.0, 3.0 if rec == "bolt" or rec == "heavy" else 2.0, Color(1.0, 0.85, 0.5), 0.8)
+			elif man < 0:
+				var s := 1.2 if rec == "heavy" else (0.5 if rec == "pebble" or rec == "bullet" else 0.7)
+				_mote(p, 1.0, v.normalized() * -6.0 + _rv(6.0), 6.0, Color(dust_col, 0.55), 1.6 * s, 4.5 * s, 0.55, -3.0, 2.0)
+				_clods(p, -v * 0.08 if rec != "bullet" else Vector2.ZERO, 2.0 if rec == "heavy" else 1.0, 0.6 * s + 0.2)
+			if man >= 0 and _lk_glance[lk] > 0.0 and randf() < _lk_glance[lk]:
+				_tumble(p, v, lk)
+		"plough":
+			_dustburst(p, 1.2, 5.0)
+			_clods(p, v * 0.2, 6.0, 1.1)
+		"crater", "clay":
+			var cc := Color(0.62, 0.42, 0.28) if rec == "clay" else dust_col
+			_dustburst(p, 1.6, 8.0, cc)
+			_clods(p, Vector2.ZERO, 9.0, 1.3, cc.darkened(0.35))
+			_stain(p, 5.0, Color(cc.darkened(0.6), 0.5))
+		"shell", "shrapnel", "blast":
+			var s := 1.3 if rec == "shell" else 1.0
+			_flash(p, 4.0, s, Color(1.0, 0.85, 0.5, 0.95))
+			_sparks(p, 4.0, 12.0 if rec == "shrapnel" else 7.0, Color(1.0, 0.6, 0.25), 1.5)
+			_smoke(p, 3.0, 3.0 if rec == "blast" else 4.0, s, 0.45)
+			_clods(p, Vector2.ZERO, 5.0, s)
+			if rec == "blast":
+				_glow(p, 5.0, 5.0, Color(1.0, 0.55, 0.15), 40.0, 0.5)
+			_stain(p, 4.0 * s, Color(0.07, 0.05, 0.04, 0.7))
+		"fire":
+			_flash(p, 5.0, 0.8, Color(1.0, 0.6, 0.2, 0.9))
+			_glow(p, 4.0, 10.0, Color(1.0, 0.5, 0.12), 35.0, 0.6)
+			_smoke(p, 5.0, 2.0, 0.8, 0.6)
+			_stain(p, 3.0, Color(0.07, 0.05, 0.04, 0.7))
+		"scorch":
+			_glow(p, 3.0, 4.0, Color(1.0, 0.5, 0.15), 22.0, 0.45)
+			_smoke(p, 3.0, 1.0, 0.5, 0.5)
+			_stain(p, 2.0, Color(0.08, 0.06, 0.05, 0.75))
+		"beam":
+			_glow(p, 4.0, 4.0, col, 30.0, 0.35)
+			_mote(p, 3.0, _rv(4.0), 6.0, Color(0.4, 0.4, 0.4, 0.4), 1.5, 4.5, 0.8, -6.0, 1.5)
+			_stain(p, 1.6, Color(0.08, 0.06, 0.05, 0.8))
+		"plasma":
+			_flash(p, 5.0, 0.6, Color(col.lightened(0.5), 0.9))
+			_glow(p, 5.0, 7.0, col, 45.0, 0.5)
+			_stain(p, 2.8, Color(0.08, 0.06, 0.05, 0.8))
+		"rail":
+			_flash(p, 5.0, 0.5, Color(col.lightened(0.6), 0.9))
+			_sparks(p, 5.0, 8.0, col.lightened(0.4), 1.6)
+			_stain(p, 2.2, Color(0.08, 0.06, 0.05, 0.8))
+		"zap":
+			_flash(p, 6.0, 0.7, Color(0.8, 0.9, 1.0, 0.9))
+			_sparks(p, 6.0, 8.0, Color(0.7, 0.85, 1.0), 1.3)
+			_stain(p, 1.8, Color(0.1, 0.1, 0.14, 0.6))
+		"magic":
+			_flash(p, 6.0, 0.5, Color(col.lightened(0.5), 0.85))
+			_glow(p, 6.0, 8.0, col, 28.0, 0.6)
+		"psi":
+			# a ripple: a ring of motes racing out
+			var c := col.lightened(0.4)
+			c.a = 0.85
+			for q in _n(10.0):
+				var d := Vector2.from_angle(TAU * q / float(_n(10.0)))
+				_mote(p, 5.0, d * 70.0, 0.0, c, 1.4, 0.4, 0.35, 0.0, 5.0, 0.0, 1.0)
+		"goo":
+			for q in _n(6.0):
+				_mote(p, 3.0, _rv(45.0), randf_range(30.0, 80.0), Color(0.55, 0.85, 0.3, 0.95), 1.2, 0.9, 0.5, 300.0, 1.5)
+			_stain(p, 2.2, Color(0.35, 0.55, 0.15, 0.6))
+		"frost":
+			_sparks(p, 5.0, 6.0, Color(0.8, 0.95, 1.0), 0.9)
+			_mote(p, 3.0, Vector2.ZERO, 4.0, Color(0.9, 0.97, 1.0, 0.5), 3.0, 8.0, 0.7, -3.0, 0.0, 0.0, 0.5)
+		"splash":
+			_droplets(p, 3.0, 0.8)
+
+
+## A shot glancing off a man: it flips away end over end, bounces once and lies a moment.
+func _tumble(p: Vector2, v: Vector2, lk: int) -> void:
+	if tumbles.size() >= maxi(4, int(24 * fx_k)):
+		tumbles.pop_front()
+	var d := v.normalized() if v.length_squared() > 0.01 else Vector2.RIGHT
+	var off := (d * -0.4 + d.orthogonal() * randf_range(-1.0, 1.0)).normalized()
+	tumbles.append({"p": p, "z": 6.0, "v": off * randf_range(35.0, 70.0), "vz": randf_range(60.0, 100.0),
+		"a": d.angle(), "w": randf_range(10.0, 18.0) * (1.0 if randf() < 0.5 else -1.0), "t": 0.0, "lk": lk})
+
+
+func _step_feel(delta: float) -> void:
+	_dt = delta
+	m_budget = int(320 * em_k)
+	if mote_mm != null:
+		if m_dirty:
+			mote_mm.buffer = m_buf
+			m_dirty = false
+		mote_mat.set_shader_parameter("now", _ft)
+	if tumbles.is_empty():
+		return
+	var keep: Array = []
+	for tb in tumbles:
+		tb["t"] = float(tb["t"]) + delta
+		if float(tb["z"]) > 0.0 or float(tb["vz"]) > 0.0:
+			tb["p"] = (tb["p"] as Vector2) + (tb["v"] as Vector2) * delta
+			tb["vz"] = float(tb["vz"]) - 300.0 * delta
+			tb["z"] = float(tb["z"]) + float(tb["vz"]) * delta
+			tb["a"] = float(tb["a"]) + float(tb["w"]) * delta
+			if float(tb["z"]) <= 0.0:
+				tb["z"] = 0.0
+				if float(tb["vz"]) < -60.0:
+					tb["vz"] = -float(tb["vz"]) * 0.3  # (one bounce)
+					tb["v"] = (tb["v"] as Vector2) * 0.5
+					tb["w"] = float(tb["w"]) * 0.4
+				else:
+					tb["vz"] = 0.0
+		if float(tb["t"]) < TUMBLE_T:
+			keep.append(tb)
+	tumbles = keep
 
 
 const PATCH_FLAMES := 5

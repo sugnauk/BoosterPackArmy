@@ -261,6 +261,24 @@ S = {
         "post": {"fog": [0.7, 0.3, 0.2], "fog_d": 0.30, "embers": 50, "grade": [1.08, 0.94, 0.9], "vignette": 0.42, "bloom": 0.6},
         "cam": cam(),
     },
+    # shop: Recruit (the starting hand's all-comers pack): a muster at sunrise, levies of every kind falling in by the tents
+    "shop_recruit": {
+        "units": [U("egyptian_new_kingdom/levy_spearman.glb", 0, 0, -12)]
+                 + host(["bronze_age_tribe/slingers.glb", "egyptian_new_kingdom/archers.glb", "hittite_empire/hittite_spearmen.glb",
+                         "bronze_age_tribe/tribesman.glb"], 7, -4.5, 4.5, 1.8, 8, -8, seed=24, actions=("Walk", "Idle", "Walk")),
+        "pieces": [],
+        "props": [{"name": "tent@troy", "x": -8, "y": 14, "s": 1.8}, {"name": "tent_round@troy", "x": 9, "y": 17, "s": 1.9},
+                  {"name": "banner@troy", "x": -3.6, "y": 4.4, "s": 1.3}, {"name": "spear_stuck", "x": 2.6, "y": 0.8},
+                  {"name": "flowers_a", "x": -2.2, "y": 0.6}, {"name": "oak_a", "x": -12, "y": 22, "s": 1.8}, {"name": "oak_b", "x": 13, "y": 26, "s": 2.0}],
+        "hills": [{"x": 30, "y": 120, "r": 70, "h": 20, "c": [0.5, 0.52, 0.58]}, {"x": -60, "y": 130, "r": 70, "h": 24, "c": [0.46, 0.48, 0.56]}],
+        "ground": {"c": [0.5, 0.52, 0.36], "c2": [0.38, 0.4, 0.28], "scale": 0.35},
+        "sky": {"top": [0.14, 0.22, 0.42], "mid": [0.56, 0.66, 0.84], "mid_at": 0.07, "horizon": [1.0, 0.84, 0.66], "hi": 0.42},
+        "suns": [{"az": 165, "el": 9, "energy": 3.0, "color": [1.0, 0.86, 0.66], "disc": 7, "disc_c": [1.0, 0.94, 0.8], "disc_e": 8},
+                 {"az": -40, "el": 30, "energy": 1.2, "color": [0.72, 0.8, 1.0]}],
+        "ambient": [0.6, 0.62, 0.72, 0.6],
+        "post": {"fog": [0.86, 0.86, 0.9], "fog_d": 0.30, "grade": [1.0, 1.0, 1.04], "vignette": 0.36, "bloom": 0.6},
+        "cam": cam(),
+    },
     # shop: Support: drummers and standard bearers rally the line at a war camp, tents and braziers
     "shop_support": {
         "units": [U("achaean_army/war_standard_bearer.glb", 0, 0, -12)]
@@ -355,7 +373,7 @@ S = {
 }
 
 AGES = ["age_%d" % i for i in range(1, 11)]
-SHOP = ["shop_attack", "shop_support", "shop_elite", "shop_mythic", "legend"]
+SHOP = ["shop_attack", "shop_recruit", "shop_support", "shop_elite", "shop_mythic", "legend"]
 
 
 def job(sid, out, w, h, samples=28, plate=False):
