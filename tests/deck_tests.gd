@@ -58,6 +58,7 @@ func _init() -> void:
 	test_physics()
 	test_shots()
 	test_gfx_same_battle()
+	test_death_mark_hook()
 	test_recon()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -2937,6 +2938,18 @@ func test_gfx_same_battle() -> void:
 		Engine.remove_meta("gfx_level")
 		Engine.remove_meta("phone_limits")
 	ok(outs[0] == outs[1] and int(outs[1][2]) > 0, "the same battle ends the same on Low (phone) and High: %s / %s" % [outs[0], outs[1]])
+
+
+## The angel and the skull and crossbones are gone (sprites and all); every fall still goes through one hook for the
+## next concept.
+func test_death_mark_hook() -> void:
+	var fx := FxLayer.new()
+	ok(fx.has_method("death_mark") and not fx.has_method("skull") and not fx.has_method("angel"),
+		"falls go through FxLayer.death_mark; the skull and angel pops are gone")
+	fx.death_mark(Vector2(10, 10), "kill", 1.4, true)
+	fx.free()
+	ok(not ResourceLoader.exists("res://assets/gen/fx/skull.png") and not ResourceLoader.exists("res://assets/gen/fx/angel.png"),
+		"the skull and angel sprites are no longer generated")
 
 
 func _psq(phys: Dictionary, shot := "") -> Dictionary:

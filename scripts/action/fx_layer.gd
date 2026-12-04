@@ -4,7 +4,7 @@ extends Node2D
 
 var flat := 0.75  # ground foreshortening (1.0 when drawn top-down onto the 3D battlefield's ground)
 var sim: BattleSim
-# 3D battlefield: upright things (projectiles, numbers, splashes, skulls, angels) draw on another canvas item,
+# 3D battlefield: upright things (projectiles, numbers, splashes) draw on another canvas item,
 # placed by `proj` (sim position -> that item's local position); flat things stay on this layer (the ground)
 var upright: CanvasItem
 var proj: Callable
@@ -21,7 +21,7 @@ var selected_squad := -1  # squad index -> ring colour (cards worth bringing hom
 var charge_ratio := 0.0
 var swing_t := 0.0
 var font: Font
-# deaths and kills: pixel splashes (landing as stains), skull-and-crossbones pops, rising angels, coins
+# deaths and kills: pixel splashes (landing as stains), coins (a mark over each fall: death_mark, none drawn yet)
 var bits: Array = []    # coins and gear: {p: Vector2 (sim), z, v: Vector2, vz, col, sz, t, life, stain, tex}
 const MAX_BITS := 1400   # every flying blood bit at once: the oldest give way
 # The blood bits fly on the GPU (shaders/fx_blood.gdshader works out each one's arc from its throw): a splash writes its
@@ -44,8 +44,6 @@ var blood_mat: ShaderMaterial
 var ground_h: Callable  # sim point -> the ground's height there in world units (the 3D battlefield)
 var jets: Array = []    # arterial bursts: {p, dir, cols, t, dur, rate, power, acc}
 const MAX_JETS := 24
-var skulls: Array = []  # {p, col, t, big}
-var angels: Array = []  # {p, t, sway}
 var aura_r := 0.0  # the commander's aura on the ground around him (0 = not drawn)
 var _ft := 0.0
 var puffs: Array = []   # dust kicked up where a body lands: {p, t, s, col}
@@ -53,8 +51,6 @@ var sparks: Array = []  # a shot's hit: a few short sparks flying out (off armou
 const MAX_SPARKS := 48
 var stains: StainLayer
 var low := false
-var _skull_tex: Texture2D
-var _angel_tex: Texture2D
 var _coin_tex: Texture2D
 ## The 3D battlefield draws the king's ground marks (his ring, aim, charge and swing arcs, the aura) in its ground
 ## shader: this layer then leaves them out, and redraws its flat part only while it has something there (has_flat).
@@ -72,8 +68,6 @@ func _ready() -> void:
 	z_index = 2
 	low = not UIKit.lights_on()
 	fx_k = float(Gfx.k("fx"))
-	_skull_tex = UIKit.tex("res://assets/gen/fx/skull.png")
-	_angel_tex = UIKit.tex("res://assets/gen/fx/angel.png")
 	_coin_tex = UIKit.tex("res://assets/gen/fx/coin_px.png")
 
 
@@ -265,16 +259,12 @@ func coins(p: Vector2, n: int) -> void:
 			"col": Color.WHITE, "sz": 1.0, "t": 0.0, "life": 1.4, "stain": false, "tex": _coin_tex})
 
 
-func skull(p: Vector2, col: Color, big := 1.0) -> void:
-	if skulls.size() >= 40:
-		skulls.pop_front()
-	skulls.append({"p": p + Vector2(randf_range(-3, 3), 0), "col": col, "t": 0.0, "big": big})
-
-
-func angel(p: Vector2) -> void:
-	if angels.size() >= 40:
-		angels.pop_front()
-	angels.append({"p": p, "t": 0.0, "sway": randf() * TAU})
+## The hook for a mark over a fall, called on every death and kill. Nothing is drawn here yet: the rising angel and
+## the skull and crossbones were retired, and a new concept goes in this one place. `who` is "fallen" (one of yours),
+## "kill" (an enemy) or "boss"; `big` is its size (elites and bosses bigger); `gold` when the king or his retinue
+## made the kill.
+func death_mark(_p: Vector2, _who: String, _big := 1.0, _gold := false) -> void:
+	pass
 
 
 func g(p: Vector2) -> Vector2:
@@ -378,15 +368,9 @@ func _process_fx(delta: float) -> void:
 		if float(bt["t"]) < float(bt["life"]):
 			keep.append(bt)
 	bits = keep
-	for sk in skulls:
-		sk["t"] = float(sk["t"]) + delta
-	skulls = skulls.filter(func(sk): return float(sk["t"]) < 1.1)
 	for pf in puffs:
 		pf["t"] = float(pf["t"]) + delta
 	puffs = puffs.filter(func(pf): return float(pf["t"]) < 0.55)
-	for an in angels:
-		an["t"] = float(an["t"]) + delta
-	angels = angels.filter(func(an): return float(an["t"]) < 1.8)
 	if not king_external:
 		queue_redraw()
 	else:
@@ -646,29 +630,6 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 			ci.draw_rect(Rect2(bp.round(), Vector2(bt["sz"], bt["sz"])), bt["col"])
 	Prof.add("fx.draw.puffs_bits", _q0)
 	_q0 = Prof.t()
-	# angels: rise, sway, flap; fade in then out
-	if _angel_tex:
-		var aw := _angel_tex.get_width() / 2.0
-		var ah := float(_angel_tex.get_height())
-		for an in angels:
-			var t := float(an["t"])
-			_at(ci, an["p"])
-			var ap := Vector2(sin(t * 3.0 + float(an["sway"])) * 3.0, -14.0 - t * 26.0)
-			var a := minf(1.0, t / 0.15) * clampf((1.8 - t) / 0.6, 0.0, 1.0)
-			var fr := 0 if fmod(t * 7.0, 2.0) < 1.0 else 1
-			ci.draw_texture_rect_region(_angel_tex, Rect2((ap - Vector2(aw, ah) / 2.0).round(), Vector2(aw, ah)), Rect2(fr * aw, 0, aw, ah), Color(1, 1, 1, a * 0.95))
-	# skull and crossbones: pops up with a bounce, floats, fades
-	if _skull_tex:
-		var sz := _skull_tex.get_size()
-		for sk in skulls:
-			var t := float(sk["t"])
-			var pop := 1.0 + 0.6 * maxf(0.0, 1.0 - t / 0.12) if t > 0.06 else t / 0.06
-			var sc := float(sk["big"]) * 1.25 * (pop if t < 0.2 else 1.0)
-			_at(ci, sk["p"])
-			var spos := Vector2(0, -20.0 - t * 16.0)
-			var a := clampf((1.1 - t) / 0.4, 0.0, 1.0)
-			var dsz := (sz * sc).round()
-			ci.draw_texture_rect(_skull_tex, Rect2((spos - dsz / 2.0).round(), dsz), false, Color(sk["col"], a))
 	for nm in numbers:
 		var k := float(nm["t"]) / 0.8
 		_at(ci, nm["pos"])

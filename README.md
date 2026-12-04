@@ -104,10 +104,9 @@ stronger each time. Each wave:
    **Every death is felt.** Your soldiers die slowly enough to see it: a flash as the blow lands, a stagger back, the
    knees buckling, a heavy topple and a thud with a puff of dust, the colour draining from them as they fall; a helmet
    or sword flies off and lies on the ground a moment. They bleed in the colour you chose in the King
-   creator (splashes, spatter on hits and a pool spreading under every body) (enemies bleed red, or blue if yours is too close to red), and a small angel rises from each one; the bodies
+   creator (splashes, spatter on hits and a pool spreading under every body) (enemies bleed red, or blue if yours is too close to red); the bodies
    stay on the field for the wave, the troop count blinks and the screen's edge reddens when many fall at once, and a
-   company wiped out tolls a bell. Enemies are flung away with a white flash and a splash, a skull and crossbones pops
-   over them (gold for the king's and the retinue's kills) with a crunchy ting; each one is squashed by the hit, launched
+   company wiped out tolls a bell. Enemies are flung away with a white flash and a splash and a crunchy ting; each one is squashed by the hit, launched
    through the air turning over (some in a full spin) and slammed into the dirt with a bounce and a puff of dust; the
    king's kills chain into a streak, and elites and bosses burst with coins.
 5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
@@ -474,7 +473,7 @@ with a preset whose custom feature is `bench` and add `run/main_scene.bench="res
 looks down on a valley floor that rises into hills; soldiers, tents and trees are pixel sprites standing as billboards
 (`unit_render_3d.gd`, `shaders/unit_billboard.gdshader`) that cast sun shadows, and bodies lie flat where they fell. Flat
 things (the painted terrain, stains, plots, planning arrows, rings) draw top-down into a texture laid on the 3D ground
-(`shaders/ground3d.gdshader`); numbers, skulls, angels, projectiles and squad banners draw over the scene. A sun by time
+(`shaders/ground3d.gdshader`); numbers, projectiles and squad banners draw over the scene. A sun by time
 of day, torches at dusk and night, depth haze and a tilt-shift blur finish it. The field is dressed like a war-torn
 stage (`tools/gen_field_props.py`, `assets/gen/field/`): grass and reeds tinted per region, rocks and mossy boulders
 on the flanks and hills; no-man's land littered with the mess of old battles (swords and spears stuck in the
@@ -533,8 +532,8 @@ While planning,
 both panels start closed so the battlefield fills the screen (the Unit panel opens when you pick a company), the
 camera glides in close on your army (its plots and soldiers fill the view, a little room round them for the next
 placement) and pulls back to fit as the army grows (Fit shows the whole field), and text, buttons and bench cards are bigger. The enemy's companies
-stand on their half in 3D with plates (no fog of war). Overlay plates, numbers, skulls and
-angels are sized for their own depth. Planning: right-drag or Q/E turns the view, the wheel zooms toward the cursor,
+stand on their half in 3D with plates (no fog of war). Overlay plates and numbers are sized for their
+own depth. Planning: right-drag or Q/E turns the view, the wheel zooms toward the cursor,
 middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C turn the wide view, the wheel or a pinch zooms between his shoulder and the commander's view,
 middle-drag pans, and WASD stays relative to the camera. The Low graphics preset renders the fight coarser, without shadows and with the
 standard ground; on a slow device shadows and glow switch off by themselves, then the resolution steps down.
