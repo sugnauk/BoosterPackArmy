@@ -12153,11 +12153,12 @@
   "slots": 3,
   "per_wave": 10,
   "reroll": 2,
+  "rise": 3,
   "kinds": {
    "recruit": {
     "name": "Recruit Booster",
     "desc": "Troops of your age (and a few from the ages either side).",
-    "price": 4,
+    "price": 5,
     "w": 3,
     "from": 1,
     "wrap": "shop_attack"
@@ -12165,7 +12166,7 @@
    "attack": {
     "name": "Attack Booster",
     "desc": "Fighting troops of your age: infantry, cavalry, shooters.",
-    "price": 4,
+    "price": 5,
     "w": 2,
     "from": 1,
     "wrap": "shop_attack"
@@ -12173,7 +12174,7 @@
    "support": {
     "name": "Support Booster",
     "desc": "Drummers, medics and engineers of your age: they lift the battalions around them.",
-    "price": 5,
+    "price": 6,
     "w": 1,
     "from": 3,
     "wrap": "shop_support"
@@ -12181,7 +12182,7 @@
    "age": {
     "name": "Age Booster",
     "desc": "Every card from one age: build toward its age set.",
-    "price": 6,
+    "price": 7,
     "w": 2,
     "from": 2,
     "wrap": "shop_style"
@@ -12189,7 +12190,7 @@
    "elite": {
     "name": "Elite Booster",
     "desc": "Rare or better, from your age.",
-    "price": 9,
+    "price": 10,
     "w": 1,
     "from": 8,
     "wrap": "shop_elite"
@@ -12197,7 +12198,7 @@
    "mythic": {
     "name": "Mythic Booster",
     "desc": "Epic or better: the legendary few, now and then a Wonder of the Age of Myth.",
-    "price": 16,
+    "price": 18,
     "w": 1,
     "from": 30,
     "wrap": "shop_mythic"
@@ -12205,7 +12206,7 @@
    "legend": {
     "name": "Legend Booster",
     "desc": "A Legend for your War Council: small numbers, big rules.",
-    "price": 14,
+    "price": 15,
     "w": 1,
     "from": 20,
     "wrap": "shop_mythic"

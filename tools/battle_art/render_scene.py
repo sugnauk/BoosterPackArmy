@@ -308,6 +308,82 @@ def P_city(p):
             cyl(x + p.get("cx", 4) * s, y + 12 * s, z + 14 * s, 7 * s, 3.5 * s, roof, n=4, r2=0.5).rotation_euler = (0, 0, math.radians(45))
 
 
+def P_flag(p):
+    """A war flag flying: a pole and a waving cloth (a subdivided plane rippled along its length), the cloth printed
+    with an image (the army's banner)."""
+    x, y, z, s = p["x"], p["y"], p.get("z", 0), p.get("s", 1.0)
+    H, W, Hc = p.get("pole", 5.0) * s, p.get("w", 2.4) * s, p.get("h", 1.6) * s
+    cyl(x, y, z, 0.05 * s, H, (0.3, 0.2, 0.12), n=8)
+    blob(x, y, z + H + 0.08 * s, 0.1 * s, 0.1 * s, 0.14 * s, (0.95, 0.78, 0.3), sub=1, metal=1.0, rough=0.3)
+    nu, nv = 24, 12
+    ph, amp, wl = p.get("phase", 0.0), p.get("amp", 0.22) * s, p.get("wave", 1.6)
+    ang = math.radians(p.get("rot", 0))
+    verts, faces, uvs = [], [], []
+    for j in range(nv + 1):
+        for i in range(nu + 1):
+            u, v = i / nu, j / nv
+            along = u * W
+            off = math.sin(u * math.pi * wl + ph + v * 0.6) * amp * u
+            droop = -u * u * 0.18 * W
+            lx, ly = along * math.cos(ang) - off * math.sin(ang), along * math.sin(ang) + off * math.cos(ang)
+            verts.append((x + lx, y + ly, z + H - v * Hc + droop * 0.3))
+    for j in range(nv):
+        for i in range(nu):
+            a = j * (nu + 1) + i
+            faces.append((a, a + 1, a + nu + 2, a + nu + 1))
+    me = bpy.data.meshes.new("flag")
+    me.from_pydata(verts, [], faces)
+    me.update()
+    uvl = me.uv_layers.new()
+    for poly in me.polygons:
+        poly.use_smooth = True
+        for li in poly.loop_indices:
+            vi = me.loops[li].vertex_index
+            uvl.data[li].uv = ((vi % (nu + 1)) / nu, (vi // (nu + 1)) / nv)
+    o = link(bpy.data.objects.new("flag", me))
+    m = bpy.data.materials.new("flagm")
+    m.use_nodes = True
+    nt = m.node_tree
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(p["image"])
+    bs = nt.nodes["Principled BSDF"]
+    nt.links.new(tex.outputs["Color"], bs.inputs["Base Color"])
+    nt.links.new(tex.outputs["Alpha"], bs.inputs["Alpha"])
+    bs.inputs["Roughness"].default_value = 0.8
+    try:
+        bs.inputs["Subsurface Weight"].default_value = 0.0
+        m.surface_render_method = "DITHERED"
+    except Exception:
+        pass
+    me.materials.append(m)
+    return o
+
+
+def P_flames(p):
+    """A burning skyline: a row of flame tongues (tall emissive cones in deep orange to gold) behind a wall line, with a
+    warm light, so towers and roofs stand black against the fire. x0..x1 along the row at depth y."""
+    x0, x1, y, z = p["x0"], p["x1"], p["y"], p.get("z", 0)
+    n = p.get("n", 40)
+    e = p.get("emit", 1.6)
+    for k in range(n):
+        x = x0 + (x1 - x0) * (k + rnd.uniform(-0.4, 0.4)) / n
+        h = p.get("h", 10) * rnd.uniform(0.5, 1.4)
+        r = p.get("r", 1.6) * rnd.uniform(0.6, 1.3)
+        yy = y + rnd.uniform(-2, 2)
+        lean = rnd.uniform(-0.25, 0.25) * r
+        # a tongue of fire: a broad deep-red body, an orange core, a thin gold tip licking up (kept saturated: a
+        # moderate emission so the view transform does not wash it to white)
+        blob(x, yy, z + h * 0.28, r, r * 0.8, h * 0.36, (0.9, 0.12, 0.02), sub=2, emit=e * 0.8)
+        blob(x + lean * 0.5, yy - 0.3, z + h * 0.46, r * 0.62, r * 0.5, h * 0.4, (1.0, 0.34, 0.04), sub=2, emit=e)
+        blob(x + lean, yy - 0.5, z + h * 0.72, r * 0.3, r * 0.26, h * 0.3, (1.0, 0.62, 0.14), sub=2, emit=e * 1.15)
+    for k in range(4 if p.get("energy", 6000) > 0 else 0):
+        L = bpy.data.lights.new("blaze", "POINT")
+        L.energy = p.get("energy", 6000)
+        L.color = (1.0, 0.4, 0.12)
+        L.shadow_soft_size = 6
+        link(bpy.data.objects.new("blaze", L)).location = (x0 + (x1 - x0) * (k + 0.5) / 4, y - 4, z + 6)
+
+
 def P_rubble(p):
     for k in range(p.get("n", 12)):
         r = rnd.uniform(0.15, 0.5) * p.get("s", 1)
@@ -351,6 +427,46 @@ def prop(p):
     return o
 
 
+def strip_ring(meshes):
+    """A boss's selection ring (flat islands near the ground, welded across the flat-shading splits) stays in the game."""
+    import bmesh
+    for o in meshes:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.faces.ensure_lookup_table()
+        # the ring's glowing studs and spikes: glow-material faces down at the feet
+        glow = {i for i, m in enumerate(o.data.materials) if m and m.name.startswith("ArmyGlow")}
+        low = [f for f in bm.faces if f.material_index in glow and max(v.co.z for v in f.verts) < 0.5]
+        if low:
+            bmesh.ops.delete(bm, geom=low, context="FACES")
+            bm.faces.ensure_lookup_table()
+        b2 = bm.copy()
+        bmesh.ops.remove_doubles(b2, verts=b2.verts, dist=1e-4)
+        b2.faces.ensure_lookup_table()
+        seen, kill = set(), []
+        for f0 in b2.faces:
+            if f0.index in seen:
+                continue
+            isl, stack = [], [f0]
+            seen.add(f0.index)
+            while stack:
+                f = stack.pop()
+                isl.append(f.index)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g.index not in seen:
+                            seen.add(g.index)
+                            stack.append(g)
+            zs = [v.co.z for i in isl for v in b2.faces[i].verts]
+            if max(zs) - min(zs) < 0.14 and max(zs) < 0.3:
+                kill += isl
+        b2.free()
+        if kill and len(kill) < len(bm.faces) * 0.5:
+            bmesh.ops.delete(bm, geom=[bm.faces[i] for i in kill], context="FACES")
+            bm.to_mesh(o.data)
+        bm.free()
+
+
 # ------------------------------------------------------------------ units
 fg = []
 for u in J["units"]:
@@ -360,6 +476,11 @@ for u in J["units"]:
     for o in [o for o in new if o.name.startswith("Ico")]:
         bpy.data.objects.remove(o)
     new = [o for o in bpy.data.objects if o not in before]
+    if u.get("no_ring", True):
+        strip_ring([o for o in new if o.type == "MESH"])
+    if u.get("ghost"):
+        for o in new:
+            o.hide_render = True
     root = link(bpy.data.objects.new("root", None))
     for o in new:
         if o.parent is None:
@@ -416,6 +537,8 @@ if gr:
     nt.links.new(rp.outputs[0], nt.nodes["Principled BSDF"].inputs["Base Color"])
     nt.nodes["Principled BSDF"].inputs["Roughness"].default_value = gr.get("rough", 0.95)
     g.data.materials.append(m)
+    if gr.get("catcher"):
+        g.is_shadow_catcher = True  # a cut-out keeps its contact shadow on the clear background
 
 # ------------------------------------------------------------------ sky, sun, lights
 world = bpy.data.worlds.new("w")
@@ -529,6 +652,14 @@ if J.get("smoke"):
     json.dump(ms, open(J["out"] + "_meta.json", "w"))
 
 out = J["out"]
+if J.get("transparent"):
+    # a cut-out on its own (a pack's army or boss): units and their flag on a clear background, no depth pass
+    sc.render.film_transparent = True
+    sc.render.image_settings.color_mode = "RGBA"
+    sc.render.filepath = out + ".png"
+    bpy.ops.render.render(write_still=True)
+    print("DONE", out)
+    sys.exit(0)
 sc.render.filepath = out + ".png"
 bpy.ops.render.render(write_still=True)
 

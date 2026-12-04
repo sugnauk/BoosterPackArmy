@@ -1,217 +1,2251 @@
 {
+ "version": 2,
  "size": [
-  84,
-  128
+  300,
+  480
  ],
- "strip": 11,
+ "strip": 28,
+ "kick_y": 352.5,
+ "title_y": 388.8,
+ "title_w": 267.5,
+ "title_px": 49.2,
+ "sub_y": 422.5,
  "packs": {
-  "boss_3": {
-   "name": "Hector's Pack",
-   "foil": "obsidian",
-   "sil": "hector",
-   "kind": "boss",
-   "wave": 3
-  },
-  "boss_5": {
-   "name": "Achilles' Pack",
-   "foil": "obsidian",
-   "sil": "achilles",
-   "kind": "boss",
-   "wave": 5
-  },
-  "boss_7": {
-   "name": "Sun Tzu's Pack",
-   "foil": "obsidian",
-   "sil": "suntzu",
-   "kind": "boss",
-   "wave": 7
-  },
-  "boss_10": {
-   "name": "Leonidas' Pack",
-   "foil": "obsidian",
-   "sil": "leonidas",
-   "kind": "boss",
-   "wave": 10
-  },
-  "shop_attack": {
-   "name": "Attack Booster",
-   "foil": "crimson",
-   "sil": "attack",
-   "kind": "shop",
-   "shop": "attack",
-   "gem": "ruby"
-  },
-  "shop_support": {
-   "name": "Support Booster",
-   "foil": "emerald",
-   "sil": "support",
-   "kind": "shop",
-   "shop": "support",
-   "gem": "jade"
-  },
-  "shop_economy": {
-   "name": "Economy Booster",
-   "foil": "coin",
-   "sil": "economy",
-   "kind": "shop",
-   "shop": "economy",
-   "gem": "topaz"
-  },
-  "shop_style": {
-   "name": "Style Booster",
-   "foil": "pearl",
-   "sil": "style",
-   "kind": "shop",
-   "shop": "style",
-   "gem": "pearl"
-  },
-  "shop_elite": {
-   "name": "Elite Booster",
-   "foil": "azure",
-   "sil": "elite",
-   "kind": "shop",
-   "shop": "elite",
-   "gem": "sapphire",
-   "shine": 1
-  },
-  "shop_mythic": {
-   "name": "Mythic Booster",
-   "foil": "prism",
-   "sil": "mythic",
-   "kind": "shop",
-   "shop": "mythic",
-   "gem": "amethyst",
-   "shine": 2
-  },
   "age_1": {
-   "name": "Ancient Legends",
-   "foil": "amber",
-   "sil": "bear",
    "kind": "era",
-   "age": 1,
-   "gem": "amber"
+   "name": "Ancient Legends Booster",
+   "pop": [
+    44,
+    153,
+    174,
+    217
+   ],
+   "pop_glow": [
+    21,
+    128,
+    227,
+    269
+   ],
+   "front": [
+    61,
+    343,
+    177,
+    88
+   ]
   },
   "age_2": {
-   "name": "Classical Empires",
-   "foil": "bronze",
-   "sil": "legionary",
    "kind": "era",
-   "age": 2,
-   "gem": "topaz"
+   "name": "Classical Empires Booster",
+   "pop": [
+    80,
+    155,
+    130,
+    219
+   ],
+   "pop_glow": [
+    53,
+    126,
+    185,
+    278
+   ],
+   "front": [
+    39,
+    343,
+    220,
+    88
+   ]
   },
   "age_3": {
-   "name": "The Age of Legends",
-   "foil": "jade",
-   "sil": "viking",
    "kind": "era",
-   "age": 3,
-   "gem": "jade"
+   "name": "The Age of Legends Booster",
+   "pop": [
+    95,
+    171,
+    98,
+    214
+   ],
+   "pop_glow": [
+    70,
+    143,
+    152,
+    265
+   ],
+   "front": [
+    61,
+    343,
+    178,
+    88
+   ]
   },
   "age_4": {
-   "name": "The Age of Myth",
-   "foil": "emerald",
-   "sil": "necromancer",
    "kind": "era",
-   "age": 4,
-   "gem": "amethyst"
+   "name": "The Age of Myth Booster",
+   "pop": [
+    94,
+    143,
+    104,
+    222
+   ],
+   "pop_glow": [
+    68,
+    118,
+    159,
+    272
+   ],
+   "front": [
+    78,
+    343,
+    143,
+    88
+   ]
   },
   "age_5": {
-   "name": "Medieval Warfare",
-   "foil": "sapphire",
-   "sil": "lancer",
    "kind": "era",
-   "age": 5,
-   "gem": "sapphire"
+   "name": "Medieval Warfare Booster",
+   "pop": [
+    29,
+    152,
+    185,
+    219
+   ],
+   "pop_glow": [
+    14,
+    127,
+    232,
+    269
+   ],
+   "front": [
+    51,
+    343,
+    196,
+    88
+   ]
   },
   "age_6": {
-   "name": "Exploration and Gunpowder",
-   "foil": "ocean",
-   "sil": "galleon",
    "kind": "era",
-   "age": 6,
-   "gem": "aqua"
+   "name": "Exploration and Gunpowder Booster",
+   "pop": [
+    101,
+    172,
+    82,
+    209
+   ],
+   "pop_glow": [
+    79,
+    159,
+    135,
+    230
+   ],
+   "front": [
+    26,
+    343,
+    247,
+    88
+   ]
   },
   "age_7": {
-   "name": "Revolution and Empire",
-   "foil": "scarlet",
-   "sil": "cannon",
    "kind": "era",
-   "age": 7,
-   "gem": "ruby"
+   "name": "Revolution and Empire Booster",
+   "pop": [
+    87,
+    153,
+    105,
+    214
+   ],
+   "pop_glow": [
+    73,
+    123,
+    149,
+    269
+   ],
+   "front": [
+    31,
+    343,
+    238,
+    88
+   ]
   },
   "age_8": {
-   "name": "The World Wars",
-   "foil": "khaki",
-   "sil": "tank",
    "kind": "era",
-   "age": 8,
-   "gem": "topaz"
+   "name": "The World Wars Booster",
+   "pop": [
+    72,
+    153,
+    131,
+    215
+   ],
+   "pop_glow": [
+    54,
+    126,
+    177,
+    267
+   ],
+   "front": [
+    18,
+    343,
+    264,
+    88
+   ]
   },
   "age_9": {
-   "name": "Cold War and Modern",
-   "foil": "steel",
-   "sil": "helicopter",
    "kind": "era",
-   "age": 9,
-   "gem": "aqua"
+   "name": "Cold War and Modern Booster",
+   "pop": [
+    90,
+    155,
+    110,
+    217
+   ],
+   "pop_glow": [
+    67,
+    125,
+    164,
+    273
+   ],
+   "front": [
+    61,
+    343,
+    177,
+    88
+   ]
   },
   "age_10": {
-   "name": "The Far Future",
-   "foil": "neon",
-   "sil": "mech",
    "kind": "era",
+   "name": "The Far Future Booster",
+   "pop": [
+    61,
+    155,
+    166,
+    214
+   ],
+   "pop_glow": [
+    40,
+    144,
+    217,
+    254
+   ],
+   "front": [
+    39,
+    343,
+    221,
+    88
+   ]
+  },
+  "shop_attack": {
+   "kind": "shop",
+   "name": "Attack Booster",
+   "pop": [
+    98,
+    171,
+    93,
+    214
+   ],
+   "pop_glow": [
+    72,
+    143,
+    148,
+    266
+   ],
+   "front": [
+    73,
+    343,
+    153,
+    88
+   ]
+  },
+  "shop_support": {
+   "kind": "shop",
+   "name": "Support Booster",
+   "pop": [
+    86,
+    149,
+    113,
+    213
+   ],
+   "pop_glow": [
+    64,
+    128,
+    161,
+    255
+   ],
+   "front": [
+    59,
+    343,
+    180,
+    88
+   ]
+  },
+  "shop_elite": {
+   "kind": "shop",
+   "name": "Elite Booster",
+   "pop": [
+    40,
+    155,
+    168,
+    215
+   ],
+   "pop_glow": [
+    27,
+    131,
+    214,
+    263
+   ],
+   "front": [
+    95,
+    343,
+    108,
+    88
+   ]
+  },
+  "shop_mythic": {
+   "kind": "shop",
+   "name": "Mythic Booster",
+   "pop": [
+    88,
+    158,
+    116,
+    212
+   ],
+   "pop_glow": [
+    59,
+    126,
+    174,
+    271
+   ],
+   "front": [
+    72,
+    343,
+    155,
+    88
+   ]
+  },
+  "legend": {
+   "kind": "legend",
+   "name": "Legend Booster",
+   "pop": [
+    107,
+    146,
+    92,
+    227
+   ],
+   "pop_glow": [
+    77,
+    131,
+    153,
+    269
+   ],
+   "front": [
+    62,
+    343,
+    175,
+    88
+   ]
+  },
+  "plate_1": {
+   "kind": "army",
+   "front": [
+    105,
+    343,
+    90,
+    19
+   ]
+  },
+  "plate_2": {
+   "kind": "army",
+   "front": [
+    105,
+    343,
+    90,
+    19
+   ]
+  },
+  "plate_3": {
+   "kind": "army",
+   "front": [
+    105,
+    343,
+    90,
+    19
+   ]
+  },
+  "plate_4": {
+   "kind": "army",
+   "front": [
+    105,
+    343,
+    90,
+    19
+   ]
+  },
+  "plate_5": {
+   "kind": "army",
+   "front": [
+    105,
+    343,
+    90,
+    19
+   ]
+  },
+  "plate_6": {
+   "kind": "army",
+   "front": [
+    105,
+    343,
+    90,
+    19
+   ]
+  },
+  "plate_7": {
+   "kind": "army",
+   "front": [
+    105,
+    343,
+    90,
+    19
+   ]
+  },
+  "plate_8": {
+   "kind": "army",
+   "front": [
+    105,
+    343,
+    90,
+    19
+   ]
+  },
+  "plate_9": {
+   "kind": "army",
+   "front": [
+    105,
+    343,
+    90,
+    19
+   ]
+  },
+  "plate_10": {
+   "kind": "army",
+   "front": [
+    105,
+    343,
+    90,
+    19
+   ]
+  },
+  "boss": {
+   "kind": "boss",
+   "front": [
+    107,
+    343,
+    87,
+    19
+   ]
+  }
+ },
+ "armies": {
+  "1": {
+   "title": "NEANDERTHAL TRIBE",
+   "sub": "AGE I \u00b7 STAGE 1",
+   "plate": "plate_1",
+   "age": 1,
+   "pop": [
+    0,
+    89,
+    220,
+    279
+   ],
+   "pop_glow": [
+    0,
+    66,
+    300,
+    414
+   ]
+  },
+  "2": {
+   "title": "BRONZE AGE TRIBE",
+   "sub": "AGE I \u00b7 STAGE 2",
+   "plate": "plate_1",
+   "age": 1,
+   "pop": [
+    0,
+    87,
+    219,
+    274
+   ],
+   "pop_glow": [
+    0,
+    64,
+    300,
+    416
+   ]
+  },
+  "4": {
+   "title": "HITTITE EMPIRE",
+   "sub": "AGE I \u00b7 STAGE 4",
+   "plate": "plate_1",
+   "age": 1,
+   "pop": [
+    16,
+    122,
+    284,
+    261
+   ],
+   "pop_glow": [
+    0,
+    98,
+    300,
+    382
+   ]
+  },
+  "6": {
+   "title": "EGYPTIAN NEW KINGDOM",
+   "sub": "AGE I \u00b7 STAGE 6",
+   "plate": "plate_1",
+   "age": 1,
+   "pop": [
+    19,
+    141,
+    264,
+    212
+   ],
+   "pop_glow": [
+    0,
+    117,
+    300,
+    363
+   ]
+  },
+  "8": {
+   "title": "NEO-ASSYRIAN EMPIRE",
+   "sub": "AGE I \u00b7 STAGE 8",
+   "plate": "plate_1",
+   "age": 1,
+   "pop": [
+    0,
+    80,
+    202,
+    302
+   ],
+   "pop_glow": [
+    0,
+    57,
+    300,
+    423
+   ]
+  },
+  "11": {
+   "title": "NEO-BABYLONIAN EMPIRE",
+   "sub": "AGE I \u00b7 STAGE 10",
+   "plate": "plate_1",
+   "age": 1,
+   "pop": [
+    0,
+    98,
+    214,
+    273
+   ],
+   "pop_glow": [
+    0,
+    75,
+    300,
+    405
+   ]
+  },
+  "13": {
+   "title": "GREEK CITY-STATE COALITION",
+   "sub": "AGE II \u00b7 STAGE 12",
+   "plate": "plate_2",
+   "age": 2,
+   "pop": [
+    0,
+    103,
+    213,
+    270
+   ],
+   "pop_glow": [
+    0,
+    80,
+    300,
+    400
+   ]
+  },
+  "16": {
+   "title": "MAURYAN EMPIRE",
+   "sub": "AGE II \u00b7 STAGE 15",
+   "plate": "plate_2",
+   "age": 2,
+   "pop": [
+    38,
+    158,
+    247,
+    216
+   ],
+   "pop_glow": [
+    0,
+    132,
+    300,
+    348
+   ]
+  },
+  "19": {
+   "title": "GALLIC CONFEDERATION",
+   "sub": "AGE II \u00b7 STAGE 17",
+   "plate": "plate_2",
+   "age": 2,
+   "pop": [
+    8,
+    108,
+    292,
+    264
+   ],
+   "pop_glow": [
+    0,
+    85,
+    300,
+    395
+   ]
+  },
+  "21": {
+   "title": "HAN DYNASTY",
+   "sub": "AGE II \u00b7 STAGE 19",
+   "plate": "plate_2",
+   "age": 2,
+   "pop": [
+    15,
+    109,
+    198,
+    264
+   ],
+   "pop_glow": [
+    0,
+    86,
+    300,
+    394
+   ]
+  },
+  "22": {
+   "title": "NUMIDIAN KINGDOM",
+   "sub": "AGE II \u00b7 STAGE 20",
+   "plate": "plate_2",
+   "age": 2,
+   "pop": [
+    5,
+    110,
+    295,
+    267
+   ],
+   "pop_glow": [
+    0,
+    87,
+    300,
+    393
+   ]
+  },
+  "23": {
+   "title": "PTOLEMAIC ROYAL GUARD",
+   "sub": "AGE II \u00b7 STAGE 21",
+   "plate": "plate_2",
+   "age": 2,
+   "pop": [
+    3,
+    112,
+    297,
+    259
+   ],
+   "pop_glow": [
+    0,
+    89,
+    300,
+    391
+   ]
+  },
+  "29": {
+   "title": "KNIGHTS ERRANT",
+   "sub": "AGE III \u00b7 STAGE 25",
+   "plate": "plate_3",
+   "age": 3,
+   "pop": [
+    0,
+    121,
+    300,
+    248
+   ],
+   "pop_glow": [
+    0,
+    97,
+    300,
+    383
+   ]
+  },
+  "31": {
+   "title": "EASTERN ROMAN EMPIRE",
+   "sub": "AGE III \u00b7 STAGE 27",
+   "plate": "plate_3",
+   "age": 3,
+   "pop": [
+    21,
+    123,
+    279,
+    249
+   ],
+   "pop_glow": [
+    0,
+    99,
+    300,
+    381
+   ]
+  },
+  "32": {
+   "title": "FRANKISH MARCHES",
+   "sub": "AGE III \u00b7 STAGE 28",
+   "plate": "plate_3",
+   "age": 3,
+   "pop": [
+    0,
+    111,
+    204,
+    260
+   ],
+   "pop_glow": [
+    0,
+    87,
+    300,
+    393
+   ]
+  },
+  "34": {
+   "title": "VIKING GREAT HEATHEN ARMY",
+   "sub": "AGE III \u00b7 STAGE 30",
+   "plate": "plate_3",
+   "age": 3,
+   "pop": [
+    0,
+    80,
+    214,
+    284
+   ],
+   "pop_glow": [
+    0,
+    56,
+    300,
+    424
+   ]
+  },
+  "36": {
+   "title": "NORMAN ADVANCE GUARD",
+   "sub": "AGE V \u00b7 STAGE 42",
+   "plate": "plate_5",
+   "age": 5,
+   "pop": [
+    1,
+    112,
+    206,
+    260
+   ],
+   "pop_glow": [
+    0,
+    89,
+    300,
+    391
+   ]
+  },
+  "38": {
+   "title": "HOLY ROMAN EMPIRE",
+   "sub": "AGE V \u00b7 STAGE 44",
+   "plate": "plate_5",
+   "age": 5,
+   "pop": [
+    0,
+    105,
+    209,
+    263
+   ],
+   "pop_glow": [
+    0,
+    82,
+    300,
+    398
+   ]
+  },
+  "39": {
+   "title": "KNIGHTS TEMPLAR",
+   "sub": "AGE V \u00b7 STAGE 45",
+   "plate": "plate_5",
+   "age": 5,
+   "pop": [
+    12,
+    105,
+    197,
+    263
+   ],
+   "pop_glow": [
+    0,
+    81,
+    300,
+    399
+   ]
+  },
+  "41": {
+   "title": "AYYUBID SULTANATE",
+   "sub": "AGE V \u00b7 STAGE 47",
+   "plate": "plate_5",
+   "age": 5,
+   "pop": [
+    17,
+    116,
+    190,
+    254
+   ],
+   "pop_glow": [
+    0,
+    93,
+    300,
+    387
+   ]
+  },
+  "43": {
+   "title": "MONGOL VANGUARD",
+   "sub": "AGE V \u00b7 STAGE 49",
+   "plate": "plate_5",
+   "age": 5,
+   "pop": [
+    5,
+    116,
+    295,
+    253
+   ],
+   "pop_glow": [
+    0,
+    92,
+    300,
+    388
+   ]
+  },
+  "47": {
+   "title": "INCA EMPIRE",
+   "sub": "AGE VI \u00b7 STAGE 52",
+   "plate": "plate_6",
+   "age": 6,
+   "pop": [
+    27,
+    112,
+    273,
+    240
+   ],
+   "pop_glow": [
+    0,
+    89,
+    300,
+    391
+   ]
+  },
+  "49": {
+   "title": "AZTEC EMPIRE",
+   "sub": "AGE VI \u00b7 STAGE 54",
+   "plate": "plate_6",
+   "age": 6,
+   "pop": [
+    0,
+    92,
+    210,
+    283
+   ],
+   "pop_glow": [
+    0,
+    69,
+    300,
+    411
+   ]
+  },
+  "51": {
+   "title": "OTTOMAN EMPIRE",
+   "sub": "AGE VI \u00b7 STAGE 56",
+   "plate": "plate_6",
+   "age": 6,
+   "pop": [
+    0,
+    83,
+    209,
+    252
+   ],
+   "pop_glow": [
+    0,
+    60,
+    300,
+    420
+   ]
+  },
+  "53": {
+   "title": "ODA CLAN",
+   "sub": "AGE VI \u00b7 STAGE 58",
+   "plate": "plate_6",
+   "age": 6,
+   "pop": [
+    0,
+    87,
+    206,
+    287
+   ],
+   "pop_glow": [
+    0,
+    64,
+    300,
+    416
+   ]
+  },
+  "56": {
+   "title": "CARIBBEAN PRIVATEERS",
+   "sub": "AGE VI \u00b7 STAGE 60",
+   "plate": "plate_6",
+   "age": 6,
+   "pop": [
+    0,
+    76,
+    211,
+    295
+   ],
+   "pop_glow": [
+    0,
+    54,
+    300,
+    426
+   ]
+  },
+  "58": {
+   "title": "PRUSSIAN ARMY",
+   "sub": "AGE VII \u00b7 STAGE 62",
+   "plate": "plate_7",
+   "age": 7,
+   "pop": [
+    0,
+    99,
+    201,
+    268
+   ],
+   "pop_glow": [
+    0,
+    76,
+    300,
+    404
+   ]
+  },
+  "61": {
+   "title": "RUSSIAN EMPIRE",
+   "sub": "AGE VII \u00b7 STAGE 65",
+   "plate": "plate_7",
+   "age": 7,
+   "pop": [
+    18,
+    113,
+    282,
+    248
+   ],
+   "pop_glow": [
+    0,
+    89,
+    300,
+    391
+   ]
+  },
+  "62": {
+   "title": "FRENCH NAVAL ESCORT",
+   "sub": "AGE VII \u00b7 STAGE 66",
+   "plate": "plate_7",
+   "age": 7,
+   "pop": [
+    0,
+    87,
+    207,
+    283
+   ],
+   "pop_glow": [
+    0,
+    64,
+    300,
+    416
+   ]
+  },
+  "64": {
+   "title": "BRITISH ARMY",
+   "sub": "AGE VII \u00b7 STAGE 68",
+   "plate": "plate_7",
+   "age": 7,
+   "pop": [
+    6,
+    112,
+    294,
+    265
+   ],
+   "pop_glow": [
+    0,
+    89,
+    300,
+    391
+   ]
+  },
+  "66": {
+   "title": "ZULU KINGDOM",
+   "sub": "AGE VII \u00b7 STAGE 70",
+   "plate": "plate_7",
+   "age": 7,
+   "pop": [
+    0,
+    98,
+    300,
+    256
+   ],
+   "pop_glow": [
+    0,
+    75,
+    300,
+    405
+   ]
+  },
+  "69": {
+   "title": "WESTERN FRONT TRENCHES",
+   "sub": "AGE VIII \u00b7 STAGE 72",
+   "plate": "plate_8",
+   "age": 8,
+   "pop": [
+    29,
+    83,
+    271,
+    290
+   ],
+   "pop_glow": [
+    0,
+    60,
+    300,
+    420
+   ]
+  },
+  "73": {
+   "title": "BRITISH EXPEDITIONARY FORCE",
+   "sub": "AGE VIII \u00b7 STAGE 75",
+   "plate": "plate_8",
+   "age": 8,
+   "pop": [
+    27,
+    65,
+    273,
+    300
+   ],
+   "pop_glow": [
+    0,
+    49,
+    300,
+    431
+   ]
+  },
+  "74": {
+   "title": "RAF AIR DEFENCE",
+   "sub": "AGE VIII \u00b7 STAGE 76",
+   "plate": "plate_8",
+   "age": 8,
+   "pop": [
+    23,
+    64,
+    277,
+    300
+   ],
+   "pop_glow": [
+    0,
+    49,
+    300,
+    431
+   ]
+  },
+  "76": {
+   "title": "EASTERN FRONT ASSAULT",
+   "sub": "AGE VIII \u00b7 STAGE 78",
+   "plate": "plate_8",
+   "age": 8,
+   "pop": [
+    27,
+    65,
+    273,
+    303
+   ],
+   "pop_glow": [
+    0,
+    49,
+    300,
+    431
+   ]
+  },
+  "78": {
+   "title": "ALLIED LANDING FORCES",
+   "sub": "AGE VIII \u00b7 STAGE 80",
+   "plate": "plate_8",
+   "age": 8,
+   "pop": [
+    27,
+    65,
+    273,
+    303
+   ],
+   "pop_glow": [
+    0,
+    49,
+    300,
+    431
+   ]
+  },
+  "81": {
+   "title": "KOREAN BORDER FORCES",
+   "sub": "AGE IX \u00b7 STAGE 83",
+   "plate": "plate_9",
+   "age": 9,
+   "pop": [
+    0,
+    64,
+    211,
+    306
+   ],
+   "pop_glow": [
+    0,
+    49,
+    300,
+    431
+   ]
+  },
+  "84": {
+   "title": "CUBAN REVOLUTIONARY FRONT",
+   "sub": "AGE IX \u00b7 STAGE 85",
+   "plate": "plate_9",
+   "age": 9,
+   "pop": [
+    0,
+    65,
+    219,
+    302
+   ],
+   "pop_glow": [
+    0,
+    49,
+    300,
+    431
+   ]
+  },
+  "86": {
+   "title": "VIET MINH FORCES",
+   "sub": "AGE IX \u00b7 STAGE 87",
+   "plate": "plate_9",
+   "age": 9,
+   "pop": [
+    0,
+    73,
+    216,
+    301
+   ],
+   "pop_glow": [
+    0,
+    53,
+    300,
+    427
+   ]
+  },
+  "89": {
+   "title": "IRAQI REPUBLICAN GUARD",
+   "sub": "AGE IX \u00b7 STAGE 89",
+   "plate": "plate_9",
+   "age": 9,
+   "pop": [
+    0,
+    84,
+    207,
+    292
+   ],
+   "pop_glow": [
+    0,
+    61,
+    300,
+    419
+   ]
+  },
+  "91": {
+   "title": "CYBERNETIC LEGION",
+   "sub": "AGE X \u00b7 STAGE 91",
+   "plate": "plate_10",
    "age": 10,
-   "gem": "amethyst"
+   "pop": [
+    0,
+    66,
+    237,
+    287
+   ],
+   "pop_glow": [
+    0,
+    49,
+    300,
+    431
+   ]
+  },
+  "93": {
+   "title": "GENETIC SUPREMACY",
+   "sub": "AGE X \u00b7 STAGE 93",
+   "plate": "plate_10",
+   "age": 10,
+   "pop": [
+    0,
+    55,
+    208,
+    260
+   ],
+   "pop_glow": [
+    0,
+    47,
+    300,
+    433
+   ]
+  },
+  "94": {
+   "title": "MARTIAN DOMINION",
+   "sub": "AGE X \u00b7 STAGE 94",
+   "plate": "plate_10",
+   "age": 10,
+   "pop": [
+    0,
+    76,
+    204,
+    295
+   ],
+   "pop_glow": [
+    0,
+    54,
+    300,
+    426
+   ]
+  },
+  "96": {
+   "title": "NANITE COLLECTIVE",
+   "sub": "AGE X \u00b7 STAGE 96",
+   "plate": "plate_10",
+   "age": 10,
+   "pop": [
+    0,
+    68,
+    230,
+    298
+   ],
+   "pop_glow": [
+    0,
+    50,
+    300,
+    430
+   ]
+  },
+  "97": {
+   "title": "INTERSTELLAR EXPEDITION",
+   "sub": "AGE X \u00b7 STAGE 97",
+   "plate": "plate_10",
+   "age": 10,
+   "pop": [
+    0,
+    66,
+    237,
+    287
+   ],
+   "pop_glow": [
+    0,
+    49,
+    300,
+    431
+   ]
+  },
+  "98": {
+   "title": "EXTRATERRESTRIAL HIVE",
+   "sub": "AGE X \u00b7 STAGE 98",
+   "plate": "plate_10",
+   "age": 10,
+   "pop": [
+    0,
+    102,
+    204,
+    269
+   ],
+   "pop_glow": [
+    0,
+    79,
+    300,
+    401
+   ]
+  },
+  "99": {
+   "title": "CHRONOLOGICAL ORDER",
+   "sub": "AGE X \u00b7 STAGE 99",
+   "plate": "plate_10",
+   "age": 10,
+   "pop": [
+    0,
+    66,
+    237,
+    287
+   ],
+   "pop_glow": [
+    0,
+    49,
+    300,
+    431
+   ]
+  },
+  "101": {
+   "title": "BEAST HORDE",
+   "sub": "AGE IV \u00b7 STAGE 32",
+   "plate": "plate_4",
+   "age": 4,
+   "pop": [
+    0,
+    86,
+    219,
+    269
+   ],
+   "pop_glow": [
+    0,
+    63,
+    300,
+    417
+   ]
+  },
+  "102": {
+   "title": "WYVERN RIDERS",
+   "sub": "AGE IV \u00b7 STAGE 33",
+   "plate": "plate_4",
+   "age": 4,
+   "pop": [
+    20,
+    124,
+    280,
+    222
+   ],
+   "pop_glow": [
+    0,
+    101,
+    300,
+    379
+   ]
+  },
+  "104": {
+   "title": "ELEMENTAL HOST",
+   "sub": "AGE IV \u00b7 STAGE 35",
+   "plate": "plate_4",
+   "age": 4,
+   "pop": [
+    0,
+    118,
+    300,
+    254
+   ],
+   "pop_glow": [
+    0,
+    95,
+    300,
+    385
+   ]
+  },
+  "106": {
+   "title": "ORC WARHOST",
+   "sub": "AGE IV \u00b7 STAGE 37",
+   "plate": "plate_4",
+   "age": 4,
+   "pop": [
+    0,
+    112,
+    300,
+    262
+   ],
+   "pop_glow": [
+    0,
+    89,
+    300,
+    391
+   ]
+  },
+  "108": {
+   "title": "NECROMANCER LEGION",
+   "sub": "AGE IV \u00b7 STAGE 39",
+   "plate": "plate_4",
+   "age": 4,
+   "pop": [
+    1,
+    102,
+    201,
+    275
+   ],
+   "pop_glow": [
+    0,
+    79,
+    300,
+    401
+   ]
+  },
+  "111": {
+   "title": "VOID MARINE CHAPTER",
+   "sub": "AGE X \u00b7 STAGE 92",
+   "plate": "plate_10",
+   "age": 10,
+   "pop": [
+    1,
+    114,
+    299,
+    256
+   ],
+   "pop_glow": [
+    0,
+    91,
+    300,
+    389
+   ]
+  }
+ },
+ "bosses": {
+  "3": {
+   "title": "HECTOR",
+   "sub": "TROJAN ARMY",
+   "age": 1,
+   "pop": [
+    0,
+    80,
+    246,
+    334
+   ],
+   "pop_glow": [
+    0,
+    71,
+    278,
+    369
+   ]
+  },
+  "5": {
+   "title": "ACHILLES",
+   "sub": "ACHAEAN ARMY",
+   "age": 1,
+   "pop": [
+    0,
+    80,
+    248,
+    319
+   ],
+   "pop_glow": [
+    0,
+    71,
+    270,
+    355
+   ]
+  },
+  "7": {
+   "title": "SUN TZU",
+   "sub": "EASTERN ZHOU WARBANDS",
+   "age": 1,
+   "pop": [
+    67,
+    53,
+    153,
+    396
+   ],
+   "pop_glow": [
+    44,
+    50,
+    204,
+    430
+   ]
+  },
+  "10": {
+   "title": "LEONIDAS",
+   "sub": "SPARTAN ARMY",
+   "age": 1,
+   "pop": [
+    0,
+    46,
+    242,
+    388
+   ],
+   "pop_glow": [
+    0,
+    45,
+    273,
+    417
+   ]
+  },
+  "12": {
+   "title": "XERXES I",
+   "sub": "ACHAEMENID PERSIAN EMPIRE",
+   "age": 1,
+   "pop": [
+    0,
+    90,
+    235,
+    318
+   ],
+   "pop_glow": [
+    0,
+    63,
+    254,
+    377
+   ]
+  },
+  "14": {
+   "title": "ALEXANDER THE GREAT",
+   "sub": "MACEDONIAN EMPIRE",
+   "age": 2,
+   "pop": [
+    80,
+    47,
+    125,
+    397
+   ],
+   "pop_glow": [
+    51,
+    46,
+    186,
+    423
+   ]
+  },
+  "15": {
+   "title": "QIN SHI HUANG",
+   "sub": "QIN DYNASTY",
+   "age": 2,
+   "pop": [
+    60,
+    49,
+    172,
+    407
+   ],
+   "pop_glow": [
+    30,
+    48,
+    227,
+    432
+   ]
+  },
+  "18": {
+   "title": "HANNIBAL BARCA",
+   "sub": "CARTHAGINIAN ARMY",
+   "age": 2,
+   "pop": [
+    56,
+    46,
+    157,
+    407
+   ],
+   "pop_glow": [
+    27,
+    46,
+    218,
+    434
+   ]
+  },
+  "20": {
+   "title": "JULIUS CAESAR",
+   "sub": "ROMAN REPUBLIC",
+   "age": 2,
+   "pop": [
+    62,
+    46,
+    170,
+    403
+   ],
+   "pop_glow": [
+    35,
+    46,
+    221,
+    430
+   ]
+  },
+  "24": {
+   "title": "CLEOPATRA",
+   "sub": "PTOLEMAIC EGYPT",
+   "age": 2,
+   "pop": [
+    66,
+    51,
+    158,
+    402
+   ],
+   "pop_glow": [
+    38,
+    47,
+    215,
+    429
+   ]
+  },
+  "25": {
+   "title": "MULAN",
+   "sub": "NORTHERN WEI ARMY",
+   "age": 3,
+   "pop": [
+    58,
+    53,
+    156,
+    394
+   ],
+   "pop_glow": [
+    30,
+    49,
+    212,
+    424
+   ]
+  },
+  "27": {
+   "title": "KING ARTHUR",
+   "sub": "CAMELOT",
+   "age": 3,
+   "pop": [
+    82,
+    45,
+    147,
+    390
+   ],
+   "pop_glow": [
+    53,
+    45,
+    208,
+    419
+   ]
+  },
+  "30": {
+   "title": "LANCELOT",
+   "sub": "ROUND TABLE CHAMPIONS",
+   "age": 3,
+   "pop": [
+    0,
+    90,
+    237,
+    323
+   ],
+   "pop_glow": [
+    0,
+    78,
+    257,
+    361
+   ]
+  },
+  "33": {
+   "title": "CHARLEMAGNE",
+   "sub": "CAROLINGIAN EMPIRE",
+   "age": 3,
+   "pop": [
+    61,
+    53,
+    153,
+    394
+   ],
+   "pop_glow": [
+    33,
+    49,
+    211,
+    424
+   ]
+  },
+  "35": {
+   "title": "RAGNAR LOTHBROK",
+   "sub": "VIKING KINGSGUARD",
+   "age": 3,
+   "pop": [
+    37,
+    44,
+    196,
+    389
+   ],
+   "pop_glow": [
+    13,
+    45,
+    247,
+    415
+   ]
+  },
+  "37": {
+   "title": "WILLIAM THE CONQUEROR",
+   "sub": "NORMAN CONQUEST",
+   "age": 5,
+   "pop": [
+    69,
+    53,
+    141,
+    394
+   ],
+   "pop_glow": [
+    41,
+    49,
+    201,
+    424
+   ]
+  },
+  "40": {
+   "title": "RICHARD THE LIONHEART",
+   "sub": "CRUSADER ARMY",
+   "age": 5,
+   "pop": [
+    73,
+    45,
+    156,
+    387
+   ],
+   "pop_glow": [
+    45,
+    45,
+    216,
+    414
+   ]
+  },
+  "42": {
+   "title": "ROBIN HOOD",
+   "sub": "SHERWOOD OUTLAWS",
+   "age": 5,
+   "pop": [
+    0,
+    89,
+    256,
+    315
+   ],
+   "pop_glow": [
+    0,
+    72,
+    258,
+    360
+   ]
+  },
+  "44": {
+   "title": "GENGHIS KHAN",
+   "sub": "MONGOL EMPIRE",
+   "age": 5,
+   "pop": [
+    70,
+    56,
+    138,
+    383
+   ],
+   "pop_glow": [
+    42,
+    50,
+    194,
+    415
+   ]
+  },
+  "45": {
+   "title": "HENRY V",
+   "sub": "ENGLISH MEDIEVAL ARMY",
+   "age": 5,
+   "pop": [
+    69,
+    44,
+    160,
+    390
+   ],
+   "pop_glow": [
+    42,
+    45,
+    219,
+    417
+   ]
+  },
+  "48": {
+   "title": "HENRY VIII",
+   "sub": "TUDOR ENGLAND",
+   "age": 6,
+   "pop": [
+    51,
+    50,
+    188,
+    400
+   ],
+   "pop_glow": [
+    21,
+    49,
+    243,
+    428
+   ]
+  },
+  "50": {
+   "title": "HERN\u00c1N CORT\u00c9S",
+   "sub": "SPANISH CONQUISTADORS",
+   "age": 6,
+   "pop": [
+    74,
+    46,
+    155,
+    386
+   ],
+   "pop_glow": [
+    45,
+    46,
+    215,
+    414
+   ]
+  },
+  "52": {
+   "title": "ELIZABETH I",
+   "sub": "ELIZABETHAN FLEET",
+   "age": 6,
+   "pop": [
+    0,
+    76,
+    254,
+    373
+   ],
+   "pop_glow": [
+    0,
+    67,
+    278,
+    413
+   ]
+  },
+  "55": {
+   "title": "TOKUGAWA IEYASU",
+   "sub": "TOKUGAWA CLAN",
+   "age": 6,
+   "pop": [
+    40,
+    56,
+    202,
+    388
+   ],
+   "pop_glow": [
+    13,
+    50,
+    254,
+    421
+   ]
+  },
+  "57": {
+   "title": "BLACKBEARD",
+   "sub": "BLACKBEARD'S FLEET",
+   "age": 6,
+   "pop": [
+    22,
+    44,
+    223,
+    396
+   ],
+   "pop_glow": [
+    0,
+    47,
+    271,
+    422
+   ]
+  },
+  "59": {
+   "title": "GEORGE WASHINGTON",
+   "sub": "CONTINENTAL ARMY",
+   "age": 7,
+   "pop": [
+    14,
+    50,
+    221,
+    391
+   ],
+   "pop_glow": [
+    0,
+    49,
+    267,
+    420
+   ]
+  },
+  "60": {
+   "title": "NAPOLEON BONAPARTE",
+   "sub": "FRENCH GRANDE ARM\u00c9E",
+   "age": 7,
+   "pop": [
+    71,
+    53,
+    137,
+    393
+   ],
+   "pop_glow": [
+    42,
+    47,
+    193,
+    425
+   ]
+  },
+  "63": {
+   "title": "HORATIO NELSON",
+   "sub": "ROYAL NAVY",
+   "age": 7,
+   "pop": [
+    31,
+    57,
+    210,
+    391
+   ],
+   "pop_glow": [
+    7,
+    52,
+    259,
+    422
+   ]
+  },
+  "65": {
+   "title": "DUKE OF WELLINGTON",
+   "sub": "ANGLO-ALLIED ARMY",
+   "age": 7,
+   "pop": [
+    57,
+    53,
+    155,
+    403
+   ],
+   "pop_glow": [
+    28,
+    48,
+    215,
+    432
+   ]
+  },
+  "68": {
+   "title": "ABRAHAM LINCOLN",
+   "sub": "UNION HIGH COMMAND",
+   "age": 7,
+   "pop": [
+    53,
+    48,
+    185,
+    399
+   ],
+   "pop_glow": [
+    27,
+    49,
+    236,
+    425
+   ]
+  },
+  "70": {
+   "title": "THE RED BARON",
+   "sub": "IMPERIAL FLYING CORPS",
+   "age": 8,
+   "pop": [
+    16,
+    100,
+    265,
+    317
+   ],
+   "pop_glow": [
+    0,
+    90,
+    300,
+    353
+   ]
+  },
+  "72": {
+   "title": "ADOLF HITLER",
+   "sub": "GERMAN WEHRMACHT",
+   "age": 8,
+   "pop": [
+    73,
+    56,
+    146,
+    392
+   ],
+   "pop_glow": [
+    47,
+    50,
+    201,
+    426
+   ]
+  },
+  "75": {
+   "title": "WINSTON CHURCHILL",
+   "sub": "BRITISH WARTIME COMMAND",
+   "age": 8,
+   "pop": [
+    47,
+    47,
+    195,
+    404
+   ],
+   "pop_glow": [
+    21,
+    47,
+    246,
+    432
+   ]
+  },
+  "77": {
+   "title": "JOSEPH STALIN",
+   "sub": "SOVIET RED ARMY",
+   "age": 8,
+   "pop": [
+    76,
+    46,
+    143,
+    406
+   ],
+   "pop_glow": [
+    51,
+    46,
+    197,
+    433
+   ]
+  },
+  "79": {
+   "title": "DWIGHT D. EISENHOWER",
+   "sub": "ALLIED SUPREME HEADQUARTERS",
+   "age": 8,
+   "pop": [
+    68,
+    50,
+    167,
+    402
+   ],
+   "pop_glow": [
+    40,
+    49,
+    224,
+    431
+   ]
+  },
+  "80": {
+   "title": "MAO ZEDONG",
+   "sub": "CHINESE REVOLUTIONARY ARMY",
+   "age": 9,
+   "pop": [
+    66,
+    44,
+    166,
+    398
+   ],
+   "pop_glow": [
+    41,
+    45,
+    215,
+    424
+   ]
+  },
+  "83": {
+   "title": "KIM IL-SUNG",
+   "sub": "KOREAN PEOPLE'S ARMY",
+   "age": 9,
+   "pop": [
+    55,
+    44,
+    186,
+    403
+   ],
+   "pop_glow": [
+    29,
+    45,
+    236,
+    431
+   ]
+  },
+  "85": {
+   "title": "FIDEL CASTRO",
+   "sub": "CUBAN REVOLUTIONARY ARMY",
+   "age": 9,
+   "pop": [
+    3,
+    67,
+    242,
+    408
+   ],
+   "pop_glow": [
+    0,
+    49,
+    277,
+    431
+   ]
+  },
+  "88": {
+   "title": "HO CHI MINH",
+   "sub": "NORTH VIETNAMESE COMMAND",
+   "age": 9,
+   "pop": [
+    67,
+    45,
+    158,
+    406
+   ],
+   "pop_glow": [
+    40,
+    45,
+    211,
+    433
+   ]
+  },
+  "90": {
+   "title": "SADDAM HUSSEIN",
+   "sub": "IRAQI HIGH COMMAND",
+   "age": 9,
+   "pop": [
+    59,
+    69,
+    181,
+    395
+   ],
+   "pop_glow": [
+    30,
+    55,
+    235,
+    425
+   ]
+  },
+  "95": {
+   "title": "EMPEROR SOL",
+   "sub": "SOLAR EMPIRE",
+   "age": 10,
+   "pop": [
+    0,
+    66,
+    236,
+    354
+   ],
+   "pop_glow": [
+    0,
+    53,
+    265,
+    395
+   ]
+  },
+  "100": {
+   "title": "OMEGA",
+   "sub": "GALACTIC MACHINE EMPIRE",
+   "age": 10,
+   "pop": [
+    37,
+    66,
+    209,
+    400
+   ],
+   "pop_glow": [
+    16,
+    53,
+    262,
+    427
+   ]
+  },
+  "103": {
+   "title": "THE THORN QUEEN",
+   "sub": "THE FAE COURT",
+   "age": 4,
+   "pop": [
+    52,
+    56,
+    180,
+    395
+   ],
+   "pop_glow": [
+    31,
+    51,
+    230,
+    420
+   ]
+  },
+  "105": {
+   "title": "ARCHMAGE MORVANE",
+   "sub": "WIZARD CONCLAVE",
+   "age": 4,
+   "pop": [
+    55,
+    57,
+    174,
+    394
+   ],
+   "pop_glow": [
+    28,
+    51,
+    230,
+    420
+   ]
+  },
+  "107": {
+   "title": "HRUNGNIR, THE JOTUN KING",
+   "sub": "GIANTS OF THE PEAKS",
+   "age": 4,
+   "pop": [
+    79,
+    44,
+    152,
+    401
+   ],
+   "pop_glow": [
+    50,
+    47,
+    208,
+    427
+   ]
+  },
+  "109": {
+   "title": "ASHFANG THE ELDER DRAGON",
+   "sub": "DRAGON BROOD",
+   "age": 4,
+   "pop": [
+    27,
+    107,
+    273,
+    229
+   ],
+   "pop_glow": [
+    5,
+    87,
+    295,
+    274
+   ]
+  },
+  "110": {
+   "title": "THE SORCERER KING MALAKAR",
+   "sub": "THE SORCERER KING",
+   "age": 4,
+   "pop": [
+    55,
+    57,
+    174,
+    394
+   ],
+   "pop_glow": [
+    28,
+    51,
+    230,
+    420
+   ]
   }
  },
  "ages": [
   {
-   "name": "I \u00b7 Ancient Legends",
+   "name": "Ancient Legends",
    "first": 1,
    "last": 11
   },
   {
-   "name": "II \u00b7 Classical Empires",
+   "name": "Classical Empires",
    "first": 12,
    "last": 22
   },
   {
-   "name": "III \u00b7 The Age of Legends",
+   "name": "The Age of Legends",
    "first": 23,
    "last": 31
   },
   {
-   "name": "IV \u00b7 The Age of Myth",
+   "name": "The Age of Myth",
    "first": 32,
    "last": 41
   },
   {
-   "name": "V \u00b7 Medieval Warfare",
+   "name": "Medieval Warfare",
    "first": 42,
    "last": 51
   },
   {
-   "name": "VI \u00b7 Exploration and Gunpowder",
+   "name": "Exploration and Gunpowder",
    "first": 52,
    "last": 61
   },
   {
-   "name": "VII \u00b7 Revolution and Empire",
+   "name": "Revolution and Empire",
    "first": 62,
    "last": 71
   },
   {
-   "name": "VIII \u00b7 The World Wars",
+   "name": "The World Wars",
    "first": 72,
    "last": 81
   },
   {
-   "name": "IX \u00b7 Cold War and Modern",
+   "name": "Cold War and Modern",
    "first": 82,
    "last": 90
   },
   {
-   "name": "X \u00b7 The Far Future",
+   "name": "The Far Future",
    "first": 91,
    "last": 100
   }

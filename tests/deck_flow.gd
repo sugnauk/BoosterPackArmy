@@ -226,7 +226,8 @@ func _ready() -> void:
 	check(ds.run.pack.is_empty() and not (ds.overlay is PackOpening), "a bought booster doesn't open on its own")
 	ds._buy(0)
 	await frames(2)
-	check(ds.run.gold == 50 - 2 * price0 and ds.run.pending.size() == pend + 2, "buying again takes a second copy")
+	var rise := int(Data.deck_rec["shop"]["rise"])
+	check(ds.run.gold == 50 - 2 * price0 - rise and ds.run.pending.size() == pend + 2, "buying again takes a second copy, at the risen price")
 	ds._leave_shop()
 	await frames(2)
 	var opened := 0

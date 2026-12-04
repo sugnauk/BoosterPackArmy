@@ -2,7 +2,7 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dw5865nu721dx"
+uid="uid://dctnexdrokw8n"
 path="res://.godot/imported/boss_7.png-8aa498e31d5d1d03a1024960f75000c0.ctex"
 metadata={
 "vram_texture": false
@@ -15,13 +15,13 @@ dest_files=["res://.godot/imported/boss_7.png-8aa498e31d5d1d03a1024960f75000c0.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

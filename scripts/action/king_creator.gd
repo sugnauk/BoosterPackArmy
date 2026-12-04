@@ -15,6 +15,7 @@ var preview: TextureRect
 var view3d: KingPixelView
 var dragging := false
 var narrow := false
+var tight := false  # a short or cramped screen (phones, small browser windows): smaller preview, labels and buttons
 var arms_rect: TextureRect
 var name_lbl: Label
 var body_box: VBoxContainer
@@ -41,30 +42,38 @@ func _ready() -> void:
 	add_child(UIKit.backdrop())
 	var vp := get_viewport_rect().size
 	narrow = vp.x < 760.0 or vp.x < vp.y
+	tight = vp.y < 620.0 or vp.x < 1000.0
 	var root := BoxContainer.new()
 	root.vertical = narrow  # phones held upright: the king on top, the editor below
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 14
-	root.offset_right = -14
-	root.offset_top = 12
-	root.offset_bottom = -12
-	root.add_theme_constant_override("separation", 14)
+	var m := 8 if tight else 14
+	root.offset_left = m
+	root.offset_right = -m
+	root.offset_top = m
+	root.offset_bottom = -m
+	root.add_theme_constant_override("separation", m)
 	add_child(root)
 	# left: the king
-	var left := UIKit.framed("main", 14)
-	left.custom_minimum_size = Vector2(0, 0) if narrow else Vector2(minf(460.0, vp.x * 0.38), 0)
+	var left := UIKit.framed("main", 8 if tight else 14)
+	left.custom_minimum_size = Vector2(0, 0) if narrow or tight else Vector2(minf(460.0, vp.x * 0.38), 0)
 	root.add_child(left)
+	# the left column scrolls if it still can't fit, so nothing is ever cut off
+	var lsc := ScrollContainer.new()
+	lsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(lsc)
 	var lv := VBoxContainer.new()
 	lv.alignment = BoxContainer.ALIGNMENT_CENTER
-	lv.add_theme_constant_override("separation", 8)
-	left.add_child(lv)
-	lv.add_child(UIKit.heading("YOUR KING" if not first else "CROWN YOUR KING", 22))
+	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lv.add_theme_constant_override("separation", 4 if tight else 8)
+	lsc.add_child(lv)
+	lv.add_child(UIKit.heading("YOUR KING" if not first else "CROWN YOUR KING", 17 if tight else 22))
 	var stage := HBoxContainer.new()
 	stage.alignment = BoxContainer.ALIGNMENT_CENTER
 	stage.add_theme_constant_override("separation", 10)
 	lv.add_child(stage)
 	arms_rect = TextureRect.new()
-	arms_rect.custom_minimum_size = Vector2(64, 80)
+	arms_rect.custom_minimum_size = Vector2(40, 50) if tight else Vector2(64, 80)
 	arms_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	arms_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	arms_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -77,7 +86,10 @@ func _ready() -> void:
 		# his 3D figure as pixel art: drag to turn him, he turns slowly by himself otherwise
 		view3d = KingPixelView.new(Vector2i(300, 360) if not narrow else Vector2i(240, 280), 1.75)
 		view3d.spin = 0.5
-		preview = KingPixelView.rect(view3d, 1.0)  # 2x the render pixels of the first cut, same size on screen
+		# the preview shrinks to whatever height is left after the heading, name, clip and action rows
+		var room := vp.y - (2 * m + 16 + 26 + 26 + 30 + 40 + 24 + 12) if tight else 9999.0
+		var ph := float(view3d.size.y)
+		preview = KingPixelView.rect(view3d, clampf(room / ph, 0.45, 1.0))  # 2x the render pixels of the first cut
 		preview.mouse_filter = Control.MOUSE_FILTER_STOP
 		preview.gui_input.connect(_preview_input)
 		preview.tooltip_text = "Drag to turn him"
@@ -98,7 +110,7 @@ func _ready() -> void:
 		cb.add_theme_constant_override("separation", 4)
 		lv.add_child(cb)
 		for c in [["At rest", Units3D.IDLE], ["March", Units3D.WALK], ["Strike", Units3D.ATTACK]]:
-			var bt := UIKit.style(UIKit.button(c[0], _set_clip.bind(c[1]), 14, Vector2(78, 34)), "tab_on" if c[1] == Units3D.IDLE else "tab")
+			var bt := UIKit.style(UIKit.button(c[0], _set_clip.bind(c[1]), 13 if tight else 14, Vector2(64, 28) if tight else Vector2(78, 34)), "tab_on" if c[1] == Units3D.IDLE else "tab")
 			bt.set_meta("clip", c[1])
 			cb.add_child(bt)
 		cb.set_meta("clips", true)
@@ -107,10 +119,11 @@ func _ready() -> void:
 	lb.alignment = BoxContainer.ALIGNMENT_CENTER
 	lb.add_theme_constant_override("separation", 8)
 	lv.add_child(lb)
-	lb.add_child(UIKit.style(UIKit.button("Randomise all", _randomise, 16, Vector2(150, 46)), "good"))
-	lb.add_child(UIKit.style(UIKit.button("Done", _finish, 20, Vector2(130, 46)), "primary"))
+	var bh := 38.0 if tight else 46.0
+	lb.add_child(UIKit.style(UIKit.button("Randomise all", _randomise, 15 if tight else 16, Vector2(130 if tight else 150, bh)), "good"))
+	lb.add_child(UIKit.style(UIKit.button("Done", _finish, 18 if tight else 20, Vector2(100 if tight else 130, bh)), "primary"))
 	# right: the editor
-	var right := UIKit.framed("main", 12)
+	var right := UIKit.framed("main", 8 if tight else 12)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if narrow:
 		right.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -124,7 +137,7 @@ func _ready() -> void:
 	rv.add_child(flow)
 	tabs_box = HBoxContainer.new()
 	for t in TABS:
-		var bt := UIKit.style(UIKit.button(t[1], _set_tab.bind(t[0]), 15, Vector2(0, 38)), "tab")
+		var bt := UIKit.style(UIKit.button(t[1], _set_tab.bind(t[0]), 14 if tight else 15, Vector2(0, 32 if tight else 38)), "tab")
 		bt.set_meta("id", t[0])
 		flow.add_child(bt)
 	var page := PanelContainer.new()
@@ -141,6 +154,19 @@ func _ready() -> void:
 	tabs_box.set_meta("flow", flow)
 	_set_tab("looks")
 	_refresh_preview()
+	_fit_left.call_deferred(lsc, lv)
+
+
+## Shrink the preview until the left column fits its height (heading, name and buttons always on screen).
+func _fit_left(lsc: ScrollContainer, lv: VBoxContainer) -> void:
+	for i in 3:
+		await get_tree().process_frame
+		var over := lv.get_combined_minimum_size().y - lsc.size.y
+		if over <= 0.5 or preview == null:
+			return
+		var ms := preview.custom_minimum_size
+		var nh := maxf(120.0, ms.y - over - 2.0)
+		preview.custom_minimum_size = Vector2(ms.x * nh / ms.y, nh)
 
 
 func _process(delta: float) -> void:
@@ -209,12 +235,14 @@ func _cycler(label: String, key: String, opts: Array, names: Array = [], rnd := 
 	row.add_theme_constant_override("separation", 4 if narrow else 6)
 	body_box.add_child(row)
 	var l := UIKit.label(label, 15, UIKit.DIM)
-	l.custom_minimum_size = Vector2(84 if narrow else 120, 0)
+	l.custom_minimum_size = Vector2(84 if narrow or tight else 120, 0)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(l)
-	var val := UIKit.label("", 16, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
-	val.custom_minimum_size = Vector2(120 if narrow else 170, 0)
+	var val := UIKit.label("", 15 if tight else 16, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	val.custom_minimum_size = Vector2(90 if narrow or tight else 170, 0)
+	val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	val.clip_text = true
+	val.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var show := func() -> void:
 		var i := opts.find(k[key])
 		val.text = str(names[i] if i >= 0 and i < names.size() else str(k[key]).capitalize())
@@ -331,7 +359,8 @@ func _page_heraldry() -> void:
 	var le := LineEdit.new()
 	le.text = str(k["name"])
 	le.max_length = 18
-	le.custom_minimum_size = Vector2(200, 40)
+	le.custom_minimum_size = Vector2(150 if tight else 200, 40)
+	le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	le.add_theme_font_size_override("font_size", 18)
 	le.text_changed.connect(func(t: String): k["name"] = t.strip_edges() if t.strip_edges() != "" else "Nameless"; _refresh_preview())
 	le.text_submitted.connect(func(_t): _changed())
@@ -351,10 +380,12 @@ func _page_heraldry() -> void:
 		row.add_theme_constant_override("separation", 6)
 		body_box.add_child(row)
 		var l := UIKit.label(label, 15, UIKit.DIM)
-		l.custom_minimum_size = Vector2(120, 0)
+		l.custom_minimum_size = Vector2(84 if narrow or tight else 120, 0)
 		row.add_child(l)
 		var val := UIKit.label(str(arms[key]).capitalize(), 16, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
-		val.custom_minimum_size = Vector2(170, 0)
+		val.custom_minimum_size = Vector2(90 if narrow or tight else 170, 0)
+		val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		val.clip_text = true
 		var step := func(d: int) -> void:
 			arms[key] = opts[posmod(opts.find(arms[key]) + d, opts.size())]
 			val.text = str(arms[key]).capitalize()
