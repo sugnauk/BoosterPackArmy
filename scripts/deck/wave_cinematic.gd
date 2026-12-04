@@ -90,7 +90,8 @@ func setup(field_: DeckField, run_: DeckRun, rep_: Dictionary) -> WaveCinematic:
 	if force_kind != "":
 		kind = force_kind
 		fell = kind in ["king", "army"]
-	dur = {"clear": 2.8, "boss": 3.6, "campaign": 4.6, "king": 3.9, "army": 3.9}[kind]
+	# (unhurried: the camera's move takes nearly all of it, and the end holds a moment before the report)
+	dur = {"clear": 3.8, "boss": 4.8, "campaign": 5.8, "king": 5.0, "army": 5.0}[kind]
 	low = not UIKit.lights_on()
 	gold = int(rep.get("gold", 0))
 	var after := 0
@@ -221,14 +222,15 @@ func _layout_text() -> void:
 
 func _camera_plan() -> void:
 	var cam := field.cam
+	cam.arm = 1.0  # (the third-person spring arm is the fight's)
 	c0 = [cam.target, cam.dist, cam.pitch, cam.yaw]
 	var sim := field.sim
 	var kp := BattleCamera.to3d(sim.pos[0])
 	if fell:
 		focus = kp
-		d1 = clampf(cam.dist * 0.3, 4.5, 7.0)
+		d1 = clampf(cam.dist * 0.35, 5.0, 7.5)
 		p1 = 1.0  # look down on him
-		yaw_d = -0.22
+		yaw_d = -0.15
 		return
 	# the army: the middle of every soldier still standing, pulled toward the king
 	var c := Vector2.ZERO
@@ -238,9 +240,9 @@ func _camera_plan() -> void:
 			c += sim.pos[i]
 			n += 1
 	focus = kp if n == 0 else kp.lerp(BattleCamera.to3d(c / n), 0.55)
-	d1 = clampf(cam.dist * 0.6, 9.0, 15.0)
+	d1 = clampf(cam.dist * 0.7, 10.0, 16.0)
 	p1 = maxf(0.4, cam.pitch + 0.05)
-	yaw_d = 0.32
+	yaw_d = 0.2
 
 
 func _input(event: InputEvent) -> void:
@@ -436,19 +438,18 @@ func _dt_last() -> float:
 func _cam(dt: float) -> void:
 	_dt_prev = dt
 	var cam := field.cam
-	var span := 2.2 if not fell else 3.0
+	# one slow, calm move over nearly the whole sequence: eased in and out (a sine), no lunge
+	var span := dur - 0.4
 	var u := clampf(t / span, 0.0, 1.0)
-	u = u * u * (3.0 - 2.0 * u)
-	if not fell:
-		u = 1.0 - pow(1.0 - clampf(t / span, 0.0, 1.0), 3.0)  # a fast push that settles
+	u = 0.5 - 0.5 * cos(u * PI)
 	cam.target = (c0[0] as Vector3).lerp(focus, u)
 	var punch := 0.0
 	if not fell and t > 0.3:
-		punch = 0.1 * exp(-(t - 0.3) * 7.0)  # the slam kicks the lens in
+		punch = 0.04 * exp(-(t - 0.3) * 4.0)  # the slam nudges the lens in
 	cam.dist = lerpf(float(c0[1]), d1, u) * (1.0 - punch)
 	cam.pitch = lerpf(float(c0[2]), p1, u)
 	cam.yaw = float(c0[3]) + yaw_d * u
-	shake = maxf(0.0, shake - dt * 22.0)
+	shake = maxf(0.0, shake - dt * 16.0)
 	cam.shake = shake
 	cam.apply()
 	field._place_overlay()
