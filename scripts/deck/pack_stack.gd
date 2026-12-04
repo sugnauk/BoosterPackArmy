@@ -96,6 +96,7 @@ func refresh() -> void:
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 				open_at.emit(idx))
 		fan.add_child(art)
+		PackHover.attach(art)
 	var gs := maxf(size.x, size.y) * 1.5 / maxf(1.0, glow.texture.get_size().x)
 	glow.size = glow.texture.get_size() * gs
 	glow.position = size / 2.0 - glow.size / 2.0
@@ -146,6 +147,9 @@ func _process(delta: float) -> void:
 		var c := fan.get_child_count()
 		if c > 0:
 			var top: Control = fan.get_child(c - 1)
+			var hv := top.get_node_or_null("Hover") as PackHover
+			if hv and hv._live:
+				return  # under the pointer: the hover owns it
 			var y0 := 0.0
 			var r0 := top.rotation
 			var tw := create_tween()

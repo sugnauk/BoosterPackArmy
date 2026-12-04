@@ -405,6 +405,17 @@ run = {
  # after wave 100 (the win) the run goes on forever: each wave mixes random armies and keeps getting harder
  "endless": {"mix": [2, 3], "stat_step": 0.03, "troop_step": 0.03},
  "enemy_stat": 1.0, "charge_cap": 2.5,
+ # the early-game climb (docs/tactical_design_v2.md section 17.9): from wave `from` each wave's enemy is `per` stronger
+ # (ATK and HP) than the last, up to wave `to`, then it holds. Waves 1-4 stay gentle; a careless army starts losing by
+ # mid-game while a well-built one still wins (tuned with the careful/greedy bots, tests/deck_battle.gd).
+ "enemy_ramp": {"from": 5, "to": 20, "per": 0.02},
+ # the enemy's guns (section 17.11, user pick B): from wave `from` a battery behind their line lobs a shell every
+ # `every` s (down by `every_step` a wave, at least `every_min`; one more shell a salvo every `volley_step` waves) at the densest crowd of your men: fire pots, then from
+ # stage `bomb_from` cannon shells. A shell kills up to `catch` of each soldier's troops in its `r` px: each troop takes
+ # `dmg_k` x their army's average blow, so cheap troops die where tough ones stand. Crowds lose most; a Skirmish line
+ # (shots -35%, spread out) and a hollow Square lose least.
+ "bombard": {"from": 6, "every": 6.0, "every_step": 0.2, "every_min": 2.5, "volley_step": 5, "r": 30.0, "dmg_k": 12.0,
+             "catch": 0.6, "start_t": 4.0, "bomb_from": 35},
  "tier_odds": {"wave": [55, 28, 12, 4, 0.9, 0.09, 0.01], "premium": [0, 0, 55, 30, 12, 2.5, 0.5]},
  "monster_share": 0.35,
  "village_pay": {"per_wave": 15, "per_boss": 60, "win": 150},

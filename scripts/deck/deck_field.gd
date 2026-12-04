@@ -249,7 +249,8 @@ func _clash(p: Vector2) -> void:
 	shake = maxf(shake, 7.0)
 	UIKit.buzz(50)
 	Sound.sfx("hit", 0.0)
-	Sound.sfx("clang", -2.0, 0.08)
+	Sound.sfx("hit", -1.0, 0.08, 0.9)
+	Sound.sfx("clang", -9.0, 0.08)
 	Sound.sfx("shield_crack", -3.0)
 	Sound.sfx("cine_slam", -6.0)
 	var dust := CPUParticles3D.new()
@@ -543,7 +544,7 @@ func _army_key_now() -> String:
 
 
 ## [open field] Where the company on plot `tile` stands (sim px): its plot, or from two boxes its place in its box's
-## formation (line, column, wedge: Battalions.form_off round the box's centre).
+## formation (Battalions.form_off round the box's centre: a skirmish line opens out, the horns reach forward).
 func stand_post(tile: Vector2i) -> Vector2:
 	var p := map.post(tile)
 	if run == null or not Battalions.multi(run):
@@ -555,7 +556,7 @@ func stand_post(tile: Vector2i) -> Vector2:
 ## The centre of box bid's grid (sim px).
 func box_center(bid: int) -> Vector2:
 	var at := Battalions.at_of(run, bid)
-	return (map.post(at) + map.post(at + Battalions.block_size() - Vector2i.ONE)) * 0.5
+	return (map.post(at) + map.post(at + Battalions.size_of(run.battalion(bid)) - Vector2i.ONE)) * 0.5
 
 
 ## A point p of box bid's grid (sim px) moved to its place in the box's formation (from two boxes; else p).
@@ -576,14 +577,14 @@ func ground_tile(g: Vector2) -> Vector2i:
 				continue
 			var c := box_center(bid)
 			var t := map.tile_at(c + Battalions.form_inv(b, g - c))
-			if Rect2i(at, Battalions.block_size()).has_point(t):
+			if Battalions.at_tile(run, t) == bid:
 				return t
 	return map.tile_at(g)
 
 
 ## The outline of box bid's formation (sim px, clockwise from the front-left), its grid grown by `pad`.
 func form_corners(bid: int, pad := 0.0) -> PackedVector2Array:
-	var S := Battalions.block_size()
+	var S := Battalions.size_of(run.battalion(bid))
 	var c := box_center(bid)
 	var h := Vector2(S.x * map.colw, S.y * map.rowh) * 0.5 + Vector2(pad, pad)
 	var out := PackedVector2Array()
@@ -1141,6 +1142,7 @@ func _build_sim() -> void:
 	if render:
 		render.queue_free()
 	if fx:
+		fx.release_upright()  # (first: the overlay's draw commands still name its shots' MultiMeshes)
 		fx.queue_free()
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()
@@ -1535,7 +1537,7 @@ func start_battle() -> void:
 		_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
 	hud.visible = true
 	_refresh_hud()
-	Sound.sfx(Sound.of_era("signal"), -1.0, 0.0)  # the era's call to battle: horns, drum and fife, whistles
+	Sound.sfx(Sound.of_era("signal"), -5.0, 0.0)  # the era's call to battle: horns, drum and fife, whistles (under the cries)
 	var era: String = db.deck_f[wave_info["army"]]["era"]
 	Sound.music({"historical": "music_battle_hist", "prehistoric": "music_battle_pre", "myth": "music_battle_myth", "future": "music_battle_future"}.get(era, "music_battle_hist"))
 	var K := KingLook.ensure(db, Game.p["bpa"])
@@ -1965,12 +1967,14 @@ func _events() -> void:
 					hitstop = maxf(hitstop, 0.05)
 					shake = maxf(shake, 2.5)
 					Sound.sfx("grunt", -6.0, 0.1)
-					Sound.sfx("shield_crack" if randf() < 0.35 else "clang", -5.0, 0.08)
+					Sound.sfx("shield_crack" if randf() < 0.3 else ("clang" if randf() < 0.17 else "hit"), -5.0, 0.08, 0.92)
 					if int(ev["n"]) >= 12:
 						fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
 				elif sounds < 3 and randf() < 0.35:
 					var hf := _far(ev["pos"])
-					Sound.sfx("clang" if randf() < 0.5 else ("hit" if randf() < 0.7 else "shield"), (-12.0 if sounds > 0 else -9.0) - 10.0 * hf, 0.1, 1.0 - 0.08 * hf)
+					# blows on men, shields and armour; blade on blade only now and then
+					var nm := "clang" if randf() < 0.17 else ("hit" if randf() < 0.75 else "shield")
+					Sound.sfx(nm, (-12.0 if sounds > 0 else -9.0) - 10.0 * hf, 0.1, 1.0 - 0.08 * hf)
 					sounds += 1
 				elif int(ev["n"]) >= 12:
 					fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
@@ -2039,7 +2043,8 @@ func _events() -> void:
 				hitstop = 0.08
 			"block":
 				Sound.sfx("shield", -6.0)
-				Sound.sfx("clang", -9.0, 0.1)
+				if randf() < 0.17:
+					Sound.sfx("clang", -10.0, 0.1)
 			"shielded":
 				Sound.sfx("shield_crack", -10.0)
 			"sfx":
@@ -3386,7 +3391,7 @@ func _dispatch_tick(dt: float) -> void:
 	disp_btn.scale = Vector2(1.15, 1.15)
 	disp_btn.create_tween().tween_property(disp_btn, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
 	_disp_left = 3.2
-	Sound.sfx(str(D["voice"]), -3.0, 0.08)
+	Sound.sfx(str(D["voice"]), 0.0, 0.08)
 
 
 ## Tap a dispatch: the camera swings there for a moment, then back to the General.
@@ -3907,7 +3912,7 @@ func command(c: String) -> void:
 	if sim.command(c, p):
 		var KC := KingLook.ensure(db, Game.p["bpa"])
 		if c == "charge" or c == "rally":
-			Sound.sfx("cry_%d" % int(KC.get("voice", 0)), -2.0, 0.0, float(KC.get("pitch", 1.0)))
+			Sound.sfx("cry_%d" % int(KC.get("voice", 0)), 1.0, 0.0, float(KC.get("pitch", 1.0)))
 		if c == "charge":
 			Sound.sfx(Sound.of_era("warcry"), -5.0, 0.03, 1.04)  # the retinue takes up the cry
 			Sound.sfx("charge", -6.0)
@@ -4680,9 +4685,36 @@ func _deploy_lines() -> void:
 		enemy_soldiers += cnt
 		var cidx := sim.add_company(1, ids, str(ci["plan"]), route(1, str(ci["plan"]), post), post)
 		comp_meta[cidx] = {"card": ci["card"], "per": per, "n": cnt}
+	_arm_bombard()
 	boss_due = -1.0
 	if str(wave_info.get("boss", "")) != "":
 		_spawn_boss()
+
+
+## [bombard] From mid-game the enemy brings guns (run.json "bombard", section 17.11): fire pots, later cannon shells,
+## at the densest crowd of your men. Each of your soldiers knows one troop's health (for how many a shell kills).
+func _arm_bombard() -> void:
+	sim.bombard = {}
+	sim.troop_hp = {}
+	var BB: Dictionary = db.deck_run.get("bombard", {})
+	var w := int(wave_info.get("wave", run.wave if run else 0))
+	if BB.is_empty() or w < int(BB["from"]):
+		return
+	for i in range(1, sim.n):
+		if sim.team[i] == 0 and sim.alive[i] == 1 and squads.has(sim.squad[i]):
+			sim.troop_hp[i] = sim.mhp[i] / maxf(1.0, float(squads[sim.squad[i]].get("per", 1.0)))
+	var tot := 0.0
+	var cnt := 0
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1:
+			tot += sim.dmg[i] / maxf(1.0, float(sim.get_meta("per_%d" % i, 1.0)))
+			cnt += 1
+	if cnt == 0:
+		return
+	sim.bombard = {"every": maxf(float(BB["every_min"]), float(BB["every"]) - float(BB["every_step"]) * (w - int(BB["from"]))),
+		"volley": 1 + (w - int(BB["from"])) / maxi(1, int(BB.get("volley_step", 99))),
+		"r": float(BB["r"]), "d": float(BB["dmg_k"]) * tot / cnt, "catch": float(BB["catch"]),
+		"kind": BattleSim.PK["bomb"] if w >= int(BB["bomb_from"]) else BattleSim.PK["fire"], "t": float(BB["start_t"])}
 
 
 func _arrow(pts: Array, col: Color, dashed := false, w := 2.0) -> void:

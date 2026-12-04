@@ -307,8 +307,8 @@ def voice(word, dur, f0, scale=1.0, rough=0.25, breath=0.1, strain=1.0, robot=0.
     return y
 
 
-def host(word, n_voices, dur, f_lo=100, f_hi=200, spread=0.3, swell=0.35, rough=(0.15, 0.55), scale=(0.92, 1.1),
-         robot=0.0, total=None, words=None):
+def host(word, n_voices, dur, f_lo=100, f_hi=200, spread=0.3, swell=0.35, rough=(0.15, 0.55), scale=(0.88, 1.04),
+         robot=0.0, total=None, words=None, chest=0.35, drive=1.8):
     """Many voices shouting together: their own pitch, throat, strain and timing, swelling as they join in."""
     total = total or dur + spread + 0.3
     n = int(total * SR)
@@ -321,14 +321,17 @@ def host(word, n_voices, dur, f_lo=100, f_hi=200, spread=0.3, swell=0.35, rough=
                   breath=r.uniform(0.06, 0.18), strain=r.uniform(0.6, 1.0), robot=robot)
         at = int((r.random() ** 1.6) * spread * SR)
         e = min(n, at + len(v))
-        out[at:e] += v[:e - at] * r.uniform(0.45, 1.0) * (1.0 if j < 3 else 0.8)
+        out[at:e] += v[:e - at] * r.uniform(0.6, 1.0) * (1.0 if j < max(3, n_voices // 3) else 0.8)
     # the swell: the host gathers its breath and comes in harder
     q = np.linspace(0, 1, n)
     out *= (1 - swell) + swell * np.clip(q * total / max(0.1, spread + dur * 0.35), 0, 1)
     # under it, the rush of many throats (unvoiced, shaped by the host's own loudness)
     lvl = bq(np.abs(out), "lp", 8)
     out += bq(bq(nz(n), "bp", 1100, 0.5), "lp", 3000) * lvl * 0.15
-    return out
+    # chest: the low formant region of many deep throats, then a touch of saturation (strained, thick, loud)
+    out += bq(out, "bp", 330, 0.9) * chest
+    m = np.max(np.abs(out)) or 1.0
+    return np.tanh(out / m * drive) / np.tanh(drive) * m
 
 
 # ------------------------------------------------------------------ era instruments
@@ -497,26 +500,26 @@ def warcries():
     men = host(_alala(1.7), 14, 1.7, 105, 190, spread=0.35)
     hi = host(lambda d: _lulu(d, 7.0), 6, 1.6, 320, 470, spread=0.4, scale=(1.12, 1.22), rough=(0.05, 0.2))
     horn = brass(73.4, 1.6, growl=0.45, bright=0.8, scoop=4)
-    x = place(L, [(0.0, horn, 0.35), (0.15, men, 1.0), (0.55, hi, 0.35)])
-    write_ogg("warcry_ancient", field(x, wet=0.38, size=1.5), peak=0.55)
+    x = place(L, [(0.0, horn, 0.17), (0.15, men, 1.0), (0.55, hi, 0.3)])
+    write_ogg("warcry_ancient", field(x, wet=0.38, size=1.5), peak=0.62)
     # medieval: a great deep "HAAA", the horn under it, steel and shields
-    men = host("HAAA", 20, 1.8, 92, 175, spread=0.4)
+    men = host("HAAA", 24, 1.8, 88, 170, spread=0.4)
     horn = brass(146.8, 1.2, notes=[(0, 0), (0.3, 0), (0.36, 7), (1, 7)], bright=0.9)
-    x = place(L, [(0.0, horn, 0.3), (0.0, shields(2, 0.2), 0.35), (0.25, men, 1.0)])
-    write_ogg("warcry_medieval", field(x, wet=0.38, size=1.5), peak=0.55)
+    x = place(L, [(0.0, horn, 0.15), (0.0, shields(2, 0.2), 0.18), (0.25, men, 1.0)])
+    write_ogg("warcry_medieval", field(x, wet=0.38, size=1.5), peak=0.62)
     # gunpowder: "HURRAH!" (a huzzah) over the drum roll and the fife
-    men = host("HURRAH", 20, 1.5, 100, 185, spread=0.3)
+    men = host("HURRAH", 24, 1.5, 92, 180, spread=0.3)
     fi = fife([(12, 1), (11, 1), (9, 1), (7, 1), (12, 3)], 0.13)
-    x = place(L, [(0.0, roll(2.6, 14, 20, (0.4, 0.8)), 0.4), (0.0, bass_drum(), 0.6), (0.1, fi, 0.25), (0.45, men, 1.0)])
-    write_ogg("warcry_gunpowder", field(x, wet=0.33, size=1.3), peak=0.55)
+    x = place(L, [(0.0, roll(2.6, 14, 20, (0.4, 0.8)), 0.2), (0.0, bass_drum(), 0.3), (0.1, fi, 0.12), (0.45, men, 1.0)])
+    write_ogg("warcry_gunpowder", field(x, wet=0.33, size=1.3), peak=0.62)
     # modern: a whistle, then "UUURAH!" from rough throats
-    men = host("UUURAH", 18, 1.6, 95, 180, spread=0.25, rough=(0.3, 0.7))
-    x = place(L, [(0.0, whistle(0.7, 2950), 0.45), (0.05, whistle(0.65, 3150), 0.25), (0.35, men, 1.0)])
-    write_ogg("warcry_modern", field(x, wet=0.3, size=1.2), peak=0.55)
+    men = host("UUURAH", 22, 1.6, 90, 175, spread=0.25, rough=(0.3, 0.7))
+    x = place(L, [(0.0, whistle(0.7, 2950), 0.2), (0.05, whistle(0.65, 3150), 0.12), (0.35, men, 1.0)])
+    write_ogg("warcry_modern", field(x, wet=0.3, size=1.2), peak=0.62)
     # far future: helmeted voices, flattened and buzzing, over the synth horn
-    men = helmet(host("UUURAH", 16, 1.6, 95, 160, spread=0.2, robot=0.55, rough=(0.1, 0.3)))
-    x = place(L, [(0.0, synth_horn(2.0, 49.0), 0.35), (0.3, men, 1.0)])
-    write_ogg("warcry_future", field(x, wet=0.32, size=1.3, dark=5000), peak=0.55)
+    men = helmet(host("UUURAH", 20, 1.6, 90, 155, spread=0.2, robot=0.55, rough=(0.1, 0.3)))
+    x = place(L, [(0.0, synth_horn(2.0, 49.0), 0.17), (0.3, men, 1.0)])
+    write_ogg("warcry_future", field(x, wet=0.32, size=1.3, dark=5000), peak=0.62)
     # the generic host (any era: the quick battle, old saves): a deep "HAAA"
     write("warcry_host", field(host("HAAA", 16, 1.6, 95, 185, spread=0.35), wet=0.38, size=1.5), peak=0.5)
 
@@ -526,13 +529,14 @@ def barks():
     for name, wd, f0 in (("bark_alarm", "HAIYA", 190), ("bark_alarm_2", "HAH", 175)):
         lead = voice(wd, 0.55, f0, rough=0.35, strain=1.0)
         lead2 = voice("HAH", 0.4, f0 * 1.05, rough=0.35)
-        echo = host("HAH", 4, 0.4, 120, 190, spread=0.12)
-        x = place(int(1.5 * SR), [(0.0, lead, 1.0), (0.6, lead2, 0.8), (0.65, echo, 0.45)])
-        write_ogg(name, field(bq(x, "hp", 200), wet=0.3, size=1.0, far=0.2), peak=0.42)
+        echo = host("HAH", 7, 0.4, 110, 185, spread=0.12)
+        lead = np.tanh(lead / (np.max(np.abs(lead)) + 1e-9) * 1.8)
+        x = place(int(1.5 * SR), [(0.0, lead, 1.0), (0.6, lead2 / (np.max(np.abs(lead2)) + 1e-9), 0.8), (0.65, echo / (np.max(np.abs(echo)) + 1e-9), 0.6)])
+        write_ogg(name, field(bq(x, "hp", 160), wet=0.28, size=1.0, far=0.1), peak=0.52)
     lead = voice("HOOAH", 0.9, 165, rough=0.25)
-    resp = host("HOOAH", 5, 0.7, 110, 170, spread=0.15)
-    write_ogg("bark_call", field(place(int(1.8 * SR), [(0.0, lead, 1.0), (0.85, resp, 0.5)]), wet=0.35, size=1.2, far=0.2), peak=0.4)
-    write_ogg("bark_cheer", field(host("HURRAH", 12, 0.9, 115, 200, spread=0.15), wet=0.35, size=1.2), peak=0.42)
+    resp = host("HOOAH", 8, 0.7, 100, 165, spread=0.15)
+    write_ogg("bark_call", field(place(int(1.8 * SR), [(0.0, lead, 1.0), (0.85, resp, 0.5)]), wet=0.33, size=1.2, far=0.1), peak=0.5)
+    write_ogg("bark_cheer", field(host("HURRAH", 16, 0.9, 105, 195, spread=0.15), wet=0.33, size=1.2), peak=0.52)
     # the wave won: two great cheers
     a = host("HURRAH", 18, 0.95, 110, 210, spread=0.2)
     b = host("HAAA", 18, 0.9, 115, 220, spread=0.15)
@@ -545,9 +549,11 @@ def barks():
 def king_cries():
     """The King's own cry (played at his pitch): one voice, close, with his guard taking it up behind."""
     for k, (wd, f0, dur) in enumerate((("HAAA", 150, 0.9), ("HURRAH", 165, 0.95), ("HAIYA", 135, 0.85), ("UUURAH", 175, 1.0))):
-        lead = voice(wd, dur, f0, rough=0.3, strain=1.0, scale=0.97)
-        guard = host(wd, 5, dur * 0.85, f0 * 0.75, f0 * 1.05, spread=0.12, swell=0.2)
-        write("cry_%d" % k, field(place(int((dur + 0.5) * SR), [(0.0, lead, 1.0), (0.18, guard, 0.3)]), wet=0.28, size=1.1), peak=0.46)
+        lead = voice(wd, dur, f0, rough=0.35, strain=1.0, scale=0.94)
+        lead = np.tanh(lead / (np.max(np.abs(lead)) + 1e-9) * 1.8) + bq(lead, "bp", 320, 0.9) * 3.0
+        guard = host(wd, 8, dur * 0.85, f0 * 0.72, f0 * 1.02, spread=0.12, swell=0.2)
+        x = place(int((dur + 0.5) * SR), [(0.0, lead / (np.max(np.abs(lead)) + 1e-9), 1.0), (0.18, guard / (np.max(np.abs(guard)) + 1e-9), 0.45)])
+        write("cry_%d" % k, field(x, wet=0.26, size=1.1), peak=0.55)
 
 
 def beast():
@@ -608,23 +614,25 @@ def steel():
             x = place(n, [(0.0, x, 1.0), (0.04, sw, 0.5)])
         write("clang_%d" % (k + 1), field(x, wet=0.15, size=0.8), peak=0.34)
     # a blow lands on a man: a meaty thump, a slap of leather and mail, a tick of a buckle
-    for k, (f0, slap) in enumerate(((95, 1100), (75, 900), (115, 1400))):
-        n = int(0.35 * SR)
-        q = tt(0.35)
-        thump = np.sin(2 * np.pi * np.cumsum(f0 + 70 * np.exp(-q * 45)) / SR) * env(n, 0.001, 0.06)
-        sl = bq(nz(n), "bp", slap, 0.8) * env(n, 0.0006, 0.018) * 1.3
-        mail = sum(bq(nz(n), "bp", r.uniform(5000, 8000), 4.0) * env(n, 0.0005, 0.01) for _ in range(3)) * 0.25
-        mail = place(n, [(0.012, mail, 1.0)])
-        tick = blade(r.uniform(2400, 3200), 0.35, 0.3) * 0.12
-        x = field(thump + sl + mail + tick, wet=0.1, size=0.6)
-        write("hit_%d" % (k + 1), x, peak=0.4)
+    for k, (f0, punch, slap, mail_g) in enumerate(((82, 420, 900, 0.12), (68, 340, 750, 0.05), (96, 520, 1150, 0.18),
+                                                   (74, 380, 820, 0.0))):
+        n = int(0.3 * SR)
+        q = tt(0.3)
+        thump = np.sin(2 * np.pi * np.cumsum(f0 + 85 * np.exp(-q * 38)) / SR) * env(n, 0.001, 0.075) * 1.3
+        body = bq(nz(n), "bp", punch, 1.0) * env(n, 0.001, 0.035) * 2.2  # the dull punch of flesh and padding
+        sl = bq(nz(n), "bp", slap, 0.8) * env(n, 0.0006, 0.012) * 0.7
+        mail = sum(bq(nz(n), "bp", r.uniform(4000, 6500), 4.0) * env(n, 0.0005, 0.008) for _ in range(3)) * mail_g
+        mail = place(n, [(0.008, mail, 1.0)])
+        x = np.tanh((thump + body + sl + mail) * 1.4)
+        x = field(bq(x, "lp", 5000), wet=0.08, size=0.5)
+        write("hit_%d" % (k + 1), x, peak=0.44)
         if k == 0:
-            write("hit", x, peak=0.4)
+            write("hit", x, peak=0.44)
     # a blow taken on a shield: wood and a boss ringing
     n = int(0.4 * SR)
     q = tt(0.4)
-    wood = sum(np.sin(2 * np.pi * f * q) * np.exp(-q * d) * g for f, d, g in ((165, 22, 1.0), (395, 35, 0.6), (720, 60, 0.4), (1180, 90, 0.2)))
-    x = wood + bq(nz(n), "bp", 1300, 1.0) * env(n, 0.0005, 0.01) + blade(1850, 0.4, 0.5) * 0.15
+    wood = sum(np.sin(2 * np.pi * f * q) * np.exp(-q * d) * g for f, d, g in ((140, 26, 1.0), (330, 40, 0.6), (610, 70, 0.35), (1050, 110, 0.15)))
+    x = wood + bq(nz(n), "bp", 500, 1.0) * env(n, 0.0008, 0.02) * 1.2 + bq(nz(n), "bp", 1300, 1.0) * env(n, 0.0005, 0.008) * 0.5
     write("shield", field(x, wet=0.12, size=0.7), peak=0.4)
 
 
@@ -703,13 +711,20 @@ def loops():
     # melee: shouts from all along the line, steel on steel, the shuffle of a thousand feet
     x = np.zeros(n)
     words = ["HAH", "HAAA", "UGH", "AARGH", "HAIYA", "HOOAH"]
-    for j in range(46):
+    for j in range(60):
         d = r.uniform(0.25, 0.7)
         v = voice(words[j % len(words)], d, r.uniform(100, 210), rough=r.uniform(0.2, 0.7), scale=r.uniform(0.92, 1.1))
         at = int(r.uniform(0, dur - d) * SR)
         x[at:at + len(v)] += v * r.uniform(0.2, 0.8)
-    for j in range(70):
-        b = blade(r.uniform(800, 1700), 0.35, 0.6) * r.uniform(0.05, 0.35)
+    for j in range(110):
+        m = int(0.2 * SR)
+        q = tt(0.2)
+        b = (np.sin(2 * np.pi * np.cumsum(r.uniform(65, 110) + 70 * np.exp(-q * 40)) / SR) * env(m, 0.001, 0.06)
+             + bq(nz(m), "bp", r.uniform(300, 600), 1.0) * env(m, 0.001, 0.03) * 1.6) * r.uniform(0.1, 0.5)
+        at = int(r.uniform(0, dur - 0.25) * SR)
+        x[at:at + m] += b
+    for j in range(14):
+        b = blade(r.uniform(800, 1700), 0.3, 0.5) * r.uniform(0.04, 0.15)
         at = int(r.uniform(0, dur - 0.4) * SR)
         x[at:at + len(b)] += b
     feet = bq(nz(n), "lp", 350) * (0.6 + 0.4 * smooth_noise(n, 3)) * 0.6

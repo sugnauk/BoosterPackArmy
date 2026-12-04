@@ -14,16 +14,17 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "deck", "tactics.json")
 
-# ---- a battalion is a box (section 17, the box model): its own small grid of 3 rows x 5 slots, one card (a squad)
-# per slot. Front row 0 faces the enemy, then the middle and rear rows. On the deployment board a box is a block of
-# plots; the field spawns it as one block laid out from its grid.
+# ---- a battalion is a box (section 17, the box model): exactly 10 slots, one card (a squad) per slot, in the shape
+# of its formation (FORMS: a line-up like a football team's, front-middle-rear). Its first grid row faces the enemy
+# (the front rank), its last is the rear rank, any between are the middle. On the deployment board a box is its
+# formation's plots; the field spawns it as one block laid out from them.
 BLOCK = {
-    "cols": 5,                       # slots across
-    "rows": 3,                       # front, middle, rear
+    "cols": 5,                       # the widest formation
+    "rows": 5,                       # the deepest formation (a column)
     "row_names": ["front", "middle", "rear"],
     "gap": 1,                        # free plots kept between two boxes
-    "min": 10,                       # a box can be sealed (and stays at least this full while you edit it)
-    "max": 15,                       # 3 x 5
+    "min": 10,                       # a full box seals (and stays full while you edit it: swap, don't remove)
+    "max": 10,                       # every formation has 10 slots
     "lines": [0, 4],                 # board rows where boxes stand: the front line, then a second line behind it
     "multi": 2,                      # routes, triggers, the top-down planner and Re-order switch on from this many boxes
 }
@@ -79,10 +80,14 @@ COMMANDER = {
          "desc": "Redraw one battalion's route on the tactical map."},
         {"id": "reserves", "name": "Call Reserves", "key": "6", "charges": 1, "icon": "camp",
          "desc": "Every reserve battalion marches in on the route you draw."},
+        # Hold the Line (section 11.3): the cut is to blows from the front (within front_dot of the way the box faces);
+        # a charge into a braced front breaks on it (its damage x charge_k, the charger stunned stun s): no breaking in
         {"id": "hold", "name": "Hold the Line", "key": "7", "charges": 1, "icon": "shield", "t": 8.0, "dr": 0.3, "plots": 3,
-         "desc": "Battalions within 3 plots of the king stop and brace for 8 s: they take 30% less damage."},
-        {"id": "rally", "name": "Rally", "key": "8", "charges": 1, "icon": "rally",
-         "desc": "Battalions in the king's aura close their ranks: gaps fill and the stunned stand up."},
+         "front_dot": 0.35, "charge_k": 0.3, "stun": 1.5,
+         "desc": "Battalions within 3 plots of the king stop and brace for 8 s: 30% less damage from the front, and charges break on them."},
+        # Rally to the Standard: no effect on a box in contact on encircled+ arcs (Encircled); it does not heal
+        {"id": "rally", "name": "Rally", "key": "8", "charges": 1, "icon": "rally", "encircled": 3,
+         "desc": "Battalions in the king's aura close their ranks: gaps fill and the stunned stand up. Not a box Encircled (in contact on 3 sides)."},
     ],
     "horn": {"name": "Horn", "key": "H", "desc": "Releases every battalion set to move On signal."},
     "reserve": {"behind": 46.0, "enter_speed": 1.2},
@@ -139,15 +144,47 @@ RECON = {
     "support_bonus": 0.12,           # their supports' buff at least this much: "reach their rear"
 }
 
-# ---- formations (section 17.6): how a box stands on the open field. Its 5x3 grid of plots is opened out across (sx)
-# and in depth (sy) round its centre; a wedge's wings trail back (trail: px back per px out from the centre). The
-# planner shows the grid while you edit the box, and this footprint otherwise.
+# ---- formations (section 17.9, user request: "a battalion should be 10 squares, with a few formations available
+# like football but war themed"). Each is a line-up of 10 slots in front-middle-rear notation. "grid": its plots,
+# front row first (X a slot). On the field the grid is opened out across (sx) and in depth (sy) round its centre, and
+# the wings trail back (trail > 0) or reach forward (trail < 0): px back per px out from the centre.
+# Each has one clear strength and one weakness ("fx"):
+#   speed: march speed x;  front_dr: blows from the front cut by this;  side_k: flank and rear blows taken x (on top of
+#   the usual side and rear hits);  no_flank: no flank or rear weakness at all;  flank_k: its own flank and rear blows
+#   x;  ranged_k / melee_k: shot and splash / hand-to-hand damage taken x.
+# "mods": tally steps on its cards ({to: front / middle / rear / all, stat, op, v}), shown with the row roles.
+# Older boxes: line -> shield_wall (legacy).
 FORMS = {
-    "order": ["line", "column", "wedge"],
-    "default": "line",
-    "line": {"sx": 1.0, "sy": 1.0, "trail": 0.0, "about": "A broad line: the widest front, every company engaged."},
-    "column": {"sx": 0.45, "sy": 1.7, "trail": 0.0, "about": "A narrow, deep column: quick to reach a gap or a flank."},
-    "wedge": {"sx": 1.0, "sy": 1.0, "trail": 0.45, "about": "A wedge: the centre leads, the wings trail and cover it."},
+    "order": ["shield_wall", "wedge", "horns", "column", "square", "skirmish"],
+    "default": "shield_wall",
+    "legacy": {"line": "shield_wall"},
+    "shield_wall": {"name": "Shield Wall", "notation": "5-5", "grid": ["XXXXX", "XXXXX"],
+                    "sx": 1.0, "sy": 1.0, "trail": 0.0, "fx": {"front_dr": 0.2, "speed": 0.85}, "mods": [],
+                    "good": "Blows from the front -20%", "bad": "Marches 15% slower",
+                    "about": "Two ranks of five, shields locked: hard to break from the front, slow to move."},
+    "wedge": {"name": "Wedge", "notation": "1-2-3-4", "grid": ["..X..", ".X.X.", "X.X.X", "XX.XX"],
+              "sx": 1.0, "sy": 1.0, "trail": 0.0, "fx": {"side_k": 1.25},
+              "mods": [{"to": "front", "stat": "atk", "op": "mult", "v": 1.3}],
+              "good": "The tip strikes +30% (breakthrough)", "bad": "Flanks take 25% more",
+              "about": "A point that drives into the enemy line; its long sides are easy to hit."},
+    "horns": {"name": "Horns", "notation": "3-4-3", "grid": ["X.X.X", "XX.XX", ".XXX."],
+              "sx": 1.15, "sy": 1.0, "trail": -0.45, "fx": {"flank_k": 1.3},
+              "mods": [{"to": "front", "stat": "hp", "op": "mult", "v": 0.88}],
+              "good": "Its flank and rear blows +30% (envelops)", "bad": "Thin centre: front rank -12% HP",
+              "about": "The Zulu horns: the wings reach forward to wrap the enemy, the chest holds a thin centre."},
+    "column": {"name": "Column", "notation": "2-2-2-2-2", "grid": ["XX", "XX", "XX", "XX", "XX"],
+               "sx": 1.0, "sy": 1.0, "trail": 0.0, "fx": {"speed": 1.25, "side_k": 1.3}, "mods": [],
+               "good": "Marches 25% faster", "bad": "Hit side-on: +30% taken",
+               "about": "Two files deep: quick to a gap or a flank, caught badly if struck from the side."},
+    "square": {"name": "Square", "notation": "3-4-3", "grid": [".XXX.", "XX.XX", ".XXX."],
+               "sx": 1.0, "sy": 1.0, "trail": 0.0, "fx": {"no_flank": True},
+               "mods": [{"to": "all", "stat": "atk", "op": "mult", "v": 0.85}],
+               "good": "No flank or rear weakness", "bad": "Deals 15% less",
+               "about": "A hollow ring facing out (the schiltron): nothing gets behind it, but few strike at once."},
+    "skirmish": {"name": "Skirmish", "notation": "4-2-4", "grid": ["XX.XX", ".X.X.", "XX.XX"],
+                 "sx": 1.3, "sy": 1.3, "trail": 0.0, "fx": {"ranged_k": 0.65, "melee_k": 1.15}, "mods": [],
+                 "good": "Shots and splash -35%", "bad": "Hand-to-hand +15% taken",
+                 "about": "Loose order: guns, arrows and blasts find little to hit, but it can't hold a melee."},
 }
 
 # ---- the tactical log and the debrief (section 12)

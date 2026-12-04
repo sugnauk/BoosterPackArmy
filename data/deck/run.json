@@ -383,6 +383,23 @@
  },
  "enemy_stat": 1.0,
  "charge_cap": 2.5,
+ "enemy_ramp": {
+  "from": 5,
+  "to": 20,
+  "per": 0.02
+ },
+ "bombard": {
+  "from": 6,
+  "every": 6.0,
+  "every_step": 0.2,
+  "every_min": 2.5,
+  "volley_step": 5,
+  "r": 30.0,
+  "dmg_k": 12.0,
+  "catch": 0.6,
+  "start_t": 4.0,
+  "bomb_from": 35
+ },
  "tier_odds": {
   "wave": [
    55,

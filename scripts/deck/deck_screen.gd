@@ -2549,6 +2549,7 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable, art_h := 0.0) -> Button:
 	var art := PackArt.make(PackArt.info(c), ph, true)
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(art)
+	PackHover.attach(art, b)  # the trading-card feel: tilt, lean, wiggle, squash
 	var n := UIKit.label(str(c["name"]).to_upper(), 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	n.add_theme_font_override("font", UIKit.font("title"))
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

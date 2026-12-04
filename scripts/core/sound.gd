@@ -19,7 +19,7 @@ const FEEL_LIMITS := {"clang": [0.07, 2], "grunt": [0.15, 2], "shield_crack": [0
 ## Era sounds share a limit by their stem (warcry_medieval -> warcry).
 const STEM_LIMITS := {"warcry": [2.5, 1], "signal": [1.2, 1]}
 ## Names that pick one of several takes (name_1..n).
-const VARIANTS := {"hit": 3, "fall": 3, "kill": 3, "clang": 4, "grunt": 4, "death": 4, "bow": 2, "shot_musket": 2,
+const VARIANTS := {"hit": 4, "fall": 3, "kill": 3, "clang": 4, "grunt": 4, "death": 4, "bow": 2, "shot_musket": 2,
 	"shot_rifle": 2, "shot_energy": 2}
 ## The fight's bed: many, small and short. They start at most BED_BURST per BED_WINDOW seconds, never steal a voice,
 ## leave LEAD_RESERVE voices free, and dip DUCK_DB under a war cry or a sting.

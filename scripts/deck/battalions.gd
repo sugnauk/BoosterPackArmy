@@ -1,12 +1,13 @@
 class_name Battalions
 extends RefCounted
 ## Battalions as boxes (docs/tactical_design_v2.md section 17, the box model). Units form squads (a card), squads form
-## battalions (a box: its own small grid of 3 rows x 5 slots, 10 to 15 cards that fight together) and battalions form
-## the army. You build one box at a time: new cards (packs, the shop) go into the active box; once it holds 10 or more
-## you seal it and the next box opens. Sealed boxes stay editable (rearrange, swap, upgrade) but never drop below 10.
+## battalions (a box: exactly 10 slots in the shape of its formation, a line-up like a football team's: Shield Wall
+## 5-5, Wedge 1-2-3-4, Horns 3-4-3, Column 2-2-2-2-2, Square 3-4-3, Skirmish 4-2-4; tactics.json "forms") and battalions
+## form the army. You build one box at a time: new cards (packs, the shop) go into the active box; once it holds 10 it
+## seals and the next box opens. Sealed boxes stay editable (rearrange, swap, upgrade, a new formation) but stay full.
 ##
-## On the deployment board a box is a block of plots (5 across, front / middle / rear rows; "at" is its front-left
-## plot). Membership is where a card stands: a card on a plot inside a box's block is in that box, so the board stays
+## On the deployment board a box is its formation's plots ("at" is the front-left plot of their bounding block; the
+## first grid row is the front rank, the last the rear, any between the middle). Membership is where a card stands: a card on a plot inside a box's block is in that box, so the board stays
 ## the one container (saves, the tally's adjacency and the field's spawn all read it). Adjacency synergies and row
 ## combos never reach across boxes (reach). With one box the battle runs as it always has; from two boxes on, each box
 ## is one block on the field with a route and a trigger (BattalionCtl, BattlePlanner).
@@ -42,6 +43,45 @@ static func block_size() -> Vector2i:
 	return Vector2i(int(cfg()["block"]["cols"]), int(cfg()["block"]["rows"]))
 
 
+static var _shapes := {}
+
+
+## Formation f's shape: {size: its bounding block, cells: its slots (front row first, centre out), rows: the row role of
+## each grid row (front, middle, rear)}.
+static func shape(f: String) -> Dictionary:
+	if _shapes.has(f):
+		return _shapes[f]
+	var F: Dictionary = (cfg().get("forms", {}) as Dictionary).get(f, {})
+	var G: Array = F.get("grid", ["XXXXX", "XXXXX"])
+	var w := 0
+	for row in G:
+		w = maxi(w, str(row).length())
+	var cells: Array = []
+	var rows: Array = []
+	for y in G.size():
+		rows.append("front" if y == 0 else ("rear" if y == G.size() - 1 else "middle"))
+		var xs: Array = []
+		for x in str(G[y]).length():
+			if str(G[y])[x] == "X":
+				xs.append(x)
+		xs.sort_custom(func(a, b): return absf(a - (w - 1) * 0.5) < absf(b - (w - 1) * 0.5) or (absf(a - (w - 1) * 0.5) == absf(b - (w - 1) * 0.5) and a < b))
+		for x in xs:
+			cells.append(Vector2i(x, y))
+	var S := {"size": Vector2i(w, G.size()), "cells": cells, "rows": rows}
+	_shapes[f] = S
+	return S
+
+
+## Box b's bounding block (its formation's).
+static func size_of(b: Dictionary) -> Vector2i:
+	return shape(form_of(b))["size"]
+
+
+## What box b's formation does in battle (tactics.json "forms" fx): {speed, front_dr, side_k, no_flank, flank_k, ...}.
+static func form_fx(b: Dictionary) -> Dictionary:
+	return (cfg().get("forms", {}) as Dictionary).get(form_of(b), {}).get("fx", {})
+
+
 static func min_cards() -> int:
 	return int(cfg()["block"]["min"])
 
@@ -54,16 +94,17 @@ static func row_names() -> Array:
 	return cfg()["block"]["row_names"]
 
 
-## The formations a box may take on the open field (tactics.json "forms"): line, column, wedge.
+## The formations a box may take (tactics.json "forms"): Shield Wall, Wedge, Horns, Column, Square, Skirmish.
 static func forms() -> Array:
 	return (cfg().get("forms", {}) as Dictionary).get("order", ["line"])
 
 
-## Box b's formation (an older box, or an unknown one: the default, a line).
+## Box b's formation (an older box's line is a Shield Wall; an unknown one: the default).
 static func form_of(b: Dictionary) -> String:
 	var F: Dictionary = cfg().get("forms", {})
-	var f := str(b.get("form", F.get("default", "line")))
-	return f if F.has(f) else str(F.get("default", "line"))
+	var f := str(b.get("form", F.get("default", "shield_wall")))
+	f = str((F.get("legacy", {}) as Dictionary).get(f, f))
+	return f if F.has(f) else str(F.get("default", "shield_wall"))
 
 
 ## Where a company standing o (sim px) from its box's centre on the grid stands in the box's formation: the grid opened
@@ -92,27 +133,28 @@ static func multi(run: DeckRun) -> bool:
 	return n >= int(cfg()["block"]["multi"])
 
 
-## The plots of a box whose front-left plot is `at`, by row: {front: [..5], middle: [..], rear: [..]}.
-static func block_tiles(at: Vector2i, _run: DeckRun = null) -> Dictionary:
-	var out := {}
-	var S := block_size()
-	var names := row_names()
-	for y in S.y:
-		var L: Array = []
-		for x in S.x:
-			L.append(at + Vector2i(x, y))
-		out[names[y]] = L
+## The slots of a box in formation f whose front-left plot is `at`, by row role: {front: [..], middle: [..], rear: [..]}
+## (centre out in each row).
+static func block_tiles(at: Vector2i, f: String) -> Dictionary:
+	var out := {"front": [], "middle": [], "rear": []}
+	var S := shape(f)
+	for c in S["cells"]:
+		(out[S["rows"][(c as Vector2i).y]] as Array).append(at + (c as Vector2i))
 	return out
 
 
-## Every plot of the block, front row first.
-static func footprint(at: Vector2i) -> Array:
-	var S := block_size()
+## Every slot of a box in formation f at `at`, front row first (centre out).
+static func footprint(at: Vector2i, f: String) -> Array:
 	var out: Array = []
-	for y in S.y:
-		for x in S.x:
-			out.append(at + Vector2i(x, y))
+	for c in shape(f)["cells"]:
+		out.append(at + (c as Vector2i))
 	return out
+
+
+## Box bid's slots on the board (empty when it stands nowhere).
+static func cells_of(run: DeckRun, bid: int) -> Array:
+	var a := at_of(run, bid)
+	return [] if a.x < 0 else footprint(a, form_of(run.battalion(bid)))
 
 
 ## Where box bid stands (its front-left plot), or (-1, -1) when it has none.
@@ -126,12 +168,11 @@ static func at_of(run: DeckRun, bid: int) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## The box whose block covers plot t (-1: none).
+## The box with a slot on plot t (-1: none).
 static func at_tile(run: DeckRun, t: Vector2i) -> int:
-	var S := block_size()
 	for b in run.battalions:
 		var a := at_of(run, int(b["id"]))
-		if a.x >= 0 and Rect2i(a, S).has_point(t):
+		if a.x >= 0 and Rect2i(a, size_of(b)).has_point(t) and (shape(form_of(b))["cells"] as Array).has(t - a):
 			return int(b["id"])
 	return -1
 
@@ -140,9 +181,7 @@ static func at_tile(run: DeckRun, t: Vector2i) -> int:
 static func plan_tiles(run: DeckRun) -> Array:
 	var out: Array = []
 	for b in run.battalions:
-		var a := at_of(run, int(b["id"]))
-		if a.x >= 0:
-			out.append_array(footprint(a))
+		out.append_array(cells_of(run, int(b["id"])))
 	if out.is_empty():
 		return run.board.tiles()
 	return out
@@ -162,13 +201,10 @@ static func why_not(run: DeckRun, sid: int, t: Vector2i) -> String:
 	return "A sealed box keeps at least %d cards: swap instead." % min_cards()
 
 
-## Box bid's cards, front row first, left to right.
+## Box bid's cards, front row first, centre out.
 static func members(run: DeckRun, bid: int) -> Array:
-	var a := at_of(run, bid)
 	var out: Array = []
-	if a.x < 0:
-		return out
-	for t in footprint(a):
+	for t in cells_of(run, bid):
 		var sid := run.board.at(t)
 		if sid >= 0 and not run.stack(sid).is_empty():
 			out.append(sid)
@@ -181,7 +217,7 @@ static func row_of(run: DeckRun, sid: int) -> String:
 	var bid := at_tile(run, t)
 	if bid < 0:
 		return ""
-	return str(row_names()[t.y - at_of(run, bid).y])
+	return str(shape(form_of(run.battalion(bid)))["rows"][t.y - at_of(run, bid).y])
 
 
 static func is_sealed(run: DeckRun, bid: int) -> bool:
@@ -198,9 +234,12 @@ static func active(run: DeckRun) -> int:
 
 ## Can box bid's block stand with its corner at `at`: inside the board, off the king's plot, clear of other boxes and
 ## a plot apart from them.
-static func can_place(run: DeckRun, bid: int, at: Vector2i) -> bool:
-	var S := block_size()
-	for t in footprint(at):
+static func can_place(run: DeckRun, bid: int, at: Vector2i, f := "") -> bool:
+	var fm := f if f != "" else form_of(run.battalion(bid))
+	var S: Vector2i = shape(fm)["size"]
+	if not run.board.inside(at) or not run.board.inside(at + S - Vector2i.ONE):
+		return false
+	for t in footprint(at, fm):
 		if not run.board.inside(t) or t == run.board.king:
 			return false
 	var g := int(cfg()["block"]["gap"])
@@ -208,16 +247,17 @@ static func can_place(run: DeckRun, bid: int, at: Vector2i) -> bool:
 	for b in run.battalions:
 		var o := int(b["id"])
 		var oa := at_of(run, o)
-		if o != bid and oa.x >= 0 and me.intersects(Rect2i(oa, S)):
+		if o != bid and oa.x >= 0 and me.intersects(Rect2i(oa, size_of(b))):
 			return false
 	return true
 
 
 ## The free block position nearest plot `near` on one of the box lines (front line first), or (-1, -1).
-static func find_spot(run: DeckRun, bid: int, near: Vector2i) -> Vector2i:
+static func find_spot(run: DeckRun, bid: int, near: Vector2i, f := "") -> Vector2i:
 	var best := Vector2i(-1, -1)
 	var bd := 1 << 30
-	var S := block_size()
+	var fm := f if f != "" else form_of(run.battalion(bid))
+	var S: Vector2i = shape(fm)["size"]
 	var lines: Array = cfg()["block"]["lines"]
 	for ly in lines:
 		var y := int(ly)
@@ -225,7 +265,7 @@ static func find_spot(run: DeckRun, bid: int, near: Vector2i) -> Vector2i:
 			continue
 		for x in run.board.cols - S.x + 1:
 			var a := Vector2i(x, y)
-			if not can_place(run, bid, a):
+			if not can_place(run, bid, a, fm):
 				continue
 			var d := absi(a.x - near.x) + absi(y - near.y) * 6
 			if d < bd:
@@ -242,13 +282,13 @@ static func place(run: DeckRun, bid: int, at: Vector2i) -> bool:
 	var old := at_of(run, bid)
 	var cards := {}
 	if old.x >= 0:
-		for t in footprint(old):
+		for t in cells_of(run, bid):
 			var sid := run.board.at(t)
 			if sid >= 0:
 				cards[t - old] = sid
 				run.board.place.erase(t)
 	# anyone standing where the block lands (a lone card) goes to the bench; the retinue to a free plot
-	for t in footprint(at):
+	for t in footprint(at, form_of(b)):
 		var o := run.board.at(t)
 		if o >= 0:
 			run.board.place.erase(t)
@@ -339,17 +379,96 @@ static func free_cell(run: DeckRun, bid: int, sid: int) -> Vector2i:
 	var a := at_of(run, bid)
 	if a.x < 0:
 		return Vector2i(-1, -1)
-	var T := block_tiles(a)
-	var S := block_size()
-	var order: Array = []
-	for k in S.x:
-		order.append(S.x / 2 + (((k + 1) / 2) * (1 if k % 2 == 1 else -1)))
+	var T := block_tiles(a, form_of(run.battalion(bid)))
 	for rk in row_pref(run, sid):
-		for x in order:
-			var t: Vector2i = (T[rk] as Array)[x]
+		for t in T[rk]:
 			if run.board.is_free(t):
 				return t
 	return Vector2i(-1, -1)
+
+
+## Box bid takes formation f: its slots take the new shape (where it stands if it fits, else the nearest free spot)
+## and its cards keep their order, front rank first. False when it has nowhere to stand.
+static func set_form(run: DeckRun, bid: int, f: String) -> bool:
+	var b := run.battalion(bid)
+	var F: Dictionary = cfg().get("forms", {})
+	if b.is_empty() or not F.has(f) or (F.get("legacy", {}) as Dictionary).has(f):
+		return false
+	if form_of(b) == f and b.has("form"):
+		return true
+	var a := at_of(run, bid)
+	if a.x < 0:
+		b["form"] = f
+		return true
+	var sids := members(run, bid)
+	var at := a
+	if not can_place(run, bid, at, f):
+		at = find_spot(run, bid, a, f)
+		if at.x < 0:
+			return false
+	for t in cells_of(run, bid):
+		run.board.place.erase(t)
+	b["form"] = f
+	b["at"] = [at.x, at.y]
+	for t in footprint(at, f):
+		var o := run.board.at(t)
+		if o >= 0:
+			run.board.place.erase(t)
+			if o == run.retinue:
+				_put_free(run, o)
+	_lay(run, bid, sids)
+	return true
+
+
+## Put cards sids into box bid's free slots in order (front rank first); those that don't fit go to the bench.
+static func _lay(run: DeckRun, bid: int, sids: Array) -> void:
+	var cells := cells_of(run, bid)
+	var k := 0
+	for sid in sids:
+		while k < cells.size() and not run.board.is_free(cells[k]):
+			k += 1
+		if k >= cells.size():
+			run.board.bench(int(sid))
+			continue
+		run.board.place[cells[k]] = int(sid)
+		k += 1
+
+
+## Older saves (v2): 3 x 5 boxes become 10-slot ones in the formation nearest their old one (a line: a Shield Wall).
+## Each keeps its first 10 cards (front row first); the rest go to the bench.
+static func migrate_v3(run: DeckRun) -> void:
+	var olds := {}
+	for b in run.battalions:
+		var bid := int(b["id"])
+		var a := at_of(run, bid)
+		var L: Array = []
+		if a.x >= 0:
+			for y in 3:
+				for k in 5:
+					var x: int = 2 + (((k + 1) / 2) * (1 if k % 2 == 1 else -1))
+					var t := a + Vector2i(x, y)
+					var sid := run.board.at(t)
+					if sid >= 0 and not run.stack(sid).is_empty():
+						L.append(sid)
+					run.board.place.erase(t)
+		olds[bid] = L
+		b["form"] = form_of(b)
+	for b in run.battalions:
+		var bid := int(b["id"])
+		var a := at_of(run, bid)
+		if a.x >= 0 and not can_place(run, bid, a):
+			var na := find_spot(run, bid, a)
+			b["at"] = [na.x, na.y] if na.x >= 0 else null
+		var L: Array = olds[bid]
+		for sid in L.slice(max_cards()):
+			run.board.bench(int(sid))
+		if at_of(run, bid).x >= 0:
+			_lay(run, bid, L.slice(0, max_cards()))
+		else:
+			for sid in L:
+				run.board.bench(int(sid))
+		b["sealed"] = members(run, bid).size() >= min_cards()
+	ensure_active(run)
 
 
 ## A new card joins the active box (the first box is made if there is none). False when there is no room: it waits
@@ -365,6 +484,8 @@ static func auto_place(run: DeckRun, sid: int) -> bool:
 	if t.x < 0:
 		return false
 	run.board.place[t] = sid
+	if members(run, bid).size() >= max_cards():
+		seal(run, bid)  # full: it seals and the next box opens
 	return true
 
 
@@ -391,7 +512,7 @@ static func seal(run: DeckRun, bid: int) -> int:
 static func _next_spot_near(run: DeckRun) -> Vector2i:
 	var S := block_size()
 	var c := run.board.cols / 2 - S.x / 2
-	var k := run.battalions.size()
+	var k := run.battalions.size()  # (boxes stand a widest formation apart)
 	var step := S.x + int(cfg()["block"]["gap"])
 	return Vector2i(c + (((k + 1) / 2) * step * (1 if k % 2 == 1 else -1)), 0)
 
@@ -469,7 +590,7 @@ static func prepare(run: DeckRun) -> bool:
 	return before != run.board.place
 
 
-## Box the army for you (bots, older saves, the Auto button): the strongest cards first, 15 to a box, each box laid out
+## Box the army for you (bots, older saves, the Auto button): the strongest cards first, 10 to a box, each box laid out
 ## by role (fighters in front, spears and shooters in the middle, shooters and supports at the rear). Boxes with 10 or
 ## more are sealed; the last one stays open while slots remain. from_bench: take every card, not only those deployed.
 ## Cards that don't fit stay on the bench. Keeps the retinue.
@@ -531,7 +652,7 @@ static func default_route(run: DeckRun, bid: int) -> Array:
 	var at := at_of(run, bid)
 	if at.x < 0:
 		return []
-	var cx := at.x + (block_size().x - 1) * 0.5
+	var cx := at.x + (size_of(run.battalion(bid)).x - 1) * 0.5
 	var sids := members(run, bid)
 	if sids.is_empty():
 		return []
@@ -559,7 +680,7 @@ static func plot_of(m: DeckMap, p: Vector2) -> Vector2:
 ## The centre of box bid's block in sim px (its anchor before the battle).
 static func centre_px(run: DeckRun, m: DeckMap, bid: int) -> Vector2:
 	var at := at_of(run, bid)
-	var S := block_size()
+	var S := size_of(run.battalion(bid))
 	return route_px(m, [at.x + (S.x - 1) * 0.5, at.y + (S.y - 1) * 0.5])
 
 
@@ -571,7 +692,7 @@ static func row_classes(run: DeckRun, bid: int) -> Dictionary:
 	var a := at_of(run, bid)
 	if a.x < 0:
 		return out
-	var T := block_tiles(a)
+	var T := block_tiles(a, form_of(run.battalion(bid)))
 	for rk in T:
 		var L: Array = []
 		for t in T[rk]:
@@ -588,7 +709,7 @@ static func row_sids(run: DeckRun, bid: int, rk: String) -> Array:
 	var out: Array = []
 	if a.x < 0:
 		return out
-	for t in block_tiles(a)[rk]:
+	for t in block_tiles(a, form_of(run.battalion(bid)))[rk]:
 		var sid := run.board.at(t)
 		if sid >= 0 and not run.stack(sid).is_empty():
 			out.append(sid)
@@ -648,6 +769,13 @@ static func combos(run: DeckRun) -> Array:
 			if not to.is_empty():
 				out.append({"id": "row_" + str(rk), "name": str(R["name"]), "bid": bid, "to": to, "stat": str(R["stat"]),
 					"op": str(R["op"]), "v": float(R["v"]), "desc": str(R.get("desc", ""))})
+		# the formation's own steps (tactics.json "forms" mods: a wedge's tip, a square's fewer blows)
+		var FM: Dictionary = (cfg().get("forms", {}) as Dictionary).get(form_of(b), {})
+		for M in FM.get("mods", []):
+			var to: Array = members(run, bid) if str(M["to"]) == "all" else row_sids(run, bid, str(M["to"]))
+			if not to.is_empty():
+				out.append({"id": "form_" + form_of(b), "name": str(FM["name"]), "bid": bid, "to": to, "stat": str(M["stat"]),
+					"op": str(M["op"]), "v": float(M["v"]), "desc": "%s: %s" % [str(FM["name"]), str(FM.get("good" if float(M["v"]) >= 1.0 else "bad", ""))]})
 		var C := row_classes(run, bid)
 		for X in cfg().get("combos", []):
 			if str(X["kind"]) != "rank":

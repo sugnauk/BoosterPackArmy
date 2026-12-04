@@ -435,18 +435,14 @@ func test_battalions() -> void:
 	while r.battalion_sids(b0).size() < Battalions.max_cards() and k < ids.size():
 		mk.call(ids[k], rars[k])
 		k += 1
-	ok(r.battalion_sids(b0).size() == Battalions.max_cards(), "a box holds fifteen cards (3 rows of 5)")
-	var extra: int = mk.call("club_band", "legendary")
-	ok(r.board.tile_of(extra) == Vector2i(-1, -1), "a card won while the box is full waits on the bench")
-	var b1 := r.seal(b0)
-	ok(b1 > 0 and Battalions.is_sealed(r, b0) and Battalions.active(r) == b1 and r.battalions.size() == 2, "sealing a box opens the next one")
+	ok(r.battalion_sids(b0).size() == 10 and Battalions.max_cards() == 10, "a box holds ten cards")
+	var b1 := Battalions.active(r)
+	ok(b1 > 0 and b1 != b0 and Battalions.is_sealed(r, b0) and r.battalions.size() == 2, "a full box seals itself and the next one opens")
+	ok(r.seal(b0) == -1, "(sealed once)")
 	ok(not Battalions.can_place(r, b1, Battalions.at_of(r, b0)) and Battalions.at_of(r, b1).y == Battalions.at_of(r, b0).y,
 		"the next box stands beside the first, clear of it")
 	var nb: int = mk.call("slingers", "legendary")
 	ok(r.battalion_of(nb) == b1, "new cards now go into the new box")
-	ok(r.bench(int(r.battalion_sids(b0)[0])) and r.battalion_sids(b0).size() == 14, "a sealed box can still lose a card down to ten")
-	while r.battalion_sids(b0).size() > Battalions.min_cards():
-		r.bench(int(r.battalion_sids(b0)[0]))
 	var last := int(r.battalion_sids(b0)[0])
 	ok(not r.bench(last) and not r.place(last, Battalions.free_cell(r, b1, last)), "a sealed box at ten keeps its cards")
 	var other := int(r.battalion_sids(b1)[0])
@@ -492,12 +488,14 @@ func test_battalion_blocks() -> void:
 		r.board.bench(int(s["sid"]))
 	r.stacks.clear()
 	var b1 := int(r.battalions[0]["id"])
+	Battalions.set_form(r, b1, "horns")  # (three ranks: front, middle, rear)
 	var at := Battalions.at_of(r, b1)
 	var mk := func(id: String) -> int: return r.add_card(DeckCards.make(db, "recruit", id, 0, "common"))
 	var sh: int = mk.call("shield_bearers")
 	var ar: int = mk.call("composite_bowmen")
 	var dr: int = mk.call("temple_drummers")
-	ok(Battalions.slots(r) == 3 and Battalions.cfg().has("rows") and Battalions.block_size() == Vector2i(5, 3), "tactics.json loads; boxes are 5 x 3; three in Age I")
+	ok(Battalions.slots(r) == 3 and Battalions.cfg().has("rows") and Battalions.forms().all(func(f): return (Battalions.shape(str(f))["cells"] as Array).size() == 10),
+		"tactics.json loads; every formation has ten slots; three boxes in Age I")
 	ok(Battalions.row_of(r, sh) == "front" and Battalions.row_of(r, ar) == "middle" and Battalions.row_of(r, dr) == "rear",
 		"cards take their rows by role: shields front, bows middle, drummers rear")
 	var X := Battalions.combos(r)
@@ -513,7 +511,7 @@ func test_battalion_blocks() -> void:
 	var mkr := func(id: String, rr: String) -> int: return r.add_card(DeckCards.make(db, "recruit", id, 0, rr))
 	for k in 7:
 		mkr.call(["club_band", "spear_band", "slingers", "composite_bowmen", "shield_bearers", "khopesh_warriors", "club_band"][k], ["rare", "rare", "rare", "rare", "rare", "rare", "epic"][k])
-	var b2 := r.seal(b1)
+	var b2 := Battalions.active(r)  # (the full box sealed itself)
 	var cl: int = mkr.call("club_band", "legendary")
 	ok(b2 > 0 and r.battalion_of(cl) == b2, "the second box takes the next card")
 	ok(Battalions.reach(r, dr, r.board.tile_of(dr), cl, r.board.tile_of(cl)) >= Battalions.FAR and Battalions.reach(r, dr, r.board.tile_of(dr), sh, r.board.tile_of(sh)) <= 2,
@@ -591,15 +589,45 @@ func test_debrief() -> void:
 ## [open field] Formations, the battlefield's own ground (FieldFeatures) and the sim's terrain arrays.
 func test_open_field(r: DeckRun, m: DeckMap) -> void:
 	var b0 := r.battalion(int(r.battalions[0]["id"]))
-	ok(Battalions.form_of(b0) == "line" and Battalions.forms() == ["line", "column", "wedge"], "a box stands in a line unless told")
-	ok(not r.set_form(int(b0["id"]), "square") and r.set_form(int(b0["id"]), "wedge") and Battalions.form_of(b0) == "wedge", "a box takes a line, a column or a wedge")
+	# [formations] (section 17.9) ten slots in a line-up; a new formation re-lays the box and keeps its cards
+	var bid0 := int(b0["id"])
+	ok(Battalions.forms() == ["shield_wall", "wedge", "horns", "column", "square", "skirmish"] and Battalions.form_of({"form": "line"}) == "shield_wall",
+		"six formations; an older box's line is a Shield Wall")
+	var before: Array = r.battalion_sids(bid0).duplicate()
+	before.sort()
+	for f in ["wedge", "horns", "column", "square", "skirmish", "shield_wall"]:
+		var ok_f := r.set_form(bid0, f)
+		var now: Array = r.battalion_sids(bid0).duplicate()
+		now.sort()
+		ok(ok_f and Battalions.form_of(b0) == f and now == before and Battalions.size_of(b0) == Battalions.shape(f)["size"],
+			"%s: the box takes its shape and keeps every card (%s)" % [f, str(Battalions.size_of(b0))])
+	ok(not r.set_form(bid0, "line") and not r.set_form(bid0, "phalanx"), "only the listed formations")
+	ok(Battalions.shape("column")["size"] == Vector2i(2, 5) and Battalions.shape("wedge")["cells"][0] == Vector2i(2, 0)
+		and (Battalions.shape("square")["cells"] as Array).find(Vector2i(2, 1)) < 0, "a column two files deep; a wedge's point leads; a square is hollow")
 	var o := Vector2(40.0, -20.0)
+	r.set_form(bid0, "horns")
 	ok(Battalions.form_inv(b0, Battalions.form_off(b0, o)).distance_to(o) < 0.01, "a formation's offsets turn back to its grid")
-	ok(Battalions.form_off(b0, Vector2(60, 0)).y > 0.0 and Battalions.form_off(b0, Vector2(-60, 0)).y > 0.0, "a wedge's wings trail behind its point")
-	r.set_form(int(b0["id"]), "column")
-	ok(absf(Battalions.form_off(b0, o).x) < absf(o.x) and absf(Battalions.form_off(b0, o).y) > absf(o.y), "a column is narrow and deep")
-	r.set_form(int(b0["id"]), "line")
-	ok(Battalions.form_off(b0, o) == o, "a line stands on its grid's full width")
+	ok(Battalions.form_off(b0, Vector2(60, 0)).y < 0.0 and Battalions.form_off(b0, Vector2(-60, 0)).y < 0.0, "the horns reach forward")
+	var X := Battalions.combos(r).filter(func(x): return str(x["id"]) == "form_horns")
+	ok(not X.is_empty() and float(X[0]["v"]) < 1.0, "the horns' thin centre is in the tally")
+	r.set_form(bid0, "shield_wall")
+	ok(Battalions.form_off(b0, o) == o and float(Battalions.form_fx(b0)["front_dr"]) > 0.0, "a shield wall stands on its grid and braces its front")
+	# an older save: a 3 x 5 box keeps its first ten cards, the rest to the bench
+	var r3 := DeckRun.new(db, 41)
+	var sids3: Array = []
+	for k3 in 13:
+		var u3: String = ["club_band", "slingers", "spear_band", "shield_bearers", "composite_bowmen", "temple_drummers", "khopesh_warriors"][k3 % 7]
+		sids3.append(r3.add_card(DeckCards.make(db, "recruit", u3, 0, "common" if k3 < 7 else "rare")))  # (13 different cards)
+	r3.battalions = [{"id": 7, "name": "Old", "at": [2, 0], "sealed": true, "route": [], "end": "engage", "facing": 0, "form": "line",
+		"trigger": {"kind": "now", "v": 0}}]
+	r3.board.place.clear()
+	for k3 in 13:
+		r3.board.place[Vector2i(2 + k3 % 5, k3 / 5)] = int(sids3[k3])
+	var sv := {"v": 2, "next": 8, "list": r3.battalions.duplicate(true)}
+	r3.battalions_from_save(sv)
+	ok(r3.battalion_sids(7).size() == 10 and Battalions.form_of(r3.battalion(7)) == "shield_wall" and Battalions.is_sealed(r3, 7)
+		and r3.battalion_sids(7).has(sids3[0]) and r3.board.tile_of(int(sids3[12])) == Vector2i(-1, -1),
+		"an older 3 x 5 box keeps its first ten cards as a Shield Wall; the rest wait on the bench")
 	# the open field: wide margins on both flanks, a broad no-man's-land
 	ok(m.flank_x(true) < m.col_x(m.c_min) - 150.0 and m.flank_x(false) > m.col_x(m.c_max) + 150.0, "open ground to ride round both flanks")
 	# features: seeded, off the armies' ground, and the prop zones off the fighting lanes
