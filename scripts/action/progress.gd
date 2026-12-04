@@ -259,11 +259,10 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 	for w in run.claimed:
 		if run.plan[int(w) - 1]["boss"] != "":
 			bosses += 1
-	# the expedition's haul: all of it if you came home (or won), half after a defeat
+	# the expedition's haul: all of it is banked, whether the run ends in victory or defeat
 	var E := Supply.acct(db, b)
-	var keep := 1.0 if (run.returned_home or run.won_run) else float(db.econ["haul"]["defeat"])
-	var gold := int(round(int(run.haul["gold"]) * keep)) + (int(P["win"]) if run.won_run else 0)
-	var materials := int(round(int(run.haul["materials"]) * keep))
+	var gold := int(run.haul["gold"]) + (int(P["win"]) if run.won_run else 0)
+	var materials := int(run.haul["materials"])
 	b["gold"] = int(b["gold"]) + gold
 	E["materials"] = int(E["materials"]) + materials
 	E["horses"] = maxi(0, int(E["horses"]) - int(run.horses_lost))
@@ -289,5 +288,5 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 		b["last_field"] = run.last_field.duplicate()  # the next run doesn't open on the field this one ended on
 	b["records"]["extractions" if run.won_run else "deaths"] = int(b["records"]["extractions" if run.won_run else "deaths"]) + 1
 	add_xp(b, db, waves * 40 + bosses * 120)
-	return {"gold": gold, "materials": materials, "horses_lost": int(run.horses_lost), "bred": bred, "banked": keep, "lead_xp": int(lead["xp"]), "lead_levels": int(lead["levels"]),
+	return {"gold": gold, "materials": materials, "horses_lost": int(run.horses_lost), "bred": bred, "banked": 1.0, "lead_xp": int(lead["xp"]), "lead_levels": int(lead["levels"]),
 		"score": score, "town": town}

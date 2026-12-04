@@ -50,18 +50,9 @@ ECON = {
         {"name": "the stars"}],
     "leg_waves": 10,
     "heal": 0.5,  # every company recovers this share of a wave's losses
-    "fortify_hp": 1.15,  # a palisade: x HP for the next wave
-    "camp_actions": {
-        "press": {"name": "Press on", "desc": "+10% cash and haul from the next wave."},
-        "rest": {"name": "Rest", "desc": "The wounded heal 25% more. The enemy gathers (+10% troops)."},
-        "improve": {"name": "Improve the settlement", "desc": "Raise a palisade: fortified positions next wave."},
-        "home": {"name": "Return home", "desc": "End the expedition and bank the whole haul. Gives up the rest of the route."},
-    },
-    "improve": {"palisade": {"cash": 4}},
-    "rest": {"troops": 0.1, "heal": 0.25},
-    "press": {"bonus": 0.1},
-    # what the expedition brings home (banked at the end: 100% on Return home or victory, 50% on a defeat)
-    "haul": {"gold": 15, "gold_boss": 60, "materials": 4, "materials_boss": 12, "defeat": 0.5},
+    "rest": {"heal": 0.25},  # and this further share comes back by itself between waves (no camp break)
+    # what the expedition brings home (all of it banked at the end, in victory or defeat)
+    "haul": {"gold": 15, "gold_boss": 60, "materials": 4, "materials_boss": 12},
     # leadership: deeds earn XP; each level is a point to spend on a branch (5 ranks each)
     "leadership": {
         "xp_level": 100, "xp_growth": 1.25,

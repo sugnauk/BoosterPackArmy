@@ -102,12 +102,6 @@ func play(strat: String, waves: int) -> int:
 		var r := ds.run
 		ds._close_overlay()
 		r.close_pack()
-		# break camp
-		if r.pending_camp:
-			var act := "press"
-			if careful and r.is_boss_wave(r.wave):
-				act = "rest"
-			r.camp_action(act)
 		# the shop
 		var reserve := (10 if r.wave > 4 else 0) if careful else 0
 		for i in r.shop.size():

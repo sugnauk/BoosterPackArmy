@@ -79,7 +79,7 @@ MARKS = {
     "first_muster": {"name": "First Muster", "text": "One card of a run's first pack."},
     "royal_seal": {"name": "Royal Seal", "text": "Sealed by the king: 1 in 120 packs.", "odds": 120},
     "numbered": {"name": "Numbered", "text": "One of 150: 1 in 250 packs.", "odds": 250},
-    "champion": {"name": "Champion", "text": "Led the line in a boss battle."},
+    "champion": {"name": "Champion", "text": "Fought in the battle that beat an age's climax boss."},
 }
 # where the face's text sits (card units, 120x168): card_face.gd draws it over the overlays
 LAYOUT = {

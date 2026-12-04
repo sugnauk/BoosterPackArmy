@@ -468,20 +468,18 @@ func _demo(q: String) -> void:
 		if q.contains("live=1"):
 			for c in cards:
 				c["live"] = true
+		# both galleries wrap to the screen's width (a phone held sideways gets fewer cards a row) and scroll
+		var flow := _card_gallery(layer)
 		if q.contains("hon=1"):
-			# every honour once (CardFinish.showcase): two rows of seven
+			# every honour once (CardFinish.showcase)
 			var hc := CardFinish.showcase(Data)
-			var hk := 2.4
+			var hk := clampf((flow.custom_minimum_size.x - 14.0) / 2.0 / 60.0, 1.4, 2.4)
 			for i in hc.size():
-				var hv := DeckCardView.new().setup(hc[i], hk, true)
-				hv.position = Vector2(24 + (i % 7) * (60 * hk + 14), 24 + (i / 7) * (84 * hk + 20))
-				layer.add_child(hv)
+				flow.add_child(DeckCardView.new().setup(hc[i], hk, true))
 			return
-		var gk := 2.6
+		var gk := clampf((flow.custom_minimum_size.x - 14.0) / 2.0 / 60.0, 1.4, 2.6)
 		for i in 8:
-			var cv := DeckCardView.new().setup(cards[mini(i, 6)], gk, i < 7)
-			cv.position = Vector2(60 + (i % 4) * 300, 24 + (i / 4) * 350)
-			layer.add_child(cv)
+			flow.add_child(DeckCardView.new().setup(cards[mini(i, 6)], gk, i < 7))
 		return
 	if q.contains("demo=style"):
 		layer.queue_free()
@@ -631,3 +629,28 @@ func _demo_model3d(q: String) -> void:
 			var z := c.z - 1.6 + r * 1.7
 			crowd.add(key, Vector3(x, f.hill_h(x, z), z), 0.35, 1.0, [Units3D.IDLE, Units3D.WALK, Units3D.ATTACK][r], Color.WHITE, k * 0.13)
 	print("demo army3d: stage %d, %s, %d units" % [stage, fid, units.size()])
+
+
+## The cards demo's gallery: a scrolling flow that wraps the cards to the screen's width.
+func _card_gallery(layer: CanvasLayer) -> HFlowContainer:
+	var vs := get_viewport().get_visible_rect().size
+	var sc := ScrollContainer.new()
+	sc.name = "Gallery"
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.position = Vector2.ZERO
+	sc.size = vs
+	layer.add_child(sc)
+	var m := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, 24 if vs.x >= 700.0 else 12)
+	sc.add_child(m)
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 14)
+	flow.add_theme_constant_override("v_separation", 20)
+	flow.custom_minimum_size = Vector2(vs.x - (48.0 if vs.x >= 700.0 else 24.0), 0)
+	m.add_child(flow)
+	get_viewport().size_changed.connect(func() -> void:
+		var v2 := get_viewport().get_visible_rect().size
+		sc.size = v2
+		flow.custom_minimum_size.x = v2.x - (48.0 if v2.x >= 700.0 else 24.0))
+	return flow

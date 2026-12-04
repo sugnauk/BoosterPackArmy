@@ -1034,21 +1034,16 @@ func test_supply() -> void:
 	r9.acct["horses"] = 0
 	var RK: Dictionary = r9.resolve()["stacks"][kn]
 	ok(not RK["log"].any(func(L): return str(L.get("name", "")) == "Too few horses"), "cavalry need no horses from the village")
-	# camp actions between waves
+	# no camp break between waves: the wounded come back by themselves (the old Rest's share on top of the usual)
 	var r5 := _blank(7)
 	var a := _put(r5, "spear_band", Vector2i(2, 0))
 	r5.stack(a)["troops"] = 200
 	r5.state = "combat"
-	r5.finish_wave({"stacks": {a: {"troops": 100, "lost": 100, "kills": 0, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
-	ok(r5.pending_camp, "a camp action is due after each wave")
-	var t0 := int(r5.stack(a)["troops"])
-	r5.camp_action("rest")
-	ok(int(r5.stack(a)["troops"]) > t0 and r5.next_mult > 1.0 and not r5.pending_camp, "resting heals some of the fallen, and the enemy gathers")
-	var r6 := _army(100, 9)
-	r6.state = "combat"
-	r6.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
-	var cash := r6.gold
-	ok(r6.camp_action("improve", "palisade").size() > 0 and r6.fortified and r6.gold < cash, "a palisade is paid for with run cash")
+	var rep5 := r5.finish_wave({"stacks": {a: {"troops": 100, "lost": 100, "kills": 0, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
+	var hk5 := float(Supply.caps(db, r5.acct)["heal"]) + float(db.econ["rest"]["heal"])
+	ok(int(rep5["healed"]) == int(round(100 * hk5)) and int(r5.stack(a)["troops"]) == 100 + int(rep5["healed"]), "the wounded return between waves at the old Rest rate")
+	ok(r5.state == "plan" and r5.next_mult == 1.0, "the next wave is planned straight away, and the enemy doesn't gather")
+	ok(not db.econ.has("camp_actions") and not db.econ.has("improve") and not db.econ.has("press"), "no camp actions in the economy")
 	# the two economies stay apart, and the haul banks at the end
 	var b := Progress.fresh()
 	var Eb := Supply.acct(db, b)
@@ -1061,9 +1056,9 @@ func test_supply() -> void:
 	r7.state = "combat"
 	r7.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
 	ok(int(r7.haul["gold"]) > 0 and int(b["gold"]) == g0, "the haul waits until the expedition ends")
-	r7.camp_action("home")
+	r7.state = "over"
 	var out := Progress.finish_deck_run(db, b, r7)
-	ok(r7.returned_home and int(b["gold"]) == g0 + int(r7.haul["gold"]) and int(Eb["materials"]) == int(r7.haul["materials"]), "returning home banks the whole haul")
+	ok(int(b["gold"]) == g0 + int(r7.haul["gold"]) and int(Eb["materials"]) == int(r7.haul["materials"]), "a run's end banks the whole haul")
 	var b8 := Progress.fresh()
 	var r8 := _army(100, 12)
 	r8.acct = Supply.acct(db, b8)
@@ -1072,7 +1067,7 @@ func test_supply() -> void:
 	r8.state = "combat"
 	r8.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": true})
 	Progress.finish_deck_run(db, b8, r8)
-	ok(int(b8["gold"]) == int(round(int(r8.haul["gold"]) * 0.5)), "a defeat banks only half the haul")
+	ok(int(b8["gold"]) == int(r8.haul["gold"]) and int(r8.haul["gold"]) > 0, "a defeat banks the whole haul too")
 	ok(out.has("bred"), "the stables breed horses after an expedition")
 	# a 5-set whose top rule is a keyword (Volley Fire) resolves without being mistaken for a stat buff
 	var rc := _blank(14)
@@ -1087,8 +1082,6 @@ func test_supply() -> void:
 	var rl := _army(300, 15)
 	rl.state = "combat"
 	rl.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
-	rl.camp_action("rest")
-	ok(int(rl.deeds.get("fieldcraft", 0)) >= 1, "resting in the field earns fieldcraft")
 	var bl := Progress.fresh()
 	rl.acct = Supply.acct(db, bl)
 	var outl := Progress.finish_deck_run(db, bl, rl)
@@ -2430,6 +2423,31 @@ func test_honours() -> void:
 		if U.has("ability_text") and str(U.get("ability_short", "")) == "":
 			miss += 1
 	ok(miss == 0, "every troop has an ability_short")
+	# the Champion mark: every card that fought in the battle that beat an age's climax boss, and no other
+	var rc := _blank(21)
+	var cw := -1
+	for w in range(1, 60):
+		if rc.is_climax(w):
+			cw = w
+			break
+	var nb := -1
+	for w in range(1, cw):
+		if rc.is_boss_wave(w) and not rc.is_climax(w):
+			nb = w
+	var ca := _put(rc, "spear_band", Vector2i(2, 0))
+	var cb := _put(rc, "club_band", Vector2i(4, 0))
+	var won := func(w: int) -> void:
+		rc.wave = w
+		rc.state = "combat"
+		rc.finish_wave({"stacks": {ca: {"troops": 50, "lost": 0, "kills": 3, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
+	if nb > 0:
+		won.call(nb)
+		ok(not CardFinish.has_mark(rc.stack(ca)["card"], "champion"), "a boss that doesn't close its age gives no Champion mark")
+	ok(cw > 0, "an age has a climax boss")
+	won.call(cw)
+	ok(CardFinish.has_mark(rc.stack(ca)["card"], "champion") and not CardFinish.has_mark(rc.stack(cb)["card"], "champion"),
+		"beating an age's climax boss marks the cards that fought as Champions")
+	ok(CardFinish.label(rc.stack(ca)["card"]).contains("Champion"), "the Champion mark shows in the card's honours label")
 
 
 ## Physics & elemental attacks (scripts/action/sim_physics.gd, design v2 §18), both ways round.

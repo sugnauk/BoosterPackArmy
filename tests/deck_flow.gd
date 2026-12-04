@@ -349,15 +349,13 @@ func _ready() -> void:
 	check(ds.field.sim.stats["kills"] == 0 or ds.field.render.corpses.size() > 0, "the fallen leave bodies on the field")
 	check(ds.field.sim.stats["kills"] == 0 or ds.field.stains.stains.size() > 0, "blood stains the ground where they fell")
 	printerr("  wave 1 result: state %s, camp %d, troops %d, king %s" % [ds.run.state, ds.run.camp, ds.run.troops_total(), "fell" if ds.field.king_dead else "lives"])
-	# after the report: the shop, then the camp action
+	# after the report: the shop, then straight on to the boosters and planning (no camp break)
 	ds._after_report()
 	await frames(2)
 	ds._leave_shop()
 	await frames(2)
-	check(ds.overlay != null and ds.run.pending_camp, "breaking camp comes after the shop")
-	ds._camp("press")
-	await frames(2)
-	check(not ds.run.pending_camp, "the chosen camp action is applied")
+	check(not ds.has_method("_open_camp") and not ds.run.has_method("camp_action"), "no camp break between waves")
+	check(ds.run.state == "plan" or ds.run.state == "over", "the shop leads straight back to planning")
 	# finish the run quickly with the rules, then end through the screen
 	ds._close_overlay()
 	ds.run.close_pack()

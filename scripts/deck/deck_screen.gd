@@ -177,7 +177,7 @@ func _layout() -> void:
 	TRAY_H = UnitCard.size_for(CARD_U).y + (44.0 if compact else 50.0)
 	RAIL_W = 50.0 if compact else 58.0
 	DRAWER_W = 250.0 if compact else clampf(vs.x * 0.22, 270.0, 340.0)
-	INS_W = 330.0 if compact else clampf(vs.x * 0.23, 290.0, 340.0)
+	INS_W = 280.0 if compact else clampf(vs.x * 0.24, 300.0, 350.0)
 	if tall:
 		DRAWER_W = minf(vs.x - RAIL_W - 16.0, 420.0)
 	if ui_root:
@@ -198,8 +198,8 @@ func _layout() -> void:
 	_build_top()
 	_build_rail()
 	_build_drawer()
-	_build_inspector()
 	_build_tray()
+	_build_inspector()  # (over the tray: on a wide screen the tray makes room for it, see _refresh)
 	# the hover tooltip, the floating toast and the drag ghost sit above everything
 	tip = PanelContainer.new()
 	tip.add_theme_stylebox_override("panel", UIKit.sbt("panel_dark", 5, Vector4(10, 8, 10, 8)))
@@ -451,13 +451,23 @@ func _build_drawer() -> void:
 	gsec.add_child(_hint("Each purchase adds 4 columns or 2 rows. Wider lines give flankers room; deeper ones hold reserves.", inner))
 
 
-## The unit inspector: the selected company, big, with its numbers and its actions.
+## The unit inspector: the selected company as a big trading card (art, name, stats, ability and synergy, big enough
+## to read on a phone held sideways), with its actions floating underneath. A tap on the art shows the card itself full
+## screen, finish and all.
 func _build_inspector() -> void:
+	var vs := get_viewport_rect().size
 	var fs := 13 if compact else 15
-	var p := UIKit.framed("main", 8 if compact else 10)
+	var p := PanelContainer.new()
 	p.name = "Inspector"
-	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# the room it gets: the right edge from the top bar to the bottom (the tray shifts left of it); a bottom sheet on a
+	# tall screen
+	var w := INS_W
+	var ht := vs.y - TOP_H - 8.0
 	if tall:
+		w = vs.x - RAIL_W - 6.0
+		ht = minf(vs.y * 0.56, vs.y - TOP_H - TRAY_H - 12.0)
 		p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		p.offset_left = RAIL_W + 2.0
 		p.offset_right = -4.0
@@ -465,112 +475,123 @@ func _build_inspector() -> void:
 		p.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	else:
 		p.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		p.offset_left = -INS_W - 4.0
+		p.offset_left = -w - 4.0
 		p.offset_right = -4.0
 		p.offset_top = TOP_H + 4.0
 		p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ui_root.add_child(p)
 	inspector = p
-	var w := (DRAWER_W if tall else INS_W) - (16.0 if compact else 20.0)
-	if tall:
-		w = get_viewport_rect().size.x - RAIL_W - 26.0
-	# the details scroll when they outgrow the space between the top bar and the tray (a phone held sideways); the
-	# actions stay pinned under them, always in reach
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 5 if compact else 7)
+	outer.add_theme_constant_override("separation", 6)
 	p.add_child(outer)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	outer.add_child(scroll)
-	ins["scroll"] = scroll
+	var row_h := 46.0 if compact else 52.0
+	# the card: its rarity frame round everything
+	var card := PanelContainer.new()
+	card.name = "InspectorCard"
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.custom_minimum_size = Vector2(w, ht - row_h - 6.0)
+	outer.add_child(card)
+	ins["card"] = card
+	ins["ht"] = ht
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5 if compact else 7)
-	v.custom_minimum_size = Vector2(w, 0)
-	scroll.add_child(v)
-	# the head: the portrait in its rarity frame, then the name, kind and strength
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
-	v.add_child(head)
+	v.add_theme_constant_override("separation", 3 if compact else 5)
+	card.add_child(v)
+	var cw := w - 20.0
+	# the head: the name and the close button, then where it stands and what kind it is
+	var top := HBoxContainer.new()
+	v.add_child(top)
+	var nm := UIKit.label("", 19 if compact else 23, UIKit.GOLD)
+	nm.add_theme_font_override("font", UIKit.font("title"))
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.custom_minimum_size = Vector2(cw - 36.0, 0)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(nm)
+	ins["name"] = nm
+	var xb := UIKit.button("X", _deselect, 13, Vector2(30, 26))
+	xb.name = "CloseSel"
+	xb.tooltip_text = "Close (Esc)"
+	xb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(xb)
+	hud["close_sel"] = xb
+	var kind := HFlowContainer.new()
+	kind.add_theme_constant_override("h_separation", 5)
+	kind.add_theme_constant_override("v_separation", 0)
+	kind.custom_minimum_size = Vector2(cw, 0)
+	v.add_child(kind)
+	ins["kind"] = kind
+	var kick := UIKit.label("COMPANY", 11 if compact else 12, UIKit.DIM)
+	ins["kicker"] = kick
+	# the art (a tap shows the whole card full screen)
 	var pw := PanelContainer.new()
 	pw.name = "PortraitFrame"
-	var psz := 72.0 * (1.0 if compact else 2.0)
-	pw.custom_minimum_size = Vector2(psz, psz) + Vector2(12, 12)
-	head.add_child(pw)
+	pw.custom_minimum_size = Vector2(cw, clampf((ht - row_h) * (0.24 if compact else 0.33), 64.0, 230.0))
+	pw.mouse_filter = Control.MOUSE_FILTER_STOP
+	pw.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pw.tooltip_text = "Show the card full size"
+	pw.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_open_card_zoom()
+			pw.accept_event())
+	v.add_child(pw)
 	ins["frame"] = pw
 	var well := Control.new()
 	well.clip_contents = true
 	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pw.add_child(well)
 	ins["well"] = well
-	var hv := VBoxContainer.new()
-	hv.add_theme_constant_override("separation", 2)
-	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(hv)
-	var top := HBoxContainer.new()
-	hv.add_child(top)
-	var kick := UIKit.label("COMPANY", 12, UIKit.DIM)
-	kick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(kick)
-	ins["kicker"] = kick
-	var xb := UIKit.button("X", _deselect, 13, Vector2(30, 28))
-	xb.name = "CloseSel"
-	xb.tooltip_text = "Close (Esc)"
-	top.add_child(xb)
-	hud["close_sel"] = xb
-	var nm := UIKit.label("", 20 if compact else 24, UIKit.GOLD)
-	nm.add_theme_font_override("font", UIKit.font("title"))
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nm.custom_minimum_size = Vector2(w - psz - 24.0, 0)
-	hv.add_child(nm)
-	ins["name"] = nm
-	var kind := HBoxContainer.new()
-	kind.add_theme_constant_override("separation", 4)
-	hv.add_child(kind)
-	ins["kind"] = kind
-	var tr := UIKit.label("", 15 if compact else 18, UIKit.INK)
+	# the numbers on the card: troops and how it fights, then the four stats
+	var tr := UIKit.label("", 13 if compact else 17, UIKit.INK)
 	tr.add_theme_font_override("font", UIKit.font("bold"))
-	hv.add_child(tr)
+	v.add_child(tr)
 	ins["troops"] = tr
-	var where := UIKit.label("", 12, UIKit.DIM)
-	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	where.custom_minimum_size = Vector2(w - psz - 24.0, 0)
-	where.visible = not compact
-	hv.add_child(where)
-	ins["where"] = where
-	# the numbers: four stat cells, then what boosts them and what it does
 	var sg := GridContainer.new()
 	sg.columns = 4
-	sg.add_theme_constant_override("h_separation", 4)
-	sg.add_theme_constant_override("v_separation", 4)
+	sg.add_theme_constant_override("h_separation", 3)
+	sg.add_theme_constant_override("v_separation", 3)
 	v.add_child(sg)
 	ins["stats"] = sg
-	var bl := _rich(fs - 2, w)
-	v.add_child(bl)
+	# the card's words: ability, synergy and what boosts it now; they scroll if they run long
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(scroll)
+	ins["scroll"] = scroll
+	var bl := _rich(fs - 1 if compact else fs - 1, cw - 8.0)
+	scroll.add_child(bl)
 	ins["buffs"] = bl
-	# the actions, compact: Lead, Bench (or Deploy), Split, Sell
+	var where := UIKit.label("", 11, UIKit.DIM)
+	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	where.custom_minimum_size = Vector2(cw, 0)
+	where.visible = not compact and not tall
+	v.add_child(where)
+	ins["where"] = where
+	# the actions, floating under the card: Lead, Bench (or Deploy), Split, Retrain, Sell
 	var row := HBoxContainer.new()
+	row.name = "InspectorActions"
 	row.add_theme_constant_override("separation", 4)
 	outer.add_child(row)
 	ins["row"] = row
 	for it in [["Lead", "crown", _toggle_retinue, "good"], ["Bench", "retreat", _bench_or_deploy, "normal"], ["Split", "extract", _split_selected, "normal"],
 			["Retrain", "star", _retrain_selected, "normal"], ["Sell", "gold", _sell_selected, "seal"]]:
-		var b := UIKit.button(str(it[0]), it[2], 13 if compact else 14, Vector2(0, 36 if compact else 40))
+		var b := UIKit.button(str(it[0]), it[2], 12 if compact else 13, Vector2(0, row_h))
 		b.name = str(it[0])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.icon = UIKit.icon(str(it[1]))
 		b.expand_icon = false
-		b.add_theme_constant_override("h_separation", 3)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.clip_text = true
+		b.add_theme_constant_override("h_separation", 0)
 		if str(it[3]) != "normal":
 			UIKit.style(b, str(it[3]))
+		_slim(b)
 		row.add_child(b)
 		ins[str(it[0])] = b
 	ins["Lead"].tooltip_text = "The general leads this company into battle (his retinue)"
 	ins["Split"].tooltip_text = "Split the company in two, to field on two plots"
 	ins["Retrain"].tooltip_text = "Retrain the battalion one step along its upgrade line, for gold (once per wave)"
 	var hint := UIKit.label("", 11, UIKit.DIM)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.custom_minimum_size = Vector2(w, 0)
-	hint.visible = not compact    # (short screens: no room; the tray hint says it)
+	hint.visible = false
 	outer.add_child(hint)
 	ins["hint"] = hint
 
@@ -666,10 +687,55 @@ func _select(sid: int) -> void:
 
 
 func _deselect() -> void:
+	_close_card_zoom()
 	selected = -1
 	king_sel = false
 	_refresh()
 	_fit_camera()
+
+
+## The selected company's card full screen, as big as the screen allows (a phone held sideways gets it at about 4x).
+## A tap anywhere, or Esc, closes it.
+func _open_card_zoom() -> void:
+	var s := run.stack(selected)
+	if s.is_empty() or ui_root.has_node("CardZoom"):
+		return
+	var z := Control.new()
+	z.name = "CardZoom"
+	z.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	z.mouse_filter = Control.MOUSE_FILTER_STOP
+	z.gui_input.connect(func(e: InputEvent) -> void:
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+			_close_card_zoom()
+			z.accept_event())
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.02, 0.03, 0.86)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	z.add_child(dim)
+	var vs := get_viewport_rect().size
+	var k := maxf(1.0, minf((vs.y - 52.0) / 84.0, (vs.x - 32.0) / 60.0))
+	var cv := DeckCardView.new().setup(s["card"], k, true)
+	cv.name = "ZoomCard"
+	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.position = ((vs - cv.size) * 0.5 - Vector2(0, 12)).round()
+	z.add_child(cv)
+	var hint := UIKit.label("Tap anywhere to close", 12, UIKit.DIM)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hint.offset_top = -22.0
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	z.add_child(hint)
+	ui_root.add_child(z)
+
+
+func _close_card_zoom() -> bool:
+	var z := ui_root.get_node_or_null("CardZoom") if ui_root else null
+	if z == null:
+		return false
+	z.queue_free()
+	ui_root.remove_child(z)
+	return true
 
 
 func _ins_open() -> bool:
@@ -705,9 +771,20 @@ func _apply_panels() -> void:
 		UIKit.style(hud["enemy_chip"], "tab_on" if drawer == "enemy" else "tab")
 	if inspector:
 		inspector.visible = _ins_open()
+		_fit_tray.call_deferred()
 		if tall and inspector.visible and drawer != "":
 			# one sheet at a time on a tall screen
 			drawer_panel.visible = false
+
+
+## The inspector stands the full height of the right edge: the tray (and its actions) shift left of it. Deferred, once
+## the tray's new cards are laid out, and its height set again (a stale minimum while they were built can stretch it).
+func _fit_tray() -> void:
+	if tray_panel == null or not is_instance_valid(tray_panel) or tall:
+		return
+	tray_panel.offset_right = -(INS_W + 8.0) if (inspector and inspector.visible) else 0.0
+	tray_panel.offset_top = -TRAY_H + 1.0
+	tray_panel.offset_top = -TRAY_H
 
 
 func _fit_all() -> void:
@@ -936,7 +1013,8 @@ func _refresh_inspector() -> void:
 	var key := "%d|%s" % [selected, DeckCards.key(c)]
 	if key != _ins_key:
 		_ins_key = key
-		(ins["frame"] as PanelContainer).add_theme_stylebox_override("panel", UnitCard.frame_box("card_" + r, 6.0, 6.0))
+		(ins["card"] as PanelContainer).add_theme_stylebox_override("panel", UnitCard.frame_box("card_" + r, 6.0, 8.0 if compact else 10.0))
+		(ins["frame"] as PanelContainer).add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(2, 2, 2, 2)))
 		var well: Control = ins["well"]
 		UIKit.clear(well)
 		var bg := ColorRect.new()
@@ -944,38 +1022,58 @@ func _refresh_inspector() -> void:
 		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		well.add_child(bg)
-		var fl := ColorRect.new()
-		fl.color = Color(rc, 0.16)
-		fl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		fl.offset_top = -(ins["frame"] as Control).custom_minimum_size.y * 0.34
-		fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		well.add_child(fl)
-		var psz := 72.0 * (1.0 if compact else 2.0)
-		if CardFinish.honoured(c):
-			# a card with honours shows its art-first face (CardFace), finish and all
-			(ins["frame"] as Control).custom_minimum_size = Vector2(psz * 60.0 / 84.0, psz) + Vector2(12, 12)
-			var cv := DeckCardView.new().setup(c, psz / 84.0, true)
-			cv.name = "HonoursCard"
-			cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			well.add_child(cv)
+		var fsz := (ins["frame"] as Control).custom_minimum_size - Vector2(4, 4)
+		var bart := CardFace.art_path(c, "") if CardFinish.honoured(c) else ""
+		if bart != "":
+			# a card with honours shows its battle-shot art (the tap shows the whole finish card)
+			var tr := TextureRect.new()
+			tr.texture = UIKit.tex(bart)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			well.add_child(tr)
 			ins["portrait"] = null
 		else:
-			(ins["frame"] as Control).custom_minimum_size = Vector2(psz, psz) + Vector2(12, 12)
-			var pr := PortraitRect.new().setup(c, 1.0 if compact else 2.0, "attack")
+			var fl := ColorRect.new()
+			fl.color = Color(rc, 0.16)
+			fl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			fl.offset_top = -fsz.y * 0.34
+			fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			well.add_child(fl)
+			var pr := PortraitRect.new().setup(c, maxf(1.0, floorf(fsz.y / 72.0)), "attack")
 			pr.name = "Portrait"
 			pr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			well.add_child(pr)
 			ins["portrait"] = pr
+		# the zoom badge: a magnifier corner telling that a tap shows the card big
+		var badge := PanelContainer.new()
+		var bs := StyleBoxFlat.new()
+		bs.bg_color = Color(0.05, 0.04, 0.04, 0.78)
+		bs.set_corner_radius_all(4)
+		bs.content_margin_left = 3
+		bs.content_margin_right = 3
+		badge.add_theme_stylebox_override("panel", bs)
+		badge.add_child(UIKit.label("+", 12 if compact else 14, UIKit.GOLD))
+		badge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		badge.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		well.add_child(badge)
 	var nm := DeckCards.title(db, c)
 	(ins["name"] as Label).text = nm.get_slice(": ", nm.get_slice_count(": ") - 1)
 	(ins["name"] as Label).add_theme_color_override("font_color", UIKit.ink(rc.lerp(UIKit.INK, 0.25)))
 	var cat := DeckCards.cat(db, c)
 	var stl := DeckCards.style(db, c)
-	var kind: HBoxContainer = ins["kind"]
-	UIKit.clear(kind)
+	var kind: HFlowContainer = ins["kind"]
+	for ch in kind.get_children():
+		if ch != ins["kicker"]:
+			ch.queue_free()
+	if (ins["kicker"] as Node).get_parent() == null:
+		kind.add_child(ins["kicker"])
 	kind.add_child(UIKit.label(r.capitalize(), 13, UIKit.ink(rc.lightened(0.2))))
-	if CardFinish.honoured(c):
-		var tc: Array = CardFinish.data()["tiers"][CardFinish.tier(c)]["col"]
+	if CardFinish.label(c) != "":
+		var tc: Array = CardFinish.data()["tiers"][CardFinish.tier(c)]["col"] if CardFinish.honoured(c) else [200, 155, 40]
 		kind.add_child(UIKit.label(CardFinish.label(c), 13, UIKit.ink(Color8(int(tc[0]), int(tc[1]), int(tc[2])).lightened(0.15))))
 	if stl != "":
 		var ep := "res://assets/gen/ui/deck/style_%s.png" % stl
@@ -1028,15 +1126,24 @@ func _refresh_inspector() -> void:
 			"keyword", "supply", "veteran", "manual":
 				who = str(L["name"])
 		parts.append("[color=#%s]%s %s[/color] [color=#%s](%s)[/color]" % [UIKit.hex("GREEN"), tag, str(L["stat"]).to_upper(), UIKit.hex("DIM"), who])
+	# the card's words: the ability (by name), the synergy, then what boosts it on the field now
 	var bt := ""
+	var RU: Dictionary = db.deck_rec["units"].get(c["id"], {}) if str(c["src"]) == "recruit" else {}
+	if str(RU.get("ability_text", "")) != "":
+		bt += "[b][color=#%s]%s.[/color][/b] %s" % [UIKit.hex("GOLD"), str(RU.get("ability_name", "Ability")), str(RU["ability_text"])]
+	else:
+		var desc := str(st["desc"])
+		if str(c["src"]) == "monster":
+			desc = str(db.deck_m[c["id"]]["desc"])
+		bt += desc
+	if CardFinish.is_valour(c):
+		var VD: Dictionary = CardFinish.data().get("valour", {})
+		bt += "\n[b][color=#%s]%s.[/color][/b] %s" % [UIKit.hex("GOLD"), str(VD.get("order_name", "Valour")), str(VD.get("order_text", ""))]
+	if str(RU.get("syn_text", "")) != "":
+		bt += "\n[b][color=#%s]%s.[/color][/b] [color=#%s]%s[/color]" % [UIKit.hex("GREEN"), str(RU.get("syn_name", "Synergy")), UIKit.hex("DIM"), str(RU["syn_text"])]
 	if not parts.is_empty():
-		bt = ", ".join(parts) + "\n"
-	var desc := str(st["desc"])
-	if str(c["src"]) == "monster":
-		desc = str(db.deck_m[c["id"]]["desc"])
-	bt += "[color=#%s]%s[/color]" % [UIKit.hex("INK"), desc] if desc != "" else ""
-	if str(c["src"]) == "recruit" and str(db.deck_rec["units"].get(c["id"], {}).get("syn_line", "")) != "":
-		bt += "\n[color=#%s]%s[/color]" % [UIKit.hex("DIM"), str(db.deck_rec["units"][c["id"]]["syn_line"])]
+		bt += "\n" + ", ".join(parts)
+	bt = bt.strip_edges()
 	(ins["buffs"] as RichTextLabel).text = bt
 	(ins["buffs"] as RichTextLabel).visible = bt != ""
 	# the actions
@@ -1048,6 +1155,7 @@ func _refresh_inspector() -> void:
 	else:
 		lead.text = "Lead"
 		UIKit.style(lead, "good")
+	_slim(lead)
 	var bb: Button = ins["Bench"]
 	bb.text = "Bench" if placed else "Deploy"
 	bb.icon = UIKit.icon("retreat" if placed else "charge")
@@ -1060,32 +1168,36 @@ func _refresh_inspector() -> void:
 	sb.text = ("$%d" if compact else "Sell $%d") % run.sell_value(selected)
 	sb.tooltip_text = "Sell the company for $%d" % run.sell_value(selected)
 	sb.disabled = run.stacks.size() <= 1
-	(ins["hint"] as Label).text = "" if compact else "Right-click a plot to bench · Esc to close"
 	_fit_inspector.call_deferred()
 
 
-## Size the inspector's scrolling details so the whole panel, actions included, fits between the top bar and the tray.
+## Narrow side padding on a button (the inspector's five actions share one card's width).
+func _slim(b: Button) -> void:
+	for st in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+		var sb := b.get_theme_stylebox(st)
+		if sb:
+			sb = sb.duplicate()
+			sb.content_margin_left = 2.0
+			sb.content_margin_right = 2.0
+			sb.content_margin_top = minf(sb.content_margin_top, 5.0)
+			sb.content_margin_bottom = minf(sb.content_margin_bottom, 5.0)
+			b.add_theme_stylebox_override(st, sb)
+
+
+## The inspector keeps its card's size; only the words scroll inside it.
 func _fit_inspector() -> void:
-	var sc: ScrollContainer = ins.get("scroll")
-	if sc == null or not is_instance_valid(sc) or sc.get_child_count() == 0:
-		return
-	var body := (sc.get_child(0) as Control).get_combined_minimum_size().y
-	if tall:
-		sc.custom_minimum_size.y = body
-		return
-	var hint: Label = ins["hint"]
-	var row_h := (ins["row"] as Control).get_combined_minimum_size().y + (hint.get_combined_minimum_size().y if hint.visible else 0.0)
-	var sep := float((sc.get_parent() as VBoxContainer).get_theme_constant("separation")) * (2.0 if hint.visible else 1.0)
-	var pad := inspector.get_theme_stylebox("panel").get_minimum_size().y
-	var room := get_viewport_rect().size.y - TOP_H - TRAY_H - 12.0 - pad - row_h - sep
-	sc.custom_minimum_size.y = clampf(body, 60.0, maxf(60.0, room))
-	inspector.reset_size()
+	if inspector and is_instance_valid(inspector):
+		(ins["scroll"] as ScrollContainer).scroll_vertical = 0
+		# the card takes the height the floating actions leave
+		var row_h := (ins["row"] as Control).get_combined_minimum_size().y
+		(ins["card"] as Control).custom_minimum_size.y = float(ins["ht"]) - row_h - 6.0
+		inspector.reset_size()
 
 
 ## One of the inspector's stat cells: icon, the number per soldier (boosted: base > final) and a five-step bar.
 func _stat_cell(icon: String, label: String, base: float, final: float, pips: float, col: Color) -> Control:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(6, 4, 6, 5)))
+	p.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(5, 2, 5, 3) if compact else Vector4(6, 4, 6, 5)))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 1)
@@ -1096,13 +1208,16 @@ func _stat_cell(icon: String, label: String, base: float, final: float, pips: fl
 	var ic := UIKit.tex_rect(UIKit.icon(icon), 1.0)
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
-	h.add_child(UIKit.label(label, 11, UIKit.DIM))
+	if not compact:
+		h.add_child(UIKit.label(label, 11, UIKit.DIM))
 	var boosted := absf(final - base) > 0.05
 	col = UIKit.ink(col)
-	var val := UIKit.label(DeckCardView._num(final), 17 if compact else 20, UIKit.GREEN if final > base + 0.05 else (UIKit.RED if final < base - 0.05 else col))
+	var val := UIKit.label(DeckCardView._num(final), 15 if compact else 20, UIKit.GREEN if final > base + 0.05 else (UIKit.RED if final < base - 0.05 else col))
 	val.add_theme_font_override("font", UIKit.font("num"))
-	val.tooltip_text = ("%s each, %s before boosts" % [DeckCardView._num(final), DeckCardView._num(base)]) if boosted else ""
-	v.add_child(val)
+	val.tooltip_text = ("%s %s each, %s before boosts" % [DeckCardView._num(final), label, DeckCardView._num(base)]) if boosted else label
+	val.mouse_filter = Control.MOUSE_FILTER_PASS
+	# (a short screen: the number beside its icon, one line)
+	(h if compact else v).add_child(val)
 	var bar := Control.new()
 	bar.custom_minimum_size = Vector2(0, 4)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1380,7 +1495,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			return
 		_bench_selected()
 	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and (selected >= 0 or king_sel or drawer != ""):
-		if selected >= 0 or king_sel:
+		if _close_card_zoom():
+			pass
+		elif selected >= 0 or king_sel:
 			_deselect()
 		else:
 			_toggle_panel(drawer)
@@ -1811,7 +1928,7 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	if not (rep.get("deeds", []) as Array).is_empty():
 		v.add_child(UIKit.label("Leadership deeds: " + ", ".join(rep["deeds"]) + ".", 14, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
 	if rep.has("haul"):
-		v.add_child(UIKit.label("Haul for the village: +%d gold, +%d materials (banked when you return home)." % [int(rep["haul"]["gold"]), int(rep["haul"]["materials"])], 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(UIKit.label("Haul for the village: +%d gold, +%d materials (banked when the run ends)." % [int(rep["haul"]["gold"]), int(rep["haul"]["materials"])], 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	if not (rep.get("growth", []) as Array).is_empty():
 		var gl := UIKit.label("Growth: " + ", ".join(rep["growth"].slice(0, 6)), 13, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
 		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1994,10 +2111,7 @@ func _leave_shop() -> void:
 	shop_after = false
 	_close_overlay()
 	_refresh()
-	if run.pending_camp:
-		_open_camp()
-	else:
-		_open_pack_flow(true)
+	_open_pack_flow(true)
 
 
 func _scout() -> void:
@@ -2007,61 +2121,6 @@ func _scout() -> void:
 		_changed()
 
 
-# ------------------------------------------------------------------ the settlement camp between waves
-func _open_camp() -> void:
-	if run.state != "plan":
-		return
-	var v := _overlay_panel("BREAK CAMP", 900.0)
-	var info := UIKit.label("Settlement in %s. Army %d soldiers. Choose one action." % [Supply.leg_name(db, run.wave),
-		int(Supply.counts(db, run)["soldiers"])], 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.custom_minimum_size = Vector2(820, 0)
-	v.add_child(info)
-	var A: Dictionary = db.econ["camp_actions"]
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 8)
-	v.add_child(grid)
-	for k in ["press", "rest", "home"]:
-		var kk: String = k
-		var b := UIKit.button("%s\n%s" % [A[k]["name"], A[k]["desc"]], func(): _camp(kk), 13, Vector2(420, 74))
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if k == "home":
-			UIKit.style(b, "seal")
-		elif k == "press":
-			UIKit.style(b, "primary")
-		grid.add_child(b)
-	var I: Dictionary = db.econ["improve"]
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
-	v.add_child(UIKit.label(str(A["improve"]["name"]).to_upper() + ": " + str(A["improve"]["desc"]), 13, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(row)
-	for o in ["palisade"]:
-		var oo: String = o
-		var lbl: String = {"palisade": "Palisade (fortify)"}[o]
-		var b2 := UIKit.button("%s  $%d" % [lbl, int(I[o]["cash"])], func(): _camp("improve", oo), 13, Vector2(276, 46))
-		b2.disabled = run.gold < int(I[o]["cash"])
-		row.add_child(b2)
-
-
-func _camp(kind: String, opt: String = "") -> void:
-	var r := run.camp_action(kind, opt)
-	if r.is_empty():
-		return
-	_close_overlay()
-	if kind == "home":
-		_end_run()
-		return
-	var msg: String = {"press": "You press on: +10% cash and haul next wave.", "rest": "The army rests: %d wounded return to the ranks." % int(r.get("healed", 0)),
-		"improve": "The settlement is improved: %s." % str(r.get("opt", ""))}[kind]
-	Sound.sfx("stamp")
-	_changed()
-	_toast(msg)
-	_open_pack_flow(true)
-
-
 ## The camp panel: where the settlement is, the army (the village doesn't limit its size) and the haul so far.
 func _supply_text() -> String:
 	var K := Supply.counts(db, run)
@@ -2069,8 +2128,6 @@ func _supply_text() -> String:
 	t += "Army [b]%d[/b] soldiers (%d riding)\n" % [int(K["soldiers"]), int(K["mounted"])]
 	t += "[color=#%s]The village doesn't limit the army: field as many as you like.[/color]\n" % UIKit.hex("DIM")
 	t += "Haul for the village: %d gold, %d materials" % [int(run.haul["gold"]), int(run.haul["materials"])]
-	if run.fortified:
-		t += "\n[color=#%s]A palisade is raised: +%d%% HP next wave.[/color]" % [UIKit.hex("GREEN"), int(round((float(db.econ["fortify_hp"]) - 1.0) * 100.0))]
 	return t
 
 
@@ -2352,7 +2409,7 @@ func _end_run() -> void:
 	WaveCinematic.entrance(overlay, not run.won_run)
 	var lines := [("Campaign won! Endless waves survived: %d" % maxi(0, run.claimed.size() - int(db.deck_run["waves"]))) if run.won_run else "Waves cleared: %d of %d" % [run.claimed.size(), int(db.deck_run["waves"])],
 		"Troops lost along the way: %d. Enemies slain: %d." % [run.lost_total, run.kills_total],
-		"The haul banked at home (%d%%): %d gold, %d materials." % [int(round(float(out["banked"]) * 100)), int(out["gold"]), int(out["materials"])]]
+		"The whole haul is banked at home: %d gold, %d materials." % [int(out["gold"]), int(out["materials"])]]
 	lines.append("Leadership: +%d XP%s." % [int(out["lead_xp"]), (", %d new point%s to spend in the King tab" % [int(out["lead_levels"]), "" if int(out["lead_levels"]) == 1 else "s"]) if int(out["lead_levels"]) > 0 else ""])
 	var l := UIKit.label("\n".join(lines), 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

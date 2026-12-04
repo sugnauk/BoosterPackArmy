@@ -33,14 +33,10 @@ var RUN: Dictionary
 var REC: Dictionary
 # ---- the settlement camp (the village doesn't limit the army: no support cap, food, tents or horses to run short of)
 var acct: Dictionary       # the village's economy state (profile bpa.econ), or a stand-in for tests
-var fortified := false     # a palisade raised for the next wave
 var haul := {"gold": 0, "materials": 0}  # what the expedition brings home (banked at the end)
 var horses_lost := 0
-var next_mult := 1.0       # the next wave's troop multiplier (rest, ambush)
-var press := false
-var pending_camp := false  # a camp action is due before the next wave
-var returned_home := false
-var last_losses := {}      # sid -> troops lost in the last wave (for resting)
+var next_mult := 1.0       # the next wave's troop multiplier (ambush)
+var last_losses := {}      # sid -> troops lost in the last wave
 var site_leg := 0
 var scouted := false       # paid a scout this wave: the enemy formation is visible
 var origin_heal := 0.0     # Holy See: the wounded heal more
@@ -1034,14 +1030,6 @@ func resolve() -> Dictionary:
 				fx = fx.filter(func(x): return str(x["k"]) != str(e["k"]))
 				fx.append(e)
 				T["fx"] = fx
-	# the settlement camp: a palisade raised between waves (the village no longer weakens the army)
-	if fortified:
-		var fv := float(db.econ["fortify_hp"])
-		for sid in out:
-			_apply(out[sid], "hp", "mult", fv)
-			out[sid]["log"].append({"k": "supply", "name": "Fortified", "stat": "hp", "op": "mult", "v": fv})
-		if not out.is_empty():
-			tally.append({"k": "supply", "label": "Fortified", "to": int(out.keys()[0]), "stat": "hp", "op": "mult", "v": fv})
 	for sid in out:
 		out[sid]["atk"] = snappedf(float(out[sid]["atk"]), 0.1)
 		out[sid]["hp"] = snappedf(float(out[sid]["hp"]), 0.1)
@@ -1684,15 +1672,9 @@ func begin_battle() -> bool:
 	return true
 
 
-## The start of a wave: a camp action you skipped counts as pressing on; a new leg moves the settlement (the palisade
-## stays behind).
+## The start of a wave: a new leg moves the settlement.
 func _pre_wave() -> void:
-	if pending_camp:
-		camp_action("press")
-	var lg := Supply.leg(db, wave)
-	if lg != site_leg:
-		site_leg = lg
-		fortified = false
+	site_leg = Supply.leg(db, wave)
 
 
 func start_wave() -> DeckSim:
@@ -1727,13 +1709,16 @@ func finish_wave(out) -> Dictionary:
 		camp_hit = int(out.get("camp_dmg", 0))
 		king_dead = bool(out.get("king_dead", false))
 	var lost := 0
-	var heal_k := float(Supply.caps(db, acct)["heal"]) + origin_heal
+	# the wounded return to the ranks between waves (no camp break: the old Rest's share comes back by itself)
+	var heal_k := float(Supply.caps(db, acct)["heal"]) + origin_heal + float(db.econ["rest"]["heal"])
 	var healed := 0
 	last_losses.clear()
+	var fought: Array = []  # the cards of the companies in this battle (for the Champion mark)
 	for sid in res:
 		var s := stack(int(sid))
 		if s.is_empty():
 			continue
+		fought.append(s["card"])
 		var l := int(res[sid]["lost"])
 		lost += l
 		kills_total += int(res[sid]["kills"])
@@ -1748,7 +1733,6 @@ func finish_wave(out) -> Dictionary:
 			var h := int(round(l * heal_k))
 			s["troops"] = int(s["troops"]) + h
 			healed += h
-	fortified = false
 	lost_total += lost
 	# empty stacks leave the roster and the board
 	for s in stacks.duplicate():
@@ -1774,14 +1758,11 @@ func finish_wave(out) -> Dictionary:
 			wk += int(res[sid]["kills"])
 		var inc := income(wk)
 		var cash := int(inc["total"])
-		if press:
-			cash = int(round(cash * (1.0 + float(db.econ["press"]["bonus"]))))
 		gold += cash
 		report["gold"] = cash
 		var H: Dictionary = db.econ["haul"]
-		var hk := 1.0 + (float(db.econ["press"]["bonus"]) if press else 0.0)
-		var hg := int(round((int(H["gold"]) + (int(H["gold_boss"]) if W["boss"] != "" else 0)) * hk))
-		var hm := int(round((int(H["materials"]) + (int(H["materials_boss"]) if W["boss"] != "" else 0)) * hk))
+		var hg := int(H["gold"]) + (int(H["gold_boss"]) if W["boss"] != "" else 0)
+		var hm := int(H["materials"]) + (int(H["materials_boss"]) if W["boss"] != "" else 0)
 		haul["gold"] = int(haul["gold"]) + hg
 		haul["materials"] = int(haul["materials"]) + hm
 		report["haul"] = {"gold": hg, "materials": hm}
@@ -1792,6 +1773,11 @@ func finish_wave(out) -> Dictionary:
 			beaten.append(W["army"])
 		conquered[wave] = true
 		at_stage = wave
+		# the Champion mark: every card that fought in the battle that beat an age's climax boss
+		if W["boss"] != "" and is_climax(int(W["wave"])):
+			for fc in fought:
+				CardFinish.mark_champion(fc)
+			report["champions"] = fought.size()
 		# every win hands out the beaten army's own pack (the only free pack, section 6.9); a boss's is bigger, and the
 		# boss that closes an age also offers a Legend
 		var SK := skin(int(W["wave"]))
@@ -1823,10 +1809,8 @@ func finish_wave(out) -> Dictionary:
 	rerolls = 0
 	free_rerolls = int(econ()["reroll_free"])
 	_roll_shop()
-	press = false
 	next_mult = 1.0
 	scouted = legends.has("sun_tzu")  # Sun Tzu: recon is free
-	pending_camp = true
 	return report
 
 
@@ -1857,41 +1841,3 @@ func _deeds(W: Dictionary, lost: int, res: Dictionary) -> Array:
 	for d in got:
 		deeds[d] = int(deeds.get(d, 0)) + 1
 	return got
-
-
-# ------------------------------------------------------------------ camp actions (one between waves)
-## kind: press, rest, improve (opt: palisade) or home. Returns a short result.
-func camp_action(kind: String, opt: String = "") -> Dictionary:
-	if state != "plan":
-		return {}
-	var out := {"kind": kind}
-	match kind:
-		"press":
-			press = true
-		"rest":
-			var extra := 0
-			for s in stacks:
-				var l := int(last_losses.get(int(s["sid"]), 0))
-				var h := int(round(l * float(db.econ["rest"]["heal"])))
-				s["troops"] = int(s["troops"]) + h
-				extra += h
-			out["healed"] = extra
-			next_mult *= 1.0 + float(db.econ["rest"]["troops"])
-		"improve":
-			var I: Dictionary = db.econ["improve"].get(opt, {})
-			if I.is_empty() or gold < int(I["cash"]):
-				return {}
-			gold -= int(I["cash"])
-			if opt == "palisade":
-				fortified = true
-				camp = mini(int(RUN["camp_hp"]) + 2, camp + 1)
-			out["opt"] = opt
-		"home":
-			returned_home = true
-			state = "over"
-		_:
-			return {}
-	if kind == "rest":
-		deeds["fieldcraft"] = int(deeds.get("fieldcraft", 0)) + 1
-	pending_camp = false
-	return out
