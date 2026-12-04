@@ -569,6 +569,22 @@ func test_battalion_routes() -> void:
 		"a blow on a box's side is logged as a flank (%d)" % int(ctl.stats[1]["flanked"]))
 	ok((F.sim.comps[eci]["wps"] as Array).is_empty() and min_x[0] > bc.x - 40.0,
 		"no pass-through: the riders stop where they meet the box (their centre got to %.0f, the box's at %.0f)" % [min_x[0] - bc.x, 0.0])
+	# 4d. [terrain] rough ground slows a march (BattleSim.ground_k): the same route takes longer through woods
+	var t_open := 0.0
+	var t_wood := 0.0
+	for rough in [false, true]:
+		F = bat_battle([{"cards": [["club_band", "front"]], "route": [[3.0, -8.0]], "end": "hold"}], 0, Vector2.ZERO)
+		ctl = F.get_meta("ctl")
+		st = ctl.bats[0]
+		if rough:
+			F.sim.ground_k.resize(F.sim.mw * F.sim.mh)
+			F.sim.ground_k.fill(0.6)
+		var tt := bat_run(F, 40.0, func(): return str(st["state"]) == "end")
+		if rough:
+			t_wood = tt
+		else:
+			t_open = tt
+	ok(t_wood > t_open * 1.3, "rough ground slows the march (%.1fs through woods, %.1fs in the open)" % [t_wood, t_open])
 	# 5. On signal, and a mid-battle Re-order
 	F = bat_battle([{"cards": [["club_band", "front"]], "route": [[3.0, -4.0]], "trigger": ["signal", 0]},
 		{"cards": [["spear_band", "front"]], "route": [], "end": "hold"}], 0, Vector2.ZERO)

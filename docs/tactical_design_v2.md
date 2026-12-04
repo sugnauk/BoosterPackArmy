@@ -1784,6 +1784,9 @@ Support 1), and the order list in §5 where they differ.
 - [ ] Commander items not yet covered (§11).
 - [x] The post-battle debrief (§12), fed by the battle's tactical log (`BattalionCtl.events`, snapshots and stats;
   §17.8).
+- [x] Terrain that matters: woods, hedges, rocks, hills and roads change speed and damage for whole boxes (a box's
+  anchor slows with its men), recon names the ground and the debrief reports cover and rough going (§17.6).
+- [ ] Early-game difficulty: a careless army starts losing by mid-game; a well-built one still wins.
 
 ### 17.1 The box
 - **A card is a squad. A box is a battalion:** its own small grid of **3 rows × 5 slots** (front, middle, rear), one
@@ -1938,7 +1941,12 @@ Support 1), and the order list in §5 where they differ.
     | Hill top | | × 0.88 |
     | Road | × 1.15 | |
 
-  - Flyers ignore the speed factor.
+  - Flyers ignore the speed factor. A marching company's anchor slows with its men, so a whole box takes longer
+    through a wood.
+  - Recon names the ground before the battle (`Recon.ground`): "The ground: woods on your left (35% slower, 15%
+    less damage taken in them); a road down your right (15% quicker)".
+  - The debrief reports a box that fought from cover or lost time on rough ground. The tip for rough ground is to
+    route round it, or down the road.
   - The hills are part of the terrain mesh (`Terrain3D.shape`), so units climb them, and the land runs on to the
     horizon past both flanks.
   - The battlefield-variety rules (v0.1.3: scenario, rise, ford, pass, walls) stand as before.

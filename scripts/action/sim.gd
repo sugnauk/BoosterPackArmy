@@ -2399,7 +2399,7 @@ func _line_tick(dt: float) -> void:
 						if best >= 0:
 							goal = (comps[best]["anchor"] as Vector2) + Vector2(0, 40.0 if tm == 0 else -40.0)
 			if go:
-				a = a.move_toward(goal, float(C["speed"]) * dt * (1.0 + RUSH_K * minf(1.0, rush_t)))
+				a = a.move_toward(goal, float(C["speed"]) * dt * (1.0 + RUSH_K * minf(1.0, rush_t)) * ground_at(ground_k, a))  # [terrain hook]
 		C["anchor"] = a
 		for i in live:
 			anchor[i] = a + (C["offs"][i] as Vector2)

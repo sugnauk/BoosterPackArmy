@@ -603,6 +603,9 @@ func test_open_field(r: DeckRun, m: DeckMap) -> void:
 	ok(FieldFeatures.place(m, "mountain_pass", "grass", 77).zones.is_empty(), "a mountain pass has no room for villages")
 	var D := FieldFeatures.place(m, "open_plain", "desert", 77)
 	ok(D.hedges.is_empty() and D.fields.is_empty(), "a desert has no hedges or crop fields")
+	var gt := str(Recon.ground(F1, m).get("text", ""))
+	ok(gt.begins_with("The ground: woods on") and gt.contains("% slower") and gt.contains("quicker"), "recon describes the ground and what it does: %s" % gt)
+	ok(Recon.ground(FieldFeatures.new(), m).is_empty(), "no ground card on a bare field")
 	var G := F1.ground_arrays(m)
 	var sk: PackedFloat32Array = G[0]
 	var dk: PackedFloat32Array = G[1]

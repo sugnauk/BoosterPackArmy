@@ -2254,13 +2254,16 @@ func _sell_selected() -> void:
 func _refresh_threats(W: Dictionary) -> void:
 	if threat_box == null:
 		return
-	var key := "%d|%s|%d" % [int(W.get("wave", run.wave)), str(W.get("army", "")), run.board.cols]
+	var key := "%d|%s|%d|%d" % [int(W.get("wave", run.wave)), str(W.get("army", "")), run.board.cols, field.feat.get_instance_id() if field.feat else 0]
 	if key == threat_key:
 		return
 	threat_key = key
 	for c in threat_box.get_children():
 		c.queue_free()
 	var cards := Recon.threats(run, W)
+	var gc := Recon.ground(field.feat, field.map)  # [terrain] what the ground between the armies does
+	if not gc.is_empty():
+		cards.append(gc)
 	if cards.is_empty():
 		return
 	threat_box.add_child(UIKit.label("WHAT THEY WILL DO", 14, UIKit.DIM))
