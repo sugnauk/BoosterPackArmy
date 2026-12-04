@@ -19,9 +19,19 @@ Scenario fields:
   mood      (optional) a colour mood for that stage only: {"sky": [r, g, b] the sky and fog are tinted toward,
             "amount": 0..1 how far, "fire": [r, g, b] the firelight and embers, "smoke": [r, g, b] the smoke's glow,
             "fires": extra burning wrecks in no-man's land}
+  terrain   (optional) the arena's ground rules for the terrain phase (docs/tactical_design_v2.md section 10): forest,
+            high_ground, fortifications, lava (impassable, as cliffs), narrow_passage, mud
+
+The tables are keyed by army art id (tools/campaign_stages.py: the first timeline's stage, 101+ for the armies added
+since); the file is written per campaign stage (design/campaign/roster.csv's timeline) and, under "skins", per art id
+for the cut armies that fight on in Endless and Town raids.
 """
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import campaign_stages as CS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "deck", "battlefields.json")
@@ -39,7 +49,7 @@ SCENARIOS = {
     "ruined_city": {"rise": 0.3, "about": "The shell of a city: gutted walls and rubble round the field."},
 }
 
-# stage: (scenario, title, fort, rise or None for the scenario's own, biome or None)
+# art id: (scenario, title, fort, rise or None for the scenario's own, biome or None)
 STAGES = {
     1: ("valley", "The Cave Valley", "", None, None),
     2: ("open_plain", "The Grazing Plain", "", None, None),
@@ -141,11 +151,39 @@ STAGES = {
     98: ("valley", "The Hive Canyon", "", None, None),
     99: ("fortress", "The Citadel of Time", "energy", None, None),
     100: ("ridge", "The Machine Throne", "energy", 4.2, None),
+    # the Age of Myth's arenas
+    101: ("valley", "The Wild Forest Edge", "", None, "forest"),
+    102: ("plateau", "The Crag Aerie", "stone", 3.4, "pine"),
+    103: ("open_plain", "The Moonlit Glade", "", None, "forest"),
+    104: ("mountain_pass", "The Volcanic Rift", "", None, "badlands"),
+    105: ("high_ground", "The Arcane Tower", "", 3.0, "meadow"),
+    106: ("open_plain", "The Orc War Camp", "palisade", None, "badlands"),
+    107: ("mountain_pass", "The Giants' Pass", "", 1.6, "frost"),
+    108: ("ridge", "The Barrow Field", "", 2.4, "marsh"),
+    109: ("plateau", "The Scorched Caldera", "", 2.6, "wasteland"),
+    110: ("fortress", "The Obsidian Citadel", "stone", None, "badlands"),
+    # the Far Future's Void Marine Chapter
+    111: ("open_plain", "The Orbital Landing Zone", "", None, "wasteland"),
 }
 
-# per-stage colour moods (stage 72: red firelight, smoke lit red from below, a reddened sky)
+# the arenas' ground rules (for the terrain phase), by art id
+TERRAIN = {
+    101: ["forest"], 102: ["high_ground", "fortifications"], 103: ["forest"], 104: ["lava", "narrow_passage"],
+    105: ["high_ground"], 106: ["fortifications"], 107: ["narrow_passage"], 108: ["high_ground"],
+    109: ["high_ground", "lava"], 110: ["fortifications"], 111: [],
+}
+
+# per-army colour moods, by art id (72, the Wehrmacht: red firelight, smoke lit red from below, a reddened sky)
 MOODS = {
     72: {"sky": [0.72, 0.24, 0.18], "amount": 0.42, "fire": [1.0, 0.28, 0.14], "smoke": [0.55, 0.16, 0.12], "fires": 4},
+    # the Age of Myth: moonlight in the glade, lava light in the rift and the caldera, witch-light at the tower and the
+    # citadel, grave mist on the barrows
+    103: {"sky": [0.32, 0.42, 0.78], "amount": 0.4},
+    104: {"sky": [0.78, 0.34, 0.16], "amount": 0.38, "fire": [1.0, 0.42, 0.12], "smoke": [0.5, 0.2, 0.1], "fires": 3},
+    105: {"sky": [0.52, 0.36, 0.82], "amount": 0.3},
+    108: {"sky": [0.46, 0.56, 0.5], "amount": 0.36},
+    109: {"sky": [0.74, 0.3, 0.14], "amount": 0.4, "fire": [1.0, 0.36, 0.1], "smoke": [0.5, 0.18, 0.1], "fires": 5},
+    110: {"sky": [0.4, 0.26, 0.56], "amount": 0.36},
 }
 
 # endless play past stage 100: a rotation that never repeats its neighbour
@@ -155,25 +193,30 @@ ENDLESS = ["high_ground", "river_crossing", "fortress", "valley", "ridge", "moun
 FORTS = ["", "stone", "palisade", "earthwork", "trench", "bunker", "energy"]
 
 
+def entry(art):
+    sc, title, fort, rise, biome = STAGES[art]
+    assert sc in SCENARIOS, (art, sc)
+    assert fort in FORTS, (art, fort)
+    e = {"scenario": sc, "title": title, "rise": round(SCENARIOS[sc]["rise"] if rise is None else rise, 2),
+         "fort": fort}
+    if sc == "beach_landing":
+        e["biome"] = "coast"
+    if biome:
+        e["biome"] = biome
+    if art in MOODS:
+        e["mood"] = MOODS[art]
+    if TERRAIN.get(art):
+        e["terrain"] = TERRAIN[art]
+    return e
+
+
 def build():
-    stages = {}
-    for s in range(1, 101):
-        sc, title, fort, rise, biome = STAGES[s]
-        assert sc in SCENARIOS, (s, sc)
-        assert fort in FORTS, (s, fort)
-        e = {"scenario": sc, "title": title, "rise": round(SCENARIOS[sc]["rise"] if rise is None else rise, 2),
-             "fort": fort}
-        if sc == "beach_landing":
-            e["biome"] = "coast"
-        if biome:
-            e["biome"] = biome
-        if s in MOODS:
-            e["mood"] = MOODS[s]
-        stages[str(s)] = e
+    stages = {str(s): entry(a) for s, a in sorted(CS.stage_art().items())}
     for s in range(1, 100):
         a, b = stages[str(s)]["scenario"], stages[str(s + 1)]["scenario"]
         assert a != b, "stages %d and %d share %s" % (s, s + 1, a)
-    return {"scenarios": SCENARIOS, "stages": stages, "endless": ENDLESS}
+    skins = {str(r["art_id"]): entry(r["art_id"]) for r in CS.endless()}
+    return {"scenarios": SCENARIOS, "stages": stages, "skins": skins, "endless": ENDLESS}
 
 
 def main():

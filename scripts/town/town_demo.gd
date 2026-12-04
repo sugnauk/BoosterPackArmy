@@ -113,9 +113,9 @@ static func fill_binder(p: Dictionary) -> void:
 	for mid in Data.deck_m:
 		if rng.randf() < 0.7:
 			TownRules.binder_add(p, DeckCards.make(Data, "monster", str(mid), 0, R[rng.randi() % R.size()]))
-	for pg in ["era_troy", "era_qin", "era_rome"]:
+	for pg in ["army_troy", "army_achaea", "army_egypt", "army_sparta"]:
 		for s in TownRules.page_def(pg)["slots"]:
-			if pg == "era_troy" or rng.randf() < 0.45:
+			if pg == "army_troy" or rng.randf() < 0.45:
 				var c := TownBinder.slot_card(str(s), R[rng.randi() % R.size()])
 				if not c.is_empty():
 					TownRules.binder_add(p, c)

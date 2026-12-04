@@ -1,7 +1,7 @@
 class_name TownBinder
 extends Control
-## The Binder: every reward card in the game, one chapter per page of TownRules.pages() (the recruits, the Warband, then
-## one per era's bosses and armies). An open binder shows a spread of two sheets of pockets; collected cards sit in
+## The Binder: every reward card in the game, one chapter per page of TownRules.pages() (the troops of each age, one per
+## campaign army with its units and bosses, then the Retired cards). An army's tab shows once you hold one of its cards. An open binder shows a spread of two sheets of pockets; collected cards sit in
 ## their pockets as trading cards (DeckCardView, in their best rarity's frame), the rest are dark silhouettes. Flip
 ## through the sheets; a completed page pays its reward (claimed here if it wasn't already).
 
@@ -158,7 +158,11 @@ func _tabs() -> void:
 		var pr := TownRules.page_progress(p, pid)
 		have += int(pr["have"])
 		total += int(pr["total"])
+		if str(P.get("kind", "")) == "army" and int(pr["have"]) == 0 and pid != page_id:
+			continue  # an army you haven't taken cards from yet: no tab (its cards still count in the total)
 		var nm := str(P.get("name", pid))
+		if str(P.get("kind", "")) == "troops":
+			nm = nm.get_slice(":", 0)
 		if compact and nm.length() > 14:
 			nm = nm.split(" ")[-1]
 		var b := UIKit.style(UIKit.button("%s%s %d/%d" % ["", nm, int(pr["have"]), int(pr["total"])],
@@ -210,8 +214,9 @@ func _fill() -> void:
 	next_btn.disabled = sheet >= sheets() - 1
 
 
-## The card a binder slot holds, in rarity r: "recruit:<id>", "monster:<id>", "commander:<army>@<stage>",
-## "faction:<army>:<unit>@<stage>".
+## The card a binder slot holds, in rarity r: "recruit:<id>", "monster:<id>", "commander:<army>@<art id>",
+## "faction:<army>:<unit>" (drawn in the colours of the army's first stage; an old "@<art id>" is still read). Art ids:
+## CampaignAges.
 static func slot_card(slot: String, r: String) -> Dictionary:
 	var at := slot.find(":")
 	if at < 0:
@@ -247,12 +252,16 @@ static func slot_card(slot: String, r: String) -> Dictionary:
 			if not Data.deck_f.has(army):
 				return {}
 			c = DeckCards.make(Data, "faction", army, int(rest.get_slice(":", 1)), r)
+			if stage < 0:
+				var st: Array = TownRules.page_def("army_" + army).get("stages", [])
+				stage = CampaignAges.skin_of(int(st[0])) if not st.is_empty() else -1
 		_:
 			return {}
 	if stage > 0:
 		c["skin"] = stage
-		c["stage"] = stage
-		c["age"] = TownRules._age(stage)
+		var on := CampaignAges.stage_of_skin(stage)
+		c["stage"] = on if on > 0 else stage
+		c["age"] = CampaignAges.age_of_skin(stage)
 	return c
 
 

@@ -1,0 +1,56 @@
+{
+ "id": "void_marine_chapter",
+ "name": "Void Marine Chapter",
+ "level": 111,
+ "age": 10,
+ "units": [
+  {
+   "id": "assault_marines",
+   "name": "Assault Marines",
+   "tris": 2256,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "void_marines",
+   "name": "Void Marines",
+   "tris": 2164,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "heavy_gunners",
+   "name": "Heavy Gunners",
+   "tris": 2184,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Machine-gun team"
+  },
+  {
+   "id": "apothecaries",
+   "name": "Apothecaries",
+   "tris": 2288,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "dreadnought",
+   "name": "Dreadnought",
+   "tris": 1200,
+   "type": "b85_mech",
+   "boss": false,
+   "role": "Heavy combat robot"
+  },
+  {
+   "id": "chaplain",
+   "name": "Chaplain",
+   "tris": 2172,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Command support"
+  }
+ ]
+}

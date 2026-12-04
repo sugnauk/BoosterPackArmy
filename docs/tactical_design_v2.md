@@ -1740,3 +1740,74 @@ The Town guard counts as a Royal guard battalion on Bodyguard when the Town figh
 | 13 | Do the 10 cut armies keep their army packs in the shop? | **Yes**, as Endless packs, so captured units from them remain collectable |
 | 14 | Two packs per win (free booster + army pack): too many cards? | **Decided:** the army pack is the only free pack; the free booster is dropped and your own roster is bought with gold. Bots tune shop prices and wave gold so a careful player can buy about one booster per wave |
 | 15 | 150 troops before their art exists? | Ship the roster with stand-in models (the enemy faction model of the same age and role) and placeholder cards, wave by wave (§6.14) |
+
+---
+
+## 17. Addendum (user decision): build your battalions, draw their routes
+The user's direction, after looking at line-of-battle war sims: the player commands several battalions that go in
+different directions of their own choosing, and places the troops into each battalion. This replaces the one-card-one-
+battalion deployment in §3 and the order list in §5 where they differ.
+
+### 17.1 Mixed battalions with ranks
+- The army is 3–6 **battalions** (3 at the start; more slots unlock with Command, Legends and the Town's Muster Tents).
+- Each battalion has rank slots: **Front** (2 cards), **Second** (2 cards), **Support** (1 card). Cards are troop cards
+  from the bench, dragged into slots.
+  - **Front** takes the contact and duels.
+  - **Second** fights over the front rank where its class allows: spears and pikes strike, missile troops shoot over.
+  - **Support** holds medics, standard-bearers, artillery, musicians and Legends' aura troops.
+- **What the battalion takes from its cards:**
+  - It moves at its slowest card's speed.
+  - Its formation choices are the formations all its front cards allow.
+  - Its Command cost is the sum of its cards.
+- Synergies (§7) are checked inside a battalion (rank combos such as Pike-and-Shot or Shield-and-Bow) and between
+  neighbouring battalions (flank cover, Hammer and Anvil).
+
+### 17.2 Routes and triggers (before battle)
+- Each battalion gets a **route**: drag from the battalion to draw a path with up to 3 waypoints on the map.
+  - Routes are shown as arrows, with the enemy's known positions from recon.
+  - A battalion with no route holds its ground and faces its set facing.
+- Each battalion gets a **trigger** for when it moves:
+  - **At once**;
+  - **After N seconds** (1–20);
+  - **When attacked**;
+  - **When battalion X engages**, for timed hammer-and-anvil;
+  - **On signal**: the king's horn ability releases every battalion set to "On signal".
+- **At the end of its route** a battalion follows its engagement order (§5): Hold, Engage nearest, Pursue, or Return
+  to its start.
+- The 13 orders of §5 become route styles and end behaviours instead of a list.
+  - Flank = a route round the side.
+  - Intercept = the end behaviour "Engage what crosses my path".
+  - Skirmish = the "keep distance" end behaviour for missile battalions.
+
+### 17.3 In battle
+- **The king is played exactly as today.** Battalions follow their routes on their own.
+- **The four commander commands (§11.3) work on battalions:**
+  - **Re-order** redraws one battalion's route mid-battle (limited charges).
+  - **Call Reserves** brings a reserve battalion in on a drawn route.
+  - **Hold the Line** and **Rally to the Standard** are unchanged.
+
+### 17.4 Implementation impact
+- **Phase 2:** builds the battalion builder (rank slots on the deployment screen) and route drawing (a path editor with
+  waypoints and trigger chips) instead of the order card.
+- **Phase 5:** pathing follows waypoints (AStarGrid2D between them).
+- **Data:** `tactics.json` gets `battalion_slots`, `rank_rules` and `triggers`.
+- **Tests:** scenario tests cover three things:
+  - two battalions on different routes meeting at the same time (hammer and anvil);
+  - "When X engages" timing;
+  - a mid-battle Re-order.
+
+### 17.5 Top-down planning view (user request)
+- The deployment screen gets a **top-down map view**, for placing troops and drawing routes when the field gets busy.
+  - It uses an orthographic camera straight down over the 3D battlefield.
+  - It is the default for deployment and route drawing.
+  - A toggle switches back to the angled 3D view for a look.
+- **In top-down:**
+  - Battalions draw as clear blocks: the team colour, a facing arrow and a rank outline, with small class icons for
+    their cards and a name plate.
+  - Routes, waypoints, trigger chips, ranges, arcs and synergy links draw on top.
+  - Enemy battalions from recon draw the same way in red.
+  - Terrain reads as a clean map: roads, rivers, forests, high ground with contour shading.
+  - Tapping a block opens its battalion builder.
+- **Zoom:** pinch, or scroll and drag. The view snaps to fit the whole field.
+- **The start of battle** pans down from top-down into the battle camera (it also drives the intro tour).
+- **In battle,** an optional top-down tactical map is available for the Re-order and Call Reserves commands.

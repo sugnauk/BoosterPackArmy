@@ -108,51 +108,59 @@
    "gem": "jade"
   },
   "age_4": {
+   "name": "The Age of Myth",
+   "foil": "emerald",
+   "sil": "necromancer",
+   "kind": "era",
+   "age": 4,
+   "gem": "amethyst"
+  },
+  "age_5": {
    "name": "Medieval Warfare",
    "foil": "sapphire",
    "sil": "lancer",
    "kind": "era",
-   "age": 4,
+   "age": 5,
    "gem": "sapphire"
   },
-  "age_5": {
+  "age_6": {
    "name": "Exploration and Gunpowder",
    "foil": "ocean",
    "sil": "galleon",
    "kind": "era",
-   "age": 5,
+   "age": 6,
    "gem": "aqua"
   },
-  "age_6": {
+  "age_7": {
    "name": "Revolution and Empire",
    "foil": "scarlet",
    "sil": "cannon",
    "kind": "era",
-   "age": 6,
+   "age": 7,
    "gem": "ruby"
   },
-  "age_7": {
+  "age_8": {
    "name": "The World Wars",
    "foil": "khaki",
    "sil": "tank",
    "kind": "era",
-   "age": 7,
+   "age": 8,
    "gem": "topaz"
   },
-  "age_8": {
+  "age_9": {
    "name": "Cold War and Modern",
    "foil": "steel",
    "sil": "helicopter",
    "kind": "era",
-   "age": 8,
+   "age": 9,
    "gem": "aqua"
   },
-  "age_9": {
+  "age_10": {
    "name": "The Far Future",
    "foil": "neon",
    "sil": "mech",
    "kind": "era",
-   "age": 9,
+   "age": 10,
    "gem": "amethyst"
   }
  },
@@ -160,45 +168,50 @@
   {
    "name": "I \u00b7 Ancient Legends",
    "first": 1,
-   "last": 12
+   "last": 11
   },
   {
    "name": "II \u00b7 Classical Empires",
-   "first": 13,
-   "last": 24
+   "first": 12,
+   "last": 22
   },
   {
    "name": "III \u00b7 The Age of Legends",
-   "first": 25,
-   "last": 35
+   "first": 23,
+   "last": 31
   },
   {
-   "name": "IV \u00b7 Medieval Warfare",
-   "first": 36,
-   "last": 46
+   "name": "IV \u00b7 The Age of Myth",
+   "first": 32,
+   "last": 41
   },
   {
-   "name": "V \u00b7 Exploration and Gunpowder",
-   "first": 47,
-   "last": 57
+   "name": "V \u00b7 Medieval Warfare",
+   "first": 42,
+   "last": 51
   },
   {
-   "name": "VI \u00b7 Revolution and Empire",
-   "first": 58,
-   "last": 68
+   "name": "VI \u00b7 Exploration and Gunpowder",
+   "first": 52,
+   "last": 61
   },
   {
-   "name": "VII \u00b7 The World Wars",
-   "first": 69,
-   "last": 79
+   "name": "VII \u00b7 Revolution and Empire",
+   "first": 62,
+   "last": 71
   },
   {
-   "name": "VIII \u00b7 Cold War and Modern",
-   "first": 80,
+   "name": "VIII \u00b7 The World Wars",
+   "first": 72,
+   "last": 81
+  },
+  {
+   "name": "IX \u00b7 Cold War and Modern",
+   "first": 82,
    "last": 90
   },
   {
-   "name": "IX \u00b7 The Far Future",
+   "name": "X \u00b7 The Far Future",
    "first": 91,
    "last": 100
   }

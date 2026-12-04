@@ -12,10 +12,16 @@ later by switching their team on in the sim (BattleSim.abil_teams).
              kinds (how the sim casts it): volley, shell, skip, sweep, line, cone, charge, leap, walk, strike,
                        flyover, aura, cloud, pulse
              fx (how scripts/deck/ability_fx.gd draws it): a recipe name
-  units      3D unit type (data/deck/units3d.json key) -> ability, from its age, role and name
+  units      3D unit type (data/deck/units3d.json key) -> ability, from its age, role and name (the Age of Myth's
+             armies by their own name rules first)
   groups     an army's unit ("<army>_<u>", "basic_<era>_<u>") -> ability (when it has no 3D type)
   bosses     boss name -> {abil: [two abilities], ult: ultimate, title: banner text}
-  boss_age   age -> the kit of a boss with no entry of its own
+  boss_age   age (1-10, the campaign's ages: tools/campaign_stages.py) -> the kit of a boss with no entry of its own
+  ages       army (units3d.json faction) -> its age (1-10)
+
+The role and name tables below are keyed by "tech age", the nine ages of the first timeline (1-3 the ancient and
+classical, 4 medieval ... 9 the far future): the Age of Myth (age 4) fights with age-3 (legendary) weapons and every
+later age is one tech age lower than its number (tech_age()).
 Usage: python3 tools/build_abilities.py
 """
 import json
@@ -184,6 +190,27 @@ AB = {
     "resupply": A("Resupply", "aura", "resupply", rng=200, dmg=0.0, heal=0.08, r=60, dur=3.0, sfx=[["abil_chime", -8]]),
     "field_medic": A("Field Medics", "aura", "medic", rng=200, dmg=0.0, heal=0.1, r=60, dur=3.0, sfx=[["abil_chime", -6]]),
     "rally_banner": A("Rally", "aura", "rally", rng=200, dmg=0.0, guard=0.15, r=70, dur=4.0, sfx=[["horn", -6]]),
+    # the Age of Myth (drawn with the existing recipes)
+    "glamour_veil": A("Glamour Veil", "aura", "holy", rng=200, dmg=0.0, guard=0.25, r=55, dur=5.0, sfx=[["abil_chime", -6]]),
+    "thorn_lash": A("Thorn Lash", "strike", "traps", rng=170, dmg=0.55, cap=0.08, n=5, r=28, aoe=12, t=0.5, dt=0.1, stun=0.5,
+                    sfx=[["abil_snap", -4, 0.5]]),
+    "blink": A("Blink", "charge", "teleport", rng=140, dmg=0.9, cap=0.1, len=90, w=12, n=5, dur=0.15, move=True,
+               sfx=[["abil_blink", -2]]),
+    "boulder_throw": A("Boulder Throw", "shell", "boulder", rng=230, dmg=1.1, cap=0.13, aoe=26, t=1.4, tele="circle", tele_t=0.9,
+                       shake=5.0, sfx=[["abil_throw", -2], ["abil_boom", -2, 1.4]]),
+    "ground_slam": A("Ground Slam", "pulse", "kick", rng=60, dmg=0.6, cap=0.08, r=64, stun=0.6, knock=12.0, shake=6.0,
+                     sfx=[["abil_stomp", 0]]),
+    "fire_breath": A("Fire Breath", "cone", "flame", rng=90, dmg=0.45, cap=0.08, len=80, ang=0.6, n=8, dur=0.7, burn=4.0,
+                     sfx=[["abil_roar", -6], ["abil_fire", -2, 0.2]]),
+    "wing_buffet": A("Wing Buffet", "pulse", "roar", rng=70, dmg=0.4, cap=0.06, r=70, stun=0.4, knock=14.0, shake=4.0,
+                     sfx=[["abil_roar", -4]]),
+    "hex_bolt": A("Hex Bolts", "volley", "arcane", n=12, r=26, t=1.0, stagger=0.4, dmg=0.55,
+                  sfx=[["abil_chant", -6]]),
+    "dark_ward": A("Dark Ward", "aura", "hex", rng=200, dmg=0.0, guard=0.3, r=50, dur=5.0, sfx=[["abil_shield_up", -4]]),
+    "rune_ward": A("Rune Ward", "aura", "shield_glint", rng=200, dmg=0.0, guard=0.25, r=50, dur=5.0,
+                   sfx=[["abil_chime", -8]]),
+    "raise_dead": A("Raise the Fallen", "cloud", "curse", rng=150, dmg=0.25, cap=0.06, n=4, aoe=26, t=0.9, dur=4.0,
+                    sfx=[["abil_chant", -4]]),
 }
 
 # boss ultimates: bigger, slower, announced with a banner; every hit still capped (the king at gen_cap)
@@ -229,6 +256,12 @@ U = {
     "jungle_ambush": ("jungle_traps", dict(n=12, r=70, dt=0.08)),
     "scud_storm": ("guided_missile", dict(n=5, r=80, dt=0.5, burn=5.0, shake=8.0)),
     "solar_lance": ("titan_laser", dict(fx="solar_lance", n=20, r=90, dur=2.0, shake=8.0)),
+    # the Age of Myth's five bosses
+    "wild_hunt": ("beast_charge", dict(name="The Wild Hunt", lanes=3, len=160, n=8, shake=7.0)),
+    "meteor_swarm": ("mortar_salvo", dict(name="Meteor Swarm", n=10, r=80, dt=0.25, burn=5.0, shake=9.0, dark=0.4)),
+    "avalanche": ("trebuchet_stone", dict(name="Avalanche", n=5, r=80, dt=0.35, shake=10.0)),
+    "inferno": ("airstrike_napalm", dict(name="Inferno", lanes=2, n=10, burn=6.0, shake=8.0, dark=0.3)),
+    "shadow_gate": ("curse_cloud", dict(name="The Shadow Gate", n=8, aoe=36, dur=6.0, dark=0.55, shake=5.0)),
 }
 for uid, (base, over) in U.items():
     d = dict(AB[base])
@@ -244,7 +277,7 @@ AB["orbital_strike"] = A("Orbital Strike", "strike", "orbital", cd=(999, 999), r
                          sfx=[["abil_charge", 0], ["abil_orbital", 2, 3.0]])
 
 # ------------------------------------------------------------------ unit types -> ability
-# name rules first (first match wins), then the role by age (ages 1-9 as in data/deck/units3d.json)
+# name rules first (first match wins), then the role by tech age (1-9: tech_age())
 NAME_RULES = [
     (r"katyusha|rocket", {7: "katyusha", 8: "katyusha"}),
     (r"mortar", "mortar_salvo"),
@@ -346,6 +379,49 @@ ROLE = {  # role -> ability per age (1..9); a missing age takes the nearest one 
     "Swarm infantry": {1: "nanite_swarm"},
     "Ranged support": {1: "solar_beam"},
 }
+# the Age of Myth's armies: their own name rules first (first match wins), before the rules above
+MYTH_RULES = [
+    (r"thorn|briar", "thorn_lash"),
+    (r"piper", "glamour_veil"),
+    (r"stag", "lance_charge"),
+    (r"bear", "dino_roar"),
+    (r"wolf|boar|cat\b|cats|hound|ghoul|familiar", "beast_charge"),
+    (r"shaman|drum|horn", "war_drums"),
+    (r"fire drake|drake|wyrmling|chimera|magma", "fire_breath"),
+    (r"wyvern", "wing_buffet"),
+    (r"harpoon|crossbow", "crossbow_volley"),
+    (r"hex|warlock", "hex_bolt"),
+    (r"necromancer|wraith", "raise_dead"),
+    (r"obelisk|rune|warden|ward", "rune_ward"),
+    (r"glimmer|battle mage|apprentice|mage|wisp", "arcane_bolts"),
+    (r"priest|cultist|fire sprite", "fire_brand"),
+    (r"boulder|hill giant|frost giant|giant", "boulder_throw"),
+    (r"troll|golem|stone elemental", "ground_slam"),
+    (r"water elemental", "wing_buffet"),
+    (r"spell-pike|pike|spear", "phalanx_push"),
+    (r"archer", "arrow_storm"),
+    (r"knight|rider", "lance_charge"),
+    (r"guard|skeleton", "testudo"),
+    (r"orc|grunt", "berserker_rage"),
+]
+# the far future's Void Marine Chapter (stage 92): name rules before the far future's roles
+VOID_RULES = [
+    (r"assault marine", "jump_slam"),
+    (r"heavy gunner", "laser_sweep"),
+    (r"apothecar", "field_medic"),
+    (r"chaplain", "rally_banner"),
+    (r"dreadnought", "titan_laser"),
+    (r"void marine", "railgun"),
+]
+MYTH_AGE = 4
+VOID_ARMIES = {"void_marine_chapter"}
+
+
+def tech_age(age):
+    """The first timeline's nine ages (the tables here) for a campaign age (1-10)."""
+    return age if age < MYTH_AGE else (3 if age == MYTH_AGE else age - 1)
+
+
 # an army's archetype (data/deck/factions.json "arch") -> ability, by era (for units without a 3D type)
 ARCH = {
     "alien": "acid_spit", "ankylo": "dino_roar", "archer": "arrow_storm", "arthropod": "acid_spit", "axe": "axe_throw",
@@ -415,16 +491,24 @@ BOSSES = {
     "Emperor Sol": (["solar_beam", "hex_shield"], "solar_lance", "Solar Lance"),
     "Omega": (["railgun", "drone_swarm"], "orbital_strike", "Orbital Strike"),
 }
-BOSS_AGE = {  # a boss with no entry of its own: by age
+BOSSES.update({
+    "The Thorn Queen": (["glamour_veil", "thorn_lash"], "wild_hunt", "The Wild Hunt"),
+    "Archmage Morvane": (["arcane_bolts", "blink"], "meteor_swarm", "Meteor Swarm"),
+    "Hrungnir, the Jotun King": (["boulder_throw", "ground_slam"], "avalanche", "Avalanche"),
+    "Ashfang the Elder Dragon": (["fire_breath", "wing_buffet"], "inferno", "Inferno"),
+    "The Sorcerer King Malakar": (["hex_bolt", "dark_ward"], "shadow_gate", "The Shadow Gate"),
+})
+BOSS_AGE = {  # a boss with no entry of its own: by campaign age (1-10)
     1: (["arrow_storm", "war_cry"], "hidden_archers", "Arrow Storm"),
     2: (["javelin_volley", "testudo"], "pila_testudo", "Volley of Pila"),
     3: (["lance_charge", "holy_banner"], "knights_charge", "The Knights' Charge"),
-    4: (["longbow_rain", "lance_charge"], "agincourt", "Rain of Longbows"),
-    5: (["musket_volley", "cannon_skip"], "great_guns", "The Great Guns"),
-    6: (["musket_volley", "grapeshot"], "grand_battery", "The Grand Battery"),
-    7: (["mg_sweep", "tank_shell"], "katyusha_storm", "Rocket Storm"),
-    8: (["mortar_salvo", "rpg"], "scud_storm", "Missile Storm"),
-    9: (["railgun", "drone_swarm"], "solar_lance", "Solar Lance"),
+    4: (["arcane_bolts", "lightning_call"], "meteor_swarm", "Meteor Swarm"),
+    5: (["longbow_rain", "lance_charge"], "agincourt", "Rain of Longbows"),
+    6: (["musket_volley", "cannon_skip"], "great_guns", "The Great Guns"),
+    7: (["musket_volley", "grapeshot"], "grand_battery", "The Grand Battery"),
+    8: (["mg_sweep", "tank_shell"], "katyusha_storm", "Rocket Storm"),
+    9: (["mortar_salvo", "rpg"], "scud_storm", "Missile Storm"),
+    10: (["railgun", "drone_swarm"], "solar_lance", "Solar Lance"),
 }
 
 
@@ -439,8 +523,14 @@ def by_age(table, age):
     return best
 
 
-def resolve(age, role, name):
+def resolve(age, role, name, army=""):
+    """A unit type's ability from its army's campaign age (1-10), roster role and name."""
     low = name.lower()
+    own = MYTH_RULES if age == MYTH_AGE else (VOID_RULES if army in VOID_ARMIES else [])
+    for pat, ab in own:
+        if re.search(pat, low):
+            return ab
+    age = tech_age(age)
     for pat, ab in NAME_RULES:
         if re.search(pat, low):
             hit = by_age(ab, age)
@@ -464,7 +554,8 @@ def main():
             kit = next((BOSSES[b] for b in BOSSES if b.lower() in nm or nm in b.lower()), None) or BOSS_AGE[min(BOSS_AGE, key=lambda a: abs(a - ages.get(key.split("/")[0], 1)))]
             units[key] = kit[0][0]
             continue
-        units[key] = resolve(ages.get(key.split("/")[0], 1), str(v.get("role", "")), str(v.get("name", "")))
+        army = key.split("/")[0]
+        units[key] = resolve(ages.get(army, 1), str(v.get("role", "")), str(v.get("name", "")), army)
     groups = {}
     for fid, f in F.items():
         era = f["era"]

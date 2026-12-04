@@ -223,12 +223,18 @@ func _paint_markers() -> void:
 
 ## The landmark a territory shows: its era's (temple for the ancient ages, castle the medieval, city gunpowder to the
 ## world wars, base the modern and the future).
+## The Age of Myth's territories are temples, its last a castle.
 static func site_type(w: int) -> String:
-	if w <= 26:
+	var a := CampaignAges.skin_of(w)  # the army's art id: its first-timeline stage
+	if a > CampaignAges.MYTH_LAST:
+		return "base"
+	if a >= CampaignAges.MYTH_FIRST:
+		return "castle" if a == CampaignAges.MYTH_LAST else "temple"
+	if a <= 26:
 		return "temple"
-	if w <= 55:
+	if a <= 55:
 		return "castle"
-	if w <= 79:
+	if a <= 79:
 		return "city"
 	return "base"
 
@@ -264,7 +270,7 @@ func _build_ui() -> void:
 	add_child(top)
 	var a := run.current_age()
 	var ages: Array = G.get("ages", [])
-	var roman := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"]
+	var roman := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 	var title := "THE WORLD CONQUERED" if a > ages.size() else "AGE %s · %s" % [roman[a - 1], str(ages[a - 1]).to_upper()]
 	overlay = Control.new()
 	overlay.name = "Route"
@@ -312,7 +318,7 @@ func _build_ui() -> void:
 	var back := UIKit.button("Keep this march" if choose else "Back to camp", func(): closed.emit(), 18, Vector2(220, 48))
 	back.name = "GlobeBack"
 	foot.add_child(back)
-	var fb := UIKit.button("Whole age", func(): _fly(_frame(run.age_stages(run.current_age()) if run.current_age() <= 9 else route_done), 1.1), 15, Vector2(130, 48))
+	var fb := UIKit.button("Whole age", func(): _fly(_frame(run.age_stages(run.current_age()) if run.current_age() <= DeckRun.AGE_END.size() else route_done), 1.1), 15, Vector2(130, 48))
 	fb.name = "WholeAge"
 	foot.add_child(fb)
 	var leg := UIKit.label("  Gold: open   Red: boss   Steel: yours   Grey: ages ahead   Temple · Castle · City · Base: the era", 13, UIKit.DIM)
@@ -401,7 +407,7 @@ func _march(w: int) -> void:
 	travel_t = -0.6  # a beat to pull out first
 	Sound.sfx("horn", -8.0)
 	# pull back to the whole age, then glide in on the destination as the army arrives
-	var age: Array = run.age_stages(run.current_age()) if run.current_age() <= 9 else [w]
+	var age: Array = run.age_stages(run.current_age()) if run.current_age() <= DeckRun.AGE_END.size() else [w]
 	_fly(_frame(age + [_here(), w]), 0.7)
 	get_tree().create_timer(0.75).timeout.connect(func():
 		if is_instance_valid(self):

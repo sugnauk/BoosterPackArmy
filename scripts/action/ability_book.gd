@@ -51,7 +51,7 @@ static func fallback(role: String, proj: String) -> String:
 	return "war_cry"
 
 
-## The age (1-9) of a 3D unit type's army (0 when unknown).
+## The age (1-10, CampaignAges) of a 3D unit type's army (0 when unknown).
 static func age_of(model_key: String) -> int:
 	return int((data()["ages"] as Dictionary).get(model_key.get_slice("/", 0), 0))
 
@@ -65,7 +65,7 @@ static func boss_kit(name: String, model_key := "") -> Dictionary:
 	for k in B:
 		if name.to_lower().contains(str(k).to_lower()):
 			return B[k]
-	var age := clampi(age_of(model_key), 1, 9) if model_key != "" else 2
+	var age := clampi(age_of(model_key), 1, 10) if model_key != "" else 2
 	var K: Dictionary = (D["boss_age"] as Dictionary).get(str(age), {})
 	if K.is_empty():
 		return {"abil": ["arrow_storm", "war_cry"], "ult": "hidden_archers", "title": "ARROW STORM"}

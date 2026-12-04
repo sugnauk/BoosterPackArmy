@@ -48,9 +48,9 @@ static func design(c: Dictionary, run_age: int = 1) -> String:
 	var a := int(c.get("age", run_age))
 	if a <= 3:
 		return "vintage"
-	if a <= 5:
-		return "royal"
-	if a <= 8:
+	if a <= 6:
+		return "royal"  # the Age of Myth, Medieval Warfare, Exploration and Gunpowder
+	if a <= 9:
 		return "neon"
 	return "crystal"
 
@@ -92,19 +92,19 @@ static func troops_per_card(db: DataDB, c: Dictionary) -> int:
 	return maxi(1, int(round(n)))
 
 
-## A campaign stage's look over a card (c["skin"] = the wave): its unit's name and sprites, or {} when none.
-## Faction unit u (0-4) wears the stage's unit u, an era basic wears its sixth type, a commander its boss.
+## An army's look over a card (c["skin"] = the army's art id, CampaignAges): its unit's name and sprites, or {} when
+## none. Faction unit u (0-4) wears the army's unit u, an era basic wears its sixth type, a commander its boss.
 static func skin_of(db: DataDB, c: Dictionary) -> Dictionary:
 	if not c.has("skin"):
 		return {}
-	var SK: Dictionary = (db.campaign.get("waves", {}) as Dictionary).get(str(int(c["skin"])), {})
+	var SK: Dictionary = (db.campaign.get("skins", {}) as Dictionary).get(str(int(c["skin"])), {})
 	if SK.is_empty():
 		return {}
 	match str(c["src"]):
 		"commander":
 			if SK.get("boss") == null and str(SK.get("boss_art", "")) != "":
-				# the stage's own leader strip (tools/gen_leaders.py) until its stage art arrives
-				var bn := str((db.campaign.get("bosses", {}) as Dictionary).get(str(int(c["skin"])), ""))
+				# the army's own leader strip (tools/gen_leaders.py) until its army art arrives
+				var bn := str(SK.get("boss_name", ""))
 				return {"name": bn, "sprite": str(SK["boss_art"])} if bn != "" else {}
 			return SK["boss"] if SK.get("boss") != null else {}
 		"basic":
@@ -399,7 +399,7 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 		# a beaten boss leading your troops: the first soldier is the boss as a mini figure, the rest their army's
 		# front-line troops (in their own art), a little weaker than the boss
 		s["lead_scale"] = 0.7
-		var SK: Dictionary = (db.campaign.get("waves", {}) as Dictionary).get(str(int(c["skin"])), {})
+		var SK: Dictionary = (db.campaign.get("skins", {}) as Dictionary).get(str(int(c["skin"])), {})
 		var U: Array = SK.get("units", [])
 		if not U.is_empty() and ResourceLoader.exists(str(U[0]["sprite"])):
 			var ev := {}

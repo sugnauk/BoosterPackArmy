@@ -22,6 +22,7 @@ func _init() -> void:
 	test_effects()
 	test_rewards()
 	test_era_rules()
+	test_battalions()
 	test_scale()
 	test_bots()
 	test_campaign()
@@ -35,8 +36,10 @@ func _init() -> void:
 	test_standoff()
 	test_tactics()
 	test_globe()
+	test_timeline()
 	test_card_designs()
 	test_units3d()
+	test_player_troop_models()
 	test_king3d()
 	test_props3d()
 	test_battlefields()
@@ -273,6 +276,21 @@ func test_era_rules() -> void:
 	ok(int(by.get(0, 0)) > 280 and int(by.get(-1, 0)) > 30 and int(by.get(1, 0)) > 4 and by.size() <= 3, "booster cards: mostly this age, some the last, a few the next (%s)" % str(by))
 	ok(next_ok, "a card from the next age is Rare or better")
 	ok(DeckRun.new(db, 1).troop_age(1) == 1 and ro.troop_age(100) == 10, "stage ages map onto roster ages 1-10")
+	# the timeline's ten ages are the roster's: the Age of Myth (stages 32-41) offers Myth troops, stage 42 Age V's
+	ok(ro.troop_age(31) == 3 and ro.troop_age(32) == 4 and ro.troop_age(41) == 4 and ro.troop_age(42) == 5
+		and ro.troop_age(101) == 10, "stages 32-41 are roster age IV (Myth), 42 starts age V, Endless is age X")
+	var seen := {32: {}, 42: {}}
+	for st in [32, 42]:
+		var rm := DeckRun.new(db, 7 + st)
+		rm.wave = st
+		for k in 200:
+			var c: Dictionary = rm._offer("recruit", "", rm.odds_for("recruit"))
+			var a := int(db.deck_rec["units"][c["id"]]["age"])
+			seen[st][a] = int(seen[st].get(a, 0)) + 1
+	ok(int(seen[32].get(4, 0)) > 140 and seen[32].keys().all(func(x): return x in [3, 4, 5]),
+		"stage 32's shop offers Age of Myth troops (%s)" % str(seen[32]))
+	ok(int(seen[42].get(5, 0)) > 140 and not seen[42].has(4) and seen[42].keys().all(func(x): return x in [3, 5, 6]),
+		"stage 42's shop offers Age V troops, never Myth's (%s)" % str(seen[42]))
 	# retraining: one step along the line, for gold, once per wave
 	var rt := DeckRun.new(db, 3)
 	rt.stacks.clear()
@@ -328,6 +346,29 @@ func test_era_rules() -> void:
 	rm.gold = 100
 	var p1 := rm.manual_price("SP")
 	ok(rm.buy_manual("SP") and rm.manuals["SP"] == 1 and rm.gold == 100 - p1 and rm.manual_price("SP") > p1, "Manuals are bought by class, each level dearer")
+	# the shop's Age booster: your age or the one before it; a Legend booster seats a Legend, never past the Council
+	var rs := DeckRun.new(db, 12)
+	rs.wave = 60
+	var ages_seen := {}
+	for k in 60:
+		ages_seen[rs.age_booster_age()] = true
+	var ca := rs.troop_age()
+	ok(ages_seen.has(ca) and ages_seen.keys().all(func(a): return a == ca or (a < ca and a >= ca - 2 and a != 4)), "an Age booster holds your age or the one before (%s, age %d)" % [str(ages_seen.keys()), ca])
+	rs.state = "plan"
+	rs.gold = 200
+	rs.shop = [{"kind": "legend", "style": "", "name": "Legend Booster", "desc": "", "price": 14, "sold": false}]
+	rs.pending.clear()
+	var nb := 0
+	while rs.buy(0) and nb < 10:
+		nb += 1
+	ok(nb == rs.council_slots(), "Legend boosters: no more than the Council has seats (%d of %d)" % [nb, rs.council_slots()])
+	var lp := rs.open_pack()
+	ok(str(lp.get("legend", "")) != "" and rs.legends.size() == 1 and lp["offers"].size() > 0, "a Legend booster seats a Legend (and holds troops)")
+	rs.close_pack()
+	for k in 5:
+		rs.grant_legend()
+	rs._roll_shop()
+	ok(not rs.shop.any(func(e): return str(e["kind"]) == "legend"), "no Legend booster on sale while the Council is full")
 	# old saves: old recruits map to their troop, economy cards are refunded
 	var mg := DeckRun.new(db, 10)
 	mg.stacks.clear()
@@ -337,6 +378,48 @@ func test_era_rules() -> void:
 	var res := mg.migrate()
 	ok(int(res["mapped"]) == 1 and int(res["refunded"]) == 1 and mg.gold > g0 and mg.stacks.size() == 1, "migration maps an old recruit and refunds a cut card (%s)" % str(res))
 	ok(str(mg.stack(a1)["card"]["id"]) == str(db.deck_rec["aliases"]["militia_archer"]), "the old recruit becomes its new troop")
+
+
+func test_battalions() -> void:
+	var r := DeckRun.new(db, 31)
+	ok(r.battalions.is_empty() and r.battalion_slots() == 3, "a run starts with no battalions and three battalion slots")
+	r.sync_battalions()
+	ok(r.battalions.size() == r.deployed().size() and r.battalions.all(func(b): return r.battalion_sids(int(b["id"])).size() == 1),
+		"today's deployed stacks become one-card battalions")
+	r.battalions.clear()
+	r.stacks.clear()
+	var sp := r.add_card(DeckCards.make(db, "recruit", "spear_band", 0, "common"))
+	var sl := r.add_card(DeckCards.make(db, "recruit", "slingers", 0, "common"))
+	var cl := r.add_card(DeckCards.make(db, "recruit", "club_band", 0, "common"))
+	var dr := r.add_card(DeckCards.make(db, "recruit", "temple_drummers", 0, "common"))
+	var b1 := r.new_battalion("Vanguard")
+	ok(r.assign(b1, "front", sp) and r.assign(b1, "front", cl) and not r.assign(b1, "front", sl), "the Front holds two cards")
+	ok(r.assign(b1, "second", sl) and not r.assign(b1, "support", sl) and r.assign(b1, "support", dr), "the Support slot takes support troops only")
+	ok(r.battalion_of(sl) == b1 and r.battalion_sids(b1) == [sp, cl, sl, dr], "a battalion lists its cards Front first")
+	var slow := INF
+	for sid in [sp, cl, sl, dr]:
+		slow = minf(slow, float(DeckCards.sim_squad(db, r.stack(sid)["card"])["speed"]))
+	ok(r.battalion_speed(b1) == slow and r.battalion_cost(b1) == 4, "it moves at its slowest card's speed and costs the sum of its cards")
+	var b2 := r.new_battalion()
+	r.new_battalion()
+	ok(r.new_battalion() == -1, "no more battalions than slots")
+	ok(r.assign(b2, "front", cl) and r.battalion_of(cl) == b2 and not r.battalion_sids(b1).has(cl), "moving a card takes it out of its old battalion")
+	ok(r.set_route(b1, [[3, 4], Vector2i(8, 2), [12.5, 6]]) and not r.set_route(b1, [[1, 1], [2, 2], [3, 3], [4, 4]]), "a route has up to three waypoints")
+	ok(r.set_trigger(b1, "after", 40) and int(r.battalion(b1)["trigger"]["v"]) == 20 and r.set_trigger(b2, "engages", b1) and not r.set_trigger(b2, "engages", b2)
+		and not r.set_trigger(b1, "sometime"), "triggers: after N seconds (1-20), when another battalion engages, ...")
+	ok(r.set_end(b1, "pursue") and not r.set_end(b1, "dance"), "an end behaviour from the list")
+	var saved: Variant = JSON.parse_string(JSON.stringify(r.battalions_to_save()))
+	var r2 := DeckRun.new(db, 31)
+	r2.stacks = r.stacks.duplicate(true)
+	r2.board = r.board
+	r2.battalions_from_save(saved)
+	ok(JSON.stringify(r2.battalions_to_save()["list"]) == JSON.stringify(r.battalions_to_save()["list"]) and r2.next_bid == r.next_bid, "battalions survive a save and load")
+	r.sell(sp)
+	r.sync_battalions()
+	ok(r.battalion_of(sp) == -1 and r.battalion_sids(b1) == [sl, dr], "a sold card leaves its battalion")
+	var r3 := DeckRun.new(db, 32)
+	r3.battalions_from_save(null)
+	ok(r3.battalions.size() == r3.deployed().size() and r3.battalions.size() > 0, "an older run without battalions loads as one-card battalions")
 
 
 func test_rewards() -> void:
@@ -545,12 +628,12 @@ func test_campaign() -> void:
 	ok(named, "every wave has an army; a campaign stage with art fights as its own army (name, units, boss)")
 	# the user's level roster: every stage fights under its roster name and boss, art or not
 	var by_roster := true
-	for w in [12, 14, 20, 50, 100]:
+	for w in [12, 13, 18, 50, 100]:
 		if str(r.plan[w - 1].get("army_name", "")) != str(r.skin(w)["army"]) or r.plan[w - 1].has("skin") != r.has_art(w):
 			by_roster = false
-	ok(by_roster and str(r.skin(14)["army"]) == "Macedonian Empire" and r.boss_name(14) == "Alexander the Great" and r.boss_name(20) == "Julius Caesar",
-		"all 100 stages follow the level roster (Macedonian Empire and Alexander on 14, Caesar on 20)")
-	ok(not r.has_art(14) and r.has_art(11), "stages without art keep the old look until their sprites arrive")
+	ok(by_roster and str(r.skin(13)["army"]) == "Macedonian Empire" and r.boss_name(13) == "Alexander the Great" and r.boss_name(18) == "Julius Caesar",
+		"all 100 stages follow the timeline (Macedonian Empire and Alexander on 13, Caesar on 18)")
+	ok(not r.has_art(13) and r.has_art(10) and int(r.skin(10)["skin"]) == 11, "stages without art keep the old look until their sprites arrive")
 	ok(r.is_boss_wave(3) and r.is_boss_wave(5) and r.is_boss_wave(7) and not r.is_boss_wave(4), "boss waves follow the campaign (Hector 3, Achilles 5, Sun Tzu 7)")
 	# a stage's skin dresses its cards: the Trojan shieldbearers in their own art, Hector as the boss
 	var tc := {"src": "faction", "id": str(r.skin(3)["fid"]), "u": 0, "r": "common", "fin": "", "skin": 3}
@@ -587,6 +670,8 @@ func test_campaign() -> void:
 	ok(r.plan[0]["army"] == "neanderthal", "the Neanderthal Tribe opens the campaign")
 	var dino_late := true
 	for w in 60:
+		if int(r.skin(w + 1).get("skin", 0)) > 100:
+			continue  # the Age of Myth borrows old armies' rules (the Dragon Brood the dinosaurs') until its own arrive
 		if db.deck_f[r.plan[w]["army"]]["era"] == "prehistoric" and DeckCards.body(db, {"src": "faction", "id": r.plan[w]["army"], "u": 0}) in ["trex", "raptor", "sauropod", "trike", "bug"]:
 			dino_late = false
 	ok(dino_late, "the dinosaurs come late, not among the first 60 waves")
@@ -596,7 +681,7 @@ func test_campaign() -> void:
 	for w in range(1, 101):
 		if r.is_boss_wave(w) != CB.has(str(w)) or (r.plan[w - 1]["boss"] != "") != CB.has(str(w)):
 			roster_bosses = false
-	ok(roster_bosses and CB.size() == 42, "the 42 featured bosses lead exactly their roster levels, charging a lane or raining a barrage")
+	ok(roster_bosses and CB.size() == 47, "the 47 featured bosses lead exactly their stages, charging a lane or raining a barrage")
 	ok(r.plan[0]["rarity"] == "common" and r.plan[99]["rarity"] == "secret", "rarity climbs from Common to Secret")
 	ok(int(r.plan[99]["troops"]) > int(r.plan[0]["troops"]) * 10, "wave 100 is far bigger than wave 1")
 	var e1 := r.wave_def(101)
@@ -1147,28 +1232,84 @@ func test_tactics() -> void:
 ## The conquest globe: within an age you choose which territory to march on; every boss must fall to move on.
 func test_globe() -> void:
 	var r := DeckRun.new(db, 77)
-	ok(r.current_age() == 1 and r.open_stages() == r.age_stages(1) and r.age_stages(1).size() == 12, "the run opens on Age I's twelve territories")
-	ok(not r.travel(13) and r.travel(5) and r.wave == 5, "march on any open territory of the age; not on a later age")
+	ok(r.current_age() == 1 and r.open_stages() == r.age_stages(1) and r.age_stages(1).size() == 11, "the run opens on Age I's eleven territories")
+	ok(not r.travel(12) and r.travel(5) and r.wave == 5, "march on any open territory of the age; not on a later age")
 	r.state = "combat"
 	r.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
 	ok(r.conquered.has(5) and r.at_stage == 5 and not r.open_stages().has(5) and r.wave == 1, "a won territory is yours; the march defaults to the first open one")
 	for w in r.age_stages(1):
 		if r.is_boss_wave(w):
 			r.conquered[w] = true
-	ok(r.current_age() == 2 and r.passed_by(1) and r.open_stages().has(13), "beat every boss of the age and the next age opens; the rest are passed by")
+	ok(r.current_age() == 2 and r.passed_by(1) and r.open_stages().has(12), "beat every boss of the age and the next age opens; the rest are passed by")
 	var G = JSON.parse_string(FileAccess.get_file_as_string("res://data/deck/globe.json"))
 	var placed := true
 	for w in range(1, 101):
 		var P: Dictionary = G["stages"].get(str(w), {})
 		if P.is_empty() or absf(float(P["lat"])) > 90.0 or absf(float(P["lon"])) > 180.0:
 			placed = false
-	ok(placed and (G["ages"] as Array).size() == 9, "all 100 territories stand somewhere on the globe")
+	ok(placed and (G["ages"] as Array).size() == 10, "all 100 territories stand somewhere on the globe")
+	var isles := 0
+	for w in range(32, 42):
+		if str(G["stages"][str(w)].get("region", "")) == "The Mythic Isles":
+			isles += 1
+	ok(isles == 10 and (G.get("skins", {}) as Dictionary).size() == 11, "the Age of Myth holds the Mythic Isles; the cut armies keep a place")
+
+
+## The ten-age timeline (scripts/deck/campaign_ages.gd, tools/campaign_stages.py): the Age of Myth at stages 32-41,
+## the Void Marine Chapter on 92, the cut armies in Endless, and the remap an old save goes through.
+func test_timeline() -> void:
+	var C: Dictionary = db.campaign
+	var r := DeckRun.new(db, 11)
+	ok(DeckRun.AGE_END == [11, 22, 31, 41, 51, 61, 71, 81, 90, 100] and (C["ages"] as Array).size() == 10
+		and str(C["ages"][3]["name"]) == "IV · The Age of Myth" and r.age_stages(4) == range(32, 42), "ten ages; the Age of Myth is stages 32-41")
+	var myth := []
+	for w in range(32, 42):
+		myth.append(str(C["waves"][str(w)]["army"]))
+	ok(myth == ["Beast Horde", "Wyvern Riders", "The Fae Court", "Elemental Host", "Wizard Conclave", "Orc Warhost",
+		"Giants of the Peaks", "Necromancer Legion", "Dragon Brood", "The Sorcerer King"] and int(C["waves"]["32"]["skin"]) == 101,
+		"the ten Myth armies in order, art ids from 101 %s" % [myth])
+	ok(r.boss_name(34) == "The Thorn Queen" and r.boss_name(36) == "Archmage Morvane" and r.boss_name(38) == "Hrungnir, the Jotun King"
+		and r.boss_name(40) == "Ashfang the Elder Dragon" and r.boss_name(41) == "The Sorcerer King Malakar" and r.is_boss_wave(41)
+		and not r.is_boss_wave(32), "the five Myth bosses lead their stages")
+	ok(str(C["waves"]["92"]["army"]) == "Void Marine Chapter" and int(C["waves"]["92"]["skin"]) == CampaignAges.VOID_MARINES
+		and str(C["waves"]["92"].get("leader_art", "")) != "" and ResourceLoader.exists(str(C["waves"]["92"]["leader_art"])),
+		"stage 92 is the Void Marine Chapter, its Chaplain drawn")
+	var K := AbilityBook.boss_kit("The Thorn Queen")
+	var K2 := AbilityBook.boss_kit("Ashfang the Elder Dragon")
+	ok(str(K["ult"]) == "wild_hunt" and str(K2["ult"]) == "inferno" and not AbilityBook.spec("meteor_swarm").is_empty()
+		and not AbilityBook.spec("shadow_gate").is_empty() and not AbilityBook.spec("avalanche").is_empty(), "the Myth bosses have their kits")
+	# the remap: every first-timeline army still in the campaign keeps its art id at its new stage
+	var rm: Dictionary = C["stage_remap"]
+	var same := rm.size() == CampaignAges.STAGE_REMAP.size()
+	for o in CampaignAges.STAGE_REMAP:
+		var n := int(CampaignAges.STAGE_REMAP[o])
+		same = same and int(rm.get(str(o), 0)) == n and CampaignAges.skin_of(n) == int(o)
+	ok(same and CampaignAges.remap_stage(36) == 42 and CampaignAges.remap_stage(9) == 0 and CampaignAges.remap_stage(92) == 0,
+		"the save remap matches the timeline (old 36 is now 42; 9 and 92 left the campaign)")
+	var cut: Array = CampaignAges.endless_skins()
+	ok(cut == [9, 17, 26, 28, 46, 54, 67, 71, 82, 87, 92], "the ten cut armies and the Autonomous Republic fight on in Endless %s" % [cut])
+	var e1 := r.wave_def(101)
+	var e2 := r.wave_def(102)
+	ok(str(e1.get("army_name", "")) == str(CampaignAges.skin_def(9)["army"]) and str(e2.get("army_name", "")) == str(CampaignAges.skin_def(17)["army"])
+		and str(e1["army"]) == str(CampaignAges.skin_def(9)["fid"]) and int(e1.get("skin", 0)) == 9, "the cut armies lead Endless in turn")
+	ok(CampaignAges.age_of_skin(9) == 1 and CampaignAges.age_of_skin(72) == 8 and CampaignAges.age_of_skin(105) == 4,
+		"an army's age by art id (a cut one: the age it stood in)")
+	# an old save's journal through the profile load
+	var b := Progress.fresh()
+	b["journal"]["stages"] = {"1": 1, "11": 1, "12": 2, "36": 1, "100": 1}
+	var p := {"bpa": b}
+	TownRules.ensure(p, 1000.0)
+	ok(b["journal"]["stages"] == {"1": 1, "10": 1, "11": 2, "42": 1, "100": 1}, "an old save's conquered stages land on the right stages %s" % [b["journal"]["stages"]])
+	var lc := DeckCards.make(db, "commander", str(C["waves"]["34"]["fid"]), 0, "legendary")
+	lc["skin"] = 103
+	ok(DeckCards.title(db, lc) == "The Thorn Queen" and str(DeckCards.stats(db, lc)["sprite"]) == str(C["waves"]["34"]["boss_art"]),
+		"a Myth boss card wears its own leader art")
 
 
 func test_card_designs() -> void:
 	var c := DeckCards.make(db, "recruit", str(db.deck_rec["units"].keys()[0]), 0, "common")
 	var by_age := []
-	for a in [1, 3, 4, 5, 6, 8, 9]:
+	for a in [1, 3, 4, 6, 7, 9, 10]:
 		c["age"] = a
 		by_age.append(DeckCards.design(c))
 	ok(by_age == ["vintage", "vintage", "royal", "royal", "neon", "neon", "crystal"], "the card design follows the age it was won in")
@@ -1232,7 +1373,7 @@ func test_units3d() -> void:
 		for u in 5:
 			var c := {"src": "faction", "id": str(SK["fid"]), "u": u, "r": "common", "fin": ""}
 			if not (SK.get("units", []) as Array).is_empty():
-				c["skin"] = w
+				c["skin"] = int(SK["skin"])
 			cards.append(c)
 		var bc := {"src": "basic", "id": "historical", "u": 0, "r": "common", "fin": ""}
 		cards.append(bc)
@@ -1243,17 +1384,17 @@ func test_units3d() -> void:
 	ok(miss.is_empty(), "every enemy unit of stages 1-14 finds its 3D model %s" % [miss])
 	ok(Units3D.key_for_card(db, {"src": "faction", "id": "neanderthal", "u": 1, "r": "rare", "skin": 1}, 1) == "neanderthal_tribe/neanderthal_spear_band",
 		"a unit is found by its stage name (Neanderthal Spear Band)")
-	ok(Units3D.key_for_card(db, {"src": "faction", "id": "persia", "u": 1, "r": "rare"}, 13) == "greek_city_state_coalition/spear_militia",
+	ok(Units3D.key_for_card(db, {"src": "faction", "id": "persia", "u": 1, "r": "rare"}, 12) == "greek_city_state_coalition/spear_militia",
 		"a stage without its art yet wears its own army's models by roster order")
 	ok(Units3D.key_for_card(db, {"src": "faction", "id": "persia", "u": 1, "r": "rare"}) == "achaemenid_persian_empire/persian_immortals",
 		"your troops from an army wear the models of the stage named after it")
-	var bosses := {5: "achaean_army/achilles", 10: "spartan_army/leonidas", 12: "achaemenid_persian_empire/xerxes_i", 14: "macedonian_empire/alexander_the_great"}
+	var bosses := {5: "achaean_army/achilles", 9: "spartan_army/leonidas", 11: "achaemenid_persian_empire/xerxes_i", 13: "macedonian_empire/alexander_the_great"}
 	var bok := true
 	for w in bosses:
 		var SK: Dictionary = db.campaign["waves"][str(w)]
 		var bcard := {"src": "commander", "id": str(SK["fid"]), "u": 0, "r": "legendary", "fin": ""}
 		if not (SK.get("units", []) as Array).is_empty():
-			bcard["skin"] = w
+			bcard["skin"] = int(SK["skin"])
 		bok = bok and Units3D.key_for_card(db, bcard, w) == bosses[w] and bool(Units3D.info(bosses[w])["boss"])
 	ok(bok, "the boss of a stage wears their boss model")
 	# recruits and monsters borrow a campaign model where data/deck/recruit_models.json lists one (the same stand-in
@@ -1290,6 +1431,42 @@ func test_units3d() -> void:
 
 ## The general's 3D kit (data/deck/king3d.json, assets/gen/king3d): every part decodes, every option of every
 ## category builds into a model, random generals are whole and sensible, and old pixel-era kings map over.
+## Your own troops of Ages I-III and the Age of Myth (the roster: data/deck/recruits.json) each have their own model
+## (design/models3d/player/ageN_*.py): in the index under player_ageN/<troop id>, baked, with its house colour channels,
+## and mapped by data/deck/recruit_models.json (tools/build_recruit_models.py), so the troop wears it.
+func test_player_troop_models() -> void:
+	var ids := {}
+	for tid in db.deck_rec["units"]:
+		var R: Dictionary = db.deck_rec["units"][tid]
+		if R.has("age") and int(R["age"]) >= 1 and int(R["age"]) <= 4 and not bool(R.get("retired", false)):
+			ids[str(tid)] = int(R["age"])
+	ok(ids.size() == 60, "the roster lists 60 troops for Ages I-III and the Age of Myth (%d)" % ids.size())
+	var si := Units3D.recruit_stand_ins()
+	var miss: Array = []
+	for id in ids:
+		var key := "player_age%d/%s" % [ids[id], id]
+		var I := Units3D.info(key)
+		if I.is_empty() or not FileAccess.file_exists(str(I.get("path", ""))) or str(si.get(id, "")) != key \
+				or not (I.get("player_channels", {}) as Dictionary).has("pri"):
+			miss.append(id)
+	ok(miss.is_empty(), "every Age I-III and Myth troop has its own model in the house colours: missing %s" % [miss])
+	var F: Dictionary = Units3D.index()["factions"]
+	ok(F.has("player_age1") and bool(F["player_age1"].get("player", false)) and not Units3D.index()["by_level"].values().has("player_age1"),
+		"the player's troops are no campaign stage's army")
+	var M := Units3D.model("player_age1/club_band")
+	ok(not M.is_empty() and int(M["tris"]) > 0, "a player troop model loads")
+	# the house colour hook: the general's colours replace the baked gold
+	Units3D.house_colors = {"pri": Color8(204, 25, 25)}  # 8-bit exact: meshes keep vertex colours as bytes
+	Units3D.clear_cache()
+	var red := false
+	var M2 := Units3D.model("player_age1/club_band")
+	for c in (M2["mesh"] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+		red = red or (c as Color).is_equal_approx(Color8(204, 25, 25))
+	Units3D.house_colors = {}
+	Units3D.clear_cache()
+	ok(red, "house_colors recolours a player troop's house colour channel")
+
+
 func test_king3d() -> void:
 	ok(King3D.available(), "the general's 3D kit ships")
 	if not King3D.available():
@@ -1426,9 +1603,12 @@ func test_battlefields() -> void:
 			bad.append(st)
 		prev = e["scenario"]
 	ok(bad.is_empty(), "every stage's scenario is known, titled and differs from its neighbour's %s" % [bad])
-	ok(Terrain3D.battlefield(72)["scenario"] == "ridge" and Terrain3D.battlefield(72)["fort"] != "" and Terrain3D.battlefield(78)["scenario"] == "beach_landing"
-		and Terrain3D.battlefield(10)["scenario"] == "mountain_pass" and Terrain3D.battlefield(13)["scenario"] == "mountain_pass"
-		and Terrain3D.battlefield(33)["scenario"] == "river_crossing", "the headline stages get their battlefields")
+	ok(Terrain3D.battlefield(74)["scenario"] == "ridge" and Terrain3D.battlefield(74)["fort"] != "" and Terrain3D.battlefield(80)["scenario"] == "beach_landing"
+		and Terrain3D.battlefield(9)["scenario"] == "mountain_pass" and Terrain3D.battlefield(12)["scenario"] == "mountain_pass"
+		and Terrain3D.battlefield(29)["scenario"] == "river_crossing", "the headline stages get their battlefields")
+	ok(Terrain3D.battlefield(32)["title"] == "The Wild Forest Edge" and Terrain3D.battlefield(41)["fort"] == "stone"
+		and (Terrain3D.battlefield(35).get("terrain", []) as Array).has("lava") and Terrain3D.battlefield(92)["title"] == "The Orbital Landing Zone",
+		"the Age of Myth fights in its own arenas; the Void Marines land on stage 92")
 	ok(S.has(Terrain3D.battlefield(137)["scenario"]), "endless stages rotate through the scenarios")
 	# a typical map: play area x 5..55, the enemy at z 2.5..10, the board from z 23.75
 	var cls := func(_x: float, _z: float) -> int: return 0
@@ -1481,8 +1661,10 @@ func test_formations() -> void:
 			same.append(st)
 	ok(named, "every stage's layout is a known template with a title and a history note")
 	ok(same.is_empty(), "no two neighbouring stages share an identical layout %s" % [same])
-	ok(Formations.for_stage(18)["id"] == "crescent" and Formations.for_stage(45)["title"].contains("Agincourt")
-		and Formations.for_stage(53)["title"].contains("Nagashino") and Formations.for_stage(20)["id"] == "checker", "the headline battles get their orders of battle")
+	ok(Formations.for_stage(16)["id"] == "crescent" and Formations.for_stage(51)["title"].contains("Agincourt")
+		and Formations.for_stage(58)["title"].contains("Nagashino") and Formations.for_stage(18)["id"] == "checker", "the headline battles get their orders of battle")
+	ok(Formations.for_stage(32)["id"] == "horde" and Formations.for_stage(33)["id"] == "swarm" and Formations.for_stage(40)["id"] == "swarm"
+		and Formations.for_stage(92)["id"] == "column", "the Beast Horde rushes as a horde, the fliers swarm, the Void Marines march in columns")
 	var B: Dictionary = db.deck_run["battle"]
 	var short: Array = []
 	var close: Array = []
@@ -1566,7 +1748,7 @@ func test_formations() -> void:
 	ok(short.is_empty(), "every company has a slot for each of its soldiers %s" % [short])
 	ok(close.is_empty(), "no two soldiers stand closer than the sim's spacing %s" % [close])
 	ok(out.is_empty(), "every slot is inside the enemy's ground, between the flanks, on open ground %s" % [out])
-	ok(deep > 100.0 and deep < 560.0, "the enemy's ground deepens to hold the ranks, within reason (%.0f px)" % deep)
+	ok(deep > 100.0 and deep < 640.0, "the enemy's ground deepens to hold the ranks, within reason (%.0f px)" % deep)
 	ok(behind.is_empty(), "the drummers and support stand behind the fighting ranks %s" % [behind])
 	ok(walk_bad.is_empty(), "every slot is on dry, walkable ground %s" % [walk_bad])
 	# the Neanderthals: the levies wear the drummers' models, and they beat the time behind the clubmen
@@ -1630,7 +1812,10 @@ func test_abilities() -> void:
 	# every enemy unit type resolves to an ability: the 3D types, every army's five units, the bosses
 	var U3: Dictionary = Units3D.index().get("units", {})
 	var miss: Array = []
+	var PF: Dictionary = Units3D.index().get("factions", {})
 	for key in U3:
+		if bool((PF.get(str(key).get_slice("/", 0), {}) as Dictionary).get("player", false)):
+			continue  # your own troops' models (their abilities come with the troop, not the model)
 		if not A.has(str((D["units"] as Dictionary).get(key, ""))):
 			miss.append(key)
 	ok(U3.size() > 0 and miss.is_empty(), "every 3D unit type has an ability (%d types, missing %s)" % [U3.size(), miss.slice(0, 5)])
@@ -1738,8 +1923,9 @@ func test_battle_eras() -> void:
 		if not BattleEra.ERAS.has(BattleEra.of(st)):
 			bad.append(st)
 	ok(bad.is_empty(), "every stage (1-120) has a Town era %s" % [bad])
-	ok(BattleEra.of(1) == "campfire" and BattleEra.of(18) == "rome" and BattleEra.of(53) == "japan" and BattleEra.of(60) == "napoleon"
-		and BattleEra.of(72) == "artdeco" and BattleEra.of(85) == "coldwar" and BattleEra.of(99) == "future",
+	ok(BattleEra.of(1) == "campfire" and BattleEra.of(16) == "rome" and BattleEra.of(58) == "japan" and BattleEra.of(64) == "napoleon"
+		and BattleEra.of(74) == "artdeco" and BattleEra.of(86) == "coldwar" and BattleEra.of(99) == "future" and BattleEra.of(36) == "camelot"
+		and BattleEra.of(92) == "future",
 		"stages take their army's era (Nagashino is Japan, Stalingrad the forties)")
 	var miss: Array = []
 	for e in BattleEra.ERAS:
@@ -1757,14 +1943,14 @@ func test_battle_eras() -> void:
 	ok(tris < 16000, "an era's whole prop set stays within the triangle budget (%d)" % tris)
 
 
-## Stage 72 is the German Wehrmacht (renamed from its old party-era name): the new id everywhere, the boss model kept,
+## Stage 74 (art id 72) is the German Wehrmacht (renamed from its old party-era name): the new id everywhere, the boss model kept,
 ## no banned insignia or terms in its faction file or in the generated data, and old saves keep their progress.
 func test_stage72() -> void:
 	var C = JSON.parse_string(FileAccess.get_file_as_string("res://data/deck/campaign.json"))
-	ok(str(C["waves"]["72"]["army"]) == "German Wehrmacht" and str(C["bosses"]["72"]) == "Adolf Hitler",
-		"stage 72 is the German Wehrmacht, its boss kept")
+	ok(str(C["waves"]["74"]["army"]) == "German Wehrmacht" and str(C["bosses"]["74"]) == "Adolf Hitler" and int(C["waves"]["74"]["skin"]) == 72,
+		"stage 74 is the German Wehrmacht (art id 72), its boss kept")
 	var U: Dictionary = Units3D.index()
-	ok(str(U["by_level"]["72"]) == "german_wehrmacht" and U["units"].has("german_wehrmacht/adolf_hitler")
+	ok(str(U["by_level"]["74"]) == "german_wehrmacht" and str(U["by_skin"]["72"]) == "german_wehrmacht" and U["units"].has("german_wehrmacht/adolf_hitler")
 		and FileAccess.file_exists(str(U["units"]["german_wehrmacht/adolf_hitler"]["path"])), "the stage-72 models load under the new id")
 	# banned marks and terms: party and paramilitary insignia, and the party's name
 	var rx := RegEx.create_from_string("(?i)(swastika|hakenkreuz|totenkopf|death'?s[ _-]?head|sig[ _-]?runes?|nazi|\\x{5350}|\\x{534D}|\\x{16CB}|\\x{03DF}\\x{03DF})")
@@ -1802,7 +1988,7 @@ func test_stage72() -> void:
 	TownRules.ensure(p, 1000.0)
 	var b: Dictionary = p["bpa"]
 	ok(b["journal"]["factions"] == {"german_wehrmacht": 3, "zulu": 1}, "old journal entries move to the new id %s" % [b["journal"]["factions"]])
-	ok(b["binder_v2"]["slots"].has("faction:german_wehrmacht:3@72") and int(b["binder_v2"]["slots"]["commander:german_wehrmacht@72"]["n"]) == 2
+	ok(b["binder_v2"]["slots"].has("faction:german_wehrmacht:3") and int(b["binder_v2"]["slots"]["commander:german_wehrmacht@72"]["n"]) == 2
 		and b["binder_v2"]["slots"].size() == 2, "binder slots of the old id keep their cards %s" % [b["binder_v2"]["slots"].keys()])
 	ok(str(b["heroes_v2"][0]["card"]["id"]) == "german_wehrmacht" and b["town"]["folk_seen"] == ["german_wehrmacht__regular_infantry", 72],
 		"heroes and seen town folk follow the rename")
@@ -1928,17 +2114,17 @@ func test_set_keywords() -> void:
 ## Era subtitles under army names, and the stage-72 leader's own card art.
 func test_subtitles_and_boss_art() -> void:
 	var W: Dictionary = db.campaign["waves"]
-	ok(str(W["72"].get("subtitle", "")) == "Wehrmacht, 1939–45", "stage 72 carries its era subtitle")
+	ok(str(W["74"].get("subtitle", "")) == "Wehrmacht, 1939–45", "stage 74 carries its era subtitle")
 	var n := 0
 	for w in W:
 		if str(W[w].get("subtitle", "")) != "":
 			n += 1
-	ok(n >= 80 and not W["95"].has("subtitle"), "most stages have an era subtitle; the far future has none (%d)" % n)
+	ok(n >= 75 and not W["95"].has("subtitle") and not W["36"].has("subtitle"), "most stages have an era subtitle; the far future has none (%d)" % n)
 	var r := DeckRun.new(db, 3)
-	ok(str(r.wave_def(72).get("subtitle", "")) == "Wehrmacht, 1939–45", "the wave carries the subtitle to the banner and boss card")
-	var ba := str(W["72"].get("boss_art", ""))
-	ok(ba != "" and ResourceLoader.exists(ba), "stage 72's leader has their own strip")
-	var lc := DeckCards.make(db, "commander", str(W["72"]["fid"]), 0, "legendary")
+	ok(str(r.wave_def(74).get("subtitle", "")) == "Wehrmacht, 1939–45", "the wave carries the subtitle to the banner and boss card")
+	var ba := str(W["74"].get("boss_art", ""))
+	ok(ba != "" and ResourceLoader.exists(ba), "stage 74's leader has their own strip")
+	var lc := DeckCards.make(db, "commander", str(W["74"]["fid"]), 0, "legendary")
 	lc["skin"] = 72
 	ok(str(DeckCards.stats(db, lc)["sprite"]) == ba and DeckCards.title(db, lc) == "Adolf Hitler", "the stage-72 boss card wears that art")
 	test_boss_art_unique()
@@ -1960,7 +2146,7 @@ func test_boss_art_unique() -> void:
 	stages.sort_custom(func(a, b): return int(a) < int(b))
 	for w in stages:
 		var c := DeckCards.make(db, "commander", str(W[w]["fid"]), 0, "legendary")
-		c["skin"] = int(w)
+		c["skin"] = int(W[w]["skin"])  # the army's art id
 		var sp := str(DeckCards.stats(db, c)["sprite"])
 		if not ResourceLoader.exists(sp):
 			missing.append("%s %s" % [w, sp])

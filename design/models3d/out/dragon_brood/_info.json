@@ -1,0 +1,64 @@
+{
+ "id": "dragon_brood",
+ "name": "Dragon Brood",
+ "level": 109,
+ "age": 4,
+ "units": [
+  {
+   "id": "dragon_cultists",
+   "name": "Dragon Cultists",
+   "tris": 1328,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "kobold_spearmen",
+   "name": "Kobold Spearmen",
+   "tris": 2300,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "fire_drakes",
+   "name": "Fire Drakes",
+   "tris": 1152,
+   "type": "myth_beast",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "dragon_priests",
+   "name": "Dragon Priests",
+   "tris": 1288,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "drakes",
+   "name": "Drakes",
+   "tris": 1132,
+   "type": "myth_beast",
+   "boss": false,
+   "role": "War beast"
+  },
+  {
+   "id": "wyrmlings",
+   "name": "Wyrmlings",
+   "tris": 1132,
+   "type": "myth_beast",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "ashfang_the_elder_dragon",
+   "name": "Ashfang the Elder Dragon",
+   "tris": 1964,
+   "type": "myth_beast",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

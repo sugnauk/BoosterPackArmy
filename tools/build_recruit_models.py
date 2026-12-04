@@ -6,8 +6,9 @@ Writes data/deck/recruit_models.json: {"units": {troop id: "faction/unit"}}.
 
 The 150 roster troops (data/deck/recruits.json, tools/build_recruits.py) have no models of their own yet (phase D3).
 Each borrows, in order:
-  1. its own model, once one is listed in design/roster/troop_models.json ({troop id: "faction/unit"}): the art lane
-     adds a line there per finished model and reruns this script, nothing else changes;
+  1. its own model: every unit of the player's own factions (design/models3d/player/, marked "player" in
+     data/deck/units3d.json; unit id = troop id) is picked up by itself once built and imported, and
+     design/roster/troop_models.json ({troop id: "faction/unit"}) can name or override one by hand;
   2. the model of the old recruit it took over (OLD_STAND_IN, via the card it inherits: recruits.json "art"), when
      that model is of the troop's own age and class;
   3. a campaign unit of the same age and role (data/deck/units3d.json): the class's campaign roles, the closest name.
@@ -138,10 +139,20 @@ def words(s):
     return {w for w in re.findall(r"[a-z]+", s.lower()) if len(w) > 2}
 
 
+def player_models(idx):
+    """Troop id -> its own model: the units of the player's factions (one per age; a later age wins a clash)."""
+    own = {}
+    for fid, F in sorted(idx["factions"].items(), key=lambda kv: (int(kv[1].get("age", 0)), kv[0])):
+        if F.get("player"):
+            for un in F["units"]:
+                own[un] = "%s/%s" % (fid, un)
+    return own
+
+
 def main():
     idx = json.load(open(os.path.join(ROOT, "data/deck/units3d.json")))
     rec = json.load(open(os.path.join(ROOT, "data/deck/recruits.json")))
-    own = json.load(open(OWN)) if os.path.exists(OWN) else {}
+    own = {**player_models(idx), **(json.load(open(OWN)) if os.path.exists(OWN) else {})}
     bad = [f"{r} -> {k}" for r, k in list(OLD_STAND_IN.items()) + list(own.items()) if k not in idx["units"]]
     bad += [f"{r}: not a troop" for r in own if r not in rec["units"]]
     if bad:
@@ -150,6 +161,8 @@ def main():
     # campaign units by (age, role), bosses left out
     pool = {}
     for fid, F in idx["factions"].items():
+        if F.get("player"):
+            continue  # a troop's own model is never another troop's stand-in
         for un in F["units"]:
             key = "%s/%s" % (fid, un)
             U = idx["units"].get(key)

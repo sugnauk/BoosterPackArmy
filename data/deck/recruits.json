@@ -11125,7 +11125,8 @@
      "Light infantry on Flank may cross one friendly battalion."
     ]
    },
-   "cat": "brawler"
+   "cat": "brawler",
+   "cmd": 1
   },
   "HI": {
    "name": "Heavy infantry",
@@ -11163,7 +11164,8 @@
      "Heavy infantry in Square loses no speed."
     ]
    },
-   "cat": "brawler"
+   "cat": "brawler",
+   "cmd": 1
   },
   "SH": {
    "name": "Shield infantry",
@@ -11201,7 +11203,8 @@
      "Shield walls wheel twice as fast."
     ]
    },
-   "cat": "brawler"
+   "cat": "brawler",
+   "cmd": 1
   },
   "SP": {
    "name": "Spearmen",
@@ -11239,7 +11242,8 @@
      "Braced Spearmen strike chargers x3 (not x2.5)."
     ]
    },
-   "cat": "reach"
+   "cat": "reach",
+   "cmd": 1
   },
   "AR": {
    "name": "Archers",
@@ -11274,7 +11278,8 @@
      "Archers on Hold get +1 range."
     ]
    },
-   "cat": "ranged"
+   "cat": "ranged",
+   "cmd": 1
   },
   "SK": {
    "name": "Skirmishers",
@@ -11311,7 +11316,8 @@
      "Skirmishers in Loose take x0.4 area damage."
     ]
    },
-   "cat": "ranged"
+   "cat": "ranged",
+   "cmd": 1
   },
   "LC": {
    "name": "Light cavalry",
@@ -11354,7 +11360,8 @@
      "Light cavalry reform 2 s after a pass."
     ]
    },
-   "cat": "brawler"
+   "cat": "brawler",
+   "cmd": 1
   },
   "HC": {
    "name": "Heavy cavalry",
@@ -11392,7 +11399,8 @@
      "Heavy cavalry reform their Wedge 2 s sooner."
     ]
    },
-   "cat": "reach"
+   "cat": "reach",
+   "cmd": 1
   },
   "AT": {
    "name": "Artillery",
@@ -11424,7 +11432,8 @@
      "Artillery side by side reload 15% faster."
     ]
    },
-   "cat": "ranged"
+   "cat": "ranged",
+   "cmd": 2
   },
   "EN": {
    "name": "Engineers",
@@ -11458,7 +11467,8 @@
      "Engineers repair friendly works 2% a second."
     ]
    },
-   "cat": "support"
+   "cat": "support",
+   "cmd": 1
   },
   "SU": {
    "name": "Support",
@@ -11493,7 +11503,8 @@
      "Support heals 25% more."
     ]
    },
-   "cat": "support"
+   "cat": "support",
+   "cmd": 1
   },
   "RG": {
    "name": "Royal guard",
@@ -11533,7 +11544,8 @@
      "Royal guard cannot be Shattered within 3 plots of the king."
     ]
    },
-   "cat": "brawler"
+   "cat": "brawler",
+   "cmd": 1
   },
   "EL": {
    "name": "Elite infantry",
@@ -11576,7 +11588,8 @@
      "Elite infantry win ties in duels."
     ]
    },
-   "cat": "brawler"
+   "cat": "brawler",
+   "cmd": 1
   },
   "SG": {
    "name": "Siege units",
@@ -11610,7 +11623,8 @@
      "Siege units take x0.7 ranged damage."
     ]
    },
-   "cat": "brawler"
+   "cat": "brawler",
+   "cmd": 2
   }
  },
  "legends": {
@@ -11893,6 +11907,46 @@
   "Ranged support": "AT",
   "War beast": "SG",
   "Heavy combat robot": "SG"
+ },
+ "battalion": {
+  "ranks": {
+   "front": 2,
+   "second": 2,
+   "support": 1
+  },
+  "rank_order": [
+   "front",
+   "second",
+   "support"
+  ],
+  "support_classes": [
+   "SU",
+   "AT",
+   "SG",
+   "EN"
+  ],
+  "slots": {
+   "base": 3,
+   "max": 6
+  },
+  "max_waypoints": 3,
+  "triggers": [
+   "now",
+   "after",
+   "attacked",
+   "engages",
+   "signal"
+  ],
+  "after_s": [
+   1,
+   20
+  ],
+  "ends": [
+   "hold",
+   "engage",
+   "pursue",
+   "return"
+  ]
  },
  "starter": [
   "spear_band",

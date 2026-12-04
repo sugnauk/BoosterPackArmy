@@ -258,7 +258,7 @@ def main():
                    "forms": [f.strip().rstrip("*") for f in R.FORM[c].split(",")], "form": R.FORM[c].split(",")[0].strip().rstrip("*"),
                    "orders": [x.strip().rstrip("*") for x in R.ORD[c].split(",")], "order": R.ORD[c].split(",")[0].strip().rstrip("*"),
                    "manual": {"name": R.MANUALS[c][0], "rules": [R.MANUALS[c][1], "+5%% HP and ATK for %s." % v[0].lower(), R.MANUALS[c][2]]},
-                   "cat": CLASS_CAT[c]}
+                   "cat": CLASS_CAT[c], "cmd": 2 if c in ("AT", "SG") else 1}
                for c, v in R.CL.items()}
     legends = {lid: {"name": nm, "title": ti, "age": a, "rule": rule} for lid, nm, ti, a, rule in R.LEGENDS}
     sell_r = [1, 2, 3, 5, 8, 12, 20]
@@ -270,6 +270,12 @@ def main():
         "retired_monsters": sorted(L.WARBAND),
         "refund": R.REFUND,
         "role_class": ROLE_CLASS,
+        # mixed battalions (docs/tactical_design_v2.md section 17): rank slots, which classes a Support slot takes, how
+        # many battalions you field, routes and triggers. DeckRun keeps the data; the planning UI and the sim build on it.
+        "battalion": {"ranks": {"front": 2, "second": 2, "support": 1}, "rank_order": ["front", "second", "support"],
+                      "support_classes": ["SU", "AT", "SG", "EN"], "slots": {"base": 3, "max": 6},
+                      "max_waypoints": 3, "triggers": ["now", "after", "attacked", "engages", "signal"],
+                      "after_s": [1, 20], "ends": ["hold", "engage", "pursue", "return"]},
         "starter": ["spear_band", "club_band", "slingers"],
         "cats": ["brawler", "reach", "ranged", "support"],
         # offers by age (section 6.8): [current, previous, next]; a next-age card is Rare or better. Myth troops are

@@ -1,0 +1,56 @@
+{
+ "id": "elemental_host",
+ "name": "Elemental Host",
+ "level": 104,
+ "age": 4,
+ "units": [
+  {
+   "id": "stone_elementals",
+   "name": "Stone Elementals",
+   "tris": 1628,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "water_elementals",
+   "name": "Water Elementals",
+   "tris": 1460,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "fire_sprites",
+   "name": "Fire Sprites",
+   "tris": 1488,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "binding_obelisks",
+   "name": "Binding Obelisks",
+   "tris": 552,
+   "type": "myth_spirit",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "magma_giant",
+   "name": "Magma Giant",
+   "tris": 1508,
+   "type": "humanoid",
+   "boss": false,
+   "role": "War beast"
+  },
+  {
+   "id": "wind_wisps",
+   "name": "Wind Wisps",
+   "tris": 504,
+   "type": "myth_spirit",
+   "boss": false,
+   "role": "Light cavalry"
+  }
+ ]
+}

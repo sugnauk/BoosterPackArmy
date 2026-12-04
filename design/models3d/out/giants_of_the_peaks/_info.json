@@ -1,0 +1,64 @@
+{
+ "id": "giants_of_the_peaks",
+ "name": "Giants of the Peaks",
+ "level": 107,
+ "age": 4,
+ "units": [
+  {
+   "id": "mountain_trolls",
+   "name": "Mountain Trolls",
+   "tris": 1268,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "goat_riders",
+   "name": "Goat Riders",
+   "tris": 2962,
+   "type": "myth_cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "boulder_slingers",
+   "name": "Boulder Slingers",
+   "tris": 1316,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "rune_chanters",
+   "name": "Rune Chanters",
+   "tris": 1428,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "hill_giants",
+   "name": "Hill Giants",
+   "tris": 1360,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shock infantry"
+  },
+  {
+   "id": "frost_giant_chieftain",
+   "name": "Frost Giant Chieftain",
+   "tris": 1728,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "hrungnir_the_jotun_king",
+   "name": "Hrungnir, the Jotun King",
+   "tris": 2800,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

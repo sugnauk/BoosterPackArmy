@@ -1,0 +1,129 @@
+{
+ "id": "player_age4",
+ "name": "Your Army: The Age of Myth",
+ "level": 0,
+ "age": 4,
+ "units": [
+  {
+   "id": "apprentice",
+   "name": "Arcane Apprentice",
+   "tris": 1430,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Archers"
+  },
+  {
+   "id": "war_wolves",
+   "name": "War Wolves",
+   "tris": 1436,
+   "type": "pb_beast",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "rune_warden",
+   "name": "Rune Warden",
+   "tris": 1996,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "cave_bear",
+   "name": "Cave Bear",
+   "tris": 1644,
+   "type": "pb_beast",
+   "boss": false,
+   "role": "Heavy infantry"
+  },
+  {
+   "id": "enchanter",
+   "name": "Enchanter",
+   "tris": 1730,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Support"
+  },
+  {
+   "id": "fire_mage",
+   "name": "Fire Mage",
+   "tris": 1542,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "drake_rider",
+   "name": "Drake Rider",
+   "tris": 3028,
+   "type": "pb_flyer",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "elder_dragon",
+   "name": "Elder Dragon",
+   "tris": 1652,
+   "type": "pb_flyer",
+   "boss": false,
+   "role": "Siege units"
+  },
+  {
+   "id": "scaleguard",
+   "name": "Scaleguard Spearmen",
+   "tris": 2324,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "beastmaster",
+   "name": "Beastmaster Hunters",
+   "tris": 3028,
+   "type": "pb_handler",
+   "boss": false,
+   "role": "Skirmishers"
+  },
+  {
+   "id": "frost_weaver",
+   "name": "Frost Weaver",
+   "tris": 1478,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Archers"
+  },
+  {
+   "id": "earth_shaper",
+   "name": "Earth Shaper",
+   "tris": 1824,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineers"
+  },
+  {
+   "id": "eagle_riders",
+   "name": "Giant Eagle Riders",
+   "tris": 2772,
+   "type": "pb_flyer",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "spellblade",
+   "name": "Spellblade",
+   "tris": 2106,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "war_mammoth",
+   "name": "War Mammoth",
+   "tris": 7844,
+   "type": "pb_elephant",
+   "boss": false,
+   "role": "Siege units"
+  }
+ ],
+ "player": true
+}

@@ -289,12 +289,12 @@ func _ready() -> void:
 	check(tv.map.walkers.size() > 0 and tv.map.walkers.size() <= TownMap.MAX_WALKERS, "residents walk the roads")
 
 	# the binder
-	var rids: Array = Data.deck_rec["units"].keys().filter(func(id): return Data.deck_rec["units"][id].has("n"))
+	var rids: Array = Data.deck_rec["units"].keys().filter(func(id): return bool(Data.deck_rec["units"][id].get("retired", false)))
 	for u in DeckCards.RAR.size():
 		TownRules.binder_add(p, DeckCards.make(Data, "recruit", str(rids[u]), 0, DeckCards.RAR[u]))
-	var bn := tv.open_binder("recruits")
+	var bn := tv.open_binder("retired")
 	await frames(2)
-	check(bn != null and bn.page_id == "recruits" and bn.left.get_child_count() == bn.per_sheet(), "the binder opens on a page of pockets")
+	check(bn != null and bn.page_id == "retired" and bn.left.get_child_count() == bn.per_sheet(), "the binder opens on a page of pockets")
 	var filled := 0
 	for g in [bn.left, bn.right]:
 		for pk in g.get_children():
@@ -305,7 +305,7 @@ func _ready() -> void:
 	bn.flip(1)
 	await get_tree().create_timer(0.5).timeout
 	check(bn.sheet == 1, "the page turns")
-	bn.show_page("era_troy")
+	bn.show_page("army_troy")
 	check(not bn.claim_btn.visible, "an unfinished page has nothing to claim")
 	bn.closed.emit()
 	await frames(1)
