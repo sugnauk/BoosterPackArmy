@@ -225,6 +225,14 @@ func troops_for(w: int) -> int:
 	return int(round(n))
 
 
+## The early-game climb (run.json "enemy_ramp"): how much stronger wave w's enemy is than its base stats.
+func ramp_for(w: int) -> float:
+	var R: Dictionary = RUN.get("enemy_ramp", {})
+	if R.is_empty():
+		return 1.0
+	return 1.0 + float(R["per"]) * clampi(w - int(R["from"]), 0, int(R["to"]) - int(R["from"]))
+
+
 func _wave_entry(w: int) -> Dictionary:
 	var fids: Array = db.deck_f.keys()
 	var army: String
@@ -256,6 +264,7 @@ func _wave_entry(w: int) -> Dictionary:
 				army = str(sk["fid"])
 				mix.erase(army)
 				mix.push_front(army)
+	stat *= ramp_for(w)
 	var boss := ""
 	var troops := troops_for(w)
 	if is_boss_wave(w):

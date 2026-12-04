@@ -234,6 +234,8 @@ var abil_q: Array = []       # scheduled impacts: [time left, pos, r, amount, ca
 var abil_live: Array = []    # casts in flight: [time left, big]
 var abil_gap := 0.0
 var abil_guard := {}         # unit -> [time left, damage cut]
+var bombard := {}            # [bombard] the enemy's guns: {every, r, d (per troop), catch, kind, t (to the next)}
+var troop_hp := {}           # [bombard] your soldier -> one troop's health (its health / the troops it stands for)
 var form_fx := {}            # [formations] unit -> [front_dr, side_k, no_flank, flank_k, ranged_k, melee_k] (its box's)
 var brace := {}              # [hold] Hold the Line: unit -> [time left, frontal cut, front dir, front_dot, charge_k, stun]
 var abil_stats := {"casts": 0, "ults": 0, "hits": 0, "dmg": 0.0, "by": {}}
@@ -976,6 +978,8 @@ func step(dt: float) -> void:
 			_monster(i, dt)
 	fallen = dead_allies
 	_projectiles(dt)
+	if not bombard.is_empty() and line_mode and not line_freeze:
+		_bombard(dt)
 	phys.tick(dt)
 	_telegraphs(dt)
 	_pending(dt)
@@ -1951,7 +1955,7 @@ func _projectiles(dt: float) -> void:
 					continue
 				damage(j, pdmg[k], src, true)
 		else:
-			var j := nearest(ppos[k], 12.0, hit_team)
+			var j := nearest(ppos[k], 12.0, hit_team) if pdmg[k] > 0.0 else -1
 			if j >= 0:
 				damage(j, pdmg[k], src, true)
 
@@ -1985,6 +1989,8 @@ func _telegraphs(dt: float) -> void:
 					_ev("braced", {"pos": p})
 			"ring":
 				_hit_area(p, float(tg["r"]), int(tg["team"]), float(tg["dmg"]), src, float(tg["r"]) - 30.0)
+			"shell":
+				_shell(p, float(tg["r"]), float(tg["dmg"]))
 			_:
 				_hit_area(p, float(tg["r"]), int(tg["team"]), float(tg["dmg"]), src)
 
@@ -1997,6 +2003,64 @@ func _hit_area(p: Vector2, r: float, tm: int, amount: float, src: int, inner: fl
 		if inner > 0.0 and pos[j].distance_to(p) < inner:
 			continue
 		damage(j, amount, src, true)
+
+
+## [bombard] The enemy's battery (section 17.11): a shell lobbed at the densest crowd of your men (sampled), landing
+## where the projectile does; its blast (_shell) is timed to the landing, marked on the ground meanwhile.
+func _bombard(dt: float) -> void:
+	bombard["t"] = float(bombard["t"]) - dt
+	if float(bombard["t"]) > 0.0:
+		return
+	bombard["t"] = float(bombard["every"]) * rng.randf_range(0.85, 1.15)
+	for v in int(bombard.get("volley", 1)):
+		_shell_at(float(bombard["r"]))
+
+
+func _shell_at(r: float) -> void:
+	var best := -1
+	var bs := 0.0
+	var gun := -1
+	var gy := INF
+	for k in 24:
+		var i := rng.randi_range(1, maxi(1, n - 1))
+		if i >= n or alive[i] == 0:
+			continue
+		if team[i] == 1:
+			if pos[i].y < gy:
+				gy = pos[i].y
+				gun = i
+			continue
+		if flags[i] & F_GENERAL:
+			continue
+		var sc := 0.0
+		for j in units_in(pos[i], r, 0):
+			sc += mhp[j] / maxf(1.0, float(troop_hp.get(j, mhp[j])))  # troops there
+		if sc > bs:
+			bs = sc
+			best = i
+	if best < 0 or gun < 0:
+		return
+	var to := pos[best]
+	var q: int = pfree[-1] if not pfree.is_empty() else ppos.size()  # (the slot _spawn_proj takes)
+	_spawn_proj(pos[gun], to, 0.0, 1, int(bombard["kind"]), 0.0, -1, 240.0)  # (it only flies: _shell does the harm)
+	var land := ppos[q] + pvel[q] * plife[q]
+	var fl := plife[q]
+	telegraphs.append({"kind": "shell", "pos": land, "t": 0.0, "tmax": maxf(0.3, fl), "dmg": float(bombard["d"]), "team": 0, "r": r, "src": -1})
+	_ev("sfx", {"name": "shot", "pos": pos[gun]})
+
+
+## [bombard] A shell bursts at p: each of your soldiers in r loses up to `catch` of his troops, (d / one troop's
+## health)^2 of them (all where a troop has less health than d: cheap troops die, tough ones stand), by the distance;
+## ground and formation (Skirmish) count.
+func _shell(p: Vector2, r: float, d: float) -> void:
+	_ev("boom", {"pos": p, "r": r, "kind": 7})
+	var c := float(bombard.get("catch", 0.6))
+	for j in units_in(p, r, 0):
+		if flags[j] & F_GENERAL:
+			continue
+		var th := maxf(1.0, float(troop_hp.get(j, mhp[j])))
+		var fall := clampf(1.0 - pos[j].distance_to(p) / maxf(1.0, r), 0.3, 1.0)
+		damage(j, mhp[j] * c * fall * minf(1.0, pow(d / th, 2.0)), -1, true)
 
 
 # ------------------------------------------------------------------ general attacks (called by the controller)

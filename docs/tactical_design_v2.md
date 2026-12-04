@@ -1789,7 +1789,7 @@ Support 1), and the order list in §5 where they differ.
   §17.8).
 - [x] Terrain that matters: woods, hedges, rocks, hills and roads change speed and damage for whole boxes (a box's
   anchor slows with its men), recon names the ground and the debrief reports cover and rough going (§17.6).
-- [ ] Early-game difficulty: a careless army starts losing by mid-game; a well-built one still wins.
+- [x] Early-game difficulty: a careless army starts losing by mid-game; a well-built one still wins (§17.11).
 
 ### 17.1 The box
 - **A card is a squad. A box is a battalion:** its own small grid of **3 rows × 5 slots** (front, middle, rear), one
@@ -2080,6 +2080,29 @@ Both are `BattalionCtl` commands (`hold_line()`, `rally()`), with their numbers 
   - It doesn't heal.
   - A box in contact on 3 arcs or more (Encircled) can't re-form. The toast says how many were cut off.
 - Both are logged (`hold`, `rally`) with the battle's other events.
+
+
+### 17.11 Difficulty from mid-game: the enemy's guns and a light climb (user pick B + C)
+With uniform enemy scaling, numbers beat quality, so it hit the well-built army first. The user's pick:
+- **B, the enemy's guns** (`run.json` "bombard", `tools/build_roster.py`; `BattleSim._bombard`):
+  - From wave 6 a battery behind the enemy line fires. It lobs fire pots, and cannon shells from stage 35, through the
+    projectile system.
+  - Each shell goes at the densest crowd of your men, counted in troops (sampled). Its landing is marked on the ground.
+  - A salvo comes every 6 s, 0.2 s sooner each wave and never under 2.5 s. One more shell joins the salvo every 5 waves.
+  - Each soldier caught loses up to 60% of his troops, scaled by (d / one troop's health)². Here d is 12 × the
+    enemy's average blow per troop. Cheap troops die, while tough ones mostly stand.
+  - Crowds of cheap troops therefore lose most. Skirmish (shots −35%, spread out) and the hollow Square are the
+    counters.
+- **C, a light climb** ("enemy_ramp"): from wave 5 the enemy's ATK and HP rise 2% a wave, up to wave 20, then hold.
+  Waves 1–4 are untouched.
+- **The careful bot** was re-tuned to play like a well-built army:
+  - its sell cap grows with the enemy (0.6 × their troops);
+  - it keeps supports to about 1 card in 5;
+  - its picks weigh troop count (n^1.5).
+- **Results** (BOT_QUICK, to wave 20, with develop's deal-5-pick-3 start; single runs, so noisy):
+  - before: careful fell at wave 16, and greedy cleared all 20;
+  - after: greedy (mass, the default formation) falls at wave 17, and careful (formations from recon) clears waves
+    1–19 and falls at the 1,085-strong wave 20.
 
 
 ## 18. Addendum (user request): physics & elemental attacks

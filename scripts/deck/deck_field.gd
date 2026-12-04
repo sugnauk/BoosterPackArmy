@@ -4685,9 +4685,36 @@ func _deploy_lines() -> void:
 		enemy_soldiers += cnt
 		var cidx := sim.add_company(1, ids, str(ci["plan"]), route(1, str(ci["plan"]), post), post)
 		comp_meta[cidx] = {"card": ci["card"], "per": per, "n": cnt}
+	_arm_bombard()
 	boss_due = -1.0
 	if str(wave_info.get("boss", "")) != "":
 		_spawn_boss()
+
+
+## [bombard] From mid-game the enemy brings guns (run.json "bombard", section 17.11): fire pots, later cannon shells,
+## at the densest crowd of your men. Each of your soldiers knows one troop's health (for how many a shell kills).
+func _arm_bombard() -> void:
+	sim.bombard = {}
+	sim.troop_hp = {}
+	var BB: Dictionary = db.deck_run.get("bombard", {})
+	var w := int(wave_info.get("wave", run.wave if run else 0))
+	if BB.is_empty() or w < int(BB["from"]):
+		return
+	for i in range(1, sim.n):
+		if sim.team[i] == 0 and sim.alive[i] == 1 and squads.has(sim.squad[i]):
+			sim.troop_hp[i] = sim.mhp[i] / maxf(1.0, float(squads[sim.squad[i]].get("per", 1.0)))
+	var tot := 0.0
+	var cnt := 0
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1:
+			tot += sim.dmg[i] / maxf(1.0, float(sim.get_meta("per_%d" % i, 1.0)))
+			cnt += 1
+	if cnt == 0:
+		return
+	sim.bombard = {"every": maxf(float(BB["every_min"]), float(BB["every"]) - float(BB["every_step"]) * (w - int(BB["from"]))),
+		"volley": 1 + (w - int(BB["from"])) / maxi(1, int(BB.get("volley_step", 99))),
+		"r": float(BB["r"]), "d": float(BB["dmg_k"]) * tot / cnt, "catch": float(BB["catch"]),
+		"kind": BattleSim.PK["bomb"] if w >= int(BB["bomb_from"]) else BattleSim.PK["fire"], "t": float(BB["start_t"])}
 
 
 func _arrow(pts: Array, col: Color, dashed := false, w := 2.0) -> void:
