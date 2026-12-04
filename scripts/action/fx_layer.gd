@@ -120,10 +120,28 @@ var _blood_mi: MultiMeshInstance3D
 
 
 func _exit_tree() -> void:
+	release_upright()
 	if is_instance_valid(_blood_mi):
 		_blood_mi.queue_free()
 	if is_instance_valid(_mote_mi):
 		_mote_mi.queue_free()
+
+
+## Let go of the canvas item the upright things are drawn on (the field's overlay, which outlives this layer). Its draw
+## commands name this layer's shot MultiMeshes; one left pointing at a freed MultiMesh crashes the Compatibility
+## renderer (WebGL2 in the browser) on the next frame: the end-of-wave crash. So the commands are cleared now, our
+## draw hook comes off, and the overlay redraws with whoever draws on it next.
+func release_upright() -> void:
+	if upright == null or not is_instance_valid(upright):
+		upright = null
+		return
+	for c in upright.draw.get_connections():
+		var cb: Callable = c["callable"]
+		if cb.get_object() == self:
+			upright.draw.disconnect(cb)
+	RenderingServer.canvas_item_clear(upright.get_canvas_item())
+	upright.queue_redraw()
+	upright = null
 
 
 func _init_bits() -> void:

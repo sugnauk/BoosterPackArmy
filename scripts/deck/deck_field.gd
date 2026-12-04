@@ -1141,6 +1141,7 @@ func _build_sim() -> void:
 	if render:
 		render.queue_free()
 	if fx:
+		fx.release_upright()  # (first: the overlay's draw commands still name its shots' MultiMeshes)
 		fx.queue_free()
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()

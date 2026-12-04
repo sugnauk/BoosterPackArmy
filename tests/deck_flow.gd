@@ -430,11 +430,25 @@ func _ready() -> void:
 		"zoomed in, the camera rides low behind him and fades the men in the way %s" % [close])
 	F.recentre()
 	check(DeckField.zoom_goal == DeckField.ZOOM_MIN, "F / a double tap goes back to his shoulder")
+	# the end-of-wave crash (Compatibility/WebGL2): the battle's overlay drew the old FxLayer's shot MultiMeshes, and the
+	# rebuild after the wave freed that layer while the overlay's draw commands still named them. Just after the
+	# report's rebuild (DeckScreen's handler runs first), the old layer must have let go of the overlay.
+	var old_fx: FxLayer = ds.field.fx
+	var fx_seen := {}
+	ds.field.finished.connect(func(_o: Dictionary):
+		var hooked := false
+		for c in ds.field.over.draw.get_connections():
+			hooked = hooked or (c["callable"] as Callable).get_object() == old_fx
+		fx_seen["rebuilt"] = ds.field.fx != old_fx
+		fx_seen["released"] = old_fx.upright == null and not hooked
+		fx_seen["live"] = ds.field.fx.upright == ds.field.over, CONNECT_ONE_SHOT)
 	var guard := 0
 	while ds.overlay == null and guard < 20000:
 		guard += 1
 		await get_tree().process_frame
 	check(ds.overlay != null and (ds.run.wave == 2 or ds.run.state == "over"), "the wave resolves into a report")
+	check(ds.run.state == "over" or (fx_seen.get("rebuilt", false) and fx_seen.get("released", false) and fx_seen.get("live", false)),
+		"the field rebuilt after the wave lets the old effects layer off the overlay before freeing it %s" % [fx_seen])
 	check(ds.field.sim.stats["kills"] == 0 or ds.field.render.corpses.size() > 0, "the fallen leave bodies on the field")
 	check(ds.field.sim.stats["kills"] == 0 or ds.field.stains.stains.size() > 0, "blood stains the ground where they fell")
 	printerr("  wave 1 result: state %s, camp %d, troops %d, king %s" % [ds.run.state, ds.run.camp, ds.run.troops_total(), "fell" if ds.field.king_dead else "lives"])

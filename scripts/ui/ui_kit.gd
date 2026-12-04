@@ -1057,10 +1057,11 @@ static func smoke(parent: Control, n: int = 4, tint := Color(0.55, 0.5, 0.48, 0.
 			var tw := s.create_tween()
 			tw.tween_property(s, "position:x", w + 10.0, dur * (w + 10.0 - x0) / (w + s.size.x))
 			return tw
-		var loop: Callable
-		loop = func(first: bool):
+		# (a lambda captures by value, so the loop finds itself on the wisp: captured directly it would be a null Callable)
+		var loop := func(first: bool):
 			var tw: Tween = run.call(first)
-			tw.finished.connect(func(): loop.call(false))
+			tw.finished.connect(func(): if is_instance_valid(s): (s.get_meta("drift") as Callable).call(false))
+		s.set_meta("drift", loop)
 		loop.call(true)
 
 
