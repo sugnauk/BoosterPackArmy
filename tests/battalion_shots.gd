@@ -18,10 +18,14 @@ func frames(n: int) -> void:
 
 
 func shot(name: String) -> void:
+	if OS.get_environment("SHOT_DEBRIEF") != "" and name != "debrief":
+		return  # (SHOT_DEBRIEF: only the battle report)
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("%s/%s_%s.png" % [dir, name, tag])
 	printerr("  shot %s_%s" % [name, tag])
+	if OS.get_environment("SHOT_ONLY") == name:
+		get_tree().quit(0)  # (SHOT_ONLY: this one shot)
 
 
 ## Recruits of the first ages, distinct (a rarity each so they never merge), strongest roles first.
@@ -79,6 +83,19 @@ func _ready() -> void:
 	ds._fit_camera(false)
 	ds.planner.select(b1)
 	await frames(30)
+	if OS.get_environment("SHOT_ONLY") == "box_editor":
+		# [formations] the line-up picker in view, a wedge picked (section 17.9)
+		r.set_form(b1, "wedge")
+		ds._changed()
+		ds.planner.select(b1)
+		await frames(20)
+		var fl: Node = ds.find_child("Formations", true, false)
+		var pn: Node = fl.get_parent() if fl else null
+		while pn and not pn is ScrollContainer:
+			pn = pn.get_parent()
+		if pn and fl:
+			(pn as ScrollContainer).ensure_control_visible(fl)
+		await frames(10)
 	await shot("box_editor")
 	# 2. sealed: the next box opens
 	for c in _cards(3, 5):
@@ -190,6 +207,33 @@ func _ready() -> void:
 	await shot("enemy_3d")
 	ds.field.top_down = true
 	ds.field.fit_plan_camera(true)
+	# SHOT_DEBRIEF=1: the battle in quick mode (no 3D: it reaches the results in seconds), then the BATTLE REPORT
+	if OS.get_environment("SHOT_DEBRIEF") != "":
+		ds.field.quick = true
+		printerr("  quick battle: start")
+		ds._start_wave()
+		printerr("  quick battle: started")
+		ds._tally_done()
+		var gw := 0
+		while ds.overlay == null and gw < 20000:
+			gw += 1
+			if gw % 50 == 0:
+				printerr("  quick battle: frame %d state %s t %.1f" % [gw, ds.field.state, float(ds.field.t)])
+			await get_tree().process_frame
+		await frames(20)
+		var dbx: Node = ds.overlay.find_child("Debrief", true, false) if ds.overlay else null
+		if dbx:
+			var pn: Node = dbx.get_parent()
+			while pn and not pn is ScrollContainer:
+				pn = pn.get_parent()
+			if pn:
+				(pn as ScrollContainer).ensure_control_visible(dbx)
+			await frames(10)
+		printerr("  debrief %s" % ("shown" if dbx else "missing"))
+		await shot("debrief")
+		printerr("  shots done (%s)" % dir)
+		get_tree().quit(0)
+		return
 	# 5. the battle
 	ds._start_wave()
 	ds._tally_done()
@@ -242,25 +286,5 @@ func _ready() -> void:
 		tm.commit()
 		await frames(45)
 		await shot("reorder_after")
-	# the debrief (section 12): fight on, fast, to the end of the wave, then the report
-	F.fixed_dt = 0.2  # (several ticks a frame: a capture, not a look at the fight)
-	var gw := 0
-	while ds.overlay == null and gw < 6000:
-		gw += 1
-		await get_tree().process_frame
-	await frames(40)
-	var dbx: Node = ds.overlay.find_child("Debrief", true, false) if ds.overlay else null
-	if dbx:
-		var sc: ScrollContainer = null
-		var pn: Node = dbx.get_parent()
-		while pn and sc == null:
-			if pn is ScrollContainer:
-				sc = pn
-			pn = pn.get_parent()
-		if sc:
-			sc.ensure_control_visible(dbx)
-		await frames(5)
-	printerr("  debrief %s" % ("shown" if dbx else "missing"))
-	await shot("debrief")
 	printerr("  shots done (%s)" % dir)
 	get_tree().quit(0)

@@ -12124,6 +12124,42 @@
   "wonder": 0.02,
   "legend_mythic": 0.01
  },
+ "start": {
+  "deal": 5,
+  "pick": 3,
+  "hand": [
+   {
+    "kind": "attack",
+    "pitch": "Fighters to hold the line: infantry, cavalry, shooters."
+   },
+   {
+    "kind": "support",
+    "slots": [
+     "support",
+     "recruit",
+     "recruit"
+    ],
+    "pitch": "A drummer or medic, plus two recruits."
+   },
+   {
+    "kind": "age",
+    "pitch": "Cards of your age only: a head start on its age set."
+   },
+   {
+    "kind": "recruit",
+    "pitch": "All comers: your age and the ages either side."
+   },
+   {
+    "kind": "recruit",
+    "wild": true,
+    "lean": true,
+    "name": "Wildcard Booster",
+    "wrap": "shop_elite",
+    "pitch": "Anything at all, better odds of Rare+.",
+    "merchant": "Merchant Princes: Rare or better guaranteed."
+   }
+  ]
+ },
  "packs": {
   "army": {
    "open": 3,
@@ -12161,7 +12197,7 @@
     "price": 5,
     "w": 3,
     "from": 1,
-    "wrap": "shop_attack"
+    "wrap": "shop_recruit"
    },
    "attack": {
     "name": "Attack Booster",

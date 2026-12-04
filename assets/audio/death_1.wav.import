@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://c2ougycgbhygh"
-path="res://.godot/imported/bark_alarm.wav-03b4482f9722c43db36e2653603e51b7.sample"
+uid="uid://crf32ylycwxa2"
+path="res://.godot/imported/death_1.wav-7647d3072b9d1c73fbb2bbeaa79fe361.sample"
 
 [deps]
 
-source_file="res://assets/audio/bark_alarm.wav"
-dest_files=["res://.godot/imported/bark_alarm.wav-03b4482f9722c43db36e2653603e51b7.sample"]
+source_file="res://assets/audio/death_1.wav"
+dest_files=["res://.godot/imported/death_1.wav-7647d3072b9d1c73fbb2bbeaa79fe361.sample"]
 
 [params]
 

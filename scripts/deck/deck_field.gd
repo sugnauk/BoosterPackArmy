@@ -249,7 +249,8 @@ func _clash(p: Vector2) -> void:
 	shake = maxf(shake, 7.0)
 	UIKit.buzz(50)
 	Sound.sfx("hit", 0.0)
-	Sound.sfx("clang", -2.0, 0.08)
+	Sound.sfx("hit", -1.0, 0.08, 0.9)
+	Sound.sfx("clang", -9.0, 0.08)
 	Sound.sfx("shield_crack", -3.0)
 	Sound.sfx("cine_slam", -6.0)
 	var dust := CPUParticles3D.new()
@@ -335,7 +336,11 @@ var _plan_snap := true       # the first framing of a map is immediate
 var preview3d: Node3D
 var fire_lights: Array = []
 var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
-var top_down := true  # [battalions hook] the planning view: straight down (design v2 section 17.5) or the angled 3D look
+var top_down := true  # [battalions hook] the planning view: mostly overhead (PLAN_PITCH; design v2 section 17.5) or the angled 3D look
+## The planning map's tilt: about 80% of straight down (72 degrees), so the soldiers read as 3D while a battalion's
+## 5 x 3 grid still shows whole with its back rows full (the grid itself is a hologram through them: HoloGrid).
+const PLAN_PITCH := 72.0
+var holo: HoloGrid  # the planning grid as a hologram in the 3D field (holo_grid.gd)
 var bctl: BattalionCtl  # [battalions hook] your battalions' routes, triggers and the commander's commands (battalion_ctl.gd)
 var _slow_t := 0.0  # seconds of slow frames in a row (the performance guard)
 var battle_dist := 24.0
@@ -381,6 +386,9 @@ const OIL_TYPES := ["b85_drone", "b85_mech", "b85_tank", "b85_hovertank", "b85_t
 	"b67_plane", "b49_cannon", "b32_cannon", "b32_war_wagon"]
 var gore := 1.0
 var _bkind := {}
+var cards_fx: CardMoments  # the card moments (FxLayer.death_mark)
+var boss_card := {}  # this wave's boss as a card (its shattering)
+var _mote_light := Color(1, 1, 1)  # the shots' smoke and dust by time of day (FxLayer.set_mote_light)
 var dust_col := Color(0.66, 0.6, 0.5)  # the dust a falling body kicks up (by region)
 var _gear_tex: Array = []  # helmet, sword, spear, shield: knocked off in a death
 var stains: StainLayer
@@ -497,6 +505,11 @@ func _ready() -> void:
 	cam = BattleCamera.new()
 	world3d.add_child(cam)
 	cam.current = true
+	# the planner's holographic grid (described by BattlePlanner each frame it draws; hidden otherwise)
+	holo = HoloGrid.new()
+	holo.cam = cam
+	holo.u = U
+	world3d.add_child(holo)
 	render_scale = float(Gfx.k("render"))  # the graphics preset's (Low 0.67, Medium 0.85, High 1)
 	_fit_world_vp()
 	get_viewport().size_changed.connect(_fit_world_vp)
@@ -531,7 +544,7 @@ func _army_key_now() -> String:
 
 
 ## [open field] Where the company on plot `tile` stands (sim px): its plot, or from two boxes its place in its box's
-## formation (line, column, wedge: Battalions.form_off round the box's centre).
+## formation (Battalions.form_off round the box's centre: a skirmish line opens out, the horns reach forward).
 func stand_post(tile: Vector2i) -> Vector2:
 	var p := map.post(tile)
 	if run == null or not Battalions.multi(run):
@@ -543,7 +556,7 @@ func stand_post(tile: Vector2i) -> Vector2:
 ## The centre of box bid's grid (sim px).
 func box_center(bid: int) -> Vector2:
 	var at := Battalions.at_of(run, bid)
-	return (map.post(at) + map.post(at + Battalions.block_size() - Vector2i.ONE)) * 0.5
+	return (map.post(at) + map.post(at + Battalions.size_of(run.battalion(bid)) - Vector2i.ONE)) * 0.5
 
 
 ## A point p of box bid's grid (sim px) moved to its place in the box's formation (from two boxes; else p).
@@ -564,14 +577,14 @@ func ground_tile(g: Vector2) -> Vector2i:
 				continue
 			var c := box_center(bid)
 			var t := map.tile_at(c + Battalions.form_inv(b, g - c))
-			if Rect2i(at, Battalions.block_size()).has_point(t):
+			if Battalions.at_tile(run, t) == bid:
 				return t
 	return map.tile_at(g)
 
 
 ## The outline of box bid's formation (sim px, clockwise from the front-left), its grid grown by `pad`.
 func form_corners(bid: int, pad := 0.0) -> PackedVector2Array:
-	var S := Battalions.block_size()
+	var S := Battalions.size_of(run.battalion(bid))
 	var c := box_center(bid)
 	var h := Vector2(S.x * map.colw, S.y * map.rowh) * 0.5 + Vector2(pad, pad)
 	var out := PackedVector2Array()
@@ -680,6 +693,7 @@ func _build_terrain() -> void:
 	biome = Terrain3D.biome_for(_stage(), map.region)
 	era = Terrain3D.era_for(_stage())
 	bera = BattleEra.of(_stage())  # [era props]
+	Sound.era = Sound.era_of(bera)  # the war cries, signals and guns of the era
 	searchlights.clear()
 	fire_pools = null
 	battlefield = run.field(_stage())
@@ -688,6 +702,8 @@ func _build_terrain() -> void:
 	dust_col = {"frost": Color(0.86, 0.9, 0.95), "steppe": Color(0.72, 0.66, 0.48), "savanna": Color(0.74, 0.66, 0.46),
 		"badlands": Color(0.62, 0.46, 0.38), "desert": Color(0.82, 0.76, 0.6), "mars": Color(0.7, 0.45, 0.32),
 		"coast": Color(0.8, 0.75, 0.6), "mud": Color(0.45, 0.4, 0.32)}.get(biome, Color(0.6, 0.56, 0.46))
+	if fx:
+		fx.dust_col = dust_col
 	_gear_tex = []
 	for nm in ["helmet", "sword_stuck", "spear_stuck", "shield_down"]:
 		_gear_tex.append(UIKit.tex("res://assets/gen/field/%s.png" % nm))
@@ -1126,6 +1142,7 @@ func _build_sim() -> void:
 	if render:
 		render.queue_free()
 	if fx:
+		fx.release_upright()  # (first: the overlay's draw commands still name its shots' MultiMeshes)
 		fx.queue_free()
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()
@@ -1241,6 +1258,18 @@ func _build_sim() -> void:
 	# the flying blood: drawn in the 3D world, flown on the GPU (FxLayer.blood_mesh)
 	fx.ground_h = func(p: Vector2) -> float: return Terrain3D.ground_y(p.x / U, p.y / U)
 	fx.blood_mesh(world3d, U)
+	fx.mote_mesh(world3d, U)  # the shots' smoke, embers, sparks and dust, flown the same way
+	# the card moments (a boss's card shattering, your rare card burning, an elite's torn): on the overlay
+	if is_instance_valid(cards_fx):
+		cards_fx.queue_free()
+	cards_fx = CardMoments.new()
+	cards_fx.proj = gs
+	cards_fx.proj_k = depth_k
+	cards_fx.max_on = 2 if fx.low else CardMoments.MAX_ON
+	over.add_child(cards_fx)
+	fx.card_sink = _card_moment
+	fx.dust_col = dust_col
+	fx.set_mote_light(_mote_light)
 	fx.bit_scale = FX_BIT_SCALE
 	var gsm := ground_mesh.material_override as ShaderMaterial
 	gsm.set_shader_parameter("stain_tex", stains.texture())
@@ -1376,6 +1405,9 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 	sun.rotation = Vector3(deg_to_rad({"day": -55.0, "dusk": -22.0, "night": -40.0}[tod]), deg_to_rad(-35.0), 0.0)
 	sun.light_color = {"day": Color(1.0, 0.95, 0.85), "dusk": Color(1.0, 0.68, 0.45), "night": Color(0.55, 0.62, 0.95)}[tod]
 	sun.light_energy = {"day": 0.72, "dusk": 0.6, "night": 0.42}[tod] * lerpf(1.0, dark, 0.3)
+	_mote_light = {"day": Color(1, 1, 1), "dusk": Color(0.85, 0.7, 0.6), "night": Color(0.45, 0.5, 0.7)}[tod]
+	if fx:
+		fx.set_mote_light(_mote_light)
 	# dusk and night: the moon fills the faces turned to the camera (it looks north), a cold rim edges the silhouettes
 	fill.rotation = Vector3(deg_to_rad(-35.0), 0.0, 0.0)          # from behind the camera (south), shining north
 	fill.light_color = Color(0.62, 0.7, 1.0)
@@ -1438,8 +1470,8 @@ func fit_plan_camera(all := false) -> void:
 	# solve the framing, then glide there (opening a panel or selecting shouldn't jolt the view)
 	var was := [cam.target, cam.dist, cam.pitch, cam.yaw]
 	cam.yaw = 0.0
-	cam.ortho = top_down and state == "plan"  # [battalions hook] the top-down planning view
-	cam.pitch = PI * 0.5 - 0.001 if cam.ortho else deg_to_rad(52.0)
+	cam.ortho = false  # [battalions hook] the planning map: mostly overhead, in perspective (PLAN_PITCH)
+	cam.pitch = deg_to_rad(PLAN_PITCH) if top_down and state == "plan" else deg_to_rad(52.0)
 	cam.fit(Rect2(Vector2(x0, top), Vector2(x1 - x0, bottom - top)), view_rect)
 	plan_dist = cam.dist
 	cam.fov = 36.0
@@ -1505,11 +1537,11 @@ func start_battle() -> void:
 		_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
 	hud.visible = true
 	_refresh_hud()
-	Sound.sfx("horn", -2.0)
+	Sound.sfx(Sound.of_era("signal"), -5.0, 0.0)  # the era's call to battle: horns, drum and fife, whistles (under the cries)
 	var era: String = db.deck_f[wave_info["army"]]["era"]
 	Sound.music({"historical": "music_battle_hist", "prehistoric": "music_battle_pre", "myth": "music_battle_myth", "future": "music_battle_future"}.get(era, "music_battle_hist"))
 	var K := KingLook.ensure(db, Game.p["bpa"])
-	get_tree().create_timer(0.7).timeout.connect(func(): Sound.sfx("cry_%d" % int(K.get("voice", 0)), 0.0, 0.0, float(K.get("pitch", 1.0))))
+	get_tree().create_timer(1.6).timeout.connect(func(): Sound.sfx("cry_%d" % int(K.get("voice", 0)), 0.0, 0.0, float(K.get("pitch", 1.0))))
 
 
 var _start_alive := {}
@@ -1526,6 +1558,7 @@ func _spawn_boss() -> void:
 	var F: Dictionary = db.deck_f[W["army"]]
 	var BS: Dictionary = db.deck_run["boss_stats"]
 	var card := {"src": "commander", "id": W["army"], "u": 0, "r": "legendary", "fin": ""}
+	boss_card = card
 	if W.has("skin"):
 		card["skin"] = int(W["skin"])
 	var s := DeckCards.sim_squad(db, card, 1.0)
@@ -1675,8 +1708,7 @@ func _intro_end() -> void:
 	sim.rush_t = RUSH_T
 	_charge_watch = true
 	disp = Dispatches.new(sim)
-	Sound.sfx("charge", -2.0)
-	Sound.sfx("warcry_host", -3.0, 0.02)
+	Sound.sfx(Sound.of_era("warcry"), 0.0, 0.02)  # the whole host's war cry over the era's signal
 	if _tour_lbl:
 		_tour_lbl.modulate.a = 0.0
 	vignette.modulate = Color(1, 1, 1, 0)
@@ -1866,6 +1898,7 @@ func _finish() -> void:
 	state = "done"
 	cam_mode("cinematic")
 	Sound.drums(-1.0)
+	Sound.bed(-1.0)
 	hud.visible = false
 	last_out = results()
 	finished.emit(last_out)
@@ -1934,11 +1967,14 @@ func _events() -> void:
 					hitstop = maxf(hitstop, 0.05)
 					shake = maxf(shake, 2.5)
 					Sound.sfx("grunt", -6.0, 0.1)
-					Sound.sfx("shield_crack" if randf() < 0.35 else "clang", -5.0, 0.08)
+					Sound.sfx("shield_crack" if randf() < 0.3 else ("clang" if randf() < 0.17 else "hit"), -5.0, 0.08, 0.92)
 					if int(ev["n"]) >= 12:
 						fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
 				elif sounds < 3 and randf() < 0.35:
-					Sound.sfx("clang" if randf() < 0.45 else "hit", -12.0 if sounds > 0 else -9.0, 0.1)
+					var hf := _far(ev["pos"])
+					# blows on men, shields and armour; blade on blade only now and then
+					var nm := "clang" if randf() < 0.17 else ("hit" if randf() < 0.75 else "shield")
+					Sound.sfx(nm, (-12.0 if sounds > 0 else -9.0) - 10.0 * hf, 0.1, 1.0 - 0.08 * hf)
 					sounds += 1
 				elif int(ev["n"]) >= 12:
 					fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
@@ -1957,6 +1993,8 @@ func _events() -> void:
 				if near:
 					Sound.sfx("abil_boom_s", -8.0, 0.1)
 					fx.puff(ev["pos"], 1.6)
+				else:
+					Sound.sfx("cannon_far", -9.0, 0.12)  # a gun far down the line
 			# physics & elemental attacks (sim_physics.gd)
 			"knock":
 				if _on_screen(ev["pos"]):
@@ -1984,22 +2022,11 @@ func _events() -> void:
 			"scorch":
 				if stains:
 					stains.add(ev["pos"], float(ev["r"]) * 1.4, Color(0.07, 0.05, 0.04, 0.75))
+			# (what a shot's hit throws up is the FxLayer's: it sees every shot land, "fx" in physics.json shots)
 			"imp":
-				# what a shot's hit throws up (sim_physics.gd: by its look), only where it can be seen
-				if _on_screen(ev["pos"]):
-					match int(ev["kind"]):
-						1:
-							fx.spark(ev["pos"])
-						2:
-							fx.puff(ev["pos"], 0.45, dust_col)
-						3:
-							fx.spark(ev["pos"], Color(1.0, 0.55, 0.2))
-							if stains:
-								stains.add(ev["pos"], 2.5, Color(0.08, 0.06, 0.05, 0.8))
-						4:
-							fx.puff(ev["pos"], 0.4, Color(0.55, 0.8, 0.3))
-						5:
-							fx.spark(ev["pos"], Color(0.8, 0.9, 1.0))
+				# only its sound: a thud of a ball or a shaft striking, close by
+				if int(ev["kind"]) <= 2 and _on_screen(ev["pos"]):
+					Sound.sfx("impact_thunk", -14.0 - 8.0 * _far(ev["pos"]), 0.15)
 			"flanked":
 				cam_beat(ev["pos"], 1.4, 0.35, 1.18)  # a flank lands: lean toward it and pull back to show it
 				fx.number(ev["pos"], "FLANKED!", UIKit.base("GOLD") if int(ev["team"]) == 1 else UIKit.base("RED"))
@@ -2016,11 +2043,12 @@ func _events() -> void:
 				hitstop = 0.08
 			"block":
 				Sound.sfx("shield", -6.0)
-				Sound.sfx("clang", -9.0, 0.1)
+				if randf() < 0.17:
+					Sound.sfx("clang", -10.0, 0.1)
 			"shielded":
 				Sound.sfx("shield_crack", -10.0)
 			"sfx":
-				Sound.sfx("arrow" if str(ev.get("name", "")) == "arrow" else "stamp", -12.0 if str(ev.get("name", "")) == "arrow" else -14.0)
+				_shot_sfx(str(ev.get("name", "")), ev["pos"])
 			"reassemble", "rise":
 				fx.marker(ev["pos"], 10.0, Color(0.5, 1.0, 0.8))
 			"stagger":
@@ -2047,9 +2075,13 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 		render.set_fall(i, from)
 	_gore_spurt(i, 0, p, from, 26, 80.0)
 	_pool_under(p, from, _blood_cols(i, 0)[0], 8.0)
-	fx.death_mark(p, "fallen")
+	var sq0 := int(ev.get("sq", -1))
+	fx.death_mark(p, "fallen", 1.0, false, {"i": i, "from": from, "sq": sq0,
+		"wiped": sq_alive.has(sq0) and int(sq_alive[sq0]) <= 1})
 	if loud:
 		Sound.sfx("hit", -10.0, 0.06, 0.85)
+		if randf() < 0.6:
+			Sound.sfx("death", -8.0 - 8.0 * _far(p), 0.08)  # his cry
 	grief = minf(1.0, grief + 0.1)
 	_pop(camp_chip, Color(1.0, 0.4, 0.35))
 	var sq := int(ev.get("sq", -1))
@@ -2062,6 +2094,27 @@ func _on_death(ev: Dictionary, loud: bool) -> void:
 		if squads.has(sq) and int(squads[sq]["sid"]) == run.retinue_sid() and king_plate:
 			king_plate.modulate = Color(1.0, 0.55, 0.5)
 			create_tween().tween_property(king_plate, "modulate", Color.WHITE, 0.4)
+
+
+## A death's card moment, only for those that matter: a boss's card shatters, one of your Rare-or-better (or
+## honour-finish) cards wiped out burns, an elite your side kills has its card torn in half.
+func _card_moment(p: Vector2, who: String, info: Dictionary) -> void:
+	if cards_fx == null:
+		return
+	match who:
+		"boss":
+			cards_fx.play("shatter", boss_card, p)
+		"kill":
+			if info.get("elite", false) and info.get("ours", false):
+				var ci := int(sim.unit_comp.get(int(info.get("i", -1)), -1))
+				if comp_meta.has(ci):
+					cards_fx.play("tear", comp_meta[ci]["card"], p, int(comp_meta[ci].get("n", 1)))
+		"fallen":
+			var sq := int(info.get("sq", -1))
+			if info.get("wiped", false) and squads.has(sq):
+				var c: Dictionary = squads[sq]["card"]
+				if DeckCards.rar_i(str(c.get("r", "common"))) >= DeckCards.rar_i("rare") or CardFinish.honoured(c):
+					cards_fx.play("burn", c, p)
 
 
 ## The death animations' beats (UnitRender): gear flies off at the blow; when a body hits the ground, a puff of dust,
@@ -2240,7 +2293,9 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 	var ours := src == 0
 	if src > 0 and src < sim.n and sim.squad[src] >= 0 and squads.has(sim.squad[src]):
 		ours = int(squads[sim.squad[src]]["sid"]) == run.retinue_sid()
-	fx.death_mark(p, "boss" if is_boss else "kill", 1.0 + (0.4 if elite else 0.0) + (0.8 if is_boss else 0.0), ours)
+	fx.death_mark(p, "boss" if is_boss else "kill", 1.0 + (0.4 if elite else 0.0) + (0.8 if is_boss else 0.0), ours,
+		{"i": i, "src": src, "from": from, "elite": elite, "ours": src >= 0 and src < sim.n and sim.team[src] == 0,
+			"col": tint if tint != Color.WHITE else Color(0.7, 0.15, 0.12)})
 	var pitch := 1.0
 	if src == 0:
 		streak = streak + 1 if streak_t > 0.0 else 1
@@ -2254,6 +2309,8 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 			Sound.sfx("streak", -6.0, 0.0, 1.0 + 0.06 * mini(streak, 12))
 	if loud or src == 0:
 		Sound.sfx("kill", -4.0 if src == 0 else -9.0, 0.05, pitch)
+		if randf() < 0.35:
+			Sound.sfx("death", -13.0 - 8.0 * _far(p), 0.1, 1.06)  # theirs, a little further off
 	_pop(foes_chip, UIKit.base("GOLD"))
 	if elite and not is_boss:
 		fx.coins(p, 5)
@@ -3207,6 +3264,7 @@ func _battle_cam(dt: float) -> void:
 				duels += 1
 	_drum_lv = lerpf(_drum_lv, clampf(duels / 90.0, 0.0, 1.0), 1.0 - exp(-dt * 1.2))
 	Sound.drums(_drum_lv if end_t < 0.0 else -1.0)
+	Sound.bed(_drum_lv if end_t < 0.0 else -1.0)  # the murmur of the fight, with the men fighting
 	var base := lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0)) * CAM_K
 	if foes > 0 and foes <= 5:
 		base *= 0.78  # the last few: push in
@@ -3333,7 +3391,7 @@ func _dispatch_tick(dt: float) -> void:
 	disp_btn.scale = Vector2(1.15, 1.15)
 	disp_btn.create_tween().tween_property(disp_btn, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
 	_disp_left = 3.2
-	Sound.sfx(str(D["voice"]), -3.0, 0.08)
+	Sound.sfx(str(D["voice"]), 0.0, 0.08)
 
 
 ## Tap a dispatch: the camera swings there for a moment, then back to the General.
@@ -3344,6 +3402,29 @@ func _dispatch_tap() -> void:
 
 
 ## Whether a sim point is in view (so its blow is worth stopping the fight for).
+## How far a sim point is from the middle of the view: 0 under the camera, 1 a screen's width or more away (sounds
+## fall off and darken with it).
+func _far(p: Vector2) -> float:
+	if cam == null:
+		return 0.0
+	return clampf(p.distance_to(Vector2(cam.target.x, cam.target.z) * U) / maxf(1.0, cam.dist * U * 1.1), 0.0, 1.0)
+
+
+## A shot loosed or fired (Sim._fire): a bow close by, a volley's hiss further off; the era's guns, near or far.
+func _shot_sfx(nm: String, p: Vector2) -> void:
+	var f := _far(p)
+	if nm == "arrow":
+		Sound.sfx("bow" if f < 0.5 else "arrow", -10.0 - 9.0 * f, 0.08)
+	elif nm == "shot":
+		var gun: String = {"future": "shot_energy", "modern": "shot_rifle"}.get(Sound.era, "shot_musket")
+		if f < 0.55 or gun == "shot_energy":
+			Sound.sfx(gun, -9.0 - 9.0 * f, 0.08, 1.0 - 0.1 * f)
+		else:
+			Sound.sfx("shot_far", -9.0 - 6.0 * f, 0.1, 1.15 if gun == "shot_rifle" else 1.0)
+	else:
+		Sound.sfx("stamp", -14.0)
+
+
 func _on_screen(p: Vector2) -> bool:
 	var L := get_viewport().get_visible_rect().size
 	return Rect2(Vector2.ZERO, L).grow(-20.0).has_point(cam.screen_of(p))
@@ -3351,6 +3432,7 @@ func _on_screen(p: Vector2) -> bool:
 
 func _exit_tree() -> void:
 	Sound.drums(-1.0)
+	Sound.bed(-1.0)
 
 
 ## A dispatch's look: the camera swings to pos for a moment, then back to the General.
@@ -3830,8 +3912,12 @@ func command(c: String) -> void:
 	if sim.command(c, p):
 		var KC := KingLook.ensure(db, Game.p["bpa"])
 		if c == "charge" or c == "rally":
-			Sound.sfx("cry_%d" % int(KC.get("voice", 0)), -2.0, 0.0, float(KC.get("pitch", 1.0)))
-		Sound.sfx("charge" if c == "charge" else "drum", -6.0)
+			Sound.sfx("cry_%d" % int(KC.get("voice", 0)), 1.0, 0.0, float(KC.get("pitch", 1.0)))
+		if c == "charge":
+			Sound.sfx(Sound.of_era("warcry"), -5.0, 0.03, 1.04)  # the retinue takes up the cry
+			Sound.sfx("charge", -6.0)
+		else:
+			Sound.sfx("drum", -6.0)
 		if c == "charge":
 			fx.marker(p, 30.0, Color(1, 0.6, 0.2))
 		UIKit.buzz(20)
@@ -4598,10 +4684,37 @@ func _deploy_lines() -> void:
 			spawned += 1
 		enemy_soldiers += cnt
 		var cidx := sim.add_company(1, ids, str(ci["plan"]), route(1, str(ci["plan"]), post), post)
-		comp_meta[cidx] = {"card": ci["card"], "per": per}
+		comp_meta[cidx] = {"card": ci["card"], "per": per, "n": cnt}
+	_arm_bombard()
 	boss_due = -1.0
 	if str(wave_info.get("boss", "")) != "":
 		_spawn_boss()
+
+
+## [bombard] From mid-game the enemy brings guns (run.json "bombard", section 17.11): fire pots, later cannon shells,
+## at the densest crowd of your men. Each of your soldiers knows one troop's health (for how many a shell kills).
+func _arm_bombard() -> void:
+	sim.bombard = {}
+	sim.troop_hp = {}
+	var BB: Dictionary = db.deck_run.get("bombard", {})
+	var w := int(wave_info.get("wave", run.wave if run else 0))
+	if BB.is_empty() or w < int(BB["from"]):
+		return
+	for i in range(1, sim.n):
+		if sim.team[i] == 0 and sim.alive[i] == 1 and squads.has(sim.squad[i]):
+			sim.troop_hp[i] = sim.mhp[i] / maxf(1.0, float(squads[sim.squad[i]].get("per", 1.0)))
+	var tot := 0.0
+	var cnt := 0
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1:
+			tot += sim.dmg[i] / maxf(1.0, float(sim.get_meta("per_%d" % i, 1.0)))
+			cnt += 1
+	if cnt == 0:
+		return
+	sim.bombard = {"every": maxf(float(BB["every_min"]), float(BB["every"]) - float(BB["every_step"]) * (w - int(BB["from"]))),
+		"volley": 1 + (w - int(BB["from"])) / maxi(1, int(BB.get("volley_step", 99))),
+		"r": float(BB["r"]), "d": float(BB["dmg_k"]) * tot / cnt, "catch": float(BB["catch"]),
+		"kind": BattleSim.PK["bomb"] if w >= int(BB["bomb_from"]) else BattleSim.PK["fire"], "t": float(BB["start_t"])}
 
 
 func _arrow(pts: Array, col: Color, dashed := false, w := 2.0) -> void:

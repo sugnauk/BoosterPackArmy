@@ -1781,12 +1781,15 @@ Support 1), and the order list in §5 where they differ.
 - [x] Open battlefields: a wider field, line / column / wedge formations, woods, hills, hedges and roads that matter,
   prop zones, and lighter planning overlays (§17.6).
 - [x] Contact and engagement rules at box level (footprints, no pass-through, flank detection; §2.5, §5; §17.7).
-- [ ] Commander items not yet covered (§11).
+- [x] Ten-slot boxes with six formations (Shield Wall, Wedge, Horns, Column, Square, Skirmish) and a line-up picker
+  (§17.9).
+- [x] Hold the Line and Rally to the Standard as §11.3 has them (§17.10). Other commander items (§11) are not yet
+  covered.
 - [x] The post-battle debrief (§12), fed by the battle's tactical log (`BattalionCtl.events`, snapshots and stats;
   §17.8).
 - [x] Terrain that matters: woods, hedges, rocks, hills and roads change speed and damage for whole boxes (a box's
   anchor slows with its men), recon names the ground and the debrief reports cover and rough going (§17.6).
-- [ ] Early-game difficulty: a careless army starts losing by mid-game; a well-built one still wins.
+- [x] Early-game difficulty: a careless army starts losing by mid-game; a well-built one still wins (§17.11).
 
 ### 17.1 The box
 - **A card is a squad. A box is a battalion:** its own small grid of **3 rows × 5 slots** (front, middle, rear), one
@@ -2022,6 +2025,84 @@ events and the 2 s snapshots, plus each card's damage from the wave report.
   - a numbered pin where each event happened (red when it went badly).
 - **One or two tips** from `tactics.json` "debrief" "tips", keyed by the worst events. They never suggest buying
   anything.
+
+
+### 17.9 Formations: ten slots in a line-up (user request)
+The user's direction: "I think a battalion should be 10 squares, with a few formations available like football but war
+themed".
+- **A box is exactly 10 slots,** one card (a squad) per slot. This replaces the 3 × 5 block with seal-at-10.
+  - When a box is full it seals itself and the next box opens.
+  - A sealed box stays full: you swap cards in and out, and you don't remove them.
+- **Each box picks a formation.** It is written like a football line-up, front-middle-rear (`tactics.json` "forms",
+  `tools/build_tactics.py`).
+  - The formation is the shape of the box's slots on the board and on the field.
+  - Its first row is the front rank and its last row is the rear rank. Any rows between them are the middle, so the
+    row roles and combos (§17.1) read the formation's own rows.
+
+  | Formation | Line-up | Strength | Weakness |
+  |---|---|---|---|
+  | Shield Wall (default) | 5-5 | Blows from the front −20% | Marches 15% slower |
+  | Wedge | 1-2-3-4 | The tip (front rank) +30% ATK: breakthrough | Flank and rear blows taken +25% |
+  | Horns (Zulu, the wings reach forward) | 3-4-3 | Its own flank and rear blows +30%: envelops | Thin centre: front rank −12% HP |
+  | Column | 2-2-2-2-2 | Marches 25% faster | Hit side-on: +30% taken |
+  | Square (a hollow ring, the schiltron) | 3-4-3 | No flank or rear weakness | Deals 15% less |
+  | Skirmish (loose) | 4-2-4 | Shots and splash −35% | Hand-to-hand +15% taken |
+
+- **How it is built:**
+  - Battle effects: the sim gets per-unit `form_fx` from `BattalionCtl.deploy`; `BattleSim._form_facing` handles the
+    front, flank and rear effects. A box's march speed is scaled by its formation's.
+  - ATK and HP steps go into the tally as combos (`form_<id>`).
+  - On the field, each formation's grid is opened out (`sx`, `sy`) and its wings trail back or reach forward (`trail`),
+    as the old line, column and wedge were.
+- **The picker:** the box editor shows one tab per formation, drawn as a line-up of shields with the enemy edge at the
+  top (`FormationCard`). Under the tabs it shows the chosen one's strength and weakness.
+  - Changing the formation re-lays the box. Its cards keep their order, front rank first. If the new shape doesn't fit
+    where the box stands, the box moves to the nearest free spot.
+- **Older saves (v2):** each 3 × 5 box keeps its first 10 cards, front row first and centre out, and the rest go to the
+  bench. A line becomes a Shield Wall.
+- **Bots:**
+  - Careful reads the recon. Against a mostly shooting army (over 40% ranged) it uses Skirmish. Against a riding one
+    (over 30% flankers) it uses a Square. Otherwise its first box takes a Shield Wall and the rest take the Horns.
+  - Greedy keeps the default.
+
+
+### 17.10 Hold the Line and Rally to the Standard (as built, §11.3)
+Both are `BattalionCtl` commands (`hold_line()`, `rally()`), with their numbers in `tactics.json` "commander"
+"commands" (`tools/build_tactics.py`).
+- **Hold the Line** (1 charge): every box within 3 plots of the king stops and braces for 8 s.
+  - Blows from its front are cut by 30%. The front is within `front_dot` of the way the box faces. Blows from the
+    flanks and rear are not cut (`BattleSim.brace`).
+  - A charge into the braced front breaks on it, so the enemy can't break in: the charge does ×0.3 damage and the
+    charger is stunned for 1.5 s.
+  - The box doesn't move while braced, then carries on with its orders.
+- **Rally to the Standard** (1 charge): every box in the king's aura closes its ranks. The living take the front
+  slots, the gaps fill, and stunned men stand up.
+  - It doesn't heal.
+  - A box in contact on 3 arcs or more (Encircled) can't re-form. The toast says how many were cut off.
+- Both are logged (`hold`, `rally`) with the battle's other events.
+
+
+### 17.11 Difficulty from mid-game: the enemy's guns and a light climb (user pick B + C)
+With uniform enemy scaling, numbers beat quality, so it hit the well-built army first. The user's pick:
+- **B, the enemy's guns** (`run.json` "bombard", `tools/build_roster.py`; `BattleSim._bombard`):
+  - From wave 6 a battery behind the enemy line fires. It lobs fire pots, and cannon shells from stage 35, through the
+    projectile system.
+  - Each shell goes at the densest crowd of your men, counted in troops (sampled). Its landing is marked on the ground.
+  - A salvo comes every 6 s, 0.2 s sooner each wave and never under 2.5 s. One more shell joins the salvo every 5 waves.
+  - Each soldier caught loses up to 60% of his troops, scaled by (d / one troop's health)². Here d is 12 × the
+    enemy's average blow per troop. Cheap troops die, while tough ones mostly stand.
+  - Crowds of cheap troops therefore lose most. Skirmish (shots −35%, spread out) and the hollow Square are the
+    counters.
+- **C, a light climb** ("enemy_ramp"): from wave 5 the enemy's ATK and HP rise 2% a wave, up to wave 20, then hold.
+  Waves 1–4 are untouched.
+- **The careful bot** was re-tuned to play like a well-built army:
+  - its sell cap grows with the enemy (0.6 × their troops);
+  - it keeps supports to about 1 card in 5;
+  - its picks weigh troop count (n^1.5).
+- **Results** (BOT_QUICK, to wave 20, with develop's deal-5-pick-3 start; single runs, so noisy):
+  - before: careful fell at wave 16, and greedy cleared all 20;
+  - after: greedy (mass, the default formation) falls at wave 17, and careful (formations from recon) clears waves
+    1–19 and falls at the 1,085-strong wave 20.
 
 
 ## 18. Addendum (user request): physics & elemental attacks

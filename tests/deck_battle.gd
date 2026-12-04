@@ -16,6 +16,7 @@ extends Node
 
 var failures := 0
 var FL: Array = []
+var _sup_full := false  # careful has supports enough (SUP_N)
 var outcomes: Array = []  # per wave: what the battle left behind (tests/quick_battle.gd compares them)
 
 
@@ -31,7 +32,7 @@ func frames(n: int) -> void:
 
 
 func _ready() -> void:
-	get_tree().create_timer(1500.0).timeout.connect(func():
+	get_tree().create_timer(float(OS.get_environment("BOT_TIMEOUT")) if OS.get_environment("BOT_TIMEOUT") != "" else 1500.0).timeout.connect(func():
 		printerr("FAIL: battle bot timed out")
 		get_tree().quit(1))
 	Engine.set_meta("headless_test", true)
@@ -39,6 +40,17 @@ func _ready() -> void:
 	for pair in [["ET_BASE", "base"], ["ET_LIN", "lin"], ["ET_POW", "pow"]]:
 		if OS.get_environment(pair[0]) != "":
 			ET[pair[1]] = float(OS.get_environment(pair[0]))
+	if OS.get_environment("ER_PER") != "":  # the early-game climb (run.json "enemy_ramp")
+		Data.deck_run["enemy_ramp"]["per"] = float(OS.get_environment("ER_PER"))
+	if OS.get_environment("BB_K") != "":  # the enemy's guns (run.json "bombard"): 0 switches them off
+		Data.deck_run["bombard"]["dmg_k"] = float(OS.get_environment("BB_K"))
+	if OS.get_environment("BB_EVERY") != "":
+		Data.deck_run["bombard"]["every"] = float(OS.get_environment("BB_EVERY"))
+	if OS.get_environment("ER_TO") != "":
+		Data.deck_run["enemy_ramp"]["to"] = int(OS.get_environment("ER_TO"))
+	if OS.get_environment("F_SIDE") != "":  # side and rear hits (run.json battle.facing)
+		Data.deck_run["battle"]["facing"]["side"] = float(OS.get_environment("F_SIDE"))
+		Data.deck_run["battle"]["facing"]["rear"] = float(OS.get_environment("F_REAR"))
 	if OS.get_environment("E_STAT") != "":
 		Data.deck_run["enemy_stat"] = float(OS.get_environment("E_STAT"))
 	if OS.get_environment("NO_ABIL") != "":
@@ -82,6 +94,10 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	# BOT_DT: the frame time (default 0.05). The sim ticks at a fixed rate whatever it is, so the results must match
 	ds.field.fixed_dt = float(OS.get_environment("BOT_DT")) if OS.get_environment("BOT_DT") != "" else 0.05
 	var careful := strat == "careful"
+	# the starting hand: each bot picks by its own rule
+	if not ds.run.start_hand.is_empty():
+		ds.run.pick_start(start_pick(ds.run, careful))
+		ds._close_overlay()
 	var cleared := 0
 	var debriefs := 0
 	Prof.on = OS.get_environment("BOT_PROF") != ""  # BOT_PROF=1: where the time goes (the combat timing hooks)
@@ -125,6 +141,12 @@ func play(strat: String, waves: int, quick := -1) -> int:
 						retrains += 1
 		# boosters: careful values quality (and supports); greedy values sheer numbers
 		while not r.pending.is_empty():
+			# careful keeps supports to about one card in SUP_N (they buff the fighters; they do not fight)
+			var ns := 0
+			for s in r.stacks:
+				ns += 1 if DeckCards.cat(Data, s["card"]) == "support" else 0
+			var sup_n := int(OS.get_environment("SUP_N")) if OS.get_environment("SUP_N") != "" else 5
+			_sup_full = sup_n > 0 and ns * sup_n >= maxi(sup_n, r.stacks.size())
 			var p := r.open_pack()
 			var sc: Array = []
 			for i in p["offers"].size():
@@ -136,7 +158,7 @@ func play(strat: String, waves: int, quick := -1) -> int:
 			r.close_pack()
 		if careful:
 			# quality over quantity: sell the weakest companies past a size
-			var sup := 250
+			var sup := maxi(250, int(r.troops_for(r.wave) * (float(OS.get_environment("CAP_K")) if OS.get_environment("CAP_K") != "" else 0.6)))
 			while r.troops_total() > int(sup * 1.15) and r.stacks.size() > 3:
 				var worst := -1
 				var wv := 1e18
@@ -233,11 +255,12 @@ func _value(c: Dictionary, careful: bool) -> float:
 	var cat := DeckCards.cat(Data, c)
 	if not careful:
 		return float(c["n"]) * 10.0 + float(st["hp"])
-	if cat == "support":
+	if cat == "support" and not _sup_full:
 		return 900.0 + DeckCards.rar_i(c["r"]) * 150.0
 	if cat == "economy":
 		return 300.0
-	return float(st["dmg"]) * float(st["hp"]) * float(c["n"]) * (1.0 + 0.25 * DeckCards.rar_i(c["r"]))
+	var npow := float(OS.get_environment("Q_NPOW")) if OS.get_environment("Q_NPOW") != "" else 1.5
+	return float(st["dmg"]) * float(st["hp"]) * pow(float(c["n"]), npow) * (1.0 + 0.25 * DeckCards.rar_i(c["r"]))
 
 
 ## The army in boxes (design v2 section 17): both bots box the army with Auto (strongest cards first, 15 to a box,
@@ -259,4 +282,42 @@ func _deploy(r: DeckRun, careful: bool) -> void:
 			var at := Battalions.at_of(r, bid)
 			r.set_route(bid, [[at.x + 2.0, -13.0]])
 		r.set_end(bid, "engage")
-		r.set_form(bid, ("line" if bid == first else "wedge") if careful else "column")
+		# [formations] careful reads the recon: a shooting army meets a skirmish line, a riding one a square, else the
+		# first box holds a shield wall and the rest go in as horns. Greedy keeps the default.
+		var ff := OS.get_environment("BOT_FORM") if careful else ""  # (tuning: one formation for every careful box)
+		if ff != "":
+			r.set_form(bid, ff)
+		elif careful:
+			r.set_form(bid, _counter(r, bid == first))
+
+
+## Careful's formation from the recon (the wave's enemy groups): skirmish against shooters, a square against riders.
+func _counter(r: DeckRun, first: bool) -> String:
+	var G: Array = r.enemy_groups(r.next_wave()).get("groups", [])
+	var tot := 0.0
+	var shoot := 0.0
+	var ride := 0.0
+	for g in G:
+		var n := float(g.get("n", 1))
+		tot += n
+		if DeckCards.cat(Data, g["card"]) == "ranged":
+			shoot += n
+		if Tactics.move_of(Data, g["card"]) == "flank":
+			ride += n
+	if tot > 0.0 and shoot / tot > 0.4:
+		return "skirmish"
+	if tot > 0.0 and ride / tot > 0.3:
+		return "square"
+	return "shield_wall" if first else "horns"
+
+
+## The bots' starting picks: careful wants support and an age set, greedy wants fighters and numbers.
+static func start_pick(r: DeckRun, careful: bool) -> Array:
+	var pref := ["support", "age", "wild", "attack", "recruit"] if careful else ["attack", "recruit", "wild", "age", "support"]
+	var out: Array = []
+	for want in pref:
+		for i in r.start_hand.size():
+			var h: Dictionary = r.start_hand[i]
+			if ("wild" if bool(h.get("wild", false)) else str(h["kind"])) == want and not out.has(i):
+				out.append(i)
+	return out.slice(0, r.start_pick_n())

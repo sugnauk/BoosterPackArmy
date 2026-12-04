@@ -106,7 +106,7 @@ func use(id: String) -> void:
 				Sound.sfx("horn", -6.0)
 		"horn":
 			if ctl.sound_horn():
-				Sound.sfx("horn", -2.0)
+				Sound.sfx(Sound.of_era("signal"), -5.0, 0.0)  # the era's signal: horns, drum and fife, whistles
 	_refresh()
 
 

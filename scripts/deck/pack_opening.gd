@@ -19,6 +19,7 @@ const KIND_COL := {"free": Color(1.0, 0.86, 0.55), "attack": Color(1.0, 0.45, 0.
 	"economy": Color(1.0, 0.85, 0.3), "style": Color(0.9, 0.7, 1.0), "elite": Color(1.0, 0.78, 0.3),
 	"mythic": Color(1.0, 0.4, 0.3), "premium": Color(1.0, 0.82, 0.35)}
 const HOLD := 0.85
+const HINT := "Drag across the top to tear it open  ·  or tap"
 
 var db: DataDB
 var pk: Dictionary
@@ -28,7 +29,7 @@ var bench_target := Vector2.ZERO
 var pack_no := 1
 var pack_total := 1
 
-var state := "present"  # present, deal, reveal, done
+var state := "present"  # arrive, present, deal, reveal, done
 var views: Array = []
 var picks: Array = []
 var instant := false
@@ -99,6 +100,15 @@ var fglows: Array = []      # the rarity glow behind each face-up card (Rare and
 var show_i := -1            # the card in the spotlight
 var show_tw: Tween
 var summary: Control
+var handout: PackHandout  # how a handed-out pack arrives (state "arrive"), before it can be torn
+var from_rect := Rect2()  # where a starting pick flies in from (its tile on the hand)
+# juice (motion and light around the pack art, never the art itself)
+var ptl := Vector2.ZERO     # the pointer's tilt over the pack, -1..1
+var foil_base := 0.55       # the foil's resting strength (it flares at the tear and on a glint)
+var tick_n := 0             # tear ticks played so far (one per tenth of the tear)
+var winding := false        # a tap's wind-up before the tear
+var glint_t := 1.2          # next foil glint on a pack holding a Legendary or better
+var hum_i := -1             # the face-down card last hummed at
 
 
 func open(pk_: Dictionary, ctx: Dictionary) -> PackOpening:
@@ -109,6 +119,7 @@ func open(pk_: Dictionary, ctx: Dictionary) -> PackOpening:
 	bench_target = ctx.get("bench", Vector2.ZERO)
 	pack_no = int(ctx.get("no", 1))
 	pack_total = int(ctx.get("total", 1))
+	from_rect = ctx.get("from", Rect2())
 	instant = Engine.has_meta("headless_test")
 	fast = bool(Game.p["settings"].get("pack_fast", false))
 	reduced = bool(Game.p["settings"].get("reduced_flashes", false))
@@ -128,9 +139,31 @@ func open(pk_: Dictionary, ctx: Dictionary) -> PackOpening:
 	resized.connect(_relayout)
 	if instant:
 		_tear()
+	elif str(pk.get("handout", "")) != "":
+		_arrive(str(pk["handout"]))
 	else:
 		_present()
 	return self
+
+
+## A pack the game hands you arrives in its own scene (PackHandout); a tap skips it.
+func _arrive(kind: String) -> void:
+	state = "arrive"
+	handout = PackHandout.new().setup(self, kind)
+	add_child(handout)
+	move_child(handout, rays.get_index())  # behind the rays, the pack and the words
+	handout.arrived.connect(_arrived)
+	handout.play()
+
+
+func _arrived() -> void:
+	if state != "arrive":
+		return
+	state = "present"
+	hint.text = HINT
+	pack_box.set_meta("in", true)
+	if fast:
+		get_tree().create_timer(0.45).timeout.connect(func(): if state == "present": _tear())
 
 
 # ------------------------------------------------------------------ building
@@ -157,7 +190,9 @@ func _build() -> void:
 	rays.modulate = Color(tint.r, tint.g, tint.b, 0.22 + 0.06 * best)
 	add_child(rays)
 	halo = _tr("res://assets/gen/fx/pack_glow.png", ps * 0.75)
-	halo.modulate = Color(tint.r, tint.g, tint.b, 0.35)
+	# the rarity tell: the glow behind a pack with a Rare or better inside takes on that rarity's colour
+	var hc := tint if best < 2 else tint.lerp(RCOL[DeckCards.RAR[best]], 0.35 + 0.12 * (best - 2))
+	halo.modulate = Color(hc.r, hc.g, hc.b, 0.35)
 	add_child(halo)
 	cards_layer = _ignore(Control.new())
 	cards_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -171,6 +206,7 @@ func _build() -> void:
 	PH = int(F.y)
 	strip_n = PackArt.strip_rows()
 	foil_mat = PackArt.foil(str(I["back"]))
+	foil_base = float(foil_mat.get_shader_parameter("strength"))
 	pps = ps * 100.0 / float(PH)  # the pack stands as tall on screen whatever its art size
 	pack_box.size = Vector2(PW, PH) * pps
 	pack_box.pivot_offset = pack_box.size / 2.0
@@ -243,7 +279,7 @@ func _build() -> void:
 		inside = "Pack %d of %d  ·  " % [pack_no, pack_total] + inside
 	sub = UIKit.label(inside, 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	add_child(_ignore(sub))
-	hint = UIKit.label("Drag across the top to tear it open  ·  or tap", 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	hint = UIKit.label(HINT, 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_ignore(hint))
 	foot = HBoxContainer.new()
@@ -358,7 +394,42 @@ func _tear() -> void:
 			pt.tween_property(pop, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_QUAD)
 		_burst(mouth, [Color(0.95, 0.9, 0.78), tint, RCOL[DeckCards.RAR[best]]], 22, 360.0, "res://assets/gen/fx/pack_scrap.png", 0.9, 3.0)
 		_burst(mouth, [Color(1, 0.95, 0.7)], 12, 260.0, "res://assets/gen/fx/pack_spark.png", 0.6, 2.0)
+		_tear_juice(mouth)
 	_deal()
+
+
+## The tear's extra light: the foil flares and settles, and a pack with a Rare or better inside throws a ring and
+## sparks of that rarity's colour (a chime for Epic and up). The pack's art is left as it is.
+func _tear_juice(mouth: Vector2) -> void:
+	winding = false
+	create_tween().tween_property(pack_box, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	foil_mat.set_shader_parameter("strength", 1.5)
+	create_tween().tween_method(func(v: float): foil_mat.set_shader_parameter("strength", v), 1.5, foil_base, 0.6)
+	if best < 2:
+		return
+	var col: Color = RCOL[DeckCards.RAR[best]]
+	_burst(mouth, [col, col.lightened(0.5), Color.WHITE], _fxn(8 + best * 5), 300.0 + best * 40.0, "res://assets/gen/fx/pack_spark.png", 0.8, 1.2)
+	if not ring.visible:
+		ring.visible = true
+		ring.position = mouth - ring.size / 2.0
+		ring.scale = Vector2(0.3, 0.3)
+		ring.modulate = Color(col.lightened(0.3), 0.9)
+		var tr := create_tween().set_parallel()
+		tr.tween_property(ring, "scale", Vector2.ONE * (2.0 + 0.5 * best), 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tr.tween_property(ring, "modulate:a", 0.0, 0.55)
+		tr.chain().tween_callback(func(): if hold_i < 0: ring.visible = false)
+	if best >= 3:
+		Sound.sfx("cine_shine", -8.0, 0.02, 0.9 + 0.05 * best)
+
+
+## A particle count for the Gfx preset: full on High, fewer on Medium, a handful on Low.
+func _fxn(n: int) -> int:
+	return maxi(1, roundi(n * clampf(float(Gfx.k("fx")) * 1.6, 0.4, 1.0)))
+
+
+## The rarity tell's colour: the best card's for Rare and up, else the warm light of an ordinary pack.
+func _tell_col() -> Color:
+	return RCOL[DeckCards.RAR[best]] if best >= 2 else Color(1.0, 0.9, 0.6)
 
 
 func _deal() -> void:
@@ -542,12 +613,20 @@ func _flip(i: int) -> void:
 	busy[i] = true
 	var big := ri >= 3
 	var tw := create_tween()
+	if ri >= 2 and not fast:
+		# the tell: a Rare or better shivers before it turns (harder the rarer)
+		var r0: float = home_rot[i]
+		var a := 0.03 + 0.012 * ri
+		tw.tween_property(cv, "rotation", r0 + a, 0.04)
+		tw.tween_property(cv, "rotation", r0 - a, 0.06)
+		tw.tween_property(cv, "rotation", r0, 0.04)
 	if ri >= 5:
 		tw.tween_interval(0.06)  # a beat of silence before the slam
 	tw.tween_property(cv, "scale", Vector2(0.0, 1.08), 0.09 * sp).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		cv.set_face(true)
 		_face_up_fx(i, ri)
+		_foil_flash(cv, ri)
 		_celebrate(i, ri))
 	if big:
 		tw.tween_interval(0.08)  # hit-stop
@@ -559,6 +638,18 @@ func _flip(i: int) -> void:
 		if ri >= 3:
 			_showcase(i))
 	Sound.sfx("flip", -4.0, 0.0, 1.0 + ri * 0.09)
+
+
+## The card's face catches the light as it lands: a white-hot flash fading to its colours (Rare and up), with a glint
+## of sound for Legendary and up.
+func _foil_flash(cv: Control, ri: int) -> void:
+	if ri < 2 or instant:
+		return
+	var f := 1.4 + 0.18 * ri * (0.5 if reduced else 1.0)
+	cv.modulate = Color(f, f, f)
+	create_tween().tween_property(cv, "modulate", Color.WHITE, 0.35 + 0.05 * ri).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if ri >= 4:
+		Sound.sfx("cine_shine", -10.0, 0.03, 1.2)
 
 
 func _celebrate(i: int, ri: int) -> void:
@@ -765,13 +856,22 @@ func _gui_input(e: InputEvent) -> void:
 		if dragging:
 			_drag(e.position)
 		hover_i = _card_at(e.position) if state == "reveal" else -1
+		if hover_i != hum_i:
+			hum_i = hover_i
+			if hover_i >= 0 and not (views[hover_i] as DeckCardView).face_up:
+				var ri := DeckCards.rar_i(views[hover_i].card["r"])
+				Sound.sfx("pack_rustle", -14.0, 0.1, 1.3)
+				if ri >= 3:
+					Sound.sfx("pack_charge", -16.0 + ri, 0.02, 0.7 + 0.08 * ri)  # a low hum: something big
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	if e.keycode in [KEY_SPACE, KEY_ENTER]:
-		if state == "present":
+		if state == "arrive":
+			handout.finish()
+		elif state == "present":
 			_tear()
 		elif state == "deal":
 			_to_reveal()
@@ -789,12 +889,20 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _press(p: Vector2) -> void:
 	match state:
+		"arrive":
+			handout.finish()
 		"present":
+			if winding:
+				return
 			dragging = true
 			drag_x0 = p.x
 			drag_moved = 0.0
 			tear_p = 0.0
 			tore_snd = false
+			tick_n = 0
+			# the pack gives under your fingers
+			var tw := create_tween()
+			tw.tween_property(pack_box, "scale", Vector2(1.03, 0.97), 0.08).set_ease(Tween.EASE_OUT)
 		"deal":
 			_to_reveal()
 		"done":
@@ -823,6 +931,16 @@ func _drag(p: Vector2) -> void:
 	tear_line.size.x = tear_p * pack_box.size.x
 	tear_line.position.x = 0.0 if p.x >= drag_x0 else pack_box.size.x * (1.0 - tear_p)
 	strip.rotation = -0.18 * tear_p
+	foil_mat.set_shader_parameter("strength", foil_base + 0.6 * tear_p)
+	var ticks := int(tear_p * 10.0)
+	while tick_n < ticks:
+		tick_n += 1
+		Sound.sfx("tear", -16.0 + tick_n * 0.6, 0.0, 0.85 + tick_n * 0.07)
+		UIKit.buzz(6 + tick_n)
+		var fx := tear_line.position.x + (tear_line.size.x if p.x >= drag_x0 else 0.0)
+		var at := pack_box.position + Vector2(fx, tear_line.position.y)
+		var col := _tell_col()
+		_burst(at, [col, col.lightened(0.5), Color(1, 0.95, 0.8)], _fxn(3 + mini(best, 5)), 140.0, "res://assets/gen/fx/pack_spark.png", 0.45, 1.6)
 	if tear_p > 0.15 and not tore_snd:
 		tore_snd = true
 		Sound.sfx("tear", -6.0, 0.05, 1.3)
@@ -830,15 +948,34 @@ func _drag(p: Vector2) -> void:
 		_tear()
 
 
+## A tap tears the pack after a breath of anticipation: it squeezes, strains (in its rarity's colour) and rips.
+func _wind_up() -> void:
+	if fast or reduced:
+		_tear()
+		return
+	winding = true
+	Sound.sfx("pack_charge", -10.0, 0.02, 1.3 + 0.05 * best)
+	var tw := create_tween()
+	tw.tween_property(pack_box, "scale", Vector2(1.07, 0.92), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(pack_box, "scale", Vector2(0.97, 1.05), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		if state == "present":
+			_tear()
+		winding = false)
+
+
 func _release(_p: Vector2) -> void:
 	if state == "present" and dragging:
 		dragging = false
-		if tear_p >= 0.6 or drag_moved < 12.0:
+		if tear_p >= 0.6:
 			_tear()
+		elif drag_moved < 12.0:
+			_wind_up()
 		else:
 			var tw := create_tween().set_parallel()
 			tw.tween_property(tear_line, "size:x", 0.0, 0.2)
 			tw.tween_property(strip, "rotation", 0.0, 0.25).set_trans(Tween.TRANS_BACK)
+			tw.tween_property(pack_box, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
 			tear_p = 0.0
 	if hold_i >= 0:
 		var i := hold_i
@@ -864,6 +1001,7 @@ func _process(delta: float) -> void:
 		var tl := Vector2(clampf((m.x - c.x) / (vp.x * 0.5), -1.0, 1.0), clampf((m.y - c.y) / (vp.y * 0.5), -1.0, 1.0))
 		if DisplayServer.is_touchscreen_available():
 			tl = Vector2(sin(t * 0.9), sin(t * 1.3) * 0.6)
+		ptl = ptl.lerp(tl, minf(1.0, delta * 8.0))
 		var want := pop_home + tl * pack_box.size.y * 0.025 + Vector2(0, sin(t * 2.6) * pack_box.size.y * 0.005)
 		pop.position = pop.position.lerp(want, minf(1.0, delta * 8.0))
 		foil_mat.set_shader_parameter("tilt", tl)
@@ -874,7 +1012,22 @@ func _process(delta: float) -> void:
 		sheen.position.x = lerpf(-PW * pps * 0.5, PW * pps * 1.2, minf(ph, 1.0))
 	if state == "present" and pack_box.get_meta("in", false):
 		pack_box.position = pack_home + Vector2(0, sin(t * 2.2) * 6.0)
-		pack_box.rotation = sin(t * 1.4) * 0.025
+		pack_box.rotation = sin(t * 1.4) * 0.025 + ptl.x * 0.05  # it leans toward the pointer, like the cards do
+		if dragging and tear_p > 0.0:
+			# the rumble builds as the tear runs (in the tell's strength: the rarer, the harder)
+			var rb := tear_p * (2.0 + best) * (0.3 if reduced else 1.0)
+			pack_box.position += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * rb
+			pack_box.rotation += randf_range(-1, 1) * 0.004 * rb
+		if best >= 4 and not dragging and not winding:
+			# Legendary and up: the foil flares now and then, with a faint chime
+			glint_t -= delta
+			if glint_t <= 0.0:
+				glint_t = randf_range(1.8, 3.0)
+				var gt := create_tween()
+				gt.tween_method(func(v: float): foil_mat.set_shader_parameter("strength", v), foil_base, 1.4, 0.12)
+				gt.tween_method(func(v: float): foil_mat.set_shader_parameter("strength", v), 1.4, foil_base, 0.45)
+				sheen.visible = not reduced
+				Sound.sfx("abil_chime", -20.0, 0.05, 1.5)
 		# the tell: a pack with something big inside strains and leaks light at the seam
 		if best >= 3:
 			strain_t -= delta
@@ -913,11 +1066,14 @@ func _process(delta: float) -> void:
 			if busy[i] or i == hold_i:
 				continue
 			var cv: DeckCardView = views[i]
-			var want := (-26.0 if picks.has(i) else (-12.0 if i == hover_i and cv.face_up else 0.0)) * clampf(k / 2.5, 0.5, 1.4)
+			var want := (-26.0 if picks.has(i) else (-12.0 if i == hover_i and cv.face_up else (-6.0 if i == hover_i else 0.0))) * clampf(k / 2.5, 0.5, 1.4)
 			if vp.y < 600.0:
 				want *= 0.5
 			lift[i] = lerpf(float(lift[i]), want, minf(1.0, delta * 14.0))
 			cv.position = home_pos[i] + Vector2(0, lift[i])
+			if i == hover_i and not cv.face_up and DeckCards.rar_i(cv.card["r"]) >= 3:
+				# something big under your finger: the card trembles (its glow is already pulsing)
+				cv.position += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (DeckCards.rar_i(cv.card["r"]) - 2) * (0.4 if reduced else 1.0)
 			var tilt := 0.0
 			if i == hover_i and cv.face_up:
 				tilt = clampf((get_local_mouse_position().x - (cv.position.x + cv.size.x / 2.0)) / cv.size.x, -0.5, 0.5) * 0.08
@@ -1072,6 +1228,8 @@ func _all_up() -> bool:
 
 ## Skip: every card turns at once (no celebrations); you still choose the keepers.
 func skip() -> void:
+	if state == "arrive":
+		handout.finish()
 	if state == "present":
 		_tear()
 	if state == "deal":

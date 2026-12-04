@@ -18,7 +18,7 @@ On first launch the **King creator** opens (and the **King** tab reopens it any 
 - **Name and heraldry:** a name and epithet ("Aldric the Bold"), and a coat of arms (division, colours, charge) carried
   on your banner in battle.
 - **Origin and class:** an origin gives a small edge every run (an extra squad, gold, a faster retinue, more health, a
-  sturdier camp or a premium first booster); the class (Warlord, Marshal, Ranger, Priest) shapes how the king fights.
+  sturdier camp or a premium wildcard in the starting hand); the class (Warlord, Marshal, Ranger, Priest) shapes how the king fights.
 - **Voice:** a battle cry and pitch, heard at the start of every wave and when you rally or charge.
 
 The king doesn't level up: the army is what wins. He fights with a 3-hit combo, a charged sweep, block and **parry**
@@ -56,7 +56,13 @@ Enemy archers and casters stand their ground when you close in (they no longer b
 Beat wave 100 and the run is won, then it carries on into **Endless**: every wave a random mix of armies, a little
 stronger each time. Each wave:
 
-1. **Open your free booster and keep up to 2 of its 4 cards.** Opening is a show: the pack floats in under god-rays (and strains, leaking light at the seam, when something big is inside); drag across its top to tear it; the cards slide out into a fan with their backs glowing in their rarity colour; flip each one for a celebration that grows with rarity (Epic and Legendary get rays, a banner and a shake; Mythic and Secret must be **held** to reveal, then burst); the keepers fly to your bench and the rest burn away. **Fast** speeds it up, and Reduced flashes tones it down. Keeping fewer cards than you may asks first (switch that off in the prompt or in Settings). Then visit the **shop**, which sells boosters only: Attack,
+1. **Open your packs and keep up to 2 of each one's 4 cards.** A run starts with a **hand of five packs** (Attack, Support,
+   your age's own, Recruit and a Wildcard with better odds; Merchant Princes make it premium): pick three, and they open
+   one after another. After that, every pack the game hands you arrives in its own short scene (tap to skip): a beaten
+   army's pack is pulled from its fallen banner and slammed onto the table, a boss's drops in front of a burning skyline
+   with the boss towering behind it, a Legend sinks down a column of gold light. Packs you buy wait in plain sight, a
+   fanned stack in the corner of the field with a count on it (tap one to open it, or **Open all**); the shop offers
+   **Open now** after a buy, and START WAVE asks before leaving any unopened. Opening is a show: the pack floats in under god-rays (and strains, leaking light at the seam, when something big is inside); drag across its top to tear it (it rumbles, ticks and sparks along the tear in the colour of the best card inside; a tap squeezes it first, and the foil flares as it rips); packs in the shop and the stack tilt, lean and wiggle under the pointer like the cards do; the cards slide out into a fan with their backs glowing in their rarity colour; hover a face-down card (Epic and up tremble and hum) and flip each one (Rare and up shiver first and flash as they land) for a celebration that grows with rarity (Epic and Legendary get rays, a banner and a shake; Mythic and Secret must be **held** to reveal, then burst); the keepers fly to your bench and the rest burn away. **Fast** speeds it up, and Reduced flashes tones it down. Keeping fewer cards than you may asks first (switch that off in the prompt or in Settings). Then visit the **shop**, which sells boosters only: Attack,
    Support, Economy, Style (every card from one style), Elite (Rare+) and, late on, Mythic. Three are on offer each
    round; rerolling costs 2 gold, +1 each time. Bosses drop a premium booster (Rare or better). You can sell a stack for
    gold.
@@ -108,7 +114,10 @@ stronger each time. Each wave:
    stay on the field for the wave, the troop count blinks and the screen's edge reddens when many fall at once, and a
    company wiped out tolls a bell. Enemies are flung away with a white flash and a splash and a crunchy ting; each one is squashed by the hit, launched
    through the air turning over (some in a full spin) and slammed into the dirt with a bounce and a puff of dust; the
-   king's kills chain into a streak, and elites and bosses burst with coins.
+   king's kills chain into a streak, and elites and bosses burst with coins. A few deaths get their card: a boss's card
+   flips out of him and shatters into foil shards, one of your Rare-or-better (or honour-finish) cards wiped out flips
+   out small and burns away from its edges in red, and an elite your side kills has its card torn in half. Every kill
+   by the king or his retinue flicks a small gold notch up from the body, tallied over him in gates of five.
 5. **The report:** troops lost (for good), damage, healing and kills per stack, the MVP, the king's kills, the gold
    breakdown, flank hits landed and taken, and what grew.
 
@@ -526,7 +535,16 @@ Every shot looks like its weapon, on both sides (physics.json `shots`, stamped p
 text with era defaults, by `tools/build_physics.py` from the generated troops, armies, monsters and bosses; a boss by
 each pattern that throws): fletched arrows and javelins arc and stick in the ground, sling stones skip on, grenades roll
 on a fuse and burst, rockets wobble, fire pots shatter into burning ground, musket tracers, plasma and lasers in the
-army's colour, a harrier's lightning, a leviathan's water, a colossus's clay; hits throw sparks, dust or scorch. Each
+army's colour, a harrier's lightning, a leviathan's water, a colossus's clay. Each family feels its own (`fx` per
+shot, drawn only, never part of the battle): arrows flex off the string and quiver where they stick, javelins and pila
+nose up, sway, plunge and glance off men end over end, sling stones skip in low hops, crossbow bolts fly flat with a
+speed streak, fire arrows and fireballs shed embers, musket balls are all but invisible behind a cloud of smoke at the
+muzzle, cannonballs bounce and plough a furrow throwing clods, siege stones tumble and land in a burst of dust,
+grenades fizz on their fuse then flash and fling shrapnel, rockets weave on a smoke trail, lasers draw out as beams,
+plasma pulses, lightning re-forks every frame, spells trail circling motes; each hit has its own impact (dirt and clods,
+sparks off armour, a splash in the river or a pond, a scorch, a burst of colour). The smoke, embers, sparks, dust and
+droplets are motes flown on the GPU (`shaders/fx_motes.gdshader`, written once each, like the blood), thinned by the
+graphics preset (a ring of 2048 on High, 512 on Low, fewer per hit). Each
 look is a mesh baked once and drawn as one MultiMesh (a frame only writes each shot's place and heading); past a cap
 (500, half on phones) and far away a shot is a plain streak, with at most 96 stuck in the ground. Men truly ablaze
 carry the fire to one neighbour at a time; a burn keyword's sear only smoulders. Friends under a falling shell take

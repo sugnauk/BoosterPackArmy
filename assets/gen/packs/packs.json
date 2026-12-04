@@ -253,6 +253,28 @@
     88
    ]
   },
+  "shop_recruit": {
+   "kind": "shop",
+   "name": "Recruit Booster",
+   "pop": [
+    0,
+    154,
+    224,
+    219
+   ],
+   "pop_glow": [
+    0,
+    120,
+    252,
+    277
+   ],
+   "front": [
+    66,
+    343,
+    166,
+    88
+   ]
+  },
   "shop_support": {
    "kind": "shop",
    "name": "Support Booster",

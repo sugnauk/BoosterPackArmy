@@ -28,7 +28,7 @@ var shadow_cap := 0
 # which side each soldier is on: a ring on the ground under them (yours, yours inside the king's aura, enemy)
 var ring_mmi: MultiMeshInstance3D
 var ring_cap := 0
-var side_cols := [Color(0.35, 0.65, 1.0, 0.85), Color(0.95, 0.25, 0.2, 0.8), Color(1.0, 0.82, 0.3, 0.95), Color(1.0, 0.9, 0.35, 1.0)]
+var side_cols := [Color(0.3, 0.7, 1.0, 0.95), Color(1.0, 0.18, 0.12, 0.9), Color(1.0, 0.82, 0.3, 0.95), Color(1.0, 0.9, 0.35, 1.0)]
 static var _shader: Shader
 static var _quad_mesh: ArrayMesh
 # the 3D models: per sim.models index, the loaded model ({} = none: drawn as its sprite) and its MultiMesh
@@ -609,8 +609,11 @@ func _ring_shadow(L: PackedFloat32Array, a: int, x: float, z: float, gy: float, 
 	var wrote := 1 if side >= 0 else 0
 	if side >= 0:
 		var ro := rc * STRIDE
-		var rs := L[a + 4] * wsz * (0.95 if side == 3 else 0.7)
+		var rs := L[a + 4] * wsz * (1.0 if side == 3 else 0.82)
 		var col: Color = side_cols[mini(side, 3)]
+		var si := int(L[a + 16])
+		if si >= 0 and sim.burning.has(si):
+			rs *= 1.35  # (a burning man's marker flares wider)
 		rb[ro] = rs
 		rb[ro + 3] = x
 		rb[ro + 5] = 1.0
@@ -621,6 +624,9 @@ func _ring_shadow(L: PackedFloat32Array, a: int, x: float, z: float, gy: float, 
 		rb[ro + 13] = col.g
 		rb[ro + 14] = col.b
 		rb[ro + 15] = col.a
+		# the marker catches fire while he burns; its shape tells the sides apart (team_ring.gdshader)
+		rb[ro + 16] = 1.0 if (si >= 0 and sim.burning.has(si)) else 0.0
+		rb[ro + 17] = 2.0 if side == 3 else (1.0 if side == 1 else 0.0)
 	if L[a + 13] > 0.0:
 		var so := sc * STRIDE
 		var sh := L[a + 4] * wsz * 0.8

@@ -71,6 +71,7 @@ var stk_pos := PackedVector2Array()
 var stk_ang := PackedFloat32Array()
 var stk_look := PackedInt32Array()
 var stk_end := PackedFloat32Array()  # when it goes (the clock)
+var stk_t0 := PackedFloat32Array()  # when it struck (the clock: its quiver is drawn from this)
 var stk_next := 0
 var clock := 0.0
 var _bounce: Array = []  # [slot, look]: stones to skip on, started after this step's landings
@@ -149,6 +150,7 @@ func _load_shots() -> void:
 	stk_look.resize(n)
 	stk_end.resize(n)
 	stk_end.fill(-1.0)
+	stk_t0.resize(n)
 
 
 ## A unit's shot look by its card (DeckCards.sim_squad): "" when it has none of its own (it then shoots its kind's).
@@ -523,6 +525,7 @@ func stick(p: Vector2, ang: float, lk: int, t: float) -> void:
 	stk_ang[at] = ang + rng.randf_range(-0.25, 0.25)
 	stk_look[at] = lk
 	stk_end[at] = clock + t * rng.randf_range(0.8, 1.2)
+	stk_t0[at] = clock
 
 
 func _roll_start(k_: int, spd: float, ln: float) -> void:
