@@ -673,6 +673,22 @@ func test_battalion_routes() -> void:
 	ctl.charges["rally"] = 1
 	ok(ctl.rally() and (C0["ids"] as Array).any(func(i): return F.sim.alive[i] == 1 and C0["offs"][i] == hole),
 		"Rally: otherwise the living close up into the gap at the front")
+	# [formations] (section 17.9): a square has no weak flank; a column's side is weaker than plain; a shield wall's front holds
+	var fi: int = (st["ids"] as Array)[1]
+	var side_foe := F.sim.spawn_deck_enemy(qf, F.sim.pos[fi] + Vector2(40, 0))
+	F.sim.target[fi] = jf
+	F.sim.pos[jf] = F.sim.pos[fi] + Vector2(0, -30)
+	F.sim.form_fx.clear()
+	var plain := F.sim._facing_mult(fi, side_foe)
+	F.sim.form_fx[fi] = [0.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+	var sq := F.sim._facing_mult(fi, side_foe)
+	F.sim.form_fx[fi] = [0.0, 1.3, 0.0, 1.0, 1.0, 1.0]
+	var col := F.sim._facing_mult(fi, side_foe)
+	F.sim.form_fx[fi] = [0.2, 1.0, 0.0, 1.0, 1.0, 1.0]
+	var wall := F.sim._facing_mult(fi, jf)
+	ok(plain > 1.0 and sq == 1.0 and col > plain and absf(wall - 0.8) < 0.01,
+		"formations: a square has no flank (%.2f), a column's side is weaker (%.2f > %.2f), a shield wall's front holds (%.2f)" % [sq, col, plain, wall])
+	F.sim.form_fx.clear()
 	# 6. cheap: the controller's tick
 	var t0 := Time.get_ticks_usec()
 	for k in 200:

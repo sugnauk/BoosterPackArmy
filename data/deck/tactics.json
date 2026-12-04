@@ -2,7 +2,7 @@
  "version": 1,
  "block": {
   "cols": 5,
-  "rows": 3,
+  "rows": 5,
   "row_names": [
    "front",
    "middle",
@@ -10,7 +10,7 @@
   ],
   "gap": 1,
   "min": 10,
-  "max": 15,
+  "max": 10,
   "lines": [
    0,
    4
@@ -318,28 +318,156 @@
  },
  "forms": {
   "order": [
-   "line",
+   "shield_wall",
+   "wedge",
+   "horns",
    "column",
-   "wedge"
+   "square",
+   "skirmish"
   ],
-  "default": "line",
-  "line": {
+  "default": "shield_wall",
+  "legacy": {
+   "line": "shield_wall"
+  },
+  "shield_wall": {
+   "name": "Shield Wall",
+   "notation": "5-5",
+   "grid": [
+    "XXXXX",
+    "XXXXX"
+   ],
    "sx": 1.0,
    "sy": 1.0,
    "trail": 0.0,
-   "about": "A broad line: the widest front, every company engaged."
-  },
-  "column": {
-   "sx": 0.45,
-   "sy": 1.7,
-   "trail": 0.0,
-   "about": "A narrow, deep column: quick to reach a gap or a flank."
+   "fx": {
+    "front_dr": 0.2,
+    "speed": 0.85
+   },
+   "mods": [],
+   "good": "Blows from the front -20%",
+   "bad": "Marches 15% slower",
+   "about": "Two ranks of five, shields locked: hard to break from the front, slow to move."
   },
   "wedge": {
+   "name": "Wedge",
+   "notation": "1-2-3-4",
+   "grid": [
+    "..X..",
+    ".X.X.",
+    "X.X.X",
+    "XX.XX"
+   ],
    "sx": 1.0,
    "sy": 1.0,
-   "trail": 0.45,
-   "about": "A wedge: the centre leads, the wings trail and cover it."
+   "trail": 0.0,
+   "fx": {
+    "side_k": 1.25
+   },
+   "mods": [
+    {
+     "to": "front",
+     "stat": "atk",
+     "op": "mult",
+     "v": 1.3
+    }
+   ],
+   "good": "The tip strikes +30% (breakthrough)",
+   "bad": "Flanks take 25% more",
+   "about": "A point that drives into the enemy line; its long sides are easy to hit."
+  },
+  "horns": {
+   "name": "Horns",
+   "notation": "3-4-3",
+   "grid": [
+    "X.X.X",
+    "XX.XX",
+    ".XXX."
+   ],
+   "sx": 1.15,
+   "sy": 1.0,
+   "trail": -0.45,
+   "fx": {
+    "flank_k": 1.3
+   },
+   "mods": [
+    {
+     "to": "front",
+     "stat": "hp",
+     "op": "mult",
+     "v": 0.88
+    }
+   ],
+   "good": "Its flank and rear blows +30% (envelops)",
+   "bad": "Thin centre: front rank -12% HP",
+   "about": "The Zulu horns: the wings reach forward to wrap the enemy, the chest holds a thin centre."
+  },
+  "column": {
+   "name": "Column",
+   "notation": "2-2-2-2-2",
+   "grid": [
+    "XX",
+    "XX",
+    "XX",
+    "XX",
+    "XX"
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "trail": 0.0,
+   "fx": {
+    "speed": 1.25,
+    "side_k": 1.3
+   },
+   "mods": [],
+   "good": "Marches 25% faster",
+   "bad": "Hit side-on: +30% taken",
+   "about": "Two files deep: quick to a gap or a flank, caught badly if struck from the side."
+  },
+  "square": {
+   "name": "Square",
+   "notation": "3-4-3",
+   "grid": [
+    ".XXX.",
+    "XX.XX",
+    ".XXX."
+   ],
+   "sx": 1.0,
+   "sy": 1.0,
+   "trail": 0.0,
+   "fx": {
+    "no_flank": true
+   },
+   "mods": [
+    {
+     "to": "all",
+     "stat": "atk",
+     "op": "mult",
+     "v": 0.85
+    }
+   ],
+   "good": "No flank or rear weakness",
+   "bad": "Deals 15% less",
+   "about": "A hollow ring facing out (the schiltron): nothing gets behind it, but few strike at once."
+  },
+  "skirmish": {
+   "name": "Skirmish",
+   "notation": "4-2-4",
+   "grid": [
+    "XX.XX",
+    ".X.X.",
+    "XX.XX"
+   ],
+   "sx": 1.3,
+   "sy": 1.3,
+   "trail": 0.0,
+   "fx": {
+    "ranged_k": 0.65,
+    "melee_k": 1.15
+   },
+   "mods": [],
+   "good": "Shots and splash -35%",
+   "bad": "Hand-to-hand +15% taken",
+   "about": "Loose order: guns, arrows and blasts find little to hit, but it can't hold a melee."
   }
  },
  "debrief": {

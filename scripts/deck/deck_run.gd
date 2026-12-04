@@ -51,7 +51,7 @@ var REC_ALIASES: Dictionary = {}
 var retrained := {}        # sid -> the wave it was last retrained in (once per battalion per wave)
 var manuals := {}          # class -> Manual level (1-3)
 var legends: Array = []    # the Legends on your War Council (recruits.json "legends" ids)
-## The army in boxes (docs/tactical_design_v2.md section 17): each box is a battalion of 10-15 cards on a 5 x 3 block of
+## The army in boxes (docs/tactical_design_v2.md section 17): each box is a battalion of 10 cards in its formation on
 ## the board, with a drawn route and a trigger. See the battalions section below and scripts/deck/battalions.gd.
 var battalions: Array = []
 var free_board := false  # no boxes: cards stand on any plot (the tally's unit tests)
@@ -1448,13 +1448,10 @@ func set_trigger(bid: int, kind: String, v: int = 0) -> bool:
 
 
 ## What battalion bid does at the end of its route: hold, engage, pursue or return.
-## Box bid's formation on the open field: line, column or wedge (Battalions.forms).
+## Box bid's formation (Battalions.forms: Shield Wall, Wedge, Horns, Column, Square, Skirmish): its slots take the
+## new shape, its cards keep their order.
 func set_form(bid: int, f: String) -> bool:
-	var b := battalion(bid)
-	if b.is_empty() or not Battalions.forms().has(f):
-		return false
-	b["form"] = f
-	return true
+	return Battalions.set_form(self, bid, f)
 
 
 func set_end(bid: int, e: String) -> bool:
@@ -1475,7 +1472,7 @@ func sync_battalions() -> void:
 
 ## The boxes as saved: {v, next, list}.
 func battalions_to_save() -> Dictionary:
-	return {"v": 2, "next": next_bid, "list": battalions.duplicate(true)}
+	return {"v": 3, "next": next_bid, "list": battalions.duplicate(true)}
 
 
 ## Load saved boxes (JSON numbers come back as floats). Saves from before boxes (v 1 rank slots, or none at all) are
@@ -1501,6 +1498,8 @@ func battalions_from_save(d: Variant) -> void:
 			b["facing"] = int(b["facing"])
 			b["sealed"] = bool(b["sealed"])
 			battalions.append(b)
+		if int(d.get("v", 1)) < 3:
+			Battalions.migrate_v3(self)  # 3 x 5 boxes become 10-slot formations (section 17.9)
 		Battalions.ensure_active(self)
 		return
 	if not deployed().is_empty():

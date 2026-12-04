@@ -234,6 +234,7 @@ var abil_q: Array = []       # scheduled impacts: [time left, pos, r, amount, ca
 var abil_live: Array = []    # casts in flight: [time left, big]
 var abil_gap := 0.0
 var abil_guard := {}         # unit -> [time left, damage cut]
+var form_fx := {}            # [formations] unit -> [front_dr, side_k, no_flank, flank_k, ranged_k, melee_k] (its box's)
 var brace := {}              # [hold] Hold the Line: unit -> [time left, frontal cut, front dir, front_dot, charge_k, stun]
 var abil_stats := {"casts": 0, "ults": 0, "hits": 0, "dmg": 0.0, "by": {}}
 var _abil_budget = null      # (abil_cast with ov.budget) the cast's damage pool, shared by its hits: {left}
@@ -1608,6 +1609,8 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 			amount *= 1.0 - float(db.act["monsters"]["shield_crab"]["shield"])
 			if rng.randf() < 0.1:
 				_ev("shielded", {"pos": pos[i]})
+	if not form_fx.is_empty() and form_fx.has(i):
+		amount *= float(form_fx[i][4]) if ranged else float(form_fx[i][5])  # [formations] loose order: shots, a melee
 	if line_mode and src >= 0 and src != i and not (flags[i] & F_GENERAL):
 		var fm := _facing_mult(i, src)
 		if fm > 1.0 and set_kw.has(src):
@@ -2423,12 +2426,15 @@ func _facing_mult(i: int, src: int) -> float:
 	if tg >= 0 and alive[tg] == 1 and tg != src:
 		fr = (pos[tg] - pos[i]).normalized()
 	elif tg == src:
-		return 1.0
+		# the foe it faces: a blow from the front ([formations] a shield wall's cut)
+		return 1.0 - float(form_fx[i][0]) if not form_fx.is_empty() and form_fx.has(i) else 1.0
 	else:
 		fr = Vector2(0, -1) if team[i] == 0 else Vector2(0, 1)
 	var dv := (pos[src] - pos[i]).normalized()
 	var d := fr.dot(dv)
 	var fd := float(facing["front_dot"])
+	if not form_fx.is_empty() and (form_fx.has(i) or form_fx.has(src)):
+		return _form_facing(i, src, d, fd)  # [formations]
 	if d >= fd:
 		return 1.0
 	flank_hits[team[src]] += 1
@@ -2439,6 +2445,29 @@ func _facing_mult(i: int, src: int) -> float:
 			_ev("flanked", {"pos": pos[i], "team": team[i]})
 		return float(facing["rear"])
 	return float(facing["side"])
+
+
+## [formations] _facing_mult when a box's formation is in it (section 17.9): a shield wall's front, a wedge's or a
+## column's weak sides, a square with no flanks, the horns striking flanks harder.
+func _form_facing(i: int, src: int, d: float, fd: float) -> float:
+	var me: Array = form_fx.get(i, [])
+	var m := 1.0
+	if d >= fd:
+		return 1.0 - (float(me[0]) if not me.is_empty() else 0.0)
+	flank_hits[team[src]] += 1
+	if d < -fd:
+		morale[i] = maxf(0.0, morale[i] - float(facing["rear_morale"]))
+		if t - _flank_ev_t > 0.7:
+			_flank_ev_t = t
+			_ev("flanked", {"pos": pos[i], "team": team[i]})
+		m = float(facing["rear"])
+	else:
+		m = float(facing["side"])
+	if not me.is_empty():
+		m = 1.0 if float(me[2]) > 0.0 else m * float(me[1])
+	if form_fx.has(src):
+		m *= float(form_fx[src][3])
+	return m
 
 
 # ------------------------------------------------------------------ signature abilities

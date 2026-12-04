@@ -115,9 +115,9 @@ func W(local: Vector2) -> Vector2:
 	return field.cam.ground_at(local + position)
 
 
-func _block_rect(at: Vector2i) -> Rect2:
+func _block_rect(at: Vector2i, bid := -1) -> Rect2:
 	var m := field.map
-	var B := Battalions.block_size()
+	var B := Battalions.size_of(run.battalion(bid)) if bid >= 0 else Battalions.block_size()
 	var a := m.post(at) - Vector2(m.colw, m.rowh) * 0.5
 	var b := m.post(at + B - Vector2i.ONE) + Vector2(m.colw, m.rowh) * 0.5
 	return Rect2(a, b - a)
@@ -129,13 +129,13 @@ func _poly(r: Rect2) -> PackedVector2Array:
 
 ## The knob a route is drawn from: just in front of the selected box's front edge.
 func _knob(bid: int) -> Vector2:
-	var r := _block_rect(Battalions.at_of(run, bid))
+	var r := _block_rect(Battalions.at_of(run, bid), bid)
 	return S(Vector2(r.get_center().x, r.position.y)) + Vector2(0, -k_px(26.0))
 
 
 ## The name plate under a box (screen rect, local): drag it to move the box, tap it to open its panel.
 func _plate_rect(bid: int) -> Rect2:
-	var P := _poly(_block_rect(Battalions.at_of(run, bid)))
+	var P := _poly(_block_rect(Battalions.at_of(run, bid), bid))
 	var bot := (P[2] + P[3]) * 0.5 + Vector2(0, k_px(14.0))
 	var w := maxf(k_px(120.0), absf(P[1].x - P[0].x) * 0.8)
 	return Rect2(bot - Vector2(w * 0.5, k_px(16.0)), Vector2(w, k_px(32.0)))
@@ -149,7 +149,7 @@ func _route_pts(bid: int) -> Array:
 
 
 func _start_px(bid: int) -> Vector2:
-	var r := _block_rect(Battalions.at_of(run, bid))
+	var r := _block_rect(Battalions.at_of(run, bid), bid)
 	return Vector2(r.get_center().x, r.position.y)
 
 
@@ -213,7 +213,7 @@ func _draw() -> void:
 	# a box being dragged: where it would land
 	if ghost_at.x >= 0 and sel >= 0:
 		var ok := Battalions.can_place(run, sel, ghost_at)
-		var GP := _poly(_block_rect(ghost_at))
+		var GP := _poly(_block_rect(ghost_at, sel))
 		draw_colored_polygon(GP, Color(UIKit.base("GREEN") if ok else RED, 0.3))
 		draw_polyline(GP + PackedVector2Array([GP[0]]), UIKit.base("GREEN") if ok else RED, 2.0)
 	# the knob of the selected box
@@ -262,7 +262,7 @@ func _draw_box(b: Dictionary, font: Font, M: bool) -> void:
 	var lit := bid == sel
 	var building := bid == Battalions.active(run)
 	var sealed := bool(b.get("sealed", false))
-	var r := _block_rect(at)
+	var r := _block_rect(at, bid)
 	var P := _poly(r)
 	var res := bool(b.get("reserve", false)) and M
 	var base := Color(0.55, 0.6, 0.66) if res else (UIKit.base("GOLD") if building else BLUE)
@@ -288,24 +288,18 @@ func _draw_box(b: Dictionary, font: Font, M: bool) -> void:
 		draw_colored_polygon(FP, Color(base, (0.16 if lit else 0.1) * (0.5 if H else 1.0)))
 	# the grid: a cell per slot, the rows split by a stronger line (bent with the formation); in the hologram, it shows
 	# through the soldiers standing in it and the enemy in front of it
-	var B := Battalions.block_size()
-	for y in range(1, B.y):
-		var yy := r.position.y + y * m.rowh
-		var row := PackedVector2Array()
-		var rs: Array = []
-		for x in B.x + 1:
-			row.append(Fp.call(Vector2(r.position.x + x * m.colw, yy)))
-			rs.append(Fs.call(Vector2(r.position.x + x * m.colw, yy)))
+	# (the formation's 10 slots, each its own cell: a wedge's point, the horns, a square's hollow)
+	var SH := Battalions.shape(Battalions.form_of(b))
+	var B: Vector2i = SH["size"]
+	for t in Battalions.cells_of(run, bid):
+		var q0: Vector2 = m.post(t) - Vector2(m.colw, m.rowh) * 0.5 + Vector2(2, 2)
+		var q1: Vector2 = q0 + Vector2(m.colw, m.rowh) - Vector2(4, 4)
+		var qs := [q0, Vector2(q1.x, q0.y), q1, Vector2(q0.x, q1.y), q0]
+		var front := (t as Vector2i).y == at.y
 		if H:
-			H.line(rs, Color(base.lightened(0.15), 0.9), 1.6)
+			H.line(qs.map(func(q): return Fs.call(q)), Color(base.lightened(0.15), 0.9 if front else 0.6), 1.6 if front else 1.1)
 		else:
-			draw_polyline(row, Color(base, 0.75), 1.5)
-	for x in range(1, B.x):
-		var xx := r.position.x + x * m.colw
-		if H:
-			H.line([Fs.call(Vector2(xx, r.position.y)), Fs.call(Vector2(xx, r.end.y))], Color(base.lightened(0.15), 0.55), 1.1)
-		else:
-			draw_line(Fp.call(Vector2(xx, r.position.y)), Fp.call(Vector2(xx, r.end.y)), Color(base, 0.3), 1.0)
+			draw_polyline(PackedVector2Array(qs.map(func(q): return Fp.call(q))), Color(base, 0.75 if front else 0.4), 1.5 if front else 1.0)
 	if H:
 		H.line(Array(field.form_corners(bid)), Color(1.0, 0.95, 0.75) if lit else base.lightened(0.3), 2.4 if lit or building else 1.8, true)
 	else:
@@ -313,14 +307,16 @@ func _draw_box(b: Dictionary, font: Font, M: bool) -> void:
 		draw_polyline(ring, Color(1.0, 0.95, 0.75) if lit else base.lightened(0.2), 2.5 if lit or building else 1.5)
 	# the row names down the left edge (when there is room)
 	if cell >= k_px(34.0):
-		var names := ["FRONT", "MIDDLE", "REAR"]
 		for y in B.y:
+			if y > 0 and y < B.y - 1 and y != B.y / 2:
+				continue  # (one MIDDLE label for a deep formation)
+			var nm := str(SH["rows"][y]).to_upper()
 			var lp: Vector2 = Fp.call(Vector2(r.position.x, r.position.y + (y + 0.5) * m.rowh))
-			var tw := font.get_string_size(names[y], HORIZONTAL_ALIGNMENT_LEFT, -1, _fs).x
-			draw_string(font, lp + Vector2(-tw - k_px(8.0), _fs * 0.35), names[y], HORIZONTAL_ALIGNMENT_LEFT, -1, _fs, Color(base.lightened(0.3), 0.9))
+			var tw := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs).x
+			draw_string(font, lp + Vector2(-tw - k_px(8.0), _fs * 0.35), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs, Color(base.lightened(0.3), 0.9))
 	# a role icon on each filled cell (the soldiers stand there too; the icon reads at a glance from above)
 	var isz := clampf(cell * 0.42, 10.0, k_px(24.0))
-	for t in Battalions.footprint(at):
+	for t in Battalions.cells_of(run, bid):
 		var c: Vector2 = Fp.call(m.post(t))
 		var sid := run.board.at(t)
 		if sid >= 0 and not run.stack(sid).is_empty():
@@ -511,9 +507,9 @@ func _motion(lp: Vector2) -> void:
 			if sel != int(_p["bid"]):
 				select(int(_p["bid"]))
 			if not _p.has("off"):
-				_p["off"] = _block_rect(Battalions.at_of(run, sel)).get_center() - W(_p["from"])
+				_p["off"] = _block_rect(Battalions.at_of(run, sel), sel).get_center() - W(_p["from"])
 			var t := field.map.tile_at(W(lp) + (_p["off"] as Vector2))
-			var B := Battalions.block_size()
+			var B := Battalions.size_of(run.battalion(sel))
 			ghost_at = Vector2i(t.x - B.x / 2, t.y - B.y / 2)
 		"knob":
 			var w := W(lp)
@@ -808,7 +804,7 @@ func _refresh_builder() -> void:
 	# sealing
 	var sealed := bool(b.get("sealed", false))
 	if sealed:
-		v.add_child(_wrap(UIKit.label("Sealed. You can still rearrange, swap and upgrade its cards, but it keeps at least %d." % Battalions.min_cards(), 14, UIKit.DIM), w))
+		v.add_child(_wrap(UIKit.label("Full and sealed. You can still rearrange, swap and upgrade its cards, or change its formation." , 14, UIKit.DIM), w))
 	elif sel == Battalions.active(run):
 		var need := Battalions.min_cards() - sids.size()
 		v.add_child(_wrap(UIKit.label("Being built: new cards join this box. %s" % ("Seal it to open the next box." if need <= 0 else "%d more card%s and it can be sealed." % [need, "" if need == 1 else "s"]), 14, UIKit.INK), w))
@@ -817,12 +813,33 @@ func _refresh_builder() -> void:
 		UIKit.style(sb, "primary" if need <= 0 else "normal")
 		sb.focus_mode = Control.FOCUS_NONE
 		v.add_child(sb)
+	# [formations] the line-up it takes (section 17.9): a tab per formation, drawn as it stands; then what it does
+	v.add_child(UIKit.label("FORMATION", 14, UIKit.DIM))
+	var ff := HFlowContainer.new()
+	ff.add_theme_constant_override("h_separation", 6)
+	ff.add_theme_constant_override("v_separation", 6)
+	ff.name = "Formations"
+	v.add_child(ff)
+	var fm := Battalions.form_of(b)
+	for f in Battalions.forms():
+		ff.add_child(FormationCard.make(str(f), str(f) == fm, func():
+			if not run.set_form(sel, str(f)):
+				screen._toast("No room for a %s there." % str(Battalions.cfg()["forms"][str(f)]["name"]))
+			_changed()))
+	var FD: Dictionary = Battalions.cfg()["forms"][fm]
+	v.add_child(_wrap(UIKit.label("%s %s: %s" % [str(FD["name"]), str(FD["notation"]), str(FD.get("about", ""))], 14, UIKit.INK), w))
+	v.add_child(_wrap(UIKit.label("+ " + str(FD.get("good", "")), 14, UIKit.GREEN), w))
+	v.add_child(_wrap(UIKit.label("- " + str(FD.get("bad", "")), 14, UIKit.RED.lightened(0.25)), w))
 	# the rows and what they give
 	var RW: Dictionary = Battalions.cfg().get("rows", {})
+	var BT := Battalions.block_tiles(Battalions.at_of(run, sel), fm) if Battalions.at_of(run, sel).x >= 0 else {}
 	for rk in Battalions.row_names():
 		var R: Dictionary = RW.get(rk, {})
 		var n := Battalions.row_sids(run, sel, str(rk)).size()
-		v.add_child(_wrap(UIKit.label("%s ROW (%d/%d): %s" % [str(rk).to_upper(), n, Battalions.block_size().x, str(R.get("desc", ""))], 14, UIKit.DIM), w))
+		var cap := (BT.get(rk, []) as Array).size()
+		if cap == 0:
+			continue
+		v.add_child(_wrap(UIKit.label("%s ROW (%d/%d): %s" % [str(rk).to_upper(), n, cap, str(R.get("desc", ""))], 14, UIKit.DIM), w))
 	# combos live in this box
 	var combos := Battalions.combos(run).filter(func(X): return int(X["bid"]) == sel and not str(X["id"]).begins_with("row_"))
 	if not combos.is_empty():
@@ -832,18 +849,6 @@ func _refresh_builder() -> void:
 	if not M:
 		v.add_child(_wrap(UIKit.label("With two boxes or more you plan the attack: each box gets a route, a trigger and an order for the end of its route.", 14, UIKit.DIM), w))
 		return
-	# [open field] the formation it stands and marches in
-	v.add_child(UIKit.label("FORMATION", 14, UIKit.DIM))
-	var ff := HFlowContainer.new()
-	ff.add_theme_constant_override("h_separation", 4)
-	ff.add_theme_constant_override("v_separation", 4)
-	v.add_child(ff)
-	var fm := Battalions.form_of(b)
-	for f in Battalions.forms():
-		ff.add_child(_pick_btn(str(f).capitalize(), str(f) == fm, func():
-			run.set_form(sel, str(f))
-			_changed()))
-	v.add_child(_wrap(UIKit.label(str((Battalions.cfg()["forms"][fm] as Dictionary).get("about", "")), 14, UIKit.DIM), w))
 	# the trigger
 	v.add_child(UIKit.label("MOVES", 14, UIKit.DIM))
 	var tf := HFlowContainer.new()

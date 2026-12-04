@@ -113,6 +113,18 @@ func deploy(field: Node, by_squad: Dictionary, every_box := false) -> BattalionC
 		for sid in sids:
 			if DeckCards.cat(run.db, run.stack(sid)["card"]) != "ranged":
 				ranged_only = false
+		# [formations] what its formation does (section 17.9): its march speed, and how its men take and give blows
+		var FX := Battalions.form_fx(b)
+		var spk := float(FX.get("speed", 1.0))
+		if spk != 1.0:
+			bsp *= spk
+			for ci in cspeed:
+				cspeed[ci] = float(cspeed[ci]) * spk
+		if FX.size() > (1 if FX.has("speed") else 0):
+			var fv := [float(FX.get("front_dr", 0.0)), float(FX.get("side_k", 1.0)), 1.0 if bool(FX.get("no_flank", false)) else 0.0,
+				float(FX.get("flank_k", 1.0)), float(FX.get("ranged_k", 1.0)), float(FX.get("melee_k", 1.0))]
+			for i in ids:
+				sim.form_fx[i] = fv
 		var st := {"bid": bid, "name": str(b["name"]), "ci": lead, "cis": cis, "off": off, "cplan": cplan, "cspeed": cspeed,
 			"speed": bsp, "ids": ids, "sids": sids, "route": route,
 			"trigger": (b.get("trigger", {"kind": "now", "v": 0}) as Dictionary).duplicate(), "end": str(b.get("end", R["default_end"])),

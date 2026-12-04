@@ -263,7 +263,33 @@ func _deploy(r: DeckRun, careful: bool) -> void:
 			var at := Battalions.at_of(r, bid)
 			r.set_route(bid, [[at.x + 2.0, -13.0]])
 		r.set_end(bid, "engage")
-		r.set_form(bid, ("line" if bid == first else "wedge") if careful else "column")
+		# [formations] careful reads the recon: a shooting army meets a skirmish line, a riding one a square, else the
+		# first box holds a shield wall and the rest go in as horns. Greedy keeps the default.
+		var ff := OS.get_environment("BOT_FORM") if careful else ""  # (tuning: one formation for every careful box)
+		if ff != "":
+			r.set_form(bid, ff)
+		elif careful:
+			r.set_form(bid, _counter(r, bid == first))
+
+
+## Careful's formation from the recon (the wave's enemy groups): skirmish against shooters, a square against riders.
+func _counter(r: DeckRun, first: bool) -> String:
+	var G: Array = r.enemy_groups(r.next_wave()).get("groups", [])
+	var tot := 0.0
+	var shoot := 0.0
+	var ride := 0.0
+	for g in G:
+		var n := float(g.get("n", 1))
+		tot += n
+		if DeckCards.cat(Data, g["card"]) == "ranged":
+			shoot += n
+		if Tactics.move_of(Data, g["card"]) == "flank":
+			ride += n
+	if tot > 0.0 and shoot / tot > 0.4:
+		return "skirmish"
+	if tot > 0.0 and ride / tot > 0.3:
+		return "square"
+	return "shield_wall" if first else "horns"
 
 
 ## The bots' starting picks: careful wants support and an age set, greedy wants fighters and numbers.

@@ -543,7 +543,7 @@ func _army_key_now() -> String:
 
 
 ## [open field] Where the company on plot `tile` stands (sim px): its plot, or from two boxes its place in its box's
-## formation (line, column, wedge: Battalions.form_off round the box's centre).
+## formation (Battalions.form_off round the box's centre: a skirmish line opens out, the horns reach forward).
 func stand_post(tile: Vector2i) -> Vector2:
 	var p := map.post(tile)
 	if run == null or not Battalions.multi(run):
@@ -555,7 +555,7 @@ func stand_post(tile: Vector2i) -> Vector2:
 ## The centre of box bid's grid (sim px).
 func box_center(bid: int) -> Vector2:
 	var at := Battalions.at_of(run, bid)
-	return (map.post(at) + map.post(at + Battalions.block_size() - Vector2i.ONE)) * 0.5
+	return (map.post(at) + map.post(at + Battalions.size_of(run.battalion(bid)) - Vector2i.ONE)) * 0.5
 
 
 ## A point p of box bid's grid (sim px) moved to its place in the box's formation (from two boxes; else p).
@@ -576,14 +576,14 @@ func ground_tile(g: Vector2) -> Vector2i:
 				continue
 			var c := box_center(bid)
 			var t := map.tile_at(c + Battalions.form_inv(b, g - c))
-			if Rect2i(at, Battalions.block_size()).has_point(t):
+			if Battalions.at_tile(run, t) == bid:
 				return t
 	return map.tile_at(g)
 
 
 ## The outline of box bid's formation (sim px, clockwise from the front-left), its grid grown by `pad`.
 func form_corners(bid: int, pad := 0.0) -> PackedVector2Array:
-	var S := Battalions.block_size()
+	var S := Battalions.size_of(run.battalion(bid))
 	var c := box_center(bid)
 	var h := Vector2(S.x * map.colw, S.y * map.rowh) * 0.5 + Vector2(pad, pad)
 	var out := PackedVector2Array()

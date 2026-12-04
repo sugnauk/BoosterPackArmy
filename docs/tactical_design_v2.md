@@ -1781,6 +1781,8 @@ Support 1), and the order list in §5 where they differ.
 - [x] Open battlefields: a wider field, line / column / wedge formations, woods, hills, hedges and roads that matter,
   prop zones, and lighter planning overlays (§17.6).
 - [x] Contact and engagement rules at box level (footprints, no pass-through, flank detection; §2.5, §5; §17.7).
+- [x] Ten-slot boxes with six formations (Shield Wall, Wedge, Horns, Column, Square, Skirmish) and a line-up picker
+  (§17.9).
 - [x] Hold the Line and Rally to the Standard as §11.3 has them (§17.10). Other commander items (§11) are not yet
   covered.
 - [x] The post-battle debrief (§12), fed by the battle's tactical log (`BattalionCtl.events`, snapshots and stats;
@@ -2023,6 +2025,45 @@ events and the 2 s snapshots, plus each card's damage from the wave report.
   - a numbered pin where each event happened (red when it went badly).
 - **One or two tips** from `tactics.json` "debrief" "tips", keyed by the worst events. They never suggest buying
   anything.
+
+
+### 17.9 Formations: ten slots in a line-up (user request)
+The user's direction: "I think a battalion should be 10 squares, with a few formations available like football but war
+themed".
+- **A box is exactly 10 slots,** one card (a squad) per slot. This replaces the 3 × 5 block with seal-at-10.
+  - When a box is full it seals itself and the next box opens.
+  - A sealed box stays full: you swap cards in and out, and you don't remove them.
+- **Each box picks a formation.** It is written like a football line-up, front-middle-rear (`tactics.json` "forms",
+  `tools/build_tactics.py`).
+  - The formation is the shape of the box's slots on the board and on the field.
+  - Its first row is the front rank and its last row is the rear rank. Any rows between them are the middle, so the
+    row roles and combos (§17.1) read the formation's own rows.
+
+  | Formation | Line-up | Strength | Weakness |
+  |---|---|---|---|
+  | Shield Wall (default) | 5-5 | Blows from the front −20% | Marches 15% slower |
+  | Wedge | 1-2-3-4 | The tip (front rank) +30% ATK: breakthrough | Flank and rear blows taken +25% |
+  | Horns (Zulu, the wings reach forward) | 3-4-3 | Its own flank and rear blows +30%: envelops | Thin centre: front rank −12% HP |
+  | Column | 2-2-2-2-2 | Marches 25% faster | Hit side-on: +30% taken |
+  | Square (a hollow ring, the schiltron) | 3-4-3 | No flank or rear weakness | Deals 15% less |
+  | Skirmish (loose) | 4-2-4 | Shots and splash −35% | Hand-to-hand +15% taken |
+
+- **How it is built:**
+  - Battle effects: the sim gets per-unit `form_fx` from `BattalionCtl.deploy`; `BattleSim._form_facing` handles the
+    front, flank and rear effects. A box's march speed is scaled by its formation's.
+  - ATK and HP steps go into the tally as combos (`form_<id>`).
+  - On the field, each formation's grid is opened out (`sx`, `sy`) and its wings trail back or reach forward (`trail`),
+    as the old line, column and wedge were.
+- **The picker:** the box editor shows one tab per formation, drawn as a line-up of shields with the enemy edge at the
+  top (`FormationCard`). Under the tabs it shows the chosen one's strength and weakness.
+  - Changing the formation re-lays the box. Its cards keep their order, front rank first. If the new shape doesn't fit
+    where the box stands, the box moves to the nearest free spot.
+- **Older saves (v2):** each 3 × 5 box keeps its first 10 cards, front row first and centre out, and the rest go to the
+  bench. A line becomes a Shield Wall.
+- **Bots:**
+  - Careful reads the recon. Against a mostly shooting army (over 40% ranged) it uses Skirmish. Against a riding one
+    (over 30% flankers) it uses a Square. Otherwise its first box takes a Shield Wall and the rest take the Horns.
+  - Greedy keeps the default.
 
 
 ### 17.10 Hold the Line and Rally to the Standard (as built, §11.3)
