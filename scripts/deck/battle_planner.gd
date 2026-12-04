@@ -1,9 +1,10 @@
 class_name BattlePlanner
 extends Control
 ## The box editor and the top-down planning view (docs/tactical_design_v2.md sections 17 and 17.5), over the
-## deployment field. The field is shown straight down by an orthographic camera (DeckField.top_down; "3D" switches back
-## to the angled look). Each battalion is a box: a 5 x 3 grid of plots (front, middle and rear rows) drawn over the
-## field with its cards' role icons, its name, how full it is and whether it is sealed.
+## deployment field. The field is shown mostly overhead (DeckField.top_down: tilted to PLAN_PITCH, so the soldiers read
+## as 3D; "3D" switches back to the angled look), the grid, outlines and routes as a hologram through them (HoloGrid).
+## Each battalion is a box: a 5 x 3 grid of plots (front, middle and rear rows) drawn over the field with its cards'
+## role icons, its name, how full it is and whether it is sealed.
 ##
 ## Building boxes (always on):
 ##   the box bar            a tab per box (tap: open its panel), and Seal for the box being built (10 cards or more)
@@ -153,9 +154,17 @@ func _start_px(bid: int) -> Vector2:
 
 
 # ------------------------------------------------------------------ drawing
+## The holographic grid in the 3D field (HoloGrid: through the soldiers and the enemy), or null (then it's drawn here).
+func _holo() -> HoloGrid:
+	return field.holo if field.holo and is_instance_valid(field.holo) else null
+
+
 func _draw() -> void:
 	var font := UIKit.font("bold")
 	var M := multi()
+	var H := _holo()
+	if H:
+		H.begin()
 	_draw_enemy(font)  # no fog of war: their whole army, always
 	if M:
 		# the reserve strip behind your camp line
@@ -174,7 +183,18 @@ func _draw() -> void:
 			for p in _route_pts(bid):
 				pts.append(S(p))
 			var col := Color(UIKit.base("GOLD"), 1.0 if lit else 0.55)
-			if pts.size() >= 2:
+			if pts.size() >= 2 and H:
+				# the route and its waypoints in the hologram, through whoever stands on it
+				var wp: Array = [_start_px(bid)] + _route_pts(bid)
+				H.line(wp, col, 3.0 if lit else 2.0)
+				for k in range(1, wp.size()):
+					H.ring(wp[k], field.map.colw * (0.22 if lit else 0.14), col, 2.0 if lit else 1.5)
+				var dd: Vector2 = ((wp[-1] as Vector2) - (wp[-2] as Vector2)).normalized()
+				var tip: Vector2 = wp[-1]
+				var s3 := field.map.colw * 0.32
+				H.line([tip - dd * s3 + dd.orthogonal() * s3 * 0.7, tip, tip - dd * s3 - dd.orthogonal() * s3 * 0.7], col, 3.0 if lit else 2.0)
+				_chip(pts[-1] + Vector2(0, k_px(18.0)), _end_text(b), col, font)
+			elif pts.size() >= 2:
 				_route_line(pts, col, false, 4.0 if lit else 2.5)
 				for k in range(1, pts.size()):
 					draw_circle(pts[k], k_px(9.0 if lit else 5.0), Color(INK, 0.7))
@@ -254,26 +274,43 @@ func _draw_box(b: Dictionary, font: Font, M: bool) -> void:
 	for q in field.form_corners(bid):
 		FP.append(S(q))
 	var ring := FP + PackedVector2Array([FP[0]])
+	var H := _holo()
+	var Fs := func(q: Vector2) -> Vector2: return field.form_pt(bid, q)  # the same point in sim px (the hologram's)
 	if not lit and int(screen.drag_sid) < 0:
 		# not being edited: a soft footprint round the formation, its plate, and from two boxes its trigger
-		draw_polyline(ring, Color(base.lightened(0.25), 0.45), 1.5)
+		if H:
+			H.line(Array(field.form_corners(bid)), Color(base.lightened(0.25), 0.5), 1.5, true)
+		else:
+			draw_polyline(ring, Color(base.lightened(0.25), 0.45), 1.5)
 		_box_plate(b, bid, P, cell, font, M, lit, building, sealed, res, base)
 		return
 	if not Geometry2D.triangulate_polygon(FP).is_empty():
-		draw_colored_polygon(FP, Color(base, 0.16 if lit else 0.1))
-	# the grid: a cell per slot, the rows split by a stronger line (bent with the formation)
+		draw_colored_polygon(FP, Color(base, (0.16 if lit else 0.1) * (0.5 if H else 1.0)))
+	# the grid: a cell per slot, the rows split by a stronger line (bent with the formation); in the hologram, it shows
+	# through the soldiers standing in it and the enemy in front of it
 	var B := Battalions.block_size()
 	for y in range(1, B.y):
 		var yy := r.position.y + y * m.rowh
 		var row := PackedVector2Array()
+		var rs: Array = []
 		for x in B.x + 1:
 			row.append(Fp.call(Vector2(r.position.x + x * m.colw, yy)))
-		draw_polyline(row, Color(base, 0.75), 1.5)
+			rs.append(Fs.call(Vector2(r.position.x + x * m.colw, yy)))
+		if H:
+			H.line(rs, Color(base.lightened(0.15), 0.9), 1.6)
+		else:
+			draw_polyline(row, Color(base, 0.75), 1.5)
 	for x in range(1, B.x):
 		var xx := r.position.x + x * m.colw
-		draw_line(Fp.call(Vector2(xx, r.position.y)), Fp.call(Vector2(xx, r.end.y)), Color(base, 0.3), 1.0)
-	draw_polyline(ring, Color(INK, 0.8), 5.0 if lit else 4.0)
-	draw_polyline(ring, Color(1.0, 0.95, 0.75) if lit else base.lightened(0.2), 2.5 if lit or building else 1.5)
+		if H:
+			H.line([Fs.call(Vector2(xx, r.position.y)), Fs.call(Vector2(xx, r.end.y))], Color(base.lightened(0.15), 0.55), 1.1)
+		else:
+			draw_line(Fp.call(Vector2(xx, r.position.y)), Fp.call(Vector2(xx, r.end.y)), Color(base, 0.3), 1.0)
+	if H:
+		H.line(Array(field.form_corners(bid)), Color(1.0, 0.95, 0.75) if lit else base.lightened(0.3), 2.4 if lit or building else 1.8, true)
+	else:
+		draw_polyline(ring, Color(INK, 0.8), 5.0 if lit else 4.0)
+		draw_polyline(ring, Color(1.0, 0.95, 0.75) if lit else base.lightened(0.2), 2.5 if lit or building else 1.5)
 	# the row names down the left edge (when there is room)
 	if cell >= k_px(34.0):
 		var names := ["FRONT", "MIDDLE", "REAR"]
@@ -294,7 +331,10 @@ func _draw_box(b: Dictionary, font: Font, M: bool) -> void:
 			if ic:
 				draw_texture_rect(ic, Rect2(ip, Vector2(isz, isz)), false)
 		elif building:
-			draw_arc(c, isz * 0.3, 0.0, TAU, 12, Color(base, 0.55), 1.5)
+			if H:
+				H.ring(Fs.call(m.post(t)), m.colw * 0.13, Color(base.lightened(0.2), 0.7), 1.3, 10)
+			else:
+				draw_arc(c, isz * 0.3, 0.0, TAU, 12, Color(base, 0.55), 1.5)
 	# the facing arrow on the front edge (from two boxes on: they move)
 	if M:
 		var front: Vector2 = Fp.call(Vector2(r.get_center().x, r.position.y))

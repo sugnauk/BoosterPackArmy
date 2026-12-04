@@ -335,7 +335,11 @@ var _plan_snap := true       # the first framing of a map is immediate
 var preview3d: Node3D
 var fire_lights: Array = []
 var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
-var top_down := true  # [battalions hook] the planning view: straight down (design v2 section 17.5) or the angled 3D look
+var top_down := true  # [battalions hook] the planning view: mostly overhead (PLAN_PITCH; design v2 section 17.5) or the angled 3D look
+## The planning map's tilt: about 80% of straight down (72 degrees), so the soldiers read as 3D while a battalion's
+## 5 x 3 grid still shows whole with its back rows full (the grid itself is a hologram through them: HoloGrid).
+const PLAN_PITCH := 72.0
+var holo: HoloGrid  # the planning grid as a hologram in the 3D field (holo_grid.gd)
 var bctl: BattalionCtl  # [battalions hook] your battalions' routes, triggers and the commander's commands (battalion_ctl.gd)
 var _slow_t := 0.0  # seconds of slow frames in a row (the performance guard)
 var battle_dist := 24.0
@@ -497,6 +501,11 @@ func _ready() -> void:
 	cam = BattleCamera.new()
 	world3d.add_child(cam)
 	cam.current = true
+	# the planner's holographic grid (described by BattlePlanner each frame it draws; hidden otherwise)
+	holo = HoloGrid.new()
+	holo.cam = cam
+	holo.u = U
+	world3d.add_child(holo)
 	render_scale = float(Gfx.k("render"))  # the graphics preset's (Low 0.67, Medium 0.85, High 1)
 	_fit_world_vp()
 	get_viewport().size_changed.connect(_fit_world_vp)
@@ -1438,8 +1447,8 @@ func fit_plan_camera(all := false) -> void:
 	# solve the framing, then glide there (opening a panel or selecting shouldn't jolt the view)
 	var was := [cam.target, cam.dist, cam.pitch, cam.yaw]
 	cam.yaw = 0.0
-	cam.ortho = top_down and state == "plan"  # [battalions hook] the top-down planning view
-	cam.pitch = PI * 0.5 - 0.001 if cam.ortho else deg_to_rad(52.0)
+	cam.ortho = false  # [battalions hook] the planning map: mostly overhead, in perspective (PLAN_PITCH)
+	cam.pitch = deg_to_rad(PLAN_PITCH) if top_down and state == "plan" else deg_to_rad(52.0)
 	cam.fit(Rect2(Vector2(x0, top), Vector2(x1 - x0, bottom - top)), view_rect)
 	plan_dist = cam.dist
 	cam.fov = 36.0
