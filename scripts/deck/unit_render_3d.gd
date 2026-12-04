@@ -33,6 +33,7 @@ static var _shader: Shader
 static var _quad_mesh: ArrayMesh
 # the 3D models: per sim.models index, the loaded model ({} = none: drawn as its sprite) and its MultiMesh
 var use3d := false
+var plan_still := false  # while planning: every man faces the enemy and never turns on the spot (DeckField sets it)
 var mdl: Array = []
 var mdl_mmi: Array = []
 var mdl_k := PackedFloat32Array()  # each model's size (Units3D.K by body type); 0 = no model
@@ -361,12 +362,16 @@ func _animate(i: int, dt: float, cheer_frame: float, clock: float) -> bool:
 		return true
 	a_alive[i] = 1
 	var v: Vector2 = sim.vel[i]
-	var moving := v.length_squared() > 64.0
+	# while planning the men stand in their slots: a nudge from a neighbour is not a step (no walk, no turn)
+	var still := plan_still and i != 0  # (the king walks where you steer him)
+	var moving := v.length_squared() > (400.0 if still else 64.0)
 	var tg: int = sim.target[i]
 	var has_tg := tg >= 0 and tg < sim.n and sim.alive[tg] == 1 and tg != i
-	# heading
+	# heading (planning: straight at the enemy's side of the field, whatever moves them into their new slots)
 	var d := Vector2.ZERO
-	if moving:
+	if still:
+		d = Vector2(0.0, -1.0 if sim.team[i] == 0 else 1.0)
+	elif moving:
 		d = v
 	elif has_tg:
 		d = sim.pos[tg] - sim.pos[i]

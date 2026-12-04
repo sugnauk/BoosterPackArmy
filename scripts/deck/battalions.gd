@@ -54,6 +54,35 @@ static func row_names() -> Array:
 	return cfg()["block"]["row_names"]
 
 
+## The formations a box may take on the open field (tactics.json "forms"): line, column, wedge.
+static func forms() -> Array:
+	return (cfg().get("forms", {}) as Dictionary).get("order", ["line"])
+
+
+## Box b's formation (an older box, or an unknown one: the default, a line).
+static func form_of(b: Dictionary) -> String:
+	var F: Dictionary = cfg().get("forms", {})
+	var f := str(b.get("form", F.get("default", "line")))
+	return f if F.has(f) else str(F.get("default", "line"))
+
+
+## Where a company standing o (sim px) from its box's centre on the grid stands in the box's formation: the grid opened
+## out across and in depth, a wedge's wings trailing back. Identity without the data.
+static func form_off(b: Dictionary, o: Vector2) -> Vector2:
+	var F: Dictionary = (cfg().get("forms", {}) as Dictionary).get(form_of(b), {})
+	if F.is_empty():
+		return o
+	return Vector2(o.x * float(F["sx"]), o.y * float(F["sy"]) + absf(o.x) * float(F["sx"]) * float(F["trail"]))
+
+
+## The inverse of form_off: the grid offset of a point standing o from the box's centre in its formation.
+static func form_inv(b: Dictionary, o: Vector2) -> Vector2:
+	var F: Dictionary = (cfg().get("forms", {}) as Dictionary).get(form_of(b), {})
+	if F.is_empty():
+		return o
+	return Vector2(o.x / float(F["sx"]), (o.y - absf(o.x) * float(F["trail"])) / float(F["sy"]))
+
+
 ## Routes, triggers, the planner and Re-order are on (two or more boxes with cards).
 static func multi(run: DeckRun) -> bool:
 	var n := 0

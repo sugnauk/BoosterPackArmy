@@ -86,7 +86,8 @@ func deploy(field: Node, by_squad: Dictionary, every_box := false) -> BattalionC
 		var ld := INF
 		for sid in sids:
 			var si: int = sq_of[int(sid)]
-			var post: Vector2 = F.map.post(F.squads[si]["tile"])
+			# its place in the box's formation (line, column, wedge: DeckField.stand_post), where its soldiers stand
+			var post: Vector2 = F.stand_post(F.squads[si]["tile"]) if F.has_method("stand_post") else F.map.post(F.squads[si]["tile"])
 			post += sh
 			var ci := sim.add_company(0, by_squad[si], "guard", [], post)
 			cis.append(ci)

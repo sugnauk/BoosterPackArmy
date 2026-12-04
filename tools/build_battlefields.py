@@ -22,6 +22,15 @@ Scenario fields:
   terrain   (optional) the arena's ground rules for the terrain phase (docs/tactical_design_v2.md section 10): forest,
             high_ground, fortifications, lava (impassable, as cliffs), narrow_passage, mud
 
+Per scenario (an open battlefield, not a board; docs/tactical_design_v2.md section 17.6; scripts/deck/field_features.gd):
+  features  how many woods, hills, hedges, crop fields, rock outcrops and roads stand round the armies (a desert or
+            snowfield swaps hedges for rocks and has no crop fields; the biome thins the woods)
+  zones     prop zones: {kind: [[u0, v0, u1, v1], ...]} with u across the map (0 left .. 1 right) and v from its top
+            (0, behind the enemy) to your camp line (1). Clipped off the fighting lanes at runtime
+            (DeckField.prop_zones(kind)): ruined villages and farms go there, and no wood or hedge does.
+"effects" (top level): what the ground does in battle, per feature: speed (a factor on movement) and def (a factor
+on damage taken): BattleSim.ground_k / ground_def, per sim tile.
+
 The tables are keyed by army art id (tools/campaign_stages.py: the first timeline's stage, 101+ for the armies added
 since); the file is written per campaign stage (design/campaign/roster.csv's timeline) and, under "skins", per art id
 for the cut armies that fight on in Endless and Town raids.
@@ -37,16 +46,41 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "deck", "battlefields.json")
 
 SCENARIOS = {
-    "open_plain": {"rise": 0.0, "about": "A wide, level field: nothing but the two armies."},
-    "high_ground": {"rise": 3.4, "about": "The enemy holds a long rise; you attack up the slope."},
-    "ridge": {"rise": 3.8, "about": "The enemy stands along a crest against the sky; the ground falls away behind it."},
-    "river_crossing": {"rise": 0.5, "about": "A ford across no-man's land: your army wades the river to reach them."},
-    "mountain_pass": {"rise": 1.2, "about": "A narrow pass: cliffs close in on both flanks, the enemy holds the saddle."},
-    "fortress": {"rise": 1.3, "about": "The enemy sallies from their walls: a rampart and its gate behind their line."},
-    "beach_landing": {"rise": 2.8, "about": "You land on wet sand with the sea at your back; the enemy holds the dunes."},
-    "valley": {"rise": 0.0, "about": "A deep valley: steep wooded sides hem both armies in."},
-    "plateau": {"rise": 3.0, "about": "The enemy waits on a mesa: steep sides, one ramp up the middle."},
-    "ruined_city": {"rise": 0.3, "about": "The shell of a city: gutted walls and rubble round the field."},
+    "open_plain": {"rise": 0.0, "about": "A wide, level field: nothing but the two armies.",
+                   "features": {"wood": 3, "hill": 2, "hedge": 3, "field": 3, "rocks": 1, "road": 1}},
+    "high_ground": {"rise": 3.4, "about": "The enemy holds a long rise; you attack up the slope.",
+                    "features": {"wood": 2, "hill": 1, "hedge": 2, "field": 2, "rocks": 1, "road": 1}},
+    "ridge": {"rise": 3.8, "about": "The enemy stands along a crest against the sky; the ground falls away behind it.",
+              "features": {"wood": 2, "hill": 1, "hedge": 2, "field": 1, "rocks": 1, "road": 1}},
+    "river_crossing": {"rise": 0.5, "about": "A ford across no-man's land: your army wades the river to reach them.",
+                       "features": {"wood": 3, "hill": 1, "hedge": 2, "field": 3, "rocks": 0, "road": 1}},
+    "mountain_pass": {"rise": 1.2, "about": "A narrow pass: cliffs close in on both flanks, the enemy holds the saddle.",
+                      "features": {"wood": 1, "hill": 0, "hedge": 0, "field": 0, "rocks": 4, "road": 1}},
+    "fortress": {"rise": 1.3, "about": "The enemy sallies from their walls: a rampart and its gate behind their line.",
+                 "features": {"wood": 2, "hill": 1, "hedge": 2, "field": 3, "rocks": 1, "road": 1}},
+    "beach_landing": {"rise": 2.8, "about": "You land on wet sand with the sea at your back; the enemy holds the dunes.",
+                      "features": {"wood": 1, "hill": 1, "hedge": 0, "field": 0, "rocks": 3, "road": 0}},
+    "valley": {"rise": 0.0, "about": "A deep valley: steep wooded sides hem both armies in.",
+               "features": {"wood": 4, "hill": 1, "hedge": 1, "field": 2, "rocks": 1, "road": 1}},
+    "plateau": {"rise": 3.0, "about": "The enemy waits on a mesa: steep sides, one ramp up the middle.",
+                "features": {"wood": 1, "hill": 1, "hedge": 0, "field": 1, "rocks": 3, "road": 1}},
+    "ruined_city": {"rise": 0.3, "about": "The shell of a city: gutted walls and rubble round the field.",
+                    "features": {"wood": 0, "hill": 0, "hedge": 2, "field": 0, "rocks": 4, "road": 2}},
+}
+
+# where ruined villages and farms may stand (the village helper's props), and where no wood or hedge goes: the outer
+# flanks, beside the fighting lanes (u across the map, v from its top to your camp line)
+ZONES = {"village": [[0.02, 0.3, 0.17, 0.72], [0.83, 0.3, 0.98, 0.72]], "farm": [[0.04, 0.74, 0.2, 0.98], [0.8, 0.74, 0.96, 0.98]]}
+for _sc in SCENARIOS:
+    SCENARIOS[_sc]["zones"] = {} if _sc in ("mountain_pass", "beach_landing") else ZONES
+
+# what the ground does in battle (factors per sim tile: speed on movement, def on damage taken; flyers ignore speed)
+EFFECTS = {
+    "wood": {"speed": 0.65, "def": 0.85},     # through the trees: slow going, cover from the arrows
+    "hedge": {"speed": 0.6, "def": 0.85},     # a hedge or low wall: slow to cross, cover behind it
+    "rocks": {"speed": 0.75, "def": 0.88},    # an outcrop
+    "hill": {"def": 0.88},                    # a hill's top: the high ground
+    "road": {"speed": 1.15},                  # the road: quicker
 }
 
 # art id: (scenario, title, fort, rise or None for the scenario's own, biome or None)
@@ -243,7 +277,7 @@ def build():
     assert not rep, "the same scenario twice running after stages %s" % rep
     assert not hi, "the enemy up high twice running after stages %s" % hi
     skins = {str(r["art_id"]): entry(r["art_id"]) for r in CS.endless()}
-    return {"scenarios": SCENARIOS, "stages": stages, "skins": skins, "endless": ENDLESS}
+    return {"scenarios": SCENARIOS, "effects": EFFECTS, "stages": stages, "skins": skins, "endless": ENDLESS}
 
 
 def main():

@@ -2,43 +2,385 @@
  "scenarios": {
   "open_plain": {
    "rise": 0.0,
-   "about": "A wide, level field: nothing but the two armies."
+   "about": "A wide, level field: nothing but the two armies.",
+   "features": {
+    "wood": 3,
+    "hill": 2,
+    "hedge": 3,
+    "field": 3,
+    "rocks": 1,
+    "road": 1
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
   },
   "high_ground": {
    "rise": 3.4,
-   "about": "The enemy holds a long rise; you attack up the slope."
+   "about": "The enemy holds a long rise; you attack up the slope.",
+   "features": {
+    "wood": 2,
+    "hill": 1,
+    "hedge": 2,
+    "field": 2,
+    "rocks": 1,
+    "road": 1
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
   },
   "ridge": {
    "rise": 3.8,
-   "about": "The enemy stands along a crest against the sky; the ground falls away behind it."
+   "about": "The enemy stands along a crest against the sky; the ground falls away behind it.",
+   "features": {
+    "wood": 2,
+    "hill": 1,
+    "hedge": 2,
+    "field": 1,
+    "rocks": 1,
+    "road": 1
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
   },
   "river_crossing": {
    "rise": 0.5,
-   "about": "A ford across no-man's land: your army wades the river to reach them."
+   "about": "A ford across no-man's land: your army wades the river to reach them.",
+   "features": {
+    "wood": 3,
+    "hill": 1,
+    "hedge": 2,
+    "field": 3,
+    "rocks": 0,
+    "road": 1
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
   },
   "mountain_pass": {
    "rise": 1.2,
-   "about": "A narrow pass: cliffs close in on both flanks, the enemy holds the saddle."
+   "about": "A narrow pass: cliffs close in on both flanks, the enemy holds the saddle.",
+   "features": {
+    "wood": 1,
+    "hill": 0,
+    "hedge": 0,
+    "field": 0,
+    "rocks": 4,
+    "road": 1
+   },
+   "zones": {}
   },
   "fortress": {
    "rise": 1.3,
-   "about": "The enemy sallies from their walls: a rampart and its gate behind their line."
+   "about": "The enemy sallies from their walls: a rampart and its gate behind their line.",
+   "features": {
+    "wood": 2,
+    "hill": 1,
+    "hedge": 2,
+    "field": 3,
+    "rocks": 1,
+    "road": 1
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
   },
   "beach_landing": {
    "rise": 2.8,
-   "about": "You land on wet sand with the sea at your back; the enemy holds the dunes."
+   "about": "You land on wet sand with the sea at your back; the enemy holds the dunes.",
+   "features": {
+    "wood": 1,
+    "hill": 1,
+    "hedge": 0,
+    "field": 0,
+    "rocks": 3,
+    "road": 0
+   },
+   "zones": {}
   },
   "valley": {
    "rise": 0.0,
-   "about": "A deep valley: steep wooded sides hem both armies in."
+   "about": "A deep valley: steep wooded sides hem both armies in.",
+   "features": {
+    "wood": 4,
+    "hill": 1,
+    "hedge": 1,
+    "field": 2,
+    "rocks": 1,
+    "road": 1
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
   },
   "plateau": {
    "rise": 3.0,
-   "about": "The enemy waits on a mesa: steep sides, one ramp up the middle."
+   "about": "The enemy waits on a mesa: steep sides, one ramp up the middle.",
+   "features": {
+    "wood": 1,
+    "hill": 1,
+    "hedge": 0,
+    "field": 1,
+    "rocks": 3,
+    "road": 1
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
   },
   "ruined_city": {
    "rise": 0.3,
-   "about": "The shell of a city: gutted walls and rubble round the field."
+   "about": "The shell of a city: gutted walls and rubble round the field.",
+   "features": {
+    "wood": 0,
+    "hill": 0,
+    "hedge": 2,
+    "field": 0,
+    "rocks": 4,
+    "road": 2
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
+  }
+ },
+ "effects": {
+  "wood": {
+   "speed": 0.65,
+   "def": 0.85
+  },
+  "hedge": {
+   "speed": 0.6,
+   "def": 0.85
+  },
+  "rocks": {
+   "speed": 0.75,
+   "def": 0.88
+  },
+  "hill": {
+   "def": 0.88
+  },
+  "road": {
+   "speed": 1.15
   }
  },
  "stages": {

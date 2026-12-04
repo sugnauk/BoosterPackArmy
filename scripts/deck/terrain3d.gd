@@ -225,6 +225,7 @@ var scenario := "open_plain"
 var rise := 0.0           # the enemy's ground above yours (world units)
 var ez := Vector2(2.5, 10.0)  # the enemy formation's z range (rear, front edge)
 var sea := false          # a beach: the sea along your rear and the left flank
+var features: FieldFeatures = null  # [open field] the battlefield's own hills (FieldFeatures.hill_h), or none
 var xs := PackedFloat32Array()
 var zs := PackedFloat32Array()
 var hs := PackedFloat32Array()  # heights at the grid points, row-major (z rows of x)
@@ -292,6 +293,8 @@ func shape(x: float, z: float) -> float:
 		var lane_d := maxf(lane.x - x, x - lane.y)
 		var m := smoothstep(0.0, 4.0, fd) * smoothstep(0.0, 4.0, lane_d)
 		h += (1.0 - k) * m * PLAY_HILL * (0.5 + 0.5 * noise.get_noise_2d(x * 0.35 + 11.0, z * 0.35 - 7.0))
+	if features:
+		h += features.hill_h(x, z)  # [open field] hills that matter: their tops are high ground
 	h += scenario_h(x, z)
 	# the river: its valley cuts through the hills behind the enemy, its bed sits under the water
 	if not river.is_empty():
