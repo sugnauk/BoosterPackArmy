@@ -71,6 +71,10 @@ var _intro_from: Array = []  # the planning camera when the wave starts: [target
 ## pose, cut in, name shown, what it starts]; a pose: [target, dist, pitch, yaw, fov].
 var _tour: Array = []
 var _tour_len := 0.0
+## The opening move's length in the battle's own time (the ticks it runs: the quick battle runs exactly as many). The
+## tour plays slower than that, calm and unhurried (_tour_len, real seconds), so the ticks are spread over it: the
+## battle's outcome doesn't depend on how long the camera lingers.
+var _tour_sim := 0.0
 var _tour_i := -1
 var _tour_lbl: Label
 var _boss_intro: Array = []  # the boss's entrance, held for his shot: [army, army id, sprite, name]
@@ -99,23 +103,28 @@ func _build_tour() -> void:
 	var home := [_g3(kp0, 0.75), BATTLE_DIST, BATTLE_PITCH, 0.0, 36.0]
 	if zoom_goal < 0.5:
 		home = _shoulder_pose(kp0, _head)
+	# (the battle's own time for the opening move: as it always was, whatever the camera does; see _tour_sim)
+	_tour_sim = 2.0
 	if nf == 0:
-		_tour.append([2.0, null, home, false, "", ""])
+		_tour.append([3.0, null, home, false, "", ""])
 	else:
 		cen /= nf
 		var c3 := _g3(cen, 0.7)
-		# the enemy host, wide and high, drifting
-		_tour.append([1.5, null, [c3, 30.0 * CAM_K, 0.3, -0.05, 36.0], false, "", ""])
-		_tour[0][2] = [c3, 27.0 * CAM_K, 0.27, 0.08, 36.0]
+		_tour_sim = 1.5 + 1.5 + 1.6
+		# the enemy host, wide and high, drifting slowly
+		_tour.append([2.8, null, [c3, 30.0 * CAM_K, 0.3, -0.04, 36.0], false, "", ""])
+		_tour[0][2] = [c3, 28.0 * CAM_K, 0.28, 0.05, 36.0]
 		# the enemy holds the high ground: from just behind your lines, looking up the slope at them
 		var D := _drama_pose()
 		if not D.is_empty():
-			_tour.append([1.3, D, [D[0], float(D[1]) * 0.94, D[2], D[3], float(D[4]) - 2.0], true, "", ""])
+			_tour_sim += 1.3
+			_tour.append([2.4, D, [D[0], float(D[1]) * 0.96, D[2], D[3], float(D[4]) - 1.5], true, "", ""])
 		# the boss: low, close, pushing in slowly
 		if boss >= 0 and sim.alive[boss] == 1:
+			_tour_sim += 1.9
 			var b3 := _g3(sim.pos[boss], 1.0) + Vector3(0, 1.0, 0)
-			_tour.append([1.9, [b3, 8.5, 0.08, 0.38, 34.0], [b3, 6.0, 0.04, 0.24, 30.0], true, "", "boss"])
-		# each troop type, a quick cut with its name (up to four)
+			_tour.append([3.4, [b3, 8.5, 0.08, 0.34, 34.0], [b3, 6.6, 0.05, 0.26, 31.0], true, "", "boss"])
+		# each troop type, a held shot with its name (up to three; the battle's time still counts four)
 		var seen := {}
 		var side := 1.0
 		for ci in sim.comps.size():
@@ -134,17 +143,20 @@ func _build_tour() -> void:
 			if k == 0:
 				continue
 			seen[nm] = true
+			_tour_sim += 0.62
+			if seen.size() > 3:
+				continue
 			var t3 := _g3(cc / k, 0.8) + Vector3(0, 0.4, 0)
-			_tour.append([0.62, [t3, 10.0, 0.22, 0.3 * side, 34.0], [t3, 8.8, 0.2, 0.2 * side, 34.0], true, nm, ""])
+			_tour.append([1.7, [t3, 10.0, 0.22, 0.26 * side, 34.0], [t3, 9.2, 0.21, 0.2 * side, 34.0], true, nm, ""])
 			side = -side
-		# along their front, left to right
+		# along their front, left to right (a slow dolly)
 		var fy := hi.y
-		_tour.append([1.5, [_g3(Vector2(lo.x, fy), 0.7), 13.0, 0.2, -0.32, 36.0], [_g3(Vector2(hi.x, fy), 0.7), 13.0, 0.2, 0.3, 36.0], true, "", ""])
-		_tour.append([1.6, null, home, false, "", ""])
+		_tour.append([3.0, [_g3(Vector2(lo.x, fy), 0.7), 13.0, 0.2, -0.24, 36.0], [_g3(Vector2(hi.x, fy), 0.7), 13.0, 0.2, 0.22, 36.0], true, "", ""])
+		_tour.append([2.8, null, home, false, "", ""])
 	_tour_len = 0.0
 	for S in _tour:
 		_tour_len += float(S[0])
-	intro_t = _tour_len
+	intro_t = _tour_sim
 
 
 ## A sim point as a camera target: on the ground there (times `k` of its height, as the battle camera frames it).
@@ -167,8 +179,9 @@ func _tour_cam(el: float, dt: float) -> void:
 		var u := clampf((el - t0) / d, 0.0, 1.0)
 		var A: Array = S[1] if S[1] != null else _tour_from(k)
 		var Bp: Array = S[2]
-		# a cut drifts on from where it cuts in (eased out); the rest glide between poses (eased both ends)
-		var e := (1.0 - (1.0 - u) * (1.0 - u)) if bool(S[3]) else _ease5(u)
+		# a cut drifts on from where it cuts in (a gentle sine ease out); the rest glide between poses (eased both ends,
+		# softly: no lunge in the middle)
+		var e := sin(u * PI * 0.5) if bool(S[3]) else u * u * (3.0 - 2.0 * u)
 		cam.target = (A[0] as Vector3).lerp(Bp[0], e)
 		cam.dist = lerpf(float(A[1]), float(Bp[1]), e)
 		cam.pitch = lerpf(float(A[2]), float(Bp[2]), e)
@@ -176,7 +189,8 @@ func _tour_cam(el: float, dt: float) -> void:
 		cam.fov = lerpf(float(A[4]), float(Bp[4]), e)
 		break
 	cam.shake = shake
-	shake = maxf(0.0, shake - dt * 10.0)
+	cam.arm = 1.0
+	shake = maxf(0.0, shake - dt * 6.0)
 	_dread = maxf(0.0, _dread - dt * 0.4)
 	vignette.modulate = Color(1.0, 0.85, 0.85, _dread * 0.9)
 
@@ -197,7 +211,7 @@ func _shot(k: int) -> void:
 	if str(S[5]) == "boss":
 		Sound.sfx("boss_roar", 2.0)
 		Sound.music("music_boss", 0.8)
-		shake = 9.0
+		shake = 6.0
 		_dread = 1.0
 		UIKit.buzz(60)
 		if not _boss_intro.is_empty():
@@ -219,10 +233,11 @@ func _tour_name(text: String) -> void:
 		_tour_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hud_root.add_child(_tour_lbl)
 	_tour_lbl.text = text.to_upper()
-	_tour_lbl.modulate.a = 1.0
+	_tour_lbl.modulate.a = 0.0
 	var tw := _tour_lbl.create_tween()
-	tw.tween_interval(0.35)
-	tw.tween_property(_tour_lbl, "modulate:a", 0.0, 0.25)
+	tw.tween_property(_tour_lbl, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(0.9)
+	tw.tween_property(_tour_lbl, "modulate:a", 0.0, 0.45)
 
 
 ## The clash: the first blow after the charge. A hit-stop, a jolt, dust thrown up where the lines meet.
@@ -378,6 +393,10 @@ var king_plate: Control
 var btn := {}
 var stick: Joystick
 var _key_prev := {}
+var _mv_s := Vector2.ZERO  # the king's eased walk (the player's stick or keys, smoothed tick to tick)
+const MOVE_ACCEL := 7.0  # stick lengths a second: from a standstill to full pace in about a seventh of a second
+const MOVE_DECEL := 10.0
+const MOVE_TURN := 14.0  # radians a second the walk swings toward a new direction (a right angle in ~0.11 s)
 var _flow_t := 0.0
 var _hud_t := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -630,6 +649,8 @@ func rebuild() -> void:
 		_build_terrain()
 	_build_sim()
 	_env()
+	if state == "plan" and cam_state != "plan":
+		cam_mode("plan")  # back from a battle: a clean camera, framed afresh below
 	if state == "plan" and map_key_fit != map_key:
 		map_key_fit = map_key
 		_plan_snap = true
@@ -653,6 +674,7 @@ func _build_terrain() -> void:
 		c.queue_free()
 	torches.clear()
 	_pend.clear()
+	cam_probe.clear()
 	var R: Dictionary = db.act["regions"][map.region]
 	var mp := map.size_px()
 	biome = Terrain3D.biome_for(_stage(), map.region)
@@ -1038,6 +1060,26 @@ static func _pick(w: Dictionary, rng: RandomNumberGenerator) -> String:
 	return w.keys()[0]
 
 
+## The tall props (trees, walls, towers, ruins, tents) as things the close camera must not pass through (CamProbe):
+## a footprint (a row of them along a wall) and a top, from the prop's size and its placement.
+func _probe_props(items: Array, sz: Array) -> void:
+	for it in items:
+		var tr: Transform3D = it[0]
+		var sc := tr.basis.get_scale()
+		var w := float(sz[0]) * sc.x
+		var h := float(sz[1]) * sc.y
+		var dd := float(sz[2]) * sc.z
+		if h < 1.4 or minf(w, dd) < 0.4:
+			continue  # low or thin: the lens may pass over or beside it
+		var lo := minf(w, dd)
+		var ax := (tr.basis.x if w >= dd else tr.basis.z).normalized()
+		var n := maxi(1, int(round(maxf(w, dd) / lo)))
+		var span := maxf(w, dd) - lo
+		for k in n:
+			var o := ax * (span * ((float(k) / (n - 1)) - 0.5) if n > 1 else 0.0)
+			cam_probe.add(tr.origin.x + o.x, tr.origin.z + o.z, lo * 0.42, tr.origin.y + h)
+
+
 ## Build every queued prop: one MultiMesh per kind (shadows from the solid ones when lights are on).
 func _flush_props() -> void:
 	if not Props3D.available():
@@ -1047,6 +1089,7 @@ func _flush_props() -> void:
 	for kind in _pend:
 		var I := Props3D.info(kind)
 		var sz: Array = I.get("size", [1, 1, 1])
+		_probe_props(_pend[kind], sz)
 		# shadows only from the bigger props (trees, tents, outcrops): small debris isn't worth a shadow pass
 		var big := maxf(float(sz[0]), maxf(float(sz[1]), float(sz[2]))) > 0.9
 		var mi := Props3D.multimesh(kind, _pend[kind], lights and big and bool(I.get("shadow", true)))
@@ -1399,13 +1442,23 @@ func fit_plan_camera(all := false) -> void:
 	cam.pitch = PI * 0.5 - 0.001 if cam.ortho else deg_to_rad(52.0)
 	cam.fit(Rect2(Vector2(x0, top), Vector2(x1 - x0, bottom - top)), view_rect)
 	plan_dist = cam.dist
+	cam.fov = 36.0
 	_plan_goal = [cam.target, cam.dist, cam.pitch]
-	if not _plan_snap and not Engine.has_meta("headless_test"):
-		cam.target = was[0]
-		cam.dist = was[1]
-		cam.pitch = was[2]
-		cam.yaw = was[3]
-		cam.apply()
+	# the move there is one eased hand-off of what's on screen (BattleCamera.hand_off): a fresh framing (a new map, a
+	# new round) settles in from a little further out; a change of framing glides from where the view was
+	if not Engine.has_meta("headless_test"):
+		var goal := [cam.target, cam.dist, cam.pitch]
+		if _plan_snap:
+			cam.end_blend()
+			cam.dist = float(goal[1]) * 1.2
+			cam.apply()
+			cam.hand_off(1.1)
+			cam.dist = goal[1]
+			cam.apply()
+		elif (was[0] as Vector3).distance_to(goal[0]) > 0.05 or absf(float(was[1]) - float(goal[1])) > 0.05 \
+				or absf(float(was[2]) - float(goal[2])) > 0.005 or absf(float(was[3])) > 0.005:
+			cam.hand_off(0.9)
+			cam.apply()
 	_plan_snap = false
 
 
@@ -1417,6 +1470,7 @@ func start_battle() -> void:
 	_boss_intro = []
 	clear_ghost()
 	cam.ortho = false  # [battalions hook] the opening tour swings down from the top-down view
+	cam_mode("tour")
 	_intro_from = [cam.target, cam.dist, cam.pitch, cam.yaw]
 	t = 0.0
 	first_kill_t = -1.0
@@ -1505,7 +1559,7 @@ func _spawn_boss() -> void:
 		enemy_soldiers += 1
 		spawned += 1
 		return
-	cam_beat(sim.pos[boss], 3.0, 0.8, 0.62, 0.38)  # the boss entrance: lean in, low
+	cam_beat(sim.pos[boss], 4.6, 0.8, 0.66, 0.4)  # the boss entrance: lean in, low (slowly: a held look at him)
 	if W["boss"] == "area":
 		var areas: Array = []
 		for a in W.get("area", []):
@@ -1615,6 +1669,7 @@ func _intro_end() -> void:
 	state = "battle"
 	_vel_t = Vector3.ZERO
 	_vel_d = 0.0
+	cam_mode("battle")
 	sim.line_freeze = false
 	# the horn, and both lines charge
 	sim.rush_t = RUSH_T
@@ -1653,7 +1708,9 @@ func _process_field(delta: float) -> void:
 		return
 	if state == "intro":
 		var hurry := 3.0 if _intro_skip else 1.0  # any input hurries the tour along (never a cut)
-		_acc += real
+		# the battle's ticks spread over the slower tour (as many as ever: the outcome is the same)
+		var slow_k := _tour_sim / maxf(0.001, _tour_len)
+		_acc += real * slow_k
 		var n := 0
 		while intro_t > 0.0 and _tick_due(n):
 			n += 1
@@ -1663,7 +1720,7 @@ func _process_field(delta: float) -> void:
 			intro_t -= step * hurry
 		_interp()
 		# the camera moves every frame, at the time the units are drawn at (between the last two ticks)
-		_tour_cam(clampf(_tour_len - (intro_t + (1.0 - _alpha) * step * hurry), 0.0, _tour_len), dt * hurry)
+		_tour_cam(clampf((_tour_sim - (intro_t + (1.0 - _alpha) * step * hurry)) / maxf(0.001, slow_k), 0.0, _tour_len), dt * hurry)
 		cam.apply()
 		_place_overlay()
 		_atmos(dt)
@@ -1763,6 +1820,7 @@ func _battle_tick(step: float) -> bool:
 	# the end of the wave: last army standing
 	if sim.general_dead and not king_dead:
 		king_dead = true
+		cam_mode("fallen")
 		_toast("THE KING HAS FALLEN", UIKit.RED)
 		cam_beat(sim.pos[0], 2.5, 1.0, 0.6, 0.35)
 		Sound.sfx("defeat", 0.0)
@@ -1806,6 +1864,7 @@ func _finish() -> void:
 	if quick:
 		QuickBattle.end(self)
 	state = "done"
+	cam_mode("cinematic")
 	Sound.drums(-1.0)
 	hud.visible = false
 	last_out = results()
@@ -2237,12 +2296,19 @@ func _follow_cam(dt: float, battle: bool) -> void:
 			turn += 1.0
 		if Input.is_physical_key_pressed(KEY_C):
 			turn -= 1.0
-		cam.yaw += turn * 1.1 * dt
-	elif not _orbit_drag:
+		if zoom_mul < 0.5 and not king_dead:
+			if turn != 0.0:
+				_orbit.x = wrapf(_orbit.x + turn * 1.1 * dt, -PI, PI)  # close in: an orbit round him (it eases back)
+				_orbit_t = 0.0
+		else:
+			cam.yaw += turn * 1.1 * dt
+	else:
+		cam.arm = 1.0
+	if not battle and not _orbit_drag:
 		cam.yaw = lerp_angle(cam.yaw, 0.0, minf(1.0, dt * 0.6))
 	if not battle and state != "intro":
 		cam.yaw_limit = maxf(deg_to_rad(28.0), absf(cam.yaw))
-		cam.fov = lerpf(cam.fov, 36.0, minf(1.0, dt * 3.0))
+		cam.fov = 36.0  # (a change of lens is eased by the hand-off: cam_mode)
 		if render:
 			render.occ_on = false
 	if not battle and state == "plan" and not _plan_goal.is_empty() and not _drag and not _orbit_drag:
@@ -2983,6 +3049,73 @@ func plan_lift() -> float:
 	return {"day": 1.0, "dusk": 1.12, "night": 1.28}.get(str(get_meta("tod", "day")), 1.0)
 
 
+# ------------------------------------------------------------------ the camera's modes
+## The one place the camera changes mode. Each mode drives the rig its own way (plan: the planning framing and the
+## player's pan, zoom and turn; tour: the wave's opening tour; battle: the third-person rig over his shoulder, zoomed
+## out to the commander's view; fallen: the wide view after the king falls; cinematic: the wave's end, WaveCinematic),
+## and every change between them is one eased hand-off of what's on screen into the new mode's rig (position, rotation
+## and lens together: BattleCamera.hand_off), so nothing snaps and no two moves fight. Back to planning, the camera is
+## cleaned of everything the battle left (beats, peeks, pans, orbit, look-ahead, shake, spring arm) and framed afresh.
+var cam_state := "plan"
+## (the tour already ends on the battle's own first pose, behind him: that hand-off needs no blend, and a held
+## snapshot there could let him walk out of the frame)
+const CAM_HANDOFF := {"plan": 1.0, "tour": 0.7, "battle": 0.0, "fallen": 1.1, "cinematic": 0.8}
+
+
+func cam_mode(m: String) -> void:
+	if m == cam_state or cam == null:
+		return
+	cam_state = m
+	match m:
+		"plan":
+			_cam_clean()
+			map_key_fit = ""  # (rebuild frames the army afresh)
+			_plan_snap = true
+		"battle":
+			_yaw_base = cam.yaw  # (the tour ends behind him: the third-person rig takes over from there)
+			_yaw_vel = 0.0
+			_orbit = Vector2.ZERO
+			_arm = 1.0
+			_kp_last = king_pos()
+			_kv_s = Vector2.ZERO
+			_mv_s = Vector2.ZERO
+	cam.hand_off(float(CAM_HANDOFF.get(m, 0.8)))
+
+
+## Everything a battle leaves on the camera, cleared.
+func _cam_clean() -> void:
+	_beat = {}
+	_peek = {}
+	free_off = Vector3.ZERO
+	free_t = 0.0
+	_orbit = Vector2.ZERO
+	_orbit_on = false
+	_orbit_t = 99.0
+	_look = Vector3.ZERO
+	_head = Vector2(0, -1)
+	_vel_t = Vector3.ZERO
+	_vel_d = 0.0
+	_yaw_vel = 0.0
+	_arm = 1.0
+	_act_t = 0.0
+	zoom_mul = zoom_goal
+	shake = 0.0
+	hitstop = 0.0
+	slowmo = 0.0
+	_dread = 0.0
+	_drag = false
+	_orbit_drag = false
+	_touches.clear()
+	_pinch0 = 0.0
+	cam.shake = 0.0
+	cam.arm = 1.0
+	cam.yaw = 0.0
+	cam.yaw_limit = deg_to_rad(28.0)
+	cam.fov = 36.0
+	if vignette:
+		vignette.modulate.a = 0.0
+
+
 ## The fight's camera. By default low behind the General, over his shoulder among his men (about 5 m back and 2 m up),
 ## looking where he faces or walks (smoothed): you are in the fight. Wheel or pinch zooms out smoothly to the
 ## commander's view (high, framing between him and where the fighting is, with beats: the boss, a flank landing, the
@@ -2996,19 +3129,32 @@ const ZOOM_MAX := 1.8  # 1 = the commander's view; above it, wider still
 ## and 65% down, clear of the HUD at the top).
 const KEEP_BOX := Rect2(0.15, 0.22, 0.7, 0.65)
 ## The shoulder view, in world units (a man is about one unit tall, so 1 m is about 0.55): behind, up, ahead of him
-## (where it looks), its field of view.
-const SHOULDER := {"back": 2.9, "up": 1.15, "ahead": 2.2, "fov": 52.0}
+## (where it looks), to the side (over his right shoulder: he stands a little left of centre, in the lower third), its
+## field of view (vertical; a classic third-person lens, about 80 degrees across a 16:9 screen).
+const SHOULDER := {"back": 2.9, "up": 1.15, "ahead": 2.2, "side": 0.5, "fov": 48.0}
 static var zoom_goal := 0.0  # the player's zoom (kept from wave to wave)
 var _look := Vector3.ZERO  # the lead ahead of the king (world units, smoothed)
 var _head := Vector2(0, -1)  # where he faces or walks (sim space, smoothed)
+var _kp_last := Vector2.ZERO  # the king's drawn position last frame, and his eased drawn speed (sim units/s)
+var _kv_s := Vector2.ZERO
 var _peek := {}  # a dispatch's look: {pos (Vector3), t, dur}
+## The classic third-person rig (close in): the yaw trailing his heading on a spring, the player's orbit (drag) that
+## eases back behind him, and the spring arm that pulls the lens in past trees, walls and hills (CamProbe).
+var cam_probe := CamProbe.new()
+var _yaw_base := 0.0  # the yaw behind him (sprung toward his heading)
+var _yaw_vel := 0.0
+var _orbit := Vector2.ZERO  # the player's orbit around him: yaw, pitch (radians)
+var _orbit_t := 99.0  # seconds since the last orbit drag
+var _orbit_on := false  # a drag is orbiting (a middle-drag, or one finger off the stick close in)
+var _arm := 1.0  # the spring arm: how much of the way out the lens is (pulls in fast, eases back out)
 
 
 ## The shoulder pose for a king at kp (sim) heading `h`: [target, dist, pitch, yaw, fov].
 func _shoulder_pose(kp: Vector2, h: Vector2) -> Array:
 	var k3 := _g3(kp, 1.0)
 	var d := h.normalized() if h.length_squared() > 0.0001 else Vector2(0, -1)
-	var tgt := k3 + Vector3(d.x, 0.0, d.y) * float(SHOULDER["ahead"]) + Vector3(0, 0.55, 0)
+	var tgt := k3 + Vector3(d.x, 0.0, d.y) * float(SHOULDER["ahead"]) + Vector3(-d.y, 0.0, d.x) * float(SHOULDER["side"]) \
+		+ Vector3(0, 0.55, 0)
 	tgt.y = maxf(tgt.y, hill_h(tgt.x, tgt.z) + 0.4)
 	var back := float(SHOULDER["back"]) + float(SHOULDER["ahead"])
 	var up := float(SHOULDER["up"]) + k3.y - tgt.y + 0.55
@@ -3026,8 +3172,17 @@ func _battle_cam(dt: float) -> void:
 	var kp := BattleCamera.to3d(kp2)
 	# where he heads: his walk when he moves, else where he faces (his drawn speed between the last two ticks)
 	var kv := Vector3.ZERO
+	# his speed from the drawn (interpolated) position, frame to frame, eased: a tick-stepped speed jolts the view
+	# 20 times a second (a jump, a dodge or a new round resets it)
+	if dt > 0.0:
+		var fv := (kp2 - _kp_last) / dt
+		_kp_last = kp2
+		if fv.length() > 900.0:
+			fv = Vector2.ZERO
+			_kv_s = Vector2.ZERO
+		_kv_s = _kv_s.lerp(fv, 1.0 - exp(-dt * 9.0))
 	if not king_dead and sim.pos_prev.size() > 0:
-		var v := (sim.pos[0] - sim.pos_prev[0]) * sim_hz / U
+		var v := _kv_s / U
 		if v.length() < 12.0:
 			kv = Vector3(v.x, 0.0, v.y)
 		var hd := Vector2(v.x, v.y) if v.length() > 0.6 else sim.gen_face
@@ -3068,7 +3223,7 @@ func _battle_cam(dt: float) -> void:
 		if u >= 1.0:
 			_beat = {}
 	if end_t >= 0.0 and not king_dead:
-		cam.yaw += dt * 0.35 * e  # the end of the wave: a slow turn round the field
+		cam.yaw += dt * 0.2 * e  # the end of the wave: a slow turn round the field
 		dmul *= 0.85
 	free_t += dt
 	if free_t > 6.0:
@@ -3095,12 +3250,15 @@ func _battle_cam(dt: float) -> void:
 	var rd := _damp(cam.dist, battle_dist, _vel_d, lerpf(0.3, 0.6, e), dt)
 	cam.dist = rd[0]
 	_vel_d = rd[1]
-	cam.pitch = lerpf(cam.pitch, lerpf(float(S[2]), pitch_goal, e), 1.0 - exp(-dt * 4.0))
-	# yaw: behind him close in; the player's own turn (Z / C) in the wide view
+	_shoulder_yaw(float(S[3]), dt)
+	cam.pitch = lerpf(cam.pitch, lerpf(float(S[2]) + _orbit.y * (1.0 - e), pitch_goal, e), 1.0 - exp(-dt * 4.0))
+	# yaw: behind him close in (sprung, plus the player's orbit); the player's own turn (Z / C) in the wide view
 	cam.yaw_limit = lerpf(PI, deg_to_rad(28.0), e)
 	if e < 0.999:
-		cam.yaw = lerp_angle(cam.yaw, float(S[3]), (1.0 - exp(-dt * 3.0)) * (1.0 - e))
+		cam.yaw = wrapf(lerp_angle(cam.yaw, _yaw_base + _orbit.x, 1.0 - e), -PI, PI)
 	cam.fov = lerpf(float(S[4]), 36.0, e)
+	# the spring arm: close in, the lens never passes into a hill, a tree, a wall or a ruin between it and him
+	_spring_arm(kp2, dt, e)
 	# the levels of detail: close in, more soldiers are near the lens, so the full mesh is kept for the nearest
 	UnitRender3D.lod_px = PackedFloat32Array([lerpf(110.0, 64.0, e), lerpf(48.0, 32.0, e)])
 	if render:
@@ -3109,6 +3267,48 @@ func _battle_cam(dt: float) -> void:
 	if not king_dead and peek < 0.05:
 		_keep_king()
 	_dispatch_tick(dt)
+
+
+## The yaw behind him, trailing his heading on a critically damped spring with a lazy follow: heading away from the
+## lens it swings in behind him; sideways it drifts round slowly; walking toward the lens it barely moves (so turning
+## back to the fight never spins the world), and it never turns faster than a steady pan (no snap on a sharp turn).
+## The player's orbit (a drag) rides on top and eases back behind him a moment after the drag ends.
+func _shoulder_yaw(goal: float, dt: float) -> void:
+	if king_dead:
+		return
+	var diff := wrapf(goal - _yaw_base, -PI, PI)
+	var w := lerpf(0.2, 1.0, smoothstep(-0.3, 0.75, cos(diff)))
+	var r := _damp(0.0, diff, _yaw_vel, 0.45 / w, dt)
+	var mx := 2.4  # radians a second at most
+	_yaw_base = wrapf(_yaw_base + clampf(float(r[0]), -mx * dt, mx * dt), -PI, PI)
+	_yaw_vel = clampf(float(r[1]), -mx, mx)
+	_orbit_t += dt
+	if not _orbit_on and _orbit_t > 0.8:
+		_orbit = _orbit.lerp(Vector2.ZERO, 1.0 - exp(-dt * 2.2))
+
+
+## The player turns the close view around him (a middle-drag, or a finger off the stick): yaw and a little pitch.
+func _orbit_by(rel: Vector2) -> void:
+	_orbit.x = wrapf(_orbit.x - rel.x * 0.007, -PI, PI)
+	_orbit.y = clampf(_orbit.y + rel.y * 0.003, -0.25, 0.45)
+	_orbit_t = 0.0
+
+
+## The spring arm (close in): from his head out to where the lens wants to be, the first hill, tree, wall or ruin in the
+## way pulls the lens in to just short of it (at once), and it eases back out once the way is clear; the wide view
+## stands high above it all. BattleCamera.apply moves the eye; the rig itself (target, dist, pitch, yaw) is untouched.
+func _spring_arm(kp2: Vector2, dt: float, e: float) -> void:
+	if king_dead or e >= 0.95:
+		cam.arm = 1.0
+		_arm = 1.0
+		return
+	var head := _g3(kp2, 1.0) + Vector3(0, 0.95, 0)
+	var b := Basis.from_euler(Vector3(-cam.pitch, cam.yaw, 0.0))
+	var eye := cam.target + b * Vector3(0, 0, cam.dist)
+	var f := maxf(0.3, cam_probe.reach(head, eye, hill_h, 0.35))
+	_arm = f if f < _arm else lerpf(_arm, f, 1.0 - exp(-dt * 1.8))
+	cam.arm = lerpf(_arm, 1.0, smoothstep(0.5, 0.95, e))
+	cam.arm_pivot = head
 
 
 ## The messengers: scan the field, show the next dispatch (a banner and a voiced bark), let it fade.
@@ -3226,6 +3426,7 @@ func cam_beat(pos: Vector2, dur: float, w: float, dist: float, pitch := -1.0) ->
 
 func recentre() -> void:
 	free_off = Vector3.ZERO
+	_orbit = Vector2.ZERO
 	free_t = 0.0
 	zoom_goal = ZOOM_MIN
 
@@ -3542,6 +3743,20 @@ func _gather_input() -> Dictionary:
 			block = block or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	var dodge := _edge("space", Input.is_physical_key_pressed(KEY_SPACE)) or bool(_key_prev.get("dodge_btn", false))
 	_key_prev["dodge_btn"] = false
+	# his feet: he picks up speed and leans round a turn over a few ticks instead of jumping to full pace in a new
+	# direction (a dodge still goes exactly where the stick points)
+	if dodge or king_dead:
+		_mv_s = mv
+	else:
+		var k := (MOVE_ACCEL if mv.length() >= _mv_s.length() else MOVE_DECEL) / sim_hz
+		var da := wrapf(mv.angle() - _mv_s.angle(), -PI, PI) if mv != Vector2.ZERO and _mv_s.length() > 0.05 else 0.0
+		if absf(da) > 0.05 and absf(da) < 2.4:
+			# a turn: the walk swings round toward the stick (quick, never a snap) while the pace eases to the stick's
+			var sw := clampf(da, -MOVE_TURN / sim_hz, MOVE_TURN / sim_hz)
+			_mv_s = Vector2.from_angle(_mv_s.angle() + sw) * move_toward(_mv_s.length(), mv.length(), k)
+		else:
+			_mv_s = _mv_s.move_toward(mv, k)  # (starting, stopping, or an about-face: through a stop)
+	mv = _mv_s
 	# Q / E: the king's relics
 	if _edge("q", Input.is_physical_key_pressed(KEY_Q)):
 		gen.use_ability("relic1", _aim_point())
@@ -3638,19 +3853,27 @@ func _unhandled_input(e: InputEvent) -> void:
 		menu_requested.emit()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F:
 		recentre()
+	# close in, a middle-drag (or one finger off the stick and the buttons) orbits round him; wide, it pans the view
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_MIDDLE:
 		_drag = e.pressed
+		_orbit_on = e.pressed and zoom_mul < 0.5 and not king_dead
 	elif e is InputEventMouseMotion and _drag:
-		_free_pan(e.position - e.relative, e.position)
+		if _orbit_on:
+			_orbit_by(e.relative)
+		else:
+			_free_pan(e.position - e.relative, e.position)
 	elif e is InputEventScreenTouch:
 		if e.pressed:
 			_touches[e.index] = e.position
 		else:
 			_touches.erase(e.index)
 		_pinch0 = 0.0
+		_orbit_on = _touches.size() == 1 and zoom_mul < 0.5 and not king_dead and _orbit_finger_ok(e.index, e.position)
 	elif e is InputEventScreenDrag and _touches.has(e.index):
 		var prev: Vector2 = _touches[e.index]
 		_touches[e.index] = e.position
+		if _touches.size() == 1 and _orbit_on:
+			_orbit_by(e.relative)
 		if _touches.size() == 2:
 			var ps: Array = _touches.values()
 			var d: float = (ps[0] as Vector2).distance_to(ps[1])
@@ -3684,6 +3907,7 @@ func _plan_cam_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and _drag:
 		_pan_screen(e.position - e.relative, e.position)
 	elif e is InputEventMouseMotion and _orbit_drag:
+		cam.end_blend()
 		cam.yaw -= e.relative.x * 0.006
 		cam.apply()
 	elif e is InputEventMagnifyGesture:
@@ -3716,6 +3940,17 @@ func _plan_cam_input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+## Whether a finger may orbit the close view: not the stick's, and not one that came down on a button.
+func _orbit_finger_ok(idx: int, at: Vector2) -> bool:
+	if stick and (stick.finger == idx or (stick.is_visible_in_tree() and stick.get_global_rect().has_point(at))):
+		return false
+	for k in btn:
+		var c := btn[k] as Control
+		if c and c.is_visible_in_tree() and c.get_global_rect().grow(8.0).has_point(at):
+			return false
+	return true
+
+
 ## In battle: drag the view away from the fight (it drifts back after a few seconds; Recentre or F snaps back).
 func _free_pan(a: Vector2, b: Vector2, factor := 1.0) -> void:
 	var d := (cam.ground_at(a) - cam.ground_at(b)) * factor / U
@@ -3727,6 +3962,7 @@ func _free_pan(a: Vector2, b: Vector2, factor := 1.0) -> void:
 ## Drag the ground under the cursor from screen point a to b (factor < 1 for two-finger drags, each finger half).
 func _pan_screen(a: Vector2, b: Vector2, factor := 1.0) -> void:
 	_plan_goal = []
+	cam.end_blend()  # (the player has the camera)
 	var ga := cam.ground_at(a)
 	var gb := cam.ground_at(b)
 	var d := (ga - gb) * factor / U
@@ -3738,6 +3974,7 @@ func _pan_screen(a: Vector2, b: Vector2, factor := 1.0) -> void:
 ## Zoom toward a screen point: the ground under it stays put.
 func _zoom_at(f: float, screen_p: Vector2) -> void:
 	_plan_goal = []
+	cam.end_blend()
 	var before := cam.ground_at(screen_p)
 	cam.dist = clampf(cam.dist / f, 6.0, 140.0)
 	cam.apply()
@@ -3774,6 +4011,8 @@ func plan_pan(dt: float) -> void:
 		cam.yaw += turn * 1.2 * dt
 	elif not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and _touches.size() < 2:
 		_orbit_drag = false
+	if mv != Vector2.ZERO or turn != 0.0:
+		cam.end_blend()
 	if mv != Vector2.ZERO:
 		var m := mv.rotated(-cam.yaw) * 26.0 * dt * cam.dist / 30.0
 		cam.target += Vector3(m.x, 0.0, m.y)
