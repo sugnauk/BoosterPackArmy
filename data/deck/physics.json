@@ -56,7 +56,7 @@
    "trample": 0.7
   },
   "laser": {
-   "ignite": 0.05
+   "ignite": 0.02
   },
   "mage": {
    "ignite": 0.12
@@ -65,7 +65,7 @@
    "slow": 0.1
   },
   "plasma": {
-   "ignite": 0.07
+   "ignite": 0.03
   },
   "shaman": {
    "slow": 0.15
@@ -177,6 +177,16 @@
   "far": 45.0,
   "trails": 48
  },
+ "kind_shots": {
+  "arrow": "arrow",
+  "axe": "axe",
+  "bolt": "spell@468",
+  "bomb": "boulder",
+  "bullet": "musket",
+  "fire": "fireball",
+  "pilum": "pilum",
+  "spit": "spit"
+ },
  "knock": {
   "blast_kb": 220.0,
   "cap": 64,
@@ -244,10 +254,2054 @@
   "r": 12.0,
   "speed": 90.0
  },
+ "shots": {
+  "arrow": {
+   "arc": 0.12,
+   "imp": "dust",
+   "imp_p": 0.12,
+   "parts": [
+    [
+     "q",
+     -7,
+     0,
+     0.7,
+     [
+      0.55,
+      0.38,
+      0.2,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     0,
+     2.2,
+     1.6,
+     [
+      0.5,
+      0.52,
+      0.56,
+      1.0
+     ]
+    ],
+    [
+     "f",
+     -7,
+     -4.6,
+     1.5,
+     [
+      0.9,
+      0.86,
+      0.78,
+      1.0
+     ]
+    ]
+   ],
+   "stick": 2.5
+  },
+  "axe": {
+   "arc": 0.1,
+   "imp": "spark",
+   "imp_p": 0.25,
+   "parts": [
+    [
+     "q",
+     -2.6,
+     2.0,
+     0.8,
+     [
+      0.55,
+      0.38,
+      0.2,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     1.2,
+     3.6,
+     2.6,
+     [
+      0.5,
+      0.52,
+      0.56,
+      1.0
+     ]
+    ]
+   ],
+   "spin": true,
+   "stick": 2.0
+  },
+  "bolt": {
+   "arc": 0.05,
+   "imp": "spark",
+   "imp_p": 0.15,
+   "parts": [
+    [
+     "q",
+     -4.5,
+     0,
+     1.0,
+     [
+      0.4,
+      0.28,
+      0.16,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     0,
+     1.6,
+     2.0,
+     [
+      0.5,
+      0.52,
+      0.56,
+      1.0
+     ]
+    ],
+    [
+     "f",
+     -4.5,
+     -3.2,
+     1.2,
+     [
+      0.6,
+      0.6,
+      0.6,
+      1.0
+     ]
+    ]
+   ],
+   "stick": 2.5
+  },
+  "boulder": {
+   "imp": "dust",
+   "imp_p": 1.0,
+   "parts": [
+    [
+     "d",
+     0,
+     3.4,
+     [
+      0.48,
+      0.45,
+      0.4,
+      1.0
+     ]
+    ],
+    [
+     "d",
+     -1.0,
+     1.3,
+     [
+      0.68,
+      0.65,
+      0.6,
+      1.0
+     ]
+    ]
+   ],
+   "spin": true
+  },
+  "cannonball": {
+   "imp": "dust",
+   "imp_p": 1.0,
+   "parts": [
+    [
+     "d",
+     0,
+     2.6,
+     [
+      0.16,
+      0.16,
+      0.17,
+      1.0
+     ]
+    ],
+    [
+     "d",
+     -0.8,
+     0.9,
+     [
+      0.45,
+      0.45,
+      0.47,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "dart": {
+   "arc": 0.06,
+   "imp": "dust",
+   "imp_p": 0.1,
+   "parts": [
+    [
+     "q",
+     -3.5,
+     0,
+     0.5,
+     [
+      0.45,
+      0.4,
+      0.3,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     0,
+     1.0,
+     0.8,
+     [
+      0.3,
+      0.3,
+      0.3,
+      1.0
+     ]
+    ]
+   ],
+   "stick": 1.5
+  },
+  "fire_arrow": {
+   "arc": 0.12,
+   "ignite": 0.15,
+   "imp": "scorch",
+   "imp_p": 0.2,
+   "parts": [
+    [
+     "q",
+     -7,
+     0,
+     0.7,
+     [
+      0.55,
+      0.38,
+      0.2,
+      1.0
+     ]
+    ],
+    [
+     "f",
+     -7,
+     -4.6,
+     1.5,
+     [
+      0.9,
+      0.86,
+      0.78,
+      1.0
+     ]
+    ],
+    [
+     "d",
+     0.5,
+     1.6,
+     [
+      1.0,
+      0.6,
+      0.15,
+      0.9
+     ]
+    ],
+    [
+     "d",
+     0.5,
+     0.8,
+     [
+      1.0,
+      0.95,
+      0.6,
+      1.0
+     ]
+    ]
+   ],
+   "stick": 1.5,
+   "trail": [
+    6,
+    [
+     1.0,
+     0.45,
+     0.1,
+     0.45
+    ]
+   ]
+  },
+  "fire_pot": {
+   "imp": "scorch",
+   "imp_p": 1.0,
+   "mode": "lob",
+   "parts": [
+    [
+     "d",
+     0,
+     2.0,
+     [
+      0.6,
+      0.38,
+      0.22,
+      1.0
+     ]
+    ],
+    [
+     "d",
+     0.8,
+     0.9,
+     [
+      1.0,
+      0.6,
+      0.15,
+      1.0
+     ]
+    ]
+   ],
+   "shatter": true,
+   "spin": true,
+   "trail": [
+    5,
+    [
+     1.0,
+     0.5,
+     0.1,
+     0.4
+    ]
+   ]
+  },
+  "fireball": {
+   "imp": "scorch",
+   "imp_p": 1.0,
+   "parts": [
+    [
+     "d",
+     0,
+     3.4,
+     [
+      1.0,
+      0.45,
+      0.1,
+      0.7
+     ]
+    ],
+    [
+     "d",
+     0.4,
+     2.0,
+     [
+      1.0,
+      0.85,
+      0.3,
+      1.0
+     ]
+    ]
+   ],
+   "shatter": true,
+   "trail": [
+    12,
+    [
+     1.0,
+     0.4,
+     0.1,
+     0.5
+    ]
+   ]
+  },
+  "grenade": {
+   "blast": 0.6,
+   "fuse": 0.7,
+   "imp": "dust",
+   "imp_p": 1.0,
+   "mode": "lob",
+   "parts": [
+    [
+     "d",
+     0,
+     1.3,
+     [
+      0.32,
+      0.38,
+      0.22,
+      1.0
+     ]
+    ],
+    [
+     "q",
+     0.6,
+     1.6,
+     0.6,
+     [
+      0.6,
+      0.6,
+      0.6,
+      1.0
+     ]
+    ]
+   ],
+   "spin": true
+  },
+  "ice": {
+   "imp": "flash",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "t",
+     -3,
+     2.5,
+     2.2,
+     [
+      0.7,
+      0.9,
+      1.0,
+      0.9
+     ]
+    ],
+    [
+     "q",
+     -3,
+     0,
+     0.6,
+     [
+      1.0,
+      1.0,
+      1.0,
+      0.9
+     ]
+    ]
+   ],
+   "trail": [
+    6,
+    [
+     0.7,
+     0.9,
+     1.0,
+     0.35
+    ]
+   ]
+  },
+  "javelin": {
+   "arc": 0.16,
+   "imp": "dust",
+   "imp_p": 0.2,
+   "parts": [
+    [
+     "q",
+     -11,
+     0,
+     0.9,
+     [
+      0.55,
+      0.38,
+      0.2,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     0,
+     2.8,
+     1.5,
+     [
+      0.5,
+      0.52,
+      0.56,
+      1.0
+     ]
+    ]
+   ],
+   "stick": 3.0
+  },
+  "laser@288": {
+   "imp": "scorch",
+   "imp_p": 0.2,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -12,
+     0,
+     2.6,
+     [
+      0.25,
+      1.0,
+      1.0,
+      0.45
+     ]
+    ],
+    [
+     "q",
+     -12,
+     0,
+     0.9,
+     [
+      0.7,
+      1.0,
+      1.0,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "laser@577": {
+   "imp": "scorch",
+   "imp_p": 0.2,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -12,
+     0,
+     2.6,
+     [
+      0.625,
+      0.875,
+      0.875,
+      0.45
+     ]
+    ],
+    [
+     "q",
+     -12,
+     0,
+     0.9,
+     [
+      0.85,
+      0.95,
+      0.95,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "laser@657": {
+   "imp": "scorch",
+   "imp_p": 0.2,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -12,
+     0,
+     2.6,
+     [
+      0.75,
+      0.625,
+      0.875,
+      0.45
+     ]
+    ],
+    [
+     "q",
+     -12,
+     0,
+     0.9,
+     [
+      0.9,
+      0.85,
+      0.95,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "laser@755": {
+   "imp": "scorch",
+   "imp_p": 0.2,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -12,
+     0,
+     2.6,
+     [
+      0.875,
+      0.625,
+      0.625,
+      0.45
+     ]
+    ],
+    [
+     "q",
+     -12,
+     0,
+     0.9,
+     [
+      0.95,
+      0.85,
+      0.85,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "laser@756": {
+   "imp": "scorch",
+   "imp_p": 0.2,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -12,
+     0,
+     2.6,
+     [
+      0.875,
+      0.625,
+      0.75,
+      0.45
+     ]
+    ],
+    [
+     "q",
+     -12,
+     0,
+     0.9,
+     [
+      0.95,
+      0.85,
+      0.9,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "laser@757": {
+   "imp": "scorch",
+   "imp_p": 0.2,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -12,
+     0,
+     2.6,
+     [
+      0.875,
+      0.625,
+      0.875,
+      0.45
+     ]
+    ],
+    [
+     "q",
+     -12,
+     0,
+     0.9,
+     [
+      0.95,
+      0.85,
+      0.95,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "laser@765": {
+   "imp": "scorch",
+   "imp_p": 0.2,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -12,
+     0,
+     2.6,
+     [
+      0.875,
+      0.75,
+      0.625,
+      0.45
+     ]
+    ],
+    [
+     "q",
+     -12,
+     0,
+     0.9,
+     [
+      0.95,
+      0.9,
+      0.85,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "laser@775": {
+   "imp": "scorch",
+   "imp_p": 0.2,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -12,
+     0,
+     2.6,
+     [
+      0.875,
+      0.875,
+      0.625,
+      0.45
+     ]
+    ],
+    [
+     "q",
+     -12,
+     0,
+     0.9,
+     [
+      0.95,
+      0.95,
+      0.85,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "mg": {
+   "imp": "spark",
+   "imp_p": 0.12,
+   "parts": [
+    [
+     "q",
+     -12,
+     0,
+     0.6,
+     [
+      1.0,
+      0.8,
+      0.4,
+      0.7
+     ]
+    ]
+   ]
+  },
+  "missile": {
+   "blast": 0.8,
+   "imp": "scorch",
+   "imp_p": 1.0,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -7,
+     0,
+     1.8,
+     [
+      0.85,
+      0.87,
+      0.88,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     0,
+     2.6,
+     1.8,
+     [
+      0.3,
+      0.32,
+      0.35,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    16,
+    [
+     1.0,
+     0.75,
+     0.4,
+     0.6
+    ]
+   ],
+   "wobble": 0.25
+  },
+  "mortar": {
+   "blast": 0.8,
+   "imp": "dust",
+   "imp_p": 1.0,
+   "mode": "lob",
+   "parts": [
+    [
+     "d",
+     0,
+     1.9,
+     [
+      0.2,
+      0.22,
+      0.2,
+      1.0
+     ]
+    ],
+    [
+     "q",
+     -3,
+     -1,
+     1.2,
+     [
+      0.3,
+      0.3,
+      0.28,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "musket": {
+   "imp": "spark",
+   "imp_p": 0.25,
+   "parts": [
+    [
+     "q",
+     -6,
+     0,
+     0.9,
+     [
+      1.0,
+      0.92,
+      0.6,
+      0.5
+     ]
+    ],
+    [
+     "d",
+     0,
+     0.9,
+     [
+      1.0,
+      1.0,
+      0.85,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "pilum": {
+   "arc": 0.16,
+   "imp": "spark",
+   "imp_p": 0.25,
+   "parts": [
+    [
+     "q",
+     -11,
+     -3.5,
+     1.0,
+     [
+      0.55,
+      0.38,
+      0.2,
+      1.0
+     ]
+    ],
+    [
+     "q",
+     -3.5,
+     0,
+     0.55,
+     [
+      0.5,
+      0.52,
+      0.56,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     0,
+     1.6,
+     1.3,
+     [
+      0.5,
+      0.52,
+      0.56,
+      1.0
+     ]
+    ]
+   ],
+   "stick": 3.0
+  },
+  "plasma@288": {
+   "imp": "scorch",
+   "imp_p": 0.3,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -6,
+     0,
+     1.6,
+     [
+      0.25,
+      1.0,
+      1.0,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     2.6,
+     [
+      0.25,
+      1.0,
+      1.0,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.3,
+     [
+      0.7,
+      1.0,
+      1.0,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "plasma@577": {
+   "imp": "scorch",
+   "imp_p": 0.3,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -6,
+     0,
+     1.6,
+     [
+      0.625,
+      0.875,
+      0.875,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     2.6,
+     [
+      0.625,
+      0.875,
+      0.875,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.3,
+     [
+      0.85,
+      0.95,
+      0.95,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "plasma@657": {
+   "imp": "scorch",
+   "imp_p": 0.3,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -6,
+     0,
+     1.6,
+     [
+      0.75,
+      0.625,
+      0.875,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     2.6,
+     [
+      0.75,
+      0.625,
+      0.875,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.3,
+     [
+      0.9,
+      0.85,
+      0.95,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "plasma@755": {
+   "imp": "scorch",
+   "imp_p": 0.3,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -6,
+     0,
+     1.6,
+     [
+      0.875,
+      0.625,
+      0.625,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     2.6,
+     [
+      0.875,
+      0.625,
+      0.625,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.3,
+     [
+      0.95,
+      0.85,
+      0.85,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "plasma@756": {
+   "imp": "scorch",
+   "imp_p": 0.3,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -6,
+     0,
+     1.6,
+     [
+      0.875,
+      0.625,
+      0.75,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     2.6,
+     [
+      0.875,
+      0.625,
+      0.75,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.3,
+     [
+      0.95,
+      0.85,
+      0.9,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "plasma@775": {
+   "imp": "scorch",
+   "imp_p": 0.3,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -6,
+     0,
+     1.6,
+     [
+      0.875,
+      0.875,
+      0.625,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     2.6,
+     [
+      0.875,
+      0.875,
+      0.625,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.3,
+     [
+      0.95,
+      0.95,
+      0.85,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "psi@748": {
+   "imp": "flash",
+   "imp_p": 0.4,
+   "parts": [
+    [
+     "d",
+     0,
+     3.0,
+     [
+      0.875,
+      0.5,
+      1.0,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.6,
+     [
+      0.95,
+      0.8,
+      1.0,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    8,
+    [
+     0.875,
+     0.5,
+     1.0,
+     0.45
+    ]
+   ]
+  },
+  "rail@288": {
+   "imp": "spark",
+   "imp_p": 0.4,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -26,
+     0,
+     2.2,
+     [
+      0.25,
+      1.0,
+      1.0,
+      0.45
+     ]
+    ],
+    [
+     "q",
+     -26,
+     0,
+     0.7,
+     [
+      0.7,
+      1.0,
+      1.0,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "rifle": {
+   "imp": "spark",
+   "imp_p": 0.2,
+   "parts": [
+    [
+     "q",
+     -10,
+     0,
+     0.7,
+     [
+      1.0,
+      0.95,
+      0.65,
+      0.6
+     ]
+    ]
+   ]
+  },
+  "rocket": {
+   "blast": 0.5,
+   "imp": "scorch",
+   "imp_p": 1.0,
+   "mode": "direct",
+   "parts": [
+    [
+     "q",
+     -5,
+     0,
+     1.4,
+     [
+      0.55,
+      0.58,
+      0.55,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     0,
+     2.2,
+     1.4,
+     [
+      0.75,
+      0.2,
+      0.15,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    12,
+    [
+     1.0,
+     0.6,
+     0.2,
+     0.6
+    ]
+   ],
+   "wobble": 0.9
+  },
+  "shell": {
+   "imp": "dust",
+   "imp_p": 1.0,
+   "parts": [
+    [
+     "q",
+     -3,
+     1,
+     2.0,
+     [
+      0.35,
+      0.37,
+      0.3,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     1,
+     2.6,
+     2.0,
+     [
+      0.6,
+      0.5,
+      0.25,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    5,
+    [
+     0.8,
+     0.8,
+     0.8,
+     0.25
+    ]
+   ]
+  },
+  "siege_bolt": {
+   "arc": 0.05,
+   "imp": "spark",
+   "imp_p": 1.0,
+   "parts": [
+    [
+     "q",
+     -12,
+     0,
+     1.4,
+     [
+      0.55,
+      0.38,
+      0.2,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     0,
+     3.0,
+     2.6,
+     [
+      0.5,
+      0.52,
+      0.56,
+      1.0
+     ]
+    ],
+    [
+     "f",
+     -12,
+     -9,
+     2.2,
+     [
+      0.9,
+      0.86,
+      0.78,
+      1.0
+     ]
+    ]
+   ],
+   "stick": 3.0
+  },
+  "sling": {
+   "arc": 0.1,
+   "bounce": true,
+   "imp": "dust",
+   "imp_p": 0.2,
+   "parts": [
+    [
+     "d",
+     0,
+     1.3,
+     [
+      0.55,
+      0.52,
+      0.48,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "spear": {
+   "arc": 0.17,
+   "imp": "dust",
+   "imp_p": 0.2,
+   "parts": [
+    [
+     "q",
+     -12,
+     0,
+     1.0,
+     [
+      0.5,
+      0.36,
+      0.2,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     0,
+     3.0,
+     1.8,
+     [
+      0.55,
+      0.52,
+      0.48,
+      1.0
+     ]
+    ]
+   ],
+   "stick": 3.0
+  },
+  "spell@468": {
+   "imp": "flash",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "d",
+     0,
+     2.2,
+     [
+      0.5,
+      0.75,
+      1.0,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.0,
+     [
+      0.8,
+      0.9,
+      1.0,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    7,
+    [
+     0.5,
+     0.75,
+     1.0,
+     0.45
+    ]
+   ]
+  },
+  "spell@484": {
+   "imp": "flash",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "d",
+     0,
+     2.2,
+     [
+      0.5,
+      1.0,
+      0.5,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.0,
+     [
+      0.8,
+      1.0,
+      0.8,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    7,
+    [
+     0.5,
+     1.0,
+     0.5,
+     0.45
+    ]
+   ]
+  },
+  "spell@567": {
+   "imp": "flash",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "d",
+     0,
+     2.2,
+     [
+      0.625,
+      0.75,
+      0.875,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.0,
+     [
+      0.85,
+      0.9,
+      0.95,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    7,
+    [
+     0.625,
+     0.75,
+     0.875,
+     0.45
+    ]
+   ]
+  },
+  "spell@575": {
+   "imp": "flash",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "d",
+     0,
+     2.2,
+     [
+      0.625,
+      0.875,
+      0.625,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.0,
+     [
+      0.85,
+      0.95,
+      0.85,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    7,
+    [
+     0.625,
+     0.875,
+     0.625,
+     0.45
+    ]
+   ]
+  },
+  "spell@576": {
+   "imp": "flash",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "d",
+     0,
+     2.2,
+     [
+      0.625,
+      0.875,
+      0.75,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.0,
+     [
+      0.85,
+      0.95,
+      0.9,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    7,
+    [
+     0.625,
+     0.875,
+     0.75,
+     0.45
+    ]
+   ]
+  },
+  "spell@657": {
+   "imp": "flash",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "d",
+     0,
+     2.2,
+     [
+      0.75,
+      0.625,
+      0.875,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.0,
+     [
+      0.9,
+      0.85,
+      0.95,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    7,
+    [
+     0.75,
+     0.625,
+     0.875,
+     0.45
+    ]
+   ]
+  },
+  "spell@756": {
+   "imp": "flash",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "d",
+     0,
+     2.2,
+     [
+      0.875,
+      0.625,
+      0.75,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.0,
+     [
+      0.95,
+      0.85,
+      0.9,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    7,
+    [
+     0.875,
+     0.625,
+     0.75,
+     0.45
+    ]
+   ]
+  },
+  "spell@757": {
+   "imp": "flash",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "d",
+     0,
+     2.2,
+     [
+      0.875,
+      0.625,
+      0.875,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.0,
+     [
+      0.95,
+      0.85,
+      0.95,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    7,
+    [
+     0.875,
+     0.625,
+     0.875,
+     0.45
+    ]
+   ]
+  },
+  "spell@775": {
+   "imp": "flash",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "d",
+     0,
+     2.2,
+     [
+      0.875,
+      0.875,
+      0.625,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.0,
+     [
+      0.95,
+      0.95,
+      0.85,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    7,
+    [
+     0.875,
+     0.875,
+     0.625,
+     0.45
+    ]
+   ]
+  },
+  "spell@873": {
+   "imp": "flash",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "d",
+     0,
+     2.2,
+     [
+      1.0,
+      0.875,
+      0.375,
+      0.45
+     ]
+    ],
+    [
+     "d",
+     0,
+     1.0,
+     [
+      1.0,
+      0.95,
+      0.75,
+      1.0
+     ]
+    ]
+   ],
+   "trail": [
+    7,
+    [
+     1.0,
+     0.875,
+     0.375,
+     0.45
+    ]
+   ]
+  },
+  "spit": {
+   "arc": 0.08,
+   "imp": "splash",
+   "imp_p": 0.4,
+   "parts": [
+    [
+     "d",
+     0,
+     2.0,
+     [
+      0.6,
+      0.9,
+      0.3,
+      0.85
+     ]
+    ],
+    [
+     "d",
+     0.4,
+     0.9,
+     [
+      0.85,
+      1.0,
+      0.6,
+      1.0
+     ]
+    ]
+   ]
+  },
+  "stone": {
+   "imp": "dust",
+   "imp_p": 1.0,
+   "parts": [
+    [
+     "d",
+     0,
+     4.4,
+     [
+      0.5,
+      0.47,
+      0.42,
+      1.0
+     ]
+    ],
+    [
+     "d",
+     -1.3,
+     1.6,
+     [
+      0.7,
+      0.67,
+      0.62,
+      1.0
+     ]
+    ]
+   ],
+   "spin": true
+  }
+ },
+ "shots_fx": {
+  "bounce_k": 0.35,
+  "bounce_len": 26.0,
+  "drawn": 500,
+  "far_k": 0.55,
+  "fuse_roll": 30.0,
+  "stuck": 96,
+  "wobble_hz": 9.0
+ },
  "smoke": {
   "miss": 0.6,
   "r": 40.0,
   "t": 8.0
+ },
+ "unit_shots": {
+  "basic:future:2": "laser@288",
+  "basic:future:3": "laser@288",
+  "basic:historical:2": "arrow",
+  "basic:myth:2": "arrow",
+  "basic:myth:3": "spell@873",
+  "basic:prehistoric:2": "spear",
+  "basic:prehistoric:3": "spell@484",
+  "faction:achaea:2": "arrow",
+  "faction:achaea:3": "spell@873",
+  "faction:asgard:2": "javelin",
+  "faction:asgard:3": "spell@873",
+  "faction:assyria:2": "sling",
+  "faction:assyria:4": "boulder",
+  "faction:atlantis:2": "spell@757",
+  "faction:atlantis:3": "spell@873",
+  "faction:autonomous:2": "laser@775",
+  "faction:autonomous:3": "laser@775",
+  "faction:autonomous:4": "plasma@775",
+  "faction:ayyubid:2": "arrow",
+  "faction:aztec:2": "sling",
+  "faction:babylon:2": "arrow",
+  "faction:blackarmy:2": "sling",
+  "faction:britain:2": "musket",
+  "faction:britain:4": "rifle",
+  "faction:bronzeage:2": "sling",
+  "faction:bronzeage:3": "spell@484",
+  "faction:burma:2": "sling",
+  "faction:byzantium:2": "sling",
+  "faction:camelot:2": "spell@567",
+  "faction:camelot:3": "spell@873",
+  "faction:caowei:2": "sling",
+  "faction:carthage:2": "arrow",
+  "faction:ceratopsian:2": "spear",
+  "faction:ceratopsian:3": "spell@484",
+  "faction:chola:2": "sling",
+  "faction:chrono:2": "laser@756",
+  "faction:chrono:3": "laser@756",
+  "faction:chrono:4": "plasma@756",
+  "faction:comanche:2": "arrow",
+  "faction:cretaceous:2": "spear",
+  "faction:cretaceous:3": "spell@484",
+  "faction:cyberlegion:2": "laser@577",
+  "faction:cyberlegion:3": "laser@577",
+  "faction:cyberlegion:4": "plasma@577",
+  "faction:daiviet:2": "sling",
+  "faction:duat:2": "spell@775",
+  "faction:duat:3": "spell@873",
+  "faction:egypt:2": "arrow",
+  "faction:england:2": "arrow",
+  "faction:epirus:2": "sling",
+  "faction:ethiopia:2": "musket",
+  "faction:france:2": "sling",
+  "faction:gaul:2": "sling",
+  "faction:genetic:2": "laser@757",
+  "faction:genetic:3": "laser@757",
+  "faction:goguryeo:2": "arrow",
+  "faction:grandearmee:2": "musket",
+  "faction:grandearmee:4": "cannonball",
+  "faction:gurkha:2": "sling",
+  "faction:han:2": "bolt",
+  "faction:hittite:2": "sling",
+  "faction:hive:2": "laser@577",
+  "faction:hive:3": "laser@577",
+  "faction:hre:2": "sling",
+  "faction:huns:2": "arrow",
+  "faction:hussite:2": "sling",
+  "faction:iceage:2": "spear",
+  "faction:iceage:3": "ice",
+  "faction:inca:2": "sling",
+  "faction:interstellar:2": "laser@755",
+  "faction:interstellar:3": "laser@755",
+  "faction:interstellar:4": "plasma@755",
+  "faction:joseon:2": "arrow",
+  "faction:jurassic:2": "spear",
+  "faction:jurassic:3": "spell@484",
+  "faction:khmer:2": "sling",
+  "faction:kush:2": "arrow",
+  "faction:lanka:2": "spell@575",
+  "faction:lanka:3": "spell@873",
+  "faction:macedon:2": "sling",
+  "faction:machine:2": "laser@765",
+  "faction:machine:3": "laser@765",
+  "faction:majapahit:2": "sling",
+  "faction:mali:2": "arrow",
+  "faction:mamluk:2": "arrow",
+  "faction:mammoth:2": "spear",
+  "faction:mammoth:3": "spell@484",
+  "faction:mapuche:2": "sling",
+  "faction:maratha:2": "sling",
+  "faction:martian:2": "laser@755",
+  "faction:martian:3": "laser@755",
+  "faction:martian:4": "plasma@755",
+  "faction:maurya:2": "arrow",
+  "faction:ming:2": "musket",
+  "faction:mongol:2": "arrow",
+  "faction:monkey:2": "spell@757",
+  "faction:monkey:3": "spell@873",
+  "faction:mughal:2": "sling",
+  "faction:nanite:2": "laser@657",
+  "faction:nanite:3": "laser@657",
+  "faction:nanite:4": "plasma@657",
+  "faction:neanderthal:2": "spear",
+  "faction:neanderthal:3": "spell@484",
+  "faction:oda:2": "musket",
+  "faction:olympian:2": "spell@576",
+  "faction:olympian:3": "spell@873",
+  "faction:ottoman:2": "musket",
+  "faction:ottoman:4": "cannonball",
+  "faction:persia:2": "arrow",
+  "faction:poland:2": "musket",
+  "faction:primordial:2": "spear",
+  "faction:primordial:3": "spell@484",
+  "faction:prussia:2": "grenade",
+  "faction:qin:2": "bolt",
+  "faction:raptors:2": "spear",
+  "faction:raptors:3": "spell@484",
+  "faction:rome:2": "sling",
+  "faction:russia:2": "grenade",
+  "faction:russia:4": "arrow",
+  "faction:sabretooth:2": "spear",
+  "faction:sabretooth:3": "spell@484",
+  "faction:scotland:2": "sling",
+  "faction:seleucid:2": "sling",
+  "faction:shuhan:2": "bolt",
+  "faction:siam:2": "sling",
+  "faction:sikh:0": "cannonball",
+  "faction:sikh:2": "sling",
+  "faction:solar:2": "spell@756",
+  "faction:solar:3": "laser@756",
+  "faction:solar:4": "plasma@756",
+  "faction:songhai:2": "sling",
+  "faction:sparta:2": "sling",
+  "faction:sumer:2": "sling",
+  "faction:sweden:2": "musket",
+  "faction:sweden:4": "cannonball",
+  "faction:swiss:2": "sling",
+  "faction:takeda:2": "sling",
+  "faction:tang:2": "arrow",
+  "faction:templar:2": "sling",
+  "faction:tercios:2": "musket",
+  "faction:teutonic:2": "bolt",
+  "faction:tibet:2": "sling",
+  "faction:timurid:2": "arrow",
+  "faction:tokugawa:2": "musket",
+  "faction:troy:2": "spell@657",
+  "faction:troy:3": "spell@873",
+  "faction:underworld:2": "spell@775",
+  "faction:underworld:3": "spell@873",
+  "faction:viking:2": "sling",
+  "faction:wallachia:2": "sling",
+  "faction:zulu:2": "sling",
+  "recruit:apprentice": "spell@468",
+  "recruit:arquebusier": "musket",
+  "recruit:assyrian_archers": "arrow",
+  "recruit:attack_helicopter": "rocket",
+  "recruit:beastmaster": "javelin",
+  "recruit:bombard": "cannonball",
+  "recruit:bren_gun": "mg",
+  "recruit:chariot_archers": "arrow",
+  "recruit:commandos": "mg",
+  "recruit:composite_bowmen": "arrow",
+  "recruit:cretan_archers": "arrow",
+  "recruit:cruise_missile": "missile",
+  "recruit:dive_bombers": "mg",
+  "recruit:dragon_hoard": "fireball",
+  "recruit:drake_rider": "fireball",
+  "recruit:elder_dragon": "fireball",
+  "recruit:exo_trooper": "plasma@288",
+  "recruit:field_battery": "cannonball",
+  "recruit:fire_arrow_cart": "fire_arrow",
+  "recruit:fire_mage": "fireball",
+  "recruit:francisca_throwers": "axe",
+  "recruit:frost_weaver": "ice",
+  "recruit:gatling_gun": "mg",
+  "recruit:genoese_crossbow": "bolt",
+  "recruit:great_bombard": "cannonball",
+  "recruit:greek_fire": "fire_pot",
+  "recruit:green_rifle": "rifle",
+  "recruit:guerrilla": "rifle",
+  "recruit:heavy_tank": "shell",
+  "recruit:highlanders": "musket",
+  "recruit:horse_artillery": "cannonball",
+  "recruit:hover_skimmer": "plasma@288",
+  "recruit:howitzer": "shell",
+  "recruit:immortals": "arrow",
+  "recruit:inca_slingers": "sling",
+  "recruit:janissary": "musket",
+  "recruit:keshig": "arrow",
+  "recruit:line_infantry": "musket",
+  "recruit:longbowman": "arrow",
+  "recruit:mamluk": "arrow",
+  "recruit:mbt": "shell",
+  "recruit:mech_infantry": "rifle",
+  "recruit:medium_tank": "shell",
+  "recruit:mg_team": "mg",
+  "recruit:minutemen": "musket",
+  "recruit:mlrs": "rocket",
+  "recruit:mongol_horse_archer": "arrow",
+  "recruit:mortar_team": "mortar",
+  "recruit:motorcycle_scouts": "mg",
+  "recruit:numidian_rider": "javelin",
+  "recruit:peltast": "javelin",
+  "recruit:plasma_riflemen": "plasma@288",
+  "recruit:psi_templar": "psi@748",
+  "recruit:qin_crossbow": "bolt",
+  "recruit:railgun": "rail@288",
+  "recruit:recon_jeeps": "shell",
+  "recruit:republican_guard": "mg",
+  "recruit:rifle_squad": "rifle",
+  "recruit:riflemen": "rifle",
+  "recruit:sasanian_horse_archer": "arrow",
+  "recruit:scorpion": "siege_bolt",
+  "recruit:sherwood_outlaw": "arrow",
+  "recruit:shield_squad": "rifle",
+  "recruit:siege_ram": "boulder",
+  "recruit:skeleton_archer": "arrow",
+  "recruit:slingers": "sling",
+  "recruit:sniper": "rifle",
+  "recruit:special_forces": "rifle",
+  "recruit:strider_mech": "plasma@288",
+  "recruit:strike_drones": "laser@288",
+  "recruit:tang_crossbow": "bolt",
+  "recruit:titan_walker": "plasma@288",
+  "recruit:toxotai": "arrow",
+  "recruit:trebuchet": "stone",
+  "recruit:voltigeurs": "musket",
+  "recruit:war_wagon": "arrow"
  },
  "version": 1
 }

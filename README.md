@@ -488,6 +488,11 @@ leave a scorch, and men caught in it walk out; rain and snow shorten fires; fros
 smoke blocks sight (most shots through a cloud go astray). The messengers call "Friendly fire!" and "Our men are
 burning!". A charge is spent once it hits, and a man just up again braces a moment. The battle runs at
 a slower, readable pace (marching ×0.75, the charge's build-up ×0.8, lobbed shots and arrows longer in the air).
+Every shot looks like its weapon, on both sides (physics.json `shots`, stamped per unit from its name, look and attack
+text with era defaults): fletched arrows and javelins arc and stick in the ground, sling stones skip on, grenades roll
+on a fuse and burst, rockets wobble, fire pots shatter into burning ground, musket tracers, plasma and lasers in the
+army's colour; hits throw sparks, dust or scorch. Shots are drawn past a cap (500, half on phones) and far away as a
+plain streak, with at most 96 stuck in the ground.
 Everything is pooled arrays with fixed caps (24 patches, 64 men down, 24 burning men drawn with flames; half on
 phones), far effects draw cheaper, and the overlay's dots and flames are batched primitives.
 While planning,

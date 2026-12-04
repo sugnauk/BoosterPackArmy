@@ -9,6 +9,9 @@ extends RefCounted
 ##   none of the while.
 ## - Fire: men catch fire (damage over time, a short panic, spreading at a low chance), the ground burns in patches that
 ##   hurt anyone inside and leave a scorch; rain and snow shorten it. Frost slows, poison clouds sicken, smoke spoils aim.
+## - Projectiles look like their weapons and behave like them ("shots" in the data, each unit's from "unit_shots"):
+##   arrows and javelins arc and stick where they land a while, stones skip on, grenades roll and then burst, rockets
+##   weave, fire pots shatter into burning ground; what a hit throws up (sparks, dust, scorch) is an "imp" event.
 ## Who gets what comes from data/deck/physics.json (tools/build_physics.py), by body type, then archetype, then the
 ## unit's own "phys" field; the same for both sides. Everything is pooled packed arrays with fixed caps (the knocked
 ## down, the patches): nothing per soldier runs while he is standing, unburnt and unslowed.
@@ -21,6 +24,9 @@ const M_SIEGE := 2
 const M_CANNON := 3
 const M_ROLL := 4
 const M_PLOUGH := 5
+const M_BOUNCE := 6  # a sling stone skipping on (may hit one more man)
+const M_FUSE := 7  # a grenade rolling, about to burst
+const IMP := {"spark": 1, "dust": 2, "scorch": 3, "splash": 4, "flash": 5}
 const Q_FIRE := 1
 const Q_FROST := 2
 const Q_POISON := 3
@@ -54,6 +60,20 @@ var pt := PackedFloat32Array()  # whole flight time
 var pe := PackedFloat32Array()  # energy left (rolling, ploughing)
 var pspec := PackedInt32Array()
 var phit: Array = []  # per slot: the men a rolling or ploughing shot already went through
+var plook := PackedInt32Array()  # what it looks like (index into shots)
+# what shots look like and do (physics.json "shots"); each unit's (by its squad's "shot")
+var shots: Array = []
+var _shot_ix := {}
+var kind_shot := PackedInt32Array()  # by the sim's projectile kind (BattleSim.PK): for shooters with no look of their own
+var look := PackedInt32Array()  # per unit
+# stuck arrows and javelins: a ring (at most shots_fx.stuck, half on phones)
+var stk_pos := PackedVector2Array()
+var stk_ang := PackedFloat32Array()
+var stk_look := PackedInt32Array()
+var stk_end := PackedFloat32Array()  # when it goes (the clock)
+var stk_next := 0
+var clock := 0.0
+var _bounce: Array = []  # [slot, look]: stones to skip on, started after this step's landings
 # ground patches (a fixed pool)
 var qpos := PackedVector2Array()
 var qr := PackedFloat32Array()
@@ -107,6 +127,31 @@ func _init(s: BattleSim, seed_: int = 1) -> void:
 	qt.resize(cap)
 	qt0.resize(cap)
 	qkind.resize(cap)
+	if on:
+		_load_shots()
+
+
+func _load_shots() -> void:
+	var S: Dictionary = D.get("shots", {})
+	for nm in S:
+		_shot_ix[nm] = shots.size()
+		shots.append(S[nm])
+	var KS: Dictionary = D.get("kind_shots", {})
+	kind_shot.resize(BattleSim.PK.size())
+	for kn in BattleSim.PK:
+		kind_shot[int(BattleSim.PK[kn])] = int(_shot_ix.get(str(KS.get(kn, "")), -1))
+	var n := int(D["shots_fx"]["stuck"]) / (2 if phone else 1)
+	stk_pos.resize(n)
+	stk_ang.resize(n)
+	stk_look.resize(n)
+	stk_end.resize(n)
+	stk_end.fill(-1.0)
+
+
+## A unit's shot look by its card (DeckCards.sim_squad): "" when it has none of its own (it then shoots its kind's).
+static func shot_of(key: String) -> String:
+	var P := data()
+	return str((P.get("unit_shots", {}) as Dictionary).get(key, "")) if not P.is_empty() else ""
 
 
 func k(sec: String, key: String) -> float:
@@ -123,6 +168,7 @@ func grow() -> void:
 	down.append(0.0)
 	down0.append(0.0)
 	slow.append(0.0)
+	look.append(-1)
 	tcd.append(0.0)
 	grace.append(0.0)
 
@@ -133,6 +179,7 @@ func reset(i: int) -> void:
 	down[i] = 0.0
 	kz[i] = 0.0
 	slow[i] = 0.0
+	look[i] = -1
 	tcd[i] = 0.0
 	grace[i] = 0.0
 	panic.erase(i)
@@ -142,6 +189,7 @@ func reset(i: int) -> void:
 func assign(i: int, s: Dictionary) -> void:
 	if not on:
 		return
+	look[i] = int(_shot_ix.get(str(s.get("shot", "")), -1))
 	var P: Dictionary = s.get("phys", {})
 	mass[i] = float(P.get("mass", 1.0))
 	if (sim.flags[i] & BattleSim.F_BOSS) != 0:
@@ -299,6 +347,7 @@ func _grow_shots() -> void:
 		pt.append(0.0)
 		pe.append(0.0)
 		pspec.append(-1)
+		plook.append(-1)
 		phit.append(PackedInt32Array())
 
 
@@ -307,9 +356,23 @@ func shot(k_: int, src: int, from: Vector2, to: Vector2) -> void:
 	_grow_shots()
 	pmode[k_] = M_STRAIGHT
 	pspec[k_] = spec[src] if src >= 0 and src < spec.size() else -1
+	ph[k_] = 0.0
+	pt[k_] = 0.0
+	plook[k_] = -1
 	if not on:
 		return
+	var lk := look[src] if src >= 0 and src < look.size() else -1
+	if lk < 0 and sim.pkind[k_] < kind_shot.size():
+		lk = kind_shot[sim.pkind[k_]]
+	plook[k_] = lk
+	var L: Dictionary = shots[lk] if lk >= 0 else {}
 	var sh: int = int(SHOT.get(str((specs[pspec[k_]] as Dictionary).get("shot", "")), 0)) if pspec[k_] >= 0 else 0
+	if sh == M_STRAIGHT and str(L.get("mode", "")) == "lob":
+		sh = M_LOB  # (a grenade, a mortar bomb, a fire pot: lobbed whoever throws it)
+	if str(L.get("mode", "")) == "direct":
+		sh = M_STRAIGHT  # (a beam, a rail slug, a rocket: flat, even from a siege engine; it still bursts, below)
+	if sh == M_STRAIGHT and L.has("wobble"):
+		sim.pvel[k_] = sim.pvel[k_].rotated(rng.randfn(0.0, float(L["wobble"]) * 0.06))  # a rocket's wander
 	var spd := sim.pvel[k_].length()
 	if sh == M_STRAIGHT and _through_smoke(from, to) and rng.randf() < k("smoke", "miss"):
 		sim.pvel[k_] = sim.pvel[k_].rotated(rng.randf_range(0.25, 0.6) * (1.0 if rng.randf() < 0.5 else -1.0))
@@ -319,12 +382,16 @@ func shot(k_: int, src: int, from: Vector2, to: Vector2) -> void:
 			var pk := k("pace", "arrow")
 			sim.pvel[k_] *= pk
 			sim.plife[k_] /= pk
+		# arrows, javelins and stones fly an arc (drawn: they still land where they were aimed)
+		if L.has("arc"):
+			pt[k_] = sim.plife[k_]
+			ph[k_] = (to - from).length() * float(L["arc"])
 		return
 	var B: Dictionary = D["ballistic"]
 	var d := to - from
-	var L := d.length()
-	var dir := d / maxf(1.0, L)
-	var sg := maxf(float(B["min_scatter"]), float(B["scatter_k"]) * L)
+	var dl := d.length()
+	var dir := d / maxf(1.0, dl)
+	var sg := maxf(float(B["min_scatter"]), float(B["scatter_k"]) * dl)
 	var land := to + dir * rng.randfn(0.0, sg * float(B["long_k"])) + dir.orthogonal() * rng.randfn(0.0, sg)
 	var d2 := land - from
 	spd *= k("pace", "shot")
@@ -340,7 +407,7 @@ func shot(k_: int, src: int, from: Vector2, to: Vector2) -> void:
 
 ## A shot's height above the ground now (sim px), for drawing.
 func height(k_: int) -> float:
-	if k_ >= pmode.size() or pmode[k_] == M_STRAIGHT or pmode[k_] >= M_ROLL or pt[k_] <= 0.0:
+	if k_ >= pmode.size() or pmode[k_] >= M_ROLL or pt[k_] <= 0.0:
 		return 0.0
 	var u := clampf(1.0 - sim.plife[k_] / pt[k_], 0.0, 1.0)
 	return 4.0 * ph[k_] * u * (1.0 - u)
@@ -351,20 +418,35 @@ func height(k_: int) -> float:
 func land(k_: int, src: int) -> bool:
 	if k_ >= pmode.size() or pmode[k_] == M_STRAIGHT:
 		_straight_fx(k_, src)
+		if not on or k_ >= plook.size() or plook[k_] < 0:
+			return false
+		var SL: Dictionary = shots[plook[k_]]
+		_impact(SL, sim.ppos[k_])
+		if SL.has("stick"):
+			stick(sim.ppos[k_], sim.pvel[k_].angle(), plook[k_], float(SL["stick"]))
+		if SL.has("shatter"):
+			_shatter(sim.ppos[k_], src)
+		if SL.has("bounce"):
+			_bounce.append([k_, sim.ppos[k_], sim.pvel[k_], sim.pdmg[k_] * k("shots_fx", "bounce_k")])
+		var PS: Dictionary = specs[pspec[k_]] if pspec[k_] >= 0 else {}
+		var bl := maxf(float(SL.get("blast", 0.0)), float(PS.get("blast", 0.0)))
+		if bl > 0.0:
+			# a rocket, a missile or a siege engine's beam bursts where it lands: like a shell, either side, men knocked down
+			_burst(k_, src, bl, PS)
+			return true
 		return false
-	var p := sim.ppos[k_]
-	var r := sim.paoe[k_]
-	var tm := int(sim.pteam[k_])
+	var SL2: Dictionary = shots[plook[k_]] if k_ < plook.size() and plook[k_] >= 0 else {}
+	if SL2.has("fuse"):
+		# a grenade: it rolls on a moment, then bursts (in roll())
+		pmode[k_] = M_FUSE
+		_roll_start(k_, k("shots_fx", "fuse_roll"), k("shots_fx", "fuse_roll") * float(SL2["fuse"]))
+		return true
 	var P: Dictionary = specs[pspec[k_]] if pspec[k_] >= 0 else {}
-	var blast := float(P.get("blast", 0.0))
-	sim._ev("boom", {"pos": p, "r": r, "kind": sim.pkind[k_]})
-	for j in sim.units_in(p, r, -1):
-		var dd := sim.pos[j].distance_to(p)
-		var fall := clampf(1.0 - dd / maxf(1.0, r), 0.25, 1.0)
-		_hit(j, sim.pdmg[k_] * fall, src, tm)
-		if blast > 0.0:
-			knock(j, (sim.pos[j] - p).normalized() * k("knock", "blast_kb") * blast * fall)
-	_elements(P, p, r, src)
+	_burst(k_, src, maxf(float(P.get("blast", 0.0)), float(SL2.get("blast", 0.0))), P)
+	_impact(SL2, sim.ppos[k_])
+	if SL2.has("shatter"):
+		_shatter(sim.ppos[k_], src)
+	var p := sim.ppos[k_]
 	match int(pmode[k_]):
 		M_SIEGE:
 			pmode[k_] = M_ROLL
@@ -379,6 +461,52 @@ func land(k_: int, src: int) -> bool:
 	return true
 
 
+## A burst where shot k lands: everyone in reach, either side, hurt (less at the edge) and knocked down by `blast`.
+func _burst(k_: int, src: int, blast: float, P: Dictionary) -> void:
+	var p := sim.ppos[k_]
+	var r := maxf(sim.paoe[k_], 16.0)
+	var tm := int(sim.pteam[k_])
+	sim._ev("boom", {"pos": p, "r": r, "kind": sim.pkind[k_]})
+	for j in sim.units_in(p, r, -1):
+		var dd := sim.pos[j].distance_to(p)
+		var fall := clampf(1.0 - dd / maxf(1.0, r), 0.25, 1.0)
+		_hit(j, sim.pdmg[k_] * fall, src, tm)
+		if blast > 0.0:
+			var away := sim.pos[j] - p
+			if away.length_squared() < 0.25:
+				away = Vector2.from_angle(rng.randf() * TAU)  # (right under it: flung any way)
+			knock(j, away.normalized() * k("knock", "blast_kb") * blast * fall)
+	_elements(P, p, r, src)
+
+
+## A fire pot or a fireball breaks where it lands: burning ground, and the men there may catch.
+func _shatter(p: Vector2, src: int) -> void:
+	add_patch(p, k("fire", "patch_r") * 0.8, Q_FIRE)
+	for j in sim.units_in(p, 14.0, -1):
+		if rng.randf() < 0.5:
+			ignite(j, src, p)
+
+
+## What a landing throws up (sparks off armour, dust, scorch, a splash, a flash): an "imp" event, only now and then
+## (imp_p) where many shots land, every time for the heavy ones.
+func _impact(SL: Dictionary, p: Vector2) -> void:
+	if SL.has("imp") and rng.randf() < float(SL.get("imp_p", 0.2)):
+		sim._ev("imp", {"pos": p, "kind": int(IMP.get(str(SL["imp"]), 2))})
+
+
+## An arrow or a javelin stuck where it fell (in the ground or a shield), for `t` seconds: drawn only (a fixed ring;
+## the oldest gives way).
+func stick(p: Vector2, ang: float, lk: int, t: float) -> void:
+	if stk_pos.is_empty():
+		return
+	var at := stk_next
+	stk_next = (stk_next + 1) % stk_pos.size()
+	stk_pos[at] = p + Vector2.from_angle(ang) * rng.randf_range(-2.0, 3.0)
+	stk_ang[at] = ang + rng.randf_range(-0.25, 0.25)
+	stk_look[at] = lk
+	stk_end[at] = clock + t * rng.randf_range(0.8, 1.2)
+
+
 func _roll_start(k_: int, spd: float, ln: float) -> void:
 	var dir := sim.pvel[k_].normalized()
 	sim.pvel[k_] = dir * spd
@@ -391,6 +519,9 @@ func _roll_start(k_: int, spd: float, ln: float) -> void:
 
 ## A rolling boulder or ploughing ball moves on: every man in its path takes what energy it has left, and is flung.
 func roll(k_: int, dt: float) -> void:
+	if pmode[k_] == M_BOUNCE or pmode[k_] == M_FUSE:
+		_skip(k_, dt)
+		return
 	var plough := pmode[k_] == M_PLOUGH
 	var sec := "plough" if plough else "roll"
 	sim.ppos[k_] += sim.pvel[k_] * dt
@@ -421,6 +552,31 @@ func roll(k_: int, dt: float) -> void:
 		sim.palive[k_] = 0
 		pmode[k_] = M_STRAIGHT
 		sim.pfree.append(k_)
+
+
+## A skipping stone (hits the first foe in its way, then stops) or a grenade rolling to its burst.
+func _skip(k_: int, dt: float) -> void:
+	sim.ppos[k_] += sim.pvel[k_] * dt
+	sim.pvel[k_] *= exp(-3.0 * dt)
+	sim.plife[k_] -= dt
+	var src := sim.psrc[k_]
+	if src >= 0 and (src >= sim.n or sim.alive[src] == 0):
+		src = -1
+	var done := sim.plife[k_] <= 0.0 or sim._tile_blocked(sim.ppos[k_])
+	if pmode[k_] == M_BOUNCE and not done:
+		var j := sim.nearest(sim.ppos[k_], 6.0, 1 - int(sim.pteam[k_]))
+		if j >= 0:
+			sim.damage(j, sim.pdmg[k_], src, true)
+			done = true
+	if not done:
+		return
+	if pmode[k_] == M_FUSE:
+		var SL: Dictionary = shots[plook[k_]] if plook[k_] >= 0 else {}
+		_burst(k_, src, float(SL.get("blast", 0.5)), specs[pspec[k_]] if pspec[k_] >= 0 else {})
+		_impact(SL, sim.ppos[k_])
+	sim.palive[k_] = 0
+	pmode[k_] = M_STRAIGHT
+	sim.pfree.append(k_)
 
 
 func _hit(j: int, amount: float, src: int, tm: int) -> void:
@@ -493,6 +649,21 @@ func ability_cast(id: String, S: Dictionary, from: Vector2, dir: Vector2, tp: Ve
 func tick(dt: float) -> void:
 	if not on:
 		return
+	clock += dt
+	# sling stones landed this step skip on (their slot is still free: nothing fires between the landings and now)
+	for B in _bounce:
+		var k_ := int(B[0])
+		if sim.palive[k_] == 1 or not sim.pfree.has(k_):
+			continue
+		sim.pfree.erase(k_)
+		sim.palive[k_] = 1
+		sim.ppos[k_] = B[1]
+		sim.pvel[k_] = (B[2] as Vector2).normalized() * 110.0
+		sim.plife[k_] = k("shots_fx", "bounce_len") / 110.0
+		sim.pdmg[k_] = float(B[3])
+		pmode[k_] = M_BOUNCE
+		ph[k_] = 0.0
+	_bounce.clear()
 	# the knocked down: slide, fly, lie, get up
 	var fr := exp(-k("knock", "friction") * dt)
 	var q := 0

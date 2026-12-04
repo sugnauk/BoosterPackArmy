@@ -56,6 +56,7 @@ func _init() -> void:
 	test_dispatches()
 	test_honours()
 	test_physics()
+	test_shots()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -2724,8 +2725,110 @@ func test_physics() -> void:
 		ok(downs >= 1, "%s elephant charging knocks men aside (%d down)" % ["your" if side == 0 else "the enemy's", downs])
 
 
-func _psq(phys: Dictionary) -> Dictionary:
+## Projectiles look like their weapons and behave like them (sim_physics.gd "shots"), on both sides.
+func test_shots() -> void:
+	var P := SimPhysics.data()
+	var S: Dictionary = P["shots"]
+	var US: Dictionary = P["unit_shots"]
+	var missing := []
+	for key in US:
+		if not S.has(str(US[key])):
+			missing.append(key)
+	var no_look := []
+	for id in db.deck_rec["units"]:
+		var U: Dictionary = db.deck_rec["units"][id]
+		if int(U.get("rng", 1)) >= 3 and not US.has("recruit:" + str(id)):
+			no_look.append(id)
+	for fid in db.deck_f:
+		var F: Array = db.deck_f[fid]["units"]
+		for n in F.size():
+			if str(F[n].get("arch", "")) in ["archer", "slinger", "gunner", "crossbow", "horse_archer", "mage", "laser"] \
+					and not US.has("faction:%s:%d" % [fid, n]):
+				no_look.append("%s:%d" % [fid, n])
+	ok(missing.is_empty() and no_look.is_empty() and US.size() > 150,
+		"every ranged unit of both sides has a shot look (%d), every look exists %s %s" % [US.size(), missing, no_look])
+	var kinds := {}
+	for key in US:
+		kinds[str(US[key]).get_slice("@", 0)] = true
+	ok(kinds.has("arrow") and kinds.has("musket") and kinds.has("laser") and kinds.has("javelin") and kinds.has("grenade")
+		and kinds.has("rocket") and kinds.has("cannonball") and kinds.has("sling"), "the shots match the weapons: %s" % [kinds.keys()])
+	var blk := PackedByteArray()
+	blk.resize(60 * 60)
+	var mk := func() -> BattleSim:
+		var s := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 5)
+		s.line_mode = true
+		s.spawn_deck_enemy(_psq({}), Vector2(900, 900))
+		return s
+	var fire := func(sim: BattleSim, shooter: int, to: Vector2, kind: String, aoe := 0.0) -> int:
+		sim._spawn_proj(sim.pos[shooter], to, 10.0, sim.team[shooter], BattleSim.PK[kind], aoe, shooter, 200.0)
+		var kk := -1
+		for f in sim.ppos.size():
+			if sim.palive[f] == 1:
+				kk = f
+		return kk
+	# an arrow flies an arc and sticks where it lands
+	var sim: BattleSim = mk.call()
+	var bow := sim.spawn_deck_enemy(_psq({}, "arrow"), Vector2(100, 300))
+	var ka: int = fire.call(sim, bow, Vector2(300, 300), "arrow")
+	ok(sim.phys.ph[ka] > 5.0 and sim.phys.shots[sim.phys.plook[ka]] == S["arrow"], "an archer's shot is an arrow, flying an arc")
+	for q in 80:
+		sim.step(0.05)
+	var stuck := 0
+	for q in sim.phys.stk_end.size():
+		if sim.phys.stk_end[q] > sim.phys.clock:
+			stuck += 1
+	ok(stuck == 1, "it sticks in the ground where it fell")
+	# a sling stone skips on; the enemy's javelin sticks too (both sides)
+	sim = mk.call()
+	var sl := sim.spawn_deck_enemy(_psq({}, "sling"), Vector2(100, 300))
+	var ks: int = fire.call(sim, sl, Vector2(200, 300), "arrow")
+	sim.ppos[ks] = Vector2(200, 300)
+	sim.plife[ks] = 0.0
+	sim._projectiles(0.0)
+	sim.phys.tick(0.05)
+	ok(sim.palive[ks] == 1 and sim.phys.pmode[ks] == SimPhysics.M_BOUNCE, "a sling stone skips on after it lands")
+	# a grenade is lobbed, rolls a moment, then bursts and knocks men down
+	sim = mk.call()
+	var gren := sim.spawn_deck_enemy(_psq({}, "grenade"), Vector2(100, 300))
+	var men := []
+	for q in 3:
+		var j := sim.spawn_deck_enemy(_psq({}), Vector2(300 + q * 4, 300 + q * 3))
+		sim.team[j] = 0
+		men.append(j)
+	sim._build_grid()
+	var kg: int = fire.call(sim, gren, Vector2(296, 300), "bullet", 18.0)
+	ok(sim.phys.pmode[kg] == SimPhysics.M_LOB, "a grenade is lobbed")
+	sim.ppos[kg] = Vector2(296, 300)
+	sim.plife[kg] = 0.0
+	sim._projectiles(0.0)
+	ok(sim.palive[kg] == 1 and sim.phys.pmode[kg] == SimPhysics.M_FUSE, "it lands and rolls on, fizzing")
+	for q in 30:
+		sim._projectiles(0.05)
+	var dn := 0
+	for j in men:
+		if sim.phys.is_down(j):
+			dn += 1
+	ok(sim.palive[kg] == 0 and dn >= 1, "then bursts, knocking men down (%d)" % dn)
+	# a fire pot shatters into burning ground; a rocket bursts where it lands
+	sim = mk.call()
+	var pot := sim.spawn_deck_enemy(_psq({}, "fire_pot"), Vector2(100, 300))
+	var kp: int = fire.call(sim, pot, Vector2(300, 300), "bomb", 20.0)
+	sim.plife[kp] = 0.0
+	sim._projectiles(0.0)
+	ok(sim.phys.qn >= 1 and sim.phys.qkind[0] == SimPhysics.Q_FIRE, "a fire pot shatters into burning ground")
+	var rk := sim.spawn_deck_enemy(_psq({}, "rocket"), Vector2(100, 500))
+	var vic := sim.spawn_deck_enemy(_psq({}), Vector2(300, 500))
+	sim.team[vic] = 0
+	sim._build_grid()
+	var kr: int = fire.call(sim, rk, Vector2(300, 500), "bullet", 16.0)
+	sim.ppos[kr] = Vector2(300, 500)
+	sim.plife[kr] = 0.0
+	sim._projectiles(0.0)
+	ok(sim.phys.is_down(vic), "a rocket bursts where it lands and knocks men down")
+
+
+func _psq(phys: Dictionary, shot := "") -> Dictionary:
 	var P := phys.duplicate()
 	P["mass"] = float(phys.get("mass", 1.0))
 	return {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 100.0, "dmg": 5.0, "armor": 0.0,
-		"speed": 50.0, "cd": 1.0, "range": 14.0, "aoe": 0.0, "proj": "", "role": "melee", "phys": P}
+		"speed": 50.0, "cd": 1.0, "range": 14.0, "aoe": 0.0, "proj": "", "role": "melee", "phys": P, "shot": shot}

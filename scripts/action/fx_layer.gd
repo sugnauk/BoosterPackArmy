@@ -49,6 +49,8 @@ var angels: Array = []  # {p, t, sway}
 var aura_r := 0.0  # the commander's aura on the ground around him (0 = not drawn)
 var _ft := 0.0
 var puffs: Array = []   # dust kicked up where a body lands: {p, t, s, col}
+var sparks: Array = []  # a shot's hit: a few short sparks flying out (off armour; an energy bolt's flash): {p, t, col}
+const MAX_SPARKS := 48
 var stains: StainLayer
 var low := false
 var _skull_tex: Texture2D
@@ -240,6 +242,13 @@ func debris(p: Vector2, dir: Vector2, tex: Texture2D, power := 1.0) -> void:
 		"spin": randf_range(9.0, 15.0) * (1.0 if randf() < 0.5 else -1.0), "rest": false})
 
 
+## A shot's hit: a few short sparks flying out from p (in `col`).
+func spark(p: Vector2, col := Color(1.0, 0.85, 0.45)) -> void:
+	if sparks.size() >= (MAX_SPARKS / 2 if phone else MAX_SPARKS):
+		sparks.pop_front()
+	sparks.append({"p": p, "t": 0.0, "col": col, "a": randf() * TAU})
+
+
 ## A ring of dust where a body hits the ground.
 func puff(p: Vector2, s := 1.0, col := Color(0.66, 0.6, 0.5)) -> void:
 	if puffs.size() >= 32:
@@ -299,6 +308,10 @@ func _process_fx(delta: float) -> void:
 	_ft += delta
 	for b in booms:
 		b["t"] = float(b["t"]) + delta
+	if not sparks.is_empty():
+		for sp in sparks:
+			sp["t"] = float(sp["t"]) + delta
+		sparks = sparks.filter(func(sp): return float(sp["t"]) < 0.18)
 	booms = booms.filter(func(b): return float(b["t"]) < 0.45)
 	for nm in numbers:
 		nm["t"] = float(nm["t"]) + delta
@@ -570,10 +583,17 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 	# burning ground, poison and smoke (sim_physics.gd patches): a glow on the ground, flames or haze over it
 	if PH != null and PH.qn > 0:
 		_draw_patches(ci, PH)
-	# projectiles (lobbed and siege shots fly an arc: drawn at their height, with a shadow on the ground). The many small
-	# things are drawn without a transform each (offsets scaled by hand), which keeps them in a few canvas batches.
+	# projectiles, each drawn as its weapon (SimPhysics.shots: an arrow with its fletching, a javelin, a stone, a tracer, a
+	# beam in its army's colour...), tilted along its arc, with a shadow on the ground under a high one; far ones and any
+	# past the cap are a plain streak. Stuck arrows and javelins under them. The many small things are drawn without a
+	# transform each (offsets scaled by hand) as canvas primitives, which keeps them in a few batches.
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var _q0 := Prof.t()
+	if PH != null and not PH.stk_pos.is_empty():
+		_draw_stuck(ci, PH)
+	var cap := int(PH.D["shots_fx"]["drawn"]) / (2 if PH.phone else 1) if PH != null and PH.on else 0
+	var far_k := float(PH.D["shots_fx"]["far_k"]) if PH != null and PH.on else 0.0
+	var drawn_n := 0
 	for k in sim.ppos.size():
 		if sim.palive[k] == 0:
 			continue
@@ -581,33 +601,38 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 		# (near the camera a shot would swell to a blob: kept about its size)
 		var K := minf(1.2, float(proj_k.call(sim.ppos[k]))) if proj_k.is_valid() else 1.0
 		var h := PH.height(k) if PH != null else 0.0
+		var md := int(PH.pmode[k]) if PH != null and k < PH.pmode.size() else 0
+		var lk := int(PH.plook[k]) if PH != null and k < PH.plook.size() else -1
 		var p := o + Vector2(0, -6.0 - h) * K
-		if PH != null and k < PH.pmode.size() and PH.pmode[k] != SimPhysics.M_STRAIGHT:
-			_dot(ci, o + Vector2(0, -1) * K, 3.0 * K, Color(0, 0, 0, 0.3))
-			if PH.pmode[k] >= SimPhysics.M_ROLL:
-				p = o + Vector2(0, -4) * K
-			_dot(ci, p, (4.0 if PH.pmode[k] == SimPhysics.M_SIEGE or PH.pmode[k] == SimPhysics.M_ROLL else 3.0) * K, Color(0.22, 0.2, 0.18))
-			_dot(ci, p + Vector2(-1, -1) * K, 1.4 * K, Color(0.5, 0.47, 0.42))
+		if md >= SimPhysics.M_ROLL:
+			p = o + Vector2(0, -3) * K  # rolling, ploughing, skipping: on the ground
+		elif h > 3.0:
+			_dot(ci, o + Vector2(0, -1) * K, 2.2 * K, Color(0, 0, 0, 0.25))  # its shadow
+		# its heading on screen: 4 sim px along its flight as the view shows them, tipped up or down by its arc
+		var v := sim.pvel[k]
+		var spd := v.length()
+		var sd := gu(sim.ppos[k] + v / maxf(1.0, spd) * 4.0) - o if spd > 0.1 else Vector2.RIGHT
+		if PH != null and h > 0.0 and PH.pt[k] > 0.0 and spd > 0.1:
+			var u := clampf(1.0 - sim.plife[k] / PH.pt[k], 0.0, 1.0)
+			sd.y -= 4.0 * PH.ph[k] * (1.0 - 2.0 * u) / PH.pt[k] / spd * 4.0 * K
+		sd = sd.normalized() if sd.length_squared() > 0.0001 else Vector2.RIGHT
+		if lk < 0:
+			_dot(ci, p, 1.5 * K, Color(0.9, 0.85, 0.7))
 			continue
-		var v := sim.pvel[k].normalized()
-		var vv := Vector2(v.x, v.y * flat) * K
-		match sim.pkind[k]:
-			0, 6:
-				ci.draw_line(p - vv * (5.0 if sim.pkind[k] == 0 else 8.0), p, Color(0.95, 0.9, 0.75), K)
-			1:
-				ci.draw_line(p - vv * 3.0, p, Color(1, 0.95, 0.6), K)
-			2:
-				_dot(ci, p, 2.0 * K, Color(0.5, 0.8, 1.0))
-			3:
-				_dot(ci, p, 2.5 * K, Color(0.6, 0.9, 0.3))
-			4:
-				_dot(ci, p, 3.0 * K, Color(1.0, 0.55, 0.15))
-				_dot(ci, p, 1.5 * K, Color(1.0, 0.95, 0.6))
-			5:
-				ci.draw_line(p - vv.orthogonal() * 2.0, p + vv.orthogonal() * 2.0, Color(0.85, 0.85, 0.9), 2.0 * K)
-			7:
-				_dot(ci, p, 2.5 * K, Color(0.3, 0.3, 0.3))
-				_dot(ci, p - vv * 2.0, 1.2 * K, Color(1, 0.6, 0.2))
+		var L: Dictionary = PH.shots[lk]
+		if K < far_k or drawn_n >= cap:
+			_streak(ci, p, sd, K, L)  # far, or past the cap: a plain streak in its colour
+			continue
+		drawn_n += 1
+		if L.has("spin"):
+			sd = sd.rotated(fmod(sim.plife[k] * 14.0 + float(k), TAU))
+		if L.has("wobble"):
+			p += sd.orthogonal() * sin(sim.plife[k] * float(PH.D["shots_fx"]["wobble_hz"]) * TAU + float(k)) * float(L["wobble"]) * 1.6 * K
+		if L.has("trail"):
+			var T: Array = L["trail"]
+			var tl := float(T[0]) * (0.8 + 0.2 * sin(_ft * 40.0 + float(k)))
+			_tri(ci, PackedVector2Array([p + sd.orthogonal() * 1.0 * K, p - sd.orthogonal() * 1.0 * K, p - sd * tl * K]), _col(T[1]))
+		_parts(ci, p, sd, K, L["parts"], 1.0)
 	Prof.add("fx.draw.shots", _q0)
 	_q0 = Prof.t()
 	# men on fire: flickering flames on the nearest (far ones, or past the cap, only glow)
@@ -630,6 +655,19 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 			var an := float(q) / 5.0 * TAU + 0.4
 			var c := Vector2(cos(an) * R, sin(an) * R * 0.32 - 2.0 - t * 5.0 * ps)
 			_dot(ci, o + c.round() * K, maxf(1.0, (2.5 + 2.5 * t) * ps * (0.8 + 0.2 * sin(an * 3.0))) * K, Color(pc, 0.55 * (1.0 - t)))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for sp in sparks:
+		var o := gu(sp["p"])
+		var K := minf(1.2, float(proj_k.call(sp["p"]))) if proj_k.is_valid() else 1.0
+		var t := float(sp["t"]) / 0.18
+		var c: Color = sp["col"]
+		c.a = 1.0 - t
+		for q in 4:
+			var d := Vector2.from_angle(float(sp["a"]) + q * 1.7)
+			d.y *= flat
+			var a0 := o + Vector2(0, -5) * K + d * (1.0 + 5.0 * t) * K
+			var nn := d.orthogonal() * 0.4 * K
+			_quad(ci, a0 + nn, a0 - nn, a0 + d * 2.5 * K - nn, a0 + d * 2.5 * K + nn, c)
 	for bt in bits:
 		_at(ci, bt["p"])
 		var bp := Vector2(0, -float(bt["z"]))
@@ -711,6 +749,73 @@ func _dot(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
 func _tri(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 	_c3.fill(col)
 	ci.draw_primitive(pts, _c3, _nouv)
+
+
+func _quad(ci: CanvasItem, a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
+	_c4.fill(col)
+	ci.draw_primitive(PackedVector2Array([a, b, c, d]), _c4, _nouv)
+
+
+static func _col(c: Variant) -> Color:
+	var a: Array = c
+	return Color(float(a[0]), float(a[1]), float(a[2]), float(a[3]) if a.size() > 3 else 1.0)
+
+
+## A shot's look (physics.json "shots" parts) at p, heading sd on screen, at size K; alpha `fade`.
+func _parts(ci: CanvasItem, p: Vector2, sd: Vector2, K: float, parts: Array, fade: float) -> void:
+	var nn := sd.orthogonal()
+	for P in parts:
+		var a: Array = P
+		match str(a[0]):
+			"q":
+				var w := float(a[3]) * 0.5 * K
+				var x0 := p + sd * float(a[1]) * K
+				var x1 := p + sd * float(a[2]) * K
+				var c := _col(a[4])
+				c.a *= fade
+				_quad(ci, x0 + nn * w, x1 + nn * w, x1 - nn * w, x0 - nn * w, c)
+			"t":
+				var w := float(a[3]) * 0.5 * K
+				var x0 := p + sd * float(a[1]) * K
+				var c := _col(a[4])
+				c.a *= fade
+				_tri(ci, PackedVector2Array([x0 + nn * w, x0 - nn * w, p + sd * float(a[2]) * K]), c)
+			"f":
+				var w := float(a[3]) * 0.5 * K
+				var x0 := p + sd * float(a[1]) * K
+				var x1 := p + sd * float(a[2]) * K
+				var c := _col(a[4])
+				c.a *= fade
+				_tri(ci, PackedVector2Array([x0, x1, x0 + nn * w]), c)
+				_tri(ci, PackedVector2Array([x0, x1, x0 - nn * w]), c)
+			"d":
+				var c := _col(a[3])
+				c.a *= fade
+				_dot(ci, p + sd * float(a[1]) * K, maxf(0.5, float(a[2]) * K), c)
+
+
+## A far shot: one streak in its look's main colour.
+func _streak(ci: CanvasItem, p: Vector2, sd: Vector2, K: float, L: Dictionary) -> void:
+	var P0: Array = (L["parts"] as Array)[0]
+	var c := _col(P0[4] if str(P0[0]) != "d" else P0[3])
+	var nn := sd.orthogonal() * 0.5 * K
+	_quad(ci, p + nn, p - nn, p - sd * 5.0 * K - nn, p - sd * 5.0 * K + nn, c)
+
+
+## Arrows and javelins stuck where they fell: shaft tipped into the ground, fading out at the end.
+func _draw_stuck(ci: CanvasItem, PH: SimPhysics) -> void:
+	for q in PH.stk_pos.size():
+		var left := PH.stk_end[q] - PH.clock
+		if left <= 0.0 or PH.stk_look[q] < 0:
+			continue
+		var at := PH.stk_pos[q]
+		var K := minf(1.2, float(proj_k.call(at))) if proj_k.is_valid() else 1.0
+		if K < 0.45:
+			continue
+		var a := PH.stk_ang[q]
+		# pointing down into the ground along its flight: the head buried, the shaft and fletching up behind
+		var sd := (Vector2(cos(a), sin(a) * flat) * 0.55 + Vector2(0, 0.8)).normalized()
+		_parts(ci, gu(at) + Vector2(0, 1.0) * K, sd, K, PH.shots[PH.stk_look[q]]["parts"], clampf(left / 0.5, 0.0, 1.0))
 
 
 const FLAME_CAP := 24

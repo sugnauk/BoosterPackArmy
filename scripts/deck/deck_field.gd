@@ -2056,6 +2056,22 @@ func _events() -> void:
 			"scorch":
 				if stains:
 					stains.add(ev["pos"], float(ev["r"]) * 1.4, Color(0.07, 0.05, 0.04, 0.75))
+			"imp":
+				# what a shot's hit throws up (sim_physics.gd: by its look), only where it can be seen
+				if _on_screen(ev["pos"]):
+					match int(ev["kind"]):
+						1:
+							fx.spark(ev["pos"])
+						2:
+							fx.puff(ev["pos"], 0.45, dust_col)
+						3:
+							fx.spark(ev["pos"], Color(1.0, 0.55, 0.2))
+							if stains:
+								stains.add(ev["pos"], 2.5, Color(0.08, 0.06, 0.05, 0.8))
+						4:
+							fx.puff(ev["pos"], 0.4, Color(0.55, 0.8, 0.3))
+						5:
+							fx.spark(ev["pos"], Color(0.8, 0.9, 1.0))
 			"flanked":
 				cam_beat(ev["pos"], 1.4, 0.35, 1.18)  # a flank lands: lean toward it and pull back to show it
 				fx.number(ev["pos"], "FLANKED!", UIKit.base("GOLD") if int(ev["team"]) == 1 else UIKit.base("RED"))

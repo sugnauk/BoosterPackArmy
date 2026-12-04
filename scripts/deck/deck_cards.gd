@@ -314,6 +314,17 @@ static func arch_of(db: DataDB, c: Dictionary) -> String:
 	return ""
 
 
+## The key a card's unit has in data tables made per unit (physics.json "unit_shots"): recruit:<id>, faction:<army>:<n>,
+## basic:<era>:<n>.
+static func shot_key(c: Dictionary) -> String:
+	match str(c.get("src", "")):
+		"faction", "basic":
+			return "%s:%s:%d" % [str(c["src"]), str(c["id"]), int(c.get("u", 0))]
+		"recruit":
+			return "recruit:" + str(c["id"])
+	return ""
+
+
 static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: float = 1.0, res: Dictionary = {}) -> Dictionary:
 	var B: Dictionary = db.deck_run["battle"]
 	var st := stats(db, c)
@@ -343,6 +354,8 @@ static func sim_squad(db: DataDB, c: Dictionary, per: float = 1.0, enemy_mult: f
 		"mounted": bd == "mounted", "trample": (B["big"] as Array).has(bd), "siege": bd in ["siege", "cannon"], "rise": 0.0}
 	# physics & elemental attacks (design v2 §18): by body type, archetype and the unit's own data; the same for both sides
 	s["phys"] = SimPhysics.resolve(bd, arch_of(db, c), st.get("phys", {}))
+	# what its shots look like (and do): from the data, by its card (physics.json "unit_shots")
+	s["shot"] = SimPhysics.shot_of(shot_key(c))
 	if ranged:
 		proj = "arrow"
 		var lk := look(db, c)
