@@ -1431,16 +1431,18 @@ func test_units3d() -> void:
 
 ## The general's 3D kit (data/deck/king3d.json, assets/gen/king3d): every part decodes, every option of every
 ## category builds into a model, random generals are whole and sensible, and old pixel-era kings map over.
-## Your own troops of Ages I-III and the Age of Myth (the roster: data/deck/recruits.json) each have their own model
+## Your own troops of Ages I to PLAYER_MODEL_AGES (the roster: data/deck/recruits.json) each have their own model
 ## (design/models3d/player/ageN_*.py): in the index under player_ageN/<troop id>, baked, with its house colour channels,
 ## and mapped by data/deck/recruit_models.json (tools/build_recruit_models.py), so the troop wears it.
+const PLAYER_MODEL_AGES := 5  # the ages whose troops have their own models so far
+
 func test_player_troop_models() -> void:
 	var ids := {}
 	for tid in db.deck_rec["units"]:
 		var R: Dictionary = db.deck_rec["units"][tid]
-		if R.has("age") and int(R["age"]) >= 1 and int(R["age"]) <= 4 and not bool(R.get("retired", false)):
+		if R.has("age") and int(R["age"]) >= 1 and int(R["age"]) <= PLAYER_MODEL_AGES and not bool(R.get("retired", false)):
 			ids[str(tid)] = int(R["age"])
-	ok(ids.size() == 60, "the roster lists 60 troops for Ages I-III and the Age of Myth (%d)" % ids.size())
+	ok(ids.size() == 15 * PLAYER_MODEL_AGES, "the roster lists 15 troops an age for Ages I-%d (%d)" % [PLAYER_MODEL_AGES, ids.size()])
 	var si := Units3D.recruit_stand_ins()
 	var miss: Array = []
 	for id in ids:
@@ -1449,7 +1451,7 @@ func test_player_troop_models() -> void:
 		if I.is_empty() or not FileAccess.file_exists(str(I.get("path", ""))) or str(si.get(id, "")) != key \
 				or not (I.get("player_channels", {}) as Dictionary).has("pri"):
 			miss.append(id)
-	ok(miss.is_empty(), "every Age I-III and Myth troop has its own model in the house colours: missing %s" % [miss])
+	ok(miss.is_empty(), "every troop of Ages I-%d has its own model in the house colours: missing %s" % [PLAYER_MODEL_AGES, miss])
 	var F: Dictionary = Units3D.index()["factions"]
 	ok(F.has("player_age1") and bool(F["player_age1"].get("player", false)) and not Units3D.index()["by_level"].values().has("player_age1"),
 		"the player's troops are no campaign stage's army")

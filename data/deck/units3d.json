@@ -1467,6 +1467,29 @@
     "war_mammoth"
    ]
   },
+  "player_age5": {
+   "age": 5,
+   "level": 0,
+   "name": "Your Army: Medieval Warfare",
+   "player": true,
+   "units": [
+    "men_at_arms",
+    "sherwood_outlaw",
+    "longbowman",
+    "flemish_pike",
+    "war_wagon",
+    "mongol_horse_archer",
+    "trebuchet",
+    "templar",
+    "feudal_levy",
+    "genoese_crossbow",
+    "swiss_halberd",
+    "pavisiers",
+    "mamluk",
+    "hospitallers",
+    "keshig"
+   ]
+  },
   "prussian_army": {
    "age": 7,
    "level": 62,
@@ -14749,6 +14772,442 @@
    "tris": 1436,
    "type": "pb_beast",
    "verts": 2940
+  },
+  "player_age5/feudal_levy": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 26376,
+   "depth": [
+    -0.17,
+    0.476
+   ],
+   "frames": 91,
+   "height": 1.341,
+   "lods": [
+    1002,
+    484
+   ],
+   "name": "Feudal Levy",
+   "path": "res://assets/gen/units3d/player_age5/feudal_levy.u3d",
+   "player_channels": {
+    "charge": 15,
+    "metal": 13,
+    "pri": 12,
+    "sec": 1
+   },
+   "radius": 0.371,
+   "role": "Light infantry",
+   "tris": 1738,
+   "type": "humanoid",
+   "verts": 3472
+  },
+  "player_age5/flemish_pike": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 26236,
+   "depth": [
+    -0.79,
+    1.041
+   ],
+   "frames": 91,
+   "height": 1.214,
+   "lods": [
+    942,
+    436
+   ],
+   "name": "Flemish Pikemen",
+   "path": "res://assets/gen/units3d/player_age5/flemish_pike.u3d",
+   "player_channels": {
+    "charge": 13,
+    "metal": 11,
+    "pri": 10,
+    "sec": 1
+   },
+   "radius": 0.557,
+   "role": "Spearmen",
+   "tris": 1568,
+   "type": "humanoid",
+   "verts": 3194
+  },
+  "player_age5/genoese_crossbow": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 25838,
+   "depth": [
+    -0.215,
+    0.181
+   ],
+   "frames": 91,
+   "height": 1.183,
+   "lods": [
+    1136,
+    524
+   ],
+   "name": "Genoese Crossbowman",
+   "path": "res://assets/gen/units3d/player_age5/genoese_crossbow.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 18,
+    "metal_dark": 14,
+    "pri": 17,
+    "pri_dark": 13,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.372,
+   "role": "Archers",
+   "tris": 1790,
+   "type": "humanoid",
+   "verts": 3682
+  },
+  "player_age5/hospitallers": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 30350,
+   "depth": [
+    -0.186,
+    0.481
+   ],
+   "frames": 91,
+   "height": 1.261,
+   "lods": [
+    1108,
+    500
+   ],
+   "name": "Knights Hospitaller",
+   "path": "res://assets/gen/units3d/player_age5/hospitallers.u3d",
+   "player_channels": {
+    "charge": 13,
+    "metal": 12,
+    "pri": 11,
+    "sec": 2
+   },
+   "radius": 0.318,
+   "role": "Royal guard",
+   "tris": 1860,
+   "type": "humanoid",
+   "verts": 3840
+  },
+  "player_age5/keshig": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 33637,
+   "depth": [
+    -0.189,
+    0.304
+   ],
+   "frames": 91,
+   "height": 1.494,
+   "lods": [
+    1620,
+    616
+   ],
+   "name": "Keshig Guard",
+   "path": "res://assets/gen/units3d/player_age5/keshig.u3d",
+   "player_channels": {
+    "charge": 17,
+    "metal": 14,
+    "pri": 13,
+    "pri_dark": 10,
+    "sec": 4,
+    "sec_dark": 1
+   },
+   "radius": 0.32,
+   "role": "Elite infantry",
+   "tris": 2332,
+   "type": "humanoid",
+   "verts": 4698
+  },
+  "player_age5/longbowman": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 26489,
+   "depth": [
+    -0.203,
+    0.505
+   ],
+   "frames": 91,
+   "height": 1.155,
+   "lods": [
+    1218,
+    536
+   ],
+   "name": "Longbowman",
+   "path": "res://assets/gen/units3d/player_age5/longbowman.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 16,
+    "pri": 14,
+    "pri_dark": 10,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.207,
+   "role": "Archers",
+   "tris": 1948,
+   "type": "humanoid",
+   "verts": 3912
+  },
+  "player_age5/mamluk": {
+   "bones": 27,
+   "boss": false,
+   "bytes": 33665,
+   "depth": [
+    -0.544,
+    1.344
+   ],
+   "frames": 91,
+   "height": 1.575,
+   "lods": [
+    1746,
+    792
+   ],
+   "name": "Mamluk Heavy Cavalry",
+   "path": "res://assets/gen/units3d/player_age5/mamluk.u3d",
+   "player_channels": {
+    "charge": 23,
+    "metal": 20,
+    "pri": 19,
+    "sec": 7,
+    "sec_dark": 2
+   },
+   "radius": 0.256,
+   "role": "Heavy cavalry",
+   "tris": 2858,
+   "type": "cavalry",
+   "verts": 5776
+  },
+  "player_age5/men_at_arms": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 32697,
+   "depth": [
+    -0.169,
+    0.484
+   ],
+   "frames": 91,
+   "height": 1.425,
+   "lods": [
+    1190,
+    556
+   ],
+   "name": "Men-at-Arms",
+   "path": "res://assets/gen/units3d/player_age5/men_at_arms.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 16,
+    "metal_dark": 12,
+    "pri": 15,
+    "sec": 1
+   },
+   "radius": 0.39,
+   "role": "Heavy infantry",
+   "tris": 2082,
+   "type": "humanoid",
+   "verts": 4246
+  },
+  "player_age5/mongol_horse_archer": {
+   "bones": 28,
+   "boss": false,
+   "bytes": 38046,
+   "depth": [
+    -0.491,
+    0.709
+   ],
+   "frames": 91,
+   "height": 1.583,
+   "lods": [
+    2126,
+    960
+   ],
+   "name": "Mongol Horse Archer",
+   "path": "res://assets/gen/units3d/player_age5/mongol_horse_archer.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 18,
+    "pri": 16,
+    "pri_dark": 11,
+    "sec": 5,
+    "sec_dark": 2
+   },
+   "radius": 0.222,
+   "role": "Light cavalry",
+   "tris": 3344,
+   "type": "cavalry",
+   "verts": 6738
+  },
+  "player_age5/pavisiers": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 29364,
+   "depth": [
+    -0.169,
+    0.321
+   ],
+   "frames": 91,
+   "height": 1.214,
+   "lods": [
+    1152,
+    532
+   ],
+   "name": "Pavisiers",
+   "path": "res://assets/gen/units3d/player_age5/pavisiers.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 17,
+    "metal_dark": 11,
+    "pri": 16,
+    "sec": 1
+   },
+   "radius": 0.265,
+   "role": "Shield infantry",
+   "tris": 1918,
+   "type": "humanoid",
+   "verts": 3868
+  },
+  "player_age5/sherwood_outlaw": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 26210,
+   "depth": [
+    -0.215,
+    0.505
+   ],
+   "frames": 91,
+   "height": 1.133,
+   "lods": [
+    1180,
+    544
+   ],
+   "name": "Sherwood Outlaw",
+   "path": "res://assets/gen/units3d/player_age5/sherwood_outlaw.u3d",
+   "player_channels": {
+    "charge": 16,
+    "metal": 13,
+    "pri": 11,
+    "sec": 2
+   },
+   "radius": 0.211,
+   "role": "Skirmishers",
+   "tris": 1892,
+   "type": "humanoid",
+   "verts": 3834
+  },
+  "player_age5/swiss_halberd": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 26977,
+   "depth": [
+    -0.181,
+    0.518
+   ],
+   "frames": 91,
+   "height": 1.423,
+   "lods": [
+    890,
+    424
+   ],
+   "name": "Swiss Halberdiers",
+   "path": "res://assets/gen/units3d/player_age5/swiss_halberd.u3d",
+   "player_channels": {
+    "charge": 16,
+    "metal": 14,
+    "pri": 13,
+    "sec": 1
+   },
+   "radius": 0.395,
+   "role": "Spearmen",
+   "tris": 1482,
+   "type": "humanoid",
+   "verts": 3100
+  },
+  "player_age5/templar": {
+   "bones": 27,
+   "boss": false,
+   "bytes": 34015,
+   "depth": [
+    -0.579,
+    1.408
+   ],
+   "frames": 91,
+   "height": 1.614,
+   "lods": [
+    1656,
+    774
+   ],
+   "name": "Templar Knight",
+   "path": "res://assets/gen/units3d/player_age5/templar.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 16,
+    "pri": 14,
+    "sec": 2
+   },
+   "radius": 0.256,
+   "role": "Heavy cavalry",
+   "tris": 2760,
+   "type": "cavalry",
+   "verts": 5592
+  },
+  "player_age5/trebuchet": {
+   "bones": 37,
+   "boss": false,
+   "bytes": 51709,
+   "depth": [
+    -1.036,
+    0.65
+   ],
+   "frames": 91,
+   "height": 1.58,
+   "lods": [
+    3110,
+    1370
+   ],
+   "name": "Trebuchet",
+   "path": "res://assets/gen/units3d/player_age5/trebuchet.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 19,
+    "metal_dark": 13,
+    "pri": 18,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.737,
+   "role": "Siege units",
+   "tris": 4818,
+   "type": "pb_trebuchet",
+   "verts": 9582
+  },
+  "player_age5/war_wagon": {
+   "bones": 37,
+   "boss": false,
+   "bytes": 54708,
+   "depth": [
+    -0.521,
+    0.965
+   ],
+   "frames": 91,
+   "height": 1.67,
+   "lods": [
+    5240,
+    1968
+   ],
+   "name": "Hussite War Wagon",
+   "path": "res://assets/gen/units3d/player_age5/war_wagon.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 18,
+    "metal_dark": 12,
+    "pri": 17,
+    "sec": 3,
+    "sec_dark": 2
+   },
+   "radius": 0.452,
+   "role": "Engineers",
+   "tris": 7278,
+   "type": "pb_war_wagon",
+   "verts": 14520
   },
   "prussian_army/grenadiers": {
    "bones": 14,
