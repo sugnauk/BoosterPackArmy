@@ -2047,7 +2047,8 @@ func _open_shop() -> void:
 	var v := _overlay_panel("WAR CAMP SHOP", 940.0)
 	var inc := run.income()
 	var waiting := run.bought_count()
-	v.add_child(UIKit.label("Cash $%d. Each buy is one booster; it waits unopened until you open it.%s Next wave pays about $%d (interest %d of %d)." % [run.gold,
+	var up := int(db.deck_rec["shop"].get("rise", 0))
+	v.add_child(UIKit.label("Cash $%d. Each buy is one booster; it waits unopened until you open it. Each one you buy this round puts the next up $%d.%s Next wave pays about $%d (interest %d of %d)." % [run.gold, up,
 		(" %d bought booster%s waiting." % [waiting, "" if waiting == 1 else "s"]) if waiting > 0 else "", int(inc["total"]),
 		int(inc["interest"]), int(inc["interest_cap"])], 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	var row := HBoxContainer.new()

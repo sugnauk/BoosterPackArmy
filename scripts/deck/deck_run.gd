@@ -29,6 +29,7 @@ var retinue := -1  # sid of the stack that marches with the king (-1: the king l
 var shop: Array = []     # boosters on sale this round: {kind, style, name, desc, price, sold}
 var rerolls := 0         # paid rerolls this round (each costs one more)
 var free_rerolls := 0
+var bought_round := 0    # boosters bought this round: each one puts every booster up by shop "rise"
 var RUN: Dictionary
 var REC: Dictionary
 # ---- the settlement camp (nothing limits the army: no support cap, food, tents or horses to run short of)
@@ -710,7 +711,7 @@ func _roll_shop() -> void:
 				break
 		var K: Dictionary = SH["kinds"][pick]
 		var e := {"kind": pick, "style": "", "name": K["name"], "desc": K["desc"], "wrap": K.get("wrap", "wrapper_crown"),
-			"price": int(K["price"]) + wave / int(SH["per_wave"]), "sold": false}
+			"price": int(K["price"]) + wave / int(SH["per_wave"]) + price_rise(), "sold": false}
 		if pick in ["age", "style"]:
 			e["style"] = "age%d" % age_booster_age()
 			e["name"] = "%s Booster" % REC["styles"][e["style"]]["name"]
@@ -758,7 +759,16 @@ func buy(i: int) -> bool:
 		return false
 	gold -= int(e["price"])
 	pending.append({"kind": e["kind"], "style": e["style"], "bought": true})
+	bought_round += 1
+	var up := int(REC["shop"].get("rise", 0))
+	for s in shop:
+		s["price"] = int(s["price"]) + up
 	return true
+
+
+## What this round's buying has added to every booster's price (back to 0 next round).
+func price_rise() -> int:
+	return bought_round * int(REC["shop"].get("rise", 0))
 
 
 func _bought_legends() -> int:
@@ -1706,6 +1716,7 @@ func finish_wave(out) -> Dictionary:
 		wave = int(op[0]) if not op.is_empty() else int(RUN["waves"]) + 1
 	state = "plan"
 	rerolls = 0
+	bought_round = 0
 	free_rerolls = int(econ()["reroll_free"])
 	_roll_shop()
 	next_mult = 1.0

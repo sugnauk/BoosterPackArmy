@@ -96,15 +96,17 @@ ROLE_CLASS = {
     "War beast": "SG", "Heavy combat robot": "SG",
 }
 
-# ---- the shop: one buy = one booster that waits unopened (DeckRun.buy). price = base + wave // per_wave.
+# ---- the shop: one buy = one booster that waits unopened (DeckRun.buy). price = base + wave // per_wave, plus `rise`
+# for every booster already bought this round (it resets when the next round starts). Tuned so a round's pay buys one
+# booster, two with interest, selling or saving; the beaten army's own pack is the free one.
 SHOP_KINDS = {
-    "recruit": {"name": "Recruit Booster", "desc": "Troops of your age (and a few from the ages either side).", "price": 4, "w": 3, "from": 1, "wrap": "shop_attack"},
-    "attack": {"name": "Attack Booster", "desc": "Fighting troops of your age: infantry, cavalry, shooters.", "price": 4, "w": 2, "from": 1, "wrap": "shop_attack"},
-    "support": {"name": "Support Booster", "desc": "Drummers, medics and engineers of your age: they lift the battalions around them.", "price": 5, "w": 1, "from": 3, "wrap": "shop_support"},
-    "age": {"name": "Age Booster", "desc": "Every card from one age: build toward its age set.", "price": 6, "w": 2, "from": 2, "wrap": "shop_style"},
-    "elite": {"name": "Elite Booster", "desc": "Rare or better, from your age.", "price": 9, "w": 1, "from": 8, "wrap": "shop_elite"},
-    "mythic": {"name": "Mythic Booster", "desc": "Epic or better: the legendary few, now and then a Wonder of the Age of Myth.", "price": 16, "w": 1, "from": 30, "wrap": "shop_mythic"},
-    "legend": {"name": "Legend Booster", "desc": "A Legend for your War Council: small numbers, big rules.", "price": 14, "w": 1, "from": 20, "wrap": "shop_mythic"},
+    "recruit": {"name": "Recruit Booster", "desc": "Troops of your age (and a few from the ages either side).", "price": 5, "w": 3, "from": 1, "wrap": "shop_attack"},
+    "attack": {"name": "Attack Booster", "desc": "Fighting troops of your age: infantry, cavalry, shooters.", "price": 5, "w": 2, "from": 1, "wrap": "shop_attack"},
+    "support": {"name": "Support Booster", "desc": "Drummers, medics and engineers of your age: they lift the battalions around them.", "price": 6, "w": 1, "from": 3, "wrap": "shop_support"},
+    "age": {"name": "Age Booster", "desc": "Every card from one age: build toward its age set.", "price": 7, "w": 2, "from": 2, "wrap": "shop_style"},
+    "elite": {"name": "Elite Booster", "desc": "Rare or better, from your age.", "price": 10, "w": 1, "from": 8, "wrap": "shop_elite"},
+    "mythic": {"name": "Mythic Booster", "desc": "Epic or better: the legendary few, now and then a Wonder of the Age of Myth.", "price": 18, "w": 1, "from": 30, "wrap": "shop_mythic"},
+    "legend": {"name": "Legend Booster", "desc": "A Legend for your War Council: small numbers, big rules.", "price": 15, "w": 1, "from": 20, "wrap": "shop_mythic"},
 }
 
 
@@ -292,7 +294,7 @@ def main():
         # Ascend in place for the same price (x1.14 per stat per step). Veteran Cadre: +15% HP two or more ages behind.
         "retrain": {"base": 4, "per_age": 2, "per_troops": 20, "ascend_k": R.AGE_K, "veteran_hp": 0.15, "veteran_gap": 2},
         "age_k": R.AGE_K,
-        "shop": {"slots": 3, "per_wave": 10, "reroll": 2, "kinds": SHOP_KINDS, "manual": {"price": 6, "step": 4, "from": 10, "max": 3}},
+        "shop": {"slots": 3, "per_wave": 10, "reroll": 2, "rise": 3, "kinds": SHOP_KINDS, "manual": {"price": 6, "step": 4, "from": 10, "max": 3}},
         # gold: interest is +1 per `per` gold held at the end of a wave, up to `cap`
         "interest": {"per": 10, "cap": 3},
         # gold a wave pays, overriding data/deck/run.json (lane C tunes the economy here; the bots set these numbers)

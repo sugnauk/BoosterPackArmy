@@ -1002,9 +1002,15 @@ func test_shop() -> void:
 	r.gold = 100
 	var pend := r.pending.size()
 	var g0 := r.gold
-	ok(r.buy(0) and r.pending.size() == pend + 1 and r.gold == g0 - int(r.shop[0]["price"]), "one buy is one booster and one price")
+	var p0 := int(r.shop[0]["price"])
+	ok(r.buy(0) and r.pending.size() == pend + 1 and r.gold == g0 - p0, "one buy is one booster and one price")
 	ok(r.pending[-1].get("bought", false) and r.bought_count() >= 1, "a bought booster is marked as bought")
+	var p_mid := int(r.shop[0]["price"])
 	ok(r.buy(0) and r.pending.size() == pend + 2, "the slot stays in stock: buy it again for another")
+	var up := int(db.deck_rec["shop"]["rise"])
+	ok(up > 0 and int(r.shop[0]["price"]) == p_mid + up and r.price_rise() == 2 * up, "each booster bought this round puts every booster up")
+	r.reroll()
+	ok(r.price_rise() == 2 * up and int(r.shop[0]["price"]) >= 2 * up + 5, "a reroll keeps this round's rise")
 	r.shop[1]["price"] = 8
 	r.gold = 7
 	ok(not r.buy(1) and r.gold == 7, "can't buy without the gold for one")
