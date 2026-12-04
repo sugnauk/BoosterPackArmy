@@ -1513,6 +1513,29 @@
     "winged_hussars"
    ]
   },
+  "player_age7": {
+   "age": 7,
+   "level": 0,
+   "name": "Your Army: Revolution and Empire",
+   "player": true,
+   "units": [
+    "line_infantry",
+    "grenadier",
+    "green_rifle",
+    "hussar",
+    "sapper",
+    "field_battery",
+    "cuirassier",
+    "old_guard",
+    "voltigeurs",
+    "minutemen",
+    "cossacks",
+    "zulu_impi",
+    "horse_artillery",
+    "highlanders",
+    "gatling_gun"
+   ]
+  },
   "prussian_army": {
    "age": 7,
    "level": 62,
@@ -15667,6 +15690,447 @@
    "tris": 2872,
    "type": "cavalry",
    "verts": 5844
+  },
+  "player_age7/cossacks": {
+   "bones": 27,
+   "boss": false,
+   "bytes": 31772,
+   "depth": [
+    -0.614,
+    1.473
+   ],
+   "frames": 91,
+   "height": 1.572,
+   "lods": [
+    1550,
+    726
+   ],
+   "name": "Cossacks",
+   "path": "res://assets/gen/units3d/player_age7/cossacks.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 17,
+    "pri": 16,
+    "sec": 7,
+    "sec_dark": 3
+   },
+   "radius": 0.256,
+   "role": "Light cavalry",
+   "tris": 2556,
+   "type": "cavalry",
+   "verts": 5214
+  },
+  "player_age7/cuirassier": {
+   "bones": 27,
+   "boss": false,
+   "bytes": 42977,
+   "depth": [
+    -0.515,
+    0.745
+   ],
+   "frames": 91,
+   "height": 1.796,
+   "lods": [
+    2246,
+    932
+   ],
+   "name": "Cuirassiers",
+   "path": "res://assets/gen/units3d/player_age7/cuirassier.u3d",
+   "player_channels": {
+    "charge": 23,
+    "metal": 19,
+    "pri": 17,
+    "pri_dark": 12,
+    "sec": 5,
+    "sec_dark": 3
+   },
+   "radius": 0.31,
+   "role": "Heavy cavalry",
+   "tris": 3396,
+   "type": "cavalry",
+   "verts": 7074
+  },
+  "player_age7/field_battery": {
+   "bones": 47,
+   "boss": false,
+   "bytes": 66141,
+   "depth": [
+    -1.643,
+    0.566
+   ],
+   "frames": 91,
+   "height": 1.274,
+   "lods": [
+    4286,
+    1792
+   ],
+   "name": "Field Battery",
+   "path": "res://assets/gen/units3d/player_age7/field_battery.u3d",
+   "player_channels": {
+    "charge": 29,
+    "metal": 25,
+    "pri": 23,
+    "pri_dark": 18,
+    "sec": 5,
+    "sec_dark": 2
+   },
+   "radius": 0.784,
+   "role": "Artillery",
+   "tris": 6552,
+   "type": "pb_cannon",
+   "verts": 13348
+  },
+  "player_age7/gatling_gun": {
+   "bones": 36,
+   "boss": false,
+   "bytes": 59375,
+   "depth": [
+    -0.63,
+    0.59
+   ],
+   "frames": 91,
+   "height": 1.14,
+   "lods": [
+    3492,
+    1430
+   ],
+   "name": "Gatling Gun",
+   "path": "res://assets/gen/units3d/player_age7/gatling_gun.u3d",
+   "player_channels": {
+    "charge": 22,
+    "metal": 18,
+    "pri": 16,
+    "pri_dark": 12,
+    "sec": 3,
+    "sec_dark": 2
+   },
+   "radius": 0.524,
+   "role": "Firearms infantry",
+   "tris": 5234,
+   "type": "pb_gatling",
+   "verts": 10488
+  },
+  "player_age7/green_rifle": {
+   "bones": 16,
+   "boss": false,
+   "bytes": 25723,
+   "depth": [
+    -0.297,
+    0.426
+   ],
+   "frames": 91,
+   "height": 0.963,
+   "lods": [
+    1212,
+    576
+   ],
+   "name": "Green Jacket Rifles",
+   "path": "res://assets/gen/units3d/player_age7/green_rifle.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 19,
+    "pri": 16,
+    "pri_dark": 13,
+    "sec": 4
+   },
+   "radius": 0.201,
+   "role": "Skirmishers",
+   "tris": 2012,
+   "type": "humanoid",
+   "verts": 4110
+  },
+  "player_age7/grenadier": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 34106,
+   "depth": [
+    -0.183,
+    0.953
+   ],
+   "frames": 91,
+   "height": 1.284,
+   "lods": [
+    1486,
+    628
+   ],
+   "name": "Grenadier",
+   "path": "res://assets/gen/units3d/player_age7/grenadier.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 15,
+    "pri": 14,
+    "pri_dark": 11,
+    "sec": 4,
+    "sec_dark": 3
+   },
+   "radius": 0.214,
+   "role": "Heavy infantry",
+   "tris": 2304,
+   "type": "humanoid",
+   "verts": 4680
+  },
+  "player_age7/highlanders": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 37701,
+   "depth": [
+    -0.181,
+    0.361
+   ],
+   "frames": 91,
+   "height": 1.465,
+   "lods": [
+    1886,
+    758
+   ],
+   "name": "Highlanders",
+   "path": "res://assets/gen/units3d/player_age7/highlanders.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 16,
+    "pri": 15,
+    "pri_dark": 10,
+    "sec": 3,
+    "sec_dark": 2
+   },
+   "radius": 0.314,
+   "role": "Elite infantry",
+   "tris": 2864,
+   "type": "humanoid",
+   "verts": 5724
+  },
+  "player_age7/horse_artillery": {
+   "bones": 47,
+   "boss": false,
+   "bytes": 58458,
+   "depth": [
+    -1.493,
+    0.456
+   ],
+   "frames": 91,
+   "height": 1.57,
+   "lods": [
+    4152,
+    1736
+   ],
+   "name": "Horse Artillery",
+   "path": "res://assets/gen/units3d/player_age7/horse_artillery.u3d",
+   "player_channels": {
+    "charge": 28,
+    "metal": 24,
+    "pri": 22,
+    "pri_dark": 16,
+    "sec": 5,
+    "sec_dark": 3
+   },
+   "radius": 0.84,
+   "role": "Artillery",
+   "tris": 6240,
+   "type": "pb_cannon",
+   "verts": 12796
+  },
+  "player_age7/hussar": {
+   "bones": 27,
+   "boss": false,
+   "bytes": 37035,
+   "depth": [
+    -0.491,
+    0.709
+   ],
+   "frames": 91,
+   "height": 1.678,
+   "lods": [
+    1848,
+    794
+   ],
+   "name": "Hussars",
+   "path": "res://assets/gen/units3d/player_age7/hussar.u3d",
+   "player_channels": {
+    "charge": 23,
+    "metal": 19,
+    "pri": 18,
+    "pri_dark": 14,
+    "sec": 6,
+    "sec_dark": 3
+   },
+   "radius": 0.295,
+   "role": "Light cavalry",
+   "tris": 2852,
+   "type": "cavalry",
+   "verts": 5820
+  },
+  "player_age7/line_infantry": {
+   "bones": 16,
+   "boss": false,
+   "bytes": 26578,
+   "depth": [
+    -0.155,
+    0.164
+   ],
+   "frames": 91,
+   "height": 1.198,
+   "lods": [
+    1342,
+    596
+   ],
+   "name": "Line Infantry",
+   "path": "res://assets/gen/units3d/player_age7/line_infantry.u3d",
+   "player_channels": {
+    "charge": 24,
+    "metal": 20,
+    "pri": 18,
+    "pri_dark": 11,
+    "sec": 2
+   },
+   "radius": 0.277,
+   "role": "Firearms infantry",
+   "tris": 2172,
+   "type": "humanoid",
+   "verts": 4464
+  },
+  "player_age7/minutemen": {
+   "bones": 16,
+   "boss": false,
+   "bytes": 25131,
+   "depth": [
+    -0.135,
+    0.47
+   ],
+   "frames": 91,
+   "height": 1.163,
+   "lods": [
+    1144,
+    544
+   ],
+   "name": "Minutemen",
+   "path": "res://assets/gen/units3d/player_age7/minutemen.u3d",
+   "player_channels": {
+    "charge": 23,
+    "metal": 21,
+    "pri": 18,
+    "sec": 2
+   },
+   "radius": 0.2,
+   "role": "Skirmishers",
+   "tris": 1904,
+   "type": "humanoid",
+   "verts": 3870
+  },
+  "player_age7/old_guard": {
+   "bones": 16,
+   "boss": false,
+   "bytes": 29170,
+   "depth": [
+    -0.183,
+    0.17
+   ],
+   "frames": 91,
+   "height": 1.404,
+   "lods": [
+    1542,
+    664
+   ],
+   "name": "Old Guard",
+   "path": "res://assets/gen/units3d/player_age7/old_guard.u3d",
+   "player_channels": {
+    "charge": 23,
+    "metal": 19,
+    "pri": 17,
+    "pri_dark": 13,
+    "sec": 3
+   },
+   "radius": 0.31,
+   "role": "Royal guard",
+   "tris": 2480,
+   "type": "humanoid",
+   "verts": 5100
+  },
+  "player_age7/sapper": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 31182,
+   "depth": [
+    -0.495,
+    0.276
+   ],
+   "frames": 91,
+   "height": 1.23,
+   "lods": [
+    1320,
+    650
+   ],
+   "name": "Sapper",
+   "path": "res://assets/gen/units3d/player_age7/sapper.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 16,
+    "pri": 14,
+    "pri_dark": 11,
+    "sec": 4,
+    "sec_dark": 3
+   },
+   "radius": 0.415,
+   "role": "Engineers",
+   "tris": 2284,
+   "type": "humanoid",
+   "verts": 4500
+  },
+  "player_age7/voltigeurs": {
+   "bones": 16,
+   "boss": false,
+   "bytes": 27818,
+   "depth": [
+    -0.297,
+    0.47
+   ],
+   "frames": 91,
+   "height": 0.963,
+   "lods": [
+    1498,
+    650
+   ],
+   "name": "Voltigeurs",
+   "path": "res://assets/gen/units3d/player_age7/voltigeurs.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 17,
+    "pri": 15,
+    "sec": 3,
+    "sec_dark": 2
+   },
+   "radius": 0.205,
+   "role": "Light infantry",
+   "tris": 2348,
+   "type": "humanoid",
+   "verts": 4818
+  },
+  "player_age7/zulu_impi": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 32902,
+   "depth": [
+    -0.156,
+    0.289
+   ],
+   "frames": 91,
+   "height": 1.293,
+   "lods": [
+    1476,
+    688
+   ],
+   "name": "Zulu Impi",
+   "path": "res://assets/gen/units3d/player_age7/zulu_impi.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 17,
+    "pri": 16,
+    "sec": 4
+   },
+   "radius": 0.323,
+   "role": "Shield infantry",
+   "tris": 2448,
+   "type": "humanoid",
+   "verts": 4882
   },
   "prussian_army/grenadiers": {
    "bones": 14,

@@ -1,0 +1,129 @@
+{
+ "id": "player_age7",
+ "name": "Your Army: Revolution and Empire",
+ "level": 0,
+ "age": 7,
+ "units": [
+  {
+   "id": "line_infantry",
+   "name": "Line Infantry",
+   "tris": 2172,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "grenadier",
+   "name": "Grenadier",
+   "tris": 2304,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Heavy infantry"
+  },
+  {
+   "id": "green_rifle",
+   "name": "Green Jacket Rifles",
+   "tris": 2012,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmishers"
+  },
+  {
+   "id": "hussar",
+   "name": "Hussars",
+   "tris": 2852,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "sapper",
+   "name": "Sapper",
+   "tris": 2284,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineers"
+  },
+  {
+   "id": "field_battery",
+   "name": "Field Battery",
+   "tris": 6552,
+   "type": "pb_cannon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "cuirassier",
+   "name": "Cuirassiers",
+   "tris": 3396,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "old_guard",
+   "name": "Old Guard",
+   "tris": 2480,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Royal guard"
+  },
+  {
+   "id": "voltigeurs",
+   "name": "Voltigeurs",
+   "tris": 2348,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Light infantry"
+  },
+  {
+   "id": "minutemen",
+   "name": "Minutemen",
+   "tris": 1904,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmishers"
+  },
+  {
+   "id": "cossacks",
+   "name": "Cossacks",
+   "tris": 2556,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "zulu_impi",
+   "name": "Zulu Impi",
+   "tris": 2448,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "horse_artillery",
+   "name": "Horse Artillery",
+   "tris": 6240,
+   "type": "pb_cannon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "highlanders",
+   "name": "Highlanders",
+   "tris": 2864,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "gatling_gun",
+   "name": "Gatling Gun",
+   "tris": 5234,
+   "type": "pb_gatling",
+   "boss": false,
+   "role": "Firearms infantry"
+  }
+ ],
+ "player": true
+}
