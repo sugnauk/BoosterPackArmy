@@ -86,12 +86,14 @@ func _build_splash() -> void:
 	top.add_theme_constant_override("separation", 2)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
-	# tools/gen_logo.py: drawn 1:1, or at 2/3 on short (phone) screens, still whole art pixels
+	# tools/gen_logo.py: drawn 1:1 on desktop; at 2/3 on phones (the canvas stretches to fill a small screen, so 1:1
+	# filled a third of it) and on short screens, still whole art pixels
 	var logo := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/logo.png"), 1.0)
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	top.add_child(logo)
+	var phone := OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 	var fit := func():
-		logo.custom_minimum_size = logo.texture.get_size() * (1.0 if root.size.y >= 560.0 else 2.0 / 3.0)
+		logo.custom_minimum_size = logo.texture.get_size() * (2.0 / 3.0 if phone or root.size.y < 560.0 else 1.0)
 	root.resized.connect(fit)
 	fit.call()
 	top.add_child(UIKit.label("Every pack is an army. Build it, lead it, bring it home.", 22, UIKit.BONE, HORIZONTAL_ALIGNMENT_CENTER))
