@@ -16,6 +16,7 @@ var packs_opened := 0     # boosters opened this run (the first one hands out Fi
 var plan: Array = []     # the ten waves, decided up front from the seed
 var pack: Dictionary = {}  # the pack being opened: {kind, tier, offers, kept: []}
 var pending: Array = []  # packs waiting to be opened (one standard per round + boss premiums)
+var start_hand: Array = []  # the starting packs dealt to choose from (recruits.json "start"); [] once picked
 var claimed := {}        # wave -> true once its reward is paid
 var expansions := 0
 var beaten: Array = []   # armies defeated (the journal records them)
@@ -79,7 +80,7 @@ func _init(db_: DataDB, seed_: int) -> void:
 		add_card(DeckCards.make(db, "recruit", rid, 0, REC["units"][rid]["r"]))
 	board.place_king()
 	_plan_waves()
-	pending.append({"kind": "free", "tier": tier_for_wave(wave)})
+	start_hand = _deal_start()
 	_roll_shop()
 
 
@@ -107,8 +108,11 @@ func apply_origin(oid: String) -> void:
 		"holy":
 			origin_heal = 0.1
 		"merchant":
-			if not pending.is_empty():
-				pending[0] = {"kind": "premium"}
+			# the wildcard of the starting hand is guaranteed premium (Rare or better)
+			for h in start_hand:
+				if bool(h.get("wild", false)):
+					h["premium"] = true
+					h["pitch"] = str(h.get("merchant", h["pitch"]))
 
 
 func is_boss_wave(w: int) -> bool:
@@ -422,6 +426,59 @@ func tier_for_wave(w: int) -> String:
 	return "royal"
 
 
+# ------------------------------------------------------------------ the starting hand
+## The start of a run: recruits.json "start" deals `deal` different packs (Attack, Support, the starting age's own,
+## Recruit and a premium-leaning wildcard) and the player picks `pick` of them. Each is
+## {kind, style, name, desc, pitch, slots?, lean?, wild?, wrap?}. Deterministic: it rolls nothing.
+func start_cfg() -> Dictionary:
+	return REC.get("start", {"deal": 1, "pick": 1, "hand": [{"kind": "recruit", "pitch": ""}]})
+
+
+func start_pick_n() -> int:
+	return mini(int(start_cfg()["pick"]), start_hand.size())
+
+
+func _deal_start() -> Array:
+	var C := start_cfg()
+	var H: Array = C.get("hand", [])
+	var K: Dictionary = REC["shop"]["kinds"]
+	var out: Array = []
+	for i in mini(int(C.get("deal", H.size())), H.size()):
+		var h: Dictionary = (H[i] as Dictionary).duplicate(true)
+		var kind := str(h["kind"])
+		h["style"] = "age%d" % troop_age() if kind in ["age", "style"] else ""
+		if not h.has("name"):
+			h["name"] = str(K.get(kind, {}).get("name", "Booster"))
+			if kind in ["age", "style"]:
+				h["name"] = "%s Booster" % str(REC["styles"][h["style"]]["name"])
+		h["desc"] = str(h.get("pitch", ""))
+		out.append(h)
+	return out
+
+
+## Take `idxs` (start_pick_n different indices into start_hand): those packs wait to be opened, handed out (they open
+## on their own, one after another), and the hand is gone. False if the pick isn't valid.
+func pick_start(idxs: Array) -> bool:
+	if start_hand.is_empty() or state != "plan":
+		return false
+	var seen := {}
+	for i in idxs:
+		if int(i) < 0 or int(i) >= start_hand.size() or seen.has(int(i)):
+			return false
+		seen[int(i)] = true
+	if idxs.size() != start_pick_n():
+		return false
+	for i in idxs:
+		var h: Dictionary = start_hand[int(i)]
+		var p := {"kind": h["kind"], "style": h["style"], "tier": tier_for_wave(wave), "start": true, "name": h["name"]}
+		for key in ["slots", "lean", "premium", "wild", "wrap"]:
+			if h.has(key):
+				p[key] = h[key]
+		pending.append(p)
+	start_hand = []
+	return true
+
+
 ## Kept for the screens: the free booster is a single general pack now (the shop sells the rest).
 func pack_choices() -> Array:
 	return [{"kind": "free", "name": "Recruit Booster", "desc": "Any soldier from your pool."}]
@@ -542,7 +599,7 @@ func pack_size() -> int:
 func open_pack(choice: Dictionary = {}) -> Dictionary:
 	if pending.is_empty() or state != "plan" or not pack.is_empty():
 		return {}
-	var at := 0
+	var at := clampi(int(choice.get("at", 0)), 0, pending.size() - 1)
 	if bool(choice.get("auto", false)):
 		at = -1
 		for k in pending.size():
@@ -556,6 +613,9 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 	var kind := str(p.get("kind", "free"))
 	var style := str(p.get("style", ""))
 	var odds := odds_for(kind, str(p.get("tier", "")))
+	var premium := kind in ["premium", "elite"] or bool(p.get("premium", false))
+	if premium or bool(p.get("lean", false)):
+		odds = RUN["tier_odds"]["premium"]  # the starting wildcard: premium odds (guaranteed Rare only if premium)
 	var offers: Array = []
 	var PK: Dictionary = REC.get("packs", {})
 	var keep_n := int(RUN["pack"]["keep"])
@@ -594,9 +654,11 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 				r = "rare"
 			offers.append(scale_card(captured(fid, rng.randi() % 5, r, int(p.get("skin", wave)))))
 	else:
+		var slots: Array = p.get("slots", [])
 		for k in pack_size():
-			offers.append(scale_card(_offer(kind, style, odds)))
-	if kind in ["premium", "elite"]:
+			var sk := str(slots[k]) if k < slots.size() else kind
+			offers.append(scale_card(_offer(sk, style, odds)))
+	if premium:
 		# guarantee: at least one Rare or better
 		var best := 0
 		for c in offers:
@@ -606,7 +668,9 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 			if c0["src"] == "recruit":
 				c0["r"] = "rare"
 	var nm := "Recruit Booster"
-	if kind == "army":
+	if p.has("name"):
+		nm = str(p["name"])
+	elif kind == "army":
 		nm = "%s Pack" % str(wave_def(int(p.get("skin", wave))).get("army_name", db.deck_f[str(skin(int(p.get("skin", wave))).get("fid", wave_def(int(p.get("skin", wave)))["army"]))]["name"]))
 	elif kind == "boss":
 		var SKb := skin(int(p.get("skin", wave)))
@@ -629,11 +693,27 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 	packs_opened += 1
 	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "offers": offers, "kept": [], "name": nm,
 		"art": str(p.get("art", pack_art(wave))), "keep_n": keep_n,
-		"art_id": int(skin(int(p.get("skin", wave))).get("skin", 0))}  # an army or boss pack's art (PackArt)
+		"art_id": int(skin(int(p.get("skin", wave))).get("skin", 0)),  # an army or boss pack's art (PackArt)
+		"wrap": str(p.get("wrap", "")), "premium": premium, "handout": handout_of(p),
+		"fid": str(skin(int(p.get("skin", wave))).get("fid", "")) if kind in ["army", "boss"] else ""}
 	# an age-climax boss also offers a Legend; a Mythic booster now and then (recruits.json offers.legend_mythic)
 	if kind == "legend" or bool(p.get("legend", false)) or (kind == "mythic" and rng.randf() < float(REC["offers"].get("legend_mythic", 0.0))):
 		pack["legend"] = grant_legend()
 	return pack
+
+
+## How a pack arrives (PackOpening's hand-out scene): "start" (the starting picks), "army" (off the beaten army's
+## banner), "boss" (the burning skyline), "premium" (a boss wave without its own pack), "legend" (a Legend booster,
+## bought or not); "" for a bought pack, which just appears.
+static func handout_of(p: Dictionary) -> String:
+	var kind := str(p.get("kind", ""))
+	if kind == "legend":
+		return "legend"
+	if bool(p.get("start", false)):
+		return "start"
+	if kind in ["army", "boss", "premium"]:
+		return kind
+	return ""
 
 
 ## A captured enemy unit (an army or boss pack card): unit u of army fid as beaten at stage st, in that stage's colours,

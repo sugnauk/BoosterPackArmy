@@ -89,7 +89,23 @@ func test_roster() -> void:
 func test_packs() -> void:
 	var r := DeckRun.new(db, 42)
 	ok(r.stacks.size() == 3 and r.deployed().size() == 3, "a starter shield, melee attacker and archer, deployed")
-	var p := r.open_pack(r.pack_choices()[0])
+	# the starting hand (recruits.json "start"): five different packs, pick three; they open one after another
+	var SC: Dictionary = db.deck_rec["start"]
+	var H: Array = r.start_hand
+	ok(H.size() == int(SC["deal"]) and r.start_pick_n() == int(SC["pick"]) and r.pending.is_empty(),
+		"a run starts with a hand of %d packs to pick %d from, nothing else waiting" % [int(SC["deal"]), int(SC["pick"])])
+	var ids := {}
+	for h in H:
+		ids["wild" if bool(h.get("wild", false)) else str(h["kind"])] = true
+	ok(ids.size() == H.size() and ids.has("attack") and ids.has("support") and ids.has("age") and ids.has("recruit") and ids.has("wild"),
+		"the hand: Attack, Support, the starting age's own, Recruit and a wildcard")
+	ok(str(H[2]["style"]) == "age%d" % r.troop_age() and str(H[0].get("pitch", "")) != "", "each with its pitch; the Age pack is the starting age's")
+	ok(not r.pick_start([0, 0, 1]) and not r.pick_start([0, 1]) and not r.pick_start([0, 1, 9]) and r.pending.is_empty(),
+		"the pick must be three different packs of the hand")
+	ok(r.pick_start([0, 1, 2]) and r.pending.size() == 3 and r.start_hand.is_empty() and r.has_auto_pack() and r.bought_count() == 0,
+		"three picked packs wait, handed out (they open on their own)")
+	var p := r.open_pack({"auto": true})
+	ok(str(p.get("handout", "")) == "start" and str(p["kind"]) == "attack", "the picks open in the order chosen, with the starting hand-out")
 	ok(p["offers"].size() == 4, "a pack opens four cards")
 	var only_pool := true
 	for c in p["offers"]:
@@ -103,8 +119,13 @@ func test_packs() -> void:
 	r.close_pack()
 	var gained := r.stacks.size() - before
 	ok(gained >= 1 and gained <= 2, "kept cards join the roster (merging with matching stacks)")
+	var ps := r.open_pack({"auto": true})
+	ok(str(ps["kind"]) == "support" and DeckCards.cat(db, ps["offers"][0]) == "support", "the Support pick leads with a support troop")
+	r.close_pack()
 	var r2 := DeckRun.new(db, 42)
-	var p2 := r2.open_pack(r2.pack_choices()[0])
+	ok(JSON.stringify(r2.start_hand) == JSON.stringify(DeckRun.new(db, 42).start_hand), "the starting hand is the same for the same seed")
+	r2.pick_start([0, 1, 2])
+	var p2 := r2.open_pack({"auto": true})
 	ok(JSON.stringify(p2["offers"]) == JSON.stringify(p["offers"]), "packs are seeded")
 	# the same unit merges into one stack
 	var r3 := DeckRun.new(db, 1)

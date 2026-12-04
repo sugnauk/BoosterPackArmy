@@ -10,7 +10,7 @@ them into assets/gen/packs/, 300 x 480 each, as layers the game stacks (scripts/
   foil_normal.png   one crinkle / seal / border normal map for every pack's glints
 Fixed packs (a hero and a baked title each):
   age_1 .. age_10   one per campaign age (the free pack after a fight, the shop's Age booster)
-  shop_attack, shop_support, shop_elite, shop_mythic, legend
+  shop_attack, shop_recruit, shop_support, shop_elite, shop_mythic, legend
 Army and boss packs share a back and get their own hero; the game writes their title:
   plate_1 .. plate_10 + army_<art>   an army's lead troop, two of its troops and its flag on its age's battlefield
   boss + boss_<art>                  each of the 47 bosses on the one burning skyline
@@ -45,6 +45,7 @@ AGE_COL = [("d08a2a", "4a2a0c", "ffd890"), ("b8323a", "3c0c12", "ffb0a0"), ("3a6
            ("18d0d8", "0a0a24", "ff5ae0")]
 BOSS_COL = ("c0201c", "0c0406", "ffcc70")
 SHOP = [("shop_attack", "ATTACK", "WAR CAMP · BRAWLERS", ("c43a2a", "2a0a08", "ffb890"), "sword", False),
+        ("shop_recruit", "RECRUIT", "WAR CAMP · ALL COMERS", ("aeb6c8", "1a1e28", "eef2fa"), "banner", False),
         ("shop_support", "SUPPORT", "WAR CAMP · BANNERS & DRUMS", ("2f9a6a", "0a2a1c", "b0f0cc"), "banner", False),
         ("shop_elite", "ELITE", "RARE OR BETTER", ("4a7ae0", "0c1840", "d0e0ff"), "star", False),
         ("shop_mythic", "MYTHIC", "EPIC OR BETTER", ("a050e8", "1c0838", "ffd0ff"), "gem", True)]

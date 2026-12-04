@@ -100,7 +100,7 @@ ROLE_CLASS = {
 # for every booster already bought this round (it resets when the next round starts). Tuned so a round's pay buys one
 # booster, two with interest, selling or saving; the beaten army's own pack is the free one.
 SHOP_KINDS = {
-    "recruit": {"name": "Recruit Booster", "desc": "Troops of your age (and a few from the ages either side).", "price": 5, "w": 3, "from": 1, "wrap": "shop_attack"},
+    "recruit": {"name": "Recruit Booster", "desc": "Troops of your age (and a few from the ages either side).", "price": 5, "w": 3, "from": 1, "wrap": "shop_recruit"},
     "attack": {"name": "Attack Booster", "desc": "Fighting troops of your age: infantry, cavalry, shooters.", "price": 5, "w": 2, "from": 1, "wrap": "shop_attack"},
     "support": {"name": "Support Booster", "desc": "Drummers, medics and engineers of your age: they lift the battalions around them.", "price": 6, "w": 1, "from": 3, "wrap": "shop_support"},
     "age": {"name": "Age Booster", "desc": "Every card from one age: build toward its age set.", "price": 7, "w": 2, "from": 2, "wrap": "shop_style"},
@@ -288,6 +288,18 @@ def main():
         # offered at full odds in the Age of Myth, else only as the Wonder slot of Elite and Mythic boosters.
         "offers": {"shop": [80, 15, 5], "elite": [75, 15, 10], "next_min": "rare", "wonder": 0.02, "legend_mythic": 0.01},
         # the packs a win hands out (section 6.9): the beaten army's own pack (the only free pack), a boss's bigger one
+        # the start of a run: a hand of `deal` different packs, the player picks `pick` of them; they open one after
+        # another (each keeps the usual 2). "slots" fills a pack card by card from those kinds (the rest from its own
+        # kind); "lean" rolls with the premium odds without the guarantee; with Merchant Princes the wildcard is premium
+        "start": {"deal": 5, "pick": 3, "hand": [
+            {"kind": "attack", "pitch": "Fighters to hold the line: infantry, cavalry, shooters."},
+            {"kind": "support", "slots": ["support", "recruit", "recruit"],
+             "pitch": "A drummer or medic, plus two recruits."},
+            {"kind": "age", "pitch": "Cards of your age only: a head start on its age set."},
+            {"kind": "recruit", "pitch": "All comers: your age and the ages either side."},
+            {"kind": "recruit", "wild": True, "lean": True, "name": "Wildcard Booster", "wrap": "shop_elite",
+             "pitch": "Anything at all, better odds of Rare+.",
+             "merchant": "Merchant Princes: Rare or better guaranteed."}]},
         "packs": {"army": {"open": 3, "keep": 1, "floor": "uncommon"}, "boss": {"keep": 2, "floor": "rare"},
                   "climax_legend": True, "legend": {"open": 3, "keep": 1}},
         # retraining (section 6.7): 4 + 2 x target age + troops / 20 gold, once per battalion per wave; Myth troops

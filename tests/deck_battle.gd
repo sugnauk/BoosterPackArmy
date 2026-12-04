@@ -82,6 +82,10 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	# BOT_DT: the frame time (default 0.05). The sim ticks at a fixed rate whatever it is, so the results must match
 	ds.field.fixed_dt = float(OS.get_environment("BOT_DT")) if OS.get_environment("BOT_DT") != "" else 0.05
 	var careful := strat == "careful"
+	# the starting hand: each bot picks by its own rule
+	if not ds.run.start_hand.is_empty():
+		ds.run.pick_start(start_pick(ds.run, careful))
+		ds._close_overlay()
 	var cleared := 0
 	var debriefs := 0
 	Prof.on = OS.get_environment("BOT_PROF") != ""  # BOT_PROF=1: where the time goes (the combat timing hooks)
@@ -260,3 +264,15 @@ func _deploy(r: DeckRun, careful: bool) -> void:
 			r.set_route(bid, [[at.x + 2.0, -13.0]])
 		r.set_end(bid, "engage")
 		r.set_form(bid, ("line" if bid == first else "wedge") if careful else "column")
+
+
+## The bots' starting picks: careful wants support and an age set, greedy wants fighters and numbers.
+static func start_pick(r: DeckRun, careful: bool) -> Array:
+	var pref := ["support", "age", "wild", "attack", "recruit"] if careful else ["attack", "recruit", "wild", "age", "support"]
+	var out: Array = []
+	for want in pref:
+		for i in r.start_hand.size():
+			var h: Dictionary = r.start_hand[i]
+			if ("wild" if bool(h.get("wild", false)) else str(h["kind"])) == want and not out.has(i):
+				out.append(i)
+	return out.slice(0, r.start_pick_n())

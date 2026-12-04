@@ -59,6 +59,13 @@ var supply_lbl: RichTextLabel  # the Camp drawer: where the settlement is, the a
 var pack_seq_no := 0
 var pack_seq_total := 0
 var shop_after := false   # reopen the shop once the boosters bought there are opened
+var pack_stack: PackStack  # the packs waiting to be opened, fanned in the corner of the field
+var shop_stack: PackStack  # the same in the shop, where a bought pack flies to
+var open_chain := false    # Open all: the next waiting pack opens as soon as one is done
+var prompt_wave := -1      # START WAVE asked "open your packs first?" this wave and was told Later
+var start_sel: Array = []  # the starting packs picked so far (indices into run.start_hand, in pick order)
+var start_tiles: Array = []
+var start_from: Array = [] # where each picked starting pack flies in from (its tile's pack art)
 var tally: Array = []     # the pre-battle count-up: steps shown one after another
 var tally_t := -1.0       # >= 0 while the tally plays
 var tally_res := {}
@@ -112,7 +119,7 @@ func _ready() -> void:
 	run.acct = Supply.acct(db, Game.p["bpa"])  # the King's leadership (it doesn't limit the army)
 	if Game.p["bpa"].get("last_field") is Dictionary:
 		run.last_field = (Game.p["bpa"]["last_field"] as Dictionary).duplicate()  # the field the last run ended on
-	run.apply_origin(str(KingLook.ensure(db, Game.p["bpa"]).get("origin", "")))
+	run.apply_origin(str(KingLook.ensure(db, Game.p["bpa"]).get("origin", "")))  # (Merchant Princes: the wildcard goes premium)
 	field = DeckField.new().setup(run)
 	add_child(field)
 	field.draw_hook = _draw_plan
@@ -123,7 +130,9 @@ func _ready() -> void:
 	_fit_camera()
 	_refresh()
 	Sound.music("music_plan")
-	if run.has_auto_pack():
+	if not run.start_hand.is_empty():
+		_open_start_hand()
+	elif run.has_auto_pack():
 		_open_pack_flow(true)
 
 
@@ -202,6 +211,10 @@ func _layout() -> void:
 	_build_drawer()
 	_build_tray()
 	_build_inspector()  # (over the tray: on a wide screen the tray makes room for it, see _refresh)
+	pack_stack = PackStack.new().setup(run, clampf(vs.y * 0.17, 64.0, 124.0))
+	pack_stack.open_at.connect(_open_pack_at)
+	pack_stack.visible = false
+	ui_root.add_child(pack_stack)
 	# the hover tooltip, the floating toast and the drag ghost sit above everything
 	tip = PanelContainer.new()
 	tip.add_theme_stylebox_override("panel", UIKit.sbt("panel_dark", 5, Vector4(10, 8, 10, 8)))
@@ -658,7 +671,7 @@ func _build_tray() -> void:
 	th.add_child(acts)
 	var aw := 118.0 if compact else 150.0
 	var ah := (TRAY_H - 26.0) / 2.0
-	btn_pack = UIKit.button("Boosters", _open_pack_flow, 14 if compact else 16, Vector2(aw, ah))
+	btn_pack = UIKit.button("Open all", _open_all, 14 if compact else 16, Vector2(aw, ah))
 	btn_pack.name = "Booster"
 	btn_pack.icon = UIKit.icon("pack")
 	acts.add_child(btn_pack)
@@ -886,7 +899,7 @@ func _refresh() -> void:
 	supply_lbl.text = _supply_text()
 	_refresh_styles()
 	# ---- the actions
-	btn_pack.text = ("Boosters (%d)" % run.pending.size()) if not run.pending.is_empty() else "No boosters"
+	btn_pack.text = ("Open all (%d)" % run.pending.size() if run.pending.size() > 1 else "Open pack") if not run.pending.is_empty() else "No packs"
 	btn_pack.disabled = run.pending.is_empty() or run.state != "plan"
 	if not run.pending.is_empty():
 		UIKit.style(btn_pack, "good")
@@ -1830,6 +1843,10 @@ func _toggle_retinue() -> void:
 
 # ------------------------------------------------------------------ waves
 func _start_wave() -> void:
+	# packs still waiting: open them first? (Later goes on to the wave, and doesn't ask again this wave)
+	if run.state == "plan" and not run.pending.is_empty() and prompt_wave != run.wave and overlay == null and run.pack.is_empty():
+		_ask_open_first()
+		return
 	# [battalions hook] the field takes battalions: tidy them (an army without any is laid out for you)
 	if run.state == "plan" and Battalions.prepare(run):
 		field.rebuild()
@@ -1850,6 +1867,7 @@ func _start_wave() -> void:
 
 
 func _process(delta: float) -> void:
+	_place_stack()
 	if _resize_t > 0.0:
 		_resize_t -= delta
 		if _resize_t <= 0.0:
@@ -2097,6 +2115,159 @@ func _open_pack_flow(auto := false) -> void:
 	_reveal(run.open_pack({"auto": auto}))
 
 
+## Open all: every waiting pack, one after another.
+func _open_all() -> void:
+	if run.pending.is_empty() or overlay != null:
+		return
+	open_chain = true
+	_open_pack_flow()
+
+
+## Open run.pending[i] (a pack tapped in the stack).
+func _open_pack_at(i: int) -> void:
+	if run.pending.is_empty() or run.state != "plan" or overlay != null or i < 0 or i >= run.pending.size():
+		return
+	Sound.sfx("pack_rustle", -4.0)
+	_reveal(run.open_pack({"at": i}))
+
+
+## The waiting packs' stack sits in the bottom-right corner of the field, clear of the battalion panel; it shows only
+## while you plan with nothing over the screen.
+func _place_stack() -> void:
+	if pack_stack == null or not is_instance_valid(pack_stack):
+		return
+	var on := run.state == "plan" and not run.pending.is_empty() and overlay == null and tally_t < 0.0 and ui.visible \
+		and run.start_hand.is_empty()
+	pack_stack.visible = on
+	if not on:
+		return
+	pack_stack.refresh()
+	var vr: Rect2 = field.view_rect
+	var x1 := vr.end.x - 12.0
+	if planner and is_instance_valid(planner.builder) and planner.builder.visible and is_instance_valid(planner.bpanel):
+		x1 = minf(x1, planner.bpanel.global_position.x - 14.0)
+	var y1 := vr.end.y
+	if is_instance_valid(tray_panel):
+		y1 = minf(y1, tray_panel.global_position.y)  # (a tall screen's view can reach under the tray)
+	pack_stack.position = Vector2(x1 - pack_stack.size.x, y1 - pack_stack.size.y - 12.0)
+
+
+## START WAVE with packs unopened: open them first, or later.
+func _ask_open_first() -> void:
+	var n := run.pending.size()
+	var v := _overlay_panel("PACKS WAITING", 520.0)
+	overlay.name = "OpenFirst"
+	var st := PackStack.new().setup(run, 96.0 if not compact else 72.0, false)
+	var cc := CenterContainer.new()
+	cc.add_child(st)
+	v.add_child(cc)
+	v.add_child(UIKit.label("Open your %d pack%s first?" % [n, "" if n == 1 else "s"], 20, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	row.set_meta("foot", true)
+	v.add_child(row)
+	var ob := UIKit.style(UIKit.button("Open", func():
+		_close_overlay()
+		_open_all(), 20, Vector2(200, 54)), "primary")
+	ob.name = "Open"
+	row.add_child(ob)
+	var lb := UIKit.button("Later", func():
+		prompt_wave = run.wave
+		_close_overlay()
+		_start_wave(), 18, Vector2(160, 54))
+	lb.name = "Later"
+	row.add_child(lb)
+
+
+# ------------------------------------------------------------------ the starting hand
+## The start of a run: a hand of different packs (recruits.json "start"); pick some of them and they open one after
+## another, each flying in from its place in the hand.
+func _open_start_hand() -> void:
+	var H: Array = run.start_hand
+	var need := run.start_pick_n()
+	var vs := get_viewport_rect().size
+	var pw := minf(1180.0, vs.x - 24.0)
+	var v := _overlay_panel("CHOOSE YOUR STARTING PACKS", pw)
+	overlay.name = "StartHand"
+	v.add_child(UIKit.label("Pick %d of these %d. They open one after another; your army starts with the cards you keep." % [need, H.size()],
+		14 if compact else 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8 if compact else 12)
+	v.add_child(row)
+	var tile_w := minf(220.0, (pw - 48.0 - (8.0 if compact else 12.0) * (H.size() - 1)) / maxf(1.0, H.size()))
+	start_sel = []
+	start_tiles = []
+	for i in H.size():
+		var c: Dictionary = (H[i] as Dictionary).duplicate()
+		c["desc"] = str(c.get("pitch", ""))
+		var idx := i
+		var tile := _pack_tile(c, tile_w, func(): _toggle_start(idx), 92.0 if compact else (196.0 if vs.y < 800.0 else 0.0))
+		tile.name = "Start%d" % i
+		row.add_child(tile)
+		start_tiles.append(tile)
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.set_meta("foot", true)
+	v.add_child(brow)
+	var ob := UIKit.style(UIKit.button("", _confirm_start, 18 if compact else 20, Vector2(300, 46 if compact else 54)), "primary")
+	ob.name = "StartOpen"
+	brow.add_child(ob)
+	_paint_start()
+
+
+func _toggle_start(i: int) -> void:
+	if start_sel.has(i):
+		start_sel.erase(i)
+	else:
+		if start_sel.size() >= run.start_pick_n():
+			start_sel.pop_front()  # full: the oldest pick makes way
+		start_sel.append(i)
+	Sound.sfx("click", -6.0, 0.03, 1.1 + 0.08 * start_sel.size())
+	_paint_start()
+
+
+func _paint_start() -> void:
+	var need := run.start_pick_n()
+	for i in start_tiles.size():
+		var tile: Button = start_tiles[i]
+		if not is_instance_valid(tile):
+			return
+		var on := start_sel.has(i)
+		UIKit.style(tile, "good" if on else "normal")
+		tile.modulate = Color.WHITE if on or start_sel.size() < need else Color(1, 1, 1, 0.6)
+		tile.text = ""
+		tile.set_meta("picked", on)
+	var ob: Button = overlay.find_child("StartOpen", true, false) if overlay else null
+	if ob:
+		ob.disabled = start_sel.size() != need
+		ob.text = ("Open these %d packs" % need) if start_sel.size() == need else "Pick %d more (%d/%d)" % [need - start_sel.size(), start_sel.size(), need]
+
+
+func _confirm_start() -> void:
+	if start_sel.size() != run.start_pick_n():
+		return
+	start_from = []
+	for i in start_sel:
+		var art := _tile_art(start_tiles[int(i)])
+		start_from.append(art.get_global_rect() if art else Rect2())
+	if not run.pick_start(start_sel.duplicate()):
+		return
+	Sound.sfx("deal", -4.0)
+	_close_overlay()
+	_refresh()
+	_open_pack_flow(true)
+
+
+## A pack tile's art (the first thing in it).
+func _tile_art(tile: Control) -> Control:
+	if tile == null or not is_instance_valid(tile) or tile.get_child_count() == 0:
+		return null
+	var vb := tile.get_child(0)
+	return vb.get_child(0) as Control if vb.get_child_count() > 0 else null
+
+
 # ------------------------------------------------------------------ the shop: boosters only
 func _open_shop() -> void:
 	if run.state != "plan":
@@ -2105,7 +2276,7 @@ func _open_shop() -> void:
 	var inc := run.income()
 	var waiting := run.bought_count()
 	var up := int(db.deck_rec["shop"].get("rise", 0))
-	v.add_child(UIKit.label("Cash $%d. Each buy is one booster; it waits unopened until you open it. Each one you buy this round puts the next up $%d.%s Next wave pays about $%d (interest %d of %d)." % [run.gold, up,
+	v.add_child(UIKit.label("Cash $%d. Each buy is one booster: it joins your packs, to open now or later. Each one you buy this round puts the next up $%d.%s Next wave pays about $%d (interest %d of %d)." % [run.gold, up,
 		(" %d bought booster%s waiting." % [waiting, "" if waiting == 1 else "s"]) if waiting > 0 else "", int(inc["total"]),
 		int(inc["interest"]), int(inc["interest_cap"])], 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	var row := HBoxContainer.new()
@@ -2160,6 +2331,24 @@ func _open_shop() -> void:
 	brow.add_theme_constant_override("separation", 12)
 	brow.set_meta("foot", true)
 	v.add_child(brow)
+	# the packs you're holding, in sight: a bought pack flies into this stack; open it now or later, one tap either way
+	shop_stack = null
+	if not run.pending.is_empty():
+		shop_stack = PackStack.new().setup(run, 58.0 if compact else 66.0, false)
+		shop_stack.open_at.connect(func(i: int):
+			shop_after = true
+			_close_overlay()
+			_open_pack_at(i))
+		var sc := CenterContainer.new()
+		sc.add_child(shop_stack)
+		brow.add_child(sc)
+		var nb := UIKit.style(UIKit.button("Open now", func():
+			shop_after = true
+			_close_overlay()
+			_open_pack_at(run.pending.size() - 1), 18, Vector2(170, 54)), "good")
+		nb.name = "OpenNow"
+		nb.tooltip_text = "Open the newest pack now (the shop comes back after)"
+		brow.add_child(nb)
 	var rc := run.reroll_cost()
 	var rb := UIKit.button("Reroll (%s)" % ("free" if rc == 0 else "$%d" % rc), func(): if run.reroll(): Sound.sfx("coin"); _open_shop(), 18, Vector2(220, 54))
 	rb.disabled = run.gold < rc
@@ -2171,10 +2360,43 @@ func _open_shop() -> void:
 
 ## Buy one of shop booster i. It waits with your other boosters; the shop stays open so you can buy more.
 func _buy(i: int) -> void:
+	var art := _tile_art(overlay.find_child("Buy%d" % i, true, false) as Control) if overlay else null
+	var from := art.get_global_rect() if art else Rect2()
 	if run.buy(i):
 		Sound.sfx("coin")
 		_refresh()
 		_open_shop()
+		if shop_stack and from.size != Vector2.ZERO and not Engine.has_meta("headless_test"):
+			shop_stack.hidden_last = true
+			shop_stack.refresh()
+			_fly_pack(from, run.pending.size() - 1, shop_stack)
+
+
+## The bought pack flies from its tile into the stack.
+func _fly_pack(from: Rect2, i: int, to: PackStack) -> void:
+	await get_tree().process_frame  # (the shop has just been rebuilt: let it lay out)
+	if not is_instance_valid(to) or i >= run.pending.size():
+		return
+	var fl := PackArt.make(to.info_of(run.pending[i]), from.size.y, true)
+	fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fl.position = from.position
+	fl.pivot_offset = Vector2.ZERO
+	top_ui.add_child(fl)
+	var dst := to.top_rect()
+	var k := dst.size.y / maxf(1.0, from.size.y)
+	var mid := (from.position + dst.position) / 2.0 + Vector2(0, -80)
+	Sound.sfx("whoosh", -8.0, 0.05, 1.2)
+	var tw := fl.create_tween()
+	tw.set_parallel()
+	tw.tween_method(func(u: float):
+		fl.position = from.position.lerp(mid, u).lerp(mid.lerp(dst.position, u), u), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(fl, "scale", Vector2.ONE * k, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(fl, "rotation", TAU, 0.45)
+	tw.chain().tween_callback(func():
+		fl.queue_free()
+		Sound.sfx("deal", -6.0)
+		if is_instance_valid(to):
+			to.land())
 
 
 func _leave_shop() -> void:
@@ -2307,7 +2529,7 @@ func _army_text() -> String:
 
 
 ## A booster you can pick: its wrapper art, name and what's inside.
-func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
+func _pack_tile(c: Dictionary, w: float, cb: Callable, art_h := 0.0) -> Button:
 	var b := UIKit.button("", cb, 16, Vector2(w, 0))
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -2322,6 +2544,8 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 	# the shop kind's pack (PackArt: its battle scene under the foil; an Age booster wears its age's pack), drawn smooth;
 	# taller only where there is room for it (not on a short screen such as a phone held sideways)
 	var ph := 256.0 if w >= 84.0 * 2.0 + 24.0 and get_viewport_rect().size.y >= 560.0 else 128.0
+	if art_h > 0.0:
+		ph = art_h
 	var art := PackArt.make(PackArt.info(c), ph, true)
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(art)
@@ -2348,6 +2572,7 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 		v.add_child(pr)
 		lines += 1.0
 	var line_h := UIKit.font("body").get_height(dsz) + 1.0
+	d.custom_minimum_size.y = line_h * 3.0 + 6.0 if d.visible else 0.0  # (a trimmed, wrapping label asks for no height of its own)
 	var name_h := UIKit.font("title").get_height(22) * (2.0 if w < 200.0 else 1.0)
 	b.custom_minimum_size.y = art.custom_minimum_size.y + name_h + line_h * lines + 3.0 * 4.0 + 24.0
 	return b
@@ -2367,8 +2592,11 @@ func _reveal(pk: Dictionary) -> void:
 	var po := PackOpening.new()
 	top_ui.add_child(po)
 	overlay = po
+	var from := Rect2()
+	if str(pk.get("handout", "")) == "start" and not start_from.is_empty():
+		from = start_from.pop_front()
 	po.open(pk, {"keep": int(pk.get("keep_n", db.deck_run["pack"]["keep"])), "impact": _impact_text, "bench": bench_at,
-		"no": pack_seq_no, "total": pack_seq_total})
+		"no": pack_seq_no, "total": pack_seq_total, "from": from})
 	po.finished.connect(_pack_done)
 
 
@@ -2396,7 +2624,10 @@ func _pack_done(picks: Array) -> void:
 	_changed()
 	if run.has_auto_pack():
 		_open_pack_flow(true)
+	elif open_chain and not run.pending.is_empty():
+		_open_pack_flow()
 	else:
+		open_chain = false
 		pack_seq_total = 0
 		if shop_after:
 			_open_shop()

@@ -325,7 +325,15 @@ func test_king() -> void:
 	ok(r3.stacks.size() == n0 + 1 and r3.deployed().size() == n0 + 1, "Highland origin: an extra Bog Spear squad, deployed")
 	var r4 := DeckRun.new(db, 5)
 	r4.apply_origin("merchant")
-	ok(r4.pending[0]["kind"] == "premium", "Merchant origin: the first booster is premium")
+	var wild: Array = r4.start_hand.filter(func(h): return bool(h.get("wild", false)))
+	ok(wild.size() == 1 and bool(wild[0].get("premium", false)), "Merchant origin: the starting hand's wildcard is premium")
+	var wi := r4.start_hand.find(wild[0])
+	var others: Array = range(r4.start_hand.size()).filter(func(i): return i != wi)
+	r4.pick_start([wi] + others.slice(0, r4.start_pick_n() - 1))
+	var best := 0
+	for c in r4.open_pack()["offers"]:
+		best = maxi(best, DeckCards.rar_i(c["r"]))
+	ok(best >= 2, "Merchant origin: the premium wildcard holds a Rare or better")
 
 
 ## The mixer: a busy melee can't pile up copies of one sound; new and old effect names exist; buses are set up.

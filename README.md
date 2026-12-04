@@ -18,7 +18,7 @@ On first launch the **King creator** opens (and the **King** tab reopens it any 
 - **Name and heraldry:** a name and epithet ("Aldric the Bold"), and a coat of arms (division, colours, charge) carried
   on your banner in battle.
 - **Origin and class:** an origin gives a small edge every run (an extra squad, gold, a faster retinue, more health, a
-  sturdier camp or a premium first booster); the class (Warlord, Marshal, Ranger, Priest) shapes how the king fights.
+  sturdier camp or a premium wildcard in the starting hand); the class (Warlord, Marshal, Ranger, Priest) shapes how the king fights.
 - **Voice:** a battle cry and pitch, heard at the start of every wave and when you rally or charge.
 
 The king doesn't level up: the army is what wins. He fights with a 3-hit combo, a charged sweep, block and **parry**
@@ -56,7 +56,13 @@ Enemy archers and casters stand their ground when you close in (they no longer b
 Beat wave 100 and the run is won, then it carries on into **Endless**: every wave a random mix of armies, a little
 stronger each time. Each wave:
 
-1. **Open your free booster and keep up to 2 of its 4 cards.** Opening is a show: the pack floats in under god-rays (and strains, leaking light at the seam, when something big is inside); drag across its top to tear it; the cards slide out into a fan with their backs glowing in their rarity colour; flip each one for a celebration that grows with rarity (Epic and Legendary get rays, a banner and a shake; Mythic and Secret must be **held** to reveal, then burst); the keepers fly to your bench and the rest burn away. **Fast** speeds it up, and Reduced flashes tones it down. Keeping fewer cards than you may asks first (switch that off in the prompt or in Settings). Then visit the **shop**, which sells boosters only: Attack,
+1. **Open your packs and keep up to 2 of each one's 4 cards.** A run starts with a **hand of five packs** (Attack, Support,
+   your age's own, Recruit and a Wildcard with better odds; Merchant Princes make it premium): pick three, and they open
+   one after another. After that, every pack the game hands you arrives in its own short scene (tap to skip): a beaten
+   army's pack is pulled from its fallen banner and slammed onto the table, a boss's drops in front of a burning skyline
+   with the boss towering behind it, a Legend sinks down a column of gold light. Packs you buy wait in plain sight, a
+   fanned stack in the corner of the field with a count on it (tap one to open it, or **Open all**); the shop offers
+   **Open now** after a buy, and START WAVE asks before leaving any unopened. Opening is a show: the pack floats in under god-rays (and strains, leaking light at the seam, when something big is inside); drag across its top to tear it; the cards slide out into a fan with their backs glowing in their rarity colour; flip each one for a celebration that grows with rarity (Epic and Legendary get rays, a banner and a shake; Mythic and Secret must be **held** to reveal, then burst); the keepers fly to your bench and the rest burn away. **Fast** speeds it up, and Reduced flashes tones it down. Keeping fewer cards than you may asks first (switch that off in the prompt or in Settings). Then visit the **shop**, which sells boosters only: Attack,
    Support, Economy, Style (every card from one style), Elite (Rare+) and, late on, Mythic. Three are on offer each
    round; rerolling costs 2 gold, +1 each time. Bosses drop a premium booster (Rare or better). You can sell a stack for
    gold.
