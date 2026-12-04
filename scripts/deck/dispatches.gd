@@ -32,8 +32,6 @@ const KINDS := {
 	"reserves_r": ["Reserves needed on the right!", 3, "bark_call"],
 	"captain": ["Their captain is down!", 2, "bark_cheer"],
 	"ff": ["Friendly fire! We're hitting our own!", 4, "bark_alarm"],
-	"fire": ["Our men are burning!", 4, "bark_alarm"],
-	"fire_them": ["Their line is ablaze!", 2, "bark_cheer"],
 }
 const GAP := 3.5
 const COOL := 14.0
@@ -51,7 +49,6 @@ var _kind_t := {}
 var _hist := {}  # company -> [[t, alive], ...] (the last BREAK_WIN seconds)
 var _start := {}  # company -> men at the start
 var _rear: Array = []  # [t, pos] of your men struck from behind
-var _burn: Array = [[], []]  # per side: [t, pos] of men set alight
 var _ff: Array = []  # [t, pos] of your men hurt by your own side's blasts
 var _bosses := {}
 var _scan_t := -1.0
@@ -69,11 +66,6 @@ func feed(events: Array, t: float) -> void:
 			"flanked":
 				if int(ev.get("team", 1)) == 0:
 					_rear.append([t, ev["pos"]])
-			"ignite":
-				var side := clampi(int(ev.get("team", 1)), 0, 1)
-				_burn[side] = _recent(_burn[side], t, ev["pos"])
-				if (_burn[side] as Array).size() >= (3 if side == 0 else 5):
-					post("fire" if side == 0 else "fire_them", ev["pos"], t)
 			"ff":
 				if int(ev.get("team", 1)) == 0:
 					_ff = _recent(_ff, t, ev["pos"])

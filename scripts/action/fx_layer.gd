@@ -580,12 +580,7 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 		_draw_shots(ci, PH)
 	Prof.add("fx.draw.shots", _q0)
 	_q0 = Prof.t()
-	# men on fire: flickering flames on the nearest (far ones, or past the cap, only glow)
-	if PH != null and not sim.burning.is_empty():
-		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		_draw_burning(ci)
-	Prof.add("fx.draw.fire", _q0)
-	_q0 = Prof.t()
+	# (men on fire are not drawn ablaze: no flames on soldiers, by request; burning ground still shows)
 	# splashes and coins
 	# dust where bodies land: puffs rolling outward and up, thinning as they go
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -890,7 +885,6 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 	Prof.add("fx.shots.flush", _t1)
 
 
-const FLAME_CAP := 24
 const PATCH_FLAMES := 5
 
 
@@ -900,31 +894,6 @@ func _flame(ci: CanvasItem, at: Vector2, h: float, t: float, seed_: float, a: fl
 	var w := h * 0.38  # (at, h: already in the overlay's scale for that spot)
 	_tri(ci, PackedVector2Array([at + Vector2(-w, 0), at + Vector2(w, 0), at + Vector2(sin(t * 9.0 + seed_) * w * 0.5, -hh)]), Color(1.0, 0.45, 0.1, 0.85 * a))
 	_tri(ci, PackedVector2Array([at + Vector2(-w * 0.5, 0), at + Vector2(w * 0.5, 0), at + Vector2(sin(t * 11.0 + seed_ * 2.0) * w * 0.3, -hh * 0.62)]), Color(1.0, 0.9, 0.4, 0.9 * a))
-
-
-func _draw_burning(ci: CanvasItem) -> void:
-	var t := Time.get_ticks_msec() / 1000.0
-	var drawn := 0
-	var glows := 0
-	for j in sim.burning.keys():
-		if j >= sim.n or sim.alive[j] == 0:
-			continue
-		var p: Vector2 = sim.pos[j]
-		var k := float(proj_k.call(p)) if proj_k.is_valid() else 1.0
-		var o := gu(p)
-		if drawn >= maxi(6, int(FLAME_CAP * fx_k)) or k < 0.45:
-			glows += 1
-			if glows > maxi(6, int(FLAME_CAP * fx_k)) * 2:
-				continue  # (beyond that, none: lag first)
-			_dot(ci, o + Vector2(0, -8) * k, 2.5 * k, Color(1.0, 0.4, 0.1, 0.7))  # (far, or past the cap: a glow)
-			continue
-		drawn += 1
-		if (sim.burning[j] as Array).size() < 4:
-			# a burn keyword's sear (a set's or a card's damage over time): a small lick of flame, not a man ablaze
-			_flame(ci, o + Vector2(1, -6) * k, 4.0 * k, t, float(j), 0.7)
-			continue
-		_flame(ci, o + Vector2(-2, -4) * k, 9.0 * k, t, float(j))
-		_flame(ci, o + Vector2(3, -9) * k, 7.0 * k, t, float(j) + 1.7)
 
 
 func _draw_patches(ci: CanvasItem, PH: SimPhysics) -> void:
