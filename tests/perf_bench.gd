@@ -185,6 +185,7 @@ func bench(start: int) -> Dictionary:
 			break
 	Prof.on = false
 	print("PB_MEASURE_END")
+	printerr("  wave %d physics: %s, patches now %d, men down now %d" % [start, F.sim.phys.stats, F.sim.phys.qn, F.sim.phys.knocked.size()])
 	var info := _scene_info(F)
 	var summary := _summarise(start, rows.slice(skip), info)
 	ds.queue_free()

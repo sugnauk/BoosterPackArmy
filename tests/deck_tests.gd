@@ -55,6 +55,7 @@ func _init() -> void:
 	test_house_colors()
 	test_dispatches()
 	test_honours()
+	test_physics()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -2429,3 +2430,144 @@ func test_honours() -> void:
 		if U.has("ability_text") and str(U.get("ability_short", "")) == "":
 			miss += 1
 	ok(miss == 0, "every troop has an ability_short")
+
+
+## Physics & elemental attacks (scripts/action/sim_physics.gd, design v2 §18), both ways round.
+func test_physics() -> void:
+	var blk := PackedByteArray()
+	blk.resize(60 * 60)
+	var mk := func() -> BattleSim:
+		var s := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 3)
+		s.line_mode = true
+		s.spawn_deck_enemy(_psq({}), Vector2(900, 900))  # (index 0: the general's place)
+		return s
+	ok(not SimPhysics.data().is_empty() and SimPhysics.resolve("siege", "", {})["shot"] == "siege"
+		and float(SimPhysics.resolve("elephant", "", {})["trample"]) > 0.0 and float(SimPhysics.resolve("soldier", "", {})["mass"]) == 1.0,
+		"effects come from data: siege lobs, elephants trample, a soldier weighs 1")
+	var card := {"src": "faction", "id": db.deck_f.keys()[0], "u": 0, "r": "common"}
+	ok(DeckCards.sim_squad(db, card).has("phys"), "every squad carries its physics (both sides build theirs the same way)")
+	# a lobbed shot: an arc that peaks mid-flight; the farther, the wider it scatters
+	var sim: BattleSim = mk.call()
+	var gun := sim.spawn_deck_enemy(_psq({"shot": "lob", "blast": 1.0}), Vector2(100, 400))
+	var spread := [0.0, 0.0]
+	for far in 2:
+		var L := 150.0 if far == 0 else 600.0
+		var d2 := 0.0
+		for q in 40:
+			sim._spawn_proj(sim.pos[gun], sim.pos[gun] + Vector2(L, 0), 1.0, 1, BattleSim.PK["bomb"], 20.0, gun, 300.0)
+			var kk := sim.ppos.size() - 1
+			for f in sim.ppos.size():
+				if sim.palive[f] == 1 and sim.phys.pmode[f] == SimPhysics.M_LOB:
+					kk = f
+			var land := sim.ppos[kk] + sim.pvel[kk] * sim.plife[kk]
+			d2 += land.distance_squared_to(sim.pos[gun] + Vector2(L, 0))
+			sim.palive[kk] = 0
+			sim.pfree.append(kk)
+		spread[far] = sqrt(d2 / 40.0)
+	sim._spawn_proj(sim.pos[gun], sim.pos[gun] + Vector2(300, 0), 1.0, 1, BattleSim.PK["bomb"], 20.0, gun, 300.0)
+	var sk := -1
+	for f in sim.ppos.size():
+		if sim.palive[f] == 1:
+			sk = f
+	var T := sim.phys.pt[sk]
+	sim.plife[sk] = T * 0.5
+	var hmid := sim.phys.height(sk)
+	sim.plife[sk] = T * 0.1
+	var hlate := sim.phys.height(sk)
+	ok(hmid > 20.0 and hlate < hmid and spread[1] > spread[0] * 2.0,
+		"a lobbed shot arcs (height %.0f mid-flight) and scatters more with range (%.0f px at 150, %.0f at 600)" % [hmid, spread[0], spread[1]])
+	# a blast knocks a man down (he can't fight until he stands), not an elephant; it hurts either side
+	sim = mk.call()
+	var man := sim.spawn_deck_enemy(_psq({}), Vector2(400, 400))
+	sim.team[man] = 0
+	var foe := sim.spawn_deck_enemy(_psq({}), Vector2(412, 400))
+	var ele := sim.spawn_deck_enemy(_psq({"trample": 1.4, "mass": 6.0}), Vector2(400, 412))
+	sim._build_grid()
+	var gun2 := sim.spawn_deck_enemy(_psq({"shot": "lob", "blast": 1.0}), Vector2(100, 100))
+	sim._spawn_proj(Vector2(390, 395), Vector2(400, 402), 5.0, 1, BattleSim.PK["bomb"], 30.0, gun2, 300.0)
+	var kb := -1
+	for f in sim.ppos.size():
+		if sim.palive[f] == 1:
+			kb = f
+	sim.ppos[kb] = Vector2(402, 402)
+	sim.phys.pmode[kb] = SimPhysics.M_LOB
+	var hp0 := sim.hp[man]
+	sim.palive[kb] = 0
+	sim.pfree.append(kb)
+	sim.phys.land(kb, gun2)
+	ok(sim.phys.is_down(man) and sim.stun[man] > 1.0 and not sim.phys.is_down(ele) and sim.hp[man] < hp0,
+		"a blast knocks a man down and hurts him though he is on the shooter's other side; an elephant stands")
+	ok(sim.hp[foe] < sim.mhp[foe], "friendly fire: the shooters' own men in the blast are hurt too")
+	for q in 60:
+		sim.phys.tick(0.05)
+	ok(not sim.phys.is_down(man), "he gets up again after a while")
+	# a cannonball ploughs a file, losing energy with each man
+	sim = mk.call()
+	var file := []
+	for q in 5:
+		var j := sim.spawn_deck_enemy(_psq({}), Vector2(300 + q * 14, 300))
+		sim.team[j] = 0
+		file.append(j)
+	sim._build_grid()
+	var can := sim.spawn_deck_enemy(_psq({"shot": "cannon", "blast": 0.6}), Vector2(100, 300))
+	sim._spawn_proj(Vector2(280, 300), Vector2(290, 300), 40.0, 1, BattleSim.PK["bomb"], 8.0, can, 300.0)
+	var cb := -1
+	for f in sim.ppos.size():
+		if sim.palive[f] == 1:
+			cb = f
+	sim.ppos[cb] = Vector2(290, 300)
+	sim.pvel[cb] = Vector2(300, 0)
+	sim.palive[cb] = 0
+	sim.pfree.append(cb)
+	sim.phys.land(cb, can)
+	for q in 40:
+		if sim.palive[cb] == 1:
+			sim.phys.roll(cb, 0.05)
+	var lost := []
+	for j in file:
+		lost.append(sim.mhp[j] - sim.hp[j])
+	ok(sim.phys.stats["ploughed"] >= 3 and float(lost[0]) > float(lost[3]), "a cannonball ploughs a file, hitting less hard each man %s" % [lost])
+	# fire: men burn and the ground burns, hurting both sides; rain shortens it; the patches are capped
+	sim = mk.call()
+	var a := sim.spawn_deck_enemy(_psq({}), Vector2(500, 500))
+	var b := sim.spawn_deck_enemy(_psq({}), Vector2(505, 500))
+	sim.team[b] = 0
+	sim._build_grid()
+	sim.phys.ignite(a, -1, Vector2(480, 500))
+	var dry := float(sim.burning[a][1])
+	sim.phys.add_patch(Vector2(503, 500), 26.0, SimPhysics.Q_FIRE)
+	var h0 := [sim.hp[a], sim.hp[b]]
+	sim.phys._patches(0.5)
+	ok(sim.burning.has(a) and sim.hp[a] < float(h0[0]) and sim.hp[b] < float(h0[1]), "a burning patch hurts both sides")
+	sim.weather = "rain"
+	sim.burning.erase(a)
+	sim.phys.ignite(a, -1, Vector2(480, 500))
+	ok(float(sim.burning[a][1]) < dry, "rain shortens the fire")
+	for q in 60:
+		sim.phys.add_patch(Vector2(40 + q * 30, 40), 20.0, SimPhysics.Q_FIRE)
+	ok(sim.phys.qn <= int(SimPhysics.data()["fire"]["patch_cap"]), "the burning patches are capped (%d)" % sim.phys.qn)
+	# the enemy's elephant charging tramples your men aside (and the same works the other way round)
+	for side in 2:
+		sim = mk.call()
+		var beast := sim.spawn_deck_enemy(_psq({"trample": 1.4, "mass": 6.0}), Vector2(300, 300))
+		sim.team[beast] = side
+		var vic := []
+		for q in 3:
+			var j := sim.spawn_deck_enemy(_psq({}), Vector2(316, 296 + q * 5))
+			sim.team[j] = 1 - side
+			vic.append(j)
+		sim._build_grid()
+		sim.vel[beast] = Vector2(sim.speed[beast], 0)
+		sim.phys._trample_all()
+		var downs := 0
+		for j in vic:
+			if sim.phys.is_down(j):
+				downs += 1
+		ok(downs >= 1, "%s elephant charging knocks men aside (%d down)" % ["your" if side == 0 else "the enemy's", downs])
+
+
+func _psq(phys: Dictionary) -> Dictionary:
+	var P := phys.duplicate()
+	P["mass"] = float(phys.get("mass", 1.0))
+	return {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 100.0, "dmg": 5.0, "armor": 0.0,
+		"speed": 50.0, "cd": 1.0, "range": 14.0, "aoe": 0.0, "proj": "", "role": "melee", "phys": P}

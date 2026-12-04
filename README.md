@@ -475,6 +475,17 @@ moment, then back. The wave's report keeps every dispatch for the debrief. **Imp
 and on heavy blows in view (with a grunt, a clang of metal or a shield splitting), a moment of slow motion when the
 charge lands, a captain falls or a boss is slain, the host's war cry with the horn, and war drums under the music
 that build with the number of duels on the field (two loops in step, through the Music bus and the master limiter).
+**Physics and elements** (`scripts/action/sim_physics.gd`, design v2 §18; who gets what is data: `tools/build_physics.py`
+writes `data/deck/physics.json`, by body type, archetype and the unit's own data, the same for both sides): siege,
+cannon and tank shots fly real arcs (drawn at their height with a shadow), scatter more the farther they go and hit
+whoever is where they land, friends too; a boulder rolls on and a cannonball ploughs on through a file, weaker with
+each man; blasts and big chargers (chariots, elephants, mammoths, beasts) knock men down: flung, lying, getting up,
+fighting none of the while (bosses and heavy beasts stand). Dragons, fire troops and fire abilities set men alight
+(damage over time, a short panic, a low chance to spread) and the ground burning in patches that hurt anyone inside and
+leave a scorch; rain and snow shorten fires; frost slows, gas leaves poison clouds, smoke screens. The battle runs at
+a slower, readable pace (marching ×0.75, the charge's build-up ×0.8, lobbed shots and arrows longer in the air).
+Everything is pooled arrays with fixed caps (24 patches, 64 men down, 40 burning men drawn with flames; half on
+phones), and far effects draw cheaper.
 While planning,
 both panels start closed so the battlefield fills the screen (the Unit panel opens when you pick a company), the
 camera glides in close on your army (its plots and soldiers fill the view, a little room round them for the next

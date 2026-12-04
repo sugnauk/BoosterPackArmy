@@ -9,7 +9,8 @@ const LIMITS := {"hit": [0.05, 3], "death": [0.08, 2], "arrow": [0.06, 2], "shie
 	"drum": [0.12, 2], "whoosh": [0.06, 2], "king_hurt": [0.18, 1], "alarm": [0.6, 1], "horn": [0.5, 1], "coin": [0.04, 3], "fall": [0.04, 4], "kill": [0.03, 4], "toll": [1.5, 1], "streak": [0.08, 1]}
 const DEFAULT_LIMIT := [0.03, 3]
 const FEEL_LIMITS := {"clang": [0.07, 2], "grunt": [0.15, 2], "shield_crack": [0.25, 1], "warcry_host": [3.0, 1],
-	"bark_alarm": [1.0, 1], "bark_call": [1.0, 1], "bark_cheer": [1.0, 1]}
+	"bark_alarm": [1.0, 1], "bark_call": [1.0, 1], "bark_cheer": [1.0, 1], "abil_thud": [0.08, 2], "abil_fire": [0.25, 1],
+	"abil_flame": [0.3, 1], "abil_boom_s": [0.1, 2], "abil_impact": [0.1, 2]}
 ## Names that pick one of several takes (name_1..n).
 const VARIANTS := {"hit": 3, "fall": 3, "kill": 3, "clang": 3, "grunt": 4}
 const ALIASES := {"music_battle": "music_battle_hist"}

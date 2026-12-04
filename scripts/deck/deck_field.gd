@@ -284,6 +284,7 @@ var shake := 0.0
 var slowmo := 0.0  # seconds of slow motion left (a boss or a captain falling, the charge landing)
 const SLOWMO_K := 0.35  # how fast the fight runs in it
 var _heavy_cd := 0.0  # heavy blows' hit-stops: at most one every so often
+var _knock_cd := 0.0  # knockdowns' hit-stops, likewise
 var _drum_lv := 0.0  # the war drums' level (the duels on the field, eased)
 var end_t := -1.0
 var autopilot := false
@@ -1101,6 +1102,8 @@ func _build_sim() -> void:
 	fx.sim = sim
 	fx.flat = FLAT
 	fx.upright = over
+	# (the overlay draws the upright things: shots in the air, numbers, skulls, angels)
+	over.draw.connect(fx._draw_upright.bind(over))
 	fx.proj = gs
 	fx.proj_k = depth_k
 	ground.add_child(fx)
@@ -1811,6 +1814,7 @@ func _process_field(delta: float) -> void:
 		slowmo -= real
 		slow = minf(slow, lerpf(1.0, SLOWMO_K, clampf(slowmo / 0.35, 0.0, 1.0)))
 	_heavy_cd -= real
+	_knock_cd -= real
 	_acc += real * slow
 	var n := 0
 	while _tick_due(n):
@@ -2013,7 +2017,38 @@ func _events() -> void:
 				_gore_jet(ci, sim.team[ci] if ci >= 0 and ci < sim.n else 1, ev["pos"], ev.get("from", ev["pos"]), 0.4)
 			"boom":
 				fx.boom(ev["pos"], float(ev["r"]), int(ev["kind"]))
-				shake = maxf(shake, 2.0)
+				var near := _on_screen(ev["pos"])
+				shake = maxf(shake, (2.0 + float(ev["r"]) * 0.08) if near else 1.0)
+				if near:
+					Sound.sfx("abil_boom_s", -8.0, 0.1)
+					fx.puff(ev["pos"], 1.6)
+			# physics & elemental attacks (sim_physics.gd)
+			"knock":
+				if _on_screen(ev["pos"]):
+					fx.puff(ev["pos"], 0.8)
+					if _knock_cd <= 0.0 and float(ev["v"]) > 120.0:
+						_knock_cd = 0.35
+						hitstop = maxf(hitstop, 0.05)
+						Sound.sfx("grunt", -8.0, 0.15)
+			"plough":
+				fx.puff(ev["pos"], 1.0)
+				if _on_screen(ev["pos"]):
+					Sound.sfx("abil_thud", -8.0, 0.1)
+					shake = maxf(shake, 3.0)
+			"skip":
+				fx.puff(ev["pos"], 1.3)
+				if _on_screen(ev["pos"]):
+					Sound.sfx("abil_impact", -9.0, 0.1)
+					hitstop = maxf(hitstop, 0.04)
+			"ignite":
+				if _on_screen(ev["pos"]):
+					Sound.sfx("abil_fire", -12.0, 0.15)
+			"patch":
+				if _on_screen(ev["pos"]) and int(ev["kind"]) == SimPhysics.Q_FIRE:
+					Sound.sfx("abil_flame", -10.0, 0.1)
+			"scorch":
+				if stains:
+					stains.add(ev["pos"], float(ev["r"]) * 1.4, Color(0.07, 0.05, 0.04, 0.75))
 			"flanked":
 				cam_beat(ev["pos"], 1.4, 0.35, 1.18)  # a flank lands: lean toward it and pull back to show it
 				fx.number(ev["pos"], "FLANKED!", UIKit.base("GOLD") if int(ev["team"]) == 1 else UIKit.base("RED"))

@@ -1,0 +1,252 @@
+{
+ "_doc": "Written by tools/build_physics.py (design v2 \u00a718); edit the script, not this file.",
+ "abilities": {
+  "blizzard": {
+   "slow": 1.0
+  },
+  "fire_arrow_storm": {
+   "ignite": 0.25,
+   "patch": 0.3
+  },
+  "fire_arrows": {
+   "ignite": 0.25,
+   "patch": 0.25
+  },
+  "fire_brand": {
+   "ignite": 0.2
+  },
+  "fire_breath": {
+   "ignite": 0.6,
+   "patch": 1.0
+  },
+  "fire_on_the_nile": {
+   "ignite": 0.4,
+   "patch": 0.6
+  },
+  "fireship": {
+   "ignite": 0.4,
+   "patch": 0.5
+  },
+  "fireships": {
+   "ignite": 0.4,
+   "patch": 0.5
+  },
+  "frost_nova": {
+   "slow": 1.0
+  },
+  "gas": {
+   "cloud": 1.0
+  },
+  "greek_fire": {
+   "ignite": 0.5,
+   "patch": 1.0
+  },
+  "smoke_screen": {
+   "smoke": 1.0
+  }
+ },
+ "arch": {
+  "cyclops": {
+   "trample": 1.2
+  },
+  "heavy_cav": {
+   "trample": 0.8
+  },
+  "knight": {
+   "trample": 0.7
+  },
+  "laser": {
+   "ignite": 0.05
+  },
+  "mage": {
+   "ignite": 0.12
+  },
+  "oracle": {
+   "slow": 0.1
+  },
+  "plasma": {
+   "ignite": 0.07
+  },
+  "shaman": {
+   "slow": 0.15
+  }
+ },
+ "ballistic": {
+  "apex_cannon": 0.12,
+  "apex_k": 0.35,
+  "ff_hold_r": 28.0,
+  "long_k": 1.6,
+  "min_scatter": 6.0,
+  "scatter_k": 0.06
+ },
+ "bodies": {
+  "ankylo": {
+   "trample": 1.0
+  },
+  "cannon": {
+   "blast": 0.6,
+   "shot": "cannon"
+  },
+  "chariot": {
+   "trample": 0.9
+  },
+  "dragon": {
+   "ignite": 0.35,
+   "patch": 0.25,
+   "trample": 1.0
+  },
+  "elephant": {
+   "trample": 1.4
+  },
+  "giant": {
+   "trample": 1.2
+  },
+  "golem": {
+   "trample": 1.2
+  },
+  "mammoth": {
+   "trample": 1.5
+  },
+  "mech": {
+   "trample": 1.2
+  },
+  "mounted": {
+   "trample": 0.3
+  },
+  "rhino": {
+   "trample": 1.2
+  },
+  "sauropod": {
+   "trample": 1.6
+  },
+  "siege": {
+   "blast": 1.0,
+   "shot": "siege"
+  },
+  "stego": {
+   "trample": 1.0
+  },
+  "tank": {
+   "blast": 1.0,
+   "patch": 0.15,
+   "shot": "lob",
+   "trample": 0.8
+  },
+  "titan": {
+   "trample": 1.6
+  },
+  "trex": {
+   "trample": 1.3
+  },
+  "trike": {
+   "trample": 1.2
+  },
+  "wagon": {
+   "trample": 0.3
+  }
+ },
+ "fire": {
+  "burn_dps": 0.05,
+  "burn_t": 4.0,
+  "panic_t": 1.2,
+  "patch_cap": 24,
+  "patch_cap_phone": 12,
+  "patch_dps": 0.08,
+  "patch_merge": 18.0,
+  "patch_r": 26.0,
+  "patch_t": 6.0,
+  "spread_p": 0.08,
+  "spread_r": 14.0,
+  "wet_k": {
+   "blizzard": 0.5,
+   "rain": 0.5,
+   "snow": 0.6,
+   "storm": 0.4
+  }
+ },
+ "friendly_fire": {
+  "k": 1.0
+ },
+ "frost": {
+  "slow_k": 0.55,
+  "slow_t": 2.5
+ },
+ "fx": {
+  "burn_drawn": 40,
+  "far": 45.0,
+  "trails": 48
+ },
+ "knock": {
+  "blast_kb": 220.0,
+  "cap": 64,
+  "cap_phone": 32,
+  "down_t": 0.8,
+  "friction": 6.0,
+  "getup_t": 0.7,
+  "grace_t": 2.5,
+  "max_fly": 60.0,
+  "min_kb": 40.0,
+  "trample_cd": 4.0,
+  "trample_dmg": 0.5,
+  "trample_kb": 120.0,
+  "trample_max": 3
+ },
+ "mass": {
+  "ankylo": 5.0,
+  "armour": 4.0,
+  "bear": 2.5,
+  "cannon": 3.0,
+  "caveman": 1.0,
+  "chariot": 3.0,
+  "default": 1.0,
+  "dragon": 6.0,
+  "elephant": 6.0,
+  "giant": 6.0,
+  "golem": 6.0,
+  "mammoth": 6.0,
+  "mech": 6.0,
+  "mounted": 2.0,
+  "rhino": 4.0,
+  "robot": 1.6,
+  "sauropod": 8.0,
+  "siege": 3.0,
+  "soldier": 1.0,
+  "stego": 4.0,
+  "tank": 10.0,
+  "titan": 8.0,
+  "trex": 5.0,
+  "trike": 4.0,
+  "wagon": 3.0
+ },
+ "pace": {
+  "arrow": 0.8,
+  "charge": 0.8,
+  "move": 0.75,
+  "shot": 0.6
+ },
+ "plough": {
+  "len": 140.0,
+  "loss": 0.22,
+  "min": 0.15,
+  "r": 9.0,
+  "skip_loss": 0.15,
+  "speed": 260.0
+ },
+ "poison": {
+  "cloud_r": 30.0,
+  "cloud_t": 6.0,
+  "dps": 0.04
+ },
+ "roll": {
+  "len": 70.0,
+  "loss": 0.3,
+  "r": 12.0,
+  "speed": 90.0
+ },
+ "smoke": {
+  "miss": 0.5,
+  "r": 40.0,
+  "t": 8.0
+ },
+ "version": 1
+}

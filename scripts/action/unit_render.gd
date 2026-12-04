@@ -384,6 +384,13 @@ func collect(delta: float) -> Dictionary:
 			lift = maxf(0.0, hop) * 7.0 * minf(1.0, cheer)
 			frame = 4.0 if hop > 0.2 else 0.0
 		var fa := 0.0 if al else ((falls[i]["dir"] as Vector2).angle() if falls.has(i) else (0.0 if sim.face[i] < 0.0 else PI))
+		if al and sim.phys != null and sim.phys.is_down(i):
+			# knocked down (sim_physics.gd): flung, lying, getting up
+			var KP: Vector3 = sim.phys.pose(i)
+			rot = KP.x
+			lift = KP.y * 0.6
+			fa = KP.z
+			frame = 0.0
 		_put(items, w, p.x, p.y, lift, rot, sx, sy, col, frame, sim.face[i], flash, 1.0 if (al or (falls.has(i) and frame != 7.0)) else 0.0, k,
 			_side(i) if al else -1.0, float(i), float(_model(i)), 0.0, fa)
 		w += IT

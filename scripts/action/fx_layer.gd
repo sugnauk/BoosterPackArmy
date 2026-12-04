@@ -226,7 +226,7 @@ func debris(p: Vector2, dir: Vector2, tex: Texture2D, power := 1.0) -> void:
 
 ## A ring of dust where a body hits the ground.
 func puff(p: Vector2, s := 1.0, col := Color(0.66, 0.6, 0.5)) -> void:
-	if puffs.size() >= 48:
+	if puffs.size() >= 32:
 		puffs.pop_front()
 	puffs.append({"p": p, "t": 0.0, "s": s, "col": col})
 
@@ -550,43 +550,69 @@ func _draw_upright(ci: CanvasItem) -> void:
 
 
 func _draw_upright_i(ci: CanvasItem) -> void:
-	# projectiles
+	var PH := sim.phys
+	# burning ground, poison and smoke (sim_physics.gd patches): a glow on the ground, flames or haze over it
+	if PH != null and PH.qn > 0:
+		_draw_patches(ci, PH)
+	# projectiles (lobbed and siege shots fly an arc: drawn at their height, with a shadow on the ground). The many small
+	# things are drawn without a transform each (offsets scaled by hand), which keeps them in a few canvas batches.
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var _q0 := Prof.t()
 	for k in sim.ppos.size():
 		if sim.palive[k] == 0:
 			continue
-		_at(ci, sim.ppos[k])
-		var p := Vector2(0, -6)
+		var o := gu(sim.ppos[k])
+		var K := float(proj_k.call(sim.ppos[k])) if proj_k.is_valid() else 1.0
+		var h := PH.height(k) if PH != null else 0.0
+		var p := o + Vector2(0, -6.0 - h) * K
+		if PH != null and k < PH.pmode.size() and PH.pmode[k] != SimPhysics.M_STRAIGHT:
+			_dot(ci, o + Vector2(0, -1) * K, 3.0 * K, Color(0, 0, 0, 0.3))
+			if PH.pmode[k] >= SimPhysics.M_ROLL:
+				p = o + Vector2(0, -4) * K
+			_dot(ci, p, (4.0 if PH.pmode[k] == SimPhysics.M_SIEGE or PH.pmode[k] == SimPhysics.M_ROLL else 3.0) * K, Color(0.22, 0.2, 0.18))
+			_dot(ci, p + Vector2(-1, -1) * K, 1.4 * K, Color(0.5, 0.47, 0.42))
+			continue
 		var v := sim.pvel[k].normalized()
-		var vv := Vector2(v.x, v.y * flat)
+		var vv := Vector2(v.x, v.y * flat) * K
 		match sim.pkind[k]:
 			0, 6:
-				ci.draw_line(p - vv * (5.0 if sim.pkind[k] == 0 else 8.0), p, Color(0.95, 0.9, 0.75), 1.0)
+				ci.draw_line(p - vv * (5.0 if sim.pkind[k] == 0 else 8.0), p, Color(0.95, 0.9, 0.75), K)
 			1:
-				ci.draw_line(p - vv * 3.0, p, Color(1, 0.95, 0.6), 1.0)
+				ci.draw_line(p - vv * 3.0, p, Color(1, 0.95, 0.6), K)
 			2:
-				ci.draw_circle(p, 2.0, Color(0.5, 0.8, 1.0))
+				_dot(ci, p, 2.0 * K, Color(0.5, 0.8, 1.0))
 			3:
-				ci.draw_circle(p, 2.5, Color(0.6, 0.9, 0.3))
+				_dot(ci, p, 2.5 * K, Color(0.6, 0.9, 0.3))
 			4:
-				ci.draw_circle(p, 3.0, Color(1.0, 0.55, 0.15))
-				ci.draw_circle(p, 1.5, Color(1.0, 0.95, 0.6))
+				_dot(ci, p, 3.0 * K, Color(1.0, 0.55, 0.15))
+				_dot(ci, p, 1.5 * K, Color(1.0, 0.95, 0.6))
 			5:
-				ci.draw_line(p - vv.orthogonal() * 2.0, p + vv.orthogonal() * 2.0, Color(0.85, 0.85, 0.9), 2.0)
+				ci.draw_line(p - vv.orthogonal() * 2.0, p + vv.orthogonal() * 2.0, Color(0.85, 0.85, 0.9), 2.0 * K)
 			7:
-				ci.draw_circle(p, 2.5, Color(0.3, 0.3, 0.3))
-				ci.draw_circle(p - vv * 2.0, 1.2, Color(1, 0.6, 0.2))
+				_dot(ci, p, 2.5 * K, Color(0.3, 0.3, 0.3))
+				_dot(ci, p - vv * 2.0, 1.2 * K, Color(1, 0.6, 0.2))
+	Prof.add("fx.draw.shots", _q0)
+	_q0 = Prof.t()
+	# men on fire: flickering flames on the nearest (far ones, or past the cap, only glow)
+	if PH != null and not sim.burning.is_empty():
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_draw_burning(ci)
+	Prof.add("fx.draw.fire", _q0)
+	_q0 = Prof.t()
 	# splashes and coins
 	# dust where bodies land: puffs rolling outward and up, thinning as they go
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for pf in puffs:
 		var t := float(pf["t"]) / 0.55
 		var ps := float(pf["s"])
 		var pc: Color = pf["col"]
-		_at(ci, pf["p"])
+		var o := gu(pf["p"])
+		var K := float(proj_k.call(pf["p"])) if proj_k.is_valid() else 1.0
 		var R := (4.0 + 10.0 * (1.0 - pow(1.0 - t, 2.0))) * ps
-		for q in 7:
-			var an := float(q) / 7.0 * TAU + 0.4
+		for q in 5:
+			var an := float(q) / 5.0 * TAU + 0.4
 			var c := Vector2(cos(an) * R, sin(an) * R * 0.32 - 2.0 - t * 5.0 * ps)
-			ci.draw_circle(c.round(), maxf(1.0, (2.5 + 2.5 * t) * ps * (0.8 + 0.2 * sin(an * 3.0))), Color(pc, 0.55 * (1.0 - t)))
+			_dot(ci, o + c.round() * K, maxf(1.0, (2.5 + 2.5 * t) * ps * (0.8 + 0.2 * sin(an * 3.0))) * K, Color(pc, 0.55 * (1.0 - t)))
 	for bt in bits:
 		_at(ci, bt["p"])
 		var bp := Vector2(0, -float(bt["z"]))
@@ -602,6 +628,8 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 			ci.draw_texture(tx, (bp - tx.get_size() / 2.0).round())
 		else:
 			ci.draw_rect(Rect2(bp.round(), Vector2(bt["sz"], bt["sz"])), bt["col"])
+	Prof.add("fx.draw.puffs_bits", _q0)
+	_q0 = Prof.t()
 	# angels: rise, sway, flap; fade in then out
 	if _angel_tex:
 		var aw := _angel_tex.get_width() / 2.0
@@ -637,3 +665,94 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 func _at(ci: CanvasItem, p: Vector2) -> void:
 	var k := float(proj_k.call(p)) if proj_k.is_valid() else 1.0
 	ci.draw_set_transform(gu(p), 0.0, Vector2(k, k))
+
+
+
+## Small round dots and flame triangles as canvas primitives (at most 4 points each), which the renderer batches;
+## draw_circle and draw_colored_polygon cost a draw call apiece, too many for phones when hundreds are about.
+const _OCT := [Vector2(1, 0), Vector2(0.7071, 0.7071), Vector2(0, 1), Vector2(-0.7071, 0.7071), Vector2(-1, 0),
+	Vector2(-0.7071, -0.7071), Vector2(0, -1), Vector2(0.7071, -0.7071)]
+static var _c3 := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
+static var _c4 := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+static var _nouv := PackedVector2Array()
+
+
+func _dot(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	_c4.fill(col)
+	if r < 1.6:
+		ci.draw_primitive(PackedVector2Array([c + Vector2(-r, -r), c + Vector2(r, -r), c + Vector2(r, r), c + Vector2(-r, r)]), _c4, _nouv)
+		return
+	# an octagon in three quads that do not overlap (so see-through dots stay even)
+	var P: Array[Vector2] = []
+	for v in _OCT:
+		P.append(c + v * r)
+	ci.draw_primitive(PackedVector2Array([P[0], P[1], P[2], P[3]]), _c4, _nouv)
+	ci.draw_primitive(PackedVector2Array([P[3], P[4], P[5], P[6]]), _c4, _nouv)
+	ci.draw_primitive(PackedVector2Array([P[6], P[7], P[0], P[3]]), _c4, _nouv)
+
+
+func _tri(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
+	_c3.fill(col)
+	ci.draw_primitive(pts, _c3, _nouv)
+
+
+const FLAME_CAP := 24
+const PATCH_FLAMES := 5
+
+
+func _flame(ci: CanvasItem, at: Vector2, h: float, t: float, seed_: float, a: float = 1.0) -> void:
+	var fl := 0.75 + 0.25 * sin(t * 17.0 + seed_ * 5.1)
+	var hh := h * fl
+	var w := h * 0.38  # (at, h: already in the overlay's scale for that spot)
+	_tri(ci, PackedVector2Array([at + Vector2(-w, 0), at + Vector2(w, 0), at + Vector2(sin(t * 9.0 + seed_) * w * 0.5, -hh)]), Color(1.0, 0.45, 0.1, 0.85 * a))
+	_tri(ci, PackedVector2Array([at + Vector2(-w * 0.5, 0), at + Vector2(w * 0.5, 0), at + Vector2(sin(t * 11.0 + seed_ * 2.0) * w * 0.3, -hh * 0.62)]), Color(1.0, 0.9, 0.4, 0.9 * a))
+
+
+func _draw_burning(ci: CanvasItem) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var drawn := 0
+	var glows := 0
+	for j in sim.burning.keys():
+		if j >= sim.n or sim.alive[j] == 0:
+			continue
+		var p: Vector2 = sim.pos[j]
+		var k := float(proj_k.call(p)) if proj_k.is_valid() else 1.0
+		var o := gu(p)
+		if drawn >= FLAME_CAP or k < 0.45:
+			glows += 1
+			if glows > FLAME_CAP * 2:
+				continue  # (beyond that, none: lag first)
+			_dot(ci, o + Vector2(0, -8) * k, 2.5 * k, Color(1.0, 0.4, 0.1, 0.7))  # (far, or past the cap: a glow)
+			continue
+		drawn += 1
+		_flame(ci, o + Vector2(-2, -4) * k, 9.0 * k, t, float(j))
+		_flame(ci, o + Vector2(3, -9) * k, 7.0 * k, t, float(j) + 1.7)
+
+
+func _draw_patches(ci: CanvasItem, PH: SimPhysics) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for q in PH.qn:
+		var p: Vector2 = PH.qpos[q]
+		var r: float = PH.qr[q]
+		var life := clampf(PH.qt[q] / maxf(0.1, PH.qt0[q]), 0.0, 1.0)
+		var a := minf(1.0, life * 3.0)
+		var k := float(proj_k.call(p)) if proj_k.is_valid() else 1.0
+		ci.draw_set_transform(gu(p), 0.0, Vector2(k, k * 0.42))
+		match int(PH.qkind[q]):
+			SimPhysics.Q_FIRE:
+				ci.draw_circle(Vector2.ZERO, r, Color(1.0, 0.35, 0.05, 0.28 * a))
+				ci.draw_circle(Vector2.ZERO, r * 0.6, Color(1.0, 0.6, 0.15, 0.3 * a))
+				if k >= 0.45:
+					ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+					var o := gu(p)
+					for f in PATCH_FLAMES:
+						var an := float(f) * 2.4 + float(q)
+						var off := Vector2(cos(an), sin(an) * 0.42) * r * (0.25 + 0.65 * fmod(float(f) * 0.37, 1.0))
+						_flame(ci, o + off * k, (8.0 + 5.0 * fmod(float(f) * 0.61, 1.0)) * a * k, t, an)
+			SimPhysics.Q_POISON:
+				ci.draw_circle(Vector2(0, -r * 0.5), r, Color(0.45, 0.8, 0.2, 0.22 * a))
+			SimPhysics.Q_SMOKE:
+				ci.draw_circle(Vector2(0, -r * 0.8), r, Color(0.6, 0.6, 0.62, 0.45 * a))
+			SimPhysics.Q_FROST:
+				ci.draw_circle(Vector2.ZERO, r, Color(0.6, 0.85, 1.0, 0.3 * a))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
