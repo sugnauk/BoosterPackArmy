@@ -727,7 +727,6 @@ func _at(ci: CanvasItem, p: Vector2) -> void:
 ## draw_circle and draw_colored_polygon cost a draw call apiece, too many for phones when hundreds are about.
 const _OCT := [Vector2(1, 0), Vector2(0.7071, 0.7071), Vector2(0, 1), Vector2(-0.7071, 0.7071), Vector2(-1, 0),
 	Vector2(-0.7071, -0.7071), Vector2(0, -1), Vector2(0.7071, -0.7071)]
-static var _c3 := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
 static var _c4 := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 static var _nouv := PackedVector2Array()
 
@@ -746,9 +745,11 @@ func _dot(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
 	ci.draw_primitive(PackedVector2Array([P[6], P[7], P[0], P[3]]), _c4, _nouv)
 
 
+## A triangle sent as a quad with its last corner doubled: the renderer starts a new batch whenever a primitive's point
+## count changes, so mixing 3- and 4-point primitives (an arrow's head, shaft and fletching) cost a draw call each.
 func _tri(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
-	_c3.fill(col)
-	ci.draw_primitive(pts, _c3, _nouv)
+	_c4.fill(col)
+	ci.draw_primitive(PackedVector2Array([pts[0], pts[1], pts[2], pts[2]]), _c4, _nouv)
 
 
 func _quad(ci: CanvasItem, a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
