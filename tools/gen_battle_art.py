@@ -4,6 +4,7 @@ card (Bronze Honour and up) wears this art on the art-first face (scripts/deck/c
 
     python3 tools/gen_battle_art.py [troop ...]          render + post + export (default: every troop with a recipe)
     python3 tools/gen_battle_art.py --post-only [troop ...]   re-run post and export from existing renders
+    python3 tools/gen_battle_art.py --slim                     shrink the alt art and sky masks already exported
 
 Pipeline (tools/battle_art/): battles.py holds one recipe per troop and turns it into a render job; render_scene.py
 builds and renders it with Blender as a Python module (bpy, Cycles on the CPU; 20-55 s a troop), writing the beauty
@@ -13,7 +14,7 @@ vignette and writes the sky mask. Work files go to build/battle_art/; the game g
   <troop>_cut.png   the hero cut-out at the same size (Full Art break-out, Era Alt Art)
   <troop>_sky.png   the sky mask (Starfield)
   <troop>_alt.png   the Era Alt Art: black-figure pottery made from the cut-out
-After a run, `godot --headless --import` makes their .import files."""
+After a run, `godot --headless --import` completes their .import files (lossy WebP, set here)."""
 import json
 import os
 import subprocess
@@ -41,6 +42,38 @@ def render(rid):
     return ok
 
 
+# The game imports the art as lossy WebP (quality 0.8): about 15-40 KB a file in the export instead of 20-100 KB.
+IMPORT = """[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[params]
+
+compress/mode=1
+compress/lossy_quality=0.8
+mipmaps/generate=false
+"""
+
+
+def import_settings(path):
+    """A new image gets an .import file asking for lossy compression; `godot --headless --import` fills in the rest."""
+    if not os.path.exists(path + ".import"):
+        open(path + ".import", "w").write(IMPORT)
+
+
+def slim_alt(im):
+    """The Era Alt Art is flat pottery colour: 48 colours lose nothing you can see and halve the file."""
+    from PIL import Image
+    return im.convert("RGB").quantize(48, dither=Image.Dither.NONE)
+
+
+def slim_sky(im):
+    """The sky mask only says where the sky is (Starfield): softened and in 16 steps, a quarter of the size."""
+    from PIL import ImageFilter
+    return im.convert("L").filter(ImageFilter.GaussianBlur(1.2)).point(lambda v: (v // 16) * 17)
+
+
 def export(rid):
     from PIL import Image
     import card3 as C
@@ -50,15 +83,28 @@ def export(rid):
     if os.path.exists(base + "_cut.png"):
         cut = Image.open(base + "_cut.png").convert("RGBA")
         C.cover(cut, W, H).save(os.path.join(OUT, rid + "_cut.png"), optimize=True)
-        C.black_figure(art, cut).resize((W, H), Image.LANCZOS).save(os.path.join(OUT, rid + "_alt.png"), optimize=True)
+        slim_alt(C.black_figure(art, cut).resize((W, H), Image.LANCZOS)).save(os.path.join(OUT, rid + "_alt.png"), optimize=True)
     if os.path.exists(base + "_sky.png"):
-        C.cover(Image.open(base + "_sky.png").convert("L"), W, H).save(os.path.join(OUT, rid + "_sky.png"), optimize=True)
+        slim_sky(C.cover(Image.open(base + "_sky.png").convert("L"), W, H)).save(os.path.join(OUT, rid + "_sky.png"), optimize=True)
+    for k in ("", "_cut", "_alt", "_sky"):
+        if os.path.exists(os.path.join(OUT, rid + k + ".png")):
+            import_settings(os.path.join(OUT, rid + k + ".png"))
     print(rid, "export", flush=True)
 
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     post_only = "--post-only" in sys.argv
+    if "--slim" in sys.argv:
+        from PIL import Image
+        import glob
+        for f in glob.glob(os.path.join(OUT, "*_alt.png")):
+            if Image.open(f).mode != "P":
+                slim_alt(Image.open(f)).save(f, optimize=True)
+        for f in glob.glob(os.path.join(OUT, "*_sky.png")):
+            if len(Image.open(f).getcolors(256) or range(99)) > 17:   # (not slimmed yet)
+                slim_sky(Image.open(f)).save(f, optimize=True)
+        return
     os.makedirs(os.path.join(WORK, "s"), exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
     os.chdir(WORK)
