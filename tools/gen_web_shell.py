@@ -26,7 +26,7 @@ def main():
     t = t.replace("%%KEY_ART%%", "data:image/png;base64," + b64("assets/gen/ui/key_art.png"))
     t = t.replace("%%LOGO%%", "data:image/png;base64," + b64("assets/gen/ui/logo.png"))
     t = t.replace("%%FONT_TITLE%%", "data:font/woff2;base64," + b64("assets/fonts/handjet-latin-700-normal.woff2"))
-    t = t.replace("%%FONT_BODY%%", "data:font/woff2;base64," + b64("assets/fonts/pixelify-sans-latin-400-normal.woff2"))
+    t = t.replace("%%FONT_BODY%%", "data:font/woff2;base64," + b64("assets/fonts/barlow-semi-condensed-latin-500-normal.woff2"))
     with open(os.path.join(ROOT, "web", "shell.html"), "w", encoding="utf-8") as f:
         f.write(t)
     print("web/shell.html: %d KB" % (len(t) // 1024))
