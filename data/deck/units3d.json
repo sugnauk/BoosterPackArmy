@@ -1559,6 +1559,29 @@
     "heavy_tank"
    ]
   },
+  "player_age9": {
+   "age": 9,
+   "level": 0,
+   "name": "Your Army: Cold War and Modern",
+   "player": true,
+   "units": [
+    "mech_infantry",
+    "riflemen",
+    "rpg_team",
+    "sniper",
+    "special_forces",
+    "attack_helicopter",
+    "mlrs",
+    "mbt",
+    "guerrilla",
+    "shield_squad",
+    "combat_medics",
+    "mine_engineers",
+    "recon_jeeps",
+    "republican_guard",
+    "cruise_missile"
+   ]
+  },
   "prussian_army": {
    "age": 7,
    "level": 62,
@@ -16584,6 +16607,424 @@
    "tris": 2196,
    "type": "humanoid",
    "verts": 4326
+  },
+  "player_age9/attack_helicopter": {
+   "bones": 6,
+   "boss": false,
+   "bytes": 9737,
+   "depth": [
+    -0.998,
+    0.844
+   ],
+   "frames": 91,
+   "height": 1.239,
+   "lods": [
+    816,
+    338
+   ],
+   "name": "Attack Helicopter",
+   "path": "res://assets/gen/units3d/player_age9/attack_helicopter.u3d",
+   "player_channels": {
+    "charge": 8,
+    "metal": 7,
+    "pri": 6,
+    "sec": 1
+   },
+   "radius": 0.82,
+   "role": "Light cavalry",
+   "tris": 1236,
+   "type": "pb_gunship",
+   "verts": 2430
+  },
+  "player_age9/combat_medics": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 27602,
+   "depth": [
+    -0.221,
+    0.308
+   ],
+   "frames": 91,
+   "height": 1.027,
+   "lods": [
+    940,
+    468
+   ],
+   "name": "Combat Medics",
+   "path": "res://assets/gen/units3d/player_age9/combat_medics.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 17,
+    "pri": 16,
+    "sec": 2
+   },
+   "radius": 0.259,
+   "role": "Support",
+   "tris": 1704,
+   "type": "humanoid",
+   "verts": 3402
+  },
+  "player_age9/cruise_missile": {
+   "bones": 11,
+   "boss": false,
+   "bytes": 9803,
+   "depth": [
+    -0.703,
+    0.661
+   ],
+   "frames": 91,
+   "height": 1.0,
+   "lods": [
+    864,
+    396
+   ],
+   "name": "Cruise Missile Launcher",
+   "path": "res://assets/gen/units3d/player_age9/cruise_missile.u3d",
+   "player_channels": {
+    "charge": 9,
+    "metal": 8,
+    "pri": 6,
+    "sec": 1
+   },
+   "radius": 0.296,
+   "role": "Artillery",
+   "tris": 1654,
+   "type": "pb_launcher_truck",
+   "verts": 3030
+  },
+  "player_age9/guerrilla": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 24521,
+   "depth": [
+    -0.248,
+    0.585
+   ],
+   "frames": 91,
+   "height": 1.01,
+   "lods": [
+    942,
+    464
+   ],
+   "name": "Guerrillas",
+   "path": "res://assets/gen/units3d/player_age9/guerrilla.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 16,
+    "metal_dark": 13,
+    "pri": 15,
+    "sec": 3
+   },
+   "radius": 0.202,
+   "role": "Light infantry",
+   "tris": 1536,
+   "type": "humanoid",
+   "verts": 3156
+  },
+  "player_age9/mbt": {
+   "bones": 19,
+   "boss": false,
+   "bytes": 10206,
+   "depth": [
+    -0.574,
+    1.221
+   ],
+   "frames": 91,
+   "height": 0.91,
+   "lods": [
+    1228,
+    492
+   ],
+   "name": "Main Battle Tank",
+   "path": "res://assets/gen/units3d/player_age9/mbt.u3d",
+   "player_channels": {
+    "charge": 9,
+    "metal": 8,
+    "pri": 7,
+    "sec": 2
+   },
+   "radius": 0.335,
+   "role": "Heavy cavalry",
+   "tris": 2002,
+   "type": "pb_house",
+   "verts": 3786
+  },
+  "player_age9/mech_infantry": {
+   "bones": 47,
+   "boss": false,
+   "bytes": 54950,
+   "depth": [
+    -0.681,
+    0.71
+   ],
+   "frames": 91,
+   "height": 1.02,
+   "lods": [
+    3274,
+    1532
+   ],
+   "name": "Mechanised Infantry",
+   "path": "res://assets/gen/units3d/player_age9/mech_infantry.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 19,
+    "pri": 18,
+    "sec": 4
+   },
+   "radius": 0.774,
+   "role": "Heavy infantry",
+   "tris": 5638,
+   "type": "pb_house",
+   "verts": 11022
+  },
+  "player_age9/mine_engineers": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 24329,
+   "depth": [
+    -0.163,
+    0.267
+   ],
+   "frames": 91,
+   "height": 1.071,
+   "lods": [
+    934,
+    474
+   ],
+   "name": "Mine Engineers",
+   "path": "res://assets/gen/units3d/player_age9/mine_engineers.u3d",
+   "player_channels": {
+    "charge": 17,
+    "metal": 15,
+    "pri": 14,
+    "sec": 2
+   },
+   "radius": 0.28,
+   "role": "Engineers",
+   "tris": 1700,
+   "type": "humanoid",
+   "verts": 3366
+  },
+  "player_age9/mlrs": {
+   "bones": 11,
+   "boss": false,
+   "bytes": 8880,
+   "depth": [
+    -0.7,
+    0.661
+   ],
+   "frames": 91,
+   "height": 1.0,
+   "lods": [
+    1214,
+    456
+   ],
+   "name": "Rocket Launcher Truck",
+   "path": "res://assets/gen/units3d/player_age9/mlrs.u3d",
+   "player_channels": {
+    "charge": 9,
+    "metal": 8,
+    "pri": 7,
+    "sec": 2
+   },
+   "radius": 0.296,
+   "role": "Artillery",
+   "tris": 1786,
+   "type": "pb_launcher_truck",
+   "verts": 3414
+  },
+  "player_age9/recon_jeeps": {
+   "bones": 35,
+   "boss": false,
+   "bytes": 42399,
+   "depth": [
+    -0.51,
+    0.5
+   ],
+   "frames": 91,
+   "height": 1.017,
+   "lods": [
+    2238,
+    1096
+   ],
+   "name": "Recon Jeeps",
+   "path": "res://assets/gen/units3d/player_age9/recon_jeeps.u3d",
+   "player_channels": {
+    "charge": 22,
+    "metal": 20,
+    "pri": 19,
+    "sec": 3
+   },
+   "radius": 0.356,
+   "role": "Light cavalry",
+   "tris": 3966,
+   "type": "pb_house",
+   "verts": 7962
+  },
+  "player_age9/republican_guard": {
+   "bones": 28,
+   "boss": false,
+   "bytes": 31803,
+   "depth": [
+    -0.585,
+    0.656
+   ],
+   "frames": 91,
+   "height": 0.97,
+   "lods": [
+    1830,
+    870
+   ],
+   "name": "House Guard",
+   "path": "res://assets/gen/units3d/player_age9/republican_guard.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 18,
+    "metal_dark": 14,
+    "pri": 17,
+    "sec": 3
+   },
+   "radius": 0.365,
+   "role": "Royal guard",
+   "tris": 3210,
+   "type": "pb_house",
+   "verts": 6552
+  },
+  "player_age9/riflemen": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 26745,
+   "depth": [
+    -0.242,
+    0.569
+   ],
+   "frames": 91,
+   "height": 1.027,
+   "lods": [
+    952,
+    484
+   ],
+   "name": "Riflemen",
+   "path": "res://assets/gen/units3d/player_age9/riflemen.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 16,
+    "pri": 15,
+    "sec": 3
+   },
+   "radius": 0.201,
+   "role": "Firearms infantry",
+   "tris": 1648,
+   "type": "humanoid",
+   "verts": 3336
+  },
+  "player_age9/rpg_team": {
+   "bones": 32,
+   "boss": false,
+   "bytes": 49178,
+   "depth": [
+    -0.462,
+    0.503
+   ],
+   "frames": 91,
+   "height": 1.025,
+   "lods": [
+    1750,
+    940
+   ],
+   "name": "Rocket Team",
+   "path": "res://assets/gen/units3d/player_age9/rpg_team.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 18,
+    "pri": 17,
+    "sec": 2
+   },
+   "radius": 0.462,
+   "role": "Spearmen",
+   "tris": 3136,
+   "type": "pb_house",
+   "verts": 6340
+  },
+  "player_age9/shield_squad": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 22557,
+   "depth": [
+    -0.126,
+    0.251
+   ],
+   "frames": 91,
+   "height": 1.061,
+   "lods": [
+    712,
+    408
+   ],
+   "name": "Shield Squad",
+   "path": "res://assets/gen/units3d/player_age9/shield_squad.u3d",
+   "player_channels": {
+    "charge": 13,
+    "metal": 12,
+    "pri": 11,
+    "sec": 4
+   },
+   "radius": 0.346,
+   "role": "Shield infantry",
+   "tris": 1288,
+   "type": "humanoid",
+   "verts": 2634
+  },
+  "player_age9/sniper": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 27666,
+   "depth": [
+    -0.301,
+    0.681
+   ],
+   "frames": 91,
+   "height": 0.853,
+   "lods": [
+    1094,
+    498
+   ],
+   "name": "Sniper",
+   "path": "res://assets/gen/units3d/player_age9/sniper.u3d",
+   "player_channels": {
+    "metal": 15,
+    "pri": 14
+   },
+   "radius": 0.214,
+   "role": "Skirmishers",
+   "tris": 1748,
+   "type": "humanoid",
+   "verts": 3510
+  },
+  "player_age9/special_forces": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 25277,
+   "depth": [
+    -0.248,
+    0.492
+   ],
+   "frames": 91,
+   "height": 1.027,
+   "lods": [
+    872,
+    438
+   ],
+   "name": "Special Forces",
+   "path": "res://assets/gen/units3d/player_age9/special_forces.u3d",
+   "player_channels": {
+    "metal": 15,
+    "pri": 14
+   },
+   "radius": 0.202,
+   "role": "Elite infantry",
+   "tris": 1532,
+   "type": "humanoid",
+   "verts": 3102
   },
   "prussian_army/grenadiers": {
    "bones": 14,

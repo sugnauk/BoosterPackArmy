@@ -1,0 +1,129 @@
+{
+ "id": "player_age9",
+ "name": "Your Army: Cold War and Modern",
+ "level": 0,
+ "age": 9,
+ "units": [
+  {
+   "id": "mech_infantry",
+   "name": "Mechanised Infantry",
+   "tris": 5638,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Heavy infantry"
+  },
+  {
+   "id": "riflemen",
+   "name": "Riflemen",
+   "tris": 1648,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Firearms infantry"
+  },
+  {
+   "id": "rpg_team",
+   "name": "Rocket Team",
+   "tris": 3136,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "sniper",
+   "name": "Sniper",
+   "tris": 1748,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmishers"
+  },
+  {
+   "id": "special_forces",
+   "name": "Special Forces",
+   "tris": 1532,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "attack_helicopter",
+   "name": "Attack Helicopter",
+   "tris": 1236,
+   "type": "pb_gunship",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "mlrs",
+   "name": "Rocket Launcher Truck",
+   "tris": 1786,
+   "type": "pb_launcher_truck",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "mbt",
+   "name": "Main Battle Tank",
+   "tris": 2002,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "guerrilla",
+   "name": "Guerrillas",
+   "tris": 1536,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Light infantry"
+  },
+  {
+   "id": "shield_squad",
+   "name": "Shield Squad",
+   "tris": 1288,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "combat_medics",
+   "name": "Combat Medics",
+   "tris": 1704,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Support"
+  },
+  {
+   "id": "mine_engineers",
+   "name": "Mine Engineers",
+   "tris": 1700,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Engineers"
+  },
+  {
+   "id": "recon_jeeps",
+   "name": "Recon Jeeps",
+   "tris": 3966,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "republican_guard",
+   "name": "House Guard",
+   "tris": 3210,
+   "type": "pb_house",
+   "boss": false,
+   "role": "Royal guard"
+  },
+  {
+   "id": "cruise_missile",
+   "name": "Cruise Missile Launcher",
+   "tris": 1654,
+   "type": "pb_launcher_truck",
+   "boss": false,
+   "role": "Artillery"
+  }
+ ],
+ "player": true
+}
