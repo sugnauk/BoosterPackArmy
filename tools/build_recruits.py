@@ -23,6 +23,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "design", "roster"))
 import player_roster as R  # noqa: E402
 import legacy_recruits as L  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ability_short import short_of  # noqa: E402
 
 OUT = os.path.join(ROOT, "data", "deck")
 RARITY = {"C": "common", "U": "uncommon", "R": "rare", "E": "epic", "L": "legendary"}
@@ -215,6 +217,8 @@ def main():
             "ability": ability, "syn_kind": "deployment" if syn_kind == "D" else "dynamic", "syn": syn, "look_text": look_text,
             # what the card and the inspector show: the ability box (name + rules text) and the one-line synergy
             "ability_name": texts[0], "ability_text": texts[1], "syn_name": texts[2], "syn_text": texts[3],
+            # the one-line version for the art-first honours face (tools/ability_short.py)
+            "ability_short": short_of(tid, texts[1]),
             "syn_line": "%s (%s): %s" % (texts[2], texts[4], texts[3]),
             "forms": [f.strip().rstrip("*") for f in R.FORM[c].split(",")], "orders": [x.strip().rstrip("*") for x in R.ORD[c].split(",")],
             "next": [] if myth else succ.get(tid, []), "prev": [] if myth else pred.get(tid, []), "ascend": myth,

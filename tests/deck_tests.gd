@@ -54,6 +54,7 @@ func _init() -> void:
 	test_blood()
 	test_house_colors()
 	test_dispatches()
+	test_honours()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -2381,3 +2382,50 @@ func test_dispatches() -> void:
 	D.post("captain", Vector2.ZERO, t + 2.0)
 	ok(D.heard.filter(func(x): return x["kind"] == "captain").size() == 1, "the same news is not repeated within a while")
 	ok(D.log.size() == 2 and D.heard.size() >= 4, "every dispatch is kept for the debrief")
+
+
+## Honours (CardFinish): the finish table, tiers, the pack roll and Valour's stats.
+func test_honours() -> void:
+	var D := CardFinish.data()
+	ok((D.get("finishes", {}) as Dictionary).size() == 12, "12 surface finishes (13 with Valour)")
+	for t in ["bronze", "valour", "renown", "glory", "immortal"]:
+		for k in ["under", "top", "mask"]:
+			ok(ResourceLoader.exists(str(D["tiers"][t][k])), "honours art %s %s" % [t, k])
+	var c := DeckCards.make(db, "recruit", "legionary", 0, "rare")
+	ok(CardFinish.tier(c) == "standard" and not CardFinish.honoured(c), "a plain card is Standard")
+	c["hon"] = "fire"
+	ok(CardFinish.tier(c) == "bronze" and CardFinish.mode(c) == 6, "Fire is a Bronze Honour, shader mode 6")
+	var base := DeckCards.stats(db, c)
+	c["val"] = true
+	ok(CardFinish.tier(c) == "valour", "Valour raises a Bronze surface to the Valour tier")
+	var vs := DeckCards.stats(db, c)
+	ok(absf(float(vs["dmg"]) - float(base["dmg"]) * 1.2) < 0.01 and absf(float(vs["hp"]) - float(base["hp"]) * 1.2) < 0.01, "Valour: +20% ATK and HP")
+	ok((vs["fx"] as Array).any(func(e): return str(e["k"]) == "buff"), "Valour: its Order is a buff aura")
+	ok(DeckCards.key(c) != DeckCards.key(DeckCards.make(db, "recruit", "legionary", 0, "rare")), "a Valour card stacks apart")
+	c["hon"] = "gold"
+	ok(CardFinish.tier(c) == "immortal", "Gold outranks Valour")
+	# the pack roll: deterministic, at most one surface a pack, about the table's odds
+	var got := 0
+	for i in 2000:
+		var offers: Array = []
+		for j in 4:
+			offers.append(DeckCards.make(db, "recruit", "hoplite", 0, "rare"))
+		var a := CardFinish.roll_pack(offers, "t%d" % i)
+		var b: Array = []
+		for j in 4:
+			b.append(DeckCards.make(db, "recruit", "hoplite", 0, "rare"))
+		if i < 3:
+			ok(a == CardFinish.roll_pack(b, "t%d" % i), "the honours roll is deterministic")
+		var n := offers.filter(func(o): return CardFinish.surface(o) != "").size()
+		if n > 1:
+			ok(false, "one surface finish a pack at most")
+		got += n
+	var p := float(got) / 2000.0
+	ok(p > float(D["p_any"]) - 0.06 and p < float(D["p_any"]) + 0.06, "about %.2f of packs hold a finish (got %.2f)" % [float(D["p_any"]), p])
+	# every troop has its one-liner for the face
+	var miss := 0
+	for id in db.deck_rec["units"]:
+		var U: Dictionary = db.deck_rec["units"][id]
+		if U.has("ability_text") and str(U.get("ability_short", "")) == "":
+			miss += 1
+	ok(miss == 0, "every troop has an ability_short")

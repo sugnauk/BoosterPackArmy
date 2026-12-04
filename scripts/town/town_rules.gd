@@ -1056,6 +1056,10 @@ static func binder_add(p: Dictionary, card: Dictionary) -> Dictionary:
 			e["best"] = str(card.get("r", ""))
 		if str(card.get("fin", "")) != "":
 			e["fin"] = str(card["fin"])
+		# honours (CardFinish): the pocket shows the highest-tier copy you hold
+		if CardFinish.honoured(card) and CardFinish.TIERS.find(CardFinish.tier(card)) >= CardFinish.TIERS.find(CardFinish.tier(e)):
+			e["hon"] = CardFinish.surface(card)
+			e["val"] = CardFinish.is_valour(card)
 		B["slots"][s] = e
 		if is_new:
 			fresh_slots.append(s)

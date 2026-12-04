@@ -8,7 +8,7 @@ extends RefCounted
 ##       &raid=1            a raid at the gates (and a damaged building); &heroes=1 the hero list; &zoom=N
 ##       &arrive=0          the conquered armies' folk already live here (no New arrivals parade);
 ##       &parade=S          after S seconds the two newest armies arrive and march in (with &zoom=N the camera looks at that edge)
-##   ?demo=binder           a well-thumbed binder (&page=<id>, &sheet=N)
+##   ?demo=binder           a well-thumbed binder (&page=<id>, &sheet=N; &hon=1: with cards with honours)
 
 
 static func _int(q: String, key: String, dflt: int) -> int:
@@ -136,6 +136,9 @@ static func run(host: Node, q: String) -> void:
 		raid(p, now)
 	if q.contains("demo=binder"):
 		fill_binder(p)
+		if q.contains("hon=1"):
+			for hc in CardFinish.showcase(Data):
+				TownRules.binder_add(p, hc)
 	if q.contains("offer=1"):
 		var oc := DeckCards.make(Data, "faction", "troy", 2, "epic")
 		oc["skin"] = 3

@@ -8,6 +8,7 @@ extends Node
 ## (?demo=town&era=N and ?demo=binder: see scripts/town/town_demo.gd)
 ## plan and fight take &weather=storm|rain|snow|blizzard|fog|sand|ash|leaves and fight &abil=1|<id> (&every=S) and &ult=S
 ## (the enemy abilities, see below)
+## &hon=1 on cards, pack, plan (and binder) shows cards with honours (CardFinish.showcase)
 
 var current: Node
 var portrait_layer: CanvasLayer
@@ -383,6 +384,13 @@ func _demo(q: String) -> void:
 				cc["split"] = 1000 + k
 				ds.run.place(ds.run.add_card(cc), t)
 				k += 1
+		if q.contains("hon=1") and ds.run.stacks.size() > 0:
+			# &hon=1: the selected company is a Valour card with the Fire finish
+			var hc3: Dictionary = CardFinish.showcase(Data)[6]
+			ds.run.stacks[0]["card"]["hon"] = hc3["hon"]
+			ds.run.stacks[0]["card"]["val"] = true
+			ds.run.stacks[0]["card"]["id"] = hc3["id"]
+			ds.run.stacks[0]["card"]["r"] = hc3["r"]
 		ds.run.scout()
 		ds._changed()
 		if ds.run.stacks.size() > 0 and not q.contains("nosel=1"):
@@ -460,6 +468,15 @@ func _demo(q: String) -> void:
 		if q.contains("live=1"):
 			for c in cards:
 				c["live"] = true
+		if q.contains("hon=1"):
+			# every honour once (CardFinish.showcase): two rows of seven
+			var hc := CardFinish.showcase(Data)
+			var hk := 2.4
+			for i in hc.size():
+				var hv := DeckCardView.new().setup(hc[i], hk, true)
+				hv.position = Vector2(24 + (i % 7) * (60 * hk + 14), 24 + (i / 7) * (84 * hk + 20))
+				layer.add_child(hv)
+			return
 		var gk := 2.6
 		for i in 8:
 			var cv := DeckCardView.new().setup(cards[mini(i, 6)], gk, i < 7)
@@ -488,6 +505,13 @@ func _demo(q: String) -> void:
 		pk["offers"][1]["r"] = "rare"
 		pk["offers"][2]["r"] = "epic"
 		pk["offers"][3]["r"] = "mythic"
+		if q.contains("hon=1"):
+			# &hon=1: the pack holds cards with honours (CardFinish.showcase)
+			var hc2 := CardFinish.showcase(Data)
+			var pick := [1, 6, 2, 13, 9, 3, 7]
+			for i in pk["offers"].size():
+				pk["offers"][i] = hc2[pick[i % pick.size()]]
+				pk["offers"][i]["age"] = 2
 		ds2.pack_seq_total = 0
 		ds2._reveal(pk)
 		return

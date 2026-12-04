@@ -950,11 +950,22 @@ func _refresh_inspector() -> void:
 		fl.offset_top = -(ins["frame"] as Control).custom_minimum_size.y * 0.34
 		fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		well.add_child(fl)
-		var pr := PortraitRect.new().setup(c, 1.0 if compact else 2.0, "attack")
-		pr.name = "Portrait"
-		pr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		well.add_child(pr)
-		ins["portrait"] = pr
+		var psz := 72.0 * (1.0 if compact else 2.0)
+		if CardFinish.honoured(c):
+			# a card with honours shows its art-first face (CardFace), finish and all
+			(ins["frame"] as Control).custom_minimum_size = Vector2(psz * 60.0 / 84.0, psz) + Vector2(12, 12)
+			var cv := DeckCardView.new().setup(c, psz / 84.0, true)
+			cv.name = "HonoursCard"
+			cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			well.add_child(cv)
+			ins["portrait"] = null
+		else:
+			(ins["frame"] as Control).custom_minimum_size = Vector2(psz, psz) + Vector2(12, 12)
+			var pr := PortraitRect.new().setup(c, 1.0 if compact else 2.0, "attack")
+			pr.name = "Portrait"
+			pr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			well.add_child(pr)
+			ins["portrait"] = pr
 	var nm := DeckCards.title(db, c)
 	(ins["name"] as Label).text = nm.get_slice(": ", nm.get_slice_count(": ") - 1)
 	(ins["name"] as Label).add_theme_color_override("font_color", UIKit.ink(rc.lerp(UIKit.INK, 0.25)))
@@ -963,6 +974,9 @@ func _refresh_inspector() -> void:
 	var kind: HBoxContainer = ins["kind"]
 	UIKit.clear(kind)
 	kind.add_child(UIKit.label(r.capitalize(), 13, UIKit.ink(rc.lightened(0.2))))
+	if CardFinish.honoured(c):
+		var tc: Array = CardFinish.data()["tiers"][CardFinish.tier(c)]["col"]
+		kind.add_child(UIKit.label(CardFinish.label(c), 13, UIKit.ink(Color8(int(tc[0]), int(tc[1]), int(tc[2])).lightened(0.15))))
 	if stl != "":
 		var ep := "res://assets/gen/ui/deck/style_%s.png" % stl
 		if ResourceLoader.exists(ep):

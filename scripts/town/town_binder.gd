@@ -285,6 +285,9 @@ func _pocket(slot: String, idx: int) -> Control:
 			return pocket
 		if str(e.get("fin", "")) != "":
 			card["fin"] = str(e["fin"])
+		if CardFinish.honoured(e):
+			card["hon"] = str(e.get("hon", ""))
+			card["val"] = bool(e.get("val", false))
 		var cv := DeckCardView.new().setup(card, k, true)
 		cv.name = "Card"
 		pocket.add_child(cv)

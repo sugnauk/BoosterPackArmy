@@ -34,6 +34,7 @@
    "ability_text": "For the first 3 s after contact it attacks 30% faster.",
    "syn_name": "Pack",
    "syn_text": "+10% ATK for each other friendly light infantry or skirmisher battalion within 2 plots (max +30%).",
+   "ability_short": "First 3s of contact: attacks 30% faster.",
    "syn_line": "Pack (Dynamic): +10% ATK for each other friendly light infantry or skirmisher battalion within 2 plots (max +30%).",
    "forms": [
     "Line",
@@ -106,6 +107,7 @@
    "ability_text": "On Hold, a cavalry or beast charge into its front is Stopped and the chargers' front rank takes a x2.5 strike.",
    "syn_name": "Pike Formation",
    "syn_text": "Side by side with another Spearmen battalion, both brace at x3.",
+   "ability_short": "On Hold: stops charges, chargers take \u00d72.5.",
    "syn_line": "Pike Formation (Deployment): Side by side with another Spearmen battalion, both brace at x3.",
    "forms": [
     "Line",
@@ -168,6 +170,7 @@
    "ability_text": "Its shots ignore half of a Shield wall's frontal ranged protection.",
    "syn_name": "Screened",
    "syn_text": "+25% ATK while a friendly melee battalion stands between it and its target.",
+   "ability_short": "Shots ignore half of a Shield wall.",
    "syn_line": "Screened (Dynamic): +25% ATK while a friendly melee battalion stands between it and its target.",
    "forms": [
     "Loose",
@@ -233,6 +236,7 @@
    "ability_text": "Next to another Shield battalion its front arc widens to \u00b190\u00b0, so the seam between them has no weak corner.",
    "syn_name": "Shield Wall",
    "syn_text": "+10% HP for each adjacent Shield battalion (max +20%).",
+   "ability_short": "Beside a Shield unit: front arc \u00b190\u00b0.",
    "syn_line": "Shield Wall (Deployment): +10% HP for each adjacent Shield battalion (max +20%).",
    "forms": [
     "Shield wall",
@@ -294,6 +298,7 @@
    "ability_text": "Every 3rd volley the whole battalion looses together at one battalion for +50% damage.",
    "syn_name": "Protected Archers",
    "syn_text": "With a friendly melee battalion within 2 plots in front, it takes x0.5 ranged damage.",
+   "ability_short": "Every 3rd volley: all at once, +50%.",
    "syn_line": "Protected Archers (Dynamic): With a friendly melee battalion within 2 plots in front, it takes x0.5 ranged damage.",
    "forms": [
     "Staggered",
@@ -362,6 +367,7 @@
    "ability_text": "Friendly battalions within 3 plots attack 15% faster.",
    "syn_name": "In Support",
    "syn_text": "Directly behind a battalion, that battalion's rear ranks step up in half the time.",
+   "ability_short": "Units within 3 plots attack 15% faster.",
    "syn_line": "In Support (Deployment): Directly behind a battalion, that battalion's rear ranks step up in half the time.",
    "forms": [
     "Line",
@@ -427,6 +433,7 @@
    "ability_text": "On Flank it runs along the enemy's side, each chariot striking up to 6 soldiers, then wheels for another pass (3 passes).",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+40% damage to a battalion already fighting your infantry.",
+   "ability_short": "On Flank: hits 6 soldiers a pass, 3 passes.",
    "syn_line": "Hammer and Anvil (Dynamic): +40% damage to a battalion already fighting your infantry.",
    "forms": [
     "Wedge",
@@ -490,6 +497,7 @@
    "ability_text": "Every 6 s in contact it shoves: 3 enemy front-rank soldiers are knocked back a step and their rear ranks must step up again.",
    "syn_name": "Phalanx",
    "syn_text": "Next to a Spearmen or Shield battalion, both block 10% more from the front.",
+   "ability_short": "Every 6s in contact: shoves 3 back.",
    "syn_line": "Phalanx (Deployment): Next to a Spearmen or Shield battalion, both block 10% more from the front.",
    "forms": [
     "Line",
@@ -562,6 +570,7 @@
    "ability_text": "Its second rank also fights over the first rank's shoulders (two ranks duel at once).",
    "syn_name": "Pike Formation",
    "syn_text": "Side by side with another Spearmen battalion, both brace at x3.",
+   "ability_short": "Two ranks fight at once.",
    "syn_line": "Pike Formation (Deployment): Side by side with another Spearmen battalion, both brace at x3.",
    "forms": [
     "Line",
@@ -630,6 +639,7 @@
    "ability_text": "Before contact each soldier throws a pilum (x2 ATK) that halves the target's block for 5 s. In Shield wall, arrows do x0.4.",
    "syn_name": "Shield Wall",
    "syn_text": "+10% HP for each adjacent Shield battalion (max +20%).",
+   "ability_short": "Pilum volley at \u00d72 ATK just before contact.",
    "syn_line": "Shield Wall (Deployment): +10% HP for each adjacent Shield battalion (max +20%).",
    "forms": [
     "Shield wall",
@@ -693,6 +703,7 @@
    "ability_text": "Three throws per soldier, then it fights as light infantry.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60\u00b0 or more apart.",
+   "ability_short": "Three javelin throws, then melee.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60\u00b0 or more apart.",
    "forms": [
     "Loose",
@@ -759,6 +770,7 @@
    "ability_text": "In Staggered the ranks fire in turn, so the battalion shoots 40% more often; bolts pass through one soldier.",
    "syn_name": "Concentrated Fire",
    "syn_text": "+10% per other ranged battalion on the same target (max +30%).",
+   "ability_short": "Staggered: +40% fire rate; bolts pierce.",
    "syn_line": "Concentrated Fire (Dynamic): +10% per other ranged battalion on the same target (max +30%).",
    "forms": [
     "Staggered",
@@ -822,6 +834,7 @@
    "ability_text": "Shoots javelins on horseback and turns away whenever an enemy closes to 2 plots; never melees unless trapped.",
    "syn_name": "Lure",
    "syn_text": "An enemy battalion that chases it 6+ plots counts as Overextended for 5 s.",
+   "ability_short": "Kites: shoots, turns away at 2 plots.",
    "syn_line": "Lure (Dynamic): An enemy battalion that chases it 6+ plots counts as Overextended for 5 s.",
    "forms": [
     "Loose",
@@ -897,6 +910,7 @@
    "ability_text": "Its first blow after a charge hits x2.0 (not x1.6); after a Break-in it pushes one rank further.",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+40% damage to a battalion already fighting your infantry.",
+   "ability_short": "First blow after a charge hits \u00d72.",
    "syn_line": "Hammer and Anvil (Dynamic): +40% damage to a battalion already fighting your infantry.",
    "forms": [
     "Wedge",
@@ -967,6 +981,7 @@
    "ability_text": "Each bolt hits up to 3 soldiers in a line; no splash.",
    "syn_name": "Siege Escort",
    "syn_text": "With an infantry battalion adjacent in front, its crews take x0.5 melee damage.",
+   "ability_short": "Each bolt hits 3 soldiers in a line.",
    "syn_line": "Siege Escort (Deployment): With an infantry battalion adjacent in front, its crews take x0.5 melee damage.",
    "forms": [
     "Line",
@@ -1027,6 +1042,7 @@
    "ability_text": "Charges with mass 4 (shatters most lines); every blow knocks 2 soldiers back. x3 damage to walls and gates.",
    "syn_name": "Spearhead",
    "syn_text": "Your infantry directly behind it enter the breaches it opens at once.",
+   "ability_short": "Mass-4 charge; knocks 2 back; \u00d73 vs walls.",
    "syn_line": "Spearhead (Dynamic): Your infantry directly behind it enter the breaches it opens at once.",
    "forms": [
     "Line",
@@ -1092,6 +1108,7 @@
    "ability_text": "On Hold on high ground it braces at x3.",
    "syn_name": "Pike Formation",
    "syn_text": "Side by side with another Spearmen battalion, both brace at x3.",
+   "ability_short": "On Hold on high ground: braces at \u00d73.",
    "syn_line": "Pike Formation (Deployment): Side by side with another Spearmen battalion, both brace at x3.",
    "forms": [
     "Line",
@@ -1162,6 +1179,7 @@
    "ability_text": "One Shield neighbour is enough for the full Shield Wall bonus.",
    "syn_name": "Shield Wall",
    "syn_text": "+10% HP for each adjacent Shield battalion (max +20%).",
+   "ability_short": "One Shield neighbour = full Shield Wall.",
    "syn_line": "Shield Wall (Deployment): +10% HP for each adjacent Shield battalion (max +20%).",
    "forms": [
     "Shield wall",
@@ -1226,6 +1244,7 @@
    "ability_text": "Shoots over two friendly battalions (other archers over one), so it can stand in a third line.",
    "syn_name": "Layered Defence",
    "syn_text": "A second friendly line within 3 plots behind your front line gives the front line +10% HP.",
+   "ability_short": "Shoots over two friendly units.",
    "syn_line": "Layered Defence (Deployment): A second friendly line within 3 plots behind your front line gives the front line +10% HP.",
    "forms": [
     "Staggered",
@@ -1294,6 +1313,7 @@
    "ability_text": "+2% ATK for every 1% of its soldiers lost (max +80%).",
    "syn_name": "Breach runner",
    "syn_text": "It may enter a gap only 1 file wide (others need 2).",
+   "ability_short": "+2% ATK per 1% of soldiers lost.",
    "syn_line": "Breach runner (Dynamic): It may enter a gap only 1 file wide (others need 2).",
    "forms": [
     "Line",
@@ -1363,6 +1383,7 @@
    "ability_text": "Keeps shooting while it falls back.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Keeps shooting while falling back.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Loose",
@@ -1438,6 +1459,7 @@
    "ability_text": "On Bodyguard, attacks on the king that pass within 1 plot of it are halved; it reacts from 50% further away.",
    "syn_name": "Royal Guard",
    "syn_text": "While within 3 plots of the king, the king takes \u221220% damage.",
+   "ability_short": "Bodyguard: halves blows at the king.",
    "syn_line": "Royal Guard (Dynamic): While within 3 plots of the king, the king takes \u221220% damage.",
    "forms": [
     "Square",
@@ -1512,6 +1534,7 @@
    "ability_text": "A 2-plot cone that burns for 3 s (20% ATK a second) and leaves fire on the ground for 4 s that blocks movement. x3 against structures.",
    "syn_name": "Siege Escort",
    "syn_text": "With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
+   "ability_short": "2-plot fire cone; ground burns 4s.",
    "syn_line": "Siege Escort (Deployment): With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
    "forms": [
     "Line",
@@ -1577,6 +1600,7 @@
    "ability_text": "Never counts as Isolated or Overextended; its countercharge impact is x1.5.",
    "syn_name": "Countercharge",
    "syn_text": "+25% impact when it hits a charging enemy in the side.",
+   "ability_short": "Never Isolated; countercharge \u00d71.5.",
    "syn_line": "Countercharge (Dynamic): +25% impact when it hits a charging enemy in the side.",
    "forms": [
     "Wedge",
@@ -1648,6 +1672,7 @@
    "ability_text": "Every 3rd bolt jumps to 2 more soldiers within 1 plot at half damage.",
    "syn_name": "Concentrated Fire",
    "syn_text": "+10% per other ranged battalion on the same target (max +30%).",
+   "ability_short": "Every 3rd bolt chains to 2 more.",
    "syn_line": "Concentrated Fire (Dynamic): +10% per other ranged battalion on the same target (max +30%).",
    "forms": [
     "Staggered",
@@ -1705,6 +1730,7 @@
    "ability_text": "A bite slows its target by 20% for 2 s.",
    "syn_name": "Hunt",
    "syn_text": "x1.4 damage to Isolated battalions; +10% ATK per other beast battalion within 3 plots (max +30%).",
+   "ability_short": "Bites slow the target 20% for 2s.",
    "syn_line": "Hunt (Dynamic): x1.4 damage to Isolated battalions; +10% ATK per other beast battalion within 3 plots (max +30%).",
    "forms": [
     "Loose",
@@ -1774,6 +1800,7 @@
    "ability_text": "Its front arc also stops area attacks; blasts and artillery from the front do x0.4.",
    "syn_name": "Shield Wall",
    "syn_text": "+10% HP for each adjacent Shield battalion (max +20%).",
+   "ability_short": "Front arc stops area hits (\u00d70.4).",
    "syn_line": "Shield Wall (Deployment): +10% HP for each adjacent Shield battalion (max +20%).",
    "forms": [
     "Shield wall",
@@ -1834,6 +1861,7 @@
    "ability_text": "Each blow also hits 2 soldiers beside the target for half and knocks one back.",
    "syn_name": "Pack",
    "syn_text": "+10% ATK for each other friendly light infantry battalion within 2 plots (max +30%).",
+   "ability_short": "Blows hit 2 beside the target too.",
    "syn_line": "Pack (Dynamic): +10% ATK for each other friendly light infantry battalion within 2 plots (max +30%).",
    "forms": [
     "Line",
@@ -1902,6 +1930,7 @@
    "ability_text": "Every 12 s, your battalion fighting the most enemies within 4 plots gets a shield worth 15% of its health for 6 s.",
    "syn_name": "In Support",
    "syn_text": "Directly behind a battalion, that battalion's rear ranks step up in half the time.",
+   "ability_short": "Every 12s: shields the hardest-pressed unit.",
    "syn_line": "In Support (Deployment): Directly behind a battalion, that battalion's rear ranks step up in half the time.",
    "forms": [
     "Line",
@@ -1967,6 +1996,7 @@
    "ability_text": "Area 1 plot, burns 2 s. Ignite: burning battalions take double congestion area damage.",
    "syn_name": "Concentrated Fire",
    "syn_text": "+10% per other ranged battalion on the same target (max +30%).",
+   "ability_short": "Fireball: 1-plot area, burns 2s.",
    "syn_line": "Concentrated Fire (Dynamic): +10% per other ranged battalion on the same target (max +30%).",
    "forms": [
     "Line",
@@ -2027,6 +2057,7 @@
    "ability_text": "Flies over battalions and terrain; its first blow hits x2 and knocks 3 back. Only braced Spearmen facing it stop it.",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+40% damage to a battalion already fighting your infantry.",
+   "ability_short": "Flies; first blow \u00d72, knocks 3 back.",
    "syn_line": "Hammer and Anvil (Dynamic): +40% damage to a battalion already fighting your infantry.",
    "forms": [
     "Wedge",
@@ -2091,6 +2122,7 @@
    "ability_text": "Flies. Every 8 s a 3-plot cone burns for 3 s; x3 against structures. Counts as two troops for the Myth age set.",
    "syn_name": "Dragonlord",
    "syn_text": "While it lives, your other Myth battalions get +10% ATK.",
+   "ability_short": "Flies; 3-plot fire breath every 8s.",
    "syn_line": "Dragonlord (Deployment): While it lives, your other Myth battalions get +10% ATK.",
    "forms": [
     "Line",
@@ -2147,6 +2179,7 @@
    "ability_text": "Hits on its sides do x1.0 (not x1.1); hard to break in (stability 2.2).",
    "syn_name": "Layered Defence",
    "syn_text": "A second friendly line within 3 plots behind your front line gives the front line +10% HP.",
+   "ability_short": "Plate: no flank penalty; hard to break.",
    "syn_line": "Layered Defence (Deployment): A second friendly line within 3 plots behind your front line gives the front line +10% HP.",
    "forms": [
     "Line",
@@ -2211,6 +2244,7 @@
    "ability_text": "May deploy hidden in a forest; its first volley from hiding does x2.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Hides in forest; first volley \u00d72.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Loose",
@@ -2273,6 +2307,7 @@
    "ability_text": "On Hold it plants stakes; a charge into its front loses its charge and every charger takes one hit.",
    "syn_name": "Protected Archers",
    "syn_text": "With a friendly melee battalion within 2 plots in front, it takes x0.5 ranged damage.",
+   "ability_short": "On Hold: plants stakes that stop charges.",
    "syn_line": "Protected Archers (Dynamic): With a friendly melee battalion within 2 plots in front, it takes x0.5 ranged damage.",
    "forms": [
     "Staggered",
@@ -2340,6 +2375,7 @@
    "ability_text": "Braces at x3 against cavalry, and in Square it is braced on all four faces.",
    "syn_name": "Pike Formation",
    "syn_text": "Side by side with another Spearmen battalion, both brace at x3.",
+   "ability_short": "Braces at \u00d73 against cavalry.",
    "syn_line": "Pike Formation (Deployment): Side by side with another Spearmen battalion, both brace at x3.",
    "forms": [
     "Line",
@@ -2413,6 +2449,7 @@
    "ability_text": "On Hold its footprint becomes a wall (blocks movement; friends behind it take x0.5 ranged damage); handgunners fire from it at range 5.",
    "syn_name": "Siege Escort",
    "syn_text": "With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
+   "ability_short": "On Hold: becomes a wall; guns at range 5.",
    "syn_line": "Siege Escort (Deployment): With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
    "forms": [
     "Line",
@@ -2471,6 +2508,7 @@
    "ability_text": "When it falls back on Skirmish, its pursuer takes +30% damage from your other battalions for 5 s and counts as Overextended.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Feigned retreat: pursuer takes +30%.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Loose",
@@ -2539,6 +2577,7 @@
    "ability_text": "Hits a 1.5-plot area, needs a minimum range of 6, x4 against structures.",
    "syn_name": "Siege Escort",
    "syn_text": "With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
+   "ability_short": "1.5-plot area; \u00d74 against structures.",
    "syn_line": "Siege Escort (Deployment): With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
    "forms": [
     "Line",
@@ -2605,6 +2644,7 @@
    "ability_text": "Reforms its Wedge 3 s after a charge (others 6 s) and charges again.",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+40% damage to a battalion already fighting your infantry.",
+   "ability_short": "Reforms its Wedge in 3s and charges again.",
    "syn_line": "Hammer and Anvil (Dynamic): +40% damage to a battalion already fighting your infantry.",
    "forms": [
     "Wedge",
@@ -2676,6 +2716,7 @@
    "ability_text": "Friendly shooters touching it are braced against cavalry as if they stood in its Square.",
    "syn_name": "Spear Screen",
    "syn_text": "Shooters within 2 plots are covered: cavalry that reach them are intercepted by it first.",
+   "ability_short": "Shooters touching it are braced.",
    "syn_line": "Spear Screen (Deployment): Shooters within 2 plots are covered: cavalry that reach them are intercepted by it first.",
    "forms": [
     "Line",
@@ -2744,6 +2785,7 @@
    "ability_text": "In Staggered there is no pause in its fire; its shot ignores 30% of armour.",
    "syn_name": "Concentrated Fire",
    "syn_text": "+10% per other ranged battalion on the same target (max +30%).",
+   "ability_short": "Staggered: no pause; shot ignores 30% armour.",
    "syn_line": "Concentrated Fire (Dynamic): +10% per other ranged battalion on the same target (max +30%).",
    "forms": [
     "Staggered",
@@ -2806,6 +2848,7 @@
    "ability_text": "+30% damage against artillery and siege crews; climbs structures (ignores their cover).",
    "syn_name": "Hunt",
    "syn_text": "+20% while on Hunt ranged.",
+   "ability_short": "+30% vs artillery crews; climbs walls.",
    "syn_line": "Hunt (Dynamic): +20% while on Hunt ranged.",
    "forms": [
     "Line",
@@ -2879,6 +2922,7 @@
    "ability_text": "Each ball also hits the soldier behind its target.",
    "syn_name": "Grand Battery",
    "syn_text": "Two or more artillery battalions side by side get +1 range and +15% ATK.",
+   "ability_short": "Each ball also hits the soldier behind.",
    "syn_line": "Grand Battery (Deployment): Two or more artillery battalions side by side get +1 range and +15% ATK.",
    "forms": [
     "Line",
@@ -2946,6 +2990,7 @@
    "ability_text": "Every 2 s heals the most hurt soldier in a battalion within 2 plots by 30%; that battalion recovers 10% more of its losses after the battle.",
    "syn_name": "In Support",
    "syn_text": "Directly behind a battalion, that battalion's rear ranks step up in half the time.",
+   "ability_short": "Every 2s heals the most hurt soldier 30%.",
    "syn_line": "In Support (Deployment): Directly behind a battalion, that battalion's rear ranks step up in half the time.",
    "forms": [
     "Line",
@@ -3011,6 +3056,7 @@
    "ability_text": "A soldier's first blow in each duel does x3.",
    "syn_name": "Duellist",
    "syn_text": "+20% ATK while not flanked.",
+   "ability_short": "First blow in each duel does \u00d73.",
    "syn_line": "Duellist (Dynamic): +20% ATK while not flanked.",
    "forms": [
     "Line",
@@ -3086,6 +3132,7 @@
    "ability_text": "Fires its muskets at range 5, then fights; on Bodyguard it shoots anything approaching the king.",
    "syn_name": "Royal Guard",
    "syn_text": "While within 3 plots of the king, the king takes -20% damage.",
+   "ability_short": "Muskets at range 5, then melee.",
    "syn_line": "Royal Guard (Dynamic): While within 3 plots of the king, the king takes -20% damage.",
    "forms": [
     "Square",
@@ -3158,6 +3205,7 @@
    "ability_text": "Frontal hits on it do x0.6; its first charge into a battalion with no Spearmen is a Shatter.",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+40% damage to a battalion already fighting your infantry.",
+   "ability_short": "Frontal hits \u00d70.6; first charge Shatters.",
    "syn_line": "Hammer and Anvil (Dynamic): +40% damage to a battalion already fighting your infantry.",
    "forms": [
     "Wedge",
@@ -3226,6 +3274,7 @@
    "ability_text": "Can use Square (braced against cavalry), firing from every face at half rate.",
    "syn_name": "Battle Line",
    "syn_text": "Three or more side by side: +10% ATK each.",
+   "ability_short": "Can form Square, firing on every face.",
    "syn_line": "Battle Line (Deployment): Three or more side by side: +10% ATK each.",
    "forms": [
     "Staggered",
@@ -3287,6 +3336,7 @@
    "ability_text": "At first contact, an area blast (0.5 plot, x2 ATK) knocks 2 soldiers back.",
    "syn_name": "Breach runner",
    "syn_text": "It may enter a gap only 1 file wide (others need 2).",
+   "ability_short": "First contact: a blast knocks 2 back.",
    "syn_line": "Breach runner (Dynamic): It may enter a gap only 1 file wide (others need 2).",
    "forms": [
     "Line",
@@ -3351,6 +3401,7 @@
    "ability_text": "Picks support, artillery crews and commanders first.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Picks off support, crews and commanders.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Loose",
@@ -3414,6 +3465,7 @@
    "ability_text": "+50% damage to battalions under half strength.",
    "syn_name": "Hunt ranged bonus",
    "syn_text": "+20% against shooters.",
+   "ability_short": "+50% against units under half strength.",
    "syn_line": "Hunt ranged bonus (Dynamic): +20% against shooters.",
    "forms": [
     "Loose",
@@ -3492,6 +3544,7 @@
    "ability_text": "At deployment places 3 abatis plots (impassable until chopped, about 20 s) or one redoubt (cover).",
    "syn_name": "Siege Escort",
    "syn_text": "With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
+   "ability_short": "Deploys 3 abatis plots or a redoubt.",
    "syn_line": "Siege Escort (Deployment): With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
    "forms": [
     "Line",
@@ -3556,6 +3609,7 @@
    "ability_text": "Within 4 plots it fires a cone instead of round shot (no minimum range).",
    "syn_name": "Grand Battery",
    "syn_text": "Two or more artillery battalions side by side: +1 range and +15% ATK.",
+   "ability_short": "Within 4 plots: canister cone.",
    "syn_line": "Grand Battery (Deployment): Two or more artillery battalions side by side: +1 range and +15% ATK.",
    "forms": [
     "Line",
@@ -3622,6 +3676,7 @@
    "ability_text": "Frontal hits do x0.6; charge mass 3.4.",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+40% damage to a battalion already fighting your infantry.",
+   "ability_short": "Frontal hits \u00d70.6; charge mass 3.4.",
    "syn_line": "Hammer and Anvil (Dynamic): +40% damage to a battalion already fighting your infantry.",
    "forms": [
     "Wedge",
@@ -3694,6 +3749,7 @@
    "ability_text": "Its formation does not decay until it is down to 30%; on Bodyguard the king's aura is 50% wider.",
    "syn_name": "Royal Guard",
    "syn_text": "While within 3 plots of the king, the king takes -20% damage.",
+   "ability_short": "Formation holds until 30% strength.",
    "syn_line": "Royal Guard (Dynamic): While within 3 plots of the king, the king takes -20% damage.",
    "forms": [
     "Square",
@@ -3759,6 +3815,7 @@
    "ability_text": "Shoots at half rate while advancing, then fights with bayonets.",
    "syn_name": "Combined Arms",
    "syn_text": "+10% while 3 different classes of yours are within 4 plots.",
+   "ability_short": "Fires while advancing, then bayonets.",
    "syn_line": "Combined Arms (Dynamic): +10% while 3 different classes of yours are within 4 plots.",
    "forms": [
     "Line",
@@ -3836,6 +3893,7 @@
    "ability_text": "Every 1.5 s heals the most hurt soldier within 2 plots by 25%; +10% post-battle recovery.",
    "syn_name": "In Support",
    "syn_text": "Directly behind a battalion, that battalion's rear ranks step up in half the time.",
+   "ability_short": "Every 1.5s heals the most hurt 25%.",
    "syn_line": "In Support (Deployment): Directly behind a battalion, that battalion's rear ranks step up in half the time.",
    "forms": [
     "Line",
@@ -3900,6 +3958,7 @@
    "ability_text": "Sustained fire in a cone; soldiers it hits move 40% slower for 2 s.",
    "syn_name": "Crossfire",
    "syn_text": "Two machine guns crossing fire get x1.5 (not x1.3).",
+   "ability_short": "Fire cone; hit soldiers 40% slower.",
    "syn_line": "Crossfire (Dynamic): Two machine guns crossing fire get x1.5 (not x1.3).",
    "forms": [
     "Staggered",
@@ -3967,6 +4026,7 @@
    "ability_text": "X3 damage to armour, heavy cavalry and siege; braced, it stops a tank's charge.",
    "syn_name": "Spear Screen",
    "syn_text": "Shooters within 2 plots are covered: cavalry that reach them are intercepted by it first.",
+   "ability_short": "\u00d73 vs armour; braced, stops tanks.",
    "syn_line": "Spear Screen (Deployment): Shooters within 2 plots are covered: cavalry that reach them are intercepted by it first.",
    "forms": [
     "Line",
@@ -4040,6 +4100,7 @@
    "ability_text": "At deployment lays wire (3 plots, speed x0.4) or sandbags (cover); in battle cuts enemy wire 3x faster.",
    "syn_name": "Siege Escort",
    "syn_text": "With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
+   "ability_short": "Deploys wire or sandbags.",
    "syn_line": "Siege Escort (Deployment): With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
    "forms": [
     "Line",
@@ -4100,6 +4161,7 @@
    "ability_text": "Passes through gaps 1 file wide and throws grenades as it enters.",
    "syn_name": "Breach runner",
    "syn_text": "It may enter a gap only 1 file wide (others need 2).",
+   "ability_short": "Slips through gaps; grenades on entry.",
    "syn_line": "Breach runner (Dynamic): It may enter a gap only 1 file wide (others need 2).",
    "forms": [
     "Line",
@@ -4173,6 +4235,7 @@
    "ability_text": "Ignores screens; 1.5-plot blast after a 0.8 s whistle; minimum range 6.",
    "syn_name": "Grand Battery",
    "syn_text": "Two or more artillery battalions side by side: +1 range and +15% ATK.",
+   "ability_short": "Ignores screens; 1.5-plot blast.",
    "syn_line": "Grand Battery (Deployment): Two or more artillery battalions side by side: +1 range and +15% ATK.",
    "forms": [
     "Line",
@@ -4239,6 +4302,7 @@
    "ability_text": "Frontal hits do x0.3 except from anti-armour; mass 5; only anti-tank troops can brace against it.",
    "syn_name": "Combined Arms",
    "syn_text": "Your infantry within 2 plots behind it take x0.6 ranged damage.",
+   "ability_short": "Frontal hits \u00d70.3; mass 5.",
    "syn_line": "Combined Arms (Dynamic): Your infantry within 2 plots behind it take x0.6 ranged damage.",
    "forms": [
     "Wedge",
@@ -4303,6 +4367,7 @@
    "ability_text": "Rides at speed 90 until first contact, then dismounts in 1 s.",
    "syn_name": "Combined Arms",
    "syn_text": "+10% while 3 different classes of yours are within 4 plots.",
+   "ability_short": "Rides at speed 90 until contact.",
    "syn_line": "Combined Arms (Dynamic): +10% while 3 different classes of yours are within 4 plots.",
    "forms": [
     "Line",
@@ -4367,6 +4432,7 @@
    "ability_text": "May use Loose without losing fire rate.",
    "syn_name": "Concentrated Fire",
    "syn_text": "+10% per other ranged battalion on the same target (max +30%).",
+   "ability_short": "Loose without losing fire rate.",
    "syn_line": "Concentrated Fire (Dynamic): +10% per other ranged battalion on the same target (max +30%).",
    "forms": [
     "Staggered",
@@ -4433,6 +4499,7 @@
    "ability_text": "X3 against armour, x2 against helicopters; 0.5-plot blast.",
    "syn_name": "Spear Screen",
    "syn_text": "Shooters within 2 plots are covered: cavalry that reach them are intercepted by it first.",
+   "ability_short": "\u00d73 vs armour, \u00d72 vs helicopters.",
    "syn_line": "Spear Screen (Deployment): Shooters within 2 plots are covered: cavalry that reach them are intercepted by it first.",
    "forms": [
     "Line",
@@ -4496,6 +4563,7 @@
    "ability_text": "Hidden until it fires; picks support, crews and commanders first.",
    "syn_name": "Overwatch",
    "syn_text": "+50% against battalions crossing open ground.",
+   "ability_short": "Hidden until it fires; picks officers.",
    "syn_line": "Overwatch (Dynamic): +50% against battalions crossing open ground.",
    "forms": [
     "Loose",
@@ -4559,6 +4627,7 @@
    "ability_text": "May start in the Reserve row and appear behind the enemy line at 10 s.",
    "syn_name": "Hunt",
    "syn_text": "+20% while on Hunt ranged or Focus commander.",
+   "ability_short": "Appears behind the enemy line at 10s.",
    "syn_line": "Hunt (Dynamic): +20% while on Hunt ranged or Focus commander.",
    "forms": [
     "Line",
@@ -4630,6 +4699,7 @@
    "ability_text": "Flies; rocket pods hit a 1-plot area. Archers and riflemen hit it at x0.5; anti-armour at x2.",
    "syn_name": "Hunt ranged bonus",
    "syn_text": "+20% against shooters.",
+   "ability_short": "Flies; rocket pods hit a 1-plot area.",
    "syn_line": "Hunt ranged bonus (Dynamic): +20% against shooters.",
    "forms": [
     "Loose",
@@ -4704,6 +4774,7 @@
    "ability_text": "12 rockets over 3 s across a 2-plot area, then 12 s to reload.",
    "syn_name": "Grand Battery",
    "syn_text": "Two or more artillery battalions side by side: +1 range and +15% ATK.",
+   "ability_short": "12 rockets over a 2-plot area.",
    "syn_line": "Grand Battery (Deployment): Two or more artillery battalions side by side: +1 range and +15% ATK.",
    "forms": [
     "Line",
@@ -4769,6 +4840,7 @@
    "ability_text": "Frontal hits x0.25 except anti-armour; its gun pierces 2 soldiers; mass 6.",
    "syn_name": "Combined Arms",
    "syn_text": "+10% while 3 different classes of yours are within 4 plots.",
+   "ability_short": "Frontal hits \u00d70.25; gun pierces 2.",
    "syn_line": "Combined Arms (Dynamic): +10% while 3 different classes of yours are within 4 plots.",
    "forms": [
     "Wedge",
@@ -4842,6 +4914,7 @@
    "ability_text": "In Shield wall its front arc is \u00b190\u00b0; out of contact it repairs 2% HP a second.",
    "syn_name": "Shield Wall",
    "syn_text": "+10% HP for each adjacent Shield battalion (max +20%).",
+   "ability_short": "Shield wall \u00b190\u00b0; repairs 2% HP/s.",
    "syn_line": "Shield Wall (Deployment): +10% HP for each adjacent Shield battalion (max +20%).",
    "forms": [
     "Shield wall",
@@ -4910,6 +4983,7 @@
    "ability_text": "X3 against armour and mechs; braced, it stops a mech's charge.",
    "syn_name": "Pike Formation",
    "syn_text": "Side by side with another Spearmen battalion, both brace at x3.",
+   "ability_short": "\u00d73 vs armour and mechs; stops mechs.",
    "syn_line": "Pike Formation (Deployment): Side by side with another Spearmen battalion, both brace at x3.",
    "forms": [
     "Line",
@@ -4972,6 +5046,7 @@
    "ability_text": "Once a battle it hops 3 plots over a battalion to land behind a line.",
    "syn_name": "Combined Arms",
    "syn_text": "+10% while 3 different classes of yours are within 4 plots.",
+   "ability_short": "Once: hops 3 plots behind a line.",
    "syn_line": "Combined Arms (Dynamic): +10% while 3 different classes of yours are within 4 plots.",
    "forms": [
     "Line",
@@ -5035,6 +5110,7 @@
    "ability_text": "Crosses rivers, mud and wire at full speed.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Crosses rivers, mud and wire at speed.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Loose",
@@ -5115,6 +5191,7 @@
    "ability_text": "The battalion it Protects regains 3% HP a second; 20% of that battalion's fallen machines get back up after 6 s.",
    "syn_name": "In Support",
    "syn_text": "Directly behind a battalion, that battalion's rear ranks step up in half the time.",
+   "ability_short": "Protected unit regains 3% HP a second.",
    "syn_line": "In Support (Deployment): Directly behind a battalion, that battalion's rear ranks step up in half the time.",
    "forms": [
     "Line",
@@ -5174,6 +5251,7 @@
    "ability_text": "Starts in the Reserve row and at 8 s lands anywhere within 12 plots, knocking 4 soldiers back.",
    "syn_name": "Breach runner",
    "syn_text": "It may enter a gap only 1 file wide (others need 2).",
+   "ability_short": "Drops anywhere in 12 plots at 8s.",
    "syn_line": "Breach runner (Dynamic): It may enter a gap only 1 file wide (others need 2).",
    "forms": [
     "Line",
@@ -5245,6 +5323,7 @@
    "ability_text": "Hits every soldier along a 10-plot line, losing 10% per soldier hit.",
    "syn_name": "Grand Battery",
    "syn_text": "Two or more artillery battalions side by side: +1 range and +15% ATK.",
+   "ability_short": "Hits every soldier on a 10-plot line.",
    "syn_line": "Grand Battery (Deployment): Two or more artillery battalions side by side: +1 range and +15% ATK.",
    "forms": [
     "Line",
@@ -5308,6 +5387,7 @@
    "ability_text": "Every blow knocks back everyone within half a plot; steps over obstacles; mass 6.",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+40% damage to a battalion already fighting your infantry.",
+   "ability_short": "Every blow knocks back all nearby.",
    "syn_line": "Hammer and Anvil (Dynamic): +40% damage to a battalion already fighting your infantry.",
    "forms": [
     "Wedge",
@@ -5369,6 +5449,7 @@
    "ability_text": "Each hit strips 20% of the target's block for 4 s, so the next blow lands.",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+20% against a battalion already in contact with your spears or shields.",
+   "ability_short": "Hits strip 20% of the target's block.",
    "syn_line": "Hammer and Anvil (Dynamic): +20% against a battalion already in contact with your spears or shields.",
    "forms": [
     "Line",
@@ -5435,6 +5516,7 @@
    "ability_text": "Each archer has a shield-bearer, so it takes x0.6 ranged damage from the front while it shoots.",
    "syn_name": "Protected Archers",
    "syn_text": "With a friendly melee battalion within 2 plots in front, it takes x0.5 ranged damage.",
+   "ability_short": "Shield-bearers: front ranged \u00d70.6.",
    "syn_line": "Protected Archers (Deployment): With a friendly melee battalion within 2 plots in front, it takes x0.5 ranged damage.",
    "forms": [
     "Staggered",
@@ -5494,6 +5576,7 @@
    "ability_text": "X5 damage to walls and gates; its covered shed takes x0.3 ranged damage.",
    "syn_name": "Siege Escort",
    "syn_text": "With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
+   "ability_short": "\u00d75 against walls and gates.",
    "syn_line": "Siege Escort (Deployment): With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
    "forms": [
     "Line",
@@ -5552,6 +5635,7 @@
    "ability_text": "Shoots on the move and turns away when an enemy closes to 2 plots.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Shoots on the move; wheels away.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Loose",
@@ -5629,6 +5713,7 @@
    "ability_text": "Once a battle, when it falls below half, 20% of its starting soldiers rejoin from the rear over 8 s.",
    "syn_name": "Royal Guard",
    "syn_text": "While within 3 plots of the king, the king takes -20% damage.",
+   "ability_short": "Once, below half: 20% rejoin from the rear.",
    "syn_line": "Royal Guard (Dynamic): While within 3 plots of the king, the king takes -20% damage.",
    "forms": [
     "Square",
@@ -5693,6 +5778,7 @@
    "ability_text": "Every duel it wins heals that soldier 10%; +15% ATK while the king is within 4 plots.",
    "syn_name": "Duellist",
    "syn_text": "+20% ATK while not flanked.",
+   "ability_short": "Won duels heal 10%; +15% ATK near the king.",
    "syn_line": "Duellist (Dynamic): +20% ATK while not flanked.",
    "forms": [
     "Line",
@@ -5766,6 +5852,7 @@
    "ability_text": "Its first charge Shatters any battalion that is not braced, and every pass it runs along a flank strikes 8 soldiers.",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+40% damage to a battalion already fighting your infantry.",
+   "ability_short": "First charge Shatters unbraced units.",
    "syn_line": "Hammer and Anvil (Dynamic): +40% damage to a battalion already fighting your infantry.",
    "forms": [
     "Wedge",
@@ -5828,6 +5915,7 @@
    "ability_text": "Its first 4 s of contact hit +40%, then \u221210% until the fight ends.",
    "syn_name": "Pack",
    "syn_text": "+10% ATK per other light infantry battalion within 2 plots (max +30%).",
+   "ability_short": "First 4s of contact: +40%.",
    "syn_line": "Pack (Dynamic): +10% ATK per other light infantry battalion within 2 plots (max +30%).",
    "forms": [
     "Line",
@@ -5897,6 +5985,7 @@
    "ability_text": "+1 range band, and its arrows ignore a Loose formation's area protection.",
    "syn_name": "Concentrated Fire",
    "syn_text": "+10% per other ranged battalion on the same target (max +30%).",
+   "ability_short": "+1 range band; ignores Loose.",
    "syn_line": "Concentrated Fire (Dynamic): +10% per other ranged battalion on the same target (max +30%).",
    "forms": [
     "Staggered",
@@ -5965,6 +6054,7 @@
    "ability_text": "Braced like spears, and a hit on a cavalry soldier pulls him down (stun 1 s).",
    "syn_name": "Pike Formation",
    "syn_text": "Side by side with another Spearmen battalion, both brace at x3.",
+   "ability_short": "Hooks cavalry down: stun 1 s.",
    "syn_line": "Pike Formation (Deployment): Side by side with another Spearmen battalion, both brace at x3.",
    "forms": [
     "Line",
@@ -6037,6 +6127,7 @@
    "ability_text": "Every 2 s heals the most hurt soldier within 2 plots by 20%; +10% post-battle recovery.",
    "syn_name": "In Support",
    "syn_text": "Directly behind a battalion, that battalion's rear ranks step up in half the time.",
+   "ability_short": "Every 2s heals the most hurt 20%.",
    "syn_line": "In Support (Deployment): Directly behind a battalion, that battalion's rear ranks step up in half the time.",
    "forms": [
     "Line",
@@ -6098,6 +6189,7 @@
    "ability_text": "Pairs of soldiers fight together; while both live each deals +25%.",
    "syn_name": "Layered Defence",
    "syn_text": "A second friendly line within 3 plots behind your front line gives the front line +10% HP.",
+   "ability_short": "Paired soldiers deal +25% each.",
    "syn_line": "Layered Defence (Dynamic): A second friendly line within 3 plots behind your front line gives the front line +10% HP.",
    "forms": [
     "Line",
@@ -6175,6 +6267,7 @@
    "ability_text": "Horse and rider armoured; frontal and side hits x0.6; charge mass 3.4.",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+40% damage to a battalion already fighting your infantry.",
+   "ability_short": "Front and side hits \u00d70.6; mass 3.4.",
    "syn_line": "Hammer and Anvil (Dynamic): +40% damage to a battalion already fighting your infantry.",
    "forms": [
     "Wedge",
@@ -6247,6 +6340,7 @@
    "ability_text": "In Shield wall on Bodyguard nothing reaches the king through its front; its pila volley halves the block of every soldier it hits.",
    "syn_name": "Royal Guard",
    "syn_text": "While within 3 plots of the king, the king takes -20% damage.",
+   "ability_short": "Shield wall: nothing reaches the king.",
    "syn_line": "Royal Guard (Dynamic): While within 3 plots of the king, the king takes -20% damage.",
    "forms": [
     "Square",
@@ -6313,6 +6407,7 @@
    "ability_text": "On river and beach maps it starts 2 plots further forward.",
    "syn_name": "Breach runner",
    "syn_text": "It may enter a gap only 1 file wide.",
+   "ability_short": "On rivers and beaches: starts 2 plots ahead.",
    "syn_line": "Breach runner (Dynamic): It may enter a gap only 1 file wide.",
    "forms": [
     "Line",
@@ -6381,6 +6476,7 @@
    "ability_text": "One throw just before contact breaks 2 shields per throw (target block \u221230% for 5 s).",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Axe volley breaks 2 shields per throw.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Loose",
@@ -6447,6 +6543,7 @@
    "ability_text": "In Staggered it fires 30% more often.",
    "syn_name": "Concentrated Fire",
    "syn_text": "+10% per other ranged battalion on the same target (max +30%).",
+   "ability_short": "Staggered: fires 30% more often.",
    "syn_line": "Concentrated Fire (Dynamic): +10% per other ranged battalion on the same target (max +30%).",
    "forms": [
     "Staggered",
@@ -6518,6 +6615,7 @@
    "ability_text": "Battalions within 3 plots take \u221210% damage while the monks stand still.",
    "syn_name": "In Support",
    "syn_text": "Directly behind a battalion, that battalion's rear ranks step up in half the time.",
+   "ability_short": "Units in 3 plots take \u221210% while they pray.",
    "syn_line": "In Support (Deployment): Directly behind a battalion, that battalion's rear ranks step up in half the time.",
    "forms": [
     "Line",
@@ -6585,6 +6683,7 @@
    "ability_text": "Its first blow after a charge hits x1.8 and ignores block.",
    "syn_name": "Countercharge",
    "syn_text": "+25% impact when it hits a charging enemy in the side.",
+   "ability_short": "First blow after a charge \u00d71.8.",
    "syn_line": "Countercharge (Dynamic): +25% impact when it hits a charging enemy in the side.",
    "forms": [
     "Wedge",
@@ -6660,6 +6759,7 @@
    "ability_text": "Every blow also hits the soldier beside its target; on Bodyguard it reacts 50% further out.",
    "syn_name": "Royal Guard",
    "syn_text": "While within 3 plots of the king, the king takes -20% damage.",
+   "ability_short": "Every blow also hits the soldier beside.",
    "syn_line": "Royal Guard (Dynamic): While within 3 plots of the king, the king takes -20% damage.",
    "forms": [
     "Square",
@@ -6726,6 +6826,7 @@
    "ability_text": "Never Isolated; each peer duels up to 3 enemies at once; when one falls the others get +15% for the battle.",
    "syn_name": "Countercharge",
    "syn_text": "+25% impact when it hits a charging enemy in the side.",
+   "ability_short": "Never Isolated; each duels 3 at once.",
    "syn_line": "Countercharge (Dynamic): +25% impact when it hits a charging enemy in the side.",
    "forms": [
     "Line",
@@ -6800,6 +6901,7 @@
    "ability_text": "Fire and breath attacks do x0.5 to it; braces against beasts and fliers.",
    "syn_name": "Pike Formation",
    "syn_text": "Side by side with another Spearmen battalion, both brace at x3.",
+   "ability_short": "Fire and breath \u00d70.5; braces vs fliers.",
    "syn_line": "Pike Formation (Deployment): Side by side with another Spearmen battalion, both brace at x3.",
    "forms": [
     "Line",
@@ -6859,6 +6961,7 @@
    "ability_text": "At contact range it releases 4 hounds that harry the target (slows 20%).",
    "syn_name": "Hunt",
    "syn_text": "x1.3 against Isolated battalions.",
+   "ability_short": "Looses 4 hounds that slow the target.",
    "syn_line": "Hunt (Dynamic): x1.3 against Isolated battalions.",
    "forms": [
     "Loose",
@@ -6917,6 +7020,7 @@
    "ability_text": "Its hits slow the target battalion by 30% for 2 s; slowed chargers lose their charge.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Hits slow 30%; slowed chargers stop.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Staggered",
@@ -6982,6 +7086,7 @@
    "ability_text": "At deployment raises 3 plots of stone wall (blocks movement, cover against ranged).",
    "syn_name": "Siege Escort",
    "syn_text": "With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
+   "ability_short": "Raises 3 plots of stone wall.",
    "syn_line": "Siege Escort (Deployment): With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
    "forms": [
     "Line",
@@ -7038,6 +7143,7 @@
    "ability_text": "Flies over battalions and terrain; dives on shooters (+30% against Archers and Artillery).",
    "syn_name": "Hunt",
    "syn_text": "+20% on Hunt ranged.",
+   "ability_short": "Flies; +30% against shooters.",
    "syn_line": "Hunt (Dynamic): +20% on Hunt ranged.",
    "forms": [
     "Loose",
@@ -7103,6 +7209,7 @@
    "ability_text": "Once a battle it blinks 3 plots into the flank of the battalion it fights.",
    "syn_name": "Duellist",
    "syn_text": "+20% ATK while not flanked.",
+   "ability_short": "Once: blinks 3 plots into the flank.",
    "syn_line": "Duellist (Dynamic): +20% ATK while not flanked.",
    "forms": [
     "Line",
@@ -7172,6 +7279,7 @@
    "ability_text": "Charges with mass 5; every step knocks soldiers aside; x3 against walls.",
    "syn_name": "Spearhead",
    "syn_text": "Infantry directly behind it enter the breaches it opens at once.",
+   "ability_short": "Mass-5 charge; \u00d73 against walls.",
    "syn_line": "Spearhead (Dynamic): Infantry directly behind it enter the breaches it opens at once.",
    "forms": [
     "Line",
@@ -7227,6 +7335,7 @@
    "ability_text": "Costs 1 Command for 16 troops (others 12).",
    "syn_name": "Pack",
    "syn_text": "+10% per other light infantry within 2 plots (max +30%).",
+   "ability_short": "16 troops for 1 Command.",
    "syn_line": "Pack (Dynamic): +10% per other light infantry within 2 plots (max +30%).",
    "forms": [
     "Line",
@@ -7295,6 +7404,7 @@
    "ability_text": "On Hold it plants pavises (front ranged x0.4) and reloads behind them.",
    "syn_name": "Protected Archers",
    "syn_text": "With a friendly melee battalion within 2 plots in front, it takes x0.5 ranged damage.",
+   "ability_short": "On Hold: pavises, front ranged \u00d70.4.",
    "syn_line": "Protected Archers (Deployment): With a friendly melee battalion within 2 plots in front, it takes x0.5 ranged damage.",
    "forms": [
     "Staggered",
@@ -7362,6 +7472,7 @@
    "ability_text": "In a Wedge of pikes it may Charge; braced, it Stops even heavy cavalry with no losses in rank 1.",
    "syn_name": "Pike Formation",
    "syn_text": "Side by side with another Spearmen battalion, both brace at x3.",
+   "ability_short": "Charges in a Wedge; stops heavy cavalry.",
    "syn_line": "Pike Formation (Deployment): Side by side with another Spearmen battalion, both brace at x3.",
    "forms": [
     "Line",
@@ -7431,6 +7542,7 @@
    "ability_text": "In Shield wall it also protects a shooter battalion directly behind it (ranged x0.5).",
    "syn_name": "Shield Wall",
    "syn_text": "+10% HP for each adjacent Shield battalion (max +20%).",
+   "ability_short": "Shield wall also covers a shooter behind.",
    "syn_line": "Shield Wall (Deployment): +10% HP for each adjacent Shield battalion (max +20%).",
    "forms": [
     "Shield wall",
@@ -7502,6 +7614,7 @@
    "ability_text": "Shoots 2 volleys during its approach, then charges.",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+40% damage to a battalion already fighting your infantry.",
+   "ability_short": "Two volleys on the approach, then charges.",
    "syn_line": "Hammer and Anvil (Dynamic): +40% damage to a battalion already fighting your infantry.",
    "forms": [
     "Wedge",
@@ -7574,6 +7687,7 @@
    "ability_text": "On Bodyguard the king heals 1% a second; its soldiers heal 10% when the battalion wins a duel.",
    "syn_name": "Royal Guard",
    "syn_text": "While within 3 plots of the king, the king takes -20% damage.",
+   "ability_short": "Bodyguard: the king heals 1% a second.",
    "syn_line": "Royal Guard (Dynamic): While within 3 plots of the king, the king takes -20% damage.",
    "forms": [
     "Square",
@@ -7641,6 +7755,7 @@
    "ability_text": "Mounted elite that shoots and fights; never counts as Isolated; +30% against battalions it hits in the side.",
    "syn_name": "Hunt",
    "syn_text": "+20% on Focus commander.",
+   "ability_short": "Shoots and fights; +30% from the side.",
    "syn_line": "Hunt (Dynamic): +20% on Focus commander.",
    "forms": [
     "Line",
@@ -7717,6 +7832,7 @@
    "ability_text": "Two ranks fight at once; braced, cavalry charges are Stopped.",
    "syn_name": "Spear Screen",
    "syn_text": "Shooters within 2 plots are covered: cavalry that reach them are intercepted by it first.",
+   "ability_short": "Two ranks fight; braced vs cavalry.",
    "syn_line": "Spear Screen (Deployment): Shooters within 2 plots are covered: cavalry that reach them are intercepted by it first.",
    "forms": [
     "Line",
@@ -7781,6 +7897,7 @@
    "ability_text": "Area hits on Loose battalions are not halved.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Area hits on Loose units not halved.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Loose",
@@ -7849,6 +7966,7 @@
    "ability_text": "100 fire arrows over a 2-plot area in 2 s, then a long reload.",
    "syn_name": "Grand Battery",
    "syn_text": "Two or more artillery battalions side by side: +1 range and +15% ATK.",
+   "ability_short": "100 fire arrows over 2 plots in 2s.",
    "syn_line": "Grand Battery (Deployment): Two or more artillery battalions side by side: +1 range and +15% ATK.",
    "forms": [
     "Line",
@@ -7908,6 +8026,7 @@
    "ability_text": "Rides up, fires pistols at range 2 and wheels away, three times.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Caracole: pistols at range 2, three times.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Loose",
@@ -7978,6 +8097,7 @@
    "ability_text": "Its kills knock out instead (enemy losses heal back 0% after the battle); +20% against Isolated battalions.",
    "syn_name": "Hunt",
    "syn_text": "+20% on Hunt ranged.",
+   "ability_short": "Kills capture; +20% vs Isolated.",
    "syn_line": "Hunt (Dynamic): +20% on Hunt ranged.",
    "forms": [
     "Line",
@@ -8046,6 +8166,7 @@
    "ability_text": "One shot every 10 s; x6 against walls; a 1-plot blast on troops.",
    "syn_name": "Siege Escort",
    "syn_text": "With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
+   "ability_short": "One shot every 10s; \u00d76 against walls.",
    "syn_line": "Siege Escort (Deployment): With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
    "forms": [
     "Line",
@@ -8112,6 +8233,7 @@
    "ability_text": "Its charge mass is 4; it reforms and charges again in 3 s.",
    "syn_name": "Hammer and Anvil",
    "syn_text": "+40% damage to a battalion already fighting your infantry.",
+   "ability_short": "Mass-4 charge; charges again in 3s.",
    "syn_line": "Hammer and Anvil (Dynamic): +40% damage to a battalion already fighting your infantry.",
    "forms": [
     "Wedge",
@@ -8176,6 +8298,7 @@
    "ability_text": "In Loose in front of your line it takes x0.7 ranged damage and picks off officers (\u221210% enemy ATK for 6 s on hit battalions).",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Loose screen: ranged \u00d70.7, picks officers.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Line",
@@ -8244,6 +8367,7 @@
    "ability_text": "In forest or behind walls it hits +30%.",
    "syn_name": "Overwatch",
    "syn_text": "+30% against battalions crossing open ground.",
+   "ability_short": "In forest or behind walls: +30%.",
    "syn_line": "Overwatch (Dynamic): +30% against battalions crossing open ground.",
    "forms": [
     "Loose",
@@ -8307,6 +8431,7 @@
    "ability_text": "+40% against Artillery, Support and wagons.",
    "syn_name": "Hunt",
    "syn_text": "+20% on Hunt ranged.",
+   "ability_short": "+40% vs Artillery, Support and wagons.",
    "syn_line": "Hunt (Dynamic): +20% on Hunt ranged.",
    "forms": [
     "Loose",
@@ -8381,6 +8506,7 @@
    "ability_text": "Two impi side by side in Crescent count as Encircling a battalion they both touch.",
    "syn_name": "Shield Wall",
    "syn_text": "+10% HP for each adjacent Shield battalion (max +20%).",
+   "ability_short": "Two impi in Crescent encircle.",
    "syn_line": "Shield Wall (Deployment): +10% HP for each adjacent Shield battalion (max +20%).",
    "forms": [
     "Shield wall",
@@ -8450,6 +8576,7 @@
    "ability_text": "Limbers and unlimbers in 2 s, so it can move once in battle.",
    "syn_name": "Grand Battery",
    "syn_text": "Two or more artillery battalions side by side: +1 range and +15% ATK.",
+   "ability_short": "Limbers in 2s: moves once in battle.",
    "syn_line": "Grand Battery (Deployment): Two or more artillery battalions side by side: +1 range and +15% ATK.",
    "forms": [
     "Line",
@@ -8510,6 +8637,7 @@
    "ability_text": "Two ranks in Line hold as if they were four (stability x2).",
    "syn_name": "Battle Line",
    "syn_text": "Three or more side by side: +10% ATK each.",
+   "ability_short": "Two ranks hold like four.",
    "syn_line": "Battle Line (Dynamic): Three or more side by side: +10% ATK each.",
    "forms": [
     "Line",
@@ -8584,6 +8712,7 @@
    "ability_text": "A sweeping stream; soldiers it hits move 40% slower for 2 s.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Sweeping fire; hit soldiers 40% slower.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Staggered",
@@ -8644,6 +8773,7 @@
    "ability_text": "Fires while moving in Loose.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Fires while moving in Loose.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Loose",
@@ -8712,6 +8842,7 @@
    "ability_text": "Shoots over screens and walls; minimum range 3.",
    "syn_name": "Grand Battery",
    "syn_text": "Two or more artillery battalions side by side: +1 range and +15% ATK.",
+   "ability_short": "Shoots over screens and walls.",
    "syn_line": "Grand Battery (Deployment): Two or more artillery battalions side by side: +1 range and +15% ATK.",
    "forms": [
     "Line",
@@ -8772,6 +8903,7 @@
    "ability_text": "Reveals hidden enemy battalions within 6 plots.",
    "syn_name": "Hunt",
    "syn_text": "+20% on Hunt ranged.",
+   "ability_short": "Reveals hidden enemies within 6 plots.",
    "syn_line": "Hunt (Dynamic): +20% on Hunt ranged.",
    "forms": [
     "Loose",
@@ -8848,6 +8980,7 @@
    "ability_text": "A short cone that burns for 3 s and ignores cover; x3 against bunkers and trenches.",
    "syn_name": "Breach runner",
    "syn_text": "It may enter a gap only 1 file wide (others need 2).",
+   "ability_short": "Burning cone that ignores cover.",
    "syn_line": "Breach runner (Dynamic): It may enter a gap only 1 file wide (others need 2).",
    "forms": [
     "Line",
@@ -8914,6 +9047,7 @@
    "ability_text": "Flies; a dive drops a 1-plot blast every 10 s. Air defence and machine guns hit it x2.",
    "syn_name": "Combined Arms",
    "syn_text": "+10% while 3 different classes of yours are within 4 plots.",
+   "ability_short": "Flies; dive blast every 10s.",
    "syn_line": "Combined Arms (Dynamic): +10% while 3 different classes of yours are within 4 plots.",
    "forms": [
     "Loose",
@@ -8985,6 +9119,7 @@
    "ability_text": "May deploy hidden on a flank; +40% against Artillery and Support.",
    "syn_name": "Hunt",
    "syn_text": "+20% on Hunt ranged.",
+   "ability_short": "Hides on a flank; +40% vs Artillery.",
    "syn_line": "Hunt (Dynamic): +20% on Hunt ranged.",
    "forms": [
     "Line",
@@ -9060,6 +9195,7 @@
    "ability_text": "Frontal hits x0.25 except anti-armour; its gun pierces 2 soldiers; mass 6.",
    "syn_name": "Combined Arms",
    "syn_text": "+10% while 3 different classes of yours are within 4 plots.",
+   "ability_short": "Frontal hits \u00d70.25; mass 6.",
    "syn_line": "Combined Arms (Dynamic): +10% while 3 different classes of yours are within 4 plots.",
    "forms": [
     "Wedge",
@@ -9123,6 +9259,7 @@
    "ability_text": "In forest or urban terrain it is hidden until it fires; it can fall back through jungle at full speed.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Hidden in forest or towns until it fires.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Line",
@@ -9196,6 +9333,7 @@
    "ability_text": "Frontal ranged x0.3; pistols at range 4.",
    "syn_name": "Shield Wall",
    "syn_text": "+10% HP for each adjacent Shield battalion (max +20%).",
+   "ability_short": "Frontal ranged \u00d70.3; pistols at range 4.",
    "syn_line": "Shield Wall (Deployment): +10% HP for each adjacent Shield battalion (max +20%).",
    "forms": [
     "Shield wall",
@@ -9269,6 +9407,7 @@
    "ability_text": "Every 1.5 s heals 25% within 2 plots; +15% post-battle recovery.",
    "syn_name": "In Support",
    "syn_text": "Directly behind a battalion, that battalion's rear ranks step up in half the time.",
+   "ability_short": "Every 1.5s heals 25% within 2 plots.",
    "syn_line": "In Support (Deployment): Directly behind a battalion, that battalion's rear ranks step up in half the time.",
    "forms": [
     "Line",
@@ -9338,6 +9477,7 @@
    "ability_text": "At deployment mines 3 plots (the first battalion through loses 10% and stops 2 s).",
    "syn_name": "Siege Escort",
    "syn_text": "With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
+   "ability_short": "Mines 3 plots at deployment.",
    "syn_line": "Siege Escort (Deployment): With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
    "forms": [
     "Line",
@@ -9398,6 +9538,7 @@
    "ability_text": "Battalions it sees take +15% from your artillery.",
    "syn_name": "Combined Arms",
    "syn_text": "+10% while 3 different classes of yours are within 4 plots.",
+   "ability_short": "Spotted units take +15% from artillery.",
    "syn_line": "Combined Arms (Dynamic): +10% while 3 different classes of yours are within 4 plots.",
    "forms": [
     "Loose",
@@ -9474,6 +9615,7 @@
    "ability_text": "On Bodyguard it cannot be Broken in and its armour vehicles guard the king's flanks.",
    "syn_name": "Royal Guard",
    "syn_text": "While within 3 plots of the king, the king takes -20% damage.",
+   "ability_short": "Bodyguard: cannot be Broken in.",
    "syn_line": "Royal Guard (Dynamic): While within 3 plots of the king, the king takes -20% damage.",
    "forms": [
     "Square",
@@ -9544,6 +9686,7 @@
    "ability_text": "Every 15 s a 1.5-plot blast on the enemy battalion with the most soldiers, wherever it is.",
    "syn_name": "Grand Battery",
    "syn_text": "Two or more artillery battalions side by side: +1 range and +15% ATK.",
+   "ability_short": "Every 15s: a blast on the biggest unit.",
    "syn_line": "Grand Battery (Deployment): Two or more artillery battalions side by side: +1 range and +15% ATK.",
    "forms": [
     "Line",
@@ -9602,6 +9745,7 @@
    "ability_text": "Flies; ignores terrain; spreads out so area attacks hit it x0.5.",
    "syn_name": "Crossfire",
    "syn_text": "+30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
+   "ability_short": "Flies; area hits do \u00d70.5.",
    "syn_line": "Crossfire (Dynamic): +30% when another of your ranged battalions hits the same target from 60 degrees or more apart.",
    "forms": [
     "Loose",
@@ -9662,6 +9806,7 @@
    "ability_text": "Its shots burn 10% for 2 s and halve energy shields.",
    "syn_name": "Concentrated Fire",
    "syn_text": "+10% per other ranged battalion on the same target (max +30%).",
+   "ability_short": "Shots burn 10%; halve energy shields.",
    "syn_line": "Concentrated Fire (Dynamic): +10% per other ranged battalion on the same target (max +30%).",
    "forms": [
     "Staggered",
@@ -9725,6 +9870,7 @@
    "ability_text": "After the battle 25% of its losses are replaced free.",
    "syn_name": "Pack",
    "syn_text": "+10% per other light infantry within 2 plots (max +30%).",
+   "ability_short": "After battle: 25% of losses replaced.",
    "syn_line": "Pack (Dynamic): +10% per other light infantry within 2 plots (max +30%).",
    "forms": [
     "Line",
@@ -9800,6 +9946,7 @@
    "ability_text": "At deployment grows 3 plots of wall; in battle repairs friendly walls and mechs 3% a second.",
    "syn_name": "Siege Escort",
    "syn_text": "With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
+   "ability_short": "Grows 3 plots of wall; repairs 3%/s.",
    "syn_line": "Siege Escort (Deployment): With an infantry battalion adjacent in front, its crew takes x0.5 melee damage.",
    "forms": [
     "Line",
@@ -9864,6 +10011,7 @@
    "ability_text": "Every 10 s each knight ignores the next blow; on Bodyguard it teleports to the king's side when he is hit.",
    "syn_name": "Royal Guard",
    "syn_text": "While within 3 plots of the king, the king takes -20% damage.",
+   "ability_short": "Every 10s: ignores the next blow.",
    "syn_line": "Royal Guard (Dynamic): While within 3 plots of the king, the king takes -20% damage.",
    "forms": [
     "Square",
@@ -9927,6 +10075,7 @@
    "ability_text": "Steps over battalions and walls; its main gun hits a 1-plot area; mass 8.",
    "syn_name": "Spearhead",
    "syn_text": "Infantry directly behind it enter the breaches it opens at once.",
+   "ability_short": "Steps over walls; 1-plot main gun.",
    "syn_line": "Spearhead (Dynamic): Infantry directly behind it enter the breaches it opens at once.",
    "forms": [
     "Line",
@@ -9985,6 +10134,7 @@
    "ability_text": "Every 12 s a 1.5-plot storm on the densest enemy block; its blades ignore armour.",
    "syn_name": "Duellist",
    "syn_text": "+20% ATK while not flanked.",
+   "ability_short": "Every 12s: a storm on the densest block.",
    "syn_line": "Duellist (Dynamic): +20% ATK while not flanked.",
    "forms": [
     "Line",

@@ -12,6 +12,7 @@ var camp := 10
 var board: DeckBoard
 var stacks: Array = []   # {sid, card, troops}
 var next_sid := 1
+var packs_opened := 0     # boosters opened this run (the first one hands out First Muster)
 var plan: Array = []     # the ten waves, decided up front from the seed
 var pack: Dictionary = {}  # the pack being opened: {kind, tier, offers, kept: []}
 var pending: Array = []  # packs waiting to be opened (one standard per round + boss premiums)
@@ -644,6 +645,9 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 		oc["age"] = mini(current_age(), AGE_END.size())
 		if not DeckCards.is_live(oc) and float(absi(hash("%d:%d:%d:%d" % [seed, wave, next_sid, oi])) % 10000) / 10000.0 < DeckCards.LIVE_CHANCE:
 			oc["live"] = true
+	# honours (CardFinish): a surface finish, Valour and collector marks, on their own random stream as well
+	CardFinish.roll_pack(offers, "%d:%d:%d" % [seed, wave, next_sid], packs_opened == 0)
+	packs_opened += 1
 	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "offers": offers, "kept": [], "name": nm,
 		"art": str(p.get("art", pack_art(wave))), "keep_n": keep_n}
 	# an age-climax boss also offers a Legend; a Mythic booster now and then (recruits.json offers.legend_mythic)

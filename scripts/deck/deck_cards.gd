@@ -8,6 +8,9 @@ const RAR := ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secr
 
 static func key(c: Dictionary) -> String:
 	var k := "%s|%s|%d|%s|%d" % [c["src"], c["id"], int(c.get("u", 0)), c["r"], int(c.get("split", 0))]
+	# a Valour card fights apart from plain copies (its stats and its Order differ)
+	if CardFinish.is_valour(c):
+		k += "|v"
 	# an Ascended Myth troop stands apart from fresh copies of it
 	return k + ("|a%d" % int(c["asc"]) if int(c.get("asc", 0)) > 0 else "")
 
@@ -120,6 +123,14 @@ static func skin_of(db: DataDB, c: Dictionary) -> Dictionary:
 ## Combat stats for one troop of this card, plus its effects.
 static func stats(db: DataDB, c: Dictionary) -> Dictionary:
 	var st := _stats(db, c)
+	# Valour (CardFinish): +20% ATK and HP, and its Order (a buff aura the battle already knows)
+	if CardFinish.is_valour(c):
+		var vm := CardFinish.valour_mult()
+		st["hp"] = float(st["hp"]) * vm
+		st["dmg"] = float(st["dmg"]) * vm
+		var vfx := CardFinish.valour_fx()
+		if not vfx.is_empty():
+			(st["fx"] as Array).append(vfx)
 	var S := skin_of(db, c)
 	if not S.is_empty():
 		st["name"] = str(S["name"])
