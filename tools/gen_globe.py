@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""The conquest globe: a pixel-art Earth and where each of the 100 campaign stages stands on it.
+"""The conquest globe: a low-poly Earth and where each of the 100 campaign stages stands on it.
 
 The places are keyed by army art id (tools/campaign_stages.py: the first timeline's stage, 101+ for the armies added
 since) and written per campaign stage; the Age of Myth's ten armies hold the Mythic Isles, a made-up archipelago drawn
 into the North Atlantic between Ireland and Greenland.
 
-  assets/gen/globe/earth.png   equirectangular pixel map (2048x1024, sharp enough to zoom into a region): oceans by
-                               depth, a surf line and a dark rim on every coast, ice, tundra, forest, grassland, jungle
-                               and deserts, and the 100 territories' borders (a dotted line where the nearest stage
-                               changes, on land). Coastlines from Natural Earth 1:110m land (public domain, cached in
-                               design/globe/ne_110m_land.geojson).
-  assets/gen/globe/site_<type>_<state>.png  the landmark on each territory: temple (the ancient ages), castle (the
-                               medieval), city (gunpowder to the world wars), base (the modern and the future), coloured
-                               by state: open (gold), boss (blood), won (steel), passed (ash), locked (iron)
-  assets/gen/globe/ring_next.png  the ring round the next march's target
-  assets/gen/globe/clouds.png  blocky cloud cover (alpha), drawn on a second, slowly turning shell
+  assets/gen/globe/relief.png  the world for the faceted globe (scripts/deck/globe_view.gd builds an icosphere and
+                               reads it at each corner and face): an equirectangular map, 1024x512, RGB the flat colour
+                               of the land or sea there (oceans by depth, shelves and shallows, ice, tundra, taiga,
+                               grassland, jungle, steppe, deserts, mountain rock and snow), alpha its height: the sea
+                               1..120 by depth, the land 128..255 (lowland to the high ranges, the ice sheets raised).
+                               Coastlines from Natural Earth 1:110m land (public domain, cached in
+                               design/globe/ne_110m_land.geojson); the ranges are drawn in by hand (RANGES).
   assets/gen/globe/stars.png   the starfield behind the globe
   data/deck/globe.json         stage -> {place, lat, lon[, region]}: each army's homeland or battlefield (the far
                                future's armies hold the places they would), the ten ages' names, and under "skins"
                                the places of the cut armies that fight on in Endless and Town raids (by art id)
+
+The landmarks on the territories (temple, castle, city, base) and the army's shield are low-poly props
+(design/models3d/props/globe.py), recoloured by each territory's state in the game.
 
 Usage: python3 tools/gen_globe.py
 """
@@ -141,88 +141,13 @@ def isles():
              math.cos(math.radians(la)) * math.cos(math.radians(lo))]
         d = np.degrees(np.arccos(np.clip(np.cos(lr) * np.sin(lo_r) * c[0] + np.sin(lr) * c[1]
                                          + np.cos(lr) * np.cos(lo_r) * c[2], -1.0, 1.0)))
-        r = 1.15 + 0.35 * ((i * 7) % 5) / 4.0  # a mix of island sizes
+        r = (1.15 + 0.35 * ((i * 7) % 5) / 4.0) * 1.4  # a mix of island sizes (big enough to show as facets)
         m |= d < r + (n - 0.5) * 1.1
     return m
 
 
 def hexc(s):
     return np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)], np.uint8)
-
-
-def earth():
-    land = land_mask()
-    lat = np.repeat((90.0 - (np.arange(H) + 0.5) / H * 180.0)[:, None], W, axis=1)
-    lon = np.repeat(((np.arange(W) + 0.5) / W * 360.0 - 180.0)[None, :], H, axis=0)
-    n1 = noise(3, 48, 24)
-    n2 = noise(7, 128, 64)
-    img = np.zeros((H, W, 3), np.uint8)
-    # the sea: deep water far out, lighter on the shelves, a bright line of surf on the coast
-    near1 = grow(land, 2) & ~land
-    near3 = grow(land, 3 * K) & ~land
-    near7 = grow(land, 7 * K) & ~land
-    sea = ~land
-    img[sea] = hexc("#173563")
-    img[sea & (n2 > 0.55)] = hexc("#1a3b6d")
-    img[near7] = hexc("#1f4a82")
-    img[near3] = hexc("#2a64a3")
-    img[near1] = hexc("#5fa8d6")
-    # the land by climate
-    a = np.abs(lat) + (n1 - 0.5) * 9.0  # climate bands with ragged edges
-    img[land] = np.where((n2[land] > 0.5)[:, None], hexc("#5e9c45"), hexc("#4f8b3c"))
-    jungle = land & (a < 12) & (n1 > 0.3)
-    img[jungle] = np.where((n2[jungle] > 0.5)[:, None], hexc("#2f6d2e"), hexc("#3a7c34"))
-    # each desert fades out toward the edges of its box, broken up by noise
-    dw = np.zeros((H, W), np.float32)
-    for la0, la1, lo0, lo1 in DESERTS:
-        cy, cx = (la0 + la1) / 2.0, (lo0 + lo1) / 2.0
-        ry, rx = (la1 - la0) / 2.0 + 3.0, (lo1 - lo0) / 2.0 + 4.0
-        dw = np.maximum(dw, 1.0 - np.maximum(np.abs(lat - cy) / ry, np.abs(lon - cx) / rx))
-    desert = land & (dw * 2.2 + (n2 - 0.5) * 0.9 + (n1 - 0.5) * 0.8 > 0.55)
-    img[desert] = np.where((n2[desert] > 0.5)[:, None], hexc("#d8b86c"), hexc("#c9a65b"))
-    dry = land & ~desert & grow(desert, 2 * K) & ~jungle
-    img[dry] = hexc("#a9a45a")
-    taiga = land & (a > 52) & (a <= 66)
-    img[taiga] = np.where((n2[taiga] > 0.5)[:, None], hexc("#3f6b48"), hexc("#4a7752"))
-    tundra = land & (a > 62) & (a <= 72) & (n1 > 0.45)
-    img[tundra] = hexc("#8c9a7c")
-    hills = land & (n2 > 0.8) & ~desert
-    img[hills] = (img[hills].astype(np.int32) * 0.82).astype(np.uint8)
-    ice = (a > 72 + (n1 - 0.5) * 6) | (land & ~isles() & (lat > 60) & (lon > -60) & (lon < -15))  # the poles, Greenland
-    ice |= land & (lat < -60)
-    img[ice & land] = np.where((n2[ice & land] > 0.5)[:, None], hexc("#eef4f8"), hexc("#d3e1ea"))
-    seaice = ice & ~land & (a > 76)
-    img[seaice] = hexc("#bcd3e2")
-    # a dark rim along every coast keeps the shapes readable at pixel size
-    rim = land & grow(~land, 2)
-    img[rim & ~ice] = (img[rim & ~ice].astype(np.int32) * 0.62).astype(np.uint8)
-    # the territories: each land cell belongs to its nearest stage; a dotted dark line where that changes
-    sites = np.array([[math.cos(math.radians(la)) * math.sin(math.radians(lo)), math.sin(math.radians(la)),
-                       math.cos(math.radians(la)) * math.cos(math.radians(lo))] for _, la, lo in (PLACES[a] for a in CS.stage_art().values())], np.float32)
-    lr, lo_r = np.radians(lat).astype(np.float32), np.radians(lon).astype(np.float32)
-    P = np.stack([np.cos(lr) * np.sin(lo_r), np.sin(lr), np.cos(lr) * np.cos(lo_r)], -1)
-    owner = np.zeros((H, W), np.int16)
-    best = np.full((H, W), -9.0, np.float32)
-    for i, sv in enumerate(sites):
-        d = P @ sv
-        m = d > best
-        best[m] = d[m]
-        owner[m] = i
-    near = best > math.cos(math.radians(14.0))  # far from every stage (open ocean, the empty interiors): no border
-    edge = (owner != np.roll(owner, 1, axis=1)) | (owner != np.roll(owner, 1, axis=0))
-    edge &= land & near & ~ice
-    dots = ((np.arange(W)[None, :] + np.arange(H)[:, None]) % 3) != 0
-    b = edge & dots
-    img[b] = (img[b].astype(np.int32) * 0.55 + np.array([40, 22, 10]) * 0.45).astype(np.uint8)
-    return Image.fromarray(img, "RGB")
-
-
-def clouds():
-    n = noise(11, 40, 20) * 0.65 + noise(13, 96, 48) * 0.35
-    a = np.where(n > 0.62, 230, np.where(n > 0.57, 140, 0)).astype(np.uint8)
-    rgb = np.full((H, W, 3), 255, np.uint8)
-    rgb[a == 140] = (222, 230, 240)
-    return Image.fromarray(np.dstack([rgb, a]), "RGBA")
 
 
 def stars():
@@ -238,170 +163,86 @@ def stars():
     return Image.fromarray(img, "RGBA")
 
 
-def sprite(rows, pal):
-    """A tiny pixel sprite from strings: each character a palette key ('.' clear)."""
-    h, w = len(rows), max(len(r) for r in rows)
-    a = np.zeros((h, w, 4), np.uint8)
-    for y, r in enumerate(rows):
-        for x, ch in enumerate(r):
-            if ch != ".":
-                a[y, x] = pal[ch]
-    return Image.fromarray(a, "RGBA")
+# the mountain ranges, drawn in by hand: (lat0, lat1, lon0, lon1, height 0..1) boxes with soft edges
+RANGES = [(27, 36, 72, 98, 1.0), (29, 39, 78, 100, 0.75), (-50, 8, -78, -65, 0.9), (33, 60, -124, -106, 0.65),
+          (43.5, 47.8, 5.5, 16, 0.6), (41, 44, 39, 48, 0.6), (30, 35.5, -8, 9, 0.45), (50, 68, 56, 61, 0.35),
+          (6, 14, 36, 42, 0.5), (59, 70, 5, 17, 0.45), (34, 45, -84, -73, 0.3), (28, 37, 45, 56, 0.5),
+          (-38, -16, 144, 153, 0.3), (36, 44, 65, 80, 0.7), (45, 52, 85, 100, 0.45), (55, 70, 100, 140, 0.25),
+          (-34, -22, 24, 31, 0.3), (60, 68, -150, -135, 0.6), (-46, -40, 168, 175, 0.5), (14, 20, -104, -96, 0.45),
+          (42, 44, -9, 3, 0.45), (36, 40, 136, 140, 0.4)]
 
 
-FLAG = ["k.........",
-        "kcccccck..",
-        "kcbbbbbbck",
-        "kcbbsbbbck",
-        "kcbsssbbck",
-        "kcbbsbbbk.",
-        "kcbbbbbk..",
-        "kcbbbbbbck",
-        "kcccccccck",
-        "k.........",
-        "k.........",
-        "k.........",
-        "kk........"]
-BOSS = ["k...........",
-        "kccccccccck.",
-        "kcrrrrrrrrck",
-        "kcrrwwwwrrck",
-        "kcrwwwwwwrck",
-        "kcrwkwwkwrck",
-        "kcrwwwwwwrk.",
-        "kcrrwkwkwrk.",
-        "kcrrrrrrrrck",
-        "kcyrryrryrck",
-        "kccccccccck.",
-        "k...........",
-        "k...........",
-        "k...........",
-        "kk.........."]
-DOT = [".kkk.", "kfffk", "kfhfk", "kfffk", ".kkk."]
-ARMY = ["..kkkkk..",
-        ".kyyyyyk.",
-        "kybbbbbyk",
-        "kybbybbyk",
-        "kybyyybyk",
-        "kybbybbyk",
-        ".kybbbyk.",
-        "..kybyk..",
-        "...kyk...",
-        "....k...."]
-
-
-def markers():
-    k = (24, 18, 22, 255)
-    pole = {"k": k}
-    out = {
-        "flag_open": sprite(FLAG, dict(pole, c=(120, 80, 20, 255), b=(240, 190, 60, 255), s=(255, 245, 190, 255))),
-        "flag_won": sprite(FLAG, dict(pole, c=(30, 50, 110, 255), b=(70, 120, 220, 255), s=(255, 215, 80, 255))),
-        "flag_boss": sprite(BOSS, dict(pole, c=(90, 10, 15, 255), r=(210, 40, 40, 255), w=(245, 240, 225, 255), y=(255, 210, 60, 255))),
-        "flag_boss_won": sprite(BOSS, dict(pole, c=(30, 50, 110, 255), r=(70, 120, 220, 255), w=(245, 240, 225, 255), y=(255, 210, 60, 255))),
-        "dot_locked": sprite(DOT, {"k": (20, 20, 30, 220), "f": (150, 150, 165, 255), "h": (190, 190, 205, 255)}),
-        "dot_passed": sprite(DOT, {"k": (20, 20, 30, 200), "f": (80, 75, 75, 255), "h": (110, 100, 100, 255)}),
-        "army": sprite(ARMY, {"k": k, "y": (255, 210, 60, 255), "b": (40, 90, 200, 255)}),
-    }
-    for n, im in out.items():
-        im.save(os.path.join(OUT, n + ".png"))
-    for typ, rows in SITES.items():
-        for st, pal in SITE_PAL.items():
-            sprite(rows, dict(pal, k=(10, 8, 8, 255))).save(os.path.join(OUT, "site_%s_%s.png" % (typ, st)))
-    sprite(RING, {"k": (10, 8, 8, 255), "y": (255, 200, 80, 255), "o": (200, 110, 30, 255)}).save(os.path.join(OUT, "ring_next.png"))
-
-
-# landmarks, 15x15: k outline, a body, b shade, h highlight, w window/light
-SITES = {
-    "temple": ["......kkk......",
-               "....kkhhhkk....",
-               "..kkhhhhhhhkk..",
-               ".khhhhhhhhhhhk.",
-               "kkkkkkkkkkkkkkk",
-               ".kaakaakaakaak.",
-               ".kahkahkahkahk.",
-               ".kahkahkahkahk.",
-               ".kahkahkahkahk.",
-               ".kahkahkahkahk.",
-               ".kabkabkabkabk.",
-               "kkkkkkkkkkkkkkk",
-               "kbbbbbbbbbbbbbk",
-               "kkkkkkkkkkkkkkk",
-               "..............."],
-    "castle": ["k.k.k.....k.k.k",
-               "kkkkk.....kkkkk",
-               "khhak.....khhak",
-               "khaak.k.k.khaak",
-               "khaakkkkkkkhaak",
-               "khaakhaaaakhaak",
-               "khaakhaaaakhaak",
-               "khwakhaaaakhwak",
-               "khaakhakkakhaak",
-               "khaakhakwakhaak",
-               "khaakhakwakhaak",
-               "kbbbkbbkwkbkbbk",
-               "kkkkkkkkkkkkkkk",
-               "...............",
-               "..............."],
-    "city": ["..........k....",
-             ".........khk...",
-             "....kk...kak...",
-             "...khak..kak...",
-             "...kwak..kwkkk.",
-             "kk.kaak.kkakhak",
-             "khkkwakkhkakwak",
-             "kakkaakkakwkaak",
-             "kwkkwakkwkakwak",
-             "kakkaakkakakaak",
-             "kakkwakkakwkaak",
-             "kbkkbbkkbkbkbbk",
-             "kkkkkkkkkkkkkkk",
-             "...............",
-             "..............."],
-    "base": [".......k.......",
-             "......khk......",
-             ".....khwak.....",
-             ".....kaaak.....",
-             "..kkkkaaakkkk..",
-             ".khhhhaaahhhhk.",
-             "khaaaawwwaaaabk",
-             "kaaaaaaaaaaaabk",
-             "kaaawaaaaawaabk",
-             "kbbbbbbbbbbbbbk",
-             ".kkkkkkkkkkkkk.",
-             "..k.k.....k.k..",
-             "...............",
-             "...............",
-             "..............."],
-}
-SITE_PAL = {
-    "open": {"a": (232, 168, 62, 255), "b": (140, 80, 22, 255), "h": (255, 222, 140, 255), "w": (255, 250, 210, 255)},
-    "boss": {"a": (190, 44, 34, 255), "b": (96, 16, 12, 255), "h": (240, 110, 80, 255), "w": (255, 210, 120, 255)},
-    "won": {"a": (88, 130, 180, 255), "b": (34, 58, 92, 255), "h": (160, 200, 236, 255), "w": (255, 214, 110, 255)},
-    "passed": {"a": (96, 88, 84, 255), "b": (54, 48, 46, 255), "h": (128, 120, 114, 255), "w": (150, 140, 120, 255)},
-    "locked": {"a": (70, 66, 70, 255), "b": (38, 36, 40, 255), "h": (98, 94, 100, 255), "w": (80, 76, 80, 255)},
-}
-RING = ["....kkkkkkk....",
-        "..kkyyyyyyykk..",
-        ".kyyokkkkkoyyk.",
-        ".kyok.....koyk.",
-        "kyok.......koyk",
-        "kyk.........kyk",
-        "kyk.........kyk",
-        "kyk.........kyk",
-        "kyk.........kyk",
-        "kyk.........kyk",
-        "kyok.......koyk",
-        ".kyok.....koyk.",
-        ".kyyokkkkkoyyk.",
-        "..kkyyyyyyykk..",
-        "....kkkkkkk...."]
+def relief():
+    """The low-poly globe's map: a flat colour and a height per cell (see the module's notes)."""
+    land = land_mask()
+    lat = np.repeat((90.0 - (np.arange(H) + 0.5) / H * 180.0)[:, None], W, axis=1)
+    lon = np.repeat(((np.arange(W) + 0.5) / W * 360.0 - 180.0)[None, :], H, axis=0)
+    n1 = noise(3, 48, 24)
+    n2 = noise(7, 128, 64)
+    img = np.zeros((H, W, 3), np.uint8)
+    elev = np.zeros((H, W), np.float32)
+    # the sea by depth: open ocean, the shelf, the shallows along the coast
+    near3 = grow(land, 3 * K) & ~land
+    near8 = grow(land, 8 * K) & ~land
+    sea = ~land
+    img[sea] = hexc("#1d3f73")
+    img[sea & (n1 > 0.6)] = hexc("#1a3a6a")
+    img[near8] = hexc("#24548f")
+    img[near3] = hexc("#3577b4")
+    elev[sea] = 0.15
+    elev[near8] = 0.55
+    elev[near3] = 0.85
+    # the land by climate (bands with ragged edges)
+    a = np.abs(lat) + (n1 - 0.5) * 9.0
+    img[land] = np.where((n2[land] > 0.55)[:, None], hexc("#6aa64b"), hexc("#5d9a44"))
+    jungle = land & (a < 12) & (n1 > 0.3)
+    img[jungle] = hexc("#2f7431")
+    dw = np.zeros((H, W), np.float32)
+    for la0, la1, lo0, lo1 in DESERTS:
+        cy, cx = (la0 + la1) / 2.0, (lo0 + lo1) / 2.0
+        ry, rx = (la1 - la0) / 2.0 + 3.0, (lo1 - lo0) / 2.0 + 4.0
+        dw = np.maximum(dw, 1.0 - np.maximum(np.abs(lat - cy) / ry, np.abs(lon - cx) / rx))
+    desert = land & (dw * 2.2 + (n2 - 0.5) * 0.9 + (n1 - 0.5) * 0.8 > 0.55)
+    img[desert] = np.where((n2[desert] > 0.6)[:, None], hexc("#e0bf72"), hexc("#d4b064"))
+    dry = land & ~desert & grow(desert, 2 * K) & ~jungle
+    img[dry] = hexc("#b5aa5d")
+    taiga = land & (a > 52) & (a <= 66)
+    img[taiga] = hexc("#3f7449")
+    tundra = land & (a > 62) & (a <= 72) & (n1 > 0.45)
+    img[tundra] = hexc("#98a585")
+    # the heights: a low swell everywhere, the ranges, rock and snow up high
+    n3 = noise(17, 320, 160)
+    rng_h = np.zeros((H, W), np.float32)
+    for la0, la1, lo0, lo1, hh in RANGES:
+        cy, cx = (la0 + la1) / 2.0, (lo0 + lo1) / 2.0
+        ry, rx = (la1 - la0) / 2.0 + 1.5, (lo1 - lo0) / 2.0 + 1.5
+        e = 1.0 - np.sqrt(((lat - cy) / ry) ** 2 + ((lon - cx) / rx) ** 2)  # an oval, highest along its middle
+        rng_h = np.maximum(rng_h, np.clip(e * 1.6, 0.0, 1.0) ** 0.8 * hh)
+    h = 0.12 + n2 * 0.1 + rng_h * (0.25 + 0.95 * n3)  # broken into peaks and passes
+    rock = land & (h > 0.45)
+    img[rock] = hexc("#8b7f68")
+    snow = land & (h > 0.68)
+    img[snow] = hexc("#eef2f4")
+    ice = (a > 72 + (n1 - 0.5) * 6) | (land & ~isles() & (lat > 60) & (lon > -60) & (lon < -15))  # the poles, Greenland
+    ice |= land & (lat < -60)
+    img[ice & land] = np.where((n2[ice & land] > 0.5)[:, None], hexc("#f2f6f9"), hexc("#dde8ef"))
+    h = np.where(ice & land, np.maximum(h, 0.45 + n2 * 0.15), h)
+    seaice = ice & ~land & (a > 76)
+    img[seaice] = hexc("#c4d8e6")
+    elev[land] = h[land]
+    elev[seaice] = 0.95
+    alpha = np.where(land, 128 + np.clip(elev, 0, 1) * 127, 1 + np.clip(elev, 0, 1) * 119).astype(np.uint8)
+    full = Image.fromarray(np.dstack([img, alpha]), "RGBA")
+    # half size: a cell keeps its first land sub-cell if it has one (islands survive), else its first
+    cells = np.asarray(full).reshape(H // 2, 2, W // 2, 2, 4).transpose(0, 2, 1, 3, 4).reshape(H // 2, W // 2, 4, 4)
+    pick = np.argmax(land.reshape(H // 2, 2, W // 2, 2).transpose(0, 2, 1, 3).reshape(H // 2, W // 2, 4), axis=2)
+    out = np.take_along_axis(cells, pick[:, :, None, None], axis=2)[:, :, 0, :]
+    return Image.fromarray(out.astype(np.uint8), "RGBA")
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    markers()
-    earth().save(os.path.join(OUT, "earth.png"))
-    clouds().save(os.path.join(OUT, "clouds.png"))
+    relief().save(os.path.join(OUT, "relief.png"))
     stars().save(os.path.join(OUT, "stars.png"))
     def entry(a):
         p, la, lo = PLACES[a]
@@ -418,7 +259,7 @@ def main():
            "regions": [{"name": REGION, "stages": [k for k, a in sorted(stage_art.items()) if a in MYTH]}]}
     with open(os.path.join(ROOT, "data", "deck", "globe.json"), "w") as f:
         json.dump(out, f, indent=1)
-    print("globe: earth %dx%d, %d stages placed, %d more for Endless" % (W, H, len(out["stages"]), len(out["skins"])))
+    print("globe: relief %dx%d, %d stages placed, %d more for Endless" % (W // 2, H // 2, len(out["stages"]), len(out["skins"])))
 
 
 if __name__ == "__main__":

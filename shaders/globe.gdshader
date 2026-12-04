@@ -1,34 +1,24 @@
 shader_type spatial;
-// The conquest globe's Earth (and its cloud shell): the equirectangular map sampled from the object-space position (so
-// markers placed by latitude and longitude line up exactly), lit in a few hard bands for a pixel-art look.
+// The conquest globe's low-poly Earth and clouds (scripts/deck/globe_view.gd): flat facets in their vertex colour (the
+// relief map's land and sea), lit by a sun that rides with the camera (view space), with a cool night side.
 render_mode unshaded, cull_back;
 
-uniform sampler2D map_tex : source_color, filter_nearest, repeat_enable;
-uniform vec3 light_dir = vec3(-0.55, 0.45, 0.7);   // view space
-uniform float spin = 0.0;                           // clouds drift east
-uniform bool clouds = false;
+uniform vec3 light_dir = vec3(-0.55, 0.45, 0.7);   // view space (the globe's DirectionalLight3D shines the same way)
 uniform vec4 night_tint : source_color = vec4(0.16, 0.2, 0.42, 1.0);
+uniform bool cloud = false;                          // the cloud puffs: white, a touch brighter
 
-varying vec3 opos;
-
-void vertex() {
-	opos = VERTEX;
+vec3 to_linear(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 }
 
 void fragment() {
-	vec3 p = normalize(opos);
-	float lon = atan(p.x, p.z);
-	float lat = asin(clamp(p.y, -1.0, 1.0));
-	vec2 uv = vec2(lon / (2.0 * PI) + 0.5 + spin * TIME, 0.5 - lat / PI);
-	vec4 c = texture(map_tex, uv);
+	vec3 c = to_linear(cloud ? vec3(0.96, 0.97, 1.0) : COLOR.rgb);
 	float l = dot(normalize(NORMAL), normalize(light_dir));
-	float band = l > 0.55 ? 1.0 : (l > 0.2 ? 0.86 : (l > -0.05 ? 0.66 : 0.4));
-	vec3 col = c.rgb * band;
-	if (band < 0.5) {
-		col = mix(col, col * night_tint.rgb * 2.2, 0.6);
+	float k = 0.36 + 0.74 * clamp(l, 0.0, 1.0);
+	vec3 col = c * k;
+	col = mix(col, c * night_tint.rgb * 0.9, smoothstep(0.0, -0.45, l) * 0.7);
+	if (cloud) {
+		col += vec3(0.06);
 	}
 	ALBEDO = col;
-	if (clouds) {
-		ALPHA = c.a * (band < 0.5 ? 0.35 : 0.85);
-	}
 }

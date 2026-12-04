@@ -1,0 +1,2951 @@
+{
+"factions": {
+"achaean_army": "res://assets/gen/units3d/achaean_army/_gear.g3d",
+"achaemenid_persian_empire": "res://assets/gen/units3d/achaemenid_persian_empire/_gear.g3d",
+"allied_landing_forces": "res://assets/gen/units3d/allied_landing_forces/_gear.g3d",
+"allied_supreme_headquarters": "res://assets/gen/units3d/allied_supreme_headquarters/_gear.g3d",
+"anglo_allied_army": "res://assets/gen/units3d/anglo_allied_army/_gear.g3d",
+"autonomous_republic": "res://assets/gen/units3d/autonomous_republic/_gear.g3d",
+"ayyubid_sultanate": "res://assets/gen/units3d/ayyubid_sultanate/_gear.g3d",
+"aztec_empire": "res://assets/gen/units3d/aztec_empire/_gear.g3d",
+"beast_horde": "res://assets/gen/units3d/beast_horde/_gear.g3d",
+"blackbeards_fleet": "res://assets/gen/units3d/blackbeards_fleet/_gear.g3d",
+"british_army": "res://assets/gen/units3d/british_army/_gear.g3d",
+"british_expeditionary_force": "res://assets/gen/units3d/british_expeditionary_force/_gear.g3d",
+"british_wartime_command": "res://assets/gen/units3d/british_wartime_command/_gear.g3d",
+"bronze_age_tribe": "res://assets/gen/units3d/bronze_age_tribe/_gear.g3d",
+"camelot": "res://assets/gen/units3d/camelot/_gear.g3d",
+"caribbean_privateers": "res://assets/gen/units3d/caribbean_privateers/_gear.g3d",
+"carolingian_empire": "res://assets/gen/units3d/carolingian_empire/_gear.g3d",
+"carthaginian_army": "res://assets/gen/units3d/carthaginian_army/_gear.g3d",
+"chinese_revolutionary_army": "res://assets/gen/units3d/chinese_revolutionary_army/_gear.g3d",
+"chronological_order": "res://assets/gen/units3d/chronological_order/_gear.g3d",
+"continental_army": "res://assets/gen/units3d/continental_army/_gear.g3d",
+"crusader_army": "res://assets/gen/units3d/crusader_army/_gear.g3d",
+"cuban_revolutionary_army": "res://assets/gen/units3d/cuban_revolutionary_army/_gear.g3d",
+"cuban_revolutionary_front": "res://assets/gen/units3d/cuban_revolutionary_front/_gear.g3d",
+"cybernetic_legion": "res://assets/gen/units3d/cybernetic_legion/_gear.g3d",
+"dragon_brood": "res://assets/gen/units3d/dragon_brood/_gear.g3d",
+"eastern_front_assault": "res://assets/gen/units3d/eastern_front_assault/_gear.g3d",
+"eastern_roman_empire": "res://assets/gen/units3d/eastern_roman_empire/_gear.g3d",
+"eastern_zhou_warbands": "res://assets/gen/units3d/eastern_zhou_warbands/_gear.g3d",
+"egyptian_new_kingdom": "res://assets/gen/units3d/egyptian_new_kingdom/_gear.g3d",
+"elemental_host": "res://assets/gen/units3d/elemental_host/_gear.g3d",
+"elizabethan_fleet": "res://assets/gen/units3d/elizabethan_fleet/_gear.g3d",
+"english_medieval_army": "res://assets/gen/units3d/english_medieval_army/_gear.g3d",
+"extraterrestrial_hive": "res://assets/gen/units3d/extraterrestrial_hive/_gear.g3d",
+"frankish_marches": "res://assets/gen/units3d/frankish_marches/_gear.g3d",
+"french_grande_armee": "res://assets/gen/units3d/french_grande_armee/_gear.g3d",
+"french_naval_escort": "res://assets/gen/units3d/french_naval_escort/_gear.g3d",
+"galactic_machine_empire": "res://assets/gen/units3d/galactic_machine_empire/_gear.g3d",
+"gallic_confederation": "res://assets/gen/units3d/gallic_confederation/_gear.g3d",
+"genetic_supremacy": "res://assets/gen/units3d/genetic_supremacy/_gear.g3d",
+"german_wehrmacht": "res://assets/gen/units3d/german_wehrmacht/_gear.g3d",
+"giants_of_the_peaks": "res://assets/gen/units3d/giants_of_the_peaks/_gear.g3d",
+"goguryeo_kingdom": "res://assets/gen/units3d/goguryeo_kingdom/_gear.g3d",
+"greek_city_state_coalition": "res://assets/gen/units3d/greek_city_state_coalition/_gear.g3d",
+"han_dynasty": "res://assets/gen/units3d/han_dynasty/_gear.g3d",
+"hittite_empire": "res://assets/gen/units3d/hittite_empire/_gear.g3d",
+"holy_roman_empire": "res://assets/gen/units3d/holy_roman_empire/_gear.g3d",
+"hussite_army": "res://assets/gen/units3d/hussite_army/_gear.g3d",
+"imperial_flying_corps": "res://assets/gen/units3d/imperial_flying_corps/_gear.g3d",
+"inca_empire": "res://assets/gen/units3d/inca_empire/_gear.g3d",
+"interstellar_expedition": "res://assets/gen/units3d/interstellar_expedition/_gear.g3d",
+"interwar_armoured_corps": "res://assets/gen/units3d/interwar_armoured_corps/_gear.g3d",
+"iraqi_high_command": "res://assets/gen/units3d/iraqi_high_command/_gear.g3d",
+"iraqi_republican_guard": "res://assets/gen/units3d/iraqi_republican_guard/_gear.g3d",
+"joseon_korea": "res://assets/gen/units3d/joseon_korea/_gear.g3d",
+"kingdom_of_kush": "res://assets/gen/units3d/kingdom_of_kush/_gear.g3d",
+"knights_errant": "res://assets/gen/units3d/knights_errant/_gear.g3d",
+"knights_templar": "res://assets/gen/units3d/knights_templar/_gear.g3d",
+"korean_border_forces": "res://assets/gen/units3d/korean_border_forces/_gear.g3d",
+"korean_peoples_army": "res://assets/gen/units3d/korean_peoples_army/_gear.g3d",
+"macedonian_empire": "res://assets/gen/units3d/macedonian_empire/_gear.g3d",
+"martian_dominion": "res://assets/gen/units3d/martian_dominion/_gear.g3d",
+"mauryan_empire": "res://assets/gen/units3d/mauryan_empire/_gear.g3d",
+"mongol_empire": "res://assets/gen/units3d/mongol_empire/_gear.g3d",
+"mongol_vanguard": "res://assets/gen/units3d/mongol_vanguard/_gear.g3d",
+"neanderthal_tribe": "res://assets/gen/units3d/neanderthal_tribe/_gear.g3d",
+"necromancer_legion": "res://assets/gen/units3d/necromancer_legion/_gear.g3d",
+"neo_assyrian_empire": "res://assets/gen/units3d/neo_assyrian_empire/_gear.g3d",
+"neo_babylonian_empire": "res://assets/gen/units3d/neo_babylonian_empire/_gear.g3d",
+"norman_advance_guard": "res://assets/gen/units3d/norman_advance_guard/_gear.g3d",
+"norman_conquest": "res://assets/gen/units3d/norman_conquest/_gear.g3d",
+"north_korean_armoured_corps": "res://assets/gen/units3d/north_korean_armoured_corps/_gear.g3d",
+"north_vietnamese_command": "res://assets/gen/units3d/north_vietnamese_command/_gear.g3d",
+"northern_wei_army": "res://assets/gen/units3d/northern_wei_army/_gear.g3d",
+"numidian_kingdom": "res://assets/gen/units3d/numidian_kingdom/_gear.g3d",
+"oda_clan": "res://assets/gen/units3d/oda_clan/_gear.g3d",
+"orc_warhost": "res://assets/gen/units3d/orc_warhost/_gear.g3d",
+"ottoman_empire": "res://assets/gen/units3d/ottoman_empire/_gear.g3d",
+"player_age1": "res://assets/gen/units3d/player_age1/_gear.g3d",
+"player_age10": "res://assets/gen/units3d/player_age10/_gear.g3d",
+"player_age2": "res://assets/gen/units3d/player_age2/_gear.g3d",
+"player_age3": "res://assets/gen/units3d/player_age3/_gear.g3d",
+"player_age4": "res://assets/gen/units3d/player_age4/_gear.g3d",
+"player_age5": "res://assets/gen/units3d/player_age5/_gear.g3d",
+"player_age6": "res://assets/gen/units3d/player_age6/_gear.g3d",
+"player_age7": "res://assets/gen/units3d/player_age7/_gear.g3d",
+"player_age8": "res://assets/gen/units3d/player_age8/_gear.g3d",
+"player_age9": "res://assets/gen/units3d/player_age9/_gear.g3d",
+"prussian_army": "res://assets/gen/units3d/prussian_army/_gear.g3d",
+"ptolemaic_egypt": "res://assets/gen/units3d/ptolemaic_egypt/_gear.g3d",
+"ptolemaic_royal_guard": "res://assets/gen/units3d/ptolemaic_royal_guard/_gear.g3d",
+"qin_dynasty": "res://assets/gen/units3d/qin_dynasty/_gear.g3d",
+"raf_air_defence": "res://assets/gen/units3d/raf_air_defence/_gear.g3d",
+"roman_republic": "res://assets/gen/units3d/roman_republic/_gear.g3d",
+"round_table_champions": "res://assets/gen/units3d/round_table_champions/_gear.g3d",
+"royal_navy": "res://assets/gen/units3d/royal_navy/_gear.g3d",
+"russian_empire": "res://assets/gen/units3d/russian_empire/_gear.g3d",
+"sasanian_frontier": "res://assets/gen/units3d/sasanian_frontier/_gear.g3d",
+"seleucid_empire": "res://assets/gen/units3d/seleucid_empire/_gear.g3d",
+"sherwood_outlaws": "res://assets/gen/units3d/sherwood_outlaws/_gear.g3d",
+"solar_empire": "res://assets/gen/units3d/solar_empire/_gear.g3d",
+"soviet_red_army": "res://assets/gen/units3d/soviet_red_army/_gear.g3d",
+"spanish_conquistadors": "res://assets/gen/units3d/spanish_conquistadors/_gear.g3d",
+"spartan_army": "res://assets/gen/units3d/spartan_army/_gear.g3d",
+"the_fae_court": "res://assets/gen/units3d/the_fae_court/_gear.g3d",
+"the_sorcerer_king": "res://assets/gen/units3d/the_sorcerer_king/_gear.g3d",
+"tokugawa_clan": "res://assets/gen/units3d/tokugawa_clan/_gear.g3d",
+"trojan_army": "res://assets/gen/units3d/trojan_army/_gear.g3d",
+"tudor_england": "res://assets/gen/units3d/tudor_england/_gear.g3d",
+"union_army": "res://assets/gen/units3d/union_army/_gear.g3d",
+"union_high_command": "res://assets/gen/units3d/union_high_command/_gear.g3d",
+"viet_minh_forces": "res://assets/gen/units3d/viet_minh_forces/_gear.g3d",
+"vietnamese_jungle_army": "res://assets/gen/units3d/vietnamese_jungle_army/_gear.g3d",
+"viking_great_heathen_army": "res://assets/gen/units3d/viking_great_heathen_army/_gear.g3d",
+"viking_kingsguard": "res://assets/gen/units3d/viking_kingsguard/_gear.g3d",
+"void_marine_chapter": "res://assets/gen/units3d/void_marine_chapter/_gear.g3d",
+"western_front_trenches": "res://assets/gen/units3d/western_front_trenches/_gear.g3d",
+"wizard_conclave": "res://assets/gen/units3d/wizard_conclave/_gear.g3d",
+"wyvern_riders": "res://assets/gen/units3d/wyvern_riders/_gear.g3d",
+"zulu_kingdom": "res://assets/gen/units3d/zulu_kingdom/_gear.g3d"
+},
+"kinds": [
+"helmet",
+"shield",
+"weapon",
+"banner"
+],
+"units": {
+"achaean_army/achaean_archers": [
+4,
+5
+],
+"achaean_army/achaean_swordsmen": [
+0,
+1
+],
+"achaean_army/achilles": [
+12,
+13
+],
+"achaean_army/greek_chariot_guard": [
+10,
+11
+],
+"achaean_army/myrmidon_champions": [
+7,
+9,
+8
+],
+"achaean_army/myrmidon_spearmen": [
+2,
+3
+],
+"achaean_army/war_standard_bearer": [
+6
+],
+"achaemenid_persian_empire/achaemenid_persian_brawlers": [
+0
+],
+"achaemenid_persian_empire/achaemenid_persian_champions": [
+7,
+9,
+8
+],
+"achaemenid_persian_empire/achaemenid_persian_war_drummers": [
+5,
+6
+],
+"achaemenid_persian_empire/persian_archers": [
+3,
+4
+],
+"achaemenid_persian_empire/persian_immortals": [
+1,
+2
+],
+"achaemenid_persian_empire/persian_standard_bearer": [
+10
+],
+"achaemenid_persian_empire/xerxes_i": [
+11,
+12
+],
+"allied_landing_forces/armoured_engineer": [
+8
+],
+"allied_landing_forces/combat_engineers": [
+2
+],
+"allied_landing_forces/combat_medics": [
+5
+],
+"allied_landing_forces/landing_infantry": [
+0,
+1
+],
+"allied_landing_forces/machine_gun_teams": [
+3,
+4
+],
+"allied_landing_forces/sherman_tanks": [
+6,
+7
+],
+"allied_supreme_headquarters/allied_riflemen": [
+0
+],
+"allied_supreme_headquarters/artillery_forward_observer": [
+7,
+4
+],
+"allied_supreme_headquarters/combat_engineers": [
+1,
+2
+],
+"allied_supreme_headquarters/dwight_d_eisenhower": [
+8
+],
+"allied_supreme_headquarters/sherman_tanks": [
+6
+],
+"allied_supreme_headquarters/signal_officers": [
+5
+],
+"allied_supreme_headquarters/tank_destroyers": [
+3,
+4
+],
+"anglo_allied_army/artillery_officers": [
+5,
+6
+],
+"anglo_allied_army/british_dragoons": [
+7,
+8
+],
+"anglo_allied_army/british_redcoats": [
+0
+],
+"anglo_allied_army/duke_of_wellington": [
+10,
+11
+],
+"anglo_allied_army/highland_infantry": [
+9
+],
+"anglo_allied_army/highland_pikemen": [
+1,
+2
+],
+"anglo_allied_army/riflemen": [
+3,
+4
+],
+"autonomous_republic/autonomous_shock_troops": [
+0
+],
+"ayyubid_sultanate/ayyubid_brawlers": [
+0
+],
+"ayyubid_sultanate/ayyubid_spearmen": [
+1,
+2
+],
+"ayyubid_sultanate/ayyubid_war_drummers": [
+5,
+6
+],
+"ayyubid_sultanate/heavy_cavalry": [
+7,
+8
+],
+"ayyubid_sultanate/levy_spearman": [
+9
+],
+"ayyubid_sultanate/mounted_archers": [
+3,
+4
+],
+"aztec_empire/aztec_slingers": [
+10
+],
+"aztec_empire/aztec_spearmen": [
+3,
+4
+],
+"aztec_empire/aztec_war_drummers": [
+5,
+6
+],
+"aztec_empire/eagle_warriors": [
+0,
+2,
+1
+],
+"aztec_empire/jaguar_warriors": [
+7,
+9,
+8
+],
+"beast_horde/beast_handlers": [
+2
+],
+"beast_horde/boar_riders": [
+0,
+1
+],
+"beast_horde/shaman_drummers": [
+3,
+4
+],
+"blackbeards_fleet/blackbeard": [
+10,
+11,
+12,
+12
+],
+"blackbeards_fleet/boatswain": [
+5
+],
+"blackbeards_fleet/buccaneers": [
+0,
+1
+],
+"blackbeards_fleet/cannon_gunner": [
+8,
+9
+],
+"blackbeards_fleet/elite_corsairs": [
+6,
+7
+],
+"blackbeards_fleet/flintlock_pistoleers": [
+3,
+4
+],
+"blackbeards_fleet/pike_boarders": [
+2
+],
+"british_army/british_light_cavalry": [
+8,
+7
+],
+"british_army/british_redcoats": [
+0
+],
+"british_army/highland_infantry": [
+1
+],
+"british_army/light_dragoons": [
+6,
+7
+],
+"british_army/military_drummers": [
+4,
+5
+],
+"british_army/riflemen": [
+2,
+3
+],
+"british_expeditionary_force/anti_tank_crews": [
+5,
+6,
+7
+],
+"british_expeditionary_force/bayonet_infantry": [
+1
+],
+"british_expeditionary_force/bren_gun_teams": [
+2,
+3
+],
+"british_expeditionary_force/field_medics": [
+4
+],
+"british_expeditionary_force/rifle_sections": [
+0
+],
+"british_expeditionary_force/universal_carrier": [
+8,
+9,
+10
+],
+"british_wartime_command/bren_gun_teams": [
+4,
+5,
+6
+],
+"british_wartime_command/home_guard": [
+0,
+1
+],
+"british_wartime_command/radar_technicians": [
+7
+],
+"british_wartime_command/raf_fighter_squadron": [
+8
+],
+"british_wartime_command/royal_engineers": [
+9
+],
+"british_wartime_command/royal_marines": [
+2,
+3
+],
+"british_wartime_command/winston_churchill": [
+10,
+11
+],
+"bronze_age_tribe/bronze_age_bruisers": [
+0,
+1
+],
+"bronze_age_tribe/bronze_age_shaman": [
+4
+],
+"bronze_age_tribe/primitive_spearmen": [
+2
+],
+"bronze_age_tribe/slingers": [
+3
+],
+"bronze_age_tribe/tribesman": [
+5
+],
+"camelot/camelot_men_at_arms": [
+0,
+2,
+1
+],
+"camelot/crossbowmen": [
+6,
+7
+],
+"camelot/grail_standard_bearer": [
+8
+],
+"camelot/king_arthur": [
+14,
+16,
+15
+],
+"camelot/legendary_knights": [
+9,
+11,
+10
+],
+"camelot/round_table_squires": [
+3,
+5,
+4
+],
+"camelot/royal_herald": [
+12,
+13
+],
+"caribbean_privateers/cutlass_captains": [
+6,
+7
+],
+"caribbean_privateers/deckhands": [
+0,
+1
+],
+"caribbean_privateers/musketeers": [
+3
+],
+"caribbean_privateers/pike_boarders": [
+2
+],
+"caribbean_privateers/privateer_gunner": [
+8
+],
+"caribbean_privateers/shanty_drummer": [
+4,
+5
+],
+"carolingian_empire/charlemagne": [
+11,
+13,
+12
+],
+"carolingian_empire/frankish_archers": [
+5,
+6
+],
+"carolingian_empire/frankish_heavy_cavalry": [
+8,
+9
+],
+"carolingian_empire/frankish_infantry": [
+0,
+2,
+1
+],
+"carolingian_empire/imperial_chaplain": [
+7
+],
+"carolingian_empire/imperial_herald": [
+10
+],
+"carolingian_empire/mail_spearmen": [
+3,
+4
+],
+"carthaginian_army/carthaginian_spearmen": [
+0,
+1
+],
+"carthaginian_army/carthaginian_veteran": [
+6,
+8,
+7
+],
+"carthaginian_army/carthaginian_war_drummers": [
+2,
+3
+],
+"carthaginian_army/hannibal_barca": [
+9,
+10
+],
+"carthaginian_army/war_elephants": [
+4,
+5
+],
+"chinese_revolutionary_army/field_organisers": [
+7
+],
+"chinese_revolutionary_army/light_machine_gunners": [
+2,
+3,
+4
+],
+"chinese_revolutionary_army/mao_zedong": [
+11
+],
+"chinese_revolutionary_army/mobile_artillery": [
+8,
+9
+],
+"chinese_revolutionary_army/political_commissar": [
+10
+],
+"chinese_revolutionary_army/revolutionary_infantry": [
+0,
+1
+],
+"chinese_revolutionary_army/rifle_scouts": [
+5,
+6
+],
+"chronological_order/chronological_shock_troops": [
+0
+],
+"chronological_order/temporal_warriors": [
+1,
+2
+],
+"continental_army/continental_artillerist": [
+7,
+8
+],
+"continental_army/continental_militia": [
+0,
+1
+],
+"continental_army/continental_regulars": [
+2
+],
+"continental_army/drum_major": [
+4
+],
+"continental_army/george_washington": [
+9,
+10
+],
+"continental_army/light_dragoons": [
+5,
+6
+],
+"continental_army/riflemen": [
+3
+],
+"crusader_army/crossbowmen": [
+5,
+6
+],
+"crusader_army/crusader_chaplain": [
+7
+],
+"crusader_army/crusader_crossbowman": [
+10,
+11,
+6
+],
+"crusader_army/crusader_footmen": [
+0,
+2,
+1
+],
+"crusader_army/crusader_knights": [
+8,
+9
+],
+"crusader_army/richard_the_lionheart": [
+12,
+14,
+13
+],
+"crusader_army/sergeant_spearmen": [
+3,
+4
+],
+"cuban_revolutionary_army/ambush_rifleman": [
+6
+],
+"cuban_revolutionary_army/fidel_castro": [
+7
+],
+"cuban_revolutionary_army/guerrilla_fighters": [
+0
+],
+"cuban_revolutionary_army/marksmen": [
+3
+],
+"cuban_revolutionary_army/radio_organisers": [
+4,
+5
+],
+"cuban_revolutionary_army/rifle_militia": [
+1,
+2
+],
+"cuban_revolutionary_front/field_medics": [
+5
+],
+"cuban_revolutionary_front/guerrilla_infantry": [
+0
+],
+"cuban_revolutionary_front/light_machine_gunners": [
+3,
+4
+],
+"cuban_revolutionary_front/mobile_rifle_teams": [
+6,
+7,
+8
+],
+"cuban_revolutionary_front/rebel_scout": [
+9,
+10
+],
+"cuban_revolutionary_front/rifle_militia": [
+1,
+2
+],
+"cybernetic_legion/augmented_infantry": [
+0,
+1
+],
+"dragon_brood/dragon_cultists": [
+0,
+1
+],
+"dragon_brood/dragon_priests": [
+4
+],
+"dragon_brood/kobold_spearmen": [
+2,
+3
+],
+"eastern_front_assault/field_medics": [
+4
+],
+"eastern_front_assault/medium_tanks": [
+5,
+6
+],
+"eastern_front_assault/rifle_squads": [
+0,
+1
+],
+"eastern_front_assault/rocket_artillery": [
+7
+],
+"eastern_front_assault/sappers": [
+2
+],
+"eastern_front_assault/snipers": [
+3
+],
+"eastern_roman_empire/bucellarii": [
+6,
+7
+],
+"eastern_roman_empire/eastern_roman_skirmishers": [
+2,
+3
+],
+"eastern_roman_empire/eastern_roman_war_drummers": [
+4,
+5
+],
+"eastern_roman_empire/levy_archer": [
+8,
+9
+],
+"eastern_roman_empire/skutatoi": [
+0,
+1
+],
+"eastern_zhou_warbands/chariot_scouts": [
+6,
+7
+],
+"eastern_zhou_warbands/composite_bowmen": [
+3,
+4
+],
+"eastern_zhou_warbands/long_spear_line": [
+2
+],
+"eastern_zhou_warbands/shield_infantry": [
+0,
+1
+],
+"eastern_zhou_warbands/signal_drummers": [
+5
+],
+"eastern_zhou_warbands/sun_tzu": [
+8,
+9
+],
+"egyptian_new_kingdom/archers": [
+3
+],
+"egyptian_new_kingdom/chariots": [
+5,
+6
+],
+"egyptian_new_kingdom/egyptian_brawlers": [
+0
+],
+"egyptian_new_kingdom/egyptian_spearmen": [
+1,
+2
+],
+"egyptian_new_kingdom/egyptian_war_drummers": [
+4
+],
+"elemental_host/magma_giant": [
+0
+],
+"elizabethan_fleet/billmen": [
+3
+],
+"elizabethan_fleet/elizabeth_i": [
+9
+],
+"elizabethan_fleet/english_longbowmen": [
+4
+],
+"elizabethan_fleet/royal_marines": [
+0,
+2,
+1
+],
+"elizabethan_fleet/sea_dog_musketeers": [
+8
+],
+"elizabethan_fleet/ship_gunners": [
+6,
+7
+],
+"elizabethan_fleet/signal_officers": [
+5
+],
+"english_medieval_army/english_longbowmen": [
+2
+],
+"english_medieval_army/english_medieval_spearmen": [
+0,
+1
+],
+"english_medieval_army/english_medieval_war_drummers": [
+3,
+4
+],
+"english_medieval_army/english_shieldman": [
+6,
+8,
+7
+],
+"english_medieval_army/henry_v": [
+9,
+11,
+10
+],
+"english_medieval_army/men_at_arms": [
+5
+],
+"extraterrestrial_hive/brood_warriors": [
+2
+],
+"extraterrestrial_hive/extraterrestrial_hive_enforcers": [
+0
+],
+"extraterrestrial_hive/extraterrestrial_hive_riflemen": [
+1
+],
+"frankish_marches/frankish_axemen": [
+1,
+0
+],
+"frankish_marches/frankish_bowman": [
+7,
+8
+],
+"frankish_marches/mounted_retainers": [
+5,
+6
+],
+"frankish_marches/royal_chaplain": [
+4
+],
+"frankish_marches/spear_levies": [
+2,
+3
+],
+"french_grande_armee/artillery_drummers": [
+5,
+6
+],
+"french_grande_armee/cuirassiers": [
+0,
+1
+],
+"french_grande_armee/grand_battery": [
+7,
+8
+],
+"french_grande_armee/imperial_guard": [
+4
+],
+"french_grande_armee/imperial_guard_grenadier": [
+9
+],
+"french_grande_armee/napoleon_bonaparte": [
+10,
+11
+],
+"french_grande_armee/voltigeurs": [
+2,
+3
+],
+"french_naval_escort/boarding_grenadiers": [
+5,
+6
+],
+"french_naval_escort/deck_musketeers": [
+3
+],
+"french_naval_escort/french_marines": [
+0,
+1
+],
+"french_naval_escort/marine_sharpshooter": [
+7
+],
+"french_naval_escort/naval_signalman": [
+4
+],
+"french_naval_escort/pike_marines": [
+2
+],
+"galactic_machine_empire/autonomous_legions": [
+1,
+2
+],
+"galactic_machine_empire/galactic_machine_riflemen": [
+3
+],
+"galactic_machine_empire/galactic_machine_shock_troops": [
+0
+],
+"gallic_confederation/celtic_warriors": [
+0
+],
+"gallic_confederation/gallic_cavalry": [
+6,
+7
+],
+"gallic_confederation/gallic_skirmishers": [
+3
+],
+"gallic_confederation/gallic_spearmen": [
+1,
+2
+],
+"gallic_confederation/gallic_war_drummers": [
+4,
+5
+],
+"gallic_confederation/levy_archer": [
+8,
+9
+],
+"genetic_supremacy/engineered_super_soldiers": [
+0
+],
+"genetic_supremacy/genetic_supremacy_riflemen": [
+1
+],
+"german_wehrmacht/adolf_hitler": [
+13
+],
+"german_wehrmacht/armoured_halftrack": [
+10,
+11,
+12,
+7
+],
+"german_wehrmacht/machine_gun_teams": [
+4,
+5
+],
+"german_wehrmacht/medium_tanks": [
+8,
+9,
+7,
+7
+],
+"german_wehrmacht/panzergrenadiers": [
+2,
+3
+],
+"german_wehrmacht/radio_operators": [
+6,
+7,
+7
+],
+"german_wehrmacht/regular_infantry": [
+0,
+1
+],
+"giants_of_the_peaks/boulder_slingers": [
+3
+],
+"giants_of_the_peaks/frost_giant_chieftain": [
+6,
+7
+],
+"giants_of_the_peaks/goat_riders": [
+1,
+2
+],
+"giants_of_the_peaks/hill_giants": [
+5
+],
+"giants_of_the_peaks/hrungnir_the_jotun_king": [
+8,
+9
+],
+"giants_of_the_peaks/mountain_trolls": [
+0
+],
+"giants_of_the_peaks/rune_chanters": [
+4
+],
+"goguryeo_kingdom/archers": [
+2,
+3
+],
+"goguryeo_kingdom/armoured_cavalry": [
+6
+],
+"goguryeo_kingdom/goguryeo_spearmen": [
+0,
+1
+],
+"goguryeo_kingdom/goguryeo_war_drummers": [
+4,
+5
+],
+"goguryeo_kingdom/levy_archer": [
+7,
+8
+],
+"greek_city_state_coalition/flute_caller": [
+6,
+7
+],
+"greek_city_state_coalition/greek_peltast": [
+9,
+10
+],
+"greek_city_state_coalition/heavy_cavalry": [
+8
+],
+"greek_city_state_coalition/hoplites": [
+0,
+1
+],
+"greek_city_state_coalition/slingers": [
+4,
+5
+],
+"greek_city_state_coalition/spear_militia": [
+2,
+3
+],
+"han_dynasty/elite_cavalry": [
+6
+],
+"han_dynasty/han_crossbowmen": [
+2,
+3
+],
+"han_dynasty/han_spearmen": [
+0,
+1
+],
+"han_dynasty/han_war_drummers": [
+4,
+5
+],
+"han_dynasty/levy_spearman": [
+7
+],
+"hittite_empire/heavy_chariots": [
+5,
+6,
+1
+],
+"hittite_empire/hittite_brawlers": [
+0
+],
+"hittite_empire/hittite_spearmen": [
+1,
+2
+],
+"hittite_empire/hittite_war_drummers": [
+3,
+4
+],
+"hittite_empire/levy_archer": [
+8
+],
+"holy_roman_empire/german_crossbowmen": [
+5,
+7,
+6
+],
+"holy_roman_empire/imperial_drummer": [
+8,
+9
+],
+"holy_roman_empire/imperial_footman": [
+12
+],
+"holy_roman_empire/imperial_footmen": [
+0,
+2,
+1
+],
+"holy_roman_empire/imperial_knights": [
+10,
+11
+],
+"holy_roman_empire/mail_spearmen": [
+3,
+4
+],
+"hussite_army/flail_infantry": [
+0
+],
+"hussite_army/hussite_skirmishers": [
+1,
+2
+],
+"hussite_army/hussite_war_drummers": [
+3,
+4
+],
+"hussite_army/levy_archer": [
+6,
+7
+],
+"hussite_army/war_wagons": [
+5
+],
+"imperial_flying_corps/airfield_machine_gunners": [
+4,
+5
+],
+"imperial_flying_corps/anti_aircraft_crew": [
+9
+],
+"imperial_flying_corps/fighter_pilots": [
+8
+],
+"imperial_flying_corps/german_field_guards": [
+0,
+1
+],
+"imperial_flying_corps/ground_signalmen": [
+6,
+7,
+7
+],
+"imperial_flying_corps/the_red_baron": [
+10
+],
+"imperial_flying_corps/trench_riflemen": [
+2,
+3
+],
+"inca_empire/inca_brawlers": [
+0
+],
+"inca_empire/inca_champions": [
+8
+],
+"inca_empire/inca_war_drummers": [
+6,
+7
+],
+"inca_empire/levy_spearman": [
+9
+],
+"inca_empire/mace_warriors": [
+1,
+3,
+2
+],
+"inca_empire/slingers": [
+4,
+5
+],
+"interstellar_expedition/interstellar_expedition_shock_troops": [
+0
+],
+"interstellar_expedition/space_marines": [
+1
+],
+"interwar_armoured_corps/anti_tank_riflemen": [
+2
+],
+"interwar_armoured_corps/armoured_infantry": [
+0,
+1
+],
+"interwar_armoured_corps/early_light_tanks": [
+6,
+7
+],
+"interwar_armoured_corps/mobile_machine_gunners": [
+3,
+4
+],
+"interwar_armoured_corps/radio_crew": [
+5
+],
+"interwar_armoured_corps/scout_car": [
+8
+],
+"iraqi_high_command/air_defence_missile_crew": [
+7
+],
+"iraqi_high_command/anti_tank_teams": [
+1,
+2,
+3
+],
+"iraqi_high_command/bunker_signalmen": [
+5,
+6
+],
+"iraqi_high_command/heavy_machine_gunners": [
+4
+],
+"iraqi_high_command/republican_guard_infantry": [
+0
+],
+"iraqi_high_command/saddam_hussein": [
+8,
+9
+],
+"iraqi_republican_guard/anti_tank_teams": [
+1
+],
+"iraqi_republican_guard/heavy_machine_gunners": [
+2,
+3
+],
+"iraqi_republican_guard/infantry_sections": [
+0
+],
+"iraqi_republican_guard/radio_crews": [
+4,
+5
+],
+"joseon_korea/archers": [
+2,
+3
+],
+"joseon_korea/joseon_cannon_crew": [
+9
+],
+"joseon_korea/joseon_korea_brawlers": [
+0
+],
+"joseon_korea/joseon_korea_champions": [
+6,
+8,
+7
+],
+"joseon_korea/joseon_korea_war_drummers": [
+4,
+5
+],
+"joseon_korea/naval_marines": [
+1
+],
+"kingdom_of_kush/chariots": [
+4
+],
+"kingdom_of_kush/kush_brawlers": [
+0
+],
+"kingdom_of_kush/kush_spearmen": [
+1
+],
+"kingdom_of_kush/kush_war_drummers": [
+3
+],
+"kingdom_of_kush/levy_brawler": [
+5
+],
+"kingdom_of_kush/nubian_archers": [
+2
+],
+"knights_errant/crossbowmen": [
+5,
+6
+],
+"knights_errant/errant_knights": [
+8,
+9
+],
+"knights_errant/foot_sergeants": [
+0,
+2,
+1
+],
+"knights_errant/knight_herald": [
+10,
+11
+],
+"knights_errant/page_healer": [
+7
+],
+"knights_errant/squires": [
+4,
+3
+],
+"knights_templar/knights_templar_brawlers": [
+0
+],
+"knights_templar/knights_templar_skirmishers": [
+3,
+4
+],
+"knights_templar/knights_templar_war_drummers": [
+5,
+6
+],
+"knights_templar/levy_archer": [
+9,
+10
+],
+"knights_templar/sergeants": [
+1,
+2
+],
+"knights_templar/templar_knights": [
+7,
+8
+],
+"korean_border_forces/border_infantry": [
+0,
+1
+],
+"korean_border_forces/field_medics": [
+6
+],
+"korean_border_forces/light_artillery": [
+7,
+9,
+8
+],
+"korean_border_forces/mortar_teams": [
+4,
+5
+],
+"korean_border_forces/mountain_rifles": [
+2,
+3
+],
+"korean_border_forces/supply_truck": [
+10,
+11
+],
+"korean_peoples_army/armoured_tanks": [
+7
+],
+"korean_peoples_army/assault_infantry": [
+2,
+3
+],
+"korean_peoples_army/forward_observers": [
+5,
+6
+],
+"korean_peoples_army/heavy_machine_gunners": [
+4
+],
+"korean_peoples_army/kim_il_sung": [
+12
+],
+"korean_peoples_army/korean_riflemen": [
+0,
+1
+],
+"korean_peoples_army/recon_squad": [
+8,
+10,
+9
+],
+"macedonian_empire/alexander_the_great": [
+8,
+9
+],
+"macedonian_empire/companion_cavalry": [
+6
+],
+"macedonian_empire/companion_scout": [
+7
+],
+"macedonian_empire/macedonian_skirmishers": [
+2,
+3
+],
+"macedonian_empire/macedonian_war_drummers": [
+4,
+5
+],
+"macedonian_empire/phalangites": [
+0,
+1
+],
+"martian_dominion/martian_dominion_riflemen": [
+2
+],
+"martian_dominion/martian_dominion_shock_troops": [
+0
+],
+"martian_dominion/martian_infantry": [
+1
+],
+"mauryan_empire/armoured_war_elephants": [
+5,
+2,
+6
+],
+"mauryan_empire/levy_spearman": [
+7
+],
+"mauryan_empire/mauryan_archers": [
+2
+],
+"mauryan_empire/mauryan_spearmen": [
+0,
+1
+],
+"mauryan_empire/mauryan_war_drummers": [
+3,
+4
+],
+"mongol_empire/genghis_khan": [
+9,
+10
+],
+"mongol_empire/horse_archers": [
+2,
+3
+],
+"mongol_empire/kheshig": [
+6,
+7
+],
+"mongol_empire/mongol_scout": [
+8
+],
+"mongol_empire/mongol_spearmen": [
+0,
+1
+],
+"mongol_empire/mongol_war_drummers": [
+4,
+5
+],
+"mongol_vanguard/horse_archers": [
+2,
+3
+],
+"mongol_vanguard/kheshig_riders": [
+6
+],
+"mongol_vanguard/light_lancers": [
+4
+],
+"mongol_vanguard/mongol_scout": [
+7,
+8
+],
+"mongol_vanguard/steppe_spearmen": [
+0,
+1
+],
+"mongol_vanguard/war_standard_bearer": [
+5
+],
+"neanderthal_tribe/club_warriors": [
+0
+],
+"neanderthal_tribe/hunters": [
+1
+],
+"neanderthal_tribe/neanderthal_shaman": [
+2
+],
+"neanderthal_tribe/tribal_drummer": [
+3
+],
+"necromancer_legion/bone_archers": [
+3
+],
+"necromancer_legion/death_knights": [
+5,
+7,
+6
+],
+"necromancer_legion/necromancers": [
+4
+],
+"necromancer_legion/skeleton_warriors": [
+0,
+2,
+1
+],
+"neo_assyrian_empire/heavy_infantry": [
+2,
+4,
+3
+],
+"neo_assyrian_empire/neo-assyrian_brawlers": [
+0,
+1
+],
+"neo_assyrian_empire/neo-assyrian_skirmishers": [
+5
+],
+"neo_assyrian_empire/neo-assyrian_war_drummers": [
+6,
+7
+],
+"neo_assyrian_empire/siege_engineers": [
+8,
+9
+],
+"neo_babylonian_empire/archers": [
+2
+],
+"neo_babylonian_empire/levy_archer": [
+7
+],
+"neo_babylonian_empire/neo-babylonian_champions": [
+4,
+6,
+5
+],
+"neo_babylonian_empire/neo-babylonian_war_drummers": [
+3
+],
+"neo_babylonian_empire/spearmen": [
+0,
+1
+],
+"norman_advance_guard/crossbowmen": [
+5,
+6
+],
+"norman_advance_guard/horn_blower": [
+7
+],
+"norman_advance_guard/kite_shield_spearmen": [
+3,
+4
+],
+"norman_advance_guard/norman_bowman": [
+10
+],
+"norman_advance_guard/norman_infantry": [
+0,
+2,
+1
+],
+"norman_advance_guard/norman_knights": [
+8,
+9
+],
+"norman_conquest/bishops_banner": [
+7
+],
+"norman_conquest/norman_archers": [
+5,
+6
+],
+"norman_conquest/norman_heavy_knights": [
+8,
+9
+],
+"norman_conquest/norman_spearmen": [
+3,
+4
+],
+"norman_conquest/norman_standard_bearer": [
+10
+],
+"norman_conquest/norman_swordsmen": [
+0,
+2,
+1
+],
+"norman_conquest/william_the_conqueror": [
+11,
+13,
+12
+],
+"north_korean_armoured_corps/anti_tank_teams": [
+2,
+3,
+4
+],
+"north_korean_armoured_corps/heavy_mortar": [
+9,
+10
+],
+"north_korean_armoured_corps/korean_infantry": [
+0,
+1
+],
+"north_korean_armoured_corps/machine_gun_teams": [
+5,
+6
+],
+"north_korean_armoured_corps/radio_operators": [
+7
+],
+"north_korean_armoured_corps/t_34_tanks": [
+8
+],
+"north_vietnamese_command/communications_teams": [
+3,
+5,
+4
+],
+"north_vietnamese_command/infantry_squads": [
+0
+],
+"north_vietnamese_command/rifle_snipers": [
+2
+],
+"north_vietnamese_command/rocket_teams": [
+6,
+7
+],
+"north_vietnamese_command/sapper_units": [
+1
+],
+"north_vietnamese_command/tunnel_engineer": [
+8,
+9
+],
+"northern_wei_army/armoured_horse_guard": [
+8
+],
+"northern_wei_army/border_spearmen": [
+3
+],
+"northern_wei_army/field_drummer": [
+6,
+7
+],
+"northern_wei_army/mounted_bowmen": [
+4,
+5
+],
+"northern_wei_army/mounted_scout": [
+9,
+10
+],
+"northern_wei_army/mulan": [
+11,
+12
+],
+"northern_wei_army/northern_wei_swordsmen": [
+0,
+2,
+1
+],
+"numidian_kingdom/desert_slingers": [
+1,
+2
+],
+"numidian_kingdom/horn_caller": [
+3,
+4
+],
+"numidian_kingdom/light_horse_archer": [
+7,
+8
+],
+"numidian_kingdom/royal_horse_guard": [
+5,
+6
+],
+"numidian_kingdom/tribal_spearmen": [
+0
+],
+"oda_clan/levy_archer": [
+8
+],
+"oda_clan/matchlock_ashigaru": [
+2,
+3
+],
+"oda_clan/oda_brawlers": [
+0
+],
+"oda_clan/oda_spearmen": [
+1
+],
+"oda_clan/oda_war_drummers": [
+4,
+5
+],
+"oda_clan/samurai": [
+6,
+7
+],
+"orc_warhost/goblin_archers": [
+5,
+6
+],
+"orc_warhost/goblin_spears": [
+3,
+4
+],
+"orc_warhost/orc_grunts": [
+0,
+2,
+1
+],
+"orc_warhost/troll_brutes": [
+8
+],
+"orc_warhost/war_drummers": [
+7
+],
+"orc_warhost/wolf_riders": [
+9
+],
+"ottoman_empire/janissaries": [
+2
+],
+"ottoman_empire/levy_spearman": [
+7
+],
+"ottoman_empire/ottoman_spearmen": [
+0,
+1
+],
+"ottoman_empire/ottoman_war_drummers": [
+3,
+4
+],
+"ottoman_empire/siege_artillery": [
+5,
+6
+],
+"player_age1/assyrian_archers": [
+19,
+20,
+21,
+22
+],
+"player_age1/chariot_archers": [
+9
+],
+"player_age1/club_band": [
+0
+],
+"player_age1/composite_bowmen": [
+8,
+9
+],
+"player_age1/golden_chariots": [
+29,
+30,
+31
+],
+"player_age1/immortals": [
+23,
+24,
+25,
+25
+],
+"player_age1/khopesh_warriors": [
+16,
+18,
+17
+],
+"player_age1/myrmidons": [
+26,
+27,
+28,
+28
+],
+"player_age1/shield_bearers": [
+5,
+7,
+6
+],
+"player_age1/slingers": [
+4
+],
+"player_age1/spartiate": [
+13,
+14,
+15,
+15
+],
+"player_age1/spear_band": [
+1,
+2,
+3,
+3
+],
+"player_age1/temple_drummers": [
+10
+],
+"player_age1/war_chariot": [
+11,
+12,
+9
+],
+"player_age10/clone_infantry": [
+8
+],
+"player_age10/exo_trooper": [
+2
+],
+"player_age10/hover_skimmer": [
+3,
+4
+],
+"player_age10/jump_troopers": [
+5,
+6
+],
+"player_age10/nanite_engineers": [
+9
+],
+"player_age10/phase_knights": [
+10,
+11
+],
+"player_age10/plasma_riflemen": [
+7
+],
+"player_age10/psi_templar": [
+12,
+13
+],
+"player_age10/shield_automata": [
+0,
+1
+],
+"player_age2/cataphract": [
+26
+],
+"player_age2/companion": [
+11,
+12,
+12
+],
+"player_age2/cretan_archers": [
+18,
+20,
+19
+],
+"player_age2/gallic_warband": [
+17,
+16
+],
+"player_age2/han_halberdier": [
+21
+],
+"player_age2/hoplite": [
+0,
+1,
+2,
+2
+],
+"player_age2/legionary": [
+3,
+5,
+4
+],
+"player_age2/numidian_rider": [
+10
+],
+"player_age2/peltast": [
+6,
+7
+],
+"player_age2/praetorian": [
+27,
+28
+],
+"player_age2/qin_crossbow": [
+8,
+9
+],
+"player_age2/roman_medicus": [
+22
+],
+"player_age2/sacred_band": [
+23,
+25,
+24
+],
+"player_age2/scorpion": [
+13
+],
+"player_age2/war_elephant": [
+14,
+15
+],
+"player_age3/abbey_monks": [
+26,
+27,
+28
+],
+"player_age3/berserker": [
+7,
+8,
+9
+],
+"player_age3/francisca_throwers": [
+22,
+23
+],
+"player_age3/frankish_scara": [
+29,
+30,
+31,
+31
+],
+"player_age3/fyrd_spear": [
+0,
+1,
+2,
+2
+],
+"player_age3/greek_fire": [
+15,
+16
+],
+"player_age3/huscarl": [
+12,
+14,
+13
+],
+"player_age3/round_table_knight": [
+17,
+18
+],
+"player_age3/sasanian_horse_archer": [
+10,
+11
+],
+"player_age3/shieldmaiden": [
+3,
+4,
+4
+],
+"player_age3/tang_crossbow": [
+24,
+25
+],
+"player_age3/toxotai": [
+5,
+6
+],
+"player_age3/twelve_peers": [
+33,
+35,
+34
+],
+"player_age3/varangian": [
+32
+],
+"player_age3/viking_raiders": [
+19,
+21,
+20
+],
+"player_age4/apprentice": [
+0,
+1
+],
+"player_age4/beastmaster": [
+13
+],
+"player_age4/drake_rider": [
+8,
+9
+],
+"player_age4/eagle_riders": [
+16
+],
+"player_age4/earth_shaper": [
+15
+],
+"player_age4/enchanter": [
+5
+],
+"player_age4/fire_mage": [
+6,
+7
+],
+"player_age4/frost_weaver": [
+14
+],
+"player_age4/rune_warden": [
+2,
+4,
+3
+],
+"player_age4/scaleguard": [
+10,
+11,
+12,
+12
+],
+"player_age4/spellblade": [
+17,
+18
+],
+"player_age4/war_mammoth": [
+19,
+20,
+21
+],
+"player_age5/feudal_levy": [
+13
+],
+"player_age5/flemish_pike": [
+3
+],
+"player_age5/genoese_crossbow": [
+14,
+16,
+15
+],
+"player_age5/hospitallers": [
+22,
+24,
+23
+],
+"player_age5/keshig": [
+25,
+26
+],
+"player_age5/longbowman": [
+2
+],
+"player_age5/mamluk": [
+21
+],
+"player_age5/men_at_arms": [
+0
+],
+"player_age5/mongol_horse_archer": [
+7,
+8
+],
+"player_age5/pavisiers": [
+18,
+20,
+19
+],
+"player_age5/sherwood_outlaw": [
+1
+],
+"player_age5/swiss_halberd": [
+17
+],
+"player_age5/templar": [
+11,
+12
+],
+"player_age5/trebuchet": [
+9,
+10
+],
+"player_age5/war_wagon": [
+4,
+6,
+5
+],
+"player_age6/arquebusier": [
+1,
+2
+],
+"player_age6/ashigaru_yari": [
+13
+],
+"player_age6/bombard": [
+5,
+6
+],
+"player_age6/conquistador": [
+12
+],
+"player_age6/fire_arrow_cart": [
+16,
+17
+],
+"player_age6/great_bombard": [
+23,
+24
+],
+"player_age6/inca_slingers": [
+14,
+15
+],
+"player_age6/jaguar_warriors": [
+20,
+22,
+21
+],
+"player_age6/janissary": [
+11
+],
+"player_age6/privateer": [
+3,
+4
+],
+"player_age6/reiter": [
+18,
+19
+],
+"player_age6/samurai": [
+9,
+10
+],
+"player_age6/ships_surgeon": [
+7,
+8
+],
+"player_age6/tercio_pike": [
+0
+],
+"player_age6/winged_hussars": [
+25
+],
+"player_age7/cossacks": [
+14
+],
+"player_age7/cuirassier": [
+9,
+10
+],
+"player_age7/field_battery": [
+7,
+8
+],
+"player_age7/gatling_gun": [
+21,
+22,
+23
+],
+"player_age7/green_rifle": [
+0,
+2
+],
+"player_age7/grenadier": [
+1
+],
+"player_age7/highlanders": [
+18,
+20,
+19
+],
+"player_age7/horse_artillery": [
+16,
+17
+],
+"player_age7/hussar": [
+3,
+4
+],
+"player_age7/line_infantry": [
+0
+],
+"player_age7/minutemen": [
+13,
+12
+],
+"player_age7/old_guard": [
+11
+],
+"player_age7/sapper": [
+5,
+6
+],
+"player_age7/voltigeurs": [
+0,
+12
+],
+"player_age7/zulu_impi": [
+15
+],
+"player_age8/at_team": [
+5,
+6,
+7
+],
+"player_age8/bren_gun": [
+17,
+18
+],
+"player_age8/combat_engineers": [
+8,
+9
+],
+"player_age8/commandos": [
+23,
+24
+],
+"player_age8/field_medic": [
+2
+],
+"player_age8/flamethrower": [
+22
+],
+"player_age8/heavy_tank": [
+25
+],
+"player_age8/howitzer": [
+12,
+14,
+13
+],
+"player_age8/medium_tank": [
+15,
+16
+],
+"player_age8/mg_team": [
+3,
+4
+],
+"player_age8/mortar_team": [
+19,
+20
+],
+"player_age8/motorcycle_scouts": [
+21,
+17
+],
+"player_age8/rifle_squad": [
+0,
+1
+],
+"player_age8/stormtroopers": [
+10,
+11
+],
+"player_age9/combat_medics": [
+9,
+10
+],
+"player_age9/guerrilla": [
+5
+],
+"player_age9/mech_infantry": [
+0,
+1
+],
+"player_age9/mine_engineers": [
+11
+],
+"player_age9/recon_jeeps": [
+12,
+13,
+14
+],
+"player_age9/republican_guard": [
+15,
+14
+],
+"player_age9/riflemen": [
+0
+],
+"player_age9/rpg_team": [
+2,
+0
+],
+"player_age9/shield_squad": [
+6,
+8,
+7
+],
+"player_age9/sniper": [
+3
+],
+"player_age9/special_forces": [
+4
+],
+"prussian_army/grenadiers": [
+2
+],
+"prussian_army/line_infantry": [
+1
+],
+"prussian_army/military_drummers": [
+3,
+4
+],
+"prussian_army/prussian_fusiliers": [
+0
+],
+"prussian_army/prussian_officer": [
+6
+],
+"prussian_army/veteran_grenadiers": [
+5
+],
+"ptolemaic_egypt/cleopatra": [
+7
+],
+"ptolemaic_egypt/egyptian_guards": [
+0,
+2,
+1
+],
+"ptolemaic_egypt/ptolemaic_cataphracts": [
+4
+],
+"ptolemaic_egypt/royal_barge_guard": [
+5,
+6
+],
+"ptolemaic_egypt/royal_pikemen": [
+3
+],
+"ptolemaic_royal_guard/court_standard_bearer": [
+6
+],
+"ptolemaic_royal_guard/cretan_archer": [
+5
+],
+"ptolemaic_royal_guard/palace_shieldguard": [
+0,
+2,
+1
+],
+"ptolemaic_royal_guard/royal_chariot": [
+8,
+9,
+10
+],
+"ptolemaic_royal_guard/royal_companion": [
+7
+],
+"ptolemaic_royal_guard/sarissa_guard": [
+3,
+4
+],
+"qin_dynasty/crossbowmen": [
+2,
+3
+],
+"qin_dynasty/qin_banner_guard": [
+8,
+10,
+9
+],
+"qin_dynasty/qin_brawlers": [
+0
+],
+"qin_dynasty/qin_chariots": [
+6,
+7
+],
+"qin_dynasty/qin_shi_huang": [
+11,
+12
+],
+"qin_dynasty/qin_spearmen": [
+1
+],
+"qin_dynasty/qin_war_drummers": [
+4,
+5
+],
+"raf_air_defence/airfield_defenders": [
+1,
+2
+],
+"raf_air_defence/anti_aircraft_guns": [
+3,
+4
+],
+"raf_air_defence/fighter_squadrons": [
+6
+],
+"raf_air_defence/home_guard": [
+0
+],
+"raf_air_defence/radar_operators": [
+5
+],
+"raf_air_defence/raf_ground_crew": [
+7,
+8
+],
+"roman_republic/centurions": [
+7,
+9,
+8
+],
+"roman_republic/julius_caesar": [
+11,
+12
+],
+"roman_republic/legionaries": [
+0,
+2,
+1
+],
+"roman_republic/roman_skirmishers": [
+3,
+4
+],
+"roman_republic/roman_standard_bearer": [
+10
+],
+"roman_republic/roman_war_drummers": [
+5,
+6
+],
+"round_table_champions/champion_knights": [
+0,
+2,
+1
+],
+"round_table_champions/champion_squire": [
+12,
+14,
+13
+],
+"round_table_champions/crossbow_squires": [
+5,
+6
+],
+"round_table_champions/herald": [
+7,
+8
+],
+"round_table_champions/knight_errants": [
+9,
+11,
+10
+],
+"round_table_champions/lance_guard": [
+3,
+4
+],
+"round_table_champions/lancelot": [
+15,
+16
+],
+"royal_navy/boarding_pikemen": [
+1
+],
+"royal_navy/horatio_nelson": [
+8,
+9
+],
+"royal_navy/royal_marine_gunner": [
+7
+],
+"royal_navy/royal_marines": [
+0
+],
+"royal_navy/royal_navy_gun_crew": [
+5,
+6
+],
+"royal_navy/ship_riflemen": [
+2,
+3
+],
+"royal_navy/signal_midshipman": [
+4
+],
+"russian_empire/cossacks": [
+5
+],
+"russian_empire/grenadiers": [
+2
+],
+"russian_empire/levy_archer": [
+6,
+7
+],
+"russian_empire/russian_brawlers": [
+0
+],
+"russian_empire/russian_spearmen": [
+1
+],
+"russian_empire/russian_war_drummers": [
+3,
+4
+],
+"sasanian_frontier/cataphracts": [
+6
+],
+"sasanian_frontier/composite_bowmen": [
+3,
+4
+],
+"sasanian_frontier/long_spearmen": [
+2
+],
+"sasanian_frontier/sasanian_scout": [
+7,
+8
+],
+"sasanian_frontier/shield_infantry": [
+0,
+1
+],
+"sasanian_frontier/zoroastrian_standard_bearer": [
+5
+],
+"seleucid_empire/cataphracts": [
+7
+],
+"seleucid_empire/levy_archer": [
+8,
+9
+],
+"seleucid_empire/phalangites": [
+0,
+1
+],
+"seleucid_empire/seleucid_skirmishers": [
+2,
+4,
+3
+],
+"seleucid_empire/seleucid_war_drummers": [
+5,
+6
+],
+"sherwood_outlaws/forest_trapper": [
+2,
+3
+],
+"sherwood_outlaws/merry_men_scout": [
+7,
+8
+],
+"sherwood_outlaws/outlaw_champion": [
+4,
+6,
+5
+],
+"sherwood_outlaws/robin_hood": [
+9
+],
+"sherwood_outlaws/sherwood_longbowmen": [
+1
+],
+"sherwood_outlaws/staff_fighters": [
+0
+],
+"solar_empire/emperor_sol": [
+5
+],
+"solar_empire/plasma_knights": [
+1,
+3,
+2
+],
+"solar_empire/solar_shock_troops": [
+0
+],
+"solar_empire/sun_priests": [
+4
+],
+"soviet_red_army/anti_tank_riflemen": [
+1
+],
+"soviet_red_army/joseph_stalin": [
+7
+],
+"soviet_red_army/machine_gun_teams": [
+2,
+3
+],
+"soviet_red_army/red_army_infantry": [
+0
+],
+"soviet_red_army/signals_officers": [
+4
+],
+"soviet_red_army/t_34_tanks": [
+5,
+6
+],
+"spanish_conquistadors/arquebusiers": [
+4,
+5
+],
+"spanish_conquistadors/field_chaplain": [
+6
+],
+"spanish_conquistadors/hernan_cortes": [
+9,
+11,
+10
+],
+"spanish_conquistadors/mounted_conquistadors": [
+7
+],
+"spanish_conquistadors/spanish_pikemen": [
+3
+],
+"spanish_conquistadors/sword_and_buckler_men": [
+0,
+2,
+1
+],
+"spanish_conquistadors/tlaxcalan_allied_spearmen": [
+8
+],
+"spartan_army/leonidas": [
+9,
+10
+],
+"spartan_army/spartan_champions": [
+4,
+6,
+5
+],
+"spartan_army/spartan_hoplites": [
+0,
+1
+],
+"spartan_army/spartan_shield_captain": [
+7,
+8
+],
+"spartan_army/spartan_war_drummers": [
+2,
+3
+],
+"the_fae_court/briar_pikes": [
+3
+],
+"the_fae_court/glimmer_archers": [
+4,
+5
+],
+"the_fae_court/pipers": [
+6,
+7
+],
+"the_fae_court/stag_riders": [
+8
+],
+"the_fae_court/the_thorn_queen": [
+9
+],
+"the_fae_court/thorn_knights": [
+0,
+2,
+1
+],
+"the_sorcerer_king/hex_archers": [
+4,
+5
+],
+"the_sorcerer_king/obsidian_guard": [
+0,
+2,
+1
+],
+"the_sorcerer_king/shadow_knights": [
+7,
+8
+],
+"the_sorcerer_king/spell_pikes": [
+3
+],
+"the_sorcerer_king/the_sorcerer_king_malakar": [
+9
+],
+"the_sorcerer_king/warlocks": [
+6
+],
+"tokugawa_clan/matchlock_infantry": [
+2,
+3
+],
+"tokugawa_clan/samurai": [
+6
+],
+"tokugawa_clan/tokugawa_banner_guard": [
+7,
+9,
+8
+],
+"tokugawa_clan/tokugawa_brawlers": [
+0
+],
+"tokugawa_clan/tokugawa_ieyasu": [
+10,
+11
+],
+"tokugawa_clan/tokugawa_spearmen": [
+1
+],
+"tokugawa_clan/tokugawa_war_drummers": [
+4,
+5
+],
+"trojan_army/hector": [
+12,
+13
+],
+"trojan_army/trojan_archers": [
+4,
+5
+],
+"trojan_army/trojan_chariots": [
+7,
+8
+],
+"trojan_army/trojan_royal_guard": [
+9,
+11,
+10
+],
+"trojan_army/trojan_shieldbearers": [
+0,
+2,
+1
+],
+"trojan_army/trojan_signalers": [
+6
+],
+"trojan_army/trojan_spearmen": [
+3
+],
+"tudor_england/armoury_sergeant": [
+3
+],
+"tudor_england/billmen": [
+0
+],
+"tudor_england/demi_lancers": [
+4
+],
+"tudor_england/henry_viii": [
+6,
+7
+],
+"tudor_england/longbowmen": [
+2
+],
+"tudor_england/tudor_bombardier": [
+5
+],
+"tudor_england/tudor_pikemen": [
+1
+],
+"union_army/field_surgeons": [
+3
+],
+"union_army/union_artillery": [
+4
+],
+"union_army/union_bayonet_line": [
+1
+],
+"union_army/union_cavalry": [
+5,
+6
+],
+"union_army/union_infantry": [
+0
+],
+"union_army/union_sharpshooters": [
+2
+],
+"union_high_command/abraham_lincoln": [
+8,
+9
+],
+"union_high_command/field_medics": [
+3
+],
+"union_high_command/sharpshooters": [
+2
+],
+"union_high_command/telegraph_operator": [
+6,
+7
+],
+"union_high_command/union_cavalry": [
+4,
+5
+],
+"union_high_command/union_guards": [
+1
+],
+"union_high_command/union_infantry": [
+0
+],
+"viet_minh_forces/bicycle_supply_team": [
+9,
+10
+],
+"viet_minh_forces/field_medics": [
+3,
+4
+],
+"viet_minh_forces/mortar_squads": [
+5,
+7,
+6
+],
+"viet_minh_forces/rifle_infantry": [
+0
+],
+"viet_minh_forces/rifle_scouts": [
+2
+],
+"viet_minh_forces/sapper_teams": [
+1
+],
+"vietnamese_jungle_army/bamboo_trap_teams": [
+1
+],
+"vietnamese_jungle_army/infantry_squads": [
+0
+],
+"vietnamese_jungle_army/mortar_teams": [
+5,
+6,
+7
+],
+"vietnamese_jungle_army/signal_scouts": [
+3,
+4
+],
+"vietnamese_jungle_army/snipers": [
+2
+],
+"vietnamese_jungle_army/tunnel_runner": [
+8,
+9
+],
+"viking_great_heathen_army/norse_axemen": [
+0
+],
+"viking_great_heathen_army/shield_warriors": [
+3,
+5,
+4
+],
+"viking_great_heathen_army/shieldmaiden": [
+6
+],
+"viking_great_heathen_army/viking_skirmishers": [
+1
+],
+"viking_great_heathen_army/viking_war_drummers": [
+2
+],
+"viking_kingsguard/axe_throwers": [
+5
+],
+"viking_kingsguard/berserkers": [
+8
+],
+"viking_kingsguard/norse_axemen": [
+0,
+2,
+1
+],
+"viking_kingsguard/norse_skald": [
+9,
+10
+],
+"viking_kingsguard/ragnar_lothbrok": [
+11,
+13,
+12
+],
+"viking_kingsguard/shieldwall_warriors": [
+3,
+4
+],
+"viking_kingsguard/war_drummers": [
+6,
+7
+],
+"void_marine_chapter/apothecaries": [
+3
+],
+"void_marine_chapter/assault_marines": [
+0
+],
+"void_marine_chapter/chaplain": [
+4
+],
+"void_marine_chapter/heavy_gunners": [
+2
+],
+"void_marine_chapter/void_marines": [
+1
+],
+"western_front_trenches/bayonet_assault_troops": [
+1
+],
+"western_front_trenches/field_medics": [
+5
+],
+"western_front_trenches/machine_gun_teams": [
+2,
+3,
+4
+],
+"western_front_trenches/mortar_crew": [
+6,
+7
+],
+"western_front_trenches/trench_infantry": [
+0
+],
+"western_front_trenches/trench_runner": [
+8,
+9
+],
+"wizard_conclave/apprentices": [
+6
+],
+"wizard_conclave/archmage_morvane": [
+7
+],
+"wizard_conclave/battle_mages": [
+5
+],
+"wizard_conclave/rune_wardens": [
+0,
+2,
+1
+],
+"wizard_conclave/warded_spearmen": [
+3,
+4
+],
+"wyvern_riders/aerie_horns": [
+7
+],
+"wyvern_riders/crag_spearmen": [
+3,
+4
+],
+"wyvern_riders/harpoon_crossbows": [
+5,
+6
+],
+"wyvern_riders/nest_guard": [
+0,
+2,
+1
+],
+"wyvern_riders/wyvern_riders": [
+8,
+9
+],
+"zulu_kingdom/impi_warriors": [
+3
+],
+"zulu_kingdom/young_regiments": [
+0,
+2,
+1
+],
+"zulu_kingdom/zulu_champions": [
+8
+],
+"zulu_kingdom/zulu_scout": [
+9,
+10
+],
+"zulu_kingdom/zulu_skirmishers": [
+4,
+5
+],
+"zulu_kingdom/zulu_war_drummers": [
+6,
+7
+]
+}
+}

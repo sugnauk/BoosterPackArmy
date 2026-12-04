@@ -1,7 +1,7 @@
 {
  "file": "res://assets/gen/props3d/props.p3d",
- "bytes": 1318372,
- "colours": 188,
+ "bytes": 1372628,
+ "colours": 189,
  "groups": {
   "tree": [
    "acacia",
@@ -58,7 +58,33 @@
    "cart_wreck@troy",
    "cart_wreck@tudor",
    "helmet",
+   "helmet@artdeco",
+   "helmet@camelot",
+   "helmet@campfire",
+   "helmet@coldwar",
+   "helmet@egypt",
+   "helmet@future",
+   "helmet@industrial",
+   "helmet@japan",
+   "helmet@napoleon",
+   "helmet@qin",
+   "helmet@rome",
+   "helmet@troy",
+   "helmet@tudor",
    "shield_down",
+   "shield_down@artdeco",
+   "shield_down@camelot",
+   "shield_down@campfire",
+   "shield_down@coldwar",
+   "shield_down@egypt",
+   "shield_down@future",
+   "shield_down@industrial",
+   "shield_down@japan",
+   "shield_down@napoleon",
+   "shield_down@qin",
+   "shield_down@rome",
+   "shield_down@troy",
+   "shield_down@tudor",
    "siege@artdeco",
    "siege@camelot",
    "siege@campfire",
@@ -74,7 +100,34 @@
    "siege@tudor",
    "skeleton",
    "skull",
+   "spear_down",
+   "spear_down@artdeco",
+   "spear_down@camelot",
+   "spear_down@campfire",
+   "spear_down@coldwar",
+   "spear_down@egypt",
+   "spear_down@future",
+   "spear_down@industrial",
+   "spear_down@japan",
+   "spear_down@napoleon",
+   "spear_down@qin",
+   "spear_down@rome",
+   "spear_down@troy",
+   "spear_down@tudor",
    "spear_stuck",
+   "spear_stuck@artdeco",
+   "spear_stuck@camelot",
+   "spear_stuck@campfire",
+   "spear_stuck@coldwar",
+   "spear_stuck@egypt",
+   "spear_stuck@future",
+   "spear_stuck@industrial",
+   "spear_stuck@japan",
+   "spear_stuck@napoleon",
+   "spear_stuck@qin",
+   "spear_stuck@rome",
+   "spear_stuck@troy",
+   "spear_stuck@tudor",
    "stakes@artdeco",
    "stakes@camelot",
    "stakes@campfire",
@@ -88,7 +141,34 @@
    "stakes@rome",
    "stakes@troy",
    "stakes@tudor",
-   "sword_stuck"
+   "sword_down",
+   "sword_down@artdeco",
+   "sword_down@camelot",
+   "sword_down@campfire",
+   "sword_down@coldwar",
+   "sword_down@egypt",
+   "sword_down@future",
+   "sword_down@industrial",
+   "sword_down@japan",
+   "sword_down@napoleon",
+   "sword_down@qin",
+   "sword_down@rome",
+   "sword_down@troy",
+   "sword_down@tudor",
+   "sword_stuck",
+   "sword_stuck@artdeco",
+   "sword_stuck@camelot",
+   "sword_stuck@campfire",
+   "sword_stuck@coldwar",
+   "sword_stuck@egypt",
+   "sword_stuck@future",
+   "sword_stuck@industrial",
+   "sword_stuck@japan",
+   "sword_stuck@napoleon",
+   "sword_stuck@qin",
+   "sword_stuck@rome",
+   "sword_stuck@troy",
+   "sword_stuck@tudor"
   ],
   "camp": [
    "banner",
@@ -370,6 +450,13 @@
    "flowers_a",
    "flowers_b"
   ],
+  "globe": [
+   "globe_army",
+   "globe_base",
+   "globe_castle",
+   "globe_city",
+   "globe_temple"
+  ],
   "grass": [
    "grass_a",
    "grass_b",
@@ -431,11 +518,11 @@
    "tris": 120,
    "verts": 240,
    "size": [
-    0.27,
-    0.509,
-    0.422
+    0.175,
+    0.331,
+    0.274
    ],
-   "height": 0.474,
+   "height": 0.308,
    "raw": 3157
   },
   "banner": {
@@ -863,11 +950,11 @@
    "tris": 400,
    "verts": 864,
    "size": [
-    0.84,
-    0.08,
-    0.66
+    0.504,
+    0.048,
+    0.396
    ],
-   "height": 0.08,
+   "height": 0.048,
    "raw": 11076
   },
   "boulder": {
@@ -1583,11 +1670,11 @@
    "tris": 176,
    "verts": 384,
    "size": [
-    0.523,
-    0.47,
-    0.491
+    0.178,
+    0.16,
+    0.167
    ],
-   "height": 0.47,
+   "height": 0.16,
    "raw": 4938
   },
   "cart": {
@@ -3174,6 +3261,96 @@
    "height": 1.0,
    "raw": 13022
   },
+  "globe_army": {
+   "group": "globe",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 186,
+   "verts": 328,
+   "size": [
+    0.72,
+    1.1,
+    0.244
+   ],
+   "height": 1.1,
+   "raw": 4437
+  },
+  "globe_base": {
+   "group": "globe",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 266,
+   "verts": 494,
+   "size": [
+    0.961,
+    0.905,
+    0.961
+   ],
+   "height": 0.905,
+   "raw": 6577
+  },
+  "globe_castle": {
+   "group": "globe",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 404,
+   "verts": 778,
+   "size": [
+    0.924,
+    1.15,
+    0.924
+   ],
+   "height": 1.15,
+   "raw": 10247
+  },
+  "globe_city": {
+   "group": "globe",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 368,
+   "verts": 722,
+   "size": [
+    0.961,
+    0.96,
+    0.961
+   ],
+   "height": 0.96,
+   "raw": 9469
+  },
+  "globe_temple": {
+   "group": "globe",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 380,
+   "verts": 738,
+   "size": [
+    0.924,
+    0.945,
+    0.924
+   ],
+   "height": 0.945,
+   "raw": 9703
+  },
   "grass_a": {
    "group": "grass",
    "sway": 1.0,
@@ -3231,20 +3408,254 @@
   "helmet": {
    "group": "debris",
    "sway": 0.0,
-   "shadow": true,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 80,
+   "verts": 144,
+   "size": [
+    0.159,
+    0.179,
+    0.167
+   ],
+   "height": 0.182,
+   "raw": 1957
+  },
+  "helmet@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 124,
+   "verts": 216,
+   "size": [
+    0.18,
+    0.14,
+    0.188
+   ],
+   "height": 0.139,
+   "raw": 2949
+  },
+  "helmet@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 80,
+   "verts": 144,
+   "size": [
+    0.159,
+    0.179,
+    0.167
+   ],
+   "height": 0.182,
+   "raw": 1965
+  },
+  "helmet@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 96,
+   "verts": 168,
+   "size": [
+    0.153,
+    0.124,
+    0.156
+   ],
+   "height": 0.127,
+   "raw": 2302
+  },
+  "helmet@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 140,
+   "verts": 240,
+   "size": [
+    0.173,
+    0.132,
+    0.17
+   ],
+   "height": 0.132,
+   "raw": 3285
+  },
+  "helmet@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 96,
+   "verts": 168,
+   "size": [
+    0.144,
+    0.103,
+    0.146
+   ],
+   "height": 0.107,
+   "raw": 2299
+  },
+  "helmet@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 108,
+   "verts": 192,
+   "size": [
+    0.155,
+    0.146,
+    0.176
+   ],
+   "height": 0.149,
+   "raw": 2612
+  },
+  "helmet@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 120,
+   "verts": 204,
+   "size": [
+    0.239,
+    0.111,
+    0.233
+   ],
+   "height": 0.101,
+   "raw": 2808
+  },
+  "helmet@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 136,
+   "verts": 240,
+   "size": [
+    0.214,
+    0.142,
+    0.243
+   ],
+   "height": 0.136,
+   "raw": 3259
+  },
+  "helmet@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 100,
+   "verts": 204,
+   "size": [
+    0.165,
+    0.223,
+    0.222
+   ],
+   "height": 0.193,
+   "raw": 2686
+  },
+  "helmet@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 96,
+   "verts": 168,
+   "size": [
+    0.144,
+    0.103,
+    0.146
+   ],
+   "height": 0.107,
+   "raw": 2297
+  },
+  "helmet@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 144,
+   "verts": 264,
+   "size": [
+    0.186,
+    0.207,
+    0.194
+   ],
+   "height": 0.179,
+   "raw": 3546
+  },
+  "helmet@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
    "flat": false,
    "fit": false,
    "cloth": 0.0,
    "billow": 0.0,
    "tris": 132,
-   "verts": 288,
+   "verts": 240,
    "size": [
-    0.506,
-    0.418,
-    0.508
+    0.157,
+    0.216,
+    0.175
    ],
-   "height": 0.363,
-   "raw": 3709
+   "height": 0.214,
+   "raw": 3234
+  },
+  "helmet@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 144,
+   "verts": 252,
+   "size": [
+    0.255,
+    0.172,
+    0.248
+   ],
+   "height": 0.16,
+   "raw": 3427
   },
   "helmet_modern": {
    "group": "modern",
@@ -3257,11 +3668,11 @@
    "tris": 88,
    "verts": 192,
    "size": [
-    0.614,
-    0.19,
-    0.626
+    0.246,
+    0.076,
+    0.25
    ],
-   "height": 0.19,
+   "height": 0.076,
    "raw": 2492
   },
   "jungle_a": {
@@ -4586,15 +4997,249 @@
    "fit": false,
    "cloth": 0.0,
    "billow": 0.0,
-   "tris": 100,
+   "tris": 60,
+   "verts": 108,
+   "size": [
+    0.42,
+    0.035,
+    0.336
+   ],
+   "height": 0.035,
+   "raw": 1482
+  },
+  "shield_down@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "verts": 264,
+   "size": [
+    0.616,
+    0.029,
+    0.094
+   ],
+   "height": 0.029,
+   "raw": 3482
+  },
+  "shield_down@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 60,
+   "verts": 108,
+   "size": [
+    0.42,
+    0.035,
+    0.336
+   ],
+   "height": 0.035,
+   "raw": 1490
+  },
+  "shield_down@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 60,
+   "verts": 108,
+   "size": [
+    0.448,
+    0.029,
+    0.293
+   ],
+   "height": 0.029,
+   "raw": 1491
+  },
+  "shield_down@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 92,
+   "verts": 180,
+   "size": [
+    0.504,
+    0.028,
+    0.17
+   ],
+   "height": 0.028,
+   "raw": 2402
+  },
+  "shield_down@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 128,
+   "verts": 228,
+   "size": [
+    0.56,
+    0.04,
+    0.28
+   ],
+   "height": 0.04,
+   "raw": 3096
+  },
+  "shield_down@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 92,
    "verts": 192,
    "size": [
-    0.702,
-    0.16,
-    0.702
+    0.56,
+    0.035,
+    0.113
    ],
-   "height": 0.16,
-   "raw": 2562
+   "height": 0.034,
+   "raw": 2521
+  },
+  "shield_down@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "verts": 264,
+   "size": [
+    0.7,
+    0.029,
+    0.094
+   ],
+   "height": 0.029,
+   "raw": 3485
+  },
+  "shield_down@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "verts": 228,
+   "size": [
+    0.728,
+    0.025,
+    0.075
+   ],
+   "height": 0.025,
+   "raw": 3000
+  },
+  "shield_down@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "verts": 228,
+   "size": [
+    0.84,
+    0.025,
+    0.075
+   ],
+   "height": 0.025,
+   "raw": 3003
+  },
+  "shield_down@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 96,
+   "verts": 192,
+   "size": [
+    0.504,
+    0.045,
+    0.308
+   ],
+   "height": 0.045,
+   "raw": 2542
+  },
+  "shield_down@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 116,
+   "verts": 240,
+   "size": [
+    0.588,
+    0.097,
+    0.366
+   ],
+   "height": 0.093,
+   "raw": 3143
+  },
+  "shield_down@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 140,
+   "verts": 240,
+   "size": [
+    0.504,
+    0.05,
+    0.504
+   ],
+   "height": 0.05,
+   "raw": 3287
+  },
+  "shield_down@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 124,
+   "verts": 212,
+   "size": [
+    0.308,
+    0.08,
+    0.308
+   ],
+   "height": 0.08,
+   "raw": 2912
   },
   "siege@artdeco": {
    "group": "debris",
@@ -4841,11 +5486,11 @@
    "tris": 252,
    "verts": 528,
    "size": [
-    0.841,
-    0.195,
-    1.664
+    0.504,
+    0.117,
+    0.999
    ],
-   "height": 0.19,
+   "height": 0.114,
    "raw": 6831
   },
   "skull": {
@@ -4859,11 +5504,11 @@
    "tris": 112,
    "verts": 240,
    "size": [
-    0.218,
-    0.195,
-    0.232
+    0.131,
+    0.117,
+    0.139
    ],
-   "height": 0.19,
+   "height": 0.114,
    "raw": 3108
   },
   "snow_patch": {
@@ -4884,6 +5529,258 @@
    "height": 0.007,
    "raw": 317
   },
+  "spear_down": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "verts": 132,
+   "size": [
+    1.354,
+    0.028,
+    0.04
+   ],
+   "height": 0.027,
+   "raw": 1769
+  },
+  "spear_down@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 152,
+   "verts": 312,
+   "size": [
+    0.792,
+    0.029,
+    0.094
+   ],
+   "height": 0.029,
+   "raw": 4081
+  },
+  "spear_down@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "verts": 132,
+   "size": [
+    1.354,
+    0.028,
+    0.04
+   ],
+   "height": 0.027,
+   "raw": 1777
+  },
+  "spear_down@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "verts": 132,
+   "size": [
+    1.13,
+    0.028,
+    0.04
+   ],
+   "height": 0.027,
+   "raw": 1778
+  },
+  "spear_down@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "verts": 228,
+   "size": [
+    0.68,
+    0.028,
+    0.17
+   ],
+   "height": 0.028,
+   "raw": 3001
+  },
+  "spear_down@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "verts": 132,
+   "size": [
+    1.13,
+    0.028,
+    0.04
+   ],
+   "height": 0.027,
+   "raw": 1775
+  },
+  "spear_down@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 92,
+   "verts": 192,
+   "size": [
+    0.56,
+    0.035,
+    0.113
+   ],
+   "height": 0.034,
+   "raw": 2520
+  },
+  "spear_down@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 152,
+   "verts": 312,
+   "size": [
+    0.876,
+    0.029,
+    0.094
+   ],
+   "height": 0.029,
+   "raw": 4084
+  },
+  "spear_down@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "verts": 132,
+   "size": [
+    1.466,
+    0.028,
+    0.032
+   ],
+   "height": 0.027,
+   "raw": 1775
+  },
+  "spear_down@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "verts": 276,
+   "size": [
+    1.072,
+    0.025,
+    0.075
+   ],
+   "height": 0.025,
+   "raw": 3602
+  },
+  "spear_down@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 80,
+   "verts": 156,
+   "size": [
+    1.466,
+    0.028,
+    0.127
+   ],
+   "height": 0.027,
+   "raw": 2085
+  },
+  "spear_down@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 58,
+   "verts": 112,
+   "size": [
+    1.13,
+    0.032,
+    0.032
+   ],
+   "height": 0.029,
+   "raw": 1514
+  },
+  "spear_down@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "verts": 132,
+   "size": [
+    1.354,
+    0.028,
+    0.04
+   ],
+   "height": 0.027,
+   "raw": 1774
+  },
+  "spear_down@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 88,
+   "verts": 174,
+   "size": [
+    1.186,
+    0.028,
+    0.16
+   ],
+   "height": 0.027,
+   "raw": 2315
+  },
   "spear_stuck": {
    "group": "debris",
    "sway": 0.0,
@@ -4892,15 +5789,249 @@
    "fit": false,
    "cloth": 0.0,
    "billow": 0.0,
-   "tris": 24,
-   "verts": 48,
+   "tris": 68,
+   "verts": 132,
    "size": [
-    0.449,
-    1.938,
-    0.09
+    0.028,
+    1.202,
+    0.648
    ],
-   "height": 1.883,
-   "raw": 666
+   "height": 1.041,
+   "raw": 1770
+  },
+  "spear_stuck@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 152,
+   "verts": 312,
+   "size": [
+    0.029,
+    0.789,
+    0.142
+   ],
+   "height": 0.567,
+   "raw": 4082
+  },
+  "spear_stuck@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "verts": 132,
+   "size": [
+    0.028,
+    1.202,
+    0.648
+   ],
+   "height": 1.041,
+   "raw": 1778
+  },
+  "spear_stuck@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "verts": 132,
+   "size": [
+    0.028,
+    1.004,
+    0.543
+   ],
+   "height": 0.87,
+   "raw": 1779
+  },
+  "spear_stuck@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "verts": 228,
+   "size": [
+    0.028,
+    0.677,
+    0.19
+   ],
+   "height": 0.464,
+   "raw": 3002
+  },
+  "spear_stuck@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "verts": 132,
+   "size": [
+    0.028,
+    1.004,
+    0.543
+   ],
+   "height": 0.87,
+   "raw": 1776
+  },
+  "spear_stuck@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 92,
+   "verts": 192,
+   "size": [
+    0.035,
+    0.561,
+    0.127
+   ],
+   "height": 0.515,
+   "raw": 2521
+  },
+  "spear_stuck@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 152,
+   "verts": 312,
+   "size": [
+    0.029,
+    0.873,
+    0.151
+   ],
+   "height": 0.644,
+   "raw": 4085
+  },
+  "spear_stuck@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "verts": 132,
+   "size": [
+    0.028,
+    1.301,
+    0.701
+   ],
+   "height": 1.126,
+   "raw": 1776
+  },
+  "spear_stuck@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "verts": 276,
+   "size": [
+    0.025,
+    1.068,
+    0.171
+   ],
+   "height": 0.772,
+   "raw": 3603
+  },
+  "spear_stuck@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 80,
+   "verts": 156,
+   "size": [
+    0.028,
+    1.301,
+    0.737
+   ],
+   "height": 1.126,
+   "raw": 2086
+  },
+  "spear_stuck@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 58,
+   "verts": 112,
+   "size": [
+    0.032,
+    1.004,
+    0.543
+   ],
+   "height": 0.87,
+   "raw": 1515
+  },
+  "spear_stuck@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 68,
+   "verts": 132,
+   "size": [
+    0.028,
+    1.202,
+    0.648
+   ],
+   "height": 1.041,
+   "raw": 1775
+  },
+  "spear_stuck@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 88,
+   "verts": 174,
+   "size": [
+    0.028,
+    1.054,
+    0.639
+   ],
+   "height": 0.913,
+   "raw": 2316
   },
   "spire": {
    "group": "rock",
@@ -5424,6 +6555,258 @@
    "height": 0.39,
    "raw": 3708
   },
+  "sword_down": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "verts": 192,
+   "size": [
+    0.556,
+    0.032,
+    0.12
+   ],
+   "height": 0.032,
+   "raw": 2465
+  },
+  "sword_down@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "verts": 168,
+   "size": [
+    0.276,
+    0.032,
+    0.035
+   ],
+   "height": 0.032,
+   "raw": 2161
+  },
+  "sword_down@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "verts": 192,
+   "size": [
+    0.556,
+    0.032,
+    0.12
+   ],
+   "height": 0.032,
+   "raw": 2473
+  },
+  "sword_down@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 78,
+   "verts": 180,
+   "size": [
+    0.408,
+    0.068,
+    0.105
+   ],
+   "height": 0.065,
+   "raw": 2318
+  },
+  "sword_down@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "verts": 168,
+   "size": [
+    0.248,
+    0.032,
+    0.035
+   ],
+   "height": 0.032,
+   "raw": 2161
+  },
+  "sword_down@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 100,
+   "verts": 216,
+   "size": [
+    0.356,
+    0.032,
+    0.088
+   ],
+   "height": 0.032,
+   "raw": 2807
+  },
+  "sword_down@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 76,
+   "verts": 144,
+   "size": [
+    0.532,
+    0.048,
+    0.048
+   ],
+   "height": 0.044,
+   "raw": 1944
+  },
+  "sword_down@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 108,
+   "verts": 240,
+   "size": [
+    0.527,
+    0.032,
+    0.076
+   ],
+   "height": 0.032,
+   "raw": 3100
+  },
+  "sword_down@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "verts": 240,
+   "size": [
+    0.556,
+    0.048,
+    0.061
+   ],
+   "height": 0.044,
+   "raw": 3119
+  },
+  "sword_down@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 108,
+   "verts": 240,
+   "size": [
+    0.527,
+    0.032,
+    0.076
+   ],
+   "height": 0.032,
+   "raw": 3098
+  },
+  "sword_down@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "verts": 168,
+   "size": [
+    0.472,
+    0.032,
+    0.06
+   ],
+   "height": 0.032,
+   "raw": 2157
+  },
+  "sword_down@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "verts": 168,
+   "size": [
+    0.377,
+    0.032,
+    0.065
+   ],
+   "height": 0.032,
+   "raw": 2158
+  },
+  "sword_down@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 60,
+   "verts": 144,
+   "size": [
+    0.42,
+    0.032,
+    0.07
+   ],
+   "height": 0.032,
+   "raw": 1846
+  },
+  "sword_down@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": false,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "verts": 192,
+   "size": [
+    0.584,
+    0.032,
+    0.12
+   ],
+   "height": 0.032,
+   "raw": 2471
+  },
   "sword_stuck": {
    "group": "debris",
    "sway": 0.0,
@@ -5432,15 +6815,249 @@
    "fit": false,
    "cloth": 0.0,
    "billow": 0.0,
-   "tris": 80,
+   "tris": 84,
+   "verts": 192,
+   "size": [
+    0.032,
+    0.549,
+    0.126
+   ],
+   "height": 0.441,
+   "raw": 2466
+  },
+  "sword_stuck@artdeco": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
    "verts": 168,
    "size": [
-    0.383,
-    0.977,
+    0.032,
+    0.273,
+    0.061
+   ],
+   "height": 0.221,
+   "raw": 2162
+  },
+  "sword_stuck@camelot": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "verts": 192,
+   "size": [
+    0.032,
+    0.549,
+    0.126
+   ],
+   "height": 0.441,
+   "raw": 2474
+  },
+  "sword_stuck@campfire": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 78,
+   "verts": 180,
+   "size": [
+    0.068,
+    0.406,
+    0.128
+   ],
+   "height": 0.312,
+   "raw": 2319
+  },
+  "sword_stuck@coldwar": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "verts": 168,
+   "size": [
+    0.032,
+    0.245,
+    0.057
+   ],
+   "height": 0.199,
+   "raw": 2162
+  },
+  "sword_stuck@egypt": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 100,
+   "verts": 216,
+   "size": [
+    0.032,
+    0.356,
+    0.107
+   ],
+   "height": 0.265,
+   "raw": 2808
+  },
+  "sword_stuck@future": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 76,
+   "verts": 144,
+   "size": [
+    0.048,
+    0.528,
+    0.1
+   ],
+   "height": 0.422,
+   "raw": 1945
+  },
+  "sword_stuck@industrial": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 108,
+   "verts": 240,
+   "size": [
+    0.032,
+    0.514,
+    0.149
+   ],
+   "height": 0.419,
+   "raw": 3101
+  },
+  "sword_stuck@japan": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 112,
+   "verts": 240,
+   "size": [
+    0.048,
+    0.544,
+    0.133
+   ],
+   "height": 0.441,
+   "raw": 3120
+  },
+  "sword_stuck@napoleon": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 108,
+   "verts": 240,
+   "size": [
+    0.032,
+    0.514,
+    0.149
+   ],
+   "height": 0.419,
+   "raw": 3099
+  },
+  "sword_stuck@qin": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "verts": 168,
+   "size": [
+    0.032,
+    0.466,
+    0.09
+   ],
+   "height": 0.375,
+   "raw": 2158
+  },
+  "sword_stuck@rome": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 72,
+   "verts": 168,
+   "size": [
+    0.032,
+    0.372,
     0.08
    ],
-   "height": 0.975,
-   "raw": 2202
+   "height": 0.3,
+   "raw": 2159
+  },
+  "sword_stuck@troy": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 60,
+   "verts": 144,
+   "size": [
+    0.032,
+    0.415,
+    0.081
+   ],
+   "height": 0.331,
+   "raw": 1847
+  },
+  "sword_stuck@tudor": {
+   "group": "debris",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 84,
+   "verts": 192,
+   "size": [
+    0.032,
+    0.577,
+    0.13
+   ],
+   "height": 0.463,
+   "raw": 2472
   },
   "tank_trap": {
    "group": "modern",

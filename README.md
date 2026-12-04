@@ -34,8 +34,10 @@ territory to march on (gold flags; red banners are bosses); its army and difficu
 boss of the age** to reach the next; the other territories are optional (take them for cash and growth, or march
 straight on the bosses), and once the age is over the ones left are passed by. Beating the last age's bosses wins the
 campaign; Endless follows. Drag to turn the globe, scroll or pinch to zoom, click a territory to see its army and boss;
-your army's shield travels along an arc to the territory you march on. (`scripts/deck/globe_view.gd`; the map, flags
-and places come from `tools/gen_globe.py`, coastlines from Natural Earth.)
+your army's shield travels along an arc to the territory you march on. The globe is low-poly: a faceted icosphere with
+raised continents and ranges, low-poly clouds, and a low-poly landmark per territory (temple, castle, city, base) in its
+state's colour. (`scripts/deck/globe_view.gd`; the relief map and places come from `tools/gen_globe.py`, coastlines from
+Natural Earth; the landmarks from `design/models3d/props/globe.py`.)
 
 The 100 stages are the armies of the level roster, in time order (the prehistoric tribes to the far future); 42 of
 them are led by a featured boss.

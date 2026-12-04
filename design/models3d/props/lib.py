@@ -1,7 +1,8 @@
 """
 The battlefield prop kit: registry, palette and low-poly helpers shared by the prop modules.
 
-Props are static meshes in world units (1 unit = 16 sim px; a 1.0-scale soldier stands ~1.2 units tall in the game).
+Props are static meshes in world units (1 unit = 11.5 sim px, WorldScale.U; a 1.0-scale soldier stands ~1.0 unit tall to
+the crown in the game, ~1.2 with his helmet: props/gear.py sizes things in metres by that).
 Blender axes as in the unit kit: Z up, the prop's front faces -Y, origin on the ground at its foot.
 
 Every face takes one palette colour (kit.PALETTE + PALETTE_EXTRA below, all named prop_*). Three special families:
@@ -61,7 +62,8 @@ PALETTE_EXTRA = {
 TINT = ("prop_tint", "prop_tint_mid", "prop_tint_dark", "prop_tint_deep")
 
 PROPS = {}  # name -> {"fn", "group", "sway", "shadow", "flat", "fit", "seed"}
-GROUPS = ["tree", "bush", "grass", "flower", "rock", "camp", "fire", "debris", "modern", "future", "decal", "board"]
+GROUPS = ["tree", "bush", "grass", "flower", "rock", "camp", "fire", "debris", "modern", "future", "decal", "board",
+          "globe"]
 
 
 def prop(name, group, sway=0.0, shadow=True, flat=False, fit=False, seed=None, cloth=0.0, billow=0.0):

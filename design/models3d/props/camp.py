@@ -3,7 +3,7 @@ unit's spear shaft or more, the kit's palette. Tents are about twice a soldier's
 in the game (tents, banners and shields in an army's colour; supplies in the camp's)."""
 import math
 
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from props.lib import prop, cb, bx, pole, fire_blocks, add_faces, disc, tri2
 
@@ -297,23 +297,15 @@ def torch_post(k, rng):
 
 
 # ------------------------------------------------------------------ battle debris
-@prop("sword_stuck", "debris")
-def sword_stuck(k, rng):
-    t = 10
-    bx(k, (0, 0, 0.35), (0.08, 0.03, 0.7), "prop_steel", rot=(0, t, 0))
-    bx(k, (0.13, 0, 0.71), (0.3, 0.07, 0.06), "prop_brass", rot=(0, t, 0))
-    bx(k, (0.15, 0, 0.82), (0.05, 0.05, 0.18), "prop_bark_dark", rot=(0, t, 0))
-    cb(k, (0.17, 0, 0.94), (0.08, 0.08, 0.07), "prop_brass", bevel=0.3)
-
-
-@prop("spear_stuck", "debris")
-def spear_stuck(k, rng):
-    pole(k, (0, 0, -0.05), (0.35, 0, 1.6), 0.05, "prop_plank")
-    k.beam((0.35, 0, 1.6), (0.41, 0, 1.88), 0.09, 0.03, "prop_steel", "root", taper=(0.1, 1))
+# (swords, spears, shields and helmets, true to scale and by era: props/gear.py). The rest of the litter is drawn at
+# the old prop scale and shrunk to life (a soldier is ~1.0 unit, 1.8 m): an arrow ~0.75 m, a skeleton ~1.75 m long.
+def life(k, s):
+    k.set_xf(["root"], Matrix.Diagonal((s, s, s, 1.0)))
 
 
 @prop("arrows", "debris")
 def arrows(k, rng):
+    life(k, 0.65)
     for i in range(5):
         a = rng.uniform(0, 6.28)
         p = Vector((math.cos(a) * rng.uniform(0, 0.22), math.sin(a) * rng.uniform(0, 0.22), -0.03))
@@ -322,22 +314,9 @@ def arrows(k, rng):
         k.beam(top - (top - p).normalized() * 0.12, top, 0.09, 0.02, "prop_flower_white", "root")
 
 
-@prop("helmet", "debris")
-def helmet(k, rng):
-    cb(k, (0, 0, 0.14), (0.32, 0.34, 0.26), "prop_steel", bevel=0.35, rot=(18, 0, 30))
-    cb(k, (0, 0, 0.03), (0.38, 0.4, 0.06), "prop_steel_dark", bevel=0.3, rot=(18, 0, 30))
-    cb(k, (0.0, 0.02, 0.3), (0.06, 0.2, 0.08), "prop_tint", bevel=0.3, rot=(18, 0, 30))
-
-
-@prop("shield_down", "debris", shadow=False)
-def shield_down(k, rng):
-    k.cyl((0, 0, 0), (0, 0, 0.07), 0.38, 0.38, sides=8, color="prop_tint", bone="root", twist=math.pi / 8)
-    k.cyl((0, 0, 0.06), (0, 0, 0.09), 0.38, 0.33, sides=8, color="prop_tint_dark", bone="root", twist=math.pi / 8)
-    cb(k, (0, 0, 0.12), (0.16, 0.16, 0.08), "prop_brass", bevel=0.35, rot=(0, 0, 22))
-
-
 @prop("bones", "debris", shadow=False)
 def bones(k, rng):
+    life(k, 0.6)
     for i in range(4):
         a = rng.uniform(0, 3.14)
         c = Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.25, 0.25), 0.04))
@@ -357,11 +336,13 @@ def skull_at(k, c, rot=0.0):
 
 @prop("skull", "debris", shadow=False)
 def skull(k, rng):
+    life(k, 0.6)
     skull_at(k, (0, 0, 0), 15)
 
 
 @prop("skeleton", "debris", shadow=False)
 def skeleton(k, rng):
+    life(k, 0.6)
     skull_at(k, (0, 0.8, 0))
     pole(k, (0, 0.65, 0.05), (0, -0.05, 0.05), 0.06, "prop_bone")
     for i in range(3):
@@ -374,6 +355,7 @@ def skeleton(k, rng):
 
 @prop("cannonballs", "debris")
 def cannonballs(k, rng):
+    life(k, 0.34)  # (12-pounder shot, ~12 cm, a little larger to read)
     for p in ((-0.14, 0, 0.13), (0.14, 0, 0.13), (0, 0.24, 0.13), (0, 0.08, 0.34)):
         cb(k, p, (0.26, 0.26, 0.26), "prop_hoop", bevel=0.45, rot=(0, 0, rng.uniform(0, 45)))
 
@@ -423,6 +405,7 @@ def tank_trap(k, rng):
 
 @prop("helmet_modern", "modern", shadow=False)
 def helmet_modern(k, rng):
+    life(k, 0.4)
     cb(k, (0, 0, 0.1), (0.4, 0.44, 0.18), "prop_olive", bevel=0.45, rot=(0, 0, 20))
     cb(k, (0, 0, 0.02), (0.48, 0.5, 0.04), "prop_olive_dark", bevel=0.3, rot=(0, 0, 20))
 
