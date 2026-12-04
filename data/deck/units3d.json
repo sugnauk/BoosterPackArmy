@@ -1490,6 +1490,29 @@
     "keshig"
    ]
   },
+  "player_age6": {
+   "age": 6,
+   "level": 0,
+   "name": "Your Army: Exploration and Gunpowder",
+   "player": true,
+   "units": [
+    "tercio_pike",
+    "arquebusier",
+    "privateer",
+    "bombard",
+    "ships_surgeon",
+    "samurai",
+    "janissary",
+    "conquistador",
+    "ashigaru_yari",
+    "inca_slingers",
+    "fire_arrow_cart",
+    "reiter",
+    "jaguar_warriors",
+    "great_bombard",
+    "winged_hussars"
+   ]
+  },
   "prussian_army": {
    "age": 7,
    "level": 62,
@@ -15208,6 +15231,442 @@
    "tris": 7278,
    "type": "pb_war_wagon",
    "verts": 14520
+  },
+  "player_age6/arquebusier": {
+   "bones": 16,
+   "boss": false,
+   "bytes": 24449,
+   "depth": [
+    -0.195,
+    0.437
+   ],
+   "frames": 91,
+   "height": 1.133,
+   "lods": [
+    1140,
+    534
+   ],
+   "name": "Arquebusier",
+   "path": "res://assets/gen/units3d/player_age6/arquebusier.u3d",
+   "player_channels": {
+    "charge": 15,
+    "metal": 13,
+    "pri": 11,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.2,
+   "role": "Archers",
+   "tris": 2028,
+   "type": "humanoid",
+   "verts": 4146
+  },
+  "player_age6/ashigaru_yari": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 27717,
+   "depth": [
+    -0.184,
+    0.372
+   ],
+   "frames": 91,
+   "height": 2.109,
+   "lods": [
+    1090,
+    518
+   ],
+   "name": "Ashigaru Yari",
+   "path": "res://assets/gen/units3d/player_age6/ashigaru_yari.u3d",
+   "player_channels": {
+    "charge": 17,
+    "metal": 15,
+    "pri": 14,
+    "sec": 4,
+    "sec_dark": 1
+   },
+   "radius": 0.229,
+   "role": "Spearmen",
+   "tris": 1886,
+   "type": "humanoid",
+   "verts": 3756
+  },
+  "player_age6/bombard": {
+   "bones": 35,
+   "boss": false,
+   "bytes": 53689,
+   "depth": [
+    -0.66,
+    0.5
+   ],
+   "frames": 91,
+   "height": 1.274,
+   "lods": [
+    3428,
+    1396
+   ],
+   "name": "Bombard Battery",
+   "path": "res://assets/gen/units3d/player_age6/bombard.u3d",
+   "player_channels": {
+    "charge": 22,
+    "metal": 20,
+    "pri": 18,
+    "sec": 3,
+    "sec_dark": 2
+   },
+   "radius": 0.617,
+   "role": "Artillery",
+   "tris": 5208,
+   "type": "pb_cannon",
+   "verts": 10720
+  },
+  "player_age6/conquistador": {
+   "bones": 27,
+   "boss": false,
+   "bytes": 38241,
+   "depth": [
+    -0.842,
+    1.095
+   ],
+   "frames": 91,
+   "height": 1.574,
+   "lods": [
+    1958,
+    875
+   ],
+   "name": "Conquistador Lancer",
+   "path": "res://assets/gen/units3d/player_age6/conquistador.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 18,
+    "pri": 16,
+    "pri_dark": 12,
+    "sec": 5,
+    "sec_dark": 2
+   },
+   "radius": 0.376,
+   "role": "Heavy cavalry",
+   "tris": 3128,
+   "type": "cavalry",
+   "verts": 6546
+  },
+  "player_age6/fire_arrow_cart": {
+   "bones": 36,
+   "boss": false,
+   "bytes": 52026,
+   "depth": [
+    -0.955,
+    0.477
+   ],
+   "frames": 91,
+   "height": 1.231,
+   "lods": [
+    3386,
+    1358
+   ],
+   "name": "Fire Arrow Cart",
+   "path": "res://assets/gen/units3d/player_age6/fire_arrow_cart.u3d",
+   "player_channels": {
+    "charge": 22,
+    "metal": 20,
+    "pri": 18,
+    "sec": 5,
+    "sec_dark": 2
+   },
+   "radius": 0.617,
+   "role": "Artillery",
+   "tris": 4922,
+   "type": "pb_rocket_cart",
+   "verts": 10108
+  },
+  "player_age6/great_bombard": {
+   "bones": 37,
+   "boss": false,
+   "bytes": 52813,
+   "depth": [
+    -0.75,
+    0.669
+   ],
+   "frames": 91,
+   "height": 1.274,
+   "lods": [
+    2698,
+    1264
+   ],
+   "name": "Great Bombard",
+   "path": "res://assets/gen/units3d/player_age6/great_bombard.u3d",
+   "player_channels": {
+    "charge": 21,
+    "metal": 19,
+    "pri": 17,
+    "sec": 3,
+    "sec_dark": 2
+   },
+   "radius": 0.757,
+   "role": "Siege units",
+   "tris": 4592,
+   "type": "pb_cannon",
+   "verts": 9412
+  },
+  "player_age6/inca_slingers": {
+   "bones": 15,
+   "boss": false,
+   "bytes": 26280,
+   "depth": [
+    -0.194,
+    0.332
+   ],
+   "frames": 91,
+   "height": 1.133,
+   "lods": [
+    1122,
+    540
+   ],
+   "name": "Inca Slingers",
+   "path": "res://assets/gen/units3d/player_age6/inca_slingers.u3d",
+   "player_channels": {
+    "charge": 17,
+    "metal": 14,
+    "pri": 13,
+    "pri_dark": 8,
+    "sec": 2
+   },
+   "radius": 0.257,
+   "role": "Skirmishers",
+   "tris": 1984,
+   "type": "humanoid",
+   "verts": 4050
+  },
+  "player_age6/jaguar_warriors": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 32182,
+   "depth": [
+    -0.186,
+    0.481
+   ],
+   "frames": 91,
+   "height": 1.337,
+   "lods": [
+    1800,
+    670
+   ],
+   "name": "Jaguar Warriors",
+   "path": "res://assets/gen/units3d/player_age6/jaguar_warriors.u3d",
+   "player_channels": {
+    "charge": 20,
+    "metal": 16,
+    "metal_dark": 11,
+    "pri": 14,
+    "sec": 4
+   },
+   "radius": 0.295,
+   "role": "Elite infantry",
+   "tris": 2570,
+   "type": "humanoid",
+   "verts": 5294
+  },
+  "player_age6/janissary": {
+   "bones": 16,
+   "boss": false,
+   "bytes": 23833,
+   "depth": [
+    -0.316,
+    0.539
+   ],
+   "frames": 91,
+   "height": 1.116,
+   "lods": [
+    982,
+    496
+   ],
+   "name": "Janissary",
+   "path": "res://assets/gen/units3d/player_age6/janissary.u3d",
+   "player_channels": {
+    "charge": 17,
+    "metal": 15,
+    "pri": 13,
+    "pri_dark": 9,
+    "sec": 3,
+    "sec_dark": 1
+   },
+   "radius": 0.21,
+   "role": "Royal guard",
+   "tris": 1712,
+   "type": "humanoid",
+   "verts": 3546
+  },
+  "player_age6/privateer": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 26425,
+   "depth": [
+    -0.168,
+    0.276
+   ],
+   "frames": 91,
+   "height": 1.26,
+   "lods": [
+    1016,
+    456
+   ],
+   "name": "Privateer Boarder",
+   "path": "res://assets/gen/units3d/player_age6/privateer.u3d",
+   "player_channels": {
+    "charge": 18,
+    "metal": 15,
+    "pri": 14,
+    "pri_dark": 9,
+    "sec": 2
+   },
+   "radius": 0.291,
+   "role": "Light infantry",
+   "tris": 1584,
+   "type": "humanoid",
+   "verts": 3312
+  },
+  "player_age6/reiter": {
+   "bones": 29,
+   "boss": false,
+   "bytes": 30286,
+   "depth": [
+    -0.491,
+    0.709
+   ],
+   "frames": 91,
+   "height": 1.543,
+   "lods": [
+    1446,
+    736
+   ],
+   "name": "Reiter Pistoleers",
+   "path": "res://assets/gen/units3d/player_age6/reiter.u3d",
+   "player_channels": {
+    "charge": 17,
+    "metal": 16,
+    "pri": 14,
+    "sec": 4
+   },
+   "radius": 0.24,
+   "role": "Light cavalry",
+   "tris": 2444,
+   "type": "cavalry",
+   "verts": 5214
+  },
+  "player_age6/samurai": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 35643,
+   "depth": [
+    -0.277,
+    0.309
+   ],
+   "frames": 91,
+   "height": 1.537,
+   "lods": [
+    1840,
+    776
+   ],
+   "name": "Samurai",
+   "path": "res://assets/gen/units3d/player_age6/samurai.u3d",
+   "player_channels": {
+    "charge": 19,
+    "metal": 17,
+    "pri": 16,
+    "pri_dark": 11,
+    "sec": 6,
+    "sec_dark": 2
+   },
+   "radius": 0.325,
+   "role": "Elite infantry",
+   "tris": 2836,
+   "type": "humanoid",
+   "verts": 5664
+  },
+  "player_age6/ships_surgeon": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 23599,
+   "depth": [
+    -0.207,
+    0.311
+   ],
+   "frames": 91,
+   "height": 1.112,
+   "lods": [
+    912,
+    480
+   ],
+   "name": "Ship's Surgeon",
+   "path": "res://assets/gen/units3d/player_age6/ships_surgeon.u3d",
+   "player_channels": {
+    "charge": 16,
+    "metal": 13,
+    "pri": 11,
+    "sec": 3,
+    "sec_dark": 2
+   },
+   "radius": 0.254,
+   "role": "Support",
+   "tris": 1556,
+   "type": "humanoid",
+   "verts": 3114
+  },
+  "player_age6/tercio_pike": {
+   "bones": 14,
+   "boss": false,
+   "bytes": 28722,
+   "depth": [
+    -0.184,
+    0.288
+   ],
+   "frames": 91,
+   "height": 2.447,
+   "lods": [
+    1198,
+    540
+   ],
+   "name": "Tercio Pikeman",
+   "path": "res://assets/gen/units3d/player_age6/tercio_pike.u3d",
+   "player_channels": {
+    "charge": 15,
+    "metal": 13,
+    "pri": 12,
+    "sec": 2,
+    "sec_dark": 1
+   },
+   "radius": 0.259,
+   "role": "Spearmen",
+   "tris": 1904,
+   "type": "humanoid",
+   "verts": 4008
+  },
+  "player_age6/winged_hussars": {
+   "bones": 27,
+   "boss": false,
+   "bytes": 33329,
+   "depth": [
+    -0.649,
+    1.537
+   ],
+   "frames": 91,
+   "height": 1.592,
+   "lods": [
+    1822,
+    884
+   ],
+   "name": "Winged Hussars",
+   "path": "res://assets/gen/units3d/player_age6/winged_hussars.u3d",
+   "player_channels": {
+    "charge": 23,
+    "metal": 20,
+    "pri": 18,
+    "sec": 3
+   },
+   "radius": 0.256,
+   "role": "Heavy cavalry",
+   "tris": 2872,
+   "type": "cavalry",
+   "verts": 5844
   },
   "prussian_army/grenadiers": {
    "bones": 14,

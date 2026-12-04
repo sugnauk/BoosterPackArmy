@@ -1,0 +1,129 @@
+{
+ "id": "player_age6",
+ "name": "Your Army: Exploration and Gunpowder",
+ "level": 0,
+ "age": 6,
+ "units": [
+  {
+   "id": "tercio_pike",
+   "name": "Tercio Pikeman",
+   "tris": 1904,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "arquebusier",
+   "name": "Arquebusier",
+   "tris": 2028,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Archers"
+  },
+  {
+   "id": "privateer",
+   "name": "Privateer Boarder",
+   "tris": 1584,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Light infantry"
+  },
+  {
+   "id": "bombard",
+   "name": "Bombard Battery",
+   "tris": 5208,
+   "type": "pb_cannon",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "ships_surgeon",
+   "name": "Ship's Surgeon",
+   "tris": 1556,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Support"
+  },
+  {
+   "id": "samurai",
+   "name": "Samurai",
+   "tris": 2836,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "janissary",
+   "name": "Janissary",
+   "tris": 1712,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Royal guard"
+  },
+  {
+   "id": "conquistador",
+   "name": "Conquistador Lancer",
+   "tris": 3128,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "ashigaru_yari",
+   "name": "Ashigaru Yari",
+   "tris": 1886,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "inca_slingers",
+   "name": "Inca Slingers",
+   "tris": 1984,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmishers"
+  },
+  {
+   "id": "fire_arrow_cart",
+   "name": "Fire Arrow Cart",
+   "tris": 4922,
+   "type": "pb_rocket_cart",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "reiter",
+   "name": "Reiter Pistoleers",
+   "tris": 2444,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "jaguar_warriors",
+   "name": "Jaguar Warriors",
+   "tris": 2570,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "great_bombard",
+   "name": "Great Bombard",
+   "tris": 4592,
+   "type": "pb_cannon",
+   "boss": false,
+   "role": "Siege units"
+  },
+  {
+   "id": "winged_hussars",
+   "name": "Winged Hussars",
+   "tris": 2872,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  }
+ ],
+ "player": true
+}

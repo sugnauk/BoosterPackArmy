@@ -28,11 +28,12 @@ TAU = 2 * math.pi
 PALETTE_EXTRA = {
     "pb_lincoln": "#3f6a31", "pb_lincoln_dark": "#284520", "pb_doublet": "#8c2f39", "pb_silk": "#2f7d86",
     "pb_black_armour": "#2f3237", "pb_bandana": "#b33a2e", "pb_apron": "#e6dfcb", "pb_blood": "#7d1c1c",
-    "pb_tunic_inca": "#c98a2b", "pb_padded": "#b79f78",
+    "pb_tunic_inca": "#c98a2b", "pb_padded": "#b79f78", "pb_greatcoat": "#7d8088", "pb_greatcoat_dark": "#51535a",
 }
 SHADE_EXTRA = {"pb_lincoln": "pb_lincoln_dark", "pb_lincoln_dark": "black", "pb_doublet": "red_dark",
                "pb_silk": "teal", "pb_black_armour": "black", "pb_bandana": "red_dark", "pb_apron": "linen_dark",
-               "pb_blood": "black", "pb_tunic_inca": "leather", "pb_padded": "leather_light"}
+               "pb_blood": "black", "pb_tunic_inca": "leather", "pb_padded": "leather_light",
+               "pb_greatcoat": "pb_greatcoat_dark", "pb_greatcoat_dark": "black"}
 
 
 def banner(k, base, h, bone, size=1.0, sx=1):
