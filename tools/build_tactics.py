@@ -139,6 +139,17 @@ RECON = {
     "support_bonus": 0.12,           # their supports' buff at least this much: "reach their rear"
 }
 
+# ---- formations (section 17.6): how a box stands on the open field. Its 5x3 grid of plots is opened out across (sx)
+# and in depth (sy) round its centre; a wedge's wings trail back (trail: px back per px out from the centre). The
+# planner shows the grid while you edit the box, and this footprint otherwise.
+FORMS = {
+    "order": ["line", "column", "wedge"],
+    "default": "line",
+    "line": {"sx": 1.0, "sy": 1.0, "trail": 0.0, "about": "A broad line: the widest front, every company engaged."},
+    "column": {"sx": 0.45, "sy": 1.7, "trail": 0.0, "about": "A narrow, deep column: quick to reach a gap or a flank."},
+    "wedge": {"sx": 1.0, "sy": 1.0, "trail": 0.45, "about": "A wedge: the centre leads, the wings trail and cover it."},
+}
+
 # ---- the tactical log and the debrief (section 12)
 DEBRIEF = {
     "tick_hz": 2,                    # the log's rate
@@ -172,6 +183,7 @@ def main():
         "rows": ROWS,
         "planner": PLANNER,
         "recon": RECON,
+        "forms": FORMS,
         "debrief": DEBRIEF,
     }
     with open(OUT, "w") as f:

@@ -1368,6 +1368,15 @@ func set_trigger(bid: int, kind: String, v: int = 0) -> bool:
 
 
 ## What battalion bid does at the end of its route: hold, engage, pursue or return.
+## Box bid's formation on the open field: line, column or wedge (Battalions.forms).
+func set_form(bid: int, f: String) -> bool:
+	var b := battalion(bid)
+	if b.is_empty() or not Battalions.forms().has(f):
+		return false
+	b["form"] = f
+	return true
+
+
 func set_end(bid: int, e: String) -> bool:
 	var b := battalion(bid)
 	if b.is_empty() or not (bat_cfg()["ends"] as Array).has(e):

@@ -235,7 +235,8 @@ func _value(c: Dictionary, careful: bool) -> float:
 
 ## The army in boxes (design v2 section 17): both bots box the army with Auto (strongest cards first, 15 to a box,
 ## each laid out by role). With two boxes or more, careful times them: the first box goes at once and the others move
-## When it engages; greedy sends every box straight in at once.
+## When it engages; greedy sends every box straight in at once. Formations (section 17.6): careful holds the first box in
+## a line and sends the rest in wedges; greedy rushes in columns.
 func _deploy(r: DeckRun, careful: bool) -> void:
 	Battalions.organize(r, true)
 	if not Battalions.multi(r):
@@ -251,3 +252,4 @@ func _deploy(r: DeckRun, careful: bool) -> void:
 			var at := Battalions.at_of(r, bid)
 			r.set_route(bid, [[at.x + 2.0, -13.0]])
 		r.set_end(bid, "engage")
+		r.set_form(bid, ("line" if bid == first else "wedge") if careful else "column")

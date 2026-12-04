@@ -30,6 +30,9 @@ var field: DeckField
 var run: DeckRun
 var sel := -1             # the box whose panel is open
 var _p := {}              # the pointer's gesture: {kind: plate|knob|wp, bid, idx, from, moved}
+var _epolys: Array = []   # the enemy companies' outlines on screen (this frame)
+var _ehulls := {}         # enemy company index -> [key, its outline in sim px]
+var _ehover := -1         # the enemy company under the pointer, or last tapped (its name shows)
 var ghost_at := Vector2i(-1, -1)  # a box being dragged: where it would land
 var draft: Array = []     # the route being drawn (sim px)
 var builder: Control      # the box panel (on its own layer, over the screen's UI)
@@ -202,35 +205,33 @@ func _draw() -> void:
 		draw_string(font, kp + Vector2(k_px(19.0), _fs * 0.35), "Drag: route", HORIZONTAL_ALIGNMENT_LEFT, -1, _fs, UIKit.base("GOLD"))
 
 
-## The enemy's companies (all of them: no fog of war): red blocks with their names and their flank routes.
+## The enemy's companies (all of them: no fog of war). Their real soldiers stand on the field; the planner adds only a
+## soft outline round each company, its flank route, and the name of the one under the pointer (or last tapped).
 func _draw_enemy(font: Font) -> void:
-	var taken: Array = []  # the name plates drawn so far: a plate that would overlap one is left out (zoomed out)
+	_epolys.clear()
 	var fs := maxi(14, _fs - 2)
+	var k := 0
 	for ci in field.enemy_comp_info:
 		var post: Vector2 = ci["post"]
 		var sl: Array = ci.get("slots", [])
-		var r := Rect2(post - Vector2(14, 8), Vector2(28, 16))
-		if not sl.is_empty():
-			r = Rect2(sl[0], Vector2.ZERO)
-			for q in sl:
-				r = r.expand(q)
-			r = r.grow(3.0)
-		var P := _poly(r)
-		draw_colored_polygon(P, Color(RED, 0.32 if field.top_down else 0.07))  # (in 3D the soldiers show through)
-		draw_polyline(P + PackedVector2Array([P[0]]), Color(RED, 0.9), 2.0)
-		var c := (P[0] + P[2]) * 0.5
+		# the company's own shape: a loose hull round its soldiers (cached: the enemy stands still while you plan)
+		var H := _ehull(k, post, sl)
+		var P := PackedVector2Array()
+		for q in H:
+			P.append(S(q))
+		_epolys.append(P)
+		var lit := k == _ehover
+		if lit and not Geometry2D.triangulate_polygon(P).is_empty():
+			draw_colored_polygon(P, Color(RED, 0.14))
+		draw_polyline(P + PackedVector2Array([P[0]]), Color(RED, 0.85 if lit else 0.3), 2.0 if lit else 1.0, true)
 		if str(ci["plan"]).begins_with("flank"):
 			var pts: Array = [post]
 			pts.append_array(field.route(1, str(ci["plan"]), post))
-			_route_line(pts.map(func(p): return S(p)), Color(RED, 0.8), true)
-		if absf(P[1].x - P[0].x) > k_px(30.0):
-			var nm := DeckCards.title(run.db, ci["card"])
-			var w := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			var pr := Rect2(c - Vector2(w * 0.5 + 6, fs * 0.5 + 3), Vector2(w + 12, fs + 6))
-			if taken.any(func(t): return (t as Rect2).intersects(pr)):
-				continue
-			taken.append(pr)
-			_plate(c, nm, Color(RED, 0.85), font, fs)
+			_route_line(pts.map(func(p): return S(p)), Color(RED, 0.75 if lit else 0.45), true, 2.0)
+		if lit:
+			var n := "%s  %d" % [DeckCards.title(run.db, ci["card"]), int(ci["n"])]
+			_plate((P[0] + P[1]) * 0.5 + Vector2(0, -fs), n, Color(RED, 0.95).lightened(0.25), font, fs)
+		k += 1
 
 
 func _draw_box(b: Dictionary, font: Font, M: bool) -> void:
@@ -245,35 +246,50 @@ func _draw_box(b: Dictionary, font: Font, M: bool) -> void:
 	var P := _poly(r)
 	var res := bool(b.get("reserve", false)) and M
 	var base := Color(0.55, 0.6, 0.66) if res else (UIKit.base("GOLD") if building else BLUE)
-	draw_colored_polygon(P, Color(base, 0.16 if lit else 0.1))
 	var m := field.map
-	# the grid: a cell per slot, the rows split by a stronger line
+	var Fp := func(q: Vector2) -> Vector2: return S(field.form_pt(bid, q))  # a grid point where it stands in the formation
+	var cell := absf(Fp.call(m.post(at) + Vector2(m.colw, 0)).x - Fp.call(m.post(at)).x)
+	# the formation's outline (line, column, wedge: Battalions.form_off), on screen
+	var FP := PackedVector2Array()
+	for q in field.form_corners(bid):
+		FP.append(S(q))
+	var ring := FP + PackedVector2Array([FP[0]])
+	if not lit and int(screen.drag_sid) < 0:
+		# not being edited: a soft footprint round the formation, its plate, and from two boxes its trigger
+		draw_polyline(ring, Color(base.lightened(0.25), 0.45), 1.5)
+		_box_plate(b, bid, P, cell, font, M, lit, building, sealed, res, base)
+		return
+	if not Geometry2D.triangulate_polygon(FP).is_empty():
+		draw_colored_polygon(FP, Color(base, 0.16 if lit else 0.1))
+	# the grid: a cell per slot, the rows split by a stronger line (bent with the formation)
 	var B := Battalions.block_size()
 	for y in range(1, B.y):
 		var yy := r.position.y + y * m.rowh
-		draw_line(S(Vector2(r.position.x, yy)), S(Vector2(r.end.x, yy)), Color(base, 0.75), 1.5)
+		var row := PackedVector2Array()
+		for x in B.x + 1:
+			row.append(Fp.call(Vector2(r.position.x + x * m.colw, yy)))
+		draw_polyline(row, Color(base, 0.75), 1.5)
 	for x in range(1, B.x):
 		var xx := r.position.x + x * m.colw
-		draw_line(S(Vector2(xx, r.position.y)), S(Vector2(xx, r.end.y)), Color(base, 0.3), 1.0)
-	draw_polyline(P + PackedVector2Array([P[0]]), Color(INK, 0.8), 5.0 if lit else 4.0)
-	draw_polyline(P + PackedVector2Array([P[0]]), Color(1.0, 0.95, 0.75) if lit else base.lightened(0.2), 2.5 if lit or building else 1.5)
+		draw_line(Fp.call(Vector2(xx, r.position.y)), Fp.call(Vector2(xx, r.end.y)), Color(base, 0.3), 1.0)
+	draw_polyline(ring, Color(INK, 0.8), 5.0 if lit else 4.0)
+	draw_polyline(ring, Color(1.0, 0.95, 0.75) if lit else base.lightened(0.2), 2.5 if lit or building else 1.5)
 	# the row names down the left edge (when there is room)
-	var cell := absf(S(m.post(at) + Vector2(m.colw, 0)).x - S(m.post(at)).x)
 	if cell >= k_px(34.0):
 		var names := ["FRONT", "MIDDLE", "REAR"]
 		for y in B.y:
-			var lp := S(Vector2(r.position.x, r.position.y + (y + 0.5) * m.rowh))
+			var lp: Vector2 = Fp.call(Vector2(r.position.x, r.position.y + (y + 0.5) * m.rowh))
 			var tw := font.get_string_size(names[y], HORIZONTAL_ALIGNMENT_LEFT, -1, _fs).x
 			draw_string(font, lp + Vector2(-tw - k_px(8.0), _fs * 0.35), names[y], HORIZONTAL_ALIGNMENT_LEFT, -1, _fs, Color(base.lightened(0.3), 0.9))
 	# a role icon on each filled cell (the soldiers stand there too; the icon reads at a glance from above)
 	var isz := clampf(cell * 0.42, 10.0, k_px(24.0))
 	for t in Battalions.footprint(at):
-		var c := S(m.post(t))
+		var c: Vector2 = Fp.call(m.post(t))
 		var sid := run.board.at(t)
 		if sid >= 0 and not run.stack(sid).is_empty():
 			var cat := DeckCards.cat(run.db, run.stack(sid)["card"])
 			var ic: Texture2D = UIKit.tex(CAT_ICON % cat) if ResourceLoader.exists(CAT_ICON % cat) else null
-			var ip := c + Vector2(-cell * 0.5 + isz * 0.15, -absf(S(m.post(t) + Vector2(0, m.rowh)).y - c.y) * 0.5 + isz * 0.15)
+			var ip := c + Vector2(-cell * 0.5 + isz * 0.15, -absf(Fp.call(m.post(t) + Vector2(0, m.rowh)).y - c.y) * 0.5 + isz * 0.15)
 			draw_rect(Rect2(ip - Vector2(2, 2), Vector2(isz + 4, isz + 4)), Color(INK, 0.6))
 			if ic:
 				draw_texture_rect(ic, Rect2(ip, Vector2(isz, isz)), false)
@@ -281,9 +297,14 @@ func _draw_box(b: Dictionary, font: Font, M: bool) -> void:
 			draw_arc(c, isz * 0.3, 0.0, TAU, 12, Color(base, 0.55), 1.5)
 	# the facing arrow on the front edge (from two boxes on: they move)
 	if M:
-		var front := S(Vector2(r.get_center().x, r.position.y))
-		_arrow_head(front + Vector2(0, -k_px(2.0)), (S(Vector2(r.get_center().x, r.position.y - 10)) - front).normalized(), k_px(8.0), Color(base.lightened(0.3), 0.95))
-	# the name plate: the box's number and name, how full it is, sealed or being built
+		var front: Vector2 = Fp.call(Vector2(r.get_center().x, r.position.y))
+		_arrow_head(front + Vector2(0, -k_px(2.0)), (Fp.call(Vector2(r.get_center().x, r.position.y - 10)) - front).normalized(), k_px(8.0), Color(base.lightened(0.3), 0.95))
+	_box_plate(b, bid, P, cell, font, M, lit, building, sealed, res, base)
+
+
+## The box's name plate (its number and name, how full it is, sealed or being built) and, from two boxes, its trigger.
+func _box_plate(b: Dictionary, bid: int, P: PackedVector2Array, cell: float, font: Font, M: bool, lit: bool, building: bool,
+		sealed: bool, res: bool, base: Color) -> void:
 	var n := run.battalion_sids(bid).size()
 	var k := run.battalions.find(b)
 	var state := "SEALED" if sealed else ("BUILDING" if building else "")
@@ -370,9 +391,12 @@ func _end_text(b: Dictionary) -> String:
 ## Only the planner's own handles are taken (name plates, and from two boxes the knob and waypoints); everything else
 ## falls through to the screen (cards on plots) and the field (pan, zoom).
 func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and _p.is_empty():
+		_ehover = _enemy_at(e.position)  # the name of the enemy company under the pointer
 	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var mb := e as InputEventMouseButton
 		if mb.pressed:
+			_ehover = _enemy_at(mb.position)  # a tap names it (touch has no hover)
 			var h := hit(mb.position)
 			if h.is_empty():
 				return
@@ -384,6 +408,33 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and not _p.is_empty():
 		_motion(e.position)
 		accept_event()
+
+
+## The enemy company whose outline holds local point lp, or -1.
+## Enemy company k's outline (sim px): the convex hull of its soldiers' slots, grown a little and rounded.
+func _ehull(k: int, post: Vector2, sl: Array) -> PackedVector2Array:
+	var key := "%d|%s|%d" % [k, post, sl.size()]
+	if _ehulls.get(k, [""])[0] == key:
+		return _ehulls[k][1]
+	var pts := PackedVector2Array(sl) if sl.size() >= 3 else PackedVector2Array([post + Vector2(-12, -6), post + Vector2(12, -6), post + Vector2(12, 6), post + Vector2(-12, 6)])
+	var H := Geometry2D.convex_hull(pts)
+	var G := Geometry2D.offset_polygon(H, 5.0, Geometry2D.JOIN_ROUND)
+	var out: PackedVector2Array = G[0] if not G.is_empty() else H
+	# a round join makes many points: keep about one in three (the outline stays smooth at this size)
+	if out.size() > 24:
+		var thin := PackedVector2Array()
+		for i in range(0, out.size(), 3):
+			thin.append(out[i])
+		out = thin
+	_ehulls[k] = [key, out]
+	return out
+
+
+func _enemy_at(lp: Vector2) -> int:
+	for k in _epolys.size():
+		if Geometry2D.is_point_in_polygon(lp, _epolys[k]):
+			return k
+	return -1
 
 
 func _cancel() -> void:
@@ -542,7 +593,7 @@ func _changed(rebuild := true) -> void:
 func drop_label(sid: int, p: Vector2) -> String:
 	if not visible or not get_global_rect().has_point(p):
 		return ""
-	var t := field.map.tile_at(field.cam.ground_at(p))
+	var t := field.ground_tile(field.cam.ground_at(p))
 	if not run.board.inside(t):
 		return ""
 	if Battalions.at_tile(run, t) < 0 and sid != run.retinue:
@@ -741,6 +792,18 @@ func _refresh_builder() -> void:
 	if not M:
 		v.add_child(_wrap(UIKit.label("With two boxes or more you plan the attack: each box gets a route, a trigger and an order for the end of its route.", 14, UIKit.DIM), w))
 		return
+	# [open field] the formation it stands and marches in
+	v.add_child(UIKit.label("FORMATION", 14, UIKit.DIM))
+	var ff := HFlowContainer.new()
+	ff.add_theme_constant_override("h_separation", 4)
+	ff.add_theme_constant_override("v_separation", 4)
+	v.add_child(ff)
+	var fm := Battalions.form_of(b)
+	for f in Battalions.forms():
+		ff.add_child(_pick_btn(str(f).capitalize(), str(f) == fm, func():
+			run.set_form(sel, str(f))
+			_changed()))
+	v.add_child(_wrap(UIKit.label(str((Battalions.cfg()["forms"][fm] as Dictionary).get("about", "")), 14, UIKit.DIM), w))
 	# the trigger
 	v.add_child(UIKit.label("MOVES", 14, UIKit.DIM))
 	var tf := HFlowContainer.new()

@@ -1938,8 +1938,8 @@
   "spawn_time": 26.0,
   "groups": 6,
   "timeout": 150.0,
-  "lane_w": 24,
-  "row_h": 20,
+  "lane_w": 36,
+  "row_h": 28,
   "field_px": 520,
   "margin_cols": 6,
   "boss_hp": 1400,
@@ -1980,8 +1980,8 @@
    "front_dot": 0.35,
    "rear_morale": 0.06
   },
-  "flank_px": 210,
-  "gap_px": 260,
+  "flank_px": 400,
+  "gap_px": 340,
   "line_engage": 160,
   "hunt_t": 45.0,
   "line_timeout": 240.0

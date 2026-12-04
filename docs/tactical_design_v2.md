@@ -1778,6 +1778,8 @@ Support 1), and the order list in §5 where they differ.
 - [x] Bots re-tuned (both play through 15 waves); lag benchmarks at waves 9, 72 and 95.
 - [x] No fog of war: the enemy army in plain view while planning; the paid scout removed. Recon is free intel on their
   intentions (§3.1).
+- [x] Open battlefields: a wider field, line / column / wedge formations, woods, hills, hedges and roads that matter,
+  prop zones, and lighter planning overlays (§17.6).
 - [ ] Contact and engagement rules at box level (footprints, no pass-through, flank detection; §2.5, §5).
 - [ ] Commander items not yet covered (§11).
 - [ ] The post-battle debrief (§12), fed by the battle's tactical log (`BattalionCtl.events`, snapshots and stats).
@@ -1900,6 +1902,65 @@ Support 1), and the order list in §5 where they differ.
   - Every handle is at least 44 px on a phone (844 px landscape).
 - **The start of battle** swings down from top-down into the battle camera.
 - **In battle,** the tactical map (top-down, paused) is where Re-order and Call Reserves draw their routes.
+
+### 17.6 Open battlefields (user request: "more like open battlefields than boxes")
+- **A wider field** (`run.json` "battle", from `tools/build_roster.py`):
+  - plots are 36 × 28 px (were 24 × 20), so companies stand as separate blocks;
+  - 400 px of open ground on each flank (was 210) to ride round;
+  - a 340 px no-man's-land (was 260).
+  - The enemy's order of battle takes its frontage from the same numbers, so it spreads out with it.
+  - The camera fit, the king's clamp and the sim's bounds all follow the map size.
+- **Formations.** From two boxes, each box stands and marches as a **line**, a **column** or a **wedge**
+  (`tactics.json` "forms", `tools/build_tactics.py`). The default is a line.
+  - The 5 × 3 grid is opened out round the box's centre:
+    - a line stands on the grid itself (36 px plots: already a broad front);
+    - a column is 0.45 × as wide and 1.7 × as deep;
+    - in a wedge the wings trail back behind the point.
+  - The units stand there while you plan (`DeckField.stand_post`), and that is where the battle starts them.
+  - Each company keeps that offset on the march (`BattalionCtl` "off").
+  - The box panel has a FORMATION row.
+- **The ground matters** (`battlefields.json` per scenario "features" and top-level "effects";
+  `scripts/deck/field_features.gd`). Round the armies stand woods, rolling hills, hedgerows, crop fields, rock outcrops
+  and a road down one flank. Each scenario sets how many of each.
+  - The biome thins or swaps them:
+    - a dry biome has half the woods, rocks for hedges and no crop fields;
+    - frost has no hedges and no crop fields.
+  - None are placed on the armies' own ground or in the open lane between them.
+  - In battle, per sim tile (`BattleSim.ground_k` / `ground_def`; empty means no change):
+
+    | Ground | Speed | Damage taken |
+    |---|---|---|
+    | Wood | × 0.65 | × 0.85 |
+    | Hedge | × 0.6 | × 0.85 |
+    | Rocks | × 0.75 | × 0.88 |
+    | Hill top | | × 0.88 |
+    | Road | × 1.15 | |
+
+  - Flyers ignore the speed factor.
+  - The hills are part of the terrain mesh (`Terrain3D.shape`), so units climb them, and the land runs on to the
+    horizon past both flanks.
+  - The battlefield-variety rules (v0.1.3: scenario, rise, ford, pass, walls) stand as before.
+- **Prop zones** for ruined villages and farms: `battlefields.json` scenarios[*].zones is {kind: [[u0, v0, u1, v1]]},
+  clipped off the fighting lanes.
+  - `DeckField.prop_zones(kind)` returns them as sim px Rect2s; divide by `WorldScale.U` for world units.
+  - No wood or hedge is placed inside a zone.
+- **Lighter planning overlays:**
+  - The enemy's real soldiers stand on the field. The planner adds only a faint outline round each company (the hull
+    of its soldiers) and its flank route.
+  - The name and strength show only for the company under the pointer, or the last one tapped.
+  - A box's grid shows only while you edit it (selected) or drag a card. Otherwise it is a soft footprint in the shape
+    of its formation, with its name plate and trigger chip.
+  - From two boxes the 3D plinths go: the boxes stand on open ground.
+  - Routes stay as they were.
+- **Placed soldiers stand still** (user complaint: "they rotate on the spot loads").
+  - While planning, every man faces the enemy and never turns on the spot (`UnitRender3D.plan_still`). A neighbour's
+    nudge is not a step, so there is no walk clip either: he only idles.
+  - When a card is placed, a box is moved or its formation changes, the men take their new slots at once, still facing
+    the front. The king alone turns as you steer him.
+- **Lag:**
+  - Trees, bushes and rocks are batched (one MultiMesh per prop kind), and the lite preset thins them.
+  - The crop fields and the road are painted once into the static ground texture.
+  - The sim's lookups are one array read per unit per step.
 
 
 ## 18. Addendum (user request): physics & elemental attacks

@@ -312,6 +312,32 @@
   "brawler_min": 3,
   "support_bonus": 0.12
  },
+ "forms": {
+  "order": [
+   "line",
+   "column",
+   "wedge"
+  ],
+  "default": "line",
+  "line": {
+   "sx": 1.0,
+   "sy": 1.0,
+   "trail": 0.0,
+   "about": "A broad line: the widest front, every company engaged."
+  },
+  "column": {
+   "sx": 0.45,
+   "sy": 1.7,
+   "trail": 0.0,
+   "about": "A narrow, deep column: quick to reach a gap or a flank."
+  },
+  "wedge": {
+   "sx": 1.0,
+   "sy": 1.0,
+   "trail": 0.45,
+   "about": "A wedge: the centre leads, the wings trail and cover it."
+  }
+ },
  "debrief": {
   "tick_hz": 2,
   "snap_s": 2.0,

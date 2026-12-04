@@ -38,6 +38,9 @@ var mw := 0
 var mh := 0
 var tile := 16
 var blocked := PackedByteArray()
+# [terrain hook] per map tile (mw x mh), set by DeckField from the battlefield's terrain; empty = factor 1 everywhere
+var ground_k := PackedFloat32Array()    # speed: woods, fords and mud slow (flyers ignore it)
+var ground_def := PackedFloat32Array()  # damage taken: high ground and cover below 1
 var world_size := Vector2(2400, 2400)
 var flow := PackedVector2Array()
 var flow_stamp := PackedInt32Array()
@@ -646,6 +649,13 @@ func spawn_deck_boss(s: Dictionary, at: Vector2, patterns: Array, boss_name: Str
 
 
 # ------------------------------------------------------------------ helpers
+## [terrain hook] A per-tile factor at p (1 when the array is empty).
+func ground_at(a: PackedFloat32Array, p: Vector2) -> float:
+	if a.is_empty():
+		return 1.0
+	return a[clampi(int(p.y / tile), 0, mh - 1) * mw + clampi(int(p.x / tile), 0, mw - 1)]
+
+
 func _tile_blocked(p: Vector2) -> bool:
 	var x := int(p.x / tile)
 	var y := int(p.y / tile)
@@ -992,6 +1002,8 @@ func _ally(i: int, dt: float) -> void:
 	if prime[i] > 0.0 and not (flags[i] & F_MOUNTED) and role[i] != R_CAV and apat[i] != Tactics.A_LANCE:
 		prime[i] -= dt  # pila cooldown
 	var spd := speed[i] * (1.0 + _buff("speed")) * (1.0 + stance_val("speed")) * weather_speed * phys.speed_k(i)
+	if not (flags[i] & F_FLY):
+		spd *= ground_at(ground_k, pos[i])  # [terrain hook]
 	if _buff("testudo") > 0.0:
 		spd *= 0.65
 	var md: int = Mode.HOLD if posted.has(squad[i]) else mode
@@ -1379,7 +1391,7 @@ func _monster(i: int, dt: float) -> void:
 	var d := pos[tg] - pos[i]
 	var dist := d.length()
 	var r := reach[i] + rad[tg] + rad[i] * 0.5
-	var spd := speed[i] * phys.speed_k(i)
+	var spd := speed[i] * phys.speed_k(i) * (1.0 if flags[i] & F_FLY else ground_at(ground_k, pos[i]))  # [terrain hook]
 	if role[i] == M_RANGED or role[i] == M_CASTER:
 		if dist <= r:
 			# shooters stand their ground when you close in (they used to back off, so they were hard to catch)
@@ -1552,6 +1564,7 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 		amount *= 1.0 - Tactics.GUARD_DR  # braced on its post
 	if not abil_guard.is_empty() and abil_guard.has(i):
 		amount *= 1.0 - float(abil_guard[i][1])  # a shield wall, war cry or energy shield (abilities)
+	amount *= ground_at(ground_def, pos[i])  # [terrain hook] high ground, cover
 	if team[i] == 0 and not (flags[i] & F_GENERAL):
 		if aura_in[i] == 1 and aura_def > 0.0:
 			amount *= 1.0 - aura_def

@@ -516,7 +516,7 @@ func test_battalion_routes() -> void:
 	# 3. hammer and anvil: the anvil marches straight in; the hammer, set to move When the anvil engages, rides round
 	F = bat_battle([
 		{"cards": [["shield_bearers", "front"], ["club_band", "front"]], "route": [[4.0, -12.0]], "end": "engage"},
-		{"cards": [["war_chariot", "front"]], "route": [[14.0, -8.0], [9.0, -14.0]], "trigger": ["engages", 1], "end": "engage"}], 18, Vector2(4.5, -13.5))
+		{"cards": [["war_chariot", "front"]], "route": [[11.0, -8.0], [7.5, -13.5]], "trigger": ["engages", 1], "end": "engage"}], 40, Vector2(4.5, -13.5))
 	ctl = F.get_meta("ctl")
 	var anvil: Dictionary = ctl.by_bid[1]
 	var hammer: Dictionary = ctl.by_bid[2]
@@ -527,7 +527,7 @@ func test_battalion_routes() -> void:
 		return bool(hammer["ever"]))
 	ok(waited[0] and float(hammer["fired_t"]) >= float(anvil["contact_t"]) and float(anvil["contact_t"]) > 0.0,
 		"When X engages: the hammer waits for the anvil's contact (%.1fs), then goes (%.1fs)" % [float(anvil["contact_t"]), float(hammer["fired_t"])])
-	ok(bool(hammer["ever"]) and float(hammer["contact_t"]) - float(anvil["contact_t"]) < 25.0, "both battalions are in the fight at the same time (hammer in at %.1fs)" % float(hammer["contact_t"]))
+	ok(bool(hammer["ever"]) and float(hammer["contact_t"]) - float(anvil["contact_t"]) < 25.0, "both battalions are in the fight at the same time (hammer in at %.1fs; %s at %s, foes left %d)" % [float(hammer["contact_t"]), str(hammer["state"]), str(ctl.anchor(hammer)), range(F.sim.n).filter(func(i): return F.sim.team[i] == 1 and F.sim.alive[i] == 1).size()])
 	# 4. contact: a marching battalion halts at the enemy line and fights (it doesn't walk through)
 	F = bat_battle([{"cards": [["club_band", "front"], ["spear_band", "front"]], "route": [[3.0, -20.0]], "end": "hold"}], 18, Vector2(3.5, -9.0))
 	ctl = F.get_meta("ctl")

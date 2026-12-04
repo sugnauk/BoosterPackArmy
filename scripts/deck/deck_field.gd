@@ -28,6 +28,8 @@ var era := "ancient"          # the dressing: ancient, gunpowder, modern, future
 var bera := ""                # [era props] the era whose prop set dresses this field (BattleEra.of; "" = plain)
 var searchlights: Array = []  # [era props] night searchlight beams (Node3D pivots), shown at dusk and night
 var battlefield := {}         # the stage's scenario (Terrain3D.battlefield): ridge, ford, pass, fortress, beach...
+var feat: FieldFeatures       # [open field] woods, hills, hedges, crop fields, a road, prop zones (field_features.gd)
+var feat_ground: Array = []   # [open field] the sim's per-tile [speed, damage-taken] factors for this map
 var board3d: Node3D           # the placement board's plots, as 3D tiles (sinks away when the fight starts)
 var _pend := {}               # props waiting to be built: kind -> [[Transform3D, custom]]
 var plan_layer: Node2D
@@ -508,6 +510,57 @@ func _army_key_now() -> String:
 	return str(k)
 
 
+## [open field] Where the company on plot `tile` stands (sim px): its plot, or from two boxes its place in its box's
+## formation (line, column, wedge: Battalions.form_off round the box's centre).
+func stand_post(tile: Vector2i) -> Vector2:
+	var p := map.post(tile)
+	if run == null or not Battalions.multi(run):
+		return p
+	var bid := Battalions.at_tile(run, tile)
+	return p if bid < 0 else form_pt(bid, p)
+
+
+## The centre of box bid's grid (sim px).
+func box_center(bid: int) -> Vector2:
+	var at := Battalions.at_of(run, bid)
+	return (map.post(at) + map.post(at + Battalions.block_size() - Vector2i.ONE)) * 0.5
+
+
+## A point p of box bid's grid (sim px) moved to its place in the box's formation (from two boxes; else p).
+func form_pt(bid: int, p: Vector2) -> Vector2:
+	if not Battalions.multi(run):
+		return p
+	var c := box_center(bid)
+	return c + Battalions.form_off(run.battalion(bid), p - c)
+
+
+## The plot under ground point g: a plot of a box is found where its company stands in the box's formation.
+func ground_tile(g: Vector2) -> Vector2i:
+	if run and Battalions.multi(run):
+		for b in run.battalions:
+			var bid := int(b["id"])
+			var at := Battalions.at_of(run, bid)
+			if at.x < 0:
+				continue
+			var c := box_center(bid)
+			var t := map.tile_at(c + Battalions.form_inv(b, g - c))
+			if Rect2i(at, Battalions.block_size()).has_point(t):
+				return t
+	return map.tile_at(g)
+
+
+## The outline of box bid's formation (sim px, clockwise from the front-left), its grid grown by `pad`.
+func form_corners(bid: int, pad := 0.0) -> PackedVector2Array:
+	var S := Battalions.block_size()
+	var c := box_center(bid)
+	var h := Vector2(S.x * map.colw, S.y * map.rowh) * 0.5 + Vector2(pad, pad)
+	var out := PackedVector2Array()
+	# the front edge in three points (a wedge bends there), then the rear edge back
+	for o in [Vector2(-h.x, -h.y), Vector2(0, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(0, h.y), Vector2(-h.x, h.y)]:
+		out.append(form_pt(bid, c + o))
+	return out
+
+
 ## A board tile's rectangle on screen-world (foreshortened) coordinates, shrunk by `inset` pixels.
 func trect(tile: Vector2i, inset: float = 2.0) -> Rect2:
 	var c := map.post(tile)
@@ -521,7 +574,7 @@ func ground_mouse() -> Vector2:
 
 
 func mouse_tile() -> Vector2i:
-	return map.tile_at(ground_mouse())
+	return ground_tile(ground_mouse())
 
 
 ## A sim point on the top-down ground canvas (sim px = canvas px).
@@ -649,6 +702,10 @@ func _build_terrain() -> void:
 	var b0 := Vector2(map.col_x(map.c_min) - map.colw, map.field_px - map.rowh) / U
 	var b1 := Vector2(map.col_x(map.c_max) + map.colw, map.row_y(map.rows) + map.rowh) / U
 	ter.flat = Rect2(b0, b1 - b0)
+	# [open field] the battlefield's own ground round the armies (data: battlefields.json "features")
+	feat = FieldFeatures.place(map, ter.scenario, biome, map.w * 977 + map.h * 13 + _stage())
+	ter.features = feat
+	feat_ground = feat.ground_arrays(map)
 	ground_mesh.mesh = ter.build(mp / U, play_rect, biome, map.w * 131 + map.h * 7 + _stage(), cls)
 	ground_mesh.position = Vector3.ZERO
 	# the river and ponds
@@ -956,6 +1013,9 @@ func _build_sim() -> void:
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
+	if feat_ground.size() == 2:
+		sim.ground_k = feat_ground[0]  # [open field] woods, hedges and the road
+		sim.ground_def = feat_ground[1]  # cover and the high ground
 	bctl = null
 	sim.dmg_scale = BATTLE_DMG
 	sim.march_y = map.march_y
@@ -1004,7 +1064,7 @@ func _build_sim() -> void:
 			ret_ids.append_array(ids)
 			continue
 		sim.posted[si] = true
-		var c := map.post(S["tile"])
+		var c := stand_post(S["tile"])  # [open field] its place in its box's formation
 		var cols := clampi(int(ceil(sqrt(ids.size() * 1.6))), 1, 7)
 		var rws := int(ceil(ids.size() / float(cols)))
 		var sx := 6.0
@@ -1494,6 +1554,8 @@ func _process_field(delta: float) -> void:
 	var step := 1.0 / sim_hz
 	var real := minf(delta, 0.25)
 	var dt := minf(delta, 1.0 / 20.0)  # the per-frame visuals (camera smoothing, atmosphere), as before
+	if render:
+		render.plan_still = state == "plan"  # placed men stand still, facing the enemy (no turning on the spot)
 	if state == "plan":
 		_acc += real
 		var n := 0
@@ -2323,6 +2385,7 @@ func _dress_field() -> void:
 	for f in fires:
 		_put("campfire", f, rng.randf_range(0.9, 1.2), Color.WHITE, rng)
 	_era_camps(rng, rear, camp, nml, foe_c, fires)  # [era props]
+	_dress_features(rng, B, lite)  # [open field]
 	for lt in torches:
 		var tp := Vector2((lt as OmniLight3D).position.x, (lt as OmniLight3D).position.z) * U
 		_put("brazier" if era != "future" else "pylon", tp, 1.0, Color.WHITE, rng)
@@ -2365,6 +2428,79 @@ func _dress_field() -> void:
 		spr.scale = Vector2.ONE * float(dc[2])
 		spr.modulate.a = 0.85
 		terrain.add_child(spr)
+
+
+## [open field] The battlefield's own ground (FieldFeatures): clumps of trees, hedgerows, outcrops (batched props, one
+## MultiMesh per kind), crop fields and the road painted into the static ground texture. Hills are in the mesh.
+func _dress_features(rng: RandomNumberGenerator, B: Dictionary, lite: bool) -> void:
+	if feat == null:
+		return
+	var trees: Dictionary = B["trees"]
+	var bushes: Dictionary = B["bush"]
+	var rt := Terrain3D.col(B, "stone")
+	var tk := clampf(float(B["tree_k"]), 0.5, 1.5) * (0.6 if lite else 1.0)
+	for w in feat.woods:
+		var n := int(PI * w.z * w.z / 260.0 * tk)
+		for k in n:
+			var p: Vector2 = Vector2(w.x, w.y) + Vector2.RIGHT.rotated(rng.randf() * TAU) * sqrt(rng.randf()) * w.z
+			if not trees.is_empty():
+				_put(_pick(trees, rng), p, rng.randf_range(0.75, 1.2), Color.WHITE, rng)
+		if not bushes.is_empty():
+			for k in int(n * 0.5):
+				var pb: Vector2 = Vector2(w.x, w.y) + Vector2.RIGHT.rotated(rng.randf() * TAU) * w.z * rng.randf_range(0.8, 1.1)
+				_put(_pick(bushes, rng), pb, rng.randf_range(0.8, 1.2), Color.WHITE, rng)
+	for hd in feat.hedges:
+		var a: Vector2 = hd[0]
+		var b: Vector2 = hd[1]
+		var steps := int(a.distance_to(b) / (9.0 if not lite else 13.0))
+		for k in steps + 1:
+			var p2 := a.lerp(b, float(k) / maxf(1.0, steps)) + Vector2(rng.randf_range(-2, 2), rng.randf_range(-2, 2))
+			if not bushes.is_empty():
+				_put(_pick(bushes, rng), p2, rng.randf_range(0.9, 1.25), Color.WHITE, rng)
+			else:
+				_put("rock_m", p2, rng.randf_range(0.8, 1.1), rt, rng)
+	for r in feat.rocks:
+		for k in rng.randi_range(4, 7):
+			var p3: Vector2 = Vector2(r.x, r.y) + Vector2.RIGHT.rotated(rng.randf() * TAU) * sqrt(rng.randf()) * r.z
+			_put(["rock_l", "boulder", "rock_m", "rock_l"][rng.randi() % 4], p3, rng.randf_range(0.9, 1.5), rt.darkened(rng.randf() * 0.2), rng)
+	# crop fields: a patch of tilled ground in furrows; the road: a worn track (both painted, so free to draw)
+	var gcol: Array = B["g"]
+	var crop := Color.html(str(gcol[1])).lerp(Color(0.86, 0.74, 0.36), 0.55)
+	for f in feat.fields:
+		var R: Rect2 = f["rect"]
+		var node := Node2D.new()
+		node.position = R.get_center()
+		node.rotation = float(f["rot"])
+		var poly := Polygon2D.new()
+		var hs := R.size * 0.5
+		poly.polygon = PackedVector2Array([-hs, Vector2(hs.x, -hs.y), hs, Vector2(-hs.x, hs.y)])
+		poly.color = Color(crop, 0.7)
+		node.add_child(poly)
+		var y := -hs.y + 4.0
+		while y < hs.y:
+			var ln := Line2D.new()
+			ln.points = PackedVector2Array([Vector2(-hs.x + 2.0, y), Vector2(hs.x - 2.0, y)])
+			ln.width = 1.5
+			ln.default_color = Color(crop.darkened(0.3), 0.6)
+			node.add_child(ln)
+			y += 6.0
+		terrain.add_child(node)
+	if feat.road.size() >= 2:
+		var path := Color.html(str(gcol[2]))
+		for pass_ in [[15.0, path.darkened(0.15), 0.8], [9.0, path.lightened(0.08), 0.9]]:
+			var rd := Line2D.new()
+			rd.points = PackedVector2Array(feat.road)
+			rd.width = float(pass_[0])
+			rd.default_color = Color(pass_[1], pass_[2])
+			rd.joint_mode = Line2D.LINE_JOINT_ROUND
+			terrain.add_child(rd)
+
+
+## [open field] The prop zones of one kind ("village", "farm"; "" = all) for this map, as sim px rects (DeckMap space;
+## divide by WorldScale.U for world units). They lie outside the fighting lanes, and no wood or hedge is placed there.
+## battlefields.json "zones" per scenario (tools/build_battlefields.py).
+func prop_zones(kind := "") -> Array:
+	return feat.zones_of(kind) if feat else []
 
 
 ## Smoke rising from the fires, embers spiralling up, and ash drifting across the field.
@@ -3119,12 +3255,15 @@ func _build_board3d() -> void:
 	var sz := (map.rowh - 1.5) / U
 	# a free socket's floor: a light neutral stone, a little of the region's ground in it (readable on any field)
 	var sock_c := Color(0.74, 0.72, 0.66).lerp(Color.html(str(Terrain3D.BIOMES[biome]["g"][0])), 0.3)
+	var multi := Battalions.multi(run)
 	for tile in run.board.tiles():
 		var t: Vector2i = tile
 		var c := map.post(t) / U
 		var sid := run.board.at(t)
 		if sid < 0 and t != run.board.king and not Battalions.on_board(run, t):
 			continue  # [battalions hook] only the boxes' plots
+		if multi and t != run.board.king and Battalions.at_tile(run, t) >= 0:
+			continue  # [open field] from two boxes they stand in formation on open ground (the planner's grid edits them)
 		var kind := "plot_socket"
 		var tint := sock_c
 		if t == run.board.king:
@@ -3278,15 +3417,7 @@ func _draw_top_i() -> void:
 		var bx := kp + Vector2(-9 * sim.face[0], -30)
 		top_layer.draw_line(bx + Vector2(0, 2), bx + Vector2(0, 28), Color(0.35, 0.25, 0.15), 1.0)
 		top_layer.draw_texture_rect(_arms_tex, Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
-	# while planning: a plate over each enemy company (troops, full strength)
-	if state == "plan":
-		for ci in enemy_comp_info:
-			var pp: Vector2 = ci["post"]
-			var et := str(int(ci["n"]))
-			var dk2 := minf(bk, map.colw * 0.9 / _badge_w(f, et)) * depth_k(pp)
-			top_layer.draw_set_transform(gs(pp) + Vector2(0, -18) * depth_k(pp), 0.0, Vector2(dk2, dk2))
-			_badge(f, et, DeckCards.cat(db, ci["card"]), false, false)
-			top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# (while planning the enemy carries no plates: the planner outlines each company and names the one under the pointer)
 	# boss lane telegraph during the battle
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
 		var bx := sim.pos[boss].x
@@ -4012,7 +4143,7 @@ func set_ghost(card: Dictionary, tile: Vector2i) -> void:
 	_ghost_card = card
 	_ghost = Node3D.new()
 	world3d.add_child(_ghost)
-	var post: Vector2 = map.post(tile)
+	var post: Vector2 = stand_post(tile)
 	var st := DeckCards.stats(db, card)
 	var tn: Array = st.get("tint", [1.0, 1.0, 1.0])
 	var tc := Color(float(tn[0]), float(tn[1]), float(tn[2]), 0.55)

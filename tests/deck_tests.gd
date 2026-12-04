@@ -524,6 +524,57 @@ func test_battalion_blocks() -> void:
 	var m := DeckMap.build(db, r, 3)
 	var p := Battalions.route_px(m, [4.0, -6.0])
 	ok(Battalions.plot_of(m, p).distance_to(Vector2(4, -6)) < 0.01 and Battalions.route_px(m, [0, 0]) == m.post(Vector2i(0, 0)), "plot units and sim px convert both ways")
+	test_open_field(r, m)
+
+
+## [open field] Formations, the battlefield's own ground (FieldFeatures) and the sim's terrain arrays.
+func test_open_field(r: DeckRun, m: DeckMap) -> void:
+	var b0 := r.battalion(int(r.battalions[0]["id"]))
+	ok(Battalions.form_of(b0) == "line" and Battalions.forms() == ["line", "column", "wedge"], "a box stands in a line unless told")
+	ok(not r.set_form(int(b0["id"]), "square") and r.set_form(int(b0["id"]), "wedge") and Battalions.form_of(b0) == "wedge", "a box takes a line, a column or a wedge")
+	var o := Vector2(40.0, -20.0)
+	ok(Battalions.form_inv(b0, Battalions.form_off(b0, o)).distance_to(o) < 0.01, "a formation's offsets turn back to its grid")
+	ok(Battalions.form_off(b0, Vector2(60, 0)).y > 0.0 and Battalions.form_off(b0, Vector2(-60, 0)).y > 0.0, "a wedge's wings trail behind its point")
+	r.set_form(int(b0["id"]), "column")
+	ok(absf(Battalions.form_off(b0, o).x) < absf(o.x) and absf(Battalions.form_off(b0, o).y) > absf(o.y), "a column is narrow and deep")
+	r.set_form(int(b0["id"]), "line")
+	ok(Battalions.form_off(b0, o) == o, "a line stands on its grid's full width")
+	# the open field: wide margins on both flanks, a broad no-man's-land
+	ok(m.flank_x(true) < m.col_x(m.c_min) - 150.0 and m.flank_x(false) > m.col_x(m.c_max) + 150.0, "open ground to ride round both flanks")
+	# features: seeded, off the armies' ground, and the prop zones off the fighting lanes
+	var F1 := FieldFeatures.place(m, "open_plain", "grass", 77)
+	var F2 := FieldFeatures.place(m, "open_plain", "grass", 77)
+	ok(F1.woods == F2.woods and F1.hedges == F2.hedges and F1.hills == F2.hills and F1.road == F2.road, "the same map gets the same ground")
+	ok(not F1.woods.is_empty() and not F1.hills.is_empty() and F1.road.size() >= 2, "an open plain has woods, hills and a road")
+	var clear := true
+	for w in F1.woods:
+		for k in F1.keep_out:
+			if (k as Rect2).has_point(Vector2(w.x, w.y)):
+				clear = false
+	ok(clear, "no wood stands on the armies' own ground")
+	var bx0 := m.col_x(m.c_min) - m.colw
+	var bx1 := m.col_x(m.c_max) + m.colw
+	var zs := F1.zones_of("village")
+	var off := not zs.is_empty()
+	for z in zs:
+		if (z as Rect2).end.x > bx0 + 0.5 and (z as Rect2).position.x < bx1 - 0.5:
+			off = false
+	ok(off, "the village zones lie on the flanks, off the fighting lanes (%d)" % zs.size())
+	ok(FieldFeatures.place(m, "mountain_pass", "grass", 77).zones.is_empty(), "a mountain pass has no room for villages")
+	var D := FieldFeatures.place(m, "open_plain", "desert", 77)
+	ok(D.hedges.is_empty() and D.fields.is_empty(), "a desert has no hedges or crop fields")
+	var G := F1.ground_arrays(m)
+	var sk: PackedFloat32Array = G[0]
+	var dk: PackedFloat32Array = G[1]
+	var w0: Vector3 = F1.woods[0]
+	var wi := clampi(int(w0.y / 16.0), 0, m.h - 1) * m.w + clampi(int(w0.x / 16.0), 0, m.w - 1)
+	ok(sk.size() == m.w * m.h and sk[wi] < 1.0 and dk[wi] < 1.0, "a wood slows and covers (%.2f, %.2f)" % [sk[wi], dk[wi]])
+	var sim := BattleSim.new(db, {"w": 20, "h": 20}, 1)
+	ok(is_equal_approx(sim.ground_at(sim.ground_k, Vector2(50, 50)), 1.0), "no terrain: the ground changes nothing")
+	sim.ground_k.resize(400)
+	sim.ground_k.fill(1.0)
+	sim.ground_k[3 * 20 + 3] = 0.5
+	ok(is_equal_approx(sim.ground_at(sim.ground_k, Vector2(3 * 16 + 4, 3 * 16 + 4)), 0.5) and is_equal_approx(sim.ground_at(sim.ground_k, Vector2(-40, 9999)), 1.0), "the sim reads the ground per tile (and clamps off the map)")
 
 func test_rewards() -> void:
 	var r := DeckRun.new(db, 9)

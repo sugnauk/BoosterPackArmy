@@ -428,7 +428,9 @@ run = {
   "armor_fx": {"formation": 0.1, "row_shield": 0.1, "wall": 0.15, "cover": 0.1, "hold": 0.08, "thorns": 0.1},
   "cap_ally": 340, "cap_enemy": 300,
   "spawn_time": 26.0, "groups": 6, "timeout": 150.0,
-  "lane_w": 24, "row_h": 20, "field_px": 520, "margin_cols": 6,
+  # an open battlefield, not a board: plots far enough apart that companies stand as separate blocks, open ground on
+  # both flanks to ride round, and a wide no-man's-land (docs/tactical_design_v2.md section 17.6)
+  "lane_w": 36, "row_h": 28, "field_px": 520, "margin_cols": 6,
   "boss_hp": 1400, "boss_dmg": 34, "boss_speed": 34, "boss_leak": 3, "king_hp": 1.0,
   # the king on the deck battlefield is a chess king: slow, a short sidestep instead of a dash, steady melee without
   # burst (no crits, a modest charged blow); he decides the last few fights and the early waves, not the whole battle
@@ -440,7 +442,7 @@ run = {
   # round its end and hit from the side or rear; everyone is aggressive, and after hunt_t everything hunts everything
   "flankers": ["mounted", "chariot", "camel", "cat", "raptor", "jackal", "hound", "flyer", "dragon", "drone"],
   "facing": {"side": 1.4, "rear": 1.8, "front_dot": 0.35, "rear_morale": 0.06},
-  "flank_px": 210, "gap_px": 260, "line_engage": 160, "hunt_t": 45.0, "line_timeout": 240.0
+  "flank_px": 400, "gap_px": 340, "line_engage": 160, "hunt_t": 45.0, "line_timeout": 240.0
  },
 }
 os.makedirs(OUT, exist_ok=True)

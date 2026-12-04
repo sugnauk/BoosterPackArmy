@@ -2,7 +2,8 @@ extends Node
 ## Screenshots of the box editor, the planner and the battle (not a CI suite: a capture tool for reviews).
 ##   xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/battalion_shots.tscn
 ## Env: SHOT_DIR (where the PNGs go), SHOT_TAG (a name suffix, e.g. 1280), SHOT_SEQ=1 (also a frame sequence of the
-## march, for a GIF).
+## march, for a GIF), SHOT_PLACE=1 (only a frame sequence of placing a card and moving a box, for a GIF), SHOT_WAVE
+## (another stage).
 ## Shots: box_editor (one box being built), sealed (the first box sealed, the second open), second_box (the second box
 ## filling), routes (two boxes with routes and triggers, top-down), routes_3d (the angled view), march (the boxes on
 ## their routes), trigger (a box released by its trigger), reorder (the tactical map, a new route drawn), reorder_after.
@@ -52,9 +53,11 @@ func _ready() -> void:
 	add_child(ds)
 	await frames(3)
 	var r: DeckRun = ds.run
-	r.wave = 6
-	r.at_stage = 5
-	for k in range(1, 6):
+	# SHOT_WAVE: another stage's battlefield (its biome and ground); the Ice Age by default
+	var wv := int(OS.get_environment("SHOT_WAVE")) if OS.get_environment("SHOT_WAVE") != "" else 6
+	r.wave = wv
+	r.at_stage = wv - 1
+	for k in range(1, wv):
 		r.conquered[k] = true
 	ds._close_overlay()
 	r.close_pack()
@@ -97,6 +100,46 @@ func _ready() -> void:
 	ds.planner.select(b2)
 	await frames(25)
 	await shot("second_box")
+	# SHOT_PLACE=1: a frame sequence of placing a card and moving a box in 3D (the men must stand still and face the
+	# enemy, then step once into their new slots: no turning on the spot), for a GIF; then quit
+	if OS.get_environment("SHOT_PLACE") != "":
+		var Fq: DeckField = ds.field
+		Fq.top_down = false
+		Fq.fit_plan_camera(true)
+		await frames(30)
+		var turn_max := 0.0
+		var face_max := 0.0
+		var seen := 0
+		for k in 90:
+			if k == 12:
+				var c: Array = _cards(1, 40)[0]
+				r.add_card(DeckCards.make(Data, "recruit", str(c[0]), 0, str(c[1])))  # a card joins the box
+				ds._changed()
+			if k == 36:
+				Battalions.place(r, b2, Battalions.at_of(r, b2) + Vector2i(1, 1))  # the box moved
+				ds._changed()
+			if k == 60:
+				r.set_form(b2, "wedge")  # into a wedge
+				ds._changed()
+			var Y: PackedFloat32Array = Fq.render.core.yaw if Fq.render else PackedFloat32Array()
+			var yb := Y.duplicate()
+			await frames(1)
+			# how far any of your men turned this frame, and how far off facing the enemy (radians)
+			var tw := 0.0
+			var fo := 0.0
+			Y = Fq.render.core.yaw if Fq.render else PackedFloat32Array()
+			for i in range(1, mini(Fq.sim.n, mini(Y.size(), yb.size()))):
+				if Fq.sim.alive[i] == 1 and Fq.sim.team[i] == 0:
+					seen = maxi(seen, i)
+					tw = maxf(tw, absf(wrapf(Y[i] - yb[i], -PI, PI)))
+					fo = maxf(fo, absf(wrapf(Y[i] - PI, -PI, PI)))
+			turn_max = maxf(turn_max, tw)
+			face_max = maxf(face_max, fo)
+			if k % 2 == 0:
+				await shot("place_%03d" % k)
+		printerr("  placing: the most any man turned in a frame %.3f rad, the most off facing the enemy %.3f rad (%d men, yaws %d)" % [turn_max, face_max, seen, Fq.render.core.yaw.size() if Fq.render else -1])
+		get_tree().quit()
+		return
 	# 4. two boxes: routes and triggers
 	var a1 := Battalions.at_of(r, b1)
 	var a2 := Battalions.at_of(r, b2)
@@ -106,6 +149,7 @@ func _ready() -> void:
 	r.set_route(b2, [[a2.x + 4.0, -4.0], [a2.x + 4.0, -14.0], [a2.x, -16.0]])
 	r.set_trigger(b2, "after", 6)
 	r.set_end(b2, "engage")
+	r.set_form(b1, "wedge")  # [open field] the vanguard in a wedge, the main body in a line
 	ds._changed()
 	await frames(4)
 	ds._fit_camera(true)
@@ -116,6 +160,11 @@ func _ready() -> void:
 	ds.field.fit_plan_camera(true)
 	await frames(30)
 	await shot("routes_3d")
+	# [open field] the whole battlefield in 3D, no box being edited: soft footprints, the ground round the armies
+	ds.planner.select(-1)
+	ds.field.fit_plan_camera(true)
+	await frames(30)
+	await shot("field_3d")
 	# no fog of war: the whole enemy army in plain view, top-down (Fit: the whole field) and close in 3D
 	ds.planner.select(-1)
 	ds.field.top_down = true
