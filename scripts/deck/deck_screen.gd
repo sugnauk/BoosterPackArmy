@@ -736,6 +736,13 @@ func _open_card_zoom() -> void:
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cv.position = ((vs - cv.size) * 0.5 - Vector2(0, 12)).round()
 	z.add_child(cv)
+	if Card3DView.available():
+		# the card in 3D (Card3D): it turns toward the pointer, its finish and edge catching the light
+		var k3 := minf(k, (vs.y - 52.0) / (84.0 * Card3DView.MARGIN))
+		var c3 := Card3DView.new().setup(s["card"], Rect2(cv.position + cv.size / 2.0 - Vector2(30, 42) * k3, Vector2(60, 84) * k3))
+		c3.name = "ZoomCard3D"
+		z.add_child(c3)
+		cv.visible = false
 	var hint := UIKit.label("Tap anywhere to close", 12, UIKit.DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)

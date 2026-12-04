@@ -5,6 +5,8 @@ card (Bronze Honour and up) wears this art on the art-first face (scripts/deck/c
     python3 tools/gen_battle_art.py [troop ...]          render + post + export (default: every troop with a recipe)
     python3 tools/gen_battle_art.py --post-only [troop ...]   re-run post and export from existing renders
     python3 tools/gen_battle_art.py --slim                     shrink the alt art and sky masks already exported
+    python3 tools/gen_battle_art.py --depth troop ...          export <troop>_z.png from an existing render's depth pass
+                                                              (the 3D card mockup, tests/card3d_demo.tscn; no render)
 
 Pipeline (tools/battle_art/): battles.py holds one recipe per troop and turns it into a render job; render_scene.py
 builds and renders it with Blender as a Python module (bpy, Cycles on the CPU; 20-55 s a troop), writing the beauty
@@ -92,6 +94,25 @@ def export(rid):
     print(rid, "export", flush=True)
 
 
+def export_depth(rid):
+    """The depth pass (camera distance / maxd, sky 1) as an 8-bit grayscale PNG at the art's size and crop: 0 the
+    nearest thing in the shot, 255 the sky. Only the 3D card mockup reads it so far (scripts/deck/card3d/card3d.gd)."""
+    from PIL import Image, ImageOps, ImageFilter
+    import card3 as C
+    src = "s/%s_battle_z.png" % rid
+    if not os.path.exists(src):
+        print(rid, "no depth pass (render it first)", flush=True)
+        return
+    z = ImageOps.autocontrast(C.cover(Image.open(src).convert("L"), W, H), cutoff=(0.5, 0))
+    # thin near things (arrows in flight, sparks, specks, spear shafts) would stand up as spikes in the card's window:
+    # an opening on the near side (max then min, 7 px) drops anything thinner than that into what is behind it
+    z = z.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(7))
+    # the sky is one flat backdrop, and the steps between depths are softened
+    z = z.point(lambda v: 255 if v > 200 else v).filter(ImageFilter.GaussianBlur(1.5))
+    z.save(os.path.join(OUT, rid + "_z.png"), optimize=True)
+    print(rid, "depth", flush=True)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     post_only = "--post-only" in sys.argv
@@ -108,6 +129,10 @@ def main():
     os.makedirs(os.path.join(WORK, "s"), exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
     os.chdir(WORK)
+    if "--depth" in sys.argv:
+        for rid in args:
+            export_depth(rid)
+        return
     import battles
     import post
     for rid in args or list(battles.B):
