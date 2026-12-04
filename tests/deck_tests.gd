@@ -2267,9 +2267,11 @@ func test_blood() -> void:
 	for k in 200:
 		st.pool(Vector2(k * 50, 0), 8.0, Color.RED)
 	ok(st.pools.size() <= StainLayer.SPREADING and st.settled.size() <= StainLayer.SETTLED, "spreading and remembered pools stay capped")
+	var c0 := st.count  # (each pool also scatters a few specks around it)
+	ok(c0 > 0, "a pool leaves small specks scattered around it, not one blob")
 	for k in 100:
 		st.add(Vector2(k, k), 2.0, Color.RED)
-	ok(st.count == 100 and st.stains.size() <= 64, "stains are painted once, not kept")
+	ok(st.count == c0 + 100 and st.stains.size() <= 64, "stains are painted once, not kept")
 	st.free()
 	var fx := FxLayer.new()
 	var st2 := StainLayer.new()
@@ -2278,10 +2280,13 @@ func test_blood() -> void:
 		fx.splash(Vector2(50, 50), Vector2(40, 50), [Color.RED], 20, 90.0)
 	ok(fx.alive_bits() <= FxLayer.MAX_BITS and fx.b_buf.size() == FxLayer.MAX_BITS * FxLayer.BIT_STRIDE,
 		"the flying bits stay capped in a fixed ring (%d of %d thrown)" % [fx.alive_bits(), fx.thrown])
+	var specks := 0  # (the fine mist specks the ground only now and then; the bigger droplets may skid a drip trail)
+	for sl in FxLayer.MAX_BITS:
+		specks += fx.b_stain[sl]
 	for k in 120:
 		fx._process(0.05)
-	ok(fx.alive_bits() == 0 and fx.landed_n == FxLayer.MAX_BITS and st2.count == FxLayer.MAX_BITS,
-		"every bit still in the air lands as a stain (%d), the overwritten ones never do" % st2.count)
+	ok(fx.alive_bits() == 0 and fx.landed_n == FxLayer.MAX_BITS and st2.count >= specks and st2.count < specks * 3,
+		"every bit still in the air lands (%d), %d specks and drip trails on the ground; the overwritten ones never do" % [fx.landed_n, st2.count])
 	var p_land := fx.bit_pos(0, fx.b_buf[7])
 	ok(p_land.distance_to(Vector2(50, 50)) < 90.0, "a bit lands near its wound, thrown away from the blow")
 	fx.jet(Vector2(50, 50), Vector2.RIGHT, [Color.RED], 0.5, 60.0, 110.0)

@@ -408,7 +408,9 @@ What the battlefield does to stay fast:
 - **Flying blood** (`fx_blood.gdshader`): every bit is written once, when it's thrown, into a ring of packed slots
   drawn by one MultiMesh in the 3D world; the shader flies it (drag and gravity) from the throw and the clock, and its
   stain is queued by landing time. Nothing is done per bit per frame. The Blood setting (Full, Reduced, Off) still
-  decides how much is thrown.
+  decides how much is thrown. The blood is small, dense and messy: each hit throws many tiny droplets in a short spray
+  cone plus a finer mist. They land as small irregular specks, with drip trails from the faster ones, and pools are small
+  with specks around them. The ring (`MAX_BITS`) caps it all, and phones throw half as many.
 - **The HUD** tallies every count and the tug of war in one pass over the soldiers five times a second (troops per
   soldier from a packed table by squad), and sets a label only when its text changes; the king's and the boss's bars
   follow every frame.

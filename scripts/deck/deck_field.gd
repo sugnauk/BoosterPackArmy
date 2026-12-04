@@ -2234,12 +2234,12 @@ func _blood_cols(i: int, team: int) -> Array:
 	return [bc, bc.darkened(0.3), bc.lightened(0.12)]
 
 
-## A spatter of bits thrown away from the blow: about 3 in 10 of n on Full, half that on Reduced (the bits are small,
-## FX_BIT_SCALE: the fight stays readable through them).
+## A spatter thrown away from the blow: about 6 in 10 of n droplets on Full (and a finer mist around them, FxLayer.splash),
+## half that on Reduced. The droplets are tiny (FX_BIT_SCALE), so many of them keep the fight readable.
 func _gore_spurt(i: int, team: int, p: Vector2, from: Vector2, n: int, power: float) -> void:
 	if gore <= 0.0:
 		return
-	var k := int(ceil(n * (0.3 if gore >= 1.0 else 0.15)))
+	var k := int(ceil(n * (0.6 if gore >= 1.0 else 0.3)))
 	fx.splash(p, from, _blood_cols(i, team), k, power * (0.85 if gore >= 1.0 else 0.75))
 
 
@@ -2251,7 +2251,7 @@ func _gore_jet(i: int, team: int, p: Vector2, from: Vector2, dur: float) -> void
 		_gore_spurt(i, team, p, from, 8, 60.0)
 		return
 	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP.rotated(randf_range(-1.0, 1.0))
-	fx.jet(p + d * 2.0, d.rotated(randf_range(-0.35, 0.35)), _blood_cols(i, team), dur, 24.0, 110.0)
+	fx.jet(p + d * 2.0, d.rotated(randf_range(-0.35, 0.35)), _blood_cols(i, team), dur, 40.0, 110.0)
 
 
 ## The blood of a hit event: heavy blows (25+), charges and blows on a boss spurt and burst; the rest spatter.

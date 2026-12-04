@@ -27,7 +27,7 @@ static func blood_level() -> String:
 
 var flat := 0.75  # 1.0 on the 3D battlefield's top-down ground
 const SPREADING := 48  # pools spreading at once (older ones finish at once)
-const POOL_MAX := 22.0  # a pool fed by many deaths in one place grows to at most this radius (px)
+const POOL_MAX := 13.0  # a pool fed by many deaths in one place grows to at most this radius (px)
 const MERGE := 0.8  # a new pool this close (in radii) to a spreading or settled one feeds it instead
 const SETTLED := 256  # settled pools remembered for merging (oldest forgotten; their paint stays)
 var stains: Array = []  # the last few stains added (for tests and debugging): [pos, size, colour]
@@ -72,7 +72,12 @@ func add(p: Vector2, sz: float, col: Color) -> void:
 
 ## A pool of blood under a body: it spreads over a second or two to `r` px. Falling where blood already pools feeds
 ## that pool (it grows, to POOL_MAX) instead of adding another: a hard-fought spot ends up a wide dark slick.
+## Around it, a messy scatter of small specks (small and dense, not one big blob).
 func pool(p: Vector2, r: float, col: Color) -> void:
+	r *= 0.6
+	for q in 6:
+		var a := randf() * TAU
+		add(p + Vector2(cos(a), sin(a) * 0.8) * r * randf_range(0.9, 2.2), randf_range(1.0, 2.0), col)
 	for pl in pools:
 		if (pl[0] as Vector2).distance_to(p) < float(pl[2]) * MERGE:
 			pl[2] = minf(POOL_MAX, sqrt(float(pl[2]) * float(pl[2]) + r * r * 0.6))
@@ -140,7 +145,13 @@ func _draw_item(ci: CanvasItem, it: Array) -> void:
 	if str(it[0]) == "s":
 		var p: Vector2 = it[1]
 		var sz: float = it[2]
-		ci.draw_rect(Rect2(Vector2(roundf(p.x), roundf(p.y * flat)), Vector2(sz, maxf(1.0, sz * 0.75))), it[3])
+		var at := Vector2(roundf(p.x), roundf(p.y * flat))
+		ci.draw_rect(Rect2(at, Vector2(sz, maxf(1.0, sz * 0.75))), it[3])
+		# an irregular speck: a pixel or two more beside it, set by where it fell (so it's the same every repaint)
+		var h := (int(at.x) * 73856093) ^ (int(at.y) * 19349663)
+		if (h & 3) != 0:
+			var nb := [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(1, 1), Vector2(-1, 1)]
+			ci.draw_rect(Rect2(at + (nb[(h >> 2) % 6] as Vector2) * maxf(1.0, sz * 0.6), Vector2.ONE), it[3])
 		return
 	# a pool: an irregular blob (a few overlapping discs), a dark heart and a wet highlight
 	var c: Vector2 = it[1]

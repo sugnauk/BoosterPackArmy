@@ -60,6 +60,7 @@ var king_external := false
 var _flat_prev := true
 ## The blood bits' size against their default (the 3D battlefield draws them smaller).
 var bit_scale := 1.0
+var phone := OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 
 
 func _ready() -> void:
@@ -71,15 +72,22 @@ func _ready() -> void:
 	_coin_tex = UIKit.tex("res://assets/gen/fx/coin_px.png")
 
 
-## A splash of n pixel bits away from `from`, arcing up and landing (as a stain, when `stain`).
+## A splash away from `from`: n small droplets in a short, tight spray cone, and a fine mist of smaller ones around
+## the wound, falling close; each lands as a speck (when `stain`). Small, dense and messy, not a few big blobs.
+## Phones (and the low look) throw half as many: the same look at a lower count.
 func splash(p: Vector2, from: Vector2, cols: Array, n: int, power: float, stain := true) -> void:
-	if low:
+	if low or phone:
 		n = int(ceil(n * 0.5))
 	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP
 	for k in n:
-		var dir := d.rotated(randf_range(-0.9, 0.9))
-		_bit(p + Vector2(randf_range(-2, 2), randf_range(-2, 2)), randf_range(5.0, 10.0), dir * power * randf_range(0.35, 1.0),
-			randf_range(40.0, 110.0), cols[k % cols.size()], 2.0 if randf() < 0.6 else 3.0, stain)
+		var dir := d.rotated(randf_range(-0.45, 0.45))
+		_bit(p + Vector2(randf_range(-1.5, 1.5), randf_range(-1.5, 1.5)), randf_range(5.0, 10.0),
+			dir * power * randf_range(0.3, 1.0), randf_range(30.0, 90.0), cols[k % cols.size()], randf_range(1.4, 2.4), stain)
+	# the mist: finer still, slower, a wider cone; about half of it specks the ground
+	for k in int(ceil(n * 0.8)):
+		var dir := d.rotated(randf_range(-1.3, 1.3))
+		_bit(p + Vector2(randf_range(-2, 2), randf_range(-2, 2)), randf_range(6.0, 11.0), dir * power * randf_range(0.08, 0.45),
+			randf_range(10.0, 45.0), cols[k % cols.size()], randf_range(0.8, 1.2), stain and randf() < 0.5)
 
 
 ## The 3D battlefield's flying blood: one MultiMesh of MAX_BITS small squares under `parent` (at the origin), drawn by
@@ -194,9 +202,17 @@ func _land_bits() -> void:
 				landed_n += 1
 				if b_stain[sl] == 1 and stains != null:
 					var o := sl * BIT_STRIDE
-					# (the stain from the bit's own size, before bit_scale, a little smaller)
-					stains.add(bit_pos(sl, b_buf[o + 7]), b_buf[o + 9] / bit_scale * 0.7 * randf_range(1.0, 1.6),
-						Color(Color(b_buf[o + 12], b_buf[o + 13], b_buf[o + 14]), 0.92).darkened(0.3))
+					# (the speck from the bit's own size, before bit_scale, a little smaller)
+					var at := bit_pos(sl, b_buf[o + 7])
+					var sz := maxf(1.0, b_buf[o + 9] / bit_scale * 0.7 * randf_range(0.8, 1.3))
+					var col := Color(Color(b_buf[o + 12], b_buf[o + 13], b_buf[o + 14]), 0.92).darkened(0.3)
+					stains.add(at, sz, col)
+					# the bigger droplets that land fast skid on: a short drip trail, thinning, along their way
+					var v := Vector2(b_buf[o + 2], b_buf[o + 3])
+					if sz >= 1.5 and v.length_squared() > 900.0 and randf() < 0.4:
+						var u := v.normalized()
+						for st in randi_range(2, 4):
+							stains.add(at + u * (1.6 + st * 1.4) + u.orthogonal() * randf_range(-0.5, 0.5), 1.0, col)
 			_lands[_land_tick % LAND_NB] = PackedInt32Array()
 		_land_tick += 1
 
@@ -204,7 +220,7 @@ func _land_bits() -> void:
 ## An arterial burst: a pulsing jet of blood thrown out along `dir` for `dur` seconds (heavy blows, crits, charges,
 ## a boss struck), arcing high and raining down as stains.
 func jet(p: Vector2, dir: Vector2, cols: Array, dur := 0.45, rate := 60.0, power := 110.0) -> void:
-	if low:
+	if low or phone:
 		rate *= 0.5
 	if jets.size() >= MAX_JETS:
 		jets.pop_front()
@@ -304,7 +320,7 @@ func _process_fx(delta: float) -> void:
 			var dv := (j["dir"] as Vector2).rotated(randf_range(-0.28, 0.28))
 			_bit((j["p"] as Vector2) + Vector2(randf_range(-1, 1), randf_range(-1, 1)), randf_range(8.0, 13.0),
 				dv * float(j["power"]) * pulse * randf_range(0.6, 1.0), randf_range(80.0, 150.0), jc[randi() % jc.size()],
-				2.0 if randf() < 0.7 else 3.0, true)
+				randf_range(1.0, 1.8), true)
 	jets = jets.filter(func(j): return float(j["t"]) < float(j["dur"]))
 	_land_bits()
 	if blood_mm != null:
@@ -562,7 +578,8 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 		if sim.palive[k] == 0:
 			continue
 		var o := gu(sim.ppos[k])
-		var K := float(proj_k.call(sim.ppos[k])) if proj_k.is_valid() else 1.0
+		# (near the camera a shot would swell to a blob: kept about its size)
+		var K := minf(1.2, float(proj_k.call(sim.ppos[k]))) if proj_k.is_valid() else 1.0
 		var h := PH.height(k) if PH != null else 0.0
 		var p := o + Vector2(0, -6.0 - h) * K
 		if PH != null and k < PH.pmode.size() and PH.pmode[k] != SimPhysics.M_STRAIGHT:
@@ -679,7 +696,7 @@ static var _nouv := PackedVector2Array()
 
 func _dot(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
 	_c4.fill(col)
-	if r < 1.6:
+	if r < 0.6:
 		ci.draw_primitive(PackedVector2Array([c + Vector2(-r, -r), c + Vector2(r, -r), c + Vector2(r, r), c + Vector2(-r, r)]), _c4, _nouv)
 		return
 	# an octagon in three quads that do not overlap (so see-through dots stay even)
