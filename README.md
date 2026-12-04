@@ -343,7 +343,7 @@ scripts/deck/           deck_run.gd (the run: 100 waves + Endless, resolve(): th
                         their plots, the retinue, marching enemies, bosses, the battle HUD), deck_map.gd (its terrain),
                         deck_screen.gd (planning and the run's screens), deck_sim.gd (the older tile resolver, tests only)
 scripts/action/         king_look.gd (the king's paper doll), king_creator.gd, heraldry.gd, plus the battle engine below
-tools/gen_ui_dark.py    the base pixel UI kit; tools/gen_ui_skins.py its War Table, Slim Tactical and Royal Heraldry skins;
+tools/gen_ui_dark.py    the base pixel UI kit; tools/gen_ui_skins.py its Slate & Parchment skin;
                         tools/gen_ui_art.py the deckbuilder battlefield textures; tools/gen_logo.py the logo
 tools/gen_king_parts.py the King creator's paper-doll parts (assets/gen/king)
 tools/build_roster.py   writes data/deck (armies and run); tools/build_recruits.py writes recruits.json;
@@ -524,19 +524,21 @@ so campfires, lanterns and moonlight wrap around them. A post-process pass adds 
 a vignette and film grain. Drifting fog, rain and snow layers and a dark foreground foliage layer that parallaxes faster than the
 ground add depth, and light shafts rise over fires. **Low effects** turns the lights and the grade off.
 
-**Interface.** The UI is a pixel-art kit: 9-slice panels, chunky buttons with a lip that sinks when pressed, tabs,
-resource chips, pixel bars, ribbons and dividers, assembled in `scripts/ui/ui_kit.gd` (`UIKit.install` applies the theme
-everywhere). The base kit (dark iron and ember gold) comes from `tools/gen_ui_dark.py` into `assets/gen/ui/dark/`; three
-skins on the same pixel grid come from `tools/gen_ui_skins.py`, each a region of the screen with its own palette and fonts
-(`UIKit.region(control, skin)`): **War Table** (`plan`: parchment, ink, brass corners and wax seals) for planning between
-waves, the shop, the inspector, the camp, the Town's building cards and popups; **Slim Tactical** (`battle`: thin dark
-glass, cyan rules, amber calls to action) for the battle HUD, the Town's top bar and the title's buttons; **Royal
-Heraldry** (`celebrate`: crimson and gold-leaf cloth) for the banners and headers that celebrate (a booster's name, a won
-wave, victory, a new era, a hero). The deckbuilder's plots and the camp palisade come from `tools/gen_ui_art.py`.
-Text uses four open-licence pixel fonts in `assets/fonts/`: **Handjet Bold** for titles, headers and numbers,
-**Pixelify Sans** for body text and **Tiny5** for the battle HUD, plus **Jersey 10** for the end-of-wave banner (SIL Open
-Font License; the licence files sit next to the fonts). The logo (a torn foil booster wrapper) is drawn by `tools/gen_logo.py` with Silkscreen and Jersey 25, which live
-in `tools/fonts/` with their licences and are not shipped with the game.
+**Interface.** The UI is a 9-slice kit called **Slate & Parchment**: cool slate glass panels with a faint map grid, thin
+rules with a parchment-cream top edge and a dispatch-tab notch, parchment folder tabs, a soft gold call to action,
+red-pencil dividers, resource chips, bars and ribbons, assembled in `scripts/ui/ui_kit.gd` (`UIKit.install` applies the
+theme everywhere). `tools/gen_ui_skins.py` draws it into `assets/gen/ui/slate/`, plus a few brighter-gold celebration
+pieces in `assets/gen/ui/slate_gold/` (ribbons, banners, dividers) for the headers that celebrate: a booster's name, a won
+wave, victory, a new era, a hero. Pieces it does not draw fall back to the base kit from `tools/gen_ui_dark.py`
+(`assets/gen/ui/dark/`). Screens still mark their regions (`UIKit.region(control, "plan" | "battle" | "celebrate")`);
+planning and battle share the look, and celebrate adds the gold. The deckbuilder's plots and the camp palisade come from
+`tools/gen_ui_art.py`. Text uses three open-licence fonts in `assets/fonts/`: **Handjet Bold** for titles, headers and big
+numbers, **Barlow Semi Condensed** (medium and semibold, tabular figures, smooth antialiased) for body text, labels and
+small numbers, and **Jersey 10** for the end-of-wave banner (SIL Open Font License; the licence files sit next to the
+fonts). Body text never drops below 14 px on screen and stat numbers below 18 px; on a phone's shrunken canvas UIKit scales
+them back up. The logo (a torn booster wrapper in dark iron, lit by an ember glow through the tear) is drawn by
+`tools/gen_logo.py` with Silkscreen and Jersey 25, which live in `tools/fonts/` with their licences and are not shipped
+with the game.
 
 All audio is original and synthesised by `tools/gen_audio.py` (numpy + scipy): band-limited sources through biquad
 filters, click-free envelopes, a light reverb and a loudness target per sound, so nothing hisses or clips. Effects (sword

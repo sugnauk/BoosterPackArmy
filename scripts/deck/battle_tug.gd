@@ -8,14 +8,15 @@ extends Control
 ## - a notch marks the even point; the verdict (WINNING, HOLDING, LOSING, ...) sits under it, and each side's troop
 ##   count is on its own end.
 ## Set `ours`/`theirs` (strength) and `ours_n`/`theirs_n` (troops) every HUD tick.
-## Drawn in the battle skin (Slim Tactical): a thin bar on dark glass with a cyan rule, an amber seam, the troop counts
+## Drawn in the Slate & Parchment skin: a thin bar on slate glass with a parchment rule, a gold seam, the troop counts
 ## as big condensed numbers on its ends.
 
 const H := 16.0
 const CAP := 44.0         # room for each end's number
-const GLASS := Color(0.03, 0.05, 0.07, 0.72)
-const LINE := Color("3ad1e6")
-const SEAM := Color("ffc83d")
+const GLASS := Color(0.086, 0.11, 0.133, 0.78)
+const LINE := Color("e6d6b0")
+const SEAM := Color("e6c870")
+const CAPTION := 15.0    # the verdict caption's size on screen (scaled up on a phone's shrunken canvas)
 var ours := 1.0
 var theirs := 1.0
 var ours_n := 0
@@ -36,7 +37,7 @@ var _flare := 0.0
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(480, H + 24)
+	custom_minimum_size = Vector2(480, H + 30)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = UIKit.font("num")
 	_bold = UIKit.font("bold", "battle")
@@ -97,7 +98,7 @@ func _draw() -> void:
 	var bw := x1 - x0
 	var y0 := 4.0
 	var cut := x0 + bw * shown
-	# a slim glass well with a cyan rule along the top
+	# a slim glass well with a parchment rule along the top
 	draw_rect(Rect2(x0 - 2, y0 - 2, bw + 4, H + 4), GLASS)
 	draw_rect(Rect2(x0 - 2, y0 - 3, bw + 4, 1), LINE)
 	draw_rect(Rect2(x0 - 2, y0 + H + 2, bw + 4, 1), Color(LINE, 0.35))
@@ -146,10 +147,11 @@ func _draw() -> void:
 	# the verdict, under the even point
 	var V := verdict()
 	var txt: String = V[0]
-	var tw := _bold.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	var tp := Vector2(mid - tw / 2.0, y0 + H + 18)
-	draw_string_outline(_bold, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.02, 0.03, 0.05, 0.9))
-	draw_string(_bold, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, V[1])
+	var fs := int(ceil(CAPTION * UIKit.screen_k()))
+	var tw := _bold.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var tp := Vector2(mid - tw / 2.0, y0 + H + 4 + fs)
+	draw_string_outline(_bold, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0.02, 0.03, 0.05, 0.9))
+	draw_string(_bold, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, V[1])
 
 
 func _fill(r: Rect2, c: Color) -> void:

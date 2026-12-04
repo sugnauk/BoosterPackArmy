@@ -77,7 +77,7 @@ func _build_splash() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	splash.add_child(root)
-	UIKit.region(root, "battle")  # the title's buttons: Slim Tactical glass with the amber call to action
+	UIKit.region(root, "battle")  # the title's buttons: slate glass with the gold call to action
 	# the logo where the web loader has it (the upper sky), the actions low over the army
 	var top := VBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)

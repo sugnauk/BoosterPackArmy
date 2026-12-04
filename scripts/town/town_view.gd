@@ -164,8 +164,7 @@ func _build_ui() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root)
-	# the Town's skins: the HUD bar is Slim Tactical glass (thin, so the map shows); building cards, the info card
-	# and the popups are War Table parchment, where the reading happens; the era banner and a hero are cloth
+	# the Town's skin: Slate & Parchment everywhere (the HUD bar is thin, so the map shows)
 	UIKit.region(root, "battle")
 	var vig := UIKit.vignette(0.55)
 	root.add_child(vig)
@@ -430,7 +429,7 @@ func _open_camp(tab: String) -> void:
 	layer.layer = 25
 	add_child(layer)
 	var camp := Camp.new()
-	UIKit.region(camp, "plan")  # the King, Records and Settings are War Table parchment
+	UIKit.region(camp, "plan")  # the King, Records and Settings
 	layer.add_child(camp)
 	camp.offset_top = 58
 	camp.edit_king.connect(open_king_creator)

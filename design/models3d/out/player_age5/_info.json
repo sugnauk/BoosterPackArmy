@@ -1,0 +1,129 @@
+{
+ "id": "player_age5",
+ "name": "Your Army: Medieval Warfare",
+ "level": 0,
+ "age": 5,
+ "units": [
+  {
+   "id": "men_at_arms",
+   "name": "Men-at-Arms",
+   "tris": 2082,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Heavy infantry"
+  },
+  {
+   "id": "sherwood_outlaw",
+   "name": "Sherwood Outlaw",
+   "tris": 1892,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmishers"
+  },
+  {
+   "id": "longbowman",
+   "name": "Longbowman",
+   "tris": 1948,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Archers"
+  },
+  {
+   "id": "flemish_pike",
+   "name": "Flemish Pikemen",
+   "tris": 1568,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "war_wagon",
+   "name": "Hussite War Wagon",
+   "tris": 7278,
+   "type": "pb_war_wagon",
+   "boss": false,
+   "role": "Engineers"
+  },
+  {
+   "id": "mongol_horse_archer",
+   "name": "Mongol Horse Archer",
+   "tris": 3344,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "trebuchet",
+   "name": "Trebuchet",
+   "tris": 4818,
+   "type": "pb_trebuchet",
+   "boss": false,
+   "role": "Siege units"
+  },
+  {
+   "id": "templar",
+   "name": "Templar Knight",
+   "tris": 2760,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "feudal_levy",
+   "name": "Feudal Levy",
+   "tris": 1738,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Light infantry"
+  },
+  {
+   "id": "genoese_crossbow",
+   "name": "Genoese Crossbowman",
+   "tris": 1790,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Archers"
+  },
+  {
+   "id": "swiss_halberd",
+   "name": "Swiss Halberdiers",
+   "tris": 1482,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "pavisiers",
+   "name": "Pavisiers",
+   "tris": 1918,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "mamluk",
+   "name": "Mamluk Heavy Cavalry",
+   "tris": 2858,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "hospitallers",
+   "name": "Knights Hospitaller",
+   "tris": 1860,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Royal guard"
+  },
+  {
+   "id": "keshig",
+   "name": "Keshig Guard",
+   "tris": 2332,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  }
+ ],
+ "player": true
+}

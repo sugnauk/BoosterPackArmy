@@ -21,6 +21,11 @@ Gear (u["gear"]; `troop(...)` adds the right ones):
   house_sash     a broad sash from the right shoulder to the left hip, polished edges, a plaque medallion at the hip
   house_panel    a cloth panel hanging from the belt front and back (robes, bare-chested figures), plaque on it
   house_plaque   the plaque alone on the chest (u["plaque_at"], u["plaque_size"])
+  house_badge    uniform eras: the plaque as a crossbelt plate / chest badge (u["badge_at"], u["badge_size"])
+  house_armband  uniform eras: a band in the house colour round the left upper arm, polished edges
+  house_hat_plate  uniform eras: the plaque as a shako / helmet plate (u["hat_plate_at"] head-space, size)
+For uniforms (gunpowder and later) give the house colour to the facings (facing, cuff, collar, turnback) and use
+house=("sash", "hat_plate") or ("badge", "armband"): never a real nation's insignia.
   house_plume    a small plume in a polished socket on the head (u["plume_at"] head-space point, u["plume_len"])
   house_pennant  a swallow-tailed pennant under the spearhead (spear_dir / spear_len / spear_grip as the spear)
 Emblem (u["emblem"]): "house" (the plaque on a shield face).
@@ -62,7 +67,8 @@ def plaque(k, F, U, V, N, s, bone, u=None):
 
 @kit.emblem("house")
 def e_house(k, F, U, V, N, u, ec, bone):
-    plaque(k, F, U, V, N, 0.085 * u.get("shield_r", 0.175) / 0.175 * u.get("plaque_size", 1.0), bone, u)
+    plaque(k, F, U, V, N, 0.085 * u.get("shield_r", 0.175) / 0.175 * u.get("plaque_size", 1.0)
+           * u.get("emblem_scale", 1.0), bone, u)
 
 
 def _hem(k, c, w, color, bone, rot=(0, 0, 0)):
@@ -113,6 +119,28 @@ def g_plaque(k, J, u):
            0.05 * u.get("plaque_size", 1.0), "spine", u)
 
 
+@kit.gear("house_badge", hands="")
+def g_badge(k, J, u):
+    plaque(k, u.get("badge_at", (0, -0.1, 0.565)), (-1, 0, 0), (0, 0, 1), (0, -1, 0),
+           0.04 * u.get("badge_size", 1.0), "spine", u)
+
+
+@kit.gear("house_armband", hands="")
+def g_armband(k, J, u):
+    a, b = Vector(J["shoulder_L"]), Vector(J["elbow_L"])
+    d = (b - a).normalized()
+    c = a.lerp(b, 0.42)
+    k.cyl(c - d * 0.03, c + d * 0.03, 0.043, 0.042, 8, u.get("armband", "player_pri"), "upperarm.L")
+    for e in (-0.033, 0.033):
+        k.cyl(c + d * (e - 0.005), c + d * (e + 0.005), 0.045, 0.045, 8, "player_metal", "upperarm.L")
+
+
+@kit.gear("house_hat_plate", hands="")
+def g_hat_plate(k, J, u):
+    plaque(k, u.get("hat_plate_at", (0, -0.125, 0.98)), (-1, 0, 0), (0, 0, 1), (0, -1, 0.15),
+           0.034 * u.get("hat_plate_size", 1.0), "head", u)
+
+
 @kit.gear("house_plume", hands="")
 def g_plume(k, J, u):
     p = Vector(u.get("plume_at", (0, 0.01, 1.0)))
@@ -147,15 +175,15 @@ TRIM = {"buckle": "player_metal", "helmet_trim": "player_metal", "shield_rim": "
 
 
 def dress(spec, house="tabard", tuft=True, pennant=None):
-    """The house look on one figure spec (returns a new dict): house = tabard | sash | panel | plaque | None
-    (already dressed), tuft (bool): the house plume on the helmet, pennant (default: any spear carries one), bright trim where
+    """The house look on one figure spec (returns a new dict): house = tabard | sash | panel | plaque | badge |
+    armband | hat_plate, or a tuple of them, or None (already dressed), tuft (bool): the house plume on the helmet, pennant (default: any spear carries one), bright trim where
     the spec names none, the plaque on the shield."""
     s = dict(spec)
     for k_, v in TRIM.items():
         s.setdefault(k_, v)
     gear = list(s.get("gear", []))
-    if house:
-        gear.append("house_" + house)
+    for h in ([house] if isinstance(house, str) else list(house or ())):
+        gear.append("house_" + h)
     if tuft:
         gear.append("house_plume")
     if pennant is None:

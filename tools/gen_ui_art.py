@@ -3,8 +3,8 @@
 
 Usage: python3 tools/gen_ui_art.py
 Writes assets/gen/ui/*.png, drawn on a small pixel grid and scaled up with nearest-neighbour. The UI kits themselves
-come from tools/gen_ui_dark.py (the base kit) and tools/gen_ui_skins.py (the War Table, Slim Tactical and Royal
-Heraldry skins).
+come from tools/gen_ui_dark.py (the base kit) and tools/gen_ui_skins.py (the Slate & Parchment
+skin).
 """
 import os
 from PIL import Image

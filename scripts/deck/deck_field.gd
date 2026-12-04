@@ -3487,6 +3487,7 @@ func _draw_top_i() -> void:
 		if lit:
 			var S := run.stack(sid)
 			nm = DeckCards.title(db, S["card"]) if not S.is_empty() else ""
+			sc = maxf(sc, 1.75 * UIKit.screen_k())  # the hovered or selected company's tag: readable (>= 14 px text)
 		else:
 			# never wider than its plot, nor much taller than a row: a packed board reads as a tidy grid of badges
 			var row_px := absf(gs(cen).y - gs(cen - Vector2(0, map.rowh)).y)
@@ -3528,10 +3529,11 @@ func _draw_top_i() -> void:
 	# unscouted: the fog's label floats over it
 	if state == "plan" and not run.scouted and map:
 		var txt := "FOG OF WAR: send a scout to see their army"
-		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var fs := int(ceil(15.0 * UIKit.screen_k()))
+		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var lp := gs(Vector2(map.size_px().x / 2.0, map.enemy_front - map.rowh)) - Vector2(tw / 2.0, 0)
-		top_layer.draw_string_outline(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0, 0, 0, 0.8))
-		top_layer.draw_string(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.95, 0.85))
+		top_layer.draw_string_outline(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.8))
+		top_layer.draw_string(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f6ecd4"))
 	# boss lane telegraph during the battle
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
 		var bx := sim.pos[boss].x
@@ -3829,7 +3831,7 @@ func _build_hud() -> void:
 	hud_root = Control.new()
 	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.region(hud_root, "battle")  # the battle HUD: the Slim Tactical skin
+	UIKit.region(hud_root, "battle")  # the battle HUD: Slate & Parchment
 	hud.add_child(hud_root)
 	# a red edge when the king is badly hurt
 	vignette = TextureRect.new()
