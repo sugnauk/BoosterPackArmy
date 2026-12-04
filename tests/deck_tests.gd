@@ -527,6 +527,44 @@ func test_battalion_blocks() -> void:
 	var p := Battalions.route_px(m, [4.0, -6.0])
 	ok(Battalions.plot_of(m, p).distance_to(Vector2(4, -6)) < 0.01 and Battalions.route_px(m, [0, 0]) == m.post(Vector2i(0, 0)), "plot units and sim px convert both ways")
 	test_open_field(r, m)
+	test_debrief()
+
+
+## [debrief] The post-battle report from a battle's log (section 12): plain sentences, a verdict, at most two tips.
+func test_debrief() -> void:
+	var D := {"time": 60.0, "first_contact": 8.0, "king_hurt": false,
+		"boxes": [{"bid": 1, "name": "Vanguard", "sids": [11, 12], "trigger": "now", "ever": true},
+			{"bid": 2, "name": "Main", "sids": [21], "trigger": "after", "ever": true},
+			{"bid": 3, "name": "Rear", "sids": [31], "trigger": "signal", "ever": false}],
+		"stats": {1: {"lost": 30, "n0": 40, "contact_t": 40.0, "idle_t": 5.0, "flanked": 1, "cover_t": 12.0},
+			2: {"lost": 2, "n0": 30, "contact_t": 30.0, "idle_t": 10.0, "flanked": 0, "slow_t": 6.0},
+			3: {"lost": 0, "n0": 20, "contact_t": 0.0, "idle_t": 60.0, "flanked": 0}},
+		"events": [{"t": 8.0, "kind": "contact", "bid": 1, "name": "Vanguard", "pos": Vector2(100, 100)},
+			{"t": 42.0, "kind": "flanked", "bid": 1, "name": "Vanguard", "arc": "left", "pos": Vector2(90, 80)},
+			{"t": 44.0, "kind": "flanked", "bid": 1, "name": "Vanguard", "arc": "rear", "pos": Vector2(90, 80)}],
+		"snaps": [[2.0, [[1, 100.0, 300.0, 40, false], [2, 300.0, 300.0, 30, false]], 200.0, 400.0],
+			[20.0, [[1, 100.0, 120.0, 30, true], [2, 300.0, 140.0, 30, true]], 200.0, 380.0],
+			[40.0, [[1, 100.0, 100.0, 20, true], [2, 400.0, 100.0, 28, true]], 200.0, 380.0],
+			[46.0, [[1, 100.0, 100.0, 10, true], [2, 400.0, 100.0, 28, true]], 200.0, 380.0]]}
+	var stacks := {11: {"stat": {"dmg": 300.0}}, 12: {"stat": {"dmg": 100.0}}, 21: {"stat": {"dmg": 900.0}}, 31: {"stat": {"dmg": 0.0}}}
+	var R := Debrief.build(D, stacks, true)
+	var all: Array = (R["all"] as Array).map(func(L): return str(L["text"]))
+	ok(str(R["verdict"]).begins_with("Won: ") and (R["lines"] as Array).size() <= 3 and (R["tips"] as Array).size() <= 2 and not (R["tips"] as Array).is_empty(),
+		"the debrief: a verdict, the top three events, one or two tips (%s)" % str(R["verdict"]))
+	ok(all.any(func(t): return t.contains("struck Vanguard on its left flank at 0:42")), "a flank is reported where and when it happened")
+	ok(all.filter(func(t): return t.contains("struck Vanguard")).size() == 1, "a rule fires once per box per event_cd (the rear blow 2 s later is folded in)")
+	ok(all.any(func(t): return t.contains("Vanguard fought on its own")), "a box in contact with no friend near is reported cut off")
+	ok(all.any(func(t): return t.contains("Rear waited for a horn that never sounded")), "a box left waiting On signal is reported")
+	ok(all.any(func(t): return t.contains("Main did the most work: 69%")), "the box that did the work is named (%s)" % str(all))
+	ok(all.any(func(t): return t.contains("from cover")) and all.any(func(t): return t.contains("rough ground")), "the ground is in the report: cover and rough going")
+	var times: Array = (R["lines"] as Array).map(func(L): return float(L["t"]))
+	var sorted_t := times.duplicate()
+	sorted_t.sort()
+	ok(times == sorted_t, "the report reads in the order things happened")
+	var M := DebriefMap.make(D, R["lines"], Vector2(260, 170))
+	ok(M.field.has_point(Vector2(400, 100)) and M.order == [1, 2, 3], "the debrief map frames every box's path")
+	M.free()
+	ok(Debrief.clock(75.0) == "1:15", "times read m:ss")
 
 
 ## [open field] Formations, the battlefield's own ground (FieldFeatures) and the sim's terrain arrays.

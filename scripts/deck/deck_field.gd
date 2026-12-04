@@ -1765,7 +1765,8 @@ func results() -> Dictionary:
 			"name": S["name"]}
 	return {"stacks": out, "camp_dmg": camp_damage(), "king_dead": king_dead, "army_lost": army_lost, "king_kills": sim.gen_kills, "time": t,
 		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1], "first_kill": first_kill_t,
-		"dispatches": disp.heard.map(func(D): return {"t": D["t"], "kind": D["kind"], "text": D["text"]}) if disp != null else []}
+		"dispatches": disp.heard.map(func(D): return {"t": D["t"], "kind": D["kind"], "text": D["text"]}) if disp != null else [],
+		"debrief": bctl.debrief_data() if bctl and not bctl.bats.is_empty() else {}}  # [debrief] section 12
 
 
 # ------------------------------------------------------------------ events and feel

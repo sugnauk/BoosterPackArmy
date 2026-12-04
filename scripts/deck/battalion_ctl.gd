@@ -305,6 +305,11 @@ func _tick_bat(st: Dictionary, el: float) -> void:
 	elif str(st["state"]) in [ST_WAIT, ST_END] and str(st.get("mode", "")) == "hold":
 		S["idle_t"] = float(S["idle_t"]) + el
 	st["engaged"] = engaged
+	if not sim.ground_def.is_empty():
+		if engaged and sim.ground_at(sim.ground_def, a) < 0.999:
+			S["cover_t"] = float(S.get("cover_t", 0.0)) + el  # [terrain] fighting from woods, hedges, rocks, a hilltop
+		if str(st["state"]) == ST_MARCH and sim.ground_at(sim.ground_k, a) < 0.999:
+			S["slow_t"] = float(S.get("slow_t", 0.0)) + el  # [terrain] marching through rough ground
 	match str(st["state"]):
 		ST_WAIT:
 			if _triggered(st, attacked):
@@ -440,6 +445,19 @@ func _contact_pass() -> void:
 					st["flank_said"] = t  # (one call-out per box every event_cd seconds: a melee would flood the screen)
 					said.emit("%s is hit on the %s!" % [str(st["name"]), "rear" if arc == "rear" else "%s flank" % arc], UIKit.RED)
 		st["arcs"] = arcs
+
+
+## Everything the debrief needs (Debrief.build): the boxes, their stats, the log, the snapshots, the battle's length.
+func debrief_data() -> Dictionary:
+	var B: Array = []
+	var first := INF
+	for st in bats:
+		B.append({"bid": int(st["bid"]), "name": str(st["name"]), "sids": (st["sids"] as Array).duplicate(),
+			"trigger": str(st["trigger"]["kind"]), "ever": bool(st["ever"])})
+		if bool(st["ever"]):
+			first = minf(first, float(st["contact_t"]))
+	return {"boxes": B, "stats": stats.duplicate(true), "events": events.duplicate(true), "snaps": snaps.duplicate(true),
+		"time": t, "first_contact": first, "king_hurt": sim.alive[0] == 0 or sim.hp[0] < sim.mhp[0] * 0.5}
 
 
 ## Box bid's arcs in contact now (front, left, right, rear); 3 or more: encircled.
@@ -695,5 +713,5 @@ func _snapshot() -> void:
 	var L: Array = []
 	for st in bats:
 		var a: Vector2 = anchor(st)
-		L.append([int(st["bid"]), snappedf(a.x, 1.0), snappedf(a.y, 1.0), int(st.get("live", st["n0"]))])
+		L.append([int(st["bid"]), snappedf(a.x, 1.0), snappedf(a.y, 1.0), int(st.get("live", st["n0"])), bool(st.get("engaged", false))])
 	snaps.append([snappedf(t, 0.1), L, snappedf(sim.pos[0].x, 1.0), snappedf(sim.pos[0].y, 1.0)])
