@@ -19,8 +19,8 @@ godot --headless --path . --script tests/action_tests.gd
 godot --headless --path . --script tests/deck_tests.gd
 godot --headless --path . res://tests/deck_flow.tscn
 godot --headless --path . res://tests/deck_battle.tscn
-godot --headless --path . --script tests/town_tests.gd
-godot --headless --path . res://tests/town_flow.tscn
+godot --headless --path . --script tests/hub_tests.gd
+godot --headless --path . res://tests/hub_flow.tscn
 ```
 
 ## Generated content

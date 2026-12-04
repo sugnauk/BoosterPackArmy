@@ -1,6 +1,6 @@
 class_name BattleEra
 extends RefCounted
-## The battlefield's era set (the Town's 13 eras, data/town/town.json) by campaign stage, picked by the army fought
+## The battlefield's era set (13 eras: campfire to future) by campaign stage, picked by the army fought
 ## there (Nagashino is Japan, not Tudor; the Somme is the industrial age; Stalingrad the art-deco forties), and the
 ## era-styled props it swaps in: the props library has "<kind>@<era>" variants (design/models3d/props/eras.py) of the
 ## camp (tents in a lineage of three sizes, banners, racks, stores, wagons, wrecks), the fortification set (fortwall,

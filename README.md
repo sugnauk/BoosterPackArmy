@@ -2,7 +2,8 @@
 
 You are the king. Build an army out of booster packs, set it out on a battlefield in front of your camp, then take the field
 yourself and hold the line against a hundred armies from history, prehistory, myth and the future. If the king falls, the
-run is over. Every run pays your village, which grows from a Campfire to a Megacity.
+run is over. Runs are the whole game: what carries over between them is your **Binder** of collected cards, your King's
+look, your records and your settings.
 
 **Play in the browser:** https://sugnauk.github.io/BoosterPackArmy/ (best on a phone held sideways).
 
@@ -15,7 +16,7 @@ On first launch the **King creator** opens (and the **King** tab reopens it any 
 - **Looks:** build, skin, face, hair and beard, headgear (a crown, circlet, plumed or horned helm, hood or laurel), armour,
   cape, weapon and shield, in your own colours and metal. It's a layered pixel paper doll, and it *is* the sprite you play.
 - **Name and heraldry:** a name and epithet ("Aldric the Bold"), and a coat of arms (division, colours, charge) carried
-  on your banner in battle and flown by the village fire.
+  on your banner in battle.
 - **Origin and class:** an origin gives a small edge every run (an extra squad, gold, a faster retinue, more health, a
   sturdier camp or a premium first booster); the class (Warlord, Marshal, Ranger, Priest) shapes how the king fights.
 - **Voice:** a battle cry and pitch, heard at the start of every wave and when you rally or charge.
@@ -114,23 +115,21 @@ stronger each time. Each wave:
 
 ### Supply
 
-Boosters decide **which** troops you recruit; the village decides **how many** you can support; the field camp decides
-**how long** they stay effective. A great pull is always usable, but going over your infrastructure is a gamble.
+Boosters decide **which** troops you recruit; nothing caps **how many** you field.
 
 - **Two economies.** In the run you spend Balatro-style **cash ($)** on boosters, rerolls and the grid. Each wave also
-  adds to the expedition's **haul** of village **gold** and **materials**, banked when you get home: all of it if you
-  return home (or win), half after a defeat.
-- **The village doesn't limit the army.** There is no support cap, no food to run short of, and no tents or horses to
-  ration: field as big an army as your boosters give you. As you conquer, the front moves across the world in 10 legs
-  (the Ice Age steppe ... the stars), and each run's settlement camp only banks the haul home.
+  adds to the run's **spoils**: **gold** for the King's Armoury, all of it banked when the run ends, in victory or defeat.
+- **Nothing limits the army.** There is no support cap, no food to run short of, and no tents or horses to ration: field
+  as big an army as your boosters give you. As you conquer, the front moves across the world in 10 legs (the Ice Age
+  steppe ... the stars).
 - **Break camp** once between waves: **Press on** (+10% cash and haul), **Rest** (heal some of the fallen, but the
   enemy gathers), **Improve the settlement** (a palisade, for cash) or **Return home**.
 
-### The old village
+### Retired hubs
 
-The old village hub (its army infrastructure, jobs and residents) is retired; the **Town** replaced it. A save from
-before the Town has its village converted once (residents, heroes and coin), and the old Camp shop's upgrades and
-Warding Charms were refunded once as Treasury coin, with General's Vitality kept as king health.
+The village hub and the Town that replaced it (its buildings, Treasury coin, raids and heroes) are retired: the title
+menu is the hub now. Loading an older save drops them once (`Progress.ensure`) and keeps the Binder (its old slot ids
+brought up to date), the King, the records, the settings and the campaign progress (moved onto the current timeline).
 
 **Leadership:** deeds on runs earn the king leadership XP:
 - keeping a large army in the field;
@@ -165,11 +164,9 @@ wave's income. **Gold:** a clear pays 5 (more every 10 waves and on bosses) plus
 The run ends when the **king falls** (or you abandon it, or return home); losing your whole army does not end it.
 
 **Difficulty.** Enemy armies grow to roughly match a well-run army: about 60 at wave 1, 300 by wave 6 and 600 by
-wave 12. That's past what a fresh village can support (250), so your first expedition shows you what to build. In the
-battle-bot tests, a **careful** king clears about 13 waves on a fresh village: quality over quantity, staying near
-support, supports behind the melee, fast units on the flanks, and resting before bosses. A **greedy** king
-who takes every big company and over-expands falls first. With three levels in each core building, the same careful
-king clears 25 waves and more.
+wave 12. In the battle-bot tests, a **careful** king clears about 13 waves: quality over quantity, supports behind the
+melee, fast units on the flanks, and resting before bosses. A **greedy** king who takes every big company and
+over-expands falls first.
 
 ### 100 armies, 7 variants each
 
@@ -196,11 +193,9 @@ raises the whole wave's ATK and HP (+8% each, up to +40%). Enemies have no econo
 The game is laid out for **landscape**: desktops of any size (1024×600 up to ultrawide) and phones or tablets held
 sideways. Every screen re-lays itself out live when the window is resized or the device rotated.
 
-- **Home:** a dock with one button per area, each doing one job: **Play** (START A RUN first), **Buildings**
-  (construction only), **Jobs** (residents and managers), **Economy** (resources, income, army capacities, festivals and
-  visitors), **Heroes**, **King**, **Armoury**, **Upgrades**, **Records** (journal and Hall of Fame), **Collection**
-  (binder and prestige) and **Settings**. A raid shows as a banner with Defend; a visitor or unspent leadership point
-  puts a dot on its button. On phones the dock folds into two columns.
+- **Title (the hub):** one big **MARCH** (straight into a run) with a dock either side: the **Binder**, the **King**
+  (his look, leadership, class and Armoury), **Records** (journal and Hall of Fame) | **Settings**, Fullscreen and Sound
+  (`scripts/hub.gd`). Each opens full screen over the title with a way back; a run ends back on the title.
 - **Planning:** a top bar (wave, cash, army size, Fit, Menu); separate panel buttons on the right
   edge (**Enemy, Unit, Styles, Supply, Board**), each opening its own panel (Enemy on the left, the rest on the right);
   and a bottom tray with the bench and an always-visible **Booster, Shop and START WAVE**. Phones start with the panels
@@ -213,12 +208,12 @@ sideways. Every screen re-lays itself out live when the window is resized or the
   strip for ground just lost, chevrons scrolling across the side that is gaining, an even-point notch and a verdict
   under it (EVEN, GAINING, WINNING, ROUTING THEM, LOSING, ON THE BRINK); toasts queue under it and fade.
 
-### The village
+### Between runs
 
-Each run pays **village Gold** (per wave, per boss, and a bonus for a win). After a **win**, the squads still on your board
-move into the village; commanders, Legendary-or-better and finished cards become heroes. Residents work in real time
-(also while you're away, up to 8 hours), the village builds up through Tents, Huts, Houses, a Town, a City, a Metropolis
-and a Megacity, and your king holds court by the fire. The Hall of Fame keeps your best runs and their seeds.
+Every company you field goes into the **Binder** (`scripts/deck/binder.gd`, rules in `scripts/deck/binder_rules.gd`,
+pages from `tools/build_binder.py`): one page of troops per age, one per campaign army (its bosses and five units), and
+the Retired cards. The spoils' gold buys the King's gear in the Armoury, and leadership points from his deeds go into
+Logistics, Tactics, Recovery and Fieldcraft. The Hall of Fame keeps your best runs and their seeds.
 
 **A run isn't saved mid-way:** closing the tab during a run loses it. The earlier expedition mode is retired; its engine now
 runs the battles.
@@ -293,11 +288,11 @@ godot --headless --path . --script tests/action_tests.gd
 ```
 
 ```bash
-godot --headless --path . --script tests/town_tests.gd
+godot --headless --path . --script tests/hub_tests.gd
 ```
 
 ```bash
-godot --headless --path . res://tests/town_flow.tscn
+godot --headless --path . res://tests/hub_flow.tscn
 ```
 
 `deck_tests.gd` covers the deckbuilder rules: the two pools (5 categorised units and sprites per army, 16 basics, 70+
@@ -308,15 +303,16 @@ and keep-2, merging and placement, no edits during a wave, the big
 grid (contiguous growth from 20x10 to 60x30 with placements kept), rewards that can't be claimed twice, the boss premium
 pack, the 100-wave campaign (one army per wave in order, bosses every 5th, rarity climbing, Endless mixes and growth,
 winning at 100 without ending, the king's fall ending a run), all 100 armies having 7 variants and a mechanic, and a
-benchmark. `deck_flow.tscn` drives the real screens from the home Play area through packs, a wave on the battlefield and the
+benchmark. `deck_flow.tscn` drives the real screens from the title's MARCH through packs, a wave on the battlefield and the
 end of the run, including the shop and the tally. `deck_battle.tscn` runs two **battle bots** (careful and greedy). Each buys boosters, and a scripted king plays 15 waves on the real battlefield (both early
 bosses included) and must clear at least 6.
 
 `action_tests.gd` covers the battle engine the deck battlefield runs on (`scripts/action/sim.gd`): squads built from real
 deck cards fighting on their own, ranged units keeping their distance, abilities, commands and cooldowns, the general's
-parry and block, and a 600-unit benchmark. `town_tests.gd` covers the Town: buildings, income, raids, heroes, the Binder,
-converting old saves (including pre-Town villages) and the one-time refund of the old Camp shop. `town_flow.tscn` drives
-the Town's real screens.
+parry and block, and a 600-unit benchmark. `hub_tests.gd` covers what carries over between runs: the Binder's pages and
+slots, a finished run's record, and old saves (the Town, its coin, raids and heroes dropped; the binder, the King, records,
+settings and campaign progress kept). `hub_flow.tscn` drives the title menu: an old save loading, MARCH into a run and
+back, the Binder, the King, Records and Settings.
 GitHub Actions runs all six on every push and then publishes the web build to GitHub Pages.
 
 ## Branches and versions
@@ -334,7 +330,7 @@ GitHub Actions runs all six on every push and then publishes the web build to Gi
 ## Project layout
 
 ```
-data/economy.json       the army's economy: buildings, route legs, camp actions, leadership
+data/economy.json       the army's economy: route legs, healing, the spoils, leadership
                         (written by tools/build_economy.py; rules in scripts/deck/supply.gd)
 data/deck/              factions.json (the 100 armies: 5 units each, 7 variants), recruits.json (your pool: soldiers,
                         styles and set bonuses, the shop, interest, selling), monsters.json (the Warband's stats),
@@ -356,8 +352,9 @@ data/armies/units.json  the battle engine's unit classes
 scripts/action/         sim.gd (data-oriented battle sim and doctrines), unit_render.gd (MultiMesh drawing), fx_layer.gd,
                         general.gd, camp.gd (the Camp: King, Armoury, Records, Settings), progress.gd (king level, gear,
                         settling a run), king3d.gd, touch_button.gd
-scripts/town/           town_view.gd (the home screen), town_rules.gd (buildings, coin, raids, heroes, old-save
-                        conversion), town_map.gd, town_raid.gd, town_binder.gd
+scripts/hub.gd          the title menu, the hub between runs (MARCH, Binder, King, Records, Settings)
+scripts/deck/binder*.gd the Binder (binder.gd) and its rules and save migrations (binder_rules.gd; data/deck/binder.json
+                        from tools/build_binder.py)
 scripts/core/           data_db.gd, game_state.gd (profile and saves), sound.gd
 scripts/world/          atmosphere.gd and ground_layer.gd (shared by the battlefield)
 shaders/                unit_mm.gdshader (sprite-strip frames for MultiMesh), holo/foil (card finishes), postfx, fog
@@ -365,7 +362,7 @@ tools/gen_army_art.py   the general, barricade and rival strips, command icons (
 tools/import_units3d.py the 3D army units: bakes design/models3d/out into assets/gen/units3d + data/deck/units3d.json
 tools/gen_art.py        the older monster and soldier strips, icons, fx, and the drawing helpers the other tools share;
                         tools/gen_audio.py sound and music
-tests/                  deck_tests.gd, deck_flow.tscn, deck_battle.tscn, action_tests.gd, town_tests.gd, town_flow.tscn,
+tests/                  deck_tests.gd, deck_flow.tscn, deck_battle.tscn, action_tests.gd, hub_tests.gd, hub_flow.tscn,
                         perf_bench.tscn (the combat benchmark, not a CI suite)
 tools/web_build/        the slim web engine (custom.py, profile.gdbuild, build_template.sh) and finish_web.py (the
                         content-hashed service worker and the size report, run after every web export)
@@ -529,7 +526,7 @@ and stages without models keep their sprites. The enemy preview while planning u
   `?units=sprite|3d` or the Camp setting "3D units in battle" switch it; `?lowfx` draws sprites.
   `?demo=army3d&stage=N` shows a stage's whole army at rest, marching and striking.
 
-The village and raids use a **low 3/4 camera**: the ground is drawn at 75% height (foreshortened 16×12 tiles, so pixels stay
+The older 2D maps used a **low 3/4 camera**: the ground is drawn at 75% height (foreshortened 16×12 tiles, so pixels stay
 crisp) while soldiers, trees and buildings stand upright with soft contact shadows. Light pools and fog lie flat on the ground,
 fog drifts in horizontal banks, and the top of the screen fades into a horizon haze, so the 2D world reads as a 3D stage.
 
@@ -537,8 +534,7 @@ fog drifts in horizontal banks, and the top of the screen fades into a horizon h
 cells, not a tile grid: each terrain has a seamless, detailed swatch (grass blades, pebbles, cracks, ripples, snow sparkle,
 embers) and a set of scatter decals (tufts, flowers, stones, shrubs, crystals, bones, shells), all from
 `tools/gen_ground.py`. Terrains meet along wobbly, frayed edges with a small lip, decals gather in clumps, repeats are hidden
-by offsetting the swatch per patch, and dithered cloud-shade drifts across the field. The battlefield, village, raids and
-the field all use it. The planning plots are drawn crisp, one texel per pixel, with a dark under-stroke so they stand out on any terrain.
+by offsetting the swatch per patch, and dithered cloud-shade drifts across the field. The 2D maps all use it. The planning plots are drawn crisp, one texel per pixel, with a dark under-stroke so they stand out on any terrain.
 
 The art aims at a REPLACED-like mood using generated placeholders: sprites are shaded with a rim light and carry **normal maps**,
 so campfires, lanterns and moonlight wrap around them. A post-process pass adds a soft bloom, cool shadows and warm highlights,
@@ -564,7 +560,7 @@ with the game.
 All audio is original and synthesised by `tools/gen_audio.py` (numpy + scipy): band-limited sources through biquad
 filters, click-free envelopes, a light reverb and a loudness target per sound, so nothing hisses or clips. Effects (sword
 clashes, shields, arrows, war drums, brass horns, battle cries, the camp alarm, a boss roar, UI ticks and chimes) are
-44.1 kHz; music and ambient loops are 32 kHz with crossfaded seams: the village, the war table, a battle theme per era
+44.1 kHz; music and ambient loops are 32 kHz with crossfaded seams: the title, the war table, a battle theme per era
 (historical, prehistoric, myth, future) and the boss. `--check` reports peak, loudness, clipping and loop seams. In game
 (`scripts/core/sound.gd`) everything plays through Music, Effects and Ambience buses into a compressor and limiter
 (`default_bus_layout.tres`), with per-sound throttling so a melee of hundreds can't stack up noise.
@@ -580,6 +576,6 @@ meant to be replaced by hand-made pixel art at the same sizes; no code changes a
 - `assets/gen/army/general.png`: the general (the Camp's King tab and the battle engine's commander).
 - `assets/gen/buildings/tent_steppe.png` and `assets/gen/props/campfire.png`: the Camp's tent and fire.
 - `assets/gen/icons/`: ration, pack, crown, sword, heart, shield, star, skull, moon, sun, armour and the command icons.
-- `assets/gen/people/`: elder, villager, trader, bard, refugee. `assets/gen/fx/`: fog noise, shadow, foreground foliage.
+- `assets/gen/fx/`: fog noise, shadow, foreground foliage.
 - `assets/gen/packs/`: the booster packs (tools/gen_packs.py).
 - `assets/audio/`: generated WAVs, all placeholders too.

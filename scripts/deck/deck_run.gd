@@ -18,23 +18,22 @@ var pack: Dictionary = {}  # the pack being opened: {kind, tier, offers, kept: [
 var pending: Array = []  # packs waiting to be opened (one standard per round + boss premiums)
 var claimed := {}        # wave -> true once its reward is paid
 var expansions := 0
-var beaten: Array = []   # armies defeated (the village journal records them)
+var beaten: Array = []   # armies defeated (the journal records them)
 var state := "plan"      # plan, combat, over
 var won_run := false
 var history: Array = []  # per-wave reports
 var lost_total := 0
 var kills_total := 0
-var roster_log := {}  # sid -> {card, kills}: every company fielded this run, kept after it falls (the town's run report)
+var roster_log := {}  # sid -> {card, kills}: every company fielded this run, kept after it falls (the Binder's record)
 var retinue := -1  # sid of the stack that marches with the king (-1: the king leads alone)
 var shop: Array = []     # boosters on sale this round: {kind, style, name, desc, price, sold}
 var rerolls := 0         # paid rerolls this round (each costs one more)
 var free_rerolls := 0
 var RUN: Dictionary
 var REC: Dictionary
-# ---- the settlement camp (the village doesn't limit the army: no support cap, food, tents or horses to run short of)
-var acct: Dictionary       # the village's economy state (profile bpa.econ), or a stand-in for tests
-var haul := {"gold": 0, "materials": 0}  # what the expedition brings home (banked at the end)
-var horses_lost := 0
+# ---- the settlement camp (nothing limits the army: no support cap, food, tents or horses to run short of)
+var acct: Dictionary       # the King's leadership (profile bpa.econ: Supply), or a stand-in for tests
+var haul := {"gold": 0}    # the spoils: gold for the King's Armoury (banked at the end)
 var next_mult := 1.0       # the next wave's troop multiplier (ambush)
 var last_losses := {}      # sid -> troops lost in the last wave
 var site_leg := 0
@@ -43,12 +42,6 @@ var deeds := {}            # leadership deeds this expedition: logistics, tactic
 # ---- the conquest globe: the 100 stages are territories; within an age you choose which to march on next
 var conquered := {}        # stage -> true once won
 var at_stage := 0          # the territory the army last took (0: still at home)
-# ---- the Town's king power (TownRules.power): the elite guard beside the king, the king's abilities, his small stat
-# steps. Flat: it never scales with the stage. Empty: none (no town, or a test)
-var town_power := {}
-## A defence raid (TownRules.next_raid): a single wave of raid.stage's army with raid.troops soldiers, no boss. Empty for
-## a campaign run.
-var raid := {}
 ## The last stage of each age (I Ancient Legends .. X The Far Future; scripts/deck/campaign_ages.gd).
 const AGE_END := CampaignAges.AGE_END
 ## Old recruit id -> the v2 troop that took it over (recruits.json "aliases"); see migrate().
@@ -286,17 +279,6 @@ func wave_def(w: int) -> Dictionary:
 func next_wave() -> Dictionary:
 	var W: Dictionary = wave_def(wave).duplicate(true)
 	W["troops"] = int(round(int(W["troops"]) * next_mult))
-	if not raid.is_empty():
-		W["troops"] = int(raid["troops"])
-		W["boss"] = ""
-		var RS := CampaignAges.skin_def(int(raid.get("skin", 0)))  # a cut army raiding the Town (TownRules.cut_raider)
-		if db.deck_f.has(str(RS.get("fid", ""))):
-			W["army"] = str(RS["fid"])
-			W["army_name"] = str(RS["army"])
-			W.erase("subtitle")
-			W.erase("skin")
-			if not (RS.get("units", []) as Array).is_empty():
-				W["skin"] = int(RS["skin"])
 	var L := mini(lanes_for(wave), board.cols)
 	var lanes: Array = []
 	for k in L:
@@ -1557,17 +1539,6 @@ static func _army_tint(F: Dictionary) -> Array:
 
 
 # ------------------------------------------------------------------ combat
-## The retinue, if it still exists and is deployed.
-## The Town's elite guard for this run ({} without a barracks): flat stats in card units, model keys.
-func guard() -> Dictionary:
-	return town_power.get("guard", {}) if town_power.get("guard") is Dictionary else {}
-
-
-## The king's equipped abilities (town.json ability defs).
-func king_abilities() -> Array:
-	return town_power.get("equipped", []) if town_power.get("equipped") is Array else []
-
-
 ## Stage st's battlefield for this run's next battle (Terrain3D.battlefield_after last_field), the same until it's fought.
 func field(st: int) -> Dictionary:
 	if _field_at != st or _field.is_empty():
@@ -1583,14 +1554,7 @@ func _fought_on(st: int) -> void:
 	_field_at = -1
 
 
-## Set up a defence raid: the run fights one wave, raid.stage's army with raid.troops soldiers.
-func setup_raid(r: Dictionary) -> void:
-	raid = r.duplicate(true)
-	wave = maxi(1, int(r.get("stage", 1)))
-	pending.clear()
-	pack = {}
-
-
+## The retinue, if it still exists and is deployed.
 func retinue_sid() -> int:
 	if retinue >= 0 and not stack(retinue).is_empty() and board.tile_of(retinue) != Vector2i(-1, -1):
 		return retinue
@@ -1630,8 +1594,7 @@ func start_wave() -> DeckSim:
 func finish_wave(out) -> Dictionary:
 	if state != "combat":
 		return {}
-	if raid.is_empty():
-		_fought_on(wave)  # (a raid fights at the town's gates, not on the stage's field)
+	_fought_on(wave)
 	var res: Dictionary
 	var camp_hit := 0
 	var king_dead := false
@@ -1660,8 +1623,6 @@ func finish_wave(out) -> Dictionary:
 			roster_log[int(sid)]["kills"] = int(roster_log[int(sid)]["kills"]) + int(res[sid]["kills"])
 		s["troops"] = int(res[sid]["troops"])
 		last_losses[int(sid)] = l
-		if Supply.is_mounted(db, s["card"]):
-			horses_lost += int(ceil(l / float(db.econ["horse_per"])))
 		# the wounded of every surviving company recover between waves
 		if l > 0 and int(s["troops"]) > 0:
 			var h := int(round(l * heal_k))
@@ -1696,10 +1657,8 @@ func finish_wave(out) -> Dictionary:
 		report["gold"] = cash
 		var H: Dictionary = db.econ["haul"]
 		var hg := int(H["gold"]) + (int(H["gold_boss"]) if W["boss"] != "" else 0)
-		var hm := int(H["materials"]) + (int(H["materials_boss"]) if W["boss"] != "" else 0)
 		haul["gold"] = int(haul["gold"]) + hg
-		haul["materials"] = int(haul["materials"]) + hm
-		report["haul"] = {"gold": hg, "materials": hm}
+		report["haul"] = {"gold": hg}
 		report["deeds"] = _deeds(W, lost, res)
 		report["income"] = inc
 		report["growth"] = _grow_after_wave()
@@ -1722,7 +1681,7 @@ func finish_wave(out) -> Dictionary:
 			else:
 				pending.append({"kind": "premium", "legend": is_climax(int(W["wave"]))})
 			report["premium"] = W["army"]
-		elif raid.is_empty():
+		else:
 			pending.append({"kind": "army", "skin": int(W["wave"]), "art": str(SK.get("pack", ""))})
 			report["army_pack"] = W["army"]
 	history.append(report)

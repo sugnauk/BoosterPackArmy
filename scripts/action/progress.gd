@@ -28,8 +28,10 @@ static func _starter_gear(b: Dictionary) -> void:
 	b["loadout"] = {"weapon": w, "armor": a}
 
 
-## Called on every load: fills missing fields, converts an old (village-era) profile once, sets up the Town
-## (TownRules.ensure), and treats an expedition saved by an older version (interrupted) as lost.
+## Called on every load: fills missing fields, converts an old (village-era) profile once, drops what the retired
+## hubs kept (RETIRED), moves an old save's journal onto the current campaign timeline (CampaignAges.remap_profile),
+## brings the Binder up to date (BinderRules.migrate) and treats an expedition saved by an older version (interrupted)
+## as lost. What carries over between runs: the Binder, the King, the records and the settings.
 static func ensure(p: Dictionary, db: DataDB) -> String:
 	var note := ""
 	if not p.has("bpa") or not (p["bpa"] is Dictionary):
@@ -61,24 +63,24 @@ static func ensure(p: Dictionary, db: DataDB) -> String:
 				leg[tid] = int(col[tid].get("c", 0))
 			b["journal"]["legacy"] = leg
 			b["records"]["legacy"] = p.get("stats", {}).duplicate()
-			note = "Welcome home. Your old armies have settled in the Town, and the old collection book is in the Journal."
+			note = "Welcome back. The old collection book is in the Journal."
 			if silver > 0:
 				note += " Its %d Silver became %d Gold." % [silver, silver]
-	var refunded := b.get("town") is Dictionary and (b["town"] as Dictionary).has("camp_refund")
-	TownRules.ensure(p, Time.get_unix_time_from_system())  # the Town hub (an old village becomes a coin credit once)
-	var R: Dictionary = b["town"]["camp_refund"]
-	if not refunded and (int(R["coin"]) > 0 or int(R["vitality"]) > 0):
-		note = "The Camp's old shop has closed."
-		if int(R["coin"]) > 0:
-			note += " Your upgrades and Warding Charms were refunded: +%d coin in the Treasury." % int(R["coin"])
-		if int(R["vitality"]) > 0:
-			note += " General's Vitality carries on: the king keeps his +%d health." % int(TownRules.VITALITY_HP * int(R["vitality"]))
+	for k in RETIRED:
+		b.erase(k)
+	CampaignAges.remap_profile(b)  # a save from before the Age of Myth: its stages onto the ten-age timeline (once)
+	BinderRules.migrate(b)
 	if b["run"] is Dictionary:
 		b["run"] = null
 		b["records"]["deaths"] = int(b["records"]["deaths"]) + 1
 		b["runs"] = int(b["runs"]) + 1
 		note = "Your last expedition was interrupted and its army is lost. Expeditions are retired: every battle is now fought in the Army Deckbuilder."
 	return note
+
+
+## What the retired hubs kept in the save: the Town (its buildings, Treasury coin, raids, the hero offer), its hero
+## collection, and the village hub before it. Dropped on load; their cards were already in the Binder.
+const RETIRED := ["town", "heroes_v2", "village"]
 
 
 # ------------------------------------------------------------------ levels and unlocks
@@ -250,8 +252,8 @@ static func buy_item(db: DataDB, b: Dictionary, idx: int) -> bool:
 
 
 # ------------------------------------------------------------------ the end of a deck run
-## Banks the run's haul and pay, adds the leadership deeds, pays the Town (TownRules.on_run_end) and records the run in
-## the Hall of Fame.
+## Banks the run's spoils (gold for the King's Armoury), adds the leadership deeds, records the conquered stages and
+## puts every company fielded in the Binder (BinderRules.record_run), and records the run in the Hall of Fame.
 static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictionary:
 	var P: Dictionary = db.deck_run["village_pay"]
 	var waves := run.claimed.size()
@@ -259,14 +261,10 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 	for w in run.claimed:
 		if run.plan[int(w) - 1]["boss"] != "":
 			bosses += 1
-	# the expedition's haul: all of it is banked, whether the run ends in victory or defeat
+	# the spoils: all of it is banked, whether the run ends in victory or defeat
 	var E := Supply.acct(db, b)
 	var gold := int(run.haul["gold"]) + (int(P["win"]) if run.won_run else 0)
-	var materials := int(run.haul["materials"])
 	b["gold"] = int(b["gold"]) + gold
-	E["materials"] = int(E["materials"]) + materials
-	E["horses"] = maxi(0, int(E["horses"]) - int(run.horses_lost))
-	var bred: int = Supply.breed(db, E)
 	var lead: Dictionary = Supply.add_deeds(db, E, run.deeds)
 	var cards: Array = []
 	for d in run.deployed():
@@ -274,8 +272,7 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 	for fid in run.beaten:
 		b["journal"]["factions"][fid] = int(b["journal"]["factions"].get(fid, 0)) + 1
 	var score := waves * 100 + bosses * 250 + run.kills_total + (500 if run.won_run else 0)
-	# the Town: coin from the score, conquered stages in the journal, cards in the binder, a hero offer after a decent run
-	var town := TownRules.on_run_end(b, TownRules.run_report(run, score), Time.get_unix_time_from_system())
+	var rec := BinderRules.record_run(b, run)
 	var hall: Array = b["hall"]
 	var entry := {"deck": true, "won": run.won_run, "waves": waves, "kills": run.kills_total, "lost": run.lost_total, "score": score,
 		"seed": run.seed, "cards": cards.slice(0, 12), "extracted": run.won_run, "time": 0, "region": ""}
@@ -288,5 +285,5 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 		b["last_field"] = run.last_field.duplicate()  # the next run doesn't open on the field this one ended on
 	b["records"]["extractions" if run.won_run else "deaths"] = int(b["records"]["extractions" if run.won_run else "deaths"]) + 1
 	add_xp(b, db, waves * 40 + bosses * 120)
-	return {"gold": gold, "materials": materials, "horses_lost": int(run.horses_lost), "bred": bred, "banked": 1.0, "lead_xp": int(lead["xp"]), "lead_levels": int(lead["levels"]),
-		"score": score, "town": town}
+	return {"gold": gold, "lead_xp": int(lead["xp"]), "lead_levels": int(lead["levels"]), "score": score,
+		"binder_new": rec["binder_new"], "pages": rec["pages"]}

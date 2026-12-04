@@ -109,12 +109,10 @@ func _init(seed_value: int = -1) -> void:
 func _ready() -> void:
 	db = Data
 	run = DeckRun.new(db, seed_)
-	run.acct = Supply.acct(db, Game.p["bpa"])  # the village banks this expedition's haul (it doesn't limit the army)
+	run.acct = Supply.acct(db, Game.p["bpa"])  # the King's leadership (it doesn't limit the army)
 	if Game.p["bpa"].get("last_field") is Dictionary:
 		run.last_field = (Game.p["bpa"]["last_field"] as Dictionary).duplicate()  # the field the last run ended on
 	run.apply_origin(str(KingLook.ensure(db, Game.p["bpa"]).get("origin", "")))
-	if Game.p["bpa"].get("town") is Dictionary:
-		run.town_power = TownRules.power(Game.p)  # the Town's elite guard, the king's abilities and his small stat step
 	field = DeckField.new().setup(run)
 	add_child(field)
 	field.draw_hook = _draw_plan
@@ -1928,7 +1926,7 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	chips.add_child(UIKit.chip("skull", "%d troops lost" % int(rep.get("lost", 0)), 16, UIKit.DIM))
 	chips.add_child(UIKit.chip("crown", "King: %d kills" % int(out.get("king_kills", 0)), 16, UIKit.GOLD))
 	if rep.get("victory", false):
-		var vl := UIKit.label("All 100 armies are beaten. The run carries on into ENDLESS: every wave a random mix of armies, stronger each time. The village pays out whenever you stop.", 16, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
+		var vl := UIKit.label("All 100 armies are beaten. The run carries on into ENDLESS: every wave a random mix of armies, stronger each time. The spoils are banked whenever you stop.", 16, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
 		vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(vl)
 	if rep.has("income"):
@@ -1942,7 +1940,7 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	if not (rep.get("deeds", []) as Array).is_empty():
 		v.add_child(UIKit.label("Leadership deeds: " + ", ".join(rep["deeds"]) + ".", 14, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
 	if rep.has("haul"):
-		v.add_child(UIKit.label("Haul for the village: +%d gold, +%d materials (banked when the run ends)." % [int(rep["haul"]["gold"]), int(rep["haul"]["materials"])], 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(UIKit.label("Spoils: +%d gold for the King's Armoury (banked when the run ends)." % int(rep["haul"]["gold"]), 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	if not (rep.get("growth", []) as Array).is_empty():
 		var gl := UIKit.label("Growth: " + ", ".join(rep["growth"].slice(0, 6)), 13, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
 		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2128,13 +2126,13 @@ func _leave_shop() -> void:
 	_open_pack_flow(true)
 
 
-## The camp panel: where the settlement is, the army (the village doesn't limit its size) and the haul so far.
+## The camp panel: where the settlement is, the army (nothing limits its size) and the spoils so far.
 func _supply_text() -> String:
 	var K := Supply.counts(db, run)
 	var t := "Settlement in [b]%s[/b]\n" % Supply.leg_name(db, run.wave)
 	t += "Army [b]%d[/b] soldiers (%d riding)\n" % [int(K["soldiers"]), int(K["mounted"])]
-	t += "[color=#%s]The village doesn't limit the army: field as many as you like.[/color]\n" % UIKit.hex("DIM")
-	t += "Haul for the village: %d gold, %d materials" % [int(run.haul["gold"]), int(run.haul["materials"])]
+	t += "[color=#%s]Nothing limits the army: field as many as you like.[/color]\n" % UIKit.hex("DIM")
+	t += "Spoils: %d gold" % int(run.haul["gold"])
 	return t
 
 
@@ -2441,7 +2439,7 @@ func _menu() -> void:
 	v.add_child(UIKit.style(UIKit.button("Resume", _close_overlay, 22), "primary"))
 	v.add_child(UIKit.button("Fullscreen", func(): UIKit.toggle_fullscreen(), 18, Vector2(0, 50)))
 	v.add_child(UIKit.style(UIKit.button("Abandon the run", func(): run.state = "over"; field.state = "done"; field.hud.visible = false; _end_run(), 18, Vector2(0, 50)), "seal"))
-	v.add_child(UIKit.label("You keep what the village earned so far.", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UIKit.label("You keep the spoils and the cards won so far.", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 
 
 func _end_run() -> void:
@@ -2451,11 +2449,15 @@ func _end_run() -> void:
 	WaveCinematic.entrance(overlay, not run.won_run)
 	var lines := [("Campaign won! Endless waves survived: %d" % maxi(0, run.claimed.size() - int(db.deck_run["waves"]))) if run.won_run else "Waves cleared: %d of %d" % [run.claimed.size(), int(db.deck_run["waves"])],
 		"Troops lost along the way: %d. Enemies slain: %d." % [run.lost_total, run.kills_total],
-		"The whole haul is banked at home: %d gold, %d materials." % [int(out["gold"]), int(out["materials"])]]
+		"The spoils are banked: %d gold for the King's Armoury." % int(out["gold"])]
+	var nb: int = (out["binder_new"] as Array).size()
+	if nb > 0:
+		lines.append("The Binder: %d new card%s%s." % [nb, "" if nb == 1 else "s",
+			(", %d page%s complete" % [(out["pages"] as Array).size(), "" if (out["pages"] as Array).size() == 1 else "s"]) if not (out["pages"] as Array).is_empty() else ""])
 	lines.append("Leadership: +%d XP%s." % [int(out["lead_xp"]), (", %d new point%s to spend in the King tab" % [int(out["lead_levels"]), "" if int(out["lead_levels"]) == 1 else "s"]) if int(out["lead_levels"]) > 0 else ""])
 	var l := UIKit.label("\n".join(lines), 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
-	var rb := UIKit.style(UIKit.button("Return to the village", func(): ended.emit(), 22, Vector2(360, 58)), "primary")
+	var rb := UIKit.style(UIKit.button("Back to the title", func(): ended.emit(), 22, Vector2(360, 58)), "primary")
 	rb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(rb)

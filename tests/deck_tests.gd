@@ -1132,7 +1132,6 @@ func test_supply() -> void:
 	var r9 := _blank(13)
 	var kn := _put(r9, "round_table_knight", Vector2i(2, 0))
 	r9.stack(kn)["troops"] = 100
-	r9.acct["horses"] = 0
 	var RK: Dictionary = r9.resolve()["stacks"][kn]
 	ok(not RK["log"].any(func(L): return str(L.get("name", "")) == "Too few horses"), "cavalry need no horses from the village")
 	# no camp break between waves: the wounded come back by themselves (the old Rest's share on top of the usual)
@@ -1159,7 +1158,7 @@ func test_supply() -> void:
 	ok(int(r7.haul["gold"]) > 0 and int(b["gold"]) == g0, "the haul waits until the expedition ends")
 	r7.state = "over"
 	var out := Progress.finish_deck_run(db, b, r7)
-	ok(int(b["gold"]) == g0 + int(r7.haul["gold"]) and int(Eb["materials"]) == int(r7.haul["materials"]), "a run's end banks the whole haul")
+	ok(int(b["gold"]) == g0 + int(r7.haul["gold"]) and not r7.haul.has("materials") and not Eb.has("materials"), "a run's end banks the whole haul: gold for the Armoury")
 	var b8 := Progress.fresh()
 	var r8 := _army(100, 12)
 	r8.acct = Supply.acct(db, b8)
@@ -1169,7 +1168,7 @@ func test_supply() -> void:
 	r8.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": true})
 	Progress.finish_deck_run(db, b8, r8)
 	ok(int(b8["gold"]) == int(r8.haul["gold"]) and int(r8.haul["gold"]) > 0, "a defeat banks the whole haul too")
-	ok(out.has("bred"), "the stables breed horses after an expedition")
+	ok(not out.has("bred") and out.has("binder_new"), "no village stables; the run fills the Binder")
 	# a 5-set whose top rule is a keyword (Volley Fire) resolves without being mistaken for a stat buff
 	var rc := _blank(14)
 	for k in 5:
@@ -1387,8 +1386,9 @@ func test_timeline() -> void:
 	# an old save's journal through the profile load
 	var b := Progress.fresh()
 	b["journal"]["stages"] = {"1": 1, "11": 1, "12": 2, "36": 1, "100": 1}
+	b.erase("timeline")
 	var p := {"bpa": b}
-	TownRules.ensure(p, 1000.0)
+	Progress.ensure(p, db)
 	ok(b["journal"]["stages"] == {"1": 1, "10": 1, "11": 2, "42": 1, "100": 1}, "an old save's conquered stages land on the right stages %s" % [b["journal"]["stages"]])
 	var lc := DeckCards.make(db, "commander", str(C["waves"]["34"]["fid"]), 0, "legendary")
 	lc["skin"] = 103
@@ -1795,11 +1795,6 @@ func test_battlefield_variety() -> void:
 	ok(run.last_field["scenario"] == f1["scenario"], "the field fought is remembered")
 	run.last_field = {"scenario": str(Terrain3D.battlefield(107)["scenario"]), "rise": 0.0}
 	ok(run.field(107)["scenario"] != Terrain3D.battlefield(107)["scenario"], "Endless never repeats the last field either")
-	var raidrun := DeckRun.new(db, 6)
-	raidrun.setup_raid({"stage": 12, "troops": 20})
-	raidrun.state = "combat"
-	raidrun.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false})
-	ok(raidrun.last_field.is_empty(), "a raid at the town gates doesn't count as the stage's field")
 
 
 ## The enemy's order of battle (data/deck/formations.json, Formations): a named historical layout for every stage, a
@@ -2113,7 +2108,7 @@ func test_stage72() -> void:
 	var rx := RegEx.create_from_string("(?i)(swastika|hakenkreuz|totenkopf|death'?s[ _-]?head|sig[ _-]?runes?|nazi|\\x{5350}|\\x{534D}|\\x{16CB}|\\x{03DF}\\x{03DF})")
 	var ss := RegEx.create_from_string("(?<![A-Za-z])SS-")
 	var files: Array = ["res://data/deck/campaign.json", "res://data/deck/units3d.json", "res://data/deck/abilities.json",
-		"res://assets/gen/town/folk.json", "res://design/cards/card_art_list.csv", "res://design/campaign/roster.csv"]
+		"res://design/cards/card_art_list.csv", "res://design/campaign/roster.csv"]
 	for f in DirAccess.get_files_at("res://design/models3d/factions"):
 		if f.begins_with("l72_"):
 			files.append("res://design/models3d/factions/" + f)
@@ -2141,14 +2136,13 @@ func test_stage72() -> void:
 		"binder_v2": {"slots": {"faction:nazi_german_army:3@72": {"n": 1, "best": "rare"}, "commander:nazi_german_army@72": {"n": 2, "best": "epic"}}, "claimed": {}},
 		"heroes_v2": [{"id": 4, "card": {"src": "commander", "id": "nazi_german_army", "r": "epic"}, "kills": 3}],
 		"town": {"folk_seen": ["nazi_german_army__regular_infantry", 72]}}}
-	TownRules.ensure(p, 1000.0)
-	TownRules.ensure(p, 1000.0)
+	Progress.ensure(p, db)
+	Progress.ensure(p, db)
 	var b: Dictionary = p["bpa"]
 	ok(b["journal"]["factions"] == {"german_wehrmacht": 3, "zulu": 1}, "old journal entries move to the new id %s" % [b["journal"]["factions"]])
 	ok(b["binder_v2"]["slots"].has("faction:german_wehrmacht:3") and int(b["binder_v2"]["slots"]["commander:german_wehrmacht@72"]["n"]) == 2
 		and b["binder_v2"]["slots"].size() == 2, "binder slots of the old id keep their cards %s" % [b["binder_v2"]["slots"].keys()])
-	ok(str(b["heroes_v2"][0]["card"]["id"]) == "german_wehrmacht" and b["town"]["folk_seen"] == ["german_wehrmacht__regular_infantry", 72],
-		"heroes and seen town folk follow the rename")
+	ok(not b.has("heroes_v2") and not b.has("town"), "the retired Town and its heroes are dropped")
 
 
 # ------------------------------------------------------------------ copies don't stack (the split exploit)

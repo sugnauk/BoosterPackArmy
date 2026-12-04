@@ -350,34 +350,20 @@ func test_sound() -> void:
 	ok(layout != null, "the bus layout (music, effects, ambience, limiter) loads")
 
 
-## The village's army buildings (data/economy.json): gold and materials raise the capacities of every future expedition.
+## The King's account (data/economy.json): leadership and the wounded's recovery; the retired village's stores and
+## buildings are gone.
 func test_army_economy() -> void:
 	var b := Progress.fresh()
 	var E := Supply.acct(db, b)
-	var C0 := Supply.caps(db, E)
-	ok(int(C0["support"]) == 250 and int(C0["camp"]) == 250 and int(C0["produce"]) == 3, "a new village supports 250 soldiers")
-	ok(not Supply.build(db, b, "barracks"), "building needs gold and materials")
-	b["gold"] = 2000
-	E["materials"] = 200
-	ok(Supply.build(db, b, "barracks") and int(Supply.caps(db, E)["support"]) == 500, "Barracks & Command Hall: +250 village support")
-	ok(int(b["gold"]) == 2000 - 120 and int(E["materials"]) == 200 - 10, "paid in gold and materials")
-	ok(int(Supply.cost(db, E, "barracks")["gold"]) > 120, "each level costs more")
-	ok(Supply.build(db, b, "farms") and int(Supply.caps(db, E)["produce"]) == 6, "Farms: +3 crates a wave")
-	ok(Supply.build(db, b, "granary") and int(Supply.caps(db, E)["storage"]) == 18 and int(Supply.caps(db, E)["delivery"]) == 6, "Granary & Depot: +9 storage, +3 delivery")
-	ok(Supply.build(db, b, "tentwright") and int(Supply.caps(db, E)["camp"]) == 500, "Tentwright: +250 tents")
-	ok(Supply.build(db, b, "roads") and int(Supply.caps(db, E)["reach"]) == 3, "Roads: +1 route reach")
-	ok(not Supply.build(db, b, "workshop"), "the Workshop needs a chosen upgrade")
-	ok(Supply.build(db, b, "workshop", "wagons"), "Workshop: an upgrade can be chosen and built")
-	ok(not Supply.workshop_offer(db, E).has("wagons"), "a taken workshop upgrade isn't offered again")
-	Supply.build(db, b, "stables")
-	var h0 := int(E["horses"])
-	ok(Supply.breed(db, E) > 0 and int(E["horses"]) > h0 and int(E["horses"]) <= int(Supply.caps(db, E)["herd"]), "the stables breed horses up to the herd's size")
-	# an old profile gains the economy
+	ok(is_equal_approx(float(Supply.caps(db, E)["heal"]), float(db.econ["heal"])), "a new King's wounded recover at the base rate")
+	E["lead"]["ranks"]["recovery"] = 2
+	ok(float(Supply.caps(db, E)["heal"]) > float(db.econ["heal"]), "Recovery ranks heal more")
+	ok(not E.has("materials") and not db.econ.has("buildings"), "no village stores or buildings")
+	# an old profile gains the account
 	var old := {"bpa": Progress.fresh()}
 	old["bpa"].erase("econ")
 	Progress.ensure(old, db)
-	ok(old["bpa"].has("econ") and int(old["bpa"]["econ"]["food"]) == 9, "an older save gains the village economy")
-
+	ok(old["bpa"].has("econ") and int(old["bpa"]["econ"]["lead"]["level"]) == 0, "an older save gains the King's account")
 
 
 ## The field ticks the sim at a fixed rate and draws the units between the last two ticks (UnitRender.ipos).

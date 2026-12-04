@@ -77,9 +77,6 @@ static func attach(f: Node) -> WeatherFx:
 	var k := pick(stage, str(f.get("biome")), wave, seed_)
 	if Engine.has_meta("weather"):
 		k = str(Engine.get_meta("weather"))
-	var wo: Variant = f.get("weather_override")
-	if wo is String and wo != "":
-		k = wo  # (a raid on the town: fair weather)
 	var w := WeatherFx.new()
 	w.field = f
 	w.kind = k if KINDS.has(k) else "clear"

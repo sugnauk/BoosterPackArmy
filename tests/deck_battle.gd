@@ -6,8 +6,7 @@ extends Node
 ##            flanks, scouts, rests before bosses, forages when food runs short, keeps cash for interest;
 ##   greedy:  keeps whatever brings the most troops, over-expands, no scouting, presses on regardless.
 ## Balance is being reworked: the bots must play through; their wave counts are reported, not enforced. Env overrides for tuning: BOT_WAVES, BOT_ONLY (careful|greedy),
-## ET_BASE / ET_LIN / ET_POW / E_STAT (enemy army size and strength). King power from the Town: BOT_TOWN=N (a veteran town
-## in era N with a barracks, its era's guard and ability), BOT_ABIL=<id> (equip that ability instead). Late stages:
+## ET_BASE / ET_LIN / ET_POW / E_STAT (enemy army size and strength). Late stages:
 ## BOT_START=S starts the run at stage S with BOT_PACKS (default S / 2) of that stage's boosters opened first.
 ## BOT_DT=<seconds> plays at another frame time (the fixed-rate sim must give the same results).
 
@@ -67,13 +66,6 @@ func play(strat: String, waves: int) -> int:
 	king["origin"] = "coastal"
 	king["created"] = true
 	Game.p["bpa"]["king"] = king
-	if OS.get_environment("BOT_TOWN") != "":
-		_veteran_town(int(OS.get_environment("BOT_TOWN")), OS.get_environment("BOT_ABIL"))
-	if OS.get_environment("BOT_VILLAGE") != "":
-		var lv := int(OS.get_environment("BOT_VILLAGE"))
-		var E := Supply.acct(Data, Game.p["bpa"])
-		for id in ["farms", "granary", "barracks", "tentwright", "roads", "stables"]:
-			E["levels"][id] = lv
 	var ds := DeckScreen.new(2024)
 	add_child(ds)
 	await frames(3)
@@ -180,8 +172,7 @@ func play(strat: String, waves: int) -> int:
 		printerr("  [%s] %3.0fs (contact %.0fs)  wave %d vs %s (%s%s): enemy %d, lost %d, army %d (%d stacks), flank %d/%d, %s" % [strat, float(ds.field.last_out.get("time", 0.0)), float(ds.field.last_out.get("first_kill", -1.0)),
 			rep.get("wave", 0), rep.get("army", "?"), r.wave_def(int(rep.get("wave", 1)))["rarity"], ", BOSS" if str(rep.get("boss", "")) != "" else "",
 			int(r.wave_def(int(rep.get("wave", 1)))["troops"]), int(rep.get("lost", 0)), r.troops_total(), r.stacks.size(), int(ds.field.last_out.get("flank_hits", 0)), int(ds.field.last_out.get("flanked", 0)),
-			"KING FELL" if rep.get("king_dead", false) else ("ARMY LOST" if rep.get("army_lost", false) else "won")]
-			+ ("  (guard %d/%d, %d dmg, %d kills; casts %s)" % [int(ds.field.last_out["guard"][0]), int(ds.field.last_out["guard"][1]), int(ds.field.last_out["guard_dmg"]), int(ds.field.last_out["guard_kills"]), str(ds.field.last_out["abil_casts"])] if ds.field.guard_si >= 0 or not ds.field.abil.is_empty() else ""))
+			"KING FELL" if rep.get("king_dead", false) else ("ARMY LOST" if rep.get("army_lost", false) else "won")])
 		if r.state == "over":
 			break
 		cleared += 1
@@ -193,22 +184,6 @@ func play(strat: String, waves: int) -> int:
 	ds.queue_free()
 	await frames(2)
 	return cleared
-
-
-## A veteran Town in era `era`: a barracks, that era's guard and ability (or `abil`), the king's step for the era.
-func _veteran_town(era: int, abil: String) -> void:
-	TownRules.ensure(Game.p, Time.get_unix_time_from_system())
-	var T := TownRules.town(Game.p)
-	T["era"] = era
-	TownRules.place(Game.p, "barracks", 2, 2)
-	if TownRules.count_type(Game.p, "barracks") == 0:
-		T["buildings"].append({"id": 999, "type": "barracks", "level": 1, "era": era, "x": 4, "y": 4, "spent": 0, "damaged": false})
-	TownRules.set_guard(Game.p, str(TownRules.era_def(era)["id"]))
-	var id := abil if abil != "" else str(TownRules.era_def(era)["ability"]["id"])
-	TownRules.equip(Game.p, [id])
-	var P := TownRules.power(Game.p)
-	printerr("  town: era %d, guard %s, abilities %s, king +%d%% hp +%d%% dmg" % [era, str(P["guard"].get("name", "-")),
-		str(P["equipped"].map(func(a): return a["name"])), int(P["king"]["hp"] * 100), int(P["king"]["dmg"] * 100)])
 
 
 func _value(c: Dictionary, careful: bool) -> float:

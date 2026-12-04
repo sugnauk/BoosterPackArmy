@@ -1,7 +1,7 @@
 class_name Camp
 extends Control
-## The King's camp, opened from the Town: the king and his leadership, the Armoury (his gear), the Records (the
-## journal and the Hall of Fame) and the Settings.
+## The King's camp, opened from the title (scripts/hub.gd): the king and his leadership, the Armoury (his gear), the
+## Records (the journal and the Hall of Fame) and the Settings.
 
 var db: DataDB
 var b: Dictionary
@@ -49,7 +49,7 @@ func _ready() -> void:
 	outer.add_child(top)
 	top.add_child(UIKit.heading("HOME", 26, UIKit.GOLD, false))
 	chips = {}
-	for k in [["gold", "gold"], ["materials", "bag"], ["food", "ration"], ["horses", "charge"], ["salvage", "salvage"]]:
+	for k in [["gold", "gold"], ["salvage", "salvage"]]:
 		var c := UIKit.chip(k[1], "0", 17, UIKit.INK)
 		top.add_child(c)
 		chips[k[0]] = c
@@ -198,7 +198,7 @@ func _save_refresh() -> void:
 
 
 func _refresh() -> void:
-	UIKit.use("plan" if theme == UIKit.theme("plan") else "base")  # rebuilt in the skin the Town gave it
+	UIKit.use("plan" if theme == UIKit.theme("plan") else "base")  # rebuilt in the skin the title gave it
 	refresh_header()
 	var bd := _badges()
 	for i in TABS.size():
@@ -216,12 +216,7 @@ func refresh_header() -> void:
 	var lv := int(b["level"])
 	header.text = "Gold %d    Salvage %d    Renown %d    Level %d%s" % [int(b["gold"]), int(b["salvage"]), int(b["renown"]), lv,
 		("    Prestige %d" % int(b["prestige"])) if int(b["prestige"]) > 0 else ""]
-	var E := Supply.acct(db, b)
-	var C := Supply.caps(db, E)
 	UIKit.chip_set(chips["gold"], str(int(b["gold"])))
-	UIKit.chip_set(chips["materials"], str(int(E["materials"])))
-	UIKit.chip_set(chips["food"], "%d/%d" % [int(E["food"]), int(C["storage"])])
-	UIKit.chip_set(chips["horses"], "%d/%d" % [int(E["horses"]), int(C["herd"])])
 	UIKit.chip_set(chips["salvage"], str(int(b["salvage"])))
 	level_lbl.text = "Level %d%s" % [lv, ("  ·  Prestige %d" % int(b["prestige"])) if int(b["prestige"]) > 0 else ""]
 	var bounds := Progress.xp_bounds(db, lv)
