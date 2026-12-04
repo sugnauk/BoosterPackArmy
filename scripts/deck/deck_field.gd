@@ -239,9 +239,12 @@ func _clash(p: Vector2) -> void:
 	_charge_watch = false
 	sim.rush_t = minf(sim.rush_t, 0.3)
 	hitstop = 0.14
+	slowmo = maxf(slowmo, 0.8)
 	shake = maxf(shake, 7.0)
 	UIKit.buzz(50)
 	Sound.sfx("hit", 0.0)
+	Sound.sfx("clang", -2.0, 0.08)
+	Sound.sfx("shield_crack", -3.0)
 	Sound.sfx("cine_slam", -6.0)
 	var dust := CPUParticles3D.new()
 	var q := QuadMesh.new()
@@ -278,7 +281,10 @@ func _clash(p: Vector2) -> void:
 
 var hitstop := 0.0
 var shake := 0.0
-var slowmo := 0.0
+var slowmo := 0.0  # seconds of slow motion left (a boss or a captain falling, the charge landing)
+const SLOWMO_K := 0.35  # how fast the fight runs in it
+var _heavy_cd := 0.0  # heavy blows' hit-stops: at most one every so often
+var _drum_lv := 0.0  # the war drums' level (the duels on the field, eased)
 var end_t := -1.0
 var autopilot := false
 var fixed_dt := 0.0  # tests: step by a fixed time each frame
@@ -1786,6 +1792,7 @@ func _process_field(delta: float) -> void:
 			_charge_watch = true
 			disp = Dispatches.new(sim)
 			Sound.sfx("charge", -2.0)
+			Sound.sfx("warcry_host", -3.0, 0.02)
 			if _tour_lbl:
 				_tour_lbl.modulate.a = 0.0
 			vignette.modulate = Color(1, 1, 1, 0)
@@ -1800,6 +1807,10 @@ func _process_field(delta: float) -> void:
 		return
 	# the slow-motion finish: the ticks come at 0.3x
 	var slow := 0.3 if end_t >= 0.0 else 1.0
+	if slowmo > 0.0:
+		slowmo -= real
+		slow = minf(slow, lerpf(1.0, SLOWMO_K, clampf(slowmo / 0.35, 0.0, 1.0)))
+	_heavy_cd -= real
 	_acc += real * slow
 	var n := 0
 	while _tick_due(n):
@@ -1918,6 +1929,7 @@ func camp_damage() -> int:
 
 func _finish() -> void:
 	state = "done"
+	Sound.drums(-1.0)
 	hud.visible = false
 	last_out = results()
 	finished.emit(last_out)
@@ -1978,8 +1990,16 @@ func _events() -> void:
 					UIKit.buzz(25)
 					var KP := KingLook.ensure(db, Game.p["bpa"])
 					Sound.sfx("king_hurt", -4.0, 0.03, float(KP.get("pitch", 1.0)))
+				elif (int(ev["n"]) >= 25 or ev.get("charge", false)) and _heavy_cd <= 0.0 and _on_screen(ev["pos"]):
+					_heavy_cd = 0.45
+					hitstop = maxf(hitstop, 0.05)
+					shake = maxf(shake, 2.5)
+					Sound.sfx("grunt", -6.0, 0.1)
+					Sound.sfx("shield_crack" if randf() < 0.35 else "clang", -5.0, 0.08)
+					if int(ev["n"]) >= 12:
+						fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
 				elif sounds < 3 and randf() < 0.35:
-					Sound.sfx("hit", -10.0)
+					Sound.sfx("clang" if randf() < 0.45 else "hit", -12.0 if sounds > 0 else -9.0, 0.1)
 					sounds += 1
 				elif int(ev["n"]) >= 12:
 					fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
@@ -2010,6 +2030,9 @@ func _events() -> void:
 				hitstop = 0.08
 			"block":
 				Sound.sfx("shield", -6.0)
+				Sound.sfx("clang", -9.0, 0.1)
+			"shielded":
+				Sound.sfx("shield_crack", -10.0)
 			"sfx":
 				Sound.sfx("arrow" if str(ev.get("name", "")) == "arrow" else "stamp", -12.0 if str(ev.get("name", "")) == "arrow" else -14.0)
 			"reassemble", "rise":
@@ -2250,10 +2273,13 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 		fx.coins(p, 5)
 		fx.number(p, "ELITE DOWN", UIKit.base("GOLD"))
 		hitstop = maxf(hitstop, 0.12)
+		slowmo = maxf(slowmo, 0.6 if _on_screen(p) else 0.0)
 		shake = maxf(shake, 5.0)
 	if is_boss:
 		_toast("%s is slain!" % boss_name, UIKit.base("GOLD"))
 		Sound.sfx("victory", -4.0)
+		hitstop = maxf(hitstop, 0.16)
+		slowmo = maxf(slowmo, 1.4)
 		shake = maxf(shake, 8.0)
 		fx.coins(p, 14)
 		for k in 6:
@@ -3005,11 +3031,16 @@ func _battle_cam(dt: float) -> void:
 	want.y = hill_h(want.x, want.z) * 0.75
 	var n_alive := 0
 	var foes := 0
+	var duels := 0
 	for i in range(1, sim.n):
 		if sim.alive[i] == 1:
 			n_alive += 1
 			if sim.team[i] == 1:
 				foes += 1
+			if sim.atk[i] > 0.0:
+				duels += 1
+	_drum_lv = lerpf(_drum_lv, clampf(duels / 90.0, 0.0, 1.0), 1.0 - exp(-dt * 1.2))
+	Sound.drums(_drum_lv if end_t < 0.0 else -1.0)
 	var base := lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0)) * CAM_K
 	if foes > 0 and foes <= 5:
 		base *= 0.78  # the last few: push in
@@ -3099,6 +3130,16 @@ func _dispatch_tap() -> void:
 	if disp_btn and disp_btn.has_meta("pos"):
 		peek_at(disp_btn.get_meta("pos"))
 	_disp_left = minf(_disp_left, 0.4)
+
+
+## Whether a sim point is in view (so its blow is worth stopping the fight for).
+func _on_screen(p: Vector2) -> bool:
+	var L := get_viewport().get_visible_rect().size
+	return Rect2(Vector2.ZERO, L).grow(-20.0).has_point(cam.screen_of(p))
+
+
+func _exit_tree() -> void:
+	Sound.drums(-1.0)
 
 
 ## A dispatch's look: the camera swings to pos for a moment, then back to the General.

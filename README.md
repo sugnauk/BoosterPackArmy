@@ -235,6 +235,8 @@ runs the battles.
 | King: dodge | Space | Dodge button |
 | Retinue: Rally, Charge, Hold, Retreat | 1, 2, 3, 4 | Bottom row |
 | Gear abilities | Q, E | |
+| Battle camera: zoom, back to his shoulder | Wheel, F | Pinch, double tap |
+| Look at a dispatch | Click the banner | Tap the banner |
 | Pause | Esc | II |
 
 On short screens (phones held sideways) the interface scales up and the deck screen switches to a compact layout. Settings
@@ -456,18 +458,31 @@ shader. Starting a wave is one unbroken camera move from the planning view (a cu
 both ends, no cuts): up and over the field to an establishing shot over the enemy line under a painted sky (`shaders/battle_sky.gdshader`:
 a dithered gradient, the sun's glow and pixel clouds lit from its side), with a conifer treeline and two mountain
 ranges on the horizon (`shaders/ridge.gdshader`: ridged peaks, faces lit or shaded by where the sun sits, gullies, rock
-strata, snowcaps, mist pooling at their feet, hazing with distance), then sweeps down to the king; the fight camera is low (about 29
-degrees) and frames the action: between the king and where the fighting is (he always stays in shot), eased with
-smooth damping, wide for a big clash and pushing in on the last few. It plays short beats: a low lean onto the boss's
-entrance, a pull-back toward a flank as it lands, a slow turn round the field at the end. Middle-drag (two fingers on a
-phone) pans away freely; the view drifts back after a few seconds, or Recentre / F snaps it back. While planning,
+strata, snowcaps, mist pooling at their feet, hazing with distance), then swoops down behind the king. The fight camera rides **over the General's shoulder**, low among his men (about
+5 m behind and 2 m up), looking where he walks or faces, smoothed; soldiers standing between the lens and him fade
+to a dithered ghost (`unit_vat.gdshader`), and the nearer soldiers keep lighter levels of detail (it draws about a
+quarter fewer triangles than the old thresholds would there). The wheel or a pinch zooms smoothly out to the
+commander's view (high, about 29 degrees, framing between the king and where the fighting is, wide for a big clash
+and pushing in on the last few, with short beats: a lean onto the boss's entrance, a pull-back toward a flank as it
+lands, a slow turn at the end) and wider still, and back in; the zoom is remembered from wave to wave, and F or a
+double tap returns to his shoulder. Middle-drag (two fingers on a phone) pans the wide view; it drifts back after a
+few seconds. Whatever the zoom, pan or beat, while the king lives he never leaves the middle of the screen (70% across,
+65% down, clear of the HUD). **Messengers** (`scripts/deck/dispatches.gd`) read the fight from the simulation and
+shout short dispatches with a voiced bark: a flank breaking (a company losing a quarter of its men within 4 s), the
+enemy on your rear, reserves needed on a side, archers overrun, the boss walking on, a captain or a champion down.
+One shows at a time, the most urgent first, each kind at most every 14 s; tap one and the camera swings there for a
+moment, then back. The wave's report keeps every dispatch for the debrief. **Impact**: a hit-stop at first contact
+and on heavy blows in view (with a grunt, a clang of metal or a shield splitting), a moment of slow motion when the
+charge lands, a captain falls or a boss is slain, the host's war cry with the horn, and war drums under the music
+that build with the number of duels on the field (two loops in step, through the Music bus and the master limiter).
+While planning,
 both panels start closed so the battlefield fills the screen (the Unit panel opens when you pick a company), the
 camera glides in close on your army (its plots and soldiers fill the view, a little room round them for the next
 placement) and pulls back to fit as the army grows (Fit shows the whole field), and text, buttons and bench cards are bigger. Unscouted, a drifting fog bank hangs
 over the enemy's half; scouted, their companies stand there in 3D with plates. Overlay plates, numbers, skulls and
 angels are sized for their own depth. Planning: right-drag or Q/E turns the view, the wheel zooms toward the cursor,
-middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C turn the view, the wheel zooms, middle-drag
-pans, and WASD stays relative to the camera. Low effects renders the fight coarser, without shadows and with the
+middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C turn the wide view, the wheel or a pinch zooms between his shoulder and the commander's view,
+middle-drag pans, and WASD stays relative to the camera. Low effects renders the fight coarser, without shadows and with the
 standard ground; on a slow device shadows and glow switch off by themselves, then the resolution steps down.
 
 **3D army units.** Every army unit with a low-poly model fights as that model instead of its sprite: walking (the

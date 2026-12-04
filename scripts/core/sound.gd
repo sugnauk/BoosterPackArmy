@@ -8,8 +8,10 @@ const VOICES := 16
 const LIMITS := {"hit": [0.05, 3], "death": [0.08, 2], "arrow": [0.06, 2], "shield": [0.06, 2], "stamp": [0.05, 2],
 	"drum": [0.12, 2], "whoosh": [0.06, 2], "king_hurt": [0.18, 1], "alarm": [0.6, 1], "horn": [0.5, 1], "coin": [0.04, 3], "fall": [0.04, 4], "kill": [0.03, 4], "toll": [1.5, 1], "streak": [0.08, 1]}
 const DEFAULT_LIMIT := [0.03, 3]
+const FEEL_LIMITS := {"clang": [0.07, 2], "grunt": [0.15, 2], "shield_crack": [0.25, 1], "warcry_host": [3.0, 1],
+	"bark_alarm": [1.0, 1], "bark_call": [1.0, 1], "bark_cheer": [1.0, 1]}
 ## Names that pick one of several takes (name_1..n).
-const VARIANTS := {"hit": 3, "fall": 3, "kill": 3}
+const VARIANTS := {"hit": 3, "fall": 3, "kill": 3, "clang": 3, "grunt": 4}
 const ALIASES := {"music_battle": "music_battle_hist"}
 var _pool: Array[AudioStreamPlayer] = []
 var _music: Array[AudioStreamPlayer] = []
@@ -21,6 +23,7 @@ var _cache := {}
 var _last := {}
 var _last_step := 0.0
 var _duck_t := 0.0
+var _drums: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
@@ -99,7 +102,7 @@ func _stream(name: String, loop: bool) -> AudioStream:
 
 ## True when a sound of this name may start now (and records the start). Pure enough to test.
 func allow(name: String, now: float, live: int) -> bool:
-	var lim: Array = LIMITS.get(name, DEFAULT_LIMIT)
+	var lim: Array = LIMITS.get(name, FEEL_LIMITS.get(name, DEFAULT_LIMIT))
 	if now - float(_last.get(name, -99.0)) < float(lim[0]) or live >= int(lim[1]):
 		return false
 	_last[name] = now
@@ -186,6 +189,35 @@ func refresh_music() -> void:
 			m.stop()
 		return
 	music(n, 0.3)
+
+
+## The war drums under the battle music: two loops of the same length played in step, the low one coming in with the
+## first duels and the high one as the melee swells. level 0..1 (DeckField: the duels on the field); below 0 fades them
+## out.
+func drums(level: float) -> void:
+	if level < 0.0 or not _setting("music"):
+		for p in _drums:
+			if p.playing:
+				var tw := create_tween()
+				tw.tween_property(p, "volume_db", -60.0, 1.2)
+				tw.tween_callback(p.stop)
+		return
+	if _drums.is_empty():
+		for nm in ["loop_drums", "loop_drums_hi"]:
+			var p := AudioStreamPlayer.new()
+			p.bus = &"Music"
+			p.stream = _stream(nm, true)
+			p.volume_db = -60.0
+			add_child(p)
+			_drums.append(p)
+	if _drums[0].stream == null:
+		return
+	if not _drums[0].playing:
+		for p in _drums:
+			p.volume_db = -60.0
+			p.play()
+	_drums[0].volume_db = linear_to_db(maxf(0.001, clampf(level * 3.0, 0.0, 1.0) * 0.85))
+	_drums[1].volume_db = linear_to_db(maxf(0.001, clampf((level - 0.25) / 0.5, 0.0, 1.0) * 0.75))
 
 
 func ambient(name: String) -> void:
