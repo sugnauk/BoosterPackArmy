@@ -249,7 +249,8 @@ func _clash(p: Vector2) -> void:
 	shake = maxf(shake, 7.0)
 	UIKit.buzz(50)
 	Sound.sfx("hit", 0.0)
-	Sound.sfx("clang", -2.0, 0.08)
+	Sound.sfx("hit", -1.0, 0.08, 0.9)
+	Sound.sfx("clang", -9.0, 0.08)
 	Sound.sfx("shield_crack", -3.0)
 	Sound.sfx("cine_slam", -6.0)
 	var dust := CPUParticles3D.new()
@@ -1536,7 +1537,7 @@ func start_battle() -> void:
 		_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
 	hud.visible = true
 	_refresh_hud()
-	Sound.sfx(Sound.of_era("signal"), -1.0, 0.0)  # the era's call to battle: horns, drum and fife, whistles
+	Sound.sfx(Sound.of_era("signal"), -5.0, 0.0)  # the era's call to battle: horns, drum and fife, whistles (under the cries)
 	var era: String = db.deck_f[wave_info["army"]]["era"]
 	Sound.music({"historical": "music_battle_hist", "prehistoric": "music_battle_pre", "myth": "music_battle_myth", "future": "music_battle_future"}.get(era, "music_battle_hist"))
 	var K := KingLook.ensure(db, Game.p["bpa"])
@@ -1966,12 +1967,14 @@ func _events() -> void:
 					hitstop = maxf(hitstop, 0.05)
 					shake = maxf(shake, 2.5)
 					Sound.sfx("grunt", -6.0, 0.1)
-					Sound.sfx("shield_crack" if randf() < 0.35 else "clang", -5.0, 0.08)
+					Sound.sfx("shield_crack" if randf() < 0.3 else ("clang" if randf() < 0.17 else "hit"), -5.0, 0.08, 0.92)
 					if int(ev["n"]) >= 12:
 						fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
 				elif sounds < 3 and randf() < 0.35:
 					var hf := _far(ev["pos"])
-					Sound.sfx("clang" if randf() < 0.5 else ("hit" if randf() < 0.7 else "shield"), (-12.0 if sounds > 0 else -9.0) - 10.0 * hf, 0.1, 1.0 - 0.08 * hf)
+					# blows on men, shields and armour; blade on blade only now and then
+					var nm := "clang" if randf() < 0.17 else ("hit" if randf() < 0.75 else "shield")
+					Sound.sfx(nm, (-12.0 if sounds > 0 else -9.0) - 10.0 * hf, 0.1, 1.0 - 0.08 * hf)
 					sounds += 1
 				elif int(ev["n"]) >= 12:
 					fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
@@ -2040,7 +2043,8 @@ func _events() -> void:
 				hitstop = 0.08
 			"block":
 				Sound.sfx("shield", -6.0)
-				Sound.sfx("clang", -9.0, 0.1)
+				if randf() < 0.17:
+					Sound.sfx("clang", -10.0, 0.1)
 			"shielded":
 				Sound.sfx("shield_crack", -10.0)
 			"sfx":
@@ -3387,7 +3391,7 @@ func _dispatch_tick(dt: float) -> void:
 	disp_btn.scale = Vector2(1.15, 1.15)
 	disp_btn.create_tween().tween_property(disp_btn, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
 	_disp_left = 3.2
-	Sound.sfx(str(D["voice"]), -3.0, 0.08)
+	Sound.sfx(str(D["voice"]), 0.0, 0.08)
 
 
 ## Tap a dispatch: the camera swings there for a moment, then back to the General.
@@ -3908,7 +3912,7 @@ func command(c: String) -> void:
 	if sim.command(c, p):
 		var KC := KingLook.ensure(db, Game.p["bpa"])
 		if c == "charge" or c == "rally":
-			Sound.sfx("cry_%d" % int(KC.get("voice", 0)), -2.0, 0.0, float(KC.get("pitch", 1.0)))
+			Sound.sfx("cry_%d" % int(KC.get("voice", 0)), 1.0, 0.0, float(KC.get("pitch", 1.0)))
 		if c == "charge":
 			Sound.sfx(Sound.of_era("warcry"), -5.0, 0.03, 1.04)  # the retinue takes up the cry
 			Sound.sfx("charge", -6.0)
