@@ -1,0 +1,64 @@
+{
+ "id": "wizard_conclave",
+ "name": "Wizard Conclave",
+ "level": 105,
+ "age": 4,
+ "units": [
+  {
+   "id": "rune_wardens",
+   "name": "Rune Wardens",
+   "tris": 1798,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "warded_spearmen",
+   "name": "Warded Spearmen",
+   "tris": 1902,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "battle_mages",
+   "name": "Battle Mages",
+   "tris": 1184,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "apprentices",
+   "name": "Apprentices",
+   "tris": 1184,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "arcane_golem",
+   "name": "Arcane Golem",
+   "tris": 1628,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "familiars",
+   "name": "Familiars",
+   "tris": 956,
+   "type": "myth_beast",
+   "boss": false,
+   "role": "Scout"
+  },
+  {
+   "id": "archmage_morvane",
+   "name": "Archmage Morvane",
+   "tris": 2412,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

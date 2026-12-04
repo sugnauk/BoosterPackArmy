@@ -101,6 +101,10 @@ var flung: Array = []   # {p, mine, s, dir, i}
 ## it settles and its id in corpse_gone when it is dropped (the consumer clears both); collect() leaves out the corpses
 ## of every model whose skip_model byte is 1 (that renderer draws them from its own static buffers).
 var track := false
+## Render interpolation: how far this frame is from the last sim step toward the next (0..1, 1 = at the step) and the
+## step's length. Positions are drawn between the state before the last step and after it; falls by their time.
+var alpha := 1.0
+var step_dt := 0.05
 var corpse_new: Array = []
 var corpse_gone := PackedInt32Array()
 var skip_model := PackedByteArray()
@@ -217,6 +221,23 @@ func now() -> float:
 	return _t
 
 
+## Unit i's position this frame: between where it stood before the last step and after it (not across a respawn or a
+## jump of more than 40 px).
+func ipos(i: int) -> Vector2:
+	var p := sim.pos[i]
+	if alpha >= 1.0 or i >= sim.pos_prev.size() or i >= sim.alive_prev.size() or sim.alive_prev[i] != sim.alive[i]:
+		return p
+	var q := sim.pos_prev[i]
+	if q.distance_squared_to(p) > 1600.0:
+		return p
+	return q.lerp(p, alpha)
+
+
+## How long unit i has been dead this frame (its fall's clock, drawn smoothly between steps).
+func idead_t(i: int) -> float:
+	return maxf(0.0, sim.dead_t[i] - (1.0 - alpha) * step_dt) if alpha < 1.0 else sim.dead_t[i]
+
+
 ## How far the body has been carried from where it died, `dt` seconds in (sim space).
 func _fall_offset(i: int, dt: float) -> Vector2:
 	var F: Dictionary = falls.get(i, {})
@@ -327,7 +348,7 @@ func collect(delta: float) -> Dictionary:
 		if not _visible(i):
 			continue
 		var k: int = _view_sheet(i)
-		var p := sim.pos[i]
+		var p := ipos(i)
 		var s: float = sim.scl[i]
 		var col: Color = sim.tint[i]
 		var al := sim.alive[i] == 1
@@ -343,7 +364,7 @@ func collect(delta: float) -> Dictionary:
 			elif sim.flags[i] & BattleSim.F_RISE:
 				col.a *= 0.7
 			elif falls.has(i):
-				var dt: float = sim.dead_t[i]
+				var dt: float = idead_t(i)
 				var side := signf((falls[i]["dir"] as Vector2).x)
 				if side == 0.0:
 					side = -sim.face[i]
@@ -357,7 +378,7 @@ func collect(delta: float) -> Dictionary:
 				flash = A[5]
 				col = dead_col(col, sim.team[i] == 0, dt / FALL_T_MINE) if sim.team[i] == 0 else col
 			else:
-				col.a *= clampf(2.5 - sim.dead_t[i], 0.0, 1.0)
+				col.a *= clampf(2.5 - idead_t(i), 0.0, 1.0)
 		if cheer > 0.0 and al and sim.team[i] == 0:
 			var hop := sin(_t * 8.0 + i * 1.7)
 			lift = maxf(0.0, hop) * 7.0 * minf(1.0, cheer)

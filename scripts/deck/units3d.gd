@@ -5,8 +5,8 @@ extends RefCounted
 ## hundreds at a time with one MultiMeshInstance3D per unit type (shaders/unit_vat.gdshader skins each instance on the
 ## GPU from a bone-matrix texture: every bone at every frame of Idle, Walk and Attack).
 ##
-## The mapping: a card's campaign stage (its skin, its stage stamp, the wave it is fought in, or the stage of its army)
-## gives the level, the level gives the model faction (by_level), and the unit is found by the stage's unit name
+## The mapping: a card's army art id (its skin, its stage stamp, the art id of the stage it is fought in, or of a stage
+## of its army; CampaignAges) gives the model faction (by_skin), and the unit is found by the army's unit name
 ## ("Neanderthal Spear Band" -> neanderthal_spear_band) or, for stages whose art hasn't arrived yet, by roster order:
 ## an army's unit u wears the faction's u-th unit, an era basic the sixth, a commander the boss.
 ## Anything without a model (recruits, monsters, the king, stages not built yet) keeps its billboard sprite.
@@ -43,6 +43,10 @@ static var _shader: Shader
 static var _fid_stage := {}
 ## ?units=sprite|3d overrides the setting (set from the URL once).
 static var _url_mode := "?"
+## The house colours of your own troops' models (design/models3d/player/, tools/import_units3d.py's player_channels):
+## channel ("pri", "pri_dark", "pri_light", "sec", "sec_dark", "metal", "metal_dark", "charge") -> Color. Empty keeps
+## the baked defaults (the general's gold and blue). Models already loaded keep their colours until clear_cache().
+static var house_colors := {}
 ## Forced off/on by code (tests, demos); "" = follow the setting.
 static var force := ""
 
@@ -89,8 +93,14 @@ static func info(key: String) -> Dictionary:
 	return (index().get("units", {}) as Dictionary).get(key, {})
 
 
+## The model faction of a campaign stage (by_level: stage -> faction).
 static func faction_for_level(lv: int) -> String:
 	return str((index().get("by_level", {}) as Dictionary).get(str(lv), ""))
+
+
+## The model faction of an army by art id (by_skin), the cut armies of Endless and raids included.
+static func faction_for_skin(art: int) -> String:
+	return str((index().get("by_skin", {}) as Dictionary).get(str(art), ""))
 
 
 ## The clip rows in the bone texture: [start row, frames, loops].
@@ -157,23 +167,28 @@ static func _alnum(s: String) -> String:
 	return out
 
 
-## The campaign stage whose army is `fid` and that has models (preferring the stage the army is named after: Persia
-## lends its rules to two stages, the Achaemenids are the one called "Achaemenid Persian Empire"). -1 when none.
+## The art id of an army whose rules are `fid` and that has models (preferring the one named after the army: Persia
+## lends its rules to two stages, the Achaemenids are the one called "Achaemenid Persian Empire"; campaign stages
+## before the cut armies). -1 when none.
 static func stage_for_army(db: DataDB, fid: String) -> int:
 	if _fid_stage.has(fid):
 		return _fid_stage[fid]
 	var best := -1
-	var W: Dictionary = db.campaign.get("waves", {})
+	var SKS: Dictionary = db.campaign.get("skins", {})
 	var nm := str((db.deck_f.get(fid, {}) as Dictionary).get("name", ""))
+	var arts: Array = []
 	for w in range(1, 101):
-		var SK: Dictionary = W.get(str(w), {})
-		if str(SK.get("fid", "")) != fid or faction_for_level(w) == "":
+		arts.append(CampaignAges.skin_of(w))
+	arts.append_array(CampaignAges.endless_skins())
+	for a in arts:
+		var SK: Dictionary = SKS.get(str(int(a)), {})
+		if str(SK.get("fid", "")) != fid or faction_for_skin(int(a)) == "":
 			continue
 		if str(SK.get("army", "")) == nm:
-			best = w
+			best = int(a)
 			break
 		if best < 0:
-			best = w
+			best = int(a)
 	_fid_stage[fid] = best
 	return best
 
@@ -206,22 +221,34 @@ static func key_for_card(db: DataDB, c: Dictionary, stage := -1) -> String:
 		return k if has(k) else ""
 	if not src in ["faction", "commander", "basic"]:
 		return ""
-	var w := -1
+	return key_for_skin(db, card_skin(db, c, stage), src, int(c.get("u", 0)))
+
+
+## The army art id a card's soldiers are drawn from: its skin, its stage stamp (both art ids), the army of the stage
+## it is fought in (an enemy's card belongs to its stage's army even before that army's art exists), else an army
+## with its rules. -1 for none.
+static func card_skin(db: DataDB, c: Dictionary, stage := -1) -> int:
+	var src := str(c.get("src", ""))
 	var W: Dictionary = db.campaign.get("waves", {})
 	if c.has("skin"):
-		w = int(c["skin"])
-	elif c.has("stage"):
-		w = int(c["stage"])
-	elif stage > 0 and (src == "basic" or str((W.get(str(stage), {}) as Dictionary).get("fid", "")) == str(c.get("id", ""))):
-		w = stage
-	elif src != "basic":
-		w = stage_for_army(db, str(c.get("id", "")))
-	return key_for_stage(db, w, src, int(c.get("u", 0)))
+		return int(c["skin"])
+	if c.has("stage"):
+		return int(c["stage"])
+	if stage > 0 and (src == "basic" or str((W.get(str(stage), {}) as Dictionary).get("fid", "")) == str(c.get("id", ""))):
+		return CampaignAges.skin_of(stage)
+	if src != "basic":
+		return stage_for_army(db, str(c.get("id", "")))
+	return -1
 
 
-## The model of stage w's unit: src "faction" (unit u 0-4), "basic" (the sixth type) or "commander" (the boss).
+## The model of campaign stage w's unit: src "faction" (unit u 0-4), "basic" (the sixth type) or "commander" (the boss).
 static func key_for_stage(db: DataDB, w: int, src: String, u := 0) -> String:
-	var fid := faction_for_level(w)
+	return key_for_skin(db, CampaignAges.skin_of(w), src, u)
+
+
+## The model of an army's unit, by the army's art id.
+static func key_for_skin(db: DataDB, w: int, src: String, u := 0) -> String:
+	var fid := faction_for_skin(w)
 	if w <= 0 or fid == "":
 		return ""
 	var F: Dictionary = index()["factions"][fid]
@@ -233,7 +260,7 @@ static func key_for_stage(db: DataDB, w: int, src: String, u := 0) -> String:
 				boss = str(uid)
 		else:
 			troops.append(str(uid))
-	var SK: Dictionary = (db.campaign.get("waves", {}) as Dictionary).get(str(w), {})
+	var SK: Dictionary = (db.campaign.get("skins", {}) as Dictionary).get(str(w), {})
 	if src == "commander":
 		if SK.get("boss") is Dictionary:
 			var bn := _alnum(str(SK["boss"]["name"]))
@@ -260,8 +287,7 @@ static func tag_squad(db: DataDB, c: Dictionary, s: Dictionary, stage := -1) -> 
 	if key != "":
 		s["model"] = key
 	if s.has("escort") and str(c.get("src", "")) == "commander":
-		var w := int(c.get("skin", c.get("stage", stage)))
-		var ek := key_for_stage(db, w, "faction", 0)
+		var ek := key_for_skin(db, card_skin(db, c, stage), "faction", 0)
 		if ek != "":
 			(s["escort"] as Dictionary)["model"] = ek
 
@@ -311,6 +337,10 @@ static func _load(key: String) -> Dictionary:
 	for k in nc:
 		pal.append(Color8(raw[o + k * 3], raw[o + k * 3 + 1], raw[o + k * 3 + 2]))
 	o += nc * 3
+	var PC: Dictionary = I.get("player_channels", {})
+	for ch in PC:
+		if house_colors.has(ch) and int(PC[ch]) < pal.size():
+			pal[int(PC[ch])] = house_colors[ch]
 	var need := o + nv * 6 + nv * 3 + nv * 2 + ni * 2 + nf * nb * 24
 	if raw.size() < need:
 		push_warning("units3d: short file %s" % path)

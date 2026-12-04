@@ -1,0 +1,129 @@
+{
+ "id": "player_age2",
+ "name": "Your Army: Classical Empires",
+ "level": 0,
+ "age": 2,
+ "units": [
+  {
+   "id": "hoplite",
+   "name": "Hoplite",
+   "tris": 2532,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "legionary",
+   "name": "Legionary",
+   "tris": 2300,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "peltast",
+   "name": "Peltast",
+   "tris": 1812,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmishers"
+  },
+  {
+   "id": "qin_crossbow",
+   "name": "Qin Crossbowman",
+   "tris": 2408,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Archers"
+  },
+  {
+   "id": "numidian_rider",
+   "name": "Numidian Javelin Rider",
+   "tris": 2936,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "companion",
+   "name": "Companion Cavalry",
+   "tris": 3370,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "scorpion",
+   "name": "Scorpion Ballista",
+   "tris": 3508,
+   "type": "pb_scorpion",
+   "boss": false,
+   "role": "Artillery"
+  },
+  {
+   "id": "war_elephant",
+   "name": "War Elephant",
+   "tris": 7388,
+   "type": "elephant",
+   "boss": false,
+   "role": "Siege units"
+  },
+  {
+   "id": "gallic_warband",
+   "name": "Gallic Warband",
+   "tris": 2572,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Light infantry"
+  },
+  {
+   "id": "cretan_archers",
+   "name": "Cretan Archers",
+   "tris": 1956,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Archers"
+  },
+  {
+   "id": "han_halberdier",
+   "name": "Han Ji Halberdier",
+   "tris": 2292,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "roman_medicus",
+   "name": "Roman Medicus",
+   "tris": 1612,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Support"
+  },
+  {
+   "id": "sacred_band",
+   "name": "Sacred Band of Carthage",
+   "tris": 2760,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "cataphract",
+   "name": "Parthian Cataphract",
+   "tris": 3644,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "praetorian",
+   "name": "Praetorian Guard",
+   "tris": 2464,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Royal guard"
+  }
+ ],
+ "player": true
+}

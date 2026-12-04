@@ -2820,7 +2820,36 @@ STAGE_LEADERS = {
  "iraqi_high_command": D(head="milberet", hat_col="black", armor="uniform", main=(96, 98, 70), trim=(80, 82, 58), skin=2,
                          hair="black", beard="big_moustache", epaulets=False, belt="black", weapon="rifle", rifle_up=True,
                          aura="none", legs=(96, 98, 70), boots="black", long_sleeve=True),
+ # --- the Age of Myth (stages 32-41; their armies' art ids 101-110)
+ # 34 The Thorn Queen: pale green skin, an antler crown, long briar-green hair, a leaf gown, a ragged moss cloak,
+ # a thorned staff, wild-wood light
+ "the_fae_court": D(head="antlercrown", armor="dress", main=(64, 120, 70), trim=(200, 170, 80), skin=(196, 226, 190),
+                    hair=(40, 84, 52), hairstyle="long", eye=(180, 255, 160), necklace="jade", cape="tattered",
+                    cape_col=(44, 86, 50), weapon="staff", whandle=(90, 60, 40), aura="nature", legs=(64, 120, 70),
+                    boots=(70, 50, 36)),
+ # 36 Archmage Morvane: a deep blue hood, the long white beard, star-blue robes trimmed gold, an orb staff alight
+ "wizard_conclave": D(head="hood", hood_col=(40, 52, 130), armor="robe", main=(40, 52, 130), trim="gold", skin=0, hair="white",
+                      beard="long", beard_col="white", eye=(170, 220, 255), cape="stars", cape_col=(30, 34, 80), weapon="orbstaff",
+                      orb="cyan", wcol="silver", aura="lightning", long_sleeve=True),
+ # 38 Hrungnir, the Jotun King: frost-grey skin, a heavy iron crown, a great white beard, furs, a stone-headed club
+ "giants_of_the_peaks": D(head="bigcrown", crown_col="iron", armor="fur", stout=True, main="fur", trim="iron", skin=(170, 188, 206),
+                          hair="white", hairstyle="wild", beard="long", beard_col="white", eye=(170, 230, 255), cape="fur",
+                          cape_col=(200, 200, 210), weapon="club", wcol="grey", aura="frost", legs="fur", boots="fur"),
+ # 40 Ashfang the Elder Dragon: a great red-black drake, burning
+ "dragon_brood": D(body="trex", main=(150, 38, 30), aura="fire"),
+ # 41 The Sorcerer King Malakar: a black crown, grey-violet skin, violet eyes, obsidian robes and a tattered black cloak,
+ # a sceptre, a void aura
+ "the_sorcerer_king": D(head="crown", crown_col="obsidian", gem="purple", armor="regal", main="obsidian", trim="purple",
+                        skin=(176, 166, 190), hair="black", hairstyle="long", eye=(220, 120, 255), cape="tattered", cape_col="black",
+                        weapon="scepter", wcol="obsidian", aura="void", long_sleeve=True),
+ # --- the far future
+ # 92 the Void Marine Chapter's Chaplain (its commander; not a featured boss): a black power-armoured helm with a red
+ # visor, black power armour trimmed gold, a crimson half-cloak, a mace
+ "void_marine_chapter": D(head="powerhelm", helm_col="black", visor="red", armor="power", metal=(48, 44, 56), main="black",
+                          trim="gold", skin=0, weapon="mace", wcol="gold", cape="short", cape_col="crimson", aura="holy"),
 }
+# stage leaders that are an army's commander rather than a featured boss (campaign.json skins: "leader_art")
+COMMANDERS = {"void_marine_chapter": "Chaplain"}
 
 
 def main(sheet=None):
@@ -2835,8 +2864,10 @@ def main(sheet=None):
         G.save(st, OUTDIR, f"{fid}_cmd.png")
         G.save(G.normal_map(st), OUTDIR, f"{fid}_cmd_n.png")
         strips[fid] = st
-    B = json.load(open(os.path.join(G.ROOT, "design", "campaign", "blueprint.json")))
-    armies = {army_id(st["army"]) for st in B["stages"] if st.get("featured_boss")}
+    import campaign_stages as CS
+    # every army with a featured boss (the campaign's timeline and the cut armies; tools/campaign_stages.py), and the
+    # commanders with their own strip
+    armies = {army_id(r["army"]) for r in CS.rows() if r["boss"]} | set(COMMANDERS)
     stray = [a for a in STAGE_LEADERS if a not in armies]
     assert not stray, "stage leaders for no boss stage's army: %s" % stray
     for aid, S in STAGE_LEADERS.items():

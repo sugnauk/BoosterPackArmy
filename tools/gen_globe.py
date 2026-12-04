@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """The conquest globe: a pixel-art Earth and where each of the 100 campaign stages stands on it.
 
+The places are keyed by army art id (tools/campaign_stages.py: the first timeline's stage, 101+ for the armies added
+since) and written per campaign stage; the Age of Myth's ten armies hold the Mythic Isles, a made-up archipelago drawn
+into the North Atlantic between Ireland and Greenland.
+
   assets/gen/globe/earth.png   equirectangular pixel map (2048x1024, sharp enough to zoom into a region): oceans by
                                depth, a surf line and a dark rim on every coast, ice, tundra, forest, grassland, jungle
                                and deserts, and the 100 territories' borders (a dotted line where the nearest stage
@@ -12,24 +16,29 @@
   assets/gen/globe/ring_next.png  the ring round the next march's target
   assets/gen/globe/clouds.png  blocky cloud cover (alpha), drawn on a second, slowly turning shell
   assets/gen/globe/stars.png   the starfield behind the globe
-  data/deck/globe.json         stage -> {place, lat, lon}: each army's homeland or battlefield (the far future's
-                               armies hold the places they would), and the nine ages' names
+  data/deck/globe.json         stage -> {place, lat, lon[, region]}: each army's homeland or battlefield (the far
+                               future's armies hold the places they would), the ten ages' names, and under "skins"
+                               the places of the cut armies that fight on in Endless and Town raids (by art id)
 
 Usage: python3 tools/gen_globe.py
 """
 import json
 import math
 import os
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import campaign_stages as CS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "gen", "globe")
 W, H = 2048, 1024
 K = W // 512  # grid steps of the old 512-wide map, so shelves and coasts keep their look
 
-# stage -> (place, lat, lon)
+# art id -> (place, lat, lon)
 PLACES = {
     1: ("Neander Valley", 51.2, 6.9), 2: ("Danube Plain", 47.5, 19.0), 3: ("Troy", 39.96, 26.24),
     4: ("Hattusa", 40.02, 34.61), 5: ("Mycenae", 37.73, 22.75), 6: ("Thebes", 25.7, 32.6),
@@ -65,9 +74,17 @@ PLACES = {
     94: ("Atacama Colony", -24.5, -69.25), 95: ("Solar Citadel", 25.2, 55.27), 96: ("Silicon Valley", 37.4, -122.0),
     97: ("Cape Canaveral", 28.4, -80.6), 98: ("Antarctic Hive", -77.8, 166.7), 99: ("Easter Island", -27.1, -109.35),
     100: ("Tunguska Foundry", 60.9, 101.9),
+    # the Age of Myth: the Mythic Isles, marched across from the south-east to the Sorcerer King's citadel
+    101: ("The Wildwood", 53.0, -22.0), 102: ("Wyvern Crags", 54.7, -25.6), 103: ("The Moonlit Isle", 53.3, -29.4),
+    104: ("The Burning Rift", 55.9, -31.8), 105: ("The Arcane Spire", 57.1, -27.4), 106: ("Grimtusk Shore", 58.5, -23.2),
+    107: ("The Jotun Peaks", 60.1, -27.2), 108: ("The Barrow Downs", 58.9, -32.6), 109: ("Ashfang's Caldera", 61.0, -36.0),
+    110: ("The Obsidian Citadel", 62.4, -31.2),
+    # the far future's Void Marine Chapter (stage 92): the steppe they drop onto
+    111: ("Baikonur Drop Zone", 45.9, 63.3),
 }
-AGES = ["Ancient Legends", "Classical Empires", "Age of Legends", "Medieval Warfare", "Exploration and Gunpowder",
-        "Revolution and Empire", "The World Wars", "Cold War and Modern", "The Far Future"]
+MYTH = range(101, 111)
+REGION = "The Mythic Isles"
+AGES = list(CS.AGES)
 
 # deserts (lat0, lat1, lon0, lon1)
 DESERTS = [(15, 32, -17, 35), (15, 31, 35, 60), (25, 36, 55, 75), (37, 46, 75, 112), (-31, -20, 117, 142),
@@ -108,6 +125,24 @@ def land_mask():
                 d.polygon([xy(x, y) for x, y in hole], fill=0)
     m = np.asarray(im) > 127
     m[-6:] = True  # the south pole's cap (Antarctica's outline stops at the edge of the map)
+    return m | isles()
+
+
+def isles():
+    """The Mythic Isles: a ragged island round each Myth army's place, a few of them run together, on open sea."""
+    lat = np.repeat((90.0 - (np.arange(H) + 0.5) / H * 180.0)[:, None], W, axis=1)
+    lon = np.repeat(((np.arange(W) + 0.5) / W * 360.0 - 180.0)[None, :], H, axis=0)
+    lr, lo_r = np.radians(lat), np.radians(lon)
+    n = noise(11, 256, 128)
+    m = np.zeros((H, W), bool)
+    for i, a in enumerate(MYTH):
+        _, la, lo = PLACES[a]
+        c = [math.cos(math.radians(la)) * math.sin(math.radians(lo)), math.sin(math.radians(la)),
+             math.cos(math.radians(la)) * math.cos(math.radians(lo))]
+        d = np.degrees(np.arccos(np.clip(np.cos(lr) * np.sin(lo_r) * c[0] + np.sin(lr) * c[1]
+                                         + np.cos(lr) * np.cos(lo_r) * c[2], -1.0, 1.0)))
+        r = 1.15 + 0.35 * ((i * 7) % 5) / 4.0  # a mix of island sizes
+        m |= d < r + (n - 0.5) * 1.1
     return m
 
 
@@ -153,7 +188,7 @@ def earth():
     img[tundra] = hexc("#8c9a7c")
     hills = land & (n2 > 0.8) & ~desert
     img[hills] = (img[hills].astype(np.int32) * 0.82).astype(np.uint8)
-    ice = (a > 72 + (n1 - 0.5) * 6) | (land & (lat > 60) & (lon > -60) & (lon < -15))  # the poles and Greenland
+    ice = (a > 72 + (n1 - 0.5) * 6) | (land & ~isles() & (lat > 60) & (lon > -60) & (lon < -15))  # the poles, Greenland
     ice |= land & (lat < -60)
     img[ice & land] = np.where((n2[ice & land] > 0.5)[:, None], hexc("#eef4f8"), hexc("#d3e1ea"))
     seaice = ice & ~land & (a > 76)
@@ -163,7 +198,7 @@ def earth():
     img[rim & ~ice] = (img[rim & ~ice].astype(np.int32) * 0.62).astype(np.uint8)
     # the territories: each land cell belongs to its nearest stage; a dotted dark line where that changes
     sites = np.array([[math.cos(math.radians(la)) * math.sin(math.radians(lo)), math.sin(math.radians(la)),
-                       math.cos(math.radians(la)) * math.cos(math.radians(lo))] for _, la, lo in PLACES.values()], np.float32)
+                       math.cos(math.radians(la)) * math.cos(math.radians(lo))] for _, la, lo in (PLACES[a] for a in CS.stage_art().values())], np.float32)
     lr, lo_r = np.radians(lat).astype(np.float32), np.radians(lon).astype(np.float32)
     P = np.stack([np.cos(lr) * np.sin(lo_r), np.sin(lr), np.cos(lr) * np.cos(lo_r)], -1)
     owner = np.zeros((H, W), np.int16)
@@ -368,11 +403,22 @@ def main():
     earth().save(os.path.join(OUT, "earth.png"))
     clouds().save(os.path.join(OUT, "clouds.png"))
     stars().save(os.path.join(OUT, "stars.png"))
-    out = {"ages": AGES, "stages": {str(k): {"place": p, "lat": la, "lon": lo} for k, (p, la, lo) in sorted(PLACES.items())}}
-    assert len(PLACES) == 100
+    def entry(a):
+        p, la, lo = PLACES[a]
+        e = {"place": p, "lat": la, "lon": lo}
+        if a in MYTH:
+            e["region"] = REGION
+        return e
+
+    stage_art = CS.stage_art()
+    assert set(PLACES) == set(stage_art.values()) | {r["art_id"] for r in CS.endless()}, "every army needs a place"
+    assert len(AGES) == len(CS.AGE_END)
+    out = {"ages": AGES, "stages": {str(k): entry(a) for k, a in sorted(stage_art.items())},
+           "skins": {str(r["art_id"]): entry(r["art_id"]) for r in CS.endless()},
+           "regions": [{"name": REGION, "stages": [k for k, a in sorted(stage_art.items()) if a in MYTH]}]}
     with open(os.path.join(ROOT, "data", "deck", "globe.json"), "w") as f:
         json.dump(out, f, indent=1)
-    print("globe: earth %dx%d, %d stages placed" % (W, H, len(PLACES)))
+    print("globe: earth %dx%d, %d stages placed, %d more for Endless" % (W, H, len(out["stages"]), len(out["skins"])))
 
 
 if __name__ == "__main__":

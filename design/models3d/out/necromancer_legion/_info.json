@@ -1,0 +1,56 @@
+{
+ "id": "necromancer_legion",
+ "name": "Necromancer Legion",
+ "level": 108,
+ "age": 4,
+ "units": [
+  {
+   "id": "ghouls",
+   "name": "Ghouls",
+   "tris": 1700,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Melee infantry"
+  },
+  {
+   "id": "skeleton_warriors",
+   "name": "Skeleton Warriors",
+   "tris": 1926,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "bone_archers",
+   "name": "Bone Archers",
+   "tris": 1616,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "necromancers",
+   "name": "Necromancers",
+   "tris": 1268,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Healing support"
+  },
+  {
+   "id": "death_knights",
+   "name": "Death Knights",
+   "tris": 2736,
+   "type": "cavalry",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "wraiths",
+   "name": "Wraiths",
+   "tris": 504,
+   "type": "myth_spirit",
+   "boss": false,
+   "role": "Skirmisher"
+  }
+ ]
+}

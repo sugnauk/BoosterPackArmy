@@ -7,6 +7,7 @@ extends Control
 ## (attack, health, range, speed: a segmented bar and the number) and the troop count. The frames are pixel art
 ## (tools/gen_card_frames.py) and data/deck/card_layout.json says where everything sits on each design. "Live" cards
 ## (Legendary and better, or the rare live drop) play a moving picture with a sweeping shine; the card text is the tooltip.
+## Cards with honours (a finish or Valour, CardFinish) wear the art-first face instead (CardFace).
 
 signal clicked
 
@@ -115,8 +116,8 @@ func _font() -> Font:
 
 ## Draw the queued card text on the overlay: each line shrinks to fit its box (down to 5 px), then is trimmed.
 func _draw_texts(cv: Control) -> void:
-	var f := _font()
 	for e in _texts:
+		var f: Font = e.get("font", _font())
 		var r: Rect2 = e["r"]
 		var box := Rect2(r.position * k, r.size * k)
 		var fs := maxi(5, int(float(e["fs"]) * k))
@@ -135,6 +136,10 @@ func _draw_texts(cv: Control) -> void:
 			base -= box.get_center().y
 		var col: Color = e["col"]
 		var sh := Color(0, 0, 0, 0.55) if col.get_luminance() > 0.5 else Color(1, 1, 1, 0.0)
+		if bool(e.get("halo", false)):
+			# text straight on the art (the honours face): a soft dark halo all round instead of a panel
+			for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1)]:
+				cv.draw_string(f, Vector2(roundf(x), roundf(base)) + o, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.42))
 		cv.draw_string(f, Vector2(roundf(x) + 1, roundf(base) + 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sh)
 		cv.draw_string(f, Vector2(roundf(x), roundf(base)), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		cv.draw_set_transform(Vector2.ZERO, 0.0)
@@ -179,6 +184,11 @@ func _build() -> void:
 	set_process(false)
 	if not face_up:
 		_rect(UIKit.tex("res://assets/gen/cards2/%s_back.png" % design), Vector2.ZERO, size)
+		queue_redraw()
+		return
+	# a card with honours (CardFinish) wears the art-first face instead
+	if CardFinish.honoured(card):
+		CardFace.build(self)
 		queue_redraw()
 		return
 	var L: Dictionary = layout().get(design, {})

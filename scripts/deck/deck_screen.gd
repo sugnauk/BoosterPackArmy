@@ -107,6 +107,8 @@ func _ready() -> void:
 	db = Data
 	run = DeckRun.new(db, seed_)
 	run.acct = Supply.acct(db, Game.p["bpa"])  # the village banks this expedition's haul (it doesn't limit the army)
+	if Game.p["bpa"].get("last_field") is Dictionary:
+		run.last_field = (Game.p["bpa"]["last_field"] as Dictionary).duplicate()  # the field the last run ended on
 	run.apply_origin(str(KingLook.ensure(db, Game.p["bpa"]).get("origin", "")))
 	if Game.p["bpa"].get("town") is Dictionary:
 		run.town_power = TownRules.power(Game.p)  # the Town's elite guard, the king's abilities and his small stat step
@@ -191,7 +193,7 @@ func _layout() -> void:
 	ui_root = Control.new()
 	ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.region(ui_root, "plan")  # planning between waves: the War Table skin
+	UIKit.region(ui_root, "plan")  # planning between waves: Slate & Parchment
 	ui.add_child(ui_root)
 	_build_top()
 	_build_rail()
@@ -472,10 +474,19 @@ func _build_inspector() -> void:
 	var w := (DRAWER_W if tall else INS_W) - (16.0 if compact else 20.0)
 	if tall:
 		w = get_viewport_rect().size.x - RAIL_W - 26.0
+	# the details scroll when they outgrow the space between the top bar and the tray (a phone held sideways); the
+	# actions stay pinned under them, always in reach
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 5 if compact else 7)
+	p.add_child(outer)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(scroll)
+	ins["scroll"] = scroll
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5 if compact else 7)
 	v.custom_minimum_size = Vector2(w, 0)
-	p.add_child(v)
+	scroll.add_child(v)
 	# the head: the portrait in its rarity frame, then the name, kind and strength
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
@@ -539,10 +550,10 @@ func _build_inspector() -> void:
 	# the actions, compact: Lead, Bench (or Deploy), Split, Sell
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
-	v.add_child(row)
+	outer.add_child(row)
 	ins["row"] = row
 	for it in [["Lead", "crown", _toggle_retinue, "good"], ["Bench", "retreat", _bench_or_deploy, "normal"], ["Split", "extract", _split_selected, "normal"],
-			["Sell", "gold", _sell_selected, "seal"]]:
+			["Retrain", "star", _retrain_selected, "normal"], ["Sell", "gold", _sell_selected, "seal"]]:
 		var b := UIKit.button(str(it[0]), it[2], 13 if compact else 14, Vector2(0, 36 if compact else 40))
 		b.name = str(it[0])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -555,11 +566,12 @@ func _build_inspector() -> void:
 		ins[str(it[0])] = b
 	ins["Lead"].tooltip_text = "The general leads this company into battle (his retinue)"
 	ins["Split"].tooltip_text = "Split the company in two, to field on two plots"
+	ins["Retrain"].tooltip_text = "Retrain the battalion one step along its upgrade line, for gold (once per wave)"
 	var hint := UIKit.label("", 11, UIKit.DIM)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(w, 0)
 	hint.visible = not compact    # (short screens: no room; the tray hint says it)
-	v.add_child(hint)
+	outer.add_child(hint)
 	ins["hint"] = hint
 
 
@@ -742,6 +754,8 @@ func _refresh() -> void:
 		cmd_path = str((SK["boss"] as Dictionary)["sprite"]) if (W["boss"] != "" and SK.get("boss") != null) else str(U4[mini(4, U4.size() - 1)]["sprite"])
 	elif W["boss"] != "" and str(run.skin(run.wave).get("boss_art", "")) != "":
 		cmd_path = str(run.skin(run.wave)["boss_art"])  # the stage leader's own strip (tools/gen_leaders.py)
+	elif str(run.skin(run.wave).get("leader_art", "")) != "":
+		cmd_path = str(run.skin(run.wave)["leader_art"])  # the army's commander (the Void Marines' Chaplain)
 	if ResourceLoader.exists(cmd_path):
 		var ct: Texture2D = UIKit.tex(cmd_path)
 		var at := AtlasTexture.new()
@@ -936,11 +950,22 @@ func _refresh_inspector() -> void:
 		fl.offset_top = -(ins["frame"] as Control).custom_minimum_size.y * 0.34
 		fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		well.add_child(fl)
-		var pr := PortraitRect.new().setup(c, 1.0 if compact else 2.0, "attack")
-		pr.name = "Portrait"
-		pr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		well.add_child(pr)
-		ins["portrait"] = pr
+		var psz := 72.0 * (1.0 if compact else 2.0)
+		if CardFinish.honoured(c):
+			# a card with honours shows its art-first face (CardFace), finish and all
+			(ins["frame"] as Control).custom_minimum_size = Vector2(psz * 60.0 / 84.0, psz) + Vector2(12, 12)
+			var cv := DeckCardView.new().setup(c, psz / 84.0, true)
+			cv.name = "HonoursCard"
+			cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			well.add_child(cv)
+			ins["portrait"] = null
+		else:
+			(ins["frame"] as Control).custom_minimum_size = Vector2(psz, psz) + Vector2(12, 12)
+			var pr := PortraitRect.new().setup(c, 1.0 if compact else 2.0, "attack")
+			pr.name = "Portrait"
+			pr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			well.add_child(pr)
+			ins["portrait"] = pr
 	var nm := DeckCards.title(db, c)
 	(ins["name"] as Label).text = nm.get_slice(": ", nm.get_slice_count(": ") - 1)
 	(ins["name"] as Label).add_theme_color_override("font_color", UIKit.ink(rc.lerp(UIKit.INK, 0.25)))
@@ -949,6 +974,9 @@ func _refresh_inspector() -> void:
 	var kind: HBoxContainer = ins["kind"]
 	UIKit.clear(kind)
 	kind.add_child(UIKit.label(r.capitalize(), 13, UIKit.ink(rc.lightened(0.2))))
+	if CardFinish.honoured(c):
+		var tc: Array = CardFinish.data()["tiers"][CardFinish.tier(c)]["col"]
+		kind.add_child(UIKit.label(CardFinish.label(c), 13, UIKit.ink(Color8(int(tc[0]), int(tc[1]), int(tc[2])).lightened(0.15))))
 	if stl != "":
 		var ep := "res://assets/gen/ui/deck/style_%s.png" % stl
 		if ResourceLoader.exists(ep):
@@ -997,7 +1025,7 @@ func _refresh_inspector() -> void:
 				who = str(db.deck_rec["styles"][L["style"]]["name"]) + " set"
 			"grow":
 				who = "veteran"
-			"keyword", "supply":
+			"keyword", "supply", "veteran", "manual":
 				who = str(L["name"])
 		parts.append("[color=#%s]%s %s[/color] [color=#%s](%s)[/color]" % [UIKit.hex("GREEN"), tag, str(L["stat"]).to_upper(), UIKit.hex("DIM"), who])
 	var bt := ""
@@ -1007,6 +1035,8 @@ func _refresh_inspector() -> void:
 	if str(c["src"]) == "monster":
 		desc = str(db.deck_m[c["id"]]["desc"])
 	bt += "[color=#%s]%s[/color]" % [UIKit.hex("INK"), desc] if desc != "" else ""
+	if str(c["src"]) == "recruit" and str(db.deck_rec["units"].get(c["id"], {}).get("syn_line", "")) != "":
+		bt += "\n[color=#%s]%s[/color]" % [UIKit.hex("DIM"), str(db.deck_rec["units"][c["id"]]["syn_line"])]
 	(ins["buffs"] as RichTextLabel).text = bt
 	(ins["buffs"] as RichTextLabel).visible = bt != ""
 	# the actions
@@ -1023,11 +1053,33 @@ func _refresh_inspector() -> void:
 	bb.icon = UIKit.icon("retreat" if placed else "charge")
 	bb.tooltip_text = "Take it off the field" if placed else "Put it on the nearest free plot at the front"
 	(ins["Split"] as Button).disabled = int(s["troops"]) < 2
+	var ro := run.retrain_options(selected)
+	(ins["Retrain"] as Button).disabled = ro.is_empty() or run.state != "plan" or int(run.retrained.get(selected, -1)) == run.wave
+	(ins["Retrain"] as Button).text = "Retrain" if ro.is_empty() or compact else "Retrain $%d" % int(ro[0]["cost"])
 	var sb: Button = ins["Sell"]
 	sb.text = ("$%d" if compact else "Sell $%d") % run.sell_value(selected)
 	sb.tooltip_text = "Sell the company for $%d" % run.sell_value(selected)
 	sb.disabled = run.stacks.size() <= 1
 	(ins["hint"] as Label).text = "" if compact else "Right-click a plot to bench · Esc to close"
+	_fit_inspector.call_deferred()
+
+
+## Size the inspector's scrolling details so the whole panel, actions included, fits between the top bar and the tray.
+func _fit_inspector() -> void:
+	var sc: ScrollContainer = ins.get("scroll")
+	if sc == null or not is_instance_valid(sc) or sc.get_child_count() == 0:
+		return
+	var body := (sc.get_child(0) as Control).get_combined_minimum_size().y
+	if tall:
+		sc.custom_minimum_size.y = body
+		return
+	var hint: Label = ins["hint"]
+	var row_h := (ins["row"] as Control).get_combined_minimum_size().y + (hint.get_combined_minimum_size().y if hint.visible else 0.0)
+	var sep := float((sc.get_parent() as VBoxContainer).get_theme_constant("separation")) * (2.0 if hint.visible else 1.0)
+	var pad := inspector.get_theme_stylebox("panel").get_minimum_size().y
+	var room := get_viewport_rect().size.y - TOP_H - TRAY_H - 12.0 - pad - row_h - sep
+	sc.custom_minimum_size.y = clampf(body, 60.0, maxf(60.0, room))
+	inspector.reset_size()
 
 
 ## One of the inspector's stat cells: icon, the number per soldier (boosted: base > final) and a five-step bar.
@@ -1054,7 +1106,7 @@ func _stat_cell(icon: String, label: String, base: float, final: float, pips: fl
 	var bar := Control.new()
 	bar.custom_minimum_size = Vector2(0, 4)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var off := Color(UIKit.INK, 0.18) if UIKit.skin == "plan" else Color(0.17, 0.15, 0.15)
+	var off := Color(UIKit.INK, 0.16)
 	bar.draw.connect(func():
 		var w := bar.size.x
 		var sw := floorf((w - 4.0) / 5.0)
@@ -1550,7 +1602,7 @@ func _update_tip() -> void:
 	if sid == -1:
 		tip.visible = false
 		return
-	var prev_skin := UIKit.use("plan")  # the tooltip is a parchment card
+	var prev_skin := UIKit.use("plan")  # the tooltip is a slate card
 	var t := ""
 	if sid == -2:
 		t = "[b][color=#%s]The general[/color][/b]\nTap to pick him up, then tap a plot." % UIKit.hex("GOLD")
@@ -1880,7 +1932,7 @@ func _open_shop() -> void:
 		var c := e.duplicate()
 		var can := run.gold >= int(e["price"])
 		var price_txt := ("Buy 1 ($%d)" % int(e["price"])) if can else "$%d: can't afford" % int(e["price"])
-		c["desc"] = "%s\n%s" % [e["desc"], price_txt]
+		c["price_txt"] = price_txt
 		var tile := _pack_tile(c, tile_w, func(): _buy(idx))
 		tile.name = "Buy%d" % i
 		tile.tooltip_text = "Buys one booster for $%d. Open it whenever you like." % int(e["price"])
@@ -1888,6 +1940,34 @@ func _open_shop() -> void:
 		if tile.disabled:
 			tile.modulate = Color(1, 1, 1, 0.5)
 		row.add_child(tile)
+	# Manuals for the classes you field (bought straight, no booster) and the War Council
+	if run.wave >= int(db.deck_rec["shop"]["manual"]["from"]):
+		var mrow := HBoxContainer.new()
+		mrow.alignment = BoxContainer.ALIGNMENT_CENTER
+		mrow.add_theme_constant_override("separation", 8)
+		v.add_child(mrow)
+		var fielded := {}
+		for d in run.deployed():
+			var cl := run.card_class(d["card"])
+			if cl != "" and db.deck_rec["classes"].has(cl):
+				fielded[cl] = true
+		for cl in fielded.keys().slice(0, 4):
+			var M: Dictionary = db.deck_rec["classes"][cl]["manual"]
+			var lv := int(run.manuals.get(cl, 0))
+			var mx := int(db.deck_rec["shop"]["manual"]["max"])
+			var ccl := str(cl)
+			var mb := UIKit.button(("%s %d: $%d" % [str(M["name"]), lv + 1, run.manual_price(ccl)]) if lv < mx else "%s (max)" % str(M["name"]), func():
+				if run.buy_manual(ccl):
+					Sound.sfx("coin")
+					_refresh()
+					_open_shop(), 14, Vector2(0, 40))
+			mb.name = "Manual_" + ccl
+			var MR: Array = M.get("rules", ["", "", ""])
+			mb.tooltip_text = "%s. Level 1: %s Level 2: %s Level 3: %s" % [str(M["name"]), str(MR[0]), str(MR[1]), str(MR[2])]
+			mb.disabled = lv >= mx or run.gold < run.manual_price(ccl)
+			mrow.add_child(mb)
+	var council: Array = run.legends.map(func(id): return str(db.deck_rec["legends"][id]["name"]))
+	v.add_child(UIKit.label("War Council (%d of %d seats): %s" % [run.legends.size(), run.council_slots(), ", ".join(council) if not council.is_empty() else "empty"], 14, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	var brow := HBoxContainer.new()
 	brow.alignment = BoxContainer.ALIGNMENT_CENTER
 	brow.add_theme_constant_override("separation", 12)
@@ -2002,6 +2082,34 @@ func _impact_text(cards: Array) -> String:
 	return "+%d soldiers: army %d." % [n, int(Supply.counts(db, run)["soldiers"]) + n]
 
 
+## Retrain the selected battalion: a choice of its upgrade line's next steps (or Ascend), each with its price.
+func _retrain_selected() -> void:
+	if selected < 0 or run.state != "plan":
+		return
+	var sid := selected
+	var opts := run.retrain_options(sid)
+	if opts.is_empty():
+		return
+	var v := _overlay_panel("RETRAIN", 620.0)
+	v.add_child(UIKit.label("Cash $%d. The battalion keeps its men and its veterancy; once per wave." % run.gold, 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	for o in opts:
+		var U: Dictionary = db.deck_rec["units"][o["id"]]
+		var to := str(o["id"])
+		var t := "%s %s (Age %d, %s): $%d" % ["Ascend:" if bool(o["ascend"]) else "", str(U["name"]), int(o["age"]), str(U.get("cls_name", "")), int(o["cost"])]
+		var b := UIKit.button(t.strip_edges(), func():
+			if run.retrain(sid, to):
+				Sound.sfx("coin")
+				_close_overlay()
+				_changed(), 16, Vector2(560, 48))
+		b.name = "Retrain_" + to
+		b.tooltip_text = str(U.get("desc", ""))
+		b.disabled = run.gold < int(o["cost"])
+		v.add_child(b)
+	var cb := UIKit.button("Cancel", _close_overlay, 16, Vector2(220, 48))
+	cb.set_meta("foot", true)
+	v.add_child(cb)
+
+
 func _sell_selected() -> void:
 	if selected < 0:
 		return
@@ -2059,7 +2167,8 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 	var back_path := "res://assets/gen/packs/%s_back.png" % wrap
 	var layered := ResourceLoader.exists(back_path)
 	var tex := UIKit.tex(back_path if layered else "res://assets/gen/packs/%s.png" % wrap)
-	var sc := 2.0 if w >= 84.0 * 2.0 + 24.0 else 1.0
+	# (doubled only where there is room for it: not on a short screen such as a phone held sideways)
+	var sc := 2.0 if w >= 84.0 * 2.0 + 24.0 and get_viewport_rect().size.y >= 560.0 else 1.0
 	var art := Control.new()
 	art.custom_minimum_size = Vector2(tex.get_width(), tex.get_height()) * sc
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -2077,11 +2186,26 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(n)
-	var d := UIKit.label(str(c["desc"]), 13, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	# the description (at most three lines) and, in the shop, the price on its own line: the tile is sized to hold them
+	# at the text floor, so nothing spills out of it
+	var dsz := maxi(14, int(ceil(UIKit.FLOOR_TEXT * UIKit.screen_k())))
+	var d := UIKit.label(str(c["desc"]), dsz, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.max_lines_visible = 3
+	d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(d)
-	b.custom_minimum_size.y = art.custom_minimum_size.y + 130
+	var lines := 0.0 if str(c["desc"]).strip_edges() == "" else 3.0
+	d.visible = lines > 0.0
+	if c.has("price_txt"):
+		var pr := UIKit.label(str(c["price_txt"]), dsz, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		pr.add_theme_font_override("font", UIKit.font("bold"))
+		pr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(pr)
+		lines += 1.0
+	var line_h := UIKit.font("body").get_height(dsz) + 1.0
+	var name_h := UIKit.font("title").get_height(22) * (2.0 if w < 200.0 else 1.0)
+	b.custom_minimum_size.y = art.custom_minimum_size.y + name_h + line_h * lines + 3.0 * 4.0 + 24.0
 	return b
 
 
@@ -2099,7 +2223,7 @@ func _reveal(pk: Dictionary) -> void:
 	var po := PackOpening.new()
 	top_ui.add_child(po)
 	overlay = po
-	po.open(pk, {"keep": int(db.deck_run["pack"]["keep"]), "impact": _impact_text, "bench": bench_at,
+	po.open(pk, {"keep": int(pk.get("keep_n", db.deck_run["pack"]["keep"])), "impact": _impact_text, "bench": bench_at,
 		"no": pack_seq_no, "total": pack_seq_total})
 	po.finished.connect(_pack_done)
 
@@ -2119,7 +2243,10 @@ func _finish_pack(_views: Array) -> void:
 func _pack_done(picks: Array) -> void:
 	for i in picks:
 		run.keep(int(i))
+	var lg := str(run.pack.get("legend", ""))
 	run.close_pack()
+	if lg != "":
+		_toast("%s joins your War Council" % str(db.deck_rec["legends"][lg]["name"]))
 	Sound.sfx("stamp")
 	_close_overlay()
 	_changed()

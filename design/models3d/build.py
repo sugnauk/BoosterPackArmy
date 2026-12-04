@@ -4,7 +4,8 @@ Build faction models.
     python3 build.py <target> [...] [--no-render]          (Blender as a Python module: `import bpy`)
     blender -b --factory-startup --python build.py -- <target> [...] [--no-render]
 
-target: a faction id (e.g. spartan_army), a level (L10), an age (age1) or "all".
+target: a faction id (e.g. spartan_army), a level (L10), an age (age1), "player" (the player's own troops in
+player/*.py: player_age1 ...) or "all".
 Each faction file in factions/ defines FACTION = {"id", "level", "age", "name",
 "style": {...}, "units": {unit_id: {...}}} and may define PALETTE_EXTRA /
 SHADE_EXTRA dicts and register gear, helmets or poses through kit.
@@ -33,10 +34,15 @@ def load_parts():
         kit.SHADE.update(getattr(m, "SHADE_EXTRA", {}))
 
 
-def load_factions():
+def load_factions(player=True):
+    """The faction modules, then (player=True) the player's own troops in player/*.py (built from kit and parts/
+    pieces in the house look of parts/player.py, never an enemy unit recoloured)."""
     load_parts()
     mods = []
-    for path in sorted(glob.glob(os.path.join(HERE, "factions", "*.py"))):
+    paths = sorted(glob.glob(os.path.join(HERE, "factions", "*.py")))
+    if player:
+        paths += sorted(glob.glob(os.path.join(HERE, "player", "*.py")))
+    for path in paths:
         if os.path.basename(path).startswith("_"):
             continue
         spec = importlib.util.spec_from_file_location("faction_" + os.path.basename(path)[:-3], path)
@@ -51,11 +57,18 @@ def load_factions():
 
 
 def select(mods, targets):
+    """Factions matching the targets. The player's troops (FACTION["player"]) answer to "player", "all" and their
+    own id only, never to a level or an age (those name the campaign's armies)."""
     out = []
     for m in mods:
         F = m.FACTION
         for t in targets:
             t = t.lower()
+            if F.get("player"):
+                if t in ("all", "player", F["id"]):
+                    out.append(m)
+                    break
+                continue
             if t == "all" or t == F["id"] or t == f"l{F['level']}" or t == f"age{F['age']}":
                 out.append(m)
                 break
@@ -108,7 +121,10 @@ def build_faction(m, render=True):
         x += half
         placed.append((arm, uid))
     with open(os.path.join(odir, "_info.json"), "w") as fh:
-        json.dump({"id": F["id"], "name": F["name"], "level": F["level"], "age": F["age"], "units": info}, fh, indent=1)
+        meta = {"id": F["id"], "name": F["name"], "level": F["level"], "age": F["age"], "units": info}
+        if F.get("player"):
+            meta["player"] = True
+        json.dump(meta, fh, indent=1)
     if render:
         kit.render_lineup(os.path.join(odir, "_lineup.png"), placed, x)
         to_jpg(os.path.join(odir, "_lineup.png"))

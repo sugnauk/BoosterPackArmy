@@ -24,6 +24,7 @@ func _init() -> void:
 	test_king()
 	test_sound()
 	test_army_economy()
+	test_interpolation()
 	print("action tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -362,3 +363,23 @@ func test_army_economy() -> void:
 	Progress.ensure(old, db)
 	ok(old["bpa"].has("econ") and int(old["bpa"]["econ"]["food"]) == 9, "an older save gains the village economy")
 
+
+
+## The field ticks the sim at a fixed rate and draws the units between the last two ticks (UnitRender.ipos).
+func test_interpolation() -> void:
+	var sim := make_sim()
+	for k in 10:
+		sim.step(0.05)
+	sim.save_prev()
+	var before := sim.pos[0]
+	sim.pos[0] = before + Vector2(20, 0)
+	ok(sim.pos_prev[0] == before, "save_prev keeps its own copy of the positions")
+	var core := UnitRender.new()
+	core.sim = sim
+	core.alpha = 0.25
+	ok(core.ipos(0).distance_to(before + Vector2(5, 0)) < 0.01, "a unit is drawn a quarter of the way into the step")
+	core.alpha = 1.0
+	ok(core.ipos(0) == sim.pos[0], "at the tick, where the sim has it")
+	sim.pos[0] = before + Vector2(400, 0)
+	core.alpha = 0.5
+	ok(core.ipos(0) == sim.pos[0], "a jump (teleport, respawn) is not smeared across the step")

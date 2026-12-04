@@ -1,0 +1,251 @@
+class_name CardFace
+extends RefCounted
+## The art-first face that cards with honours wear (CardFinish): the troop's battle shot edge to edge
+## (tools/gen_battle_art.py), its tier's frame and emblem (tools/gen_honours.py), the name straight on the art, a short
+## rules panel (the ability's one-liner, "ability_short"), the four stats and, on Valour cards, the Valour Order.
+## The finish itself is one shader (shaders/card_face.gdshader), one mode per finish, reading back what is drawn under
+## it, so it works on any art; Fire's numbers come from data/deck/finishes.json "fire".
+## Built into a DeckCardView (its size, signals, picking and tooltip stay), in its 60x84 card units; the art is laid
+## out on the 120x168 grid of the mockups, so positions here are halved.
+## Layers, bottom to top: art (or a portrait on a backdrop when the troop has no battle shot yet), under_<tier>
+## (frame, scrims, rules panel), the hero cut-out (Full Art and up: it breaks out over the frame), the finish pass,
+## top_<tier> (brackets, emblem, tier badge, Valour Order box), then the text.
+
+const ROM := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+const TXT := Color8(240, 232, 214)
+const ACC := Color8(255, 214, 120)
+const ART := "res://assets/gen/battleart/%s%s.png"
+const HON := "res://assets/gen/honours/%s.png"
+## finishes whose hero breaks out of the frame (the mockups' Renown, Glory and Immortal, bar these)
+const NO_BREAKOUT := ["altart", "scarred", "starfield"]
+
+
+## The battle-shot art of a card ("" when it has none yet): recruits only, by troop id. kind: "", "_cut", "_sky", "_alt".
+static func art_path(c: Dictionary, kind := "") -> String:
+	if str(c.get("src", "")) != "recruit":
+		return ""
+	var p := ART % [str(c["id"]), kind]
+	return p if ResourceLoader.exists(p) else ""
+
+
+static func build(v: DeckCardView) -> void:
+	var c: Dictionary = v.card
+	var db: DataDB = Data
+	var D := CardFinish.data()
+	var tier := CardFinish.tier(c)
+	var fin := CardFinish.surface(c)
+	var mode := CardFinish.mode(c)
+	var valour := CardFinish.is_valour(c)
+	var u := v.size.x / 120.0          # screen pixels per mockup unit
+	var L: Dictionary = D.get("layout", {})
+	var pan0 := 168.0 - float(L.get("panel_valour", 47) if valour else L.get("panel", 33))
+	# ---- the art
+	var ap := art_path(c)
+	if fin == "altart" and art_path(c, "_alt") != "":
+		ap = art_path(c, "_alt")
+		mode = 0
+	if ap != "":
+		_tex(v, UIKit.tex(ap), Vector2.ZERO, v.size, true)
+	else:
+		_backdrop(v, c, db)
+	_tex(v, UIKit.tex(HON % ("under_" + tier)), Vector2.ZERO, v.size, true)
+	# the hero breaks out over the frame (clipped above the rules panel)
+	if ["renown", "glory", "immortal"].has(tier) and not NO_BREAKOUT.has(fin) and art_path(c, "_cut") != "":
+		var clip := Control.new()
+		clip.clip_contents = true
+		clip.size = Vector2(v.size.x, (pan0 - 1.0) * u)
+		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(clip)
+		var cr := TextureRect.new()
+		cr.texture = UIKit.tex(art_path(c, "_cut"))
+		cr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		cr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cr.stretch_mode = TextureRect.STRETCH_SCALE
+		cr.size = v.size
+		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip.add_child(cr)
+	# ---- the finish pass
+	if mode > 0:
+		# the finish reads back what is drawn under it: copy the screen first (the whole viewport: a rect copy is
+		# placed wrongly under the UI's content scale in the web renderer)
+		var bb := BackBufferCopy.new()
+		bb.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+		v.add_child(bb)
+		var fx := ColorRect.new()
+		fx.size = v.size
+		fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fx.material = material(c, tier, mode)
+		v.add_child(fx)
+		v._shine = fx.material  # the pointer tilts the light (DeckCardView._tilt)
+	_tex(v, UIKit.tex(HON % ("top_" + tier)), Vector2.ZERO, v.size, true)
+	_marks(v, c, u)
+	_texts(v, c, db, D, tier, valour, pan0)
+	v.tooltip_text = "%s\n%s\n%s" % [DeckCards.title(db, c), CardFinish.label(c), str(DeckCards.stats(db, c)["desc"])]
+	var tx := Control.new()
+	tx.size = v.size
+	tx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tx.draw.connect(v._draw_texts.bind(tx))
+	v.add_child(tx)
+
+
+## The finish pass's material for one card.
+static func material(c: Dictionary, tier: String, mode: int) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = UIKit.tex_shader("res://shaders/card_face.gdshader")
+	m.set_shader_parameter("mode", mode)
+	m.set_shader_parameter("mask_tex", UIKit.tex(HON % ("mask_" + tier)))
+	m.set_shader_parameter("seed", float(absi(hash(DeckCards.key(c))) % 1000) / 1000.0)
+	var fxk := {3: "fx_cracked", 5: "fx_frost", 6: "fx_fire"}
+	if fxk.has(mode):
+		m.set_shader_parameter("fx_tex", UIKit.tex(HON % fxk[mode]))
+	var sky := art_path(c, "_sky")
+	m.set_shader_parameter("has_sky", sky != "" and art_path(c) != "")
+	if sky != "":
+		m.set_shader_parameter("sky_tex", UIKit.tex(sky))
+	if mode == 6:
+		var F: Dictionary = CardFinish.data().get("fire", {})
+		for k in ["reach", "reach_var", "taper", "speed", "rim", "crackle", "shimmer", "band", "sparks"]:
+			if F.has(k):
+				m.set_shader_parameter("fire_" + k, float(F[k]))
+		for k in ["hot", "mid", "cool"]:
+			if F.has(k):
+				var a: Array = F[k]
+				m.set_shader_parameter("fire_" + k, Vector3(float(a[0]), float(a[1]), float(a[2])))
+		m.set_shader_parameter("cycle", float(F.get("cycle", 4.0)))
+	return m
+
+
+## No battle shot yet: the troop's 3D portrait on a backdrop in its style's colours, with a floor.
+static func _backdrop(v: DeckCardView, c: Dictionary, db: DataDB) -> void:
+	var top := Color(0.16, 0.15, 0.2)
+	var bot := Color(0.07, 0.06, 0.07)
+	var wc: Array = []
+	if c["src"] in ["faction", "commander"]:
+		wc = db.deck_f[c["id"]]["colors"][1]
+	elif c["src"] == "recruit":
+		wc = db.deck_rec["styles"][DeckCards.style(db, c)]["colors"][1]
+	if not wc.is_empty():
+		top = Color8(int(wc[0]), int(wc[1]), int(wc[2])).darkened(0.2)
+		bot = top.darkened(0.7)
+	var g := Gradient.new()
+	g.set_color(0, top)
+	g.set_color(1, bot)
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0.5, 0.0)
+	gt.fill_to = Vector2(0.5, 1.0)
+	gt.width = 8
+	gt.height = 64
+	_tex(v, gt, Vector2.ZERO, v.size, true)
+	var fl := ColorRect.new()
+	fl.color = Color(0, 0, 0, 0.28)
+	fl.position = Vector2(0, v.size.y * 0.56)
+	fl.size = Vector2(v.size.x, v.size.y * 0.44)
+	fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(fl)
+	if UnitPortrait.available() and UnitPortrait.key_for(c) != "":
+		var wh := v.size.y * 0.62
+		var pr := PortraitRect.new().setup(c, wh / 56.0, "still")
+		pr.size = pr.custom_minimum_size
+		pr.position = Vector2((v.size.x - pr.size.x) / 2.0, v.size.y * 0.64 - pr.size.y * 0.97).round()
+		v.add_child(pr)
+		v.portrait = pr
+	else:
+		var st := DeckCards.stats(db, c)
+		var path: String = st["sprite"]
+		if ResourceLoader.exists(path):
+			var tex: Texture2D = UIKit.tex(path)
+			var fs := float(tex.get_height())
+			var a2 := AtlasTexture.new()
+			a2.atlas = tex
+			a2.region = Rect2(fs * (4 if DeckCards.rar_i(str(c["r"])) >= 2 else 0), 0, fs, fs)
+			var art := v.size.x * 0.8
+			var tr := _tex(v, a2, Vector2((v.size.x - art) / 2.0, v.size.y * 0.62 - art), Vector2(art, art), false)
+			var tn: Array = st["tint"]
+			tr.modulate = Color(float(tn[0]), float(tn[1]), float(tn[2]))
+
+
+static func _tex(v: Control, t: Texture2D, pos: Vector2, sz: Vector2, smooth: bool) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = t
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if smooth else CanvasItem.TEXTURE_FILTER_NEAREST
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.position = pos
+	r.size = sz
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(r)
+	return r
+
+
+## Queue one line of text, in mockup units (120x168), on the view's text overlay.
+static func _t(v: DeckCardView, s: String, box: Rect2, fs: float, col: Color, kind := "body", align := HORIZONTAL_ALIGNMENT_LEFT,
+		halo := false) -> void:
+	v._texts.append({"t": s, "fs": fs / 2.0, "col": col, "r": Rect2(box.position / 2.0, box.size / 2.0), "al": align, "rot": 0.0,
+		"font": UIKit.font(kind), "halo": halo})
+
+
+static func _texts(v: DeckCardView, c: Dictionary, db: DataDB, D: Dictionary, tier: String, valour: bool, pan0: float) -> void:
+	var st := DeckCards.stats(db, c)
+	var sq := DeckCards.sim_squad(db, c)
+	var U: Dictionary = db.deck_rec["units"].get(c["id"], {}) if c["src"] == "recruit" else {}
+	var nm := DeckCards.title(db, c)
+	nm = nm.get_slice(": ", nm.get_slice_count(": ") - 1)
+	var nx := 21.5 if tier != "standard" else 6.5
+	_t(v, nm, Rect2(nx, 4.6, 92.0 - nx, 11.0), 11.0, TXT, "bold", HORIZONTAL_ALIGNMENT_LEFT, true)
+	_t(v, "×%d" % int(c["n"]), Rect2(92.0, 4.4, 20.5, 11.2), 10.0, ACC, "bold", HORIZONTAL_ALIGNMENT_RIGHT, true)
+	var sub := ""
+	if not U.is_empty():
+		sub = "%s · %s" % [ROM[clampi(int(U["age"]), 0, 10)], str(U.get("cls_name", ""))]
+	else:
+		sub = str(db.deck_rec["cat_names"].get(DeckCards.cat(db, c), ""))
+	_t(v, sub, Rect2(nx + 0.3, 15.4, 64.0 - nx, 6.0), 5.0, Color8(236, 228, 212), "bold", HORIZONTAL_ALIGNMENT_LEFT, true)
+	# the rules panel: the ability and its one-liner (the full text is the tooltip and the inspector)
+	var y := pan0 + 1.8
+	var an := str(U.get("ability_name", Tactics.label(db, c)))
+	var ash := str(U.get("ability_short", ""))
+	if ash == "":
+		ash = str(st["desc"]).get_slice(". ", 0)
+	_t(v, an, Rect2(7.5, y, 96.0, 6.6), 6.8, ACC, "bold")
+	_t(v, ash, Rect2(7.5, y + 6.6, 105.0, 6.0), 5.6, TXT, "body")
+	if valour:
+		var VO: Dictionary = D.get("valour", {})
+		var oy := y + 14.0
+		_t(v, str(VO.get("order_name", "")), Rect2(9.2, oy + 0.2, 66.0, 6.4), 6.4, Color8(255, 190, 120), "bold")
+		_t(v, str(VO.get("order_text", "")), Rect2(9.2, oy + 6.4, 102.8, 5.8), 5.5, TXT, "body")
+	# the four stats the game uses everywhere (Valour's boosted ones in gold)
+	var sy := 168.0 - 18.6
+	var vals := [["ATK", DeckCardView._num(float(st["dmg"])), valour], ["HP", DeckCardView._num(float(st["hp"])), valour],
+		["RNG", str(int(st["rng"])), false], ["SPD", str(int(round(float(sq.get("speed", 62))))), false]]
+	var cw := (120.0 - 15.0) / 4.0
+	for i in vals.size():
+		var x0 := 7.5 + i * cw
+		_t(v, str(vals[i][0]), Rect2(x0, sy + 0.4, 9.0, 6.0), 4.2, Color8(190, 182, 168), "bold")
+		_t(v, str(vals[i][1]), Rect2(x0 + 9.0, sy + 0.2, cw - 10.0, 6.4), 5.8, ACC if vals[i][2] else TXT, "bold")
+	var fy := 168.0 - 10.4
+	var r := str(c["r"])
+	_t(v, r.to_upper(), Rect2(7.5, fy, 34.0, 4.6), 4.0, db.rarity_color(r).lightened(0.15), "bold")
+	if valour:
+		_t(v, "+20% ATK · HP", Rect2(40.0, fy, 40.0, 4.6), 4.0, Color8(255, 200, 90), "bold", HORIZONTAL_ALIGNMENT_CENTER)
+	var right := CardFinish.finish_name(c)
+	if CardFinish.has_mark(c, "numbered"):
+		right = ("%s · " % right if right != "" else "") + "%03d/150" % int(c.get("num", 1))
+	_t(v, right.to_upper(), Rect2(72.0, fy, 40.5, 4.6), 4.0, Color8(210, 200, 185), "bold", HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+## Collector marks: small stamps down the right of the art.
+static func _marks(v: DeckCardView, c: Dictionary, u: float) -> void:
+	var MK := {"first_muster": ["FIRST MUSTER", Color(0.78, 0.16, 0.16)], "royal_seal": ["ROYAL SEAL", Color(0.55, 0.12, 0.5)],
+		"numbered": ["NUMBERED", Color(0.2, 0.42, 0.75)], "champion": ["CHAMPION", Color(0.78, 0.6, 0.15)]}
+	var y := 26.0
+	for m in c.get("marks", []):
+		if not MK.has(m):
+			continue
+		var tag := ColorRect.new()
+		tag.color = Color(MK[m][1], 0.85)
+		tag.position = Vector2(120.0 - 6.5 - 30.0, y) * u
+		tag.size = Vector2(30.0, 6.2) * u
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(tag)
+		_t(v, str(MK[m][0]), Rect2(120.0 - 6.5 - 30.0, y, 30.0, 6.2), 4.2, Color(1, 0.96, 0.9), "bold", HORIZONTAL_ALIGNMENT_CENTER)
+		y += 7.4

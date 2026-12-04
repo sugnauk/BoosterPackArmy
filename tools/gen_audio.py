@@ -795,6 +795,140 @@ def abil_sfx():
     write_loop("loop_sand", bq(pink(n), "bp", 2400, 0.7, sr=MSR) * (0.6 + 0.4 * np.sin(tt * 0.6)) + lp_(pink(n), 250) * 0.5, peak=0.22, xf=2.0)
 
 
+# ------------------------------------------------------------------ battle feel: voices, impacts, war drums (own RNG)
+def feel_sfx():
+    r = np.random.default_rng(5150)
+
+    def nz(n):
+        return r.standard_normal(n)
+
+    def syl(f0, vowel, dur, glide=0.0, cons=0.0, cf=2500, rasp=0.25):
+        """One shouted syllable: a breathy consonant burst, then a strained voiced vowel (no words: any era, any tongue)."""
+        n = int(dur * SR)
+        v = formant(f0, dur, vowel, glide=glide)
+        v += bq(nz(n), "bp", 1200, 0.6) * rasp * 0.35  # breath and strain
+        v *= env(n, 0.018, dur * 0.8, s=0.55, r=min(0.08, dur * 0.3))
+        if cons > 0.0:
+            m = int(cons * SR)
+            c = bq(nz(m), "bp", cf, 1.2) * env(m, 0.002, cons * 0.5) * 0.8
+            v = np.concatenate([c, v])
+        return v
+
+    def phrase(parts, gap=0.04):
+        out = []
+        for p in parts:
+            out.append(p)
+            out.append(np.zeros(int(gap * SR)))
+        return np.concatenate(out)
+
+    def voice(x, far=0.3):
+        """A messenger's shout: band-limited like a voice carried over a field, a little room."""
+        x = bq(bq(x, "hp", 260), "lp", 3800)
+        return reverb(x, mix=far, size=1.3)
+
+    # the messengers' barks: an alarm (two sharp calls), a summons (a long rising call), a cheer (a few voices)
+    for k, (f0, vs) in enumerate(((205, ("a", "o")), (175, ("e", "a")))):
+        x = phrase([syl(f0, vs[0], 0.16, 0.2, 0.03, 3000), syl(f0 * 1.18, vs[1], 0.34, -0.25, 0.025, 2200)], 0.05)
+        write("bark_alarm" if k == 0 else "bark_alarm_2", voice(x), peak=0.42)
+    x = phrase([syl(165, "o", 0.22, 0.1, 0.04, 1800), syl(190, "a", 0.5, 0.2, 0.0)], 0.03)
+    write("bark_call", voice(x), peak=0.4)
+    n = int(1.0 * SR)
+    ch = np.zeros(n)
+    for f0, off, vw in ((150, 0.0, "a"), (185, 0.03, "e"), (130, 0.06, "o"), (210, 0.02, "a")):
+        s = phrase([syl(f0 * r.uniform(0.97, 1.03), "u", 0.12, 0.0, 0.03, 1500), syl(f0 * 1.25, vw, 0.5, -0.2)], 0.02)
+        k0 = int(off * SR)
+        ch[k0:k0 + len(s)] += s[:n - k0] * r.uniform(0.6, 1.0)
+    write("bark_cheer", voice(ch, 0.35), peak=0.42)
+    # grunts on heavy blows (four takes): short, low, voiced and breathy
+    for k, (f0, vw) in enumerate(((115, "u"), (135, "a"), (100, "o"), (150, "e"))):
+        d = 0.16 + 0.04 * k
+        x = syl(f0, vw, d, -0.35, 0.0, rasp=0.6)
+        write("grunt_%d" % (k + 1), reverb(bq(x, "lp", 2600), mix=0.08), peak=0.34)
+    # the host's war cry at the charge: forty voices, staggered, rising
+    n = int(2.2 * SR)
+    host = np.zeros(n)
+    for j in range(40):
+        f0 = r.uniform(105, 230)
+        d = r.uniform(1.1, 1.7)
+        s = syl(f0, ["a", "o", "e"][j % 3], d, r.uniform(0.05, 0.35), 0.0, rasp=0.5)
+        k0 = int(r.uniform(0.0, 0.45) * SR)
+        e = min(n - k0, len(s))
+        host[k0:k0 + e] += s[:e] * r.uniform(0.3, 1.0)
+    host += bq(nz(n), "bp", 900, 0.5) * env(n, 0.4, 1.0, s=0.2, r=0.5) * 2.0  # the roar of the crowd under it
+    write("warcry_host", reverb(bq(host, "hp", 120), mix=0.4, size=1.8), peak=0.45)
+
+    # metal on metal (three takes): a hard click, then a few inharmonic partials ringing out
+    for k, (f, dec) in enumerate(((1730, 0.16), (2150, 0.12), (1420, 0.2))):
+        n = int(0.5 * SR)
+        tt = t(0.5)
+        ring = sum(np.sin(2 * np.pi * f * m * tt + r.uniform(0, 6.28)) * np.exp(-tt / (dec / (1 + 0.4 * i))) * g
+                   for i, (m, g) in enumerate(((1.0, 1.0), (1.51, 0.6), (2.37, 0.45), (3.11, 0.3))))
+        click = bq(nz(n), "hp", 3000) * env(n, 0.0005, 0.006) * 1.5
+        write("clang_%d" % (k + 1), reverb(ring * np.minimum(1, tt / 0.001) + click, mix=0.15), peak=0.34)
+    # a shield split by a heavy blow: a woody crack, splinters, a low thump
+    n = int(0.45 * SR)
+    tt = t(0.45)
+    crack = bq(nz(n), "bp", 1100, 1.5) * env(n, 0.0008, 0.025) * 1.6
+    spl = np.zeros(n)
+    for j in range(7):
+        s0 = int((0.012 + j * 0.018 + r.random() * 0.01) * SR)
+        m = int(0.03 * SR)
+        spl[s0:s0 + m] += bq(nz(m), "bp", r.uniform(2200, 4200), 3.0) * env(m, 0.0005, 0.008) * (0.7 - j * 0.07)
+    thump = np.sin(2 * np.pi * np.cumsum(90 + 80 * np.exp(-tt * 40)) / SR) * env(n, 0.001, 0.07)
+    write("shield_crack", reverb(crack + spl + thump * 0.9, mix=0.12), peak=0.4)
+
+    # the war drums: two seamless 4-bar loops at 100 bpm, the same length, played together; the battle turns the
+    # second up with the number of duels (scripts/deck/deck_field.gd _drums)
+    sr = MSR
+    beat = 60.0 / 100.0
+    L = int(16 * beat * sr)
+
+    def taiko(f, dur=0.7):
+        q = t(dur, sr)
+        m = len(q)
+        return (np.sin(2 * np.pi * np.cumsum(f + 38 * np.exp(-q * 11)) / sr)
+                + bq(nz(m), "bp", 240, 2.0, sr=sr) * 0.25 * np.exp(-q * 30)) * env(m, 0.001, 0.28, sr=sr)
+
+    def rim(dur=0.12):
+        m = int(dur * sr)
+        return bq(nz(m), "bp", 1900, 1.5, sr=sr) * env(m, 0.0005, 0.02, sr=sr) * 0.5
+
+    def lay(hits):
+        y = np.zeros(L + sr)
+        for at, x, g in hits:
+            s0 = int(at * beat * sr)
+            y[s0:s0 + len(x)] += x * g
+        return y
+
+    lo = []
+    for bar in range(4):
+        b0 = bar * 4
+        lo += [(b0, taiko(58), 1.0), (b0 + 2, taiko(58), 0.8), (b0 + 3.5, taiko(66, 0.5), 0.5)]
+    hi = []
+    for bar in range(4):
+        b0 = bar * 4
+        for s16 in range(16):
+            at = b0 + s16 * 0.25
+            if s16 % 4 == 0:
+                hi.append((at, taiko(82, 0.4), 0.55))
+            elif s16 in (6, 10, 14) or (bar == 3 and s16 >= 12):
+                hi.append((at, taiko(96, 0.3), 0.45))
+            if s16 % 2 == 1:
+                hi.append((at, rim(), 0.35 + 0.15 * r.random()))
+    for name, hits, pk in (("loop_drums", lo, 0.5), ("loop_drums_hi", hi, 0.42)):
+        y = reverb(lay(hits), sr, mix=0.25, size=1.4)
+        y[:sr] += y[L:L + sr]  # the tails roll over the seam
+        y = y[:L]
+        y = y - np.mean(y)
+        m = np.max(np.abs(y)) or 1.0
+        y = np.tanh(y / m * 1.1) / np.tanh(1.1) * pk
+        with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(sr)
+            w.writeframes((np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes())
+
+
 def check():
     import glob
     bad = 0
@@ -817,6 +951,10 @@ def check():
 if __name__ == "__main__":
     if "--check" in sys.argv:
         sys.exit(1 if check() else 0)
+    if "--feel" in sys.argv:  # only the battle-feel voices, impacts and war drums (their own RNG too)
+        feel_sfx()
+        check()
+        sys.exit(0)
     if "--abil" in sys.argv:  # only the ability and weather sounds (they draw on their own RNG)
         abil_sfx()
         check()
@@ -832,5 +970,6 @@ if __name__ == "__main__":
     battle_sfx()
     cine_sfx()
     abil_sfx()
+    feel_sfx()
     check()
     print("audio written to", OUT)

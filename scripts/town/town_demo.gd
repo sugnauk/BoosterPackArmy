@@ -8,7 +8,7 @@ extends RefCounted
 ##       &raid=1            a raid at the gates (and a damaged building); &heroes=1 the hero list; &zoom=N
 ##       &arrive=0          the conquered armies' folk already live here (no New arrivals parade);
 ##       &parade=S          after S seconds the two newest armies arrive and march in (with &zoom=N the camera looks at that edge)
-##   ?demo=binder           a well-thumbed binder (&page=<id>, &sheet=N)
+##   ?demo=binder           a well-thumbed binder (&page=<id>, &sheet=N; &hon=1: with cards with honours)
 
 
 static func _int(q: String, key: String, dflt: int) -> int:
@@ -113,9 +113,9 @@ static func fill_binder(p: Dictionary) -> void:
 	for mid in Data.deck_m:
 		if rng.randf() < 0.7:
 			TownRules.binder_add(p, DeckCards.make(Data, "monster", str(mid), 0, R[rng.randi() % R.size()]))
-	for pg in ["era_troy", "era_qin", "era_rome"]:
+	for pg in ["army_troy", "army_achaea", "army_egypt", "army_sparta"]:
 		for s in TownRules.page_def(pg)["slots"]:
-			if pg == "era_troy" or rng.randf() < 0.45:
+			if pg == "army_troy" or rng.randf() < 0.45:
 				var c := TownBinder.slot_card(str(s), R[rng.randi() % R.size()])
 				if not c.is_empty():
 					TownRules.binder_add(p, c)
@@ -136,6 +136,9 @@ static func run(host: Node, q: String) -> void:
 		raid(p, now)
 	if q.contains("demo=binder"):
 		fill_binder(p)
+		if q.contains("hon=1"):
+			for hc in CardFinish.showcase(Data):
+				TownRules.binder_add(p, hc)
 	if q.contains("offer=1"):
 		var oc := DeckCards.make(Data, "faction", "troy", 2, "epic")
 		oc["skin"] = 3

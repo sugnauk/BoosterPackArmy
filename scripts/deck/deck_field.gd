@@ -70,12 +70,221 @@ var siege_t := 0.0
 var boss_name := ""
 var wave_info: Dictionary = {}
 var intro_t := 0.0
-const INTRO_T := 3.2
+const INTRO_T := 3.2  # (the opening tour sets its own length: _build_tour)
 var _intro_skip := false  # the player pressed something during the opening move: it plays out faster
 var _intro_from: Array = []  # the planning camera when the wave starts: [target, dist, pitch, yaw]
+## The opening tour (any input hurries it, never cuts it): a wide shot of the enemy army, the boss (if there is one)
+## made terrible (a low push-in, the roar, the shake, a red edge, his card), quick cuts past each enemy troop type with
+## its name, a pan along their front, then down behind the king; the horn, and both lines charge (BattleSim.rush_t)
+## until they meet (a hit-stop and dust). Each shot: [seconds, start pose (null: from where the last one ended), end
+## pose, cut in, name shown, what it starts]; a pose: [target, dist, pitch, yaw, fov].
+var _tour: Array = []
+var _tour_len := 0.0
+var _tour_i := -1
+var _tour_lbl: Label
+var _boss_intro: Array = []  # the boss's entrance, held for his shot: [army, army id, sprite, name]
+var _dread := 0.0  # the boss shot's red edge (fades)
+var _charge_watch := false  # the lines are charging: the first blow is the clash
+const RUSH_T := 3.0
+
+
+func _build_tour() -> void:
+	_tour.clear()
+	_tour_i = -1
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var cen := Vector2.ZERO
+	var nf := 0
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1:
+			var p := sim.pos[i]
+			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+			cen += p
+			nf += 1
+	var kp0 := king_pos()
+	_head = Vector2(0, -1)
+	zoom_mul = zoom_goal
+	var home := [_g3(kp0, 0.75), BATTLE_DIST, BATTLE_PITCH, 0.0, 36.0]
+	if zoom_goal < 0.5:
+		home = _shoulder_pose(kp0, _head)
+	if nf == 0:
+		_tour.append([2.0, null, home, false, "", ""])
+	else:
+		cen /= nf
+		var c3 := _g3(cen, 0.7)
+		# the enemy host, wide and high, drifting
+		_tour.append([1.5, null, [c3, 30.0 * CAM_K, 0.3, -0.05, 36.0], false, "", ""])
+		_tour[0][2] = [c3, 27.0 * CAM_K, 0.27, 0.08, 36.0]
+		# the enemy holds the high ground: from just behind your lines, looking up the slope at them
+		var D := _drama_pose()
+		if not D.is_empty():
+			_tour.append([1.3, D, [D[0], float(D[1]) * 0.94, D[2], D[3], float(D[4]) - 2.0], true, "", ""])
+		# the boss: low, close, pushing in slowly
+		if boss >= 0 and sim.alive[boss] == 1:
+			var b3 := _g3(sim.pos[boss], 1.0) + Vector3(0, 1.0, 0)
+			_tour.append([1.9, [b3, 8.5, 0.08, 0.38, 34.0], [b3, 6.0, 0.04, 0.24, 30.0], true, "", "boss"])
+		# each troop type, a quick cut with its name (up to four)
+		var seen := {}
+		var side := 1.0
+		for ci in sim.comps.size():
+			var C: Dictionary = sim.comps[ci]
+			if int(C["team"]) != 1 or not comp_meta.has(ci) or seen.size() >= 4:
+				continue
+			var nm := DeckCards.title(db, comp_meta[ci]["card"])
+			if nm == "" or seen.has(nm):
+				continue
+			var cc := Vector2.ZERO
+			var k := 0
+			for i in C["ids"]:
+				if sim.alive[i] == 1:
+					cc += sim.pos[i]
+					k += 1
+			if k == 0:
+				continue
+			seen[nm] = true
+			var t3 := _g3(cc / k, 0.8) + Vector3(0, 0.4, 0)
+			_tour.append([0.62, [t3, 10.0, 0.22, 0.3 * side, 34.0], [t3, 8.8, 0.2, 0.2 * side, 34.0], true, nm, ""])
+			side = -side
+		# along their front, left to right
+		var fy := hi.y
+		_tour.append([1.5, [_g3(Vector2(lo.x, fy), 0.7), 13.0, 0.2, -0.32, 36.0], [_g3(Vector2(hi.x, fy), 0.7), 13.0, 0.2, 0.3, 36.0], true, "", ""])
+		_tour.append([1.6, null, home, false, "", ""])
+	_tour_len = 0.0
+	for S in _tour:
+		_tour_len += float(S[0])
+	intro_t = _tour_len
+
+
+## A sim point as a camera target: on the ground there (times `k` of its height, as the battle camera frames it).
+func _g3(p: Vector2, k: float) -> Vector3:
+	return BattleCamera.to3d(p, hill_h(p.x / U, p.y / U) * k)
+
+
+## The tour's camera `el` seconds in.
+func _tour_cam(el: float, dt: float) -> void:
+	var t0 := 0.0
+	for k in _tour.size():
+		var S: Array = _tour[k]
+		var d: float = S[0]
+		if el > t0 + d and k < _tour.size() - 1:
+			t0 += d
+			continue
+		if k != _tour_i:
+			_tour_i = k
+			_shot(k)
+		var u := clampf((el - t0) / d, 0.0, 1.0)
+		var A: Array = S[1] if S[1] != null else _tour_from(k)
+		var Bp: Array = S[2]
+		# a cut drifts on from where it cuts in (eased out); the rest glide between poses (eased both ends)
+		var e := (1.0 - (1.0 - u) * (1.0 - u)) if bool(S[3]) else _ease5(u)
+		cam.target = (A[0] as Vector3).lerp(Bp[0], e)
+		cam.dist = lerpf(float(A[1]), float(Bp[1]), e)
+		cam.pitch = lerpf(float(A[2]), float(Bp[2]), e)
+		cam.yaw = lerpf(float(A[3]), float(Bp[3]), e)
+		cam.fov = lerpf(float(A[4]), float(Bp[4]), e)
+		break
+	cam.shake = shake
+	shake = maxf(0.0, shake - dt * 10.0)
+	_dread = maxf(0.0, _dread - dt * 0.4)
+	vignette.modulate = Color(1.0, 0.85, 0.85, _dread * 0.9)
+
+
+## Where shot k starts when it has no pose of its own: where the one before ended (the planning camera for the first).
+func _tour_from(k: int) -> Array:
+	if k == 0:
+		var P: Array = _intro_from if not _intro_from.is_empty() else [cam.target, cam.dist, cam.pitch, cam.yaw]
+		return [P[0], P[1], P[2], P[3], 36.0]
+	return _tour[k - 1][2]
+
+
+## A shot begins: its name card, and the boss's entrance on his.
+func _shot(k: int) -> void:
+	var S: Array = _tour[k]
+	if str(S[4]) != "":
+		_tour_name(str(S[4]))
+	if str(S[5]) == "boss":
+		Sound.sfx("boss_roar", 2.0)
+		Sound.music("music_boss", 0.8)
+		shake = 9.0
+		_dread = 1.0
+		UIKit.buzz(60)
+		if not _boss_intro.is_empty():
+			_toast("%s takes the field!" % str(_boss_intro[3]), Color(1, 0.5, 0.4))
+			_boss_card(_boss_intro[0], str(_boss_intro[1]), str(_boss_intro[2]), str(_boss_intro[3]))
+			_boss_intro = []
+	elif k > 0 and bool(S[3]):
+		Sound.sfx("whoosh", -14.0, 0.15)
+
+
+## A troop type's name, big in the lower third, for its cut.
+func _tour_name(text: String) -> void:
+	if _tour_lbl == null:
+		_tour_lbl = UIKit.label("", 30, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		_tour_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		_tour_lbl.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_tour_lbl.custom_minimum_size = Vector2(600, 0)
+		_tour_lbl.position.y -= 170.0
+		_tour_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud_root.add_child(_tour_lbl)
+	_tour_lbl.text = text.to_upper()
+	_tour_lbl.modulate.a = 1.0
+	var tw := _tour_lbl.create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_property(_tour_lbl, "modulate:a", 0.0, 0.25)
+
+
+## The clash: the first blow after the charge. A hit-stop, a jolt, dust thrown up where the lines meet.
+func _clash(p: Vector2) -> void:
+	_charge_watch = false
+	sim.rush_t = minf(sim.rush_t, 0.3)
+	hitstop = 0.14
+	slowmo = maxf(slowmo, 0.8)
+	shake = maxf(shake, 7.0)
+	UIKit.buzz(50)
+	Sound.sfx("hit", 0.0)
+	Sound.sfx("clang", -2.0, 0.08)
+	Sound.sfx("shield_crack", -3.0)
+	Sound.sfx("cine_slam", -6.0)
+	var dust := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.4, 1.4)
+	var m := StandardMaterial3D.new()
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = UIKit.tex(FP % "smoke")
+	q.material = m
+	dust.mesh = q
+	dust.one_shot = true
+	dust.explosiveness = 0.9
+	dust.amount = 26
+	dust.lifetime = 1.4
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(6.0, 0.2, 1.5)
+	dust.direction = Vector3(0, 1, 0)
+	dust.spread = 70.0
+	dust.gravity = Vector3(0, -0.6, 0)
+	dust.initial_velocity_min = 1.5
+	dust.initial_velocity_max = 3.5
+	dust.scale_amount_min = 0.7
+	dust.scale_amount_max = 1.6
+	var g := Gradient.new()
+	g.set_color(0, Color(0.72, 0.64, 0.5, 0.75))
+	g.set_color(1, Color(0.6, 0.55, 0.45, 0.0))
+	dust.color_ramp = g
+	dust.position = _g3(p, 1.0) + Vector3(0, 0.3, 0)
+	world3d.add_child(dust)
+	dust.emitting = true
+	get_tree().create_timer(2.0).timeout.connect(dust.queue_free)
+
 var hitstop := 0.0
 var shake := 0.0
-var slowmo := 0.0
+var slowmo := 0.0  # seconds of slow motion left (a boss or a captain falling, the charge landing)
+const SLOWMO_K := 0.35  # how fast the fight runs in it
+var _heavy_cd := 0.0  # heavy blows' hit-stops: at most one every so often
+var _drum_lv := 0.0  # the war drums' level (the duels on the field, eased)
 var end_t := -1.0
 var autopilot := false
 var fixed_dt := 0.0  # tests: step by a fixed time each frame
@@ -94,7 +303,7 @@ var ridges: Array = []  # [ShaderMaterial, base colour, the quad's +x axis] per 
 var world_vp: SubViewport     # the 3D world, rendered small (see _fit_world_vp)
 var world_layer: CanvasLayer
 var world_rect: TextureRect
-var pixel := 2.0              # screen pixels per rendered 3D pixel
+var pixel := 1.0              # screen pixels per rendered 3D pixel (above 1 only under dynamic resolution)
 var terrain_vp: SubViewport   # the painted pixel terrain (16x16 swatch cells and decals), rendered once per map
 var terrain: Node2D
 var gres := 1                 # terrain texels per sim px: 2 = the HD ground (full effects), 1 on Low effects
@@ -118,9 +327,9 @@ var _plan_snap := true       # the first framing of a map is immediate
 var preview3d: Node3D
 var fire_lights: Array = []
 var comp_meta := {}  # sim company index -> {card, per} (the enemy's battalions, for their plates)
-var _slow_t := 0.0  # seconds spent under 35 FPS: past 4, sun shadows and glow switch off for the session
+var _slow_t := 0.0  # seconds of slow frames in a row (the performance guard)
 var battle_dist := 24.0
-var zoom_mul := 1.0
+var zoom_mul := 0.0  # the zoom drawn now, eased toward zoom_goal (0 his shoulder, 1 the commander's view)
 var _act_pt := Vector3.ZERO
 var _act_t := 0.0
 var _vel_t := Vector3.ZERO
@@ -128,6 +337,9 @@ var _vel_d := 0.0
 var free_off := Vector3.ZERO   # the player's pan away from the fight (drifts back after a while)
 var free_t := 0.0
 var _beat := {}
+var disp: Dispatches  # the messengers: news from the field (scripts/deck/dispatches.gd)
+var disp_btn: Button  # the dispatch on show (tap: the camera looks there for a moment)
+var _disp_left := 0.0
 var recentre_btn: Button   # the player's wheel/pinch zoom in battle, on top of the automatic framing
 ## The fight's camera pulls back a little with the world's scale (WorldScale.U): more of the field in view, the
 ## soldiers about as tall on screen as before
@@ -213,8 +425,8 @@ func _ready() -> void:
 	plan_layer.draw.connect(_draw_plan)
 	ground.add_child(plan_layer)
 	# the 3D world
-	# the 3D world renders into its own low-resolution viewport, shown full screen with hard pixel edges: the whole
-	# scene keeps a chunky, pixel-perfect HD-2D look whatever the screen size (and costs a quarter of the pixels)
+	# the 3D world renders into its own viewport at the screen's resolution (lower on a struggling device: the
+	# performance guard's dynamic resolution), drawn full screen with smooth filtering (_fit_world_vp)
 	world_vp = SubViewport.new()
 	world_vp.own_world_3d = true
 	world_vp.transparent_bg = false
@@ -228,7 +440,7 @@ func _ready() -> void:
 	world_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	world_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	world_rect.stretch_mode = TextureRect.STRETCH_SCALE
-	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	world_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	world_layer.add_child(world_rect)
 	world3d = Node3D.new()
@@ -399,7 +611,7 @@ func _build_terrain() -> void:
 	bera = BattleEra.of(_stage())  # [era props]
 	searchlights.clear()
 	fire_pools = null
-	battlefield = battlefield_override if not battlefield_override.is_empty() else Terrain3D.battlefield(_stage())
+	battlefield = battlefield_override if not battlefield_override.is_empty() else run.field(_stage())
 	if battlefield.has("biome"):
 		biome = str(battlefield["biome"])
 	dust_col = {"frost": Color(0.86, 0.9, 0.95), "steppe": Color(0.72, 0.66, 0.48), "savanna": Color(0.74, 0.66, 0.46),
@@ -747,7 +959,6 @@ func _flush_props() -> void:
 			props3d.add_child(mi)
 	_pend.clear()
 	_prop_lamps()  # [era props]
-	_apply_look(pixel_look())
 
 
 func _gen_stats() -> Dictionary:
@@ -768,13 +979,27 @@ func _town_king() -> Dictionary:
 	return run.town_power.get("king", {}) if run and run.town_power.get("king") is Dictionary else {}
 
 
+## Your troops' models wear the King's colours (KingLook.house_colors): set before any battle model loads; the model
+## cache is cleared only when the colours change (the next models load in them).
+func _house_colors() -> void:
+	var g = get_tree().root.get_node_or_null("Game") if is_inside_tree() else null
+	if g == null or not (g.p.get("bpa", {}) is Dictionary):
+		return
+	var HC := KingLook.house_colors(db, KingLook.ensure(db, g.p["bpa"]))
+	if HC != Units3D.house_colors:
+		Units3D.house_colors = HC
+		Units3D.clear_cache()
+
+
 func _build_sim() -> void:
 	if render:
 		render.queue_free()
 	if fx:
 		fx.queue_free()
 	var b: Dictionary = Game.p["bpa"]
+	_house_colors()
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
+	sim.dmg_scale = BATTLE_DMG
 	sim.march_y = map.march_y
 	var dep := run.deployed()
 	var total := 0
@@ -895,6 +1120,7 @@ func _build_sim() -> void:
 	# the flying blood: drawn in the 3D world, flown on the GPU (FxLayer.blood_mesh)
 	fx.ground_h = func(p: Vector2) -> float: return Terrain3D.ground_y(p.x / U, p.y / U)
 	fx.blood_mesh(world3d, U)
+	fx.bit_scale = FX_BIT_SCALE
 	var gsm := ground_mesh.material_override as ShaderMaterial
 	gsm.set_shader_parameter("stain_tex", stains.texture())
 	gsm.set_shader_parameter("stain_on", true)
@@ -1264,9 +1490,11 @@ func _light_3d(tod: String, dark: float, tint: Color) -> void:
 		m.set_shader_parameter("col", (rg[1] as Color).lerp(tint, 0.1) * Color(shade, shade, shade))
 		m.set_shader_parameter("snow_col", Color(0.93, 0.95, 1.0) * (sun.light_color * 0.5 + Color(0.5, 0.5, 0.5)) * Color(shade, shade, shade))
 		m.set_shader_parameter("sun_x", 1.0 if to_sun.dot(rg[2]) >= 0.0 else -1.0)
-	for lt in torches:
-		(lt as OmniLight3D).light_energy = {"day": 0.0, "dusk": 0.8, "night": 1.6}[tod]
-		(lt as OmniLight3D).visible = tod != "day" and UIKit.lights_on()  # unlit torches cost as much as lit ones
+	for k in torches.size():
+		var lt: OmniLight3D = torches[k]
+		lt.light_energy = {"day": 0.0, "dusk": 0.8, "night": 1.6}[tod]
+		# unlit torches cost as much as lit ones; a phone lights two (each light is a pass per mesh it reaches)
+		lt.visible = tod != "day" and UIKit.lights_on() and (k < 2 or not is_phone())
 
 
 ## Frame the whole field, from the enemy's banners to the camp, inside `view_rect` (screen space).
@@ -1324,6 +1552,7 @@ func start_battle() -> void:
 	state = "intro"
 	intro_t = INTRO_T
 	_intro_skip = false
+	_boss_intro = []
 	clear_ghost()
 	_intro_from = [cam.target, cam.dist, cam.pitch, cam.yaw]
 	t = 0.0
@@ -1334,6 +1563,7 @@ func start_battle() -> void:
 	sim.march = false
 	squads_start_snapshot()
 	_deploy_lines()
+	_build_tour()
 	_fit_world_vp()
 	if preview3d:
 		preview3d.queue_free()
@@ -1402,6 +1632,18 @@ func _spawn_boss() -> void:
 	boss_name = str(SB["name"]) if not SB.is_empty() else run.boss_name(int(W.get("wave", run.wave)))
 	boss_spawned = true
 	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), 30.0), pats, boss_name)
+	if state == "intro":
+		# he makes his entrance in the opening tour (_shot)
+		_boss_intro = [F, str(W["army"]), str(s["sprite"]), boss_name]
+		if W["boss"] == "area":
+			var areas0: Array = []
+			for a in W.get("area", []):
+				areas0.append(map.post(Vector2i(int(a[0]), int(a[1]))))
+			sim.boss_info[boss]["areas"] = areas0
+			sim.boss_info[boss]["pt"] = 4.0
+		enemy_soldiers += 1
+		spawned += 1
+		return
 	cam_beat(sim.pos[boss], 3.0, 0.8, 0.62, 0.38)  # the boss entrance: lean in, low
 	if W["boss"] == "area":
 		var areas: Array = []
@@ -1454,7 +1696,7 @@ func _ground_live() -> void:
 	gsm.set_shader_parameter("king_on", 1.0 if on else 0.0)
 	if not on:
 		return
-	gsm.set_shader_parameter("king_pos", sim.pos[0])
+	gsm.set_shader_parameter("king_pos", king_pos())
 	gsm.set_shader_parameter("aura_r", fx.aura_r)
 	gsm.set_shader_parameter("aura_t", fx._ft)
 	gsm.set_shader_parameter("king_aim", fx.gen_aim.normalized() if fx.gen_aim.length_squared() > 0.0001 else Vector2.RIGHT)
@@ -1463,13 +1705,60 @@ func _ground_live() -> void:
 	gsm.set_shader_parameter("live_tint", Vector3(canvas_mod.color.r, canvas_mod.color.g, canvas_mod.color.b))
 
 
+## The sim runs at a fixed rate: sim_hz ticks a second (20 by default). Every frame adds its time to an accumulator and
+## the field runs the whole ticks that fit (at most MAX_TICKS a frame: below 4 FPS the game slows rather than
+## spiralling). Everything that decides the battle (the king's input and abilities, the sim, its events, the end of the
+## wave, the opening move's length) runs in the ticks, so a seed plays out the same at any frame rate. The units are
+## drawn between the last two ticks (UnitRender.ipos, by _alpha); the camera, the HUD and the effects run every frame.
+static var sim_hz := 20.0
+const MAX_TICKS := 5
+var _acc := 0.0
+var _alpha := 1.0
+
+
+## The king where he is drawn this frame (between the last two ticks).
+func king_pos() -> Vector2:
+	if sim == null or sim.n == 0:
+		return Vector2.ZERO
+	return render.core.ipos(0) if render != null else sim.pos[0]
+
+
+## Whether another tick fits in the accumulated time (and takes it).
+func _tick_due(n: int) -> bool:
+	var step := 1.0 / sim_hz
+	if n >= MAX_TICKS:
+		_acc = minf(_acc, step)  # a long hitch: no backlog carried into the next frames
+		return false
+	if _acc >= step - 1e-6:
+		_acc -= step
+		return true
+	return false
+
+
+## How far this frame is past the last tick, for the renderer.
+func _interp() -> void:
+	var step := 1.0 / sim_hz
+	_alpha = clampf(_acc / step, 0.0, 1.0)
+	if render:
+		render.core.alpha = _alpha
+		render.core.step_dt = step
+
+
 func _process_field(delta: float) -> void:
 	if fixed_dt > 0.0:
 		delta = fixed_dt
-	var dt := minf(delta, 1.0 / 20.0)
+	var step := 1.0 / sim_hz
+	var real := minf(delta, 0.25)
+	var dt := minf(delta, 1.0 / 20.0)  # the per-frame visuals (camera smoothing, atmosphere), as before
 	if state == "plan":
-		sim.step(dt)
-		sim.events.clear()
+		_acc += real
+		var n := 0
+		while _tick_due(n):
+			n += 1
+			sim.save_prev()
+			sim.step(step)
+			sim.events.clear()
+		_interp()
 		plan_pan(delta)
 		_follow_cam(dt, false)
 		plan_layer.queue_redraw()
@@ -1477,72 +1766,99 @@ func _process_field(delta: float) -> void:
 		_atmos(dt)
 		return
 	if state == "intro":
-		intro_t -= dt * (3.0 if _intro_skip else 1.0)  # any input hurries the move along (never a cut)
-		var k := clampf(1.0 - intro_t / INTRO_T, 0.0, 1.0)
-		# one unbroken move from the planning view: up and over the field to an establishing shot low over the enemy's
-		# line (the far ridges and the sky beyond), then down behind the king. A curve through the three poses, eased
-		# at both ends, so the camera never jumps
-		var tp2 := Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh * 2.0)
-		# (the camera looks at the ground's own height: an army up on a ridge stays framed all the way through)
-		var top := BattleCamera.to3d(tp2, hill_h(tp2.x / U, tp2.y / U) * 0.7)
-		var kp := BattleCamera.to3d(sim.pos[0], hill_h(sim.pos[0].x / U, sim.pos[0].y / U) * 0.75)
-		var A: Array = _intro_from if not _intro_from.is_empty() else [top, 30.0 * CAM_K, 0.13, 0.12]
-		var D := _drama_pose()
-		if D.is_empty():
-			var u := k * k * (3.0 - 2.0 * k)
-			cam.target = _thru(A[0], top, kp, u)
-			cam.dist = _thru(float(A[1]), 30.0 * CAM_K, BATTLE_DIST, u)
-			cam.pitch = _thru(float(A[2]), 0.13, BATTLE_PITCH, u)
-			cam.yaw = _thru(float(A[3]), 0.12, 0.0, u)
-		else:
-			# the enemy holds the high ground: glide down and round to a low angle from behind your lines looking up at
-			# them, hold it a beat (a slow push in), then rise into the fight's framing. Each leg eases in and out
-			var a := _ease5(clampf(k / 0.4, 0.0, 1.0))
-			var b := _ease5(clampf((k - 0.62) / 0.38, 0.0, 1.0))
-			var push := 1.0 - 0.06 * clampf((k - 0.3) / 0.45, 0.0, 1.0)
-			cam.target = (A[0] as Vector3).lerp(D[0], a).lerp(kp, b)
-			cam.dist = lerpf(lerpf(float(A[1]), float(D[1]) * push, a), BATTLE_DIST, b)
-			cam.pitch = lerpf(lerpf(float(A[2]), float(D[2]), a), BATTLE_PITCH, b)
-			cam.yaw = lerpf(lerpf(float(A[3]), float(D[3]), a), 0.0, b)
-			cam.fov = lerpf(lerpf(36.0, float(D[4]), a), 36.0, b)
+		var hurry := 3.0 if _intro_skip else 1.0  # any input hurries the tour along (never a cut)
+		_acc += real
+		var n := 0
+		while intro_t > 0.0 and _tick_due(n):
+			n += 1
+			sim.save_prev()
+			sim.step(step)
+			sim.events.clear()
+			intro_t -= step * hurry
+		_interp()
+		# the camera moves every frame, at the time the units are drawn at (between the last two ticks)
+		_tour_cam(clampf(_tour_len - (intro_t + (1.0 - _alpha) * step * hurry), 0.0, _tour_len), dt * hurry)
 		cam.apply()
 		_place_overlay()
-		sim.step(dt)
-		sim.events.clear()
 		_atmos(dt)
 		top_layer.queue_redraw()
 		if intro_t <= 0.0:
 			state = "battle"
-			cam.fov = 36.0
 			_vel_t = Vector3.ZERO
 			_vel_d = 0.0
 			sim.line_freeze = false
+			# the horn, and both lines charge
+			sim.rush_t = RUSH_T
+			_charge_watch = true
+			disp = Dispatches.new(sim)
+			Sound.sfx("charge", -2.0)
+			Sound.sfx("warcry_host", -3.0, 0.02)
+			if _tour_lbl:
+				_tour_lbl.modulate.a = 0.0
+			vignette.modulate = Color(1, 1, 1, 0)
 			_toast("CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. If the king falls, all is lost.", UIKit.GOLD)
 		return
 	if state != "battle":
 		return
-	# the slow-motion finish
-	if end_t >= 0.0:
-		end_t -= delta
-		dt *= 0.3
-		if end_t < 0.0:
-			_finish()
-			return
+	# a hit-stop freezes the fight for a moment (the ticks wait; nothing is skipped)
 	if hitstop > 0.0:
 		hitstop -= delta
 		_follow_cam(delta, true)
 		return
-	t += dt
+	# the slow-motion finish: the ticks come at 0.3x
+	var slow := 0.3 if end_t >= 0.0 else 1.0
+	if slowmo > 0.0:
+		slowmo -= real
+		slow = minf(slow, lerpf(1.0, SLOWMO_K, clampf(slowmo / 0.35, 0.0, 1.0)))
+	_heavy_cd -= real
+	_acc += real * slow
+	var n := 0
+	while _tick_due(n):
+		n += 1
+		if _battle_tick(step):
+			break
+	if state != "battle":
+		return
+	_interp()
 	var _p0 := Prof.t()
-	_tick_abilities(dt)
-	streak_t -= dt
-	grief = maxf(0.0, grief - dt * 1.1)
-	_death_fx()
+	_death_fx()  # (from what the renderer drew: bodies landing, gear flung)
 	Prof.add("field.fx_spawn", _p0)
 	_p0 = Prof.t()
+	render.gen_frame = gen.frame
+	fx.gen_aim = gen.aim
+	fx.charge_ratio = gen.charge_ratio()
+	fx.swing_t = gen.swing_t
+	_follow_cam(dt * slow, true)
+	_atmos(dt * slow)
+	Prof.add("field.camera_atmos", _p0)
+	top_layer.queue_redraw()
+	_perf_guard(delta)
+	_p0 = Prof.t()
+	_hud_t -= dt
+	if _hud_t <= 0.0:
+		_hud_t = HUD_DT
+		_refresh_hud()
+	else:
+		_hud_bars()
+	Prof.add("hud.refresh", _p0)
+
+
+## One tick of the fight (step seconds of battle time). Returns true when the frame's ticks should stop: the wave
+## ended, or a blow began a hit-stop.
+func _battle_tick(step: float) -> bool:
+	if end_t >= 0.0:
+		end_t -= step / 0.3  # the finish counts down in the player's time (the sim runs at 0.3x)
+		if end_t < 0.0:
+			_finish()
+			return true
+	t += step
+	var _p0 := Prof.t()
+	_tick_abilities(step)
+	streak_t -= step
+	grief = maxf(0.0, grief - step * 1.1)
 	fx.aura_r = sim.aura_r if not king_dead else 0.0
 	var inp := _auto_input() if autopilot else _gather_input()
-	gen.update(dt, inp)
+	gen.update(step, inp)
 	for ev in gen.events:
 		match ev:
 			"swing", "charged":
@@ -1558,8 +1874,9 @@ func _process_field(delta: float) -> void:
 				Sound.sfx("whoosh", -8.0, 0.2)
 	Prof.add("field.general", _p0)
 	_p0 = Prof.t()
-	sim.step(dt)
-	_flow_t -= dt
+	sim.save_prev()
+	sim.step(step)
+	_flow_t -= step
 	if _flow_t <= 0.0:
 		_flow_t = 0.5
 		sim.update_flow(sim.pos[0], 24)
@@ -1568,24 +1885,6 @@ func _process_field(delta: float) -> void:
 	_p0 = Prof.t()
 	_events()
 	Prof.add("field.fx_spawn", _p0)
-	_p0 = Prof.t()
-	render.gen_frame = gen.frame
-	fx.gen_aim = gen.aim
-	fx.charge_ratio = gen.charge_ratio()
-	fx.swing_t = gen.swing_t
-	_follow_cam(dt, true)
-	_atmos(dt)
-	Prof.add("field.camera_atmos", _p0)
-	top_layer.queue_redraw()
-	_perf_guard(delta)
-	_p0 = Prof.t()
-	_hud_t -= dt
-	if _hud_t <= 0.0:
-		_hud_t = HUD_DT
-		_refresh_hud()
-	else:
-		_hud_bars()
-	Prof.add("hud.refresh", _p0)
 	# the end of the wave: last army standing
 	if sim.general_dead and not king_dead:
 		king_dead = true
@@ -1613,6 +1912,7 @@ func _process_field(delta: float) -> void:
 				sim.flags[i] |= BattleSim.F_GONE
 		_toast("The last of the enemy flee the field.", UIKit.INK)
 		end_t = 0.5
+	return hitstop > 0.0
 
 
 func allies_alive() -> int:
@@ -1629,6 +1929,7 @@ func camp_damage() -> int:
 
 func _finish() -> void:
 	state = "done"
+	Sound.drums(-1.0)
 	hud.visible = false
 	last_out = results()
 	finished.emit(last_out)
@@ -1667,25 +1968,38 @@ func results() -> Dictionary:
 			"name": S["name"]}
 	return {"stacks": out, "camp_dmg": camp_damage(), "king_dead": king_dead, "army_lost": army_lost, "king_kills": sim.gen_kills, "time": t,
 		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1], "first_kill": first_kill_t, "guard": guard_alive(), "guard_dmg": float(sim.squad_dealt.get(guard_si, 0.0)), "guard_kills": int(sim.squad_kills.get(guard_si, 0)),
-		"abil_casts": abil.map(func(A): return int(A.get("casts", 0)))}
+		"abil_casts": abil.map(func(A): return int(A.get("casts", 0))),
+		"dispatches": disp.heard.map(func(D): return {"t": D["t"], "kind": D["kind"], "text": D["text"]}) if disp != null else []}
 
 
 # ------------------------------------------------------------------ events and feel
 func _events() -> void:
+	if disp != null and state == "battle":
+		disp.feed(sim.events, sim.t)
 	var sounds := 0
 	var falls := 0
 	var kills := 0
 	for ev in sim.events:
 		match str(ev["k"]):
 			"hit":
+				if _charge_watch and not ev.get("gen", false):
+					_clash(ev["pos"])
 				if ev.get("gen", false):
 					fx.number(ev["pos"], str(ev["n"]), UIKit.base("RED"))
 					shake = maxf(shake, clampf(float(ev["n"]) / 6.0, 1.5, 6.0))
 					UIKit.buzz(25)
 					var KP := KingLook.ensure(db, Game.p["bpa"])
 					Sound.sfx("king_hurt", -4.0, 0.03, float(KP.get("pitch", 1.0)))
+				elif (int(ev["n"]) >= 25 or ev.get("charge", false)) and _heavy_cd <= 0.0 and _on_screen(ev["pos"]):
+					_heavy_cd = 0.45
+					hitstop = maxf(hitstop, 0.05)
+					shake = maxf(shake, 2.5)
+					Sound.sfx("grunt", -6.0, 0.1)
+					Sound.sfx("shield_crack" if randf() < 0.35 else "clang", -5.0, 0.08)
+					if int(ev["n"]) >= 12:
+						fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
 				elif sounds < 3 and randf() < 0.35:
-					Sound.sfx("hit", -10.0)
+					Sound.sfx("clang" if randf() < 0.45 else "hit", -12.0 if sounds > 0 else -9.0, 0.1)
 					sounds += 1
 				elif int(ev["n"]) >= 12:
 					fx.number(ev["pos"], str(ev["n"]), Color(1, 0.95, 0.7))
@@ -1716,6 +2030,9 @@ func _events() -> void:
 				hitstop = 0.08
 			"block":
 				Sound.sfx("shield", -6.0)
+				Sound.sfx("clang", -9.0, 0.1)
+			"shielded":
+				Sound.sfx("shield_crack", -10.0)
 			"sfx":
 				Sound.sfx("arrow" if str(ev.get("name", "")) == "arrow" else "stamp", -12.0 if str(ev.get("name", "")) == "arrow" else -14.0)
 			"reassemble", "rise":
@@ -1822,8 +2139,18 @@ static func blood_level() -> String:
 
 
 ## Pool sizes by the setting (Reduced keeps them small, as they were before v0.0.69).
+## Damage in the deck battles, both sides, against the sim's own numbers: the lines hold and kills land one by one
+## instead of melting. (Much of a battle is the march and the flanking, so the fighting lasts about 30% longer at half
+## damage: the deck_battle bots' fights ran 1.37x and 1.27x as long, every wave still won; 0.7 gave only 1.03-1.16x.)
+const BATTLE_DMG := 0.5
+
+
+## The flying bits' size in the 3D battlefield, against the 2D view's (whose bits were sized for sprites).
+const FX_BIT_SCALE := 0.4
+
+
 func gore_r() -> float:
-	return 1.0 if gore >= 1.0 else 0.75
+	return 0.75 if gore >= 1.0 else 0.55
 
 
 ## What a unit bleeds: "blood" (its side's colour), "oil" (machines, vehicles, drones), "dust" (the bony undead),
@@ -1872,14 +2199,13 @@ func _blood_cols(i: int, team: int) -> Array:
 	return [bc, bc.darkened(0.3), bc.lightened(0.12)]
 
 
-## A spatter of n bits thrown away from the blow (n and the throw scale with the setting).
+## A spatter of bits thrown away from the blow: about 3 in 10 of n on Full, half that on Reduced (the bits are small,
+## FX_BIT_SCALE: the fight stays readable through them).
 func _gore_spurt(i: int, team: int, p: Vector2, from: Vector2, n: int, power: float) -> void:
 	if gore <= 0.0:
 		return
-	var k := int(ceil(n * gore))
-	if gore < 1.0:
-		k = int(ceil(k * 0.6))  # Reduced: about the old amounts
-	fx.splash(p, from, _blood_cols(i, team), k, power * (1.0 if gore >= 1.0 else 0.75))
+	var k := int(ceil(n * (0.3 if gore >= 1.0 else 0.15)))
+	fx.splash(p, from, _blood_cols(i, team), k, power * (0.85 if gore >= 1.0 else 0.75))
 
 
 ## An arterial burst: a pulsing jet thrown out of the wound, away from the blow (Full only; Reduced gets a spurt).
@@ -1890,7 +2216,7 @@ func _gore_jet(i: int, team: int, p: Vector2, from: Vector2, dur: float) -> void
 		_gore_spurt(i, team, p, from, 8, 60.0)
 		return
 	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP.rotated(randf_range(-1.0, 1.0))
-	fx.jet(p + d * 2.0, d.rotated(randf_range(-0.35, 0.35)), _blood_cols(i, team), dur, 70.0, 120.0)
+	fx.jet(p + d * 2.0, d.rotated(randf_range(-0.35, 0.35)), _blood_cols(i, team), dur, 24.0, 110.0)
 
 
 ## The blood of a hit event: heavy blows (25+), charges and blows on a boss spurt and burst; the rest spatter.
@@ -1947,10 +2273,13 @@ func _on_kill(ev: Dictionary, loud: bool) -> void:
 		fx.coins(p, 5)
 		fx.number(p, "ELITE DOWN", UIKit.base("GOLD"))
 		hitstop = maxf(hitstop, 0.12)
+		slowmo = maxf(slowmo, 0.6 if _on_screen(p) else 0.0)
 		shake = maxf(shake, 5.0)
 	if is_boss:
 		_toast("%s is slain!" % boss_name, UIKit.base("GOLD"))
 		Sound.sfx("victory", -4.0)
+		hitstop = maxf(hitstop, 0.16)
+		slowmo = maxf(slowmo, 1.4)
 		shake = maxf(shake, 8.0)
 		fx.coins(p, 14)
 		for k in 6:
@@ -1985,7 +2314,12 @@ func _follow_cam(dt: float, battle: bool) -> void:
 			turn -= 1.0
 		cam.yaw += turn * 1.1 * dt
 	elif not _orbit_drag:
-		cam.yaw = lerpf(cam.yaw, 0.0, minf(1.0, dt * 0.6))
+		cam.yaw = lerp_angle(cam.yaw, 0.0, minf(1.0, dt * 0.6))
+	if not battle and state != "intro":
+		cam.yaw_limit = maxf(deg_to_rad(28.0), absf(cam.yaw))
+		cam.fov = lerpf(cam.fov, 36.0, minf(1.0, dt * 3.0))
+		if render:
+			render.occ_on = false
 	if not battle and state == "plan" and not _plan_goal.is_empty() and not _drag and not _orbit_drag:
 		var gk := 1.0 - exp(-dt * 7.0)
 		cam.target = cam.target.lerp(_plan_goal[0], gk)
@@ -1999,7 +2333,7 @@ func _follow_cam(dt: float, battle: bool) -> void:
 	cam.apply()
 	_place_overlay()
 	if light and sim.alive[0] == 1:
-		light.position = BattleCamera.to3d(sim.pos[0], 14.0)
+		light.position = BattleCamera.to3d(king_pos(), 14.0)
 
 
 ## Battalions to label: in battle the sim's companies (both sides) plus the retinue; while planning, your squads.
@@ -2211,7 +2545,7 @@ func _dress_field() -> void:
 	fire_lights.clear()
 	if UIKit.lights_on():
 		for f in fires_big + fires:
-			if fire_lights.size() >= (6 if not Engine.has_meta("deck_3d_light") else 3):
+			if fire_lights.size() >= (6 if not Engine.has_meta("deck_3d_light") and not is_phone() else 3):
 				break
 			var fl := OmniLight3D.new()
 			fl.light_color = _mood_col("fire") if _mood().has("fire") else Color(1.0, 0.6, 0.3)
@@ -2278,17 +2612,29 @@ func _particles(fires: Array, nml: Rect2) -> void:
 		fade.set_color(1, Color(sc.lerp(Color(0.4, 0.38, 0.36), 0.35), 0.6))
 		hot.set_color(0, Color(1, 0.6, 0.35, 1))
 		hot.set_color(1, Color(_mood_col("fire"), 0))
+	# one smoke system and one ember system for all the fires (emitting from points at each: two particle systems
+	# instead of two a fire)
+	var smoke_pts := PackedVector3Array()
+	var ember_pts := PackedVector3Array()
+	var erng := RandomNumberGenerator.new()
+	erng.seed = 77
 	for f in fires:
 		var pos := BattleCamera.to3d(f[0])
 		pos.y = hill_h(pos.x, pos.z) + 0.8
+		smoke_pts.append(pos)
+		for k in 6:  # embers rise from anywhere in the fire
+			ember_pts.append(pos + Vector3(erng.randf_range(-0.4, 0.4), erng.randf_range(-0.2, 0.3), erng.randf_range(-0.4, 0.4)))
+	if not fires.is_empty():
 		var sm := CPUParticles3D.new()
 		var q := QuadMesh.new()
 		q.size = Vector2(1.6, 1.6)
 		q.material = smoke_mat
 		sm.mesh = q
-		sm.amount = 10
+		sm.amount = 10 * fires.size()
 		sm.lifetime = 5.0
 		sm.preprocess = 5.0
+		sm.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		sm.emission_points = smoke_pts
 		sm.direction = Vector3(0.25, 1, 0)
 		sm.spread = 12.0
 		sm.gravity = Vector3(0.15, 0.35, 0)
@@ -2301,25 +2647,23 @@ func _particles(fires: Array, nml: Rect2) -> void:
 		grow.add_point(Vector2(1, 2.6))
 		sm.scale_amount_curve = grow
 		sm.color_ramp = fade
-		sm.position = pos
 		props3d.add_child(sm)
 		var em := CPUParticles3D.new()
 		var q2 := QuadMesh.new()
 		q2.size = Vector2(0.2, 0.2)
 		q2.material = ember_mat
 		em.mesh = q2
-		em.amount = 14
+		em.amount = 14 * fires.size()
 		em.lifetime = 2.4
 		em.preprocess = 2.4
-		em.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		em.emission_sphere_radius = 0.4
+		em.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		em.emission_points = ember_pts
 		em.direction = Vector3(0, 1, 0)
 		em.spread = 30.0
 		em.gravity = Vector3(0.2, 0.7, 0)
 		em.initial_velocity_min = 0.6
 		em.initial_velocity_max = 1.6
 		em.color_ramp = hot
-		em.position = pos
 		props3d.add_child(em)
 	# ash and dust drifting over the field
 	var ash := CPUParticles3D.new()
@@ -2472,7 +2816,7 @@ func _prop_lamps() -> void:
 	if is_instance_valid(fire_pools):
 		(fire_pools.material_override as ShaderMaterial).set_shader_parameter("strength", {"day": 0.12, "dusk": 0.6, "night": 1.0}.get(tod, 0.0))
 	for sl in searchlights:
-		(sl as Node3D).visible = tod != "day" and UIKit.lights_on() and not Engine.has_meta("deck_3d_light")
+		(sl as Node3D).visible = tod != "day" and UIKit.lights_on() and not Engine.has_meta("deck_3d_light") and not is_phone()
 # ------------------------------------------------------------------ [/era props]
 
 ## The far distance: layers of ridges behind the enemy's hills and along both flanks (fewer on Low effects).
@@ -2529,171 +2873,309 @@ func _build_backdrop(sz: Vector2) -> void:
 			ridges.append([mat, L[5], mi.transform.basis.x])
 
 
-## A weak device keeps the 3D look but drops the costly parts: first sun shadows and glow, then (still slow) it renders
-## the 3D at a lower resolution, a step at a time.
-var _res_drop := 1.0  # extra render scale from the performance guard (1 = full resolution)
+## A weak device keeps the 3D look but drops the costly parts. When frames run slow (the smoothed frame time over
+## 1/45 s for 1.5 s): first sun shadows, glow and the extra lights; then dynamic resolution, the 3D rendered at
+## RES_STEPS of the screen (scaled up smoothly), a step at a time. With time to spare for a while (under 1/57 s for 8 s)
+## the resolution steps back up; shadows stay off for the session.
+const RES_STEPS := [1.0, 0.75, 0.67]
+var render_scale := 1.0
+var _fast_t := 0.0
+var _ft := 0.0  # the smoothed frame time
 
 
 func _perf_guard(delta: float) -> void:
-	if fixed_dt > 0.0 or _res_drop >= 2.0:
+	if fixed_dt > 0.0:
 		return
-	_slow_t = _slow_t + delta if Engine.get_frames_per_second() < 35 else maxf(0.0, _slow_t - delta)
-	if _slow_t <= 4.0:
-		return
-	_slow_t = 0.0
-	if sun.shadow_enabled:
-		sun.shadow_enabled = false
-		env.environment.glow_enabled = false
-		Engine.set_meta("deck_3d_light", true)
-		if render:
-			render.unit_shadows = false
-		UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5)
-		# [era props] a struggling device keeps three firelights and drops the searchlight beams (emissive stays)
-		for k in range(3, fire_lights.size()):
-			(fire_lights[k] as OmniLight3D).visible = false
-		for sl in searchlights:
-			(sl as Node3D).visible = false
-		# [/era props]
+	_ft = delta if _ft <= 0.0 else lerpf(_ft, delta, 0.06)
+	if _ft > 1.0 / 45.0:
+		_slow_t += delta
+		_fast_t = 0.0
+	elif _ft < 1.0 / 57.0:
+		_fast_t += delta
+		_slow_t = 0.0
 	else:
-		UnitRender3D.lod_bias = 2.0
-		_res_drop = minf(2.0, _res_drop + 0.5)
+		_slow_t = maxf(0.0, _slow_t - delta)
+	if _slow_t > 1.5:
+		_slow_t = 0.0
+		_ft = 0.0
+		if sun.shadow_enabled:
+			_light_drop()
+		elif render_scale > RES_STEPS[RES_STEPS.size() - 1]:
+			render_scale = RES_STEPS[mini(RES_STEPS.find(render_scale) + 1, RES_STEPS.size() - 1)]
+			UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5 if render_scale > 0.7 else 2.0)
+			_fit_world_vp()
+	elif _fast_t > 8.0 and render_scale < 1.0:
+		_fast_t = 0.0
+		render_scale = RES_STEPS[maxi(0, RES_STEPS.find(render_scale) - 1)]
 		_fit_world_vp()
 
 
-## Size the 3D viewport: full resolution (the pixel textures are sampled with pixel-art anti-aliasing, so they stay
-## crisp and steady as the camera moves); coarser on Low effects or a struggling device. The camera maps between those
-## pixels and the UI's (logical) coordinates.
+## The first step down: no sun shadows or glow, lighter levels of detail sooner, fewer lights.
+func _light_drop() -> void:
+	sun.shadow_enabled = false
+	env.environment.glow_enabled = false
+	Engine.set_meta("deck_3d_light", true)
+	if render:
+		render.unit_shadows = false
+	UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5)
+	_cap_lights(3)
+
+
+## At most n of the fires' lights lit (the nearest the middle of the field first: they are in shot most) and the
+## searchlight beams off (emissive stays). Phones start here (lights cost a pass per lit mesh in this renderer).
+func _cap_lights(n: int) -> void:
+	# [era props]
+	for k in range(n, fire_lights.size()):
+		(fire_lights[k] as OmniLight3D).visible = false
+	for sl in searchlights:
+		(sl as Node3D).visible = false
+	# [/era props]
+	for k in range(2, torches.size()):
+		(torches[k] as OmniLight3D).visible = false
+
+
+static func is_phone() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+
+
+## Size the 3D viewport: the screen's own resolution times render_scale (dynamic resolution), drawn over the whole
+## screen with smooth filtering. The camera maps between those pixels and the UI's (logical) coordinates.
 func _fit_world_vp() -> void:
 	var L := get_viewport().get_visible_rect().size
 	var phys := Vector2(get_viewport().size)
 	if phys.x <= 0.0 or L.x <= 0.0:
 		return
-	# the pixel look: the 3D renders at 1/pixel of the screen (whole screen pixels, so every world pixel is the same
-	# size), scaled up with nearest filtering. Screens taller than 1080 lines scale the pixel up with them. A struggling
-	# device (the performance guard) renders coarser still
-	var look := pixel_look()
-	var base: float = PIXEL_LOOKS[look]
-	var p := maxi(1, int(floor(base * maxf(1.0, phys.y / 1080.0) + 0.25)))
-	pixel = float(mini(p + roundi((_res_drop - 1.0) * 2.0), p + 2))
-	# one spare world pixel on every side: the camera snaps to whole world pixels and the image slides by the remainder
-	var S := Vector2i(maxi(16, int(ceil(phys.x / pixel)) + 2), maxi(16, int(ceil(phys.y / pixel)) + 2))
+	var S := Vector2i(maxi(16, int(round(phys.x * render_scale))), maxi(16, int(round(phys.y * render_scale))))
 	world_vp.size = S
-	var k := L / phys  # UI px per screen px
-	cam.view_scale = Vector2(pixel, pixel) * k
-	cam.base_offset = -cam.view_scale  # the spare pixel off the top-left corner
-	cam.snap_h = float(S.y) if look != "off" else 0.0
-	cam.snap_rect = world_rect
+	pixel = phys.x / float(S.x)
+	cam.view_scale = L / Vector2(S)
+	cam.base_offset = Vector2.ZERO
+	cam.snap_h = 0.0
+	cam.snap_rect = null
 	world_rect.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	world_rect.size = Vector2(S) * cam.view_scale
-	world_rect.position = cam.base_offset
-	cam.view_offset = cam.base_offset
-	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	world_rect.position = Vector2.ZERO
+	world_rect.size = L
+	cam.view_offset = Vector2.ZERO
+	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var post := world_rect.material as ShaderMaterial
 	if post == null:
 		post = ShaderMaterial.new()
-		post.shader = load("res://shaders/pixel_post.gdshader")
+		post.shader = load("res://shaders/world_post.gdshader")
 		world_rect.material = post
-	post.set_shader_parameter("levels", float(LOOK_LEVELS[look]))
-	post.set_shader_parameter("outline", 0.0 if look == "off" else 1.0)
 	post.set_shader_parameter("lift", plan_lift() if state == "plan" else 1.0)
-	_apply_look(look)
 	cam.apply()
 
 
-## Planning is for reading the board: dusk and night are lifted (a gamma lift in the post pass, so the darks open up
-## and the lights keep their colour); the fight keeps the full mood (start_battle eases it back to 1).
+## Planning is for reading the board: dusk and night are lifted (a gamma lift as the world image is drawn, so the darks
+## open up and the lights keep their colour); the fight keeps the full mood (start_battle eases it back to 1).
 func plan_lift() -> float:
 	return {"day": 1.0, "dusk": 1.12, "night": 1.28}.get(str(get_meta("tod", "day")), 1.0)
 
 
-## The pixel look's settings (Camp, Settings): how big a pixel the 3D world renders at, in screen pixels at 1080 lines
-## (rounded to whole screen pixels; taller screens scale it up). Fine (the default) is HD indie pixel art: full colour,
-## nearest filtering, the pixel-snapped camera, banded light and coloured one-pixel outlines. Classic and Chunky are the
-## retro options: bigger pixels and a quantised, dithered palette (5-6 bits per channel).
-const PIXEL_LOOKS := {"off": 1.0, "fine": 1.0, "classic": 2.0, "chunky": 3.0}  # (off: the same size as fine, no post pass)
-const LOOK_LEVELS := {"off": 0, "fine": 0, "classic": 48, "chunky": 32}  # colour steps per channel (0: full colour)
-const LOOK_STEPS := {"off": 0.0, "fine": 4.0, "classic": 4.0, "chunky": 3.0}  # bands in the light
+## The fight's camera. By default low behind the General, over his shoulder among his men (about 5 m back and 2 m up),
+## looking where he faces or walks (smoothed): you are in the fight. Wheel or pinch zooms out smoothly to the
+## commander's view (high, framing between him and where the fighting is, with beats: the boss, a flank landing, the
+## last few, the end) and further, and back in; F or a double tap returns to his shoulder. The player can pan around
+## him in the wide view (it drifts back). Whatever the beat, pan or zoom, while the king lives he stays inside KEEP_BOX
+## on screen (_keep_king); a dispatch's peek (peek_at) may look away for a moment. Troops between the lens and him fade
+## (unit_vat.gdshader's occlusion).
+const ZOOM_MIN := 0.0  # over his shoulder
+const ZOOM_MAX := 1.8  # 1 = the commander's view; above it, wider still
+## The part of the screen the king never leaves in the fight (fractions of its width and height: the middle 70% across
+## and 65% down, clear of the HUD at the top).
+const KEEP_BOX := Rect2(0.15, 0.22, 0.7, 0.65)
+## The shoulder view, in world units (a man is about one unit tall, so 1 m is about 0.55): behind, up, ahead of him
+## (where it looks), its field of view.
+const SHOULDER := {"back": 2.9, "up": 1.15, "ahead": 2.2, "fov": 52.0}
+static var zoom_goal := 0.0  # the player's zoom (kept from wave to wave)
+var _look := Vector3.ZERO  # the lead ahead of the king (world units, smoothed)
+var _head := Vector2(0, -1)  # where he faces or walks (sim space, smoothed)
+var _peek := {}  # a dispatch's look: {pos (Vector3), t, dur}
 
 
-## The player's pixel look: their setting, else Fine (a slow device coarsens it on its own: _perf_guard). The setting is
-## only saved when the player picks one in Camp, so older saves follow the default.
-static func pixel_look() -> String:
-	var g = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Game")
-	var v := str(g.p.get("settings", {}).get("pixel_look", "")) if g else ""
-	return v if PIXEL_LOOKS.has(v) else "fine"
+## The shoulder pose for a king at kp (sim) heading `h`: [target, dist, pitch, yaw, fov].
+func _shoulder_pose(kp: Vector2, h: Vector2) -> Array:
+	var k3 := _g3(kp, 1.0)
+	var d := h.normalized() if h.length_squared() > 0.0001 else Vector2(0, -1)
+	var tgt := k3 + Vector3(d.x, 0.0, d.y) * float(SHOULDER["ahead"]) + Vector3(0, 0.55, 0)
+	tgt.y = maxf(tgt.y, hill_h(tgt.x, tgt.z) + 0.4)
+	var back := float(SHOULDER["back"]) + float(SHOULDER["ahead"])
+	var up := float(SHOULDER["up"]) + k3.y - tgt.y + 0.55
+	return [tgt, sqrt(back * back + up * up), atan2(up, back), atan2(-d.x, -d.y), float(SHOULDER["fov"])]
 
 
-## The look inside the 3D: banded light on the ground, the props and the board.
-func _apply_look(look: String) -> void:
-	var steps: float = LOOK_STEPS[look]
-	(ground_mesh.material_override as ShaderMaterial).set_shader_parameter("light_steps", steps)
-	for holder in [props3d, board3d]:
-		for n in holder.get_children():
-			if n is GeometryInstance3D and n.material_override is ShaderMaterial:
-				(n.material_override as ShaderMaterial).set_shader_parameter("light_steps", steps)
-
-
-## The fight's camera: frames between the king and where the fighting is (keeping him in shot), eased with smooth
-## damping; plays short beats (the boss entrance, a flank landing, the last few, the end); the player can pan away
-## (it drifts back after a while, or Recentre / F) and zoom on top.
 func _battle_cam(dt: float) -> void:
 	_act_t -= dt
 	if _act_t <= 0.0:
 		_act_t = 0.3
 		_act_pt = _action_point()
-	var kp := BattleCamera.to3d(sim.pos[0])
-	var want := kp
+	zoom_mul = lerpf(zoom_mul, zoom_goal, 1.0 - exp(-dt * 5.0))
+	var e := smoothstep(0.0, 1.0, minf(zoom_mul, 1.0))  # 0 his shoulder, 1 the commander's view
+	var kp2 := king_pos()
+	var kp := BattleCamera.to3d(kp2)
+	# where he heads: his walk when he moves, else where he faces (his drawn speed between the last two ticks)
+	var kv := Vector3.ZERO
+	if not king_dead and sim.pos_prev.size() > 0:
+		var v := (sim.pos[0] - sim.pos_prev[0]) * sim_hz / U
+		if v.length() < 12.0:
+			kv = Vector3(v.x, 0.0, v.y)
+		var hd := Vector2(v.x, v.y) if v.length() > 0.6 else sim.gen_face
+		if hd.length_squared() > 0.0001:
+			var a := lerp_angle(_head.angle(), hd.angle(), 1.0 - exp(-dt * 2.2))
+			_head = Vector2.from_angle(a)
+	_look = _look.lerp((kv * 0.45).limit_length(3.0), 1.0 - exp(-dt * 2.5))
+	# the commander's view
+	var want := kp + _look
 	if not king_dead:
-		want = kp.lerp(_act_pt, 0.42)
-		var off := want - kp
-		if off.length() > 7.0:
-			want = kp + off.normalized() * 7.0
-	# look at the ground's height there (an elevated enemy keeps both armies and the slope in frame)
+		want += (kp.lerp(_act_pt, 0.42) - kp).limit_length(7.0)
 	want.y = hill_h(want.x, want.z) * 0.75
 	var n_alive := 0
 	var foes := 0
+	var duels := 0
 	for i in range(1, sim.n):
 		if sim.alive[i] == 1:
 			n_alive += 1
 			if sim.team[i] == 1:
 				foes += 1
+			if sim.atk[i] > 0.0:
+				duels += 1
+	_drum_lv = lerpf(_drum_lv, clampf(duels / 90.0, 0.0, 1.0), 1.0 - exp(-dt * 1.2))
+	Sound.drums(_drum_lv if end_t < 0.0 else -1.0)
 	var base := lerpf(17.0, 27.0, clampf(n_alive / 160.0, 0.0, 1.0)) * CAM_K
 	if foes > 0 and foes <= 5:
 		base *= 0.78  # the last few: push in
-	var dmul := 1.0
+	var dmul := maxf(1.0, zoom_mul)
 	var pitch_goal := BATTLE_PITCH
 	if not _beat.is_empty():
 		_beat["t"] = float(_beat["t"]) + dt
 		var u := clampf(float(_beat["t"]) / float(_beat["dur"]), 0.0, 1.0)
 		var env := sin(u * PI) if u < 1.0 else 0.0
-		env = minf(1.0, env * 1.6)
+		env = minf(1.0, env * 1.6) * e  # (beats belong to the wide view)
 		want = want.lerp(_beat["pos"], float(_beat["w"]) * env)
-		dmul = lerpf(1.0, float(_beat["dist"]), env)
+		dmul *= lerpf(1.0, float(_beat["dist"]), env)
 		pitch_goal = lerpf(BATTLE_PITCH, float(_beat.get("pitch", BATTLE_PITCH)), env)
 		if u >= 1.0:
 			_beat = {}
 	if end_t >= 0.0 and not king_dead:
-		cam.yaw += dt * 0.35  # the end of the wave: a slow turn round the field
+		cam.yaw += dt * 0.35 * e  # the end of the wave: a slow turn round the field
 		dmul *= 0.85
 	free_t += dt
 	if free_t > 6.0:
 		free_off = free_off.lerp(Vector3.ZERO, 1.0 - exp(-dt * 1.5))
-	want += free_off
+	want += free_off * e
 	if recentre_btn:
-		recentre_btn.visible = free_off.length() > 1.0
-	battle_dist = base * zoom_mul * dmul
-	var r := _damp3(cam.target, want, _vel_t, 0.35, dt)
+		recentre_btn.visible = free_off.length() > 1.0 and e > 0.5
+	# his shoulder, blended with the commander's view by the zoom
+	var S := _shoulder_pose(kp2, _head) if not king_dead else [want, base, BATTLE_PITCH, 0.0, 36.0]
+	var peek := 0.0
+	if not _peek.is_empty():
+		_peek["t"] = float(_peek["t"]) + dt
+		var pu := clampf(float(_peek["t"]) / float(_peek["dur"]), 0.0, 1.0)
+		peek = minf(1.0, sin(pu * PI) * 2.0)
+		want = want.lerp(_peek["pos"], peek * 0.85)
+		e = maxf(e, peek)
+		if pu >= 1.0:
+			_peek = {}
+	battle_dist = lerpf(float(S[1]), base * dmul, e)
+	var goal_t: Vector3 = (S[0] as Vector3).lerp(want, e)
+	var r := _damp3(cam.target, goal_t, _vel_t, lerpf(0.22, 0.35, e), dt)
 	cam.target = r[0]
 	_vel_t = r[1]
-	var rd := _damp(cam.dist, battle_dist, _vel_d, 0.6, dt)
+	var rd := _damp(cam.dist, battle_dist, _vel_d, lerpf(0.3, 0.6, e), dt)
 	cam.dist = rd[0]
 	_vel_d = rd[1]
-	cam.pitch = lerpf(cam.pitch, pitch_goal, 1.0 - exp(-dt * 3.0))
+	cam.pitch = lerpf(cam.pitch, lerpf(float(S[2]), pitch_goal, e), 1.0 - exp(-dt * 4.0))
+	# yaw: behind him close in; the player's own turn (Z / C) in the wide view
+	cam.yaw_limit = lerpf(PI, deg_to_rad(28.0), e)
+	if e < 0.999:
+		cam.yaw = lerp_angle(cam.yaw, float(S[3]), (1.0 - exp(-dt * 3.0)) * (1.0 - e))
+	cam.fov = lerpf(float(S[4]), 36.0, e)
+	# the levels of detail: close in, more soldiers are near the lens, so the full mesh is kept for the nearest
+	UnitRender3D.lod_px = PackedFloat32Array([lerpf(110.0, 64.0, e), lerpf(48.0, 32.0, e)])
+	if render:
+		render.occ_on = not king_dead and e < 0.6
+		render.occ_king = _g3(kp2, 1.0) + Vector3(0, 0.6, 0)
+	if not king_dead and peek < 0.05:
+		_keep_king()
+	_dispatch_tick(dt)
 
 
-## The wave's opening low angle when the enemy stands above you (a ridge, a mesa, dunes, a glacis): [target, dist,
+## The messengers: scan the field, show the next dispatch (a banner and a voiced bark), let it fade.
+func _dispatch_tick(dt: float) -> void:
+	if disp == null or disp_btn == null or state != "battle" or end_t >= 0.0:
+		return
+	disp.scan(sim.t)
+	if _disp_left > 0.0:
+		_disp_left -= dt
+		disp_btn.modulate.a = clampf(_disp_left / 0.4, 0.0, 1.0)
+		if _disp_left <= 0.0:
+			disp_btn.visible = false
+	var D := disp.next(sim.t)
+	if D.is_empty():
+		return
+	var good := str(D["voice"]) == "bark_cheer"
+	disp_btn.text = ("  %s  " % D["text"]).to_upper() if int(D["prio"]) >= 6 else "  %s  " % D["text"]
+	disp_btn.modulate = Color(1.0, 0.9, 0.55) if good else Color(1.0, 0.62, 0.55)
+	disp_btn.set_meta("pos", D["pos"])
+	disp_btn.visible = true
+	disp_btn.pivot_offset = disp_btn.size * 0.5
+	disp_btn.scale = Vector2(1.15, 1.15)
+	disp_btn.create_tween().tween_property(disp_btn, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
+	_disp_left = 3.2
+	Sound.sfx(str(D["voice"]), -3.0, 0.08)
+
+
+## Tap a dispatch: the camera swings there for a moment, then back to the General.
+func _dispatch_tap() -> void:
+	if disp_btn and disp_btn.has_meta("pos"):
+		peek_at(disp_btn.get_meta("pos"))
+	_disp_left = minf(_disp_left, 0.4)
+
+
+## Whether a sim point is in view (so its blow is worth stopping the fight for).
+func _on_screen(p: Vector2) -> bool:
+	var L := get_viewport().get_visible_rect().size
+	return Rect2(Vector2.ZERO, L).grow(-20.0).has_point(cam.screen_of(p))
+
+
+func _exit_tree() -> void:
+	Sound.drums(-1.0)
+
+
+## A dispatch's look: the camera swings to pos for a moment, then back to the General.
+func peek_at(pos: Vector2, dur := 2.4) -> void:
+	_peek = {"pos": _g3(pos, 0.75), "t": 0.0, "dur": dur}
+
+
+## The hard guarantee: where the king would be drawn with this frame's camera; if outside KEEP_BOX, the camera's
+## target slides (on the ground) just far enough to bring him back to its edge.
+func _keep_king() -> void:
+	var L := get_viewport().get_visible_rect().size
+	if L.x <= 0.0:
+		return
+	var box := Rect2(KEEP_BOX.position * L, KEEP_BOX.size * L).grow(-12.0)  # (inset: a shake must not nudge him out)
+	var kp := king_pos()
+	for it in 3:
+		cam.apply()
+		var sp := cam.screen_of(kp)
+		var cl := Vector2(clampf(sp.x, box.position.x, box.end.x), clampf(sp.y, box.position.y, box.end.y))
+		if cl.distance_squared_to(sp) < 0.25:
+			return
+		var d := (cam.ground_at(sp) - cam.ground_at(cl)) / U
+		cam.target += Vector3(d.x, 0.0, d.y)
+		free_off += Vector3(d.x, 0.0, d.y)  # (a pan that would push him out goes no further)
+		_vel_t = Vector3.ZERO
+
+
+## Zoom in battle by a factor (wheel notch 1.1, pinch ratio): f > 1 goes out from his shoulder toward the commander's
+## view and wider (four notches from one to the other), f < 1 comes back in; eased, remembered for the next waves.
+func _battle_zoom(f: float) -> void:
+	zoom_goal = clampf(zoom_goal + log(maxf(0.01, f)) * 2.6, ZOOM_MIN, ZOOM_MAX)
+
+
+## The opening tour's low angle when the enemy stands above you (a ridge, a mesa, dunes, a glacis): [target, dist,
 ## pitch, yaw, fov] for an eye just behind your board, a man's height up, looking up the slope at their line; or [] on
-## level ground (the opening keeps its establishing shot over their line).
+## level ground.
 func _drama_pose() -> Array:
 	if ter == null or float(battlefield.get("rise", 0.0)) < 1.0:
 		return []
@@ -2708,13 +3190,6 @@ func _drama_pose() -> Array:
 
 static func _ease5(x: float) -> float:
 	return x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
-
-
-## A quadratic curve from a to c that passes through b halfway (u = 0.5): for the wave's opening camera move.
-static func _thru(a: Variant, b: Variant, c: Variant, u: float) -> Variant:
-	var ctl: Variant = b * 2.0 - (a + c) * 0.5
-	var v := 1.0 - u
-	return a * (v * v) + ctl * (2.0 * v * u) + c * (u * u)
 
 
 ## Where the fighting is: the middle of every unit swinging or being hit right now (the king if nothing is).
@@ -2741,6 +3216,7 @@ func cam_beat(pos: Vector2, dur: float, w: float, dist: float, pitch := -1.0) ->
 func recentre() -> void:
 	free_off = Vector3.ZERO
 	free_t = 0.0
+	zoom_goal = ZOOM_MIN
 
 
 ## Smooth damping (critically damped spring): eases in and out, never overshoots, frame-rate independent.
@@ -2869,7 +3345,6 @@ func _build_board3d() -> void:
 		mat.set_shader_parameter("overlay_tex", ground_vp.get_texture())
 		mat.set_shader_parameter("map_size", map.size_px() / U)
 		board3d.add_child(mi)
-	_apply_look(pixel_look())
 
 
 ## The board's plots, flat on the ground (the fallback when the 3D props are missing). Every plot gets a dark under-stroke so
@@ -3012,6 +3487,7 @@ func _draw_top_i() -> void:
 		if lit:
 			var S := run.stack(sid)
 			nm = DeckCards.title(db, S["card"]) if not S.is_empty() else ""
+			sc = maxf(sc, 1.75 * UIKit.screen_k())  # the hovered or selected company's tag: readable (>= 14 px text)
 		else:
 			# never wider than its plot, nor much taller than a row: a packed board reads as a tidy grid of badges
 			var row_px := absf(gs(cen).y - gs(cen - Vector2(0, map.rowh)).y)
@@ -3035,7 +3511,7 @@ func _draw_top_i() -> void:
 			top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:
-		var kp := gs(sim.pos[0])
+		var kp := gs(king_pos())
 		if _arms_tex == null:
 			_arms_tex = Heraldry.texture(db, KingLook.ensure(db, Game.p["bpa"])["arms"])  # (once per field: not cheap)
 		var bx := kp + Vector2(-9 * sim.face[0], -30)
@@ -3053,10 +3529,11 @@ func _draw_top_i() -> void:
 	# unscouted: the fog's label floats over it
 	if state == "plan" and not run.scouted and map:
 		var txt := "FOG OF WAR: send a scout to see their army"
-		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var fs := int(ceil(15.0 * UIKit.screen_k()))
+		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var lp := gs(Vector2(map.size_px().x / 2.0, map.enemy_front - map.rowh)) - Vector2(tw / 2.0, 0)
-		top_layer.draw_string_outline(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0, 0, 0, 0.8))
-		top_layer.draw_string(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.95, 0.85))
+		top_layer.draw_string_outline(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.8))
+		top_layer.draw_string(f, lp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f6ecd4"))
 	# boss lane telegraph during the battle
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
 		var bx := sim.pos[boss].x
@@ -3221,14 +3698,18 @@ func _unhandled_input(e: InputEvent) -> void:
 			var ps: Array = _touches.values()
 			var d: float = (ps[0] as Vector2).distance_to(ps[1])
 			if _pinch0 > 0.0:
-				zoom_mul = clampf(zoom_mul * _pinch0 / maxf(1.0, d), 0.55, 1.6)
+				_battle_zoom(_pinch0 / maxf(1.0, d))
 			_pinch0 = d
 			_free_pan(prev, e.position, 0.5)
+	if e is InputEventScreenTouch and e.pressed and e.double_tap:
+		recentre()
+	if e is InputEventMagnifyGesture:
+		_battle_zoom(1.0 / maxf(0.01, e.factor))
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom_mul = clampf(zoom_mul / 1.1, 0.55, 1.6)
+			_battle_zoom(1.0 / 1.1)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom_mul = clampf(zoom_mul * 1.1, 0.55, 1.6)
+			_battle_zoom(1.1)
 
 
 ## Planning view: wheel zooms toward the cursor, middle-drag pans, right-drag (or Q/E) turns the view around the field;
@@ -3281,7 +3762,7 @@ func _plan_cam_input(e: InputEvent) -> void:
 func _free_pan(a: Vector2, b: Vector2, factor := 1.0) -> void:
 	var d := (cam.ground_at(a) - cam.ground_at(b)) * factor / U
 	free_off += Vector3(d.x, 0.0, d.y)
-	free_off = free_off.limit_length(30.0)
+	free_off = free_off.limit_length(10.0 * maxf(0.3, zoom_mul))  # a look around him (_keep_king holds him in the frame)
 	free_t = 0.0
 
 
@@ -3350,7 +3831,7 @@ func _build_hud() -> void:
 	hud_root = Control.new()
 	hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.region(hud_root, "battle")  # the battle HUD: the Slim Tactical skin
+	UIKit.region(hud_root, "battle")  # the battle HUD: Slate & Parchment
 	hud.add_child(hud_root)
 	# a red edge when the king is badly hurt
 	vignette = TextureRect.new()
@@ -3443,6 +3924,11 @@ func _build_hud() -> void:
 	toast_box = VBoxContainer.new()
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tc.add_child(toast_box)
+	disp_btn = UIKit.button("", _dispatch_tap, 17, Vector2(0, 38))
+	disp_btn.name = "Dispatch"
+	disp_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	disp_btn.visible = false
+	tc.add_child(disp_btn)
 	# top right: pause
 	var pb := UIKit.style(UIKit.button("II", func(): menu_requested.emit(), 18, Vector2(44, 40)), "seal")
 	recentre_btn = UIKit.button("Recentre (F)", recentre, 14, Vector2(124, 40))

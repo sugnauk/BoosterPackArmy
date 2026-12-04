@@ -11,6 +11,63 @@
   }
  },
  "binder": {
+  "army_fids": [
+   "achaea",
+   "asgard",
+   "assyria",
+   "ayyubid",
+   "aztec",
+   "babylon",
+   "britain",
+   "bronzeage",
+   "byzantium",
+   "camelot",
+   "carthage",
+   "chrono",
+   "cretaceous",
+   "cyberlegion",
+   "duat",
+   "egypt",
+   "england",
+   "gaul",
+   "genetic",
+   "goguryeo",
+   "grandearmee",
+   "han",
+   "hittite",
+   "hive",
+   "hre",
+   "iceage",
+   "inca",
+   "interstellar",
+   "lanka",
+   "macedon",
+   "machine",
+   "mammoth",
+   "martian",
+   "maurya",
+   "mongol",
+   "monkey",
+   "nanite",
+   "neanderthal",
+   "oda",
+   "olympian",
+   "ottoman",
+   "persia",
+   "prussia",
+   "qin",
+   "rome",
+   "russia",
+   "sabretooth",
+   "solar",
+   "sparta",
+   "templar",
+   "tokugawa",
+   "troy",
+   "underworld",
+   "viking",
+   "zulu"
+  ],
   "boss_fid_stage": {
    "achaea": 5,
    "ayyubid": 42,
@@ -19,14 +76,19 @@
    "byzantium": 33,
    "camelot": 27,
    "carthage": 18,
+   "cretaceous": 109,
+   "duat": 110,
    "egypt": 7,
    "england": 45,
    "grandearmee": 60,
    "han": 24,
    "inca": 48,
+   "lanka": 105,
    "macedon": 14,
    "machine": 100,
+   "mammoth": 107,
    "mongol": 44,
+   "monkey": 103,
    "ottoman": 52,
    "persia": 12,
    "prussia": 59,
@@ -41,112 +103,1448 @@
    "viking": 35,
    "zulu": 68
   },
+  "legacy_pages": [
+   "recruits",
+   "warband",
+   "era_troy",
+   "era_qin",
+   "era_rome",
+   "era_egypt",
+   "era_camelot",
+   "era_tudor",
+   "era_japan",
+   "era_napoleon",
+   "era_industrial",
+   "era_artdeco",
+   "era_coldwar",
+   "era_future"
+  ],
   "pages": [
    {
     "era": 0,
-    "id": "recruits",
-    "name": "Recruits",
+    "id": "age1",
+    "kind": "troops",
+    "name": "Age I: Ancient Legends",
     "reward": {
-     "coin": 1725
+     "coin": 295
+    },
+    "slots": [
+     "recruit:assyrian_archers",
+     "recruit:chariot_archers",
+     "recruit:club_band",
+     "recruit:composite_bowmen",
+     "recruit:golden_chariots",
+     "recruit:immortals",
+     "recruit:khopesh_warriors",
+     "recruit:myrmidons",
+     "recruit:shield_bearers",
+     "recruit:siege_ram",
+     "recruit:slingers",
+     "recruit:spartiate",
+     "recruit:spear_band",
+     "recruit:temple_drummers",
+     "recruit:war_chariot"
+    ]
+   },
+   {
+    "era": 0,
+    "id": "age2",
+    "kind": "troops",
+    "name": "Age II: Classical Empires",
+    "reward": {
+     "coin": 295
+    },
+    "slots": [
+     "recruit:cataphract",
+     "recruit:companion",
+     "recruit:cretan_archers",
+     "recruit:gallic_warband",
+     "recruit:han_halberdier",
+     "recruit:hoplite",
+     "recruit:legionary",
+     "recruit:numidian_rider",
+     "recruit:peltast",
+     "recruit:praetorian",
+     "recruit:qin_crossbow",
+     "recruit:roman_medicus",
+     "recruit:sacred_band",
+     "recruit:scorpion",
+     "recruit:war_elephant"
+    ]
+   },
+   {
+    "era": 0,
+    "id": "age3",
+    "kind": "troops",
+    "name": "Age III: The Age of Legends",
+    "reward": {
+     "coin": 295
+    },
+    "slots": [
+     "recruit:abbey_monks",
+     "recruit:berserker",
+     "recruit:francisca_throwers",
+     "recruit:frankish_scara",
+     "recruit:fyrd_spear",
+     "recruit:greek_fire",
+     "recruit:huscarl",
+     "recruit:round_table_knight",
+     "recruit:sasanian_horse_archer",
+     "recruit:shieldmaiden",
+     "recruit:tang_crossbow",
+     "recruit:toxotai",
+     "recruit:twelve_peers",
+     "recruit:varangian",
+     "recruit:viking_raiders"
+    ]
+   },
+   {
+    "era": 0,
+    "id": "age4",
+    "kind": "troops",
+    "name": "Age IV: The Age of Myth",
+    "reward": {
+     "coin": 295
+    },
+    "slots": [
+     "recruit:apprentice",
+     "recruit:beastmaster",
+     "recruit:cave_bear",
+     "recruit:drake_rider",
+     "recruit:eagle_riders",
+     "recruit:earth_shaper",
+     "recruit:elder_dragon",
+     "recruit:enchanter",
+     "recruit:fire_mage",
+     "recruit:frost_weaver",
+     "recruit:rune_warden",
+     "recruit:scaleguard",
+     "recruit:spellblade",
+     "recruit:war_mammoth",
+     "recruit:war_wolves"
+    ]
+   },
+   {
+    "era": 0,
+    "id": "age5",
+    "kind": "troops",
+    "name": "Age V: Medieval Warfare",
+    "reward": {
+     "coin": 295
+    },
+    "slots": [
+     "recruit:feudal_levy",
+     "recruit:flemish_pike",
+     "recruit:genoese_crossbow",
+     "recruit:hospitallers",
+     "recruit:keshig",
+     "recruit:longbowman",
+     "recruit:mamluk",
+     "recruit:men_at_arms",
+     "recruit:mongol_horse_archer",
+     "recruit:pavisiers",
+     "recruit:sherwood_outlaw",
+     "recruit:swiss_halberd",
+     "recruit:templar",
+     "recruit:trebuchet",
+     "recruit:war_wagon"
+    ]
+   },
+   {
+    "era": 0,
+    "id": "age6",
+    "kind": "troops",
+    "name": "Age VI: Exploration and Gunpowder",
+    "reward": {
+     "coin": 295
+    },
+    "slots": [
+     "recruit:arquebusier",
+     "recruit:ashigaru_yari",
+     "recruit:bombard",
+     "recruit:conquistador",
+     "recruit:fire_arrow_cart",
+     "recruit:great_bombard",
+     "recruit:inca_slingers",
+     "recruit:jaguar_warriors",
+     "recruit:janissary",
+     "recruit:privateer",
+     "recruit:reiter",
+     "recruit:samurai",
+     "recruit:ships_surgeon",
+     "recruit:tercio_pike",
+     "recruit:winged_hussars"
+    ]
+   },
+   {
+    "era": 0,
+    "id": "age7",
+    "kind": "troops",
+    "name": "Age VII: Revolution and Empire",
+    "reward": {
+     "coin": 295
+    },
+    "slots": [
+     "recruit:cossacks",
+     "recruit:cuirassier",
+     "recruit:field_battery",
+     "recruit:gatling_gun",
+     "recruit:green_rifle",
+     "recruit:grenadier",
+     "recruit:highlanders",
+     "recruit:horse_artillery",
+     "recruit:hussar",
+     "recruit:line_infantry",
+     "recruit:minutemen",
+     "recruit:old_guard",
+     "recruit:sapper",
+     "recruit:voltigeurs",
+     "recruit:zulu_impi"
+    ]
+   },
+   {
+    "era": 0,
+    "id": "age8",
+    "kind": "troops",
+    "name": "Age VIII: The World Wars",
+    "reward": {
+     "coin": 295
+    },
+    "slots": [
+     "recruit:at_team",
+     "recruit:bren_gun",
+     "recruit:combat_engineers",
+     "recruit:commandos",
+     "recruit:dive_bombers",
+     "recruit:field_medic",
+     "recruit:flamethrower",
+     "recruit:heavy_tank",
+     "recruit:howitzer",
+     "recruit:medium_tank",
+     "recruit:mg_team",
+     "recruit:mortar_team",
+     "recruit:motorcycle_scouts",
+     "recruit:rifle_squad",
+     "recruit:stormtroopers"
+    ]
+   },
+   {
+    "era": 0,
+    "id": "age9",
+    "kind": "troops",
+    "name": "Age IX: Cold War and Modern",
+    "reward": {
+     "coin": 295
+    },
+    "slots": [
+     "recruit:attack_helicopter",
+     "recruit:combat_medics",
+     "recruit:cruise_missile",
+     "recruit:guerrilla",
+     "recruit:mbt",
+     "recruit:mech_infantry",
+     "recruit:mine_engineers",
+     "recruit:mlrs",
+     "recruit:recon_jeeps",
+     "recruit:republican_guard",
+     "recruit:riflemen",
+     "recruit:rpg_team",
+     "recruit:shield_squad",
+     "recruit:sniper",
+     "recruit:special_forces"
+    ]
+   },
+   {
+    "era": 0,
+    "id": "age10",
+    "kind": "troops",
+    "name": "Age X: The Far Future",
+    "reward": {
+     "coin": 295
+    },
+    "slots": [
+     "recruit:clone_infantry",
+     "recruit:exo_trooper",
+     "recruit:hover_skimmer",
+     "recruit:jump_troopers",
+     "recruit:nanite_engineers",
+     "recruit:phase_knights",
+     "recruit:plasma_riflemen",
+     "recruit:psi_templar",
+     "recruit:railgun",
+     "recruit:railspear",
+     "recruit:repair_drones",
+     "recruit:shield_automata",
+     "recruit:strider_mech",
+     "recruit:strike_drones",
+     "recruit:titan_walker"
+    ]
+   },
+   {
+    "era": 1,
+    "id": "army_neanderthal",
+    "kind": "army",
+    "name": "Neanderthal Tribe",
+    "reward": {
+     "coin": 100
+    },
+    "slots": [
+     "faction:neanderthal:0",
+     "faction:neanderthal:1",
+     "faction:neanderthal:2",
+     "faction:neanderthal:3",
+     "faction:neanderthal:4"
+    ],
+    "stages": [
+     1
+    ]
+   },
+   {
+    "era": 1,
+    "id": "army_bronzeage",
+    "kind": "army",
+    "name": "Bronze Age Tribe",
+    "reward": {
+     "coin": 100
+    },
+    "slots": [
+     "faction:bronzeage:0",
+     "faction:bronzeage:1",
+     "faction:bronzeage:2",
+     "faction:bronzeage:3",
+     "faction:bronzeage:4"
+    ],
+    "stages": [
+     2
+    ]
+   },
+   {
+    "era": 1,
+    "id": "army_troy",
+    "kind": "army",
+    "name": "Trojan Army",
+    "reward": {
+     "coin": 120
+    },
+    "slots": [
+     "commander:troy@3",
+     "faction:troy:0",
+     "faction:troy:1",
+     "faction:troy:2",
+     "faction:troy:3",
+     "faction:troy:4"
+    ],
+    "stages": [
+     3
+    ]
+   },
+   {
+    "era": 2,
+    "id": "army_hittite",
+    "kind": "army",
+    "name": "Hittite Empire",
+    "reward": {
+     "coin": 130
+    },
+    "slots": [
+     "faction:hittite:0",
+     "faction:hittite:1",
+     "faction:hittite:2",
+     "faction:hittite:3",
+     "faction:hittite:4"
+    ],
+    "stages": [
+     4
+    ]
+   },
+   {
+    "era": 2,
+    "id": "army_achaea",
+    "kind": "army",
+    "name": "Achaean Army",
+    "reward": {
+     "coin": 155
+    },
+    "slots": [
+     "commander:achaea@5",
+     "faction:achaea:0",
+     "faction:achaea:1",
+     "faction:achaea:2",
+     "faction:achaea:3",
+     "faction:achaea:4"
+    ],
+    "stages": [
+     5
+    ]
+   },
+   {
+    "era": 2,
+    "id": "army_egypt",
+    "kind": "army",
+    "name": "Egyptian New Kingdom",
+    "reward": {
+     "coin": 155
+    },
+    "slots": [
+     "commander:egypt@7",
+     "faction:egypt:0",
+     "faction:egypt:1",
+     "faction:egypt:2",
+     "faction:egypt:3",
+     "faction:egypt:4"
+    ],
+    "stages": [
+     6,
+     7
+    ]
+   },
+   {
+    "era": 2,
+    "id": "army_assyria",
+    "kind": "army",
+    "name": "Neo-Assyrian Empire",
+    "reward": {
+     "coin": 130
+    },
+    "slots": [
+     "faction:assyria:0",
+     "faction:assyria:1",
+     "faction:assyria:2",
+     "faction:assyria:3",
+     "faction:assyria:4"
+    ],
+    "stages": [
+     8
+    ]
+   },
+   {
+    "era": 2,
+    "id": "army_sparta",
+    "kind": "army",
+    "name": "Spartan Army",
+    "reward": {
+     "coin": 155
+    },
+    "slots": [
+     "commander:sparta@10",
+     "faction:sparta:0",
+     "faction:sparta:1",
+     "faction:sparta:2",
+     "faction:sparta:3",
+     "faction:sparta:4"
+    ],
+    "stages": [
+     9
+    ]
+   },
+   {
+    "era": 2,
+    "id": "army_babylon",
+    "kind": "army",
+    "name": "Neo-Babylonian Empire",
+    "reward": {
+     "coin": 130
+    },
+    "slots": [
+     "faction:babylon:0",
+     "faction:babylon:1",
+     "faction:babylon:2",
+     "faction:babylon:3",
+     "faction:babylon:4"
+    ],
+    "stages": [
+     10
+    ]
+   },
+   {
+    "era": 2,
+    "id": "army_persia",
+    "kind": "army",
+    "name": "Achaemenid Persian Empire",
+    "reward": {
+     "coin": 155
+    },
+    "slots": [
+     "commander:persia@12",
+     "faction:persia:0",
+     "faction:persia:1",
+     "faction:persia:2",
+     "faction:persia:3",
+     "faction:persia:4"
+    ],
+    "stages": [
+     11,
+     12
+    ]
+   },
+   {
+    "era": 2,
+    "id": "army_macedon",
+    "kind": "army",
+    "name": "Macedonian Empire",
+    "reward": {
+     "coin": 155
+    },
+    "slots": [
+     "commander:macedon@14",
+     "faction:macedon:0",
+     "faction:macedon:1",
+     "faction:macedon:2",
+     "faction:macedon:3",
+     "faction:macedon:4"
+    ],
+    "stages": [
+     13
+    ]
+   },
+   {
+    "era": 2,
+    "id": "army_qin",
+    "kind": "army",
+    "name": "Qin Dynasty",
+    "reward": {
+     "coin": 155
+    },
+    "slots": [
+     "commander:qin@15",
+     "faction:qin:0",
+     "faction:qin:1",
+     "faction:qin:2",
+     "faction:qin:3",
+     "faction:qin:4"
+    ],
+    "stages": [
+     14
+    ]
+   },
+   {
+    "era": 3,
+    "id": "army_maurya",
+    "kind": "army",
+    "name": "Mauryan Empire",
+    "reward": {
+     "coin": 170
+    },
+    "slots": [
+     "faction:maurya:0",
+     "faction:maurya:1",
+     "faction:maurya:2",
+     "faction:maurya:3",
+     "faction:maurya:4"
+    ],
+    "stages": [
+     15
+    ]
+   },
+   {
+    "era": 3,
+    "id": "army_carthage",
+    "kind": "army",
+    "name": "Carthaginian Army",
+    "reward": {
+     "coin": 205
+    },
+    "slots": [
+     "commander:carthage@18",
+     "faction:carthage:0",
+     "faction:carthage:1",
+     "faction:carthage:2",
+     "faction:carthage:3",
+     "faction:carthage:4"
+    ],
+    "stages": [
+     16
+    ]
+   },
+   {
+    "era": 3,
+    "id": "army_gaul",
+    "kind": "army",
+    "name": "Gallic Confederation",
+    "reward": {
+     "coin": 170
+    },
+    "slots": [
+     "faction:gaul:0",
+     "faction:gaul:1",
+     "faction:gaul:2",
+     "faction:gaul:3",
+     "faction:gaul:4"
+    ],
+    "stages": [
+     17
+    ]
+   },
+   {
+    "era": 3,
+    "id": "army_rome",
+    "kind": "army",
+    "name": "Roman Republic",
+    "reward": {
+     "coin": 205
+    },
+    "slots": [
+     "commander:rome@20",
+     "faction:rome:0",
+     "faction:rome:1",
+     "faction:rome:2",
+     "faction:rome:3",
+     "faction:rome:4"
+    ],
+    "stages": [
+     18
+    ]
+   },
+   {
+    "era": 4,
+    "id": "army_han",
+    "kind": "army",
+    "name": "Han Dynasty",
+    "reward": {
+     "coin": 320
+    },
+    "slots": [
+     "commander:han@24",
+     "commander:han@25",
+     "faction:han:0",
+     "faction:han:1",
+     "faction:han:2",
+     "faction:han:3",
+     "faction:han:4"
+    ],
+    "stages": [
+     19,
+     20,
+     21,
+     22,
+     23
+    ]
+   },
+   {
+    "era": 5,
+    "id": "army_camelot",
+    "kind": "army",
+    "name": "Camelot",
+    "reward": {
+     "coin": 420
+    },
+    "slots": [
+     "commander:camelot@27",
+     "commander:camelot@30",
+     "faction:camelot:0",
+     "faction:camelot:1",
+     "faction:camelot:2",
+     "faction:camelot:3",
+     "faction:camelot:4"
+    ],
+    "stages": [
+     24,
+     26
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_goguryeo",
+    "kind": "army",
+    "name": "Knights Errant",
+    "reward": {
+     "coin": 395
+    },
+    "slots": [
+     "faction:goguryeo:0",
+     "faction:goguryeo:1",
+     "faction:goguryeo:2",
+     "faction:goguryeo:3",
+     "faction:goguryeo:4"
+    ],
+    "stages": [
+     25
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_byzantium",
+    "kind": "army",
+    "name": "Eastern Roman Empire",
+    "reward": {
+     "coin": 475
+    },
+    "slots": [
+     "commander:byzantium@33",
+     "faction:byzantium:0",
+     "faction:byzantium:1",
+     "faction:byzantium:2",
+     "faction:byzantium:3",
+     "faction:byzantium:4"
+    ],
+    "stages": [
+     27,
+     28,
+     29
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_viking",
+    "kind": "army",
+    "name": "Viking Great Heathen Army",
+    "reward": {
+     "coin": 555
+    },
+    "slots": [
+     "commander:viking@35",
+     "commander:viking@37",
+     "faction:viking:0",
+     "faction:viking:1",
+     "faction:viking:2",
+     "faction:viking:3",
+     "faction:viking:4"
+    ],
+    "stages": [
+     30,
+     31,
+     42,
+     43
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_sabretooth",
+    "kind": "army",
+    "name": "Beast Horde",
+    "reward": {
+     "coin": 395
+    },
+    "slots": [
+     "faction:sabretooth:0",
+     "faction:sabretooth:1",
+     "faction:sabretooth:2",
+     "faction:sabretooth:3",
+     "faction:sabretooth:4"
+    ],
+    "stages": [
+     32
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_asgard",
+    "kind": "army",
+    "name": "Wyvern Riders",
+    "reward": {
+     "coin": 395
+    },
+    "slots": [
+     "faction:asgard:0",
+     "faction:asgard:1",
+     "faction:asgard:2",
+     "faction:asgard:3",
+     "faction:asgard:4"
+    ],
+    "stages": [
+     33
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_monkey",
+    "kind": "army",
+    "name": "The Fae Court",
+    "reward": {
+     "coin": 475
+    },
+    "slots": [
+     "commander:monkey@103",
+     "faction:monkey:0",
+     "faction:monkey:1",
+     "faction:monkey:2",
+     "faction:monkey:3",
+     "faction:monkey:4"
+    ],
+    "stages": [
+     34
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_olympian",
+    "kind": "army",
+    "name": "Elemental Host",
+    "reward": {
+     "coin": 395
+    },
+    "slots": [
+     "faction:olympian:0",
+     "faction:olympian:1",
+     "faction:olympian:2",
+     "faction:olympian:3",
+     "faction:olympian:4"
+    ],
+    "stages": [
+     35
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_lanka",
+    "kind": "army",
+    "name": "Wizard Conclave",
+    "reward": {
+     "coin": 475
+    },
+    "slots": [
+     "commander:lanka@105",
+     "faction:lanka:0",
+     "faction:lanka:1",
+     "faction:lanka:2",
+     "faction:lanka:3",
+     "faction:lanka:4"
+    ],
+    "stages": [
+     36
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_iceage",
+    "kind": "army",
+    "name": "Orc Warhost",
+    "reward": {
+     "coin": 395
+    },
+    "slots": [
+     "faction:iceage:0",
+     "faction:iceage:1",
+     "faction:iceage:2",
+     "faction:iceage:3",
+     "faction:iceage:4"
+    ],
+    "stages": [
+     37
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_mammoth",
+    "kind": "army",
+    "name": "Giants of the Peaks",
+    "reward": {
+     "coin": 475
+    },
+    "slots": [
+     "commander:mammoth@107",
+     "faction:mammoth:0",
+     "faction:mammoth:1",
+     "faction:mammoth:2",
+     "faction:mammoth:3",
+     "faction:mammoth:4"
+    ],
+    "stages": [
+     38
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_underworld",
+    "kind": "army",
+    "name": "Necromancer Legion",
+    "reward": {
+     "coin": 395
+    },
+    "slots": [
+     "faction:underworld:0",
+     "faction:underworld:1",
+     "faction:underworld:2",
+     "faction:underworld:3",
+     "faction:underworld:4"
+    ],
+    "stages": [
+     39
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_cretaceous",
+    "kind": "army",
+    "name": "Dragon Brood",
+    "reward": {
+     "coin": 475
+    },
+    "slots": [
+     "commander:cretaceous@109",
+     "faction:cretaceous:0",
+     "faction:cretaceous:1",
+     "faction:cretaceous:2",
+     "faction:cretaceous:3",
+     "faction:cretaceous:4"
+    ],
+    "stages": [
+     40
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_duat",
+    "kind": "army",
+    "name": "The Sorcerer King",
+    "reward": {
+     "coin": 475
+    },
+    "slots": [
+     "commander:duat@110",
+     "faction:duat:0",
+     "faction:duat:1",
+     "faction:duat:2",
+     "faction:duat:3",
+     "faction:duat:4"
+    ],
+    "stages": [
+     41
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_hre",
+    "kind": "army",
+    "name": "Holy Roman Empire",
+    "reward": {
+     "coin": 395
+    },
+    "slots": [
+     "faction:hre:0",
+     "faction:hre:1",
+     "faction:hre:2",
+     "faction:hre:3",
+     "faction:hre:4"
+    ],
+    "stages": [
+     44
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_templar",
+    "kind": "army",
+    "name": "Knights Templar",
+    "reward": {
+     "coin": 475
+    },
+    "slots": [
+     "commander:templar@40",
+     "faction:templar:0",
+     "faction:templar:1",
+     "faction:templar:2",
+     "faction:templar:3",
+     "faction:templar:4"
+    ],
+    "stages": [
+     45,
+     46
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_ayyubid",
+    "kind": "army",
+    "name": "Ayyubid Sultanate",
+    "reward": {
+     "coin": 475
+    },
+    "slots": [
+     "commander:ayyubid@42",
+     "faction:ayyubid:0",
+     "faction:ayyubid:1",
+     "faction:ayyubid:2",
+     "faction:ayyubid:3",
+     "faction:ayyubid:4"
+    ],
+    "stages": [
+     47,
+     48,
+     49
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_mongol",
+    "kind": "army",
+    "name": "Mongol Empire",
+    "reward": {
+     "coin": 475
+    },
+    "slots": [
+     "commander:mongol@44",
+     "faction:mongol:0",
+     "faction:mongol:1",
+     "faction:mongol:2",
+     "faction:mongol:3",
+     "faction:mongol:4"
+    ],
+    "stages": [
+     50
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_england",
+    "kind": "army",
+    "name": "English Medieval Army",
+    "reward": {
+     "coin": 475
+    },
+    "slots": [
+     "commander:england@45",
+     "faction:england:0",
+     "faction:england:1",
+     "faction:england:2",
+     "faction:england:3",
+     "faction:england:4"
+    ],
+    "stages": [
+     51
+    ]
+   },
+   {
+    "era": 6,
+    "id": "army_inca",
+    "kind": "army",
+    "name": "Inca Empire",
+    "reward": {
+     "coin": 475
+    },
+    "slots": [
+     "commander:inca@48",
+     "faction:inca:0",
+     "faction:inca:1",
+     "faction:inca:2",
+     "faction:inca:3",
+     "faction:inca:4"
+    ],
+    "stages": [
+     52,
+     53
+    ]
+   },
+   {
+    "era": 7,
+    "id": "army_aztec",
+    "kind": "army",
+    "name": "Aztec Empire",
+    "reward": {
+     "coin": 630
+    },
+    "slots": [
+     "commander:aztec@50",
+     "faction:aztec:0",
+     "faction:aztec:1",
+     "faction:aztec:2",
+     "faction:aztec:3",
+     "faction:aztec:4"
+    ],
+    "stages": [
+     54,
+     55
+    ]
+   },
+   {
+    "era": 7,
+    "id": "army_ottoman",
+    "kind": "army",
+    "name": "Ottoman Empire",
+    "reward": {
+     "coin": 630
+    },
+    "slots": [
+     "commander:ottoman@52",
+     "faction:ottoman:0",
+     "faction:ottoman:1",
+     "faction:ottoman:2",
+     "faction:ottoman:3",
+     "faction:ottoman:4"
+    ],
+    "stages": [
+     56,
+     57
+    ]
+   },
+   {
+    "era": 7,
+    "id": "army_oda",
+    "kind": "army",
+    "name": "Oda Clan",
+    "reward": {
+     "coin": 525
+    },
+    "slots": [
+     "faction:oda:0",
+     "faction:oda:1",
+     "faction:oda:2",
+     "faction:oda:3",
+     "faction:oda:4"
+    ],
+    "stages": [
+     58
+    ]
+   },
+   {
+    "era": 7,
+    "id": "army_tokugawa",
+    "kind": "army",
+    "name": "Tokugawa Clan",
+    "reward": {
+     "coin": 735
+    },
+    "slots": [
+     "commander:tokugawa@55",
+     "commander:tokugawa@57",
+     "faction:tokugawa:0",
+     "faction:tokugawa:1",
+     "faction:tokugawa:2",
+     "faction:tokugawa:3",
+     "faction:tokugawa:4"
+    ],
+    "stages": [
+     59,
+     60,
+     61
+    ]
+   },
+   {
+    "era": 8,
+    "id": "army_prussia",
+    "kind": "army",
+    "name": "Prussian Army",
+    "reward": {
+     "coin": 830
+    },
+    "slots": [
+     "commander:prussia@59",
+     "faction:prussia:0",
+     "faction:prussia:1",
+     "faction:prussia:2",
+     "faction:prussia:3",
+     "faction:prussia:4"
+    ],
+    "stages": [
+     62,
+     63
+    ]
+   },
+   {
+    "era": 8,
+    "id": "army_grandearmee",
+    "kind": "army",
+    "name": "French Grande Arm\u00e9e",
+    "reward": {
+     "coin": 830
+    },
+    "slots": [
+     "commander:grandearmee@60",
+     "faction:grandearmee:0",
+     "faction:grandearmee:1",
+     "faction:grandearmee:2",
+     "faction:grandearmee:3",
+     "faction:grandearmee:4"
+    ],
+    "stages": [
+     64
+    ]
+   },
+   {
+    "era": 9,
+    "id": "army_russia",
+    "kind": "army",
+    "name": "Russian Empire",
+    "reward": {
+     "coin": 1095
+    },
+    "slots": [
+     "commander:russia@63",
+     "faction:russia:0",
+     "faction:russia:1",
+     "faction:russia:2",
+     "faction:russia:3",
+     "faction:russia:4"
+    ],
+    "stages": [
+     65,
+     66,
+     67
+    ]
+   },
+   {
+    "era": 9,
+    "id": "army_britain",
+    "kind": "army",
+    "name": "British Army",
+    "reward": {
+     "coin": 1095
+    },
+    "slots": [
+     "commander:britain@65",
+     "faction:britain:0",
+     "faction:britain:1",
+     "faction:britain:2",
+     "faction:britain:3",
+     "faction:britain:4"
+    ],
+    "stages": [
+     68,
+     69
+    ]
+   },
+   {
+    "era": 9,
+    "id": "army_zulu",
+    "kind": "army",
+    "name": "Zulu Kingdom",
+    "reward": {
+     "coin": 2920
+    },
+    "slots": [
+     "commander:zulu@68",
+     "commander:zulu@70",
+     "commander:zulu@72",
+     "commander:zulu@75",
+     "commander:zulu@77",
+     "commander:zulu@79",
+     "commander:zulu@80",
+     "commander:zulu@83",
+     "commander:zulu@85",
+     "commander:zulu@88",
+     "commander:zulu@90",
+     "faction:zulu:0",
+     "faction:zulu:1",
+     "faction:zulu:2",
+     "faction:zulu:3",
+     "faction:zulu:4"
+    ],
+    "stages": [
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89,
+     90
+    ]
+   },
+   {
+    "era": 12,
+    "id": "army_cyberlegion",
+    "kind": "army",
+    "name": "Cybernetic Legion",
+    "reward": {
+     "coin": 2100
+    },
+    "slots": [
+     "faction:cyberlegion:0",
+     "faction:cyberlegion:1",
+     "faction:cyberlegion:2",
+     "faction:cyberlegion:3",
+     "faction:cyberlegion:4"
+    ],
+    "stages": [
+     91
+    ]
+   },
+   {
+    "era": 12,
+    "id": "army_interstellar",
+    "kind": "army",
+    "name": "Void Marine Chapter",
+    "reward": {
+     "coin": 2100
+    },
+    "slots": [
+     "faction:interstellar:0",
+     "faction:interstellar:1",
+     "faction:interstellar:2",
+     "faction:interstellar:3",
+     "faction:interstellar:4"
+    ],
+    "stages": [
+     92,
+     97
+    ]
+   },
+   {
+    "era": 12,
+    "id": "army_genetic",
+    "kind": "army",
+    "name": "Genetic Supremacy",
+    "reward": {
+     "coin": 2100
+    },
+    "slots": [
+     "faction:genetic:0",
+     "faction:genetic:1",
+     "faction:genetic:2",
+     "faction:genetic:3",
+     "faction:genetic:4"
+    ],
+    "stages": [
+     93
+    ]
+   },
+   {
+    "era": 12,
+    "id": "army_martian",
+    "kind": "army",
+    "name": "Martian Dominion",
+    "reward": {
+     "coin": 2100
+    },
+    "slots": [
+     "faction:martian:0",
+     "faction:martian:1",
+     "faction:martian:2",
+     "faction:martian:3",
+     "faction:martian:4"
+    ],
+    "stages": [
+     94
+    ]
+   },
+   {
+    "era": 12,
+    "id": "army_solar",
+    "kind": "army",
+    "name": "Solar Empire",
+    "reward": {
+     "coin": 2520
+    },
+    "slots": [
+     "commander:solar@95",
+     "faction:solar:0",
+     "faction:solar:1",
+     "faction:solar:2",
+     "faction:solar:3",
+     "faction:solar:4"
+    ],
+    "stages": [
+     95
+    ]
+   },
+   {
+    "era": 12,
+    "id": "army_nanite",
+    "kind": "army",
+    "name": "Nanite Collective",
+    "reward": {
+     "coin": 2100
+    },
+    "slots": [
+     "faction:nanite:0",
+     "faction:nanite:1",
+     "faction:nanite:2",
+     "faction:nanite:3",
+     "faction:nanite:4"
+    ],
+    "stages": [
+     96
+    ]
+   },
+   {
+    "era": 12,
+    "id": "army_hive",
+    "kind": "army",
+    "name": "Extraterrestrial Hive",
+    "reward": {
+     "coin": 2100
+    },
+    "slots": [
+     "faction:hive:0",
+     "faction:hive:1",
+     "faction:hive:2",
+     "faction:hive:3",
+     "faction:hive:4"
+    ],
+    "stages": [
+     98
+    ]
+   },
+   {
+    "era": 12,
+    "id": "army_chrono",
+    "kind": "army",
+    "name": "Chronological Order",
+    "reward": {
+     "coin": 2100
+    },
+    "slots": [
+     "faction:chrono:0",
+     "faction:chrono:1",
+     "faction:chrono:2",
+     "faction:chrono:3",
+     "faction:chrono:4"
+    ],
+    "stages": [
+     99
+    ]
+   },
+   {
+    "era": 12,
+    "id": "army_machine",
+    "kind": "army",
+    "name": "Galactic Machine Empire",
+    "reward": {
+     "coin": 2520
+    },
+    "slots": [
+     "commander:machine@100",
+     "faction:machine:0",
+     "faction:machine:1",
+     "faction:machine:2",
+     "faction:machine:3",
+     "faction:machine:4"
+    ],
+    "stages": [
+     100
+    ]
+   },
+   {
+    "era": 0,
+    "id": "retired",
+    "kind": "retired",
+    "name": "Retired",
+    "reward": {
+     "coin": 575
     },
     "slots": [
      "recruit:alchemist",
-     "recruit:ash_hexer",
-     "recruit:assault_marine",
-     "recruit:axe_thrower",
-     "recruit:ballista_auto",
-     "recruit:banner_wight",
-     "recruit:battle_monk",
-     "recruit:bayonet_marine",
-     "recruit:beast_hunter",
-     "recruit:beastmaster",
-     "recruit:berserker",
-     "recruit:blade_goblin",
-     "recruit:boar_rider",
-     "recruit:bog_spear",
-     "recruit:bone_archer",
-     "recruit:bone_chirurgeon",
-     "recruit:buccaneer",
-     "recruit:cadet",
-     "recruit:cadet_brawler",
-     "recruit:cadet_marksman",
-     "recruit:cave_bear",
-     "recruit:chaplain",
-     "recruit:clay_brawler",
-     "recruit:clockwork",
-     "recruit:cqb_marine",
-     "recruit:crossbow_squire",
-     "recruit:cutlass_pirate",
      "recruit:dragon_hoard",
-     "recruit:dragon_priest",
-     "recruit:drake_rider",
-     "recruit:drill_sergeant",
-     "recruit:elder_dragon",
-     "recruit:enchanter",
-     "recruit:field_medic",
-     "recruit:fire_drake",
-     "recruit:fire_mage",
      "recruit:forge_master",
      "recruit:gear_mint",
      "recruit:ghoul",
-     "recruit:gladiator",
-     "recruit:golem",
-     "recruit:grave_marshal",
      "recruit:grave_robber",
-     "recruit:heavy_bolter",
-     "recruit:herald",
      "recruit:imperial_potter",
-     "recruit:kiln_master",
-     "recruit:knight",
-     "recruit:legionary",
      "recruit:logistics_officer",
-     "recruit:mace_brother",
-     "recruit:marine_sniper",
-     "recruit:militia_archer",
-     "recruit:militia_spear",
-     "recruit:musket_pirate",
      "recruit:necromancer",
-     "recruit:pilum_thrower",
-     "recruit:pitchfork_brawler",
      "recruit:quartermaster",
      "recruit:raider_chief",
      "recruit:recruiting_officer",
      "recruit:rice_merchant",
      "recruit:royal_treasurer",
-     "recruit:samurai",
-     "recruit:shanty_singer",
-     "recruit:shield_husk",
-     "recruit:shieldmaiden",
-     "recruit:signifer",
-     "recruit:skald",
      "recruit:skeleton",
      "recruit:skeleton_archer",
-     "recruit:space_marine",
-     "recruit:spellblade",
-     "recruit:storm_harrier",
-     "recruit:sumo",
-     "recruit:taiko_drummer",
      "recruit:tax_collector",
-     "recruit:terracotta_spear",
-     "recruit:terracotta_xbow",
-     "recruit:tinker",
      "recruit:trapper",
      "recruit:treasure_hunter",
-     "recruit:village_priest",
-     "recruit:warhorn_caller",
-     "recruit:whelp",
-     "recruit:wolf_pack",
-     "recruit:yumi_archer"
-    ]
-   },
-   {
-    "era": 0,
-    "id": "warband",
-    "name": "The Warband",
-    "reward": {
-     "coin": 200
-    },
-    "slots": [
      "monster:ash_hexer",
      "monster:banner_wight",
      "monster:blade_goblin",
@@ -158,446 +1556,82 @@
      "monster:storm_harrier",
      "monster:warhorn_caller"
     ]
-   },
-   {
-    "era": 1,
-    "id": "era_troy",
-    "name": "Bronze Age Troy",
-    "reward": {
-     "coin": 120
-    },
-    "slots": [
-     "commander:troy@3",
-     "faction:troy:0@3",
-     "faction:troy:1@3",
-     "faction:troy:2@3",
-     "faction:troy:3@3",
-     "faction:troy:4@3"
-    ],
-    "stages": [
-     3
-    ]
-   },
-   {
-    "era": 2,
-    "id": "era_qin",
-    "name": "Qin China",
-    "reward": {
-     "coin": 940
-    },
-    "slots": [
-     "commander:achaea@5",
-     "faction:achaea:0@5",
-     "faction:achaea:1@5",
-     "faction:achaea:2@5",
-     "faction:achaea:3@5",
-     "faction:achaea:4@5",
-     "commander:egypt@7",
-     "faction:egypt:0@7",
-     "faction:egypt:1@7",
-     "faction:egypt:2@7",
-     "faction:egypt:3@7",
-     "faction:egypt:4@7",
-     "commander:sparta@10",
-     "faction:sparta:0@10",
-     "faction:sparta:1@10",
-     "faction:sparta:2@10",
-     "faction:sparta:3@10",
-     "faction:sparta:4@10",
-     "commander:persia@12",
-     "faction:persia:0@12",
-     "faction:persia:1@12",
-     "faction:persia:2@12",
-     "faction:persia:3@12",
-     "faction:persia:4@12",
-     "commander:macedon@14",
-     "faction:macedon:0@14",
-     "faction:macedon:1@14",
-     "faction:macedon:2@14",
-     "faction:macedon:3@14",
-     "faction:macedon:4@14",
-     "commander:qin@15",
-     "faction:qin:0@15",
-     "faction:qin:1@15",
-     "faction:qin:2@15",
-     "faction:qin:3@15",
-     "faction:qin:4@15"
-    ],
-    "stages": [
-     5,
-     7,
-     10,
-     12,
-     14,
-     15
-    ]
-   },
-   {
-    "era": 3,
-    "id": "era_rome",
-    "name": "Imperial Rome",
-    "reward": {
-     "coin": 415
-    },
-    "slots": [
-     "commander:carthage@18",
-     "faction:carthage:0@18",
-     "faction:carthage:1@18",
-     "faction:carthage:2@18",
-     "faction:carthage:3@18",
-     "faction:carthage:4@18",
-     "commander:rome@20",
-     "faction:rome:0@20",
-     "faction:rome:1@20",
-     "faction:rome:2@20",
-     "faction:rome:3@20",
-     "faction:rome:4@20"
-    ],
-    "stages": [
-     18,
-     20
-    ]
-   },
-   {
-    "era": 4,
-    "id": "era_egypt",
-    "name": "Pharaoh's Egypt",
-    "reward": {
-     "coin": 275
-    },
-    "slots": [
-     "commander:han@24",
-     "faction:han:0@24",
-     "faction:han:1@24",
-     "faction:han:2@24",
-     "faction:han:3@24",
-     "faction:han:4@24"
-    ],
-    "stages": [
-     24
-    ]
-   },
-   {
-    "era": 5,
-    "id": "era_camelot",
-    "name": "Camelot",
-    "reward": {
-     "coin": 720
-    },
-    "slots": [
-     "commander:han@25",
-     "faction:han:0@25",
-     "faction:han:1@25",
-     "faction:han:2@25",
-     "faction:han:3@25",
-     "faction:han:4@25",
-     "commander:camelot@27",
-     "faction:camelot:0@27",
-     "faction:camelot:1@27",
-     "faction:camelot:2@27",
-     "faction:camelot:3@27",
-     "faction:camelot:4@27"
-    ],
-    "stages": [
-     25,
-     27
-    ]
-   },
-   {
-    "era": 6,
-    "id": "era_tudor",
-    "name": "Tudor Renaissance",
-    "reward": {
-     "coin": 4285
-    },
-    "slots": [
-     "commander:camelot@30",
-     "faction:camelot:0@30",
-     "faction:camelot:1@30",
-     "faction:camelot:2@30",
-     "faction:camelot:3@30",
-     "faction:camelot:4@30",
-     "commander:byzantium@33",
-     "faction:byzantium:0@33",
-     "faction:byzantium:1@33",
-     "faction:byzantium:2@33",
-     "faction:byzantium:3@33",
-     "faction:byzantium:4@33",
-     "commander:viking@35",
-     "faction:viking:0@35",
-     "faction:viking:1@35",
-     "faction:viking:2@35",
-     "faction:viking:3@35",
-     "faction:viking:4@35",
-     "commander:viking@37",
-     "faction:viking:0@37",
-     "faction:viking:1@37",
-     "faction:viking:2@37",
-     "faction:viking:3@37",
-     "faction:viking:4@37",
-     "commander:templar@40",
-     "faction:templar:0@40",
-     "faction:templar:1@40",
-     "faction:templar:2@40",
-     "faction:templar:3@40",
-     "faction:templar:4@40",
-     "commander:ayyubid@42",
-     "faction:ayyubid:0@42",
-     "faction:ayyubid:1@42",
-     "faction:ayyubid:2@42",
-     "faction:ayyubid:3@42",
-     "faction:ayyubid:4@42",
-     "commander:mongol@44",
-     "faction:mongol:0@44",
-     "faction:mongol:1@44",
-     "faction:mongol:2@44",
-     "faction:mongol:3@44",
-     "faction:mongol:4@44",
-     "commander:england@45",
-     "faction:england:0@45",
-     "faction:england:1@45",
-     "faction:england:2@45",
-     "faction:england:3@45",
-     "faction:england:4@45",
-     "commander:inca@48",
-     "faction:inca:0@48",
-     "faction:inca:1@48",
-     "faction:inca:2@48",
-     "faction:inca:3@48",
-     "faction:inca:4@48"
-    ],
-    "stages": [
-     30,
-     33,
-     35,
-     37,
-     40,
-     42,
-     44,
-     45,
-     48
-    ]
-   },
-   {
-    "era": 7,
-    "id": "era_japan",
-    "name": "Feudal Japan",
-    "reward": {
-     "coin": 1885
-    },
-    "slots": [
-     "commander:aztec@50",
-     "faction:aztec:0@50",
-     "faction:aztec:1@50",
-     "faction:aztec:2@50",
-     "faction:aztec:3@50",
-     "faction:aztec:4@50",
-     "commander:ottoman@52",
-     "faction:ottoman:0@52",
-     "faction:ottoman:1@52",
-     "faction:ottoman:2@52",
-     "faction:ottoman:3@52",
-     "faction:ottoman:4@52",
-     "commander:tokugawa@55",
-     "faction:tokugawa:0@55",
-     "faction:tokugawa:1@55",
-     "faction:tokugawa:2@55",
-     "faction:tokugawa:3@55",
-     "faction:tokugawa:4@55"
-    ],
-    "stages": [
-     50,
-     52,
-     55
-    ]
-   },
-   {
-    "era": 8,
-    "id": "era_napoleon",
-    "name": "Napoleonic Empire",
-    "reward": {
-     "coin": 2490
-    },
-    "slots": [
-     "commander:tokugawa@57",
-     "faction:tokugawa:0@57",
-     "faction:tokugawa:1@57",
-     "faction:tokugawa:2@57",
-     "faction:tokugawa:3@57",
-     "faction:tokugawa:4@57",
-     "commander:prussia@59",
-     "faction:prussia:0@59",
-     "faction:prussia:1@59",
-     "faction:prussia:2@59",
-     "faction:prussia:3@59",
-     "faction:prussia:4@59",
-     "commander:grandearmee@60",
-     "faction:grandearmee:0@60",
-     "faction:grandearmee:1@60",
-     "faction:grandearmee:2@60",
-     "faction:grandearmee:3@60",
-     "faction:grandearmee:4@60"
-    ],
-    "stages": [
-     57,
-     59,
-     60
-    ]
-   },
-   {
-    "era": 9,
-    "id": "era_industrial",
-    "name": "1900s Industrial",
-    "reward": {
-     "coin": 3285
-    },
-    "slots": [
-     "commander:russia@63",
-     "faction:russia:0@63",
-     "faction:russia:1@63",
-     "faction:russia:2@63",
-     "faction:russia:3@63",
-     "faction:russia:4@63",
-     "commander:britain@65",
-     "faction:britain:0@65",
-     "faction:britain:1@65",
-     "faction:britain:2@65",
-     "faction:britain:3@65",
-     "faction:britain:4@65",
-     "commander:zulu@68",
-     "faction:zulu:0@68",
-     "faction:zulu:1@68",
-     "faction:zulu:2@68",
-     "faction:zulu:3@68",
-     "faction:zulu:4@68"
-    ],
-    "stages": [
-     63,
-     65,
-     68
-    ]
-   },
-   {
-    "era": 10,
-    "id": "era_artdeco",
-    "name": "1940s Art Deco",
-    "reward": {
-     "coin": 4335
-    },
-    "slots": [
-     "commander:zulu@70",
-     "faction:zulu:0@70",
-     "faction:zulu:1@70",
-     "faction:zulu:2@70",
-     "faction:zulu:3@70",
-     "faction:zulu:4@70",
-     "commander:zulu@72",
-     "faction:zulu:0@72",
-     "faction:zulu:1@72",
-     "faction:zulu:2@72",
-     "faction:zulu:3@72",
-     "faction:zulu:4@72",
-     "commander:zulu@75",
-     "faction:zulu:0@75",
-     "faction:zulu:1@75",
-     "faction:zulu:2@75",
-     "faction:zulu:3@75",
-     "faction:zulu:4@75"
-    ],
-    "stages": [
-     70,
-     72,
-     75
-    ]
-   },
-   {
-    "era": 11,
-    "id": "era_coldwar",
-    "name": "Cold War Concrete",
-    "reward": {
-     "coin": 1910
-    },
-    "slots": [
-     "commander:zulu@77",
-     "faction:zulu:0@77",
-     "faction:zulu:1@77",
-     "faction:zulu:2@77",
-     "faction:zulu:3@77",
-     "faction:zulu:4@77"
-    ],
-    "stages": [
-     77
-    ]
-   },
-   {
-    "era": 12,
-    "id": "era_future",
-    "name": "Future Megacity",
-    "reward": {
-     "coin": 20145
-    },
-    "slots": [
-     "commander:zulu@79",
-     "faction:zulu:0@79",
-     "faction:zulu:1@79",
-     "faction:zulu:2@79",
-     "faction:zulu:3@79",
-     "faction:zulu:4@79",
-     "commander:zulu@80",
-     "faction:zulu:0@80",
-     "faction:zulu:1@80",
-     "faction:zulu:2@80",
-     "faction:zulu:3@80",
-     "faction:zulu:4@80",
-     "commander:zulu@83",
-     "faction:zulu:0@83",
-     "faction:zulu:1@83",
-     "faction:zulu:2@83",
-     "faction:zulu:3@83",
-     "faction:zulu:4@83",
-     "commander:zulu@85",
-     "faction:zulu:0@85",
-     "faction:zulu:1@85",
-     "faction:zulu:2@85",
-     "faction:zulu:3@85",
-     "faction:zulu:4@85",
-     "commander:zulu@88",
-     "faction:zulu:0@88",
-     "faction:zulu:1@88",
-     "faction:zulu:2@88",
-     "faction:zulu:3@88",
-     "faction:zulu:4@88",
-     "commander:zulu@90",
-     "faction:zulu:0@90",
-     "faction:zulu:1@90",
-     "faction:zulu:2@90",
-     "faction:zulu:3@90",
-     "faction:zulu:4@90",
-     "commander:solar@95",
-     "faction:solar:0@95",
-     "faction:solar:1@95",
-     "faction:solar:2@95",
-     "faction:solar:3@95",
-     "faction:solar:4@95",
-     "commander:machine@100",
-     "faction:machine:0@100",
-     "faction:machine:1@100",
-     "faction:machine:2@100",
-     "faction:machine:3@100",
-     "faction:machine:4@100"
-    ],
-    "stages": [
-     79,
-     80,
-     83,
-     85,
-     88,
-     90,
-     95,
-     100
-    ]
    }
-  ]
+  ],
+  "rec_aliases": {
+   "ash_hexer": "apprentice",
+   "assault_marine": "jump_troopers",
+   "axe_thrower": "francisca_throwers",
+   "ballista_auto": "railgun",
+   "banner_wight": "temple_drummers",
+   "battle_monk": "abbey_monks",
+   "bayonet_marine": "mech_infantry",
+   "beast_hunter": "beastmaster",
+   "beastmaster": "beastmaster",
+   "berserker": "berserker",
+   "blade_goblin": "club_band",
+   "boar_rider": "war_mammoth",
+   "bog_spear": "spear_band",
+   "bone_archer": "composite_bowmen",
+   "bone_chirurgeon": "temple_drummers",
+   "buccaneer": "privateer",
+   "cadet": "line_infantry",
+   "cadet_brawler": "grenadier",
+   "cadet_marksman": "green_rifle",
+   "cave_bear": "cave_bear",
+   "chaplain": "phase_knights",
+   "clay_brawler": "legionary",
+   "clockwork": "railspear",
+   "cqb_marine": "shield_squad",
+   "crossbow_squire": "longbowman",
+   "cutlass_pirate": "privateer",
+   "dragon_priest": "enchanter",
+   "drake_rider": "drake_rider",
+   "drill_sergeant": "old_guard",
+   "elder_dragon": "elder_dragon",
+   "enchanter": "enchanter",
+   "field_medic": "field_medic",
+   "fire_drake": "fire_mage",
+   "fire_mage": "fire_mage",
+   "ghoul": "cave_bear",
+   "gladiator": "gallic_warband",
+   "golem": "earth_shaper",
+   "grave_marshal": "hoplite",
+   "heavy_bolter": "plasma_riflemen",
+   "herald": "hospitallers",
+   "kiln_master": "scorpion",
+   "knight": "round_table_knight",
+   "legionary": "legionary",
+   "mace_brother": "men_at_arms",
+   "marine_sniper": "sniper",
+   "militia_archer": "assyrian_archers",
+   "militia_spear": "spear_band",
+   "musket_pirate": "arquebusier",
+   "necromancer": "enchanter",
+   "pilum_thrower": "peltast",
+   "pitchfork_brawler": "club_band",
+   "samurai": "samurai",
+   "shanty_singer": "ships_surgeon",
+   "shield_husk": "shield_bearers",
+   "shieldmaiden": "shieldmaiden",
+   "signifer": "roman_medicus",
+   "skald": "huscarl",
+   "skeleton": "rune_warden",
+   "skeleton_archer": "apprentice",
+   "space_marine": "exo_trooper",
+   "spellblade": "spellblade",
+   "storm_harrier": "slingers",
+   "sumo": "privateer",
+   "taiko_drummer": "ships_surgeon",
+   "terracotta_spear": "hoplite",
+   "terracotta_xbow": "qin_crossbow",
+   "tinker": "repair_drones",
+   "village_priest": "temple_drummers",
+   "warhorn_caller": "temple_drummers",
+   "whelp": "scaleguard",
+   "wolf_pack": "war_wolves",
+   "yumi_archer": "arquebusier"
+  }
  },
  "economy": {
   "appeal_cap": 0.3,
@@ -726,7 +1760,7 @@
    },
    "boss": "Qin Shi Huang",
    "gate": [
-    15
+    14
    ],
    "grid": 12,
    "guard": {
@@ -780,7 +1814,7 @@
    },
    "boss": "Julius Caesar",
    "gate": [
-    20
+    18
    ],
    "grid": 14,
    "guard": {
@@ -832,7 +1866,7 @@
    },
    "boss": "Cleopatra",
    "gate": [
-    24
+    22
    ],
    "grid": 16,
    "guard": {
@@ -883,8 +1917,8 @@
    },
    "boss": "King Arthur / Richard the Lionheart",
    "gate": [
-    27,
-    40
+    24,
+    46
    ],
    "grid": 18,
    "guard": {
@@ -936,8 +1970,8 @@
    },
    "boss": "Henry VIII / Elizabeth I",
    "gate": [
-    48,
-    52
+    53,
+    57
    ],
    "grid": 20,
    "guard": {
@@ -989,7 +2023,7 @@
    },
    "boss": "Tokugawa Ieyasu",
    "gate": [
-    55
+    59
    ],
    "grid": 24,
    "guard": {
@@ -1041,7 +2075,7 @@
    },
    "boss": "Napoleon Bonaparte",
    "gate": [
-    60
+    64
    ],
    "grid": 26,
    "guard": {
@@ -1092,8 +2126,8 @@
    },
    "boss": "Abraham Lincoln / The Red Baron",
    "gate": [
-    68,
-    70
+    71,
+    73
    ],
    "grid": 30,
    "guard": {
@@ -1144,7 +2178,7 @@
    },
    "boss": "Winston Churchill",
    "gate": [
-    75
+    77
    ],
    "grid": 32,
    "guard": {
@@ -1195,8 +2229,8 @@
    },
    "boss": "Joseph Stalin / Mao Zedong",
    "gate": [
-    77,
-    80
+    79,
+    82
    ],
    "grid": 36,
    "guard": {
@@ -1286,6 +2320,19 @@
    "unlocks": []
   }
  ],
+ "folk_alias": {
+  "101": 27,
+  "102": 27,
+  "103": 27,
+  "104": 27,
+  "105": 27,
+  "106": 27,
+  "107": 27,
+  "108": 27,
+  "109": 27,
+  "110": 27,
+  "111": 97
+ },
  "heroes": {
   "max_offer_age_runs": 1,
   "min_bosses": 1,
@@ -1293,13 +2340,14 @@
  },
  "legacy": {
   "age_end": [
-   12,
-   24,
-   35,
-   46,
-   57,
-   68,
-   79,
+   11,
+   22,
+   31,
+   41,
+   51,
+   61,
+   71,
+   81,
    90,
    100
   ],
@@ -1312,24 +2360,20 @@
     "min": 8,
     "single": true
    },
-   "autonomous": {
-    "min": 92,
-    "single": true
-   },
    "ayyubid": {
-    "min": 41,
+    "min": 47,
     "single": false
    },
    "aztec": {
-    "min": 49,
+    "min": 54,
     "single": false
    },
    "babylon": {
-    "min": 11,
+    "min": 10,
     "single": true
    },
    "britain": {
-    "min": 64,
+    "min": 68,
     "single": false
    },
    "bronzeage": {
@@ -1337,15 +2381,15 @@
     "single": true
    },
    "byzantium": {
-    "min": 31,
-    "single": false
-   },
-   "camelot": {
     "min": 27,
     "single": false
    },
+   "camelot": {
+    "min": 24,
+    "single": false
+   },
    "carthage": {
-    "min": 18,
+    "min": 16,
     "single": true
    },
    "chrono": {
@@ -1361,11 +2405,11 @@
     "single": false
    },
    "england": {
-    "min": 45,
+    "min": 51,
     "single": true
    },
    "gaul": {
-    "min": 19,
+    "min": 17,
     "single": true
    },
    "genetic": {
@@ -1373,15 +2417,15 @@
     "single": true
    },
    "goguryeo": {
-    "min": 28,
-    "single": false
+    "min": 25,
+    "single": true
    },
    "grandearmee": {
-    "min": 60,
+    "min": 64,
     "single": true
    },
    "han": {
-    "min": 21,
+    "min": 19,
     "single": false
    },
    "hittite": {
@@ -1393,31 +2437,19 @@
     "single": true
    },
    "hre": {
-    "min": 38,
-    "single": true
-   },
-   "hussite": {
-    "min": 46,
+    "min": 44,
     "single": true
    },
    "inca": {
-    "min": 47,
+    "min": 52,
     "single": false
    },
    "interstellar": {
     "min": 97,
     "single": true
    },
-   "joseon": {
-    "min": 54,
-    "single": true
-   },
-   "kush": {
-    "min": 9,
-    "single": true
-   },
    "macedon": {
-    "min": 14,
+    "min": 13,
     "single": true
    },
    "machine": {
@@ -1429,11 +2461,11 @@
     "single": true
    },
    "maurya": {
-    "min": 16,
+    "min": 15,
     "single": true
    },
    "mongol": {
-    "min": 44,
+    "min": 50,
     "single": true
    },
    "nanite": {
@@ -1445,51 +2477,47 @@
     "single": true
    },
    "oda": {
-    "min": 53,
+    "min": 58,
     "single": true
    },
    "ottoman": {
-    "min": 51,
+    "min": 56,
     "single": false
    },
    "persia": {
-    "min": 12,
+    "min": 11,
     "single": false
    },
    "prussia": {
-    "min": 58,
+    "min": 62,
     "single": false
    },
    "qin": {
-    "min": 15,
+    "min": 14,
     "single": true
    },
    "rome": {
-    "min": 20,
+    "min": 18,
     "single": true
    },
    "russia": {
-    "min": 61,
+    "min": 65,
     "single": false
-   },
-   "seleucid": {
-    "min": 17,
-    "single": true
    },
    "solar": {
     "min": 95,
     "single": true
    },
    "sparta": {
-    "min": 10,
+    "min": 9,
     "single": true
    },
    "templar": {
-    "min": 39,
+    "min": 45,
     "single": false
    },
    "tokugawa": {
-    "min": 55,
+    "min": 59,
     "single": false
    },
    "troy": {
@@ -1497,17 +2525,31 @@
     "single": true
    },
    "viking": {
-    "min": 34,
+    "min": 30,
     "single": false
    },
    "zulu": {
-    "min": 66,
+    "min": 70,
     "single": false
    }
   }
  },
  "raids": {
   "auto_win_needs_barracks": true,
+  "cut": {
+   "17": 3,
+   "26": 5,
+   "28": 5,
+   "46": 6,
+   "54": 7,
+   "67": 9,
+   "71": 10,
+   "82": 12,
+   "87": 12,
+   "9": 2,
+   "92": 12
+  },
+  "cut_every": 2,
   "doc": "troops = troops[0] + troops[1]*era (flat); reward coin = reward[0]*era_mult^era (x reward[1]); repair fee = repair x the building's current-level cost",
   "grace_h": 6.0,
   "interval_h": [

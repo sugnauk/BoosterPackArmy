@@ -235,6 +235,8 @@ runs the battles.
 | King: dodge | Space | Dodge button |
 | Retinue: Rally, Charge, Hold, Retreat | 1, 2, 3, 4 | Bottom row |
 | Gear abilities | Q, E | |
+| Battle camera: zoom, back to his shoulder | Wheel, F | Pinch, double tap |
+| Look at a dispatch | Click the banner | Tap the banner |
 | Pause | Esc | II |
 
 On short screens (phones held sideways) the interface scales up and the deck screen switches to a compact layout. Settings
@@ -341,7 +343,7 @@ scripts/deck/           deck_run.gd (the run: 100 waves + Endless, resolve(): th
                         their plots, the retinue, marching enemies, bosses, the battle HUD), deck_map.gd (its terrain),
                         deck_screen.gd (planning and the run's screens), deck_sim.gd (the older tile resolver, tests only)
 scripts/action/         king_look.gd (the king's paper doll), king_creator.gd, heraldry.gd, plus the battle engine below
-tools/gen_ui_dark.py    the base pixel UI kit; tools/gen_ui_skins.py its War Table, Slim Tactical and Royal Heraldry skins;
+tools/gen_ui_dark.py    the base pixel UI kit; tools/gen_ui_skins.py its Slate & Parchment skin;
                         tools/gen_ui_art.py the deckbuilder battlefield textures; tools/gen_logo.py the logo
 tools/gen_king_parts.py the King creator's paper-doll parts (assets/gen/king)
 tools/build_roster.py   writes data/deck (armies and run); tools/build_recruits.py writes recruits.json;
@@ -386,9 +388,20 @@ haven't been measured yet. The browser screenshots in development came from head
 
 What the battlefield does to stay fast:
 
+- **A fixed-rate sim:** the fight ticks 20 times a second (`DeckField.sim_hz`) whatever the frame rate, and the units
+  are drawn between the last two ticks (`UnitRender.ipos`; falls by their own clock; headings turn smoothly every frame). Everything
+  that decides a battle (the king's input and abilities, the sim, its events, the end of the wave) runs in the ticks, so
+  a seed plays out the same at 60, 30 or 20 frames a second (`BOT_DT` in `deck_battle` checks it). Below 4 frames a
+  second the game slows down rather than piling up ticks.
 - **The ground** (`ground3d.gdshader`) lays the blood (painted once into its own never-cleared texture) and the king's
   marks (his ring, aim, charge and swing arcs, the golden aura) on itself. The live 2D layer under it (planning marks,
   telegraphs, impact rings) re-renders only on frames those change.
+- **Soldiers' animation** (`unit_vat.gdshader`): the shader plays each soldier's clip from its start time and speed
+  and crossfades between clips itself, so a soldier keeps one slot in a persistent buffer per model and level of detail
+  and is rewritten only when he moves, turns, flashes or changes clip (nothing per frame for a standing line; in the
+  thick of a fight most still move every frame). Only buffers that changed are uploaded. The Compatibility renderer
+  passes instance colour and custom data as half floats, so times go in on a clock that wraps every 32 s.
+- **Bodies that have settled** stop ticking in the sim after 8 s (`BattleSim.DEAD_SETTLED`).
 - **Shadows:** units cast no sun shadow (each has a contact blob under it); the props do, on a 2048 shadow map.
 - **Bodies:** a body that has settled is written once into a static MultiMesh per model and level of detail (no shadow,
   never rewritten; an enemy body fades out in the shader) and leaves the per-frame unit lists.
@@ -445,18 +458,31 @@ shader. Starting a wave is one unbroken camera move from the planning view (a cu
 both ends, no cuts): up and over the field to an establishing shot over the enemy line under a painted sky (`shaders/battle_sky.gdshader`:
 a dithered gradient, the sun's glow and pixel clouds lit from its side), with a conifer treeline and two mountain
 ranges on the horizon (`shaders/ridge.gdshader`: ridged peaks, faces lit or shaded by where the sun sits, gullies, rock
-strata, snowcaps, mist pooling at their feet, hazing with distance), then sweeps down to the king; the fight camera is low (about 29
-degrees) and frames the action: between the king and where the fighting is (he always stays in shot), eased with
-smooth damping, wide for a big clash and pushing in on the last few. It plays short beats: a low lean onto the boss's
-entrance, a pull-back toward a flank as it lands, a slow turn round the field at the end. Middle-drag (two fingers on a
-phone) pans away freely; the view drifts back after a few seconds, or Recentre / F snaps it back. While planning,
+strata, snowcaps, mist pooling at their feet, hazing with distance), then swoops down behind the king. The fight camera rides **over the General's shoulder**, low among his men (about
+5 m behind and 2 m up), looking where he walks or faces, smoothed; soldiers standing between the lens and him fade
+to a dithered ghost (`unit_vat.gdshader`), and the nearer soldiers keep lighter levels of detail (it draws about a
+quarter fewer triangles than the old thresholds would there). The wheel or a pinch zooms smoothly out to the
+commander's view (high, about 29 degrees, framing between the king and where the fighting is, wide for a big clash
+and pushing in on the last few, with short beats: a lean onto the boss's entrance, a pull-back toward a flank as it
+lands, a slow turn at the end) and wider still, and back in; the zoom is remembered from wave to wave, and F or a
+double tap returns to his shoulder. Middle-drag (two fingers on a phone) pans the wide view; it drifts back after a
+few seconds. Whatever the zoom, pan or beat, while the king lives he never leaves the middle of the screen (70% across,
+65% down, clear of the HUD). **Messengers** (`scripts/deck/dispatches.gd`) read the fight from the simulation and
+shout short dispatches with a voiced bark: a flank breaking (a company losing a quarter of its men within 4 s), the
+enemy on your rear, reserves needed on a side, archers overrun, the boss walking on, a captain or a champion down.
+One shows at a time, the most urgent first, each kind at most every 14 s; tap one and the camera swings there for a
+moment, then back. The wave's report keeps every dispatch for the debrief. **Impact**: a hit-stop at first contact
+and on heavy blows in view (with a grunt, a clang of metal or a shield splitting), a moment of slow motion when the
+charge lands, a captain falls or a boss is slain, the host's war cry with the horn, and war drums under the music
+that build with the number of duels on the field (two loops in step, through the Music bus and the master limiter).
+While planning,
 both panels start closed so the battlefield fills the screen (the Unit panel opens when you pick a company), the
 camera glides in close on your army (its plots and soldiers fill the view, a little room round them for the next
 placement) and pulls back to fit as the army grows (Fit shows the whole field), and text, buttons and bench cards are bigger. Unscouted, a drifting fog bank hangs
 over the enemy's half; scouted, their companies stand there in 3D with plates. Overlay plates, numbers, skulls and
 angels are sized for their own depth. Planning: right-drag or Q/E turns the view, the wheel zooms toward the cursor,
-middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C turn the view, the wheel zooms, middle-drag
-pans, and WASD stays relative to the camera. Low effects renders the fight coarser, without shadows and with the
+middle-drag pans (two fingers twist, pinch and pan on phones); in battle Z/C turn the wide view, the wheel or a pinch zooms between his shoulder and the commander's view,
+middle-drag pans, and WASD stays relative to the camera. Low effects renders the fight coarser, without shadows and with the
 standard ground; on a slow device shadows and glow switch off by themselves, then the resolution steps down.
 
 **3D army units.** Every army unit with a low-poly model fights as that model instead of its sprite: walking (the
@@ -498,19 +524,21 @@ so campfires, lanterns and moonlight wrap around them. A post-process pass adds 
 a vignette and film grain. Drifting fog, rain and snow layers and a dark foreground foliage layer that parallaxes faster than the
 ground add depth, and light shafts rise over fires. **Low effects** turns the lights and the grade off.
 
-**Interface.** The UI is a pixel-art kit: 9-slice panels, chunky buttons with a lip that sinks when pressed, tabs,
-resource chips, pixel bars, ribbons and dividers, assembled in `scripts/ui/ui_kit.gd` (`UIKit.install` applies the theme
-everywhere). The base kit (dark iron and ember gold) comes from `tools/gen_ui_dark.py` into `assets/gen/ui/dark/`; three
-skins on the same pixel grid come from `tools/gen_ui_skins.py`, each a region of the screen with its own palette and fonts
-(`UIKit.region(control, skin)`): **War Table** (`plan`: parchment, ink, brass corners and wax seals) for planning between
-waves, the shop, the inspector, the camp, the Town's building cards and popups; **Slim Tactical** (`battle`: thin dark
-glass, cyan rules, amber calls to action) for the battle HUD, the Town's top bar and the title's buttons; **Royal
-Heraldry** (`celebrate`: crimson and gold-leaf cloth) for the banners and headers that celebrate (a booster's name, a won
-wave, victory, a new era, a hero). The deckbuilder's plots and the camp palisade come from `tools/gen_ui_art.py`.
-Text uses four open-licence pixel fonts in `assets/fonts/`: **Handjet Bold** for titles, headers and numbers,
-**Pixelify Sans** for body text and **Tiny5** for the battle HUD, plus **Jersey 10** for the end-of-wave banner (SIL Open
-Font License; the licence files sit next to the fonts). The logo (a torn foil booster wrapper) is drawn by `tools/gen_logo.py` with Silkscreen and Jersey 25, which live
-in `tools/fonts/` with their licences and are not shipped with the game.
+**Interface.** The UI is a 9-slice kit called **Slate & Parchment**: cool slate glass panels with a faint map grid, thin
+rules with a parchment-cream top edge and a dispatch-tab notch, parchment folder tabs, a soft gold call to action,
+red-pencil dividers, resource chips, bars and ribbons, assembled in `scripts/ui/ui_kit.gd` (`UIKit.install` applies the
+theme everywhere). `tools/gen_ui_skins.py` draws it into `assets/gen/ui/slate/`, plus a few brighter-gold celebration
+pieces in `assets/gen/ui/slate_gold/` (ribbons, banners, dividers) for the headers that celebrate: a booster's name, a won
+wave, victory, a new era, a hero. Pieces it does not draw fall back to the base kit from `tools/gen_ui_dark.py`
+(`assets/gen/ui/dark/`). Screens still mark their regions (`UIKit.region(control, "plan" | "battle" | "celebrate")`);
+planning and battle share the look, and celebrate adds the gold. The deckbuilder's plots and the camp palisade come from
+`tools/gen_ui_art.py`. Text uses three open-licence fonts in `assets/fonts/`: **Handjet Bold** for titles, headers and big
+numbers, **Barlow Semi Condensed** (medium and semibold, tabular figures, smooth antialiased) for body text, labels and
+small numbers, and **Jersey 10** for the end-of-wave banner (SIL Open Font License; the licence files sit next to the
+fonts). Body text never drops below 14 px on screen and stat numbers below 18 px; on a phone's shrunken canvas UIKit scales
+them back up. The logo (a torn booster wrapper in dark iron, lit by an ember glow through the tear) is drawn by
+`tools/gen_logo.py` with Silkscreen and Jersey 25, which live in `tools/fonts/` with their licences and are not shipped
+with the game.
 
 All audio is original and synthesised by `tools/gen_audio.py` (numpy + scipy): band-limited sources through biquad
 filters, click-free envelopes, a light reverb and a loudness target per sound, so nothing hisses or clips. Effects (sword

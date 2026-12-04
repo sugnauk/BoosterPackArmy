@@ -11,7 +11,7 @@ import os
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9}
+ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10}
 RAR = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"]
 # Real 20th-century leaders tied to mass atrocities or repression get a sober, historical portrait (no heroic pose).
 HISTORICAL = {"Adolf Hitler", "Joseph Stalin", "Mao Zedong", "Kim Il-sung", "Fidel Castro", "Ho Chi Minh", "Saddam Hussein"}
@@ -22,7 +22,7 @@ def key(group):
 
 
 def design(age):
-    return "" if not age else ("Vintage" if age <= 3 else "Royal" if age <= 5 else "Neon" if age <= 8 else "Crystal")
+    return "" if not age else ("Vintage" if age <= 3 else "Royal" if age <= 6 else "Neon" if age <= 9 else "Crystal")
 
 
 def main():
@@ -38,7 +38,7 @@ def main():
     # 1. bosses and their armies: the enemies of the 100 stages (and the cards their boss packs give you)
     with open(os.path.join(ROOT, "design/campaign/roster.csv"), encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
-            w = int(row["wave"])
+            w = int(row["art_id"])  # the army's art id (tools/campaign_stages.py): card art keys on it
             age = ROMAN.get(row["age"].split(" ")[0], 0)
             scene = "%s; %s" % (row["arena"], row["tactic"])
             if row["boss"]:

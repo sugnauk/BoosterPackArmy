@@ -1,0 +1,129 @@
+{
+ "id": "player_age1",
+ "name": "Your Army: Ancient Legends",
+ "level": 0,
+ "age": 1,
+ "units": [
+  {
+   "id": "club_band",
+   "name": "Club Band",
+   "tris": 1924,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Light infantry"
+  },
+  {
+   "id": "spear_band",
+   "name": "Bronze Spear Band",
+   "tris": 2206,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spearmen"
+  },
+  {
+   "id": "slingers",
+   "name": "Slingers",
+   "tris": 1724,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Skirmishers"
+  },
+  {
+   "id": "shield_bearers",
+   "name": "Bronze Shield-Bearers",
+   "tris": 2392,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Shield infantry"
+  },
+  {
+   "id": "composite_bowmen",
+   "name": "Composite Bowmen",
+   "tris": 2412,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Archers"
+  },
+  {
+   "id": "temple_drummers",
+   "name": "Temple Drummers",
+   "tris": 1924,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Support"
+  },
+  {
+   "id": "war_chariot",
+   "name": "War Chariot",
+   "tris": 7308,
+   "type": "chariot",
+   "boss": false,
+   "role": "Heavy cavalry"
+  },
+  {
+   "id": "spartiate",
+   "name": "Spartiate Hoplites",
+   "tris": 2882,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "khopesh_warriors",
+   "name": "Khopesh Warriors",
+   "tris": 2384,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Light infantry"
+  },
+  {
+   "id": "assyrian_archers",
+   "name": "Assyrian Archer Pair",
+   "tris": 4424,
+   "type": "pb_pair",
+   "boss": false,
+   "role": "Archers"
+  },
+  {
+   "id": "siege_ram",
+   "name": "Battering Ram",
+   "tris": 1828,
+   "type": "pb_ram",
+   "boss": false,
+   "role": "Siege units"
+  },
+  {
+   "id": "chariot_archers",
+   "name": "Chariot Archers",
+   "tris": 6856,
+   "type": "chariot",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "immortals",
+   "name": "Persian Immortals",
+   "tris": 2462,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Royal guard"
+  },
+  {
+   "id": "myrmidons",
+   "name": "Myrmidons",
+   "tris": 2534,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "golden_chariots",
+   "name": "Pharaoh's Golden Chariots",
+   "tris": 7846,
+   "type": "chariot",
+   "boss": false,
+   "role": "Heavy cavalry"
+  }
+ ],
+ "player": true
+}

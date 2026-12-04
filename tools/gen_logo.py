@@ -3,11 +3,13 @@
 
 Usage: python3 tools/gen_logo.py   (then `godot --headless --import`; tools/gen_web_shell.py inlines it in the loader)
 Writes assets/gen/ui/logo.png: drawn on a 190x76 art grid and scaled up 3x nearest-neighbour (crisp at 1:1 on the
-1280x720 title screen). The wrapper is a diagonal rainbow-foil body with a crimped silver top and a jagged torn
-bottom showing the paper underside; "BOOSTER PACK" in Silkscreen Bold, "ARMY" in Jersey 25 with a banded gold fill,
-a thick outline and a drop shadow. The fonts it draws with live in tools/fonts/ (SIL Open Font License, see the
+1280x720 title screen). The wrapper is dark iron: a near-black body with faint diagonal sheen bands and a few
+scratches, a crimped gunmetal top, and a jagged torn bottom edge that glows like a cooling ember (heat rising into the
+iron above it); "BOOSTER PACK" in Silkscreen Bold, "ARMY" in Jersey 25 with a banded ember fill (pale gold to deep
+orange), a thick outline and a drop shadow. The fonts it draws with live in tools/fonts/ (SIL Open Font License, see the
 OFL-*.txt files there); they are only used here, not shipped with the game.
 """
+import math
 import os
 import random
 from PIL import Image, ImageDraw, ImageFont, ImageChops
@@ -16,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONTS = os.path.join(ROOT, "tools", "fonts")
 OUT = os.path.join(ROOT, "assets", "gen", "ui", "logo.png")
 S = 3  # art px -> screen px
-INK = "12081e"
+INK = "050304"
 
 
 def F(name, size):
@@ -112,28 +114,44 @@ def logo():
         bd.line([(x, yy), (x, Hh)], fill=0)
     foil = Image.new("RGBA", (W, Hh))
     fp = foil.load()
-    bands = [H(c) for c in ("3a1a6a", "5a2a9a", "c8346a", "f08a3a", "ffd24a", "8ae0d0", "4a8ae0", "3a1a6a")]
+    bands = [H(c) for c in ("161414", "1c1a19", "242120", "2c2826", "242120", "1c1a19", "161414", "121010")]
+    ember = H("ff6a1a")
     for yy in range(Hh):
         for x in range(W):
-            fp[x, yy] = bands[int(((x * 0.55 + yy) / 26.0) % len(bands))]
+            c = bands[int(((x * 0.55 + yy) / 22.0) % len(bands))]
+            d = bot - yy  # heat rising from the torn edge
+            if d < 14:
+                t = max(0.0, 1 - d / 14) ** 2 * 0.55
+                c = tuple(int(c[i] + (ember[i] - c[i]) * t) for i in range(3)) + (255,)
+            fp[x, yy] = c
+    # battle scratches
+    sc = ImageDraw.Draw(foil)
+    r3 = random.Random(11)
+    for _ in range(25):
+        x, yy = r3.randint(8, W - 10), r3.randint(top + 2, bot - 4)
+        ln = r3.randint(3, 9)
+        ang = r3.choice((-0.5, -0.35, 0.3, 0.6, 2.6))
+        sc.line([(x, yy), (x + ln * math.cos(ang), yy + ln * math.sin(ang))], fill=(120, 110, 100, 110))
     foil.putalpha(body)
-    # the crimped top: zigzag teeth, silver with a ribbed stripe
+    # the crimped top: zigzag teeth, gunmetal with a ribbed stripe
     crimp = Image.new("L", (W, Hh), 0)
     cd = ImageDraw.Draw(crimp)
     cd.rectangle([6, top - 6, W - 7, top + 3], fill=255)
     for x in range(6, W - 6, 4):
         cd.polygon([(x, top - 6), (x + 2, top - 8), (x + 4, top - 6)], fill=255)
-    cr = solid(crimp, H("c8c8d8"))
+    cr = solid(crimp, H("4a4440"))
     cp = cr.load()
     for x in range(6, W - 6):
         for yy in range(top - 8, top + 4):
             if cp[x, yy][3] and x % 2 == 0:
-                cp[x, yy] = H("8a8aa0")
-    # the paper underside along the tear
+                cp[x, yy] = H("2a2624")
+    # the ember-lit tear: a hot core line with a pale top and a dark burnt underside
     paper = Image.new("RGBA", (W, Hh), (0, 0, 0, 0))
     pd = ImageDraw.Draw(paper)
     for (x, yy) in tear:
-        pd.line([(x, yy - 1), (x, yy + 1)], fill=H("f4efe4"))
+        pd.line([(x, yy - 2), (x, yy - 2)], fill=H("ffd080"))
+        pd.line([(x, yy - 1), (x, yy + 1)], fill=H("ff7a2a"))
+        pd.line([(x, yy + 2), (x, yy + 2)], fill=H("8a2a08"))
     img.alpha_composite(solid(dilate(ImageChops.lighter(body, crimp), 1), H(INK)))
     img.alpha_composite(foil)
     img.alpha_composite(cr)
@@ -141,9 +159,9 @@ def logo():
     # the words
     small = text_mask("BOOSTER PACK", F("silkscreen-latin-700-normal.woff2", 8), 1)
     big = text_mask("ARMY", F("jersey-25-latin-400-normal.woff2", 50))
-    sm = outlined(small, solid(small, H("ffffff")), H(INK), 1)
+    sm = outlined(small, solid(small, H("c8beb4")), H(INK), 1)
     img.alpha_composite(sm, ((W - sm.width) // 2, 15))
-    bf = fill_grad(big, [H(c) for c in ("fff6d0", "ffe07a", "ffc23a", "f09a2a", "c86a1a")])
+    bf = fill_grad(big, [H(c) for c in ("fff0c8", "ffc070", "ff8a2a", "d0501a", "7a2208")])
     bi = outlined(big, bf, H(INK), 2, shadow=H(INK), sh_off=(0, 3))
     img.alpha_composite(bi, ((W - bi.width) // 2, 24))
     img = img.crop(img.getbbox())

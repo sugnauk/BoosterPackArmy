@@ -17,7 +17,7 @@ body { color: #ede3cc; background: #0a0808; overflow: hidden; touch-action: none
 #canvas:focus { outline: none; }
 
 #status { position: fixed; inset: 0; z-index: 2; background: #0a0808; overflow: hidden; visibility: hidden;
-	font-family: "BPABody", monospace; transition: opacity 0.7s ease; }
+	font-family: "BPABody", sans-serif; transition: opacity 0.7s ease; }
 #status.done { opacity: 0; pointer-events: none; }
 #art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%;
 	image-rendering: pixelated; image-rendering: crisp-edges; }
@@ -64,7 +64,7 @@ body { color: #ede3cc; background: #0a0808; overflow: hidden; touch-action: none
 	box-shadow: inset 0 0 0 3px #8e1f1a, inset 0 0 0 6px #070606, 0 10px 40px rgba(0,0,0,0.8); }
 #notice h2 { font-family: "BPATitle", serif; font-weight: normal; font-size: 34px; margin: 0 0 8px; color: #e0573f; }
 #notice p { margin: 0 0 14px; font-size: 15px; white-space: pre-line; }
-#notice button { font-family: "BPABody", monospace; font-size: 17px; padding: 10px 26px; border: 0; cursor: pointer;
+#notice button { font-family: "BPABody", sans-serif; font-size: 17px; padding: 10px 26px; border: 0; cursor: pointer;
 	color: #1d1006; background: #e8a93e; box-shadow: inset 0 3px 0 #ffd27a, inset 0 -4px 0 #6a3d12, 0 0 0 3px #070606; }
 @media (max-height: 460px) { #title { top: 4%; width: clamp(220px, 34vw, 400px); } #tag { top: calc(4% + clamp(84px, 12.7vw, 150px)); } #loader { bottom: 6%; } #tip { display: none; } }
 </style>

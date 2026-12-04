@@ -108,6 +108,7 @@ static func _put(T: Dictionary, type: String, x: int, y: int, extra: Dictionary 
 ## beaten, that era's milestone counted as paid.
 static func ensure(p: Dictionary, now: float) -> void:
 	var b := _b(p)
+	CampaignAges.remap_profile(b)  # a save from before the Age of Myth: its stages onto the ten-age timeline (once)
 	if not b.has("journal") or not (b["journal"] is Dictionary):
 		b["journal"] = {}
 	for k in ["stages", "factions"]:
@@ -121,6 +122,7 @@ static func ensure(p: Dictionary, now: float) -> void:
 		if not b["binder_v2"].has(k):
 			b["binder_v2"][k] = {}
 	_alias_fids(b)
+	_binder_v3(b)
 	if not b.has("town") or not (b["town"] is Dictionary):
 		b["town"] = _migrate(b, now, _old_village(p))
 	var T: Dictionary = b["town"]
@@ -228,6 +230,68 @@ static func _alias_fids(b: Dictionary) -> void:
 		for i in seen.size():
 			if seen[i] is String:
 				seen[i] = _alias_str(seen[i])
+
+
+## The era roster's binder (v0.0.85): old recruit slots move to the troop that took them over (recruits.json aliases;
+## retired cards keep their slot on the Retired page), captured units' slots drop their stage ("faction:<army>:<u>",
+## one page per army) and a page claimed under the old layout (town.json binder.legacy_pages) marks every new page
+## its cards already complete as claimed, so no reward is paid twice. The heroes' recruit cards take their new ids too.
+## Idempotent (binder_v2.layout).
+static func _binder_v3(b: Dictionary) -> void:
+	var B: Dictionary = b["binder_v2"]
+	if int(B.get("layout", 0)) >= 3:
+		return
+	var BD: Dictionary = data().get("binder", {})
+	var AL: Dictionary = BD.get("rec_aliases", {})
+	var out := {}
+	for k in B["slots"]:
+		var nk := _slot_v3(str(k), AL)
+		var e: Dictionary = (B["slots"][k] as Dictionary).duplicate() if B["slots"][k] is Dictionary else {"n": 1, "best": ""}
+		if out.has(nk):
+			var o: Dictionary = out[nk]
+			o["n"] = int(o.get("n", 0)) + int(e.get("n", 0))
+			if RAR.find(str(e.get("best", ""))) > RAR.find(str(o.get("best", ""))):
+				o["best"] = str(e["best"])
+			if str(e.get("fin", "")) != "" and str(o.get("fin", "")) == "":
+				o["fin"] = e["fin"]
+		else:
+			out[nk] = e
+	B["slots"] = out
+	var legacy: Array = BD.get("legacy_pages", [])
+	var had_old := false
+	for k in B["claimed"].keys():
+		if legacy.has(str(k)) and page_def(str(k)).is_empty():
+			had_old = true
+			B["claimed"].erase(k)
+	if had_old:
+		for P in pages():
+			var have := 0
+			for sl in P["slots"]:
+				if out.has(str(sl)):
+					have += 1
+			if have > 0 and have == (P["slots"] as Array).size():
+				B["claimed"][str(P["id"])] = true
+	for h in b["heroes_v2"]:
+		if h is Dictionary and h.get("card", null) is Dictionary and str(h["card"].get("src", "")) == "recruit":
+			var id := str(h["card"].get("id", ""))
+			if AL.has(id) and not _rec_known(id):
+				h["card"]["id"] = str(AL[id])
+	B["layout"] = 3
+
+
+static func _slot_v3(k: String, AL: Dictionary) -> String:
+	if k.begins_with("recruit:"):
+		var id := k.substr(8)
+		if AL.has(id) and not _rec_known(id):
+			return "recruit:" + str(AL[id])
+	elif k.begins_with("faction:") and k.contains("@"):
+		return k.get_slice("@", 0)
+	return k
+
+
+## Whether the binder still has a slot for recruit id (a troop of the roster, or a retired card).
+static func _rec_known(id: String) -> bool:
+	return page_of("recruit:" + id) != ""
 
 
 ## A copy of d with renamed ids in its keys; counts add up when both the old and the new key exist (sum), else the
@@ -713,7 +777,9 @@ static func _schedule(T: Dictionary, now: float) -> void:
 	T["next_raid"] = now + _rng(int(now) * 31 + int(T["uid"])).randf_range(float(iv[0]), float(iv[1])) * 3600.0
 
 
-## Runs the raid clock. Returns the raid waiting to be fought ({} when none): {at, deadline, era, stage, troops}.
+## Runs the raid clock. Returns the raid waiting to be fought ({} when none): {at, deadline, era, stage, troops}, plus
+## skin (an art id) when one of the armies cut from the campaign raids instead of the era's own (every raids.cut_every
+## raid, an army whose era has come: raids.cut).
 ## The first call (from era min_era on) schedules one; when it comes due a raid appears; a raid left unfought past its
 ## grace period is fought by the barracks garrison alone (a win only with a barracks), stored in town.last_raid.
 static func next_raid(p: Dictionary, now: float) -> Dictionary:
@@ -728,6 +794,9 @@ static func next_raid(p: Dictionary, now: float) -> Dictionary:
 		var tr: Array = R["troops"]
 		T["raid"] = {"at": now, "deadline": now + float(R["grace_h"]) * 3600.0, "era": era,
 			"stage": int(era_def(era)["gate"][0]), "troops": int(tr[0]) + int(tr[1]) * era}
+		var art := cut_raider(p, now)
+		if art > 0:
+			T["raid"]["skin"] = art
 	if not (T["raid"] as Dictionary).is_empty() and now > float(T["raid"]["deadline"]):
 		var won: bool = power(p)["barracks"] or not bool(R["auto_win_needs_barracks"])
 		var res := raid_result(p, won, now)
@@ -735,6 +804,26 @@ static func next_raid(p: Dictionary, now: float) -> Dictionary:
 		T["last_raid"] = res
 		return {}
 	return T["raid"]
+
+
+## The art id of a cut army (CampaignAges.endless_skins) to lead the next raid, 0 for the era's own army: every
+## raids.cut_every-th raid, one whose era (raids.cut) the town has reached.
+static func cut_raider(p: Dictionary, now: float) -> int:
+	var T := town(p)
+	var R: Dictionary = data()["raids"]
+	var every := int(R.get("cut_every", 0))
+	var n := int(T["raids_won"]) + int(T["raids_lost"]) + 1
+	if every <= 0 or n % every != 0:
+		return 0
+	var C: Dictionary = R.get("cut", {})
+	var pool: Array = []
+	for k in C:
+		if int(C[k]) <= int(T["era"]):
+			pool.append(int(k))
+	if pool.is_empty():
+		return 0
+	pool.sort()
+	return int(pool[_rng(int(now) * 7 + int(T["uid"])).randi() % pool.size()])
 
 
 ## Settles the current raid. A win pays coin; a loss damages one building (it earns nothing until repaired).
@@ -875,7 +964,7 @@ static func decline_hero(p: Dictionary) -> void:
 	town(p)["hero_offer"] = {}
 
 
-## A card's binder slot: "recruit:<id>", "monster:<id>", "commander:<army>@<stage>", "faction:<army>:<unit>@<stage>";
+## A card's binder slot: "recruit:<id>", "monster:<id>", "commander:<army>@<stage>", "faction:<army>:<unit>";
 ## "" for cards the binder doesn't collect.
 static func slot_id(card: Dictionary) -> String:
 	var src := str(card.get("src", ""))
@@ -883,13 +972,16 @@ static func slot_id(card: Dictionary) -> String:
 	match src:
 		"recruit", "monster":
 			return "%s:%s" % [src, id]
-		"commander", "faction":
+		"faction":
+			# a captured unit fills its army's page whatever stage it was taken at
+			return "faction:%s:%d" % [id, int(card.get("u", 0))]
+		"commander":
 			var st := int(card.get("skin", card.get("stage", 0)))
 			if st <= 0:
 				st = int(data()["binder"]["boss_fid_stage"].get(id, 0))
 			if st <= 0:
 				return ""
-			return ("commander:%s@%d" % [id, st]) if src == "commander" else ("faction:%s:%d@%d" % [id, int(card.get("u", 0)), st])
+			return "commander:%s@%d" % [id, st]  # each boss has its own slot
 	return ""
 
 
@@ -964,6 +1056,10 @@ static func binder_add(p: Dictionary, card: Dictionary) -> Dictionary:
 			e["best"] = str(card.get("r", ""))
 		if str(card.get("fin", "")) != "":
 			e["fin"] = str(card["fin"])
+		# honours (CardFinish): the pocket shows the highest-tier copy you hold
+		if CardFinish.honoured(card) and CardFinish.TIERS.find(CardFinish.tier(card)) >= CardFinish.TIERS.find(CardFinish.tier(e)):
+			e["hon"] = CardFinish.surface(card)
+			e["val"] = CardFinish.is_valour(card)
 		B["slots"][s] = e
 		if is_new:
 			fresh_slots.append(s)
@@ -1056,6 +1152,7 @@ static func _stages_of_fid(fid: String) -> Array:
 
 
 ## Every conquered stage, ascending: the journal's stages, older saves' factions, and whole eras with a beaten gate boss.
+## (The folk data keys on art ids: folk_pool maps each stage to its army's.)
 static func folk_stages(p: Dictionary) -> Array:
 	var J: Dictionary = _b(p).get("journal", {})
 	var seen := {}
@@ -1085,15 +1182,19 @@ static func folk_pool(p: Dictionary) -> Array:
 			by_stage[st] = []
 		by_stage[st].append(str(k))
 	var out: Array = []
+	var FA: Dictionary = data().get("folk_alias", {})
 	for s in folk_stages(p):
-		var keys: Array = S.get(str(s), by_stage.get(str(s), []))
+		var art := CampaignAges.skin_of(int(s))  # the folk data is keyed by art id
+		if not S.has(str(art)) and not by_stage.has(str(art)) and FA.has(str(art)):
+			art = int(FA[str(art)])  # an army without folk of its own yet (the Age of Myth: Camelot's)
+		var keys: Array = S.get(str(art), by_stage.get(str(art), []))
 		for k in keys:
 			if U.has(str(k)) and not out.has(str(k)):
 				out.append(str(k))
 	return out
 
 
-## The armies (stages) among the unlocked folk.
+## The armies (art ids: CampaignAges) among the unlocked folk.
 static func folk_armies(p: Dictionary) -> Array:
 	var out: Array = []
 	for k in folk_pool(p):
@@ -1135,6 +1236,7 @@ static func folk_tag(key: String) -> String:
 	if army != "" and not army.to_lower().begins_with("the "):
 		army = "the " + army
 	var s := "%s · from %s" % [str(U.get("name", key)), army] if army != "" else str(U.get("name", key))
-	if int(U.get("stage", 0)) > 0:
-		s += " (wave %d)" % int(U["stage"])
+	var st := CampaignAges.stage_of_skin(int(U.get("stage", 0)))  # the folk record the army's art id
+	if st > 0:
+		s += " (wave %d)" % st
 	return s

@@ -14,7 +14,7 @@ uniform float wind = 1.0;
 uniform float cloth = 0.0;      // flags: the tinted faces flap (flying +X from a pole at x = 0)
 uniform float billow = 0.0;     // tents: the tinted faces breathe in and out
 uniform float lamps = 0.0;      // 0 = day (lamp faces are dark glass) .. 1 = night (they glow)
-uniform float light_steps = 3.0;  // banded light (the pixel look); 0 = smooth
+uniform float light_steps = 0.0;  // banded light (> 0: that many bands); 0 = smooth
 uniform bool overlay = false;
 uniform sampler2D overlay_tex : source_color, filter_linear;
 uniform vec2 map_size = vec2(50.0, 40.0);

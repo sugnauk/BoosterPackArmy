@@ -115,6 +115,32 @@ riders.
 6. `python3 build.py LNN`, look at `_lineup.jpg`, `_walk.jpg`, `_attack.jpg` and a `review.py` GIF, iterate, then
    `python3 make_viewer.py`.
 
+## Your own troops (player/)
+The player's troops of the roster (docs/tactical_design_v2.md §6.6) are built like a faction, one file per age:
+`player/age1_ancient_legends.py`, `age2_classical_empires.py`, `age3_age_of_legends.py`, `age4_age_of_myth.py`,
+`age5_medieval_warfare.py`, `age6_exploration_and_gunpowder.py`, `age7_revolution_and_empire.py`
+(`FACTION = {"id": "player_ageN", "level": 0, "age": N, "player": True, ...}`; unit ids = the roster's troop ids).
+- Build: `python3 build.py player` (all of them) or `python3 build.py player_age2`; levels and ages (`L10`, `age1`)
+  never pick them. Preview: `python3 player/_lineup.py player_age2 [--per 5] [--only a,b] [--out DIR]`, or a mixed
+  lineup next to enemy units with `--mix faction/unit,... --name NAME`.
+- The house look (`parts/player.py`), on every troop so they never read as an enemy army: house colours (a tabard,
+  sash or belt panel; on beasts and mounts a caparison) in the `player_` palette entries, the house plaque (heater
+  shield, crown charge, polished rim) on shields, chests, chariots and flanks, a small plume on the helmet or a
+  swallow-tailed pennant on the spear, polished trim. Write troops with `troop(name, role, house=..., **spec)` and
+  `crewed(...)`; build each from kit and `parts/` pieces with its own silhouette, never an enemy unit recoloured.
+- Bodies of their own: `parts/player_builds.py` (an archer and shield-bearer pair, the battering ram, the scorpion,
+  the fire siphon), `parts/myth.py` (wyvern, dragon and eagle fliers, wolves, beasts in the house caparison, the
+  mammoth, the hound handler, arcane gear), `parts/player_gunpowder.py` (the trebuchet, the war wagon with its pavise
+  wall, cannon with an optional horse team and mounted driver, the fire-arrow cart, the Gatling gun; the house
+  banner; apron, saw, hussar wings, gabions, grenade pouch).
+- Uniformed eras (gunpowder on): the house colour goes on facings, cuffs, collars, sashes and armbands
+  (`house=("sash", "hat_plate")` or `("badge", "armband")`), the plaque on the shako or bearskin plate
+  (`hat_plate_at`), a chest badge (`badge_at`), a sashimono or a pavise. Never a real nation's cockade, cross,
+  eagle or star.
+- In the game: `tools/import_units3d.py` lists these factions with `"player": true` (no stage) and each unit's
+  `player_channels` (where each house colour sits in its colour table: `Units3D.house_colors` recolours them);
+  `tools/build_recruit_models.py` maps every troop id to its own model in `data/deck/recruit_models.json`.
+
 ## View
 Serve this folder over http (`python -m http.server 8765`), then open `http://localhost:8765/viewer.html`.
 

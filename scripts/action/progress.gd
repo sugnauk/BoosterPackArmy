@@ -285,6 +285,8 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 	if hall.size() > 12:
 		hall.resize(12)
 	b["runs"] = int(b["runs"]) + 1
+	if not run.last_field.is_empty():
+		b["last_field"] = run.last_field.duplicate()  # the next run doesn't open on the field this one ended on
 	b["records"]["extractions" if run.won_run else "deaths"] = int(b["records"]["extractions" if run.won_run else "deaths"]) + 1
 	add_xp(b, db, waves * 40 + bosses * 120)
 	return {"gold": gold, "materials": materials, "horses_lost": int(run.horses_lost), "bred": bred, "banked": keep, "lead_xp": int(lead["xp"]), "lead_levels": int(lead["levels"]),

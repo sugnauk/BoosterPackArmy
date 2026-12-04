@@ -32,7 +32,7 @@ uniform float swatch_res = 16.0;  // swatch texels per world unit (32 for the HD
 uniform vec3 hill_tint : source_color = vec3(0.9, 0.94, 0.86);
 uniform float hill = 3.4;
 uniform vec3 snow_col : source_color = vec3(0.93, 0.95, 0.98);
-uniform float light_steps = 3.0;
+uniform float light_steps = 0.0;  // banded light (> 0: that many bands); 0 = smooth
 
 // Pixel-art anti-aliasing: crisp texels at any scale, no shimmer or crawl when the camera moves.
 vec2 px_aa_uv(vec2 uv, vec2 size) {

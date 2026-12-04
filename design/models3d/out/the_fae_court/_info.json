@@ -1,0 +1,64 @@
+{
+ "id": "the_fae_court",
+ "name": "The Fae Court",
+ "level": 103,
+ "age": 4,
+ "units": [
+  {
+   "id": "thorn_knights",
+   "name": "Thorn Knights",
+   "tris": 1888,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Elite infantry"
+  },
+  {
+   "id": "briar_pikes",
+   "name": "Briar Pikes",
+   "tris": 1796,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Spear infantry"
+  },
+  {
+   "id": "glimmer_archers",
+   "name": "Glimmer Archers",
+   "tris": 1728,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Ranged infantry"
+  },
+  {
+   "id": "pipers",
+   "name": "Pipers",
+   "tris": 1732,
+   "type": "humanoid",
+   "boss": false,
+   "role": "Signal support"
+  },
+  {
+   "id": "stag_riders",
+   "name": "Stag Riders",
+   "tris": 2582,
+   "type": "myth_cavalry",
+   "boss": false,
+   "role": "Light cavalry"
+  },
+  {
+   "id": "will_o_wisps",
+   "name": "Will-o'-Wisps",
+   "tris": 504,
+   "type": "myth_spirit",
+   "boss": false,
+   "role": "Skirmisher"
+  },
+  {
+   "id": "the_thorn_queen",
+   "name": "The Thorn Queen",
+   "tris": 3000,
+   "type": "humanoid",
+   "boss": true,
+   "role": "Featured boss"
+  }
+ ]
+}

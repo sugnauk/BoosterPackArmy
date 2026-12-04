@@ -1,82 +1,144 @@
 {
+ "ages": [
+  {
+   "name": "I \u00b7 Ancient Legends",
+   "first": 1,
+   "last": 11
+  },
+  {
+   "name": "II \u00b7 Classical Empires",
+   "first": 12,
+   "last": 22
+  },
+  {
+   "name": "III \u00b7 The Age of Legends",
+   "first": 23,
+   "last": 31
+  },
+  {
+   "name": "IV \u00b7 The Age of Myth",
+   "first": 32,
+   "last": 41
+  },
+  {
+   "name": "V \u00b7 Medieval Warfare",
+   "first": 42,
+   "last": 51
+  },
+  {
+   "name": "VI \u00b7 Exploration and Gunpowder",
+   "first": 52,
+   "last": 61
+  },
+  {
+   "name": "VII \u00b7 Revolution and Empire",
+   "first": 62,
+   "last": 71
+  },
+  {
+   "name": "VIII \u00b7 The World Wars",
+   "first": 72,
+   "last": 81
+  },
+  {
+   "name": "IX \u00b7 Cold War and Modern",
+   "first": 82,
+   "last": 90
+  },
+  {
+   "name": "X \u00b7 The Far Future",
+   "first": 91,
+   "last": 100
+  }
+ ],
  "bosses": {
   "3": "Hector",
   "5": "Achilles",
   "7": "Sun Tzu",
-  "10": "Leonidas",
-  "12": "Xerxes I",
-  "14": "Alexander the Great",
-  "15": "Qin Shi Huang",
-  "18": "Hannibal Barca",
-  "20": "Julius Caesar",
-  "24": "Cleopatra",
-  "25": "Mulan",
-  "27": "King Arthur",
-  "30": "Lancelot",
-  "33": "Charlemagne",
-  "35": "Ragnar Lothbrok",
-  "37": "William the Conqueror",
-  "40": "Richard the Lionheart",
-  "42": "Robin Hood",
-  "44": "Genghis Khan",
-  "45": "Henry V",
-  "48": "Henry VIII",
-  "50": "Hern\u00e1n Cort\u00e9s",
-  "52": "Elizabeth I",
-  "55": "Tokugawa Ieyasu",
-  "57": "Blackbeard",
-  "59": "George Washington",
-  "60": "Napoleon Bonaparte",
-  "63": "Horatio Nelson",
-  "65": "Duke of Wellington",
-  "68": "Abraham Lincoln",
-  "70": "The Red Baron",
-  "72": "Adolf Hitler",
-  "75": "Winston Churchill",
-  "77": "Joseph Stalin",
-  "79": "Dwight D. Eisenhower",
-  "80": "Mao Zedong",
-  "83": "Kim Il-sung",
-  "85": "Fidel Castro",
+  "9": "Leonidas",
+  "11": "Xerxes I",
+  "13": "Alexander the Great",
+  "14": "Qin Shi Huang",
+  "16": "Hannibal Barca",
+  "18": "Julius Caesar",
+  "22": "Cleopatra",
+  "23": "Mulan",
+  "24": "King Arthur",
+  "26": "Lancelot",
+  "29": "Charlemagne",
+  "31": "Ragnar Lothbrok",
+  "34": "The Thorn Queen",
+  "36": "Archmage Morvane",
+  "38": "Hrungnir, the Jotun King",
+  "40": "Ashfang the Elder Dragon",
+  "41": "The Sorcerer King Malakar",
+  "43": "William the Conqueror",
+  "46": "Richard the Lionheart",
+  "48": "Robin Hood",
+  "50": "Genghis Khan",
+  "51": "Henry V",
+  "53": "Henry VIII",
+  "55": "Hern\u00e1n Cort\u00e9s",
+  "57": "Elizabeth I",
+  "59": "Tokugawa Ieyasu",
+  "61": "Blackbeard",
+  "63": "George Washington",
+  "64": "Napoleon Bonaparte",
+  "67": "Horatio Nelson",
+  "69": "Duke of Wellington",
+  "71": "Abraham Lincoln",
+  "73": "The Red Baron",
+  "74": "Adolf Hitler",
+  "77": "Winston Churchill",
+  "79": "Joseph Stalin",
+  "81": "Dwight D. Eisenhower",
+  "82": "Mao Zedong",
+  "84": "Kim Il-sung",
+  "86": "Fidel Castro",
   "88": "Ho Chi Minh",
   "90": "Saddam Hussein",
   "95": "Emperor Sol",
   "100": "Omega"
  },
  "boss_kinds": {
+  "13": "Featured boss",
   "14": "Featured boss",
-  "15": "Featured boss",
+  "16": "Featured boss",
   "18": "Featured boss",
-  "20": "Featured boss",
-  "24": "Age climax boss",
-  "25": "Featured boss",
-  "27": "Featured boss",
-  "30": "Featured boss",
-  "33": "Featured boss",
-  "35": "Age climax boss",
-  "37": "Featured boss",
+  "22": "Age climax boss",
+  "23": "Featured boss",
+  "24": "Featured boss",
+  "26": "Featured boss",
+  "29": "Featured boss",
+  "31": "Age climax boss",
+  "34": "Featured boss",
+  "36": "Featured boss",
+  "38": "Featured boss",
   "40": "Featured boss",
-  "42": "Featured boss",
-  "44": "Featured boss",
-  "45": "Age climax boss",
+  "41": "Age climax boss",
+  "43": "Featured boss",
+  "46": "Featured boss",
   "48": "Featured boss",
   "50": "Featured boss",
-  "52": "Featured boss",
+  "51": "Age climax boss",
+  "53": "Featured boss",
   "55": "Featured boss",
-  "57": "Age climax boss",
+  "57": "Featured boss",
   "59": "Featured boss",
-  "60": "Featured boss",
+  "61": "Age climax boss",
   "63": "Featured boss",
-  "65": "Featured boss",
-  "68": "Age climax boss",
-  "70": "Featured boss",
-  "72": "Featured boss",
-  "75": "Featured boss",
+  "64": "Featured boss",
+  "67": "Featured boss",
+  "69": "Featured boss",
+  "71": "Age climax boss",
+  "73": "Featured boss",
+  "74": "Featured boss",
   "77": "Featured boss",
-  "79": "Age climax boss",
-  "80": "Featured boss",
-  "83": "Featured boss",
-  "85": "Featured boss",
+  "79": "Featured boss",
+  "81": "Age climax boss",
+  "82": "Featured boss",
+  "84": "Featured boss",
+  "86": "Featured boss",
   "88": "Featured boss",
   "90": "Age climax boss",
   "95": "Featured boss",
@@ -786,6 +848,94 @@
    "Relay drone",
    "Heavy combat robot",
    "Relay drone"
+  ],
+  "101": [
+   "War beast",
+   "Heavy cavalry",
+   "Skirmisher",
+   "Signal support",
+   "War beast",
+   "War beast"
+  ],
+  "102": [
+   "Shield infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Heavy cavalry",
+   "War beast"
+  ],
+  "103": [
+   "Elite infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Light cavalry",
+   "Skirmisher"
+  ],
+  "104": [
+   "Shock infantry",
+   "Healing support",
+   "Skirmisher",
+   "Signal support",
+   "War beast",
+   "Light cavalry"
+  ],
+  "105": [
+   "Shield infantry",
+   "Spear infantry",
+   "Artillery",
+   "Ranged infantry",
+   "Elite infantry",
+   "Scout"
+  ],
+  "106": [
+   "Melee infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "Shock infantry",
+   "Light cavalry"
+  ],
+  "107": [
+   "Melee infantry",
+   "Light cavalry",
+   "Artillery",
+   "Signal support",
+   "Shock infantry",
+   "Elite infantry"
+  ],
+  "108": [
+   "Melee infantry",
+   "Shield infantry",
+   "Ranged infantry",
+   "Healing support",
+   "Heavy cavalry",
+   "Skirmisher"
+  ],
+  "109": [
+   "Melee infantry",
+   "Spear infantry",
+   "Artillery",
+   "Healing support",
+   "War beast",
+   "Skirmisher"
+  ],
+  "110": [
+   "Shield infantry",
+   "Spear infantry",
+   "Ranged infantry",
+   "Signal support",
+   "War beast",
+   "Heavy cavalry"
+  ],
+  "111": [
+   "Shock infantry",
+   "Elite infantry",
+   "Machine-gun team",
+   "Healing support",
+   "Heavy combat robot",
+   "Command support"
   ]
  },
  "waves": {
@@ -844,6 +994,7 @@
    ],
    "boss": null,
    "pack": "",
+   "skin": 1,
    "subtitle": "Middle Palaeolithic, c. 100,000\u201340,000 BC"
   },
   "2": {
@@ -901,6 +1052,7 @@
    ],
    "boss": null,
    "pack": "",
+   "skin": 2,
    "subtitle": "Early Bronze Age, c. 3000\u20132000 BC"
   },
   "3": {
@@ -965,6 +1117,8 @@
     "back": "res://assets/gen/campaign/w003/boss_hector_back.png"
    },
    "pack": "boss_3",
+   "skin": 3,
+   "boss_name": "Hector",
    "subtitle": "Troy, c. 1200 BC"
   },
   "4": {
@@ -1022,6 +1176,7 @@
    ],
    "boss": null,
    "pack": "",
+   "skin": 4,
    "subtitle": "Hatti, c. 1650\u20131180 BC"
   },
   "5": {
@@ -1086,6 +1241,8 @@
     "back": "res://assets/gen/campaign/w005/boss_achilles_back.png"
    },
    "pack": "boss_5",
+   "skin": 5,
+   "boss_name": "Achilles",
    "subtitle": "Mycenaean Greece, c. 1200 BC"
   },
   "6": {
@@ -1143,6 +1300,7 @@
    ],
    "boss": null,
    "pack": "",
+   "skin": 6,
    "subtitle": "New Kingdom, 1550\u20131070 BC"
   },
   "7": {
@@ -1207,6 +1365,8 @@
     "back": "res://assets/gen/campaign/w007/boss_sun_tzu_back.png"
    },
    "pack": "boss_7",
+   "skin": 7,
+   "boss_name": "Sun Tzu",
    "subtitle": "Spring and Autumn, 771\u2013476 BC"
   },
   "8": {
@@ -1264,6 +1424,1482 @@
    ],
    "boss": null,
    "pack": "",
+   "skin": 8,
+   "subtitle": "Assyria, 911\u2013609 BC"
+  },
+  "9": {
+   "army": "Spartan Army",
+   "fid": "sparta",
+   "units": [
+    {
+     "name": "Spartan Brawlers",
+     "sprite": "res://assets/gen/campaign/w010/spartan_brawlers.png",
+     "se": "res://assets/gen/campaign/w010/spartan_brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_brawlers_ne.png",
+     "front": "res://assets/gen/campaign/w010/spartan_brawlers_front.png",
+     "back": "res://assets/gen/campaign/w010/spartan_brawlers_back.png"
+    },
+    {
+     "name": "Spartan Hoplites",
+     "sprite": "res://assets/gen/campaign/w010/spartan_hoplites.png",
+     "se": "res://assets/gen/campaign/w010/spartan_hoplites_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_hoplites_ne.png",
+     "front": "res://assets/gen/campaign/w010/spartan_hoplites_front.png",
+     "back": "res://assets/gen/campaign/w010/spartan_hoplites_back.png"
+    },
+    {
+     "name": "Helot Skirmishers",
+     "sprite": "res://assets/gen/campaign/w010/helot_skirmishers.png",
+     "se": "res://assets/gen/campaign/w010/helot_skirmishers_se.png",
+     "ne": "res://assets/gen/campaign/w010/helot_skirmishers_ne.png",
+     "front": "res://assets/gen/campaign/w010/helot_skirmishers_front.png",
+     "back": "res://assets/gen/campaign/w010/helot_skirmishers_back.png"
+    },
+    {
+     "name": "Spartan War Drummers",
+     "sprite": "res://assets/gen/campaign/w010/spartan_war_drummers.png",
+     "se": "res://assets/gen/campaign/w010/spartan_war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_war_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w010/spartan_war_drummers_front.png",
+     "back": "res://assets/gen/campaign/w010/spartan_war_drummers_back.png"
+    },
+    {
+     "name": "Spartan Champions",
+     "sprite": "res://assets/gen/campaign/w010/spartan_champions.png",
+     "se": "res://assets/gen/campaign/w010/spartan_champions_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_champions_ne.png",
+     "front": "res://assets/gen/campaign/w010/spartan_champions_front.png",
+     "back": "res://assets/gen/campaign/w010/spartan_champions_back.png"
+    },
+    {
+     "name": "Spartan Shield Captain",
+     "sprite": "res://assets/gen/campaign/w010/spartan_shield_captain.png",
+     "se": "res://assets/gen/campaign/w010/spartan_shield_captain_se.png",
+     "ne": "res://assets/gen/campaign/w010/spartan_shield_captain_ne.png",
+     "front": "res://assets/gen/campaign/w010/spartan_shield_captain_front.png",
+     "back": "res://assets/gen/campaign/w010/spartan_shield_captain_back.png"
+    }
+   ],
+   "boss": {
+    "name": "Leonidas",
+    "sprite": "res://assets/gen/campaign/w010/boss_leonidas.png",
+    "se": "res://assets/gen/campaign/w010/boss_leonidas_se.png",
+    "ne": "res://assets/gen/campaign/w010/boss_leonidas_ne.png",
+    "front": "res://assets/gen/campaign/w010/boss_leonidas_front.png",
+    "back": "res://assets/gen/campaign/w010/boss_leonidas_back.png"
+   },
+   "pack": "boss_10",
+   "skin": 10,
+   "boss_name": "Leonidas",
+   "subtitle": "Sparta, 480 BC"
+  },
+  "10": {
+   "army": "Neo-Babylonian Empire",
+   "fid": "babylon",
+   "units": [
+    {
+     "name": "Neo-Babylonian Brawlers",
+     "sprite": "res://assets/gen/campaign/w011/neo_babylonian_brawlers.png",
+     "se": "res://assets/gen/campaign/w011/neo_babylonian_brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w011/neo_babylonian_brawlers_ne.png",
+     "front": "res://assets/gen/campaign/w011/neo_babylonian_brawlers_front.png",
+     "back": "res://assets/gen/campaign/w011/neo_babylonian_brawlers_back.png"
+    },
+    {
+     "name": "Spearmen",
+     "sprite": "res://assets/gen/campaign/w011/spearmen.png",
+     "se": "res://assets/gen/campaign/w011/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w011/spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w011/spearmen_front.png",
+     "back": "res://assets/gen/campaign/w011/spearmen_back.png"
+    },
+    {
+     "name": "Archers",
+     "sprite": "res://assets/gen/campaign/w011/archers.png",
+     "se": "res://assets/gen/campaign/w011/archers_se.png",
+     "ne": "res://assets/gen/campaign/w011/archers_ne.png",
+     "front": "res://assets/gen/campaign/w011/archers_front.png",
+     "back": "res://assets/gen/campaign/w011/archers_back.png"
+    },
+    {
+     "name": "Neo-Babylonian War Drummers",
+     "sprite": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers.png",
+     "se": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers_front.png",
+     "back": "res://assets/gen/campaign/w011/neo_babylonian_war_drummers_back.png"
+    },
+    {
+     "name": "Neo-Babylonian Champions",
+     "sprite": "res://assets/gen/campaign/w011/neo_babylonian_champions.png",
+     "se": "res://assets/gen/campaign/w011/neo_babylonian_champions_se.png",
+     "ne": "res://assets/gen/campaign/w011/neo_babylonian_champions_ne.png",
+     "front": "res://assets/gen/campaign/w011/neo_babylonian_champions_front.png",
+     "back": "res://assets/gen/campaign/w011/neo_babylonian_champions_back.png"
+    },
+    {
+     "name": "Levy Archer",
+     "sprite": "res://assets/gen/campaign/w011/levy_archer.png",
+     "se": "res://assets/gen/campaign/w011/levy_archer_se.png",
+     "ne": "res://assets/gen/campaign/w011/levy_archer_ne.png",
+     "front": "res://assets/gen/campaign/w011/levy_archer_front.png",
+     "back": "res://assets/gen/campaign/w011/levy_archer_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": "",
+   "skin": 11,
+   "subtitle": "Babylon, 626\u2013539 BC"
+  },
+  "11": {
+   "army": "Achaemenid Persian Empire",
+   "fid": "persia",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 12,
+   "boss_name": "Xerxes I",
+   "subtitle": "Achaemenid Persia, 550\u2013330 BC"
+  },
+  "12": {
+   "army": "Greek City-State Coalition",
+   "fid": "persia",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 13,
+   "subtitle": "Hellenic League, 481\u2013479 BC"
+  },
+  "13": {
+   "army": "Macedonian Empire",
+   "fid": "macedon",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 14,
+   "boss_name": "Alexander the Great",
+   "subtitle": "Macedon, 336\u2013323 BC"
+  },
+  "14": {
+   "army": "Qin Dynasty",
+   "fid": "qin",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 15,
+   "boss_name": "Qin Shi Huang",
+   "subtitle": "Qin, 221\u2013206 BC"
+  },
+  "15": {
+   "army": "Mauryan Empire",
+   "fid": "maurya",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 16,
+   "subtitle": "Maurya, 322\u2013185 BC"
+  },
+  "16": {
+   "army": "Carthaginian Army",
+   "fid": "carthage",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 18,
+   "boss_name": "Hannibal Barca",
+   "subtitle": "Second Punic War, 218\u2013201 BC"
+  },
+  "17": {
+   "army": "Gallic Confederation",
+   "fid": "gaul",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 19,
+   "subtitle": "Gallic Wars, 58\u201350 BC"
+  },
+  "18": {
+   "army": "Roman Republic",
+   "fid": "rome",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 20,
+   "boss_name": "Julius Caesar",
+   "subtitle": "Late Republic, 58\u201344 BC"
+  },
+  "19": {
+   "army": "Han Dynasty",
+   "fid": "han",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 21,
+   "subtitle": "Han, 202 BC\u2013AD 220"
+  },
+  "20": {
+   "army": "Numidian Kingdom",
+   "fid": "han",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 22,
+   "subtitle": "Numidia, 202\u201346 BC"
+  },
+  "21": {
+   "army": "Ptolemaic Royal Guard",
+   "fid": "han",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 23,
+   "subtitle": "Ptolemaic court, 305\u201330 BC"
+  },
+  "22": {
+   "army": "Ptolemaic Egypt",
+   "fid": "han",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 24,
+   "boss_name": "Cleopatra",
+   "subtitle": "Ptolemaic Egypt, 51\u201330 BC",
+   "boss_art": "res://assets/gen/deck/boss_ptolemaic_egypt_cmd.png"
+  },
+  "23": {
+   "army": "Northern Wei Army",
+   "fid": "han",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 25,
+   "boss_name": "Mulan",
+   "subtitle": "Northern Wei, 386\u2013535",
+   "boss_art": "res://assets/gen/deck/boss_northern_wei_army_cmd.png"
+  },
+  "24": {
+   "army": "Camelot",
+   "fid": "camelot",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 27,
+   "boss_name": "King Arthur"
+  },
+  "25": {
+   "army": "Knights Errant",
+   "fid": "goguryeo",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 29
+  },
+  "26": {
+   "army": "Round Table Champions",
+   "fid": "camelot",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 30,
+   "boss_name": "Lancelot",
+   "boss_art": "res://assets/gen/deck/boss_round_table_champions_cmd.png"
+  },
+  "27": {
+   "army": "Eastern Roman Empire",
+   "fid": "byzantium",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 31,
+   "subtitle": "Byzantium, 6th\u201311th c."
+  },
+  "28": {
+   "army": "Frankish Marches",
+   "fid": "byzantium",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 32,
+   "subtitle": "Frankish marches, 8th c."
+  },
+  "29": {
+   "army": "Carolingian Empire",
+   "fid": "byzantium",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 33,
+   "boss_name": "Charlemagne",
+   "subtitle": "Carolingians, 768\u2013814",
+   "boss_art": "res://assets/gen/deck/boss_carolingian_empire_cmd.png"
+  },
+  "30": {
+   "army": "Viking Great Heathen Army",
+   "fid": "viking",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 34,
+   "subtitle": "Great Heathen Army, 865\u2013878"
+  },
+  "31": {
+   "army": "Viking Kingsguard",
+   "fid": "viking",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 35,
+   "boss_name": "Ragnar Lothbrok",
+   "subtitle": "Viking Age, 9th c.",
+   "boss_art": "res://assets/gen/deck/boss_viking_kingsguard_cmd.png"
+  },
+  "32": {
+   "army": "Beast Horde",
+   "fid": "sabretooth",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 101
+  },
+  "33": {
+   "army": "Wyvern Riders",
+   "fid": "asgard",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 102
+  },
+  "34": {
+   "army": "The Fae Court",
+   "fid": "monkey",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 103,
+   "boss_name": "The Thorn Queen",
+   "boss_art": "res://assets/gen/deck/boss_the_fae_court_cmd.png"
+  },
+  "35": {
+   "army": "Elemental Host",
+   "fid": "olympian",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 104
+  },
+  "36": {
+   "army": "Wizard Conclave",
+   "fid": "lanka",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 105,
+   "boss_name": "Archmage Morvane",
+   "boss_art": "res://assets/gen/deck/boss_wizard_conclave_cmd.png"
+  },
+  "37": {
+   "army": "Orc Warhost",
+   "fid": "iceage",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 106
+  },
+  "38": {
+   "army": "Giants of the Peaks",
+   "fid": "mammoth",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 107,
+   "boss_name": "Hrungnir, the Jotun King",
+   "boss_art": "res://assets/gen/deck/boss_giants_of_the_peaks_cmd.png"
+  },
+  "39": {
+   "army": "Necromancer Legion",
+   "fid": "underworld",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 108
+  },
+  "40": {
+   "army": "Dragon Brood",
+   "fid": "cretaceous",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 109,
+   "boss_name": "Ashfang the Elder Dragon",
+   "boss_art": "res://assets/gen/deck/boss_dragon_brood_cmd.png"
+  },
+  "41": {
+   "army": "The Sorcerer King",
+   "fid": "duat",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 110,
+   "boss_name": "The Sorcerer King Malakar",
+   "boss_art": "res://assets/gen/deck/boss_the_sorcerer_king_cmd.png"
+  },
+  "42": {
+   "army": "Norman Advance Guard",
+   "fid": "viking",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 36,
+   "subtitle": "Normans, 1066"
+  },
+  "43": {
+   "army": "Norman Conquest",
+   "fid": "viking",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 37,
+   "boss_name": "William the Conqueror",
+   "subtitle": "Norman Conquest, 1066",
+   "boss_art": "res://assets/gen/deck/boss_norman_conquest_cmd.png"
+  },
+  "44": {
+   "army": "Holy Roman Empire",
+   "fid": "hre",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 38,
+   "subtitle": "Holy Roman Empire, 12th c."
+  },
+  "45": {
+   "army": "Knights Templar",
+   "fid": "templar",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 39,
+   "subtitle": "Templars, 1119\u20131312"
+  },
+  "46": {
+   "army": "Crusader Army",
+   "fid": "templar",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 40,
+   "boss_name": "Richard the Lionheart",
+   "subtitle": "Third Crusade, 1189\u201392",
+   "boss_art": "res://assets/gen/deck/boss_crusader_army_cmd.png"
+  },
+  "47": {
+   "army": "Ayyubid Sultanate",
+   "fid": "ayyubid",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 41,
+   "subtitle": "Ayyubids, 1171\u20131260"
+  },
+  "48": {
+   "army": "Sherwood Outlaws",
+   "fid": "ayyubid",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 42,
+   "boss_name": "Robin Hood",
+   "boss_art": "res://assets/gen/deck/boss_sherwood_outlaws_cmd.png"
+  },
+  "49": {
+   "army": "Mongol Vanguard",
+   "fid": "ayyubid",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 43,
+   "subtitle": "Mongol conquests, 13th c."
+  },
+  "50": {
+   "army": "Mongol Empire",
+   "fid": "mongol",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 44,
+   "boss_name": "Genghis Khan",
+   "subtitle": "Mongol Empire, 1206\u201327"
+  },
+  "51": {
+   "army": "English Medieval Army",
+   "fid": "england",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 45,
+   "boss_name": "Henry V",
+   "subtitle": "Agincourt, 1415"
+  },
+  "52": {
+   "army": "Inca Empire",
+   "fid": "inca",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 47,
+   "subtitle": "Inca, 1438\u20131533"
+  },
+  "53": {
+   "army": "Tudor England",
+   "fid": "inca",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 48,
+   "boss_name": "Henry VIII",
+   "subtitle": "Tudor England, 1509\u201347",
+   "boss_art": "res://assets/gen/deck/boss_tudor_england_cmd.png"
+  },
+  "54": {
+   "army": "Aztec Empire",
+   "fid": "aztec",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 49,
+   "subtitle": "Aztecs, 1428\u20131521"
+  },
+  "55": {
+   "army": "Spanish Conquistadors",
+   "fid": "aztec",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 50,
+   "boss_name": "Hern\u00e1n Cort\u00e9s",
+   "subtitle": "Conquest of Mexico, 1519\u201321",
+   "boss_art": "res://assets/gen/deck/boss_spanish_conquistadors_cmd.png"
+  },
+  "56": {
+   "army": "Ottoman Empire",
+   "fid": "ottoman",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 51,
+   "subtitle": "Ottomans, 16th c."
+  },
+  "57": {
+   "army": "Elizabethan Fleet",
+   "fid": "ottoman",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 52,
+   "boss_name": "Elizabeth I",
+   "subtitle": "Armada year, 1588",
+   "boss_art": "res://assets/gen/deck/boss_elizabethan_fleet_cmd.png"
+  },
+  "58": {
+   "army": "Oda Clan",
+   "fid": "oda",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 53,
+   "subtitle": "Sengoku, 1560\u201382"
+  },
+  "59": {
+   "army": "Tokugawa Clan",
+   "fid": "tokugawa",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 55,
+   "boss_name": "Tokugawa Ieyasu",
+   "subtitle": "Sekigahara, 1600"
+  },
+  "60": {
+   "army": "Caribbean Privateers",
+   "fid": "tokugawa",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 56,
+   "subtitle": "Buccaneers, 1650\u20131700"
+  },
+  "61": {
+   "army": "Blackbeard's Fleet",
+   "fid": "tokugawa",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 57,
+   "boss_name": "Blackbeard",
+   "subtitle": "Golden Age of Piracy, 1716\u201318",
+   "boss_art": "res://assets/gen/deck/boss_blackbeards_fleet_cmd.png"
+  },
+  "62": {
+   "army": "Prussian Army",
+   "fid": "prussia",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 58,
+   "subtitle": "Frederick's Prussia, 1740\u201386"
+  },
+  "63": {
+   "army": "Continental Army",
+   "fid": "prussia",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 59,
+   "boss_name": "George Washington",
+   "subtitle": "American Revolution, 1775\u201383",
+   "boss_art": "res://assets/gen/deck/boss_continental_army_cmd.png"
+  },
+  "64": {
+   "army": "French Grande Arm\u00e9e",
+   "fid": "grandearmee",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 60,
+   "boss_name": "Napoleon Bonaparte",
+   "subtitle": "Grande Arm\u00e9e, 1805\u201315"
+  },
+  "65": {
+   "army": "Russian Empire",
+   "fid": "russia",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 61,
+   "subtitle": "Russia, 1812"
+  },
+  "66": {
+   "army": "French Naval Escort",
+   "fid": "russia",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 62,
+   "subtitle": "French Navy, 1805"
+  },
+  "67": {
+   "army": "Royal Navy",
+   "fid": "russia",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 63,
+   "boss_name": "Horatio Nelson",
+   "subtitle": "Trafalgar, 1805",
+   "boss_art": "res://assets/gen/deck/boss_royal_navy_cmd.png"
+  },
+  "68": {
+   "army": "British Army",
+   "fid": "britain",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 64,
+   "subtitle": "Peninsular War, 1808\u201314"
+  },
+  "69": {
+   "army": "Anglo-Allied Army",
+   "fid": "britain",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 65,
+   "boss_name": "Duke of Wellington",
+   "subtitle": "Waterloo, 1815"
+  },
+  "70": {
+   "army": "Zulu Kingdom",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 66,
+   "subtitle": "Zulu Kingdom, 1816\u201379"
+  },
+  "71": {
+   "army": "Union High Command",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 68,
+   "boss_name": "Abraham Lincoln",
+   "subtitle": "Civil War, 1861\u201365",
+   "boss_art": "res://assets/gen/deck/boss_union_high_command_cmd.png"
+  },
+  "72": {
+   "army": "Western Front Trenches",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 69,
+   "subtitle": "Western Front, 1914\u201318"
+  },
+  "73": {
+   "army": "Imperial Flying Corps",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 70,
+   "boss_name": "The Red Baron",
+   "subtitle": "Air war, 1916\u201318",
+   "boss_art": "res://assets/gen/deck/boss_imperial_flying_corps_cmd.png"
+  },
+  "74": {
+   "army": "German Wehrmacht",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 72,
+   "boss_name": "Adolf Hitler",
+   "subtitle": "Wehrmacht, 1939\u201345",
+   "boss_art": "res://assets/gen/deck/boss_german_wehrmacht_cmd.png"
+  },
+  "75": {
+   "army": "British Expeditionary Force",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 73,
+   "subtitle": "BEF, 1939\u201340"
+  },
+  "76": {
+   "army": "RAF Air Defence",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 74,
+   "subtitle": "Battle of Britain, 1940"
+  },
+  "77": {
+   "army": "British Wartime Command",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 75,
+   "boss_name": "Winston Churchill",
+   "subtitle": "Britain at war, 1940\u201345",
+   "boss_art": "res://assets/gen/deck/boss_british_wartime_command_cmd.png"
+  },
+  "78": {
+   "army": "Eastern Front Assault",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 76,
+   "subtitle": "Eastern Front, 1941\u201345"
+  },
+  "79": {
+   "army": "Soviet Red Army",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 77,
+   "boss_name": "Joseph Stalin",
+   "subtitle": "Red Army, 1941\u201345",
+   "boss_art": "res://assets/gen/deck/boss_soviet_red_army_cmd.png"
+  },
+  "80": {
+   "army": "Allied Landing Forces",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 78,
+   "subtitle": "D-Day, 1944"
+  },
+  "81": {
+   "army": "Allied Supreme Headquarters",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 79,
+   "boss_name": "Dwight D. Eisenhower",
+   "subtitle": "SHAEF, 1944\u201345",
+   "boss_art": "res://assets/gen/deck/boss_allied_supreme_headquarters_cmd.png"
+  },
+  "82": {
+   "army": "Chinese Revolutionary Army",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 80,
+   "boss_name": "Mao Zedong",
+   "subtitle": "Chinese Civil War, 1945\u201349",
+   "boss_art": "res://assets/gen/deck/boss_chinese_revolutionary_army_cmd.png"
+  },
+  "83": {
+   "army": "Korean Border Forces",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 81,
+   "subtitle": "Korea, 1948\u201350"
+  },
+  "84": {
+   "army": "Korean People's Army",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 83,
+   "boss_name": "Kim Il-sung",
+   "subtitle": "Korean War, 1950\u201353",
+   "boss_art": "res://assets/gen/deck/boss_korean_peoples_army_cmd.png"
+  },
+  "85": {
+   "army": "Cuban Revolutionary Front",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 84,
+   "subtitle": "Sierra Maestra, 1956\u201358"
+  },
+  "86": {
+   "army": "Cuban Revolutionary Army",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 85,
+   "boss_name": "Fidel Castro",
+   "subtitle": "Cuban Revolution, 1953\u201359",
+   "boss_art": "res://assets/gen/deck/boss_cuban_revolutionary_army_cmd.png"
+  },
+  "87": {
+   "army": "Viet Minh Forces",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 86,
+   "subtitle": "Indochina War, 1946\u201354"
+  },
+  "88": {
+   "army": "North Vietnamese Command",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 88,
+   "boss_name": "Ho Chi Minh",
+   "subtitle": "Vietnam War, 1965\u201375",
+   "boss_art": "res://assets/gen/deck/boss_north_vietnamese_command_cmd.png"
+  },
+  "89": {
+   "army": "Iraqi Republican Guard",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 89,
+   "subtitle": "Gulf War, 1990\u201391"
+  },
+  "90": {
+   "army": "Iraqi High Command",
+   "fid": "zulu",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 90,
+   "boss_name": "Saddam Hussein",
+   "subtitle": "Gulf War, 1991",
+   "boss_art": "res://assets/gen/deck/boss_iraqi_high_command_cmd.png"
+  },
+  "91": {
+   "army": "Cybernetic Legion",
+   "fid": "cyberlegion",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 91
+  },
+  "92": {
+   "army": "Void Marine Chapter",
+   "fid": "interstellar",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 111,
+   "leader_art": "res://assets/gen/deck/boss_void_marine_chapter_cmd.png",
+   "leader_name": "Chaplain"
+  },
+  "93": {
+   "army": "Genetic Supremacy",
+   "fid": "genetic",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 93
+  },
+  "94": {
+   "army": "Martian Dominion",
+   "fid": "martian",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 94
+  },
+  "95": {
+   "army": "Solar Empire",
+   "fid": "solar",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 95,
+   "boss_name": "Emperor Sol"
+  },
+  "96": {
+   "army": "Nanite Collective",
+   "fid": "nanite",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 96
+  },
+  "97": {
+   "army": "Interstellar Expedition",
+   "fid": "interstellar",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 97
+  },
+  "98": {
+   "army": "Extraterrestrial Hive",
+   "fid": "hive",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 98
+  },
+  "99": {
+   "army": "Chronological Order",
+   "fid": "chrono",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 99
+  },
+  "100": {
+   "army": "Galactic Machine Empire",
+   "fid": "machine",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 100,
+   "boss_name": "Omega"
+  }
+ },
+ "skins": {
+  "1": {
+   "army": "Neanderthal Tribe",
+   "fid": "neanderthal",
+   "units": [
+    {
+     "name": "Club Warriors",
+     "sprite": "res://assets/gen/campaign/w001/club_warriors.png",
+     "se": "res://assets/gen/campaign/w001/club_warriors_se.png",
+     "ne": "res://assets/gen/campaign/w001/club_warriors_ne.png",
+     "front": "res://assets/gen/campaign/w001/club_warriors_front.png",
+     "back": "res://assets/gen/campaign/w001/club_warriors_back.png"
+    },
+    {
+     "name": "Neanderthal Spear Band",
+     "sprite": "res://assets/gen/campaign/w001/spear_band.png",
+     "se": "res://assets/gen/campaign/w001/spear_band_se.png",
+     "ne": "res://assets/gen/campaign/w001/spear_band_ne.png",
+     "front": "res://assets/gen/campaign/w001/spear_band_front.png",
+     "back": "res://assets/gen/campaign/w001/spear_band_back.png"
+    },
+    {
+     "name": "Hunters",
+     "sprite": "res://assets/gen/campaign/w001/hunters.png",
+     "se": "res://assets/gen/campaign/w001/hunters_se.png",
+     "ne": "res://assets/gen/campaign/w001/hunters_ne.png",
+     "front": "res://assets/gen/campaign/w001/hunters_front.png",
+     "back": "res://assets/gen/campaign/w001/hunters_back.png"
+    },
+    {
+     "name": "Neanderthal Shaman",
+     "sprite": "res://assets/gen/campaign/w001/shaman.png",
+     "se": "res://assets/gen/campaign/w001/shaman_se.png",
+     "ne": "res://assets/gen/campaign/w001/shaman_ne.png",
+     "front": "res://assets/gen/campaign/w001/shaman_front.png",
+     "back": "res://assets/gen/campaign/w001/shaman_back.png"
+    },
+    {
+     "name": "Neanderthal Cave Bear",
+     "sprite": "res://assets/gen/campaign/w001/cave_bear.png",
+     "se": "res://assets/gen/campaign/w001/cave_bear_se.png",
+     "ne": "res://assets/gen/campaign/w001/cave_bear_ne.png",
+     "front": "res://assets/gen/campaign/w001/cave_bear_front.png",
+     "back": "res://assets/gen/campaign/w001/cave_bear_back.png"
+    },
+    {
+     "name": "Tribal Drummer",
+     "sprite": "res://assets/gen/campaign/w001/tribal_drummer.png",
+     "se": "res://assets/gen/campaign/w001/tribal_drummer_se.png",
+     "ne": "res://assets/gen/campaign/w001/tribal_drummer_ne.png",
+     "front": "res://assets/gen/campaign/w001/tribal_drummer_front.png",
+     "back": "res://assets/gen/campaign/w001/tribal_drummer_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": "",
+   "skin": 1,
+   "subtitle": "Middle Palaeolithic, c. 100,000\u201340,000 BC"
+  },
+  "2": {
+   "army": "Bronze Age Tribe",
+   "fid": "bronzeage",
+   "units": [
+    {
+     "name": "Bronze Age Bruisers",
+     "sprite": "res://assets/gen/campaign/w002/bruisers.png",
+     "se": "res://assets/gen/campaign/w002/bruisers_se.png",
+     "ne": "res://assets/gen/campaign/w002/bruisers_ne.png",
+     "front": "res://assets/gen/campaign/w002/bruisers_front.png",
+     "back": "res://assets/gen/campaign/w002/bruisers_back.png"
+    },
+    {
+     "name": "Primitive Spearmen",
+     "sprite": "res://assets/gen/campaign/w002/spearmen.png",
+     "se": "res://assets/gen/campaign/w002/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w002/spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w002/spearmen_front.png",
+     "back": "res://assets/gen/campaign/w002/spearmen_back.png"
+    },
+    {
+     "name": "Slingers",
+     "sprite": "res://assets/gen/campaign/w002/slingers.png",
+     "se": "res://assets/gen/campaign/w002/slingers_se.png",
+     "ne": "res://assets/gen/campaign/w002/slingers_ne.png",
+     "front": "res://assets/gen/campaign/w002/slingers_front.png",
+     "back": "res://assets/gen/campaign/w002/slingers_back.png"
+    },
+    {
+     "name": "Bronze Age Shaman",
+     "sprite": "res://assets/gen/campaign/w002/shaman.png",
+     "se": "res://assets/gen/campaign/w002/shaman_se.png",
+     "ne": "res://assets/gen/campaign/w002/shaman_ne.png",
+     "front": "res://assets/gen/campaign/w002/shaman_front.png",
+     "back": "res://assets/gen/campaign/w002/shaman_back.png"
+    },
+    {
+     "name": "Bronze Age Cave Bear",
+     "sprite": "res://assets/gen/campaign/w002/cave_bear.png",
+     "se": "res://assets/gen/campaign/w002/cave_bear_se.png",
+     "ne": "res://assets/gen/campaign/w002/cave_bear_ne.png",
+     "front": "res://assets/gen/campaign/w002/cave_bear_front.png",
+     "back": "res://assets/gen/campaign/w002/cave_bear_back.png"
+    },
+    {
+     "name": "Tribesman",
+     "sprite": "res://assets/gen/campaign/w002/tribesman.png",
+     "se": "res://assets/gen/campaign/w002/tribesman_se.png",
+     "ne": "res://assets/gen/campaign/w002/tribesman_ne.png",
+     "front": "res://assets/gen/campaign/w002/tribesman_front.png",
+     "back": "res://assets/gen/campaign/w002/tribesman_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": "",
+   "skin": 2,
+   "subtitle": "Early Bronze Age, c. 3000\u20132000 BC"
+  },
+  "3": {
+   "army": "Trojan Army",
+   "fid": "troy",
+   "units": [
+    {
+     "name": "Trojan Shieldbearers",
+     "sprite": "res://assets/gen/campaign/w003/shieldbearers.png",
+     "se": "res://assets/gen/campaign/w003/shieldbearers_se.png",
+     "ne": "res://assets/gen/campaign/w003/shieldbearers_ne.png",
+     "front": "res://assets/gen/campaign/w003/shieldbearers_front.png",
+     "back": "res://assets/gen/campaign/w003/shieldbearers_back.png"
+    },
+    {
+     "name": "Trojan Spearmen",
+     "sprite": "res://assets/gen/campaign/w003/spearmen.png",
+     "se": "res://assets/gen/campaign/w003/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w003/spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w003/spearmen_front.png",
+     "back": "res://assets/gen/campaign/w003/spearmen_back.png"
+    },
+    {
+     "name": "Trojan Archers",
+     "sprite": "res://assets/gen/campaign/w003/archers.png",
+     "se": "res://assets/gen/campaign/w003/archers_se.png",
+     "ne": "res://assets/gen/campaign/w003/archers_ne.png",
+     "front": "res://assets/gen/campaign/w003/archers_front.png",
+     "back": "res://assets/gen/campaign/w003/archers_back.png"
+    },
+    {
+     "name": "Trojan Signalers",
+     "sprite": "res://assets/gen/campaign/w003/signalers.png",
+     "se": "res://assets/gen/campaign/w003/signalers_se.png",
+     "ne": "res://assets/gen/campaign/w003/signalers_ne.png",
+     "front": "res://assets/gen/campaign/w003/signalers_front.png",
+     "back": "res://assets/gen/campaign/w003/signalers_back.png"
+    },
+    {
+     "name": "Trojan Chariots",
+     "sprite": "res://assets/gen/campaign/w003/chariots.png",
+     "se": "res://assets/gen/campaign/w003/chariots_se.png",
+     "ne": "res://assets/gen/campaign/w003/chariots_ne.png",
+     "front": "res://assets/gen/campaign/w003/chariots_front.png",
+     "back": "res://assets/gen/campaign/w003/chariots_back.png"
+    },
+    {
+     "name": "Trojan Royal Guard",
+     "sprite": "res://assets/gen/campaign/w003/royal_guard.png",
+     "se": "res://assets/gen/campaign/w003/royal_guard_se.png",
+     "ne": "res://assets/gen/campaign/w003/royal_guard_ne.png",
+     "front": "res://assets/gen/campaign/w003/royal_guard_front.png",
+     "back": "res://assets/gen/campaign/w003/royal_guard_back.png"
+    }
+   ],
+   "boss": {
+    "name": "Hector",
+    "sprite": "res://assets/gen/campaign/w003/boss_hector.png",
+    "se": "res://assets/gen/campaign/w003/boss_hector_se.png",
+    "ne": "res://assets/gen/campaign/w003/boss_hector_ne.png",
+    "front": "res://assets/gen/campaign/w003/boss_hector_front.png",
+    "back": "res://assets/gen/campaign/w003/boss_hector_back.png"
+   },
+   "pack": "boss_3",
+   "skin": 3,
+   "boss_name": "Hector",
+   "subtitle": "Troy, c. 1200 BC"
+  },
+  "4": {
+   "army": "Hittite Empire",
+   "fid": "hittite",
+   "units": [
+    {
+     "name": "Hittite Brawlers",
+     "sprite": "res://assets/gen/campaign/w004/brawlers.png",
+     "se": "res://assets/gen/campaign/w004/brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w004/brawlers_ne.png",
+     "front": "res://assets/gen/campaign/w004/brawlers_front.png",
+     "back": "res://assets/gen/campaign/w004/brawlers_back.png"
+    },
+    {
+     "name": "Hittite Spearmen",
+     "sprite": "res://assets/gen/campaign/w004/spearmen.png",
+     "se": "res://assets/gen/campaign/w004/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w004/spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w004/spearmen_front.png",
+     "back": "res://assets/gen/campaign/w004/spearmen_back.png"
+    },
+    {
+     "name": "Hittite Skirmishers",
+     "sprite": "res://assets/gen/campaign/w004/skirmishers.png",
+     "se": "res://assets/gen/campaign/w004/skirmishers_se.png",
+     "ne": "res://assets/gen/campaign/w004/skirmishers_ne.png",
+     "front": "res://assets/gen/campaign/w004/skirmishers_front.png",
+     "back": "res://assets/gen/campaign/w004/skirmishers_back.png"
+    },
+    {
+     "name": "Hittite War Drummers",
+     "sprite": "res://assets/gen/campaign/w004/war_drummers.png",
+     "se": "res://assets/gen/campaign/w004/war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w004/war_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w004/war_drummers_front.png",
+     "back": "res://assets/gen/campaign/w004/war_drummers_back.png"
+    },
+    {
+     "name": "Heavy Chariots",
+     "sprite": "res://assets/gen/campaign/w004/heavy_chariots.png",
+     "se": "res://assets/gen/campaign/w004/heavy_chariots_se.png",
+     "ne": "res://assets/gen/campaign/w004/heavy_chariots_ne.png",
+     "front": "res://assets/gen/campaign/w004/heavy_chariots_front.png",
+     "back": "res://assets/gen/campaign/w004/heavy_chariots_back.png"
+    },
+    {
+     "name": "Levy Archer",
+     "sprite": "res://assets/gen/campaign/w004/levy_archer.png",
+     "se": "res://assets/gen/campaign/w004/levy_archer_se.png",
+     "ne": "res://assets/gen/campaign/w004/levy_archer_ne.png",
+     "front": "res://assets/gen/campaign/w004/levy_archer_front.png",
+     "back": "res://assets/gen/campaign/w004/levy_archer_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": "",
+   "skin": 4,
+   "subtitle": "Hatti, c. 1650\u20131180 BC"
+  },
+  "5": {
+   "army": "Achaean Army",
+   "fid": "achaea",
+   "units": [
+    {
+     "name": "Achaean Swordsmen",
+     "sprite": "res://assets/gen/campaign/w005/swordsmen.png",
+     "se": "res://assets/gen/campaign/w005/swordsmen_se.png",
+     "ne": "res://assets/gen/campaign/w005/swordsmen_ne.png",
+     "front": "res://assets/gen/campaign/w005/swordsmen_front.png",
+     "back": "res://assets/gen/campaign/w005/swordsmen_back.png"
+    },
+    {
+     "name": "Myrmidon Spearmen",
+     "sprite": "res://assets/gen/campaign/w005/myrmidon_spearmen.png",
+     "se": "res://assets/gen/campaign/w005/myrmidon_spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w005/myrmidon_spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w005/myrmidon_spearmen_front.png",
+     "back": "res://assets/gen/campaign/w005/myrmidon_spearmen_back.png"
+    },
+    {
+     "name": "Achaean Archers",
+     "sprite": "res://assets/gen/campaign/w005/archers.png",
+     "se": "res://assets/gen/campaign/w005/archers_se.png",
+     "ne": "res://assets/gen/campaign/w005/archers_ne.png",
+     "front": "res://assets/gen/campaign/w005/archers_front.png",
+     "back": "res://assets/gen/campaign/w005/archers_back.png"
+    },
+    {
+     "name": "War Standard Bearer",
+     "sprite": "res://assets/gen/campaign/w005/standard_bearer.png",
+     "se": "res://assets/gen/campaign/w005/standard_bearer_se.png",
+     "ne": "res://assets/gen/campaign/w005/standard_bearer_ne.png",
+     "front": "res://assets/gen/campaign/w005/standard_bearer_front.png",
+     "back": "res://assets/gen/campaign/w005/standard_bearer_back.png"
+    },
+    {
+     "name": "Myrmidon Champions",
+     "sprite": "res://assets/gen/campaign/w005/myrmidon_champions.png",
+     "se": "res://assets/gen/campaign/w005/myrmidon_champions_se.png",
+     "ne": "res://assets/gen/campaign/w005/myrmidon_champions_ne.png",
+     "front": "res://assets/gen/campaign/w005/myrmidon_champions_front.png",
+     "back": "res://assets/gen/campaign/w005/myrmidon_champions_back.png"
+    },
+    {
+     "name": "Greek Chariot Guard",
+     "sprite": "res://assets/gen/campaign/w005/chariot_guard.png",
+     "se": "res://assets/gen/campaign/w005/chariot_guard_se.png",
+     "ne": "res://assets/gen/campaign/w005/chariot_guard_ne.png",
+     "front": "res://assets/gen/campaign/w005/chariot_guard_front.png",
+     "back": "res://assets/gen/campaign/w005/chariot_guard_back.png"
+    }
+   ],
+   "boss": {
+    "name": "Achilles",
+    "sprite": "res://assets/gen/campaign/w005/boss_achilles.png",
+    "se": "res://assets/gen/campaign/w005/boss_achilles_se.png",
+    "ne": "res://assets/gen/campaign/w005/boss_achilles_ne.png",
+    "front": "res://assets/gen/campaign/w005/boss_achilles_front.png",
+    "back": "res://assets/gen/campaign/w005/boss_achilles_back.png"
+   },
+   "pack": "boss_5",
+   "skin": 5,
+   "boss_name": "Achilles",
+   "subtitle": "Mycenaean Greece, c. 1200 BC"
+  },
+  "6": {
+   "army": "Egyptian New Kingdom",
+   "fid": "egypt",
+   "units": [
+    {
+     "name": "Egyptian Brawlers",
+     "sprite": "res://assets/gen/campaign/w006/brawlers.png",
+     "se": "res://assets/gen/campaign/w006/brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w006/brawlers_ne.png",
+     "front": "res://assets/gen/campaign/w006/brawlers_front.png",
+     "back": "res://assets/gen/campaign/w006/brawlers_back.png"
+    },
+    {
+     "name": "Egyptian Spearmen",
+     "sprite": "res://assets/gen/campaign/w006/spearmen.png",
+     "se": "res://assets/gen/campaign/w006/spearmen_se.png",
+     "ne": "res://assets/gen/campaign/w006/spearmen_ne.png",
+     "front": "res://assets/gen/campaign/w006/spearmen_front.png",
+     "back": "res://assets/gen/campaign/w006/spearmen_back.png"
+    },
+    {
+     "name": "Archers",
+     "sprite": "res://assets/gen/campaign/w006/archers.png",
+     "se": "res://assets/gen/campaign/w006/archers_se.png",
+     "ne": "res://assets/gen/campaign/w006/archers_ne.png",
+     "front": "res://assets/gen/campaign/w006/archers_front.png",
+     "back": "res://assets/gen/campaign/w006/archers_back.png"
+    },
+    {
+     "name": "Egyptian War Drummers",
+     "sprite": "res://assets/gen/campaign/w006/war_drummers.png",
+     "se": "res://assets/gen/campaign/w006/war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w006/war_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w006/war_drummers_front.png",
+     "back": "res://assets/gen/campaign/w006/war_drummers_back.png"
+    },
+    {
+     "name": "Chariots",
+     "sprite": "res://assets/gen/campaign/w006/chariots.png",
+     "se": "res://assets/gen/campaign/w006/chariots_se.png",
+     "ne": "res://assets/gen/campaign/w006/chariots_ne.png",
+     "front": "res://assets/gen/campaign/w006/chariots_front.png",
+     "back": "res://assets/gen/campaign/w006/chariots_back.png"
+    },
+    {
+     "name": "Levy Spearman",
+     "sprite": "res://assets/gen/campaign/w006/levy_spearman.png",
+     "se": "res://assets/gen/campaign/w006/levy_spearman_se.png",
+     "ne": "res://assets/gen/campaign/w006/levy_spearman_ne.png",
+     "front": "res://assets/gen/campaign/w006/levy_spearman_front.png",
+     "back": "res://assets/gen/campaign/w006/levy_spearman_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": "",
+   "skin": 6,
+   "subtitle": "New Kingdom, 1550\u20131070 BC"
+  },
+  "7": {
+   "army": "Eastern Zhou Warbands",
+   "fid": "egypt",
+   "units": [
+    {
+     "name": "Shield Infantry",
+     "sprite": "res://assets/gen/campaign/w007/shield_infantry.png",
+     "se": "res://assets/gen/campaign/w007/shield_infantry_se.png",
+     "ne": "res://assets/gen/campaign/w007/shield_infantry_ne.png",
+     "front": "res://assets/gen/campaign/w007/shield_infantry_front.png",
+     "back": "res://assets/gen/campaign/w007/shield_infantry_back.png"
+    },
+    {
+     "name": "Long-Spear Line",
+     "sprite": "res://assets/gen/campaign/w007/long_spear_line.png",
+     "se": "res://assets/gen/campaign/w007/long_spear_line_se.png",
+     "ne": "res://assets/gen/campaign/w007/long_spear_line_ne.png",
+     "front": "res://assets/gen/campaign/w007/long_spear_line_front.png",
+     "back": "res://assets/gen/campaign/w007/long_spear_line_back.png"
+    },
+    {
+     "name": "Composite Bowmen",
+     "sprite": "res://assets/gen/campaign/w007/composite_bowmen.png",
+     "se": "res://assets/gen/campaign/w007/composite_bowmen_se.png",
+     "ne": "res://assets/gen/campaign/w007/composite_bowmen_ne.png",
+     "front": "res://assets/gen/campaign/w007/composite_bowmen_front.png",
+     "back": "res://assets/gen/campaign/w007/composite_bowmen_back.png"
+    },
+    {
+     "name": "Signal Drummers",
+     "sprite": "res://assets/gen/campaign/w007/signal_drummers.png",
+     "se": "res://assets/gen/campaign/w007/signal_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w007/signal_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w007/signal_drummers_front.png",
+     "back": "res://assets/gen/campaign/w007/signal_drummers_back.png"
+    },
+    {
+     "name": "Chariot Scouts",
+     "sprite": "res://assets/gen/campaign/w007/chariot_scouts.png",
+     "se": "res://assets/gen/campaign/w007/chariot_scouts_se.png",
+     "ne": "res://assets/gen/campaign/w007/chariot_scouts_ne.png",
+     "front": "res://assets/gen/campaign/w007/chariot_scouts_front.png",
+     "back": "res://assets/gen/campaign/w007/chariot_scouts_back.png"
+    },
+    {
+     "name": "War Banner",
+     "sprite": "res://assets/gen/campaign/w007/war_banner.png",
+     "se": "res://assets/gen/campaign/w007/war_banner_se.png",
+     "ne": "res://assets/gen/campaign/w007/war_banner_ne.png",
+     "front": "res://assets/gen/campaign/w007/war_banner_front.png",
+     "back": "res://assets/gen/campaign/w007/war_banner_back.png"
+    }
+   ],
+   "boss": {
+    "name": "Sun Tzu",
+    "sprite": "res://assets/gen/campaign/w007/boss_sun_tzu.png",
+    "se": "res://assets/gen/campaign/w007/boss_sun_tzu_se.png",
+    "ne": "res://assets/gen/campaign/w007/boss_sun_tzu_ne.png",
+    "front": "res://assets/gen/campaign/w007/boss_sun_tzu_front.png",
+    "back": "res://assets/gen/campaign/w007/boss_sun_tzu_back.png"
+   },
+   "pack": "boss_7",
+   "skin": 7,
+   "boss_name": "Sun Tzu",
+   "subtitle": "Spring and Autumn, 771\u2013476 BC"
+  },
+  "8": {
+   "army": "Neo-Assyrian Empire",
+   "fid": "assyria",
+   "units": [
+    {
+     "name": "Neo-Assyrian Brawlers",
+     "sprite": "res://assets/gen/campaign/w008/neo_assyrian_brawlers.png",
+     "se": "res://assets/gen/campaign/w008/neo_assyrian_brawlers_se.png",
+     "ne": "res://assets/gen/campaign/w008/neo_assyrian_brawlers_ne.png",
+     "front": "res://assets/gen/campaign/w008/neo_assyrian_brawlers_front.png",
+     "back": "res://assets/gen/campaign/w008/neo_assyrian_brawlers_back.png"
+    },
+    {
+     "name": "Heavy Infantry",
+     "sprite": "res://assets/gen/campaign/w008/heavy_infantry.png",
+     "se": "res://assets/gen/campaign/w008/heavy_infantry_se.png",
+     "ne": "res://assets/gen/campaign/w008/heavy_infantry_ne.png",
+     "front": "res://assets/gen/campaign/w008/heavy_infantry_front.png",
+     "back": "res://assets/gen/campaign/w008/heavy_infantry_back.png"
+    },
+    {
+     "name": "Neo-Assyrian Skirmishers",
+     "sprite": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers.png",
+     "se": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers_se.png",
+     "ne": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers_ne.png",
+     "front": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers_front.png",
+     "back": "res://assets/gen/campaign/w008/neo_assyrian_skirmishers_back.png"
+    },
+    {
+     "name": "Neo-Assyrian War Drummers",
+     "sprite": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers.png",
+     "se": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers_se.png",
+     "ne": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers_ne.png",
+     "front": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers_front.png",
+     "back": "res://assets/gen/campaign/w008/neo_assyrian_war_drummers_back.png"
+    },
+    {
+     "name": "Siege Engineers",
+     "sprite": "res://assets/gen/campaign/w008/siege_engineers.png",
+     "se": "res://assets/gen/campaign/w008/siege_engineers_se.png",
+     "ne": "res://assets/gen/campaign/w008/siege_engineers_ne.png",
+     "front": "res://assets/gen/campaign/w008/siege_engineers_front.png",
+     "back": "res://assets/gen/campaign/w008/siege_engineers_back.png"
+    },
+    {
+     "name": "Levy Spearman",
+     "sprite": "res://assets/gen/campaign/w008/levy_spearman.png",
+     "se": "res://assets/gen/campaign/w008/levy_spearman_se.png",
+     "ne": "res://assets/gen/campaign/w008/levy_spearman_ne.png",
+     "front": "res://assets/gen/campaign/w008/levy_spearman_front.png",
+     "back": "res://assets/gen/campaign/w008/levy_spearman_back.png"
+    }
+   ],
+   "boss": null,
+   "pack": "",
+   "skin": 8,
    "subtitle": "Assyria, 911\u2013609 BC"
   },
   "9": {
@@ -1321,6 +2957,7 @@
    ],
    "boss": null,
    "pack": "",
+   "skin": 9,
    "subtitle": "Napata and Mero\u00eb, c. 780 BC\u2013AD 350"
   },
   "10": {
@@ -1385,6 +3022,8 @@
     "back": "res://assets/gen/campaign/w010/boss_leonidas_back.png"
    },
    "pack": "boss_10",
+   "skin": 10,
+   "boss_name": "Leonidas",
    "subtitle": "Sparta, 480 BC"
   },
   "11": {
@@ -1442,6 +3081,7 @@
    ],
    "boss": null,
    "pack": "",
+   "skin": 11,
    "subtitle": "Babylon, 626\u2013539 BC"
   },
   "12": {
@@ -1450,6 +3090,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 12,
+   "boss_name": "Xerxes I",
    "subtitle": "Achaemenid Persia, 550\u2013330 BC"
   },
   "13": {
@@ -1458,6 +3100,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 13,
    "subtitle": "Hellenic League, 481\u2013479 BC"
   },
   "14": {
@@ -1466,6 +3109,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 14,
+   "boss_name": "Alexander the Great",
    "subtitle": "Macedon, 336\u2013323 BC"
   },
   "15": {
@@ -1474,6 +3119,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 15,
+   "boss_name": "Qin Shi Huang",
    "subtitle": "Qin, 221\u2013206 BC"
   },
   "16": {
@@ -1482,6 +3129,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 16,
    "subtitle": "Maurya, 322\u2013185 BC"
   },
   "17": {
@@ -1490,6 +3138,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 17,
    "subtitle": "Seleucids, 312\u201363 BC"
   },
   "18": {
@@ -1498,6 +3147,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 18,
+   "boss_name": "Hannibal Barca",
    "subtitle": "Second Punic War, 218\u2013201 BC"
   },
   "19": {
@@ -1506,6 +3157,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 19,
    "subtitle": "Gallic Wars, 58\u201350 BC"
   },
   "20": {
@@ -1514,6 +3166,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 20,
+   "boss_name": "Julius Caesar",
    "subtitle": "Late Republic, 58\u201344 BC"
   },
   "21": {
@@ -1522,6 +3176,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 21,
    "subtitle": "Han, 202 BC\u2013AD 220"
   },
   "22": {
@@ -1530,6 +3185,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 22,
    "subtitle": "Numidia, 202\u201346 BC"
   },
   "23": {
@@ -1538,6 +3194,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 23,
    "subtitle": "Ptolemaic court, 305\u201330 BC"
   },
   "24": {
@@ -1546,6 +3203,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 24,
+   "boss_name": "Cleopatra",
    "subtitle": "Ptolemaic Egypt, 51\u201330 BC",
    "boss_art": "res://assets/gen/deck/boss_ptolemaic_egypt_cmd.png"
   },
@@ -1555,6 +3214,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 25,
+   "boss_name": "Mulan",
    "subtitle": "Northern Wei, 386\u2013535",
    "boss_art": "res://assets/gen/deck/boss_northern_wei_army_cmd.png"
   },
@@ -1564,6 +3225,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 26,
    "subtitle": "Sasanian Persia, 224\u2013651"
   },
   "27": {
@@ -1571,7 +3233,9 @@
    "fid": "camelot",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 27,
+   "boss_name": "King Arthur"
   },
   "28": {
    "army": "Goguryeo Kingdom",
@@ -1579,6 +3243,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 28,
    "subtitle": "Goguryeo, 37 BC\u2013AD 668"
   },
   "29": {
@@ -1586,7 +3251,8 @@
    "fid": "goguryeo",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 29
   },
   "30": {
    "army": "Round Table Champions",
@@ -1594,6 +3260,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 30,
+   "boss_name": "Lancelot",
    "boss_art": "res://assets/gen/deck/boss_round_table_champions_cmd.png"
   },
   "31": {
@@ -1602,6 +3270,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 31,
    "subtitle": "Byzantium, 6th\u201311th c."
   },
   "32": {
@@ -1610,6 +3279,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 32,
    "subtitle": "Frankish marches, 8th c."
   },
   "33": {
@@ -1618,6 +3288,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 33,
+   "boss_name": "Charlemagne",
    "subtitle": "Carolingians, 768\u2013814",
    "boss_art": "res://assets/gen/deck/boss_carolingian_empire_cmd.png"
   },
@@ -1627,6 +3299,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 34,
    "subtitle": "Great Heathen Army, 865\u2013878"
   },
   "35": {
@@ -1635,6 +3308,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 35,
+   "boss_name": "Ragnar Lothbrok",
    "subtitle": "Viking Age, 9th c.",
    "boss_art": "res://assets/gen/deck/boss_viking_kingsguard_cmd.png"
   },
@@ -1644,6 +3319,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 36,
    "subtitle": "Normans, 1066"
   },
   "37": {
@@ -1652,6 +3328,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 37,
+   "boss_name": "William the Conqueror",
    "subtitle": "Norman Conquest, 1066",
    "boss_art": "res://assets/gen/deck/boss_norman_conquest_cmd.png"
   },
@@ -1661,6 +3339,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 38,
    "subtitle": "Holy Roman Empire, 12th c."
   },
   "39": {
@@ -1669,6 +3348,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 39,
    "subtitle": "Templars, 1119\u20131312"
   },
   "40": {
@@ -1677,6 +3357,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 40,
+   "boss_name": "Richard the Lionheart",
    "subtitle": "Third Crusade, 1189\u201392",
    "boss_art": "res://assets/gen/deck/boss_crusader_army_cmd.png"
   },
@@ -1686,6 +3368,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 41,
    "subtitle": "Ayyubids, 1171\u20131260"
   },
   "42": {
@@ -1694,6 +3377,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 42,
+   "boss_name": "Robin Hood",
    "boss_art": "res://assets/gen/deck/boss_sherwood_outlaws_cmd.png"
   },
   "43": {
@@ -1702,6 +3387,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 43,
    "subtitle": "Mongol conquests, 13th c."
   },
   "44": {
@@ -1710,6 +3396,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 44,
+   "boss_name": "Genghis Khan",
    "subtitle": "Mongol Empire, 1206\u201327"
   },
   "45": {
@@ -1718,6 +3406,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 45,
+   "boss_name": "Henry V",
    "subtitle": "Agincourt, 1415"
   },
   "46": {
@@ -1726,6 +3416,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 46,
    "subtitle": "Hussite Wars, 1419\u201334"
   },
   "47": {
@@ -1734,6 +3425,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 47,
    "subtitle": "Inca, 1438\u20131533"
   },
   "48": {
@@ -1742,6 +3434,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 48,
+   "boss_name": "Henry VIII",
    "subtitle": "Tudor England, 1509\u201347",
    "boss_art": "res://assets/gen/deck/boss_tudor_england_cmd.png"
   },
@@ -1751,6 +3445,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 49,
    "subtitle": "Aztecs, 1428\u20131521"
   },
   "50": {
@@ -1759,6 +3454,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 50,
+   "boss_name": "Hern\u00e1n Cort\u00e9s",
    "subtitle": "Conquest of Mexico, 1519\u201321",
    "boss_art": "res://assets/gen/deck/boss_spanish_conquistadors_cmd.png"
   },
@@ -1768,6 +3465,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 51,
    "subtitle": "Ottomans, 16th c."
   },
   "52": {
@@ -1776,6 +3474,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 52,
+   "boss_name": "Elizabeth I",
    "subtitle": "Armada year, 1588",
    "boss_art": "res://assets/gen/deck/boss_elizabethan_fleet_cmd.png"
   },
@@ -1785,6 +3485,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 53,
    "subtitle": "Sengoku, 1560\u201382"
   },
   "54": {
@@ -1793,6 +3494,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 54,
    "subtitle": "Imjin War, 1592\u201398"
   },
   "55": {
@@ -1801,6 +3503,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 55,
+   "boss_name": "Tokugawa Ieyasu",
    "subtitle": "Sekigahara, 1600"
   },
   "56": {
@@ -1809,6 +3513,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 56,
    "subtitle": "Buccaneers, 1650\u20131700"
   },
   "57": {
@@ -1817,6 +3522,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 57,
+   "boss_name": "Blackbeard",
    "subtitle": "Golden Age of Piracy, 1716\u201318",
    "boss_art": "res://assets/gen/deck/boss_blackbeards_fleet_cmd.png"
   },
@@ -1826,6 +3533,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 58,
    "subtitle": "Frederick's Prussia, 1740\u201386"
   },
   "59": {
@@ -1834,6 +3542,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 59,
+   "boss_name": "George Washington",
    "subtitle": "American Revolution, 1775\u201383",
    "boss_art": "res://assets/gen/deck/boss_continental_army_cmd.png"
   },
@@ -1843,6 +3553,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 60,
+   "boss_name": "Napoleon Bonaparte",
    "subtitle": "Grande Arm\u00e9e, 1805\u201315"
   },
   "61": {
@@ -1851,6 +3563,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 61,
    "subtitle": "Russia, 1812"
   },
   "62": {
@@ -1859,6 +3572,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 62,
    "subtitle": "French Navy, 1805"
   },
   "63": {
@@ -1867,6 +3581,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 63,
+   "boss_name": "Horatio Nelson",
    "subtitle": "Trafalgar, 1805",
    "boss_art": "res://assets/gen/deck/boss_royal_navy_cmd.png"
   },
@@ -1876,6 +3592,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 64,
    "subtitle": "Peninsular War, 1808\u201314"
   },
   "65": {
@@ -1884,6 +3601,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 65,
+   "boss_name": "Duke of Wellington",
    "subtitle": "Waterloo, 1815"
   },
   "66": {
@@ -1892,6 +3611,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 66,
    "subtitle": "Zulu Kingdom, 1816\u201379"
   },
   "67": {
@@ -1900,6 +3620,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 67,
    "subtitle": "American Civil War, 1861\u201365"
   },
   "68": {
@@ -1908,6 +3629,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 68,
+   "boss_name": "Abraham Lincoln",
    "subtitle": "Civil War, 1861\u201365",
    "boss_art": "res://assets/gen/deck/boss_union_high_command_cmd.png"
   },
@@ -1917,6 +3640,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 69,
    "subtitle": "Western Front, 1914\u201318"
   },
   "70": {
@@ -1925,6 +3649,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 70,
+   "boss_name": "The Red Baron",
    "subtitle": "Air war, 1916\u201318",
    "boss_art": "res://assets/gen/deck/boss_imperial_flying_corps_cmd.png"
   },
@@ -1934,6 +3660,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 71,
    "subtitle": "Interwar, 1919\u201339"
   },
   "72": {
@@ -1942,6 +3669,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 72,
+   "boss_name": "Adolf Hitler",
    "subtitle": "Wehrmacht, 1939\u201345",
    "boss_art": "res://assets/gen/deck/boss_german_wehrmacht_cmd.png"
   },
@@ -1951,6 +3680,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 73,
    "subtitle": "BEF, 1939\u201340"
   },
   "74": {
@@ -1959,6 +3689,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 74,
    "subtitle": "Battle of Britain, 1940"
   },
   "75": {
@@ -1967,6 +3698,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 75,
+   "boss_name": "Winston Churchill",
    "subtitle": "Britain at war, 1940\u201345",
    "boss_art": "res://assets/gen/deck/boss_british_wartime_command_cmd.png"
   },
@@ -1976,6 +3709,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 76,
    "subtitle": "Eastern Front, 1941\u201345"
   },
   "77": {
@@ -1984,6 +3718,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 77,
+   "boss_name": "Joseph Stalin",
    "subtitle": "Red Army, 1941\u201345",
    "boss_art": "res://assets/gen/deck/boss_soviet_red_army_cmd.png"
   },
@@ -1993,6 +3729,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 78,
    "subtitle": "D-Day, 1944"
   },
   "79": {
@@ -2001,6 +3738,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 79,
+   "boss_name": "Dwight D. Eisenhower",
    "subtitle": "SHAEF, 1944\u201345",
    "boss_art": "res://assets/gen/deck/boss_allied_supreme_headquarters_cmd.png"
   },
@@ -2010,6 +3749,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 80,
+   "boss_name": "Mao Zedong",
    "subtitle": "Chinese Civil War, 1945\u201349",
    "boss_art": "res://assets/gen/deck/boss_chinese_revolutionary_army_cmd.png"
   },
@@ -2019,6 +3760,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 81,
    "subtitle": "Korea, 1948\u201350"
   },
   "82": {
@@ -2027,6 +3769,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 82,
    "subtitle": "Korean War, 1950"
   },
   "83": {
@@ -2035,6 +3778,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 83,
+   "boss_name": "Kim Il-sung",
    "subtitle": "Korean War, 1950\u201353",
    "boss_art": "res://assets/gen/deck/boss_korean_peoples_army_cmd.png"
   },
@@ -2044,6 +3789,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 84,
    "subtitle": "Sierra Maestra, 1956\u201358"
   },
   "85": {
@@ -2052,6 +3798,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 85,
+   "boss_name": "Fidel Castro",
    "subtitle": "Cuban Revolution, 1953\u201359",
    "boss_art": "res://assets/gen/deck/boss_cuban_revolutionary_army_cmd.png"
   },
@@ -2061,6 +3809,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 86,
    "subtitle": "Indochina War, 1946\u201354"
   },
   "87": {
@@ -2069,6 +3818,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 87,
    "subtitle": "Vietnam War, 1955\u201375"
   },
   "88": {
@@ -2077,6 +3827,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 88,
+   "boss_name": "Ho Chi Minh",
    "subtitle": "Vietnam War, 1965\u201375",
    "boss_art": "res://assets/gen/deck/boss_north_vietnamese_command_cmd.png"
   },
@@ -2086,6 +3838,7 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 89,
    "subtitle": "Gulf War, 1990\u201391"
   },
   "90": {
@@ -2094,6 +3847,8 @@
    "units": [],
    "boss": null,
    "pack": "",
+   "skin": 90,
+   "boss_name": "Saddam Hussein",
    "subtitle": "Gulf War, 1991",
    "boss_art": "res://assets/gen/deck/boss_iraqi_high_command_cmd.png"
   },
@@ -2102,70 +3857,286 @@
    "fid": "cyberlegion",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 91
   },
   "92": {
    "army": "Autonomous Republic",
    "fid": "autonomous",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 92
   },
   "93": {
    "army": "Genetic Supremacy",
    "fid": "genetic",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 93
   },
   "94": {
    "army": "Martian Dominion",
    "fid": "martian",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 94
   },
   "95": {
    "army": "Solar Empire",
    "fid": "solar",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 95,
+   "boss_name": "Emperor Sol"
   },
   "96": {
    "army": "Nanite Collective",
    "fid": "nanite",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 96
   },
   "97": {
    "army": "Interstellar Expedition",
    "fid": "interstellar",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 97
   },
   "98": {
    "army": "Extraterrestrial Hive",
    "fid": "hive",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 98
   },
   "99": {
    "army": "Chronological Order",
    "fid": "chrono",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 99
   },
   "100": {
    "army": "Galactic Machine Empire",
    "fid": "machine",
    "units": [],
    "boss": null,
-   "pack": ""
+   "pack": "",
+   "skin": 100,
+   "boss_name": "Omega"
+  },
+  "101": {
+   "army": "Beast Horde",
+   "fid": "sabretooth",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 101
+  },
+  "102": {
+   "army": "Wyvern Riders",
+   "fid": "asgard",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 102
+  },
+  "103": {
+   "army": "The Fae Court",
+   "fid": "monkey",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 103,
+   "boss_name": "The Thorn Queen",
+   "boss_art": "res://assets/gen/deck/boss_the_fae_court_cmd.png"
+  },
+  "104": {
+   "army": "Elemental Host",
+   "fid": "olympian",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 104
+  },
+  "105": {
+   "army": "Wizard Conclave",
+   "fid": "lanka",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 105,
+   "boss_name": "Archmage Morvane",
+   "boss_art": "res://assets/gen/deck/boss_wizard_conclave_cmd.png"
+  },
+  "106": {
+   "army": "Orc Warhost",
+   "fid": "iceage",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 106
+  },
+  "107": {
+   "army": "Giants of the Peaks",
+   "fid": "mammoth",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 107,
+   "boss_name": "Hrungnir, the Jotun King",
+   "boss_art": "res://assets/gen/deck/boss_giants_of_the_peaks_cmd.png"
+  },
+  "108": {
+   "army": "Necromancer Legion",
+   "fid": "underworld",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 108
+  },
+  "109": {
+   "army": "Dragon Brood",
+   "fid": "cretaceous",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 109,
+   "boss_name": "Ashfang the Elder Dragon",
+   "boss_art": "res://assets/gen/deck/boss_dragon_brood_cmd.png"
+  },
+  "110": {
+   "army": "The Sorcerer King",
+   "fid": "duat",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 110,
+   "boss_name": "The Sorcerer King Malakar",
+   "boss_art": "res://assets/gen/deck/boss_the_sorcerer_king_cmd.png"
+  },
+  "111": {
+   "army": "Void Marine Chapter",
+   "fid": "interstellar",
+   "units": [],
+   "boss": null,
+   "pack": "",
+   "skin": 111,
+   "leader_art": "res://assets/gen/deck/boss_void_marine_chapter_cmd.png",
+   "leader_name": "Chaplain"
   }
+ },
+ "endless": [
+  9,
+  17,
+  26,
+  28,
+  46,
+  54,
+  67,
+  71,
+  82,
+  87,
+  92
+ ],
+ "stage_remap": {
+  "1": 1,
+  "2": 2,
+  "3": 3,
+  "4": 4,
+  "5": 5,
+  "6": 6,
+  "7": 7,
+  "8": 8,
+  "10": 9,
+  "11": 10,
+  "12": 11,
+  "13": 12,
+  "14": 13,
+  "15": 14,
+  "16": 15,
+  "18": 16,
+  "19": 17,
+  "20": 18,
+  "21": 19,
+  "22": 20,
+  "23": 21,
+  "24": 22,
+  "25": 23,
+  "27": 24,
+  "29": 25,
+  "30": 26,
+  "31": 27,
+  "32": 28,
+  "33": 29,
+  "34": 30,
+  "35": 31,
+  "36": 42,
+  "37": 43,
+  "38": 44,
+  "39": 45,
+  "40": 46,
+  "41": 47,
+  "42": 48,
+  "43": 49,
+  "44": 50,
+  "45": 51,
+  "47": 52,
+  "48": 53,
+  "49": 54,
+  "50": 55,
+  "51": 56,
+  "52": 57,
+  "53": 58,
+  "55": 59,
+  "56": 60,
+  "57": 61,
+  "58": 62,
+  "59": 63,
+  "60": 64,
+  "61": 65,
+  "62": 66,
+  "63": 67,
+  "64": 68,
+  "65": 69,
+  "66": 70,
+  "68": 71,
+  "69": 72,
+  "70": 73,
+  "72": 74,
+  "73": 75,
+  "74": 76,
+  "75": 77,
+  "76": 78,
+  "77": 79,
+  "78": 80,
+  "79": 81,
+  "80": 82,
+  "81": 83,
+  "83": 84,
+  "84": 85,
+  "85": 86,
+  "86": 87,
+  "88": 88,
+  "89": 89,
+  "90": 90,
+  "91": 91,
+  "93": 93,
+  "94": 94,
+  "95": 95,
+  "96": 96,
+  "97": 97,
+  "98": 98,
+  "99": 99,
+  "100": 100
  }
 }

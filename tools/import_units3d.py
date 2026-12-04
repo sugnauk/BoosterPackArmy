@@ -22,8 +22,13 @@ The whole file is zlib-compressed. No glb, palette image or Godot import ships: 
 
 Writes:
   assets/gen/units3d/<faction>/<unit>.u3d
-  data/deck/units3d.json   {fps, clips, factions: {fid: {level, age, name, units}}, by_level: {N: fid},
-                            units: {"fid/uid": {path, name, type, boss, role, tris, verts, lods, bones, height, radius, depth, bytes}}}
+  data/deck/units3d.json   {fps, clips, factions: {fid: {level (campaign stage, 0 for a cut army), skin (art id), age, name,
+                            units, player?}}, by_level: {stage: fid}, by_skin: {art id: fid},
+                            units: {"fid/uid": {path, name, type, boss, role, tris, verts, lods, bones, height, radius, depth, bytes,
+                                                player_channels?}}}
+  The player's own troops (design/models3d/player/, factions marked "player") are listed with "player": true and
+  never in by_level or by_skin; each of their units lists player_channels {channel: index into its colour table} for
+  the house colours (the `player_` palette entries of design/models3d/parts/player.py), so the game can recolour them.
 
 Usage:
   python3 tools/import_units3d.py            import every faction in design/models3d/out (kit_tests excepted)
@@ -45,11 +50,17 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import campaign_stages as CS  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "design", "models3d", "out")
 OUT = os.path.join(ROOT, "assets", "gen", "units3d")
 INDEX = os.path.join(ROOT, "data", "deck", "units3d.json")
 SKIP = {"kit_tests"}
+# the house colour channels of the player's troops: name -> RGB (the `player_` entries of parts/player.py)
+PLAYER_CHANNELS = {m.group(1): tuple(int(m.group(2)[i:i + 2], 16) for i in (0, 2, 4)) for m in re.finditer(
+    r'"player_(\w+)": "#([0-9a-fA-F]{6})"', open(os.path.join(ROOT, "design", "models3d", "parts", "player.py")).read())}
 FPS = 24
 # the clips in file order: name, frames stored, loop. A loop's last glTF key repeats its first, so it isn't stored.
 CLIPS = [("Idle", 48, True), ("Walk", 20, True), ("Attack", 23, False)]
@@ -454,6 +465,9 @@ def bake(path):
         "radius": round(float(np.abs(p0[:, 0]).max()), 3),
         "depth": [round(float(p0[:, 2].min()), 3), round(float(p0[:, 2].max()), 3)],
     }
+    ch = {n: i for n, rgb in PLAYER_CHANNELS.items() for i, c in enumerate(cols.tolist()) if tuple(c) == rgb}
+    if ch:
+        info["player_channels"] = dict(sorted(ch.items()))
     return zlib.compress(raw, 9), info, (pos, bone0, M)
 
 
@@ -465,7 +479,8 @@ def main():
     check = "--check" in sys.argv
     if not os.path.isdir(SRC):
         sys.exit("no %s" % SRC)
-    index = {"fps": FPS, "clips": [c[0] for c in CLIPS], "factions": {}, "by_level": {}, "units": {}}
+    index = {"fps": FPS, "clips": [c[0] for c in CLIPS], "factions": {}, "by_level": {}, "by_skin": {}, "units": {}}
+    art_stage = CS.art_stage()
     total = 0
     skipped = []
     os.makedirs(OUT, exist_ok=True)
@@ -507,8 +522,18 @@ def main():
             units.append(uid)
         if not units:
             continue
-        lv = int(I.get("level", 0))
-        index["factions"][fid] = {"level": lv, "age": int(I.get("age", 0)), "name": I.get("name", fid), "units": units}
+        if I.get("player"):
+            index["factions"][fid] = {"level": int(I.get("level", 0)), "age": int(I.get("age", 0)),
+                                      "name": I.get("name", fid), "units": units, "player": True}
+            continue
+        # a faction file's "level" is its army's art id (tools/campaign_stages.py): the first timeline's stage number,
+        # 101+ for the armies added since; the campaign stage and age come from the timeline
+        art = int(I.get("level", 0))
+        lv = art_stage.get(art, 0)
+        age = CS.age_of(lv) if lv else (CS.by_art()[art]["age_n"] if art in CS.by_art() else int(I.get("age", 0)))
+        index["factions"][fid] = {"level": lv, "skin": art, "age": age, "name": I.get("name", fid), "units": units}
+        if art > 0:
+            index["by_skin"][str(art)] = fid
         if lv > 0:
             index["by_level"][str(lv)] = fid
     # the clips' layout is the same in every file

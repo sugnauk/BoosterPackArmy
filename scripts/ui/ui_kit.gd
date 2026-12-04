@@ -4,59 +4,44 @@ extends RefCounted
 ##
 ## Skins by region. A screen region asks for a skin with UIKit.region(root, "plan") (its Theme, for the default look of
 ## every Button, PanelContainer and Label under it), which also calls UIKit.use("plan"): the palette below, the 9-slice
-## kit and the body font that UIKit's builders read while the region is built. The skins:
-##   base       the dark war-epic look (Forged Iron): blackened iron, worn bronze, ember gold. Screens given no skin.
-##   plan       War Table: parchment, ink rules, brass corners, wax seals. Planning between waves: placement and the
-##              bench, the shop, the unit inspector, camp overlays, the Town's building and info panels.
-##   battle     Slim Tactical: thin dark glass, cyan lines, an amber call to action, big condensed numbers. The battle
-##              HUD and the Town's HUD bar, so the field stays as visible as possible.
-##   celebrate  Royal Heraldry: gold-leaf cloth banners and headers (pack opening, victory and wave-won banners, era
-##              advances). Banners and headers only: the rest of those screens keeps the skin around them.
-## The kits come from tools/gen_ui_skins.py (assets/gen/ui/<skin>/), drawn on the grid of tools/gen_ui_dark.py
-## (assets/gen/ui/dark/, the base kit), so every slice margin below fits all of them; a skin without a piece falls back
-## to the dark one. The palette is static state: use() sets it and it drops back to base at the next frame, so a
-## builder that runs later (a timer, a refresh) calls use() again; buttons made by UIKit.button() do that for their
-## callback. Text on a scene (over the battlefield or the town, not on a panel) takes base() colours and scene().
-## Fonts: Handjet Bold for titles, headers and numbers everywhere; Pixelify Sans for body text (Tiny5 in the battle HUD).
+## kit and the body font that UIKit's builders read while the region is built. Every region wears Slate & Parchment:
+## cool slate glass with a faint map grid, thin slate rules with a parchment-cream top rule and dispatch tabs, a soft
+## gold call to action, red-pencil dividers. The regions:
+##   base       screens given no skin.
+##   plan       planning between waves: placement and the bench, the shop, the unit inspector, camp overlays, the
+##              Town's building and info panels.
+##   battle     the battle HUD, the Town's HUD bar and the title's buttons.
+##   celebrate  the same glass with a brighter gold for banners and headers that celebrate (pack opening, victory, era
+##              advances): its kit (slate_gold) only draws those pieces and falls back to slate for the rest.
+## The kits come from tools/gen_ui_skins.py (assets/gen/ui/<kit>/), drawn on the grid of tools/gen_ui_dark.py
+## (assets/gen/ui/dark/), so every slice margin below fits all of them; a piece a kit does not draw falls back (its
+## "fallback" kit, then the dark one). The palette is static state: use() sets it and it drops back to base at the next
+## frame, so a builder that runs later (a timer, a refresh) calls use() again; buttons made by UIKit.button() do that
+## for their callback. Text on a scene (over the battlefield or the town, not on a panel) takes base() colours and scene().
+## Fonts: Handjet Bold for titles, headers and big numbers; Barlow Semi Condensed (Medium, SemiBold for bold) for body
+## text, labels and small numbers, antialiased, with tabular figures. Small text never goes below a floor on screen:
+## see text_floor().
 
-const SKINS := {
-	"base": {"INK": Color(0.93, 0.89, 0.8), "DIM": Color(0.68, 0.63, 0.56), "GOLD": Color(0.96, 0.72, 0.32),
-		"RED": Color(0.92, 0.3, 0.24), "GREEN": Color(0.56, 0.82, 0.46), "BLUE": Color(0.56, 0.74, 0.92),
-		"PANEL": Color(0.055, 0.048, 0.052, 0.95), "EDGE": Color(0.55, 0.4, 0.2), "BONE": Color(0.9, 0.84, 0.7),
-		"EMBER": Color(1.0, 0.55, 0.2), "STEEL": Color(0.24, 0.37, 0.5), "BLOOD": Color(0.56, 0.12, 0.1),
-		"INK_DARK": Color(0.16, 0.09, 0.04), "OUTLINE": Color(0.03, 0.025, 0.025), "SHADOW": Color(0, 0, 0, 0.75),
-		"TSHADOW": Color(0.25, 0.05, 0.02, 0.9), "OUT_K": 5, "OUT_MIN": 3, "DIMMER": Color(0.02, 0.015, 0.015),
-		"BTN": Color(0.93, 0.89, 0.8), "BTN_HOVER": Color(1, 0.9, 0.7), "BTN_DOWN": Color(0.96, 0.72, 0.32),
-		"BTN_OFF": Color(0.42, 0.39, 0.37), "BTN_OUT": 4, "SEAL_TEXT": Color(0.9, 0.84, 0.7), "TILE": false,
-		"kit": "dark", "body": "pixelify-sans-latin-400-normal", "bold": "pixelify-sans-latin-600-normal"},
-	# ink on parchment: no outline or shadow, rust-red ink for headings and values; overlays wash the scene in parchment
-	"plan": {"INK": Color("2a1c10"), "DIM": Color("5a4430"), "GOLD": Color("8a3410"), "RED": Color("9e2a1c"),
-		"GREEN": Color("3d6a24"), "BLUE": Color("27507e"), "PANEL": Color("dcc797"), "EDGE": Color("6a4a1c"),
-		"BONE": Color("f6ead0"), "EMBER": Color("b0641c"), "STEEL": Color("3a5a80"), "BLOOD": Color("7e2418"),
-		"INK_DARK": Color("2a1806"), "OUTLINE": Color("f3e5c2"), "SHADOW": Color(0, 0, 0, 0),
-		"TSHADOW": Color(0, 0, 0, 0), "OUT_K": 99, "OUT_MIN": 0, "DIMMER": Color(0.86, 0.78, 0.6),
-		"BTN": Color("2a1c10"), "BTN_HOVER": Color("8a3410"), "BTN_DOWN": Color("5a2410"), "BTN_OFF": Color("7a6a4e"),
-		"BTN_OUT": 0, "SEAL_TEXT": Color("f6ead0"), "TILE": true,
-		"kit": "plan", "body": "pixelify-sans-latin-400-normal", "bold": "pixelify-sans-latin-600-normal"},
-	# light on dark glass, cyan accents, amber for the call to action
-	"battle": {"INK": Color("eef5fa"), "DIM": Color("a3b4c2"), "GOLD": Color("ffc83d"), "RED": Color("ff5f5f"),
-		"GREEN": Color("5fe08a"), "BLUE": Color("57b0ff"), "PANEL": Color(0.05, 0.07, 0.1, 0.8), "EDGE": Color("3ad1e6"),
-		"BONE": Color("ffffff"), "EMBER": Color("3ad1e6"), "STEEL": Color("2a6fb0"), "BLOOD": Color("c0333a"),
-		"INK_DARK": Color("141006"), "OUTLINE": Color("05080c"), "SHADOW": Color(0, 0, 0, 0.5),
-		"TSHADOW": Color(0, 0, 0, 0.5), "OUT_K": 6, "OUT_MIN": 2, "DIMMER": Color(0.02, 0.03, 0.05),
-		"BTN": Color("eef5fa"), "BTN_HOVER": Color("3ad1e6"), "BTN_DOWN": Color("ffc83d"), "BTN_OFF": Color("5a6672"),
-		"BTN_OUT": 2, "SEAL_TEXT": Color("ffffff"), "TILE": false,
-		"kit": "battle", "body": "tiny5-latin-400-normal", "bold": "tiny5-latin-400-normal"},
-	# gold leaf on crimson and royal-blue cloth (its buttons keep the base look)
-	"celebrate": {"INK": Color("fff8e8"), "DIM": Color("e8d6b4"), "GOLD": Color("ffd23f"), "RED": Color("ff6a5a"),
-		"GREEN": Color("86e07e"), "BLUE": Color("8cbcff"), "PANEL": Color("6a1222"), "EDGE": Color("e8b830"),
-		"BONE": Color("fff2d0"), "EMBER": Color("ffd23f"), "STEEL": Color("2c4ea8"), "BLOOD": Color("8e1426"),
-		"INK_DARK": Color("3a1a04"), "OUTLINE": Color("1a0a10"), "SHADOW": Color(0.1, 0.0, 0.05, 0.8),
-		"TSHADOW": Color(0.35, 0.02, 0.08, 0.95), "OUT_K": 5, "OUT_MIN": 3, "DIMMER": Color(0.05, 0.02, 0.08),
-		"BTN": Color(0.93, 0.89, 0.8), "BTN_HOVER": Color(1, 0.9, 0.7), "BTN_DOWN": Color(0.96, 0.72, 0.32),
-		"BTN_OFF": Color(0.42, 0.39, 0.37), "BTN_OUT": 4, "SEAL_TEXT": Color("fff2d0"), "TILE": false,
-		"kit": "celebrate", "body": "pixelify-sans-latin-400-normal", "bold": "pixelify-sans-latin-600-normal"},
-}
+const SLATE := {"INK": Color("eef0ec"), "DIM": Color("a8b2b8"), "GOLD": Color("e6c870"), "RED": Color("ec5c4c"),
+	"GREEN": Color("98cc78"), "BLUE": Color("80b6ea"), "PANEL": Color(0.086, 0.11, 0.133, 0.9), "EDGE": Color("e6d6b0"),
+	"BONE": Color("f8f2e2"), "EMBER": Color("d8b860"), "STEEL": Color("3a5a7a"), "BLOOD": Color("a8302a"),
+	"INK_DARK": Color("221a06"), "OUTLINE": Color("05070a"), "SHADOW": Color(0, 0, 0, 0.55),
+	"TSHADOW": Color(0, 0, 0, 0.6), "OUT_K": 6, "OUT_MIN": 2, "DIMMER": Color(0.02, 0.026, 0.032),
+	"BTN": Color("eef0ec"), "BTN_HOVER": Color("e6c870"), "BTN_DOWN": Color("d8b860"), "BTN_OFF": Color("8a949a"),
+	"BTN_OUT": 2, "SEAL_TEXT": Color("f8f2e2"), "TILE": true, "BANNER": Color("f0d890"),
+	"kit": "slate", "fallback": "", "body": "barlow-semi-condensed-latin-500-normal",
+	"bold": "barlow-semi-condensed-latin-600-normal"}
+## celebrations: the same glass, a brighter gold
+const CELEBRATE := {"INK": Color("fff8e8"), "DIM": Color("c8c6bc"), "GOLD": Color("ffd86a"), "RED": Color("ff6a5a"),
+	"GREEN": Color("98cc78"), "BLUE": Color("80b6ea"), "PANEL": Color(0.086, 0.11, 0.133, 0.9), "EDGE": Color("f0c860"),
+	"BONE": Color("fff6e0"), "EMBER": Color("f0c860"), "STEEL": Color("3a5a7a"), "BLOOD": Color("a8302a"),
+	"INK_DARK": Color("221a06"), "OUTLINE": Color("05070a"), "SHADOW": Color(0, 0, 0, 0.6),
+	"TSHADOW": Color(0, 0, 0, 0.65), "OUT_K": 6, "OUT_MIN": 2, "DIMMER": Color(0.02, 0.026, 0.032),
+	"BTN": Color("eef0ec"), "BTN_HOVER": Color("ffd86a"), "BTN_DOWN": Color("f0c860"), "BTN_OFF": Color("8a949a"),
+	"BTN_OUT": 2, "SEAL_TEXT": Color("fff6e0"), "TILE": true, "BANNER": Color("ffe090"),
+	"kit": "slate_gold", "fallback": "slate", "body": "barlow-semi-condensed-latin-500-normal",
+	"bold": "barlow-semi-condensed-latin-600-normal"}
+const SKINS := {"base": SLATE, "plan": SLATE, "battle": SLATE, "celebrate": CELEBRATE}
 const TITLE_FONT := "handjet-latin-700-normal"
 const SOOT := Color(0.03, 0.025, 0.025)       # the black of wipes and hard outlines (every skin)
 
@@ -137,15 +122,10 @@ static func hex(key: String) -> String:
 	return (SKINS[skin][key] as Color).to_html(false)
 
 
-## A colour for text on the current skin's panels: on parchment (plan) a light colour (a rarity, a stat tint) is inked
-## down until it reads (about 9:1); elsewhere it is returned as it is.
+## A colour for text on the current skin's panels: a dark colour (an ink tint) is lifted until it reads on the glass
+## (at least 4.5:1); light colours (rarities, stat tints) are returned as they are.
 static func ink(c: Color) -> Color:
-	if skin != "plan":
-		return c
-	var l := c.get_luminance()
-	if l <= 0.16:
-		return c
-	return Color(c.darkened(clampf(1.0 - 0.16 / l, 0.0, 0.85)), c.a)
+	return lit(c) if c.get_luminance() < 0.3 else c
 
 
 ## A colour for text over a scene (the battlefield, the town): a dark ink colour is lifted until it reads on dark art.
@@ -305,22 +285,26 @@ const UI_PX := 3.0
 static var _fonts := {}
 
 
-## The game's fonts: "title" and "num" (Handjet Bold: titles, headers and numbers, every skin), "body" and "bold"
-## (Pixelify Sans and its SemiBold; Tiny5 in the battle skin). `for_skin` picks a skin's body face (default: the current).
+## The game's fonts: "title" and "num" (Handjet Bold: titles, headers and big numbers), "body" and "bold" (Barlow Semi
+## Condensed Medium and SemiBold: body text, labels and small numbers). `for_skin` picks a skin's body face (default:
+## the current). Body faces are smooth (antialiased, lightly hinted) with tabular figures, so numbers line up.
 static func font(kind: String = "body", for_skin: String = "") -> Font:
 	var face: String = TITLE_FONT if kind == "title" or kind == "num" else str(SKINS[for_skin if for_skin != "" else skin][kind])
 	if _fonts.has(face):
 		return _fonts[face]
 	var f: FontFile = load("res://assets/fonts/%s.woff2" % face)
+	var smooth := face != TITLE_FONT
 	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-	f.hinting = TextServer.HINTING_NONE
-	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	f.hinting = TextServer.HINTING_LIGHT if smooth else TextServer.HINTING_NONE
+	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO if smooth else TextServer.SUBPIXEL_POSITIONING_DISABLED
 	# no ligatures: the pixel faces' "fi"/"fl" glyphs read as other letters at small sizes
 	var ts := TextServerManager.get_primary_interface()
 	f.opentype_feature_overrides = {ts.name_to_tag("liga"): 0, ts.name_to_tag("clig"): 0}
+	if smooth:
+		f.opentype_feature_overrides[ts.name_to_tag("tnum")] = 1  # tabular figures
 	var fb: Array[Font] = []
-	if ResourceLoader.exists("res://assets/fonts/pixelify-sans-latin-ext-400-normal.woff2"):
-		fb.append(load("res://assets/fonts/pixelify-sans-latin-ext-400-normal.woff2"))
+	if ResourceLoader.exists("res://assets/fonts/barlow-semi-condensed-latin-ext-500-normal.woff2"):
+		fb.append(load("res://assets/fonts/barlow-semi-condensed-latin-ext-500-normal.woff2"))
 	if not _fonts.has("_engine"):
 		_fonts["_engine"] = ThemeDB.fallback_font
 	if _fonts["_engine"]:
@@ -344,7 +328,7 @@ static func sbt(name: String, m: float, pad := Vector4(12, 8, 12, 8), tint := Co
 	s.content_margin_bottom = pad.w
 	s.modulate_color = tint
 	if SKINS[skin]["TILE"]:
-		# parchment grain tiles instead of stretching (a stretched mottle smears)
+		# the panel's map grid tiles instead of stretching (a stretched grid smears)
 		s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
 		s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
 	return s
@@ -353,11 +337,14 @@ static func sbt(name: String, m: float, pad := Vector4(12, 8, 12, 8), tint := Co
 static var _kit_has := {}
 
 
-## The image for a UI piece in the current skin's kit, else the dark (base) kit's, else the older kit's.
+## The image for a UI piece in the current skin's kit, else its fallback kit's, else the dark kit's.
 static func ui_path(name: String) -> String:
 	var key: String = str(SKINS[skin]["kit"]) + "/" + name
 	if not _kit_has.has(key):
 		var p := "res://assets/gen/ui/%s.png" % key
+		var fb := str(SKINS[skin].get("fallback", ""))
+		if not ResourceLoader.exists(p) and fb != "":
+			p = "res://assets/gen/ui/%s/%s.png" % [fb, name]
 		if not ResourceLoader.exists(p):
 			p = "res://assets/gen/ui/dark/%s.png" % name
 		_kit_has[key] = p
@@ -427,8 +414,8 @@ static func style(b: Button, kind: String) -> Button:
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(c, pal("SEAL_TEXT"))
 		# a wax seal is dark in every skin: its text keeps a dark outline
-		b.add_theme_color_override("font_outline_color", SOOT if skin != "battle" else OUTLINE)
-		b.add_theme_constant_override("outline_size", 4 if skin == "plan" else int(pal("BTN_OUT")))
+		b.add_theme_color_override("font_outline_color", OUTLINE)
+		b.add_theme_constant_override("outline_size", int(pal("BTN_OUT")))
 	return b
 
 
@@ -530,10 +517,6 @@ static func ribbon(text: String, size: int = 28) -> PanelContainer:
 	p.add_theme_stylebox_override("panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := title_label(text, int(size * 1.3), BONE, HORIZONTAL_ALIGNMENT_CENTER)
-	if skin == "plan":
-		# bone on wax: a dark outline, as on the seals
-		l.add_theme_color_override("font_outline_color", Color(0.16, 0.05, 0.03))
-		l.add_theme_constant_override("outline_size", maxi(3, size / 8))
 	p.add_child(l)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	return p
@@ -645,9 +628,53 @@ static func _build_theme() -> Theme:
 	return t
 
 
+## The smallest text on screen, in physical pixels: labels and captions 14, stat numbers 18. On a phone the canvas is
+## scaled down, so the floor in canvas units grows to match (14 px on screen is about 18 canvas px at 844x390).
+const FLOOR_TEXT := 14.0
+const FLOOR_NUM := 18.0
+static var _num_re: RegEx
+
+
+static func _on_node_added(n: Node) -> void:
+	if n is Label or n is Button or n is RichTextLabel or n is LineEdit:
+		text_floor.call_deferred(n)
+
+
+## How many canvas pixels one screen pixel is worth (above 1 on a phone, whose canvas is scaled down).
+static func screen_k() -> float:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return 1.0
+	var win := tree.root
+	var phys := minf(float(win.size.y) / 720.0, float(win.size.x) / 1280.0) * win.content_scale_factor
+	return 1.0 / clampf(phys, 0.5, 1.0)
+
+
+## Raise a control's text to the floor (a label whose text is a number gets the number floor). Runs on every Label,
+## Button, RichTextLabel and LineEdit as it enters the tree; call it again after giving a label a number later.
+static func text_floor(c: Control) -> void:
+	if not is_instance_valid(c) or not c.is_inside_tree() or c.has_meta("no_floor"):
+		return
+	if _num_re == null:
+		_num_re = RegEx.create_from_string("^[\\s$+\\-x×]*[0-9][0-9,.:/%\\s+\\-]*[a-zA-Z%]{0,2}$")
+	var key := "normal_font_size" if c is RichTextLabel else "font_size"
+	var k := screen_k()
+	var want := int(ceil(FLOOR_TEXT * k))
+	if c is Label and _num_re.search(str((c as Label).text).strip_edges()) != null:
+		want = int(ceil(FLOOR_NUM * k))
+	if c.get_theme_font_size(key) < want:
+		c.add_theme_font_size_override(key, want)
+	if c is RichTextLabel:
+		for k2 in ["bold_font_size", "italics_font_size", "mono_font_size", "bold_italics_font_size"]:
+			if c.get_theme_font_size(k2) < want:
+				c.add_theme_font_size_override(k2, want)
+
+
 ## Install the theme everywhere: the root window's theme does not reach controls under CanvasLayers and Node2Ds,
 ## so it is also merged into the engine's default theme (and its default font).
 static func install(tree: SceneTree) -> void:
+	if not tree.node_added.is_connected(_on_node_added):
+		tree.node_added.connect(_on_node_added)
 	var t := theme()
 	tree.root.theme = t
 	var d := ThemeDB.get_default_theme()
@@ -735,12 +762,12 @@ static func backdrop() -> Control:
 	return c
 
 
-## Full-screen backdrop that eats input underneath an overlay: dark, or (planning) a parchment wash, so the ink on an
-## overlay never sits straight on dark art.
+## Full-screen backdrop that eats input underneath an overlay: a dark slate wash, so an overlay's text never sits
+## straight on busy art.
 static func dimmer(alpha: float = 0.72) -> ColorRect:
 	var c := ColorRect.new()
 	var dc: Color = pal("DIMMER")
-	dc.a = alpha * (0.82 if skin == "plan" else 1.0)
+	dc.a = alpha
 	c.color = dc
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -758,7 +785,7 @@ static func clear(node: Node) -> void:
 static func title_label(text: String, size: int = 32, color: Color = GOLD, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := label(text, size, color, align)
 	l.add_theme_font_override("font", font("title"))
-	l.add_theme_constant_override("outline_size", 0 if skin == "plan" else maxi(int(pal("OUT_MIN")) + 1, size / 6))
+	l.add_theme_constant_override("outline_size", maxi(int(pal("OUT_MIN")) + 1, size / 6))
 	var so := maxi(2, size / 12)
 	l.add_theme_constant_override("shadow_offset_x", 0)
 	l.add_theme_constant_override("shadow_offset_y", so)

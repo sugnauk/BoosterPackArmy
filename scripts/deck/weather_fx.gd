@@ -302,7 +302,7 @@ func _process(dt: float) -> void:
 		if cam != null:
 			var tg: Vector3 = cam.target
 			center = Vector3(tg.x, AbilityFx.gy(tg.x, tg.z), tg.z)  # the weather box stands on the terrain under the view
-		if float(field.get("_res_drop")) > 1.0 and scale_n > 0.5:
+		if float(field.get("render_scale")) < 1.0 and scale_n > 0.5:
 			# the performance guard stepped in: thin every layer
 			scale_n = 0.5
 			for L in layers:

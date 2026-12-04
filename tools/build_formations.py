@@ -9,7 +9,8 @@ drummers behind, the Egyptian chariot wings, the hoplite phalanx eight deep, the
 crescent at Cannae, the English longbow wings at Agincourt, the arquebus volley lines at Nagashino, the Zulu horns,
 Napoleonic lines and squares with their drummers and colours, trench lines, tanks ahead of their infantry, drone swarms.
 
-A layout is one of a few parametric TEMPLATES plus per-stage overrides. scripts/deck/formations.gd turns it into a
+A layout is one of a few parametric TEMPLATES plus per-army overrides (keyed by the army's art id; written per campaign
+stage by the timeline in design/campaign/roster.csv, and per art id for the cut armies of Endless and raids). scripts/deck/formations.gd turns it into a
 placed slot for every enemy soldier (its company keeps the slot's offset while it marches).
 
 Parameters (all optional; the template gives the defaults):
@@ -30,6 +31,10 @@ Parameters (all optional; the template gives the defaults):
 """
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import campaign_stages as CS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "deck", "formations.json")
@@ -75,10 +80,14 @@ T = {
                "about": "Armour forward, the infantry following in its tracks, the guns behind."},
     "swarm": {"shape": "loose", "depth": 3, "sp": 1.2, "jitter": 0.45, "ranged": "rear", "cav": "front",
               "heavy": "front", "elite": "rear", "music": "behind", "support": "rear", "wide": 1.0,
-              "about": "A swarm: drones and fast machines ahead in a loose cloud, the main body behind."},
+              "about": "A swarm: fliers, drones and fast machines ahead in a loose cloud, the main body behind."},
+    "horde": {"shape": "horns", "depth": 3, "sp": 1.35, "jitter": 0.4, "bulge": -4.0, "ranged": "wings", "cav": "wings",
+              "heavy": "centre", "elite": "front", "music": "behind", "support": "rear", "wide": 1.0,
+              "about": "A dispersed rush: packs pour in from both sides while a weak centre draws the eye."},
 }
 
-# stage: (template, title, note, overrides)
+# army art id (tools/campaign_stages.py: the first timeline's stage, 101+ for the armies added since):
+# (template, title, note, overrides)
 S = {
     1: ("mob", "The Cave Clan's Rush", "Clubmen in a howling mass; the drummers and the shaman keep the beat behind them.", {}),
     2: ("line", "The Bronze Age Shield Line", "Warriors with bronze-edged weapons stand in a rough line, the slingers behind.", {"jitter": 0.2}),
@@ -180,22 +189,41 @@ S = {
     98: ("horns", "The Hive", "Swarm-beasts flowing out on both wings round the hive guard.", {"bulge": -6.0}),
     99: ("square", "The Temporal Squares", "Squares of the Order, each guarding its own anchor in time.", {}),
     100: ("wedge", "The Machine Throne's Spearhead", "The war machines in a vast wedge at the throne's command.", {"bulge": 5.0}),
+    # the Age of Myth
+    101: ("horde", "The Beast Horde's Hunt", "Wolf packs and hunting cats spill out on both wings; the bears lumber up the middle, the shaman drums behind.", {}),
+    102: ("swarm", "The Wyvern Aerie", "Wyverns wheel ahead of the line; the crag spearmen and the nest guard hold the ledges behind.", {"cav": "front", "depth": 4}),
+    103: ("checker", "The Fae Court's Glamour", "Thorn knights in a staggered court, the pipers between the lines, stag riders out on the wings.", {"lines": 2, "jitter": 0.15}),
+    104: ("line", "The Elemental Host", "Stone elementals in a wall before their binding obelisks, the magma giant at the centre.", {"depth": 3, "heavy": "centre", "support": "behind"}),
+    105: ("phalanx", "The Warded Phalanx", "Warded spears and rune wardens six deep; the battle mages behind their barriers.", {"depth": 6, "ranged": "rear"}),
+    106: ("mob", "The Orc Warhost", "A huge mob of grunts and goblins on the war drums, trolls at the front, wolf riders on the wings.", {"depth": 6, "sp": 0.95}),
+    107: ("wedge", "The Giants' March", "Hill giants at the point, the trolls behind them, goat riders out on the wings.", {"bulge": 4.0, "cav": "wings"}),
+    108: ("line", "The Barrow Legion", "Skeleton ranks four deep, the necromancers behind them, the death knights on the wings.", {"depth": 4, "support": "behind"}),
+    109: ("swarm", "The Brood Takes Wing", "Drakes and wyrmlings in a burning cloud ahead; the kobold spears and the cultists behind.", {"jitter": 0.35}),
+    110: ("square", "The Obsidian Squares", "Obsidian guard squares round the king, the warlocks within them, the shadow knights behind.", {}),
+    # the Far Future's Void Marine Chapter (stage 92)
+    111: ("column", "The Drop-Pod Columns", "Void marine squads in columns behind the dreadnought, the assault marines ready to strike deep.", {"depth": 6}),
 }
 
-ENDLESS = ["line", "phalanx", "checker", "crescent", "wedge", "horns", "column", "square", "tercio", "skirmish", "armour", "swarm"]
+ENDLESS = ["line", "phalanx", "checker", "crescent", "wedge", "horns", "column", "square", "tercio", "skirmish", "armour", "swarm",
+           "horde"]
+
+
+def entry(art):
+    t, title, note, ov = S[art]
+    assert t in T, (art, t)
+    return {"layout": t, "title": title, "note": note, "params": ov}
 
 
 def build():
-    stages = {}
-    for s in range(1, 101):
-        t, title, note, ov = S[s]
-        assert t in T, (s, t)
-        stages[str(s)] = {"layout": t, "title": title, "note": note, "params": ov}
+    # the campaign by stage (the timeline in design/campaign/roster.csv); the cut armies by art id ("skins": Endless
+    # and Town raids fight in their own order of battle)
+    stages = {str(s): entry(a) for s, a in sorted(CS.stage_art().items())}
     for s in range(1, 100):
         a, b = stages[str(s)], stages[str(s + 1)]
         assert (a["layout"], a["params"]) != (b["layout"], b["params"]), "stages %d and %d share a layout" % (s, s + 1)
+    skins = {str(r["art_id"]): entry(r["art_id"]) for r in CS.endless()}
     templates = {k: {kk: vv for kk, vv in v.items()} for k, v in T.items()}
-    return {"templates": templates, "stages": stages, "endless": ENDLESS}
+    return {"templates": templates, "stages": stages, "skins": skins, "endless": ENDLESS}
 
 
 def main():

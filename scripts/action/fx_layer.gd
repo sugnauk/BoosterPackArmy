@@ -58,6 +58,8 @@ var _coin_tex: Texture2D
 ## shader: this layer then leaves them out, and redraws its flat part only while it has something there (has_flat).
 var king_external := false
 var _flat_prev := true
+## The blood bits' size against their default (the 3D battlefield draws them smaller).
+var bit_scale := 1.0
 
 
 func _ready() -> void:
@@ -128,6 +130,7 @@ func _init_bits() -> void:
 ## One blood bit thrown now: written once into the next slot of the ring (the oldest gives way), its landing queued.
 func _bit(p: Vector2, z: float, v: Vector2, vz: float, col: Color, sz: float, stain: bool) -> void:
 	_init_bits()
+	sz *= bit_scale
 	var sl := b_next
 	b_next = (b_next + 1) % MAX_BITS
 	b_serial[sl] += 1
@@ -191,7 +194,8 @@ func _land_bits() -> void:
 				landed_n += 1
 				if b_stain[sl] == 1 and stains != null:
 					var o := sl * BIT_STRIDE
-					stains.add(bit_pos(sl, b_buf[o + 7]), b_buf[o + 9] * randf_range(1.0, 1.6),
+					# (the stain from the bit's own size, before bit_scale, a little smaller)
+					stains.add(bit_pos(sl, b_buf[o + 7]), b_buf[o + 9] / bit_scale * 0.7 * randf_range(1.0, 1.6),
 						Color(Color(b_buf[o + 12], b_buf[o + 13], b_buf[o + 14]), 0.92).darkened(0.3))
 			_lands[_land_tick % LAND_NB] = PackedInt32Array()
 		_land_tick += 1

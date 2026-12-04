@@ -240,8 +240,8 @@ func _process(_dt: float) -> void:
 	if sim == null:
 		return
 	now = sim.t
-	if field and "_res_drop" in field:
-		quality = (0.45 if low else 1.0) * (1.0 if float(field.get("_res_drop")) <= 1.0 else 0.65)
+	if field and "render_scale" in field:
+		quality = (0.45 if low else 1.0) * (1.0 if float(field.get("render_scale")) >= 1.0 else 0.65)
 	# timed calls (sounds, shakes, flashes on impact)
 	if not _later.is_empty():
 		var keep: Array = []

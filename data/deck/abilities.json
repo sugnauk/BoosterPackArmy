@@ -185,6 +185,40 @@
    "tele": "line",
    "tele_t": 1.0
   },
+  "avalanche": {
+   "aoe": 34,
+   "big": true,
+   "cap": 0.15,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 1.3,
+   "dt": 0.35,
+   "fx": "boulder",
+   "gen_cap": 0.06,
+   "kind": "shell",
+   "n": 5,
+   "name": "Avalanche",
+   "r": 80,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_creak",
+     -2
+    ],
+    [
+     "abil_impact",
+     0,
+     2.0
+    ]
+   ],
+   "shake": 10.0,
+   "t": 2.0,
+   "tele": "circle",
+   "tele_t": 1.2,
+   "ult": true
+  },
   "axe_throw": {
    "big": false,
    "cap": 0.1,
@@ -354,6 +388,33 @@
    "tele": "",
    "tele_t": 0.0
   },
+  "blink": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.9,
+   "dur": 0.15,
+   "fx": "teleport",
+   "kind": "charge",
+   "len": 90,
+   "move": true,
+   "n": 5,
+   "name": "Blink",
+   "range": 140,
+   "sfx": [
+    [
+     "abil_blink",
+     -2
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0,
+   "w": 12
+  },
   "blitzkrieg": {
    "aoe": 22,
    "big": true,
@@ -496,6 +557,35 @@
    "t": 1.6,
    "tele": "line",
    "tele_t": 1.0
+  },
+  "boulder_throw": {
+   "aoe": 26,
+   "big": false,
+   "cap": 0.13,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 1.1,
+   "fx": "boulder",
+   "kind": "shell",
+   "name": "Boulder Throw",
+   "range": 230,
+   "sfx": [
+    [
+     "abil_throw",
+     -2
+    ],
+    [
+     "abil_boom",
+     -2,
+     1.4
+    ]
+   ],
+   "shake": 5.0,
+   "t": 1.4,
+   "tele": "circle",
+   "tele_t": 0.9
   },
   "broadside": {
    "aoe": 12,
@@ -765,6 +855,31 @@
    "tele": "line",
    "tele_t": 1.0,
    "ult": true
+  },
+  "dark_ward": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 5.0,
+   "fx": "hex",
+   "guard": 0.3,
+   "kind": "aura",
+   "name": "Dark Ward",
+   "r": 50,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_shield_up",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
   },
   "dino_roar": {
    "big": false,
@@ -1133,6 +1248,38 @@
    "tele": "",
    "tele_t": 0.0
   },
+  "fire_breath": {
+   "ang": 0.6,
+   "big": false,
+   "burn": 4.0,
+   "cap": 0.08,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.45,
+   "dur": 0.7,
+   "fx": "flame",
+   "kind": "cone",
+   "len": 80,
+   "n": 8,
+   "name": "Fire Breath",
+   "range": 90,
+   "sfx": [
+    [
+     "abil_roar",
+     -6
+    ],
+    [
+     "abil_fire",
+     -2,
+     0.2
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
   "fire_on_the_nile": {
    "ang": 1.0,
    "big": true,
@@ -1284,6 +1431,31 @@
    ],
    "shake": 0.0,
    "t": 1.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
+  "glamour_veil": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 5.0,
+   "fx": "holy",
+   "guard": 0.25,
+   "kind": "aura",
+   "name": "Glamour Veil",
+   "r": 55,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_chime",
+     -6
+    ]
+   ],
+   "shake": 0.0,
    "tele": "",
    "tele_t": 0.0
   },
@@ -1479,6 +1651,31 @@
    "tele": "",
    "tele_t": 0.0
   },
+  "ground_slam": {
+   "big": false,
+   "cap": 0.08,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.6,
+   "fx": "kick",
+   "kind": "pulse",
+   "knock": 12.0,
+   "name": "Ground Slam",
+   "r": 64,
+   "range": 60,
+   "sfx": [
+    [
+     "abil_stomp",
+     0
+    ]
+   ],
+   "shake": 6.0,
+   "stun": 0.6,
+   "tele": "",
+   "tele_t": 0.0
+  },
   "guided_missile": {
    "aoe": 24,
    "big": true,
@@ -1628,6 +1825,32 @@
    "tele": "circle",
    "tele_t": 0.5,
    "ult": true
+  },
+  "hex_bolt": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.55,
+   "fx": "arcane",
+   "kind": "volley",
+   "n": 12,
+   "name": "Hex Bolts",
+   "r": 26,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_chant",
+     -6
+    ]
+   ],
+   "shake": 0.0,
+   "stagger": 0.4,
+   "t": 1.0,
+   "tele": "",
+   "tele_t": 0.0
   },
   "hex_shield": {
    "big": false,
@@ -1810,6 +2033,43 @@
    "t": 0.7,
    "tele": "",
    "tele_t": 0.0
+  },
+  "inferno": {
+   "aoe": 18,
+   "big": true,
+   "burn": 6.0,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.3,
+   "dmg": 0.6,
+   "dur": 0.8,
+   "fx": "napalm",
+   "gen_cap": 0.06,
+   "kind": "flyover",
+   "lanes": 2,
+   "len": 200,
+   "n": 10,
+   "name": "Inferno",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_jet",
+     0
+    ],
+    [
+     "abil_fire",
+     -2,
+     1.7
+    ]
+   ],
+   "shake": 8.0,
+   "t": 1.6,
+   "tele": "line",
+   "tele_t": 1.0,
+   "ult": true
   },
   "javelin_volley": {
    "big": false,
@@ -2240,6 +2500,47 @@
    "step": 24,
    "t": 1.6,
    "tele": "line",
+   "tele_t": 1.0,
+   "ult": true
+  },
+  "meteor_swarm": {
+   "aoe": 16,
+   "big": true,
+   "burn": 5.0,
+   "cap": 0.1,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.4,
+   "dmg": 0.7,
+   "dt": 0.25,
+   "fx": "mortar",
+   "gen_cap": 0.06,
+   "kind": "strike",
+   "n": 10,
+   "name": "Meteor Swarm",
+   "r": 80,
+   "range": 300,
+   "sfx": [
+    [
+     "abil_thunk",
+     -2
+    ],
+    [
+     "abil_whistle",
+     -8,
+     0.8
+    ],
+    [
+     "abil_boom_s",
+     -2,
+     1.6
+    ]
+   ],
+   "shake": 9.0,
+   "t": 1.6,
+   "tele": "circle",
    "tele_t": 1.0,
    "ult": true
   },
@@ -2773,6 +3074,32 @@
    "tele_t": 0.9,
    "w": 9
   },
+  "raise_dead": {
+   "aoe": 26,
+   "big": false,
+   "cap": 0.06,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.25,
+   "dur": 4.0,
+   "fx": "curse",
+   "kind": "cloud",
+   "n": 4,
+   "name": "Raise the Fallen",
+   "range": 150,
+   "sfx": [
+    [
+     "abil_chant",
+     -4
+    ]
+   ],
+   "shake": 0.0,
+   "t": 0.9,
+   "tele": "",
+   "tele_t": 0.0
+  },
   "rally_banner": {
    "big": false,
    "cap": 0.1,
@@ -2913,6 +3240,31 @@
    "tele": "",
    "tele_t": 0.0
   },
+  "rune_ward": {
+   "big": false,
+   "cap": 0.1,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.0,
+   "dur": 5.0,
+   "fx": "shield_glint",
+   "guard": 0.25,
+   "kind": "aura",
+   "name": "Rune Ward",
+   "r": 50,
+   "range": 200,
+   "sfx": [
+    [
+     "abil_chime",
+     -8
+    ]
+   ],
+   "shake": 0.0,
+   "tele": "",
+   "tele_t": 0.0
+  },
   "samurai_dash": {
    "big": false,
    "cap": 0.12,
@@ -3035,6 +3387,35 @@
    "tele": "line",
    "tele_t": 0.5,
    "w": 14
+  },
+  "shadow_gate": {
+   "aoe": 36,
+   "big": true,
+   "cap": 0.05,
+   "cd": [
+    999,
+    999
+   ],
+   "dark": 0.55,
+   "dmg": 0.15,
+   "dur": 6.0,
+   "fx": "curse",
+   "gen_cap": 0.06,
+   "kind": "cloud",
+   "n": 8,
+   "name": "The Shadow Gate",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_gas",
+     -6
+    ]
+   ],
+   "shake": 5.0,
+   "t": 0.8,
+   "tele": "",
+   "tele_t": 0.0,
+   "ult": true
   },
   "shaman_totem": {
    "big": false,
@@ -3539,6 +3920,35 @@
    "tele_t": 0.0,
    "ult": true
   },
+  "thorn_lash": {
+   "aoe": 12,
+   "big": false,
+   "cap": 0.08,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.55,
+   "dt": 0.1,
+   "fx": "traps",
+   "kind": "strike",
+   "n": 5,
+   "name": "Thorn Lash",
+   "r": 28,
+   "range": 170,
+   "sfx": [
+    [
+     "abil_snap",
+     -4,
+     0.5
+    ]
+   ],
+   "shake": 0.0,
+   "stun": 0.5,
+   "t": 0.5,
+   "tele": "",
+   "tele_t": 0.0
+  },
   "titan_laser": {
    "big": true,
    "cap": 0.1,
@@ -3760,6 +4170,66 @@
    "tele": "",
    "tele_t": 0.0
   },
+  "wild_hunt": {
+   "big": true,
+   "cap": 0.12,
+   "cd": [
+    999,
+    999
+   ],
+   "dmg": 1.0,
+   "dur": 0.7,
+   "fx": "beast",
+   "gen_cap": 0.06,
+   "kind": "charge",
+   "knock": 10.0,
+   "lanes": 3,
+   "len": 160,
+   "n": 8,
+   "name": "The Wild Hunt",
+   "range": 300,
+   "sfx": [
+    [
+     "abil_roar",
+     -6
+    ],
+    [
+     "abil_stomp",
+     -6,
+     0.3
+    ]
+   ],
+   "shake": 7.0,
+   "tele": "line",
+   "tele_t": 0.5,
+   "ult": true,
+   "w": 14
+  },
+  "wing_buffet": {
+   "big": false,
+   "cap": 0.06,
+   "cd": [
+    9,
+    13
+   ],
+   "dmg": 0.4,
+   "fx": "roar",
+   "kind": "pulse",
+   "knock": 14.0,
+   "name": "Wing Buffet",
+   "r": 70,
+   "range": 70,
+   "sfx": [
+    [
+     "abil_roar",
+     -4
+    ]
+   ],
+   "shake": 4.0,
+   "stun": 0.4,
+   "tele": "",
+   "tele_t": 0.0
+  },
   "zulu_horns": {
    "big": false,
    "cap": 0.1,
@@ -3795,104 +4265,119 @@
  "ages": {
   "achaean_army": 1,
   "achaemenid_persian_empire": 1,
-  "allied_landing_forces": 7,
-  "allied_supreme_headquarters": 7,
-  "anglo_allied_army": 6,
-  "autonomous_republic": 9,
-  "ayyubid_sultanate": 4,
-  "aztec_empire": 5,
-  "blackbeards_fleet": 5,
-  "british_army": 6,
-  "british_expeditionary_force": 7,
-  "british_wartime_command": 7,
+  "allied_landing_forces": 8,
+  "allied_supreme_headquarters": 8,
+  "anglo_allied_army": 7,
+  "autonomous_republic": 10,
+  "ayyubid_sultanate": 5,
+  "aztec_empire": 6,
+  "beast_horde": 4,
+  "blackbeards_fleet": 6,
+  "british_army": 7,
+  "british_expeditionary_force": 8,
+  "british_wartime_command": 8,
   "bronze_age_tribe": 1,
   "camelot": 3,
-  "caribbean_privateers": 5,
+  "caribbean_privateers": 6,
   "carolingian_empire": 3,
   "carthaginian_army": 2,
-  "chinese_revolutionary_army": 8,
-  "chronological_order": 9,
-  "continental_army": 6,
-  "crusader_army": 4,
-  "cuban_revolutionary_army": 8,
-  "cuban_revolutionary_front": 8,
-  "cybernetic_legion": 9,
-  "eastern_front_assault": 7,
+  "chinese_revolutionary_army": 9,
+  "chronological_order": 10,
+  "continental_army": 7,
+  "crusader_army": 5,
+  "cuban_revolutionary_army": 9,
+  "cuban_revolutionary_front": 9,
+  "cybernetic_legion": 10,
+  "dragon_brood": 4,
+  "eastern_front_assault": 8,
   "eastern_roman_empire": 3,
   "eastern_zhou_warbands": 1,
   "egyptian_new_kingdom": 1,
-  "elizabethan_fleet": 5,
-  "english_medieval_army": 4,
-  "extraterrestrial_hive": 9,
+  "elemental_host": 4,
+  "elizabethan_fleet": 6,
+  "english_medieval_army": 5,
+  "extraterrestrial_hive": 10,
   "frankish_marches": 3,
-  "french_grande_armee": 6,
-  "french_naval_escort": 6,
-  "galactic_machine_empire": 9,
+  "french_grande_armee": 7,
+  "french_naval_escort": 7,
+  "galactic_machine_empire": 10,
   "gallic_confederation": 2,
-  "genetic_supremacy": 9,
-  "german_wehrmacht": 7,
+  "genetic_supremacy": 10,
+  "german_wehrmacht": 8,
+  "giants_of_the_peaks": 4,
   "goguryeo_kingdom": 3,
   "greek_city_state_coalition": 2,
   "han_dynasty": 2,
   "hittite_empire": 1,
-  "holy_roman_empire": 4,
-  "hussite_army": 4,
-  "imperial_flying_corps": 7,
-  "inca_empire": 5,
-  "interstellar_expedition": 9,
-  "interwar_armoured_corps": 7,
-  "iraqi_high_command": 8,
-  "iraqi_republican_guard": 8,
-  "joseon_korea": 5,
+  "holy_roman_empire": 5,
+  "hussite_army": 5,
+  "imperial_flying_corps": 8,
+  "inca_empire": 6,
+  "interstellar_expedition": 10,
+  "interwar_armoured_corps": 8,
+  "iraqi_high_command": 9,
+  "iraqi_republican_guard": 9,
+  "joseon_korea": 6,
   "kingdom_of_kush": 1,
   "knights_errant": 3,
-  "knights_templar": 4,
-  "korean_border_forces": 8,
-  "korean_peoples_army": 8,
+  "knights_templar": 5,
+  "korean_border_forces": 9,
+  "korean_peoples_army": 9,
   "macedonian_empire": 2,
-  "martian_dominion": 9,
+  "martian_dominion": 10,
   "mauryan_empire": 2,
-  "mongol_empire": 4,
-  "mongol_vanguard": 4,
-  "nanite_collective": 9,
+  "mongol_empire": 5,
+  "mongol_vanguard": 5,
+  "nanite_collective": 10,
   "neanderthal_tribe": 1,
+  "necromancer_legion": 4,
   "neo_assyrian_empire": 1,
   "neo_babylonian_empire": 1,
-  "norman_advance_guard": 4,
-  "norman_conquest": 4,
-  "north_korean_armoured_corps": 8,
-  "north_vietnamese_command": 8,
+  "norman_advance_guard": 5,
+  "norman_conquest": 5,
+  "north_korean_armoured_corps": 9,
+  "north_vietnamese_command": 9,
   "northern_wei_army": 3,
   "numidian_kingdom": 2,
-  "oda_clan": 5,
-  "ottoman_empire": 5,
-  "prussian_army": 6,
+  "oda_clan": 6,
+  "orc_warhost": 4,
+  "ottoman_empire": 6,
+  "player_age1": 1,
+  "player_age2": 2,
+  "player_age3": 3,
+  "player_age4": 4,
+  "prussian_army": 7,
   "ptolemaic_egypt": 2,
   "ptolemaic_royal_guard": 2,
   "qin_dynasty": 2,
-  "raf_air_defence": 7,
+  "raf_air_defence": 8,
   "roman_republic": 2,
   "round_table_champions": 3,
-  "royal_navy": 6,
-  "russian_empire": 6,
+  "royal_navy": 7,
+  "russian_empire": 7,
   "sasanian_frontier": 3,
   "seleucid_empire": 2,
-  "sherwood_outlaws": 4,
-  "solar_empire": 9,
-  "soviet_red_army": 7,
-  "spanish_conquistadors": 5,
+  "sherwood_outlaws": 5,
+  "solar_empire": 10,
+  "soviet_red_army": 8,
+  "spanish_conquistadors": 6,
   "spartan_army": 1,
-  "tokugawa_clan": 5,
+  "the_fae_court": 4,
+  "the_sorcerer_king": 4,
+  "tokugawa_clan": 6,
   "trojan_army": 1,
-  "tudor_england": 5,
-  "union_army": 6,
-  "union_high_command": 6,
-  "viet_minh_forces": 8,
-  "vietnamese_jungle_army": 8,
+  "tudor_england": 6,
+  "union_army": 7,
+  "union_high_command": 7,
+  "viet_minh_forces": 9,
+  "vietnamese_jungle_army": 9,
   "viking_great_heathen_army": 3,
   "viking_kingsguard": 3,
-  "western_front_trenches": 7,
-  "zulu_kingdom": 6
+  "void_marine_chapter": 10,
+  "western_front_trenches": 8,
+  "wizard_conclave": 4,
+  "wyvern_riders": 4,
+  "zulu_kingdom": 7
  },
  "boss_age": {
   "1": {
@@ -3902,6 +4387,14 @@
    ],
    "title": "ARROW STORM",
    "ult": "hidden_archers"
+  },
+  "10": {
+   "abil": [
+    "railgun",
+    "drone_swarm"
+   ],
+   "title": "SOLAR LANCE",
+   "ult": "solar_lance"
   },
   "2": {
    "abil": [
@@ -3921,13 +4414,21 @@
   },
   "4": {
    "abil": [
+    "arcane_bolts",
+    "lightning_call"
+   ],
+   "title": "METEOR SWARM",
+   "ult": "meteor_swarm"
+  },
+  "5": {
+   "abil": [
     "longbow_rain",
     "lance_charge"
    ],
    "title": "RAIN OF LONGBOWS",
    "ult": "agincourt"
   },
-  "5": {
+  "6": {
    "abil": [
     "musket_volley",
     "cannon_skip"
@@ -3935,7 +4436,7 @@
    "title": "THE GREAT GUNS",
    "ult": "great_guns"
   },
-  "6": {
+  "7": {
    "abil": [
     "musket_volley",
     "grapeshot"
@@ -3943,7 +4444,7 @@
    "title": "THE GRAND BATTERY",
    "ult": "grand_battery"
   },
-  "7": {
+  "8": {
    "abil": [
     "mg_sweep",
     "tank_shell"
@@ -3951,21 +4452,13 @@
    "title": "ROCKET STORM",
    "ult": "katyusha_storm"
   },
-  "8": {
+  "9": {
    "abil": [
     "mortar_salvo",
     "rpg"
    ],
    "title": "MISSILE STORM",
    "ult": "scud_storm"
-  },
-  "9": {
-   "abil": [
-    "railgun",
-    "drone_swarm"
-   ],
-   "title": "SOLAR LANCE",
-   "ult": "solar_lance"
   }
  },
  "bosses": {
@@ -4000,6 +4493,22 @@
    ],
    "title": "ALEXANDER THE GREAT: HAMMER AND ANVIL",
    "ult": "hammer_anvil"
+  },
+  "Archmage Morvane": {
+   "abil": [
+    "arcane_bolts",
+    "blink"
+   ],
+   "title": "ARCHMAGE MORVANE: METEOR SWARM",
+   "ult": "meteor_swarm"
+  },
+  "Ashfang the Elder Dragon": {
+   "abil": [
+    "fire_breath",
+    "wing_buffet"
+   ],
+   "title": "ASHFANG THE ELDER DRAGON: INFERNO",
+   "ult": "inferno"
   },
   "Blackbeard": {
    "abil": [
@@ -4137,6 +4646,14 @@
    "title": "HORATIO NELSON: BROADSIDE OF TRAFALGAR",
    "ult": "trafalgar"
   },
+  "Hrungnir, the Jotun King": {
+   "abil": [
+    "boulder_throw",
+    "ground_slam"
+   ],
+   "title": "HRUNGNIR, THE JOTUN KING: AVALANCHE",
+   "ult": "avalanche"
+  },
   "Joseph Stalin": {
    "abil": [
     "tank_shell",
@@ -4272,6 +4789,22 @@
    ],
    "title": "THE RED BARON: DOGFIGHT STRAFE",
    "ult": "red_baron"
+  },
+  "The Sorcerer King Malakar": {
+   "abil": [
+    "hex_bolt",
+    "dark_ward"
+   ],
+   "title": "THE SORCERER KING MALAKAR: THE SHADOW GATE",
+   "ult": "shadow_gate"
+  },
+  "The Thorn Queen": {
+   "abil": [
+    "glamour_veil",
+    "thorn_lash"
+   ],
+   "title": "THE THORN QUEEN: THE WILD HUNT",
+   "ult": "wild_hunt"
   },
   "Tokugawa Ieyasu": {
    "abil": [
@@ -4893,6 +5426,12 @@
   "aztec_empire/aztec_war_drummers": "war_drums",
   "aztec_empire/eagle_warriors": "berserker_rage",
   "aztec_empire/jaguar_warriors": "berserker_rage",
+  "beast_horde/beast_handlers": "javelin_volley",
+  "beast_horde/boar_riders": "beast_charge",
+  "beast_horde/cave_bears": "dino_roar",
+  "beast_horde/dire_wolves": "elephant_trample",
+  "beast_horde/hunting_cats": "beast_charge",
+  "beast_horde/shaman_drummers": "war_drums",
   "blackbeards_fleet/blackbeard": "boarding_hooks",
   "blackbeards_fleet/boatswain": "rally_banner",
   "blackbeards_fleet/buccaneers": "boarding_hooks",
@@ -4998,6 +5537,13 @@
   "cybernetic_legion/cybernetic_legion_shock_troops": "hex_shield",
   "cybernetic_legion/recon_drones": "drone_swarm",
   "cybernetic_legion/security_bot": "micro_missiles",
+  "dragon_brood/ashfang_the_elder_dragon": "fire_breath",
+  "dragon_brood/dragon_cultists": "fire_brand",
+  "dragon_brood/dragon_priests": "fire_brand",
+  "dragon_brood/drakes": "fire_breath",
+  "dragon_brood/fire_drakes": "fire_breath",
+  "dragon_brood/kobold_spearmen": "phalanx_push",
+  "dragon_brood/wyrmlings": "fire_breath",
   "eastern_front_assault/field_medics": "field_medic",
   "eastern_front_assault/medium_tanks": "tank_shell",
   "eastern_front_assault/rifle_squads": "grenade_lob",
@@ -5023,6 +5569,12 @@
   "egyptian_new_kingdom/egyptian_spearmen": "spear_hurl",
   "egyptian_new_kingdom/egyptian_war_drummers": "war_drums",
   "egyptian_new_kingdom/levy_spearman": "spear_hurl",
+  "elemental_host/binding_obelisks": "rune_ward",
+  "elemental_host/fire_sprites": "fire_brand",
+  "elemental_host/magma_giant": "fire_breath",
+  "elemental_host/stone_elementals": "ground_slam",
+  "elemental_host/water_elementals": "wing_buffet",
+  "elemental_host/wind_wisps": "arcane_bolts",
   "elizabethan_fleet/billmen": "phalanx_push",
   "elizabethan_fleet/elizabeth_i": "cannon_skip",
   "elizabethan_fleet/english_longbowmen": "longbow_rain",
@@ -5088,6 +5640,13 @@
   "german_wehrmacht/panzergrenadiers": "grenadier_lob",
   "german_wehrmacht/radio_operators": "call_barrage",
   "german_wehrmacht/regular_infantry": "grenade_lob",
+  "giants_of_the_peaks/boulder_slingers": "boulder_throw",
+  "giants_of_the_peaks/frost_giant_chieftain": "boulder_throw",
+  "giants_of_the_peaks/goat_riders": "lance_charge",
+  "giants_of_the_peaks/hill_giants": "boulder_throw",
+  "giants_of_the_peaks/hrungnir_the_jotun_king": "boulder_throw",
+  "giants_of_the_peaks/mountain_trolls": "ground_slam",
+  "giants_of_the_peaks/rune_chanters": "rune_ward",
   "goguryeo_kingdom/archers": "arrow_storm",
   "goguryeo_kingdom/armoured_cavalry": "lance_charge",
   "goguryeo_kingdom/goguryeo_brawlers": "axe_throw",
@@ -5243,6 +5802,12 @@
   "neanderthal_tribe/neanderthal_shaman": "shaman_totem",
   "neanderthal_tribe/neanderthal_spear_band": "spear_hurl",
   "neanderthal_tribe/tribal_drummer": "war_drums",
+  "necromancer_legion/bone_archers": "arrow_storm",
+  "necromancer_legion/death_knights": "lance_charge",
+  "necromancer_legion/ghouls": "beast_charge",
+  "necromancer_legion/necromancers": "raise_dead",
+  "necromancer_legion/skeleton_warriors": "testudo",
+  "necromancer_legion/wraiths": "raise_dead",
   "neo_assyrian_empire/heavy_infantry": "leap_strike",
   "neo_assyrian_empire/levy_spearman": "spear_hurl",
   "neo_assyrian_empire/neo-assyrian_brawlers": "war_cry",
@@ -5300,12 +5865,78 @@
   "oda_clan/oda_spearmen": "phalanx_push",
   "oda_clan/oda_war_drummers": "war_drums",
   "oda_clan/samurai": "samurai_dash",
+  "orc_warhost/goblin_archers": "arrow_storm",
+  "orc_warhost/goblin_spears": "phalanx_push",
+  "orc_warhost/orc_grunts": "berserker_rage",
+  "orc_warhost/troll_brutes": "ground_slam",
+  "orc_warhost/war_drummers": "war_drums",
+  "orc_warhost/wolf_riders": "beast_charge",
   "ottoman_empire/janissaries": "musket_volley",
   "ottoman_empire/levy_spearman": "phalanx_push",
   "ottoman_empire/ottoman_brawlers": "war_cry",
   "ottoman_empire/ottoman_spearmen": "phalanx_push",
   "ottoman_empire/ottoman_war_drummers": "war_drums",
   "ottoman_empire/siege_artillery": "cannon_skip",
+  "player_age1/assyrian_archers": "arrow_storm",
+  "player_age1/chariot_archers": "scythe_run",
+  "player_age1/club_band": "rock_barrage",
+  "player_age1/composite_bowmen": "arrow_storm",
+  "player_age1/golden_chariots": "scythe_run",
+  "player_age1/immortals": "war_cry",
+  "player_age1/khopesh_warriors": "war_cry",
+  "player_age1/myrmidons": "leap_strike",
+  "player_age1/shield_bearers": "testudo",
+  "player_age1/siege_ram": "war_cry",
+  "player_age1/slingers": "sling_barrage",
+  "player_age1/spartiate": "leap_strike",
+  "player_age1/spear_band": "war_cry",
+  "player_age1/temple_drummers": "war_cry",
+  "player_age1/war_chariot": "scythe_run",
+  "player_age2/cataphract": "lance_charge",
+  "player_age2/companion": "lance_charge",
+  "player_age2/cretan_archers": "arrow_storm",
+  "player_age2/gallic_warband": "war_cry",
+  "player_age2/han_halberdier": "war_cry",
+  "player_age2/hoplite": "war_cry",
+  "player_age2/legionary": "testudo",
+  "player_age2/numidian_rider": "javelin_volley",
+  "player_age2/peltast": "war_cry",
+  "player_age2/praetorian": "war_cry",
+  "player_age2/qin_crossbow": "crossbow_volley",
+  "player_age2/roman_medicus": "field_medic",
+  "player_age2/sacred_band": "leap_strike",
+  "player_age2/scorpion": "siege_stone",
+  "player_age2/war_elephant": "elephant_trample",
+  "player_age3/abbey_monks": "war_cry",
+  "player_age3/berserker": "berserker_rage",
+  "player_age3/francisca_throwers": "war_cry",
+  "player_age3/frankish_scara": "lance_charge",
+  "player_age3/fyrd_spear": "war_cry",
+  "player_age3/greek_fire": "siege_stone",
+  "player_age3/huscarl": "war_cry",
+  "player_age3/round_table_knight": "lance_charge",
+  "player_age3/sasanian_horse_archer": "horse_feint",
+  "player_age3/shieldmaiden": "testudo",
+  "player_age3/tang_crossbow": "crossbow_volley",
+  "player_age3/toxotai": "war_cry",
+  "player_age3/twelve_peers": "leap_strike",
+  "player_age3/varangian": "war_cry",
+  "player_age3/viking_raiders": "war_cry",
+  "player_age4/apprentice": "arcane_bolts",
+  "player_age4/beastmaster": "fire_brand",
+  "player_age4/cave_bear": "dino_roar",
+  "player_age4/drake_rider": "fire_breath",
+  "player_age4/eagle_riders": "boulder_throw",
+  "player_age4/earth_shaper": "war_cry",
+  "player_age4/elder_dragon": "war_cry",
+  "player_age4/enchanter": "war_cry",
+  "player_age4/fire_mage": "arcane_bolts",
+  "player_age4/frost_weaver": "war_cry",
+  "player_age4/rune_warden": "rune_ward",
+  "player_age4/scaleguard": "phalanx_push",
+  "player_age4/spellblade": "leap_strike",
+  "player_age4/war_mammoth": "war_cry",
+  "player_age4/war_wolves": "lance_charge",
   "prussian_army/grenadiers": "grenadier_lob",
   "prussian_army/line_infantry": "musket_volley",
   "prussian_army/military_drummers": "war_drums",
@@ -5412,6 +6043,20 @@
   "spartan_army/spartan_hoplites": "spear_hurl",
   "spartan_army/spartan_shield_captain": "rally_banner",
   "spartan_army/spartan_war_drummers": "war_drums",
+  "the_fae_court/briar_pikes": "thorn_lash",
+  "the_fae_court/glimmer_archers": "arcane_bolts",
+  "the_fae_court/pipers": "glamour_veil",
+  "the_fae_court/stag_riders": "lance_charge",
+  "the_fae_court/the_thorn_queen": "glamour_veil",
+  "the_fae_court/thorn_knights": "thorn_lash",
+  "the_fae_court/will_o_wisps": "arcane_bolts",
+  "the_sorcerer_king/chimera": "fire_breath",
+  "the_sorcerer_king/hex_archers": "hex_bolt",
+  "the_sorcerer_king/obsidian_guard": "testudo",
+  "the_sorcerer_king/shadow_knights": "lance_charge",
+  "the_sorcerer_king/spell_pikes": "phalanx_push",
+  "the_sorcerer_king/the_sorcerer_king_malakar": "hex_bolt",
+  "the_sorcerer_king/warlocks": "hex_bolt",
   "tokugawa_clan/matchlock_infantry": "musket_volley",
   "tokugawa_clan/samurai": "samurai_dash",
   "tokugawa_clan/tokugawa_banner_guard": "square_glint",
@@ -5471,12 +6116,31 @@
   "viking_kingsguard/ragnar_lothbrok": "berserker_rage",
   "viking_kingsguard/shieldwall_warriors": "testudo",
   "viking_kingsguard/war_drummers": "holy_banner",
+  "void_marine_chapter/apothecaries": "field_medic",
+  "void_marine_chapter/assault_marines": "jump_slam",
+  "void_marine_chapter/chaplain": "rally_banner",
+  "void_marine_chapter/dreadnought": "titan_laser",
+  "void_marine_chapter/heavy_gunners": "laser_sweep",
+  "void_marine_chapter/void_marines": "railgun",
   "western_front_trenches/bayonet_assault_troops": "bayonet_charge",
   "western_front_trenches/field_medics": "field_medic",
   "western_front_trenches/machine_gun_teams": "mg_sweep",
   "western_front_trenches/mortar_crew": "mortar_salvo",
   "western_front_trenches/trench_infantry": "grenade_lob",
   "western_front_trenches/trench_runner": "call_barrage",
+  "wizard_conclave/apprentices": "arcane_bolts",
+  "wizard_conclave/arcane_golem": "ground_slam",
+  "wizard_conclave/archmage_morvane": "arcane_bolts",
+  "wizard_conclave/battle_mages": "arcane_bolts",
+  "wizard_conclave/familiars": "beast_charge",
+  "wizard_conclave/rune_wardens": "rune_ward",
+  "wizard_conclave/warded_spearmen": "rune_ward",
+  "wyvern_riders/aerie_horns": "war_drums",
+  "wyvern_riders/crag_spearmen": "phalanx_push",
+  "wyvern_riders/harpoon_crossbows": "crossbow_volley",
+  "wyvern_riders/nest_guard": "testudo",
+  "wyvern_riders/wyvern_matriarch": "wing_buffet",
+  "wyvern_riders/wyvern_riders": "wing_buffet",
   "zulu_kingdom/impi_warriors": "zulu_horns",
   "zulu_kingdom/young_regiments": "zulu_horns",
   "zulu_kingdom/zulu_champions": "zulu_horns",

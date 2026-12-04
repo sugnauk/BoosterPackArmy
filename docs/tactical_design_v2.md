@@ -1740,3 +1740,218 @@ The Town guard counts as a Royal guard battalion on Bodyguard when the Town figh
 | 13 | Do the 10 cut armies keep their army packs in the shop? | **Yes**, as Endless packs, so captured units from them remain collectable |
 | 14 | Two packs per win (free booster + army pack): too many cards? | **Decided:** the army pack is the only free pack; the free booster is dropped and your own roster is bought with gold. Bots tune shop prices and wave gold so a careful player can buy about one booster per wave |
 | 15 | 150 troops before their art exists? | Ship the roster with stand-in models (the enemy faction model of the same age and role) and placeholder cards, wave by wave (§6.14) |
+
+---
+
+## 17. Addendum (user decision): build your battalions, draw their routes
+The user's direction, after looking at line-of-battle war sims: the player commands several battalions that go in
+different directions of their own choosing, and places the troops into each battalion. This replaces the one-card-one-
+battalion deployment in §3 and the order list in §5 where they differ.
+
+### 17.1 Mixed battalions with ranks
+- The army is 3–6 **battalions** (3 at the start; more slots unlock with Command, Legends and the Town's Muster Tents).
+- Each battalion has rank slots: **Front** (2 cards), **Second** (2 cards), **Support** (1 card). Cards are troop cards
+  from the bench, dragged into slots.
+  - **Front** takes the contact and duels.
+  - **Second** fights over the front rank where its class allows: spears and pikes strike, missile troops shoot over.
+  - **Support** holds medics, standard-bearers, artillery, musicians and Legends' aura troops.
+- **What the battalion takes from its cards:**
+  - It moves at its slowest card's speed.
+  - Its formation choices are the formations all its front cards allow.
+  - Its Command cost is the sum of its cards.
+- Synergies (§7) are checked inside a battalion (rank combos such as Pike-and-Shot or Shield-and-Bow) and between
+  neighbouring battalions (flank cover, Hammer and Anvil).
+
+### 17.2 Routes and triggers (before battle)
+- Each battalion gets a **route**: drag from the battalion to draw a path with up to 3 waypoints on the map.
+  - Routes are shown as arrows, with the enemy's known positions from recon.
+  - A battalion with no route holds its ground and faces its set facing.
+- Each battalion gets a **trigger** for when it moves:
+  - **At once**;
+  - **After N seconds** (1–20);
+  - **When attacked**;
+  - **When battalion X engages**, for timed hammer-and-anvil;
+  - **On signal**: the king's horn ability releases every battalion set to "On signal".
+- **At the end of its route** a battalion follows its engagement order (§5): Hold, Engage nearest, Pursue, or Return
+  to its start.
+- The 13 orders of §5 become route styles and end behaviours instead of a list.
+  - Flank = a route round the side.
+  - Intercept = the end behaviour "Engage what crosses my path".
+  - Skirmish = the "keep distance" end behaviour for missile battalions.
+
+### 17.3 In battle
+- **The king is played exactly as today.** Battalions follow their routes on their own.
+- **The four commander commands (§11.3) work on battalions:**
+  - **Re-order** redraws one battalion's route mid-battle (limited charges).
+  - **Call Reserves** brings a reserve battalion in on a drawn route.
+  - **Hold the Line** and **Rally to the Standard** are unchanged.
+
+### 17.4 Implementation impact
+- **Phase 2:** builds the battalion builder (rank slots on the deployment screen) and route drawing (a path editor with
+  waypoints and trigger chips) instead of the order card.
+- **Phase 5:** pathing follows waypoints (AStarGrid2D between them).
+- **Data:** `tactics.json` gets `battalion_slots`, `rank_rules` and `triggers`.
+- **Tests:** scenario tests cover three things:
+  - two battalions on different routes meeting at the same time (hammer and anvil);
+  - "When X engages" timing;
+  - a mid-battle Re-order.
+
+### 17.5 Top-down planning view (user request)
+- The deployment screen gets a **top-down map view**, for placing troops and drawing routes when the field gets busy.
+  - It uses an orthographic camera straight down over the 3D battlefield.
+  - It is the default for deployment and route drawing.
+  - A toggle switches back to the angled 3D view for a look.
+- **In top-down:**
+  - Battalions draw as clear blocks: the team colour, a facing arrow and a rank outline, with small class icons for
+    their cards and a name plate.
+  - Routes, waypoints, trigger chips, ranges, arcs and synergy links draw on top.
+  - Enemy battalions from recon draw the same way in red.
+  - Terrain reads as a clean map: roads, rivers, forests, high ground with contour shading.
+  - Tapping a block opens its battalion builder.
+- **Zoom:** pinch, or scroll and drag. The view snaps to fit the whole field.
+- **The start of battle** pans down from top-down into the battle camera (it also drives the intro tour).
+- **In battle,** an optional top-down tactical map is available for the Re-order and Call Reserves commands.
+
+
+## 18. Addendum (user request): physics & elemental attacks
+The user's direction: "physics based attacks, catapults knock people over, dragons set people on fire and the ground".
+Shots fly in real arcs and can miss, heavy things plough, roll and knock men down, fire burns men and ground, and a
+few other elements (frost, poison, smoke) work where the roster implies them. It all lives in the simulation
+(`scripts/action/sim.gd`) as pooled arrays and per-unit timers: no physics engine, no per-unit bodies. The visuals
+are in `deck_field.gd`, `fx_layer.gd` and `ability_fx.gd`; the feel ties into the hit-stop, shake, slow-motion and
+sound work (v0.1.1).
+
+### 18.1 Effects table
+| Effect | What happens in the sim | What you see and hear |
+|---|---|---|
+| **Ballistic shot** | A lobbed or siege shot flies on a parabola: ground position at constant speed, height `h(t) = 4·apex·u(1-u)` (u = flight fraction). Aim scatter grows with range: `σ = scatter_k · range` across, `σ·long_k` along (short or over). It lands where it lands and hits whoever is there, of any team. | The shot climbs and falls (height drawn); its shadow runs along the ground; a whistle on long ones. |
+| **Plough** (cannonball) | After landing it keeps going along its line, skipping: each man within `plough_r` of its path takes the remaining energy as damage and a knockdown, and the ball loses `plough_loss` of its energy per man (and `skip_loss` per bounce). It stops when the energy drops below `plough_min` or after `plough_len`. | A dust puff at each skip, men flung aside down the file, a thud per man. |
+| **Roll** (catapult and trebuchet boulders) | Like a plough, slower and shorter: the boulder rolls `roll_len` on from where it lands, hitting everything in `roll_r`, losing `roll_loss` per man. | A tumbling boulder; men bowled over. |
+| **Blast knockdown** | Every man within the blast takes an impulse away from the centre (`kb = blast_kb · (1 - d/r)`, divided by his mass), flies along it with ground friction, lands, lies down for `down_t`, and takes `getup_t` to stand. Down or getting up, he can't attack, block or move. Mass and stability (§13 `charge.mass` and `charge.stability`) cut the impulse; big beasts and armour are never knocked down by small blasts. | A tumble (the death topple clip played partway, then the get-up reversed), dust, a shake scaled by size and distance from the camera. |
+| **Trample** (big chargers) | A charging unit with `trample` above a man's stability pushes him aside along its sideways axis (a smaller knockdown), at `trample_dmg` per man, `trample_max` men per charge; beyond that it is stopped like any charge (§4). Braced pikes still stop it. | Men thrown aside from an elephant's or a mammoth's path; grunts. |
+| **Ignite (men)** | A burning man takes `burn_dps` for `burn_t` (refreshed, not stacked). For `panic_t` of it he runs away from the source, not fighting. Each second a burning man sets each neighbour within `spread_r` alight at `spread_p`. Water, rain and snow cut `burn_t`. | Small flames on the man, smoke, a scream (grunt pitched up) the first time. |
+| **Ignite (ground)** | A burning patch (centre, radius, time left, damage, team = -1). It hurts anything standing in it at `patch_dps`, and pathing treats it as a soft obstacle: the battalion's waypoints route around a burning patch, and a man in one wants out. Burnt out, it leaves a scorch stain. At most `patch_cap` patches; a new one merges into an old one within `patch_merge`, and if the pool is full the oldest burns out early. | Flames and embers over the patch (one pooled particle system), a crackle loop while any patch burns near the camera, a scorch stain painted once. |
+| **Frost / slow** | A slowed man moves and attacks at `slow_k` for `slow_t` (refreshed). Frost patches (ice mages, blizzard abilities) work like ground fire with slow instead of damage. | A blue tint, frost breath; a crunch on the hit. |
+| **Poison cloud** | A drifting patch: damage over time to anyone inside, no pathing cost, `cloud_t` long, drifts with the wind. | A green haze billboard. |
+| **Smoke** | A patch that blocks line of sight: shooters can't target through it (a segment-against-circle test, only for patches marked `los`), and men inside are harder to hit by shooters (`smoke_miss`). | A grey billboard cloud. |
+| **Friendly fire** | Scattered shots, blasts, ploughs, rolls, burning men and patches hit any team (`ff_k` scales damage to your own: 1.0 by default, the Easy setting uses 0.5). The aim never picks a target with friends in the blast's centre (a shooter holds fire when the predicted landing point is within `ff_hold_r` of a friend), but scatter can still bring it down on them. | The same hit feedback; a "Friendly fire!" dispatch (§12, the messengers) when it costs you men. |
+
+### 18.2 Who gets what
+The effects are data: fields on each troop and enemy unit, filled in by the generators from an archetype table
+(`tools/build_physics.py` writes `data/deck/physics.json`; `tools/build_roster.py` and `tools/build_recruits.py` stamp
+the fields onto each unit, so a unit can override its archetype). No unit name appears in code.
+
+| Archetype / ability | Shot | Impact | Element |
+|---|---|---|---|
+| archer, crossbow, horse_archer, slinger, hunter | straight (cheap, unchanged) | — | — |
+| fire-arrow abilities (`fire_arrows`, `fire_arrow_storm`, fire-arrow carts) | ballistic (volley) | — | ignite men 25%, ground patch on 1 in 4 |
+| siege (catapult, onager, trebuchet) | ballistic, high arc, big scatter | blast knockdown + **roll** | — |
+| cannon, naval guns | ballistic, low arc, small scatter | **plough** | — |
+| gunner (musket) | straight | — | — |
+| mortar, artillery, tank (shell) | ballistic, high arc | blast knockdown | ground fire 15% (shell) |
+| `greek_fire`, flamethrower, `fire_breath` (dragons) | cone, no projectile | — | ignite men in the cone; **ground patches** along it |
+| `fire_brand`, `burn` keyword (style sets) | melee | — | ignite the target (low chance) |
+| elephant, mammoth, heavy_cav, chariot, rhino, trike, sauropod, trex | — | **trample** | — |
+| cyclops, bear, beastman brute, giants (bosses) | — | blast knockdown on their slam (small radius) | — |
+| ice mages, frost bosses, blizzard abilities | ballistic orb or cone | — | frost slow, frost patch |
+| shaman, plague bosses, gas abilities (`abil_gas`) | lobbed | — | poison cloud |
+| `smoke_screen` | lobbed | — | smoke (blocks sight) |
+| laser, plasma, railgun (future) | straight, instant | — | ignite men (low), no ground fire |
+
+### 18.3 Balance knobs (`data/deck/physics.json`)
+```json
+{
+  "ballistic": {"apex_k": 0.35, "scatter_k": 0.06, "long_k": 1.6, "min_scatter": 6, "ff_hold_r": 28},
+  "plough": {"r": 9, "loss": 0.22, "skip_loss": 0.15, "min": 6, "len": 140},
+  "roll": {"r": 12, "loss": 0.3, "len": 70, "speed": 90},
+  "knock": {"blast_kb": 220, "friction": 6.0, "down_t": 0.8, "getup_t": 0.7, "min_kb": 40, "max_fly": 60},
+  "trample": {"k": 1.0, "dmg": 6, "max": 5, "aside_kb": 120},
+  "fire": {"burn_dps": 4, "burn_t": 4.0, "panic_t": 1.2, "spread_r": 14, "spread_p": 0.08,
+           "patch_dps": 6, "patch_t": 6.0, "patch_r": 26, "patch_cap": 24, "patch_merge": 18,
+           "wet_k": {"rain": 0.5, "snow": 0.6, "storm": 0.4, "blizzard": 0.5}},
+  "frost": {"slow_k": 0.55, "slow_t": 2.5},
+  "poison": {"dps": 3, "cloud_t": 6.0, "cloud_r": 30},
+  "smoke": {"t": 8.0, "r": 40, "miss": 0.5},
+  "friendly_fire": {"k": 1.0, "easy_k": 0.5},
+  "feel": {"knock_hitstop": 0.05, "plough_shake": 3.0, "blast_shake_per_r": 0.08, "fire_slowmo": 0.0}
+}
+```
+
+### 18.4 Cost (phones)
+- **Projectiles:** the existing pooled arrays (`ppos`, `pvel`, `plife`, ...) gain `ph0` (apex), `pdist` and `pt`
+  (flight fraction): three floats per slot. Arrows keep the straight path and skip the extra maths.
+- **Ploughs and rolls** are projectiles too: a landed shot switches mode and keeps its slot until it stops.
+- **Knockdown** is three floats per unit (`kv` impulse, `down_t`), integrated in the existing move step; nothing runs
+  for a man who isn't flying or down.
+- **Burning men:** one float per unit (`burn_t`). Spread checks run once a second against the existing grid.
+- **Patches:** one pool of at most `patch_cap` (24) entries (pos, r, t, kind, dps, team). Units check the patches
+  through the grid's cells (each patch marks its cells), so a man away from every patch pays nothing.
+- **Drawing:** patches are one MultiMesh of flame or cloud quads; burning men share one particle system (emission
+  points updated every few frames); scorch stains go into the existing stain layer.
+- **Budget:** under 1 ms per frame at wave 72 on the bench, on top of today's sim.
+
+### 18.5 Feel (ties into the impact work)
+- Hit-stops: a blast knockdown near the camera (0.05 s), a cannonball's first skip (0.04 s).
+- Shake scales with blast size and falls off with distance from the camera.
+- Sounds: whistle (long shots), boom, thud per ploughed man, boulder rumble, fire whoosh and crackle loop, frost crunch,
+  grunts on knockdowns, a scream on catching fire. Rate-limited through `Sound.LIMITS`.
+- Slow motion: optional on a dragon's breath setting a battalion alight (off by default).
+- Messengers (§12 reuse): "They're burning our left!", "Friendly fire!", "The guns are ploughing our ranks!".
+
+### 18.6 Tests and bots
+- **Unit tests (`deck_tests.gd`):**
+  - a lobbed shot's height peaks mid-flight and its landing spread grows with range;
+  - a cannonball hits several men in a file with falling damage;
+  - a blast knocks a light man down (he can't attack until he stands) but not an elephant;
+  - fire spreads at the configured rate and dies faster in rain;
+  - a burning patch hurts both teams, re-routes a battalion and is capped at `patch_cap`;
+  - a shot scattered onto your own men hurts them.
+- **Bots (`deck_battle.tscn`):** careful and greedy still win every wave they won before; the changes in fight time
+  and losses are reported; knobs are tuned until they hold.
+- **Bench:** wave 72 sim time is within 1 ms of before.
+
+### 18.7 Build order
+1. Ballistic shots (arc, scatter, friendly fire, height drawn): siege, cannon, mortar.
+2. Knockdown and trample (sim state, the tumble and get-up drawn).
+3. Plough and roll.
+4. Fire on men, then burning ground (patch pool, pathing cost, scorch).
+5. Frost, poison and smoke.
+6. Feel pass, bots, GIFs: a catapult volley knocking men over, a cannonball ploughing a file, a dragon setting men
+   and the ground alight.
+
+### 18.8 Both sides
+Every effect works the same for the enemy against you: enemy chariots, elephants and cavalry trample your men, their
+siege lobs and ploughs, their dragons and fire troops burn your men and your ground. Nothing checks the team: the
+effect fields sit on each unit's data, and the enemy's are stamped onto `factions.json` by `tools/build_roster.py`
+from the same archetype table (§18.2), across all 100 armies and their bosses (a boss's kit in `abilities.json` gets
+the same fields: `fire_breath` ignites, a giant's slam knocks down). The acceptance tests (§18.6) run each effect
+both ways.
+
+### 18.9 A slower, readable pace
+The knockdowns, tumbles, fires and charges have to be seen, so the battle slows down on top of the damage scale
+already in (×0.5 since v0.0.99, chosen over ×0.7 because ×0.7 only added 3–16% fight time):
+- **March:** every unit's move speed ×`pace.move` (0.75).
+- **Charge:** the charge build-up (the run-up and the speed ramp, `charge.charge_run` and the rush) ×`pace.charge`
+  (0.8 of today's speed, so the build-up takes about 25% longer and can be watched).
+- **Projectiles:** flight speeds ×`pace.shot` (0.6 for lobbed and siege shots, 0.8 for arrows; bullets unchanged),
+  so a boulder hangs in the air for about a second and can be followed.
+- **Attack cadence** stays as it is (the damage scale already lengthens fights); the fixed 20 Hz tick is unchanged.
+- The knobs live in `physics.json` under `"pace": {"move": 0.75, "charge": 0.8, "shot": 0.6, "arrow": 0.8}`.
+- **Checks:** the bots re-run every wave (careful and greedy must still win what they won); boss timings (their cast
+  cooldowns, the lane charge's warning) are checked against the slower march so a telegraph still lands where the men
+  are; the new average battle length (contact to the end, and wave start to the end) is reported next to today's.
+
+### 18.10 Lag comes first
+- **No physics bodies:** everything is pooled arrays (§18.4); a unit that isn't flying, down, burning or slowed costs
+  nothing extra.
+- **Fixed caps:** fire and cloud patches 24; men knocked down or flying at once 64 (beyond that a blast only damages
+  and staggers); burning men drawn with flames 40 (the rest still burn in the sim); shots in the air drawn with a
+  height trail 48; dust and debris puffs 32.
+- **LOD for effects:** effects far from the camera (beyond `fx_far` world units, or smaller than a few pixels) draw
+  as a cheaper form or not at all: no flames on distant burning men (a red tint instead), no tumble animation for a
+  distant knockdown (the man is simply drawn lying, then standing), patches as a flat decal without embers. Phones use
+  half the caps.
+- **Measure:** the bench (`tests/perf_bench.tscn`) at phone size (2400×1080 and 1200×540) at waves 9, 72 and 95,
+  before and after each step; the frame times and sim times go in the report.
+- **If anything regresses, cut effects before units:** lower the fx caps and LOD distances first; the soldier count
+  never drops to pay for an effect.

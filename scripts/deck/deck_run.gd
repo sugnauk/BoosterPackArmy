@@ -12,6 +12,7 @@ var camp := 10
 var board: DeckBoard
 var stacks: Array = []   # {sid, card, troops}
 var next_sid := 1
+var packs_opened := 0     # boosters opened this run (the first one hands out First Muster)
 var plan: Array = []     # the ten waves, decided up front from the seed
 var pack: Dictionary = {}  # the pack being opened: {kind, tier, offers, kept: []}
 var pending: Array = []  # packs waiting to be opened (one standard per round + boss premiums)
@@ -53,8 +54,23 @@ var town_power := {}
 ## A defence raid (TownRules.next_raid): a single wave of raid.stage's army with raid.troops soldiers, no boss. Empty for
 ## a campaign run.
 var raid := {}
-## The last stage of each age (I Ancient .. IX Far Future).
-const AGE_END := [12, 24, 35, 46, 57, 68, 79, 90, 100]
+## The last stage of each age (I Ancient Legends .. X The Far Future; scripts/deck/campaign_ages.gd).
+const AGE_END := CampaignAges.AGE_END
+## Old recruit id -> the v2 troop that took it over (recruits.json "aliases"); see migrate().
+var REC_ALIASES: Dictionary = {}
+var retrained := {}        # sid -> the wave it was last retrained in (once per battalion per wave)
+var manuals := {}          # class -> Manual level (1-3)
+var legends: Array = []    # the Legends on your War Council (recruits.json "legends" ids)
+## The army as mixed battalions (docs/tactical_design_v2.md section 17): each holds stack sids in rank slots, a drawn
+## route and a trigger. See the battalions section below; the planning UI and the sim build on this later.
+var battalions: Array = []
+var next_bid := 1
+## The last battlefield fought, {scenario, rise} ({} for none): the next one never repeats it, nor puts the enemy up high
+## twice running (Terrain3D.battlefield_after). Starts from the profile's (bpa.last_field), so a new run after a fall
+## doesn't open on the field it fell on.
+var last_field := {}
+var _field := {}
+var _field_at := -1
 
 
 func _init(db_: DataDB, seed_: int) -> void:
@@ -63,6 +79,7 @@ func _init(db_: DataDB, seed_: int) -> void:
 	rng.seed = seed_
 	RUN = db.deck_run
 	REC = db.deck_rec
+	REC_ALIASES = REC.get("aliases", {})
 	acct = Supply.fresh(db)
 	camp = int(RUN["camp_hp"])
 	gold = int(RUN["start_gold"])
@@ -102,7 +119,7 @@ func _plan_waves() -> void:
 func apply_origin(oid: String) -> void:
 	match oid:
 		"highland":
-			var sid := add_card(DeckCards.make(db, "monster", "bog_spear", 0, db.deck_m["bog_spear"]["r"]))
+			var sid := add_card(DeckCards.make(db, "recruit", "spear_band", 0, "uncommon"))
 			for t in board.tiles():
 				if board.is_free(t) and t.y == 1:
 					board.put(sid, t)
@@ -147,12 +164,18 @@ func boss_name(w: int) -> String:
 
 
 # ------------------------------------------------------------------ the conquest globe
-## The age (1-9) a stage belongs to; 10 for Endless.
+## The age (1-10) a stage belongs to; 11 for Endless.
 func age_of(w: int) -> int:
 	for a in AGE_END.size():
 		if w <= int(AGE_END[a]):
 			return a + 1
 	return AGE_END.size() + 1
+
+
+## The roster age (1-10) of stage w's troops: what the shop offers and which age set they count for. The campaign's
+## ten ages are the roster's (the Age of Myth, stages 32-41, is age IV); Endless offers the Far Future's.
+func troop_age(w: int = -1) -> int:
+	return clampi(age_of(wave if w < 0 else w), 1, 10)
 
 
 func age_stages(a: int) -> Array:
@@ -164,7 +187,7 @@ func age_stages(a: int) -> Array:
 	return out
 
 
-## The age being conquered: the first whose bosses are not all beaten (10 once the campaign is won).
+## The age being conquered: the first whose bosses are not all beaten (11 once the campaign is won).
 ## Its other territories are optional: take them for the loot, or march straight on the bosses.
 func current_age() -> int:
 	for a in range(1, AGE_END.size() + 1):
@@ -244,6 +267,14 @@ func _wave_entry(w: int) -> Dictionary:
 				mix.append(f)
 		army = mix[0]
 		stat = 1.0 + float(RUN["endless"]["stat_step"]) * (w - int(RUN["waves"]))
+		# the armies cut from the campaign lead Endless in turn, under their own name (CampaignAges)
+		var es := CampaignAges.endless_skins()
+		if not es.is_empty():
+			sk = CampaignAges.skin_def(int(es[(w - int(RUN["waves"]) - 1) % es.size()]))
+			if db.deck_f.has(str(sk.get("fid", ""))):
+				army = str(sk["fid"])
+				mix.erase(army)
+				mix.push_front(army)
 	var boss := ""
 	var troops := troops_for(w)
 	if is_boss_wave(w):
@@ -256,8 +287,8 @@ func _wave_entry(w: int) -> Dictionary:
 		E["army_name"] = str(sk["army"])
 		if str(sk.get("subtitle", "")) != "":
 			E["subtitle"] = str(sk["subtitle"])  # the army's era and years ("Wehrmacht, 1939–45")
-		if has_art(w):
-			E["skin"] = w
+		if not (sk.get("units", []) as Array).is_empty():
+			E["skin"] = int(sk.get("skin", w))  # the army's art id (CampaignAges)
 	return E
 
 
@@ -275,6 +306,14 @@ func next_wave() -> Dictionary:
 	if not raid.is_empty():
 		W["troops"] = int(raid["troops"])
 		W["boss"] = ""
+		var RS := CampaignAges.skin_def(int(raid.get("skin", 0)))  # a cut army raiding the Town (TownRules.cut_raider)
+		if db.deck_f.has(str(RS.get("fid", ""))):
+			W["army"] = str(RS["fid"])
+			W["army_name"] = str(RS["army"])
+			W.erase("subtitle")
+			W.erase("skin")
+			if not (RS.get("units", []) as Array).is_empty():
+				W["skin"] = int(RS["skin"])
 	var L := mini(lanes_for(wave), board.cols)
 	var lanes: Array = []
 	for k in L:
@@ -427,13 +466,18 @@ func _roll_rarity(odds: Array) -> String:
 	return "common"
 
 
-## The soldiers a booster of this kind can contain: [[id, src, base rarity], ...]. Enemy armies never appear here.
-func pool(kind: String, style: String = "") -> Array:
+## The troops a booster of this kind can contain: [[id, src, base rarity], ...]. Enemy armies and retired cards never
+## appear here. `style` narrows it to one age ("age3"), as an Age booster does; `age` > 0 to that roster age.
+func pool(kind: String, style: String = "", age: int = 0) -> Array:
 	var out: Array = []
 	for id in REC["units"]:
 		var U: Dictionary = REC["units"][id]
+		if bool(U.get("retired", false)):
+			continue
+		if age > 0 and int(U.get("age", 0)) != age:
+			continue
 		var src := str(U.get("src", "recruit"))
-		var base: String = U["r"] if src == "recruit" else db.deck_m[id]["r"]
+		var base: String = U["r"]
 		var c := str(U["cat"])
 		var ok := true
 		match kind:
@@ -441,9 +485,7 @@ func pool(kind: String, style: String = "") -> Array:
 				ok = c in ["brawler", "reach", "ranged"]
 			"support":
 				ok = c == "support"
-			"economy":
-				ok = c == "economy"
-			"style":
+			"age", "style":
 				ok = str(U["style"]) == style
 		if ok:
 			out.append([id, src, base])
@@ -461,11 +503,47 @@ func odds_for(kind: String, tier: String = "") -> Array:
 	return db.act["pack_tiers"][t]["odds"]
 
 
+## Which age a booster card comes from (section 6.8): the current age, the previous or the next ("ahead of its time",
+## Rare or better), by recruits.json "offers"; the Age of Myth only in its own age, or as the rare Wonder slot of Elite
+## and Mythic boosters. Returns [age, min rarity index].
+func _offer_age(kind: String) -> Array:
+	var O: Dictionary = REC["offers"]
+	var cur := troop_age()
+	var top := kind in ["elite", "mythic"]
+	if top and rng.randf() < float(O.get("wonder", 0.0)) and cur != 4:
+		return [4, 0]
+	var w: Array = O["elite"] if top else O["shop"]
+	var x := rng.randf() * (float(w[0]) + float(w[1]) + float(w[2]))
+	var a := cur
+	var floor_i := 0
+	if x >= float(w[0]) + float(w[1]):
+		a = cur + 1
+		floor_i = DeckCards.rar_i(str(O.get("next_min", "rare")))
+	elif x >= float(w[0]):
+		a = cur - 1
+	# Myth troops stay in their own age: the ages either side reach past it (V's previous age is III)
+	if a == 4 and cur != 4:
+		a += -1 if cur > 4 else 1
+	if a < 1 or a > 10:
+		return [cur, 0]
+	return [a, floor_i]
+
+
 func _offer(kind: String, style: String, odds: Array) -> Dictionary:
-	var P := pool(kind, style)
+	var age := 0
+	var floor_i := 0
+	if not kind in ["age", "style"]:
+		var oa := _offer_age(kind)
+		age = int(oa[0])
+		floor_i = int(oa[1])
+	var P := pool(kind, style, age)
 	if P.is_empty():
-		P = pool("free")
+		P = pool(kind, style, troop_age())
+	if P.is_empty():
+		P = pool("free", "", troop_age())
 	var r := _roll_rarity(odds)
+	if DeckCards.rar_i(r) < floor_i:
+		r = DeckCards.RAR[floor_i]
 	# Forge Masters and the like: a chance to roll one step better
 	var up := int(econ()["rarity_up"])
 	for k in up:
@@ -506,22 +584,36 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 	var style := str(p.get("style", ""))
 	var odds := odds_for(kind, str(p.get("tier", "")))
 	var offers: Array = []
-	if kind == "boss":
+	var PK: Dictionary = REC.get("packs", {})
+	var keep_n := int(RUN["pack"]["keep"])
+	if kind == "army":
+		# the beaten army's own pack: 3 of its unit types (captured, in its colours), at least one Uncommon or better
+		var st := int(p.get("skin", wave))
+		var fid := str(skin(st).get("fid", wave_def(st)["army"]))
+		var A: Dictionary = PK.get("army", {})
+		keep_n = int(A.get("keep", 1))
+		var ri0 := DeckCards.rar_i(str(A.get("floor", "uncommon")))
+		for k in int(A.get("open", 3)):
+			var r := _roll_rarity(odds)
+			if k == 0 and DeckCards.rar_i(r) < ri0:
+				r = DeckCards.RAR[ri0]
+			offers.append(scale_card(captured(fid, rng.randi() % 5, r, st)))
+		offers.shuffle()
+	elif kind == "boss":
 		# a boss pack: troops from the beaten army (in its own art), Rare or better
 		var SK := skin(int(p.get("skin", wave)))
 		var fid := str(SK.get("fid", ""))
 		# first, the boss: a mini leader who joins you with a squadron of their army's troops that fights smarter (no aura)
+		keep_n = int(PK.get("boss", {}).get("keep", keep_n))
 		var lc := DeckCards.make(db, "commander", fid, 0, "legendary")
-		lc["skin"] = int(p.get("skin", wave))
+		lc["skin"] = int(SK.get("skin", p.get("skin", wave)))  # the army's art id
 		lc["n"] = DeckCards.troops_per_card(db, lc)  # the boss and their squadron
 		offers.append(lc)
 		for k in pack_size() - 1:
 			var r := _roll_rarity(RUN["tier_odds"]["premium"])
 			if DeckCards.rar_i(r) < 2:
 				r = "rare"
-			var bc := DeckCards.make(db, "faction", fid, rng.randi() % 5, r)
-			bc["skin"] = int(p.get("skin", wave))
-			offers.append(scale_card(bc))
+			offers.append(scale_card(captured(fid, rng.randi() % 5, r, int(p.get("skin", wave)))))
 	else:
 		for k in pack_size():
 			offers.append(scale_card(_offer(kind, style, odds)))
@@ -535,14 +627,16 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 			if c0["src"] == "recruit":
 				c0["r"] = "rare"
 	var nm := "Recruit Booster"
-	if kind == "boss":
+	if kind == "army":
+		nm = "%s Pack" % str(wave_def(int(p.get("skin", wave))).get("army_name", db.deck_f[str(skin(int(p.get("skin", wave))).get("fid", wave_def(int(p.get("skin", wave)))["army"]))]["name"]))
+	elif kind == "boss":
 		var SKb := skin(int(p.get("skin", wave)))
 		nm = "%s's Pack" % str((SKb.get("boss", {}) as Dictionary).get("name", "Boss"))
 	elif kind == "premium":
 		nm = "Boss Premium Booster"
 	elif REC["shop"]["kinds"].has(kind):
 		nm = REC["shop"]["kinds"][kind]["name"]
-		if kind == "style":
+		if kind in ["age", "style"]:
 			nm = "%s Booster" % REC["styles"][style]["name"]
 	# the card designs follow the age the pack is opened in; a few cards come out "live" (a moving picture, cosmetic only).
 	# The live roll uses its own hash so the run's random stream (and so every other roll) is unchanged.
@@ -551,9 +645,41 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 		oc["age"] = mini(current_age(), AGE_END.size())
 		if not DeckCards.is_live(oc) and float(absi(hash("%d:%d:%d:%d" % [seed, wave, next_sid, oi])) % 10000) / 10000.0 < DeckCards.LIVE_CHANCE:
 			oc["live"] = true
+	# honours (CardFinish): a surface finish, Valour and collector marks, on their own random stream as well
+	CardFinish.roll_pack(offers, "%d:%d:%d" % [seed, wave, next_sid], packs_opened == 0)
+	packs_opened += 1
 	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "offers": offers, "kept": [], "name": nm,
-		"art": str(p.get("art", pack_art(wave)))}
+		"art": str(p.get("art", pack_art(wave))), "keep_n": keep_n}
+	# an age-climax boss also offers a Legend; a Mythic booster now and then (recruits.json offers.legend_mythic)
+	if kind == "legend" or bool(p.get("legend", false)) or (kind == "mythic" and rng.randf() < float(REC["offers"].get("legend_mythic", 0.0))):
+		pack["legend"] = grant_legend()
 	return pack
+
+
+## A captured enemy unit (an army or boss pack card): unit u of army fid as beaten at stage st, in that stage's colours,
+## with the class of its campaign role (recruits.json "role_class") and the age set of its army's age (section 6.9).
+func captured(fid: String, u: int, r: String, st: int) -> Dictionary:
+	var c := DeckCards.make(db, "faction", fid, u, r)
+	c["skin"] = int(skin(st).get("skin", st))  # the army's art id (CampaignAges); st is the stage it was beaten at
+	c["stage"] = int(c["skin"])
+	var roles: Array = (db.campaign.get("roles", {}) as Dictionary).get(str(st), [])
+	var role := str(roles[u]) if u < roles.size() else ""
+	c["cls"] = str(REC.get("role_class", {}).get(role, _class_of_cat(DeckCards.cat(db, c))))
+	c["set"] = "age%d" % troop_age(st)
+	return c
+
+
+static func _class_of_cat(cat: String) -> String:
+	match cat:
+		"reach":
+			return "SP"
+		"ranged":
+			return "AR"
+		"support":
+			return "SU"
+		"elite":
+			return "EL"
+	return "LI"
 
 
 ## The pack art for a wave: its campaign age's era pack (tools/gen_packs.py), "" when that age has none yet.
@@ -573,7 +699,7 @@ static func pack_art(w: int) -> String:
 func keep(i: int) -> bool:
 	if pack.is_empty() or i < 0 or i >= pack["offers"].size() or (pack["kept"] as Array).has(i):
 		return false
-	if pack["kept"].size() >= int(RUN["pack"]["keep"]):
+	if pack["kept"].size() >= int(pack.get("keep_n", RUN["pack"]["keep"])):
 		return false
 	pack["kept"].append(i)
 	add_card(pack["offers"][i])
@@ -591,10 +717,11 @@ func _roll_shop() -> void:
 	var kinds: Array = []
 	var tot := 0.0
 	for k in SH["kinds"]:
+		if k == "legend" and (legends.size() >= council_slots() or legend_choices().is_empty()):
+			continue  # no Legend booster while the War Council is full
 		if wave >= int(SH["kinds"][k]["from"]):
 			kinds.append(k)
 			tot += float(SH["kinds"][k]["w"])
-	var styles: Array = REC["styles"].keys()
 	for i in int(SH["slots"]):
 		var r := rng.randf() * tot
 		var pick: String = kinds[0]
@@ -606,11 +733,22 @@ func _roll_shop() -> void:
 		var K: Dictionary = SH["kinds"][pick]
 		var e := {"kind": pick, "style": "", "name": K["name"], "desc": K["desc"], "wrap": K.get("wrap", "wrapper_crown"),
 			"price": int(K["price"]) + wave / int(SH["per_wave"]), "sold": false}
-		if pick == "style":
-			e["style"] = styles[rng.randi() % styles.size()]
+		if pick in ["age", "style"]:
+			e["style"] = "age%d" % age_booster_age()
 			e["name"] = "%s Booster" % REC["styles"][e["style"]]["name"]
 			e["desc"] = REC["styles"][e["style"]]["desc"]
 		shop.append(e)
+
+
+## The age an Age booster in the shop holds: your own (two in three) or the one before it (to finish a set); the Age of
+## Myth only while you are in it.
+func age_booster_age() -> int:
+	var a := troop_age()
+	if a > 1 and rng.randf() < 1.0 / 3.0:
+		a -= 1
+		if a == 4:
+			a = 3
+	return a
 
 
 func reroll_cost() -> int:
@@ -638,9 +776,19 @@ func buy(i: int) -> bool:
 	var e: Dictionary = shop[i]
 	if gold < int(e["price"]):
 		return false
+	if str(e["kind"]) == "legend" and legends.size() + _bought_legends() >= council_slots():
+		return false
 	gold -= int(e["price"])
 	pending.append({"kind": e["kind"], "style": e["style"], "bought": true})
 	return true
+
+
+func _bought_legends() -> int:
+	var n := 0
+	for p in pending:
+		if str(p.get("kind", "")) == "legend":
+			n += 1
+	return n
 
 
 ## Bought boosters still waiting to be opened.
@@ -691,9 +839,12 @@ func style_counts() -> Dictionary:
 	for d in deployed():
 		var st := DeckCards.style(db, d["card"])
 		var uk := DeckCards.unit_key(d["card"])
-		if st != "" and not seen.has(uk):
+		if st != "" and not seen.has(uk) and REC["styles"].has(st):
 			seen[uk] = true
-			out[st] = int(out.get(st, 0)) + 1
+			var wgt := 1
+			if str(d["card"]["src"]) == "recruit":
+				wgt = int(REC["units"][d["card"]["id"]].get("set_w", 1))  # the Elder Dragon counts twice
+			out[st] = int(out.get(st, 0)) + wgt
 	return out
 
 
@@ -752,8 +903,9 @@ func income(kills: int = 0, w: int = -1) -> Dictionary:
 	var ww := wave if w < 0 else w
 	var E := econ()
 	var I: Dictionary = REC["interest"]
-	var base := int(RUN["gold_clear"]) + int(RUN.get("gold_per_10", 0)) * (ww / 10)
-	var boss := int(RUN["gold_boss"]) if is_boss_wave(ww) else 0
+	var G: Dictionary = REC.get("gold", {})
+	var base := int(G.get("clear", RUN["gold_clear"])) + int(G.get("per_10", RUN.get("gold_per_10", 0))) * (ww / 10)
+	var boss := int(G.get("boss", RUN["gold_boss"])) if is_boss_wave(ww) else 0
 	var interest := mini(int(I["cap"]) + int(E["interest"]), gold / int(I["per"]))
 	var kg := int(E["gold_kill"]) * (kills / 10)
 	return {"base": base, "boss": boss, "interest": interest, "interest_cap": int(I["cap"]) + int(E["interest"]),
@@ -804,6 +956,18 @@ func resolve() -> Dictionary:
 		for km in DeckCards.keyword_mult(db, st["fx"]):
 			R["atk"] = float(R["atk"]) * float(km[1])
 			R["log"].append({"k": "keyword", "name": str(km[0]), "stat": "atk", "op": "mult", "v": float(km[1])})
+		# Veteran Cadre: a battalion two or more ages behind the current age (section 6.7)
+		var RT: Dictionary = REC.get("retrain", {})
+		var ca := card_age(d["card"])
+		if ca > 0 and ca <= troop_age() - int(RT.get("veteran_gap", 2)):
+			_apply(R, "hp", "mult", 1.0 + float(RT.get("veteran_hp", 0.15)))
+			R["log"].append({"k": "veteran", "name": "Veteran Cadre", "stat": "hp", "op": "mult", "v": 1.0 + float(RT.get("veteran_hp", 0.15))})
+		# a Manual of level 2+ for the class: +5% HP and ATK
+		var cl := card_class(d["card"])
+		if int(manuals.get(cl, 0)) >= 2:
+			for stat2 in ["atk", "hp"]:
+				_apply(R, stat2, "mult", 1.05)
+			R["log"].append({"k": "manual", "name": str(REC["classes"][cl]["manual"]["name"]), "stat": "hp", "op": "mult", "v": 1.05})
 		var g: Dictionary = s.get("grow", {})
 		for stat in ["atk", "hp"]:
 			if float(g.get(stat, 0.0)) != 0.0:
@@ -881,7 +1045,7 @@ func resolve() -> Dictionary:
 	for sid in out:
 		out[sid]["atk"] = snappedf(float(out[sid]["atk"]), 0.1)
 		out[sid]["hp"] = snappedf(float(out[sid]["hp"]), 0.1)
-	return {"stacks": out, "tally": tally, "sets": sets()}
+	return {"stacks": out, "tally": tally, "sets": sets(), "legends": legends.duplicate(), "manuals": manuals.duplicate()}
 
 
 ## After a cleared wave: scaling cards grow, recruiters feed their neighbours, sets that grow do so.
@@ -932,6 +1096,392 @@ func _grow_after_wave() -> Array:
 		s5["troops"] = int(s5["troops"]) + add
 		notes.append("%s +%d troops" % [DeckCards.title(db, s5["card"]), add])
 	return notes
+
+
+# ------------------------------------------------------------------ retraining, Legends, Manuals (section 6.7, 6.11)
+## A card's roster age: a troop's own (plus its Ascensions), a captured unit's army's; 0 for others.
+func card_age(c: Dictionary) -> int:
+	if str(c["src"]) == "recruit":
+		return int(REC["units"].get(c["id"], {}).get("age", 0)) + int(c.get("asc", 0))
+	if c.has("set"):
+		return int(str(c["set"]).substr(3))
+	return 0
+
+
+## A card's class (LI, SP, HC ...): a troop's own, a captured unit's from its campaign role; "" for others.
+func card_class(c: Dictionary) -> String:
+	if str(c["src"]) == "recruit":
+		return str(REC["units"].get(c["id"], {}).get("cls", ""))
+	return str(c.get("cls", ""))
+
+
+## What battalion sid can retrain into: [{id, age, cost, ascend}]. A troop moves one step along its upgrade line (either
+## branch); a Myth troop Ascends in place (the same troop at the next age's stats); a captured unit joins its class's
+## line at the next age that has one.
+func retrain_options(sid: int) -> Array:
+	var s := stack(sid)
+	if s.is_empty():
+		return []
+	var c: Dictionary = s["card"]
+	var out: Array = []
+	var ids: Array = []
+	if str(c["src"]) == "recruit":
+		var U: Dictionary = REC["units"].get(c["id"], {})
+		if bool(U.get("ascend", false)):
+			if card_age(c) < 10:
+				out.append({"id": str(c["id"]), "age": card_age(c) + 1, "ascend": true})
+		else:
+			ids = U.get("next", [])
+	elif c.has("cls") and str(c["src"]) == "faction":
+		var best := 99
+		for id in REC["units"]:
+			var V: Dictionary = REC["units"][id]
+			if bool(V.get("retired", false)) or bool(V.get("ascend", false)) or str(V.get("cls", "")) != str(c["cls"]):
+				continue
+			var a := int(V["age"])
+			if a > card_age(c) and a <= best:
+				if a < best:
+					ids = []
+					best = a
+				ids.append(id)
+	for id in ids:
+		out.append({"id": str(id), "age": int(REC["units"][id]["age"]), "ascend": false})
+	for o in out:
+		o["cost"] = retrain_cost(sid, int(o["age"]))
+	return out
+
+
+## 4 + 2 x the target age + troops / 20 gold (recruits.json "retrain").
+func retrain_cost(sid: int, to_age: int) -> int:
+	var RT: Dictionary = REC["retrain"]
+	return int(RT["base"]) + int(RT["per_age"]) * to_age + int(stack(sid).get("troops", 0)) / int(RT["per_troops"])
+
+
+## Retrain battalion sid into troop to_id (one of retrain_options) for gold, once per battalion per wave. It keeps its
+## troops, growth, rolled rarity steps and plot; it takes the new troop's stats, class and model.
+func retrain(sid: int, to_id: String) -> bool:
+	if state != "plan" or int(retrained.get(sid, -1)) == wave:
+		return false
+	var opt := {}
+	for o in retrain_options(sid):
+		if str(o["id"]) == to_id:
+			opt = o
+	if opt.is_empty() or gold < int(opt["cost"]):
+		return false
+	var s := stack(sid)
+	var c: Dictionary = s["card"]
+	var nc: Dictionary
+	if bool(opt["ascend"]):
+		nc = c.duplicate()
+		nc["asc"] = int(c.get("asc", 0)) + 1
+	else:
+		var base_new := DeckCards.rar_i(str(REC["units"][to_id]["r"]))
+		# a troop keeps its rolled steps above its base rarity; a captured unit keeps its rarity if that is higher
+		var ri := maxi(base_new, DeckCards.rar_i(str(c["r"])))
+		if str(c["src"]) == "recruit":
+			ri = base_new + maxi(0, DeckCards.rar_i(str(c["r"])) - DeckCards.rar_i(str(REC["units"][c["id"]]["r"])))
+		ri = clampi(ri, 0, 6)
+		nc = DeckCards.make(db, "recruit", to_id, 0, DeckCards.RAR[ri], str(c.get("fin", "")))
+		for k in ["split", "live", "age"]:
+			if c.has(k):
+				nc[k] = c[k]
+		if not nc.has("split"):
+			nc["split"] = sid  # a retrained battalion stays its own stack
+	gold -= int(opt["cost"])
+	s["card"] = nc
+	retrained[sid] = wave
+	if roster_log.has(sid):
+		roster_log[sid]["card"] = nc
+	return true
+
+
+## War Council slots: 2, +1 at roster ages 3, 6 and 9.
+func council_slots() -> int:
+	var C: Dictionary = REC.get("council", {"base": 2, "plus_at": []})
+	var n := int(C["base"])
+	for a in C["plus_at"]:
+		if troop_age() >= int(a):
+			n += 1
+	return n
+
+
+## The Legends you could still take: of your age or earlier, not on the Council.
+func legend_choices() -> Array:
+	var out: Array = []
+	for id in REC.get("legends", {}):
+		if not legends.has(id) and int(REC["legends"][id]["age"]) <= troop_age():
+			out.append(id)
+	return out
+
+
+## Seat a Legend on the War Council (id, or "" for a seeded one of legend_choices()). Returns its id, "" when the
+## Council is full or none is left.
+func grant_legend(id: String = "") -> String:
+	if legends.size() >= council_slots():
+		return ""
+	var ch := legend_choices()
+	if ch.is_empty():
+		return ""
+	if id == "" or not ch.has(id):
+		id = str(ch[rng.randi() % ch.size()])
+	legends.append(id)
+	if id == "sun_tzu":
+		scouted = true
+	return id
+
+
+## The next Manual level for class cl and its price; a Manual is bought straight from the shop (no booster).
+func manual_price(cl: String) -> int:
+	var M: Dictionary = REC["shop"]["manual"]
+	return int(M["price"]) + int(M["step"]) * int(manuals.get(cl, 0))
+
+
+func buy_manual(cl: String) -> bool:
+	var M: Dictionary = REC["shop"]["manual"]
+	if state != "plan" or not REC["classes"].has(cl) or int(manuals.get(cl, 0)) >= int(M["max"]) or gold < manual_price(cl):
+		return false
+	gold -= manual_price(cl)
+	manuals[cl] = int(manuals.get(cl, 0)) + 1
+	return true
+
+
+## Old cards (v0.0.77 and before) in this run, mapped on load: an old recruit becomes the troop that took it over
+## (REC_ALIASES) at max(its rolled rarity, the troop's base rarity), keeping its troops and growth; an economy card is
+## sold for 1.5x its sell value (the Dragon's Hoard also seats a Legend). Returns {mapped, refunded, gold}.
+func migrate() -> Dictionary:
+	var out := {"mapped": 0, "refunded": 0, "gold": 0}
+	var RF: Dictionary = REC.get("refund", {"mult": 1.5, "legend_booster": []})
+	for s in stacks.duplicate():
+		var c: Dictionary = s["card"]
+		if str(c["src"]) != "recruit":
+			continue
+		var id := str(c["id"])
+		if REC_ALIASES.has(id) and not (REC["units"].has(id) and not bool(REC["units"][id].get("retired", false))):
+			var to := str(REC_ALIASES[id])
+			c["id"] = to
+			c["r"] = DeckCards.RAR[maxi(DeckCards.rar_i(str(c["r"])), DeckCards.rar_i(str(REC["units"][to]["r"])))]
+			out["mapped"] = int(out["mapped"]) + 1
+		elif bool(REC["units"].get(id, {}).get("refund", false)) or not REC["units"].has(id):
+			var v := int(round(sell_value(int(s["sid"])) * float(RF["mult"])))
+			gold += v
+			out["gold"] = int(out["gold"]) + v
+			out["refunded"] = int(out["refunded"]) + 1
+			if (RF.get("legend_booster", []) as Array).has(id):
+				grant_legend()
+			board.bench(int(s["sid"]))
+			stacks.erase(s)
+			if retinue == int(s["sid"]):
+				retinue = -1
+	return out
+
+
+# ------------------------------------------------------------------ battalions (section 17)
+## A battalion: {id, name, ranks: {front: [sid, ..], second: [..], support: [..]}, route: [[x, y], ..] (up to
+## max_waypoints, battlefield tiles), trigger: {kind, v}, end, facing}. Rank sizes, the Support classes, the trigger and
+## end kinds come from recruits.json "battalion". Today's board still places stacks one per plot: sync_battalions()
+## turns every deployed stack that isn't in a battalion yet into a one-card battalion (Front), which is also how an
+## older run without battalions migrates (battalions_from_save).
+func bat_cfg() -> Dictionary:
+	return REC.get("battalion", {"ranks": {"front": 2, "second": 2, "support": 1}, "rank_order": ["front", "second", "support"],
+		"support_classes": [], "slots": {"base": 3, "max": 6}, "max_waypoints": 3, "triggers": ["now"], "after_s": [1, 20], "ends": ["hold"]})
+
+
+## How many battalions you may field (3 to start; Command, Legends and the Muster Tents add more later).
+func battalion_slots() -> int:
+	var S: Dictionary = bat_cfg()["slots"]
+	return clampi(int(S["base"]), 1, int(S["max"]))
+
+
+func battalion(bid: int) -> Dictionary:
+	for b in battalions:
+		if int(b["id"]) == bid:
+			return b
+	return {}
+
+
+## The battalion that holds stack sid (-1: none).
+func battalion_of(sid: int) -> int:
+	for b in battalions:
+		for rk in b["ranks"]:
+			if (b["ranks"][rk] as Array).has(sid):
+				return int(b["id"])
+	return -1
+
+
+## A new empty battalion (holding its ground, moving at once). force: past the slot limit (the one-card migration).
+func new_battalion(nm: String = "", force := false) -> int:
+	if not force and battalions.size() >= battalion_slots():
+		return -1
+	var ranks := {}
+	for rk in bat_cfg()["rank_order"]:
+		ranks[rk] = []
+	var bid := next_bid
+	next_bid += 1
+	battalions.append({"id": bid, "name": nm if nm != "" else "Battalion %d" % bid, "ranks": ranks, "route": [],
+		"trigger": {"kind": "now", "v": 0}, "end": "hold", "facing": 0})
+	return bid
+
+
+func remove_battalion(bid: int) -> void:
+	battalions = battalions.filter(func(b): return int(b["id"]) != bid)
+	for b in battalions:
+		if str(b["trigger"]["kind"]) == "engages" and int(b["trigger"]["v"]) == bid:
+			b["trigger"] = {"kind": "now", "v": 0}
+
+
+## Whether stack sid's card may stand in rank rk: the Support slot takes support classes only (medics, standards,
+## artillery, engineers); Front and Second take any troop.
+func rank_ok(rk: String, sid: int) -> bool:
+	var s := stack(sid)
+	if s.is_empty() or not (bat_cfg()["ranks"] as Dictionary).has(rk):
+		return false
+	if rk == "support":
+		return (bat_cfg()["support_classes"] as Array).has(card_class(s["card"])) or str(s["card"]["src"]) == "monster" and DeckCards.cat(db, s["card"]) == "support"
+	return true
+
+
+## Put stack sid into rank rk of battalion bid (out of any battalion it was in). False when the rank is full or the
+## card doesn't fit it.
+func assign(bid: int, rk: String, sid: int) -> bool:
+	var b := battalion(bid)
+	if b.is_empty() or not rank_ok(rk, sid):
+		return false
+	var R: Array = b["ranks"][rk]
+	if R.has(sid):
+		return true
+	if R.size() >= int(bat_cfg()["ranks"][rk]):
+		return false
+	unassign(sid)
+	R.append(sid)
+	return true
+
+
+func unassign(sid: int) -> void:
+	for b in battalions:
+		for rk in b["ranks"]:
+			(b["ranks"][rk] as Array).erase(sid)
+
+
+## The stacks of battalion bid, Front first.
+func battalion_sids(bid: int) -> Array:
+	var b := battalion(bid)
+	var out: Array = []
+	if b.is_empty():
+		return out
+	for rk in bat_cfg()["rank_order"]:
+		out.append_array(b["ranks"].get(rk, []))
+	return out
+
+
+## A battalion moves at its slowest card's speed (0 when empty).
+func battalion_speed(bid: int) -> float:
+	var sp := INF
+	for sid in battalion_sids(bid):
+		sp = minf(sp, float(DeckCards.sim_squad(db, stack(sid)["card"]).get("speed", 62)))
+	return 0.0 if sp == INF else sp
+
+
+## A card's Command cost: its class's (2 for Artillery and Siege units, 1 for the rest).
+func card_cmd(c: Dictionary) -> int:
+	var cl := card_class(c)
+	return int(REC["classes"][cl].get("cmd", 1)) if REC["classes"].has(cl) else 1
+
+
+## A battalion's Command cost: the sum of its cards.
+func battalion_cost(bid: int) -> int:
+	var n := 0
+	for sid in battalion_sids(bid):
+		n += card_cmd(stack(sid)["card"])
+	return n
+
+
+## Draw battalion bid's route: up to max_waypoints points [x, y]; [] to hold its ground.
+func set_route(bid: int, pts: Array) -> bool:
+	var b := battalion(bid)
+	if b.is_empty() or pts.size() > int(bat_cfg()["max_waypoints"]):
+		return false
+	var R: Array = []
+	for pt in pts:
+		if not (pt is Array or pt is Vector2 or pt is Vector2i) or (pt is Array and pt.size() != 2):
+			return false
+		R.append([float(pt[0]) if pt is Array else float(pt.x), float(pt[1]) if pt is Array else float(pt.y)])
+	b["route"] = R
+	return true
+
+
+## When battalion bid moves: "now", "after" (v seconds, 1-20), "attacked", "engages" (v: another battalion's id) or
+## "signal" (the king's horn).
+func set_trigger(bid: int, kind: String, v: int = 0) -> bool:
+	var b := battalion(bid)
+	var C := bat_cfg()
+	if b.is_empty() or not (C["triggers"] as Array).has(kind):
+		return false
+	if kind == "after":
+		v = clampi(v, int(C["after_s"][0]), int(C["after_s"][1]))
+	elif kind == "engages":
+		if v == bid or battalion(v).is_empty():
+			return false
+	else:
+		v = 0
+	b["trigger"] = {"kind": kind, "v": v}
+	return true
+
+
+## What battalion bid does at the end of its route: hold, engage, pursue or return.
+func set_end(bid: int, e: String) -> bool:
+	var b := battalion(bid)
+	if b.is_empty() or not (bat_cfg()["ends"] as Array).has(e):
+		return false
+	b["end"] = e
+	return true
+
+
+## Keep the battalions in step with the stacks: sold or merged stacks leave (an emptied battalion stays), and every deployed
+## stack not in a battalion becomes a one-card battalion (Front), past the slot limit if need be (today's deployment).
+func sync_battalions() -> void:
+	var live := {}
+	for s in stacks:
+		live[int(s["sid"])] = true
+	for b in battalions:
+		for rk in b["ranks"]:
+			b["ranks"][rk] = (b["ranks"][rk] as Array).filter(func(x): return live.has(int(x)))
+	for d in deployed():
+		var sid := int(d["sid"])
+		if battalion_of(sid) < 0:
+			var bid := new_battalion(DeckCards.title(db, d["card"]), true)
+			battalion(bid)["ranks"]["front"].append(sid)
+
+
+## The battalions as saved: {v, next, list}.
+func battalions_to_save() -> Dictionary:
+	return {"v": 1, "next": next_bid, "list": battalions.duplicate(true)}
+
+
+## Load saved battalions (JSON numbers come back as floats); a save without them (older runs) gets one battalion per
+## deployed stack.
+func battalions_from_save(d: Variant) -> void:
+	battalions = []
+	next_bid = 1
+	if d is Dictionary and d.get("list", null) is Array:
+		next_bid = int(d.get("next", 1))
+		for b0 in d["list"]:
+			if not b0 is Dictionary:
+				continue
+			var b: Dictionary = (b0 as Dictionary).duplicate(true)
+			b["id"] = int(b["id"])
+			next_bid = maxi(next_bid, int(b["id"]) + 1)
+			var ranks := {}
+			for rk in bat_cfg()["rank_order"]:
+				ranks[rk] = ((b.get("ranks", {}) as Dictionary).get(rk, []) as Array).map(func(x): return int(x))
+			b["ranks"] = ranks
+			var T: Dictionary = b.get("trigger", {})
+			b["trigger"] = {"kind": str(T.get("kind", "now")), "v": int(T.get("v", 0))}
+			for k in [["route", []], ["end", "hold"], ["facing", 0], ["name", "Battalion %d" % int(b["id"])]]:
+				if not b.has(k[0]):
+					b[k[0]] = k[1]
+			b["facing"] = int(b["facing"])
+			battalions.append(b)
+	sync_battalions()
 
 
 # ------------------------------------------------------------------ enemy waves
@@ -1096,6 +1646,21 @@ func king_abilities() -> Array:
 	return town_power.get("equipped", []) if town_power.get("equipped") is Array else []
 
 
+## Stage st's battlefield for this run's next battle (Terrain3D.battlefield_after last_field), the same until it's fought.
+func field(st: int) -> Dictionary:
+	if _field_at != st or _field.is_empty():
+		_field = Terrain3D.battlefield_after(st, last_field)
+		_field_at = st
+	return _field
+
+
+## The battle at stage st was fought on its field: the next one must follow it.
+func _fought_on(st: int) -> void:
+	var F := field(st)
+	last_field = {"scenario": str(F.get("scenario", "")), "rise": float(F.get("rise", 0.0))}
+	_field_at = -1
+
+
 ## Set up a defence raid: the run fights one wave, raid.stage's army with raid.troops soldiers.
 func setup_raid(r: Dictionary) -> void:
 	raid = r.duplicate(true)
@@ -1149,6 +1714,8 @@ func start_wave() -> DeckSim:
 func finish_wave(out) -> Dictionary:
 	if state != "combat":
 		return {}
+	if raid.is_empty():
+		_fought_on(wave)  # (a raid fights at the town's gates, not on the stage's field)
 	var res: Dictionary
 	var camp_hit := 0
 	var king_dead := false
@@ -1225,16 +1792,19 @@ func finish_wave(out) -> Dictionary:
 			beaten.append(W["army"])
 		conquered[wave] = true
 		at_stage = wave
+		# every win hands out the beaten army's own pack (the only free pack, section 6.9); a boss's is bigger, and the
+		# boss that closes an age also offers a Legend
+		var SK := skin(int(W["wave"]))
 		if W["boss"] != "":
-			var SK := skin(int(W["wave"]))
 			if not SK.is_empty() and SK.get("boss") != null:
-				# the boss's own pack: troops from the army you just beat
-				pending.append({"kind": "boss", "skin": int(W["wave"]), "art": str(SK.get("pack", ""))})
-				report["premium"] = W["army"]
+				pending.append({"kind": "boss", "skin": int(W["wave"]), "art": str(SK.get("pack", "")), "legend": is_climax(int(W["wave"]))})
 				report["boss_pack"] = str((SK["boss"] as Dictionary)["name"])
 			else:
-				pending.append({"kind": "premium"})
-				report["premium"] = W["army"]
+				pending.append({"kind": "premium", "legend": is_climax(int(W["wave"]))})
+			report["premium"] = W["army"]
+		elif raid.is_empty():
+			pending.append({"kind": "army", "skin": int(W["wave"]), "art": str(SK.get("pack", ""))})
+			report["army_pack"] = W["army"]
 	history.append(report)
 	if not won_run and not is_endless(wave) and current_age() > AGE_END.size():
 		won_run = true  # the campaign is won; the run carries on into Endless
@@ -1250,15 +1820,24 @@ func finish_wave(out) -> Dictionary:
 		var op := open_stages()
 		wave = int(op[0]) if not op.is_empty() else int(RUN["waves"]) + 1
 	state = "plan"
-	pending.push_front({"kind": "free", "tier": tier_for_wave(wave)})
 	rerolls = 0
 	free_rerolls = int(econ()["reroll_free"])
 	_roll_shop()
 	press = false
 	next_mult = 1.0
-	scouted = false
+	scouted = legends.has("sun_tzu")  # Sun Tzu: recon is free
 	pending_camp = true
 	return report
+
+
+## Whether stage w's boss is the last of its age (its pack also offers a Legend).
+func is_climax(w: int) -> bool:
+	if is_endless(w) or not is_boss_wave(w):
+		return false
+	for x in age_stages(age_of(w)):
+		if x > w and is_boss_wave(x):
+			return false
+	return true
 
 
 ## The leadership deeds a cleared wave earns.

@@ -9,6 +9,7 @@ extends Node
 ## ET_BASE / ET_LIN / ET_POW / E_STAT (enemy army size and strength). King power from the Town: BOT_TOWN=N (a veteran town
 ## in era N with a barracks, its era's guard and ability), BOT_ABIL=<id> (equip that ability instead). Late stages:
 ## BOT_START=S starts the run at stage S with BOT_PACKS (default S / 2) of that stage's boosters opened first.
+## BOT_DT=<seconds> plays at another frame time (the fixed-rate sim must give the same results).
 
 var failures := 0
 var FL: Array = []
@@ -77,7 +78,8 @@ func play(strat: String, waves: int) -> int:
 	add_child(ds)
 	await frames(3)
 	ds.field.autopilot = true
-	ds.field.fixed_dt = 0.05
+	# BOT_DT: the frame time (default 0.05). The sim ticks at a fixed rate whatever it is, so the results must match
+	ds.field.fixed_dt = float(OS.get_environment("BOT_DT")) if OS.get_environment("BOT_DT") != "" else 0.05
 	var careful := strat == "careful"
 	var cleared := 0
 	var t0 := Time.get_ticks_msec()
@@ -93,6 +95,9 @@ func play(strat: String, waves: int) -> int:
 			r0.pending.append({"kind": "free", "tier": r0.tier_for_wave(start)})
 		r0.gold += start * 6
 	var btime := 0.0
+	var bought := 0
+	var retrains := 0
+	var gold_in := 0
 	for w in waves:
 		var r := ds.run
 		ds._close_overlay()
@@ -107,9 +112,17 @@ func play(strat: String, waves: int) -> int:
 		var reserve := (10 if r.wave > 4 else 0) if careful else 0
 		for i in r.shop.size():
 			var e: Dictionary = r.shop[i]
-			var want: bool = e["kind"] in (["support", "style", "elite", "mythic", "attack"] if careful else ["attack", "elite", "mythic", "style", "support"])
+			var want: bool = e["kind"] in (["support", "age", "elite", "mythic", "attack"] if careful else ["attack", "elite", "mythic", "age", "support"])
 			if want and r.gold - int(e["price"]) >= reserve:
-				r.buy(i)
+				if r.buy(i):
+					bought += 1
+		# careful: retrain a battalion that has fallen an age behind, when the gold is there
+		if careful:
+			for s in r.deployed():
+				if r.card_age(s["card"]) > 0 and r.card_age(s["card"]) < r.troop_age():
+					var ro: Array = r.retrain_options(int(s["sid"]))
+					if not ro.is_empty() and r.gold - int(ro[0]["cost"]) >= reserve and r.retrain(int(s["sid"]), str(ro[0]["id"])):
+						retrains += 1
 		# boosters: careful values quality (and supports); greedy values sheer numbers
 		while not r.pending.is_empty():
 			var p := r.open_pack()
@@ -155,6 +168,7 @@ func play(strat: String, waves: int) -> int:
 			guard += 1
 			await get_tree().process_frame
 		var rep: Dictionary = r.history[-1] if not r.history.is_empty() else {}
+		gold_in += int(rep.get("gold", 0))
 		btime += float(ds.field.last_out.get("time", 0.0))
 		printerr("  [%s] %3.0fs (contact %.0fs)  wave %d vs %s (%s%s): enemy %d, lost %d, army %d (%d stacks), flank %d/%d, %s" % [strat, float(ds.field.last_out.get("time", 0.0)), float(ds.field.last_out.get("first_kill", -1.0)),
 			rep.get("wave", 0), rep.get("army", "?"), r.wave_def(int(rep.get("wave", 1)))["rarity"], ", BOSS" if str(rep.get("boss", "")) != "" else "",
@@ -168,6 +182,7 @@ func play(strat: String, waves: int) -> int:
 		ds._after_report()
 		await frames(2)
 	printerr("  [%s] %d waves in %.1fs (battle time %.0fs)" % [strat, cleared, (Time.get_ticks_msec() - t0) / 1000.0, btime])
+	printerr("  [%s] economy: %d gold earned, %d boosters bought (%.2f per wave), %d retrains, %d gold left" % [strat, gold_in, bought, float(bought) / maxf(1.0, cleared), retrains, ds.run.gold])
 	ds.queue_free()
 	await frames(2)
 	return cleared

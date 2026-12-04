@@ -1032,6 +1032,8 @@ func _banner(cv: Control, text: String, col: Color) -> void:
 
 
 func _sheen(cv: Control) -> void:
+	if cv is DeckCardView and CardFinish.honoured((cv as DeckCardView).card):
+		return  # a card with honours shows its own finish (CardFace)
 	var ov := ColorRect.new()
 	ov.position = Vector2(2, 2) * k
 	ov.size = Vector2(56, 80) * k
