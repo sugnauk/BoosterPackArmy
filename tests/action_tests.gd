@@ -278,6 +278,18 @@ func test_king() -> void:
 		if img.get_width() != 240 or img.get_height() != 24 or img.is_invisible():
 			shapes_ok = false
 	ok(shapes_ok, "random kings compose into a visible 240x24 strip")
+	var full_ok := true
+	var bloods := {}
+	var eras := {}
+	for s in 40:
+		var kf := KingLook.random(db, 500 + s, true)
+		bloods[int(kf["blood"])] = true
+		eras[str(kf.get("era", ""))] = true
+		if King3D.available():
+			for cat in King3D.CATS + ["build"]:
+				if not King3D.has_option(cat, str(kf.get(cat, ""))):
+					full_ok = false
+	ok(full_ok and bloods.size() > 1 and (eras.size() > 2 or not King3D.available()), "Randomise all rolls valid looks across eras and blood colours")
 	var k1 := KingLook.random(db, 7)
 	var key := KingLook.sprite_key(db, k1)
 	ok(key.begins_with("king://") and UIKit.tex(key) != null and UIKit.lit_tex(key) != null, "the composed king is a texture the renderer can load by key")

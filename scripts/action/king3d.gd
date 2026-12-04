@@ -120,8 +120,11 @@ static func _pick(rng: RandomNumberGenerator, cat: String, era: String, filter :
 
 
 ## A whole look for a random general (the 3D categories of KingLook's `k`): an era first, so the gear goes together,
-## a crown more often than not, a beard on most.
-static func random_look(rng: RandomNumberGenerator) -> Dictionary:
+## a crown more often than not, a beard on most. `full` drops those leanings: any era, build, face, headgear and extras
+## are equally likely (the King creator's "Randomise all").
+static func random_look(rng: RandomNumberGenerator, full := false) -> Dictionary:
+	if full:
+		return _random_full(rng)
 	var L := {}
 	var roll := rng.randf()
 	var era := "medieval"
@@ -154,6 +157,29 @@ static func random_look(rng: RandomNumberGenerator) -> Dictionary:
 		L[cat] = _pick(rng, cat, era) if rng.randf() < float(EXTRA_P[cat]) else "none"
 	if L["back"] in ["angel", "bat", "jetpack"] and L["cape"] != "none":
 		L["cape"] = "none"  # wings and capes fight for the same back
+	return L
+
+
+## An unbiased look: era picked evenly, every category a coin flip between none (where allowed) and any option that
+## fits the era.
+static func _random_full(rng: RandomNumberGenerator) -> Dictionary:
+	var L := {}
+	var era: String = ERAS.keys()[rng.randi() % ERAS.size()]
+	L["era"] = era
+	var B: Array = ids("build")
+	L["build"] = str(B[rng.randi() % B.size()])
+	L["armour"] = _pick(rng, "armour", era)
+	L["face"] = _pick(rng, "face", era)
+	L["hair"] = _pick(rng, "hair", era, Callable(), true)
+	for cat in ["beard", "moustache", "head"]:
+		L[cat] = _pick(rng, cat, era) if rng.randf() < 0.5 else "none"
+	L["weapon"] = _pick(rng, "weapon", era)
+	var two := bool(option("weapon", L["weapon"]).get("two", false))
+	L["shield"] = "none" if two or rng.randf() < 0.5 else _pick(rng, "shield", era)
+	for cat in EXTRA_P:
+		L[cat] = _pick(rng, cat, era) if rng.randf() < 0.5 else "none"
+	if L["back"] in ["angel", "bat", "jetpack"] and L["cape"] != "none":
+		L["cape"] = "none"
 	return L
 
 

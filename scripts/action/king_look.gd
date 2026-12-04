@@ -25,8 +25,9 @@ static func options(cat: String) -> Array:
 	return (manifest()["parts"][cat] as Dictionary).keys()
 
 
-## A fresh, seeded random king (looks, name, arms, origin, voice).
-static func random(db: DataDB, seed_: int) -> Dictionary:
+## A fresh, seeded random king (looks, name, arms, origin, voice). `full` also rolls his blood and drops the lean
+## towards crowns and beards (the King creator's "Randomise all").
+static func random(db: DataDB, seed_: int, full := false) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	var K: Dictionary = db.act["king"]
@@ -34,7 +35,7 @@ static func random(db: DataDB, seed_: int) -> Dictionary:
 	for c in CATS:
 		var o := options(c)
 		k[c] = o[rng.randi() % o.size()]
-	if rng.randf() < 0.6:
+	if not full and rng.randf() < 0.6:
 		k["head"] = "crown"
 	k["skin"] = rng.randi() % K["skins"].size()
 	k["hair_col"] = rng.randi() % K["hair_colors"].size()
@@ -50,9 +51,9 @@ static func random(db: DataDB, seed_: int) -> Dictionary:
 	k["origin"] = (K["origins"] as Dictionary).keys()[rng.randi() % K["origins"].size()]
 	k["voice"] = rng.randi() % K["voices"].size()
 	k["pitch"] = snappedf(rng.randf_range(0.85, 1.15), 0.05)
-	k["blood"] = 2  # gold: your army's blood (King creator, Colours)
+	k["blood"] = rng.randi() % K["blood_colors"].size() if full else 2  # gold: your army's blood (King creator, Colours)
 	if King3D.available():
-		var L := King3D.random_look(rng)
+		var L := King3D.random_look(rng, full)
 		for key_ in L:
 			k[key_] = L[key_]
 		k["v3d"] = 1
