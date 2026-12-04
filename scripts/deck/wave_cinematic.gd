@@ -20,7 +20,7 @@ static var speed := 1.0
 static var verbose := false
 static var _last_ms := -100000
 
-const GOLD := Color(0.97, 0.74, 0.34)  # ember gold (the UI theme)
+const GOLD := Color("f0d890")  # parchment gold (the Slate & Parchment banner)
 const BONE := Color(0.93, 0.86, 0.78)
 const BLOOD := Color(0.62, 0.06, 0.06)
 const CONF := [Color(1.0, 0.82, 0.3), Color(0.95, 0.3, 0.25), Color(0.35, 0.7, 1.0), Color(0.45, 0.9, 0.45), Color(1, 1, 1), Color(0.85, 0.45, 1.0)]

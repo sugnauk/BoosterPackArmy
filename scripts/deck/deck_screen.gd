@@ -191,7 +191,7 @@ func _layout() -> void:
 	ui_root = Control.new()
 	ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.region(ui_root, "plan")  # planning between waves: the War Table skin
+	UIKit.region(ui_root, "plan")  # planning between waves: Slate & Parchment
 	ui.add_child(ui_root)
 	_build_top()
 	_build_rail()
@@ -472,10 +472,19 @@ func _build_inspector() -> void:
 	var w := (DRAWER_W if tall else INS_W) - (16.0 if compact else 20.0)
 	if tall:
 		w = get_viewport_rect().size.x - RAIL_W - 26.0
+	# the details scroll when they outgrow the space between the top bar and the tray (a phone held sideways); the
+	# actions stay pinned under them, always in reach
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 5 if compact else 7)
+	p.add_child(outer)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(scroll)
+	ins["scroll"] = scroll
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5 if compact else 7)
 	v.custom_minimum_size = Vector2(w, 0)
-	p.add_child(v)
+	scroll.add_child(v)
 	# the head: the portrait in its rarity frame, then the name, kind and strength
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
@@ -539,7 +548,7 @@ func _build_inspector() -> void:
 	# the actions, compact: Lead, Bench (or Deploy), Split, Sell
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
-	v.add_child(row)
+	outer.add_child(row)
 	ins["row"] = row
 	for it in [["Lead", "crown", _toggle_retinue, "good"], ["Bench", "retreat", _bench_or_deploy, "normal"], ["Split", "extract", _split_selected, "normal"],
 			["Retrain", "star", _retrain_selected, "normal"], ["Sell", "gold", _sell_selected, "seal"]]:
@@ -560,7 +569,7 @@ func _build_inspector() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(w, 0)
 	hint.visible = not compact    # (short screens: no room; the tray hint says it)
-	v.add_child(hint)
+	outer.add_child(hint)
 	ins["hint"] = hint
 
 
@@ -1036,6 +1045,25 @@ func _refresh_inspector() -> void:
 	sb.tooltip_text = "Sell the company for $%d" % run.sell_value(selected)
 	sb.disabled = run.stacks.size() <= 1
 	(ins["hint"] as Label).text = "" if compact else "Right-click a plot to bench · Esc to close"
+	_fit_inspector.call_deferred()
+
+
+## Size the inspector's scrolling details so the whole panel, actions included, fits between the top bar and the tray.
+func _fit_inspector() -> void:
+	var sc: ScrollContainer = ins.get("scroll")
+	if sc == null or not is_instance_valid(sc) or sc.get_child_count() == 0:
+		return
+	var body := (sc.get_child(0) as Control).get_combined_minimum_size().y
+	if tall:
+		sc.custom_minimum_size.y = body
+		return
+	var hint: Label = ins["hint"]
+	var row_h := (ins["row"] as Control).get_combined_minimum_size().y + (hint.get_combined_minimum_size().y if hint.visible else 0.0)
+	var sep := float((sc.get_parent() as VBoxContainer).get_theme_constant("separation")) * (2.0 if hint.visible else 1.0)
+	var pad := inspector.get_theme_stylebox("panel").get_minimum_size().y
+	var room := get_viewport_rect().size.y - TOP_H - TRAY_H - 12.0 - pad - row_h - sep
+	sc.custom_minimum_size.y = clampf(body, 60.0, maxf(60.0, room))
+	inspector.reset_size()
 
 
 ## One of the inspector's stat cells: icon, the number per soldier (boosted: base > final) and a five-step bar.
@@ -1062,7 +1090,7 @@ func _stat_cell(icon: String, label: String, base: float, final: float, pips: fl
 	var bar := Control.new()
 	bar.custom_minimum_size = Vector2(0, 4)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var off := Color(UIKit.INK, 0.18) if UIKit.skin == "plan" else Color(0.17, 0.15, 0.15)
+	var off := Color(UIKit.INK, 0.16)
 	bar.draw.connect(func():
 		var w := bar.size.x
 		var sw := floorf((w - 4.0) / 5.0)
@@ -1558,7 +1586,7 @@ func _update_tip() -> void:
 	if sid == -1:
 		tip.visible = false
 		return
-	var prev_skin := UIKit.use("plan")  # the tooltip is a parchment card
+	var prev_skin := UIKit.use("plan")  # the tooltip is a slate card
 	var t := ""
 	if sid == -2:
 		t = "[b][color=#%s]The general[/color][/b]\nTap to pick him up, then tap a plot." % UIKit.hex("GOLD")
@@ -1888,7 +1916,7 @@ func _open_shop() -> void:
 		var c := e.duplicate()
 		var can := run.gold >= int(e["price"])
 		var price_txt := ("Buy 1 ($%d)" % int(e["price"])) if can else "$%d: can't afford" % int(e["price"])
-		c["desc"] = "%s\n%s" % [e["desc"], price_txt]
+		c["price_txt"] = price_txt
 		var tile := _pack_tile(c, tile_w, func(): _buy(idx))
 		tile.name = "Buy%d" % i
 		tile.tooltip_text = "Buys one booster for $%d. Open it whenever you like." % int(e["price"])
@@ -1916,14 +1944,14 @@ func _open_shop() -> void:
 				if run.buy_manual(ccl):
 					Sound.sfx("coin")
 					_refresh()
-					_open_shop(), 13, Vector2(0, 40))
+					_open_shop(), 14, Vector2(0, 40))
 			mb.name = "Manual_" + ccl
 			var MR: Array = M.get("rules", ["", "", ""])
 			mb.tooltip_text = "%s. Level 1: %s Level 2: %s Level 3: %s" % [str(M["name"]), str(MR[0]), str(MR[1]), str(MR[2])]
 			mb.disabled = lv >= mx or run.gold < run.manual_price(ccl)
 			mrow.add_child(mb)
 	var council: Array = run.legends.map(func(id): return str(db.deck_rec["legends"][id]["name"]))
-	v.add_child(UIKit.label("War Council (%d of %d seats): %s" % [run.legends.size(), run.council_slots(), ", ".join(council) if not council.is_empty() else "empty"], 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UIKit.label("War Council (%d of %d seats): %s" % [run.legends.size(), run.council_slots(), ", ".join(council) if not council.is_empty() else "empty"], 14, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	var brow := HBoxContainer.new()
 	brow.alignment = BoxContainer.ALIGNMENT_CENTER
 	brow.add_theme_constant_override("separation", 12)
@@ -2123,7 +2151,8 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 	var back_path := "res://assets/gen/packs/%s_back.png" % wrap
 	var layered := ResourceLoader.exists(back_path)
 	var tex := UIKit.tex(back_path if layered else "res://assets/gen/packs/%s.png" % wrap)
-	var sc := 2.0 if w >= 84.0 * 2.0 + 24.0 else 1.0
+	# (doubled only where there is room for it: not on a short screen such as a phone held sideways)
+	var sc := 2.0 if w >= 84.0 * 2.0 + 24.0 and get_viewport_rect().size.y >= 560.0 else 1.0
 	var art := Control.new()
 	art.custom_minimum_size = Vector2(tex.get_width(), tex.get_height()) * sc
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -2141,11 +2170,26 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable) -> Button:
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(n)
-	var d := UIKit.label(str(c["desc"]), 13, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	# the description (at most three lines) and, in the shop, the price on its own line: the tile is sized to hold them
+	# at the text floor, so nothing spills out of it
+	var dsz := maxi(14, int(ceil(UIKit.FLOOR_TEXT * UIKit.screen_k())))
+	var d := UIKit.label(str(c["desc"]), dsz, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.max_lines_visible = 3
+	d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(d)
-	b.custom_minimum_size.y = art.custom_minimum_size.y + 130
+	var lines := 0.0 if str(c["desc"]).strip_edges() == "" else 3.0
+	d.visible = lines > 0.0
+	if c.has("price_txt"):
+		var pr := UIKit.label(str(c["price_txt"]), dsz, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		pr.add_theme_font_override("font", UIKit.font("bold"))
+		pr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(pr)
+		lines += 1.0
+	var line_h := UIKit.font("body").get_height(dsz) + 1.0
+	var name_h := UIKit.font("title").get_height(22) * (2.0 if w < 200.0 else 1.0)
+	b.custom_minimum_size.y = art.custom_minimum_size.y + name_h + line_h * lines + 3.0 * 4.0 + 24.0
 	return b
 
 
