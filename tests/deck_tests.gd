@@ -57,6 +57,7 @@ func _init() -> void:
 	test_honours()
 	test_physics()
 	test_shots()
+	test_gfx_same_battle()
 	test_recon()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -2898,6 +2899,44 @@ func test_shots() -> void:
 	sim.burning[crowd[4]] = [1.0, 30.0, -1, 1]
 	sim.phys._spread()
 	ok(sim.burning.size() <= 2, "a man ablaze lights one neighbour at most at a time (%d)" % (sim.burning.size() - 1))
+
+
+## The graphics preset only changes what is drawn: the same fight (shells, fire pots, a charge, men knocked down and
+## burning, past the old phone caps) ends the same on Low (a phone) as on High.
+func test_gfx_same_battle() -> void:
+	var outs := []
+	for lv in [Gfx.LOW, Gfx.HIGH]:
+		Engine.set_meta("gfx_level", lv)
+		if lv == Gfx.LOW:
+			Engine.set_meta("phone_limits", true)
+		var blk := PackedByteArray()
+		blk.resize(60 * 60)
+		var sim := BattleSim.new(db, {"w": 60, "h": 60, "tile": 16, "blocked": blk}, 11)
+		sim.line_mode = true
+		for q in 40:
+			var sq := _psq({}) if q % 4 != 0 else _psq({"blast": 1.0, "shot": "lob", "patch": 0.6, "ignite": 0.4}, "grenade")
+			if q % 4 == 0:
+				sq["role"] = "ranged"
+				sq["range"] = 160.0
+				sq["proj"] = "bomb"
+				sq["aoe"] = 24.0
+			var j := sim.spawn_deck_enemy(sq, Vector2(300 + (q % 8) * 12, 200 + (q / 8) * 12))
+			sim.team[j] = 0
+		for q in 60:
+			sim.spawn_deck_enemy(_psq({"trample": 1.0, "mass": 4.0} if q % 6 == 0 else {}, "fire_pot" if q % 5 == 0 else ""),
+				Vector2(300 + (q % 10) * 10, 420 + (q / 10) * 10))
+		for q in 400:
+			sim.step(0.05)
+		var hp := 0.0
+		var alive := 0
+		for i in sim.n:
+			if sim.alive[i] == 1:
+				alive += 1
+				hp += sim.hp[i]
+		outs.append([alive, snappedf(hp, 0.01), sim.phys.stats["knocked"], sim.phys.stats["patches"], sim.phys.stats["ignited"]])
+		Engine.remove_meta("gfx_level")
+		Engine.remove_meta("phone_limits")
+	ok(outs[0] == outs[1] and int(outs[1][2]) > 0, "the same battle ends the same on Low (phone) and High: %s / %s" % [outs[0], outs[1]])
 
 
 func _psq(phys: Dictionary, shot := "") -> Dictionary:
