@@ -217,12 +217,22 @@ func rarity_for(w: int) -> String:
 	return DeckCards.RAR[mini(bands.size(), DeckCards.RAR.size() - 1)]
 
 
+## Wave w's enemy strength in troops as authored (run.json "enemy_troops").
 func troops_for(w: int) -> int:
-	var E: Dictionary = RUN["enemy_troops"]
+	return int(round(_curve(RUN["enemy_troops"], w)))
+
+
+## How many soldiers wave w's enemy fields (run.json "enemy_soldiers"): more than your single-digit cards bring, each
+## worth troops_for / soldiers_for authored troops (the wave's "worth"), so the wave keeps its strength.
+func soldiers_for(w: int) -> int:
+	return maxi(1, int(round(_curve(RUN.get("enemy_soldiers", RUN["enemy_troops"]), w))))
+
+
+func _curve(E: Dictionary, w: int) -> float:
 	var n := float(E["base"]) * pow(1.0 + float(E["lin"]) * (w - 1), float(E["pow"]))
 	if is_endless(w):
 		n *= 1.0 + float(RUN["endless"]["troop_step"]) * (w - int(RUN["waves"]))
-	return int(round(n))
+	return n
 
 
 ## The early-game climb (run.json "enemy_ramp"): how much stronger wave w's enemy is than its base stats.
@@ -266,12 +276,13 @@ func _wave_entry(w: int) -> Dictionary:
 				mix.push_front(army)
 	stat *= ramp_for(w)
 	var boss := ""
-	var troops := troops_for(w)
+	var troops := soldiers_for(w)
+	var worth := troops_for(w) / float(troops)  # one enemy soldier's share of the wave's strength
 	if is_boss_wave(w):
 		# ranged armies drop a barrage; everyone else charges down a lane
 		boss = "area" if (RUN.get("boss_area_mechs", []) as Array).has(db.deck_f[army]["mechanic"]) else "lane"
 		troops = int(round(troops * float(RUN.get("boss_escort", 1.0))))
-	var E := {"wave": w, "army": army, "mix": mix, "rarity": rarity_for(w), "boss": boss, "troops": troops, "stat": stat,
+	var E := {"wave": w, "army": army, "mix": mix, "rarity": rarity_for(w), "boss": boss, "troops": troops, "worth": worth, "stat": stat,
 		"boss_mult": 1.0 + (maxi(1, w / int(RUN["boss_every"])) - 1) * 0.15 if boss != "" else 1.0}
 	if not sk.is_empty():
 		E["army_name"] = str(sk["army"])
@@ -327,8 +338,21 @@ func area_tiles() -> Array:
 func scale_card(c: Dictionary) -> Dictionary:
 	var out := c.duplicate()
 	if c["src"] != "commander":
-		out["n"] = maxi(1, int(round(int(c["n"]) * (1.0 + float(RUN["recruit_growth"]) * (wave - 1)))))
+		var n := float(c["n"]) * (1.0 + float(RUN["recruit_growth"]) * (wave - 1))
+		out["n"] = clampi(int(round(n)), 1, DeckCards.MAX_TROOPS)
+		if n > DeckCards.MAX_TROOPS:
+			out["vet"] = n / DeckCards.MAX_TROOPS  # still single digits: the growth makes its soldiers stronger
 	return out
+
+
+## A plot holds one stack of at most DeckCards.MAX_TROOPS soldiers. Troops beyond it (merged copies, growth, the
+## healed, replicas) become seasoning: s["vet"] multiplies every soldier's Attack and Health (resolve), so the stack
+## keeps its strength in single digits.
+static func fold(s: Dictionary) -> void:
+	var t := int(s["troops"])
+	if t > DeckCards.MAX_TROOPS:
+		s["vet"] = float(s.get("vet", 1.0)) * t / float(DeckCards.MAX_TROOPS)
+		s["troops"] = DeckCards.MAX_TROOPS
 
 
 func add_card(c: Dictionary) -> int:
@@ -337,13 +361,20 @@ func add_card(c: Dictionary) -> int:
 	var k := DeckCards.key(c)
 	for s in stacks:
 		if DeckCards.key(s["card"]) == k:
-			s["troops"] = int(s["troops"]) + int(c["n"])
+			# the copy joins the ranks (up to the cap) and their strength is shared out
+			var pw := int(s["troops"]) * float(s.get("vet", 1.0)) + int(c["n"]) * float(c.get("vet", 1.0))
+			s["troops"] = mini(DeckCards.MAX_TROOPS, int(s["troops"]) + int(c["n"]))
+			s["vet"] = pw / maxf(1.0, float(s["troops"]))
 			if bool(c.get("live", false)):
 				s["card"]["live"] = true
 			return int(s["sid"])
 	var sid := next_sid
 	next_sid += 1
-	stacks.append({"sid": sid, "card": c, "troops": int(c["n"])})
+	var ns := {"sid": sid, "card": c, "troops": int(c["n"])}
+	if float(c.get("vet", 1.0)) != 1.0:
+		ns["vet"] = float(c["vet"])
+	fold(ns)
+	stacks.append(ns)
 	roster_log[sid] = {"card": c, "kills": 0}
 	Battalions.auto_place(self, sid)  # into the box being built (section 17), or the bench when it is full
 	return sid
@@ -367,7 +398,10 @@ func split(sid: int) -> int:
 	next_sid += 1
 	var c: Dictionary = s["card"].duplicate()
 	c["split"] = nid  # keeps the key distinct so the halves stay separate
-	stacks.append({"sid": nid, "card": c, "troops": half})
+	var half_s := {"sid": nid, "card": c, "troops": half}
+	if s.has("vet"):
+		half_s["vet"] = float(s["vet"])  # both halves keep their seasoning
+	stacks.append(half_s)
 	roster_log[nid] = {"card": c, "kills": 0}
 	return nid
 
@@ -1012,7 +1046,7 @@ static func _apply(R: Dictionary, stat: String, op: String, v: float) -> void:
 	if op == "mult":
 		R[key] = float(R[key]) * v
 	else:
-		R[key] = float(R[key]) + v
+		R[key] = float(R[key]) + v * float(R.get("w", 1.0))
 
 
 ## The Balatro-style tally: every effect is worked out BEFORE the battle into a final Attack and Health per troop (and a
@@ -1029,6 +1063,14 @@ func resolve() -> Dictionary:
 		var s := stack(int(d["sid"]))
 		var R := {"atk": float(st["dmg"]), "hp": float(st["hp"]), "troops": int(d["troops"]), "fx": [], "tile": d["tile"],
 			"cat": DeckCards.cat(db, d["card"]), "style": DeckCards.style(db, d["card"]), "log": []}
+		# seasoned ranks (fold): a stack's troops beyond the cap make each soldier stronger
+		var vet := float(s.get("vet", 1.0))
+		if vet != 1.0:
+			for stat0 in ["atk", "hp"]:
+				R[stat0] = float(R[stat0]) * vet
+				R["log"].append({"k": "veteran", "name": "Seasoned ranks", "stat": stat0, "op": "mult", "v": snappedf(vet, 0.01)})
+		# flat bonuses are per troop as authored: a soldier carrying several gets each one's share (_apply)
+		R["w"] = DeckCards.weight(db, d["card"]) * vet
 		R["base_atk"] = R["atk"]
 		R["base_hp"] = R["hp"]
 		for km in DeckCards.keyword_mult(db, st["fx"]):
@@ -1166,6 +1208,7 @@ func _grow_after_wave() -> Array:
 			continue
 		var add := maxi(1, int(round(int(s5["troops"]) * float(add_troops[sid]) / 100.0)))
 		s5["troops"] = int(s5["troops"]) + add
+		fold(s5)
 		notes.append("%s +%d troops" % [DeckCards.title(db, s5["card"]), add])
 	return notes
 
@@ -1555,7 +1598,7 @@ func enemy_groups(W: Dictionary) -> Dictionary:
 			arch = BL[bi]["arch"]
 		var A: Dictionary = RUN["arch"][arch]
 		var chunk := mini(per_chunk, total - made)
-		var n := maxi(1, int(round(chunk * clampf(float(A["n"]) / 8.0, 0.15, 3.0))))
+		var n := DeckCards.enemy_soldiers(db, A, chunk)
 		if DeckCards.cat(db, card) == "support":
 			supports += 1
 		out.append({"card": card, "n": n, "lane": int(lanes[k % lanes.size()]), "k": k, "army": aid})
@@ -1742,6 +1785,7 @@ func finish_wave(out) -> Dictionary:
 			var h := int(round(l * heal_k))
 			s["troops"] = int(s["troops"]) + h
 			healed += h
+		fold(s)
 	lost_total += lost
 	# empty stacks leave the roster and the board
 	for s in stacks.duplicate():

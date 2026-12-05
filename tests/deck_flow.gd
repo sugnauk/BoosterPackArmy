@@ -374,6 +374,12 @@ func _ready() -> void:
 	await get_tree().create_timer(0.6).timeout
 	check(ds.field.plots_layer.modulate.a < 0.5, "the grid disappears when the fight starts")
 	check(ds.run.state == "combat" and ds.field.state != "plan", "the wave starts on the battlefield")
+	var tour0: Array = [ds.field.cam.target, ds.field.cam.dist, ds.field.cam.pitch, ds.field.cam.yaw]
+	var it0 := ds.field.intro_t
+	await get_tree().create_timer(0.4).timeout
+	check(not ds.field.paused and not get_tree().paused and (ds.field.state == "battle" or ds.field.intro_t < it0)
+		and [ds.field.cam.target, ds.field.cam.dist, ds.field.cam.pitch, ds.field.cam.yaw] != tour0,
+		"the fight runs once it starts: the field isn't held paused and the opening tour moves the camera")
 	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
 	var Kt: Dictionary = Data.deck_run["battle"]["king"]
 	check(is_equal_approx(ds.field.gen.dmg_mult, float(Kt["dmg"])) or ds.field.gen.dmg_mult < 1.0, "the king hits softly: a melee leader, not a hero")

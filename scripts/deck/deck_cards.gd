@@ -69,21 +69,34 @@ const LIVE_CHANCE := 0.04
 
 
 ## A boss from a boss pack leads this many of their army's troops (one company, on one plot).
-const SQUADRON := 6
+const SQUADRON := 3
+## ...each worth this many of the old squadron's troops (it was six: the boss's company keeps its weight).
+const SQUADRON_K := 2.0
+
+## The most soldiers one card (and one plot's stack) musters: single digits. What a card would bring beyond it makes
+## its soldiers stronger instead (weight).
+const MAX_TROOPS := 9
 
 
+## The soldiers a card musters, 1 to MAX_TROOPS.
 static func troops_per_card(db: DataDB, c: Dictionary) -> int:
+	return clampi(int(round(raw_troops(db, c))), 1, MAX_TROOPS)
+
+
+## A card's soldiers before the cap: the data's count ("n", tools/build_roster.py and build_recruits.py) times its
+## rarity, mechanic and finish.
+static func raw_troops(db: DataDB, c: Dictionary) -> float:
 	var RUN: Dictionary = db.deck_run
 	match str(c["src"]):
 		"monster":
-			return int(db.deck_m[c["id"]]["n"])
+			return float(db.deck_m[c["id"]]["n"])
 		"commander":
-			return 1 + (SQUADRON if c.has("skin") else 0)  # a beaten boss leads a squadron of their own troops
+			return 1.0 + (SQUADRON if c.has("skin") else 0)  # a beaten boss leads a squadron of their own troops
 		"recruit":
-			return maxi(1, int(round(float(db.deck_rec["units"][c["id"]]["n"]) * (1.25 if str(c.get("fin", "")) != "" else 1.0))))
+			return float(db.deck_rec["units"][c["id"]]["n"]) * (1.25 if str(c.get("fin", "")) != "" else 1.0)
 		"basic":
 			var Ab: Dictionary = RUN["arch"][RUN["basics"][c["id"]][int(c["u"])]["arch"]]
-			return maxi(1, int(round(float(Ab["n"]) * float(RUN["qual"][c["r"]][0]))))
+			return float(Ab["n"]) * float(RUN["qual"][c["r"]][0])
 	var F: Dictionary = db.deck_f[c["id"]]
 	var A: Dictionary = RUN["arch"][F["units"][int(c["u"])]["arch"]]
 	var q: Array = RUN["qual"][c["r"]]
@@ -92,7 +105,39 @@ static func troops_per_card(db: DataDB, c: Dictionary) -> int:
 		n *= 2.0
 	if str(c.get("fin", "")) != "":
 		n *= 1.25
-	return maxi(1, int(round(n)))
+	return n
+
+
+## An enemy company of archetype A from `chunk` of its wave's soldiers (DeckRun.soldiers_for): its share of the wave
+## by the unit's authored troops (n x k: swarms many, beasts and guns few). Each soldier carries the wave's "worth".
+static func enemy_soldiers(_db: DataDB, A: Dictionary, chunk: int) -> int:
+	return maxi(1, int(round(chunk * clampf(float(A["n"]) * float(A.get("k", 1.0)) / 8.0, 0.15, 3.0))))
+
+
+## How many of the data's per-troop stats one soldier of this card carries (its HP, ATK and shield scale by it): the
+## data's k (each soldier stands for k of the troops first authored) and, on your own cards (they carry their "n"),
+## what the card would muster over its soldier count. A card's power is its old troops' power, in fewer soldiers.
+## The enemy's cards (no "n") weigh 1: their soldiers carry their wave's "worth" instead (DeckRun.soldiers_for).
+static func weight(db: DataDB, c: Dictionary) -> float:
+	if not c.has("n"):
+		return 1.0
+	var RUN: Dictionary = db.deck_run
+	var k := 1.0
+	match str(c["src"]):
+		"monster":
+			k = float(db.deck_m[c["id"]].get("k", 1.0))
+		"commander":
+			if c.has("skin"):
+				k = (1.0 + SQUADRON * SQUADRON_K) / (1.0 + SQUADRON)
+		"recruit":
+			k = float(db.deck_rec["units"][c["id"]].get("k", 1.0))
+		"basic":
+			k = float(RUN["arch"][RUN["basics"][c["id"]][int(c["u"])]["arch"]].get("k", 1.0))
+		_:
+			k = float(RUN["arch"][db.deck_f[c["id"]]["units"][int(c["u"])]["arch"]].get("k", 1.0))
+	if str(c["src"]) != "commander":
+		k *= raw_troops(db, c) / float(troops_per_card(db, c))
+	return k
 
 
 ## An army's look over a card (c["skin"] = the army's art id, CampaignAges): its unit's name and sprites, or {} when
@@ -123,6 +168,11 @@ static func skin_of(db: DataDB, c: Dictionary) -> Dictionary:
 ## Combat stats for one troop of this card, plus its effects.
 static func stats(db: DataDB, c: Dictionary) -> Dictionary:
 	var st := _stats(db, c)
+	# fewer, stronger soldiers: each carries its share of the card's troops (weight)
+	var w := weight(db, c)
+	if w != 1.0:
+		for key in ["hp", "dmg", "shield"]:
+			st[key] = float(st[key]) * w
 	# Valour (CardFinish): +20% ATK and HP, and its Order (a buff aura the battle already knows)
 	if CardFinish.is_valour(c):
 		var vm := CardFinish.valour_mult()

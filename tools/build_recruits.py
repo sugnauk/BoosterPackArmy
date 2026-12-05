@@ -110,6 +110,11 @@ SHOP_KINDS = {
 }
 
 
+def soldiers(n):
+    """Authored troops -> soldiers on the card: about half, at least one (16 -> 8, 3 -> 2, 1 -> 1)."""
+    return max(1, int(n / 2.0 + 0.5))
+
+
 def troop_stats(t):
     tid, name, age, c, r, o = t[:6]
     k = R.CL[c]
@@ -118,7 +123,9 @@ def troop_stats(t):
     n = o.get("n", k[1])
     hp = k[2] * ak * rk * o.get("hp", 1)
     atk = k[3] * ak * rk * o.get("atk", 1)
-    return dict(n=n, hp=round(hp, 1), dmg=round(atk, 2), iv=o.get("iv", k[4]), plots=o.get("rng", k[5]),
+    # single-digit cards: about half the authored troops, each soldier worth k of them (as tools/build_roster.py)
+    s = soldiers(n)
+    return dict(n=s, k=round(n / float(s), 4), hp=round(hp, 1), dmg=round(atk, 2), iv=o.get("iv", k[4]), plots=o.get("rng", k[5]),
                 speed=round(o.get("spd", k[6]) / 24.0, 2), arcs=list(o.get("arcs", k[7])), block=k[8])
 
 
@@ -212,7 +219,7 @@ def main():
         ph = PLACEHOLDER[c][0 if age <= 6 else 1]
         units[tid] = {
             "name": name, "age": age, "cls": c, "cls_name": R.CL[c][0], "r": RARITY[r], "style": "age%d" % age,
-            "n": S["n"], "hp": S["hp"], "dmg": S["dmg"], "iv": S["iv"], "rng": legacy_rng(c, S["plots"]),
+            "n": S["n"], "k": S["k"], "hp": S["hp"], "dmg": S["dmg"], "iv": S["iv"], "rng": legacy_rng(c, S["plots"]),
             "plots": S["plots"], "speed": S["speed"], "arcs": S["arcs"], "block": S["block"],
             "cat": CLASS_CAT[c] if legacy_rng(c, S["plots"]) < 3 or c in ("SU", "EN") else "ranged",
             "body": body, "look": look, "fx": fx,
@@ -240,7 +247,8 @@ def main():
         e = legacy[oid]
         base = dict(L.CAT[e["cat"]])
         base.update(e["st"])
-        units[oid] = {"name": e["name"], "age": 0, "cls": "", "r": e["r"], "style": "retired", "n": base["n"], "hp": base["hp"],
+        units[oid] = {"name": e["name"], "age": 0, "cls": "", "r": e["r"], "style": "retired", "n": soldiers(base["n"]),
+                      "k": round(base["n"] / float(soldiers(base["n"])), 4), "hp": base["hp"],
                       "dmg": base["dmg"], "iv": base["iv"], "rng": base["rng"], "cat": e["cat"], "body": e["body"], "look": e["look"],
                       "fx": [], "desc": "Retired: " + (e["desc"] or "a card of the old %s style." % L.STYLES[e["style"]][0]),
                       "src": "recruit", "retired": True, "old_style": e["style"], "art": oid, "sprite": oid,
@@ -260,7 +268,7 @@ def main():
                       {"n": 5, "name": rname, "rule": rtext, "fx": [{"k": rid}, {"stat": "atk", "op": "mult", "v": 1.1}]}]}
     styles["retired"] = {"name": "Retired", "numeral": "", "age": 0, "colors": [[120, 116, 110], [56, 54, 50], [210, 204, 196]],
                          "desc": "Cards of the old styles, kept in the Binder.", "tiers": []}
-    classes = {c: {"name": v[0], "n": v[1], "plots": v[5], "speed": round(v[6] / 24.0, 2), "arcs": list(v[7]), "block": v[8],
+    classes = {c: {"name": v[0], "n": soldiers(v[1]), "plots": v[5], "speed": round(v[6] / 24.0, 2), "arcs": list(v[7]), "block": v[8],
                    "forms": [f.strip().rstrip("*") for f in R.FORM[c].split(",")], "form": R.FORM[c].split(",")[0].strip().rstrip("*"),
                    "orders": [x.strip().rstrip("*") for x in R.ORD[c].split(",")], "order": R.ORD[c].split(",")[0].strip().rstrip("*"),
                    "manual": {"name": R.MANUALS[c][0], "rules": [R.MANUALS[c][1], "+5%% HP and ATK for %s." % v[0].lower(), R.MANUALS[c][2]]},

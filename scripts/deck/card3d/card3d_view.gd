@@ -16,6 +16,10 @@ var vp: SubViewport
 static func available() -> bool:
 	if Engine.has_meta("headless_test") or DisplayServer.get_name() == "headless":
 		return false
+	# (not in the browser: its extra 3D viewports and face bakes are the riskiest load on a phone's WebGL; the flat
+	# card shows instead)
+	if OS.has_feature("web"):
+		return false
 	return Gfx.level() > Gfx.LOW
 
 

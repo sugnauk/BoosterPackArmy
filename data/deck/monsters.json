@@ -6,7 +6,7 @@
   "dmg": 3,
   "iv": 1.0,
   "rng": 1,
-  "n": 6,
+  "n": 3,
   "role": "front",
   "sprite": "pine_axe",
   "tint": [
@@ -15,7 +15,8 @@
    0.5
   ],
   "desc": "Deals 3 damage to an adjacent enemy every second.",
-  "fx": []
+  "fx": [],
+  "k": 2.0
  },
  "bone_archer": {
   "name": "Bone Archer",
@@ -24,7 +25,7 @@
   "dmg": 2,
   "iv": 1.25,
   "rng": 4,
-  "n": 6,
+  "n": 3,
   "role": "back",
   "sprite": "rain_bow",
   "tint": [
@@ -33,7 +34,8 @@
    0.8
   ],
   "desc": "Deals 2 damage every 1.25 seconds at up to four tiles.",
-  "fx": []
+  "fx": [],
+  "k": 2.0
  },
  "shield_husk": {
   "name": "Shield Husk",
@@ -42,12 +44,13 @@
   "dmg": 1,
   "iv": 1.0,
   "rng": 1,
-  "n": 5,
+  "n": 3,
   "role": "front",
   "shield": 6,
   "sprite": "clay_golem",
   "desc": "Begins each wave with 6 shield and deals 1 adjacent damage per second.",
-  "fx": []
+  "fx": [],
+  "k": 1.6667
  },
  "ash_hexer": {
   "name": "Ash Hexer",
@@ -56,7 +59,7 @@
   "dmg": 1,
   "iv": 1.5,
   "rng": 3,
-  "n": 4,
+  "n": 2,
   "role": "back",
   "sprite": "lantern_toad",
   "desc": "Deals 1 damage at range three every 1.5 seconds. Each hit applies Mark for three seconds.",
@@ -65,7 +68,8 @@
     "k": "mark",
     "t": 3
    }
-  ]
+  ],
+  "k": 2.0
  },
  "bog_spear": {
   "name": "Bog Spear",
@@ -74,7 +78,7 @@
   "dmg": 2,
   "iv": 1.0,
   "rng": 2,
-  "n": 6,
+  "n": 3,
   "role": "front",
   "sprite": "reed_shield",
   "tint": [
@@ -88,7 +92,8 @@
     "k": "bonus_vs_mark",
     "v": 1
    }
-  ]
+  ],
+  "k": 2.0
  },
  "warhorn_caller": {
   "name": "Warhorn Caller",
@@ -109,7 +114,8 @@
     "dur": 3,
     "every": 6
    }
-  ]
+  ],
+  "k": 1.0
  },
  "bone_chirurgeon": {
   "name": "Bone Chirurgeon",
@@ -128,7 +134,8 @@
     "v": 3,
     "every": 4
    }
-  ]
+  ],
+  "k": 1.0
  },
  "banner_wight": {
   "name": "Banner Wight",
@@ -146,7 +153,8 @@
     "k": "banner",
     "v": 3
    }
-  ]
+  ],
+  "k": 1.0
  },
  "grave_marshal": {
   "name": "Grave Marshal",
@@ -165,7 +173,8 @@
     "r": 2,
     "shield": 4
    }
-  ]
+  ],
+  "k": 1.0
  },
  "storm_harrier": {
   "name": "Storm Harrier",
@@ -186,6 +195,7 @@
     "r": 2,
     "frac": 0.5
    }
-  ]
+  ],
+  "k": 1.0
  }
 }
