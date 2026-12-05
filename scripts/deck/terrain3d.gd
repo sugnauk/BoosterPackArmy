@@ -1,7 +1,10 @@
 class_name Terrain3D
 extends RefCounted
-## The battlefield's low-poly ground: a faceted triangle mesh (flat normals; its vertex colours shade the painted pixel
-## terrain the ground shader lays on it: rock on steep faces, snow on the heights, a little variety per facet), almost flat on the valley floor where the armies fight (a few centimetres of relief, so the
+## The battlefield's low-poly ground: a faceted triangle mesh, flat-shaded, one colour per facet (its vertex colours, no
+## textures): the biome's grass, sand, mud, snow or red earth blended smoothly over the map's tiles, soft drifts of the
+## alternate colour, the trampled ground, the road and the crop fields, rock on the steep faces, snow on the heights, the
+## ground marks (craters, scorch, mud, puddles: paint()) and a little variety per facet so the triangles read. Almost
+## flat on the valley floor where the armies fight (a few centimetres of relief, so the
 ## facets catch the light without units sinking in) and rising into real hills and ridges beyond it. The grid is fine
 ## (1 world unit = one 16 px map tile) over the map and coarsens out to the horizon.
 ## height_at() interpolates the mesh's own triangles, so everything placed on the ground sits exactly on it.
@@ -11,7 +14,7 @@ extends RefCounted
 const EXT := 70.0      # the land runs this far past the map, into the hills
 const HILL := 3.4      # the hills' height just past the valley floor
 const RAMP := 7.0      # how far the floor takes to rise into them
-const FLOOR_BUMP := 0.035  # relief on the valley floor (world units)
+const FLOOR_BUMP := 0.05  # relief on the valley floor (world units)
 
 ## Biomes. g = ground colours [grass, alt, trampled path, camp]; hill, rock and peak colours (peak "" = no snow line);
 ## grass (the tint of grass tufts and reeds), stone (rocks); trees / bush: prop kinds with weights; flora: flowers;
@@ -81,25 +84,6 @@ const STAGE_BIOME := {
 }
 const REGION_BIOME := {"greenmarch": "meadow", "frostreach": "frost", "stormsteppe": "steppe", "kiln": "badlands",
 	"drowned": "marsh"}
-
-
-## The painted ground's swatch rows (RegionGen.TERRAINS) for a biome: [grass, alt, trampled path, camp]. The map's
-## region keeps its own look where the biome doesn't call for another ground (sand, snow, red earth...).
-const BIOME_SWATCH := {
-	"frost": ["frost", "frost_rock", "path", "frost"], "steppe": ["steppe", "steppe_dirt", "path", "home"],
-	"savanna": ["steppe", "steppe_dirt", "path", "steppe"], "desert": ["sand", "steppe_dirt", "path", "sand"],
-	"badlands": ["kiln", "kiln_dark", "sand", "kiln"], "mars": ["kiln", "kiln_dark", "kiln_dark", "kiln"],
-	"coast": ["sand", "marsh", "path", "home"], "mud": ["steppe_dirt", "kiln_dark", "path", "steppe_dirt"],
-	"wasteland": ["crown_bone", "frost_rock", "path", "crown_bone"], "alien": ["crown", "crown_bone", "path", "crown"],
-	"jungle": ["marsh", "home", "path", "home"], "forest": ["marsh", "home", "path", "home"],
-	"pine": ["marsh", "frost_rock", "path", "home"],
-}
-
-
-static func swatches(biome_: String, region_ground: Array) -> Array:
-	if BIOME_SWATCH.has(biome_):
-		return BIOME_SWATCH[biome_]
-	return [region_ground[0], region_ground[1], region_ground[2], "home"]
 
 
 static func biome_for(stage: int, region: String) -> String:
@@ -251,6 +235,24 @@ var biome := "meadow"
 var noise := FastNoiseLite.new()
 var ridge := FastNoiseLite.new()
 var seed_ := 1
+
+# -- the facets' colours (low-poly: one flat colour per triangle, no textures)
+## The ground marks painted into the facets (DeckField._put routes these props here instead of laying flat decals on
+## the bumpy floor): craters, scorch, mud, puddles and snow patches tint the faces under them.
+const MARKS := ["crater", "mud", "puddle", "scorch", "snow_patch"]
+var cls_grid := PackedByteArray()  # the map's tiles (set before build()): 0 grass, 1 its alternate, 2 trampled, 3 camp
+var cls_w := 0
+var cls_h := 0
+var tile_u := 16.0 / WorldScale.U  # a map tile in world units
+var pal: Array = []  # [grass, alt, trampled, camp, hill, rock, peak (or null), wet, crop] (from the biome)
+var cnoise := FastNoiseLite.new()  # soft colour drifts across the ground
+var _V := PackedVector3Array()
+var _N := PackedVector3Array()
+var _C := PackedColorArray()
+var paths: Array = []  # [[Vector2 a, Vector2 b, half width]] tracks (world units; set before build(): the hamlet's)
+var yards: Array = []  # [[Vector2 centre, radius]] trampled ground round a farmstead (world units; set before build())
+var _road: Array = []  # [[Vector2 a, Vector2 b, half width]] the road's and the tracks' segments (world units)
+var _crops: Array = []  # [[centre, half size, angle]] crop fields (world units)
 
 
 ## The ground's height at (x, z) for anything placed in the world: units, rings, shadows, effects (world units, the
@@ -500,16 +502,11 @@ func build(map_size: Vector2, play_: Rect2, biome_: String, seed_in: int, cls: C
 	for j in nz:
 		for i in nx:
 			hs[j * nx + i] = shape(xs[i], zs[j])
-	var B: Dictionary = BIOMES[biome]
-	var rock_c := Color(0.84, 0.81, 0.78)  # bare rock: the ground, darker and a little greyer
-	var peak := str(B["peak"])
+	_palette()
 	var ntri := (nx - 1) * (nz - 1) * 2
-	var V := PackedVector3Array()
-	var N := PackedVector3Array()
-	var C := PackedColorArray()
-	V.resize(ntri * 3)
-	N.resize(ntri * 3)
-	C.resize(ntri * 3)
+	_V.resize(ntri * 3)
+	_N.resize(ntri * 3)
+	_C.resize(ntri * 3)
 	var t := 0
 	var h := 0
 	for j in nz - 1:
@@ -530,38 +527,167 @@ func build(map_size: Vector2, play_: Rect2, biome_: String, seed_in: int, cls: C
 				var n := (b - a).cross(c - a).normalized()
 				if n.y < 0.0:
 					n = -n
-				var cen := (a + b + c) / 3.0
-				# the vertex colour shades the painted ground: bare rock darkens the steep faces, alpha lays snow on the
-				# heights (where the biome has a snow line), and each facet varies a touch so the relief reads
-				var colr := Color(1, 1, 1, 0)
-				var steep := 1.0 - n.y
-				if steep > 0.18:
-					colr = colr.lerp(Color(rock_c.r * 0.9 + 0.1, rock_c.g * 0.9 + 0.1, rock_c.b * 0.9 + 0.1, 0.0) * 0.85,
-						clampf((steep - 0.18) * 3.0, 0.0, 0.8))
-				if peak != "" and cen.y > 4.5:
-					colr.a = clampf((cen.y - 4.5) / 2.0, 0.0, 0.95)
-				# hollows a band darker, crests a band lighter (the relief reads in a few flat steps, like painted pixel art)
-				var curv := cen.y - (_hgrid(i - 1, j) + _hgrid(i + 2, j) + _hgrid(i, j - 1) + _hgrid(i, j + 2)) * 0.25
-				var band := roundf(clampf(curv * 0.6, -0.14, 0.1) / 0.05) * 0.05
-				if cen.y < -0.1:
-					band = -0.22  # the river bed and pond floors: wet and dark
-				colr = Color(colr.r * (1.0 + band), colr.g * (1.0 + band), colr.b * (1.0 + band * 0.8), colr.a)
 				h = (h * 1103515245 + 12345 + i * 7 + j * 131) & 0x7FFFFFFF
-				var jit := 0.95 + (h % 1000) / 1000.0 * 0.1
-				colr = Color(colr.r * jit, colr.g * jit, colr.b * jit, colr.a)
-				for v in [a, b, c]:
-					V[t] = v
-					N[t] = n
-					C[t] = colr
-					t += 1
+				var colr := _face_col((a + b + c) / 3.0, n, i, j, h)
+				_V[t] = a
+				_V[t + 1] = b
+				_V[t + 2] = c
+				_N[t] = n
+				_N[t + 1] = n
+				_N[t + 2] = n
+				_C[t] = colr
+				_C[t + 1] = colr
+				_C[t + 2] = colr
+				t += 3
+	return _mesh()
+
+
+## The mesh from the facet arrays (one surface: vertex colours and flat normals).
+func _mesh() -> ArrayMesh:
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = V
-	arr[Mesh.ARRAY_NORMAL] = N
-	arr[Mesh.ARRAY_COLOR] = C
+	arr[Mesh.ARRAY_VERTEX] = _V
+	arr[Mesh.ARRAY_NORMAL] = _N
+	arr[Mesh.ARRAY_COLOR] = _C
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
+
+
+func _palette() -> void:
+	var B: Dictionary = BIOMES[biome]
+	var g: Array = B["g"]
+	pal = [Color.html(g[0]), Color.html(g[1]), Color.html(g[2]), Color.html(g[3]), col(B, "hill"), col(B, "rock"),
+		Color.html(str(B["peak"])) if str(B["peak"]) != "" else null, Color.html(g[2]).darkened(0.45),
+		Color.html(g[1]).lerp(Color(0.86, 0.74, 0.36), 0.55)]
+	cnoise.seed = seed_ + 31
+	cnoise.frequency = 0.07
+	cnoise.fractal_octaves = 2
+	_road.clear()
+	_crops.clear()
+	if features:
+		for k in range(features.road.size() - 1):
+			_road.append([features.road[k] / WorldScale.U, features.road[k + 1] / WorldScale.U, 0.55])
+		for f in features.fields:
+			var R: Rect2 = f["rect"]
+			_crops.append([R.get_center() / WorldScale.U, R.size * 0.5 / WorldScale.U, float(f["rot"])])
+	_road.append_array(paths)
+
+
+func _tile_col(i: int, j: int) -> Color:
+	return pal[cls_grid[clampi(j, 0, cls_h - 1) * cls_w + clampi(i, 0, cls_w - 1)]]
+
+
+## The ground's own colour at (x, z), before relief and facet shading: the map's tiles blended smoothly (no square
+## cells), soft drifts toward the alternate colour, the crop fields and the road.
+func ground_col(x: float, z: float) -> Color:
+	var dr := cnoise.get_noise_2d(x, z)
+	var c: Color = (pal[0] as Color).lerp(pal[1], clampf(0.5 + dr * 1.4, 0.0, 1.0))
+	# broad patches a shade lighter (sun-bleached, dry) or darker (damp), so a one-colour ground still reads as land
+	var lt := cnoise.get_noise_2d(x * 0.55 + 71.0, z * 0.55 - 13.0)
+	c = c.lightened(clampf(lt * 0.7, 0.0, 0.22)).darkened(clampf(-lt * 0.5, 0.0, 0.14))
+	if cls_w > 0 and x > -tile_u and z > -tile_u and x < size.x + tile_u and z < size.y + tile_u:
+		var fx := x / tile_u - 0.5
+		var fz := z / tile_u - 0.5
+		var i0 := int(floor(fx))
+		var j0 := int(floor(fz))
+		var u := fx - i0
+		var v := fz - j0
+		var tc := _tile_col(i0, j0).lerp(_tile_col(i0 + 1, j0), u).lerp(_tile_col(i0, j0 + 1).lerp(_tile_col(i0 + 1, j0 + 1), u), v)
+		c = tc.lerp(c, 0.4)  # (the map's own patches, softened by the same drifts as the land round it)
+	var p := Vector2(x, z)
+	for cr in _crops:
+		var d: Vector2 = (p - (cr[0] as Vector2)).rotated(-float(cr[2]))
+		var hsz: Vector2 = cr[1]
+		if absf(d.x) < hsz.x and absf(d.y) < hsz.y:
+			c = (pal[8] as Color).darkened(0.0 if int(floor((d.y + hsz.y) / 0.9)) % 2 == 0 else 0.14)  # furrows
+	for y in yards:
+		var dy := p.distance_to(y[0]) / float(y[1])
+		if dy < 1.0:
+			c = c.lerp(pal[2], 0.75 if dy < 0.7 else 0.4)
+	for sg in _road:
+		var dd := Geometry2D.get_closest_point_to_segment(p, sg[0], sg[1]).distance_to(p)
+		var hw: float = sg[2]
+		if dd < hw + 0.4:
+			c = c.lerp((pal[2] as Color).lightened(0.05), 1.0 if dd < hw else 0.5)
+			break
+	return c
+
+
+## One facet's colour: the ground's, then the hills' colour with height, bare rock on the steep faces, snow on the
+## heights (a ragged line, facet by facet), the wet beds of the river and ponds, and the facet's own light: a touch
+## lighter or darker by its tilt and at random, so the triangles read even on the nearly level valley floor.
+func _face_col(cen: Vector3, n: Vector3, i: int, j: int, h: int) -> Color:
+	var c := ground_col(cen.x, cen.z)
+	c = c.lerp(pal[4], clampf(cen.y / HILL, 0.0, 1.0) * 0.7)
+	# hollows a little darker, crests a little lighter
+	var curv := cen.y - (_hgrid(i - 1, j) + _hgrid(i + 2, j) + _hgrid(i, j - 1) + _hgrid(i, j + 2)) * 0.25
+	var k := 1.0 + clampf(curv * 0.5, -0.1, 0.08)
+	var steep := 1.0 - n.y
+	if steep > 0.14:
+		c = c.lerp(pal[5], clampf((steep - 0.14) * 3.5, 0.0, 0.85))
+	var r := float(h % 1000) / 1000.0
+	if pal[6] != null and cen.y > 4.3 + cnoise.get_noise_2d(cen.x * 3.0, cen.z * 3.0) * 1.2 + r * 0.4:
+		c = c.lerp(pal[6], 0.92)
+	if cen.y < -0.1:
+		c = c.lerp(pal[7], 0.65)  # the river bed and pond floors: wet and dark
+	k += (r - 0.5) * 0.1 + clampf((n.x * 0.6 - n.z * 0.4) * 1.6, -0.08, 0.08)
+	return Color(c.r * k, c.g * k, c.b * k)
+
+
+## Paint the ground marks into the facets under them and rebuild the mesh: [[kind (MARKS), centre (world units), scale]].
+## Craters and scorch darken the ground (a crater's rim a shade lighter), mud and puddles wet it, snow patches whiten it;
+## the edge is ragged facet by facet. Returns the new mesh (null when nothing was painted).
+func paint(marks: Array) -> ArrayMesh:
+	if marks.is_empty() or _C.is_empty():
+		return null
+	var nx := xs.size()
+	var wet: Color = (pal[7] as Color).lerp(Color(0.32, 0.36, 0.4), 0.35)
+	for mk in marks:
+		var kind := str(mk[0])
+		var c0: Vector2 = mk[1]
+		var r: float = {"crater": 1.05, "scorch": 0.95, "mud": 1.3, "puddle": 1.2, "snow_patch": 1.1}.get(kind, 1.0) * float(mk[2])
+		var i0 := _cell(xs, c0.x - r)
+		var i1 := _cell(xs, c0.x + r)
+		var j0 := _cell(zs, c0.y - r)
+		var j1 := _cell(zs, c0.y + r)
+		for j in range(j0, j1 + 1):
+			for i in range(i0, i1 + 1):
+				for s in 2:
+					var f := ((j * (nx - 1) + i) * 2 + s) * 3
+					var cen := (_V[f] + _V[f + 1] + _V[f + 2]) / 3.0
+					var d := Vector2(cen.x, cen.z).distance_to(c0) / r
+					var rag := float((i * 73 + j * 151 + s * 37) % 100) / 100.0 * 0.25
+					if d > 1.0 - rag * 0.5:
+						continue
+					var cc: Color = _C[f]
+					match kind:
+						"crater":
+							cc = cc.darkened(0.42) if d < 0.62 else cc.lightened(0.1)
+						"scorch":
+							cc = cc.lerp(Color(0.13, 0.11, 0.1), 0.75 - d * 0.35)
+						"mud":
+							cc = cc.lerp((pal[7] as Color), 0.7)
+						"puddle":
+							cc = cc.lerp(wet, 0.85) if d < 0.7 else cc.lerp(pal[7], 0.5)
+						"snow_patch":
+							cc = cc.lerp(Color(0.92, 0.94, 0.97), 0.85)
+					_C[f] = cc
+					_C[f + 1] = cc
+					_C[f + 2] = cc
+	return _mesh()
+
+
+## The map's ground as a small image (one pixel per map tile, the facets' own colours): the tactical map's backdrop.
+func map_image() -> Image:
+	var img := Image.create(maxi(1, cls_w), maxi(1, cls_h), false, Image.FORMAT_RGB8)
+	for j in cls_h:
+		for i in cls_w:
+			var x := (i + 0.5) * tile_u
+			var z := (j + 0.5) * tile_u
+			var c := ground_col(x, z).lerp(pal[4], clampf(height_at(x, z) / HILL, 0.0, 1.0) * 0.7)
+			img.set_pixel(i, j, c)
+	return img
 
 
 func _hgrid(i: int, j: int) -> float:

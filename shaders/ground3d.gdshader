@@ -1,16 +1,14 @@
 shader_type spatial;
-// The 3D battlefield's ground: the faceted low-poly terrain mesh (scripts/deck/terrain3d.gd) wearing the painted pixel
-// terrain. Over the map: the painted terrain (16x16 swatch cells and decals, rendered once) under the live layer
+// The 3D battlefield's ground: the faceted low-poly terrain mesh (scripts/deck/terrain3d.gd), flat-shaded in its own
+// vertex colours (one colour per facet: the biome's grass, sand, mud, snow or red earth, the trampled ground, the road
+// and the crop fields, rock on the steep faces, snow on the heights; no textures). Over the map it lays the live layer
 // (planning marks, rings, telegraphs: re-rendered only on frames something there changes) over the battle's blood
-// (stain_tex: painted once, never cleared) and the king's ground marks (his ring, aim, charge and swing arcs and the
-// golden aura, drawn here so the live layer needn't redraw as he moves); past the map the region's own swatch, tiled, rises into the hills. The mesh's vertex
-// colours shade it: rgb multiplies (bare rock on the steep faces), alpha is snow on the heights. Lighting is banded
-// (shaders/pixel_light.gdshaderinc), so the facets read as hand-shaded pixel art.
+// (stain_tex, only when the blood has no sheets of its own) and the king's ground marks (his ring, aim, charge and swing
+// arcs and the golden aura, drawn here so the live layer needn't redraw as he moves).
 render_mode specular_disabled, cull_disabled;
 #include "res://shaders/pixel_light.gdshaderinc"
 
-uniform sampler2D terrain_tex : source_color, filter_linear;  // the painted terrain (static, HD)
-uniform sampler2D ground_tex : source_color, filter_linear;   // the live layer over it: plan marks, rings (1x)
+uniform sampler2D ground_tex : source_color, filter_linear;   // the live layer: plan marks, rings (1x)
 uniform sampler2D stain_tex : source_color, filter_linear;    // the blood (1x, premultiplied)
 uniform bool stain_on = false;
 uniform vec3 live_tint = vec3(1.0);  // the live layer's CanvasModulate, applied to the blood and the king's marks too
@@ -23,18 +21,11 @@ uniform float aura_t = 0.0;
 uniform vec2 king_aim = vec2(1.0, 0.0);
 uniform float king_charge = 0.0;
 uniform float king_swing = 0.0;
-uniform vec3 terrain_tint = vec3(1.0);
-uniform sampler2D swatches : source_color, filter_nearest;
+uniform vec3 terrain_tint = vec3(1.0);  // the region's light on the ground (wet weather darkens it)
 uniform vec2 map_size = vec2(50.0, 40.0);       // world units
-uniform float swatch_row = 0.0;
-uniform vec2 swatch_px = vec2(64.0, 48.0);
-uniform float swatch_res = 16.0;  // swatch texels per world unit (32 for the HD set)
-uniform vec3 hill_tint : source_color = vec3(0.9, 0.94, 0.86);
-uniform float hill = 3.4;
-uniform vec3 snow_col : source_color = vec3(0.93, 0.95, 0.98);
 uniform float light_steps = 0.0;  // banded light (> 0: that many bands); 0 = smooth
 
-// Pixel-art anti-aliasing: crisp texels at any scale, no shimmer or crawl when the camera moves.
+// Crisp edges for the live layer's marks at any scale (no shimmer when the camera moves).
 vec2 px_aa_uv(vec2 uv, vec2 size) {
 	vec2 p = uv * size;
 	vec2 w = max(fwidth(p), vec2(1e-4));
@@ -48,8 +39,7 @@ vec4 over(vec4 dst, vec3 rgb, float a) {
 	return vec4(rgb * a + dst.rgb * (1.0 - a), a + dst.a * (1.0 - a));
 }
 
-// How much of a line `hw` px either side of its centre covers a point `d` px from that centre (a pixel's worth of soft
-// edge, like the live layer's filtered texels).
+// How much of a line `hw` px either side of its centre covers a point `d` px from that centre.
 float cov(float d, float hw) {
 	return clamp(hw + 0.35 - abs(d), 0.0, 1.0);
 }
@@ -93,26 +83,17 @@ vec4 king_marks(vec2 q) {
 }
 
 varying vec3 wpos;
-varying vec4 shade;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	shade = COLOR;
+	// the facets' colours are sRGB (Terrain3D): to linear here, once per vertex rather than per pixel
+	vec3 c = COLOR.rgb;
+	COLOR.rgb = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 }
 
 void fragment() {
+	vec3 c = COLOR.rgb * terrain_tint;
 	vec2 muv = wpos.xz / map_size;
-	vec2 sp = mod(floor(wpos.xz * swatch_res), swatch_px);
-	vec3 c = texelFetch(swatches, ivec2(int(sp.x), int(swatch_row * swatch_px.y + sp.y)), 0).rgb;
-	if (muv.x >= 0.0 && muv.x <= 1.0 && muv.y >= 0.0 && muv.y <= 1.0) {
-		c = texture(terrain_tex, px_aa_uv(muv, vec2(textureSize(terrain_tex, 0)))).rgb;
-	}
-	c *= terrain_tint;
-	c = mix(c, c * hill_tint, clamp(wpos.y / max(0.01, hill), 0.0, 1.0));
-	c *= shade.rgb;
-	// snow on the heights: dithered in by the swatch's own texels so the snow line stays pixelly
-	float n = fract(sin(dot(floor(wpos.xz * swatch_res), vec2(12.9898, 78.233))) * 43758.5453);
-	c = mix(c, snow_col, step(n, shade.a));
 	if (muv.x >= 0.0 && muv.x <= 1.0 && muv.y >= 0.0 && muv.y <= 1.0) {
 		if (stain_on) {
 			// (as the live layer drew it: the premultiplied blood blended again, then tinted)
