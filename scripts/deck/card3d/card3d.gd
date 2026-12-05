@@ -43,6 +43,21 @@ var _t := 0.0
 var raised: Array = []
 const RAISED_SHADER := "res://shaders/card3d/card3d_raised.gdshader"
 const SHADOW_SHADER := "res://shaders/card3d/card3d_shadow.gdshader"
+const SHEET_SHADER := "res://shaders/card3d/card3d_sheet.gdshader"
+const FIN_SHADER := "res://shaders/card3d/card3d_fin.gdshader"
+## A Layered card's stack (tools/gen_shadowbox.py layout.json), or {}: its art is cut-out sheets at their own heights.
+var shadowbox := {}
+var sb_dir := ""
+
+
+## The Layered stack for a card, if it has one: "bold" (Renown and up: the pop-out) or "woven" (Bronze, Valour: the text
+## woven between the sheets).
+static func shadowbox_of(c: Dictionary) -> String:
+	if not bool(c.get("layered", false)) or str(c.get("src", "")) != "recruit":
+		return ""
+	var style := "bold" if CardFinish.tier(c) in ["renown", "glory", "immortal"] else "woven"
+	var d := "res://assets/gen/shadowbox/%s_%s" % [str(c["id"]), style]
+	return d if FileAccess.file_exists(d + "/layout.json") else ""
 
 
 func setup(card_: Dictionary) -> Card3D:
@@ -73,7 +88,13 @@ func setup(card_: Dictionary) -> Card3D:
 	add_child(body)
 	var ap := CardFace.art_path(card)
 	var zp := ap.replace(".png", "_z.png")
-	if tier != "standard" and ap != "" and ResourceLoader.exists(zp) and CardFinish.surface(card) != "altart":
+	sb_dir = shadowbox_of(card)
+	if sb_dir != "":
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(sb_dir + "/layout.json"))
+		shadowbox = j if j is Dictionary else {}
+	if not shadowbox.is_empty():
+		_shadowbox()
+	elif tier != "standard" and ap != "" and ResourceLoader.exists(zp) and CardFinish.surface(card) != "altart":
 		window = true
 		mat.set_shader_parameter("art_tex", UIKit.tex(ap))
 		mat.set_shader_parameter("depth_tex", UIKit.tex(zp))
@@ -95,6 +116,87 @@ func setup(card_: Dictionary) -> Card3D:
 	return self
 
 
+## The Layered card: a block of card sheets (the side shows the stack), the art's cut-out sheets at their heights, each
+## with its paper edge and a shadow on the sheet below, the standing slivers of light. The face under it all keeps only
+## what the sheets don't cover.
+func _shadowbox() -> void:
+	# the block: three more card sheets under the face
+	for i in 3:
+		var sl := MeshInstance3D.new()
+		sl.mesh = slab(W, H, 0.03, RADIUS, 0.006)
+		sl.material_override = mat
+		sl.position = Vector3(0, 0, -THICK * 0.5 - 0.019 - i * 0.034)
+		body.add_child(sl)
+	var C: Array = shadowbox["canvas"]
+	var cw := float(C[2]) / 100.0
+	var ch := float(C[3]) / 100.0
+	var cpos := Vector2((float(C[0]) + float(C[2]) * 0.5) / 120.0 - 0.5, 0.5 - (float(C[1]) + float(C[3]) * 0.5) / 168.0) * Vector2(W, H)
+	var rc := Data.rarity_color(CardFace.rar_of(card))
+	var tc := rc
+	if tier == "immortal":
+		tc = Color(1.0, 0.76, 0.3)
+	var prev := 0.0
+	var SH: Array = (shadowbox["sheets"] as Array).duplicate()
+	SH.sort_custom(func(a, b): return float(a["z"]) < float(b["z"]))
+	for s in SH:
+		var z := float(s["z"])
+		var tex := UIKit.tex(sb_dir + "/" + str(s["file"]))
+		var kind := str(s.get("kind", "scene"))
+		for k in 3:
+			# the sheet, and two copies behind it for its paper's thickness
+			var q := QuadMesh.new()
+			q.size = Vector2(cw, ch)
+			var mi := MeshInstance3D.new()
+			mi.mesh = q
+			var m := ShaderMaterial.new()
+			m.shader = load(SHEET_SHADER)
+			m.set_shader_parameter("tex", tex)
+			m.set_shader_parameter("side", float(k) / 2.0)
+			m.set_shader_parameter("holo", bool(s.get("holo", false)))
+			m.set_shader_parameter("tinted", kind in ["frame", "label", "badge"])
+			m.set_shader_parameter("tint", Vector3(tc.r, tc.g, tc.b))
+			m.set_shader_parameter("rainbow", tier == "glory")
+			mi.material_override = m
+			mi.position = Vector3(cpos.x, cpos.y, THICK * 0.5 + z - k * 0.0035)
+			body.add_child(mi)
+		if z - prev > 0.004 and kind != "frame":
+			# its shadow on what lies under it
+			var sh := MeshInstance3D.new()
+			var sq := QuadMesh.new()
+			sq.size = Vector2(cw, ch)
+			sh.mesh = sq
+			var sm := ShaderMaterial.new()
+			sm.shader = load(SHADOW_SHADER)
+			sm.set_shader_parameter("letters", true)
+			sm.set_shader_parameter("layer_tex", tex)
+			sm.set_shader_parameter("rect", Vector4(0, 0, 1, 1))
+			sm.set_shader_parameter("half_size", Vector2(cw, ch) * 0.5)
+			sm.set_shader_parameter("height", minf(z - prev, 0.06) + 0.01)
+			sm.set_shader_parameter("strength", 0.55)
+			sm.set_shader_parameter("glow_k", 0.0)
+			sm.render_priority = 1
+			sh.material_override = sm
+			sh.position = Vector3(cpos.x, cpos.y, THICK * 0.5 + prev + 0.0015)
+			body.add_child(sh)
+			raised.append({"kind": "sheet_shadow", "mats": [sm], "mat": sm, "shadow": sm, "fixed": true})
+		prev = z
+	# the standing slivers
+	for f in shadowbox.get("fins", []):
+		var fq := QuadMesh.new()
+		var fh := float(f["h"])
+		var fl := float(f["len"]) / 100.0
+		fq.size = Vector2(fh, fl)
+		var fm := MeshInstance3D.new()
+		fm.mesh = fq
+		var m2 := ShaderMaterial.new()
+		m2.shader = load(FIN_SHADER)
+		m2.set_shader_parameter("col", Vector3(tc.r, tc.g, tc.b).lerp(Vector3.ONE, 0.5))
+		fm.material_override = m2
+		fm.rotation = Vector3(0, -PI * 0.5, 0)
+		fm.position = Vector3((float(f["x"]) / 120.0 - 0.5) * W, (0.5 - (float(f["y0"]) + float(f["len"]) * 0.5) / 168.0) * H, THICK * 0.5 + fh * 0.5)
+		body.add_child(fm)
+
+
 ## Lift the honours face's raised pieces off the card: each a slab at its own depth (finishes.json raised.depth), in the
 ## tier's metal with the rarity's accent, and a soft shadow on the face that moves with the light.
 func _raise() -> void:
@@ -104,11 +206,16 @@ func _raise() -> void:
 	var M: Array = R["metal"].get(tier, R["metal"]["bronze"])
 	var rc := Data.rarity_color(CardFace.rar_of(card))
 	var floats: Array = R.get("float", [])
+	var TZ: Dictionary = shadowbox.get("text", {})
 	for b in CardFace.raised_boxes(card):
 		var kind := str(b[0])
 		var box: Rect2 = b[1]
 		var dz: Array = R["depth"][kind]
 		var depth := float(dz[0])
+		if not shadowbox.is_empty():
+			if not TZ.has(kind):
+				continue
+			depth = float(TZ[kind])
 		var thick := float(dz[1])
 		var w := box.size.x / 100.0
 		var h := box.size.y / 100.0
@@ -241,6 +348,8 @@ func bake_face() -> void:
 				(ch as TextureRect).texture = UIKit.tex(CardFace.STD % "badge_window")
 			elif tp.contains("/standard/rim_"):
 				ch.visible = false
+		elif not shadowbox.is_empty() and ch is TextureRect and (ch as TextureRect).texture and (str((ch as TextureRect).texture.resource_path).contains("/battleart/") or str((ch as TextureRect).texture.resource_path).contains("/honours/")):
+			ch.visible = false  # a Layered card: its sheets are the art and the frame
 		elif window and ch is TextureRect and (ch as TextureRect).texture and str((ch as TextureRect).texture.resource_path).contains("/battleart/"):
 			ch.visible = false  # the art: the shader draws it, sunk behind the frame
 		elif window and ch is Control and (ch as Control).clip_contents:
@@ -295,6 +404,8 @@ func _use(out: Dictionary) -> void:
 		return
 	mat.set_shader_parameter("face_tex", out["face"])
 	for r in raised:
+		if r.get("fixed", false):
+			continue  # (a Layered sheet's shadow reads its own sheet)
 		for m in r.get("mats", [r["mat"]]):
 			(m as ShaderMaterial).set_shader_parameter("layer_tex", out.get("layer"))
 

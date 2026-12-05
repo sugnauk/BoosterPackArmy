@@ -1,0 +1,114 @@
+{
+ "style": "bold",
+ "canvas": [
+  -30.0,
+  -30.0,
+  180.0,
+  228.0
+ ],
+ "sheets": [
+  {
+   "file": "sheet_0.png",
+   "z": 0.008,
+   "holo": false,
+   "kind": "scene"
+  },
+  {
+   "file": "sheet_1.png",
+   "z": 0.1,
+   "holo": true,
+   "kind": "frame"
+  },
+  {
+   "file": "sheet_2.png",
+   "z": 0.075,
+   "holo": true,
+   "kind": "frame"
+  },
+  {
+   "file": "sheet_3.png",
+   "z": 0.05,
+   "holo": true,
+   "kind": "frame"
+  },
+  {
+   "file": "sheet_4.png",
+   "z": 0.03,
+   "holo": false,
+   "kind": "scene"
+  },
+  {
+   "file": "sheet_5.png",
+   "z": 0.055,
+   "holo": false,
+   "kind": "scene"
+  },
+  {
+   "file": "sheet_6.png",
+   "z": 0.08,
+   "holo": true,
+   "kind": "scene"
+  },
+  {
+   "file": "sheet_7.png",
+   "z": 0.102,
+   "holo": true,
+   "kind": "scene"
+  },
+  {
+   "file": "sheet_8.png",
+   "z": 0.15,
+   "holo": true,
+   "kind": "hero"
+  },
+  {
+   "file": "sheet_9.png",
+   "z": 0.19,
+   "holo": true,
+   "kind": "debris"
+  },
+  {
+   "file": "sheet_10.png",
+   "z": 0.24,
+   "holo": true,
+   "kind": "debris"
+  }
+ ],
+ "inset": 11.0,
+ "fins": [
+  {
+   "x": 77.3,
+   "y0": 43.5,
+   "len": 49.0,
+   "h": 0.114
+  },
+  {
+   "x": 55.3,
+   "y0": 52.2,
+   "len": 30.7,
+   "h": 0.13
+  },
+  {
+   "x": 71.4,
+   "y0": 34.5,
+   "len": 50.0,
+   "h": 0.104
+  },
+  {
+   "x": 52.1,
+   "y0": 68.4,
+   "len": 46.4,
+   "h": 0.122
+  },
+  {
+   "x": 65.4,
+   "y0": 63.6,
+   "len": 46.6,
+   "h": 0.132
+  }
+ ],
+ "text": {
+  "name": 0.2,
+  "power": 0.21
+ }
+}

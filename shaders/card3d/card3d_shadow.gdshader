@@ -13,6 +13,7 @@ uniform vec3 light_dir = vec3(-0.4, 0.6, 0.7);
 uniform bool letters = false;
 uniform sampler2D layer_tex : filter_linear_mipmap;
 uniform vec4 rect = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float glow_k = 0.68;   // the soft dark glow behind floating letters (0: the shadow alone)
 
 varying vec2 lp;
 
@@ -36,7 +37,7 @@ void fragment() {
 		vec2 ouv = vec2(off.x, -off.y) / vec2(1.2, 1.68);
 		float s = textureLod(layer_tex, cuv - ouv, 2.0).a;
 		float glow = textureLod(layer_tex, cuv, 3.5).a;
-		ALPHA = clamp(max(s * strength, glow * 0.68), 0.0, 0.88);
+		ALPHA = clamp(max(s * strength, glow * glow_k), 0.0, 0.88);
 	} else {
 		float d = box(lp - off, half_size, radius);
 		ALPHA = (1.0 - smoothstep(-soft, soft, d)) * strength;

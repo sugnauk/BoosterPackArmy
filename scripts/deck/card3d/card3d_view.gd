@@ -27,7 +27,8 @@ static func available() -> bool:
 func setup(c: Dictionary, rect: Rect2, stack := {}) -> Card3DView:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	var sz := (rect.size * MARGIN).round()
+	var mg := MARGIN * (1.35 if Card3D.shadowbox_of(c) != "" else 1.0)  # (a Layered card pops out past its edges)
+	var sz := (rect.size * mg).round()
 	custom_minimum_size = sz
 	size = sz
 	position = (rect.get_center() - sz / 2.0).round()
@@ -40,7 +41,7 @@ func setup(c: Dictionary, rect: Rect2, stack := {}) -> Card3DView:
 	var cam := Camera3D.new()
 	cam.fov = 30.0
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
-	cam.position = Vector3(0, 0, Card3D.H * MARGIN / (2.0 * tan(deg_to_rad(15.0))))
+	cam.position = Vector3(0, 0, Card3D.H * mg / (2.0 * tan(deg_to_rad(15.0))))
 	vp.add_child(cam)
 	card3d = Card3D.new()
 	card3d.stack = stack  # its face shows the stack's power
