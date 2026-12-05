@@ -4,6 +4,10 @@ extends RefCounted
 ## pool of identical troops, so a stack can be 5 troops or 500 at the same cost. Fixed step, seeded, deterministic.
 ## Allies sit on board tiles (x = column, y = row, 0 at the front); enemies walk from negative y toward the camp (y >= rows).
 ## Distances are orthogonal. Effects come from a small keyword engine shared by both sides.
+## LEGACY (#70): this is not the game's battle. Real battles (full 3D or quick) are BattleSim driven by DeckField, and
+## every balance figure comes from those (tests/deck_battle.gd, tests/quick_battle.gd). DeckSim stays as a fast rules
+## sandbox for unit tests (DeckRun.start_wave / finish_wave with a DeckSim); it is not calibrated against BattleSim
+## (its bell counts as a win with the survivors walking into the camp), so never read balance from it.
 
 const DT := 0.1
 var db: DataDB

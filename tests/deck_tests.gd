@@ -919,10 +919,11 @@ func test_bots() -> void:
 		print("bot %s: %s at wave %d, camp %d, troops %d, lost %d, board %dx%d" % [strat, "WON" if r.won_run else "lost", r.wave, r.camp, r.troops_total(), r.lost_total, r.board.cols, r.board.rows])
 		if r.wave > 10:
 			wins += 1
-	# the tile resolver is now only a rules check; real balance is the battlefield bot (deck_flow)
-	# balance is info only for now (everything will be reworked)
-	print("balance (info only): %d resolver bot formation(s) got past the first ten waves" % wins)
-	ok(true, "resolver bots play through the campaign")
+	# #70: the tile resolver (DeckSim) is a legacy rules sandbox, not the game's battle; its numbers are not balance.
+	# Real outcomes and balance come from BattleSim through DeckField (tests/deck_battle.gd, which also prints how
+	# often this resolver agrees with it on the same deployments).
+	print("legacy tile resolver (rules check only, NOT balance): %d of 2 scripted formations past wave 10 under its old enemy sizes" % wins)
+	ok(true, "the legacy tile resolver plays through its scripted campaign (rules check)")
 	db.deck_run["enemy_troops"] = et
 	db.deck_run["enemy_stat"] = es
 
@@ -1450,6 +1451,34 @@ func test_supply() -> void:
 	rl.acct = Supply.acct(db, bl)
 	var outl := Progress.finish_deck_run(db, bl, rl)
 	ok(int(outl["lead_xp"]) > 0 and int(bl["econ"]["lead"]["xp"]) + int(bl["econ"]["lead"]["level"]) > 0, "an expedition's deeds are banked as leadership XP")
+	# #54: a boss-only campaign, then Endless: stages 101/102 claimed with far fewer than 100 campaign wins. The plan is
+	# cut back to the campaign (as a run that never generated those stages) so a plan index would run off its end.
+	var re := _army(100, 16)
+	var nW := int(db.deck_run["waves"])
+	var boss_stages: Array = []
+	for w in range(1, nW + 1):
+		if re.is_boss_wave(w):
+			boss_stages.append(w)
+			re.claimed[w] = true
+	re.claimed[nW + 1] = true
+	re.claimed[nW + 2] = true
+	re.won_run = true
+	re.state = "over"
+	re.plan.resize(nW)
+	var be := Progress.fresh()
+	re.acct = Supply.acct(db, be)
+	var gold_e := int(re.haul["gold"]) + int(db.deck_run["village_pay"]["win"])
+	var oute := Progress.finish_deck_run(db, be, re)
+	var Te: Dictionary = oute["tally"]
+	var he: Dictionary = be["hall"][0]
+	var eb := 0
+	for w in [nW + 1, nW + 2]:
+		eb += 1 if re.is_boss_wave(w) else 0
+	ok(int(Te["campaign"]) == boss_stages.size() and int(Te["endless"]) == 2 and int(Te["bosses"]) == boss_stages.size() + eb
+		and int(Te["waves"]) == boss_stages.size() + 2, "Endless results count campaign stages, Endless stages and bosses by the stages won (%s)" % str(Te))
+	ok(int(oute["gold"]) == gold_e and int(be["gold"]) == gold_e, "the boss-only campaign then Endless banks the right gold")
+	ok(bool(he["won"]) and int(he["endless"]) == 2 and int(he["campaign"]) == boss_stages.size() and int(he["waves"]) == boss_stages.size() + 2,
+		"its Hall of Fame entry records the campaign and Endless wins apart")
 
 
 # ------------------------------------------------------------------ the stand-off (two lines, flanks, fog of war)

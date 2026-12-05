@@ -252,15 +252,30 @@ static func buy_item(db: DataDB, b: Dictionary, idx: int) -> bool:
 
 
 # ------------------------------------------------------------------ the end of a deck run
+## A run's victories by the stages actually won (#54): campaign stages, Endless stages (past the campaign's last) and
+## bosses. Optional territories left unconquered don't skew the Endless count, and Endless stages are looked up by
+## wave_def (made on demand), never by indexing the plan.
+static func deck_run_tally(run: DeckRun) -> Dictionary:
+	var camp := 0
+	var endless := 0
+	var bosses := 0
+	for w in run.claimed:
+		if run.is_endless(int(w)):
+			endless += 1
+		else:
+			camp += 1
+		if str(run.wave_def(int(w)).get("boss", "")) != "":
+			bosses += 1
+	return {"waves": camp + endless, "campaign": camp, "endless": endless, "bosses": bosses}
+
+
 ## Banks the run's spoils (gold for the King's Armoury), adds the leadership deeds, records the conquered stages and
 ## puts every company fielded in the Binder (BinderRules.record_run), and records the run in the Hall of Fame.
 static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictionary:
 	var P: Dictionary = db.deck_run["village_pay"]
-	var waves := run.claimed.size()
-	var bosses := 0
-	for w in run.claimed:
-		if run.plan[int(w) - 1]["boss"] != "":
-			bosses += 1
+	var T := deck_run_tally(run)
+	var waves := int(T["waves"])
+	var bosses := int(T["bosses"])
 	# the spoils: all of it is banked, whether the run ends in victory or defeat
 	var E := Supply.acct(db, b)
 	var gold := int(run.haul["gold"]) + (int(P["win"]) if run.won_run else 0)
@@ -274,7 +289,7 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 	var score := waves * 100 + bosses * 250 + run.kills_total + (500 if run.won_run else 0)
 	var rec := BinderRules.record_run(b, run)
 	var hall: Array = b["hall"]
-	var entry := {"deck": true, "won": run.won_run, "waves": waves, "kills": run.kills_total, "lost": run.lost_total, "score": score,
+	var entry := {"deck": true, "won": run.won_run, "waves": waves, "campaign": int(T["campaign"]), "endless": int(T["endless"]), "bosses": bosses, "kills": run.kills_total, "lost": run.lost_total, "score": score,
 		"seed": run.seed, "cards": cards.slice(0, 12), "extracted": run.won_run, "time": 0, "region": ""}
 	hall.append(entry)
 	hall.sort_custom(func(x, y): return int(x["score"]) > int(y["score"]))
@@ -285,5 +300,5 @@ static func finish_deck_run(db: DataDB, b: Dictionary, run: DeckRun) -> Dictiona
 		b["last_field"] = run.last_field.duplicate()  # the next run doesn't open on the field this one ended on
 	b["records"]["extractions" if run.won_run else "deaths"] = int(b["records"]["extractions" if run.won_run else "deaths"]) + 1
 	add_xp(b, db, waves * 40 + bosses * 120)
-	return {"gold": gold, "lead_xp": int(lead["xp"]), "lead_levels": int(lead["levels"]), "score": score,
+	return {"gold": gold, "lead_xp": int(lead["xp"]), "lead_levels": int(lead["levels"]), "score": score, "tally": T,
 		"binder_new": rec["binder_new"], "pages": rec["pages"]}

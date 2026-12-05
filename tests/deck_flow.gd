@@ -672,11 +672,46 @@ func _ready() -> void:
 	wc2._failsafe()
 	check(ended["done"] and not wc2.root.visible, "a stalled wave-end cinematic is ended by its failsafe and leaves nothing on screen")
 	await get_tree().process_frame
+	# the hand-over to the report can't hang: a cinematic that can't be made, or one that never ticks nor ends (its own
+	# failsafe gone too), still leads on to the report, once, by the screen's own deadline, with nothing left on screen
+	WaveCinematic.force = true
+	for mode in ["setup", "stall"]:
+		WaveCinematic.test_fail = mode
+		var hand := {"n": 0}
+		var t0 := Time.get_ticks_msec()
+		ds.play_cinematic({"wave": 1, "stacks": {}}, func(): hand["n"] = int(hand["n"]) + 1)
+		while int(hand["n"]) == 0 and Time.get_ticks_msec() - t0 < 15000:
+			await get_tree().process_frame
+		var waited := (Time.get_ticks_msec() - t0) / 1000.0
+		for k in 3:
+			await get_tree().process_frame
+		var left := false
+		for c in ds.find_children("*", "WaveCinematic", false, false):
+			left = left or ((c as WaveCinematic).root != null and (c as WaveCinematic).root.visible and not (c as WaveCinematic).is_queued_for_deletion())
+		check(int(hand["n"]) == 1 and not left and waited < 12.0,
+			"a wave-end cinematic that %s still hands over to the report, once (%.1f s, calls %d, left on screen %s)" % [
+				"can't be made" if mode == "setup" else "never runs or ends", waited, int(hand["n"]), left])
+	WaveCinematic.test_fail = ""
+	WaveCinematic.force = false
 	check(ds.run.state == "over" or (fx_seen.get("rebuilt", false) and fx_seen.get("released", false) and fx_seen.get("live", false)),
 		"the field rebuilt after the wave lets the old effects layer off the overlay before freeing it %s" % [fx_seen])
 	check(ds.field.sim.stats["kills"] == 0 or ds.field.render.corpses.size() > 0, "the fallen leave bodies on the field")
 	check(ds.field.sim.stats["kills"] == 0 or ds.field.stains.stains.size() > 0, "blood stains the ground where they fell")
 	printerr("  wave 1 result: state %s, camp %d, troops %d, king %s" % [ds.run.state, ds.run.camp, ds.run.troops_total(), "fell" if ds.field.king_dead else "lives"])
+	# #66: modals closed and reopened within a frame leave their deferred layout pass pointing at freed nodes; it must
+	# skip them quietly (a typed callback errored "Cannot convert argument 1 from Object to Object")
+	for k in 4:
+		ds._open_shop()
+		ds._menu()
+		ds._close_overlay()
+		ds._open_shop()
+		if k % 2 == 1:
+			await frames(1)
+	await frames(2)
+	ds._fit_modal()  # a second pass on the live modal is harmless
+	var live_v: VBoxContainer = ds.overlay.get_meta("v") if ds.overlay != null else null
+	check(live_v != null and (live_v.get_parent() as ScrollContainer).custom_minimum_size.y > 0.0 and not ds.field.paused,
+		"rapid modal close/reopen: the stale layout passes are skipped and the live modal is still fitted")
 	# after the report: the shop, then straight on to the boosters and planning (no camp break)
 	ds._after_report()
 	await frames(2)
