@@ -103,6 +103,7 @@ func _raise() -> void:
 		return
 	var M: Array = R["metal"].get(tier, R["metal"]["bronze"])
 	var rc := Data.rarity_color(CardFace.rar_of(card))
+	var floats: Array = R.get("float", [])
 	for b in CardFace.raised_boxes(card):
 		var kind := str(b[0])
 		var box: Rect2 = b[1]
@@ -111,6 +112,9 @@ func _raise() -> void:
 		var thick := float(dz[1])
 		var w := box.size.x / 100.0
 		var h := box.size.y / 100.0
+		if kind in floats:
+			_float_letters(kind, box, depth, thick, M, rc)
+			continue
 		var rad := minf(0.024, h * 0.5 - 0.001) if kind != "stats" else h * 0.5 - 0.001
 		var mi := MeshInstance3D.new()
 		mi.mesh = slab(w, h, thick, rad, minf(0.004, thick * 0.3))
@@ -144,6 +148,59 @@ func _raise() -> void:
 		sh.position = Vector3(mi.position.x, mi.position.y, THICK * 0.5 + 0.0012)
 		body.add_child(sh)
 		raised.append({"kind": kind, "box": box, "node": mi, "mat": m, "shadow": sm})
+
+
+
+## The name and the POWER number: their letters float in front of the art with no plate. The letters (from the second
+## bake) are a front face in embossed metal and LAYERS darker copies behind it (their thickness); their shadow and a
+## soft dark glow behind them fall on the face in the letters' own shape.
+const LAYERS := 6
+func _float_letters(kind: String, box: Rect2, depth: float, thick: float, M: Array, rc: Color) -> void:
+	var w := box.size.x / 100.0
+	var h := box.size.y / 100.0
+	var rect := Vector4(box.position.x / 120.0, box.position.y / 168.0, box.size.x / 120.0, box.size.y / 168.0)
+	var pos := Vector2((box.get_center().x / 120.0 - 0.5) * W, (0.5 - box.get_center().y / 168.0) * H)
+	var mats: Array = []
+	var front: ShaderMaterial = null
+	for i in LAYERS + 1:
+		var q := QuadMesh.new()
+		q.size = Vector2(w, h)
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		var m := ShaderMaterial.new()
+		m.shader = load(RAISED_SHADER)
+		m.set_shader_parameter("rect", rect)
+		m.set_shader_parameter("emboss", 1.0)
+		m.set_shader_parameter("letters", true)
+		m.set_shader_parameter("side", float(i) / LAYERS)  # 0 the front face, 1 the back of the letters
+		for j in 3:
+			var c3: Array = M[j]
+			m.set_shader_parameter(["metal_lo", "metal_mid", "metal_hi"][j], Vector3(float(c3[0]), float(c3[1]), float(c3[2])) / 255.0)
+		m.set_shader_parameter("rar_col", Vector3(rc.r, rc.g, rc.b))
+		m.render_priority = 2 + LAYERS - i
+		mi.material_override = m
+		mi.position = Vector3(pos.x, pos.y, THICK * 0.5 + depth + thick * (1.0 - float(i) / LAYERS))
+		body.add_child(mi)
+		mats.append(m)
+		if i == 0:
+			front = m
+	var sh := MeshInstance3D.new()
+	var sq := QuadMesh.new()
+	sq.size = Vector2(w + 0.1, h + 0.1)
+	sh.mesh = sq
+	var sm := ShaderMaterial.new()
+	sm.shader = load(SHADOW_SHADER)
+	sm.set_shader_parameter("half_size", Vector2(w, h) * 0.5)
+	sm.set_shader_parameter("height", depth + thick)
+	sm.set_shader_parameter("strength", 0.7)
+	sm.set_shader_parameter("letters", true)
+	sm.set_shader_parameter("rect", rect)
+	sm.render_priority = 1
+	sh.material_override = sm
+	sh.position = Vector3(pos.x, pos.y, THICK * 0.5 + 0.0012)
+	body.add_child(sh)
+	mats.append(sm)
+	raised.append({"kind": kind, "box": box, "node": sh, "mat": front, "shadow": sm, "mats": mats})
 
 
 func _key() -> String:
@@ -238,7 +295,8 @@ func _use(out: Dictionary) -> void:
 		return
 	mat.set_shader_parameter("face_tex", out["face"])
 	for r in raised:
-		(r["mat"] as ShaderMaterial).set_shader_parameter("layer_tex", out.get("layer"))
+		for m in r.get("mats", [r["mat"]]):
+			(m as ShaderMaterial).set_shader_parameter("layer_tex", out.get("layer"))
 
 
 ## Which raised piece a text of DeckCardView._texts sits on (its box is in half card units).
@@ -256,8 +314,8 @@ static func _redraw_texts(v: DeckCardView) -> void:
 func set_light(dir: Vector3) -> void:
 	mat.set_shader_parameter("light_dir", dir)
 	for r in raised:
-		(r["mat"] as ShaderMaterial).set_shader_parameter("light_dir", dir)
-		(r["shadow"] as ShaderMaterial).set_shader_parameter("light_dir", dir)
+		for m in r.get("mats", [r["mat"], r["shadow"]]):
+			(m as ShaderMaterial).set_shader_parameter("light_dir", dir)
 
 
 func _process(delta: float) -> void:
