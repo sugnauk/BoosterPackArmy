@@ -743,6 +743,8 @@ func _open_card_zoom() -> void:
 		c3.name = "ZoomCard3D"
 		z.add_child(c3)
 		cv.visible = false
+	else:
+		cv.set_lenticular(true)  # the flat card's lenticular print (web, Card3D off): it follows the pointer or the phone
 	var hint := UIKit.label("Tap anywhere to close", 12, UIKit.DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -2399,11 +2401,13 @@ func _fly_pack(from: Rect2, i: int, to: PackStack) -> void:
 		fl.position = from.position.lerp(mid, u).lerp(mid.lerp(dst.position, u), u), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(fl, "scale", Vector2.ONE * k, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(fl, "rotation", TAU, 0.45)
+	var to_ref: WeakRef = weakref(to)  # (the shop can be rebuilt, the tray with it, while the pack flies: no freed capture)
 	tw.chain().tween_callback(func():
 		fl.queue_free()
 		Sound.sfx("deal", -6.0)
-		if is_instance_valid(to):
-			to.land())
+		var st: PackStack = to_ref.get_ref()
+		if st != null:
+			st.land())
 
 
 func _leave_shop() -> void:

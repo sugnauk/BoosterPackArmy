@@ -176,8 +176,10 @@ static func _settle(R: Dictionary, lim: float) -> void:
 				break
 		if not found:
 			at = want + Vector2(0.0, 130.0)
-			while not _free(grid, cell, reach, at, r, slots, rads):
+			var tries := 0
+			while tries < 4000 and not _free(grid, cell, reach, at, r, slots, rads):
 				at.y += 6.0
+				tries += 1
 		slots[i][k] = at
 		var key := Vector2i(floori(at.x / cell), floori(at.y / cell))
 		if not grid.has(key):

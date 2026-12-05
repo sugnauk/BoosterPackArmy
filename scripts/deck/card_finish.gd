@@ -78,6 +78,24 @@ static func valour_fx() -> Dictionary:
 	return (data().get("valour", {}).get("fx", {}) as Dictionary).duplicate(true)
 
 
+## The lowest rarity (DeckCards.RAR index) a pack may give a tier: Valour and Renown (full art, alt art) Rare, Glory Epic,
+## Immortal Legendary.
+const TIER_FLOOR := {"standard": 0, "bronze": 0, "valour": 2, "renown": 2, "glory": 3, "immortal": 4}
+
+
+static func floor_of(t: String) -> int:
+	return int(TIER_FLOOR.get(t, 0))
+
+
+## One of the highest-rarity cards in cards, random among ties.
+static func _rarest(cards: Array, rng: RandomNumberGenerator) -> Dictionary:
+	var top := -1
+	for c in cards:
+		top = maxi(top, DeckCards.rar_i(str(c.get("r", "common"))))
+	var tied := cards.filter(func(c): return DeckCards.rar_i(str(c.get("r", "common"))) == top)
+	return tied[rng.randi() % tied.size()]
+
+
 static func has_mark(c: Dictionary, m: String) -> bool:
 	return (c.get("marks", []) as Array).has(m)
 
@@ -92,7 +110,9 @@ static func roll_pack(offers: Array, key: String, first := false) -> Array:
 		return out
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("honours:" + key)
-	# one surface finish per pack at most, the rarest checked first
+	# one surface finish per pack at most, the rarest checked first. It goes to the pack's rarest card (random among ties),
+	# and a tier needs a rarity floor (TIER_FLOOR); below it the finish drops to the best tier that card qualifies for,
+	# so a lower-rarity card never shows better art than a higher one in the same pack.
 	var ids: Array = (D["finishes"] as Dictionary).keys()
 	ids.sort_custom(func(a, b): return int(D["finishes"][a]["odds"]) > int(D["finishes"][b]["odds"]))
 	var r := rng.randf()
@@ -100,28 +120,44 @@ static func roll_pack(offers: Array, key: String, first := false) -> Array:
 	for id in ids:
 		acc += 1.0 / float(D["finishes"][id]["odds"])
 		if r < acc:
-			var c: Dictionary = offers[rng.randi() % offers.size()]
-			c["hon"] = str(id)
-			out.append(id)
+			var c: Dictionary = _rarest(offers, rng)
+			var fid := str(id)
+			var ri := DeckCards.rar_i(str(c.get("r", "common")))
+			if ri < floor_of(str(D["finishes"][fid]["tier"])):
+				var best := -1
+				var pool: Array = []
+				for f in D["finishes"]:
+					var ti := TIERS.find(str(D["finishes"][f]["tier"]))
+					if ri < floor_of(str(D["finishes"][f]["tier"])):
+						continue
+					if ti > best:
+						best = ti
+						pool = []
+					if ti == best:
+						pool.append(str(f))
+				pool.sort()
+				fid = str(pool[rng.randi() % pool.size()])
+			c["hon"] = fid
+			out.append(fid)
 			break
-	# Valour: its own roll, for a Rare-or-better card
+	# Valour: its own roll, for one of the pack's rarest Rare-or-better cards
 	if rng.randf() < 1.0 / float(D["valour"]["odds"]):
-		var rares := offers.filter(func(c): return DeckCards.rar_i(str(c["r"])) >= 2 and c["src"] != "commander")
+		var rares := offers.filter(func(c): return DeckCards.rar_i(str(c["r"])) >= floor_of("valour") and c["src"] != "commander")
 		if not rares.is_empty():
-			var vc: Dictionary = rares[rng.randi() % rares.size()]
+			var vc: Dictionary = _rarest(rares, rng)
 			vc["val"] = true
 			out.append("valour")
-	# collector marks
+	# collector marks, on the rarest cards too
 	for m in ["royal_seal", "numbered"]:
 		var odds := int(D["marks"][m].get("odds", 0))
 		if odds > 0 and rng.randf() < 1.0 / float(odds):
-			var mc: Dictionary = offers[rng.randi() % offers.size()]
+			var mc: Dictionary = _rarest(offers, rng)
 			_mark(mc, m)
 			if m == "numbered":
 				mc["num"] = 1 + rng.randi() % 150
 			out.append(m)
 	if first:
-		_mark(offers[rng.randi() % offers.size()], "first_muster")
+		_mark(_rarest(offers, rng), "first_muster")
 	return out
 
 

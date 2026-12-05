@@ -6,7 +6,10 @@
 // the files whose bytes changed: a game update keeps the cached engine, an engine update keeps the cached game data.
 // A downloaded file is cached only once its hash checks out (a CDN still serving the previous build mid-deploy never
 // poisons the cache), and the download still streams to the page so the loader's progress bar keeps moving.
-// Like the stock worker it waits for the open tabs to close before taking over, and falls back to the offline page.
+// Unlike the stock worker it takes over as soon as it is installed (skipWaiting + clients.claim): a cache-first worker
+// that waits for every tab to close kept phones (a home-screen app is rarely closed) on an old build for days. A page
+// already running keeps the build it loaded; the next load is the new one (the loader reloads once if the new worker
+// arrives while it is still loading: web/shell.template.html). Falls back to the offline page.
 
 /** @type {string} */
 const VERSION = '%%VERSION%%';
@@ -127,6 +130,7 @@ self.addEventListener('install', (event) => {
 				// offline or interrupted: fine
 			}
 		}
+		await self.skipWaiting();
 	}));
 });
 
@@ -143,6 +147,7 @@ self.addEventListener('activate', (event) => {
 		if ('navigationPreload' in self.registration) {
 			await self.registration.navigationPreload.disable();
 		}
+		await self.clients.claim();
 	})());
 });
 

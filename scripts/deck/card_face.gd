@@ -115,7 +115,7 @@ static func build(v: DeckCardView) -> void:
 		ap = art_path(c, "_alt")
 		mode = 0
 	if ap != "":
-		_tex(v, UIKit.tex(ap), Vector2.ZERO, v.size, true)
+		_tex(v, UIKit.tex(ap), Vector2.ZERO, v.size, true).set_meta("lenti", art_path(c, "_z") if ap == art_path(c) else "")  # DeckCardView.set_lenticular
 	else:
 		_backdrop(v, c, db)
 	_tex(v, UIKit.tex(HON % ("under_" + tier)), Vector2.ZERO, v.size, true)
@@ -134,6 +134,7 @@ static func build(v: DeckCardView) -> void:
 		cr.size = v.size
 		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		clip.add_child(cr)
+		cr.set_meta("lenti_cut", true)
 	# ---- the finish pass
 	if mode > 0:
 		# the finish reads back what is drawn under it: copy the screen first (the whole viewport: a rect copy is

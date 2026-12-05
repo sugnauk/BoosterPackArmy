@@ -121,7 +121,9 @@ func _draw() -> void:
 		var step := 14.0
 		var ph := fmod(_time * spd, step)
 		var cx := span0 + (ph if dir > 0.0 else step - ph)
-		while cx < span1 - 4.0:
+		var cn := 0
+		while cx < span1 - 4.0 and cn < 200:
+			cn += 1
 			var a := 0.18 + 0.3 * absf(mo)
 			var tip := Vector2(cx + 4.0 * dir, y0 + H * 0.5)
 			draw_polyline(PackedVector2Array([Vector2(cx - 2.0 * dir, y0 + 4), tip, Vector2(cx - 2.0 * dir, y0 + H - 4)]), Color(1, 1, 1, a), 2.0)

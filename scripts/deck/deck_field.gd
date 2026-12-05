@@ -1504,6 +1504,8 @@ func fit_plan_camera(all := false) -> void:
 # ------------------------------------------------------------------ the wave
 func start_battle() -> void:
 	paused = false  # (a pause left over from planning's overlays must never hold the fight still)
+	crumb("start_battle")
+	_crumb_n = 3
 	state = "intro"
 	intro_t = INTRO_T
 	_intro_skip = false
@@ -1516,12 +1518,16 @@ func start_battle() -> void:
 	first_kill_t = -1.0
 	sim.march = false
 	squads_start_snapshot()
+	crumb("start_battle: deploy")
 	_deploy_lines()
+	crumb("start_battle: tour")
 	_build_tour()  # (sets the opening move's length: the quick battle plays it too, unseen)
 	if quick:
 		QuickBattle.begin(self)
 		return
+	crumb("start_battle: fit view")
 	_fit_world_vp()
+	crumb("start_battle: fade, banner, sound")
 	if preview3d:
 		preview3d.queue_free()
 		preview3d = null
@@ -1621,8 +1627,31 @@ func _stage() -> int:
 	return int(wave_info.get("wave", run.wave)) if not wave_info.is_empty() else run.wave
 
 
+## Web breadcrumbs (web/shell.template.html shows the last one on the next load if the game froze there): the steps
+## of the battle's start and its first frames, then "ok".
+var _crumb_n := 0
+var frames_run := 0  # frames the field has run (unpaused): the web watchdog's heartbeat (main.gd)
+
+
+static var last_crumb := ""
+
+
+static func crumb(s: String) -> void:
+	last_crumb = s
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{localStorage.setItem('bpa_crumb',%s)}catch(e){}" % JSON.stringify(UIKit.version() + " " + s), true)
+
+
 func _process(delta: float) -> void:
 	if paused:
+		return
+	frames_run += 1
+	if _crumb_n > 0 and not quick:
+		crumb("battle frame %d (%s, dt %.3f, intro %.2f)" % [4 - _crumb_n, state, delta, intro_t])
+		_crumb_n -= 1
+		_process_field(delta)
+		_ground_live()
+		crumb("ok" if _crumb_n == 0 else "battle frame %d done" % (3 - _crumb_n))
 		return
 	if quick and (state == "intro" or state == "battle"):
 		QuickBattle.frame(self)  # [quick battle] the same ticks, no 3D: as many as fit in the frame
@@ -3184,6 +3213,7 @@ func _cam_clean() -> void:
 ## (unit_vat.gdshader's occlusion).
 const ZOOM_MIN := 0.0  # over his shoulder
 const ZOOM_MAX := 1.8  # 1 = the commander's view; above it, wider still
+const ZOOM_DEFAULT := 0.85  # where a fight opens and a double tap returns: well out, near the commander's view (pinch in for his shoulder)
 ## The part of the screen the king never leaves in the fight (fractions of its width and height: the middle 70% across
 ## and 65% down, clear of the HUD at the top).
 const KEEP_BOX := Rect2(0.15, 0.22, 0.7, 0.65)
@@ -3191,7 +3221,7 @@ const KEEP_BOX := Rect2(0.15, 0.22, 0.7, 0.65)
 ## (where it looks), to the side (over his right shoulder: he stands a little left of centre, in the lower third), its
 ## field of view (vertical; a classic third-person lens, about 80 degrees across a 16:9 screen).
 const SHOULDER := {"back": 2.9, "up": 1.15, "ahead": 2.2, "side": 0.5, "fov": 48.0}
-static var zoom_goal := 0.0  # the player's zoom (kept from wave to wave)
+static var zoom_goal := ZOOM_DEFAULT  # the player's zoom (kept from wave to wave)
 var _look := Vector3.ZERO  # the lead ahead of the king (world units, smoothed)
 var _head := Vector2(0, -1)  # where he faces or walks (sim space, smoothed)
 var _kp_last := Vector2.ZERO  # the king's drawn position last frame, and his eased drawn speed (sim units/s)
@@ -3512,7 +3542,7 @@ func recentre() -> void:
 	free_off = Vector3.ZERO
 	_orbit = Vector2.ZERO
 	free_t = 0.0
-	zoom_goal = ZOOM_MIN
+	zoom_goal = ZOOM_DEFAULT
 
 
 ## Smooth damping (critically damped spring): eases in and out, never overshoots, frame-rate independent.

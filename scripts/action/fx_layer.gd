@@ -422,6 +422,7 @@ func _process_fx(delta: float) -> void:
 		var pulse := 0.55 + 0.45 * absf(sin(float(j["t"]) * 22.0))  # the heartbeat in the spurt
 		j["acc"] = float(j["acc"]) + float(j["rate"]) * delta * pulse
 		var jc: Array = j["cols"]
+		j["acc"] = minf(float(j["acc"]), 40.0)  # (a long hitch: no flood of bits)
 		while float(j["acc"]) >= 1.0:
 			j["acc"] = float(j["acc"]) - 1.0
 			var dv := (j["dir"] as Vector2).rotated(randf_range(-0.28, 0.28))
@@ -623,7 +624,9 @@ func _ability_tele(tg: Dictionary, k: float) -> void:
 				var sp := 14.0
 				var off := fmod(_ft * 40.0, sp)
 				var d := off
-				while d < ln:
+				var dn := 0
+				while d < ln and dn < 400:
+					dn += 1
 					var c := p0 + u * d
 					draw_line(c - u * 4.0 + nrm * 0.6, c, rim, 1.0)
 					draw_line(c - u * 4.0 - nrm * 0.6, c, rim, 1.0)

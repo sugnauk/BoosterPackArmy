@@ -113,25 +113,77 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 	window.addEventListener('error', (e) => note(e.message || e));
 	window.addEventListener('unhandledrejection', (e) => note('rejection: ' + ((e.reason && e.reason.message) || e.reason)));
-	document.getElementById('canvas').addEventListener('webglcontextlost', () => note('WebGL context lost'));
+	let started = false;
+	let prevCrumb = '';
+	try { prevCrumb = localStorage.getItem('bpa_crumb') || ''; localStorage.removeItem('bpa_crumb'); } catch (e) { /* no storage */ }
+	const lastStop = () => (prevCrumb && !/ ok$/.test(prevCrumb) ? '\n\nLast time the game stopped at: ' + prevCrumb : '');
+	if (lastStop()) {
+		// (the last visit froze: say where, for a screenshot)
+		const d = document.createElement('div');
+		d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:1001;font:13px sans-serif;color:#ede3cc;background:rgba(20,18,20,0.85);padding:6px 10px;white-space:pre-line;pointer-events:none';
+		d.textContent = lastStop().trim();
+		document.body.appendChild(d);
+		setTimeout(() => d.remove(), 20000);
+	}
+	function stalled(why) {
+		let t = why + (errs.length ? '\n\n' + errs.join('\n') : '') + lastStop();
+		try { t += '\n\nAt: ' + (localStorage.getItem('bpa_crumb') || '-') + '\nState: ' + JSON.stringify(window.bpaBeat || {}); } catch (e) { /* no storage */ }
+		document.getElementById('notice-text').textContent = t;
+		document.body.appendChild(notice);
+		notice.style.display = 'block';
+	}
+	document.getElementById('canvas').addEventListener('webglcontextlost', () => {
+		note('WebGL context lost');
+		if (started) { stalled('The graphics were lost (the phone may be short of memory). Close other tabs, then try again.'); }
+	});
+	// Two checks once a second: the page drawing at all (requestAnimationFrame), and, from the game's heartbeat
+	// (window.bpaBeat, scripts/main.gd), a fight that has stopped moving while the page still draws.
 	let frames = 0;
 	const raf = window.requestAnimationFrame.bind(window);
 	window.requestAnimationFrame = (cb) => raf((ts) => { frames++; cb(ts); });
 	let seen = -1;
 	let still = 0;
-	let started = false;
+	let ffSeen = -1;
+	let ffStill = 0;
 	setInterval(() => {
-		if (!started || document.visibilityState !== 'visible' || notice.style.display === 'block') { seen = frames; still = 0; return; }
+		if (!started || document.visibilityState !== 'visible' || notice.style.display === 'block') { seen = frames; still = 0; ffStill = 0; return; }
 		still = frames === seen ? still + 1 : 0;
 		seen = frames;
+		const B = window.bpaBeat || {};
+		const fighting = (B.st === 'intro' || B.st === 'battle') && !B.ov && !B.port;
+		ffStill = fighting && B.ff === ffSeen ? ffStill + 1 : 0;
+		ffSeen = B.ff;
 		if (still >= 8) {
-			const t = 'The game stopped responding.' + (errs.length ? '\n\n' + errs.join('\n') : '');
-			document.getElementById('notice-text').textContent = t;
-			notice.querySelector('h2').textContent = 'The march has stalled';
-			document.body.appendChild(notice);
-			notice.style.display = 'block';
+			stalled('The game stopped responding.');
+		} else if (ffStill >= 10) {
+			stalled('The battle stopped moving.');
 		}
 	}, 1000);
+
+	// A new build: the service worker serves the cached game until it is replaced, so take a waiting update at once
+	// while the game is still loading (a page in the middle of a fight keeps its build until the next visit).
+	const loadT = Date.now();
+	if ('serviceWorker' in navigator) {
+		const take = (reg) => {
+			if (reg && reg.waiting && navigator.serviceWorker.controller && Date.now() - loadT < 60000) { reg.waiting.postMessage('update'); }
+		};
+		navigator.serviceWorker.getRegistration().then((reg) => {
+			if (!reg) { return; }
+			take(reg);
+			reg.addEventListener('updatefound', () => {
+				const w = reg.installing;
+				if (w) { w.addEventListener('statechange', () => { if (w.state === 'installed') { take(reg); } }); }
+			});
+			reg.update().catch(() => {});
+		}).catch(() => {});
+		// a new build's worker took over while this page was still loading the old one: load the new one (once)
+		const hadWorker = navigator.serviceWorker.controller != null;  // (a first visit's worker claiming the page is no update)
+		navigator.serviceWorker.addEventListener('controllerchange', () => {
+			let again = false;
+			try { again = sessionStorage.getItem('bpa_sw_reload') === '1'; sessionStorage.setItem('bpa_sw_reload', '1'); } catch (e) { again = true; }
+			if (hadWorker && !started && !again && Date.now() - loadT < 60000) { location.reload(); }
+		});
+	}
 
 	// embers drifting up through the art (a dozen divs, CSS only)
 	const em = document.getElementById('embers');
