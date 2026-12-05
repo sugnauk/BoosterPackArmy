@@ -59,7 +59,7 @@ body { color: #ede3cc; background: #0a0808; overflow: hidden; touch-action: none
 	text-shadow: 0 2px 0 #070606; transition: opacity 0.5s; }
 #tip b { color: #e0782a; font-weight: normal; }
 
-#notice { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 86vw);
+#notice { display: none; position: absolute; z-index: 1000; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 86vw);
 	padding: 22px 24px; background: #141214; color: #ede3cc; text-align: center; line-height: 1.4;
 	box-shadow: inset 0 0 0 3px #8e1f1a, inset 0 0 0 6px #070606, 0 10px 40px rgba(0,0,0,0.8); }
 #notice h2 { font-family: "BPATitle", serif; font-weight: normal; font-size: 34px; margin: 0 0 8px; color: #e0573f; }
@@ -102,6 +102,36 @@ const engine = new Engine(GODOT_CONFIG);
 	const loader = document.getElementById('loader');
 	const notice = document.getElementById('notice');
 	status.style.visibility = 'visible';
+
+	// The watchdog: if the game stops drawing (an engine error, a lost WebGL context) while the page is in view, say so
+	// on screen with the last errors, instead of leaving a frozen frame.
+	const errs = [];
+	const note = (m) => { errs.push(String(m).slice(0, 240)); if (errs.length > 6) { errs.shift(); } };
+	for (const k of ['error', 'warn']) {
+		const f = console[k].bind(console);
+		console[k] = (...a) => { note(a.join(' ')); f(...a); };
+	}
+	window.addEventListener('error', (e) => note(e.message || e));
+	window.addEventListener('unhandledrejection', (e) => note('rejection: ' + ((e.reason && e.reason.message) || e.reason)));
+	document.getElementById('canvas').addEventListener('webglcontextlost', () => note('WebGL context lost'));
+	let frames = 0;
+	const raf = window.requestAnimationFrame.bind(window);
+	window.requestAnimationFrame = (cb) => raf((ts) => { frames++; cb(ts); });
+	let seen = -1;
+	let still = 0;
+	let started = false;
+	setInterval(() => {
+		if (!started || document.visibilityState !== 'visible' || notice.style.display === 'block') { seen = frames; still = 0; return; }
+		still = frames === seen ? still + 1 : 0;
+		seen = frames;
+		if (still >= 8) {
+			const t = 'The game stopped responding.' + (errs.length ? '\n\n' + errs.join('\n') : '');
+			document.getElementById('notice-text').textContent = t;
+			notice.querySelector('h2').textContent = 'The march has stalled';
+			document.body.appendChild(notice);
+			notice.style.display = 'block';
+		}
+	}, 1000);
 
 	// embers drifting up through the art (a dozen divs, CSS only)
 	const em = document.getElementById('embers');
@@ -147,6 +177,7 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 	function done() {
 		busy = false;
+		started = true;
 		clearInterval(tipTimer);
 		bar.classList.remove('wait');
 		fill.style.width = '100%';

@@ -1503,6 +1503,7 @@ func fit_plan_camera(all := false) -> void:
 
 # ------------------------------------------------------------------ the wave
 func start_battle() -> void:
+	paused = false  # (a pause left over from planning's overlays must never hold the fight still)
 	state = "intro"
 	intro_t = INTRO_T
 	_intro_skip = false
