@@ -339,11 +339,12 @@ static var collection := {}
 
 
 ## A card's power: one number to compare cards at a glance (the POWER badge top right on every face, the army tray, the
-## inspector). Real strength from the battle's own numbers: troops x sqrt(attack per second x health) per soldier,
-## after the rarity step, finish, Valour (stats), the troop keywords' attack multipliers, Seasoned ranks (resolve's
-## "vet") and the collection bonus, 1-999. Board effects (buffs, sets) are left out: they depend on where the card stands. troops and vet: a
+## inspector). Real strength from the battle's own numbers: per soldier sqrt(attack per second x health) after the
+## rarity step, finish, Valour (stats), the troop keywords' attack multipliers, Seasoned ranks (resolve's "vet") and the
+## collection bonus, weighed by its role (data/deck/power.json), times the troops, 1-999. raw: the plain
+## troops x sqrt(attack per second x health), the rating's input (tools/power_sims.gd). Board effects (buffs, sets) are left out: they depend on where the card stands. troops and vet: a
 ## stack's (stack_power); by default the card's own.
-static func power(db: DataDB, c: Dictionary, troops := -1, vet := -1.0) -> int:
+static func power(db: DataDB, c: Dictionary, troops := -1, vet := -1.0, raw := false) -> int:
 	var st := stats(db, c)
 	var n := float(troops if troops >= 0 else int(c.get("n", 1)))
 	var v := vet if vet > 0.0 else float(c.get("vet", 1.0))
@@ -353,7 +354,38 @@ static func power(db: DataDB, c: Dictionary, troops := -1, vet := -1.0) -> int:
 		atk *= float(km[1])
 	var hp := (float(st["hp"]) + float(st.get("shield", 0.0))) * v
 	var dps := atk / maxf(0.2, float(st.get("iv", 1.0)))
-	return clampi(int(round(n * sqrt(maxf(0.0, dps * hp)))), 1, 999)
+	var base := sqrt(maxf(0.0, dps * hp))
+	var P := power_data()
+	if raw or not P.has("coef"):
+		return clampi(int(round(n * base)), 1, 999)
+	# the role-aware rating (tools/power_fit.py, calibrated against quick battles): what a soldier of this card is
+	# worth in battle from its toughness and damage, its range, speed, block, multi-hit, charge and support, and its
+	# own ability; times its troops
+	var C: Dictionary = P["coef"]
+	var fx := {}
+	for e in st["fx"]:
+		fx[str(e["k"])] = true
+	var U: Dictionary = db.deck_rec["units"].get(str(c.get("id", "")), {}) if str(c.get("src", "")) == "recruit" else {}
+	var spd := float(sim_squad(db, c).get("speed", 62.0)) / 60.0
+	var multi := 1.0 if (fx.has("splash") or fx.has("cleave") or fx.has("chain")) else 0.0
+	var sup := 1.0 if (cat(db, c) == "support" or fx.has("buff")) else 0.0
+	var x := float(C["a"]) + float(C["base"]) * log(maxf(base, 0.01)) + float(C["rng"]) * log(maxf(1.0, float(st["rng"]))) \
+		+ float(C["spd"]) * spd + float(C["blk"]) * float(U.get("block", 0)) / 100.0 + float(C["multi"]) * multi \
+		+ float(C["charge"]) * (1.0 if fx.has("charge") else 0.0) + float(C["sup"]) * sup
+	var ab := float((P["abil"] as Dictionary).get(str(c.get("id", "")), 1.0)) if not U.is_empty() else 1.0
+	return clampi(int(round(float(P["k"]) * n * exp(x) * ab)), 1, 999)
+
+
+static var _power := {}
+
+
+## The POWER rating's numbers (data/deck/power.json, tools/power_fit.py); {} without the file.
+static func power_data() -> Dictionary:
+	if _power.is_empty():
+		var f := FileAccess.open("res://data/deck/power.json", FileAccess.READ)
+		var d: Variant = JSON.parse_string(f.get_as_text()) if f else null
+		_power = d if d is Dictionary else {"none": true}
+	return _power
 
 
 ## A deployed or benched stack's power: its troops and Seasoned ranks.
