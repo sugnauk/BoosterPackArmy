@@ -88,6 +88,7 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	add_child(ds)
 	await frames(3)
 	ds.field.autopilot = true
+	ds.run.manual = false  # the bots: new cards join the box being built on their own (Battalions.auto_place)
 	if quick >= 0:
 		ds.field.quick = quick == 1
 	printerr("  [%s] %s battles" % [strat, "quick" if ds.field.quick else "full 3D"])

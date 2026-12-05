@@ -293,7 +293,6 @@ def main():
                       "support_classes": ["SU", "AT", "SG", "EN"], "slots": {"base": 3, "max": 6},
                       "max_waypoints": 3, "triggers": ["now", "after", "attacked", "engages", "signal"],
                       "after_s": [1, 20], "ends": ["hold", "engage", "pursue", "return"]},
-        "starter": ["spear_band", "club_band", "slingers"],
         "cats": ["brawler", "reach", "ranged", "support"],
         # offers by age (section 6.8): [current, previous, next]; a next-age card is Rare or better. Myth troops are
         # offered at full odds in the Age of Myth, else only as the Wonder slot of Elite and Mythic boosters.

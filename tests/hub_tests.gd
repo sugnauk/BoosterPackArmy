@@ -102,7 +102,9 @@ func test_finish_run() -> void:
 	var p := profile()
 	var b: Dictionary = p["bpa"]
 	var run := DeckRun.new(db, 11)
-	ok(run.roster_log.size() == run.stacks.size(), "the run logs every company it fields")
+	for rid in ["spear_band", "club_band", "slingers"]:  # (a run starts with no troops: a first muster)
+		run.add_card(DeckCards.make(db, "recruit", rid, 0, str(db.deck_rec["units"][rid]["r"])))
+	ok(run.roster_log.size() == run.stacks.size() and run.stacks.size() == 3, "the run logs every company it fields")
 	var sid0 := int(run.stacks[0]["sid"])
 	var res := {}
 	for s in run.stacks:

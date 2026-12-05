@@ -671,13 +671,13 @@ func _build_tools() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tools.add_child(row)
 	var h := k_px(44.0)
-	for it in [["view", "3D", _toggle_view], ["auto", "Auto", _auto], ["fit", "Fit", _fit]]:
+	# (no Auto: the player places every card by hand)
+	for it in [["view", "3D", _toggle_view], ["fit", "Fit", _fit]]:
 		var b := UIKit.button(str(it[1]), it[2], 16, Vector2(k_px(52.0), h))
 		b.name = str(it[0])
 		b.focus_mode = Control.FOCUS_NONE
 		row.add_child(b)
 	(row.get_node("view") as Button).tooltip_text = "Switch between the top-down map and the angled 3D view"
-	(row.get_node("auto") as Button).tooltip_text = "Box your whole army for you, strongest cards first"
 	seal_btn = UIKit.button("Seal", func():
 		var a := Battalions.active(run)
 		if a >= 0:
@@ -734,13 +734,6 @@ func _toggle_view() -> void:
 	field.top_down = not field.top_down
 	field.fit_plan_camera()
 	_bkey = ""
-
-
-func _auto() -> void:
-	Battalions.organize(run, true)
-	select(-1)
-	screen._toast("Your army is boxed: %d box%s." % [run.battalions.size(), "" if run.battalions.size() == 1 else "es"])
-	_changed()
 
 
 func _fit() -> void:

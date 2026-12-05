@@ -6,8 +6,12 @@ extends Node2D
 ## The planning screen sits on top of the 3D pixel battlefield without hiding it: a slim HUD along the top, the army
 ## tray along the bottom (your companies as UnitCards with their 3D portraits, and the actions: Boosters, Shop and
 ## START WAVE), a rail of info drawers on the left (Enemy intel, Styles, Camp, Board; one open at a time) and the unit
-## inspector on the right whenever a company is selected. Companies are placed by dragging a card (or a company on the
-## board) onto a plot, or by tapping a card and then a plot.
+## inspector on the right whenever a company is selected.
+##
+## Every troop comes from the packs and the player places each card by hand (DeckRun.manual). Selecting and moving are
+## separate: tap a card on the field to select it (it is inspected, nothing moves); to move it, drag it, or press Move
+## and tap a slot (tapping another card while moving swaps the two). A card still to place is picked up as soon as it
+## is tapped in the tray: tap a glowing slot. Escape or empty ground cancels.
 
 signal ended
 
@@ -40,7 +44,8 @@ var btn_start: Button
 var btn_shop: Button
 var exp_btns := {}
 var overlay: Control
-var selected := -1        # stack id
+var selected := -1        # stack id (inspected; selecting never moves anything)
+var move_sid := -1        # the card being moved (Move, or a card still to place): the next slot tapped takes it
 ## The general is picked up (click his plot, then another plot to move him there).
 var king_sel := false
 var hover := Vector2i(-99, -99)
@@ -100,6 +105,7 @@ var _resize_t := -1.0
 # ---- dragging a company (from the tray or the board) onto a plot
 var planner: BattlePlanner  # [battalions hook] battalions, routes and triggers on the top-down map
 var drag_sid := -1
+var confirm_wave := -1         # the wave the player agreed to fight with cards left unplaced
 var drag_from := ""            # tray or board
 var drag_ghost: Control
 var drag_lbl: Label
@@ -116,6 +122,7 @@ func _init(seed_value: int = -1) -> void:
 func _ready() -> void:
 	db = Data
 	run = DeckRun.new(db, seed_)
+	run.manual = true  # every new card waits on the bench until the player places it (bots switch this off)
 	run.acct = Supply.acct(db, Game.p["bpa"])  # the King's leadership (it doesn't limit the army)
 	run.dry_packs = int(Game.p["bpa"].get("finish_dry", 0))  # the finish pity timer carries across runs
 	run.collection = BinderRules.collection_bonus(Game.p)  # the Binder's age sets make their troops stronger
@@ -584,13 +591,13 @@ func _build_inspector() -> void:
 	where.visible = not compact and not tall
 	v.add_child(where)
 	ins["where"] = where
-	# the actions, floating under the card: Lead, Bench (or Deploy), Split, Retrain, Sell
+	# the actions, floating under the card: Lead, Move (or Place), Bench (or Slot it), Split, Retrain, Sell
 	var row := HBoxContainer.new()
 	row.name = "InspectorActions"
 	row.add_theme_constant_override("separation", 4)
 	outer.add_child(row)
 	ins["row"] = row
-	for it in [["Lead", "crown", _toggle_retinue, "good"], ["Bench", "retreat", _bench_or_deploy, "normal"], ["Split", "extract", _split_selected, "normal"],
+	for it in [["Lead", "crown", _toggle_retinue, "good"], ["Move", "charge", _toggle_move, "primary"], ["Bench", "retreat", _bench_or_deploy, "normal"], ["Split", "extract", _split_selected, "normal"],
 			["Retrain", "star", _retrain_selected, "normal"], ["Sell", "gold", _sell_selected, "seal"]]:
 		var b := UIKit.button(str(it[0]), it[2], 12 if compact else 13, Vector2(0, row_h))
 		b.name = str(it[0])
@@ -640,7 +647,7 @@ func _build_tray() -> void:
 	al.add_theme_font_override("font", UIKit.font("title"))
 	al.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hd.add_child(al)
-	for f in [["bench", "Bench"], ["all", "Everyone"]]:
+	for f in [["bench", "To place"], ["all", "Everyone"]]:
 		var key: String = f[0]
 		var b := UIKit.button(str(f[1]), func(): tray_filter = key; _refresh(), 12 if compact else 13, Vector2(0, 24 if compact else 26))
 		b.name = "Filter_" + key
@@ -695,6 +702,8 @@ func _select(sid: int) -> void:
 		return
 	var was := _ins_open()
 	selected = sid
+	# a card still to place is picked up at once: the next slot tapped takes it; a placed card is only inspected
+	move_sid = sid if run.state == "plan" and not run.stack(sid).is_empty() and run.board.tile_of(sid) == Vector2i(-1, -1) else -1
 	king_sel = false
 	Sound.sfx("click", -8.0, 0.03, 1.15)
 	_refresh()
@@ -708,6 +717,7 @@ func _select(sid: int) -> void:
 func _deselect() -> void:
 	_close_card_zoom()
 	selected = -1
+	move_sid = -1
 	king_sel = false
 	_refresh()
 	_fit_camera()
@@ -987,26 +997,43 @@ func _refresh_tray() -> void:
 		var e := PanelContainer.new()
 		e.add_theme_stylebox_override("panel", UnitCard.frame_box("slot", 6.0, 10.0))
 		e.custom_minimum_size = Vector2(UnitCard.size_for(CARD_U).x * 2.6, UnitCard.size_for(CARD_U).y)
-		var l := UIKit.label("Everyone is deployed.\nDrag a company here to bench it.", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+		var l := UIKit.label("Every card is placed.\nDrag one here to bench it.", 13, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		e.add_child(l)
 		tray_box.add_child(e)
-	(filter_btns["bench"] as Button).text = "Bench %d" % n_bench
+	(filter_btns["bench"] as Button).text = ("%d to place" % n_bench) if n_bench > 0 else "To place"
 	(filter_btns["all"] as Button).text = "Everyone %d" % run.stacks.size()
 	for k in filter_btns:
 		UIKit.style(filter_btns[k], "tab_on" if k == tray_filter else "tab")
+	if n_bench > 0:
+		(filter_btns["bench"] as Button).add_theme_color_override("font_color", UIKit.GOLD)  # unplaced cards: hard to miss
+	else:
+		(filter_btns["bench"] as Button).remove_theme_color_override("font_color")
 	var hint := ""
-	if selected >= 0 and run.board.tile_of(selected) == Vector2i(-1, -1):
-		hint = "Tap a plot to deploy it, or drag the card onto the field."
+	if n_bench > 0 and not _any_free_slot():
+		hint = "Every slot is taken: seal the box to open the next, or swap a card in."
+	elif move_sid >= 0 and run.board.tile_of(move_sid) == Vector2i(-1, -1):
+		hint = "Tap a glowing slot to place it (or drag it there). Empty ground cancels."
+	elif move_sid >= 0:
+		hint = "Tap a slot to move it, or another card to swap. Empty ground cancels."
 	elif selected >= 0:
-		hint = "Tap a plot to move it there. Right-click to bench it."
+		hint = "Drag it or press Move to move it; tap another card to inspect it."
 	elif n_bench > 0:
-		hint = "Drag a card onto the field, or tap it, then a plot."
+		hint = "%d card%s to place: tap one, then a glowing slot (or drag it)." % [n_bench, "" if n_bench == 1 else "s"]
 	else:
 		hint = "Drag a company on the field to move it; tap one to inspect it."
 	(hud["tray_hint"] as Label).text = hint if not compact else ""
 	UnitPortrait.warm(run.stacks.map(func(s): return s["card"]))
+
+
+## Is any box slot free (a card from the bench can go there without a swap)?
+func _any_free_slot() -> bool:
+	for b in run.battalions:
+		for t in Battalions.cells_of(run, int(b["id"])):
+			if run.board.is_free(t):
+				return true
+	return false
 
 
 func _card_tapped(sid: int) -> void:
@@ -1120,7 +1147,8 @@ func _refresh_inspector() -> void:
 	(ins["troops"] as Label).text = "Power %d  ·  %d troops  ·  %s" % [DeckCards.stack_power(db, s), n, Tactics.label(db, c)]
 	(ins["kicker"] as Label).text = "LEADS THE RETINUE" if (placed and run.retinue_sid() == selected) else ("ON THE FIELD" if placed else "ON THE BENCH")
 	(ins["kicker"] as Label).add_theme_color_override("font_color", UIKit.GOLD if placed and run.retinue_sid() == selected else (UIKit.GREEN if placed else UIKit.DIM))
-	(ins["where"] as Label).text = ("Plot %s%d. Drag it, or tap another plot to move it." % [char(65 + tile.x % 26), tile.y + 1]) if placed else "Drag it onto the field, or tap a plot."
+	var wb := run.battalion_of(selected)
+	(ins["where"] as Label).text = ("%s, %s row. Drag it, or press Move, to move it." % [str(run.battalion(wb)["name"]), Battalions.row_of(run, selected)] if wb >= 0 else "Beside the General. Drag it, or press Move, to move it.") if placed else "Not placed: tap a glowing slot, or drag it there."
 	# the stats: what each soldier brings (with the tally's boosts when it stands on the board)
 	var sg: GridContainer = ins["stats"]
 	UIKit.clear(sg)
@@ -1177,10 +1205,16 @@ func _refresh_inspector() -> void:
 		lead.text = "Lead"
 		UIKit.style(lead, "good")
 	_slim(lead)
+	var mv: Button = ins["Move"]
+	mv.text = "Cancel" if move_sid == selected else ("Move" if placed else "Place")
+	mv.tooltip_text = "Stop moving it" if move_sid == selected else "Then tap a slot to move it there (tap another card to swap)"
+	mv.disabled = run.state != "plan"
+	UIKit.style(mv, "normal" if move_sid == selected else "primary")
+	_slim(mv)
 	var bb: Button = ins["Bench"]
-	bb.text = "Bench" if placed else "Deploy"
+	bb.text = "Bench" if placed else "Slot it"
 	bb.icon = UIKit.icon("retreat" if placed else "charge")
-	bb.tooltip_text = "Take it off the field" if placed else "Put it on the nearest free plot at the front"
+	bb.tooltip_text = "Take it off the field" if placed else "Put it in the best free slot of the box being built"
 	(ins["Split"] as Button).disabled = int(s["troops"]) < 2
 	var ro := run.retrain_options(selected)
 	(ins["Retrain"] as Button).disabled = ro.is_empty() or run.state != "plan" or int(run.retrained.get(selected, -1)) == run.wave
@@ -1375,9 +1409,9 @@ func _draw_plan(layer: Node2D) -> void:
 	if tally_t >= 0.0:
 		_draw_tally(layer)
 		return
-	var moving := drag_sid if drag_sid >= 0 else selected
-	# the companies the field singles out (their route, name and badge)
-	field.focus_sid = moving if run.state == "plan" else -1
+	var moving := drag_sid if drag_sid >= 0 else move_sid
+	# the company the field singles out (its route, name and badge): the one moving, else the one selected
+	field.focus_sid = (moving if moving >= 0 else selected) if run.state == "plan" else -1
 	field.hover_sid = run.board.at(hover) if run.state == "plan" and run.board.inside(hover) and drag_sid < 0 else -1
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0)
 	# expansion preview
@@ -1424,12 +1458,15 @@ func _draw_plan(layer: Node2D) -> void:
 		field.plot_frame(layer, hr, hc, 2.0)
 		if placing and drag_sid >= 0:
 			field.plot_corners(layer, hr.grow(3.0), Color(hc, 0.6 + 0.4 * pulse), 5.0, 1.0)
-	# selection and highlights (live preview at the hovered tile)
+	# selection and highlights (live preview at the hovered tile while moving; where it stands while only selected)
+	if moving < 0 and selected >= 0:
+		moving = selected
+		from = run.board.tile_of(selected)
 	if moving >= 0 and run.state == "plan":
 		var s := run.stack(moving)
 		if not s.is_empty():
 			var at := from
-			if run.board.inside(hover):
+			if run.board.inside(hover) and (drag_sid >= 0 or move_sid >= 0):
 				at = hover
 			if run.board.inside(at):
 				var A := affect(s["card"], at, moving)
@@ -1520,9 +1557,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			_changed()
 			return
 		_bench_selected()
-	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and (selected >= 0 or king_sel or drawer != ""):
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and (selected >= 0 or move_sid >= 0 or king_sel or drawer != ""):
 		if _close_card_zoom():
 			pass
+		elif move_sid >= 0:
+			_cancel_move()
 		elif selected >= 0 or king_sel:
 			_deselect()
 		else:
@@ -1538,10 +1577,24 @@ func _click_tile(t: Vector2i) -> void:
 	# swaps to his old plot)
 	if king_sel:
 		king_sel = false
+		if Battalions.at_tile(run, t) >= 0 and not run.free_board:
+			# not into a box: he would take a card's slot (and the card he swapped with would fall out of the boxes)
+			_toast("The General stands outside the boxes.")
+			_changed()
+			return
 		if t != run.board.king and run.board.put_king(t):
 			Sound.sfx("stamp", -8.0)
 			_float_at_tile(t, "The general moves", UIKit.GOLD)
 		_changed()
+		return
+	# moving a card: a slot takes it (a card standing there swaps); anywhere else cancels the move
+	if move_sid >= 0 and not run.stack(move_sid).is_empty():
+		if run.board.at(t) == move_sid:
+			_cancel_move()
+		elif Battalions.at_tile(run, t) >= 0 or run.free_board:
+			_place(move_sid, t)
+		else:
+			_cancel_move()
 		return
 	if t == run.board.king:
 		king_sel = true
@@ -1551,10 +1604,11 @@ func _click_tile(t: Vector2i) -> void:
 		_changed()
 		_fit_camera()
 		return
-	if selected >= 0 and run.stack(selected).size() > 0 and run.board.at(t) != selected:
-		_place(selected, t)
-	elif run.board.at(t) >= 0:
+	# not moving: a tap on a card selects it (to inspect it); empty ground lets go of the selection
+	if run.board.at(t) >= 0:
 		_select(run.board.at(t))
+	elif selected >= 0:
+		_deselect()
 
 
 ## Put a company on a plot (swapping with whoever stands there), with the feedback.
@@ -1571,9 +1625,33 @@ func _place(sid: int, t: Vector2i) -> bool:
 	_float_at_tile(t, "Swapped" if other >= 0 else ("Moved" if was != Vector2i(-1, -1) else "Deployed"), UIKit.GREEN if other < 0 else UIKit.GOLD)
 	if selected != sid:
 		selected = sid
+	move_sid = -1  # placed: the move is done
 	_changed()
 	_punch_inspector()
 	return true
+
+
+## The inspector's Move: pick the selected card up (the next slot tapped takes it), or put it down again.
+func _toggle_move() -> void:
+	if selected < 0 or run.state != "plan":
+		return
+	if move_sid == selected:
+		_cancel_move()
+		return
+	move_sid = selected
+	king_sel = false
+	Sound.sfx("click", -8.0, 0.03, 1.3)
+	_toast("Tap a slot to move it there, or another card to swap.")
+	_refresh()
+
+
+## Stop moving (the card stays where it was, still selected).
+func _cancel_move() -> void:
+	if move_sid < 0:
+		return
+	move_sid = -1
+	Sound.sfx("click", -10.0, 0.0, 0.8)
+	_refresh()
 
 
 func _float_at_tile(t: Vector2i, text: String, col: Color) -> void:
@@ -1867,9 +1945,14 @@ func _start_wave() -> void:
 		field.rebuild()
 	if run.state != "plan" or run.deployed().is_empty():
 		if run.deployed().is_empty():
-			_toast("Deploy at least one stack first.")
+			_toast("Nothing is on the field: place at least one card first.")
 		return
 	if run.state != "plan" or not run.pack.is_empty() or tally_t >= 0.0:
+		return
+	# cards still waiting on the bench: fight without them? (asked once per wave)
+	var left := run.unplaced().size()
+	if run.manual and left > 0 and confirm_wave != run.wave and overlay == null:
+		_ask_unplaced(left)
 		return
 	selected = -1
 	# the tally: every buff, set and keyword resolves into final ATK/HP before anyone moves
@@ -2168,6 +2251,30 @@ func _place_stack() -> void:
 
 
 ## START WAVE with packs unopened: open them first, or later.
+## START WAVE with cards not placed: fight anyway, or go back and place them.
+func _ask_unplaced(n: int) -> void:
+	var v := _overlay_panel("NOT PLACED", 520.0)
+	overlay.name = "Unplaced"
+	v.add_child(UIKit.label("%d card%s not placed — fight anyway?" % [n, "" if n == 1 else "s"], 20, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	row.set_meta("foot", true)
+	v.add_child(row)
+	var back := UIKit.button("Place them", func():
+		_close_overlay()
+		tray_filter = "bench"
+		_refresh(), 18, Vector2(160, 54))
+	back.name = "PlaceThem"
+	row.add_child(back)
+	var go := UIKit.style(UIKit.button("Fight anyway", func():
+		confirm_wave = run.wave
+		_close_overlay()
+		_start_wave(), 18, Vector2(160, 54)), "cta")
+	go.name = "FightAnyway"
+	row.add_child(go)
+
+
 func _ask_open_first() -> void:
 	var n := run.pending.size()
 	var v := _overlay_panel("PACKS WAITING", 520.0)

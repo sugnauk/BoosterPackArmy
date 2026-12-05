@@ -59,6 +59,9 @@ var collection := {}       # the Binder's age-set bonus: {troops page id: %} (Bi
 ## the board, with a drawn route and a trigger. See the battalions section below and scripts/deck/battalions.gd.
 var battalions: Array = []
 var free_board := false  # no boxes: cards stand on any plot (the tally's unit tests)
+## A human plays: new cards wait on the bench, unplaced, until the player puts each one on a slot (DeckScreen sets it).
+## Off (bots, tests): a new card joins the box being built on its own (Battalions.auto_place).
+var manual := false
 var next_bid := 1
 ## The last battlefield fought, {scenario, rise} ({} for none): the next one never repeats it, nor puts the enemy up high
 ## twice running (Terrain3D.battlefield_after). Starts from the profile's (bpa.last_field), so a new run after a fall
@@ -79,9 +82,8 @@ func _init(db_: DataDB, seed_: int) -> void:
 	camp = int(RUN["camp_hp"])
 	gold = int(RUN["start_gold"])
 	board = DeckBoard.new(int(RUN["board"]["cols"]), int(RUN["board"]["rows"]))
-	# the first box (section 17): the starters join it, fighters in its front row, archers behind
-	for rid in REC["starter"]:
-		add_card(DeckCards.make(db, "recruit", rid, 0, REC["units"][rid]["r"]))
+	# the first box (section 17) stands ready and empty: the army is only the King; every troop comes from the packs
+	Battalions.ensure_active(self)
 	board.place_king()
 	_plan_waves()
 	start_hand = _deal_start()
@@ -106,7 +108,7 @@ func _plan_waves() -> void:
 func apply_origin(oid: String) -> void:
 	match oid:
 		"highland":
-			add_card(DeckCards.make(db, "recruit", "spear_band", 0, "uncommon"))  # it joins the box
+			add_card(DeckCards.make(db, "recruit", "spear_band", 0, "uncommon"))  # it joins the box (a human places it by hand)
 		"coastal":
 			gold += 5
 		"holy":
@@ -380,8 +382,18 @@ func add_card(c: Dictionary) -> int:
 	fold(ns)
 	stacks.append(ns)
 	roster_log[sid] = {"card": c, "kills": 0}
-	Battalions.auto_place(self, sid)  # into the box being built (section 17), or the bench when it is full
+	if not manual:
+		Battalions.auto_place(self, sid)  # into the box being built (section 17), or the bench when it is full
 	return sid
+
+
+## The cards waiting on the bench, not yet placed on the field.
+func unplaced() -> Array:
+	var out: Array = []
+	for s in stacks:
+		if int(s["troops"]) > 0 and board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
+			out.append(int(s["sid"]))
+	return out
 
 
 func stack(sid: int) -> Dictionary:

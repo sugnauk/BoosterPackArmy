@@ -101,14 +101,51 @@ func _ready() -> void:
 		nst += 1
 		await frames(2)
 	check(nst == 2 and ds.run.pending.is_empty() and ds.run.pack.is_empty() and ds.overlay == null, "all three starting packs opened, then the plan")
-	check(ds.run.stacks.size() >= 5, "the army begins from the starters and the starting picks")
-	# place anything on the bench
-	for s in ds.run.stacks:
-		if ds.run.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
-			for t in ds.run.board.tiles():
-				if ds.run.board.at(t) < 0:
-					ds.run.place(int(s["sid"]), t)
-					break
+	check(ds.run.stacks.size() >= 5, "the army begins from the starting picks alone (no starter troops)")
+	check(ds.run.deployed().is_empty() and ds.run.unplaced().size() == ds.run.stacks.size(), "every pack card waits in the tray, unplaced")
+	ds._refresh()
+	check(ds.tray_filter == "bench" and ds.cards.size() == ds.run.stacks.size() and (ds.filter_btns["bench"] as Button).text == "%d to place" % ds.run.stacks.size(),
+		"the tray shows the cards to place, with a count")
+	# an archer joins too (to show its reach below)
+	ds.run.add_card(DeckCards.make(Data, "recruit", "slingers", 0, "common"))
+	# place each card by hand: tap it in the tray (it is picked up: the free slots glow), then tap a slot
+	var b_act := Battalions.active(ds.run)
+	var placed_by_tap := true
+	for s in ds.run.stacks.duplicate():
+		var ps := int(s["sid"])
+		ds._card_tapped(ps)
+		var tt := Battalions.free_cell(ds.run, b_act, ps)
+		if ds.move_sid != ps or tt.x < 0:
+			placed_by_tap = false
+			break
+		ds._click_tile(tt)
+		if ds.run.board.tile_of(ps) != tt or ds.move_sid >= 0:
+			placed_by_tap = false
+	check(placed_by_tap and ds.run.unplaced().is_empty(), "tap a card, then a glowing slot: each one is placed by hand")
+	# selecting is not moving: tap a placed card, then another, and the second is simply selected (no swap)
+	var sa := int(ds.run.stacks[0]["sid"])
+	var sb2 := int(ds.run.stacks[1]["sid"])
+	var ta := ds.run.board.tile_of(sa)
+	var tb := ds.run.board.tile_of(sb2)
+	ds._click_tile(ta)
+	ds._click_tile(tb)
+	check(ds.selected == sb2 and ds.move_sid < 0 and ds.run.board.tile_of(sa) == ta and ds.run.board.tile_of(sb2) == tb,
+		"tapping another troop selects it to inspect: nothing moves")
+	# Move, then a troop: the two swap
+	ds._toggle_move()
+	check(ds.move_sid == sb2 and ds.ins["Move"].text == "Cancel", "Move picks the selected troop up")
+	ds._click_tile(ta)
+	check(ds.run.board.tile_of(sb2) == ta and ds.run.board.tile_of(sa) == tb and ds.move_sid < 0, "tapping another troop while moving swaps the two")
+	# Move, then empty ground (off every box) cancels
+	ds._toggle_move()
+	var off := Vector2i(0, ds.run.board.rows - 1)
+	ds._click_tile(off)
+	check(ds.move_sid < 0 and ds.run.board.tile_of(sb2) == ta, "empty ground cancels the move")
+	ds._toggle_move()
+	ds._unhandled_input(_key(KEY_ESCAPE))
+	check(ds.move_sid < 0 and ds.selected == sb2, "Escape cancels the move (the troop stays selected)")
+	ds._click_tile(off)
+	check(ds.selected < 0, "and empty ground lets go of the selection")
 	# selecting shows highlights: the archer's reach covers field tiles
 	var arch := -1
 	for s in ds.run.stacks:
@@ -236,7 +273,7 @@ func _ready() -> void:
 	ds._drag_end(ds.tray_panel.get_global_rect().get_center())
 	check(ds.run.board.tile_of(sid0) == Vector2i(-1, -1), "dropping it on the tray benches it")
 	ds._bench_or_deploy()
-	check(ds.run.board.tile_of(sid0) != Vector2i(-1, -1), "Deploy puts a benched company on a free plot")
+	check(ds.run.board.tile_of(sid0) != Vector2i(-1, -1), "Slot it puts a benched company in a free slot of the box")
 	# retraining from the inspector: the choice of next steps, each with its price
 	var g_r := ds.run.gold
 	ds.run.gold = 60
@@ -344,13 +381,7 @@ func _ready() -> void:
 	check(ds.overlay != null and ds.overlay.get_meta("v").get_child_count() > 0, "the shop opens again")
 	ds._leave_shop()
 	await frames(2)
-	for s in ds.run.stacks:
-		if ds.run.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
-			for t in ds.run.board.tiles():
-				if ds.run.board.at(t) < 0:
-					ds.run.place(int(s["sid"]), t)
-					break
-	ds._changed()
+	_place_all(ds)
 	# START WAVE with a pack still waiting asks to open it first
 	ds.run.pending.append({"kind": "attack", "style": "", "bought": true})
 	ds._refresh()
@@ -367,16 +398,21 @@ func _ready() -> void:
 	ds._finish_pack(vw4)
 	await frames(2)
 	check(ds.run.pending.is_empty() and ds.overlay == null, "and then back to the plan")
-	for s in ds.run.stacks:
-		if ds.run.board.tile_of(int(s["sid"])) == Vector2i(-1, -1):
-			for t in ds.run.board.tiles():
-				if ds.run.board.at(t) < 0:
-					ds.run.place(int(s["sid"]), t)
-					break
-	ds._changed()
+	_place_all(ds)
 	ds.field.autopilot = true
 	ds.field.fixed_dt = 0.05
+	# START WAVE with cards not placed asks first ("fight anyway?"); Fight anyway goes on
+	var extra := ds.run.add_card(DeckCards.make(Data, "recruit", "club_band", 0, "legendary"))
+	ds._refresh()
 	ds._start_wave()
+	check(ds.overlay != null and ds.overlay.name == "Unplaced" and ds.tally_t < 0.0 and _all_text(ds.overlay).contains("1 card not placed"),
+		"START WAVE with a card not placed asks: fight anyway?")
+	(ds.overlay.find_child("PlaceThem", true, false) as Button).pressed.emit()
+	await frames(1)
+	check(ds.overlay == null and ds.tally_t < 0.0 and ds.run.board.tile_of(extra) == Vector2i(-1, -1), "Place them goes back to the plan")
+	ds._start_wave()
+	(ds.overlay.find_child("FightAnyway", true, false) as Button).pressed.emit()
+	await frames(1)
 	check(ds.tally_t >= 0.0, "START WAVE plays the tally first")
 	check(ds.field.enemy_comp_info.size() > 0, "the enemy army is drawn up across the field")
 	ds._tally_done()
@@ -565,6 +601,23 @@ func _ready() -> void:
 
 
 ## Every Label and Button text under n, joined (to check what the screen says).
+## Place every card still waiting into the first box with a free slot (as a player would, one by one).
+func _place_all(ds: DeckScreen) -> void:
+	for sid in ds.run.unplaced():
+		for b in ds.run.battalions:
+			var t := Battalions.free_cell(ds.run, int(b["id"]), sid)
+			if t.x >= 0 and ds.run.place(sid, t):
+				break
+	ds._changed()
+
+
+func _key(k: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = k
+	e.pressed = true
+	return e
+
+
 func _all_text(n: Node) -> String:
 	if n == null:
 		return ""

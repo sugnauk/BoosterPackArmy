@@ -39,14 +39,14 @@ func open_map() -> Dictionary:
 	return {"w": S, "h": S, "tile": 16, "blocked": b}
 
 
-## A battle with the starting deck's companies (as a deck battle builds them: DeckCards.sim_squad), the king at 1200, 1200.
+## A battle with a small starting muster's companies (as a deck battle builds them: DeckCards.sim_squad), the king at 1200, 1200.
 func make_sim() -> BattleSim:
 	var sim := BattleSim.new(db, open_map(), 3)
-	var r := DeckRun.new(db, 5)
 	var squads: Array = []
-	for st in r.stacks:
-		var q := DeckCards.sim_squad(db, st["card"], 1.0)
-		q["n"] = int(st["troops"])
+	for rid in ["spear_band", "club_band", "slingers"]:  # (a run starts with no troops: the old starting three)
+		var c := DeckCards.make(db, "recruit", rid, 0, str(db.deck_rec["units"][rid]["r"]))
+		var q := DeckCards.sim_squad(db, c, 1.0)
+		q["n"] = int(c["n"])
 		squads.append(q)
 	sim.setup_army({"squads": squads, "doctrine": {}, "mods": {}, "faction": "militia", "ability": "levy"}, Vector2(1200, 1200), db.act["general"])
 	return sim

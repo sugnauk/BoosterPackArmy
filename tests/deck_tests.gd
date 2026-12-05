@@ -23,6 +23,7 @@ func _init() -> void:
 	test_rewards()
 	test_era_rules()
 	test_battalions()
+	test_manual_place()
 	test_scale()
 	test_bots()
 	test_campaign()
@@ -89,7 +90,9 @@ func test_roster() -> void:
 
 func test_packs() -> void:
 	var r := DeckRun.new(db, 42)
-	ok(r.stacks.size() == 3 and r.deployed().size() == 3, "a starter shield, melee attacker and archer, deployed")
+	ok(r.stacks.is_empty() and r.deployed().is_empty() and r.troops_total() == 0, "a fresh run has no troops: only the King")
+	ok(r.battalions.size() == 1 and Battalions.active(r) == int(r.battalions[0]["id"]) and r.board.inside(r.board.king),
+		"the first box stands ready and empty, the King on his plot")
 	# the starting hand (recruits.json "start"): five different packs, pick three; they open one after another
 	var SC: Dictionary = db.deck_rec["start"]
 	var H: Array = r.start_hand
@@ -143,6 +146,7 @@ func test_packs() -> void:
 func test_board() -> void:
 	# the general stands on the grid: a back-row plot at the start, movable, swapping with companies
 	var kr := DeckRun.new(db, 99)
+	_muster(kr)
 	var kb := kr.board
 	ok(kb.inside(kb.king) and kb.king.y == kb.rows - 1 and kb.at(kb.king) < 0, "the general starts the run on a free back-row plot")
 	var ksid := int(kr.stacks[0]["sid"])
@@ -155,6 +159,7 @@ func test_board() -> void:
 	kb.expand("left")
 	ok(kb.king == kold + Vector2i(1, 0), "the general's plot moves with the grid when it grows")
 	var r := DeckRun.new(db, 3)
+	_muster(r)
 	var sids: Array = []
 	for t in r.board.place:
 		sids.append(r.board.place[t])
@@ -258,12 +263,13 @@ func test_effects() -> void:
 	ok(float(s6.squads[1]["shield"]) == 12.0 and float(s6.squads[2]["shield"]) == 0.0, "Banner Wight shields adjacent allies in the same row only")
 	# deaths are permanent; survivors carry over
 	var r := DeckRun.new(db, 5)
+	_muster(r)
 	var troops0 := r.troops_total()
 	var sim7 := r.start_wave()
 	sim7.run_to_end()
 	var rep := r.finish_wave(sim7)
 	ok(r.troops_total() == troops0 - int(rep["lost"]) or r.troops_total() < troops0 + 1, "dead troops leave the roster for good")
-	ok(sim7.won, "the starter army clears wave 1")
+	ok(sim7.won, "a small first muster clears wave 1")
 
 
 func test_era_rules() -> void:
@@ -351,6 +357,7 @@ func test_era_rules() -> void:
 	ok(absf(float(DeckCards.stats(db, rt.stack(sm)["card"])["hp"]) / hp0 - float(db.deck_rec["age_k"])) < 0.02 and rt.card_age(rt.stack(sm)["card"]) == 5, "an Ascended troop has the next age's stats")
 	# Veteran Cadre: two ages behind
 	var rv := DeckRun.new(db, 4)
+	_muster(rv)
 	rv.wave = 40
 	var log_v := false
 	for sid2 in rv.resolve()["stacks"]:
@@ -414,9 +421,10 @@ func test_era_rules() -> void:
 func test_battalions() -> void:
 	var r := DeckRun.new(db, 31)
 	ok(r.battalions.size() == 1 and r.battalion_slots() == 3, "a run starts with its first box (three box slots)")
+	_muster(r)
 	var b0 := int(r.battalions[0]["id"])
 	ok(r.deployed().size() == r.stacks.size() and r.deployed().all(func(d): return r.battalion_of(int(d["sid"])) == b0),
-		"the starters stand in the first box")
+		"auto-placed cards stand in the first box")
 	ok(Battalions.active(r) == b0 and not Battalions.is_sealed(r, b0), "the first box is the one being built")
 	# new cards (packs, the shop) join the box being built, fighters in its front row, shooters behind
 	var sl := r.add_card(DeckCards.make(db, "recruit", "slingers", 0, "common"))
@@ -760,9 +768,63 @@ func test_scale() -> void:
 	ok(troops >= 1000 and per < 8.0, "1000+ troops against 500 enemies stays cheap (%.2f ms)" % per)
 
 
+## A small army for the tests that need one (a run itself starts with none): a spear band, a club band and slingers,
+## placed in the first box (auto-placement: manual is off).
+func _muster(r: DeckRun) -> void:
+	for rid in ["spear_band", "club_band", "slingers"]:
+		r.add_card(DeckCards.make(db, "recruit", rid, 0, str(db.deck_rec["units"][rid]["r"])))
+
+
+## Manual placement (the human's run): a pack card waits on the bench until placed; the bots' path still auto-places.
+func test_manual_place() -> void:
+	var r := DeckRun.new(db, 61)
+	ok(r.troops_total() == 0 and r.unplaced().is_empty(), "manual: a fresh run has 0 troops")
+	r.manual = true
+	ok(r.pick_start([0, 1, 2]) and r.pending.size() == 3, "the starting picks wait to be opened")
+	var kept := 0
+	while not r.pending.is_empty():
+		var p := r.open_pack()
+		for i in int(p.get("keep_n", 2)):
+			if r.keep(i):
+				kept += 1
+		r.close_pack()
+	ok(kept >= 6 and r.stacks.size() >= 3 and r.troops_total() > 0, "the starting packs give enough to field (%d cards kept)" % kept)
+	ok(r.deployed().is_empty() and r.unplaced().size() == r.stacks.size(), "pack cards stay unplaced until the player places them")
+	var b0 := Battalions.active(r)
+	var sid: int = r.unplaced()[0]
+	var t := Battalions.free_cell(r, b0, sid)
+	ok(t.x >= 0 and r.place(sid, t) and r.battalion_of(sid) == b0, "a card placed on a slot joins the box")
+	ok(r.unplaced().size() == r.stacks.size() - 1, "the unplaced count drops by one")
+	ok(not r.place(r.unplaced()[0], Vector2i(0, r.board.rows - 1)) or Battalions.at_tile(r, Vector2i(0, r.board.rows - 1)) >= 0,
+		"a card can't stand outside a box")
+	# fill and seal by hand: the next box opens
+	var n := 0
+	while Battalions.members(r, b0).size() < Battalions.max_cards():
+		var c2 := DeckCards.make(db, "recruit", "spear_band", 0, "common")
+		c2["split"] = 1000 + n  # (distinct cards, never merging)
+		var s2 := r.add_card(c2)
+		var t2 := Battalions.free_cell(r, b0, s2)
+		if t2.x < 0 or not r.place(s2, t2):
+			break
+		n += 1
+	ok(Battalions.members(r, b0).size() == Battalions.max_cards() and not Battalions.is_sealed(r, b0), "a full box waits for the player to seal it")
+	ok(r.seal(b0) > 0 and Battalions.active(r) != b0 and Battalions.active(r) >= 0, "sealing it opens the next box")
+	# the bots: auto-placement
+	var rb := DeckRun.new(db, 61)
+	rb.pick_start([0, 1, 2])
+	while not rb.pending.is_empty():
+		rb.open_pack()
+		rb.keep(0)
+		rb.keep(1)
+		rb.close_pack()
+	ok(not rb.stacks.is_empty() and rb.unplaced().is_empty() and rb.deployed().size() == rb.stacks.size(), "the bot path still auto-places every card")
+
+
 # ------------------------------------------------------------------ bots
 func bot_run(seed_: int, strategy: String, verbose: bool = false) -> DeckRun:
 	var r := DeckRun.new(db, seed_)
+	if not r.start_hand.is_empty():
+		r.pick_start(range(r.start_pick_n()))  # the first troops come from the starting packs
 	var prefs: Array = {
 		"horn": ["warhorn_caller", "storm_harrier", "bone_archer", "shield_husk", "bone_chirurgeon", "grave_marshal"],
 		"wall": ["shield_husk", "banner_wight", "ash_hexer", "bog_spear", "bone_chirurgeon", "grave_marshal"]}[strategy]
