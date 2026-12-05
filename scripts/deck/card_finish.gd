@@ -78,13 +78,38 @@ static func valour_fx() -> Dictionary:
 	return (data().get("valour", {}).get("fx", {}) as Dictionary).duplicate(true)
 
 
-## The lowest rarity (DeckCards.RAR index) a pack may give a tier: Valour and Renown (full art, alt art) Rare, Glory Epic,
-## Immortal Legendary.
-const TIER_FLOOR := {"standard": 0, "bronze": 0, "valour": 2, "renown": 2, "glory": 3, "immortal": 4}
+## The finish band a rarity rolls in (finishes.json "bands": rare, epic, legendary; Mythic and Secret roll as
+## Legendary), -1 below Rare: Common and Uncommon cards never get a finish.
+static func band_of(r: String) -> int:
+	var ri := DeckCards.rar_i(r)
+	return -1 if ri < 2 else mini(ri, 4) - 2
 
 
+## The lowest rarity (DeckCards.RAR index) that can show a tier: a finish's band, Valour Rare.
 static func floor_of(t: String) -> int:
-	return int(TIER_FLOOR.get(t, 0))
+	return {"standard": 0, "bronze": 2, "valour": 2, "renown": 3, "glory": 4, "immortal": 4}.get(t, 0)
+
+
+## A finish of one band, by weight.
+static func _pick(D: Dictionary, band: String, rng: RandomNumberGenerator) -> String:
+	var ids: Array = []
+	var tot := 0.0
+	for f in D["finishes"]:
+		if str(D["finishes"][f]["band"]) == band:
+			ids.append(str(f))
+			tot += float(D["finishes"][f]["w"])
+	ids.sort()
+	var x := rng.randf() * tot
+	for f in ids:
+		x -= float(D["finishes"][f]["w"])
+		if x < 0.0:
+			return f
+	return ids[-1]
+
+
+## A finish's standing for dealing out: its tier, then its band.
+static func _rank(D: Dictionary, f: String) -> int:
+	return TIERS.find(str(D["finishes"][f]["tier"])) * 10 + (D["bands"] as Array).find(str(D["finishes"][f]["band"]))
 
 
 ## One of the highest-rarity cards in cards, random among ties.
@@ -110,36 +135,29 @@ static func roll_pack(offers: Array, key: String, first := false) -> Array:
 		return out
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("honours:" + key)
-	# one surface finish per pack at most, the rarest checked first. It goes to the pack's rarest card (random among ties),
-	# and a tier needs a rarity floor (TIER_FLOOR); below it the finish drops to the best tier that card qualifies for,
-	# so a lower-rarity card never shows better art than a higher one in the same pack.
-	var ids: Array = (D["finishes"] as Dictionary).keys()
-	ids.sort_custom(func(a, b): return int(D["finishes"][a]["odds"]) > int(D["finishes"][b]["odds"]))
-	var r := rng.randf()
-	var acc := 0.0
-	for id in ids:
-		acc += 1.0 / float(D["finishes"][id]["odds"])
-		if r < acc:
-			var c: Dictionary = _rarest(offers, rng)
-			var fid := str(id)
-			var ri := DeckCards.rar_i(str(c.get("r", "common")))
-			if ri < floor_of(str(D["finishes"][fid]["tier"])):
-				var best := -1
-				var pool: Array = []
-				for f in D["finishes"]:
-					var ti := TIERS.find(str(D["finishes"][f]["tier"]))
-					if ri < floor_of(str(D["finishes"][f]["tier"])):
-						continue
-					if ti > best:
-						best = ti
-						pool = []
-					if ti == best:
-						pool.append(str(f))
-				pool.sort()
-				fid = str(pool[rng.randi() % pool.size()])
-			c["hon"] = fid
-			out.append(fid)
-			break
+	# surface finishes, rolled per Rare-or-better card (finishes.json "chance" by band). A finish comes from the card's
+	# own band ("own_band" of the time), else evenly from a lower band; within a band, by weight. Then the pack's finishes
+	# are dealt out best-first to its rarest cards (random among ties), so a lower-rarity card never outshines a higher
+	# one; every finish still lands on a card of its band or above.
+	var bands: Array = D["bands"]
+	var rolled: Array = []
+	for c in offers:
+		var bi := band_of(str(c.get("r", "common")))
+		if bi < 0 or rng.randf() >= float(D["chance"][bands[bi]]):
+			continue
+		var b := bi
+		if bi > 0 and rng.randf() >= float(D["own_band"]):
+			b = rng.randi() % bi
+		rolled.append(_pick(D, str(bands[b]), rng))
+	if not rolled.is_empty():
+		rolled.sort_custom(func(x, y): return _rank(D, x) > _rank(D, y))
+		var order: Array = []
+		for c in offers:
+			order.append([DeckCards.rar_i(str(c.get("r", "common"))) * 1000 + rng.randi() % 1000, c])
+		order.sort_custom(func(x, y): return int(x[0]) > int(y[0]))
+		for j in rolled.size():
+			(order[j][1] as Dictionary)["hon"] = str(rolled[j])
+			out.append(str(rolled[j]))
 	# Valour: its own roll, for one of the pack's rarest Rare-or-better cards
 	if rng.randf() < 1.0 / float(D["valour"]["odds"]):
 		var rares := offers.filter(func(c): return DeckCards.rar_i(str(c["r"])) >= floor_of("valour") and c["src"] != "commander")
@@ -178,11 +196,11 @@ static func _mark(c: Dictionary, m: String) -> void:
 ## Every honour once, on troops that have battle art (the web previews: ?demo=cards&hon=1, pack, plan and binder with
 ## &hon=1). Each entry is a card dictionary.
 static func showcase(db: DataDB) -> Array:
-	var S := [["hoplite", "holo", false, "rare"], ["legionary", "fire", false, "rare"], ["han_halberdier", "frost", false, "uncommon"],
+	var S := [["hoplite", "holo", false, "rare"], ["legionary", "fire", false, "epic"], ["han_halberdier", "frost", false, "rare"],
 		["immortals", "cracked", false, "epic"], ["myrmidons", "etched", false, "epic"], ["qin_crossbow", "reverse", false, "rare"],
-		["companion", "fire", true, "rare"], ["praetorian", "", true, "epic"], ["war_chariot", "fullart", false, "rare"],
-		["hoplite", "altart", false, "epic"], ["war_elephant", "scarred", false, "legendary"], ["myrmidons", "rainbow", false, "epic"],
-		["qin_crossbow", "starfield", false, "rare"], ["praetorian", "gold", false, "legendary"]]
+		["companion", "fire", true, "epic"], ["praetorian", "", true, "epic"], ["war_chariot", "fullart", false, "epic"],
+		["hoplite", "altart", false, "legendary"], ["war_elephant", "scarred", false, "epic"], ["myrmidons", "rainbow", false, "legendary"],
+		["qin_crossbow", "starfield", false, "legendary"], ["praetorian", "gold", false, "legendary"]]
 	var out: Array = []
 	for e in S:
 		if not db.deck_rec["units"].has(e[0]):

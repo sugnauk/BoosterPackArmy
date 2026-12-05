@@ -2684,8 +2684,11 @@ func test_honours() -> void:
 			ok(ResourceLoader.exists(str(D["tiers"][t][k])), "honours art %s %s" % [t, k])
 	var c := DeckCards.make(db, "recruit", "legionary", 0, "rare")
 	ok(CardFinish.tier(c) == "standard" and not CardFinish.honoured(c), "a plain card is Standard")
-	c["hon"] = "fire"
-	ok(CardFinish.tier(c) == "bronze" and CardFinish.mode(c) == 6, "Fire is a Bronze Honour, shader mode 6")
+	c["hon"] = "frost"
+	ok(CardFinish.tier(c) == "bronze" and CardFinish.mode(c) == 5, "Frost is a Bronze Honour, shader mode 5")
+	# four finishes per band: Rare (Bronze Honour), Epic (Renown), Legendary+ (Glory, Gold Immortal)
+	for bd in D["bands"]:
+		ok((D["finishes"] as Dictionary).values().filter(func(f): return str(f["band"]) == str(bd)).size() == 4, "four finishes in the %s band" % bd)
 	var base := DeckCards.stats(db, c)
 	c["val"] = true
 	ok(CardFinish.tier(c) == "valour", "Valour raises a Bronze surface to the Valour tier")
@@ -2695,28 +2698,39 @@ func test_honours() -> void:
 	ok(DeckCards.key(c) != DeckCards.key(DeckCards.make(db, "recruit", "legionary", 0, "rare")), "a Valour card stacks apart")
 	c["hon"] = "gold"
 	ok(CardFinish.tier(c) == "immortal", "Gold outranks Valour")
-	# the pack roll: deterministic, at most one surface a pack, about the table's odds
-	var got := 0
-	for i in 2000:
-		var offers: Array = []
-		for j in 4:
-			offers.append(DeckCards.make(db, "recruit", "hoplite", 0, "rare"))
-		var a := CardFinish.roll_pack(offers, "t%d" % i)
-		var b: Array = []
-		for j in 4:
-			b.append(DeckCards.make(db, "recruit", "hoplite", 0, "rare"))
-		if i < 3:
-			ok(a == CardFinish.roll_pack(b, "t%d" % i), "the honours roll is deterministic")
-		var n := offers.filter(func(o): return CardFinish.surface(o) != "").size()
-		if n > 1:
-			ok(false, "one surface finish a pack at most")
-		got += n
-	var p := float(got) / 2000.0
-	ok(p > float(D["p_any"]) - 0.06 and p < float(D["p_any"]) + 0.06, "about %.2f of packs hold a finish (got %.2f)" % [float(D["p_any"]), p])
+	# the pack roll: deterministic; per card about finishes.json "chance" for its band; Gold about 1 in 10 of Legendary+
+	for i in 3:
+		var p1: Array = []
+		var p2: Array = []
+		for j in 5:
+			p1.append(DeckCards.make(db, "recruit", "hoplite", 0, "epic"))
+			p2.append(DeckCards.make(db, "recruit", "hoplite", 0, "epic"))
+		ok(CardFinish.roll_pack(p1, "t%d" % i) == CardFinish.roll_pack(p2, "t%d" % i), "the honours roll is deterministic")
+	for rr in ["common", "uncommon", "rare", "epic", "legendary", "secret"]:
+		var got := 0
+		var gold := 0
+		for i in 800:
+			var offers: Array = []
+			for j in 5:
+				offers.append(DeckCards.make(db, "recruit", "hoplite", 0, rr))
+			CardFinish.roll_pack(offers, "p%s%d" % [rr, i])
+			for o in offers:
+				if CardFinish.surface(o) != "":
+					got += 1
+					if CardFinish.surface(o) == "gold":
+						gold += 1
+		var bi := CardFinish.band_of(rr)
+		var want := 0.0 if bi < 0 else float(D["chance"][D["bands"][bi]])
+		var p := float(got) / 4000.0
+		ok(absf(p - want) < 0.035, "%s cards: about %.2f hold a finish (got %.3f)" % [rr, want, p])
+		if bi == 2:
+			var g := float(gold) / maxf(1.0, float(got))
+			ok(g > 0.06 and g < 0.145, "%s: Gold is about 1 in 10 finishes (got %.3f)" % [rr, g])
 	# the honours follow rarity: within a pack the tier never drops as rarity rises, and the tier floors hold
 	var bad_order := 0
 	var bad_floor := 0
 	var rarest_ok := true
+	var bad_band := 0
 	for i in 3000:
 		var offers: Array = []
 		for j in 5:
@@ -2732,11 +2746,15 @@ func test_honours() -> void:
 			for y in offers:
 				if DeckCards.rar_i(str(y["r"])) > DeckCards.rar_i(str(x["r"])) and CardFinish.TIERS.find(CardFinish.tier(y)) < tx:
 					bad_order += 1
-			if (CardFinish.surface(x) != "" or not (x.get("marks", []) as Array).is_empty()) and DeckCards.rar_i(str(x["r"])) != top:
+			if not (x.get("marks", []) as Array).is_empty() and DeckCards.rar_i(str(x["r"])) != top:
 				rarest_ok = false
+			var sf := CardFinish.surface(x)
+			if sf != "" and CardFinish.band_of(str(x["r"])) < (D["bands"] as Array).find(str(D["finishes"][sf]["band"])):
+				bad_band += 1
 	ok(bad_order == 0, "within a pack the honour tier never drops as rarity rises (%d breaks)" % bad_order)
-	ok(bad_floor == 0, "the honour tiers' rarity floors hold (%d breaks)" % bad_floor)
-	ok(rarest_ok, "the surface finish and the collector marks go to the pack's rarest card")
+	ok(bad_floor == 0, "the honour tiers' rarity floors hold, every finish Rare or better (%d breaks)" % bad_floor)
+	ok(rarest_ok, "the collector marks go to the pack's rarest card")
+	ok(bad_band == 0, "every finish sits on a card of its band or above, none below Rare (%d breaks)" % bad_band)
 	# every troop has its one-liner for the face
 	var miss := 0
 	for id in db.deck_rec["units"]:
