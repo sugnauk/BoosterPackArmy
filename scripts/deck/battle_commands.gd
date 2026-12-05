@@ -67,7 +67,7 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(F) or F.bctl != ctl:
 		layer.queue_free()
 		return
-	visible = F.state == "battle" and F.hud.visible and not ctl.bats.is_empty()  # from two boxes
+	visible = F.state == "battle" and F.hud.visible and not ctl.bats.is_empty() and not F.has_meta("commander")  # from two boxes; [slice C] its orders instead
 	if not visible:
 		return
 	var vs := get_viewport_rect().size
@@ -125,7 +125,7 @@ func open_map(mode: String) -> TacticalMap:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if F.state != "battle" or not (e is InputEventKey) or not e.pressed or e.echo:
+	if F.state != "battle" or not (e is InputEventKey) or not e.pressed or e.echo or F.has_meta("commander"):
 		return
 	var key := OS.get_keycode_string((e as InputEventKey).physical_keycode)
 	for id in btns:

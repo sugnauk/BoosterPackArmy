@@ -131,6 +131,8 @@ func _ready() -> void:
 	if Game.p["bpa"].get("last_field") is Dictionary:
 		run.last_field = (Game.p["bpa"]["last_field"] as Dictionary).duplicate()  # the field the last run ended on
 	run.apply_origin(str(KingLook.ensure(db, Game.p["bpa"]).get("origin", "")))  # (Merchant Princes: the wildcard goes premium)
+	if Slice.encounter() != "":
+		Slice.setup_run(run, Slice.encounter(), Slice.deployment())  # [slice] ?enc=: straight onto a slice encounter
 	field = DeckField.new().setup(run)
 	add_child(field)
 	field.draw_hook = _draw_plan

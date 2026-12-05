@@ -238,6 +238,8 @@ var bombard := {}            # [bombard] the enemy's guns: {every, r, d (per tro
 var troop_hp := {}           # [bombard] your soldier -> one troop's health (its health / the troops it stands for)
 var form_fx := {}            # [formations] unit -> [front_dr, side_k, no_flank, flank_k, ranged_k, melee_k] (its box's)
 var brace := {}              # [hold] Hold the Line: unit -> [time left, frontal cut, front dir, front_dot, charge_k, stun]
+var pos_fx := {}             # [slice] live positional bonds (LiveBonds): unit -> [atk x, damage cut, frontal cut, front dir]
+var gen_guard := 0.0         # [slice] the commander mode's guarded king: his damage taken is cut by this
 var abil_stats := {"casts": 0, "ults": 0, "hits": 0, "dmg": 0.0, "by": {}}
 var _abil_budget = null      # (abil_cast with ov.budget) the cast's damage pool, shared by its hits: {left}
 var phys: SimPhysics  # physics & elemental attacks (scripts/action/sim_physics.gd, design v2 §18)
@@ -1242,6 +1244,8 @@ func _dmg_mult(i: int, tg: int) -> float:
 		m *= 2.0
 	if _buff("rush") > 0.0:
 		m += 1.0
+	if not pos_fx.is_empty() and pos_fx.has(i):
+		m *= float(pos_fx[i][0])  # [slice] supported, coordinated flank (LiveBonds)
 	if set_kw.has(i) and squad[i] >= 0:
 		m += float(set_kw[i].get("fury", 0.0)) * float(squad_fell.get(squad[i], 0)) / maxf(1.0, float(squad_made.get(squad[i], 1)))
 	if team[i] == 0:
@@ -1579,6 +1583,13 @@ func damage(i: int, amount: float, src: int, ranged: bool) -> void:
 				stun[src] = maxf(stun[src], float(Bc[5]))
 				mstate[src] = 0
 				_ev("braced", {"pos": pos[i]})
+	if not pos_fx.is_empty() and pos_fx.has(i):
+		var P: Array = pos_fx[i]  # [slice] screened, braced (LiveBonds)
+		amount *= 1.0 - float(P[1])
+		if float(P[2]) > 0.0 and src >= 0 and (P[3] as Vector2).dot((pos[src] - pos[i]).normalized()) >= 0.35:
+			amount *= 1.0 - float(P[2])
+	if gen_guard > 0.0 and (flags[i] & F_GENERAL):
+		amount *= 1.0 - gen_guard  # [slice] the commander's king is guarded
 	amount *= ground_at(ground_def, pos[i])  # [terrain hook] high ground, cover
 	if team[i] == 0 and not (flags[i] & F_GENERAL):
 		if aura_in[i] == 1 and aura_def > 0.0:

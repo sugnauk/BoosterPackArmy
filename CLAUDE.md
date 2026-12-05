@@ -25,6 +25,8 @@ godot --headless --path . res://tests/hub_flow.tscn
 ```
 - `BOT_QUICK=1` fights the bot's waves as quick battles (the same ticks without the 3D presentation; outcomes are
   identical, which `quick_battle.tscn` checks). Drop it to watch the bots on the full 3D battlefield.
+- The vertical slice (`?slice=A|B|C`, `scripts/deck/slice.gd`): `quick_battle.tscn` also runs its check;
+  `godot --headless --path . res://tests/slice_bench.tscn` is the full benchmark (docs/slice_benchmark.md).
 
 ## Generated content
 - Data and art come from the scripts in `tools/` (`build_roster.py`, `build_recruits.py`, `gen_deck_art.py`,

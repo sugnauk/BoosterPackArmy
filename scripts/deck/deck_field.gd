@@ -2294,7 +2294,7 @@ func _battle_tick(step: float) -> bool:
 	streak_t -= step
 	grief = maxf(0.0, grief - step * 1.1)
 	fx.aura_r = sim.aura_r if not king_dead else 0.0
-	var inp := _auto_input() if autopilot else _gather_input()
+	var inp: Dictionary = (get_meta("commander") as CommanderMode).king_input() if has_meta("commander") else (_auto_input() if autopilot else _gather_input())
 	gen.update(step, inp)
 	for ev in gen.events:
 		match ev:
@@ -2419,7 +2419,8 @@ func results() -> Dictionary:
 		"outcome": outcome(), "foes_left": sim.monsters_alive(),
 		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1], "first_kill": first_kill_t,
 		"dispatches": disp.heard.map(func(D): return {"t": D["t"], "kind": D["kind"], "text": D["text"]}) if disp != null else [],
-		"debrief": bctl.debrief_data() if bctl and not bctl.bats.is_empty() else {}}  # [debrief] section 12
+		"debrief": bctl.debrief_data() if bctl and not bctl.bats.is_empty() else {},  # [debrief] section 12
+		"slice": Slice.results(self) if Slice.mode() != "" else {}}
 
 
 # ------------------------------------------------------------------ events and feel
@@ -5298,6 +5299,9 @@ func _deploy_lines() -> void:
 	bctl = BattalionCtl.new().deploy(self, by_squad)
 	bctl.said.connect(func(tx: String, col: Color): _toast(tx, col))
 	BattleCommands.attach(self, bctl)
+	if has_meta("commander"):
+		remove_meta("commander")
+	Slice.on_deploy(self, bctl)  # [slice] B and C: live bonds, orders, the commander (nothing without the flag)
 	# [/battalions hook]
 	# the enemy line
 	var stat := float(db.deck_run.get("enemy_stat", 1.0)) * float(B.get("enemy_k", 1.0)) * float(wave_info.get("stat", 1.0))

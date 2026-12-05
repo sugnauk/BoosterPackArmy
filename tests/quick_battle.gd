@@ -4,7 +4,8 @@ extends "res://tests/deck_battle.gd"
 ## end the same: the winner, every company's troops, losses and kills, the battle's length, the king's kills, flanks,
 ## and the gold after it. Then the greedy bot (its boxes marching on drawn routes) likewise.
 ##   godot --headless --path . res://tests/quick_battle.tscn
-## Env: QB_WAVES (careful, default 3), QB_GREEDY_WAVES (default 2; 0 skips it). It also reports the wall-time speedup.
+## Env: QB_WAVES (careful, default 3), QB_GREEDY_WAVES (default 2; 0 skips it), QB_SLICE=0 skips the slice check
+## (tests/slice_bench.gd run_checks). It also reports the wall-time speedup.
 
 
 func _ready() -> void:
@@ -19,6 +20,9 @@ func _ready() -> void:
 	await _compare("careful", waves)
 	if greedy > 0:
 		await _compare("greedy", greedy)
+	# [slice] the vertical slice's check (issue #51): live bonds, deployments, the commander, the untouched baseline
+	if OS.get_environment("QB_SLICE") != "0":
+		await load("res://tests/slice_bench.gd").run_checks(self)
 	printerr("quick battle: %d failures" % failures)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://deck_battle_profile%s.json" % OS.get_environment("BOT_TAG")))
 	get_tree().quit(1 if failures > 0 else 0)
