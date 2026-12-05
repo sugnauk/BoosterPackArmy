@@ -377,6 +377,7 @@ func _tear() -> void:
 	if state != "present":
 		return
 	state = "deal"
+	_prewarm()
 	dragging = false
 	if not instant:
 		sheen_box.visible = false
@@ -442,6 +443,7 @@ func _deal() -> void:
 	var n := offers.size()
 	k = clampf(minf((vp.x - 60.0) / (n * 68.0), (_band().y - _band().x - 30.0) / 84.0), 1.0, 3.4)
 	_fan()
+	_prewarm.call_deferred()  # (the 3D views start building as the cards come out, face down)
 	var mouth := pack_home + Vector2(PW * 0.5 * pps, strip_n * pps + 10)
 	for i in n:
 		var cv := DeckCardView.new().setup(offers[i], k, false)
@@ -498,6 +500,7 @@ func _to_reveal() -> void:
 	if state == "reveal" or state == "done":
 		return
 	state = "reveal"
+	_prewarm()
 	pack_box.visible = false
 	for i in views.size():
 		busy[i] = false
@@ -605,10 +608,12 @@ func _flip(i: int) -> void:
 	var ri := DeckCards.rar_i(r)
 	if instant:
 		cv.set_face(true)
+		_on3d(i)
 		_after_flips()
 		return
 	if quick:
 		cv.set_face(true)
+		_on3d(i)
 		_face_up_fx(i, ri)
 		if glows[i] != null:
 			(glows[i] as Control).visible = false
@@ -630,6 +635,7 @@ func _flip(i: int) -> void:
 	tw.tween_property(cv, "scale", Vector2(0.0, 1.08), 0.09 * sp).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		cv.set_face(true)
+		_on3d(i)
 		_face_up_fx(i, ri)
 		_foil_flash(cv, ri)
 		_celebrate(i, ri))
@@ -740,6 +746,11 @@ func finish(force := false) -> void:
 		return
 	state = "done"
 	_end_showcase()
+	for k in _pre3d:
+		if is_instance_valid(_pre3d[k]):
+			(_pre3d[k] as Node).queue_free()
+	_pre3d.clear()
+	_v3_queue.clear()  # (the cards built stay 3D as they leave; they go with the screen)
 	keep_btn.disabled = true
 	flip_btn.visible = false
 	fast_btn.visible = false
@@ -882,7 +893,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			_to_reveal()
 		elif state == "reveal":
 			if show_i >= 0:
-				_end_showcase()
+				if _can_hurry():
+					_end_showcase()
 			elif _all_up():
 				finish()
 			else:
@@ -915,7 +927,8 @@ func _press(p: Vector2) -> void:
 				_summary_done()
 		"reveal":
 			if show_i >= 0:
-				_end_showcase()
+				if _can_hurry():
+					_end_showcase()
 				return
 			var i := _card_at(p)
 			if i < 0:
@@ -993,6 +1006,11 @@ func _release(_p: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	t += delta
+	_build3d_next()
+	for i3 in v3s:
+		_sync3d(int(i3))
+	if show_i >= 0 and _show_until > 0 and Time.get_ticks_msec() >= _show_until:
+		_end_showcase()
 	rays.rotation += delta * 0.12
 	if shake_amt > 0.0:
 		shake_amt = maxf(0.0, shake_amt - delta * 60.0)
@@ -1283,6 +1301,14 @@ func _face_up_fx(i: int, ri: int) -> void:
 var _show_queue: Array = []
 var _spot: ColorRect
 var _spot3d: Card3DView = null   # the spotlit card in 3D (Card3DView), over its flat twin while it is shown
+var _pre3d := {}                 # card index -> its 3D view, built ahead (unseen) so its showing never waits on it
+var v3s := {}                    # card index -> the card in 3D for the whole selection (built while it is face down)
+var _v3_queue: Array = []        # cards whose 3D view is still to be built (one a frame, so no single long stall)
+var _v3_on := {}                 # card index -> true once its 3D view has taken the flat card's place
+var _show_until := 0             # the showing ends then (ms, real time: a stalled frame can't eat it); 0 not started
+var _show_skip := 0              # taps hurry it on from then (ms)
+const SHOW_HOLD := 1.9           # seconds a spotlit card stays (from when it is really on screen)
+const SHOW_MIN := 1.5            # ...and never less than this, whatever the speed
 
 
 ## Epic and better step into the spotlight: the card grows in the middle of the screen, its unit swinging, then goes
@@ -1306,7 +1332,7 @@ func _showcase(i: int) -> void:
 	cards_layer.move_child(cv, -1)
 	if crays[i] != null:
 		(crays[i] as Control).visible = false
-	var S := clampf(minf(vp.y * 0.66 / cv.size.y, vp.x * 0.42 / cv.size.x), 1.0, 1.9)
+	var S := _spot_scale(cv)
 	var centre := vp / 2.0 - cv.size / 2.0 + Vector2(0, -8)
 	var col: Color = RCOL[cv.card["r"]]
 	show_tw = create_tween()
@@ -1315,24 +1341,168 @@ func _showcase(i: int) -> void:
 	show_tw.tween_property(cv, "scale", Vector2(S, S), 0.24 * sp).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	show_tw.tween_property(cv, "rotation", 0.0, 0.2 * sp)
 	show_tw.tween_property(_spot, "color:a", 0.6, 0.2 * sp)
+	_show_until = 0
+	_show_skip = 0
+	if Card3DView.available() and not _v3_on.has(i):
+		# (its own 3D view isn't ready yet) a 3D card built now, kept unseen while the flat one grows into place
+		_spot3d = _pre3d.get(i) if is_instance_valid(_pre3d.get(i)) else _make3d(i, S)
+		_pre3d.erase(i)
+		cards_layer.move_child(_spot3d, -1)
 	show_tw.chain().tween_callback(func():
-		if Card3DView.available() and show_i == i:
-			_spot3d = Card3DView.new().setup(cv.card, Rect2(cv.position + cv.size / 2.0 * (Vector2.ONE - Vector2(S, S)), cv.size * S))
-			cards_layer.add_child(_spot3d)
-			cv.modulate.a = 0.0
-		elif show_i == i:
+		if show_i != i:
+			return
+		if _v3_on.has(i):
+			_hold(i, SHOW_HOLD * sp)  # (it is in 3D already: it grows where it is)
+		elif _spot3d == null:
 			cv.set_lenticular(true)  # the flat card's lenticular print
+			_hold(i, (1.5 if DeckCardView.lenti_ok() else 1.15) * sp)
+		elif _spot3d.is_shown:
+			_show3d(i)
+		else:
+			_spot3d.shown.connect(_on_spot_shown.bind(i), CONNECT_ONE_SHOT)
+			# (should it never come, the flat card carries on after a while)
+			get_tree().create_timer(4.0, true, false, true).timeout.connect(_spot_fallback.bind(i)))
+	Sound.sfx("whoosh", -6.0, 0.0, 0.8)
+
+
+func _on_spot_shown(i: int) -> void:
+	if show_i == i:
+		_show3d(i)
+
+
+func _spot_fallback(i: int) -> void:
+	if show_i == i and _show_until == 0:
+		if _spot3d:
+			_spot3d.queue_free()
+			_spot3d = null
+		(views[i] as DeckCardView).set_lenticular(true)
+		_hold(i, 1.5 * sp)
+
+
+## The spotlit card in 3D is drawn: it takes the flat one's place, and its time starts.
+func _show3d(i: int) -> void:
+	var cv: DeckCardView = views[i]
+	_spot3d.modulate.a = 1.0
+	cv.modulate.a = 0.0
+	if cv.portrait:
+		cv.portrait.punch()
+	var col: Color = RCOL[cv.card["r"]]
+	_burst(vp / 2.0, [col, col.lightened(0.5), Color.WHITE], 18, 300.0, "res://assets/gen/fx/pack_spark.png", 0.8, 1.2)
+	_hold(i, SHOW_HOLD * sp)
+
+
+## The showing's clock: it ends after secs of real time (at least SHOW_MIN), and taps hurry it on after a moment.
+func _hold(i: int, secs: float) -> void:
+	if _spot3d == null:
+		var cv: DeckCardView = views[i]
 		if cv.portrait:
 			cv.portrait.punch()
-		_burst(vp / 2.0, [col, col.lightened(0.5), Color.WHITE], 18, 300.0, "res://assets/gen/fx/pack_spark.png", 0.8, 1.2))
-	show_tw.chain().tween_interval((1.9 if Card3DView.available() else (1.5 if DeckCardView.lenti_ok() else 1.15)) * sp)
-	show_tw.chain().tween_callback(_end_showcase)
-	Sound.sfx("whoosh", -6.0, 0.0, 0.8)
+		var col: Color = RCOL[cv.card["r"]]
+		_burst(vp / 2.0, [col, col.lightened(0.5), Color.WHITE], 18, 300.0, "res://assets/gen/fx/pack_spark.png", 0.8, 1.2)
+	var now := Time.get_ticks_msec()
+	_show_until = now + int(maxf(secs, SHOW_MIN if _spot3d != null else secs) * 1000.0)
+	_show_skip = now + 300
+
+
+## A card's 3D view at its spotlit size, unseen until it is drawn (S: the spotlight's scale).
+func _make3d(i: int, S: float) -> Card3DView:
+	var cv: DeckCardView = views[i]
+	var centre := vp / 2.0 - cv.size / 2.0 + Vector2(0, -8)
+	var v := Card3DView.new().setup(cv.card, Rect2(centre + cv.size / 2.0 * (Vector2.ONE - Vector2(S, S)), cv.size * S))
+	v.modulate.a = 0.0  # (it still renders: its face bakes and its shaders compile out of sight)
+	cards_layer.add_child(v)
+	return v
+
+
+func _spot_scale(cv: DeckCardView) -> float:
+	return clampf(minf(vp.y * 0.66 / cv.size.y, vp.x * 0.42 / cv.size.x), 1.0, 1.9)
+
+
+## Queue every card's 3D view, built one a frame while the pack tears and deals and the cards still lie face down: the
+## slow builds (faces, dioramas, the shaders' first compile) happen then, so a card turns straight into its 3D self and
+## stays so for the whole selection. (They go with the screen.)
+func _prewarm() -> void:
+	if instant or not Card3DView.available() or not v3s.is_empty() or not _v3_queue.is_empty():
+		return
+	for i in views.size():
+		_v3_queue.append(i)
+
+
+## Build the next waiting card's 3D view (unseen, face down still: it bakes and renders out of sight; _sync3d keeps it
+## on its flat card, which it replaces when the card turns).
+func _build3d_next() -> void:
+	if _v3_queue.is_empty():
+		return
+	var i := int(_v3_queue.pop_front())
+	if i >= views.size():
+		return
+	var cv: DeckCardView = views[i]
+	var v := Card3DView.new().setup(cv.card, Rect2(Vector2.ZERO, cv.size), {}, _spot_scale(cv))
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE  # (the pack screen takes the taps)
+	v.modulate.a = 0.0
+	cards_layer.add_child(v)
+	v3s[i] = v
+	_sync3d(i)
+	if cv.face_up:
+		_on3d(i)
+
+
+## The card has turned: its 3D view takes the flat card's place for the rest of the selection.
+func _on3d(i: int) -> void:
+	if not v3s.has(i) or not is_instance_valid(v3s[i]) or _v3_on.has(i) or show_i == i:
+		return
+	var v: Card3DView = v3s[i]
+	if not v.is_shown:
+		# (not drawn yet, on a slow device: the flat card stays until it is)
+		if not v.shown.is_connected(_on3d.bind(i)):
+			v.shown.connect(_on3d.bind(i), CONNECT_ONE_SHOT)
+		return
+	_v3_on[i] = true
+	(views[i] as CanvasItem).self_modulate.a = 0.0
+	for ch in (views[i] as Node).get_children():
+		if ch is CanvasItem:
+			(ch as CanvasItem).visible = false
+	_sync3d(i)
+
+
+## Keep a card's 3D view on its flat card: the same centre, scale, turn and fade; the pointer tilts it.
+func _sync3d(i: int) -> void:
+	var v: Card3DView = v3s[i]
+	var cv: DeckCardView = views[i]
+	if not is_instance_valid(v):
+		return
+	var xf := cv.get_transform()
+	var centre := xf * (cv.size / 2.0)
+	# just over its flat card (which the spotlight lifts to the top)
+	var ci := cv.get_index()
+	if v.get_index() != ci + 1:
+		cards_layer.move_child(v, ci + (1 if v.get_index() > ci else 0))
+	v.pivot_offset = Vector2.ZERO
+	v.rotation = cv.rotation
+	v.scale = cv.scale / v.ss
+	v.position = centre - Transform2D(v.rotation, v.scale, 0.0, Vector2.ZERO) * (v.size / 2.0)
+	v.modulate.a = cv.modulate.a if _v3_on.has(i) else 0.0
+	if _v3_on.has(i):
+		# (the flat card rebuilds itself when it turns: keep its pieces hidden under the 3D one)
+		for ch in cv.get_children():
+			if ch is CanvasItem and (ch as CanvasItem).visible:
+				(ch as CanvasItem).visible = false
+		if i == hover_i:
+			var lp := (get_local_mouse_position() - centre) / (cv.size * cv.scale)
+			v.card3d.aim = lp
+		elif v.card3d.aim != Vector2.INF:
+			v.card3d.aim = Vector2.INF
+
+
+## A tap may end the showing only once it has been on screen a moment (taps made during a stall don't count).
+func _can_hurry() -> bool:
+	return _show_until > 0 and Time.get_ticks_msec() >= _show_skip
 
 
 func _end_showcase() -> void:
 	if show_i < 0:
 		return
+	_show_until = 0
 	var i := show_i
 	show_i = -1
 	if show_tw and show_tw.is_valid():
@@ -1343,6 +1513,8 @@ func _end_showcase() -> void:
 		_spot3d = null
 	cv.set_lenticular(false)
 	cv.modulate.a = 1.0
+	if cv.face_up:
+		_on3d(i)  # (its 3D view was built while it was spotlit flat: it takes over now)
 	if crays[i] != null:
 		(crays[i] as Control).visible = true
 	var tw := create_tween().set_parallel()
