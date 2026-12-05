@@ -23,7 +23,7 @@
   {
    "id": "privateer",
    "name": "Privateer Boarder",
-   "tris": 1584,
+   "tris": 1596,
    "type": "humanoid",
    "boss": false,
    "role": "Light infantry"
@@ -47,7 +47,7 @@
   {
    "id": "samurai",
    "name": "Samurai",
-   "tris": 2836,
+   "tris": 2848,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

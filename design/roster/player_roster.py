@@ -137,7 +137,7 @@ T = [
 # ---- expansion: 7 more per age (regional variants), 150 in all
 # I (Egypt, Assyria, Troy, Persia)
 ("khopesh_warriors","Khopesh Warriors",1,"LI","C",{},"Hook: each hit strips 20% of the target's block for 4 s, so the next blow lands.","B","Hammer and Anvil: +20% against a battalion already in contact with your spears or shields.","Egyptian infantry with sickle-swords, linen kilts and wicker shields"),
-("assyrian_archers","Assyrian Archer Pair",1,"AR","C",{"rng":7},"Pavise pair: each archer has a shield-bearer, so it takes ×0.6 ranged damage from the front while it shoots.","D","Protected Archers.","Bearded archer with a tall reed shield held by a spearman"),
+("assyrian_archers","Assyrian Pavise Archers",1,"AR","C",{"rng":7},"Pavise pair: each archer has a shield-bearer, so it takes ×0.6 ranged damage from the front while it shoots.","D","Protected Archers.","Bearded archer with a tall reed shield held by a spearman"),
 ("siege_ram","Battering Ram",1,"SG","U",{"rng":1,"atk":0.6,"spd":30},"Ram: ×5 damage to walls and gates; its covered shed takes ×0.3 ranged damage.","D","Siege Escort.","Wheeled wooden shed with a bronze-headed ram"),
 ("chariot_archers","Chariot Archers",1,"LC","R",{"n":4,"rng":7,"spd":108},"Shoot and wheel: shoots on the move and turns away when an enemy closes to 2 plots.","B","Crossfire.","Light two-horse Egyptian chariot with a driver and an archer"),
 ("immortals","Persian Immortals",1,"RG","R",{"rng":5},"Ten thousand: once a battle, when it falls below half, 20% of its starting soldiers rejoin from the rear over 8 s.","B","Royal Guard.","Scale coats, wicker shields, spears and bows, embroidered robes"),

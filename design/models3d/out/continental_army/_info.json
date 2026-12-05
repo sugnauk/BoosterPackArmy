@@ -39,7 +39,7 @@
   {
    "id": "light_dragoons",
    "name": "Light Dragoons",
-   "tris": 2516,
+   "tris": 2528,
    "type": "cavalry",
    "boss": false,
    "role": "Light cavalry"
@@ -55,7 +55,7 @@
   {
    "id": "george_washington",
    "name": "George Washington",
-   "tris": 3224,
+   "tris": 3236,
    "type": "humanoid",
    "boss": true,
    "role": "Featured boss"

@@ -242,6 +242,8 @@ func _draw_view() -> void:
 			_view.draw_circle(p, r * 3.0, C_FOE)
 		else:
 			_view.draw_rect(Rect2(p - Vector2(r, r) * 0.5, Vector2(r, r)), C_FOE)
+	if F.bctl != null and not F.bctl.slice.is_empty():
+		SliceHud.draw_on(_view, F.bctl, func(p: Vector2) -> Vector2: return off + p * k, k)  # [slice] the live bonds
 	if S.n > 0 and S.alive[0] == 1:
 		var kp: Vector2 = off + S.pos[0] * k
 		_view.draw_circle(kp, r * 2.2, C_KING)

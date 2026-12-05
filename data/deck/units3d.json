@@ -2143,7 +2143,7 @@
   "achaean_army/greek_chariot_guard": {
    "bones": 56,
    "boss": false,
-   "bytes": 67116,
+   "bytes": 67153,
    "depth": [
     -0.447,
     1.322
@@ -2152,7 +2152,7 @@
    "height": 1.608,
    "lods": [
     4430,
-    1884
+    1888
    ],
    "name": "Greek Chariot Guard",
    "path": "res://assets/gen/units3d/achaean_army/greek_chariot_guard.u3d",
@@ -2693,7 +2693,7 @@
   "anglo_allied_army/british_dragoons": {
    "bones": 27,
    "boss": false,
-   "bytes": 35518,
+   "bytes": 35690,
    "depth": [
     -0.491,
     0.709
@@ -2702,7 +2702,7 @@
    "height": 1.654,
    "lods": [
     1676,
-    740
+    742
    ],
    "name": "British Dragoons",
    "path": "res://assets/gen/units3d/anglo_allied_army/british_dragoons.u3d",
@@ -2737,7 +2737,7 @@
   "anglo_allied_army/duke_of_wellington": {
    "bones": 27,
    "boss": true,
-   "bytes": 39701,
+   "bytes": 39910,
    "depth": [
     -0.711,
     1.028
@@ -2746,7 +2746,7 @@
    "height": 2.802,
    "lods": [
     2872,
-    1082
+    1084
    ],
    "name": "Duke of Wellington",
    "path": "res://assets/gen/units3d/anglo_allied_army/duke_of_wellington.u3d",
@@ -3023,7 +3023,7 @@
   "ayyubid_sultanate/heavy_cavalry": {
    "bones": 27,
    "boss": false,
-   "bytes": 37001,
+   "bytes": 36995,
    "depth": [
     -0.544,
     1.344
@@ -3032,7 +3032,7 @@
    "height": 1.503,
    "lods": [
     1952,
-    861
+    863
    ],
    "name": "Heavy Cavalry",
    "path": "res://assets/gen/units3d/ayyubid_sultanate/heavy_cavalry.u3d",
@@ -3067,7 +3067,7 @@
   "ayyubid_sultanate/mounted_archers": {
    "bones": 28,
    "boss": false,
-   "bytes": 32826,
+   "bytes": 32817,
    "depth": [
     -0.491,
     0.709
@@ -3076,7 +3076,7 @@
    "height": 1.36,
    "lods": [
     1398,
-    748
+    750
    ],
    "name": "Mounted Archers",
    "path": "res://assets/gen/units3d/ayyubid_sultanate/mounted_archers.u3d",
@@ -3397,24 +3397,24 @@
   "blackbeards_fleet/buccaneers": {
    "bones": 14,
    "boss": false,
-   "bytes": 23767,
+   "bytes": 23824,
    "depth": [
     -0.168,
     0.276
    ],
    "frames": 91,
-   "height": 1.26,
+   "height": 1.253,
    "lods": [
-    774,
-    392
+    786,
+    386
    ],
    "name": "Buccaneers",
    "path": "res://assets/gen/units3d/blackbeards_fleet/buccaneers.u3d",
    "radius": 0.291,
    "role": "Naval infantry",
-   "tris": 1276,
+   "tris": 1288,
    "type": "humanoid",
-   "verts": 2688
+   "verts": 2712
   },
   "blackbeards_fleet/cannon_gunner": {
    "bones": 37,
@@ -3441,10 +3441,10 @@
   "blackbeards_fleet/elite_corsairs": {
    "bones": 14,
    "boss": false,
-   "bytes": 25178,
+   "bytes": 25092,
    "depth": [
     -0.133,
-    0.574
+    0.55
    ],
    "frames": 91,
    "height": 1.131,
@@ -3507,24 +3507,24 @@
   "british_army/british_light_cavalry": {
    "bones": 27,
    "boss": false,
-   "bytes": 35562,
+   "bytes": 35825,
    "depth": [
     -0.491,
     0.709
    ],
    "frames": 91,
-   "height": 1.678,
+   "height": 1.668,
    "lods": [
-    1716,
-    778
+    1728,
+    774
    ],
    "name": "British Light Cavalry",
    "path": "res://assets/gen/units3d/british_army/british_light_cavalry.u3d",
    "radius": 0.295,
    "role": "Light cavalry",
-   "tris": 2676,
+   "tris": 2688,
    "type": "cavalry",
-   "verts": 5478
+   "verts": 5502
   },
   "british_army/british_redcoats": {
    "bones": 16,
@@ -3573,24 +3573,24 @@
   "british_army/light_dragoons": {
    "bones": 27,
    "boss": false,
-   "bytes": 35484,
+   "bytes": 35749,
    "depth": [
     -0.491,
     0.709
    ],
    "frames": 91,
-   "height": 1.678,
+   "height": 1.668,
    "lods": [
-    1696,
-    770
+    1708,
+    766
    ],
    "name": "Light Dragoons",
    "path": "res://assets/gen/units3d/british_army/light_dragoons.u3d",
    "radius": 0.295,
    "role": "Light cavalry",
-   "tris": 2792,
+   "tris": 2804,
    "type": "cavalry",
-   "verts": 5748
+   "verts": 5772
   },
   "british_army/military_drummers": {
    "bones": 14,
@@ -4145,7 +4145,7 @@
   "camelot/legendary_knights": {
    "bones": 27,
    "boss": false,
-   "bytes": 33897,
+   "bytes": 33913,
    "depth": [
     -0.491,
     0.709
@@ -4154,7 +4154,7 @@
    "height": 1.63,
    "lods": [
     1572,
-    716
+    718
    ],
    "name": "Legendary Knights",
    "path": "res://assets/gen/units3d/camelot/legendary_knights.u3d",
@@ -4211,24 +4211,24 @@
   "caribbean_privateers/cutlass_captains": {
    "bones": 14,
    "boss": false,
-   "bytes": 27990,
+   "bytes": 27993,
    "depth": [
     -0.189,
     0.304
    ],
    "frames": 91,
-   "height": 1.386,
+   "height": 1.379,
    "lods": [
-    1094,
-    482
+    1106,
+    476
    ],
    "name": "Cutlass Captains",
    "path": "res://assets/gen/units3d/caribbean_privateers/cutlass_captains.u3d",
    "radius": 0.32,
    "role": "Elite infantry",
-   "tris": 1692,
+   "tris": 1704,
    "type": "humanoid",
-   "verts": 3498
+   "verts": 3522
   },
   "caribbean_privateers/deckhands": {
    "bones": 14,
@@ -4343,7 +4343,7 @@
   "carolingian_empire/charlemagne": {
    "bones": 27,
    "boss": true,
-   "bytes": 46961,
+   "bytes": 46947,
    "depth": [
     -0.711,
     1.028
@@ -4352,7 +4352,7 @@
    "height": 2.716,
    "lods": [
     3376,
-    1223
+    1225
    ],
    "name": "Charlemagne",
    "path": "res://assets/gen/units3d/carolingian_empire/charlemagne.u3d",
@@ -4387,7 +4387,7 @@
   "carolingian_empire/frankish_heavy_cavalry": {
    "bones": 27,
    "boss": false,
-   "bytes": 37107,
+   "bytes": 37100,
    "depth": [
     -0.544,
     1.344
@@ -4396,7 +4396,7 @@
    "height": 1.543,
    "lods": [
     1976,
-    832
+    834
    ],
    "name": "Frankish Heavy Cavalry",
    "path": "res://assets/gen/units3d/carolingian_empire/frankish_heavy_cavalry.u3d",
@@ -4585,7 +4585,7 @@
   "carthaginian_army/hannibal_barca": {
    "bones": 27,
    "boss": true,
-   "bytes": 44555,
+   "bytes": 44538,
    "depth": [
     -0.711,
     1.028
@@ -4594,7 +4594,7 @@
    "height": 2.802,
    "lods": [
     2888,
-    1120
+    1122
    ],
    "name": "Hannibal Barca",
    "path": "res://assets/gen/units3d/carthaginian_army/hannibal_barca.u3d",
@@ -5025,7 +5025,7 @@
   "continental_army/george_washington": {
    "bones": 14,
    "boss": true,
-   "bytes": 34758,
+   "bytes": 34790,
    "depth": [
     -0.522,
     0.522
@@ -5033,38 +5033,38 @@
    "frames": 91,
    "height": 2.31,
    "lods": [
-    2490,
-    848
+    2502,
+    844
    ],
    "name": "George Washington",
    "path": "res://assets/gen/units3d/continental_army/george_washington.u3d",
    "radius": 0.522,
    "role": "Featured boss",
-   "tris": 3224,
+   "tris": 3236,
    "type": "humanoid",
-   "verts": 6468
+   "verts": 6492
   },
   "continental_army/light_dragoons": {
    "bones": 27,
    "boss": false,
-   "bytes": 32521,
+   "bytes": 32810,
    "depth": [
     -0.491,
     0.709
    ],
    "frames": 91,
-   "height": 1.678,
+   "height": 1.668,
    "lods": [
-    1526,
-    706
+    1538,
+    704
    ],
    "name": "Light Dragoons",
    "path": "res://assets/gen/units3d/continental_army/light_dragoons.u3d",
    "radius": 0.295,
    "role": "Light cavalry",
-   "tris": 2516,
+   "tris": 2528,
    "type": "cavalry",
-   "verts": 5244
+   "verts": 5268
   },
   "continental_army/riflemen": {
    "bones": 16,
@@ -5179,7 +5179,7 @@
   "crusader_army/crusader_knights": {
    "bones": 27,
    "boss": false,
-   "bytes": 30967,
+   "bytes": 30938,
    "depth": [
     -0.579,
     1.408
@@ -5188,7 +5188,7 @@
    "height": 1.444,
    "lods": [
     1452,
-    714
+    716
    ],
    "name": "Crusader Knights",
    "path": "res://assets/gen/units3d/crusader_army/crusader_knights.u3d",
@@ -5949,7 +5949,7 @@
   "eastern_roman_empire/bucellarii": {
    "bones": 27,
    "boss": false,
-   "bytes": 44669,
+   "bytes": 44677,
    "depth": [
     -0.544,
     1.364
@@ -5958,7 +5958,7 @@
    "height": 1.611,
    "lods": [
     2724,
-    1084
+    1086
    ],
    "name": "Bucellarii",
    "path": "res://assets/gen/units3d/eastern_roman_empire/bucellarii.u3d",
@@ -6081,7 +6081,7 @@
   "eastern_zhou_warbands/chariot_scouts": {
    "bones": 56,
    "boss": false,
-   "bytes": 59189,
+   "bytes": 59199,
    "depth": [
     -0.447,
     1.322
@@ -6090,7 +6090,7 @@
    "height": 1.592,
    "lods": [
     4104,
-    1738
+    1742
    ],
    "name": "Chariot Scouts",
    "path": "res://assets/gen/units3d/eastern_zhou_warbands/chariot_scouts.u3d",
@@ -6257,7 +6257,7 @@
   "egyptian_new_kingdom/chariots": {
    "bones": 57,
    "boss": false,
-   "bytes": 59518,
+   "bytes": 59538,
    "depth": [
     -0.447,
     1.322
@@ -6266,7 +6266,7 @@
    "height": 1.309,
    "lods": [
     4774,
-    2020
+    2024
    ],
    "name": "Chariots",
    "path": "res://assets/gen/units3d/egyptian_new_kingdom/chariots.u3d",
@@ -6565,24 +6565,24 @@
   "elizabethan_fleet/royal_marines": {
    "bones": 14,
    "boss": false,
-   "bytes": 30797,
+   "bytes": 30754,
    "depth": [
     -0.169,
-    0.449
+    0.43
    ],
    "frames": 91,
    "height": 1.099,
    "lods": [
-    1372,
-    532
+    1384,
+    526
    ],
    "name": "Royal Marines",
    "path": "res://assets/gen/units3d/elizabethan_fleet/royal_marines.u3d",
    "radius": 0.264,
    "role": "Naval infantry",
-   "tris": 1996,
+   "tris": 2008,
    "type": "humanoid",
-   "verts": 4160
+   "verts": 4184
   },
   "elizabethan_fleet/sea_dog_musketeers": {
    "bones": 16,
@@ -7005,7 +7005,7 @@
   "frankish_marches/mounted_retainers": {
    "bones": 27,
    "boss": false,
-   "bytes": 40644,
+   "bytes": 40637,
    "depth": [
     -0.77,
     0.959
@@ -7014,7 +7014,7 @@
    "height": 1.415,
    "lods": [
     1916,
-    922
+    924
    ],
    "name": "Mounted Retainers",
    "path": "res://assets/gen/units3d/frankish_marches/mounted_retainers.u3d",
@@ -7093,7 +7093,7 @@
   "french_grande_armee/cuirassiers": {
    "bones": 27,
    "boss": false,
-   "bytes": 37978,
+   "bytes": 38146,
    "depth": [
     -0.515,
     0.745
@@ -7102,7 +7102,7 @@
    "height": 1.796,
    "lods": [
     1880,
-    810
+    812
    ],
    "name": "Cuirassiers",
    "path": "res://assets/gen/units3d/french_grande_armee/cuirassiers.u3d",
@@ -7181,7 +7181,7 @@
   "french_grande_armee/napoleon_bonaparte": {
    "bones": 27,
    "boss": true,
-   "bytes": 41164,
+   "bytes": 41383,
    "depth": [
     -0.711,
     1.028
@@ -7190,7 +7190,7 @@
    "height": 3.03,
    "lods": [
     3042,
-    1164
+    1166
    ],
    "name": "Napoleon Bonaparte",
    "path": "res://assets/gen/units3d/french_grande_armee/napoleon_bonaparte.u3d",
@@ -7269,24 +7269,24 @@
   "french_naval_escort/french_marines": {
    "bones": 14,
    "boss": false,
-   "bytes": 25717,
+   "bytes": 25744,
    "depth": [
     -0.149,
-    0.449
+    0.43
    ],
    "frames": 91,
    "height": 1.022,
    "lods": [
-    926,
-    446
+    938,
+    440
    ],
    "name": "French Marines",
    "path": "res://assets/gen/units3d/french_naval_escort/french_marines.u3d",
    "radius": 0.264,
    "role": "Naval infantry",
-   "tris": 1504,
+   "tris": 1516,
    "type": "humanoid",
-   "verts": 3084
+   "verts": 3108
   },
   "french_naval_escort/marine_sharpshooter": {
    "bones": 16,
@@ -7533,7 +7533,7 @@
   "gallic_confederation/gallic_cavalry": {
    "bones": 27,
    "boss": false,
-   "bytes": 40771,
+   "bytes": 40777,
    "depth": [
     -0.727,
     0.906
@@ -7542,7 +7542,7 @@
    "height": 1.424,
    "lods": [
     2102,
-    959
+    961
    ],
    "name": "Gallic Cavalry",
    "path": "res://assets/gen/units3d/gallic_confederation/gallic_cavalry.u3d",
@@ -8105,7 +8105,7 @@
   "goguryeo_kingdom/armoured_cavalry": {
    "bones": 27,
    "boss": false,
-   "bytes": 42292,
+   "bytes": 42291,
    "depth": [
     -0.579,
     1.428
@@ -8114,7 +8114,7 @@
    "height": 1.666,
    "lods": [
     3016,
-    1131
+    1133
    ],
    "name": "Armoured Cavalry",
    "path": "res://assets/gen/units3d/goguryeo_kingdom/armoured_cavalry.u3d",
@@ -8259,7 +8259,7 @@
   "greek_city_state_coalition/heavy_cavalry": {
    "bones": 27,
    "boss": false,
-   "bytes": 36346,
+   "bytes": 36322,
    "depth": [
     -0.705,
     0.88
@@ -8268,7 +8268,7 @@
    "height": 1.353,
    "lods": [
     1876,
-    864
+    866
    ],
    "name": "Heavy Cavalry",
    "path": "res://assets/gen/units3d/greek_city_state_coalition/heavy_cavalry.u3d",
@@ -8347,7 +8347,7 @@
   "han_dynasty/elite_cavalry": {
    "bones": 27,
    "boss": false,
-   "bytes": 42754,
+   "bytes": 42747,
    "depth": [
     -0.825,
     1.026
@@ -8356,7 +8356,7 @@
    "height": 1.44,
    "lods": [
     2330,
-    1000
+    1002
    ],
    "name": "Elite Cavalry",
    "path": "res://assets/gen/units3d/han_dynasty/elite_cavalry.u3d",
@@ -8479,7 +8479,7 @@
   "hittite_empire/heavy_chariots": {
    "bones": 70,
    "boss": false,
-   "bytes": 85749,
+   "bytes": 85748,
    "depth": [
     -0.461,
     1.322
@@ -8488,7 +8488,7 @@
    "height": 1.756,
    "lods": [
     5460,
-    2446
+    2450
    ],
    "name": "Heavy Chariots",
    "path": "res://assets/gen/units3d/hittite_empire/heavy_chariots.u3d",
@@ -8699,7 +8699,7 @@
   "holy_roman_empire/imperial_knights": {
    "bones": 27,
    "boss": false,
-   "bytes": 34240,
+   "bytes": 34197,
    "depth": [
     -0.579,
     1.408
@@ -8708,7 +8708,7 @@
    "height": 1.341,
    "lods": [
     1796,
-    780
+    782
    ],
    "name": "Imperial Knights",
    "path": "res://assets/gen/units3d/holy_roman_empire/imperial_knights.u3d",
@@ -9777,24 +9777,24 @@
   "joseon_korea/joseon_korea_champions": {
    "bones": 14,
    "boss": false,
-   "bytes": 33652,
+   "bytes": 33668,
    "depth": [
     -0.175,
-    0.575
+    0.55
    ],
    "frames": 91,
    "height": 1.298,
    "lods": [
-    1518,
-    604
+    1530,
+    598
    ],
    "name": "Joseon Korea Champions",
    "path": "res://assets/gen/units3d/joseon_korea/joseon_korea_champions.u3d",
    "radius": 0.3,
    "role": "Elite infantry",
-   "tris": 2396,
+   "tris": 2408,
    "type": "humanoid",
-   "verts": 4830
+   "verts": 4854
   },
   "joseon_korea/joseon_korea_war_drummers": {
    "bones": 14,
@@ -9843,7 +9843,7 @@
   "kingdom_of_kush/chariots": {
    "bones": 57,
    "boss": false,
-   "bytes": 60617,
+   "bytes": 60653,
    "depth": [
     -0.447,
     1.322
@@ -9852,7 +9852,7 @@
    "height": 1.395,
    "lods": [
     4518,
-    2006
+    2010
    ],
    "name": "Chariots",
    "path": "res://assets/gen/units3d/kingdom_of_kush/chariots.u3d",
@@ -9997,7 +9997,7 @@
   "knights_errant/errant_knights": {
    "bones": 27,
    "boss": false,
-   "bytes": 32433,
+   "bytes": 32419,
    "depth": [
     -0.527,
     1.331
@@ -10006,7 +10006,7 @@
    "height": 1.553,
    "lods": [
     1528,
-    756
+    758
    ],
    "name": "Errant Knights",
    "path": "res://assets/gen/units3d/knights_errant/errant_knights.u3d",
@@ -10217,7 +10217,7 @@
   "knights_templar/templar_knights": {
    "bones": 27,
    "boss": false,
-   "bytes": 32893,
+   "bytes": 32886,
    "depth": [
     -0.579,
     1.408
@@ -10226,7 +10226,7 @@
    "height": 1.341,
    "lods": [
     1494,
-    732
+    734
    ],
    "name": "Templar Knights",
    "path": "res://assets/gen/units3d/knights_templar/templar_knights.u3d",
@@ -10525,7 +10525,7 @@
   "macedonian_empire/alexander_the_great": {
    "bones": 27,
    "boss": true,
-   "bytes": 47978,
+   "bytes": 47995,
    "depth": [
     -0.711,
     1.028
@@ -10534,7 +10534,7 @@
    "height": 3.03,
    "lods": [
     3520,
-    1316
+    1318
    ],
    "name": "Alexander the Great",
    "path": "res://assets/gen/units3d/macedonian_empire/alexander_the_great.u3d",
@@ -10556,7 +10556,7 @@
    "height": 1.476,
    "lods": [
     1968,
-    864
+    866
    ],
    "name": "Companion Cavalry",
    "path": "res://assets/gen/units3d/macedonian_empire/companion_cavalry.u3d",
@@ -10569,7 +10569,7 @@
   "macedonian_empire/companion_scout": {
    "bones": 28,
    "boss": false,
-   "bytes": 34383,
+   "bytes": 34588,
    "depth": [
     -0.491,
     0.709
@@ -10578,7 +10578,7 @@
    "height": 1.424,
    "lods": [
     1398,
-    694
+    696
    ],
    "name": "Companion Scout",
    "path": "res://assets/gen/units3d/macedonian_empire/companion_scout.u3d",
@@ -10943,7 +10943,7 @@
   "mongol_empire/genghis_khan": {
    "bones": 27,
    "boss": true,
-   "bytes": 40867,
+   "bytes": 41094,
    "depth": [
     -0.711,
     1.028
@@ -10952,7 +10952,7 @@
    "height": 2.972,
    "lods": [
     3056,
-    1120
+    1122
    ],
    "name": "Genghis Khan",
    "path": "res://assets/gen/units3d/mongol_empire/genghis_khan.u3d",
@@ -10965,7 +10965,7 @@
   "mongol_empire/horse_archers": {
    "bones": 28,
    "boss": false,
-   "bytes": 33377,
+   "bytes": 33376,
    "depth": [
     -0.491,
     0.679
@@ -10974,7 +10974,7 @@
    "height": 1.48,
    "lods": [
     1582,
-    802
+    804
    ],
    "name": "Horse Archers",
    "path": "res://assets/gen/units3d/mongol_empire/horse_archers.u3d",
@@ -10987,7 +10987,7 @@
   "mongol_empire/kheshig": {
    "bones": 27,
    "boss": false,
-   "bytes": 38683,
+   "bytes": 38657,
    "depth": [
     -0.814,
     1.012
@@ -10996,7 +10996,7 @@
    "height": 1.487,
    "lods": [
     2040,
-    892
+    894
    ],
    "name": "Kheshig",
    "path": "res://assets/gen/units3d/mongol_empire/kheshig.u3d",
@@ -11031,7 +11031,7 @@
   "mongol_empire/mongol_scout": {
    "bones": 28,
    "boss": false,
-   "bytes": 32312,
+   "bytes": 32498,
    "depth": [
     -0.491,
     0.679
@@ -11040,7 +11040,7 @@
    "height": 1.416,
    "lods": [
     1256,
-    672
+    674
    ],
    "name": "Mongol Scout",
    "path": "res://assets/gen/units3d/mongol_empire/mongol_scout.u3d",
@@ -11097,7 +11097,7 @@
   "mongol_vanguard/horse_archers": {
    "bones": 28,
    "boss": false,
-   "bytes": 32640,
+   "bytes": 32633,
    "depth": [
     -0.491,
     0.679
@@ -11106,7 +11106,7 @@
    "height": 1.417,
    "lods": [
     1456,
-    742
+    744
    ],
    "name": "Horse Archers",
    "path": "res://assets/gen/units3d/mongol_vanguard/horse_archers.u3d",
@@ -11119,7 +11119,7 @@
   "mongol_vanguard/kheshig_riders": {
    "bones": 27,
    "boss": false,
-   "bytes": 31634,
+   "bytes": 31794,
    "depth": [
     -0.544,
     1.344
@@ -11128,7 +11128,7 @@
    "height": 1.484,
    "lods": [
     1776,
-    784
+    786
    ],
    "name": "Kheshig Riders",
    "path": "res://assets/gen/units3d/mongol_vanguard/kheshig_riders.u3d",
@@ -11141,7 +11141,7 @@
   "mongol_vanguard/light_lancers": {
    "bones": 27,
    "boss": false,
-   "bytes": 33045,
+   "bytes": 33233,
    "depth": [
     -0.712,
     0.935
@@ -11150,7 +11150,7 @@
    "height": 1.477,
    "lods": [
     1410,
-    734
+    736
    ],
    "name": "Light Lancers",
    "path": "res://assets/gen/units3d/mongol_vanguard/light_lancers.u3d",
@@ -11163,7 +11163,7 @@
   "mongol_vanguard/mongol_scout": {
    "bones": 27,
    "boss": false,
-   "bytes": 31101,
+   "bytes": 31319,
    "depth": [
     -0.491,
     0.679
@@ -11172,7 +11172,7 @@
    "height": 1.564,
    "lods": [
     1242,
-    654
+    656
    ],
    "name": "Mongol Scout",
    "path": "res://assets/gen/units3d/mongol_vanguard/mongol_scout.u3d",
@@ -11515,7 +11515,7 @@
   "necromancer_legion/death_knights": {
    "bones": 27,
    "boss": false,
-   "bytes": 33257,
+   "bytes": 33280,
    "depth": [
     -0.491,
     0.709
@@ -11524,7 +11524,7 @@
    "height": 1.55,
    "lods": [
     1740,
-    774
+    776
    ],
    "name": "Death Knights",
    "path": "res://assets/gen/units3d/necromancer_legion/death_knights.u3d",
@@ -11999,7 +11999,7 @@
   "norman_advance_guard/norman_knights": {
    "bones": 27,
    "boss": false,
-   "bytes": 33291,
+   "bytes": 33321,
    "depth": [
     -0.562,
     1.376
@@ -12008,7 +12008,7 @@
    "height": 1.462,
    "lods": [
     1588,
-    864
+    866
    ],
    "name": "Norman Knights",
    "path": "res://assets/gen/units3d/norman_advance_guard/norman_knights.u3d",
@@ -12065,7 +12065,7 @@
   "norman_conquest/norman_heavy_knights": {
    "bones": 27,
    "boss": false,
-   "bytes": 34901,
+   "bytes": 34916,
    "depth": [
     -0.562,
     1.376
@@ -12074,7 +12074,7 @@
    "height": 1.462,
    "lods": [
     1816,
-    886
+    888
    ],
    "name": "Norman Heavy Knights",
    "path": "res://assets/gen/units3d/norman_conquest/norman_heavy_knights.u3d",
@@ -12153,7 +12153,7 @@
   "norman_conquest/william_the_conqueror": {
    "bones": 27,
    "boss": true,
-   "bytes": 43174,
+   "bytes": 43180,
    "depth": [
     -0.711,
     1.028
@@ -12162,7 +12162,7 @@
    "height": 2.716,
    "lods": [
     2762,
-    1132
+    1134
    ],
    "name": "William the Conqueror",
    "path": "res://assets/gen/units3d/norman_conquest/william_the_conqueror.u3d",
@@ -12470,7 +12470,7 @@
    "height": 1.495,
    "lods": [
     2896,
-    1112
+    1114
    ],
    "name": "Armoured Horse Guard",
    "path": "res://assets/gen/units3d/northern_wei_army/armoured_horse_guard.u3d",
@@ -12527,7 +12527,7 @@
   "northern_wei_army/mounted_bowmen": {
    "bones": 28,
    "boss": false,
-   "bytes": 34420,
+   "bytes": 34399,
    "depth": [
     -0.491,
     0.709
@@ -12536,7 +12536,7 @@
    "height": 1.5,
    "lods": [
     1818,
-    858
+    860
    ],
    "name": "Mounted Bowmen",
    "path": "res://assets/gen/units3d/northern_wei_army/mounted_bowmen.u3d",
@@ -12549,7 +12549,7 @@
   "northern_wei_army/mounted_scout": {
    "bones": 27,
    "boss": false,
-   "bytes": 32031,
+   "bytes": 32219,
    "depth": [
     -0.491,
     0.709
@@ -12558,7 +12558,7 @@
    "height": 1.581,
    "lods": [
     1334,
-    714
+    716
    ],
    "name": "Mounted Scout",
    "path": "res://assets/gen/units3d/northern_wei_army/mounted_scout.u3d",
@@ -12571,7 +12571,7 @@
   "northern_wei_army/mulan": {
    "bones": 27,
    "boss": true,
-   "bytes": 46375,
+   "bytes": 46589,
    "depth": [
     -0.711,
     1.028
@@ -12580,7 +12580,7 @@
    "height": 2.716,
    "lods": [
     2834,
-    1142
+    1144
    ],
    "name": "Mulan",
    "path": "res://assets/gen/units3d/northern_wei_army/mulan.u3d",
@@ -12703,7 +12703,7 @@
   "numidian_kingdom/royal_horse_guard": {
    "bones": 27,
    "boss": false,
-   "bytes": 41820,
+   "bytes": 41794,
    "depth": [
     -0.749,
     0.933
@@ -12712,7 +12712,7 @@
    "height": 1.479,
    "lods": [
     2470,
-    992
+    994
    ],
    "name": "Royal Horse Guard",
    "path": "res://assets/gen/units3d/numidian_kingdom/royal_horse_guard.u3d",
@@ -12857,24 +12857,24 @@
   "oda_clan/samurai": {
    "bones": 14,
    "boss": false,
-   "bytes": 30518,
+   "bytes": 30562,
    "depth": [
     -0.277,
-    0.623
+    0.6
    ],
    "frames": 91,
    "height": 1.153,
    "lods": [
-    1530,
-    658
+    1542,
+    652
    ],
    "name": "Samurai",
    "path": "res://assets/gen/units3d/oda_clan/samurai.u3d",
    "radius": 0.271,
    "role": "Elite infantry",
-   "tris": 2404,
+   "tris": 2416,
    "type": "humanoid",
-   "verts": 4746
+   "verts": 4770
   },
   "orc_warhost/goblin_archers": {
    "bones": 15,
@@ -13173,7 +13173,7 @@
   "player_age1/chariot_archers": {
    "bones": 57,
    "boss": false,
-   "bytes": 60294,
+   "bytes": 60311,
    "depth": [
     -0.447,
     1.322
@@ -13182,7 +13182,7 @@
    "height": 1.392,
    "lods": [
     4330,
-    1942
+    1946
    ],
    "name": "Chariot Archers",
    "path": "res://assets/gen/units3d/player_age1/chariot_archers.u3d",
@@ -13259,7 +13259,7 @@
   "player_age1/golden_chariots": {
    "bones": 57,
    "boss": false,
-   "bytes": 65448,
+   "bytes": 65485,
    "depth": [
     -0.474,
     1.402
@@ -13268,7 +13268,7 @@
    "height": 1.566,
    "lods": [
     5286,
-    2156
+    2160
    ],
    "name": "Pharaoh's Golden Chariots",
    "path": "res://assets/gen/units3d/player_age1/golden_chariots.u3d",
@@ -13319,7 +13319,7 @@
   "player_age1/khopesh_warriors": {
    "bones": 14,
    "boss": false,
-   "bytes": 31437,
+   "bytes": 31452,
    "depth": [
     -0.169,
     0.321
@@ -13551,7 +13551,7 @@
   "player_age1/war_chariot": {
    "bones": 57,
    "boss": false,
-   "bytes": 65295,
+   "bytes": 65315,
    "depth": [
     -0.447,
     1.322
@@ -13560,7 +13560,7 @@
    "height": 1.57,
    "lods": [
     4986,
-    2078
+    2082
    ],
    "name": "War Chariot",
    "path": "res://assets/gen/units3d/player_age1/war_chariot.u3d",
@@ -14020,7 +14020,7 @@
   "player_age2/cataphract": {
    "bones": 27,
    "boss": false,
-   "bytes": 35358,
+   "bytes": 35549,
    "depth": [
     -0.544,
     1.662
@@ -14029,7 +14029,7 @@
    "height": 1.572,
    "lods": [
     2482,
-    1062
+    1064
    ],
    "name": "Parthian Cataphract",
    "path": "res://assets/gen/units3d/player_age2/cataphract.u3d",
@@ -14049,7 +14049,7 @@
   "player_age2/companion": {
    "bones": 27,
    "boss": false,
-   "bytes": 34833,
+   "bytes": 34987,
    "depth": [
     -0.686,
     1.488
@@ -14058,7 +14058,7 @@
    "height": 1.495,
    "lods": [
     1996,
-    984
+    986
    ],
    "name": "Companion Cavalry",
    "path": "res://assets/gen/units3d/player_age2/companion.u3d",
@@ -14223,7 +14223,7 @@
   "player_age2/numidian_rider": {
    "bones": 28,
    "boss": false,
-   "bytes": 37872,
+   "bytes": 37833,
    "depth": [
     -0.491,
     0.709
@@ -14232,7 +14232,7 @@
    "height": 1.424,
    "lods": [
     1764,
-    810
+    812
    ],
    "name": "Numidian Javelin Rider",
    "path": "res://assets/gen/units3d/player_age2/numidian_rider.u3d",
@@ -14545,7 +14545,7 @@
   "player_age3/frankish_scara": {
    "bones": 27,
    "boss": false,
-   "bytes": 37325,
+   "bytes": 37307,
    "depth": [
     -0.901,
     1.119
@@ -14554,7 +14554,7 @@
    "height": 1.544,
    "lods": [
     1832,
-    875
+    877
    ],
    "name": "Frankish Scara",
    "path": "res://assets/gen/units3d/player_age3/frankish_scara.u3d",
@@ -14671,7 +14671,7 @@
    "height": 1.557,
    "lods": [
     2014,
-    876
+    878
    ],
    "name": "Knight of the Round Table",
    "path": "res://assets/gen/units3d/player_age3/round_table_knight.u3d",
@@ -14691,7 +14691,7 @@
   "player_age3/sasanian_horse_archer": {
    "bones": 28,
    "boss": false,
-   "bytes": 33822,
+   "bytes": 33818,
    "depth": [
     -0.491,
     0.709
@@ -14700,7 +14700,7 @@
    "height": 1.473,
    "lods": [
     1598,
-    788
+    790
    ],
    "name": "Sasanian Horse Archer",
    "path": "res://assets/gen/units3d/player_age3/sasanian_horse_archer.u3d",
@@ -15445,16 +15445,16 @@
   "player_age5/keshig": {
    "bones": 14,
    "boss": false,
-   "bytes": 33637,
+   "bytes": 33651,
    "depth": [
     -0.189,
     0.304
    ],
    "frames": 91,
-   "height": 1.494,
+   "height": 1.485,
    "lods": [
-    1620,
-    616
+    1632,
+    610
    ],
    "name": "Keshig Guard",
    "path": "res://assets/gen/units3d/player_age5/keshig.u3d",
@@ -15468,9 +15468,9 @@
    },
    "radius": 0.32,
    "role": "Elite infantry",
-   "tris": 2332,
+   "tris": 2344,
    "type": "humanoid",
-   "verts": 4698
+   "verts": 4722
   },
   "player_age5/longbowman": {
    "bones": 15,
@@ -15505,7 +15505,7 @@
   "player_age5/mamluk": {
    "bones": 27,
    "boss": false,
-   "bytes": 33665,
+   "bytes": 33822,
    "depth": [
     -0.544,
     1.344
@@ -15514,7 +15514,7 @@
    "height": 1.575,
    "lods": [
     1746,
-    792
+    794
    ],
    "name": "Mamluk Heavy Cavalry",
    "path": "res://assets/gen/units3d/player_age5/mamluk.u3d",
@@ -15563,7 +15563,7 @@
   "player_age5/mongol_horse_archer": {
    "bones": 28,
    "boss": false,
-   "bytes": 38046,
+   "bytes": 38051,
    "depth": [
     -0.491,
     0.709
@@ -15572,7 +15572,7 @@
    "height": 1.583,
    "lods": [
     2126,
-    960
+    962
    ],
    "name": "Mongol Horse Archer",
    "path": "res://assets/gen/units3d/player_age5/mongol_horse_archer.u3d",
@@ -15678,7 +15678,7 @@
   "player_age5/templar": {
    "bones": 27,
    "boss": false,
-   "bytes": 34015,
+   "bytes": 33997,
    "depth": [
     -0.579,
     1.408
@@ -15687,7 +15687,7 @@
    "height": 1.614,
    "lods": [
     1656,
-    774
+    776
    ],
    "name": "Templar Knight",
    "path": "res://assets/gen/units3d/player_age5/templar.u3d",
@@ -15853,7 +15853,7 @@
   "player_age6/conquistador": {
    "bones": 27,
    "boss": false,
-   "bytes": 38241,
+   "bytes": 38439,
    "depth": [
     -0.842,
     1.095
@@ -15862,7 +15862,7 @@
    "height": 1.574,
    "lods": [
     1958,
-    875
+    877
    ],
    "name": "Conquistador Lancer",
    "path": "res://assets/gen/units3d/player_age6/conquistador.u3d",
@@ -16029,16 +16029,16 @@
   "player_age6/privateer": {
    "bones": 14,
    "boss": false,
-   "bytes": 26425,
+   "bytes": 26397,
    "depth": [
     -0.168,
     0.276
    ],
    "frames": 91,
-   "height": 1.26,
+   "height": 1.253,
    "lods": [
-    1016,
-    456
+    1028,
+    450
    ],
    "name": "Privateer Boarder",
    "path": "res://assets/gen/units3d/player_age6/privateer.u3d",
@@ -16051,14 +16051,14 @@
    },
    "radius": 0.291,
    "role": "Light infantry",
-   "tris": 1584,
+   "tris": 1596,
    "type": "humanoid",
-   "verts": 3312
+   "verts": 3336
   },
   "player_age6/reiter": {
    "bones": 29,
    "boss": false,
-   "bytes": 30286,
+   "bytes": 30425,
    "depth": [
     -0.491,
     0.709
@@ -16067,7 +16067,7 @@
    "height": 1.543,
    "lods": [
     1446,
-    736
+    738
    ],
    "name": "Reiter Pistoleers",
    "path": "res://assets/gen/units3d/player_age6/reiter.u3d",
@@ -16086,16 +16086,16 @@
   "player_age6/samurai": {
    "bones": 14,
    "boss": false,
-   "bytes": 35643,
+   "bytes": 35763,
    "depth": [
     -0.277,
     0.309
    ],
    "frames": 91,
-   "height": 1.537,
+   "height": 1.529,
    "lods": [
-    1840,
-    776
+    1852,
+    770
    ],
    "name": "Samurai",
    "path": "res://assets/gen/units3d/player_age6/samurai.u3d",
@@ -16109,9 +16109,9 @@
    },
    "radius": 0.325,
    "role": "Elite infantry",
-   "tris": 2836,
+   "tris": 2848,
    "type": "humanoid",
-   "verts": 5664
+   "verts": 5688
   },
   "player_age6/ships_surgeon": {
    "bones": 14,
@@ -16174,7 +16174,7 @@
   "player_age6/winged_hussars": {
    "bones": 27,
    "boss": false,
-   "bytes": 33329,
+   "bytes": 33484,
    "depth": [
     -0.649,
     1.537
@@ -16183,7 +16183,7 @@
    "height": 1.592,
    "lods": [
     1822,
-    884
+    886
    ],
    "name": "Winged Hussars",
    "path": "res://assets/gen/units3d/player_age6/winged_hussars.u3d",
@@ -16202,7 +16202,7 @@
   "player_age7/cossacks": {
    "bones": 27,
    "boss": false,
-   "bytes": 31772,
+   "bytes": 31930,
    "depth": [
     -0.614,
     1.473
@@ -16211,7 +16211,7 @@
    "height": 1.572,
    "lods": [
     1550,
-    726
+    728
    ],
    "name": "Cossacks",
    "path": "res://assets/gen/units3d/player_age7/cossacks.u3d",
@@ -16231,7 +16231,7 @@
   "player_age7/cuirassier": {
    "bones": 27,
    "boss": false,
-   "bytes": 42977,
+   "bytes": 43169,
    "depth": [
     -0.515,
     0.745
@@ -16240,7 +16240,7 @@
    "height": 1.796,
    "lods": [
     2246,
-    932
+    934
    ],
    "name": "Cuirassiers",
    "path": "res://assets/gen/units3d/player_age7/cuirassier.u3d",
@@ -16380,7 +16380,7 @@
   "player_age7/highlanders": {
    "bones": 14,
    "boss": false,
-   "bytes": 37701,
+   "bytes": 37684,
    "depth": [
     -0.181,
     0.361
@@ -16410,7 +16410,7 @@
   "player_age7/horse_artillery": {
    "bones": 47,
    "boss": false,
-   "bytes": 58458,
+   "bytes": 58998,
    "depth": [
     -1.493,
     0.456
@@ -16419,7 +16419,7 @@
    "height": 1.57,
    "lods": [
     4152,
-    1736
+    1738
    ],
    "name": "Horse Artillery",
    "path": "res://assets/gen/units3d/player_age7/horse_artillery.u3d",
@@ -16440,16 +16440,16 @@
   "player_age7/hussar": {
    "bones": 27,
    "boss": false,
-   "bytes": 37035,
+   "bytes": 37269,
    "depth": [
     -0.491,
     0.709
    ],
    "frames": 91,
-   "height": 1.678,
+   "height": 1.668,
    "lods": [
-    1848,
-    794
+    1860,
+    792
    ],
    "name": "Hussars",
    "path": "res://assets/gen/units3d/player_age7/hussar.u3d",
@@ -16463,9 +16463,9 @@
    },
    "radius": 0.295,
    "role": "Light cavalry",
-   "tris": 2852,
+   "tris": 2864,
    "type": "cavalry",
-   "verts": 5820
+   "verts": 5844
   },
   "player_age7/line_infantry": {
    "bones": 16,
@@ -17667,7 +17667,7 @@
   "ptolemaic_egypt/egyptian_guards": {
    "bones": 14,
    "boss": false,
-   "bytes": 29062,
+   "bytes": 29074,
    "depth": [
     -0.156,
     0.333
@@ -17711,7 +17711,7 @@
   "ptolemaic_egypt/ptolemaic_cataphracts": {
    "bones": 27,
    "boss": false,
-   "bytes": 33049,
+   "bytes": 33046,
    "depth": [
     -0.579,
     1.428
@@ -17720,7 +17720,7 @@
    "height": 1.352,
    "lods": [
     2318,
-    918
+    920
    ],
    "name": "Ptolemaic Cataphracts",
    "path": "res://assets/gen/units3d/ptolemaic_egypt/ptolemaic_cataphracts.u3d",
@@ -17821,7 +17821,7 @@
   "ptolemaic_royal_guard/palace_shieldguard": {
    "bones": 14,
    "boss": false,
-   "bytes": 35845,
+   "bytes": 35849,
    "depth": [
     -0.165,
     0.333
@@ -17843,7 +17843,7 @@
   "ptolemaic_royal_guard/royal_chariot": {
    "bones": 57,
    "boss": false,
-   "bytes": 58900,
+   "bytes": 58915,
    "depth": [
     -0.447,
     1.322
@@ -17852,7 +17852,7 @@
    "height": 1.457,
    "lods": [
     4278,
-    1852
+    1856
    ],
    "name": "Royal Chariot",
    "path": "res://assets/gen/units3d/ptolemaic_royal_guard/royal_chariot.u3d",
@@ -17874,7 +17874,7 @@
    "height": 1.476,
    "lods": [
     1970,
-    856
+    858
    ],
    "name": "Royal Companion",
    "path": "res://assets/gen/units3d/ptolemaic_royal_guard/royal_companion.u3d",
@@ -17975,7 +17975,7 @@
   "qin_dynasty/qin_chariots": {
    "bones": 56,
    "boss": false,
-   "bytes": 67702,
+   "bytes": 67711,
    "depth": [
     -0.68,
     1.322
@@ -17984,7 +17984,7 @@
    "height": 1.6,
    "lods": [
     5020,
-    2058
+    2062
    ],
    "name": "Qin Chariots",
    "path": "res://assets/gen/units3d/qin_dynasty/qin_chariots.u3d",
@@ -18349,7 +18349,7 @@
   "round_table_champions/champion_knights": {
    "bones": 27,
    "boss": false,
-   "bytes": 34300,
+   "bytes": 34322,
    "depth": [
     -0.491,
     0.709
@@ -18358,7 +18358,7 @@
    "height": 1.63,
    "lods": [
     1570,
-    754
+    756
    ],
    "name": "Champion Knights",
    "path": "res://assets/gen/units3d/round_table_champions/champion_knights.u3d",
@@ -18437,7 +18437,7 @@
   "round_table_champions/knight_errants": {
    "bones": 27,
    "boss": false,
-   "bytes": 36090,
+   "bytes": 36094,
    "depth": [
     -0.491,
     0.709
@@ -18446,7 +18446,7 @@
    "height": 1.605,
    "lods": [
     1730,
-    798
+    800
    ],
    "name": "Knight Errants",
    "path": "res://assets/gen/units3d/round_table_champions/knight_errants.u3d",
@@ -18459,7 +18459,7 @@
   "round_table_champions/lance_guard": {
    "bones": 27,
    "boss": false,
-   "bytes": 32104,
+   "bytes": 32094,
    "depth": [
     -0.527,
     1.331
@@ -18468,7 +18468,7 @@
    "height": 1.417,
    "lods": [
     1474,
-    778
+    780
    ],
    "name": "Lance Guard",
    "path": "res://assets/gen/units3d/round_table_champions/lance_guard.u3d",
@@ -18481,7 +18481,7 @@
   "round_table_champions/lancelot": {
    "bones": 27,
    "boss": true,
-   "bytes": 40466,
+   "bytes": 40456,
    "depth": [
     -0.84,
     2.071
@@ -18490,7 +18490,7 @@
    "height": 2.832,
    "lods": [
     2982,
-    1154
+    1156
    ],
    "name": "Lancelot",
    "path": "res://assets/gen/units3d/round_table_champions/lancelot.u3d",
@@ -18657,7 +18657,7 @@
   "russian_empire/cossacks": {
    "bones": 27,
    "boss": false,
-   "bytes": 29677,
+   "bytes": 29846,
    "depth": [
     -0.721,
     1.552
@@ -18666,7 +18666,7 @@
    "height": 1.395,
    "lods": [
     1406,
-    692
+    694
    ],
    "name": "Cossacks",
    "path": "res://assets/gen/units3d/russian_empire/cossacks.u3d",
@@ -18789,7 +18789,7 @@
   "sasanian_frontier/cataphracts": {
    "bones": 27,
    "boss": false,
-   "bytes": 35750,
+   "bytes": 35764,
    "depth": [
     -0.586,
     1.62
@@ -18798,7 +18798,7 @@
    "height": 1.611,
    "lods": [
     2592,
-    999
+    1001
    ],
    "name": "Cataphracts",
    "path": "res://assets/gen/units3d/sasanian_frontier/cataphracts.u3d",
@@ -18855,7 +18855,7 @@
   "sasanian_frontier/sasanian_scout": {
    "bones": 28,
    "boss": false,
-   "bytes": 33905,
+   "bytes": 33908,
    "depth": [
     -0.491,
     0.709
@@ -18864,7 +18864,7 @@
    "height": 1.49,
    "lods": [
     1578,
-    804
+    806
    ],
    "name": "Sasanian Scout",
    "path": "res://assets/gen/units3d/sasanian_frontier/sasanian_scout.u3d",
@@ -18921,7 +18921,7 @@
   "seleucid_empire/cataphracts": {
    "bones": 27,
    "boss": false,
-   "bytes": 34244,
+   "bytes": 34240,
    "depth": [
     -0.554,
     1.552
@@ -18930,7 +18930,7 @@
    "height": 1.477,
    "lods": [
     2542,
-    998
+    1000
    ],
    "name": "Cataphracts",
    "path": "res://assets/gen/units3d/seleucid_empire/cataphracts.u3d",
@@ -19559,7 +19559,7 @@
   "spanish_conquistadors/hernan_cortes": {
    "bones": 14,
    "boss": true,
-   "bytes": 40027,
+   "bytes": 39996,
    "depth": [
     -0.528,
     0.528
@@ -19581,7 +19581,7 @@
   "spanish_conquistadors/mounted_conquistadors": {
    "bones": 27,
    "boss": false,
-   "bytes": 34178,
+   "bytes": 34172,
    "depth": [
     -0.652,
     1.423
@@ -19590,7 +19590,7 @@
    "height": 1.448,
    "lods": [
     1676,
-    745
+    747
    ],
    "name": "Mounted Conquistadors",
    "path": "res://assets/gen/units3d/spanish_conquistadors/mounted_conquistadors.u3d",
@@ -19625,7 +19625,7 @@
   "spanish_conquistadors/sword_and_buckler_men": {
    "bones": 14,
    "boss": false,
-   "bytes": 31942,
+   "bytes": 31905,
    "depth": [
     -0.169,
     0.459
@@ -20043,7 +20043,7 @@
   "the_sorcerer_king/shadow_knights": {
    "bones": 27,
    "boss": false,
-   "bytes": 31029,
+   "bytes": 31023,
    "depth": [
     -0.491,
     1.235
@@ -20052,7 +20052,7 @@
    "height": 1.361,
    "lods": [
     1654,
-    744
+    746
    ],
    "name": "Shadow Knights",
    "path": "res://assets/gen/units3d/the_sorcerer_king/shadow_knights.u3d",
@@ -20175,24 +20175,24 @@
   "tokugawa_clan/tokugawa_banner_guard": {
    "bones": 14,
    "boss": false,
-   "bytes": 34082,
+   "bytes": 34071,
    "depth": [
     -0.175,
-    0.527
+    0.51
    ],
    "frames": 91,
    "height": 1.287,
    "lods": [
-    1928,
-    728
+    1940,
+    722
    ],
    "name": "Tokugawa Banner Guard",
    "path": "res://assets/gen/units3d/tokugawa_clan/tokugawa_banner_guard.u3d",
    "radius": 0.264,
    "role": "Shield infantry",
-   "tris": 2640,
+   "tris": 2652,
    "type": "humanoid",
-   "verts": 5340
+   "verts": 5364
   },
   "tokugawa_clan/tokugawa_brawlers": {
    "bones": 14,
@@ -20329,7 +20329,7 @@
   "trojan_army/trojan_chariots": {
    "bones": 56,
    "boss": false,
-   "bytes": 63399,
+   "bytes": 63429,
    "depth": [
     -0.447,
     1.322
@@ -20338,7 +20338,7 @@
    "height": 1.608,
    "lods": [
     4260,
-    1836
+    1840
    ],
    "name": "Trojan Chariots",
    "path": "res://assets/gen/units3d/trojan_army/trojan_chariots.u3d",
@@ -20483,7 +20483,7 @@
   "tudor_england/demi_lancers": {
    "bones": 27,
    "boss": false,
-   "bytes": 31915,
+   "bytes": 32058,
    "depth": [
     -0.579,
     1.408
@@ -20492,7 +20492,7 @@
    "height": 1.495,
    "lods": [
     1396,
-    686
+    688
    ],
    "name": "Demi-Lancers",
    "path": "res://assets/gen/units3d/tudor_england/demi_lancers.u3d",
@@ -20659,7 +20659,7 @@
   "union_army/union_cavalry": {
    "bones": 27,
    "boss": false,
-   "bytes": 32570,
+   "bytes": 32573,
    "depth": [
     -0.491,
     0.709
@@ -20668,7 +20668,7 @@
    "height": 1.63,
    "lods": [
     1306,
-    696
+    698
    ],
    "name": "Union Cavalry",
    "path": "res://assets/gen/units3d/union_army/union_cavalry.u3d",
@@ -20813,7 +20813,7 @@
   "union_high_command/union_cavalry": {
    "bones": 28,
    "boss": false,
-   "bytes": 31406,
+   "bytes": 31374,
    "depth": [
     -0.491,
     0.709
@@ -20822,7 +20822,7 @@
    "height": 1.385,
    "lods": [
     1320,
-    712
+    714
    ],
    "name": "Union Cavalry",
    "path": "res://assets/gen/units3d/union_high_command/union_cavalry.u3d",

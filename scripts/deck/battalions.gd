@@ -126,6 +126,8 @@ static func form_inv(b: Dictionary, o: Vector2) -> Vector2:
 
 ## Routes, triggers, the planner and Re-order are on (two or more boxes with cards).
 static func multi(run: DeckRun) -> bool:
+	if Slice.small_boxes():
+		return run.battalions.any(func(b): return not members(run, int(b["id"])).is_empty())  # [slice B, C] from one box
 	var n := 0
 	for b in run.battalions:
 		if not members(run, int(b["id"])).is_empty():
@@ -476,6 +478,8 @@ static func migrate_v3(run: DeckRun) -> void:
 static func auto_place(run: DeckRun, sid: int) -> bool:
 	if run.stack(sid).is_empty() or run.board.tile_of(sid) != Vector2i(-1, -1):
 		return false
+	if Slice.small_boxes() and not run.free_board:
+		return Slice.auto_place(run, sid)  # [slice B, C] small partial battalions from wave 1, never sealed
 	ensure_active(run)
 	var bid := active(run)
 	if bid < 0:

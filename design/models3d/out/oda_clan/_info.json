@@ -39,7 +39,7 @@
   {
    "id": "samurai",
    "name": "Samurai",
-   "tris": 2404,
+   "tris": 2416,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

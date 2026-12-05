@@ -44,6 +44,7 @@ const ARCS := ["front", "left", "right", "rear"]
 # company riding a route halts where it meets a box (no pass-through), and contact off the front is a flank.
 var efp: Array = []      # this tick's enemy footprints: [Vector3(x, y, r)] by company index (r < 0: none)
 var contacts: Array = []  # this tick's contacts: [{bid, ci, arc, pos}]
+var slice := {}  # [slice B, C] the live bonds and the commander (Slice.on_deploy): {bonds: LiveBonds, cmdr: CommanderMode}
 
 
 ## Field your battalions: by_squad maps each posted sim squad to its soldier ids. Squads in no battalion (a test or an
@@ -270,6 +271,8 @@ func tick(step: float) -> void:
 	for st in bats:
 		_tick_bat(st, el)
 	_unstall(el)
+	if not slice.is_empty():
+		Slice.tick(self, el)  # [slice] the live bonds, the reinforce orders, the commander
 	_snap_t -= el
 	if _snap_t <= 0.0:
 		_snap_t = float(T["debrief"]["snap_s"])

@@ -119,7 +119,7 @@
   {
    "id": "keshig",
    "name": "Keshig Guard",
-   "tris": 2332,
+   "tris": 2344,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

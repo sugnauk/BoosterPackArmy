@@ -11,6 +11,7 @@ signal menu_requested
 
 const FLAT := 1.0  # the ground is drawn top-down, into a texture laid on the 3D ground (see _ready)
 const U := WorldScale.U  # sim px per 3D world unit (one source: WorldScale)
+const WATER_SPEED := 0.6  # [ground] wading (battlefields.json effects.water)
 var db: DataDB
 var run: DeckRun
 var B: Dictionary
@@ -112,8 +113,8 @@ func _build_tour() -> void:
 		var c3 := _g3(cen, 0.7)
 		_tour_sim = 1.5 + 1.5 + 1.6
 		# the enemy host, wide and high, drifting slowly
-		_tour.append([2.8, null, [c3, 30.0 * CAM_K, 0.3, -0.04, 36.0], false, "", ""])
-		_tour[0][2] = [c3, 28.0 * CAM_K, 0.28, 0.05, 36.0]
+		# the enemy host: low, almost at their eye line, the camera pushing slowly in on the crowd
+		_tour.append([3.2, [c3, 27.0 * CAM_K, 0.13, -0.05, 38.0], [c3, 21.0 * CAM_K, 0.1, 0.04, 33.0], true, "", ""])
 		# the enemy holds the high ground: from just behind your lines, looking up the slope at them
 		var D := _drama_pose()
 		if not D.is_empty():
@@ -154,6 +155,7 @@ func _build_tour() -> void:
 		_tour.append([3.0, [_g3(Vector2(lo.x, fy), 0.7), 13.0, 0.2, -0.24, 36.0], [_g3(Vector2(hi.x, fy), 0.7), 13.0, 0.2, 0.22, 36.0], true, "", ""])
 		_tour.append([2.8, null, home, false, "", ""])
 	_tour_len = 0.0
+	_tour_lift = 0.0
 	for S in _tour:
 		_tour_len += float(S[0])
 	intro_t = _tour_sim
@@ -187,12 +189,49 @@ func _tour_cam(el: float, dt: float) -> void:
 		cam.pitch = lerpf(float(A[2]), float(Bp[2]), e)
 		cam.yaw = lerpf(float(A[3]), float(Bp[3]), e)
 		cam.fov = lerpf(float(A[4]), float(Bp[4]), e)
+		if str(S[5]) == "boss" and boss >= 0 and boss < sim.n and sim.alive[boss] == 1:
+			# the boss walks on through the tour: his shot follows him (it was posed where he stood when it was planned)
+			cam.target = _g3(king_pos_of(boss), 1.0) + Vector3(0, 1.0, 0)
 		break
 	cam.shake = shake
 	cam.arm = 1.0
+	_tour_clear(dt)
 	shake = maxf(0.0, shake - dt * 6.0)
 	_dread = maxf(0.0, _dread - dt * 0.4)
 	vignette.modulate = Color(1.0, 0.85, 0.85, _dread * 0.9)
+
+
+var _tour_lift := 0.0  # how far the tour's lens is raised to see over what stands between it and its subject
+
+
+## The tour's lens never sits inside or behind a wall, a tree or a hill: a ray from what the shot looks at out to the
+## lens (CamProbe); while it is blocked the lens rises (steeper, over the top), easing back down once the way is
+## clear, and what still blocks it at the steepest pulls the lens in short of it (the spring arm).
+func _tour_clear(dt: float) -> void:
+	if cam.ortho or cam_probe.size() == 0:
+		return
+	var need := 0.0
+	while need < 1.0:
+		var b := Basis.from_euler(Vector3(-minf(1.35, cam.pitch + need), cam.yaw, 0.0))
+		if cam_probe.reach(cam.target, cam.target + b * Vector3(0, 0, cam.dist), hill_h, 0.3) >= 0.999:
+			break
+		need += 0.1
+	_tour_lift = need if need > _tour_lift else lerpf(_tour_lift, need, 1.0 - exp(-dt * 1.5))
+	cam.pitch = minf(1.35, cam.pitch + _tour_lift)
+	var b2 := Basis.from_euler(Vector3(-cam.pitch, cam.yaw, 0.0))
+	var f := cam_probe.reach(cam.target, cam.target + b2 * Vector3(0, 0, cam.dist), hill_h, 0.3)
+	if f < 0.999:
+		cam.arm = maxf(0.12, f)
+		cam.arm_pivot = cam.target
+
+
+## Whether the lens (as the rig stands) sees its target with nothing in between (tests).
+func cam_clear() -> bool:
+	var b := Basis.from_euler(Vector3(-cam.pitch, cam.yaw, 0.0))
+	var eye := cam.target + b * Vector3(0, 0, cam.dist)
+	if cam.arm < 0.999:
+		eye = cam.arm_pivot + (eye - cam.arm_pivot) * cam.arm
+	return cam_probe.reach(cam.target, eye, hill_h, 0.25) >= 0.999
 
 
 ## Where shot k starts when it has no pose of its own: where the one before ended (the planning camera for the first).
@@ -688,6 +727,7 @@ func _build_terrain() -> void:
 	searchlights.clear()
 	fire_pools = null
 	battlefield = run.field(_stage())
+	_held_ridge = archetype() == "hold_ridge"
 	if battlefield.has("biome"):
 		biome = str(battlefield["biome"])
 	dust_col = {"frost": Color(0.86, 0.9, 0.95), "steppe": Color(0.72, 0.66, 0.48), "savanna": Color(0.74, 0.66, 0.46),
@@ -817,6 +857,7 @@ func _build_terrain() -> void:
 		torches.append(lt)
 	_dress_banks(rng)
 	_dress_scenario(rng)
+	_dress_landmarks(rng)
 	_dress_layout(rng)  # [layouts]
 	_dress_hamlet()  # [hamlet]
 	_dress_ruins(rng.seed)  # [ruins]
@@ -827,6 +868,9 @@ func _build_terrain() -> void:
 	if pm:
 		ground_mesh.mesh = pm
 	_marks.clear()
+
+
+var _held_ridge := false  # [maps] (set with the battlefield: the enemy's ground lies below the water line, dry)
 
 
 ## Queue a prop at sim point p (on the ground): scale, tint (recoloured faces), yaw (random when NAN).
@@ -852,8 +896,9 @@ func _put(kind: String, p: Vector2, sc := 1.0, tint := Color.WHITE, rng: RandomN
 	var a := yaw if not is_nan(yaw) else r.randf() * TAU
 	var s3 := sc3 if sc3 != Vector3.ZERO else Vector3(sc, sc, sc)
 	var gy := hill_h(x, z)
-	if gy < -0.12 and not kind.begins_with("plot") and not kind.begins_with("decal") and kind not in ["reeds", "rock_s", "rock_m", "boat", "landing_craft"]:
-		return  # nothing stands in the river or a pond (reeds and stones may)
+	if gy < -0.12 and not kind.begins_with("plot") and not kind.begins_with("decal") and kind not in ["reeds", "rock_s", "rock_m", "boat", "landing_craft"] \
+			and not (_held_ridge and ter != null and not ter.is_water(x, z)):
+		return  # nothing stands in the river or a pond (reeds and stones may; below a held ridge the dry low ground is land)
 	# (sunk a little to sit in the ground; the thin gear lying flat only a hair: props/gear.py)
 	var sink := 0.0 if kind.begins_with("plot") else (0.004 if kind.contains("_down") else 0.03 * s3.y)
 	var tr := Transform3D(Basis(Vector3.UP, a).scaled(s3), Vector3(x, gy - sink, z))
@@ -955,6 +1000,44 @@ func _dress_layout(rng: RandomNumberGenerator) -> void:
 					if bera != "" and Props3D.has("siege@" + bera):
 						_put("siege@" + bera, p, 1.0, mine_c, rng, PI + rng.randf_range(-0.15, 0.15))
 					_put("tent", p + Vector2(sd * 2.4 * U, 1.6 * U), 1.0, mine_c, rng, rng.randf_range(-0.3, 0.3))
+
+
+## [maps] The scene's landmark buildings (battlefields.json "landmarks", recipes in its "landmarks" table: the walled
+## farm, a stone wall along their line, a keep's towers, siege lines, war camps, grass fires...), from the props we have,
+## in the era's own style where there is one. Off the fighting lanes, except a low wall or stakes along their front.
+func _dress_landmarks(rng: RandomNumberGenerator) -> void:
+	var L: Array = battlefield.get("landmarks", [])
+	if L.is_empty():
+		return
+	var R := Terrain3D.landmarks()
+	var cx := map.col_x((map.c_min + map.c_max) / 2.0)
+	var lane_hw := map.colw * map.cols * 0.5
+	var mid_z := (map.enemy_front + map.field_px) * 0.5
+	var at := {"rear": Vector2(cx, map.top_pad - 26.0), "front": Vector2(cx, map.enemy_front + 26.0),
+		"mid": Vector2(cx, mid_z), "flank_l": Vector2(cx - lane_hw - 3.0 * U, mid_z), "flank_r": Vector2(cx + lane_hw + 3.0 * U, mid_z),
+		"home": Vector2(cx, map.march_y + 70.0)}
+	for lm in L:
+		for P in R.get(str(lm), []):
+			var kind := Terrain3D.landmark_prop(str(P[0]), bera)
+			if kind == "":
+				continue
+			var where := str(P[1])
+			var n := int(P[2])
+			var a: Vector2 = at.get(where, at["rear"])
+			for k in n:
+				var p := a
+				match where:
+					"front", "rear", "home":
+						var spread := (lane_hw * 2.2) if where == "front" else lane_hw * 1.6
+						p.x += lerpf(-spread, spread, (k + 0.5) / float(n)) + rng.randf_range(-6.0, 6.0)
+						p.y += rng.randf_range(-6.0, 6.0)
+					"mid":
+						var sd := -1.0 if k % 2 == 0 else 1.0  # off the lanes, either side
+						p.x += sd * (lane_hw + rng.randf_range(0.5, 2.5) * U)
+						p.y += rng.randf_range(-3.0, 3.0) * U
+					_:
+						p += Vector2(rng.randf_range(-2.2, 2.2), rng.randf_range(-2.6, 2.6)) * U
+				_put(kind, p, 1.0, Color.WHITE, rng, rng.randf_range(-0.2, 0.2) if kind.begins_with("wall") or kind == "stakes" else NAN)
 
 
 ## The scenario's set dressing: the fortification behind the enemy's line (stone curtain walls and towers, a palisade,
@@ -1118,7 +1201,7 @@ func _dress_ruins(seed_: int) -> void:
 		var sz: Array = Props3D.info(k).get("size", [3.0, 2.0, 3.0])
 		var foot := maxf(float(sz[0]), float(sz[2])) * U  # the footprint's long side (sim px)
 		var room := (bx0 - px0) - 8.0  # the flank's width
-		var sc := clampf(room * 0.85 / foot, 1.0, rng.randf_range(1.25, 1.45))
+		var sc := clampf(room * 0.85 / foot, 1.0, rng.randf_range(1.45, 1.75))
 		var rad := 0.5 * foot * sc * 0.85  # (the rubble's edge may overlap a little)
 		var band: Vector2 = bands[i % bands.size()] if i < 2 else bands[(i + 1) % bands.size()]
 		var done := false
@@ -1380,6 +1463,7 @@ func _build_sim() -> void:
 	if feat_ground.size() == 2:
 		sim.ground_k = feat_ground[0]  # [open field] woods, hedges and the road
 		sim.ground_def = feat_ground[1]  # cover and the high ground
+	_ground_relief()
 	bctl = null
 	sim.dmg_scale = BATTLE_DMG
 	sim.march_y = map.march_y
@@ -1804,6 +1888,8 @@ func start_battle() -> void:
 			where += ", " + cw
 		var order := formation_title()
 		var sub := ("%s. " % where if where != "" else "") + ("%s. " % order if order != "" else "")
+		if str(battlefield.get("ref", "")) != "":
+			sub = "%s. %s" % [str(battlefield["ref"]), sub]  # [maps] the battle the field recalls
 		_banner("WAVE %d: %s" % [run.wave, army_nm.to_upper()], sub + "%s: %s" % [Fe["mech_name"], Fe["mech_desc"]], str(wave_info.get("subtitle", "")))
 	else:
 		_banner("WAVE %d: %s" % [run.wave, str(Fe["variants"][ri]).to_upper()], "%s. %s: %s" % [Fe["name"], Fe["mech_name"], Fe["mech_desc"]])
@@ -2128,6 +2214,11 @@ var _last_slow := 1.0
 var _alpha := 1.0
 
 
+## Unit i where it is drawn this frame (between the last two ticks).
+func king_pos_of(i: int) -> Vector2:
+	return render.core.ipos(i) if render != null else sim.pos[i]
+
+
 ## The king where he is drawn this frame (between the last two ticks).
 func king_pos() -> Vector2:
 	if sim == null or sim.n == 0:
@@ -2294,7 +2385,7 @@ func _battle_tick(step: float) -> bool:
 	streak_t -= step
 	grief = maxf(0.0, grief - step * 1.1)
 	fx.aura_r = sim.aura_r if not king_dead else 0.0
-	var inp := _auto_input() if autopilot else _gather_input()
+	var inp: Dictionary = (get_meta("commander") as CommanderMode).king_input() if has_meta("commander") else (_auto_input() if autopilot else _gather_input())
 	gen.update(step, inp)
 	for ev in gen.events:
 		match ev:
@@ -2419,7 +2510,8 @@ func results() -> Dictionary:
 		"outcome": outcome(), "foes_left": sim.monsters_alive(),
 		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1], "first_kill": first_kill_t,
 		"dispatches": disp.heard.map(func(D): return {"t": D["t"], "kind": D["kind"], "text": D["text"]}) if disp != null else [],
-		"debrief": bctl.debrief_data() if bctl and not bctl.bats.is_empty() else {}}  # [debrief] section 12
+		"debrief": bctl.debrief_data() if bctl and not bctl.bats.is_empty() else {},  # [debrief] section 12
+		"slice": Slice.results(self) if Slice.mode() != "" else {}}
 
 
 # ------------------------------------------------------------------ events and feel
@@ -4108,16 +4200,110 @@ func _battle_zoom(f: float) -> void:
 ## The opening tour's low angle when the enemy stands above you (a ridge, a mesa, dunes, a glacis): [target, dist,
 ## pitch, yaw, fov] for an eye just behind your board, a man's height up, looking up the slope at their line; or [] on
 ## level ground.
+##
+## [maps] Each battlefield archetype (battlefields.json "archetype") has its own establishing shot:
+##   storm_hill    low behind your lines, looking up the slope at their line against the sky;
+##   hold_ridge    from the crest behind your line, looking down the slope at them forming up below;
+##   river         low on your bank, across the water at the ford and their line beyond;
+##   castle        low behind your lines, up past their army at the walls and towers behind it;
+##   pass          a long lens down the gap between the cliffs at them;
+##   plain, ruins  none (the wide shots of the tour show them).
 func _drama_pose() -> Array:
-	if ter == null or float(battlefield.get("rise", 0.0)) < 1.0:
+	if ter == null:
 		return []
+	var arch := archetype()
 	var e := Vector2(map.col_x((map.c_min + map.c_max) / 2.0), map.enemy_front - map.rowh)
-	var ty := hill_h(e.x / U, e.y / U) * 0.85 + 0.7
 	var cz := map.row_y(map.rows) / U + 1.0  # just behind your rear rank: your army fills the foreground
+	var ty := hill_h(e.x / U, e.y / U) * 0.85 + 0.7
 	var cy := hill_h(e.x / U, cz) + 1.1
+	var yaw := 0.16
+	var fov := 26.0
+	match arch:
+		"storm_hill":
+			if float(battlefield.get("rise", 0.0)) < 1.0:
+				return []
+		"hold_ridge":
+			# side on, in profile: your line along the brow on one hand, the slope falling away to their host below
+			# on the other, the camera a little above the slope's middle
+			var fz := map.field_px / U - 1.0
+			var mz := (e.y / U + fz) * 0.5
+			var ht := hill_h(e.x / U, fz)
+			var hb := hill_h(e.x / U, e.y / U)
+			return [Vector3(e.x / U, (ht + hb) * 0.5 + 0.6, mz), maxf(15.0, (fz - e.y / U) * 1.25), 0.2, 1.2, 36.0]
+		"river":
+			if ter.river.is_empty():
+				return []
+			var rz := ter.river_z(e.x / U)
+			e = Vector2(e.x, (rz - 1.5) * U)  # the ford, their line just beyond it
+			ty = 0.1
+			cz = map.field_px / U + 1.5  # on your own bank
+			cy = hill_h(e.x / U, cz) + 2.6  # high enough to see the water between the banks
+			yaw = 0.34
+			fov = 30.0
+		"castle":
+			e = Vector2(e.x, (map.top_pad - map.rowh * 2.0))  # the walls behind their line
+			ty = hill_h(e.x / U, e.y / U) + 1.2
+			cy = hill_h(e.x / U, cz) + 4.0  # over your own ranks, so their host doesn't hide the walls
+			yaw = 0.12
+			fov = 30.0
+		"pass":
+			cy = hill_h(e.x / U, cz) + 1.6
+			yaw = 0.0
+			fov = 22.0
+		_:
+			return []
 	var dz := cz - e.y / U
 	var dy := cy - ty
-	return [Vector3(e.x / U, ty, e.y / U), sqrt(dz * dz + dy * dy), atan2(dy, dz), 0.16, 26.0]
+	return [Vector3(e.x / U, ty, e.y / U), sqrt(dz * dz + dy * dy), atan2(dy, dz), yaw, fov]
+
+
+## [maps] The map's features for the opening tour to frame: [{pos (world), kind, pose ([target, dist, pitch, yaw,
+## fov], as _drama_pose)}]: their crest, your crest (hold_ridge), the ford, the gate, the pass; [] on a plain or ruins.
+func map_features() -> Array:
+	var D := _drama_pose()
+	if D.is_empty():
+		return []
+	var kind: String = {"storm_hill": "their_crest", "hold_ridge": "your_crest", "river": "ford", "castle": "gate",
+		"pass": "pass"}.get(archetype(), archetype())
+	return [{"pos": D[0], "kind": kind, "pose": D}]
+
+
+## [maps] The battlefield's archetype (battlefields.json "archetype"; else by its scenario): storm_hill, hold_ridge,
+## river, castle, pass, plain or ruins.
+func archetype() -> String:
+	var a := str(battlefield.get("archetype", ""))
+	if a != "":
+		return a
+	return Terrain3D.archetype_of(str(battlefield.get("scenario", "open_plain")), float(battlefield.get("rise", 0.0)))
+
+
+## [ground] The terrain's relief and water for the battle (BattleSim.ground_h / ground_w): slopes slow the climb and
+## speed the run down, a blow or a shot from above carries farther and harder, the water slows and stops a charge.
+func _ground_relief() -> void:
+	if ter == null or sim == null or sim.mw <= 0:
+		return
+	var gh := PackedFloat32Array()
+	gh.resize(sim.mw * sim.mh)
+	var gw := PackedByteArray()
+	gw.resize(sim.mw * sim.mh)
+	var wet := false
+	var gk := sim.ground_k
+	for y in sim.mh:
+		for x in sim.mw:
+			var k := y * sim.mw + x
+			var wx := (x + 0.5) * sim.tile / U
+			var wz := (y + 0.5) * sim.tile / U
+			gh[k] = hill_h(wx, wz)
+			if ter.is_water(wx, wz):
+				gw[k] = 1
+				wet = true
+				if not gk.is_empty():
+					gk[k] = minf(gk[k], WATER_SPEED)
+	sim.ground_h = gh
+	if wet:
+		sim.ground_w = gw
+		sim.ground_k = gk
+
 
 
 static func _ease5(x: float) -> float:
@@ -5298,6 +5484,9 @@ func _deploy_lines() -> void:
 	bctl = BattalionCtl.new().deploy(self, by_squad)
 	bctl.said.connect(func(tx: String, col: Color): _toast(tx, col))
 	BattleCommands.attach(self, bctl)
+	if has_meta("commander"):
+		remove_meta("commander")
+	Slice.on_deploy(self, bctl)  # [slice] B and C: live bonds, orders, the commander (nothing without the flag)
 	# [/battalions hook]
 	# the enemy line
 	var stat := float(db.deck_run.get("enemy_stat", 1.0)) * float(B.get("enemy_k", 1.0)) * float(wave_info.get("stat", 1.0))
@@ -5332,10 +5521,192 @@ func _deploy_lines() -> void:
 		enemy_soldiers += cnt
 		var cidx := sim.add_company(1, ids, str(ci["plan"]), route(1, str(ci["plan"]), post), post)
 		comp_meta[cidx] = {"card": ci["card"], "per": per, "n": cnt}
+	_mob_lineup()
+	_tower_archers(stat)
 	_arm_bombard()
 	boss_due = -1.0
 	if str(wave_info.get("boss", "")) != "":
 		_spawn_boss()
+
+
+## [line-ups] Before the charge both armies stand as crowds, not drill squares: each company's men packed shoulder to
+## shoulder round its centre (MOB_K of their formation spacing, unevenly, overlapping a little), the biggest at the back.
+## Only their posts change: the companies keep their formation offsets, so when the charge sounds (_intro_end lifts
+## line_freeze) every man walks out to his slot as his company sets off, and the crowd spreads into the battle line.
+## Deterministic (its own stream from the run's seed): the quick battle lines up the same.
+const MOB_K := Vector2(0.58, 0.5)
+## [mobs] The enemy's host is rougher still (the title scenes' crowds): MOB_FOE of the drill spacing, men knotted in a
+## few clumps per company (MOB_CLUMP of the way to the nearest knot), a ragged front, neighbours' men bleeding into each
+## other's crowd (MOB_MIX of them swap places across the seam), and the crowd follows the ground: packed to the brow of
+## the hill they hold, squeezed toward the ford, the gate or the mouth of the pass.
+const MOB_FOE := Vector2(0.5, 0.42)
+const MOB_CLUMP := 0.4
+const MOB_MIX := 0.16
+
+
+func _mob_lineup() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (run.seed if run else 1) * 977 + _stage() * 31 + 5
+	# the lie of the land (from the stage's data and the map alone, never the 3D terrain: the quick battle lines up
+	# the same): the lanes' middle, how hard the host is squeezed toward it, how deep it is packed to the brow
+	var arch := archetype()
+	var mid_x := map.col_x((map.c_min + map.c_max) / 2.0)
+	var squeeze: float = {"river": 0.8, "castle": 0.86, "pass": 0.78}.get(arch, 1.0)
+	var brow: float = {"storm_hill": 0.8}.get(arch, 1.0)
+	var ph := rng.randf() * TAU
+	var ph2 := rng.randf() * TAU
+	var foe_spots: Array = []  # [man, spot, company] of the enemy's host, for the seams
+	for ci in sim.comps.size():
+		var C: Dictionary = sim.comps[ci]
+		var ids: Array = []
+		var c := Vector2.ZERO
+		for i in C["ids"]:
+			if i > 0 and sim.alive[i] == 1:
+				ids.append(i)
+				c += sim.pos[i]
+		if ids.size() < 2:
+			continue
+		c /= ids.size()
+		var foe := int(C["team"]) == 1
+		var fwd := 1.0 if foe else -1.0  # the way the company faces (sim y)
+		var K := MOB_FOE * Vector2(1.0, brow) if foe else MOB_K
+		var knots: Array = []
+		var kph := rng.randf() * TAU
+		var kph2 := rng.randf() * TAU
+		if foe:
+			for k in 2 + rng.randi() % 3:
+				var o: Vector2 = sim.pos[ids[rng.randi() % ids.size()]] - c
+				knots.append(Vector2(o.x * K.x, o.y * K.y))
+		var spots: Array = []
+		for i in ids:
+			var o: Vector2 = sim.pos[i] - c
+			var m := Vector2(o.x * K.x, o.y * K.y)
+			if foe:
+				var best: Vector2 = knots[0]
+				for q in knots:
+					if (q - m).length_squared() < (best - m).length_squared():
+						best = q
+				m = m.lerp(best, MOB_CLUMP)
+				# no box's corners: the crowd's edge bulges and dents (a lumpy outline, round its middle)
+				var th := atan2(m.y, m.x)
+				m *= 1.0 + 0.28 * sin(3.0 * th + kph) + 0.16 * sin(5.0 * th + kph2)
+				m += Vector2(rng.randf_range(-4.5, 4.5), rng.randf_range(-5.0, 5.0))
+			else:
+				m += Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.0, 2.0))
+			var sp := c + m + Vector2(0.0, fwd * 3.0)
+			if foe:
+				sp.x = mid_x + (sp.x - mid_x) * squeeze
+				sp.y += fwd * (sin(sp.x * 0.045 + ph) * 7.0 + sin(sp.x * 0.13 + ph2) * 3.0)  # a ragged front
+			spots.append(sp)
+		# the biggest men at the back of the crowd
+		spots.sort_custom(func(a: Vector2, b: Vector2): return a.y * fwd < b.y * fwd)
+		ids.sort_custom(func(a: int, b: int): return sim.scl[a] > sim.scl[b] or (sim.scl[a] == sim.scl[b] and a < b))
+		for k in ids.size():
+			if foe:
+				foe_spots.append([ids[k], spots[k], ci])
+			else:
+				_mob_set(ids[k], spots[k])
+	# the seams: a man here and there stands among the next company's men (sizes alike, so the big stay at the back)
+	for e in foe_spots:
+		if rng.randf() >= MOB_MIX:
+			continue
+		var best := -1
+		var bd := 16.0 * 16.0
+		for k in foe_spots.size():
+			var f: Array = foe_spots[k]
+			if int(f[2]) == int(e[2]) or absf(sim.scl[int(f[0])] - sim.scl[int(e[0])]) > 0.25:
+				continue
+			var d2: float = (f[1] as Vector2).distance_squared_to(e[1])
+			if d2 < bd:
+				bd = d2
+				best = k
+		if best >= 0:
+			var t: Vector2 = foe_spots[best][1]
+			foe_spots[best][1] = e[1]
+			e[1] = t
+	for e in foe_spots:
+		_mob_set(int(e[0]), e[1])
+	_mob_flags(foe_spots)
+
+
+## [maps] Before the castle: archers up on the gate's towers (two on each), shooting down from the height (sim.perch:
+## farther and harder, BattleSim.reach_at / drop_k) and holding their post. The gate towers stand where _dress_scenario
+## puts them; from the stage's data and the map alone, so the quick battle mans them the same. The bowmen are the
+## host's own (its first company of shooters), none where it has none.
+const TOWER_H := 3.2
+
+
+func _tower_archers(stat: float) -> void:
+	sim.perch.clear()
+	var fort := str(battlefield.get("fort", ""))
+	if archetype() != "castle" or fort in ["", "trench", "bunker", "energy"]:
+		return
+	var sq := {}
+	var card: Variant = null
+	for ci in enemy_comp_info:
+		var s := DeckCards.sim_squad(db, ci["card"], 1.0, stat)
+		if float(s.get("range", 0.0)) >= 80.0:  # (a shooter)
+			sq = s
+			card = ci["card"]
+			break
+	if sq.is_empty():
+		return
+	Units3D.tag_squad(db, card, sq, _stage())
+	var cx := map.col_x((map.c_min + map.c_max) / 2.0)
+	var zw := maxf(10.0, map.top_pad - 20.0)
+	var gate := 2.4 * U
+	var ids: Array = []
+	for sd in [-1.0, 1.0]:
+		var gp := Vector2(cx + sd * (gate + 0.6 * U), zw - 4.0)
+		for k in 2:
+			var at := gp + Vector2(sd * (k - 0.5) * 6.0, 0.0)
+			var i := sim.spawn_deck_enemy(sq, at)
+			sim.face[i] = 1.0
+			sim.set_meta("per_%d" % i, 1.0)
+			sim.perch[i] = [sim.pos[i], TOWER_H]
+			ids.append(i)
+			spawned += 1
+	enemy_soldiers += ids.size()
+	var cidx := sim.add_company(1, ids, "guard", [], (sim.pos[ids[0]] + sim.pos[ids[ids.size() - 1]]) * 0.5)
+	comp_meta[cidx] = {"card": card, "per": 1.0, "n": ids.size()}
+
+
+func _mob_set(i: int, at: Vector2) -> void:
+	var p: Vector2 = sim._unstick(at)
+	sim.pos[i] = p
+	if i < sim.pos_prev.size():
+		sim.pos_prev[i] = p
+	sim.anchor[i] = p
+
+
+## [mobs] Banners poking up out of the enemy's crowd: a standard at the back of each company's mob, pennants among the
+## ranks (props in the army's colours; left planted where the host formed up once it charges). Not in the quick battle.
+func _mob_flags(foe_spots: Array) -> void:
+	if quick or props3d == null or foe_spots.is_empty() or not Props3D.available():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (run.seed if run else 1) * 613 + _stage() * 17 + 9
+	var fc: Array = db.deck_f[wave_info["army"]]["colors"][0]
+	var foe_c := Color8(int(fc[0]), int(fc[1]), int(fc[2])).lightened(0.15)
+	var by_c := {}
+	for e in foe_spots:
+		if not by_c.has(e[2]):
+			by_c[e[2]] = []
+		by_c[e[2]].append(e[1])
+	for ci in by_c:
+		var P: Array = by_c[ci]
+		P.sort_custom(func(a: Vector2, b: Vector2): return a.y < b.y)  # (the rear first: small y)
+		var back: Vector2 = P[mini(P.size() - 1, P.size() / 5)]
+		_put("banner", back + Vector2(rng.randf_range(-3.0, 3.0), -4.0), rng.randf_range(0.72, 0.86), foe_c, rng, rng.randf_range(-0.35, 0.35))
+		if P.size() >= 6:
+			var m: Vector2 = P[P.size() / 2]
+			_put("banner_pennant", m + Vector2(rng.randf_range(-6.0, 6.0), 0.0), rng.randf_range(0.7, 0.82), foe_c.darkened(rng.randf() * 0.2), rng,
+				rng.randf_range(-0.4, 0.4))
+	for kind in _pend:
+		var mi := Props3D.multimesh(kind, _pend[kind], false)
+		if mi:
+			props3d.add_child(mi)
+	_pend.clear()
 
 
 ## [bombard] From mid-game the enemy brings guns (run.json "bombard", section 17.11): fire pots, later cannon shells,

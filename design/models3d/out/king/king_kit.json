@@ -6356,8 +6356,8 @@
    "canon": false
   },
   "weapon/sabre": {
-   "verts": 252,
-   "tris": 120,
+   "verts": 276,
+   "tris": 132,
    "canon": false
   },
   "weapon/scimitar": {
@@ -6366,8 +6366,8 @@
    "canon": false
   },
   "weapon/katana": {
-   "verts": 336,
-   "tris": 176,
+   "verts": 360,
+   "tris": 188,
    "canon": false
   },
   "weapon/rapier": {
@@ -6376,8 +6376,8 @@
    "canon": false
   },
   "weapon/cutlass": {
-   "verts": 300,
-   "tris": 148,
+   "verts": 324,
+   "tris": 160,
    "canon": false
   },
   "weapon/axe": {

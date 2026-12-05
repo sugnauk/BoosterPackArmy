@@ -493,13 +493,17 @@ def g_grenade(k, J, u):
 # ---------------------------------------------------------------------------------
 @kit.gear("b49_sword", hands="R")
 def g_b49_sword(k, J, u):
-    """Curved / straight blades: blade_style katana | kilij | sabre | cutlass | rapier | broadsword."""
+    """Curved / straight blades: blade_style katana | kilij | sabre | cutlass | rapier | broadsword.
+    The blade is rigid on the hand. Its flat faces `side`: the width (edge to back), the crossguard, the knuckle bow
+    and any curve all lie in the plane of d and `edge`, so a curved blade sweeps back along its width like a real
+    sabre (not sideways through its flat, which reads as a bent sword). Curve (sagitta at the tip): kilij 0.07,
+    sabre 0.04, cutlass 0.035, katana 0.028; rapier and broadsword are straight. blade_curve overrides it."""
     w = J["wrist_R"]
     fd = (w - J["elbow_R"]).normalized()
     d = Vector(u.get("sword_dir", tuple(fd + Vector((0, -0.4, 0.6))))).normalized()
     side = d.cross(Vector((0, 1, 0))) if abs(d.y) < 0.9 else Vector((1, 0, 0))
     side.normalize()
-    edge = d.cross(side).normalized()  # curve direction (blade back)
+    edge = d.cross(side).normalized()  # across the blade, toward its back: the curve bends this way
     st = u.get("blade_style", "sabre")
     blade, hilt = u.get("blade", "b49_steel"), u.get("hilt", "b49_brass")
     L = u.get("blade_len", {"katana": 0.42, "rapier": 0.46, "cutlass": 0.3, "kilij": 0.36,
@@ -514,7 +518,7 @@ def g_b49_sword(k, J, u):
         k.cyl(w + d * 0.03, w + d * 0.04, 0.032, 0.032, 8, u.get("tsuba", "b49_obsidian"), bone)  # tsuba
     elif st in ("sabre", "cutlass", "broadsword", "rapier"):
         k.stud(w - d * 0.07, 0.018, hilt, bone)
-        k.box(None, (0.09, 0.02, 0.018), hilt, bone, mat=kit.basis_mat(side, edge, d, w + d * 0.04))
+        k.box(None, (0.02, 0.09, 0.018), hilt, bone, mat=kit.basis_mat(side, edge, d, w + d * 0.04))
         if st in ("cutlass", "broadsword", "sabre"):  # knuckle bow / basket
             k.beam(w + d * 0.04 - edge * 0.035, w - d * 0.06 - edge * 0.03, 0.012, 0.012, hilt, bone)
             if st != "sabre":
@@ -523,22 +527,24 @@ def g_b49_sword(k, J, u):
             k.beam(w + d * 0.04 - edge * 0.035, w - d * 0.05 - edge * 0.028, 0.008, 0.008, hilt, bone)
             k.cyl(w + d * 0.035, w + d * 0.05, 0.032, 0.026, 8, hilt, bone)
     elif st == "kilij":
-        k.box(None, (0.08, 0.018, 0.016), hilt, bone, mat=kit.basis_mat(side, edge, d, w + d * 0.04))
+        k.box(None, (0.018, 0.08, 0.016), hilt, bone, mat=kit.basis_mat(side, edge, d, w + d * 0.04))
         k.beam(w - d * 0.06, w - d * 0.08 - edge * 0.02, 0.016, 0.02, hilt, bone)
     base = w + d * 0.05
-    curve = {"katana": 0.05, "kilij": 0.1, "sabre": 0.07, "cutlass": 0.06}.get(st, 0.0)
+    curve = u.get("blade_curve", {"katana": 0.028, "kilij": 0.07, "sabre": 0.04, "cutlass": 0.035}.get(st, 0.0))
     wid = {"cutlass": 0.04, "broadsword": 0.036, "rapier": 0.014, "kilij": 0.034}.get(st, 0.028)
     n = 4 if curve else 1
     pts = [base + d * L * i / n + edge * curve * (i / n) ** 2 for i in range(n + 1)]
-    for i in range(n):
+    for i in range(n):  # thin across the flat (side), wide in the curve's plane (edge)
         a, b = pts[i], pts[i + 1]
         ww = wid * (1.0 - 0.2 * i / n) * (1.3 if st == "kilij" and i == n - 1 else 1.0)
-        k.beam(a, b, 0.008, ww, blade, bone, taper=(1, 0.92), up=side)
+        k.beam(a, b, 0.008, ww, blade, bone, taper=(1, 0.92), up=edge)
     tipd = (pts[-1] - pts[-2]).normalized()
     k.leaf(pts[-1] - tipd * 0.01, tipd, 0.06 if st != "rapier" else 0.04, wid * 0.5, 0.005, blade, bone, mid=0.05,
            side=edge)
-    if st in ("katana", "sabre", "cutlass"):
-        k.beam(pts[0] - edge * wid * 0.3, pts[2] - edge * wid * 0.3, 0.009, 0.006, shade(blade), bone, up=side)
+    if st in ("katana", "sabre", "cutlass"):  # the fuller along the back, standing proud of both flats
+        for i in range(min(2, n)):
+            k.beam(pts[i] + edge * wid * 0.22, pts[i + 1] + edge * wid * 0.22, 0.006, 0.011, shade(blade), bone,
+                   up=side)
 
 
 @kit.gear("b49_scabbard", hands="")  # sword in its scabbard at the left hip (katana: thrust through the obi)

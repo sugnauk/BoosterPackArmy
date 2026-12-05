@@ -86,6 +86,10 @@ riders.
 
 ### Animating a new body type
 - Humanoids (on foot, riding, crew), quadrupeds, chariots and elephants need nothing: the builders register their parts.
+- Reins: a mount's tack `rein_to = {"rider": prefix}` (cavalry) or `{"driver": prefix, "side", "rail", "rail_bone"}`
+  (chariot teams) leaves them to `kit.finish_reins` (run by `make_unit`): each rein is a cord from the bit (on the
+  head bone) to the rider's left, rein hand (both reins, skinned to that hand) when it is free and stays near the
+  mount in every clip, else to the pommel; the weapon hand never takes one. Blades are rigid on the hand bone.
 - A new attack: `@kit.attack("name")` returning keys, normally
   `kit.body_keys(c, cock, strike, follow)` with three `kit.Pose(c)`s. On a Pose: `R(bone, x, y, z, tr=...)` adds a
   rotation (degrees about the bone's rest head, armature axes) / move; `arm("R", wrist=(out, fwd, up) | dw=..., aim=dir,

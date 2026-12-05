@@ -7,7 +7,7 @@
   {
    "id": "royal_marines",
    "name": "Royal Marines",
-   "tris": 1996,
+   "tris": 2008,
    "type": "humanoid",
    "boss": false,
    "role": "Naval infantry"
