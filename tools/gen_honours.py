@@ -102,7 +102,7 @@ MARKS = {
 # where the face's text sits (card units, 120x168): card_face.gd draws it over the overlays
 LAYOUT = {
     "name": [21.5, 4.6, 90.0, 15.6], "name_x_std": 6.5, "might": [90.0, 4.4, 112.5, 15.6], "sub": [21.8, 15.4, 80.0, 21.4],
-    "panel": 33, "panel_valour": 47, "ability_dy": 1.8, "stats_y": 149.4, "foot_y": 157.6, "order_dy": 14.0,
+    "panel": 42, "panel_valour": 56, "ability_dy": 1.6, "stats_y": 147.9, "foot_y": 158.8, "order_dy": 19.0,
 }
 
 
@@ -112,11 +112,13 @@ LAYOUT = {
 # with raised_shadow_<tier>.png under them and raised_accent.png tinted in the card's rarity); the 3D card (Card3D) lifts each
 # one off the face as a real slab at its own depth, its lettering embossed and lit. Boxes in card units (x, y, w, h).
 RAISED_BOX = {
-    "name": [19.0, 3.2, 66.0, 19.4],
-    "power": [86.0, 1.6, 32.4, 20.4],
-    "rules": [5.5, 135.2, 109.0, 14.0],
-    "rules_valour": [5.5, 121.2, 109.0, 28.0],
-    "stats": [[7.5 + i * 26.25 - 1.0, 149.4, 25.0, 7.4] for i in range(4)],
+    "name": [17.0, 2.2, 69.0, 21.6],
+    "power": [84.0, 0.8, 34.4, 22.0],
+    "rules": [5.5, 126.2, 109.0, 21.4],
+    "rules_valour": [5.5, 112.2, 109.0, 35.4],
+    # the stat badges: a round medallion each, its icon struck in it (the number stands beside it)
+    "stats": [[7.5 + i * 26.25 - 0.5, 147.9, 9.2, 9.2] for i in range(4)],
+    "crest": [2.0, 0.0, 18.4, 25.0],
 }
 # (deep, mid, bright) of each tier's metal: bronze, iron and ember (Valour), gilt (Renown), polished gold (Glory),
 # molten gold (Immortal)
@@ -124,9 +126,13 @@ METAL = {"bronze": [(92, 48, 22), (184, 112, 58), (255, 204, 150)], "valour": [(
          "renown": [(110, 84, 36), (214, 182, 112), (255, 244, 205)], "glory": [(122, 84, 14), (236, 186, 64), (255, 248, 210)],
          "immortal": [(96, 40, 6), (228, 140, 30), (255, 226, 140)]}
 # the pieces whose letters float free (no plate, no frame): the name and the POWER number
-FLOAT = ["name", "power"]
+# and, standing just off the face at slightly different depths (a fine texture as the card turns), the class line, the
+# ability's name and rule, the stat numbers (level with their medallions), the footer, and the crest
+FLOAT = ["name", "power", "sub", "abil", "rule", "statn", "foot", "crest"]
 # how far forward each piece stands (world units in front of the card's face) and how thick it is
-RAISED_DEPTH = {"name": [0.045, 0.02], "power": [0.05, 0.022], "stats": [0.03, 0.014], "rules": [0.016, 0.008]}
+RAISED_DEPTH = {"name": [0.075, 0.05], "power": [0.085, 0.056], "stats": [0.012, 0.016], "rules": [0.016, 0.008],
+                "sub": [0.05, 0.016], "abil": [0.031, 0.01], "rule": [0.026, 0.005], "statn": [0.012, 0.016], "foot": [0.004, 0.006],
+                "crest": [0.034, 0.03]}
 
 
 def _boxes(valour=False):
@@ -237,8 +243,10 @@ def overlays(tier):
     # (no corner brackets: the art runs clean to the card's rounded edge)
     if st.get("under_name"):
         st["under_name"](t)
+    # the crest (the tier's medal on its ribbon) on its own layer: the 3D card stands it off the face
+    cr = C.Card(S)
     if st["crest"]:
-        st["crest"](t)
+        st["crest"](cr)
     C.tier_badge(t, tier, GW - 6, 27.5, 0.85)  # (under the floating POWER number)
     y = pan0 + LAYOUT["ability_dy"]
     K.info_dot(t, GW - 10, y + 3.3)
@@ -246,10 +254,8 @@ def overlays(tier):
         _order_box(t, y + LAYOUT["order_dy"])
     from PIL import ImageDraw
     ov = K.layer(t)
-    sy = GH - 18.6
-    ImageDraw.Draw(ov).line(t.K(7.5, sy - 0.8, GW - 7.5, sy - 0.8), fill=(255, 255, 255, 50), width=max(1, int(0.3 * t.k)))
     t.im.alpha_composite(ov)
-    return under, t.done("round"), mask
+    return under, t.done("round"), mask, cr.done("round")
 
 
 def _order_box(c, y):
@@ -322,7 +328,9 @@ def mipmapped(path):
 def main():
     os.makedirs(OUT, exist_ok=True)
     for t in TIERS:
-        under, top, mask = overlays(t)
+        under, top, mask, crest = overlays(t)
+        crest.save(os.path.join(OUT, "crest_%s.png" % t))
+        mipmapped(os.path.join(OUT, "crest_%s.png" % t))
         under.save(os.path.join(OUT, "under_%s.png" % t))
         top.save(os.path.join(OUT, "top_%s.png" % t))
         mask.save(os.path.join(OUT, "mask_%s.png" % t))
