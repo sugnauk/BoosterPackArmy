@@ -117,8 +117,7 @@ func _ready() -> void:
 	db = Data
 	run = DeckRun.new(db, seed_)
 	run.acct = Supply.acct(db, Game.p["bpa"])  # the King's leadership (it doesn't limit the army)
-	run.collection = BinderRules.collection_bonus(Game.p)  # the Binder's age sets make their troops stronger
-	DeckCards.collection = run.collection  # (the power badge counts it too)
+	run.dry_packs = int(Game.p["bpa"].get("finish_dry", 0))  # the finish pity timer carries across runs
 	if Game.p["bpa"].get("last_field") is Dictionary:
 		run.last_field = (Game.p["bpa"]["last_field"] as Dictionary).duplicate()  # the field the last run ended on
 	run.apply_origin(str(KingLook.ensure(db, Game.p["bpa"]).get("origin", "")))  # (Merchant Princes: the wildcard goes premium)
@@ -1143,7 +1142,7 @@ func _refresh_inspector() -> void:
 				who = str(db.deck_rec["styles"][L["style"]]["name"]) + " set"
 			"grow":
 				who = "veteran"
-			"keyword", "supply", "veteran", "manual", "collection":
+			"keyword", "supply", "veteran", "manual":
 				who = str(L["name"])
 		parts.append("[color=#%s]%s %s[/color] [color=#%s](%s)[/color]" % [UIKit.hex("GREEN"), tag, str(L["stat"]).to_upper(), UIKit.hex("DIM"), who])
 	# the card's words: the ability (by name), the synergy, then what boosts it on the field now
@@ -1467,10 +1466,7 @@ func _draw_tally(layer: Node2D) -> void:
 			layer.draw_rect(src, Color(col, 0.9 - age), false, 2.0)
 		var txt := ("x%s" % DeckCardView._num(float(stp["v"]))) if stp["op"] == "mult" else ("+%s" % DeckCardView._num(float(stp["v"])))
 		txt += " " + str(stp["stat"]).to_upper()
-		if stp["k"] == "collection":
-			txt = str(stp["label"])  # one line for the whole army: "Collection +3%"
-			col = UIKit.GOLD
-		elif stp.has("label"):
+		if stp.has("label"):
 			txt = "%s %s" % [stp["label"], txt]
 			col = Color(1.0, 0.45, 0.35) if float(stp["v"]) < 1.0 else Color(0.55, 0.85, 1.0)
 		var y := r.position.y - 2.0 - age * 14.0
@@ -2598,6 +2594,7 @@ func _pack_tile(c: Dictionary, w: float, cb: Callable, art_h := 0.0) -> Button:
 func _reveal(pk: Dictionary) -> void:
 	if pk.is_empty():
 		return
+	Game.p["bpa"]["finish_dry"] = run.dry_packs  # (saved with the profile)
 	_close_overlay()
 	if pack_seq_total == 0 or pack_seq_no >= pack_seq_total:
 		pack_seq_total = 1 + run.pending.size()

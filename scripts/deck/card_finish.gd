@@ -12,6 +12,8 @@ extends RefCounted
 ## The older "fin" field (the Town's holo and foil) is a different thing and is left alone.
 
 const TIERS := ["standard", "bronze", "valour", "renown", "glory", "immortal"]
+## The finish pity timer: after this many packs in a row without a finish, the next one's rarest Rare+ card gets one.
+const PITY := 8
 const PATH := "res://data/deck/finishes.json"
 static var _db: Dictionary = {}
 
@@ -128,7 +130,9 @@ static func has_mark(c: Dictionary, m: String) -> bool:
 ## Roll one pack's honours. Uses its own random stream (seeded by key) so the run's stream, and so every other roll,
 ## is unchanged. offers: the pack's cards, changed in place. first: the run's first pack (one of its cards gets First Muster).
 ## Returns the ids it gave out, for logs and tests.
-static func roll_pack(offers: Array, key: String, first := false) -> Array:
+## pity: the finish pity timer has run out (PITY packs in a row without a finish): if nothing rolled, the pack's rarest
+## Rare-or-better card gets a finish from its own band.
+static func roll_pack(offers: Array, key: String, first := false, pity := false) -> Array:
 	var D := data()
 	var out: Array = []
 	if offers.is_empty() or D.is_empty():
@@ -158,6 +162,13 @@ static func roll_pack(offers: Array, key: String, first := false) -> Array:
 		for j in rolled.size():
 			(order[j][1] as Dictionary)["hon"] = str(rolled[j])
 			out.append(str(rolled[j]))
+	if pity and rolled.is_empty():
+		var ok := offers.filter(func(c): return band_of(str(c.get("r", "common"))) >= 0)
+		if not ok.is_empty():
+			var pc: Dictionary = _rarest(ok, rng)
+			var pf := _pick(D, str(bands[band_of(str(pc["r"]))]), rng)
+			pc["hon"] = pf
+			out.append(pf)
 	# Valour: its own roll, for one of the pack's rarest Rare-or-better cards
 	if rng.randf() < 1.0 / float(D["valour"]["odds"]):
 		var rares := offers.filter(func(c): return DeckCards.rar_i(str(c["r"])) >= floor_of("valour") and c["src"] != "commander")

@@ -28,7 +28,6 @@ func _init() -> void:
 	test_campaign()
 	test_pools()
 	test_resolve()
-	test_collection()
 	test_economy()
 	test_shop()
 	test_enemy_waves()
@@ -1045,45 +1044,6 @@ func test_pools() -> void:
 			enemy_in = enemy_in or str(c["src"]) in ["faction", "basic", "commander"]
 		r.close_pack()
 	ok(not enemy_in, "enemy units never appear in the player's boosters")
-
-
-## The collection bonus (BinderRules.collection_bonus): a completed age's set gives that age's troops +5% HP and
-## attack, every quarter of a set +1%; nothing for a fresh save, and nothing for other ages' troops.
-func test_collection() -> void:
-	var p := {"bpa": {}}
-	BinderRules.migrate(p)
-	ok(BinderRules.collection_bonus(p).is_empty(), "a fresh save has no collection bonus (the bots' balance is unchanged)")
-	var B: Dictionary = p["bpa"]["binder_v2"]
-	var s1: Array = BinderRules.page_def("age1")["slots"]
-	var s2: Array = BinderRules.page_def("age2")["slots"]
-	for sl in s1:
-		B["slots"][str(sl)] = {"n": 1, "best": "common"}
-	for i in 8:  # 8 of 15: two quarters
-		B["slots"][str(s2[i])] = {"n": 1, "best": "common"}
-	var bonus := BinderRules.collection_bonus(p)
-	ok(int(bonus.get("age1", 0)) == 5 and int(bonus.get("age2", 0)) == 2 and not bonus.has("age3"),
-		"a full set gives +5%%, 8 of 15 +2%%, none nothing (%s)" % JSON.stringify(bonus))
-	ok(BinderRules.set_bonus_pct({"have": 3, "total": 15}) == 0 and BinderRules.set_bonus_pct({"have": 4, "total": 15}) == 1
-		and BinderRules.set_bonus_pct({"have": 14, "total": 15}) == 3, "every quarter of a set adds 1%")
-	var r := _blank()
-	var a := _put(r, "club_band", Vector2i(1, 0))      # Age I
-	var o := _put(r, "huscarl", Vector2i(14, 6))       # Age III: no bonus
-	var R0: Dictionary = r.resolve()
-	r.collection = {"age1": 5}
-	var R1: Dictionary = r.resolve()
-	ok(is_equal_approx(float(R1["stacks"][a]["atk"]), snappedf(float(R0["stacks"][a]["atk"]) * 1.05, 0.1))
-		and is_equal_approx(float(R1["stacks"][a]["hp"]), snappedf(float(R0["stacks"][a]["hp"]) * 1.05, 0.1)),
-		"a completed age gives its troops +5% ATK and HP")
-	ok(is_equal_approx(float(R1["stacks"][o]["atk"]), float(R0["stacks"][o]["atk"])) and is_equal_approx(float(R1["stacks"][o]["hp"]), float(R0["stacks"][o]["hp"])),
-		"another age's troops get nothing from it")
-	var lines: Array = (R1["tally"] as Array).filter(func(x): return str(x["k"]) == "collection")
-	ok(lines.size() == 1 and str(lines[0]["label"]) == "Collection +5%", "the tally shows the collection as one line")
-	var c: Dictionary = r.stack(a)["card"]
-	var pw0 := DeckCards.power(db, c)
-	DeckCards.collection = {"age1": 5}
-	var pw1 := DeckCards.power(db, c)
-	DeckCards.collection = {}
-	ok(pw1 > pw0 and absi(pw1 - int(round(pw0 * 1.05))) <= 1, "the power badge counts the collection (%d -> %d)" % [pw0, pw1])
 
 
 ## A clean run with an empty board, for placing exact cards.
@@ -2795,6 +2755,36 @@ func test_honours() -> void:
 	ok(bad_floor == 0, "the honour tiers' rarity floors hold, every finish Rare or better (%d breaks)" % bad_floor)
 	ok(rarest_ok, "the collector marks go to the pack's rarest card")
 	ok(bad_band == 0, "every finish sits on a card of its band or above, none below Rare (%d breaks)" % bad_band)
+	# the finish pity timer: a pity pack with a Rare+ card always holds a finish
+	var pity_ok := true
+	for i in 200:
+		var offers: Array = []
+		for j in 4:
+			offers.append(DeckCards.make(db, "recruit", "hoplite", 0, "common" if j < 3 else "rare"))
+		CardFinish.roll_pack(offers, "pity%d" % i, false, true)
+		if not offers.any(func(o): return CardFinish.surface(o) != ""):
+			pity_ok = false
+	ok(pity_ok, "the pity timer guarantees a finish on the pack's Rare+ card")
+	# every ordinary booster and army pack holds a Rare or better; the dry-pack counter counts packs without a finish
+	var gr := _blank(31)
+	var all_rare := true
+	var dry_ok := true
+	for i in 60:
+		gr.close_pack()
+		gr.pending.clear()
+		gr.pending.append({"kind": ["free", "recruit", "army"][i % 3], "skin": 1})
+		var before := gr.dry_packs
+		var pk := gr.open_pack()
+		if pk.is_empty():
+			continue
+		var offs: Array = pk["offers"]
+		if not offs.any(func(o): return DeckCards.rar_i(str(o["r"])) >= 2):
+			all_rare = false
+		var fin := offs.any(func(o): return CardFinish.surface(o) != "")
+		if gr.dry_packs != (0 if fin else before + 1) or before > CardFinish.PITY:
+			dry_ok = false
+	ok(all_rare, "every ordinary booster and army pack holds a Rare or better")
+	ok(dry_ok, "the dry-pack counter resets on a finish and never runs past the pity timer")
 	# the power number: it rises with rarity for the same troop, and every view shows the same one
 	for tid in ["hoplite", "war_chariot", "praetorian"]:
 		var last := 0

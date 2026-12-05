@@ -113,7 +113,6 @@ func _ready() -> void:
 	pv.add_theme_constant_override("separation", 0)
 	foot.add_child(pv)
 	prog_lbl = UIKit.label("", 14, UIKit.INK)
-	prog_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS  # (the set bonus line on a phone)
 	pv.add_child(prog_lbl)
 	prog_bar = UIKit.bar("gold", 12)
 	pv.add_child(prog_bar)
@@ -189,11 +188,6 @@ func show_page(pid: String) -> void:
 	var pr := BinderRules.page_progress(p, pid)
 	title.text = str(P.get("name", pid)).to_upper()
 	prog_lbl.text = "%d / %d%s" % [int(pr["have"]), int(pr["total"]), " · page complete" if pr["complete"] else ""]
-	if str(P.get("kind", "")) == "troops" and int(pr["total"]) > 0:
-		# an age's set makes its troops stronger in every run (BinderRules.set_bonus_pct)
-		var an := BinderRules.age_name(pid)
-		prog_lbl.text = "%d / %d · %s set: %d%% — %s troops +%d%%" % [int(pr["have"]), int(pr["total"]), an,
-			int(round(100.0 * int(pr["have"]) / int(pr["total"]))), an, BinderRules.set_bonus_pct(pr)]
 	prog_bar.max_value = maxi(1, int(pr["total"]))
 	prog_bar.value = int(pr["have"])
 	_fill()
