@@ -13,11 +13,17 @@ extends Node
 ## faster, the sim being most of the cost). Each wave's line starts with its wall time, so a full and a quick run can be set side by side; BOT_PROF=1
 ## adds where the time went (the Prof timing hooks).
 ## tests/quick_battle.tscn plays the same waves both ways and checks the outcomes match.
+## Evidence across seeds and skill (#63): BOT_SEED=<run seed> (default 2024), BOT_STRATS=careful,greedy,novice (novice:
+## a poor player who picks, buys and forms up at random, seeded) and BOT_JSON=<file> appends one JSON line per bot with
+## its wins, draws, losses, first loss, casualties, gold and final strength. tools/bot_seeds.py runs many seeds in
+## parallel and sums them up.
 
 var failures := 0
 var FL: Array = []
 var _sup_full := false  # careful has supports enough (SUP_N)
 var outcomes: Array = []  # per wave: what the battle left behind (tests/quick_battle.gd compares them)
+var novice_rng := RandomNumberGenerator.new()  # the novice bot's choices (seeded from the run seed)
+var last_result := {}  # the last play()'s figures (BOT_JSON)
 
 
 func check(cond: bool, msg: String) -> void:
@@ -60,11 +66,20 @@ func _ready() -> void:
 	var waves := int(OS.get_environment("BOT_WAVES")) if OS.get_environment("BOT_WAVES") != "" else 15
 	var only := OS.get_environment("BOT_ONLY")
 	var res := {}
-	for strat in ["careful", "greedy"]:
+	var strats: Array = ["careful", "greedy"]
+	if OS.get_environment("BOT_STRATS") != "":
+		strats = Array(OS.get_environment("BOT_STRATS").split(",", false))
+	for strat in strats:
 		if only != "" and only != strat:
 			continue
 		res[strat] = await play(strat, waves)
-	if only == "":
+		if OS.get_environment("BOT_JSON") != "":
+			var jf := FileAccess.open(OS.get_environment("BOT_JSON"), FileAccess.READ_WRITE if FileAccess.file_exists(OS.get_environment("BOT_JSON")) else FileAccess.WRITE)
+			if jf:
+				jf.seek_end()
+				jf.store_line(JSON.stringify(last_result))
+				jf.close()
+	if only == "" and res.has("careful") and res.has("greedy"):
 		var c := int(res["careful"])
 		var g := int(res["greedy"])
 		# balance is being reworked with the 100-stage campaign: the bots must play through, and their results are
@@ -85,7 +100,9 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	king["origin"] = "coastal"
 	king["created"] = true
 	Game.p["bpa"]["king"] = king
-	var ds := DeckScreen.new(2024)
+	var run_seed := int(OS.get_environment("BOT_SEED")) if OS.get_environment("BOT_SEED") != "" else 2024
+	novice_rng.seed = run_seed * 31 + 7
+	var ds := DeckScreen.new(run_seed)
 	add_child(ds)
 	await frames(3)
 	ds.field.autopilot = true
@@ -96,13 +113,15 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	# BOT_DT: the frame time (default 0.05). The sim ticks at a fixed rate whatever it is, so the results must match
 	ds.field.fixed_dt = float(OS.get_environment("BOT_DT")) if OS.get_environment("BOT_DT") != "" else 0.05
 	var careful := strat == "careful"
+	var novice := strat == "novice"
 	# the starting hand: each bot picks by its own rule
 	if not ds.run.start_hand.is_empty():
-		ds.run.pick_start(start_pick(ds.run, careful))
+		ds.run.pick_start(_novice_pick(ds.run) if novice else start_pick(ds.run, careful))
 		ds._close_overlay()
 	var cleared := 0  # real victories (a timeout is a draw, #64)
 	var draws := 0
 	var losses := 0
+	var first_loss := -1  # the stage of the first battle not won
 	var attempts := 0
 	var stall := 0  # draws in a row on the same stage
 	var legacy_n := 0  # waves the legacy tile resolver was also asked about (#70)
@@ -138,6 +157,8 @@ func play(strat: String, waves: int, quick := -1) -> int:
 		for i in r.shop.size():
 			var e: Dictionary = r.shop[i]
 			var want: bool = e["kind"] in (["support", "age", "elite", "mythic", "attack"] if careful else ["attack", "elite", "mythic", "age", "support"])
+			if novice:
+				want = novice_rng.randf() < 0.5
 			if want and r.gold - int(e["price"]) >= reserve:
 				if r.buy(i):
 					bought += 1
@@ -162,6 +183,10 @@ func play(strat: String, waves: int, quick := -1) -> int:
 				var c: Dictionary = p["offers"][i]
 				sc.append([_value(c, careful), i])
 			sc.sort_custom(func(a, b): return a[0] > b[0])
+			if novice:
+				for i in sc.size():
+					sc[i][0] = novice_rng.randf()
+				sc.sort_custom(func(a, b): return a[0] > b[0])
 			r.keep(sc[0][1])
 			r.keep(sc[1][1])
 			r.close_pack()
@@ -178,7 +203,7 @@ func play(strat: String, waves: int, quick := -1) -> int:
 						worst = int(s["sid"])
 				if r.sell(worst) <= 0:
 					break
-		else:
+		elif not novice:
 			while r.gold >= r.expand_cost() and r.board.cols < 40:
 				r.expand("right" if r.expansions % 2 == 0 else "left")
 		# the retinue first (the biggest front-line company marches with the king), then the battalions
@@ -189,7 +214,10 @@ func play(strat: String, waves: int, quick := -1) -> int:
 				bn = int(s["troops"])
 				best = int(s["sid"])
 		Battalions.set_retinue(r, best)
-		_deploy(r, careful)
+		if novice:
+			_deploy_novice(r)
+		else:
+			_deploy(r, careful)
 		ds._changed()
 		if OS.get_environment("BOT_DEBUG") != "":
 			var dn := 0
@@ -252,6 +280,8 @@ func play(strat: String, waves: int, quick := -1) -> int:
 			stall += 1
 		else:
 			losses += 1
+		if oc != "win" and first_loss < 0:
+			first_loss = stage0
 		if r.state == "over":
 			break
 		if stall >= 3:
@@ -268,6 +298,13 @@ func play(strat: String, waves: int, quick := -1) -> int:
 		keys.sort_custom(func(x, y): return int(Prof.acc[x]) > int(Prof.acc[y]))
 		printerr("  [%s] time by part: %s" % [strat, ", ".join(keys.map(func(k): return "%s %.1fs" % [k, Prof.acc[k] / 1e6]))])
 	printerr("  [%s] economy: %d gold earned, %d boosters bought (%.2f per wave), %d retrains, %d gold left" % [strat, gold_in, bought, float(bought) / maxf(1.0, cleared), retrains, ds.run.gold])
+	var pw := 0
+	for s in ds.run.stacks:
+		pw += DeckCards.power(Data, s["card"], int(s["troops"]), float(s.get("vet", 1.0)))
+	last_result = {"seed": run_seed, "strat": strat, "waves": waves, "wins": cleared, "draws": draws, "losses": losses, "attempts": attempts,
+		"first_loss": first_loss, "stage": ds.run.wave, "over": ds.run.state == "over", "lost": ds.run.lost_total, "kills": ds.run.kills_total,
+		"gold_earned": gold_in, "gold_left": ds.run.gold, "bought": bought, "retrains": retrains, "troops": ds.run.troops_total(),
+		"stacks": ds.run.stacks.size(), "power": pw, "battle_s": btime}
 	ds.queue_free()
 	await frames(2)
 	return cleared
@@ -425,6 +462,23 @@ func _counter(r: DeckRun, first: bool) -> String:
 	if tot > 0.0 and ride / tot > 0.3:
 		return "square"
 	return "shield_wall" if first else "horns"
+
+
+## The novice (#63): boxes the army with Auto and picks any formation, no timing or routes.
+func _deploy_novice(r: DeckRun) -> void:
+	Battalions.organize(r, true)
+	var F: Array = Battalions.forms()
+	for b in r.battalions:
+		if not r.battalion_sids(int(b["id"])).is_empty() and not F.is_empty():
+			r.set_form(int(b["id"]), str(F[novice_rng.randi() % F.size()]))
+
+
+func _novice_pick(r: DeckRun) -> Array:
+	var idx: Array = range(r.start_hand.size())
+	var out: Array = []
+	while out.size() < r.start_pick_n() and not idx.is_empty():
+		out.append(idx.pop_at(novice_rng.randi() % idx.size()))
+	return out
 
 
 ## The bots' starting picks: careful wants support and an age set, greedy wants fighters and numbers.
