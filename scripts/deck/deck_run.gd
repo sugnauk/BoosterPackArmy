@@ -54,6 +54,7 @@ var REC_ALIASES: Dictionary = {}
 var retrained := {}        # sid -> the wave it was last retrained in (once per battalion per wave)
 var manuals := {}          # class -> Manual level (1-3)
 var legends: Array = []    # the Legends on your War Council (recruits.json "legends" ids)
+var collection := {}       # the Binder's age-set bonus: {troops page id: %} (BinderRules.collection_bonus; {} for bots)
 ## The army in boxes (docs/tactical_design_v2.md section 17): each box is a battalion of 10 cards in its formation on
 ## the board, with a drawn route and a trigger. See the battalions section below and scripts/deck/battalions.gd.
 var battalions: Array = []
@@ -1106,6 +1107,13 @@ func resolve() -> Dictionary:
 			for stat2 in ["atk", "hp"]:
 				_apply(R, stat2, "mult", 1.05)
 			R["log"].append({"k": "manual", "name": str(REC["classes"][cl]["manual"]["name"]), "stat": "hp", "op": "mult", "v": 1.05})
+		# the collection: an age's set in the Binder makes that age's troops stronger (BinderRules.card_bonus_pct)
+		var cpct := BinderRules.card_bonus_pct(collection, d["card"])
+		if cpct > 0:
+			for stat3 in ["atk", "hp"]:
+				_apply(R, stat3, "mult", 1.0 + cpct / 100.0)
+				R["log"].append({"k": "collection", "name": "Collection", "stat": stat3, "op": "mult", "v": 1.0 + cpct / 100.0})
+			R["collection"] = cpct
 		var g: Dictionary = s.get("grow", {})
 		for stat in ["atk", "hp"]:
 			if float(g.get(stat, 0.0)) != 0.0:
@@ -1151,6 +1159,16 @@ func resolve() -> Dictionary:
 					var step := {"k": "buff", "from": int(d["sid"]), "to": int(d2["sid"]), "stat": str(e["stat"]), "op": op, "v": float(e["v"])}
 					T["log"].append(step)
 					tally.append(step)
+	# the collection, as one line of the tally ("Collection +X%"), over the first stack it boosts
+	var best := 0
+	var first := -1
+	for d5 in dep:
+		var cp := int(out[int(d5["sid"])].get("collection", 0))
+		if cp > 0 and first < 0:
+			first = int(d5["sid"])
+		best = maxi(best, cp)
+	if first >= 0:
+		tally.append({"k": "collection", "to": first, "stat": "hp", "op": "mult", "v": 1.0 + best / 100.0, "label": "Collection +%d%%" % best})
 	# the boxes' row roles and combos (section 17.1; scripts/deck/battalions.gd, tactics.json "rows", "combos")
 	Battalions.apply_combos(self, out, tally)
 	for pe in _set_fx():
