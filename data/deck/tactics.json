@@ -39,7 +39,8 @@
   "stall_t": 2.0,
   "default_trigger": "now",
   "default_end": "engage",
-  "horn_auto_t": 6.0
+  "horn_auto_t": 6.0,
+  "horn_late_t": 25.0
  },
  "contact": {
   "pad": 6.0,

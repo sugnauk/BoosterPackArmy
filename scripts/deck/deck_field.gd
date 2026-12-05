@@ -1946,8 +1946,8 @@ var _still_t := -1.0
 const STILL_S := 6.0   # battle seconds with not one soldier moving or hurt: the army is stuck, not fighting
 
 
-## The battle's clock runs but nobody moves: every living soldier (both sides) within a couple of pixels of where he
-## stood STILL_S battle seconds ago, and no blow landed. A line held frozen, boxes left holding, men walking on the spot
+## The battle's clock runs but nobody moves: every company (both sides) within a few pixels of where it stood STILL_S
+## battle seconds ago (men may shuffle on the spot), and no blow landed. A line held frozen, boxes left holding, men walking on the spot
 ## against blocked ground: whatever holds them, the fight is released (lines and boxes go in, everyone hunts, men on
 ## blocked ground step off it) and what was found is said on screen, so a screenshot names the cause.
 func _still_watch() -> String:
@@ -1957,17 +1957,27 @@ func _still_watch() -> String:
 	for i in sim.n:
 		if sim.alive[i] == 1:
 			hp += sim.hp[i]
-	if _still_t < 0.0 or _still_pos.size() != sim.n or t < _still_t or not is_equal_approx(hp, _still_hp):
-		_still_pos = sim.pos.duplicate()
+	# where each company stands (the centre of its living men: a crowd jostling on the spot averages out)
+	var cen := PackedVector2Array()
+	for C in sim.comps:
+		var c := Vector2.ZERO
+		var k := 0
+		for i in C["ids"]:
+			if sim.alive[i] == 1 and sim.pos[i].is_finite():
+				c += sim.pos[i]
+				k += 1
+		cen.append(c / k if k > 0 else Vector2.INF)
+	if _still_t < 0.0 or _still_pos.size() != cen.size() or t < _still_t or not is_equal_approx(hp, _still_hp):
+		_still_pos = cen
 		_still_hp = hp
 		_still_t = t
 		return ""
 	var far := 0.0
-	for i in range(1, sim.n):
-		if sim.alive[i] == 1:
-			far = maxf(far, (sim.pos[i] - _still_pos[i]).length())
-	if far > 2.0:
-		_still_pos = sim.pos.duplicate()
+	for k in cen.size():
+		if cen[k].is_finite() and _still_pos[k].is_finite():
+			far = maxf(far, cen[k].distance_to(_still_pos[k]))
+	if far > 8.0:
+		_still_pos = cen
 		_still_t = t
 		return ""
 	if t - _still_t < STILL_S:

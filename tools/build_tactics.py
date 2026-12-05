@@ -59,6 +59,7 @@ ROUTE = {
     "default_trigger": "now",
     "default_end": "engage",
     "horn_auto_t": 6.0,              # the autopilot sounds the horn this many seconds into the fight
+    "horn_late_t": 25.0,             # a player who never sounds it: it sounds by itself (no box waits for ever)
 }
 
 # ---- contact and engagement (sections 2.5 and 5): battalion footprints, worked out per battalion at tick_hz

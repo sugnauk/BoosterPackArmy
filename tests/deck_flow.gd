@@ -447,6 +447,26 @@ func _ready() -> void:
 		gw += 1
 		await get_tree().process_frame
 	check(ds.field.sim.rush_t > 0.0 or ds.field.first_kill_t >= 0.0, "the battle opens with both lines charging")
+	# a player's army (no autopilot: no bot's horn, the king left standing) advances once the charge sounds
+	var Fh: DeckField = ds.field
+	Fh.autopilot = false
+	var ys := func(tm: int) -> float:
+		var sy := 0.0
+		var c := 0
+		for i in range(1, Fh.sim.n):
+			if Fh.sim.alive[i] == 1 and Fh.sim.team[i] == tm:
+				sy += Fh.sim.pos[i].y
+				c += 1
+		return sy / maxf(1.0, c)
+	var y0: float = ys.call(0)
+	var e0: float = ys.call(1)
+	var hw := 0
+	while Fh.state == "battle" and Fh.t < 2.5 and hw < 400:
+		hw += 1
+		await get_tree().process_frame
+	check(Fh.state != "battle" or (ys.call(0) < y0 - 15.0 and ys.call(1) > e0 + 15.0),
+		"a player's army advances after the intro, and so does the enemy (ours %.0f -> %.0f, theirs %.0f -> %.0f at %.1f s)" % [y0, ys.call(0), e0, ys.call(1), Fh.t])
+	Fh.autopilot = true
 	F = ds.field
 	check(DeckField.zoom_goal > 0.0 or (F.cam.dist < 9.0 and F.cam.fov > 45.0),
 		"the tour swoops down to the General's shoulder (dist %.1f, fov %.0f)" % [F.cam.dist, F.cam.fov])

@@ -264,6 +264,8 @@ func tick(step: float) -> void:
 	var _p0 := Prof.t()
 	if not horn and bool(F.get("autopilot")) and t >= float(T["route"]["horn_auto_t"]):
 		sound_horn()  # the bots' king sounds the horn once the lines are moving
+	elif not horn and t >= float(T["route"].get("horn_late_t", 25.0)):
+		sound_horn()  # a horn the player never sounds sounds by itself: no box waits on it for ever
 	_contact_pass()
 	for st in bats:
 		_tick_bat(st, el)
