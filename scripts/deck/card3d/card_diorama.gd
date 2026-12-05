@@ -19,9 +19,14 @@ const OPEN := Rect2(0.08, 0.16, 0.84, 0.6)
 ## How much of the opening the troop fills (its wider way), and how far it turns from facing the viewer (degrees: a
 ## three-quarters front view, toward the enemy).
 const FILL := 0.9
-const TURN := 32.0
+## Each card's own shot, picked by its troop id (always the same for a troop): how far the troop turns from facing the
+## viewer (degrees: front-left three-quarters, straight on, front-right), the view's angle (degrees down: a low heroic
+## view, eye level, a little above) and the framing (tight on head and torso, medium head to feet, wide with all its
+## gear). Mounts and vehicles are never tight, so the whole chariot or beast reads.
+const TURNS := [-34.0, 0.0, 34.0]
+const LOOKS := [-5.0, 4.0, 11.0]
+const SHOTS := ["tight", "medium", "wide"]
 ## How far the view looks down on the scene (degrees).
-const LOOK_DOWN := 9.0
 ## Fewest/most squadmates and enemies kept from the recipe (nearest the hero first).
 const SQUAD := 6
 const FOES := 8
@@ -80,7 +85,11 @@ func build(c: Dictionary, px_h: int) -> void:
 	var az := deg_to_rad(float(R["cam"].get("az", 0)))
 	var n := Vector3(sin(az), 0, cos(az))
 	var r := Vector3(cos(az), 0, -sin(az))
-	var yaw := az + deg_to_rad(TURN)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("diorama:" + str(c.get("id", "")))
+	var yaw := az + deg_to_rad(float(TURNS[rng.randi() % TURNS.size()]))
+	var look := float(LOOKS[rng.randi() % LOOKS.size()])
+	var shot := str(SHOTS[rng.randi() % SHOTS.size()])
 	# its bounds (model units, as drawn): x across, y up from the feet, z along its facing
 	var I := Units3D.info(hk)
 	var rr := float(I.get("radius", 0.3))
@@ -117,13 +126,32 @@ func build(c: Dictionary, px_h: int) -> void:
 		_add(crowd, str(u[0]), u)
 	# the window: just in front of the troop, sized so the whole of it fits the opening, its feet at the opening's foot,
 	# tipped so the view looks a little down
-	S = maxf(wide / (OPEN.size.x * Card3D.W), tall / (OPEN.size.y * Card3D.H)) / FILL
-	var t := deg_to_rad(LOOK_DOWN)
+	var big := str(Units3D.info(hk).get("type", "humanoid")) != "humanoid"
+	if big and shot == "tight":
+		shot = "medium"
+	var OW := OPEN.size.x * Card3D.W
+	var OH := OPEN.size.y * Card3D.H
+	var body := 2.0 * rr  # (the troop itself, across, without the reach of its weapons)
+	match shot:
+		"tight":
+			S = maxf(tall * 0.62 / OH, body / OW) / 0.95
+		"medium":
+			S = maxf(tall / OH, (wide * 0.8 if big else body) / OW) / 0.95
+		_:
+			S = maxf(wide / OW, tall / OH) / FILL
+	var t := deg_to_rad(look)
 	var n2 := (n * cos(t) + Vector3.UP * sin(t)).normalized()
 	var up2 := (Vector3.UP * cos(t) - n * sin(t)).normalized()
-	var mid := hp + r * (lo.x + hi.x) * 0.5 + n * (hi.y + 0.05)
-	var feet_v := OPEN.end.y - (1.0 - FILL) * 0.5 * OPEN.size.y
-	var o := mid + Vector3.UP * bb.position.y + up2 * (feet_v - 0.5) * Card3D.H * S
+	var across := (lo.x + hi.x) * 0.5 if shot == "wide" or big else 0.0
+	var mid := hp + r * across + n * (hi.y + 0.05)
+	var o: Vector3
+	if shot == "tight":
+		# the head near the top of the opening; the legs run on below the rules glass
+		var head_v := OPEN.position.y + 0.04
+		o = mid + Vector3.UP * (bb.position.y + tall) + up2 * (head_v - 0.5) * Card3D.H * S
+	else:
+		var feet_v := OPEN.end.y - (1.0 - FILL) * 0.5 * OPEN.size.y
+		o = mid + Vector3.UP * bb.position.y + up2 * (feet_v - 0.5) * Card3D.H * S
 	win = Transform3D(Basis(r, up2, n2), o)
 	cam = _camera(vp, 1, null)
 	set_eye(Vector3(0, 0, 4.0))
