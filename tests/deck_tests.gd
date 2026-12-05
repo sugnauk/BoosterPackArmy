@@ -1286,11 +1286,20 @@ func test_supply() -> void:
 	# no camp break between waves: the wounded come back by themselves (the old Rest's share on top of the usual)
 	var r5 := _blank(7)
 	var a := _put(r5, "spear_band", Vector2i(2, 0))
-	r5.stack(a)["troops"] = 200
+	r5.stack(a)["troops"] = 8
 	r5.state = "combat"
-	var rep5 := r5.finish_wave({"stacks": {a: {"troops": 100, "lost": 100, "kills": 0, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
+	var rep5 := r5.finish_wave({"stacks": {a: {"troops": 4, "lost": 4, "kills": 0, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
 	var hk5 := float(Supply.caps(db, r5.acct)["heal"]) + float(db.econ["rest"]["heal"])
-	ok(int(rep5["healed"]) == int(round(100 * hk5)) and int(r5.stack(a)["troops"]) == 100 + int(rep5["healed"]), "the wounded return between waves at the old Rest rate")
+	ok(int(rep5["healed"]) == int(round(4 * hk5)) and int(r5.stack(a)["troops"]) == mini(DeckCards.MAX_TROOPS, 4 + int(rep5["healed"])), "the wounded return between waves at the old Rest rate")
+	# a plot holds single digits: troops beyond the cap season the ranks instead (stronger soldiers, same strength)
+	var r6 := _blank(8)
+	var b6 := _put(r6, "spear_band", Vector2i(2, 0))
+	var a6 := float(r6.resolve()["stacks"][b6]["atk"])
+	r6.stack(b6)["troops"] = 18
+	DeckRun.fold(r6.stack(b6))
+	var R6: Dictionary = r6.resolve()["stacks"][b6]
+	ok(int(r6.stack(b6)["troops"]) == DeckCards.MAX_TROOPS and is_equal_approx(float(r6.stack(b6)["vet"]), 2.0) and absf(float(R6["atk"]) - a6 * 2.0) < 0.2,
+		"18 troops on one plot stand as 9 seasoned soldiers at twice the strength")
 	ok(r5.state == "plan" and r5.next_mult == 1.0, "the next wave is planned straight away, and the enemy doesn't gather")
 	ok(not db.econ.has("camp_actions") and not db.econ.has("improve") and not db.econ.has("press"), "no camp actions in the economy")
 	# the two economies stay apart, and the haul banks at the end
@@ -2168,6 +2177,8 @@ func test_abilities() -> void:
 	var my := DeckCards.sim_squad(db, DeckCards.make(db, "recruit", "spear_band", 0, "common"))
 	my["n"] = 30
 	my["hp"] = 4000.0
+	# one authored troop's blow (a card's soldier carries several: DeckCards.weight), so the fight runs its full length
+	my["dmg"] = float(my["dmg"]) / DeckCards.weight(db, DeckCards.make(db, "recruit", "spear_band", 0, "common"))
 	sim.setup_army({"squads": [my], "doctrine": {}, "mods": {}, "faction": "militia", "ability": "levy"}, Vector2(480, 560), {})
 	var mine: Array = []
 	for i in range(1, sim.n):
@@ -2209,7 +2220,7 @@ func test_abilities() -> void:
 					worst = maxi(worst, int(P[0]))
 	ok(int(sim.abil_stats["casts"]) >= 10 and int(seen["mine"]) == 0, "the enemy casts its abilities (%d casts); yours never do" % int(sim.abil_stats["casts"]))
 	ok(str(seen["ult"]).begins_with("HANNIBAL") and int(sim.abil_stats["ults"]) == 1, "the boss's ultimate fires once, with its banner (%s)" % seen["ult"])
-	ok(fx.emitted > fx.capacity(0) + fx.capacity(1) and worst == 0, "the effect pools stay capped in a long fight (%d emitted)" % fx.emitted)
+	ok(fx.emitted > fx.capacity(0) + fx.capacity(1) and worst == 0, "the effect pools stay capped in a long fight (%d emitted, worst %d)" % [fx.emitted, worst])
 	ok(sim.alive[0] == 1 and king0 - sim.hp[0] < sim.mhp[0] * 0.5, "the abilities never run the king down")
 	sim.abil_on = false
 	var c0 := int(sim.abil_stats["casts"])

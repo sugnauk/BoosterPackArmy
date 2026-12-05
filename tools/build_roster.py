@@ -86,6 +86,28 @@ ARCH = {
  "titan":       dict(hp=160, dmg=20, iv=2.4, rng=2, n=1, role="front", body="titan", fx=[{"k": "splash", "r": 1}, {"k": "regen", "v": 0.02}]),
 }
 
+
+# ------------------------------------------------------------------ soldiers per card (single digits)
+# The tables give each card's troops as first authored ("n"). A card now musters about half as many soldiers, each
+# worth the rest: it keeps its power as fewer, stronger soldiers. "n" becomes the soldier count and "k" how many of the
+# authored troops one soldier stands for (HP, ATK and shield scale by k in battle, DeckCards.stats; the enemy's
+# companies shrink by the same k, DeckRun.enemy_groups). The game caps a card at 9 soldiers after its rarity and
+# finish (DeckCards.MAX_TROOPS) and folds the rest into the soldiers' strength too.
+def soldiers(n):
+    """Authored troops -> soldiers: about half, at least one (24 -> 12, 3 -> 2, 2 -> 1, 1 -> 1)."""
+    return max(1, int(n / 2.0 + 0.5))
+
+
+def rescale(d):
+    old = d["n"]
+    d["n"] = soldiers(old)
+    d["k"] = round(old / float(d["n"]), 4)
+    return d
+
+
+for _a in ARCH.values():
+    rescale(_a)
+
 # ------------------------------------------------------------------ categories
 # brawler (fists, claws, clubs), reach (spears, swords), ranged, support (buffs its own wave before the battle), elite
 CATS = ["brawler", "reach", "ranged", "support", "elite"]
@@ -372,6 +394,9 @@ monsters = {
  "storm_harrier": {"name": "Storm Harrier", "r": "legendary", "hp": 14, "dmg": 3, "iv": 1.0, "rng": 3, "n": 1, "role": "back", "sprite": "sky_hawk", "desc": "Every third attack chains to up to two other enemies within two tiles of the first target, dealing half damage per chain hit.", "fx": [{"k": "chain", "every": 3, "n": 2, "r": 2, "frac": 0.5}]},
 }
 
+for _m in monsters.values():
+    rescale(_m)
+
 run = {
  "waves": 100, "boss_every": 5, "camp_hp": 10, "camp_repair": {"every": 5, "hp": 2}, "gold_clear": 5, "gold_per_10": 1, "gold_boss": 5, "start_gold": 0,
  # a wide battle line: start 20 wide x 10 deep, buy 4 columns or 2 rows at a time; 60x30 by the end game, no cap in Endless
@@ -380,9 +405,13 @@ run = {
  "lanes": {"base": 3, "every": 4, "max": 15},
  "boss_escort": 0.6,
  "camp_dmg_per": 10,
- # stand-off armies, tuned with the careful/greedy battle bots (tests/deck_battle.gd) so choices matter: ~60 at wave 1,
- # ~300 at 6, ~620 at 12 (past a fresh village's 250 support: you need to build up between expeditions), ~3,000 at 50
+ # stand-off armies, tuned with the careful/greedy battle bots (tests/deck_battle.gd) so choices matter. Their strength,
+ # in troops as authored (a unit's "n" x "k"): ~60 at wave 1, ~300 at 6, ~620 at 12, ~3,000 at 50
  "enemy_troops": {"base": 60, "lin": 0.6, "pow": 1.15},
+ # ...and how many soldiers bring it: more than your single-digit cards field (about 1.5x your head count early, 2x
+ # later), each one weaker than yours; a soldier is worth enemy_troops / enemy_soldiers of those troops (DeckRun "worth").
+ # ~72 at wave 1, ~290 at 10, ~520 at 19, ~1,340 at 50 (beyond battle.cap_enemy one soldier stands for several)
+ "enemy_soldiers": {"base": 72, "lin": 0.31, "pow": 1.05},
  "recruit_growth": 0.06,
  "enemy_speed": 0.7, "wave_timeout": 120,
  # one wave per army, in the roster order (the user's list 1-100); rarity climbs in bands of waves
@@ -437,7 +466,8 @@ run = {
              "mark": 0.1, "ambush": 0.2, "anti_charge": 0.15, "volley": 0.25, "numbers": 0.0, "pierce": 0.2, "burn": 0.15,
              "slow": 0.1, "horn": 0.1, "knockback": 0.1, "sweep": 0.1, "cleave": 0.15},
   "armor_fx": {"formation": 0.1, "row_shield": 0.1, "wall": 0.15, "cover": 0.1, "hold": 0.08, "thorns": 0.1},
-  "cap_ally": 340, "cap_enemy": 300,
+  # most soldiers a side puts on the field (beyond it one soldier stands for several): the enemy outnumbers you ~2:1
+  "cap_ally": 200, "cap_enemy": 400,
   "spawn_time": 26.0, "groups": 6, "timeout": 150.0,
   # an open battlefield, not a board: plots far enough apart that companies stand as separate blocks, open ground on
   # both flanks to ride round, and a wide no-man's-land (docs/tactical_design_v2.md section 17.6). Plots 30 x 24: at

@@ -75,10 +75,10 @@ func add_enemies(wave: Dictionary) -> void:
 		if wave.has("skin"):
 			card["skin"] = int(wave["skin"])
 		var st := DeckCards.stats(db, card)
-		st["hp"] = float(st["hp"]) * float(RUN.get("enemy_stat", 1.0)) * float(wave.get("stat", 1.0))
-		st["dmg"] = float(st["dmg"]) * float(RUN.get("enemy_stat", 1.0)) * float(wave.get("stat", 1.0))
+		st["hp"] = float(st["hp"]) * float(RUN.get("enemy_stat", 1.0)) * float(wave.get("stat", 1.0)) * float(wave.get("worth", 1.0))
+		st["dmg"] = float(st["dmg"]) * float(RUN.get("enemy_stat", 1.0)) * float(wave.get("stat", 1.0)) * float(wave.get("worth", 1.0))
 		var chunk := mini(per, total - made)
-		var n := maxi(1, int(round(chunk * clampf(float(A["n"]) / 8.0, 0.15, 3.0))))
+		var n := DeckCards.enemy_soldiers(db, A, chunk)
 		var lane: int = lanes[k % lanes.size()]
 		var e := _squad(1, float(lane), -4.0 - float(k / lanes.size()) * 1.6 - rng.randf() * 0.5, st, n)
 		e["speed"] = float(RUN["enemy_speed"]) * (1.3 if A["role"] == "front" and units[ui]["body"] in ["mounted", "chariot", "raptor", "cat"] else 1.0)

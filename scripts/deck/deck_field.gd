@@ -1167,7 +1167,7 @@ func _build_sim() -> void:
 		var troops := int(d["troops"])
 		var R: Dictionary = RS.get(int(d["sid"]), {})
 		var fielded := int(R.get("troops", troops))
-		var count := maxi(1, int(ceil(fielded / per)))
+		var count := clampi(int(ceil(fielded / per)), 1, DeckCards.MAX_TROOPS)  # single digits a plot (a set's extra troops: stronger soldiers)
 		var s := DeckCards.sim_squad(db, d["card"], float(fielded) / count, 1.0, R)
 		Units3D.tag_squad(db, d["card"], s)
 		s["n"] = count
@@ -4656,6 +4656,7 @@ func _deploy_lines() -> void:
 	# [/battalions hook]
 	# the enemy line
 	var stat := float(db.deck_run.get("enemy_stat", 1.0)) * float(B.get("enemy_k", 1.0)) * float(wave_info.get("stat", 1.0))
+	stat *= float(wave_info.get("worth", 1.0))  # many soldiers, each its share of the wave's strength
 	var F: Dictionary = map.formation
 	enemy_bonus = float(F.get("bonus", 1.0))
 	stat *= enemy_bonus
@@ -4703,12 +4704,14 @@ func _arm_bombard() -> void:
 		return
 	for i in range(1, sim.n):
 		if sim.team[i] == 0 and sim.alive[i] == 1 and squads.has(sim.squad[i]):
-			sim.troop_hp[i] = sim.mhp[i] / maxf(1.0, float(squads[sim.squad[i]].get("per", 1.0)))
+			# one authored troop's health: a soldier carries per x its card's weight of them (resolve "w")
+			var sw := float(resolved.get("stacks", {}).get(int(squads[sim.squad[i]]["sid"]), {}).get("w", 1.0))
+			sim.troop_hp[i] = sim.mhp[i] / maxf(1.0, float(squads[sim.squad[i]].get("per", 1.0)) * sw)
 	var tot := 0.0
 	var cnt := 0
 	for i in range(1, sim.n):
 		if sim.team[i] == 1 and sim.alive[i] == 1:
-			tot += sim.dmg[i] / maxf(1.0, float(sim.get_meta("per_%d" % i, 1.0)))
+			tot += sim.dmg[i] / maxf(1.0, float(sim.get_meta("per_%d" % i, 1.0))) / maxf(0.01, float(wave_info.get("worth", 1.0)))
 			cnt += 1
 	if cnt == 0:
 		return
