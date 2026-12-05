@@ -69,7 +69,7 @@ FACTION = {
             blade="bronze_light", blade_len=0.3, shield_shape="wicker", shield_r=0.16,
             shield_field="leather_light", armbands="player_metal", gear=["sword", "shield"]),
         "assyrian_archers": crewed(  # bearded archer with a tall reed shield held by a spearman
-            "Assyrian Archer Pair", "Archers", type="pb_pair", house="sash", skin="skin_tan", hair="hair_black",
+            "Assyrian Pavise Archers", "Archers", type="pb_pair", house="sash", skin="skin_tan", hair="hair_black",
             beard="hair_black", beard_style="square", long_hair=True, kilt="linen", torso="linen",
             torso_detail="tunic", feet="leather",
             crew=[{"at": (0.13, 0.06), "pose": "bow", "helmet": "conical", "helmet_color": "iron",
