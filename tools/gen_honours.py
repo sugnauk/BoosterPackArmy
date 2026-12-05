@@ -32,7 +32,18 @@ from card3 import GW, GH  # noqa: E402
 
 OUT = os.path.join(ROOT, "assets", "gen", "honours")
 DATA = os.path.join(ROOT, "data", "deck", "finishes.json")
-S = 2.0
+S = 4.0       # the faces: 480x672 (the 120x168 card grid at 4x), mipmapped (smooth at grid size, sharp in 3D)
+S_FX = 2.0    # the finish maps
+IMPORT = """[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+"""
 TIERS = ["bronze", "valour", "renown", "glory", "immortal"]
 OPT = {"bronze": 1, "valour": 3}
 
@@ -161,8 +172,8 @@ def _order_box(c, y):
 
 
 def fx_maps():
-    c = C.Card(S)
-    W, H = int(GW * S), int(GH * S)
+    c = C.Card(S_FX)
+    W, H = int(GW * S_FX), int(GH * S_FX)
     sm = lambda a: np.asarray(Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8)).resize((W, H), Image.LANCZOS))
     # frost: the dendrites of Frost A, their glow, the haze noise
     den = K._dendrites(c)
@@ -195,6 +206,18 @@ def table():
             "bands": BANDS, "chance": CHANCE, "own_band": OWN_BAND}
 
 
+def mipmapped(path):
+    """Ask Godot for mipmaps on a frame image (it is drawn from 4x down to grid size, smoothly at every size): flips the
+    flag in an existing .import (keeping its uid) or writes a new one."""
+    imp = path + ".import"
+    if os.path.exists(imp):
+        s = open(imp).read()
+        if "mipmaps/generate=false" in s:
+            open(imp, "w").write(s.replace("mipmaps/generate=false", "mipmaps/generate=true"))
+    else:
+        open(imp, "w").write(IMPORT.replace("mipmaps/generate=false", "mipmaps/generate=true"))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for t in TIERS:
@@ -202,6 +225,8 @@ def main():
         under.save(os.path.join(OUT, "under_%s.png" % t))
         top.save(os.path.join(OUT, "top_%s.png" % t))
         mask.save(os.path.join(OUT, "mask_%s.png" % t))
+        for k in ("under", "top"):
+            mipmapped(os.path.join(OUT, "%s_%s.png" % (k, t)))
         print("tier", t)
     for k, im in fx_maps().items():
         im.save(os.path.join(OUT, "fx_%s.png" % k))

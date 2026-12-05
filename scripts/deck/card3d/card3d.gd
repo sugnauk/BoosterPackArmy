@@ -73,6 +73,11 @@ func setup(card_: Dictionary) -> Card3D:
 		mat.set_shader_parameter("art_tex", UIKit.tex(ap))
 		mat.set_shader_parameter("depth_tex", UIKit.tex(zp))
 		mat.set_shader_parameter("has_depth", true)
+		# the hero stands proud of the window (the 2D card's break-out, in depth)
+		var cp := CardFace.art_path(card, "_cut")
+		if cp != "" and not CardFace.NO_BREAKOUT.has(CardFinish.surface(card)):
+			mat.set_shader_parameter("cut_tex", UIKit.tex(cp))
+			mat.set_shader_parameter("has_cut", true)
 	elif tier == "standard" and CardFace.std_ok(card):
 		layered = true
 		var wr := CardFace.STD_WIN
@@ -152,9 +157,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	var goal: Vector3
 	if aim == Vector2.INF:
-		goal = Vector3(sin(_t * 0.9) * 0.08, sin(_t * 0.6) * 0.22, 0.0)
+		goal = Vector3(sin(_t * 0.9) * 0.13, sin(_t * 0.6) * 0.34, 0.0)
 	else:
-		goal = Vector3(aim.y * 0.6, aim.x * 0.8, 0.0)
+		goal = Vector3(clampf(aim.y * 0.85, -0.6, 0.6), clampf(aim.x * 1.1, -0.75, 0.75), 0.0)
 	rotation = rotation.lerp(goal, clampf(delta * 6.0, 0.0, 1.0))
 
 

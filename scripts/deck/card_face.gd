@@ -196,7 +196,7 @@ static func _window_art(v: DeckCardView, c: Dictionary, db: DataDB, wr: Rect2) -
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(clip)
 	if UnitPortrait.available() and UnitPortrait.key_for(c) != "":
-		var pr := PortraitRect.new().setup(c, wr.size.y * 1.05 / 56.0, "still")
+		var pr := PortraitRect.new().setup(c, wr.size.y * 1.05 / 56.0, "still", -1, true)  # smooth: no pixel art on a card
 		pr.size = pr.custom_minimum_size
 		pr.position = Vector2((wr.size.x - pr.size.x) / 2.0, wr.size.y - pr.size.y * 0.97).round()
 		clip.add_child(pr)
@@ -274,7 +274,7 @@ static func _backdrop(v: DeckCardView, c: Dictionary, db: DataDB) -> void:
 	v.add_child(fl)
 	if UnitPortrait.available() and UnitPortrait.key_for(c) != "":
 		var wh := v.size.y * 0.62
-		var pr := PortraitRect.new().setup(c, wh / 56.0, "still")
+		var pr := PortraitRect.new().setup(c, wh / 56.0, "still", -1, true)
 		pr.size = pr.custom_minimum_size
 		pr.position = Vector2((v.size.x - pr.size.x) / 2.0, v.size.y * 0.64 - pr.size.y * 0.97).round()
 		v.add_child(pr)
@@ -297,7 +297,7 @@ static func _backdrop(v: DeckCardView, c: Dictionary, db: DataDB) -> void:
 static func _tex(v: Control, t: Texture2D, pos: Vector2, sz: Vector2, smooth: bool) -> TextureRect:
 	var r := TextureRect.new()
 	r.texture = t
-	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if smooth else CanvasItem.TEXTURE_FILTER_NEAREST
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if smooth else CanvasItem.TEXTURE_FILTER_LINEAR
 	r.stretch_mode = TextureRect.STRETCH_SCALE
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.position = pos

@@ -45,7 +45,7 @@ func setup(c: Dictionary, rect: Rect2, stack := {}) -> Card3DView:
 	card3d = Card3D.new()
 	card3d.stack = stack  # its face shows the stack's power
 	# bake the face at about the size it shows (sharper text on a big zoom), 240x336 at the least
-	card3d.face_k = clampf(rect.size.y / 84.0, 4.0, 6.0)
+	card3d.face_k = clampf(rect.size.y / 84.0, 4.0, 8.0)
 	vp.add_child(card3d.setup(c))
 	card3d.set_light(LIGHT)
 	card3d.bake_face()

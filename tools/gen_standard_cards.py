@@ -29,10 +29,11 @@ from card3 import GW, GH  # noqa: E402
 
 OUT = os.path.join(ROOT, "assets", "gen", "standard")
 RENDERS = os.path.join(ROOT, "build", "battle_art", "s", "std_%s.png")
-S = 2.0
+S = 4.0       # the frames: 480x672 (the 120x168 card grid at 4x), mipmapped, so a big zoom or the 3D card is sharp
+S_WIN = 3.0   # the window's figure and spotlight
 # the window, in card units (120x168): scripts/deck/card_face.gd STD_WIN has the same numbers
 WIN = (9.0, 25.0, GW - 9.0, GH - 66.0)
-WIN_PX = (int((WIN[2] - WIN[0]) * S), int((WIN[3] - WIN[1]) * S))
+WIN_PX = (int((WIN[2] - WIN[0]) * S_WIN), int((WIN[3] - WIN[1]) * S_WIN))
 FAMILIES = sorted(set(C.FAMILY.values()))
 RAR = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"]
 # the one rarity ladder (data/world.json rarity_colors), as the frame's base colours
@@ -234,6 +235,18 @@ def fig(rid):
     return out
 
 
+def mipmapped(path):
+    """Ask Godot for mipmaps on a frame image (it is drawn from 4x down to grid size, smoothly at every size): flips the
+    flag in an existing .import (keeping its uid) or writes a new one."""
+    imp = path + ".import"
+    if os.path.exists(imp):
+        s = open(imp).read()
+        if "mipmaps/generate=false" in s:
+            open(imp, "w").write(s.replace("mipmaps/generate=false", "mipmaps/generate=true"))
+    else:
+        open(imp, "w").write(IMPORT.replace("mipmaps/generate=false", "mipmaps/generate=true"))
+
+
 def _save(im, path):
     im.save(path, optimize=True)
     if not os.path.exists(path + ".import"):
@@ -249,6 +262,10 @@ def main():
             _save(badge(r), os.path.join(OUT, "badge_%s.png" % r))
         _save(plate("window"), os.path.join(OUT, "plate_window.png"))
         _save(badge("window"), os.path.join(OUT, "badge_window.png"))
+        for r in RAR + ["window"]:
+            for kind in ("plate", "rim", "badge"):
+                if os.path.exists(os.path.join(OUT, "%s_%s.png" % (kind, r))):
+                    mipmapped(os.path.join(OUT, "%s_%s.png" % (kind, r)))
         for fam in FAMILIES:
             _save(spot(fam), os.path.join(OUT, "spot_%s.png" % fam))
         for cls in C.FAMILY:
