@@ -1104,25 +1104,52 @@ static func ink_burn(tree: SceneTree, mid: Callable, dur := 0.5) -> void:
 
 
 ## The title scenes (tools/gen_title_art.py: one low-poly host per age, 1280x720): the backdrop shows one, picked at
-## random for each 15-minute slot of wall-clock time, so everyone sees a new one every quarter hour.
+## random for each 15-minute slot of wall-clock time, so everyone sees a new one every quarter hour. Settings > Title
+## background picks them ("lowpoly", the default: live in 3D where the device can, TitleLive) or the 8-bit scenes
+## ("pixel": the old key art and its companions, tools/gen_key_art.py), on the same shuffle.
 const TITLE_SCENES := ["stone", "bronze", "classical", "viking", "myth", "medieval", "gunpowder", "napoleonic",
 	"worldwar", "future"]
+const PIXEL_SCENES := ["key_art", "pyramids", "castle", "legion", "redcoats", "trenches"]
 const TITLE_SLOT_S := 900.0
 const TITLE_FADE_S := 6.0
+## Where the faces are in each kind of still (CoverArt keeps them in shot on any screen shape).
+const TITLE_FOCUS := Vector2(0.5, 0.66)
+const PIXEL_FOCUS := Vector2(0.47, 0.7)
 
 
 static func title_slot() -> int:
 	return int(Time.get_unix_time_from_system() / TITLE_SLOT_S)
 
 
-## The scene for a slot ("" when none is in the build). Slots go round in shuffled cycles (each cycle a fresh order
-## of every scene, the first never the one the last cycle ended on), so a scene never follows itself and every one
-## comes up once in each run of len(TITLE_SCENES) slots.
+## The low-poly scene for a slot ("" when none is in the build).
 static func title_scene(slot: int) -> String:
+	return _shuffled(TITLE_SCENES, slot, "res://assets/gen/ui/title/%s.webp")
+
+
+## The 8-bit scene for a slot (the key art when the others are missing).
+static func pixel_scene(slot: int) -> String:
+	var p := _shuffled(PIXEL_SCENES, slot, "res://assets/gen/ui/pixel/%s.png")
+	return p if p != "" else "res://assets/gen/ui/key_art.png"
+
+
+## The backdrop the setting asks for now.
+static func title_backdrop(slot: int) -> String:
+	var g = Engine.get_main_loop().root.get_node_or_null("Game") if Engine.get_main_loop() is SceneTree else null
+	var mode := str(g.p.get("settings", {}).get("title_bg", "lowpoly")) if g else "lowpoly"
+	if mode == "pixel":
+		return pixel_scene(slot)
+	var p := title_scene(slot)
+	return p if p != "" else pixel_scene(slot)
+
+
+## Slots go round in shuffled cycles (each cycle a fresh order of every scene, the first never the one the last cycle
+## ended on), so a scene never follows itself and every one comes up once in each run of len(ids) slots.
+static func _shuffled(ids: Array, slot: int, pat: String) -> String:
 	var have: Array = []
-	for id in TITLE_SCENES:
-		if ResourceLoader.exists("res://assets/gen/ui/title/%s.webp" % id):
-			have.append(id)
+	for id in ids:
+		var path: String = "res://assets/gen/ui/key_art.png" if id == "key_art" else pat % id
+		if ResourceLoader.exists(path):
+			have.append(path)
 	if have.is_empty():
 		return ""
 	var n := have.size()
@@ -1132,7 +1159,7 @@ static func title_scene(slot: int) -> String:
 		var t: int = order[0]
 		order[0] = order[1]
 		order[1] = t
-	return "res://assets/gen/ui/title/%s.webp" % have[order[posmod(slot, n)]]
+	return have[order[posmod(slot, n)]]
 
 
 static func _title_order(cycle: int, n: int) -> Array:
@@ -1147,65 +1174,102 @@ static func _title_order(cycle: int, n: int) -> Array:
 	return order
 
 
-static func _backdrop_art(path: String) -> TextureRect:
-	var art := TextureRect.new()
+static func _backdrop_art(path: String) -> CoverArt:
+	var pixel := path == "" or path.ends_with(".png")
+	var art := CoverArt.new(tex(path if path != "" else "res://assets/gen/ui/key_art.png"), PIXEL_FOCUS if pixel else TITLE_FOCUS)
 	art.name = "Art"
-	if path != "":
-		art.texture = tex(path)
-		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	else:  # the fallback: the pixel key art (tools/gen_key_art.py), pixel-crisp
-		art.texture = tex("res://assets/gen/ui/key_art.png")
-		art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	# the 8-bit scenes pixel-crisp, the low-poly ones smooth
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if pixel else CanvasItem.TEXTURE_FILTER_LINEAR
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.set_meta("scene", path)
 	return art
 
 
-## The title backdrop filling `parent` like CSS cover: this slot's title scene (else the old pixel key art), with the
-## atmosphere on top. At each slot boundary the next scene crossfades in slowly over the last.
-static func key_art_backdrop(parent: Node, dim := 0.0) -> Control:
+## The title backdrop filling `parent`: this slot's scene (CoverArt), with the atmosphere on top. At each slot boundary,
+## or when the setting changes (refresh_backdrops), the next scene crossfades in slowly over the last. live: the hub's,
+## which brings the low-poly scene to life in 3D (TitleLive) once the menu is up, where the device can.
+static func key_art_backdrop(parent: Node, dim := 0.0, live := false) -> Control:
 	var c := Control.new()
 	c.name = "KeyArt"
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_to_group("title_backdrop")
+	c.set_meta("live", live)
+	c.set_meta("host", parent)
 	parent.add_child(c)
 	var bg := ColorRect.new()
 	bg.color = Color(0.04, 0.03, 0.03)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(bg)
-	var art := _backdrop_art(title_scene(title_slot()))
+	var art := _backdrop_art(title_backdrop(title_slot()))
 	c.add_child(art)
 	if dim > 0.0:
 		var d := ColorRect.new()
+		d.name = "Dim"
 		d.color = Color(0.03, 0.02, 0.02, dim)
 		d.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(d)
 	atmosphere(c, 20)
-	if art.get_meta("scene") != "":
-		var timer := Timer.new()
-		timer.name = "SceneTimer"
-		timer.one_shot = true
-		c.add_child(timer)
-		var arm := func() -> void:
-			var now := Time.get_unix_time_from_system()
-			timer.start(maxf(1.0, (floorf(now / TITLE_SLOT_S) + 1.0) * TITLE_SLOT_S - now + 0.5))
-		timer.timeout.connect(func() -> void:
-			var cur: TextureRect = c.get_node_or_null("Art")
-			var path := title_scene(title_slot())
-			if cur != null and path != "" and path != cur.get_meta("scene"):
-				var nxt := _backdrop_art(path)
-				nxt.modulate.a = 0.0
-				cur.name = "ArtOld"
-				c.add_child(nxt)
-				c.move_child(nxt, cur.get_index() + 1)
-				var tw := c.create_tween()
-				tw.tween_property(nxt, "modulate:a", 1.0, TITLE_FADE_S).set_trans(Tween.TRANS_SINE)
-				tw.tween_callback(cur.queue_free)
-			arm.call())
-		arm.call()
+	var timer := Timer.new()
+	timer.name = "SceneTimer"
+	timer.one_shot = true
+	c.add_child(timer)
+	var arm := func() -> void:
+		var now := Time.get_unix_time_from_system()
+		timer.start(maxf(1.0, (floorf(now / TITLE_SLOT_S) + 1.0) * TITLE_SLOT_S - now + 0.5))
+	timer.timeout.connect(func() -> void:
+		refresh_backdrop(c, TITLE_FADE_S)
+		arm.call())
+	arm.call()
+	if live:  # once the menu has come in
+		c.get_tree().create_timer(0.9).timeout.connect(func(): if is_instance_valid(c): _live_backdrop(c))
 	return c
+
+
+## Every title backdrop to the scene the setting and the slot ask for (Settings > Title background).
+static func refresh_backdrops(tree: SceneTree) -> void:
+	for c in tree.get_nodes_in_group("title_backdrop"):
+		refresh_backdrop(c, 1.2)
+
+
+static func refresh_backdrop(c: Control, fade: float) -> void:
+	var cur: Control = c.get_node_or_null("Art")
+	var path := title_backdrop(title_slot())
+	if cur != null and path != cur.get_meta("scene"):
+		var nxt := _backdrop_art(path)
+		nxt.modulate.a = 0.0
+		cur.name = "ArtOld"
+		c.add_child(nxt)
+		c.move_child(nxt, cur.get_index() + 1)
+		var tw := c.create_tween()
+		tw.tween_property(nxt, "modulate:a", 1.0, fade).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(cur.queue_free)
+	_live_backdrop(c)
+
+
+## The live scene for the backdrop's still (a new age at a new slot; none for the pixel scenes or where it is not
+## wanted). The old one stays until the new one has faded in over it.
+static func _live_backdrop(c: Control) -> void:
+	if not bool(c.get_meta("live", false)):
+		return
+	var art: Control = c.get_node_or_null("Art")
+	var path: String = art.get_meta("scene") if art else ""
+	var id := path.get_file().get_basename() if path.ends_with(".webp") else ""
+	var old: TitleLive = c.get_node_or_null("Live")
+	if old != null and old.era == id:
+		return
+	if old != null:
+		old.name = "LiveOld"
+		if id == "":
+			old.fade_out()
+	if id == "" or not TitleLive.wanted(id):
+		return
+	var lv := TitleLive.new(id, c.get_meta("host"))
+	if old != null:  # the new age picks up the camera where the old one is, so the crossfade is one unbroken move
+		lv.start_t = old.t
+	c.add_child(lv)
+	c.move_child(lv, (old if old != null else art).get_index() + 1)
+	if old != null:
+		lv.shown.connect(old.queue_free)

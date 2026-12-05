@@ -192,9 +192,10 @@ def _tris(P):
 class Break:
     """The break line: the height (prop units) each part of the building still stands to."""
 
-    def __init__(self, rng, lo, hi, shelled, H):
+    def __init__(self, rng, lo, hi, shelled, H, light=False):
         self.lo, self.hi = lo, hi
-        self.base = H * rng.uniform(0.55, 0.75)
+        # light damage (props/village.py): the walls stand nearly whole, a part of the roof is gone
+        self.base = H * (rng.uniform(0.9, 1.02) if light else rng.uniform(0.55, 0.75))
         self.waves = [(rng.uniform(1.5, 3.5), rng.uniform(1.5, 3.5), rng.uniform(0, 6.3), rng.uniform(0, 6.3),
                        H * rng.uniform(0.08, 0.16)) for _ in range(3)]
         cx, cy = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
@@ -202,7 +203,7 @@ class Break:
         sx, sy = rng.choice((-1, 1)), rng.choice((-1, 1))
         self.keep = (Vector((cx + sx * (hi.x - lo.x) * 0.4, cy + sy * (hi.y - lo.y) * 0.4)), max(0.9, (hi.x - lo.x) * 0.35), H * 0.55)
         self.dips = [(Vector((cx - sx * (hi.x - lo.x) * rng.uniform(0.2, 0.5), cy - sy * (hi.y - lo.y) * rng.uniform(0.1, 0.5))),
-                      rng.uniform(0.7, 1.1), self.base * rng.uniform(0.4, 0.7))]
+                      rng.uniform(0.7, 1.1), self.base * (rng.uniform(0.15, 0.3) if light else rng.uniform(0.4, 0.7)))]
         self.holes = []
         if shelled:
             # shell holes punched through the walls (front -Y and right +X faces, which the camera mostly sees)
@@ -270,7 +271,8 @@ def _char(col, rng, near_break):
     return col
 
 
-def ruin(k, rng, era, kind):
+def ruin(k, rng, era, kind, light=False):
+    """The ruined building; light: only lightly damaged (a hole in the roof, a breach, soot; no shell holes)."""
     pieces = pick(era, kind)
     if not pieces:
         return
@@ -278,7 +280,7 @@ def ruin(k, rng, era, kind):
     # the eaves' height, roughly: a tall chimney, tower or mast doesn't lift the break line
     tops = sorted(_bounds(P["v"])[1].z for P in pieces if P["c"] not in FOLIAGE and P["c"] not in CROP)
     H = max(0.8, tops[int(len(tops) * 0.8)] if tops else hi.z)
-    br = Break(rng, lo, hi, era in SHELLED, H)
+    br = Break(rng, lo, hi, era in SHELLED and not light, H, light)
     kept, fallen = [], []
     for P in pieces:
         col = P["c"]
@@ -323,11 +325,14 @@ def ruin(k, rng, era, kind):
     for P in kept:
         plo, phi = _bounds(P["v"])
         c = (plo + phi) / 2
-        P["c"] = _char(P["c"], rng, phi.z > br.h(c.x, c.y) - 0.3)
+        near = phi.z > br.h(c.x, c.y) - 0.3
+        if light and not (near and rng.random() < 0.45):
+            continue  # lightly damaged: only round the break is burnt
+        P["c"] = _char(P["c"], rng, near)
     # keep to the triangle budget: small details go first (pots, crates, window frames)
     extra = []
-    _rubble(extra, rng, lo, hi, fallen, br, kept)
-    if era in SHELLED:
+    _rubble(extra, rng, lo, hi, fallen, br, kept, 0.4 if light else 1.0)
+    if era in SHELLED and not light:
         _crater(extra, rng, lo, hi)
     budget = TRI_BUDGET - sum(_tris(P) for P in extra)
     total = sum(_tris(P) for P in kept)
@@ -355,7 +360,7 @@ class _Sink:
         self.out.extend({"v": P["v"], "f": P["f"], "c": P["c"]} for P in self.r.pieces)
 
 
-def _rubble(out, rng, lo, hi, fallen, br, kept):
+def _rubble(out, rng, lo, hi, fallen, br, kept, amount=1.0):
     """Heaps of the fallen masonry at the walls' feet, broken roof tiles, charred rafters still leaning on the walls."""
     s = _Sink(out)
     k = s.r
@@ -371,7 +376,7 @@ def _rubble(out, rng, lo, hi, fallen, br, kept):
     walls = sorted(wall, key=lambda c: -wall[c])[:3] or ["t_stone"]
     roofs = sorted(roof, key=lambda c: -roof[c])[:2]
     w, d = hi.x - lo.x, hi.y - lo.y
-    n = int(8 + 3 * min(3.0, w * d / 4.0))
+    n = int((8 + 3 * min(3.0, w * d / 4.0)) * amount)
     for i in range(n):
         # mostly along the front and right walls and spilling out of the breach
         side = rng.random()

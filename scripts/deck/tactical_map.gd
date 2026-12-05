@@ -128,7 +128,7 @@ func _draw() -> void:
 	_layout()
 	var vs := get_viewport_rect().size
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0.02, 0.025, 0.03, 0.82))
-	var tex: Texture2D = F.terrain_vp.get_texture() if F.terrain_vp else null
+	var tex: Texture2D = F.map_tex
 	if tex:
 		draw_texture_rect(tex, map_rect, false)
 	else:

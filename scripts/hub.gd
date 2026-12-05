@@ -14,7 +14,7 @@ var binder: Binder
 
 
 func _ready() -> void:
-	UIKit.key_art_backdrop(self)
+	UIKit.key_art_backdrop(self, 0.0, true)  # live in 3D where the device can (TitleLive)
 	root = Control.new()
 	root.name = "Title"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -28,18 +28,15 @@ func _ready() -> void:
 	top.add_theme_constant_override("separation", 2)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
-	# tools/gen_logo3d.py (the low-poly logo): drawn 1:1 on desktop; at 2/3 on phones (the canvas stretches to fill a
-	# small screen, so 1:1 filled a third of it) and on short screens, filtered smooth
+	# tools/gen_logo3d.py (the low-poly logo): drawn 1:1 on desktop; smaller on phones and short screens (the canvas
+	# stretches to fill a small screen, so 1:1 filled a third of it), filtered smooth
 	var logo := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/logo.png"), 1.0)
 	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE  # (so it can be drawn smaller than the picture)
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	top.add_child(logo)
-	var phone := OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
-	var fit := func():
-		logo.custom_minimum_size = logo.texture.get_size() * (2.0 / 3.0 if phone or root.size.y < 560.0 else 1.0)
-	root.resized.connect(fit)
-	fit.call()
-	top.add_child(UIKit.label("Every pack is an army. Build it, lead it, bring it home.", 22, UIKit.BONE, HORIZONTAL_ALIGNMENT_CENTER))
+	var tag := UIKit.label("Every pack is an army. Build it, lead it, bring it home.", 22, UIKit.BONE, HORIZONTAL_ALIGNMENT_CENTER)
+	top.add_child(tag)
 	var h := HBoxContainer.new()
 	h.name = "Dock"
 	h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -61,6 +58,17 @@ func _ready() -> void:
 	sound_btn = _dock_btn("Sound", "rally", _toggle_sound)
 	h.add_child(sound_btn)
 	_show_sound()
+	# phone-sized menus: the logo, the line under it and the dock at 85% of their old phone size, so the scene shows
+	# (the dock's buttons stay 65 units square: ~94 px under a phone's 1.45 UI scale, well over a 44 pt tap target)
+	var fit := func():
+		var small := Gfx.phone() or root.size.y < 560.0
+		logo.custom_minimum_size = logo.texture.get_size() * (0.57 if small else 1.0)
+		tag.add_theme_font_size_override("font_size", 19 if small else 22)
+		h.scale = Vector2.ONE * (0.85 if small else 1.0)
+		h.pivot_offset = Vector2(h.size.x * 0.5, h.size.y)
+	root.resized.connect(fit)
+	h.resized.connect(fit)
+	fit.call()
 	var ver := UIKit.label(UIKit.version() + "   ·   Tip: on iPhone, tap Share, then Add to Home Screen, to play fullscreen.", 14, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	ver.offset_top = -34

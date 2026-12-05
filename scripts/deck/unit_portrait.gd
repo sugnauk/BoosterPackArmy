@@ -12,6 +12,10 @@ extends Node
 ## Which model: the card's own (Units3D.key_for_card: the campaign armies, their commanders), or for your recruits the
 ## campaign unit standing in for them (data/deck/recruit_models.json, tools/build_recruit_models.py). Cards with neither,
 ## and headless runs (tests), get no portrait: PortraitRect shows the unit's sprite instead.
+##
+## Smooth stills (shot(key, true)): the trading cards' windows show the same low-poly model rendered at HD_CELL with
+## multisampling and mipmaps, drawn smooth (no pixel shader), so a card has no pixel art at any size. Their own studio,
+## stills only.
 
 const CELL := 72           # render px per portrait (square)
 const ATK_FRAMES := 12
@@ -21,6 +25,7 @@ const WORLD := 2.0         # world units per cell
 const PITCH := 14.0        # degrees the camera looks down
 const YAW := 0.5           # the model turned three-quarters toward the camera
 const STAND_INS := "res://data/deck/recruit_models.json"
+const HD_CELL := 256       # render px per smooth still
 
 ## A unit's baked portrait: `still` and the Attack flip-book `attack`; `done` once baked (or `failed`).
 class Shot extends RefCounted:
@@ -33,6 +38,8 @@ class Shot extends RefCounted:
 
 static var _inst: UnitPortrait = null
 static var _shots := {}         # model key -> Shot
+static var _hd_inst: UnitPortrait = null
+static var _hd_shots := {}      # model key -> Shot (smooth stills)
 static var _stand_in := {}      # recruit id -> model key
 static var _stand_in_loaded := false
 ## Off for tests and anything without a real renderer.
@@ -42,6 +49,9 @@ var vp: SubViewport
 var cam: Camera3D
 var crowd: ModelCrowd
 var queue: Array = []           # Shots waiting to be baked
+var hd := false                 # the smooth-stills studio
+var cell := CELL
+var cols := COLS
 var _busy := false
 
 
@@ -75,17 +85,18 @@ static func available() -> bool:
 
 
 ## The portrait of a model, baked on demand (watch `baked` unless `done`). Always returns a Shot.
-static func shot(key: String) -> Shot:
-	if _shots.has(key):
-		return _shots[key]
+static func shot(key: String, smooth := false) -> Shot:
+	var cache := _hd_shots if smooth else _shots
+	if cache.has(key):
+		return cache[key]
 	var s := Shot.new()
 	s.key = key
-	_shots[key] = s
+	cache[key] = s
 	if key == "" or not available() or Units3D.model(key).is_empty():
 		s.failed = true
 		s.done = true
 		return s
-	_studio().queue.append(s)
+	_studio(smooth).queue.append(s)
 	return s
 
 
@@ -97,7 +108,16 @@ static func warm(cards: Array, stage := -1) -> void:
 			shot(k)
 
 
-static func _studio() -> UnitPortrait:
+static func _studio(smooth := false) -> UnitPortrait:
+	if smooth:
+		if _hd_inst == null or not is_instance_valid(_hd_inst):
+			_hd_inst = UnitPortrait.new()
+			_hd_inst.name = "UnitPortraitStudioHD"
+			_hd_inst.hd = true
+			_hd_inst.cell = HD_CELL
+			_hd_inst.cols = 1
+			(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_hd_inst)
+		return _hd_inst
 	if _inst == null or not is_instance_valid(_inst):
 		_inst = UnitPortrait.new()
 		_inst.name = "UnitPortraitStudio"
@@ -110,10 +130,10 @@ static func _studio() -> UnitPortrait:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	vp = SubViewport.new()
-	vp.size = Vector2i(CELL * COLS, CELL * ROWS)
+	vp.size = Vector2i(cell * cols, cell * ROWS)
 	vp.transparent_bg = true
 	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.msaa_3d = Viewport.MSAA_4X if hd else Viewport.MSAA_DISABLED
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(vp)
 	var env := Environment.new()
@@ -133,6 +153,9 @@ func _ready() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.size = WORLD * ROWS
+	if hd:
+		cam.keep_aspect = Camera3D.KEEP_WIDTH
+		cam.size = WORLD * cols
 	cam.rotation = Vector3(-deg_to_rad(PITCH), 0, 0)
 	cam.position = -_fwd() * 30.0
 	cam.far = 80.0
@@ -154,7 +177,7 @@ func _up() -> Vector3:
 
 ## The world point at the centre of cell (c, r).
 func _cell(c: int, r: int) -> Vector3:
-	return Vector3((c - (COLS - 1) / 2.0) * WORLD, 0, 0) + _up() * ((ROWS - 1) / 2.0 - r) * WORLD
+	return Vector3((c - (cols - 1) / 2.0) * WORLD, 0, 0) + _up() * ((ROWS - 1) / 2.0 - r) * WORLD
 
 
 func _process(_d: float) -> void:
@@ -181,7 +204,7 @@ func _bake(batch: Array) -> void:
 		# fit the whole figure (weapon swings mostly included) inside its cell, standing near the cell's lower edge
 		var fit := minf(WORLD * 0.8 / (h * cos(p) + deep * sin(p) * 0.5), WORLD * 0.9 / (2.0 * maxf(rad, deep * 0.7)))
 		var s0 := fit / float(M["k"])
-		for c in COLS:
+		for c in cols:
 			var foot := _cell(c, r) - _up() * WORLD * 0.42
 			if c == 0:
 				crowd.add(s.key, foot, YAW, s0, Units3D.IDLE, Color.WHITE, 0.0, 0.0)
@@ -199,9 +222,12 @@ func _bake(batch: Array) -> void:
 		if img == null or img.is_empty():
 			s.failed = true
 		else:
-			s.still = ImageTexture.create_from_image(img.get_region(Rect2i(0, r * CELL, CELL, CELL)))
-			for c in range(1, COLS):
-				s.attack.append(ImageTexture.create_from_image(img.get_region(Rect2i(c * CELL, r * CELL, CELL, CELL))))
+			var still := img.get_region(Rect2i(0, r * cell, cell, cell))
+			if hd:
+				still.generate_mipmaps()
+			s.still = ImageTexture.create_from_image(still)
+			for c in range(1, cols):
+				s.attack.append(ImageTexture.create_from_image(img.get_region(Rect2i(c * cell, r * cell, cell, cell))))
 		s.done = true
 		s.baked.emit()
 	_busy = false

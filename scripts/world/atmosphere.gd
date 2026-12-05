@@ -15,6 +15,7 @@ var fg_tex: Texture2D
 var fg_offset := 0.0
 var fg_scale := 2.0   # the foreground band's pixel scale (the 3D battlefield draws it smaller)
 var fg_alpha := 0.92
+var fg_on := true     # false: no foreground band (the low-poly battlefield stands real stakes in the world instead)
 var weather := "clear"
 var darkness := 0.0
 var region := "marsh"
@@ -127,7 +128,7 @@ func update(cam_pos: Vector2, zoom: float, dk: float, tint: Color, delta: float)
 
 
 func _draw_fg() -> void:
-	if fg_tex == null:
+	if fg_tex == null or not fg_on:
 		return
 	var vs := fg.get_viewport_rect().size
 	var sc := fg_scale

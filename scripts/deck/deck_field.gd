@@ -253,17 +253,18 @@ func _clash(p: Vector2) -> void:
 	Sound.sfx("clang", -9.0, 0.08)
 	Sound.sfx("shield_crack", -3.0)
 	Sound.sfx("cine_slam", -6.0)
-	var dust := CPUParticles3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(1.4, 1.4)
+	var dust := CPUParticles3D.new()  # (low-poly puffs, like the fires' smoke)
+	var q := lp_puff(0.6)
 	var m := StandardMaterial3D.new()
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	m.roughness = 1.0
 	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = UIKit.tex(FP % "smoke")
-	q.material = m
+	q.surface_set_material(0, m)
 	dust.mesh = q
+	dust.particle_flag_rotate_y = true
+	dust.angle_max = 360.0
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dust.one_shot = true
 	dust.explosiveness = 0.9
 	dust.amount = 26
@@ -278,8 +279,8 @@ func _clash(p: Vector2) -> void:
 	dust.scale_amount_min = 0.7
 	dust.scale_amount_max = 1.6
 	var g := Gradient.new()
-	g.set_color(0, Color(0.72, 0.64, 0.5, 0.75))
-	g.set_color(1, Color(0.6, 0.55, 0.45, 0.0))
+	g.set_color(0, Color(0.5, 0.44, 0.35, 0.75))
+	g.set_color(1, Color(0.4, 0.36, 0.3, 0.0))
 	dust.color_ramp = g
 	dust.position = _g3(p, 1.0) + Vector3(0, 0.3, 0)
 	world3d.add_child(dust)
@@ -313,9 +314,10 @@ var world_vp: SubViewport     # the 3D world, rendered small (see _fit_world_vp)
 var world_layer: CanvasLayer
 var world_rect: TextureRect
 var pixel := 1.0              # screen pixels per rendered 3D pixel (above 1 only under dynamic resolution)
-var terrain_vp: SubViewport   # the painted pixel terrain (16x16 swatch cells and decals), rendered once per map
-var terrain: Node2D
-var gres := 1                 # terrain texels per sim px: 2 = the HD ground (full effects), 1 on Low effects
+var map_tex: Texture2D        # the ground's colours, one texel per map tile (the tactical map's backdrop)
+var _marks: Array = []        # ground marks waiting to be painted into the facets: [kind, world point, scale]
+var hamlet := {}              # [hamlet] the farmstead beside the field (_plan_hamlet), {} for none
+var _burning: Array = []  # sim points of the fires put down this build (their smoke: _particles)
 var ground_vp: SubViewport    # the live ground layer: stains + planning marks + rings, every frame
 var ground: Node2D
 var world3d: Node3D
@@ -420,16 +422,8 @@ func setup(run_: DeckRun) -> DeckField:
 func _ready() -> void:
 	touch_mode = DisplayServer.is_touchscreen_available()
 	quick = quick or QuickBattle.wanted()
-	# the ground's pixel-art albedo: the painted terrain (static) and the live layer (stains, planning marks and rings),
-	# both top-down, laid over the faceted 3D ground by its shader
-	terrain_vp = SubViewport.new()
-	terrain_vp.disable_3d = true
-	terrain_vp.transparent_bg = false
-	terrain_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
-	terrain_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(terrain_vp)
-	terrain = Node2D.new()
-	terrain_vp.add_child(terrain)
+	# the live ground layer (stains, planning marks and rings), top-down, laid over the faceted 3D ground's own colours
+	# by its shader
 	ground_vp = SubViewport.new()
 	ground_vp.disable_3d = true
 	ground_vp.transparent_bg = true  # the live layer over the terrain mesh's colours (the ground shader lays one over the other)
@@ -473,7 +467,6 @@ func _ready() -> void:
 	var gm := ShaderMaterial.new()
 	gm.shader = load("res://shaders/ground3d.gdshader")
 	gm.set_shader_parameter("ground_tex", ground_vp.get_texture())
-	gm.set_shader_parameter("terrain_tex", terrain_vp.get_texture())
 	gm.set_shader_parameter("sim_u", U)
 	ground_mesh.material_override = gm
 	world3d.add_child(ground_mesh)
@@ -530,9 +523,8 @@ func _ready() -> void:
 			atmos.post_mat.set_shader_parameter("horizon_haze", 0.0)
 			# no tilt-shift blur: the pixel look keeps every unit crisp, the front squads at the screen's bottom too
 			atmos.post_mat.set_shader_parameter("tilt_shift", 0.0)
-		# the 2D foreground foliage band: lower and lighter, so it frames the shot without hiding the front squads
-		atmos.fg_scale = 1.0
-		atmos.fg_alpha = 0.55
+		# no 2D foreground band of pixel stakes: the camp's own low-poly stakes stand in the world (_dress_field)
+		atmos.fg_on = false
 	_build_hud()
 	rebuild()
 
@@ -681,12 +673,11 @@ func rebuild() -> void:
 
 func _build_terrain() -> void:
 	UnitRender3D.lod_bias = float(Gfx.k("lod"))  # (a static: a new battlefield starts at the preset's detail)
-	for c in terrain.get_children():
-		c.queue_free()
 	for c in props3d.get_children():
 		c.queue_free()
 	torches.clear()
 	_pend.clear()
+	_burning.clear()
 	cam_probe.clear()
 	var R: Dictionary = db.act["regions"][map.region]
 	var mp := map.size_px()
@@ -711,26 +702,18 @@ func _build_terrain() -> void:
 	# the faceted ground: the map's tiles pick the colour (grass, its alternate, the trampled no-man's land, the camp)
 	var T := RegionGen.TERRAINS
 	var gi := [T.find(R["ground"][0]), T.find(R["ground"][1]), T.find(R["ground"][2]), T.find("home")]
-	# the painted pixel terrain, top-down (16x16 swatch cells), rendered once into its viewport (the HD ground has two
-	# texels per sim px). The biome picks the swatches: the region's own, or the stage's homeland (sand, snow, jungle...)
-	var rows: Array = Terrain3D.swatches(biome, R["ground"])
-	var remap := {}
-	for k in 4:
-		remap[gi[k]] = T.find(rows[k])
-	gres = 2 if UIKit.lights_on() else 1
-	terrain_vp.size = Vector2i(int(mp.x) * gres, int(mp.y) * gres)
 	ground_vp.size = Vector2i(int(mp.x), int(mp.y))  # the live layer stays at 1x: it redraws every frame
-	terrain.scale = Vector2.ONE * gres
-	var gl := GroundLayer.new(0, 0, map.w, map.h, 0, Vector2(16, 16))
-	gl.res = gres
-	for y in map.h:
-		for x in map.w:
-			var gv := int(map.ground[y * map.w + x])
-			gl.set_cell(x, y, int(remap.get(gv, gv)))
-	terrain.add_child(gl.build(map.w * 7 + map.h))
-	terrain_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var cls := func(_x: float, _z: float) -> int: return 0
 	ter = Terrain3D.new()
+	# the facets' colours follow the map's tiles: the biome's grass, its alternate, the trampled no-man's land, the camp
+	var cg := PackedByteArray()
+	cg.resize(map.w * map.h)
+	for k in map.w * map.h:
+		cg[k] = maxi(0, gi.find(int(map.ground[k])))
+	ter.cls_grid = cg
+	ter.cls_w = map.w
+	ter.cls_h = map.h
+	ter.tile_u = DeckMap.TILE / U
 	ter.era = era
 	ter.scenario = str(battlefield.get("scenario", "open_plain"))
 	ter.rise = float(battlefield.get("rise", 0.0))
@@ -742,8 +725,15 @@ func _build_terrain() -> void:
 	feat = FieldFeatures.place(map, ter.scenario, biome, map.w * 977 + map.h * 13 + _stage())
 	ter.features = feat
 	feat_ground = feat.ground_arrays(map)
+	# [hamlet] the farmstead beside the field: planned now, so its yard and tracks are part of the ground
+	hamlet = _plan_hamlet()
+	ter.paths = hamlet.get("paths", [])
+	for t in feat.trenches:  # [layouts] the trenches' trodden mud floors
+		ter.paths.append([(t[0] as Vector2) / U, (t[1] as Vector2) / U, 0.55])
+	ter.yards = hamlet.get("yards", [])
 	ground_mesh.mesh = ter.build(mp / U, play_rect, biome, map.w * 131 + map.h * 7 + _stage(), cls)
 	ground_mesh.position = Vector3.ZERO
+	map_tex = ImageTexture.create_from_image(ter.map_image())
 	# the blood lies on the ground, not in it: sheets over the same triangles (shown where blood has landed)
 	if blood3d == null:
 		blood3d = BloodDecals.new()
@@ -761,20 +751,14 @@ func _build_terrain() -> void:
 		var wc := {"frost": [Color(0.5, 0.64, 0.74), Color(0.7, 0.82, 0.88)], "marsh": [Color(0.24, 0.34, 0.3), Color(0.36, 0.48, 0.4)],
 			"jungle": [Color(0.22, 0.38, 0.34), Color(0.34, 0.52, 0.44)], "alien": [Color(0.24, 0.3, 0.5), Color(0.38, 0.5, 0.7)],
 			"mud": [Color(0.3, 0.3, 0.24), Color(0.42, 0.42, 0.33)]}.get(biome, [Color(0.22, 0.38, 0.5), Color(0.36, 0.56, 0.64)]) as Array
-		wmat.set_shader_parameter("deep", wc[0])
-		wmat.set_shader_parameter("shallow", wc[1])
+		var wk := 0.6 if tod_now() == "day" else 0.42  # (the dark battle theme: dark water, darker still at dusk and night)
+		wmat.set_shader_parameter("deep", (wc[0] as Color) * wk)
+		wmat.set_shader_parameter("shallow", (wc[1] as Color) * wk)
+		wmat.set_shader_parameter("glint", (wc[1] as Color) * wk * 1.35)
 		wmi.material_override = wmat
 		props3d.add_child(wmi)  # (cleared with the props on the next map)
 	var gmat: ShaderMaterial = ground_mesh.material_override
 	gmat.set_shader_parameter("map_size", mp / U)
-	var GM := GroundLayer.meta()
-	var hd_sw: bool = gres > 1 and GM.has("hd")
-	gmat.set_shader_parameter("swatches", UIKit.tex("res://assets/gen/ground/swatches%s.png" % ("_hd" if hd_sw else "")))
-	var swp: Array = GM["hd"]["swatch"] if hd_sw else GM.get("swatch", [64, 48])
-	gmat.set_shader_parameter("swatch_px", Vector2(swp[0], swp[1]))
-	gmat.set_shader_parameter("swatch_res", 32.0 if hd_sw else 16.0)
-	gmat.set_shader_parameter("swatch_row", float(T.find(rows[1])))
-	gmat.set_shader_parameter("hill_tint", Terrain3D.col(Terrain3D.BIOMES[biome], "hill").lerp(Color.WHITE, 0.55))
 	_build_backdrop(mp / U)
 	var B: Dictionary = Terrain3D.BIOMES[biome]
 	var rng := RandomNumberGenerator.new()
@@ -833,17 +817,38 @@ func _build_terrain() -> void:
 		torches.append(lt)
 	_dress_banks(rng)
 	_dress_scenario(rng)
+	_dress_layout(rng)  # [layouts]
+	_dress_hamlet()  # [hamlet]
 	_dress_ruins(rng.seed)  # [ruins]
 	_dress_field()
 	_flush_props()
+	# the ground marks (craters, scorch, mud, puddles) painted into the facets under them
+	var pm := ter.paint(_marks)
+	if pm:
+		ground_mesh.mesh = pm
+	_marks.clear()
 
 
 ## Queue a prop at sim point p (on the ground): scale, tint (recoloured faces), yaw (random when NAN).
 func _put(kind: String, p: Vector2, sc := 1.0, tint := Color.WHITE, rng: RandomNumberGenerator = null, yaw := NAN, sc3 := Vector3.ZERO) -> void:
+	# the dark battle theme: no flower beds, bleached bones and skulls or blades stuck upright (their pale or bright
+	# steel faces read as specks at the planner's zoom), and flowering bushes go plain
+	if kind.begins_with("flowers") or kind in ["bones", "skull", "sword_stuck", "spear_stuck"]:
+		return
+	if kind == "bush_flower":
+		kind = "bush"
+	if kind in ["fire_big", "campfire"]:
+		_burning.append(p)  # (the low-poly smoke and embers rise from every fire: _particles)
 	kind = BattleEra.kind(kind, bera)  # [era props] the era's own tent, banner, fire, wagon, stakes... when it has one
 	var x := p.x / U
 	var z := p.y / U
 	var r := rng if rng else _rng
+	if kind in Terrain3D.MARKS:
+		_marks.append([kind, Vector2(x, z), sc])  # painted into the ground's facets (no flat decal on the bumpy floor)
+		return
+	if hamlet.has("clear") and p.distance_to(hamlet["clear"][0]) < float(hamlet["clear"][1]) \
+			and str(Props3D.info(kind).get("group", "")) in ["tree", "bush", "rock"] and not kind.begins_with("crop_") and kind != "log_fallen":
+		return  # [hamlet] no trees, bushes or boulders in the farmstead
 	var a := yaw if not is_nan(yaw) else r.randf() * TAU
 	var s3 := sc3 if sc3 != Vector3.ZERO else Vector3(sc, sc, sc)
 	var gy := hill_h(x, z)
@@ -855,6 +860,101 @@ func _put(kind: String, p: Vector2, sc := 1.0, tint := Color.WHITE, rng: RandomN
 	if not _pend.has(kind):
 		_pend[kind] = []
 	_pend[kind].append([tr, Color(tint.r, tint.g, tint.b, r.randf())])
+
+
+## [layouts] The added battlefields' own dressing (battlefields.json scenarios; their ground rules are FieldFeatures'):
+## - burning_village: its houses across no-man's land (the era's, most damaged and burning, a few gutted), fences,
+##   haystacks and wrecked carts between them;
+## - bridge_hold: the bridge over the river (stone, or timber in the early and wooded lands), reeds along the banks;
+## - forest_ambush: the woods packed tight down both flanks, fallen trunks and stumps;
+## - trench_line: sandbags along the trenches' lips, wire and traps before them, a shattered treeline behind the enemy;
+## - castle_siege: your siege camp (engines, ladders, tents) and the burning gatehouse (the wall is the stage's fort).
+func _dress_layout(rng: RandomNumberGenerator) -> void:
+	var sc := str(battlefield.get("scenario", ""))
+	var cx := map.col_x((map.c_min + map.c_max) / 2.0)
+	var lite := not UIKit.lights_on()
+	match sc:
+		"burning_village":
+			var kinds: Array = []
+			for k in ["bld_house_dmg", "bld_farm_dmg", "bld_house_dmg", "bld_house"]:
+				if bera != "" and Props3D.has(k + "@" + bera):
+					kinds.append(k + "@" + bera)
+			if kinds.is_empty():
+				kinds = ["ruin_house", "ruin_farm"]
+			for h in feat.houses:
+				var p := Vector2(h.x, h.y)
+				var kind: String = kinds[rng.randi() % kinds.size()] if rng.randf() > 0.2 else BattleEra.kind("ruin_house", bera)
+				_put(kind, p, rng.randf_range(0.95, 1.1), Color.WHITE, rng, float(rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.15, 0.15))
+				_put("scorch", p, h.z / U * 0.7, Color.WHITE, rng)
+				if rng.randf() < 0.75:
+					_put("fire_big", p + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)), rng.randf_range(0.9, 1.15), Color.WHITE, rng)
+				for k in (3 if not lite else 1):
+					var q: Vector2 = p + Vector2.RIGHT.rotated(rng.randf() * TAU) * (float(h.z) + rng.randf_range(4.0, 16.0))
+					_put(["fence", "haystack", "cart_wreck", "barrel_pile", "woodpile", "fence"][rng.randi() % 6], q, 1.0, Color.WHITE, rng)
+		"bridge_hold":
+			if feat.water_y >= 0.0:
+				var kind := "bridge_timber" if bera in ["campfire", "troy"] or biome in ["jungle", "forest", "pine", "marsh"] else "bridge_stone"
+				var x := cx / U
+				var z := feat.water_y / U
+				var yb := (hill_h(x, z - 3.6) + hill_h(x, z + 3.6)) * 0.5  # (the banks' height: the deck runs level over the water)
+				if not _pend.has(kind):
+					_pend[kind] = []
+				_pend[kind].append([Transform3D(Basis(), Vector3(x, yb - 0.05, z)), Color(1, 1, 1, rng.randf())])
+				for k in (24 if not lite else 10):
+					var rx := cx + rng.randf_range(-1.0, 1.0) * (play_rect.size.x * U * 0.5)
+					if absf(rx - cx) < 2.0 * U:
+						continue
+					_put("reeds", Vector2(rx, feat.water_y + (-1.0 if k % 2 else 1.0) * feat.water_hw * rng.randf_range(0.8, 1.2)), rng.randf_range(0.8, 1.2), Color.WHITE, rng)
+		"forest_ambush":
+			var trees: Dictionary = Terrain3D.BIOMES[biome]["trees"]
+			if not trees.is_empty():
+				for w in feat.woods:
+					for k in (7 if not lite else 3):
+						var p: Vector2 = Vector2(w.x, w.y) + Vector2.RIGHT.rotated(rng.randf() * TAU) * sqrt(rng.randf()) * float(w.z)
+						_put(_pick(trees, rng), p, rng.randf_range(0.9, 1.3), Color.WHITE, rng)
+					_put("log_fallen" if rng.randf() < 0.5 else "stump", Vector2(w.x, w.y) + Vector2(rng.randf_range(-w.z, w.z) * 0.6, rng.randf_range(-w.z, w.z) * 0.6), 1.0, Color.WHITE, rng)
+		"trench_line":
+			for t in feat.trenches:
+				var a: Vector2 = t[0]
+				var b: Vector2 = t[1]
+				var d := (b - a)
+				var yaw := -atan2(d.y, d.x)
+				var n := maxi(1, int(d.length() / (1.6 * U)))
+				for i in n:
+					var p := a.lerp(b, (float(i) + 0.5) / float(n))
+					_put("sandbags", p + Vector2(0, -0.95 * U), 1.0, Color.WHITE, rng, yaw + rng.randf_range(-0.08, 0.08))
+					if i % 2 == 0:
+						_put("barbed_wire", p + Vector2(0, -2.6 * U), 1.0, Color.WHITE, rng, yaw + rng.randf_range(-0.2, 0.2))
+					if i % 3 == 1 and era == "modern":
+						_put("tank_trap", p + Vector2(rng.randf_range(-10, 10), -3.8 * U), 1.0, Color.WHITE, rng)
+			var nml := Rect2(Vector2(play_rect.position.x * U, map.enemy_front + 20.0), Vector2(play_rect.size.x * U, map.field_px - map.enemy_front - 60.0))
+			for k in (18 if not lite else 8):
+				_put("crater", nml.position + Vector2(rng.randf() * nml.size.x, rng.randf() * nml.size.y), rng.randf_range(0.6, 1.0), Color.WHITE, rng)
+			for k in (16 if not lite else 8):  # the shattered treeline behind the enemy
+				_put("burnt_tree" if k % 3 else "dead_a", Vector2(play_rect.position.x * U + rng.randf() * play_rect.size.x * U, maxf(4.0, map.top_pad - rng.randf_range(40.0, 110.0))),
+					rng.randf_range(0.8, 1.2), Color.WHITE, rng)
+		"castle_siege":
+			var zw := maxf(10.0, map.top_pad - 20.0)
+			var gate := 2.4 * U
+			for sd in [-1.0, 1.0]:  # the gatehouse burns
+				_put("fire_big", Vector2(cx + sd * gate * 0.6, zw + 6.0), rng.randf_range(1.0, 1.2), Color.WHITE, rng)
+				_put("scorch", Vector2(cx + sd * gate * 0.5, zw + 14.0), 1.0, Color.WHITE, rng)
+			var bx0 := map.col_x(map.c_min) - map.colw * 0.6
+			var bx1 := map.col_x(map.c_max) + map.colw * 0.6
+			for k in (8 if not lite else 4):  # ladders and rubble at the wall's foot
+				var x := lerpf(bx0, bx1, rng.randf())
+				if absf(x - cx) < gate:
+					continue
+				_put("ladder", Vector2(x, zw + rng.randf_range(16.0, 40.0)), 1.0, Color.WHITE, rng, rng.randf_range(-0.4, 0.4))
+				_put(["rock_m", "rock_flat", "ruin_wall"][rng.randi() % 3], Vector2(x + rng.randf_range(-20, 20), zw + rng.randf_range(10.0, 30.0)), rng.randf_range(0.6, 0.9), Color.WHITE, rng)
+			var mine_c := Color(0.25, 0.38, 0.74)
+			for sd in [-1.0, 1.0]:  # the siege camp: engines on your flanks, facing the wall
+				var x := (bx0 - map.colw * 0.6) if sd < 0.0 else (bx1 + map.colw * 0.6)
+				for k in (2 if not lite else 1):
+					var p := Vector2(x + sd * k * 1.8 * U, map.field_px - map.rowh * (0.5 + k))
+					if bera != "" and Props3D.has("siege@" + bera):
+						_put("siege@" + bera, p, 1.0, mine_c, rng, PI + rng.randf_range(-0.15, 0.15))
+					_put("tent", p + Vector2(sd * 2.4 * U, 1.6 * U), 1.0, mine_c, rng, rng.randf_range(-0.3, 0.3))
 
 
 ## The scenario's set dressing: the fortification behind the enemy's line (stone curtain walls and towers, a palisade,
@@ -972,70 +1072,201 @@ func _dress_scenario(rng: RandomNumberGenerator) -> void:
 				_put("burnt_tree", Vector2(rng.randf_range(px0 - 4.0 * U, px1 + 4.0 * U), rng.randf_range(-30.0, map.march_y)), 1.0, Color.WHITE, rng)
 
 
-## [ruins] Battle-damaged buildings round the field, in the era's style (design/models3d/props/ruins.py): farms on the
-## plains, a burning hamlet by a ford, gutted halls round a fortress or a dead city (data/deck/battlefields.json "ruins",
-## scaled by the biome). They stand in the field's dressing zones (prop_zones: clear of the lanes and the boxes), never
-## on top of each other; a burning one has the era's fire in it. Fewer on the Medium and Low graphics presets (Low:
-## Auto on a phone).
+## [ruins] Battle-damaged buildings in the era's style (design/models3d/props/ruins.py): farms on the plains, a burning
+## hamlet by a ford, gutted halls by a fortress or a dead city (data/deck/battlefields.json "ruins", scaled by the biome;
+## a pass or a beach gets a pair of houses). Two to four of them, a size up, stand hard by the ends of the lines, where
+## the planning and fight cameras see them: level with the enemy's front (the fight's backdrop), beside your own line (the
+## planner's flanks), then beside no-man's land, on alternate flanks; never on your board or on their formation, clear of
+## the woods, hedges, outcrops, fields and road, and of each other.
+## A burning one has the era's fire in it. Fewer on the Medium and Low graphics presets (Low: Auto on a phone).
 ## Its own random stream, so the rest of the dressing stays as it was.
 func _dress_ruins(seed_: int) -> void:
 	if bera == "":
 		return
 	var R := Terrain3D.ruins(str(battlefield.get("scenario", "open_plain")), biome)
 	if R.is_empty():
-		return
+		R = {"house": 2.0, "farm": 0.0, "hall": 0.0, "burning": 0.3}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_ ^ 0x52a1
-	var zones: Array = prop_zones(str(R.get("where", "village")))
-	if zones.is_empty():
-		zones = prop_zones()
-	if zones.is_empty():
-		return
-	var cut: float = [0.4, 0.75, 1.0][Gfx.level()]
-	var placed: Array = []  # [sim point, radius]
+	# what stands: the scenario's mix, two to four in all (2 on Low, 3 on Medium)
+	var kinds: Array = []
 	for kind in ["hall", "house", "farm"]:
+		if Props3D.has(BattleEra.kind("ruin_" + kind, bera)):
+			for i in int(roundf(float(R.get(kind, 0.0)))):
+				kinds.append(kind)
+	if kinds.is_empty():
+		if not Props3D.has(BattleEra.kind("ruin_house", bera)):
+			return
+		kinds = ["house"]
+	var n := clampi(kinds.size(), 2, [2, 3, 4][Gfx.level()])
+	# the open ground off each flank: from the valley's edge to the board's (and the enemy formation's) side
+	var px0 := play_rect.position.x * U
+	var px1 := play_rect.end.x * U
+	var bx0 := map.col_x(map.c_min) - map.colw * 0.6
+	var bx1 := map.col_x(map.c_max) + map.colw * 0.6
+	# the bands along the field, nearest the fight first: beside no-man's land, beside their line, beside yours
+	var bands := [Vector2(map.enemy_front - map.rowh * 0.5, map.enemy_front + 90.0), Vector2(map.field_px, map.row_y(map.rows - 1)),
+		Vector2(map.enemy_front + 90.0, map.field_px - 30.0)]
+	var placed: Array = (hamlet.get("taken", []) as Array).duplicate()  # [sim point, radius] (the hamlet's houses too)
+	var side := -1.0 if rng.randf() < 0.5 else 1.0
+	if not hamlet.is_empty():
+		side = -float(hamlet["side"])  # the ruins start on the other flank
+		n = mini(n, 3)
+	for i in n:
+		var kind: String = kinds[(i * 2 + rng.randi()) % kinds.size()] if i > 0 else kinds[rng.randi() % kinds.size()]
 		var k := BattleEra.kind("ruin_" + kind, bera)
-		if not Props3D.has(k):
+		var sz: Array = Props3D.info(k).get("size", [3.0, 2.0, 3.0])
+		var foot := maxf(float(sz[0]), float(sz[2])) * U  # the footprint's long side (sim px)
+		var room := (bx0 - px0) - 8.0  # the flank's width
+		var sc := clampf(room * 0.85 / foot, 1.0, rng.randf_range(1.25, 1.45))
+		var rad := 0.5 * foot * sc * 0.85  # (the rubble's edge may overlap a little)
+		var band: Vector2 = bands[i % bands.size()] if i < 2 else bands[(i + 1) % bands.size()]
+		var done := false
+		for attempt in 24:
+			var sd := side if attempt < 12 else -side
+			# hugging the lines' ends (the cameras frame the lines), a little further out when that spot is taken
+			var out := rad * 0.75 + rng.randf_range(0.0, 0.25 + attempt * 0.04) * maxf(0.0, room - rad * 1.8)
+			var x := bx0 - out if sd < 0.0 else bx1 + out
+			var b: Vector2 = band if attempt < 16 else bands[attempt % bands.size()]
+			var p := Vector2(x, rng.randf_range(b.x, maxf(b.x, b.y)))
+			if not _ruin_free(p, rad, placed):
+				continue
+			placed.append([p, rad])
+			# square to the field (a little askew), so a gable or a broken wall faces the armies
+			var yaw := float(rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.25, 0.25)
+			_put(k, p, sc, Color.WHITE, rng, yaw)
+			_put("scorch", p + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)), rad / U * 0.6, Color.WHITE, rng)
+			if rng.randf() < float(R.get("burning", 0.0)):
+				# still burning: the era's fire in the shell (emissive, flickering: no extra light)
+				var f := Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)) * rad
+				_put("fire_big", p + f, rng.randf_range(0.9, 1.15), Color.WHITE, rng)
+				if kind != "farm" and rng.randf() < 0.5:
+					_put("campfire", p - f * 1.4, rng.randf_range(0.8, 1.0), Color.WHITE, rng)
+			done = true
+			break
+		if done:
+			side = -side  # the next one on the other flank
+
+
+## [hamlet] The farmstead beside the field: 3 to 6 of the Town's buildings in the era's style (props/village.py: whole,
+## a few lightly damaged or burning where the scenario's ruins burn), round a trampled yard with a well, haystacks, a
+## woodpile, a cart and barrels, fenced crop rows and a field wall out on the flank, and tracks to your camp and the
+## enemy's rear. It stands on the open flank just off the front of your line, so the planner's frame and the fight
+## camera catch it, never on the board, the enemy's formation or a lane. Planned before the ground is built (its yard
+## and tracks are the ground's own colours), dressed with the rest of the props. {} when the era has no buildings.
+func _plan_hamlet() -> Dictionary:
+	if bera == "" or not Props3D.has("bld_house@" + bera):
+		return {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map.w * 7151 + map.h * 37 + _stage()
+	var bx0 := map.col_x(map.c_min) - map.colw * 0.6
+	var bx1 := map.col_x(map.c_max) + map.colw * 0.6
+	var px0 := play_rect.position.x * U
+	var px1 := play_rect.end.x * U
+	var sd := -1.0 if rng.randf() < 0.5 else 1.0
+	if (bx0 - px0) < 9.0 * U and (px1 - bx1) > (bx0 - px0):
+		sd = 1.0
+	elif (px1 - bx1) < 9.0 * U and (bx0 - px0) > (px1 - bx1):
+		sd = -1.0
+	var edge := bx0 if sd < 0.0 else bx1
+	var o := Vector2(edge + sd * 3.5 * U, map.field_px - map.rowh * 0.4)  # the yard's middle (sim px)
+	# slots in world units: (outward from the field, toward the enemy)
+	var at := func(u: float, f: float) -> Vector2: return o + Vector2(sd * u, -f) * U
+	var R := Terrain3D.ruins(str(battlefield.get("scenario", "open_plain")), biome)
+	var burn := float(R.get("burning", 0.25)) if not R.is_empty() else 0.25
+	var n: int = [3, 5, 6][Gfx.level()]
+	var slots := [[1.2, 0.2, "farm"], [-1.0, 3.7, "house"], [3.6, 3.6, "house"], [-0.8, -3.7, "house"], [3.9, -3.4, "hall"],
+		[1.4, 7.2, "house"]]
+	var items: Array = []  # [kind, sim point, yaw, scale]
+	var taken: Array = []  # [sim point, radius]
+	var fires: Array = []
+	for i in mini(n, slots.size()):
+		var s: Array = slots[i]
+		var kind := "bld_%s@%s" % [s[2], bera]
+		var r := rng.randf()
+		if s[2] != "hall" and r < burn * 0.45:
+			kind = "bld_%s_dmg@%s" % [s[2], bera]
+			if rng.randf() < 0.6:
+				fires.append(at.call(float(s[0]) + rng.randf_range(-0.5, 0.5), float(s[1]) + rng.randf_range(-0.5, 0.5)))
+		elif s[2] == "house" and r > 1.0 - burn * 0.25:
+			kind = BattleEra.kind("ruin_house", bera)  # one burnt out
+		if not Props3D.has(kind):
 			continue
-		var sz: Array = Props3D.info(k).get("size", [3.0, 3.0, 2.0])
-		var rad := 0.5 * Vector2(float(sz[0]), float(sz[1])).length() * U * 0.8  # (the rubble's edge may overlap)
-		var n := int(floorf(float(R.get(kind, 0.0)) * cut + rng.randf()))
-		for i in n:
-			for attempt in 16:
-				var z: Rect2 = _ruin_zone(zones, rad, rng)
-				if z.size == Vector2.ZERO:
-					break
-				var p := Vector2(rng.randf_range(z.position.x + rad, z.end.x - rad), rng.randf_range(z.position.y + rad, z.end.y - rad))
-				if placed.any(func(q): return p.distance_to(q[0]) < rad + float(q[1])):
-					continue
-				placed.append([p, rad])
-				var yaw := rng.randf() * TAU
-				_put(k, p, rng.randf_range(0.92, 1.08), Color.WHITE, rng, yaw)
-				_put("scorch", p + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)), rad / U * 0.7, Color.WHITE, rng)
-				if rng.randf() < float(R.get("burning", 0.0)):
-					# still burning: the era's fire in the shell (emissive, flickering: no extra light)
-					var f := Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)) * rad
-					_put("fire_big", p + f, rng.randf_range(0.8, 1.05), Color.WHITE, rng)
-					if kind != "farm" and rng.randf() < 0.5:
-						_put("campfire", p - f * 1.4, rng.randf_range(0.8, 1.0), Color.WHITE, rng)
-				break
+		var sz: Array = Props3D.info(kind).get("size", [3.0, 2.0, 3.0])
+		var p: Vector2 = at.call(float(s[0]), float(s[1]))
+		var rad := 0.5 * maxf(float(sz[0]), float(sz[2])) * U * 1.05
+		if not _ruin_free(p, rad * 0.8, taken, false):
+			continue
+		taken.append([p, rad])
+		items.append([kind, p, float(rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.12, 0.12), rng.randf_range(1.05, 1.15)])
+	if items.is_empty():
+		return {}
+	# the yard's life: a well, haystacks, a woodpile, a cart, barrels
+	for e in [["well", 1.0, 2.0], ["haystack", 3.0, -0.9], ["haystack", 3.4, 0.9], ["woodpile", -0.4, 1.6],
+			["cart", 0.6, -1.9], ["barrel_pile", -0.2, -1.2], ["haystack", 5.2, 1.8]]:
+		var p: Vector2 = at.call(float(e[1]) + rng.randf_range(-0.3, 0.3), float(e[2]) + rng.randf_range(-0.3, 0.3))
+		if _ruin_free(p, 0.6 * U, taken, false):
+			items.append([e[0], p, rng.randf() * TAU, rng.randf_range(0.9, 1.1)])
+	# out on the flank: crop rows (ripe and green), fenced on the inside, a dry-stone wall along the outside
+	var crops := "crop_green" if biome in ["jungle", "marsh", "forest"] else "crop_rows"
+	if biome not in ["frost", "mars", "alien", "wasteland"]:
+		for j in 3:
+			var f := (j - 1) * 2.6
+			items.append([crops if j != 1 else "crop_rows", at.call(7.2, f), PI * 0.5, 1.0])
+		for j in 3:
+			var f := (j - 1) * 2.7
+			items.append(["fence", at.call(5.6, f), PI * 0.5 + rng.randf_range(-0.04, 0.04), 1.0])
+			items.append(["wall_field", at.call(8.9, f), PI * 0.5 + rng.randf_range(-0.04, 0.04), 1.0])
+	# the tracks: to your camp's flank and up the side of the field to the enemy's rear
+	var mid := o / U
+	var paths := [[mid, Vector2(edge + sd * 1.0 * U, map.march_y + 30.0) / U, 0.38],
+		[mid, Vector2(edge + sd * 2.0 * U, map.enemy_front) / U, 0.38],
+		[Vector2(edge + sd * 2.0 * U, map.enemy_front) / U, Vector2(edge + sd * 2.6 * U, map.top_pad - 30.0) / U, 0.38]]
+	return {"side": sd, "o": o, "items": items, "taken": taken, "fires": fires, "paths": paths,
+		"yards": [[at.call(1.2, 0.6) / U, 3.8]], "clear": [o, 7.5 * U]}
 
 
-## A dressing zone (prop_zones: sim px) big enough for a ruin of radius rad, picked by area; Rect2() when none is.
-func _ruin_zone(zones: Array, rad: float, rng: RandomNumberGenerator) -> Rect2:
-	var fit: Array = []
-	var tot := 0.0
-	for z in zones:
-		var r: Rect2 = z
-		if r.size.x > rad * 2.0 and r.size.y > rad * 2.0:
-			fit.append(r)
-			tot += r.get_area()
-	var a := rng.randf() * tot
-	for r in fit:
-		a -= (r as Rect2).get_area()
-		if a <= 0.0:
-			return r
-	return fit.back() if not fit.is_empty() else Rect2()
+## [hamlet] Stand the planned farmstead (_plan_hamlet) on the ground; the burning houses get the era's fire.
+func _dress_hamlet() -> void:
+	if hamlet.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map.w * 313 + map.h
+	for it in hamlet["items"]:
+		_put(str(it[0]), it[1], float(it[3]), Color.WHITE, rng, float(it[2]))
+	for f in hamlet["fires"]:
+		_put("fire_big", f, rng.randf_range(0.85, 1.05), Color.WHITE, rng)
+
+
+## Whether a ruin of radius rad (sim px) may stand at p: on dry ground, off the board and the lanes, clear of the
+## field's woods, outcrops, hedges, crop fields and road, and of the ruins already placed.
+func _ruin_free(p: Vector2, rad: float, placed: Array, dry := true) -> bool:
+	if dry and hill_h(p.x / U, p.y / U) < -0.05:
+		return false  # (dry: the ground is built; the hamlet is planned before it and leaves the water to _put)
+	for q in placed:
+		if p.distance_to(q[0]) < rad + float(q[1]) + 6.0:
+			return false
+	if feat == null:
+		return true
+	# off your board (and its camp), and off the enemy's formation itself
+	if (feat.keep_out[0] as Rect2).grow(rad * 0.5).has_point(p):
+		return false
+	var ef := Rect2(Vector2(map.col_x(map.c_min) - map.colw * 0.5, map.top_pad), Vector2(map.col_x(map.c_max) - map.col_x(map.c_min) + map.colw, map.enemy_front - map.top_pad))
+	if ef.grow(rad * 0.2).has_point(p):
+		return false
+	for w in feat.woods + feat.rocks:
+		if p.distance_to(Vector2(w.x, w.y)) < rad + float(w.z) * 0.8:
+			return false
+	for hd in feat.hedges:
+		if Geometry2D.get_closest_point_to_segment(p, hd[0], hd[1]).distance_to(p) < rad + 6.0:
+			return false
+	for f in feat.fields:
+		if (f["rect"] as Rect2).grow(rad * 0.7).has_point(p):
+			return false
+	for k in range(feat.road.size() - 1):
+		if Geometry2D.get_closest_point_to_segment(p, feat.road[k], feat.road[k + 1]).distance_to(p) < rad + 12.0:
+			return false
+	return true
 
 
 ## The river's banks and the ponds' rims: reeds, stones, a few bushes (and snow-capped rocks on ice maps).
@@ -1322,14 +1553,39 @@ func _king_sprite() -> String:
 	return KingLook.sprite_key(db, KingLook.ensure(db, Game.p["bpa"]))
 
 
+## [conditions] The battle's time of day: the stage's own (battlefields.json "tod": bosses fight at dusk or night),
+## else (Endless, old data) night for a boss and day otherwise.
+func tod_now() -> String:
+	var t := str(battlefield.get("tod", ""))
+	if t in ["day", "dusk", "night"]:
+		return t
+	return "night" if run and run.is_boss_wave(run.wave) else "day"
+
+
+## [conditions] The stage's war condition (battlefields.json "cond"): "", storm, fog, sunset, fires or ash.
+func cond_now() -> String:
+	return str(battlefield.get("cond", ""))
+
+
+## [conditions] The battle's time and weather in words, for the wave banner: "at dusk in the rain", "in the dawn fog".
+func conditions_text() -> String:
+	var w := ""
+	if has_meta("weather_fx") and is_instance_valid(get_meta("weather_fx")):
+		w = str((get_meta("weather_fx") as WeatherFx).kind)
+	var t := {"day": "", "dusk": "at dusk", "night": "at night"}.get(tod_now(), "") as String
+	if cond_now() == "sunset":
+		t = "at a blood-red sunset"
+	elif cond_now() == "fires" and tod_now() == "night":
+		t = "at night, by the light of the fires"
+	var wt := {"rain": "in the rain", "storm": "in a thunderstorm", "snow": "in the snow", "blizzard": "in a blizzard",
+		"fog": "in the dawn fog" if cond_now() == "fog" else "in the fog", "sand": "in a sandstorm", "ash": "under falling ash"}.get(w, "") as String
+	return (t + " " + wt).strip_edges()
+
+
 func _env() -> void:
 	var R: Dictionary = db.act["regions"][map.region]
 	var tn: Array = R["tint"]
-	var tod := "day"
-	if run.wave >= 9:
-		tod = "night"
-	elif run.wave >= 6:
-		tod = "dusk"
+	var tod := tod_now()
 	var dark := {"day": 1.0, "dusk": 0.82, "night": 0.62}[tod] as float
 	if not UIKit.lights_on():
 		dark = lerpf(1.0, dark, 0.5)
@@ -1346,12 +1602,9 @@ func _env() -> void:
 	if world_rect and world_rect.material and state == "plan":
 		(world_rect.material as ShaderMaterial).set_shader_parameter("lift", plan_lift())
 	if atmos:
-		var wx := "clear"
-		if biome == "frost":
-			wx = "snow"
-		elif run.wave % 4 == 3:
-			wx = "rain"
-		atmos.set_weather(wx)
+		# the battle's weather is 3D (WeatherFx below); the old 2D screen-space snow and rain stay off here (their fixed
+		# white pixels read as bright specks over the field)
+		atmos.set_weather("clear")
 		atmos.set_region(str(db.act["run"]["styles"].get(map.region, "marsh")))
 	if light:
 		light.light_energy = 0.4 if tod == "day" else 1.6
@@ -1463,7 +1716,8 @@ func fit_plan_camera(all := false) -> void:
 				if sim.team[i] == 0 and sim.alive[i] == 1:
 					R = R.expand(g(sim.pos[i]))
 		# room above for the standing sprites and their plates, a little at the sides and below
-		R = R.grow_individual(map.colw * 0.5, map.rowh * 1.1, map.colw * 0.5, map.rowh * 0.3)
+		# (and a little more at the sides and above: the hamlet and the ruins by the ends of the lines show)
+		R = R.grow_individual(map.colw * 1.6, map.rowh * 1.6, map.colw * 1.6, map.rowh * 0.3)
 		# never closer than about three plots by two
 		var mn := Vector2(map.colw * 3.0, map.rowh * 2.0)
 		if R.size.x < mn.x:
@@ -1545,6 +1799,9 @@ func start_battle() -> void:
 	var army_nm := str(wave_info.get("army_name", ""))
 	if army_nm != "":
 		var where := str(battlefield.get("title", ""))
+		var cw := conditions_text()  # [conditions] "The Burning Village of Fuentes, at dusk in the rain"
+		if where != "" and cw != "":
+			where += ", " + cw
 		var order := formation_title()
 		var sub := ("%s. " % where if where != "" else "") + ("%s. " % order if order != "" else "")
 		_banner("WAVE %d: %s" % [run.wave, army_nm.to_upper()], sub + "%s: %s" % [Fe["mech_name"], Fe["mech_desc"]], str(wave_info.get("subtitle", "")))
@@ -2528,9 +2785,6 @@ func _badge(f: Font, txt: String, cat: String, mine: bool, is_ret: bool, name :=
 		top_layer.draw_string(f, nr.position + Vector2(4.0, 7.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.96, 0.88))
 
 
-const FP := "res://assets/gen/field/%s.png"
-
-
 ## Dress the battlefield with low-poly props in the biome's and the era's look (a war-torn stage under moody light):
 ## - hills and flanks: grass, flowers, reeds, bushes, rocks, boulders and outcrops;
 ## - no-man's land: the mess of old battles (by era: blades, arrows, shields, helmets and bones; shot and wrecked guns;
@@ -2558,7 +2812,7 @@ func _dress_field() -> void:
 	var whole := Rect2(Vector2(-400, -500), mp + Vector2(800, 900))
 	var in_play := func(p: Vector2) -> bool: return p.x > px0 and p.x < px1 and p.y > 0 and p.y < play_rect.end.y * U
 	# -- grass everywhere off the board (thicker on the flanks and hills), short tufts on the board
-	var n_grass := int((900 if not lite else 450) * (0.45 if biome in ["frost", "mars", "desert"] else 1.0))
+	var n_grass := int((900 if not lite else 450) * (0.45 if biome in ["frost", "mars", "desert"] else 1.0) * (0.7 if Gfx.level() < Gfx.HIGH else 1.0))
 	for k in n_grass:
 		var p: Vector2 = rnd_in.call(whole)
 		var kind: String = ["grass_a", "grass_b", "grass_a", "grass_c"][rng.randi() % 4]
@@ -2566,7 +2820,7 @@ func _dress_field() -> void:
 			if rng.randf() < 0.75:
 				continue
 			kind = "grass_c"
-		_put(kind, p, rng.randf_range(0.8, 1.3), gt.lightened(0.08).darkened(rng.randf() * 0.2), rng)
+		_put(kind, p, rng.randf_range(0.8, 1.3), gt.darkened(0.12 + rng.randf() * 0.2), rng)
 	for k in (60 if not B["flora"].is_empty() else 0):
 		var pf: Vector2 = rnd_in.call(whole)
 		if not on_board.call(pf) and not nml.has_point(pf):
@@ -2660,7 +2914,9 @@ func _dress_field() -> void:
 	for f in fires:
 		_put("campfire", f, rng.randf_range(0.9, 1.2), Color.WHITE, rng)
 	_era_camps(rng, rear, camp, nml, foe_c, fires)  # [era props]
+	_dress_camp_line(rng.seed)
 	_dress_features(rng, B, lite)  # [open field]
+	_dress_detail(rng.seed, lite)
 	for lt in torches:
 		var tp := Vector2((lt as OmniLight3D).position.x, (lt as OmniLight3D).position.z) * U
 		_put("brazier" if era != "future" else "pylon", tp, 1.0, Color.WHITE, rng)
@@ -2677,36 +2933,169 @@ func _dress_field() -> void:
 			props3d.add_child(fl)
 			fire_lights.append(fl)
 		var fp: Array = []
-		for f in fires_big + fires:
-			fp.append([f])
+		for f in _burning:  # every fire on the field: the bonfires, the wrecks, burning ruins and the hamlet's houses
+			if fp.size() < (16 if Gfx.level() == Gfx.HIGH else 9):
+				fp.append([f])
 		_particles(fp, nml)
 	_fire_pools(fires_big, fires)  # [era props] the warm light each fire throws on the ground (unlit: every tier)
-	# -- the ground remembers: craters, scorch under the fires, mud tracks (pixel decals painted into the terrain)
-	var decals: Array = []
+	# -- the ground remembers: craters, scorch under the fires, mud tracks (painted into the ground's facets: _put)
 	for k in int(nm_area * (0.5 if era == "ancient" else 0.9)) + 2:
-		decals.append(["decal_crater", rnd_in.call(nml), rng.randf_range(0.8, 1.4) * (1.25 if era == "modern" else 1.0)])
+		_put("crater", rnd_in.call(nml), rng.randf_range(0.8, 1.4) * (1.25 if era == "modern" else 1.0) * 0.6, Color.WHITE, rng)
 	for f in fires_big + fires:
-		decals.append(["decal_scorch", f, rng.randf_range(0.9, 1.3)])
+		_put("scorch", f, rng.randf_range(0.9, 1.3) * 0.7, Color.WHITE, rng)
 	var mud_r := Rect2(Vector2(px0, map.field_px - 40.0), Vector2(px1 - px0, map.march_y - map.field_px + 80.0))
 	for k in (4 if biome != "mud" else 14):
 		var pm2: Vector2 = rnd_in.call(mud_r)
 		if not on_board.call(pm2):
-			decals.append(["decal_mud", pm2, 1.0])
+			_put("mud", pm2, 0.8, Color.WHITE, rng)
 	if str(B.get("decal", "")) == "scorch":
 		for k in 8:
-			decals.append(["decal_scorch", rnd_in.call(Rect2(Vector2.ZERO, mp)), rng.randf_range(1.0, 1.6)])
-	for dc in decals:
-		var spr := Sprite2D.new()
-		spr.texture = UIKit.tex(FP % dc[0])
-		spr.position = dc[1]
-		spr.rotation = rng.randf() * TAU if dc[0] != "decal_mud" else rng.randf_range(-0.3, 0.3)
-		spr.scale = Vector2.ONE * float(dc[2])
-		spr.modulate.a = 0.85
-		terrain.add_child(spr)
+			_put("scorch", rnd_in.call(Rect2(Vector2.ZERO, mp)), rng.randf_range(1.0, 1.6), Color.WHITE, rng)
+
+
+## The field's close detail, where the cameras look (the play area and a band round it): dense grass tufts and
+## flowers, bushes, rocks in three sizes, fallen logs and stumps on the flanks, clumps of trees off the edges, crop rows
+## in the crop fields behind fences and dry-stone walls, more of the old battles' broken weapons in no-man's land, and
+## fuller camps (tents, banners, stores) behind both armies. All batched (one MultiMesh per kind); Low effects keep about
+## a third. Its own random stream, so the rest of the dressing stays put.
+func _dress_detail(seed_: int, lite: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ ^ 0x7d31
+	var B: Dictionary = Terrain3D.BIOMES[biome]
+	var gt := Terrain3D.col(B, "grass")
+	var rt := Terrain3D.col(B, "stone")
+	var k_n := 0.35 if lite else (0.6 if Gfx.level() < Gfx.HIGH else 1.0)  # (Low and Medium graphics thin it: phones)
+	var bx0 := map.col_x(map.c_min) - map.colw * 0.6
+	var bx1 := map.col_x(map.c_max) + map.colw * 0.6
+	var px0 := play_rect.position.x * U
+	var px1 := play_rect.end.x * U
+	var near := Rect2(Vector2(px0 - 6.0 * U, -4.0 * U), Vector2(px1 - px0 + 12.0 * U, map.march_y + 4.0 * U + 60.0))
+	var nml := Rect2(Vector2(bx0, map.enemy_front + 24.0), Vector2(bx1 - bx0, map.field_px - map.enemy_front - 40.0))
+	var board := Rect2(Vector2(bx0, map.field_px - 6.0), Vector2(bx1 - bx0, map.row_y(map.rows) + 16.0 - map.field_px))
+	var flank := func(p: Vector2) -> bool: return p.x < bx0 or p.x > bx1
+	var rnd_in := func(r: Rect2) -> Vector2: return r.position + Vector2(rng.randf() * r.size.x, rng.randf() * r.size.y)
+	var sparse := biome in ["frost", "mars", "desert", "wasteland", "alien"]
+	# grass: fewer, larger, darker clumps off the board and the lanes (many small bright tufts read as specks from the
+	# planner's height; the dark battle theme keeps the ground muted). No flowers.
+	for k in int((520 if not sparse else 220) * k_n):
+		var p: Vector2 = rnd_in.call(near)
+		if board.has_point(p) or nml.has_point(p):
+			continue
+		_put(["grass_a", "grass_b"][rng.randi() % 2], p, rng.randf_range(1.2, 1.75), gt.darkened(0.18 + rng.randf() * 0.2), rng)
+	var bushes: Dictionary = B["bush"]
+	if not bushes.is_empty():
+		for k in int(110 * k_n):
+			var p: Vector2 = rnd_in.call(near)
+			if flank.call(p):
+				_put(_pick(bushes, rng), p, rng.randf_range(0.7, 1.3), Color.WHITE, rng)
+	# rocks of several sizes on the flanks, dark (no pale pebbles scattered over the middle)
+	for k in int(120 * k_n):
+		var p: Vector2 = rnd_in.call(near)
+		if not flank.call(p):
+			continue
+		var kind: String = ["rock_m", "rock_m", "rock_l", "rock_flat", "boulder"][rng.randi() % 5]
+		if kind == "boulder" and biome == "frost":
+			kind = "boulder_snow"
+		_put(kind, p, rng.randf_range(0.8, 1.4), rt.darkened(0.15 + rng.randf() * 0.25), rng)
+	# fallen logs and stumps on the flanks (wooded ground), burnt stumps on dead ground
+	if float(B["tree_k"]) > 0.3 and biome not in ["mars", "alien"]:
+		for k in int(34 * k_n):
+			var p: Vector2 = rnd_in.call(near)
+			if flank.call(p):
+				_put("log_fallen" if k % 2 == 0 else "stump", p, rng.randf_range(0.8, 1.15), Color.WHITE, rng)
+	# clumps of trees off the field's edges (past the flanks and behind the enemy)
+	var trees: Dictionary = B["trees"]
+	if not trees.is_empty():
+		for c in int(14 * (0.5 if lite else 1.0)):
+			var cx: float = (px0 - rng.randf_range(1.0, 9.0) * U) if c % 3 == 0 else ((px1 + rng.randf_range(1.0, 9.0) * U) if c % 3 == 1 else rng.randf_range(px0, px1))
+			var cz: float = rng.randf_range(-6.0 * U, map.field_px) if c % 3 != 2 else rng.randf_range(-12.0 * U, maxf(0.0, map.top_pad - 50.0))
+			for t in rng.randi_range(4, 7):
+				var p := Vector2(cx, cz) + Vector2.RIGHT.rotated(rng.randf() * TAU) * sqrt(rng.randf()) * 2.6 * U
+				_put(_pick(trees, rng), p, rng.randf_range(0.8, 1.25), Color.WHITE, rng)
+	# the crop fields: rows of crops inside, a fence or a dry-stone wall round them
+	if feat and biome not in ["frost", "mars", "alien", "wasteland"]:
+		var crop := "crop_green" if biome in ["jungle", "marsh", "forest"] else "crop_rows"
+		var edge := "wall_field" if biome in ["steppe", "desert", "savanna", "badlands", "pine"] else "fence"
+		for f in feat.fields:
+			var R: Rect2 = f["rect"]
+			var rot := float(f["rot"])
+			var c := R.get_center()
+			var hs := R.size * 0.5
+			var x := -hs.x + 1.6 * U
+			while x < hs.x - 1.2 * U:
+				var y := -hs.y + 1.3 * U
+				while y < hs.y - 1.0 * U:
+					_put(crop, c + Vector2(x, y).rotated(rot), 1.0, Color.WHITE, rng, -rot)
+					y += 2.6 * U
+				x += 3.1 * U
+			var seg := (3.0 if edge == "wall_field" else 2.25) * U
+			for sd in [-1.0, 1.0]:
+				var t := -hs.x + seg * 0.5
+				while t < hs.x:
+					_put(edge, c + Vector2(t, sd * (hs.y + 4.0)).rotated(rot), 1.0, Color.WHITE, rng, -rot + rng.randf_range(-0.03, 0.03))
+					t += seg
+	# more of the old battles' wreckage in no-man's land: broken blades and spears, shields, helmets, bones
+	var mess: Array = {"ancient": ["arrows", "helmet", "shield_down", "sword_down", "spear_down"],
+		"gunpowder": ["cannonballs", "helmet", "shield_down", "sword_down"],
+		"modern": ["helmet", "helmet", "shell_crate", "sandbags"],
+		"future": ["scrap", "scrap", "helmet", "drone_wreck", "scifi_crate"]}[era]
+	var foe: Array = db.deck_f[wave_info["army"]]["colors"][0]
+	var foe_c := Color8(int(foe[0]), int(foe[1]), int(foe[2]))
+	for k in int(nml.get_area() / 10000.0 * 1.6 * k_n):
+		_put(mess[rng.randi() % mess.size()], rnd_in.call(nml), rng.randf_range(0.9, 1.2), foe_c.darkened(0.35), rng)  # (old, dirty)
+	# fuller camps: the enemy's tents, banners and stores along their rear; yours behind your line
+	var rear := Rect2(Vector2(bx0, maxf(4.0, map.top_pad - 76.0)), Vector2(bx1 - bx0, 40.0))
+	var sup: Array = {"ancient": ["barrel", "crate", "sack_pile", "barrel_pile", "cart"],
+		"gunpowder": ["barrel", "barrel_pile", "crate", "cannonballs", "cart"],
+		"modern": ["shell_crate", "drum", "crate_stack", "sandbags"], "future": ["scifi_crate", "barrier", "pylon"]}[era]
+	for k in int(6 * maxf(0.5, k_n)):
+		var p: Vector2 = rnd_in.call(rear)
+		_put("tent_round" if k % 2 else "tent", p, rng.randf_range(0.9, 1.05), foe_c.lightened(0.15), rng, PI + rng.randf_range(-0.3, 0.3))
+		_put("banner", p + Vector2(rng.randf_range(-24, 24), 14.0), 1.0, foe_c.lightened(0.15), rng, rng.randf_range(-0.3, 0.3))
+		_put(sup[rng.randi() % sup.size()], p + Vector2(rng.randf_range(-30, 30), rng.randf_range(10, 24)), 1.0, foe_c, rng)
+	var mine_c := Color(0.25, 0.38, 0.74)
+	var camp := Rect2(Vector2(bx0 + 20.0, map.march_y + 30.0), Vector2(bx1 - bx0 - 40.0, 46.0))
+	for k in int(5 * maxf(0.5, k_n)):
+		var p: Vector2 = rnd_in.call(camp)
+		if absf(p.x - map.gate().x) < 60.0:
+			continue  # (the command tent's ground)
+		_put("tent_camp" if k % 2 else "tent", p, rng.randf_range(0.9, 1.0), mine_c, rng, rng.randf_range(-0.3, 0.3))
+		_put("banner_pennant", p + Vector2(18.0, 10.0), 1.0, mine_c, rng, rng.randf_range(-0.3, 0.3))
+		_put(sup[rng.randi() % sup.size()], p + Vector2(rng.randf_range(-26, 26), rng.randf_range(-12, 12)), 1.0, Color.WHITE, rng)
+
+
+## Your camp's own line of defences, low-poly, standing in the world (they replace the old 2D band of pixel stakes along
+## the screen's bottom edge): a palisade (or sandbags, or barriers, by era) along the camp's rear with the gate open
+## behind the command tent, and rows of sharpened stakes down both sides of the camp. Clear of the
+## board and the march lanes. Its own random stream, so the rest of the dressing stays put.
+func _dress_camp_line(seed_: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ ^ 0x5a7e
+	var wall: String = {"ancient": "palisade", "gunpowder": "palisade", "modern": "sandbags", "future": "barrier"}[era]
+	var spikes: String = {"ancient": "stakes", "gunpowder": "stakes", "modern": "barbed_wire", "future": "barrier"}[era]
+	var seg: float = float({"palisade": 2.95, "sandbags": 1.95, "barrier": 2.0}.get(wall, 2.5)) * U
+	var gx := map.gate().x
+	var bx0 := map.col_x(map.c_min) - map.colw * 0.9
+	var bx1 := map.col_x(map.c_max) + map.colw * 0.9
+	var zr := map.march_y + 96.0  # behind the tents
+	var x := bx0
+	while x < bx1:
+		var mid := x + seg * 0.5
+		if absf(mid - gx) > 1.6 * U:
+			_put(wall, Vector2(mid, zr + rng.randf_range(-3.0, 3.0)), 1.0, Color.WHITE, rng, rng.randf_range(-0.04, 0.04))
+		x += seg
+	# the stakes down both sides of the camp, angled out
+	for sd in [-1.0, 1.0]:
+		var ex: float = bx0 - 0.6 * U if sd < 0.0 else bx1 + 0.6 * U
+		var z := map.march_y - 10.0
+		while z < zr:
+			_put(spikes, Vector2(ex + rng.randf_range(-4.0, 4.0), z), rng.randf_range(0.95, 1.1), Color.WHITE, rng,
+				PI * 0.5 + sd * rng.randf_range(0.1, 0.3))
+			z += 2.4 * U
 
 
 ## [open field] The battlefield's own ground (FieldFeatures): clumps of trees, hedgerows, outcrops (batched props, one
-## MultiMesh per kind), crop fields and the road painted into the static ground texture. Hills are in the mesh.
+## MultiMesh per kind). The crop fields and the road are the ground's own facet colours, the hills its relief (Terrain3D).
 func _dress_features(rng: RandomNumberGenerator, B: Dictionary, lite: bool) -> void:
 	if feat == null:
 		return
@@ -2738,37 +3127,7 @@ func _dress_features(rng: RandomNumberGenerator, B: Dictionary, lite: bool) -> v
 		for k in rng.randi_range(4, 7):
 			var p3: Vector2 = Vector2(r.x, r.y) + Vector2.RIGHT.rotated(rng.randf() * TAU) * sqrt(rng.randf()) * r.z
 			_put(["rock_l", "boulder", "rock_m", "rock_l"][rng.randi() % 4], p3, rng.randf_range(0.9, 1.5), rt.darkened(rng.randf() * 0.2), rng)
-	# crop fields: a patch of tilled ground in furrows; the road: a worn track (both painted, so free to draw)
-	var gcol: Array = B["g"]
-	var crop := Color.html(str(gcol[1])).lerp(Color(0.86, 0.74, 0.36), 0.55)
-	for f in feat.fields:
-		var R: Rect2 = f["rect"]
-		var node := Node2D.new()
-		node.position = R.get_center()
-		node.rotation = float(f["rot"])
-		var poly := Polygon2D.new()
-		var hs := R.size * 0.5
-		poly.polygon = PackedVector2Array([-hs, Vector2(hs.x, -hs.y), hs, Vector2(-hs.x, hs.y)])
-		poly.color = Color(crop, 0.7)
-		node.add_child(poly)
-		var y := -hs.y + 4.0
-		while y < hs.y:
-			var ln := Line2D.new()
-			ln.points = PackedVector2Array([Vector2(-hs.x + 2.0, y), Vector2(hs.x - 2.0, y)])
-			ln.width = 1.5
-			ln.default_color = Color(crop.darkened(0.3), 0.6)
-			node.add_child(ln)
-			y += 6.0
-		terrain.add_child(node)
-	if feat.road.size() >= 2:
-		var path := Color.html(str(gcol[2]))
-		for pass_ in [[15.0, path.darkened(0.15), 0.8], [9.0, path.lightened(0.08), 0.9]]:
-			var rd := Line2D.new()
-			rd.points = PackedVector2Array(feat.road)
-			rd.width = float(pass_[0])
-			rd.default_color = Color(pass_[1], pass_[2])
-			rd.joint_mode = Line2D.LINE_JOINT_ROUND
-			terrain.add_child(rd)
+	# (the crop fields and the road are the ground's own colours: Terrain3D.ground_col)
 
 
 ## [open field] The prop zones of one kind ("village", "farm"; "" = all) for this map, as sim px rects (DeckMap space;
@@ -2778,56 +3137,48 @@ func prop_zones(kind := "") -> Array:
 	return feat.zones_of(kind) if feat else []
 
 
-## Smoke rising from the fires, embers spiralling up, and ash drifting across the field.
+## Smoke rising from the fires, embers spiralling up, and ash drifting across the field. Low-poly like the rest of the
+## field: the smoke is faceted puffs (a 20-face ball, flat-shaded, lit by the scene) and the embers tiny glowing
+## facets, not pixel sprites; dark and sparse (the dark battle theme). Each is one particle system for every fire (the
+## engine draws a system as one MultiMesh).
 func _particles(fires: Array, nml: Rect2) -> void:
 	var smoke_mat := StandardMaterial3D.new()
-	smoke_mat.albedo_texture = UIKit.tex(FP % "smoke")
 	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	smoke_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	smoke_mat.vertex_color_use_as_albedo = true
-	smoke_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX  # (flat normals: the facets show)
+	smoke_mat.roughness = 1.0
 	var ember_mat := StandardMaterial3D.new()
-	ember_mat.albedo_texture = UIKit.tex(FP % "ember")
 	ember_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ember_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	ember_mat.vertex_color_use_as_albedo = true
-	ember_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var fade := Gradient.new()
-	fade.set_color(0, Color(0.35, 0.33, 0.32, 0.0))
-	fade.add_point(0.15, Color(0.4, 0.38, 0.36, 0.55))
-	fade.set_color(fade.get_point_count() - 1, Color(0.6, 0.6, 0.62, 0.0))
+	fade.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
+	var sc := Color(0.2, 0.19, 0.18)
+	if _mood().has("smoke"):  # the stage's mood: smoke lit from below by the fires
+		sc = _mood_col("smoke").darkened(0.35)
+	fade.colors = PackedColorArray([Color(sc, 0.0), Color(sc, 0.5), Color(sc.lerp(Color(0.32, 0.31, 0.31), 0.6), 0.0)])
 	var hot := Gradient.new()
-	hot.set_color(0, Color(1, 0.9, 0.5, 1))
-	hot.set_color(1, Color(1, 0.3, 0.1, 0))
-	if _mood().has("smoke"):  # the stage's mood: smoke lit from below by the fires, embers running redder
-		var sc := _mood_col("smoke")
-		fade.set_color(0, Color(sc, 0.0))
-		fade.set_color(1, Color(sc.lerp(Color(0.4, 0.38, 0.36), 0.35), 0.6))
-		hot.set_color(0, Color(1, 0.6, 0.35, 1))
-		hot.set_color(1, Color(_mood_col("fire"), 0))
-	# one smoke system and one ember system for all the fires (emitting from points at each: two particle systems
-	# instead of two a fire)
+	var ec := _mood_col("fire") if _mood().has("fire") else Color(0.9, 0.3, 0.08)
+	hot.colors = PackedColorArray([Color(1.0, 0.55, 0.2, 1.0), Color(ec, 0.0)])
+	# one smoke system and one ember system for all the fires (emitting from points at each)
 	var smoke_pts := PackedVector3Array()
 	var ember_pts := PackedVector3Array()
 	var erng := RandomNumberGenerator.new()
 	erng.seed = 77
 	for f in fires:
 		var pos := BattleCamera.to3d(f[0])
-		pos.y = hill_h(pos.x, pos.z) + 0.8
+		pos.y = hill_h(pos.x, pos.z) + 0.9
 		smoke_pts.append(pos)
-		for k in 6:  # embers rise from anywhere in the fire
+		for k in 3:  # embers rise from anywhere in the fire
 			ember_pts.append(pos + Vector3(erng.randf_range(-0.4, 0.4), erng.randf_range(-0.2, 0.3), erng.randf_range(-0.4, 0.4)))
 	if not fires.is_empty():
 		var sm := CPUParticles3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2(1.6, 1.6)
-		q.material = smoke_mat
-		sm.mesh = q
-		sm.amount = 10 * fires.size()
-		sm.lifetime = 5.0
-		sm.preprocess = 5.0
+		var puff := lp_puff(0.55)
+		puff.surface_set_material(0, smoke_mat)
+		sm.mesh = puff
+		sm.amount = (11 if Gfx.level() == Gfx.HIGH else 6) * fires.size()
+		sm.lifetime = 6.0
+		sm.preprocess = 6.0
 		sm.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 		sm.emission_points = smoke_pts
 		sm.direction = Vector3(0.25, 1, 0)
@@ -2835,43 +3186,55 @@ func _particles(fires: Array, nml: Rect2) -> void:
 		sm.gravity = Vector3(0.15, 0.35, 0)
 		sm.initial_velocity_min = 0.5
 		sm.initial_velocity_max = 0.9
+		sm.particle_flag_rotate_y = true  # (each puff turned its own way, slowly tumbling)
+		sm.angle_min = -180.0
+		sm.angle_max = 180.0
+		sm.angular_velocity_min = -20.0
+		sm.angular_velocity_max = 20.0
 		sm.scale_amount_min = 0.6
 		sm.scale_amount_max = 1.0
 		var grow := Curve.new()
+		grow.max_value = 3.0
 		grow.add_point(Vector2(0, 0.5))
 		grow.add_point(Vector2(1, 2.6))
 		sm.scale_amount_curve = grow
 		sm.color_ramp = fade
+		sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		props3d.add_child(sm)
 		var em := CPUParticles3D.new()
-		var q2 := QuadMesh.new()
-		q2.size = Vector2(0.2, 0.2)
-		q2.material = ember_mat
-		em.mesh = q2
-		em.amount = 14 * fires.size()
-		em.lifetime = 2.4
-		em.preprocess = 2.4
+		var chip := lp_puff(0.06, 0)
+		chip.surface_set_material(0, ember_mat)
+		em.mesh = chip
+		em.amount = 6 * fires.size()
+		em.lifetime = 2.0
+		em.preprocess = 2.0
 		em.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 		em.emission_points = ember_pts
 		em.direction = Vector3(0, 1, 0)
 		em.spread = 30.0
 		em.gravity = Vector3(0.2, 0.7, 0)
 		em.initial_velocity_min = 0.6
-		em.initial_velocity_max = 1.6
+		em.initial_velocity_max = 1.4
+		em.particle_flag_rotate_y = true
+		em.angle_max = 360.0
 		em.color_ramp = hot
+		em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		props3d.add_child(em)
-	# ash and dust drifting over the field
+	# ash drifting over the field: a few dark flakes, clearly ash (no pale motes: the dark battle theme)
 	var ash := CPUParticles3D.new()
-	var q3 := QuadMesh.new()
-	q3.size = Vector2(0.12, 0.12)
+	var q3 := lp_puff(0.08, 0)  # (tiny dark facets, tumbling)
 	var ash_mat := StandardMaterial3D.new()
-	ash_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	ash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ash_mat.vertex_color_use_as_albedo = true
-	q3.material = ash_mat
+	q3.surface_set_material(0, ash_mat)
 	ash.mesh = q3
-	ash.amount = 90
+	ash.particle_flag_rotate_y = true
+	ash.angle_max = 360.0
+	ash.angular_velocity_min = -90.0
+	ash.angular_velocity_max = 90.0
+	ash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ash.amount = 36
 	ash.lifetime = 10.0
 	ash.preprocess = 10.0
 	ash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -2884,11 +3247,49 @@ func _particles(fires: Array, nml: Rect2) -> void:
 	ash.initial_velocity_min = 0.1
 	ash.initial_velocity_max = 0.35
 	var ag := Gradient.new()
-	ag.set_color(0, Color(0.85, 0.82, 0.78, 0.0))
-	ag.add_point(0.2, Color(0.85, 0.82, 0.78, 0.6))
-	ag.set_color(ag.get_point_count() - 1, Color(0.85, 0.82, 0.78, 0.0))
+	ag.set_color(0, Color(0.2, 0.18, 0.17, 0.0))
+	ag.add_point(0.2, Color(0.2, 0.18, 0.17, 0.55))
+	ag.set_color(ag.get_point_count() - 1, Color(0.2, 0.18, 0.17, 0.0))
 	ash.color_ramp = ag
 	props3d.add_child(ash)
+
+
+## A low-poly puff for smoke, dust and embers: an icosahedron (20 faces; `detail` 0 gives an octahedron, 8 faces) of
+## radius r, its corners nudged so it reads as a lump, not a gem, with flat normals so each facet takes its own light.
+## White vertex colour (the particles' colour ramp tints it). A new mesh each call (the caller sets its material).
+static func lp_puff(r: float, detail := 1) -> ArrayMesh:
+	var v: Array = []
+	var f: Array = []
+	if detail <= 0:
+		v = [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
+		f = [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]]
+	else:
+		var t := (1.0 + sqrt(5.0)) / 2.0
+		v = [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0), Vector3(0, -1, t), Vector3(0, 1, t),
+			Vector3(0, -1, -t), Vector3(0, 1, -t), Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]
+		f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+			[3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242 + detail
+	for i in v.size():
+		v[i] = (v[i] as Vector3).normalized() * r * rng.randf_range(0.82, 1.12) * Vector3(1.0, 0.85, 1.0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tri in f:
+		var a: Vector3 = v[tri[0]]
+		var b: Vector3 = v[tri[1]]
+		var c: Vector3 = v[tri[2]]
+		var n := (b - a).cross(c - a).normalized()  # (a, b, c counter-clockwise seen from outside once n points out)
+		if n.dot(a + b + c) < 0.0:
+			n = -n
+			var s := b
+			b = c
+			c = s
+		for p in [a, c, b]:  # (Godot's front faces wind clockwise)
+			st.set_normal(n)
+			st.set_color(Color.WHITE)
+			st.add_vertex(p)
+	return st.commit()
 
 
 # ------------------------------------------------------------------ [era props] the era's camp, fires and night lights

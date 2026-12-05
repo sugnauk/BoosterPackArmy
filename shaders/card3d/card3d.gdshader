@@ -14,6 +14,9 @@ uniform int foil = 0;
 uniform float seed = 0.0;
 uniform vec3 light_dir = vec3(-0.4, 0.6, 0.7);   // world space, toward the light
 uniform int edge = 0;          // 0 layered card stock, 1 brushed bronze, 2 engraved gilt, 3 polished gold, 4 molten gold
+// the card's rarity (data/world.json rarity_colors, the pack ladder's colours): the thick edge is card stock dyed in it;
+// an honour's metal shows as bands at the front and back of the edge and on the bevelled rims
+uniform vec3 rar_col : source_color = vec3(0.59, 0.6, 0.64);
 uniform sampler2D spot_tex : source_color, filter_linear;  // Standard: the window's spotlight (window-sized)
 uniform sampler2D fig_tex : source_color, filter_linear;   // Standard: the posed figure (window-sized)
 uniform vec4 win_rect = vec4(0.075, 0.149, 0.85, 0.458);  // Standard: the window in uv (x, y, w, h)
@@ -21,9 +24,19 @@ uniform bool has_layers = false;
 uniform sampler2D art_tex : source_color, filter_linear;   // the battle art (the window's picture)
 uniform sampler2D depth_tex : filter_linear;             // its depth map: 0 nearest, 1 sky
 uniform bool has_depth = false;
-uniform float near_d = 0.03;                     // world units the nearest thing sits behind the card's surface
-uniform float far_d = 0.24;                      // ... and the sky
-uniform float bevel = 0.6;
+uniform float near_d = 0.035;                     // world units the nearest thing sits behind the card's surface
+uniform float far_d = 0.38;                      // ... and the sky
+uniform float bevel = 1.0;
+// the hero cut out of the battle art (<troop>_cut.png), standing proud of the window: drawn pop units in front of the
+// card's surface (it slides against the frame the other way from the picture), casting its shadow into the scene
+uniform sampler2D cut_tex : source_color, filter_linear;
+uniform bool has_cut = false;
+uniform float pop = 0.03;
+// the Standard window: how far back its back wall, its spotlight and its figure sit (world units; the figure < 0 is
+// in front of the plate)
+uniform float std_wall = 0.08;
+uniform float std_spot = 0.17;
+uniform float std_fig = -0.03;
 uniform float rim = 4.0;                         // card units of surface round the opening
 uniform float slope = 10.0;                      // card units the wall takes to reach the picture's depth
 uniform vec3 glow_col : source_color = vec3(1.0, 0.78, 0.3);
@@ -71,6 +84,11 @@ float vnoise(vec2 p) {
 	vec2 w = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), w.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), w.x), w.y);
 }
+// 0 outside the unit square, 1 inside, with a soft edge of width s
+float inbox(vec2 q, float s) {
+	vec2 d = min(q, 1.0 - q);
+	return smoothstep(0.0, s, min(d.x, d.y));
+}
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.55, 0.15)); }
 vec3 gold_ramp(float l) {
 	float x = l * 4.0;
@@ -105,7 +123,8 @@ void fragment() {
 			// wall under the frame; the face (premultiplied: frame, panel, text) stays on the surface
 			vec3 Vt = vec3(dot(V, T), -dot(V, B), max(dot(V, N), 0.15));
 			vec2 dir = -Vt.xy / Vt.z / vec2(1.2, 1.68);
-			const int STEPS = 28;
+			dir *= min(1.0, 0.4 / max(length(dir), 1e-4));   // (a steep tilt reads deep without smearing the picture)
+			const int STEPS = 40;
 			float stp = far_d / float(STEPS);
 			float hd = 0.0;
 			float prev_gap = near_d;
@@ -134,7 +153,11 @@ void fragment() {
 			vec3 Lt = vec3(dot(L, T), -dot(L, B), max(dot(L, N), 0.2));
 			float sh = solid(p + Lt.xy / Lt.z / vec2(1.2, 1.68) * hd, 1.5);
 			float ao = solid(p, 4.0);
-			pic *= (1.0 - 0.55 * smoothstep(0.2, 0.8, sh)) * (1.0 - 0.5 * smoothstep(0.05, 0.6, ao)) * (1.0 - 0.25 * hd / far_d);
+			pic *= (1.0 - 0.7 * smoothstep(0.2, 0.8, sh)) * (1.0 - 0.6 * smoothstep(0.05, 0.6, ao)) * (1.0 - 0.35 * hd / far_d);
+			if (has_cut) {
+				// the hero stands in front: where the picture shows the hero itself, it reads as the hero's shadow
+				pic *= 1.0 - 0.55 * texture(cut_tex, clamp(p + Lt.xy / Lt.z / vec2(1.2, 1.68) * pop, 0.0, 1.0)).a;
+			}
 			// the wall: the frame's own colour, darker the deeper it goes
 			// (a dark lacquered slope, lit by its own normal: the slope's gradient)
 			vec2 ow = vec2(3.0 / GW, 3.0 / GH);
@@ -154,25 +177,56 @@ void fragment() {
 			vec3 bn = normalize(N - T * gx * 7.0 * bevel + B * gy * 7.0 * bevel);
 			float lb = clamp(dot(bn, L), 0.0, 1.0) - clamp(dot(N, L), 0.0, 1.0);
 			base += bz * (base * lb * 1.6 + vec3(1.0, 0.95, 0.85) * pow(clamp(dot(bn, H), 0.0, 1.0), 40.0) * 0.6);
+			if (has_cut) {
+				// the hero, pop units in front of the surface: it slides the other way, over the frame (never over the
+				// rules panel, so the text stays clear), its shadow falling on the frame behind it
+				vec2 cp = uv - dir * min(1.0, 2.5 / max(length(dir), 1e-4)) * pop;
+				vec4 cg = texture(cut_tex, clamp(cp, 0.0, 1.0)) * inbox(cp, 0.002);
+				float keep = 1.0 - smoothstep(0.2, 0.6, mk.r);
+				float csh = texture(cut_tex, clamp(cp + Lt.xy / Lt.z / vec2(1.2, 1.68) * pop * 1.5, 0.0, 1.0)).a * keep;
+				base *= 1.0 - 0.45 * csh * (1.0 - cg.a);
+				vec3 Ltt = vec3(dot(L, T), -dot(L, B), 0.0);
+				float behind = texture(cut_tex, clamp(cp + normalize(Ltt.xy + vec2(1e-4)) * vec2(0.01, 0.007), 0.0, 1.0)).a;
+				vec3 hero = cg.rgb + vec3(1.0, 0.92, 0.75) * clamp(cg.a - behind, 0.0, 1.0) * 0.8;
+				base = mix(base, hero, cg.a * keep);
+				art_m = max(art_m, cg.a * keep);
+			}
 		}
 		if (has_layers) {
 			// the Standard window: the spotlight far back, the figure nearer, both sliding with the view (and a slow
 			// idle drift), the figure rim-lit from the light's side; the plate (the baked face) stays on the surface
-			vec3 Vt = vec3(dot(V, T), -dot(V, B), max(dot(V, N), 0.2));
+			vec3 Vt = vec3(dot(V, T), -dot(V, B), max(dot(V, N), 0.25));
 			vec2 sh_ = -Vt.xy / Vt.z / vec2(1.2, 1.68);
-			vec2 drift = vec2(sin(TIME * 0.8), cos(TIME * 0.55)) * 0.004;
+			sh_ *= min(1.0, 2.2 / max(length(sh_), 1e-4));   // (no tearing at the steepest tilt)
+			vec2 drift = vec2(sin(TIME * 0.8), cos(TIME * 0.55)) * 0.005;
 			vec2 wuv = (uv - win_rect.xy) / win_rect.zw;
-			vec2 su = (uv + sh_ * 0.09 - win_rect.xy) / win_rect.zw;
-			vec2 fu = (uv + sh_ * 0.045 + drift - win_rect.xy) / win_rect.zw;
-			vec3 pic = texture(spot_tex, clamp(su, 0.0, 1.0)).rgb;
-			vec4 fg = texture(fig_tex, fu) * step(0.0, fu.x) * step(fu.x, 1.0) * step(0.0, fu.y) * step(fu.y, 1.0);
+			// the back wall: where the view ray meets the window's floor; outside the opening there it hits the walls
+			vec2 bu = (uv + sh_ * std_wall - win_rect.xy) / win_rect.zw;
+			float open_ = inbox(bu, 0.03);
+			// the spotlight far back (sampled zoomed in a little, so its edge never comes into view)
+			vec2 su = (uv + sh_ * std_spot - win_rect.xy) / win_rect.zw;
+			vec3 pic = texture(spot_tex, clamp((su - 0.5) / 1.3 + 0.5, 0.0, 1.0)).rgb;
+			// the walls: the plate's dark stock, lit by which side faces the light, darker deeper in
 			vec3 Lt = vec3(dot(L, T), -dot(L, B), 0.0);
+			vec2 side = (bu - clamp(bu, 0.0, 1.0));
+			float lit_w = clamp(0.5 - dot(normalize(side + vec2(1e-5)), normalize(Lt.xy + vec2(1e-4))) * 0.5, 0.0, 1.0);
+			vec3 wc = vec3(0.09, 0.09, 0.11) * (0.5 + 1.2 * lit_w);
+			pic = mix(pic * (0.55 + 0.45 * inbox(wuv, 0.12)), wc, 1.0 - open_);
+			// the figure, proud of the plate: in front of the surface (std_fig < 0) it slides the other way and may
+			// step over the window's lip, never onto the text (the window and a lip's width round it)
+			vec2 fu = (uv + sh_ * std_fig + drift - win_rect.xy) / win_rect.zw;
+			vec4 fg = texture(fig_tex, clamp(fu, 0.0, 1.0)) * inbox(fu, 0.004);
+			float room = inbox((wuv - 0.5) / vec2(1.08, 1.06) + 0.5, 0.01);
+			fg.a *= room;
+			// its shadow on the floor and the plate behind it, thrown away from the light
 			vec2 lo = normalize(Lt.xy + vec2(1e-4)) * vec2(0.012, 0.016);
-			float behind = texture(fig_tex, fu + lo).a;
+			float fsh = texture(fig_tex, clamp(fu + lo * 2.5, 0.0, 1.0)).a * inbox(fu + lo * 2.5, 0.004) * room;
+			pic *= 1.0 - 0.5 * fsh;
+			base = pic * (1.0 - f.a) + f.rgb * (1.0 - 0.45 * fsh * f.a);
+			float behind = texture(fig_tex, clamp(fu + lo, 0.0, 1.0)).a;
 			float rimc = clamp(fg.a - behind, 0.0, 1.0) * fg.a;
-			pic = mix(pic, fg.rgb, fg.a) + vec3(1.0, 0.9, 0.7) * rimc * 0.9;
-			base = pic * (1.0 - f.a) + f.rgb;
-			art_m = f.a;   // the sheen runs on the plate
+			base = mix(base, fg.rgb, fg.a) + vec3(1.0, 0.9, 0.7) * rimc * 0.9;
+			art_m = f.a * (1.0 - fg.a);   // the sheen runs on the plate
 		}
 		float t = TIME + seed * 4.0;
 		// the light's reflection point on the card (0..1 across it), plus a slow drift so a still card still lives
@@ -210,11 +264,15 @@ void fragment() {
 		float t_ = UV.y;
 		float rimb = COLOR.b;
 		float sp = pow(clamp(dot(N, H), 0.0, 1.0), 40.0);
+		// the rarity: dyed card stock, plies across the thickness, a satin sheen
+		float ply = 0.86 + 0.14 * step(0.5, fract(t_ * 7.0)) + 0.05 * (hash(vec2(floor(s_ * 600.0), floor(t_ * 7.0))) - 0.5);
+		vec3 dyed = rar_col * ply * (0.4 + 0.8 * diff) + mix(rar_col, vec3(1.0), 0.6) * sp * 0.45;
 		if (edge == 0) {
 			// dark layered card stock: plies across the thickness, a pewter rim
 			float ply = 0.8 + 0.2 * step(0.5, fract(t_ * 7.0)) + 0.06 * (hash(vec2(floor(s_ * 600.0), floor(t_ * 7.0))) - 0.5);
 			col = vec3(0.21, 0.21, 0.23) * ply * (0.35 + 0.8 * diff) + vec3(0.9, 0.92, 1.0) * sp * 0.35;
-			col = mix(col, vec3(0.55, 0.56, 0.6) * (0.4 + 0.7 * diff) + sp * 0.8, rimb);
+			// a Standard card: the whole edge in its rarity, the rims a light tone of it
+			col = mix(dyed, mix(rar_col, vec3(1.0), 0.3) * (0.45 + 0.7 * diff) + sp * 0.7, rimb);
 		} else if (edge == 1) {
 			// brushed bronze: fine streaks along the edge, a streaked highlight
 			float br = 0.85 + 0.3 * hash(vec2(floor(t_ * 90.0), floor(s_ * 6.0)));
@@ -242,6 +300,19 @@ void fragment() {
 				col += glow_col * pow(1.0 - abs(run - 0.5) * 2.0, 6.0) * 1.2;
 			}
 			col += rimb * vec3(1.0, 0.95, 0.8) * pow(clamp(dot(N, H), 0.0, 1.0), 60.0) * 1.2;
+		}
+		if (edge > 0) {
+			// an honour: the rarity's dyed core between two bands of the tier's metal (front and back)
+			float core = smoothstep(0.08, 0.12, t_) * smoothstep(0.92, 0.88, t_) * (1.0 - rimb);
+			vec3 metal = col;
+			col = mix(metal, dyed, core);
+			if (edge == 3) {
+				float run = fract(s_ * 2.0 - TIME * 0.3);
+				col += vec3(1.0, 0.95, 0.8) * exp(-pow((run - 0.5) * 14.0, 2.0)) * 0.45 * core;
+			} else if (edge == 4) {
+				float run = fract(s_ * 4.0 - TIME * 0.35);
+				col += glow_col * pow(1.0 - abs(run - 0.5) * 2.0, 6.0) * 0.6 * core;
+			}
 		}
 	} else {
 		vec4 b = texture(back_tex, UV);

@@ -186,18 +186,33 @@ def notched(tier, scale=1.0):
     col, edge, teeth = NOTCH[tier]
 
     def tile(d, k, im):
-        T, L, n = 2.2 * scale, 16 * scale, 4.6 * scale
-        o = 1.9
-        poly = [(o, 6 * scale), (o + T, 6 * scale), (o + T, o + T), (6 * scale, o + T), (6 * scale, o), (L, o), (L, o + T * 0.55), (n + 4, o + T * 0.55),
-                (n + 4, o + T * 1.6), (o + T * 1.6, o + T * 1.6), (o + T * 1.6, n + 4), (o + T * 0.55, n + 4), (o + T * 0.55, L), (o, L)]
-        d.polygon([(x * k, y * k) for x, y in poly], fill=tuple(col) + (255,), outline=tuple(edge) + (255,))
-        cx, cy, r = 4.3 * scale, 4.3 * scale, 1.4 * scale
-        d.polygon([(cx * k, (cy - r) * k), ((cx + r) * k, cy * k), (cx * k, (cy + r) * k), ((cx - r) * k, cy * k)], fill=tuple(edge) + (255,),
-                  outline=(20, 14, 8, 255))
+        # a smooth bracket hugging the card's rounded corner: a dark keyline, the metal band, a bright inner hairline,
+        # round caps; a round gem on the bend and round studs along both arms
+        T, L, o = 2.0 * scale, 16 * scale, 1.9
+        R = 7.0 - o + T * 0.5           # the band follows the card's corner radius (7 units)
+        cx = cy = o + R
+        m = o + T * 0.5                 # the band's centre line
+        r = R - T * 0.5
+        dk = (20, 14, 8, 255)
+
+        def band(colr, w):
+            wi = max(1, int(round(w * k)))
+            d.arc([(cx - r) * k, (cy - r) * k, (cx + r) * k, (cy + r) * k], 180, 270, fill=colr, width=wi)
+            d.line([(cx * k, m * k), (L * k, m * k)], fill=colr, width=wi)
+            d.line([(m * k, cy * k), (m * k, L * k)], fill=colr, width=wi)
+            for (x, y) in ((L, m), (m, L)):
+                d.ellipse([(x - w / 2) * k, (y - w / 2) * k, (x + w / 2) * k, (y + w / 2) * k], fill=colr)
+        band(dk, T + 0.7)
+        band(tuple(col) + (255,), T)
+        band(tuple(edge) + (170,), T * 0.28)
+        gx, gy, gr = cx - r * 0.7071, cy - r * 0.7071, 1.35 * scale
+        d.ellipse([(gx - gr - 0.35) * k, (gy - gr - 0.35) * k, (gx + gr + 0.35) * k, (gy + gr + 0.35) * k], fill=dk)
+        d.ellipse([(gx - gr) * k, (gy - gr) * k, (gx + gr) * k, (gy + gr) * k], fill=tuple(edge) + (255,))
+        d.ellipse([(gx - gr * 0.45) * k, (gy - gr * 0.6) * k, (gx + gr * 0.05) * k, (gy - gr * 0.1) * k], fill=(255, 255, 255, 200))
         for i in range(teeth):
-            x = L - 2.2 - i * 2.2
-            d.polygon([(x * k, o * k), ((x + 1.0) * k, o * k), ((x + 0.5) * k, (o + T * 0.9) * k)], fill=tuple(edge) + (255,))
-            d.polygon([(o * k, x * k), (o * k, (x + 1.0) * k), ((o + T * 0.9) * k, (x + 0.5) * k)], fill=tuple(edge) + (255,))
+            x = L - 2.4 - i * 2.4
+            for (px, py) in ((x, m), (m, x)):
+                d.ellipse([(px - 0.55) * k, (py - 0.55) * k, (px + 0.55) * k, (py + 0.55) * k], fill=tuple(edge) + (255,), outline=dk)
     return lambda c: _corners(c, tile, size=int(24 * scale))
 
 

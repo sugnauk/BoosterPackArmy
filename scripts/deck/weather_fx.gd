@@ -3,7 +3,7 @@ extends Node3D
 ## Battle weather on the 3D field, HD-2D style: rain angled by the wind with splashes and puddles that catch the light,
 ## thunderstorms with lightning (a jagged bolt, a white frame, the sun flaring so every soldier throws a hard shadow, the
 ## thunder after it and a small shake), snow and blizzards, rolling fog banks, desert sandstorms, ash and embers over
-## burning fields, and leaves and pollen on calm days. Chosen per battle by `pick` (the field, the era, the stage, the
+## burning fields, and a few falling leaves on calm days. Chosen per battle by `pick` (the field, the era, the stage, the
 ## wave and the run's seed; storms on certain stages); purely visual: nothing here touches the fight.
 ##
 ## Lag friendly: every drop, flake and bank is one MultiMesh instance moved by the shader (shaders/fx_weather*.gdshader)
@@ -35,6 +35,10 @@ var _amb_base := -1.0
 var _pulse := 0.0
 var _rng := RandomNumberGenerator.new()
 var strikes := 0             # lightning so far (tests, captures)
+var lifts := false           # [conditions] a dawn fog: low, thick and dark-grey, it lifts once the fight starts
+var _lift := 0.0             # how far it has lifted (0..1)
+var _fog_base := Vector3.ZERO  # the air's fog (density, depth begin, depth end) before it lifts
+var _bank_a: Array = []      # [material, colour] of the fog banks
 var lit_y := 0.0
 
 
@@ -75,11 +79,16 @@ static func attach(f: Node) -> WeatherFx:
 	var wave := int(run_.wave) if run_ != null else 1
 	var seed_ := int(run_.seed) if run_ != null else 1
 	var k := pick(stage, str(f.get("biome")), wave, seed_)
+	# [conditions] the stage's war condition sets the weather: a storm (a blizzard on snow), a dawn fog, falling ash
+	var cond := str(f.call("cond_now")) if f.has_method("cond_now") else ""
+	if cond in ["storm", "fog", "ash"]:
+		k = "blizzard" if cond == "storm" and str(f.get("biome")) == "frost" else cond
 	if Engine.has_meta("weather"):
 		k = str(Engine.get_meta("weather"))
 	var w := WeatherFx.new()
 	w.field = f
 	w.kind = k if KINDS.has(k) else "clear"
+	w.lifts = w.kind == "fog" and cond == "fog"
 	f.set_meta("weather_fx", w)
 	(f.get("world3d") as Node).add_child(w)
 	return w
@@ -163,30 +172,33 @@ func _build() -> void:
 			_puddles(26 if heavy else 18)
 		"snow", "blizzard":
 			var bz := kind == "blizzard"
-			_apply(_layer(1, 2400 if bz else 1500), {"vel": Vector3(wind.x * (3.0 if bz else 0.4), -1.6 if bz else -1.1, wind.z), "size": Vector2(0.08, 0.16),
-				"col": Color(0.96, 0.97, 1.0, 0.95), "sway": 0.25 if bz else 0.6, "box": Vector3(64, 18, 56), "vel_jitter": Vector3(0.4, 0.3, 0.4)})
+			# (sparse and grey-blue, falling: weather, not bright specks on the field; the dark battle theme)
+			_apply(_layer(1, 1100 if bz else 520), {"vel": Vector3(wind.x * (3.0 if bz else 0.4), -1.6 if bz else -1.1, wind.z), "size": Vector2(0.1, 0.18),
+				"col": Color(0.7, 0.74, 0.8, 0.7), "sway": 0.25 if bz else 0.6, "box": Vector3(64, 18, 56), "vel_jitter": Vector3(0.4, 0.3, 0.4)})
 			if bz:
-				_apply(_layer(0, 700, true), {"vel": Vector3(wind.x * 5.0, -1.5, wind.z), "size": Vector2(0.05, 0.45), "col": Color(0.95, 0.96, 1.0, 0.35), "box": Vector3(60, 14, 50)})
+				_apply(_layer(0, 500, true), {"vel": Vector3(wind.x * 5.0, -1.5, wind.z), "size": Vector2(0.05, 0.45), "col": Color(0.72, 0.76, 0.82, 0.3), "box": Vector3(60, 14, 50)})
 			_apply(_layer(4, 9 if bz else 5, true), {"vel": Vector3(wind.x * (1.2 if bz else 0.3), 0.0, 0.0), "size": Vector2(18, 32), "col": Color(0.92, 0.94, 0.98, 0.45 if bz else 0.2),
 				"box": Vector3(90, 4, 80)})
 		"fog":
-			_apply(_layer(4, 16, true), {"vel": Vector3(wind.x * 0.35, 0.0, wind.z * 0.2), "size": Vector2(20, 36), "col": Color(0.82, 0.85, 0.88, 0.17),
-				"box": Vector3(90, 5, 80), "vel_jitter": Vector3(0.4, 0, 0.4)})
-			_apply(_layer(1, 200, true), {"vel": Vector3(wind.x * 0.2, 0.05, 0.0), "size": Vector2(0.06, 0.1), "col": Color(0.9, 0.92, 0.95, 0.4), "sway": 0.5, "box": Vector3(50, 6, 44)})
+			# (a dawn fog: more banks, lower, dark grey and thicker; they thin away as it lifts)
+			var bc := Color(0.3, 0.32, 0.35, 0.34) if lifts else Color(0.82, 0.85, 0.88, 0.17)
+			var bm := _layer(4, 24 if lifts else 16, true)
+			_apply(bm, {"vel": Vector3(wind.x * 0.35, 0.0, wind.z * 0.2), "size": Vector2(20, 36), "col": bc,
+				"box": Vector3(90, 3 if lifts else 5, 80), "vel_jitter": Vector3(0.4, 0, 0.4)})
+			_bank_a = [bm, bc]
 		"sand":
-			# wind-blown sand: thin, short, faint streaks tinted to the haze (alpha-blended, not dithered), a few motes
-			# and a light haze, so the armies stay readable
-			_apply(_layer(0, 700, true), {"vel": Vector3(wind.x * 6.0 - 6.0, -0.6, wind.z * 2.0), "size": Vector2(0.05, 0.36),
-				"col": Color(0.92, 0.8, 0.6, 0.32), "box": Vector3(64, 8, 56), "vel_jitter": Vector3(0.4, 0.5, 0.4)})
-			_apply(_layer(1, 160, true), {"vel": Vector3(wind.x * 4.0 - 4.0, 0.0, 0.0), "size": Vector2(0.06, 0.09), "col": Color(0.92, 0.78, 0.56, 0.45), "sway": 0.3, "box": Vector3(60, 5, 50)})
+			# wind-blown sand: thin, short, faint streaks tinted to the haze (alpha-blended, not dithered) and a light
+			# haze, so the armies stay readable (no floating motes: they read as specks)
+			_apply(_layer(0, 280, true), {"vel": Vector3(wind.x * 6.0 - 6.0, -0.6, wind.z * 2.0), "size": Vector2(0.05, 0.36),
+				"col": Color(0.45, 0.37, 0.28, 0.22), "box": Vector3(64, 8, 56), "vel_jitter": Vector3(0.4, 0.5, 0.4)})
 			_apply(_layer(4, 6, true), {"vel": Vector3(wind.x * 2.0 - 3.0, 0.0, 0.0), "size": Vector2(20, 34), "col": Color(0.86, 0.74, 0.54, 0.22), "box": Vector3(100, 5, 80)})
 		"ash":
-			_apply(_layer(1, 900), {"vel": Vector3(wind.x * 0.4, -0.7, wind.z * 0.3), "size": Vector2(0.08, 0.14), "col": Color(0.55, 0.53, 0.52, 0.85), "sway": 0.5, "box": Vector3(60, 16, 54)})
-			_apply(_layer(3, 220), {"vel": Vector3(wind.x * 0.6, 0.9, wind.z * 0.3), "size": Vector2(0.07, 0.12), "col": Color(2.2, 1.0, 0.35, 1.0), "sway": 0.4, "box": Vector3(56, 10, 50)})
+			_apply(_layer(1, 380), {"vel": Vector3(wind.x * 0.4, -0.7, wind.z * 0.3), "size": Vector2(0.1, 0.16), "col": Color(0.24, 0.22, 0.21, 0.8), "sway": 0.5, "box": Vector3(60, 16, 54)})
+			_apply(_layer(3, 70), {"vel": Vector3(wind.x * 0.6, 0.9, wind.z * 0.3), "size": Vector2(0.07, 0.12), "col": Color(1.4, 0.5, 0.15, 0.9), "sway": 0.4, "box": Vector3(56, 10, 50)})
 			_apply(_layer(4, 7, true), {"vel": Vector3(wind.x * 0.4, 0.0, 0.0), "size": Vector2(20, 32), "col": Color(0.4, 0.33, 0.3, 0.3), "box": Vector3(90, 5, 80)})
 		"leaves":
-			_apply(_layer(2, 140), {"vel": Vector3(wind.x * 0.9, -0.6, wind.z * 0.5), "size": Vector2(0.28, 0.42), "col": Color(1, 1, 1, 1), "sway": 0.9, "box": Vector3(56, 10, 50)})
-			_apply(_layer(1, 260), {"vel": Vector3(wind.x * 0.3, 0.08, 0.0), "size": Vector2(0.09, 0.14), "col": Color(1.4, 1.3, 0.8, 0.85), "sway": 0.7, "box": Vector3(50, 5, 44)})
+			# (dark, few leaves and no pollen motes: those bright specks went against the dark battle theme)
+			_apply(_layer(2, 50), {"vel": Vector3(wind.x * 0.9, -0.6, wind.z * 0.5), "size": Vector2(0.28, 0.42), "col": Color(0.36, 0.33, 0.27, 1), "sway": 0.9, "box": Vector3(56, 10, 50)})
 
 
 ## Puddles: flat dark mirrors in the low ground that catch the sun (rain and storms; not on Low effects).
@@ -250,6 +262,8 @@ func _mood() -> void:
 		"ash": [0.6, Color(1.0, 0.72, 0.55), 18.0, 130.0, Color(0.42, 0.34, 0.3), 0.85, 0.9, 0.92, 0.85],
 		"leaves": [1.04, Color(1.0, 0.97, 0.88), -1.0, -1.0, Color(), 1.0, 0.45, 1.0, 1.02],
 	}
+	if lifts:
+		M["fog"] = [0.6, Color(0.82, 0.84, 0.9), 8.0, 75.0, Color(0.32, 0.34, 0.37), 0.85, 0.9, 0.9, 0.85]
 	if not M.has(kind):
 		return
 	var m: Array = M[kind]
@@ -287,6 +301,7 @@ func _mood() -> void:
 		_sun_col = sun.light_color
 	if E:
 		_amb_base = E.ambient_light_energy
+		_fog_base = Vector3(E.fog_density, E.fog_depth_begin, E.fog_depth_end)
 
 
 # ------------------------------------------------------------------ every frame: a few uniforms, and the storm
@@ -307,6 +322,22 @@ func _process(dt: float) -> void:
 		(L[1] as ShaderMaterial).set_shader_parameter("y0", center.y)
 	if kind == "storm":
 		_storm(dt)
+	if lifts and _lift < 1.0 and field and str(field.get("state")) == "battle":
+		_lift_fog(dt)
+
+
+## [conditions] The dawn fog lifts over the first seconds of the fight: the banks thin away, the air clears.
+func _lift_fog(dt: float) -> void:
+	_lift = minf(1.0, _lift + dt / 7.0)
+	var k := smoothstep(0.0, 1.0, _lift)
+	if not _bank_a.is_empty():
+		var c: Color = _bank_a[1]
+		(_bank_a[0] as ShaderMaterial).set_shader_parameter("col", Color(c, c.a * (1.0 - k * 0.85)))
+	var envn: WorldEnvironment = field.get("env")
+	if envn and envn.environment and _fog_base != Vector3.ZERO:
+		var E := envn.environment
+		E.fog_density = lerpf(_fog_base.x, _fog_base.x * 0.4, k)
+		E.fog_depth_end = lerpf(_fog_base.z, _fog_base.z * 2.5, k)
 
 
 func _storm(dt: float) -> void:

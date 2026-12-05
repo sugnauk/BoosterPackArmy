@@ -13,14 +13,16 @@ var rest := 1.1        # seconds at rest between swings ("attack" mode)
 var _t := 0.0
 var _swing := -1.0     # >= 0 while a swing plays
 var _is_model := false
+var smooth := false    # the trading cards: the model's smooth HD still (UnitPortrait), no pixel shader
 
 
 ## px: screen pixels per portrait pixel (whole numbers stay crisp).
-func setup(card_: Dictionary, px_ := 2.0, mode_ := "still", stage := -1) -> PortraitRect:
+func setup(card_: Dictionary, px_ := 2.0, mode_ := "still", stage := -1, smooth_ := false) -> PortraitRect:
 	card = card_
 	px = px_
 	mode = mode_
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	smooth = smooth_
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if smooth else CanvasItem.TEXTURE_FILTER_NEAREST
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -29,7 +31,7 @@ func setup(card_: Dictionary, px_ := 2.0, mode_ := "still", stage := -1) -> Port
 	_fallback()
 	var key := UnitPortrait.key_for(card, stage)
 	if key != "":
-		shot = UnitPortrait.shot(key)
+		shot = UnitPortrait.shot(key, smooth)
 		if shot.done:
 			_apply()
 		else:
@@ -64,7 +66,7 @@ func _apply() -> void:
 	_is_model = true
 	self_modulate = Color.WHITE
 	texture = shot.still
-	material = KingPixelView.pixel_material()
+	material = null if smooth else KingPixelView.pixel_material()
 	set_process(mode == "attack" and not shot.attack.is_empty())
 
 

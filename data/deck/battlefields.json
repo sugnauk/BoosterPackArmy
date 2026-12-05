@@ -361,6 +361,187 @@
      ]
     ]
    }
+  },
+  "burning_village": {
+   "rise": 0.0,
+   "about": "A farming village burns in no-man's land: you fight through its houses.",
+   "features": {
+    "wood": 1,
+    "hill": 0,
+    "hedge": 3,
+    "field": 2,
+    "rocks": 0,
+    "road": 1
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
+  },
+  "bridge_hold": {
+   "rise": 0.4,
+   "about": "A river across the field, one bridge over it: the crossing is the fight.",
+   "features": {
+    "wood": 2,
+    "hill": 1,
+    "hedge": 1,
+    "field": 2,
+    "rocks": 1,
+    "road": 1
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
+  },
+  "forest_ambush": {
+   "rise": 0.0,
+   "about": "A narrow track through deep woods: the trees close in on both flanks.",
+   "features": {
+    "wood": 3,
+    "hill": 0,
+    "hedge": 0,
+    "field": 0,
+    "rocks": 1,
+    "road": 0
+   },
+   "zones": {}
+  },
+  "trench_line": {
+   "rise": 0.3,
+   "about": "Trenches, wire and shell holes across a shattered field.",
+   "features": {
+    "wood": 0,
+    "hill": 0,
+    "hedge": 0,
+    "field": 0,
+    "rocks": 1,
+    "road": 0
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
+  },
+  "castle_siege": {
+   "rise": 1.3,
+   "about": "You besiege their castle: siege engines at your back, their gatehouse burning.",
+   "features": {
+    "wood": 1,
+    "hill": 0,
+    "hedge": 1,
+    "field": 1,
+    "rocks": 1,
+    "road": 1
+   },
+   "zones": {
+    "village": [
+     [
+      0.02,
+      0.3,
+      0.17,
+      0.72
+     ],
+     [
+      0.83,
+      0.3,
+      0.98,
+      0.72
+     ]
+    ],
+    "farm": [
+     [
+      0.04,
+      0.74,
+      0.2,
+      0.98
+     ],
+     [
+      0.8,
+      0.74,
+      0.96,
+      0.98
+     ]
+    ]
+   }
   }
  },
  "effects": {
@@ -381,6 +562,9 @@
   },
   "road": {
    "speed": 1.15
+  },
+  "water": {
+   "speed": 0.6
   }
  },
  "stages": {
@@ -388,199 +572,359 @@
    "scenario": "valley",
    "title": "The Cave Valley",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "2": {
    "scenario": "open_plain",
    "title": "The Grazing Plain",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "fog"
   },
   "3": {
    "scenario": "fortress",
    "title": "Before the Walls of Troy",
    "rise": 1.3,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "4": {
    "scenario": "open_plain",
    "title": "The Field of Kadesh",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "5": {
    "scenario": "beach_landing",
    "title": "The Beached Ships",
    "rise": 2.2,
    "fort": "palisade",
-   "biome": "coast"
+   "biome": "coast",
+   "tod": "night",
+   "cond": "storm"
   },
   "6": {
    "scenario": "river_crossing",
    "title": "The Nile Ford",
    "rise": 0.5,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "storm"
   },
   "7": {
    "scenario": "valley",
    "title": "The Loess Gullies",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "8": {
    "scenario": "plateau",
    "title": "The Assyrian Mound",
    "rise": 2.6,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "fog"
   },
   "9": {
    "scenario": "mountain_pass",
    "title": "Thermopylae, the Hot Gates",
    "rise": 1.0,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "10": {
    "scenario": "fortress",
    "title": "The Walls of Babylon",
    "rise": 1.3,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "day",
+   "cond": ""
   },
   "11": {
    "scenario": "open_plain",
    "title": "The Plain of Gaugamela",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "12": {
    "scenario": "mountain_pass",
    "title": "The Vale of Tempe",
    "rise": 1.2,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "storm"
   },
   "13": {
    "scenario": "river_crossing",
    "title": "The Granicus",
    "rise": 1.2,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "storm"
   },
   "14": {
    "scenario": "fortress",
    "title": "The Long Wall of Qin",
    "rise": 1.3,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "15": {
-   "scenario": "valley",
-   "title": "The Jungle Valley",
+   "scenario": "forest_ambush",
+   "title": "The Jungle Track",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "16": {
    "scenario": "river_crossing",
    "title": "The Trebia",
    "rise": 0.5,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "17": {
    "scenario": "fortress",
    "title": "The Hill Fort of Alesia",
    "rise": 2.4,
-   "fort": "palisade"
+   "fort": "palisade",
+   "tod": "day",
+   "cond": ""
   },
   "18": {
    "scenario": "open_plain",
    "title": "The Field of Cannae",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "19": {
    "scenario": "mountain_pass",
    "title": "The Jade Gate Pass",
    "rise": 1.2,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "day",
+   "cond": ""
   },
   "20": {
    "scenario": "plateau",
    "title": "The Numidian Mesa",
    "rise": 3.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "fog"
   },
   "21": {
    "scenario": "fortress",
    "title": "The Walls of Alexandria",
    "rise": 1.3,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "day",
+   "cond": ""
   },
   "22": {
    "scenario": "river_crossing",
    "title": "The Delta Channels",
    "rise": 0.5,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "23": {
-   "scenario": "high_ground",
-   "title": "The Frontier Hills",
-   "rise": 3.4,
-   "fort": ""
+   "scenario": "forest_ambush",
+   "title": "The Teutoburg Forest",
+   "rise": 0.0,
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "24": {
-   "scenario": "fortress",
-   "title": "The Walls of Camelot",
+   "scenario": "castle_siege",
+   "title": "The Siege of Camelot",
    "rise": 1.3,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "25": {
    "scenario": "river_crossing",
    "title": "The Knight's Ford",
    "rise": 0.5,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "26": {
    "scenario": "open_plain",
    "title": "The Field of Camlann",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "27": {
    "scenario": "fortress",
    "title": "The Theodosian Walls",
    "rise": 1.3,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "day",
+   "cond": ""
   },
   "28": {
    "scenario": "mountain_pass",
    "title": "The Pass of Roncevaux",
    "rise": 1.2,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "29": {
    "scenario": "river_crossing",
    "title": "The Crossing of the Rhine",
    "rise": 0.5,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "storm"
   },
   "30": {
    "scenario": "beach_landing",
    "title": "The Longship Strand",
    "rise": 2.0,
    "fort": "",
-   "biome": "coast"
+   "biome": "coast",
+   "tod": "day",
+   "cond": "storm"
   },
   "31": {
-   "scenario": "river_crossing",
+   "scenario": "bridge_hold",
    "title": "Stamford Bridge",
-   "rise": 0.5,
-   "fort": ""
+   "rise": 0.4,
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "32": {
-   "scenario": "valley",
+   "scenario": "forest_ambush",
    "title": "The Wild Forest Edge",
    "rise": 0.0,
    "fort": "",
    "biome": "forest",
    "terrain": [
     "forest"
-   ]
+   ],
+   "tod": "day",
+   "cond": "fog"
   },
   "33": {
    "scenario": "plateau",
@@ -591,7 +935,9 @@
    "terrain": [
     "high_ground",
     "fortifications"
-   ]
+   ],
+   "tod": "day",
+   "cond": ""
   },
   "34": {
    "scenario": "open_plain",
@@ -609,7 +955,9 @@
    },
    "terrain": [
     "forest"
-   ]
+   ],
+   "tod": "night",
+   "cond": "ash"
   },
   "35": {
    "scenario": "mountain_pass",
@@ -639,7 +987,9 @@
    "terrain": [
     "lava",
     "narrow_passage"
-   ]
+   ],
+   "tod": "day",
+   "cond": ""
   },
   "36": {
    "scenario": "high_ground",
@@ -657,17 +1007,21 @@
    },
    "terrain": [
     "high_ground"
-   ]
+   ],
+   "tod": "dusk",
+   "cond": "sunset"
   },
   "37": {
-   "scenario": "open_plain",
-   "title": "The Orc War Camp",
+   "scenario": "burning_village",
+   "title": "The Orc-Burnt Village",
    "rise": 0.0,
-   "fort": "palisade",
+   "fort": "",
    "biome": "badlands",
    "terrain": [
     "fortifications"
-   ]
+   ],
+   "tod": "day",
+   "cond": ""
   },
   "38": {
    "scenario": "mountain_pass",
@@ -677,7 +1031,9 @@
    "biome": "frost",
    "terrain": [
     "narrow_passage"
-   ]
+   ],
+   "tod": "night",
+   "cond": "ash"
   },
   "39": {
    "scenario": "ridge",
@@ -695,7 +1051,9 @@
    },
    "terrain": [
     "high_ground"
-   ]
+   ],
+   "tod": "day",
+   "cond": ""
   },
   "40": {
    "scenario": "valley",
@@ -724,7 +1082,9 @@
    },
    "terrain": [
     "lava"
-   ]
+   ],
+   "tod": "night",
+   "cond": "ash"
   },
   "41": {
    "scenario": "fortress",
@@ -742,203 +1102,383 @@
    },
    "terrain": [
     "fortifications"
-   ]
+   ],
+   "tod": "night",
+   "cond": "storm"
   },
   "42": {
-   "scenario": "valley",
-   "title": "The Norman Valley",
+   "scenario": "burning_village",
+   "title": "The Harrying of the North",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "storm"
   },
   "43": {
    "scenario": "ridge",
    "title": "Senlac Ridge",
    "rise": 3.8,
-   "fort": "palisade"
+   "fort": "palisade",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "44": {
    "scenario": "river_crossing",
    "title": "The Danube Crossing",
    "rise": 0.5,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "fog"
   },
   "45": {
-   "scenario": "fortress",
-   "title": "The Templar Keep",
+   "scenario": "castle_siege",
+   "title": "The Siege of the Templar Keep",
    "rise": 1.3,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "day",
+   "cond": ""
   },
   "46": {
    "scenario": "high_ground",
    "title": "The Horns of Hattin",
    "rise": 3.4,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "47": {
    "scenario": "fortress",
    "title": "The Desert Citadel",
    "rise": 1.3,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "day",
+   "cond": ""
   },
   "48": {
-   "scenario": "valley",
-   "title": "Sherwood Hollow",
+   "scenario": "forest_ambush",
+   "title": "Sherwood Forest",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "49": {
    "scenario": "open_plain",
    "title": "The Endless Steppe",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "50": {
-   "scenario": "river_crossing",
+   "scenario": "bridge_hold",
    "title": "The Sajo Bridge",
-   "rise": 0.5,
-   "fort": ""
+   "rise": 0.4,
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "51": {
    "scenario": "ridge",
    "title": "The Ridge at Crecy",
    "rise": 3.8,
-   "fort": ""
+   "fort": "",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "52": {
    "scenario": "mountain_pass",
    "title": "The Andes Road",
    "rise": 1.2,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "day",
+   "cond": ""
   },
   "53": {
    "scenario": "open_plain",
    "title": "Bosworth Field",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "storm"
   },
   "54": {
    "scenario": "river_crossing",
    "title": "The Causeway of Tenochtitlan",
    "rise": 0.5,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "storm"
   },
   "55": {
    "scenario": "beach_landing",
    "title": "The Landing at Veracruz",
    "rise": 2.0,
    "fort": "",
-   "biome": "coast"
+   "biome": "coast",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "56": {
-   "scenario": "fortress",
-   "title": "The Walls of Constantinople",
+   "scenario": "castle_siege",
+   "title": "The Siege of Constantinople",
    "rise": 1.3,
-   "fort": "stone"
+   "fort": "stone",
+   "tod": "day",
+   "cond": "fog"
   },
   "57": {
    "scenario": "beach_landing",
    "title": "The Armada Shore",
    "rise": 2.8,
    "fort": "earthwork",
-   "biome": "coast"
+   "biome": "coast",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "58": {
    "scenario": "fortress",
    "title": "The Palisade at Nagashino",
    "rise": 0.8,
-   "fort": "palisade"
+   "fort": "palisade",
+   "tod": "day",
+   "cond": ""
   },
   "59": {
    "scenario": "valley",
    "title": "The Valley of Sekigahara",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "60": {
    "scenario": "beach_landing",
    "title": "The Privateers' Cove",
    "rise": 2.0,
    "fort": "",
-   "biome": "coast"
+   "biome": "coast",
+   "tod": "day",
+   "cond": "storm"
   },
   "61": {
    "scenario": "fortress",
    "title": "The Pirate Fort",
    "rise": 1.3,
-   "fort": "earthwork"
+   "fort": "earthwork",
+   "tod": "night",
+   "cond": "storm"
   },
   "62": {
-   "scenario": "open_plain",
-   "title": "The Silesian Plain",
+   "scenario": "burning_village",
+   "title": "The Burning Village of Leuthen",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "fog"
   },
   "63": {
    "scenario": "river_crossing",
    "title": "Crossing the Delaware",
    "rise": 0.5,
-   "fort": ""
+   "fort": "",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "64": {
    "scenario": "high_ground",
    "title": "The Pratzen Heights",
    "rise": 3.4,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "65": {
-   "scenario": "fortress",
-   "title": "The Great Redoubt",
-   "rise": 2.0,
-   "fort": "earthwork"
+   "scenario": "trench_line",
+   "title": "The Lines of Torres Vedras",
+   "rise": 0.3,
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "66": {
    "scenario": "beach_landing",
    "title": "The Channel Coast",
    "rise": 2.8,
    "fort": "earthwork",
-   "biome": "coast"
+   "biome": "coast",
+   "tod": "day",
+   "cond": "storm"
   },
   "67": {
    "scenario": "river_crossing",
    "title": "The Thames Estuary",
    "rise": 0.5,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "68": {
-   "scenario": "valley",
-   "title": "The Peninsular Valley",
+   "scenario": "burning_village",
+   "title": "The Burning Village of Fuentes",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "fog"
   },
   "69": {
    "scenario": "ridge",
    "title": "Mont-Saint-Jean Ridge",
    "rise": 3.8,
-   "fort": ""
+   "fort": "",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "70": {
    "scenario": "open_plain",
    "title": "The Plain of Isandlwana",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "71": {
    "scenario": "ridge",
    "title": "Cemetery Ridge",
    "rise": 3.8,
-   "fort": "earthwork"
+   "fort": "earthwork",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "72": {
-   "scenario": "fortress",
+   "scenario": "trench_line",
    "title": "No Man's Land",
-   "rise": 0.4,
-   "fort": "trench"
+   "rise": 0.3,
+   "fort": "",
+   "tod": "day",
+   "cond": "storm"
   },
   "73": {
    "scenario": "open_plain",
    "title": "The Aerodrome Field",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "storm"
   },
   "74": {
    "scenario": "ridge",
@@ -963,166 +1503,283 @@
      0.12
     ],
     "fires": 4
-   }
+   },
+   "tod": "night",
+   "cond": "ash"
   },
   "75": {
    "scenario": "river_crossing",
    "title": "The Canal Line at Dunkirk",
    "rise": 0.5,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "76": {
    "scenario": "ruined_city",
    "title": "The Blitz",
    "rise": 0.3,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "ash"
   },
   "77": {
    "scenario": "fortress",
    "title": "The Citadel Bunkers",
    "rise": 1.3,
-   "fort": "bunker"
+   "fort": "bunker",
+   "tod": "night",
+   "cond": "storm"
   },
   "78": {
    "scenario": "ruined_city",
    "title": "The Ruins of Stalingrad",
    "rise": 0.3,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "storm"
   },
   "79": {
    "scenario": "river_crossing",
    "title": "The Oder Crossing",
    "rise": 0.5,
-   "fort": "trench"
+   "fort": "trench",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "80": {
    "scenario": "beach_landing",
    "title": "Omaha Beach",
    "rise": 3.4,
    "fort": "bunker",
-   "biome": "coast"
+   "biome": "coast",
+   "tod": "day",
+   "cond": "fog"
   },
   "81": {
-   "scenario": "river_crossing",
-   "title": "The Rhine at Remagen",
-   "rise": 0.5,
-   "fort": ""
+   "scenario": "bridge_hold",
+   "title": "The Bridge at Remagen",
+   "rise": 0.4,
+   "fort": "",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "82": {
    "scenario": "mountain_pass",
    "title": "The Luding Gorge",
    "rise": 1.2,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "ash"
   },
   "83": {
    "scenario": "valley",
    "title": "The Chosin Valley",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "84": {
    "scenario": "ridge",
    "title": "Heartbreak Ridge",
    "rise": 3.8,
-   "fort": "trench"
+   "fort": "trench",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "85": {
    "scenario": "mountain_pass",
    "title": "The Sierra Maestra",
    "rise": 1.2,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "86": {
    "scenario": "beach_landing",
    "title": "The Bay of Pigs",
    "rise": 2.8,
    "fort": "",
-   "biome": "coast"
+   "biome": "coast",
+   "tod": "night",
+   "cond": "ash"
   },
   "87": {
-   "scenario": "valley",
-   "title": "The Valley of Dien Bien Phu",
-   "rise": 0.0,
-   "fort": "trench"
+   "scenario": "trench_line",
+   "title": "The Trenches of Dien Bien Phu",
+   "rise": 0.3,
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "88": {
    "scenario": "ruined_city",
    "title": "The Citadel of Hue",
    "rise": 0.3,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "ash"
   },
   "89": {
    "scenario": "high_ground",
    "title": "The Desert Escarpment",
    "rise": 3.4,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "90": {
-   "scenario": "fortress",
+   "scenario": "trench_line",
    "title": "The Republican Guard Berm",
-   "rise": 1.3,
-   "fort": "trench"
+   "rise": 0.3,
+   "fort": "",
+   "tod": "dusk",
+   "cond": "sunset",
+   "mood": {
+    "sky": [
+     0.8,
+     0.16,
+     0.1
+    ],
+    "amount": 0.5,
+    "fire": [
+     1.0,
+     0.3,
+     0.12
+    ],
+    "smoke": [
+     0.42,
+     0.12,
+     0.08
+    ]
+   }
   },
   "91": {
    "scenario": "ruined_city",
    "title": "The Ruins of the Old World",
    "rise": 0.3,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "92": {
    "scenario": "open_plain",
    "title": "The Orbital Landing Zone",
    "rise": 0.0,
    "fort": "",
-   "biome": "wasteland"
+   "biome": "wasteland",
+   "tod": "day",
+   "cond": "fog"
   },
   "93": {
    "scenario": "valley",
    "title": "The Gene Gardens",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "94": {
    "scenario": "plateau",
    "title": "The Olympus Mesa",
    "rise": 3.0,
-   "fort": "energy"
+   "fort": "energy",
+   "tod": "day",
+   "cond": ""
   },
   "95": {
    "scenario": "open_plain",
    "title": "The Solar Fields",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   },
   "96": {
    "scenario": "ruined_city",
    "title": "The Grey Goo City",
    "rise": 0.3,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "storm"
   },
   "97": {
    "scenario": "river_crossing",
    "title": "The Alien River",
    "rise": 0.5,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": ""
   },
   "98": {
    "scenario": "valley",
    "title": "The Hive Canyon",
    "rise": 0.0,
-   "fort": ""
+   "fort": "",
+   "tod": "day",
+   "cond": "fog"
   },
   "99": {
    "scenario": "fortress",
    "title": "The Citadel of Time",
    "rise": 1.3,
-   "fort": "energy"
+   "fort": "energy",
+   "tod": "day",
+   "cond": ""
   },
   "100": {
    "scenario": "ridge",
    "title": "The Machine Throne",
    "rise": 4.2,
-   "fort": "energy"
+   "fort": "energy",
+   "tod": "night",
+   "cond": "fires",
+   "mood": {
+    "fires": 3
+   }
   }
  },
  "skins": {
@@ -1197,11 +1854,14 @@
   "high_ground",
   "river_crossing",
   "ridge",
+  "burning_village",
   "valley",
   "plateau",
+  "forest_ambush",
   "mountain_pass",
   "beach_landing",
   "open_plain",
+  "bridge_hold",
   "fortress",
   "ruined_city"
  ],
@@ -1260,6 +1920,41 @@
    "house": 4,
    "hall": 3,
    "burning": 0.35,
+   "where": "village"
+  },
+  "burning_village": {
+   "farm": 1,
+   "house": 1,
+   "hall": 0,
+   "burning": 0.9,
+   "where": "farm"
+  },
+  "bridge_hold": {
+   "farm": 1,
+   "house": 2,
+   "hall": 0,
+   "burning": 0.4,
+   "where": "village"
+  },
+  "forest_ambush": {
+   "farm": 0,
+   "house": 0,
+   "hall": 0,
+   "burning": 0.0,
+   "where": "village"
+  },
+  "trench_line": {
+   "farm": 1,
+   "house": 2,
+   "hall": 1,
+   "burning": 0.5,
+   "where": "village"
+  },
+  "castle_siege": {
+   "farm": 0,
+   "house": 2,
+   "hall": 1,
+   "burning": 0.6,
    "where": "village"
   }
  },

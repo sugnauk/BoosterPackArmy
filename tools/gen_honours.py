@@ -32,7 +32,18 @@ from card3 import GW, GH  # noqa: E402
 
 OUT = os.path.join(ROOT, "assets", "gen", "honours")
 DATA = os.path.join(ROOT, "data", "deck", "finishes.json")
-S = 2.0
+S = 4.0       # the faces: 480x672 (the 120x168 card grid at 4x), mipmapped (smooth at grid size, sharp in 3D)
+S_FX = 2.0    # the finish maps
+IMPORT = """[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+"""
 TIERS = ["bronze", "valour", "renown", "glory", "immortal"]
 OPT = {"bronze": 1, "valour": 3}
 
@@ -93,6 +104,102 @@ LAYOUT = {
     "name": [21.5, 4.6, 90.0, 15.6], "name_x_std": 6.5, "might": [90.0, 4.4, 112.5, 15.6], "sub": [21.8, 15.4, 80.0, 21.4],
     "panel": 33, "panel_valour": 47, "ability_dy": 1.8, "stats_y": 149.4, "foot_y": 157.6, "order_dy": 14.0,
 }
+
+
+# ---------------------------------------------------------------------------------------------- the raised elements
+# The honours face's text stands on raised pieces in the tier's metal: the name plate and the POWER badge (furthest
+# forward), the rules glass and four struck-metal stat medallions. The flat card draws them baked (raised_<tier>.png,
+# with raised_shadow_<tier>.png under them and raised_accent.png tinted in the card's rarity); the 3D card (Card3D) lifts each
+# one off the face as a real slab at its own depth, its lettering embossed and lit. Boxes in card units (x, y, w, h).
+RAISED_BOX = {
+    "name": [19.0, 3.2, 66.0, 19.4],
+    "power": [86.0, 1.6, 32.4, 20.4],
+    "rules": [5.5, 135.2, 109.0, 14.0],
+    "rules_valour": [5.5, 121.2, 109.0, 28.0],
+    "stats": [[7.5 + i * 26.25 - 1.0, 149.4, 25.0, 7.4] for i in range(4)],
+}
+# (deep, mid, bright) of each tier's metal: bronze, iron and ember (Valour), gilt (Renown), polished gold (Glory),
+# molten gold (Immortal)
+METAL = {"bronze": [(92, 48, 22), (184, 112, 58), (255, 204, 150)], "valour": [(52, 40, 40), (132, 108, 104), (250, 196, 120)],
+         "renown": [(110, 84, 36), (214, 182, 112), (255, 244, 205)], "glory": [(122, 84, 14), (236, 186, 64), (255, 248, 210)],
+         "immortal": [(96, 40, 6), (228, 140, 30), (255, 226, 140)]}
+# how far forward each piece stands (world units in front of the card's face) and how thick it is
+RAISED_DEPTH = {"name": [0.045, 0.02], "power": [0.05, 0.022], "stats": [0.03, 0.014], "rules": [0.016, 0.008]}
+
+
+def _boxes(valour=False):
+    B = RAISED_BOX
+    out = [("name", B["name"]), ("power", B["power"]), ("rules", B["rules_valour"] if valour else B["rules"])]
+    out += [("stats", b) for b in B["stats"]]
+    return out
+
+
+def raised(tier):
+    """The tier's raised pieces (RGBA, the card at 4x), the rarity accent lines (white), and their soft shadow."""
+    from PIL import ImageDraw, ImageFilter
+    k = S * 4  # supersampled
+    W_, H_ = int(GW * k), int(GH * k)
+    lo, mid, hi = [np.array(c, np.float32) for c in METAL[tier]]
+    out = np.zeros((H_, W_, 4), np.float32)
+    acc = Image.new("L", (W_, H_), 0)
+    shadow = Image.new("L", (W_, H_), 0)
+    yy = np.arange(H_, dtype=np.float32)[:, None] / k
+    xx = np.arange(W_, dtype=np.float32)[None, :] / k
+
+    def rmask(box, r):
+        m = Image.new("L", (W_, H_), 0)
+        x, y, w, h = box
+        ImageDraw.Draw(m).rounded_rectangle([x * k, y * k, (x + w) * k, (y + h) * k], radius=r * k, fill=255)
+        return np.asarray(m, np.float32) / 255.0
+
+    def comp(rgb, a):
+        a = np.clip(a, 0, 1)[..., None]
+        out[..., :3] = rgb * a + out[..., :3] * (1 - a)
+        out[..., 3:] = a + out[..., 3:] * (1 - a)
+
+    for kind, box in _boxes(tier == "valour"):
+        x, y, w, h = box
+        glass = kind == "rules"
+        r = 2.4 if kind != "stats" else h / 2.0
+        rim = 0.75 if glass else (1.3 if kind != "stats" else 1.0)
+        outer = rmask(box, r)
+        inner = rmask((x + rim, y + rim, w - 2 * rim, h - 2 * rim), max(0.3, r - rim))
+        ImageDraw.Draw(shadow).rounded_rectangle([x * k, y * k, (x + w) * k, (y + h) * k], radius=r * k, fill=255)
+        # the metal rim: lit from the top left (a bright chamfer above and left, a deep one below and right)
+        t = np.clip((yy - y) / h, 0, 1) * 0.7 + np.clip((xx - x) / w, 0, 1) * 0.3
+        metal = hi * (1 - t[..., None]) * 0.55 + mid * 0.45 + lo * t[..., None] * 0.55
+        ring = outer - inner
+        edge_hi = np.clip(outer - rmask((x + 0.35, y + 0.35, w - 0.35, h - 0.35), r), 0, 1)
+        edge_lo = np.clip(outer - rmask((x, y, w - 0.35, h - 0.35), r), 0, 1)
+        metal = metal + edge_hi[..., None] * 60 - edge_lo[..., None] * 70
+        comp(metal, ring)
+        if glass:
+            # the rules glass: a smoky tint with a gloss falling from its top edge
+            g = np.clip(1.0 - (yy - y) / (h * 0.45), 0, 1) ** 2
+            rgb = np.array([16, 18, 28], np.float32) * (1 - g[..., None]) + np.array([235, 240, 255], np.float32) * g[..., None]
+            comp(rgb, inner * (0.42 + 0.14 * g))
+        else:
+            # the enamel field: deep, a soft sheen at the top, a fine inner keyline of the metal
+            g = np.clip(1.0 - (yy - y - rim) / (h * 0.5), 0, 1)
+            rgb = np.array([12, 12, 18], np.float32) + np.array([40, 40, 54], np.float32) * g[..., None]
+            comp(rgb, inner * 0.9)
+            key = inner - rmask((x + rim + 0.35, y + rim + 0.35, w - 2 * rim - 0.7, h - 2 * rim - 0.7), max(0.3, r - rim - 0.35))
+            comp(mid * 0.8, np.clip(key, 0, 1) * 0.8)
+            # the rarity accent: a thin enamel line just inside the rim
+            a = inner - rmask((x + rim + 0.5, y + rim + 0.5, w - 2 * rim - 1.0, h - 2 * rim - 1.0), max(0.3, r - rim - 0.5))
+            ImageDraw.Draw(acc)  # (kept for clarity)
+            acc = Image.fromarray(np.maximum(np.asarray(acc, np.float32), np.clip(a - np.clip(key, 0, 1), 0, 1) * 255).astype(np.uint8))
+    size = (int(GW * S), int(GH * S))
+    im = Image.fromarray(np.clip(out * np.array([1, 1, 1, 255], np.float32), 0, 255).astype(np.uint8), "RGBA").resize(size, Image.LANCZOS)
+    a = np.zeros((H_, W_, 4), np.uint8)
+    a[..., :3] = 255
+    a[..., 3] = np.asarray(acc)
+    accent = Image.fromarray(a, "RGBA").resize(size, Image.LANCZOS)
+    sh = shadow.filter(ImageFilter.GaussianBlur(1.4 * k))
+    s2 = np.zeros((H_, W_, 4), np.uint8)
+    s2[..., 3] = (np.asarray(sh, np.float32) * 0.62).astype(np.uint8)
+    shadow_im = Image.fromarray(s2, "RGBA").resize(size, Image.LANCZOS)
+    return im, accent, shadow_im
 
 
 def overlays(tier):
@@ -161,8 +268,8 @@ def _order_box(c, y):
 
 
 def fx_maps():
-    c = C.Card(S)
-    W, H = int(GW * S), int(GH * S)
+    c = C.Card(S_FX)
+    W, H = int(GW * S_FX), int(GH * S_FX)
     sm = lambda a: np.asarray(Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8)).resize((W, H), Image.LANCZOS))
     # frost: the dendrites of Frost A, their glow, the haze noise
     den = K._dendrites(c)
@@ -192,7 +299,20 @@ def table():
              for t in TIERS}
     return {"_note": "Generated by tools/gen_honours.py; edit the script, not this file.",
             "finishes": fins, "tiers": tiers, "valour": VALOUR, "fire": FIRE, "marks": MARKS, "layout": LAYOUT,
-            "bands": BANDS, "chance": CHANCE, "own_band": OWN_BAND}
+            "bands": BANDS, "chance": CHANCE, "own_band": OWN_BAND,
+            "raised": {"box": RAISED_BOX, "metal": {t: [list(c) for c in METAL[t]] for t in TIERS}, "depth": RAISED_DEPTH}}
+
+
+def mipmapped(path):
+    """Ask Godot for mipmaps on a frame image (it is drawn from 4x down to grid size, smoothly at every size): flips the
+    flag in an existing .import (keeping its uid) or writes a new one."""
+    imp = path + ".import"
+    if os.path.exists(imp):
+        s = open(imp).read()
+        if "mipmaps/generate=false" in s:
+            open(imp, "w").write(s.replace("mipmaps/generate=false", "mipmaps/generate=true"))
+    else:
+        open(imp, "w").write(IMPORT.replace("mipmaps/generate=false", "mipmaps/generate=true"))
 
 
 def main():
@@ -202,6 +322,14 @@ def main():
         under.save(os.path.join(OUT, "under_%s.png" % t))
         top.save(os.path.join(OUT, "top_%s.png" % t))
         mask.save(os.path.join(OUT, "mask_%s.png" % t))
+        rz, acc, sh = raised(t)
+        rz.save(os.path.join(OUT, "raised_%s.png" % t))
+        sh.save(os.path.join(OUT, "raised_shadow_%s.png" % t))
+        if t == TIERS[0]:
+            acc.save(os.path.join(OUT, "raised_accent.png"))
+            mipmapped(os.path.join(OUT, "raised_accent.png"))
+        for k in ("under", "top", "raised", "raised_shadow"):
+            mipmapped(os.path.join(OUT, "%s_%s.png" % (k, t)))
         print("tier", t)
     for k, im in fx_maps().items():
         im.save(os.path.join(OUT, "fx_%s.png" % k))

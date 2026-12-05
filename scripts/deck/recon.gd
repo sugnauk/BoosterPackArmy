@@ -151,7 +151,7 @@ static func ground(F: FieldFeatures, map: DeckMap) -> Dictionary:
 			var w: String = side.call(float(p.x))
 			if not S.has(w):
 				S.append(w)
-		return " and ".join(S) if S.size() <= 2 else "all along the field"
+		return " and ".join(S) if S.size() <= 2 else "every side"
 	var E: Dictionary = FieldFeatures.data("")["effects"]
 	var pct := func(kind: String, key: String) -> int:
 		return int(round(absf(1.0 - float((E.get(kind, {}) as Dictionary).get(key, 1.0))) * 100.0))
@@ -166,6 +166,13 @@ static func ground(F: FieldFeatures, map: DeckMap) -> Dictionary:
 		parts.append("a hill on %s (%d%% less damage taken on its top)" % [where.call(F.hills), pct.call("hill", "def")])
 	if F.road.size() >= 2:
 		parts.append("a road down %s (%d%% quicker)" % [side.call(float(F.road[0].x)), pct.call("road", "speed")])
+	# [layouts] the added battlefields' ground
+	if not F.houses.is_empty():
+		parts.append("a burning village between the lines (its houses slow you and give cover)")
+	if not F.trenches.is_empty():
+		parts.append("two trench lines across no-man's land (slow to cross, cover in them)")
+	if F.water_y >= 0.0:
+		parts.append("a river across the field (%d%% slower wading it) and one bridge over it in the centre" % pct.call("water", "speed"))
 	if parts.is_empty():
 		return {}
 	return _card("camp", "The ground: " + "; ".join(parts) + ".", "")

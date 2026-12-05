@@ -13,28 +13,31 @@ var shadows := true
 var follow_ground := false
 
 
-## Add one unit; false when the model is missing (draw its sprite instead).
-func add(key: String, p: Vector3, yaw: float, s: float, clip := Units3D.IDLE, col := Color.WHITE, t0 := -1.0, rate := 1.0) -> bool:
+## Add one unit; false when the model is missing (draw its sprite instead). lod > 0 draws a lighter level of detail
+## (Units3D.LODS: 1 about half the triangles, 2 a quarter), for crowds seen from afar (the live title's back ranks).
+func add(key: String, p: Vector3, yaw: float, s: float, clip := Units3D.IDLE, col := Color.WHITE, t0 := -1.0, rate := 1.0, lod := 0) -> bool:
 	var M := Units3D.model(key)
 	if M.is_empty():
 		return false
-	if not _mmi.has(key):
+	var lods: Array = M.get("lods", [M["mesh"]])
+	lod = clampi(lod, 0, lods.size() - 1)
+	var mk := key if lod == 0 else "%s#%d" % [key, lod]
+	if not _mmi.has(mk):
 		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = UnitRender3D._make_mm(M["mesh"])
+		mi.multimesh = UnitRender3D._make_mm(lods[lod])
 		mi.material_override = M["material"]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
-		_mmi[key] = mi
+		_mmi[mk] = mi
 		if shadows and UIKit.lights_on():
-			var lods: Array = M.get("lods", [M["mesh"]])
 			var sh := MultiMeshInstance3D.new()
 			sh.multimesh = UnitRender3D._make_mm(lods[lods.size() - 1])
 			sh.material_override = M["material"]
 			sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			add_child(sh)
-			_shadow[key] = sh
+			_shadow[mk] = sh
 	var t := t0 if t0 >= 0.0 else fposmod(items.size() * 0.37, 2.0)
-	items.append({"key": key, "p": p, "yaw": yaw, "s": s * float(M["k"]), "clip": clip, "t": t, "rate": rate, "col": col})
+	items.append({"key": mk, "p": p, "yaw": yaw, "s": s * float(M["k"]), "clip": clip, "t": t, "rate": rate, "col": col})
 	return true
 
 
@@ -75,8 +78,8 @@ func _process(delta: float) -> void:
 			var clip: int = it["clip"]
 			var t: float = it["t"]
 			if clip == Units3D.ATTACK:
-				# swing, then a breath at rest before the next
-				t = fposmod(t, Units3D.clip_len(Units3D.ATTACK) + 0.5)
+				# swing, then a breath at rest before the next (an item's "rest", else half a second)
+				t = fposmod(t, Units3D.clip_len(Units3D.ATTACK) + float(it.get("rest", 0.5)))
 			var r := Units3D.rows(clip, t)
 			var c: Color = it["col"]
 			var vals := [bs.x.x, bs.y.x, bs.z.x, p.x, bs.x.y, bs.y.y, bs.z.y, p.y, bs.x.z, bs.y.z, bs.z.z, p.z, c.r, c.g, c.b, c.a, r.x, r.y, 0.0, 0.0]

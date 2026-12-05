@@ -23,7 +23,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import kit  # noqa: E402
 from props import lib  # noqa: E402
-from props import nature, camp, board, eras, ruins, gear, globe  # noqa: E402,F401  (they register their props)
+from props import nature, camp, board, eras, ruins, village, gear, globe  # noqa: E402,F401  (they register their props)
 
 OUT = os.path.join(kit.OUT, "_props")
 
