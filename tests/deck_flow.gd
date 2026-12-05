@@ -435,7 +435,7 @@ func _ready() -> void:
 	check(close.is_empty() or (float(close["dist"]) < 9.0 and bool(close["occ"]) and float(close["lim"]) > 3.0),
 		"zoomed in, the camera rides low behind him and fades the men in the way %s" % [close])
 	F.recentre()
-	check(DeckField.zoom_goal == DeckField.ZOOM_MIN, "F / a double tap goes back to his shoulder")
+	check(DeckField.zoom_goal == DeckField.ZOOM_DEFAULT, "F / a double tap goes back to the default wide view")
 	# the end-of-wave crash (Compatibility/WebGL2): the battle's overlay drew the old FxLayer's shot MultiMeshes, and the
 	# rebuild after the wave freed that layer while the overlay's draw commands still named them. Just after the
 	# report's rebuild (DeckScreen's handler runs first), the old layer must have let go of the overlay.

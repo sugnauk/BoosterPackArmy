@@ -3184,6 +3184,7 @@ func _cam_clean() -> void:
 ## (unit_vat.gdshader's occlusion).
 const ZOOM_MIN := 0.0  # over his shoulder
 const ZOOM_MAX := 1.8  # 1 = the commander's view; above it, wider still
+const ZOOM_DEFAULT := 0.85  # where a fight opens and a double tap returns: well out, near the commander's view (pinch in for his shoulder)
 ## The part of the screen the king never leaves in the fight (fractions of its width and height: the middle 70% across
 ## and 65% down, clear of the HUD at the top).
 const KEEP_BOX := Rect2(0.15, 0.22, 0.7, 0.65)
@@ -3191,7 +3192,7 @@ const KEEP_BOX := Rect2(0.15, 0.22, 0.7, 0.65)
 ## (where it looks), to the side (over his right shoulder: he stands a little left of centre, in the lower third), its
 ## field of view (vertical; a classic third-person lens, about 80 degrees across a 16:9 screen).
 const SHOULDER := {"back": 2.9, "up": 1.15, "ahead": 2.2, "side": 0.5, "fov": 48.0}
-static var zoom_goal := 0.0  # the player's zoom (kept from wave to wave)
+static var zoom_goal := ZOOM_DEFAULT  # the player's zoom (kept from wave to wave)
 var _look := Vector3.ZERO  # the lead ahead of the king (world units, smoothed)
 var _head := Vector2(0, -1)  # where he faces or walks (sim space, smoothed)
 var _kp_last := Vector2.ZERO  # the king's drawn position last frame, and his eased drawn speed (sim units/s)
@@ -3512,7 +3513,7 @@ func recentre() -> void:
 	free_off = Vector3.ZERO
 	_orbit = Vector2.ZERO
 	free_t = 0.0
-	zoom_goal = ZOOM_MIN
+	zoom_goal = ZOOM_DEFAULT
 
 
 ## Smooth damping (critically damped spring): eases in and out, never overshoots, frame-rate independent.
