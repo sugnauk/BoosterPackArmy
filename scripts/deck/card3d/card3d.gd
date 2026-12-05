@@ -38,6 +38,11 @@ var face_k := 4.0
 ## The pointer over the card (-0.5..0.5 each way, Vector2.INF for none): the card turns toward it, else sways slowly.
 var aim := Vector2.INF
 var _t := 0.0
+## The raised pieces (honours faces): [{kind, box (card units), node, mat, shadow}], lifted off the face (CardFace
+## raised_boxes); their lettering and plates come from the second bake (layer_tex).
+var raised: Array = []
+const RAISED_SHADER := "res://shaders/card3d/card3d_raised.gdshader"
+const SHADOW_SHADER := "res://shaders/card3d/card3d_shadow.gdshader"
 
 
 func setup(card_: Dictionary) -> Card3D:
@@ -85,7 +90,60 @@ func setup(card_: Dictionary) -> Card3D:
 		mat.set_shader_parameter("fig_tex", UIKit.tex(CardFace.STD % ("fig/" + str(card["id"]))))
 		mat.set_shader_parameter("win_rect", Vector4(wr.position.x / 120.0, wr.position.y / 168.0, wr.size.x / 120.0, wr.size.y / 168.0))
 		mat.set_shader_parameter("has_layers", true)
+	if tier != "standard":
+		_raise()
 	return self
+
+
+## Lift the honours face's raised pieces off the card: each a slab at its own depth (finishes.json raised.depth), in the
+## tier's metal with the rarity's accent, and a soft shadow on the face that moves with the light.
+func _raise() -> void:
+	var R: Dictionary = CardFinish.data().get("raised", {})
+	if R.is_empty():
+		return
+	var M: Array = R["metal"].get(tier, R["metal"]["bronze"])
+	var rc := Data.rarity_color(CardFace.rar_of(card))
+	for b in CardFace.raised_boxes(card):
+		var kind := str(b[0])
+		var box: Rect2 = b[1]
+		var dz: Array = R["depth"][kind]
+		var depth := float(dz[0])
+		var thick := float(dz[1])
+		var w := box.size.x / 100.0
+		var h := box.size.y / 100.0
+		var rad := minf(0.024, h * 0.5 - 0.001) if kind != "stats" else h * 0.5 - 0.001
+		var mi := MeshInstance3D.new()
+		mi.mesh = slab(w, h, thick, rad, minf(0.004, thick * 0.3))
+		var m := ShaderMaterial.new()
+		m.shader = load(RAISED_SHADER)
+		m.set_shader_parameter("rect", Vector4(box.position.x / 120.0, box.position.y / 168.0, box.size.x / 120.0, box.size.y / 168.0))
+		m.set_shader_parameter("emboss", 0.0 if kind == "rules" else 1.0)
+		m.set_shader_parameter("glass", kind == "rules")
+		for j in 3:
+			var c3: Array = M[j]
+			m.set_shader_parameter(["metal_lo", "metal_mid", "metal_hi"][j], Vector3(float(c3[0]), float(c3[1]), float(c3[2])) / 255.0)
+		m.set_shader_parameter("rar_col", Vector3(rc.r, rc.g, rc.b))
+		m.set_shader_parameter("molten", tier == "immortal")
+		m.render_priority = 2
+		mi.material_override = m
+		mi.position = Vector3((box.get_center().x / 120.0 - 0.5) * W, (0.5 - box.get_center().y / 168.0) * H, THICK * 0.5 + depth + thick * 0.5)
+		body.add_child(mi)
+		# its shadow on the face, thrown by the light from its height
+		var sh := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(w + 0.08, h + 0.08)
+		sh.mesh = q
+		var sm := ShaderMaterial.new()
+		sm.shader = load(SHADOW_SHADER)
+		sm.set_shader_parameter("half_size", Vector2(w, h) * 0.5)
+		sm.set_shader_parameter("radius", rad)
+		sm.set_shader_parameter("height", depth + thick)
+		sm.set_shader_parameter("strength", 0.38 if kind == "rules" else 0.6)
+		sm.render_priority = 1
+		sh.material_override = sm
+		sh.position = Vector3(mi.position.x, mi.position.y, THICK * 0.5 + 0.0012)
+		body.add_child(sh)
+		raised.append({"kind": kind, "box": box, "node": mi, "mat": m, "shadow": sm})
 
 
 func _key() -> String:
@@ -99,7 +157,7 @@ func _key() -> String:
 func bake_face() -> void:
 	var k := _key()
 	if _faces.has(k):
-		mat.set_shader_parameter("face_tex", _faces[k])
+		_use(_faces[k])
 		return
 	var vp := SubViewport.new()
 	vp.size = Vector2i(int(60 * face_k), int(84 * face_k))
@@ -130,27 +188,76 @@ func bake_face() -> void:
 			ch.visible = false  # the art: the shader draws it, sunk behind the frame
 		elif window and ch is Control and (ch as Control).clip_contents:
 			ch.visible = false  # the hero's break-out: the window gives the depth instead
+	# the raised pieces come off the face (their shadow too: the 3D one moves with the light), and so does the lettering
+	# on them
+	var all_t: Array = v._texts.duplicate()
+	if not raised.is_empty():
+		for ch in v.get_children():
+			if ch.has_meta("raised") or ch.has_meta("raised_shadow"):
+				ch.visible = false
+		v._texts = all_t.filter(func(e): return _on_raised(e) == "")
+		_redraw_texts(v)
 	# a portrait (a card with no battle shot yet) is baked on demand: give it a moment
 	var waits := 20 if v.portrait else 3
 	for i in waits:
 		await RenderingServer.frame_post_draw
 	if not is_instance_valid(vp):
 		return
-	var img := vp.get_texture().get_image()
+	var out := {"face": _grab(vp)}
+	if not raised.is_empty():
+		# the second pass: only the raised pieces and their lettering, on clear
+		for ch in v.get_children():
+			if ch is CanvasItem:
+				(ch as CanvasItem).visible = ch.has_meta("raised") or ch.has_meta("texts")
+		v._texts = all_t.filter(func(e): return _on_raised(e) != "")
+		_redraw_texts(v)
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		if not is_instance_valid(vp):
+			return
+		out["layer"] = _grab(vp)
 	vp.queue_free()
-	if img == null or img.is_empty():
+	if out["face"] == null:
 		return
-	img.generate_mipmaps()
-	var tex := ImageTexture.create_from_image(img)
 	if _faces.size() > 48:
 		_faces.clear()
-	_faces[k] = tex
-	if is_instance_valid(mat):
-		mat.set_shader_parameter("face_tex", tex)
+	_faces[k] = out
+	_use(out)
+
+
+func _grab(vp: SubViewport) -> ImageTexture:
+	var img := vp.get_texture().get_image()
+	if img == null or img.is_empty():
+		return null
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+func _use(out: Dictionary) -> void:
+	if not is_instance_valid(mat):
+		return
+	mat.set_shader_parameter("face_tex", out["face"])
+	for r in raised:
+		(r["mat"] as ShaderMaterial).set_shader_parameter("layer_tex", out.get("layer"))
+
+
+## Which raised piece a text of DeckCardView._texts sits on (its box is in half card units).
+func _on_raised(e: Dictionary) -> String:
+	var r: Rect2 = e["r"]
+	return CardFace.raised_of(card, Rect2(r.position * 2.0, r.size * 2.0))
+
+
+static func _redraw_texts(v: DeckCardView) -> void:
+	for ch in v.get_children():
+		if ch is Control:
+			(ch as Control).queue_redraw()
 
 
 func set_light(dir: Vector3) -> void:
 	mat.set_shader_parameter("light_dir", dir)
+	for r in raised:
+		(r["mat"] as ShaderMaterial).set_shader_parameter("light_dir", dir)
+		(r["shadow"] as ShaderMaterial).set_shader_parameter("light_dir", dir)
 
 
 func _process(delta: float) -> void:
@@ -166,11 +273,16 @@ func _process(delta: float) -> void:
 ## The slab: a rounded rectangle extruded by THICK, its rims chamfered by BEVEL. COLOR marks the part (r front, g edge,
 ## g+b the bevelled rim, b back); on the edge and rim UV.x runs 0..1 round the outline and UV.y 0 (front) to 1 (back).
 static func slab_mesh() -> ArrayMesh:
-	if _mesh:
-		return _mesh
+	if _mesh == null:
+		_mesh = slab(W, H, THICK, RADIUS, BEVEL)
+	return _mesh
+
+
+## A rounded slab w x h x thick (the card's own, or a raised piece's), its rims chamfered by bevel.
+static func slab(sw: float, sh_: float, sthick: float, srad: float, sbev: float) -> ArrayMesh:
 	var seg := 8
-	var cs := [Vector2(W, H) * 0.5 - Vector2(RADIUS, RADIUS), Vector2(-W, H) * 0.5 + Vector2(RADIUS, -RADIUS),
-		Vector2(-W, -H) * 0.5 + Vector2(RADIUS, RADIUS), Vector2(W, -H) * 0.5 + Vector2(-RADIUS, RADIUS)]
+	var cs := [Vector2(sw, sh_) * 0.5 - Vector2(srad, srad), Vector2(-sw, sh_) * 0.5 + Vector2(srad, -srad),
+		Vector2(-sw, -sh_) * 0.5 + Vector2(srad, srad), Vector2(sw, -sh_) * 0.5 + Vector2(-srad, srad)]
 	var dirs: Array = []
 	var cen: Array = []
 	for c in 4:
@@ -182,10 +294,10 @@ static func slab_mesh() -> ArrayMesh:
 	var ring := func(inset: float) -> Array:
 		var r: Array = []
 		for i in n:
-			r.append(cen[i] + dirs[i] * (RADIUS - inset))
+			r.append(cen[i] + dirs[i] * (srad - inset))
 		return r
 	var outer: Array = ring.call(0.0)
-	var inner: Array = ring.call(BEVEL)
+	var inner: Array = ring.call(sbev)
 	var per := 0.0
 	var acc := [0.0]
 	for i in n:
@@ -193,7 +305,7 @@ static func slab_mesh() -> ArrayMesh:
 		acc.append(per)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var zf := THICK * 0.5
+	var zf := sthick * 0.5
 	# the faces
 	for side in [1.0, -1.0]:
 		var col := Color(1, 0, 0) if side > 0.0 else Color(0, 0, 1)
@@ -205,8 +317,8 @@ static func slab_mesh() -> ArrayMesh:
 				st.set_color(col)
 				st.set_normal(Vector3(0, 0, side))
 				# the back is the front's mirror: its art reads the right way round from behind
-				var u: float = p.x / W + 0.5
-				st.set_uv(Vector2(u if side > 0.0 else 1.0 - u, 0.5 - p.y / H))
+				var u: float = p.x / sw + 0.5
+				st.set_uv(Vector2(u if side > 0.0 else 1.0 - u, 0.5 - p.y / sh_))
 				st.add_vertex(Vector3(p.x, p.y, zf * side))
 	# the bevelled rims and the edge: strips from a ring at one height to a ring at a lower one
 	var strip := func(ra: Array, za: float, rb: Array, zb: float, col: Color, nz_a: float, nz_b: float, va: float, vb: float) -> void:
@@ -225,8 +337,7 @@ static func slab_mesh() -> ArrayMesh:
 				st.set_uv(Vector2(e[4], e[5]))
 				st.add_vertex(Vector3(e[0].x, e[0].y, e[1]))
 	var rim := Color(0, 1, 1)
-	strip.call(inner, zf, outer, zf - BEVEL, rim, 1.0, 1.0, 0.0, 0.0)
-	strip.call(outer, zf - BEVEL, outer, -zf + BEVEL, Color(0, 1, 0), 0.0, 0.0, 0.0, 1.0)
-	strip.call(outer, -zf + BEVEL, inner, -zf, rim, -1.0, -1.0, 1.0, 1.0)
-	_mesh = st.commit()
-	return _mesh
+	strip.call(inner, zf, outer, zf - sbev, rim, 1.0, 1.0, 0.0, 0.0)
+	strip.call(outer, zf - sbev, outer, -zf + sbev, Color(0, 1, 0), 0.0, 0.0, 0.0, 1.0)
+	strip.call(outer, -zf + sbev, inner, -zf, rim, -1.0, -1.0, 1.0, 1.0)
+	return st.commit()

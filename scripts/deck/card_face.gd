@@ -158,17 +158,56 @@ static func build(v: DeckCardView) -> void:
 		v.add_child(fx)
 		v._shine = fx.material  # the pointer tilts the light (DeckCardView._tilt)
 	_tex(v, UIKit.tex(HON % ("top_" + tier)), Vector2.ZERO, v.size, true)
-	# the rarity rim over the tier's frame (the tier's trim shows just inside it), and the power badge
+	# the rarity rim over the tier's frame (the tier's trim shows just inside it)
 	_tex(v, UIKit.tex(STD % ("rim_" + rar_of(c))), Vector2.ZERO, v.size, true)
-	power_badge(v, u)
+	# the raised pieces in the tier's metal (tools/gen_honours.py raised): the name plate, the POWER badge, the rules
+	# glass and the stat medallions, with their shadow and the rarity's accent line. Card3D lifts each off the face.
+	_tex(v, UIKit.tex(HON % ("raised_shadow_" + tier)), Vector2.ZERO, v.size, true).set_meta("raised_shadow", true)
+	_tex(v, UIKit.tex(HON % ("raised_" + tier)), Vector2.ZERO, v.size, true).set_meta("raised", true)
+	var acc := _tex(v, UIKit.tex(HON % "raised_accent"), Vector2.ZERO, v.size, true)
+	acc.set_meta("raised", true)
+	acc.self_modulate = db.rarity_color(rar_of(c)).lightened(0.1)
+	power_badge(v, u, false)
 	_marks(v, c, u)
 	_texts(v, c, db, D, tier, valour, pan0)
+	for e in v._texts:
+		# the lettering on the raised pieces is struck in: a light edge above, a dark one below (no halo: the plates
+		# carry it)
+		if raised_of(c, Rect2(e["r"].position * 2.0, e["r"].size * 2.0)) in ["name", "power", "stats"]:
+			e["halo"] = false
+			e["emboss"] = true
 	v.tooltip_text = "%s\n%s\n%s" % [DeckCards.title(db, c), CardFinish.label(c), str(DeckCards.stats(db, c)["desc"])]
 	var tx := Control.new()
 	tx.size = v.size
 	tx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tx.set_meta("texts", true)
 	tx.draw.connect(v._draw_texts.bind(tx))
 	v.add_child(tx)
+
+
+## The raised pieces of an honours face (tools/gen_honours.py RAISED_BOX, in card units): [[kind, Rect2], ...] - the
+## name plate, the POWER badge, the rules glass (taller with a Valour Order) and the four stat medallions.
+static func raised_boxes(c: Dictionary) -> Array:
+	var B: Dictionary = CardFinish.data().get("raised", {}).get("box", {})
+	if B.is_empty():
+		return []
+	var rr := func(a: Array) -> Rect2: return Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
+	var out := [["name", rr.call(B["name"])], ["power", rr.call(B["power"])],
+		["rules", rr.call(B["rules_valour"] if CardFinish.is_valour(c) else B["rules"])]]
+	for s in B["stats"]:
+		out.append(["stats", rr.call(s)])
+	return out
+
+
+## Which raised piece a text box (card units) sits on ("" for none): by its centre; the POWER texts by the badge.
+static func raised_of(c: Dictionary, box: Rect2) -> String:
+	var p := box.get_center()
+	if BADGE.has_point(p):
+		return "power"
+	for b in raised_boxes(c):
+		if (b[1] as Rect2).grow(0.6).has_point(p):
+			return str(b[0])
+	return ""
 
 
 ## The rarity a card's frame wears (its art files: plate_, rim_, badge_).
@@ -178,8 +217,9 @@ static func rar_of(c: Dictionary) -> String:
 
 
 ## The POWER badge, top right: the frame in the rarity's tones (tools/gen_standard_cards.py), the number and its label.
-static func power_badge(v: DeckCardView, u: float) -> void:
-	_tex(v, UIKit.tex(STD % ("badge_" + rar_of(v.card))), BADGE.position * u, BADGE.size * u, true)
+static func power_badge(v: DeckCardView, u: float, frame := true) -> void:
+	if frame:
+		_tex(v, UIKit.tex(STD % ("badge_" + rar_of(v.card))), BADGE.position * u, BADGE.size * u, true)
 	var b := BADGE  # _t's boxes are in card units too
 	_t(v, str(v.power), Rect2(b.position.x + 2.4, b.position.y + 1.6, b.size.x - 4.8, 14.0), 17.5, Color8(255, 250, 238), "title",
 		HORIZONTAL_ALIGNMENT_CENTER)

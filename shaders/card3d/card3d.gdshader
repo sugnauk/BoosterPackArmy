@@ -25,7 +25,7 @@ uniform sampler2D art_tex : source_color, filter_linear;   // the battle art (th
 uniform sampler2D depth_tex : filter_linear;             // its depth map: 0 nearest, 1 sky
 uniform bool has_depth = false;
 uniform float near_d = 0.035;                     // world units the nearest thing sits behind the card's surface
-uniform float far_d = 0.42;                      // ... and the sky
+uniform float far_d = 0.38;                      // ... and the sky
 uniform float bevel = 1.0;
 // the hero cut out of the battle art (<troop>_cut.png), standing proud of the window: drawn pop units in front of the
 // card's surface (it slides against the frame the other way from the picture), casting its shadow into the scene
@@ -123,6 +123,7 @@ void fragment() {
 			// wall under the frame; the face (premultiplied: frame, panel, text) stays on the surface
 			vec3 Vt = vec3(dot(V, T), -dot(V, B), max(dot(V, N), 0.15));
 			vec2 dir = -Vt.xy / Vt.z / vec2(1.2, 1.68);
+			dir *= min(1.0, 0.4 / max(length(dir), 1e-4));   // (a steep tilt reads deep without smearing the picture)
 			const int STEPS = 40;
 			float stp = far_d / float(STEPS);
 			float hd = 0.0;
