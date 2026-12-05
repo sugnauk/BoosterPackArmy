@@ -1079,6 +1079,9 @@ func _process(delta: float) -> void:
 			if i == hover_i and cv.face_up:
 				tilt = clampf((get_local_mouse_position().x - (cv.position.x + cv.size.x / 2.0)) / cv.size.x, -0.5, 0.5) * 0.08
 			cv.rotation = lerpf(cv.rotation, float(home_rot[i]) + tilt, minf(1.0, delta * 12.0))
+			var hl: bool = i == hover_i and cv.face_up and show_i < 0
+			if hl != cv.lenti:
+				cv.hover_lenticular(hl)  # the card under the pointer gets the lenticular print
 			if tags[i] != null:
 				(tags[i] as Control).position = cv.position + Vector2(cv.size.x / 2.0 - (tags[i] as Control).size.x / 2.0, -(tags[i] as Control).size.y * 0.3)
 			if crays[i] != null:
@@ -1313,10 +1316,12 @@ func _showcase(i: int) -> void:
 			_spot3d = Card3DView.new().setup(cv.card, Rect2(cv.position + cv.size / 2.0 * (Vector2.ONE - Vector2(S, S)), cv.size * S))
 			cards_layer.add_child(_spot3d)
 			cv.modulate.a = 0.0
+		elif show_i == i:
+			cv.set_lenticular(true)  # the flat card's lenticular print
 		if cv.portrait:
 			cv.portrait.punch()
 		_burst(vp / 2.0, [col, col.lightened(0.5), Color.WHITE], 18, 300.0, "res://assets/gen/fx/pack_spark.png", 0.8, 1.2))
-	show_tw.chain().tween_interval((1.9 if Card3DView.available() else 1.15) * sp)
+	show_tw.chain().tween_interval((1.9 if Card3DView.available() else (1.5 if DeckCardView.lenti_ok() else 1.15)) * sp)
 	show_tw.chain().tween_callback(_end_showcase)
 	Sound.sfx("whoosh", -6.0, 0.0, 0.8)
 
@@ -1332,6 +1337,7 @@ func _end_showcase() -> void:
 	if _spot3d:
 		_spot3d.queue_free()
 		_spot3d = null
+	cv.set_lenticular(false)
 	cv.modulate.a = 1.0
 	if crays[i] != null:
 		(crays[i] as Control).visible = true

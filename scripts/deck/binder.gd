@@ -284,6 +284,7 @@ func _pocket(slot: String, idx: int) -> Control:
 			card["val"] = bool(e.get("val", false))
 		var cv := DeckCardView.new().setup(card, k, true)
 		cv.name = "Card"
+		cv.hover_lenti = true  # the lenticular print while the pointer is over it
 		pocket.add_child(cv)
 		if int(e.get("n", 1)) > 1:
 			var nl := UIKit.label("×%d" % int(e["n"]), 13, UIKit.GOLD)

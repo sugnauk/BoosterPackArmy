@@ -743,6 +743,8 @@ func _open_card_zoom() -> void:
 		c3.name = "ZoomCard3D"
 		z.add_child(c3)
 		cv.visible = false
+	else:
+		cv.set_lenticular(true)  # the flat card's lenticular print (web, Card3D off): it follows the pointer or the phone
 	var hint := UIKit.label("Tap anywhere to close", 12, UIKit.DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)

@@ -35,6 +35,23 @@ var _art: TextureRect = null
 var _art_pos := Vector2.ZERO
 ## The 3D unit's portrait in the art window (null when the card shows its sprite or painted art).
 var portrait: PortraitRect = null
+## The lenticular print (set_lenticular): on for the one card in focus (the inspector's zoom, the pack's spotlight) and,
+## with hover_lenti, while the pointer is over the card. Off on the Low preset.
+var hover_lenti := false
+var lenti := false
+var _lfocus := false
+var _lmat: ShaderMaterial = null
+var _lart: TextureRect = null      # the honours art (its shader slides the layers and draws the ridges)
+var _lcut: TextureRect = null      # the hero's breakout, moved with the near layer
+var _lspot: TextureRect = null     # Standard: the spotlight (far) and the figure (near), moved as layers
+var _lfig: TextureRect = null
+var _lhome := {}
+var _ltilt := Vector2.ZERO         # the view now, eased toward its target
+var _lpt := Vector2.ZERO           # the pointer's tilt (-0.5..0.5)
+var _lpt_age := 99.0               # seconds since the pointer last moved
+var _lt := 0.0
+var _lgrav := Vector2.ZERO         # the phone's resting tilt (the gyroscope's slow average)
+const LENTI_SHADER := "res://shaders/card_lenti.gdshader"
 
 
 func setup(card_: Dictionary, scale_: float = 2.0, up: bool = true) -> DeckCardView:
@@ -80,6 +97,119 @@ func _gui_input(e: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_MOUSE_EXIT:
 		_tilt(Vector2.ZERO)
+		if hover_lenti:
+			_lenti_set(_lfocus)
+	elif what == NOTIFICATION_MOUSE_ENTER and hover_lenti:
+		_lenti_set(true)
+
+
+## Whether the flat card's lenticular print can run: a real renderer and the Medium preset or better.
+static func lenti_ok() -> bool:
+	if Engine.has_meta("headless_test") or DisplayServer.get_name() == "headless":
+		return false
+	return Gfx.level() > Gfx.LOW
+
+
+## The lenticular print on this card: the art in two or three depth layers sliding with the tilt (the pointer over the
+## card or anywhere on screen while it is in focus, a drag on a phone, else the gyroscope, else a slow sway) and, on
+## cards with honours, fine ridges that flip the picture between two views (shaders/card_lenti.gdshader). Standard cards
+## only slide their spotlight and figure. Only the card in focus runs it; grids keep the plain card.
+func set_lenticular(on: bool) -> void:
+	_lfocus = on
+	_lenti_set(on)
+
+
+## The pointer is over the card (for parents that track the hover themselves): the print runs while it is.
+func hover_lenticular(on: bool) -> void:
+	_lenti_set(on or _lfocus)
+
+
+func _lenti_set(on: bool) -> void:
+	on = on and face_up and lenti_ok()
+	if on == lenti:
+		return
+	lenti = on
+	if not on:
+		_lenti_apply(Vector2.ZERO)
+		if _lart:
+			_lart.material = null
+		_lmat = null
+		set_process(_live_art != null)
+		return
+	_lart = null
+	_lcut = null
+	_lspot = null
+	_lfig = null
+	_lhome = {}
+	for ch in get_children():
+		if ch is TextureRect and ch.has_meta("lenti"):
+			_lart = ch
+		elif ch is TextureRect and str(ch.get_meta("std_layer", "")) == "spot":
+			_lspot = ch
+		elif ch is TextureRect and str(ch.get_meta("std_layer", "")) == "fig":
+			_lfig = ch
+		elif ch is Control:
+			for g in ch.get_children():
+				if g is TextureRect and g.has_meta("lenti_cut"):
+					_lcut = g
+	for r in [_lcut, _lspot, _lfig]:
+		if r:
+			_lhome[r] = [r.position, r.size]
+	if _lspot:
+		# a touch bigger, so its edges stay under the plate as it slides
+		_lspot.size = _lhome[_lspot][1] * 1.06
+		_lspot.position = _lhome[_lspot][0] - _lhome[_lspot][1] * 0.03
+	if _lart:
+		_lmat = ShaderMaterial.new()
+		_lmat.shader = load(LENTI_SHADER)
+		var zp := str(_lart.get_meta("lenti"))
+		if zp != "" and ResourceLoader.exists(zp):
+			_lmat.set_shader_parameter("depth", UIKit.tex(zp))
+			_lmat.set_shader_parameter("has_depth", true)
+		_lmat.set_shader_parameter("lenti", 1.0)
+		_lart.material = _lmat
+	_lpt_age = 99.0
+	set_process(true)
+
+
+func _lenti_apply(t: Vector2) -> void:
+	_ltilt = t
+	if _lmat:
+		_lmat.set_shader_parameter("tilt", t)
+	if _lcut and _lhome.has(_lcut):
+		_lcut.position = _lhome[_lcut][0] - t * 0.022 * 0.65 * size
+	if _lfig and _lhome.has(_lfig):
+		_lfig.position = _lhome[_lfig][0] - t * 2.4 * k
+	if _lspot and _lhome.has(_lspot):
+		if t == Vector2.ZERO and not lenti:
+			_lspot.position = _lhome[_lspot][0]
+			_lspot.size = _lhome[_lspot][1]
+		else:
+			_lspot.position = _lhome[_lspot][0] - _lhome[_lspot][1] * 0.03 + t * 1.2 * k
+
+
+func _lenti_step(delta: float) -> void:
+	_lt += delta
+	_lpt_age += delta
+	# the pointer, over the card or (while the card is in focus) anywhere near it
+	var lp := get_local_mouse_position() / size - Vector2(0.5, 0.5)
+	var lp2 := Vector2(clampf(lp.x * 0.6, -0.5, 0.5), clampf(lp.y * 0.6, -0.5, 0.5)) if not Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()) \
+		else Vector2(clampf(lp.x, -0.5, 0.5), clampf(lp.y, -0.5, 0.5))
+	if lp2.distance_to(_lpt) > 0.004:
+		if _lt > 0.1:
+			_lpt_age = 0.0
+		_lpt = lp2
+	var want := _lpt
+	if _lpt_age > 1.5:
+		# no pointer: the phone's tilt (gravity against its slow average), else a slow sway
+		var g := Input.get_gravity()
+		if g.length() > 1.0:
+			var g2 := Vector2(g.x, g.y) / 9.8
+			_lgrav = _lgrav.lerp(g2, minf(1.0, delta * 0.4)) if _lgrav != Vector2.ZERO else g2
+			want = ((g2 - _lgrav) * 1.6).clamp(Vector2(-0.5, -0.5), Vector2(0.5, 0.5))
+		else:
+			want = Vector2(sin(_lt * 1.1) * 0.32, sin(_lt * 0.7 + 1.0) * 0.14)
+	_lenti_apply(_ltilt.lerp(want, minf(1.0, delta * 8.0)))
 
 
 ## Live cards: the shine follows the pointer and the art shifts against the frame (a little parallax).
@@ -184,6 +314,12 @@ func _build() -> void:
 	_live_art = null
 	_shine = null
 	_art = null
+	lenti = false
+	_lmat = null
+	_lart = null
+	_lcut = null
+	_lspot = null
+	_lfig = null
 	design = force_design if force_design != "" else DeckCards.design(card, run_age)
 	set_process(false)
 	if not face_up:
@@ -372,7 +508,11 @@ func _build() -> void:
 
 
 func _process(delta: float) -> void:
-	if _live_art == null or not is_visible_in_tree():
+	if not is_visible_in_tree():
+		return
+	if lenti:
+		_lenti_step(delta)
+	if _live_art == null:
 		return
 	_live_t += delta
 	var f := int(_live_t * LIVE_FPS) % LIVE_FRAMES
