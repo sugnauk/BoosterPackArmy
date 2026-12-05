@@ -227,6 +227,7 @@ func _demo(q: String) -> void:
 		var wm := RegEx.create_from_string("wave=(\\d+)").search(q)
 		if wm:
 			ds.run.wave = int(wm.get_string(1))
+			ds.run.wins = ds.run.wave - 1  # as if the run had won its way there
 		var bm := RegEx.create_from_string("boss=(\\d+)").search(q)
 		if bm and not ds.run.skin(int(bm.get_string(1))).is_empty():
 			var bw := int(bm.get_string(1))

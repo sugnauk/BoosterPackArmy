@@ -108,6 +108,7 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	if start > 1:
 		var r0 := ds.run
 		r0.wave = start
+		r0.wins = start - 1  # the progression of a run that won its way here
 		r0.at_stage = start - 1
 		for k in range(1, start):
 			r0.conquered[k] = true

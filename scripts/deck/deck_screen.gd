@@ -2381,6 +2381,8 @@ func _open_shop() -> void:
 	v.add_child(UIKit.label("Cash $%d. Each buy is one booster: it joins your packs, to open now or later. Each one you buy this round puts the next up $%d.%s Next wave pays about $%d (interest %d of %d)." % [run.gold, up,
 		(" %d bought booster%s waiting." % [waiting, "" if waiting == 1 else "s"]) if waiting > 0 else "", int(inc["total"]),
 		int(inc["interest"]), int(inc["interest_cap"])], 15, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UIKit.label("Stock and prices are set for this camp at strength Lv %d (%d battle%s won); a booster keeps that strength until you open it." % [run.shop_lvl,
+		run.wins, "" if run.wins == 1 else "s"], 14, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)

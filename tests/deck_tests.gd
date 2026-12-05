@@ -53,6 +53,7 @@ func _init() -> void:
 	test_split_exploit()
 	test_split_sell()
 	test_battle_outcomes()
+	test_progression()
 	test_set_keywords()
 	test_subtitles_and_boss_art()
 	test_blood()
@@ -2598,6 +2599,82 @@ func test_battle_outcomes() -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/deck/deck_field.gd")
 	ok(src.find("sim.flags[i] |= BattleSim.F_GONE") < 0 and src.find("\"outcome\": outcome()") > 0, "a timeout is never a silent rout: the field reports the outcome")
 
+
+## Issue 50: progression is battles won, apart from the territory marched on; packs keep the strength they were got at;
+## the shop's stock and prices are locked to the intermission. Seeded: stage skipping, delayed packs, optional
+## territories and a boss-only path.
+func _win(r: DeckRun, w: int) -> Dictionary:
+	r.state = "plan"
+	r.pending.clear()
+	r.pack = {}
+	ok(r.travel(w), "march on stage %d" % w)
+	r.state = "combat"
+	return r.finish_wave({"stacks": {}, "camp_dmg": 0, "king_dead": false, "outcome": "victory"})
+
+
+func test_progression() -> void:
+	var A1: Array = DeckRun.new(db, 61).age_stages(1)
+	var boss1 := -1
+	for w in A1:
+		if DeckRun.new(db, 61).is_boss_wave(int(w)) and boss1 < 0:
+			boss1 = int(w)
+	ok(boss1 > 2, "age I has optional territories before its first boss (stage %d)" % boss1)
+	# stage skipping: march straight on the boss; the win counts once, its pack is stamped at the new level only
+	var rs := _blank(61)
+	var difficulty := JSON.stringify(rs.wave_def(boss1))
+	_win(rs, boss1)
+	ok(rs.wins == 1 and rs.progress() == 2, "skipping to stage %d is one battle won, not %d" % [boss1, boss1])
+	ok(not rs.pending.is_empty() and int(rs.pending[-1]["lvl"]) == 2, "the boss's pack is stamped at the run's level (2), not the stage's")
+	ok(JSON.stringify(rs.wave_def(boss1)) == difficulty, "difficulty stays the territory's own")
+	var rl := _blank(61)
+	_win(rl, 1)
+	ok(rl.wins == rs.wins and int(rl.pending[-1]["lvl"]) == int(rs.pending[-1]["lvl"]), "one win at stage 1 or at the boss: the same reward strength")
+	# boss-only path: every boss of the age in turn; progression grows by one a battle
+	var rb := _blank(62)
+	var n := 0
+	for w in A1:
+		if rb.is_boss_wave(int(w)):
+			_win(rb, int(w))
+			n += 1
+	ok(rb.wins == n and rb.shop_lvl == n + 1, "a boss-only path of %d battles is at level %d (shop too)" % [n, n + 1])
+	ok(rb.current_age() == 2 and A1.any(func(w): return rb.passed_by(int(w))), "the optional territories are passed by, and the age is won")
+	# a recruit's growth follows the level, never the stage
+	var c := DeckCards.make(db, "recruit", "spear_band", 0, "common")
+	var rg := _blank(63)
+	rg.wave = 9
+	var at1 := JSON.stringify(rg.scale_card(c))
+	rg.wave = 1
+	ok(at1 == JSON.stringify(rg.scale_card(c)), "standing on a later territory does not grow recruits")
+	rg.wins = 8
+	ok(int(rg.scale_card(c)["n"]) >= int(c["n"]) and JSON.stringify(rg.scale_card(c)) == JSON.stringify(rg.scale_card(c, 9)), "recruits grow with battles won")
+	# delayed packs: a booster bought now opens at today's strength, however many battles later
+	var r1 := _blank(64)
+	var r2 := _blank(64)
+	for r in [r1, r2]:
+		r.gold = 100
+		r.pending.clear()
+		ok(r.buy(0), "buy a booster")
+	var o1 := JSON.stringify(r1.open_pack({"at": 0})["offers"])
+	r2.wins = 30
+	r2.wave = r2.age_stages(3)[0]
+	var o2 := JSON.stringify(r2.open_pack({"at": 0})["offers"])
+	ok(o1 == o2, "a delayed pack opens exactly as it would have when bought (no gain for waiting)")
+	ok(int(r2.pack["lvl"]) == 1, "the opened pack shows the strength it was got at")
+	# optional territories: changing route on the globe can't reroll the shop or move its prices
+	var ro := _blank(65)
+	_win(ro, 1)
+	var shop0 := JSON.stringify(ro.shop)
+	var g0 := ro.gold
+	for w in ro.open_stages():
+		ro.travel(int(w))
+		ok(JSON.stringify(ro.shop) == shop0 and ro.gold == g0, "marching on stage %d leaves the shop's stock and prices as they were" % int(w))
+	ro.travel(int(ro.open_stages()[-1]))
+	var rq := _blank(65)
+	_win(rq, 1)
+	ok(JSON.stringify(rq.shop) == shop0, "the shop is the same for the same seed and the same battles, whatever the route")
+	# the art and Binder records still follow the territory: a skipped stage's pack keeps its army's art
+	ok(str(rs.pending[-1].get("skin", "")) == str(boss1) or str(rs.pending[-1]["kind"]) == "premium", "a pack keeps the beaten territory's art id")
+	ok(rs.conquered.has(boss1) and not rs.conquered.has(1), "the conquest records the territory taken, not the battle count")
 
 ## The four set tiers that once did nothing in battle: Vikings fury, Dragons burn, Arcane chain and Beasts flank.
 func test_set_keywords() -> void:
