@@ -1450,6 +1450,34 @@ func test_supply() -> void:
 	rl.acct = Supply.acct(db, bl)
 	var outl := Progress.finish_deck_run(db, bl, rl)
 	ok(int(outl["lead_xp"]) > 0 and int(bl["econ"]["lead"]["xp"]) + int(bl["econ"]["lead"]["level"]) > 0, "an expedition's deeds are banked as leadership XP")
+	# #54: a boss-only campaign, then Endless: stages 101/102 claimed with far fewer than 100 campaign wins. The plan is
+	# cut back to the campaign (as a run that never generated those stages) so a plan index would run off its end.
+	var re := _army(100, 16)
+	var nW := int(db.deck_run["waves"])
+	var boss_stages: Array = []
+	for w in range(1, nW + 1):
+		if re.is_boss_wave(w):
+			boss_stages.append(w)
+			re.claimed[w] = true
+	re.claimed[nW + 1] = true
+	re.claimed[nW + 2] = true
+	re.won_run = true
+	re.state = "over"
+	re.plan.resize(nW)
+	var be := Progress.fresh()
+	re.acct = Supply.acct(db, be)
+	var gold_e := int(re.haul["gold"]) + int(db.deck_run["village_pay"]["win"])
+	var oute := Progress.finish_deck_run(db, be, re)
+	var Te: Dictionary = oute["tally"]
+	var he: Dictionary = be["hall"][0]
+	var eb := 0
+	for w in [nW + 1, nW + 2]:
+		eb += 1 if re.is_boss_wave(w) else 0
+	ok(int(Te["campaign"]) == boss_stages.size() and int(Te["endless"]) == 2 and int(Te["bosses"]) == boss_stages.size() + eb
+		and int(Te["waves"]) == boss_stages.size() + 2, "Endless results count campaign stages, Endless stages and bosses by the stages won (%s)" % str(Te))
+	ok(int(oute["gold"]) == gold_e and int(be["gold"]) == gold_e, "the boss-only campaign then Endless banks the right gold")
+	ok(bool(he["won"]) and int(he["endless"]) == 2 and int(he["campaign"]) == boss_stages.size() and int(he["waves"]) == boss_stages.size() + 2,
+		"its Hall of Fame entry records the campaign and Endless wins apart")
 
 
 # ------------------------------------------------------------------ the stand-off (two lines, flanks, fog of war)

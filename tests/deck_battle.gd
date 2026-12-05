@@ -56,6 +56,7 @@ func _ready() -> void:
 	if OS.get_environment("NO_ABIL") != "":
 		Engine.set_meta("no_abil", true)  # A/B: the enemy abilities off (BattleSim reads it)
 	FL = Data.deck_run["battle"]["flankers"]
+	_tally_fixtures()
 	var waves := int(OS.get_environment("BOT_WAVES")) if OS.get_environment("BOT_WAVES") != "" else 15
 	var only := OS.get_environment("BOT_ONLY")
 	var res := {}
@@ -68,8 +69,8 @@ func _ready() -> void:
 		var g := int(res["greedy"])
 		# balance is being reworked with the 100-stage campaign: the bots must play through, and their results are
 		# reported, not enforced
-		check(c >= 1 and g >= 1, "both bots play through waves on the real battlefield (careful %d, greedy %d)" % [c, g])
-		printerr("  balance (info only): careful %d waves, greedy %d waves" % [c, g])
+		check(c >= 1 and g >= 1, "both bots win battles on the real battlefield (careful %d, greedy %d victories)" % [c, g])
+		printerr("  balance (info only): careful %d victories, greedy %d victories" % [c, g])
 	printerr("deck battle: %d failures" % failures)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://deck_battle_profile%s.json" % OS.get_environment("BOT_TAG")))
 	get_tree().quit(1 if failures > 0 else 0)
@@ -99,7 +100,11 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	if not ds.run.start_hand.is_empty():
 		ds.run.pick_start(start_pick(ds.run, careful))
 		ds._close_overlay()
-	var cleared := 0
+	var cleared := 0  # real victories (a timeout is a draw, #64)
+	var draws := 0
+	var losses := 0
+	var attempts := 0
+	var stall := 0  # draws in a row on the same stage
 	var debriefs := 0
 	Prof.on = OS.get_environment("BOT_PROF") != ""  # BOT_PROF=1: where the time goes (the combat timing hooks)
 	Prof.acc = {}
@@ -191,6 +196,8 @@ func play(strat: String, waves: int, quick := -1) -> int:
 			printerr("    retinue %d at %s king %s" % [r.retinue, str(r.board.tile_of(r.retinue)), str(r.board.king)])
 			printerr("    pre: stacks %d deployed %d (%d troops of %d) battalions %s" % [r.stacks.size(), r.deployed().size(), dn, r.troops_total(), str(r.battalions.map(func(b): return [b["name"], r.battalion_sids(int(b["id"])).size(), b.get("sealed", false)]))])
 		var w0 := Time.get_ticks_msec()
+		var before := snap(r)
+		var stage0 := r.wave
 		ds._start_wave()
 		if OS.get_environment("BOT_DEBUG") != "":
 			var dn2 := 0
@@ -205,6 +212,13 @@ func play(strat: String, waves: int, quick := -1) -> int:
 		while ds.overlay == null and guard < 40000:
 			guard += 1
 			await get_tree().process_frame
+		if guard >= 40000:
+			check(false, "[%s] the battle on stage %d finished" % [strat, stage0])
+			break
+		var oc := tally(before, r)
+		if oc.begins_with("bad:"):
+			check(false, "[%s] stage %d: %s" % [strat, stage0, oc.substr(4)])
+			break
 		var ws := (Time.get_ticks_msec() - w0) / 1000.0
 		wall += ws
 		nw += 1
@@ -222,13 +236,25 @@ func play(strat: String, waves: int, quick := -1) -> int:
 			debriefs += 1
 			if debriefs <= 2:
 				printerr("    debrief: %s" % " | ".join(dbx.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)))
+		attempts += 1
+		if oc == "win":
+			cleared += 1
+			stall = 0
+		elif oc == "draw":
+			draws += 1
+			stall += 1
+		else:
+			losses += 1
 		if r.state == "over":
 			break
-		cleared += 1
+		if stall >= 3:
+			printerr("  [%s] stage %d drawn %d times in a row: the bot stops here" % [strat, stage0, stall])
+			break
 		ds._close_overlay()
 		ds._after_report()
 		await frames(2)
-	printerr("  [%s] %d waves in %.1fs (battle time %.0fs; battles %.1fs wall, %.1fs a wave)" % [strat, cleared, (Time.get_ticks_msec() - t0) / 1000.0, btime, wall, wall / maxf(1.0, nw)])
+	printerr("  [%s] results: %d wins, %d draws, %d losses, %d attempts" % [strat, cleared, draws, losses, attempts])
+	printerr("  [%s] %d victories in %.1fs (battle time %.0fs; battles %.1fs wall, %.1fs a wave)" % [strat, cleared, (Time.get_ticks_msec() - t0) / 1000.0, btime, wall, wall / maxf(1.0, nw)])
 	if Prof.on:
 		var keys: Array = Prof.acc.keys()
 		keys.sort_custom(func(x, y): return int(Prof.acc[x]) > int(Prof.acc[y]))
@@ -237,6 +263,68 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	ds.queue_free()
 	await frames(2)
 	return cleared
+
+
+## The run's bookkeeping before a battle (for tally()).
+static func snap(r: DeckRun) -> Dictionary:
+	return {"hist": r.history.size(), "wins": r.wins, "stage": r.wave, "claimed": r.claimed.has(r.wave), "state": r.state}
+
+
+## What a battle really decided (#64): "win", "draw" or "loss", checked against the run's own books, or "bad:why"
+## when the books don't add up (no fresh report, a draw that paid, a victory that didn't move on...). A surviving
+## army is not a victory: only the report's outcome and the run's win count are.
+static func tally(before: Dictionary, r: DeckRun) -> String:
+	if r.history.size() != int(before["hist"]) + 1:
+		return "bad:the battle left no fresh report (stale report)"
+	var rep: Dictionary = r.history[-1]
+	var st := int(before["stage"])
+	if int(rep.get("wave", -1)) != st:
+		return "bad:the report is for stage %d, not %d" % [int(rep.get("wave", -1)), st]
+	var oc := str(rep.get("outcome", ""))
+	if oc == "victory":
+		var dw := 0 if bool(before["claimed"]) else 1
+		if r.wins != int(before["wins"]) + dw or not r.claimed.has(st):
+			return "bad:the victory was not credited once (wins %d -> %d)" % [int(before["wins"]), r.wins]
+		if r.state != "over" and r.wave == st:
+			return "bad:the victory did not march on from stage %d" % st
+		return "win"
+	if oc == "timeout":
+		if r.wins != int(before["wins"]) or r.claimed.has(st) != bool(before["claimed"]) or int(rep.get("gold", 0)) != 0:
+			return "bad:a draw was paid like a victory"
+		if r.state != "over" and r.wave != st:
+			return "bad:a draw moved the army on"
+		return "draw"
+	if oc == "defeat":
+		if r.wins != int(before["wins"]) or int(rep.get("gold", 0)) != 0:
+			return "bad:a defeat was paid"
+		return "loss"
+	return "bad:unknown outcome '%s'" % oc
+
+
+## The tally's fixtures: a scripted win, draw (timeout), king's defeat and a stale report, on a bare run.
+func _tally_fixtures() -> void:
+	var cases := {"victory": "win", "timeout": "draw", "defeat": "loss"}
+	for oc in cases:
+		var r := DeckRun.new(Data, 77)
+		r.pick_start(range(r.start_pick_n()))
+		while not r.pending.is_empty():
+			r.open_pack()
+			r.keep(0)
+			r.close_pack()
+		var res := {}
+		for s in r.stacks:
+			res[int(s["sid"])] = {"troops": int(s["troops"]), "lost": 0, "kills": 1}
+		var b := snap(r)
+		r.state = "combat"
+		r.finish_wave({"stacks": res, "camp_dmg": 0, "king_dead": oc == "defeat", "outcome": oc, "foes_left": 3 if oc == "timeout" else 0})
+		var got := tally(b, r)
+		check(got == cases[oc], "bot tally: a scripted %s counts as a %s (got %s)" % [oc, cases[oc], got])
+		check(tally(snap(r), r).begins_with("bad:"), "bot tally: no fresh report after the %s is caught as stale" % oc)
+	# a draw whose books were faked to pay out is caught
+	var r2 := DeckRun.new(Data, 78)
+	var b2 := snap(r2)
+	r2.history.append({"wave": r2.wave, "outcome": "timeout", "gold": 5})
+	check(tally(b2, r2).begins_with("bad:"), "bot tally: a draw that paid out is caught")
 
 
 ## What a wave's battle decided: the report and the field's results (kept for comparing a full and a quick run).

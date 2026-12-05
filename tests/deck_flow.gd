@@ -677,6 +677,20 @@ func _ready() -> void:
 	check(ds.field.sim.stats["kills"] == 0 or ds.field.render.corpses.size() > 0, "the fallen leave bodies on the field")
 	check(ds.field.sim.stats["kills"] == 0 or ds.field.stains.stains.size() > 0, "blood stains the ground where they fell")
 	printerr("  wave 1 result: state %s, camp %d, troops %d, king %s" % [ds.run.state, ds.run.camp, ds.run.troops_total(), "fell" if ds.field.king_dead else "lives"])
+	# #66: modals closed and reopened within a frame leave their deferred layout pass pointing at freed nodes; it must
+	# skip them quietly (a typed callback errored "Cannot convert argument 1 from Object to Object")
+	for k in 4:
+		ds._open_shop()
+		ds._menu()
+		ds._close_overlay()
+		ds._open_shop()
+		if k % 2 == 1:
+			await frames(1)
+	await frames(2)
+	ds._fit_modal()  # a second pass on the live modal is harmless
+	var live_v: VBoxContainer = ds.overlay.get_meta("v") if ds.overlay != null else null
+	check(live_v != null and (live_v.get_parent() as ScrollContainer).custom_minimum_size.y > 0.0 and not ds.field.paused,
+		"rapid modal close/reopen: the stale layout passes are skipped and the live modal is still fitted")
 	# after the report: the shop, then straight on to the boosters and planning (no camp break)
 	ds._after_report()
 	await frames(2)

@@ -2808,7 +2808,11 @@ func _overlay_panel(title: String = "", width: float = 1100.0, title_col: Color 
 	pv.add_child(foot)
 	overlay.set_meta("v", v)
 	overlay.set_meta("foot", foot)
-	get_tree().process_frame.connect(_fit_modal.bind(overlay, scroll, v, foot), CONNECT_ONE_SHOT)
+	overlay.set_meta("scroll", scroll)
+	# one pending layout pass for whichever modal is open next frame: binding this modal's nodes instead left a
+	# modal closed (or replaced) within the frame calling back with freed nodes (#66)
+	if not get_tree().process_frame.is_connected(_fit_modal):
+		get_tree().process_frame.connect(_fit_modal, CONNECT_ONE_SHOT)
 	var tw := p.create_tween()
 	p.pivot_offset = Vector2(v.custom_minimum_size.x / 2.0, 120)
 	p.scale = Vector2(0.94, 0.94)
@@ -2820,10 +2824,13 @@ func _overlay_panel(title: String = "", width: float = 1100.0, title_col: Color 
 
 
 ## Once a modal's content is in: move its action buttons (meta "foot") into the always-visible footer and cap the body
-## at the screen's height.
-func _fit_modal(ov: Control, scroll: ScrollContainer, v: VBoxContainer, foot: HBoxContainer) -> void:
-	if not is_instance_valid(ov) or not is_instance_valid(v):
+## at the screen's height. Works on the modal open now; nothing when it was closed in the meantime.
+func _fit_modal() -> void:
+	if overlay == null or not is_instance_valid(overlay) or overlay.is_queued_for_deletion() or not overlay.has_meta("scroll"):
 		return
+	var scroll: ScrollContainer = overlay.get_meta("scroll")
+	var v: VBoxContainer = overlay.get_meta("v")
+	var foot: HBoxContainer = overlay.get_meta("foot")
 	for c in v.get_children():
 		if c.has_meta("foot"):
 			v.remove_child(c)
@@ -2856,7 +2863,8 @@ func _end_run() -> void:
 	Game.save()
 	var v := _overlay_panel("VICTORY" if run.won_run else "THE RUN IS OVER", 760.0, Color(-1, 0, 0) if run.won_run else Color(0.55, 0.55, 0.6), run.won_run)
 	WaveCinematic.entrance(overlay, not run.won_run)
-	var lines := [("Campaign won! Endless waves survived: %d" % maxi(0, run.claimed.size() - int(db.deck_run["waves"]))) if run.won_run else "Waves cleared: %d of %d" % [run.claimed.size(), int(db.deck_run["waves"])],
+	var T: Dictionary = out["tally"]
+	var lines := [("Campaign won! Endless waves survived: %d" % int(T["endless"])) if run.won_run else "Waves cleared: %d of %d" % [int(T["campaign"]), int(db.deck_run["waves"])],
 		"Troops lost along the way: %d. Enemies slain: %d." % [run.lost_total, run.kills_total],
 		"The spoils are banked: %d gold for the King's Armoury." % int(out["gold"])]
 	var nb: int = (out["binder_new"] as Array).size()
