@@ -12,9 +12,10 @@ extends Control
 
 signal finished(picks: Array)
 
-const RCOL := {"common": Color(0.78, 0.74, 0.66), "uncommon": Color(0.45, 0.85, 0.45), "rare": Color(0.4, 0.65, 1.0),
-	"epic": Color(0.75, 0.45, 1.0), "legendary": Color(1.0, 0.78, 0.25), "mythic": Color(1.0, 0.36, 0.25),
-	"secret": Color(0.55, 1.0, 0.95)}
+## the rarity ladder (data/world.json rarity_colors), a touch brighter for glows
+const RCOL := {"common": Color(0.71, 0.72, 0.75), "uncommon": Color(0.38, 0.87, 0.42), "rare": Color(0.34, 0.64, 1.00),
+	"epic": Color(0.75, 0.41, 1.00), "legendary": Color(1.00, 0.68, 0.19), "mythic": Color(1.00, 0.25, 0.25),
+	"secret": Color(1.00, 0.99, 0.80)}
 const KIND_COL := {"free": Color(1.0, 0.86, 0.55), "attack": Color(1.0, 0.45, 0.35), "support": Color(0.55, 0.85, 1.0),
 	"economy": Color(1.0, 0.85, 0.3), "style": Color(0.9, 0.7, 1.0), "elite": Color(1.0, 0.78, 0.3),
 	"mythic": Color(1.0, 0.4, 0.3), "premium": Color(1.0, 0.82, 0.35)}

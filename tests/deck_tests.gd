@@ -2713,6 +2713,30 @@ func test_honours() -> void:
 		got += n
 	var p := float(got) / 2000.0
 	ok(p > float(D["p_any"]) - 0.06 and p < float(D["p_any"]) + 0.06, "about %.2f of packs hold a finish (got %.2f)" % [float(D["p_any"]), p])
+	# the honours follow rarity: within a pack the tier never drops as rarity rises, and the tier floors hold
+	var bad_order := 0
+	var bad_floor := 0
+	var rarest_ok := true
+	for i in 3000:
+		var offers: Array = []
+		for j in 5:
+			offers.append(DeckCards.make(db, "recruit", "hoplite", 0, DeckCards.RAR[(i * 7 + j * 3) % DeckCards.RAR.size()]))
+		CardFinish.roll_pack(offers, "r%d" % i, i % 5 == 0)
+		var top := 0
+		for x in offers:
+			top = maxi(top, DeckCards.rar_i(str(x["r"])))
+		for x in offers:
+			var tx := CardFinish.TIERS.find(CardFinish.tier(x))
+			if DeckCards.rar_i(str(x["r"])) < CardFinish.floor_of(CardFinish.tier(x)):
+				bad_floor += 1
+			for y in offers:
+				if DeckCards.rar_i(str(y["r"])) > DeckCards.rar_i(str(x["r"])) and CardFinish.TIERS.find(CardFinish.tier(y)) < tx:
+					bad_order += 1
+			if (CardFinish.surface(x) != "" or not (x.get("marks", []) as Array).is_empty()) and DeckCards.rar_i(str(x["r"])) != top:
+				rarest_ok = false
+	ok(bad_order == 0, "within a pack the honour tier never drops as rarity rises (%d breaks)" % bad_order)
+	ok(bad_floor == 0, "the honour tiers' rarity floors hold (%d breaks)" % bad_floor)
+	ok(rarest_ok, "the surface finish and the collector marks go to the pack's rarest card")
 	# every troop has its one-liner for the face
 	var miss := 0
 	for id in db.deck_rec["units"]:
