@@ -17,6 +17,12 @@ var rocks: Array = []   # [Vector3(x, y, radius)]: outcrops (cover, slow) where 
 var road: Array = []    # [Vector2] a track down a flank, from your camp to their rear
 var zones: Array = []   # [{"kind", "rect": Rect2}] prop zones (sim px), outside the lanes
 var keep_out: Array = []  # [Rect2] the armies' own ground: nothing is placed there
+# the added layouts' own ground (battlefields.json scenarios; DeckField._dress_layout dresses them)
+var houses: Array = []    # [Vector3(x, y, radius)] burning_village: its houses in no-man's land (cover, slow: as rocks)
+var trenches: Array = []  # [[Vector2 a, Vector2 b]] trench_line: the trench lines across the field (as hedges)
+var water_y := -1.0       # bridge_hold: the river's line across no-man's land (sim px y; -1 for none): wading is slow
+var water_hw := 0.0       # its half width (sim px)
+var bridge := Rect2()     # the bridge over it (sim px): road
 
 
 ## The scenario's data: {features: {wood, hill, hedge, field, road, rocks}, effects, zones}.
@@ -53,6 +59,7 @@ static func place(map: DeckMap, scenario: String, biome: String, seed_: int) -> 
 	var cold := biome in ["frost"]
 	var area := Rect2(Vector2(x0 + 10.0, map.top_pad - 10.0), Vector2(x1 - x0 - 20.0, map.march_y - map.top_pad + 10.0))
 	var taken: Array = []  # [Vector3(x, y, r)] so features keep apart
+	_layout(F, map, scenario, rng, bx0, bx1, taken)
 	var free := func(p: Vector2, r: float) -> bool:
 		for k in F.keep_out:
 			if (k as Rect2).grow(r * 0.6).has_point(p):
@@ -122,6 +129,61 @@ static func place(map: DeckMap, scenario: String, biome: String, seed_: int) -> 
 	return F
 
 
+## The added layouts' ground, laid before the scattered features (which keep clear of it):
+## - burning_village: five to seven houses across no-man's land, the middle of the main lane left open;
+## - bridge_hold: the river across no-man's land and one bridge over it at the main lane;
+## - forest_ambush: woods packed down both flanks from their rear to your camp (and a track down the middle);
+## - trench_line: two trench lines across no-man's land, zigzagging.
+static func _layout(F: FieldFeatures, map: DeckMap, scenario: String, rng: RandomNumberGenerator, bx0: float, bx1: float,
+		taken: Array) -> void:
+	var cx := (bx0 + bx1) * 0.5
+	var z0 := map.enemy_front + 40.0
+	var z1 := map.field_px - 50.0
+	match scenario:
+		"burning_village":
+			var n := rng.randi_range(5, 7)
+			for i in n:
+				var u := (float(i) + 0.5) / float(n)
+				var x := lerpf(bx0 - map.colw * 0.4, bx1 + map.colw * 0.4, u) + rng.randf_range(-16.0, 16.0)
+				if absf(x - cx) < map.colw * 0.45:
+					x = cx + signf(x - cx + 0.01) * map.colw * 0.45  # the village street: the main lane stays open
+				var y := lerpf(z0, z1, rng.randf_range(0.2, 0.8))
+				var r := rng.randf_range(26.0, 32.0)
+				F.houses.append(Vector3(x, y, r))
+				taken.append(Vector3(x, y, r))
+		"bridge_hold":
+			F.water_y = (map.enemy_front + map.field_px) * 0.5 + 4.0
+			F.water_hw = 1.5 * WorldScale.U
+			F.bridge = Rect2(Vector2(cx - 1.1 * WorldScale.U, F.water_y - 3.6 * WorldScale.U), Vector2(2.2 * WorldScale.U, 7.2 * WorldScale.U))
+		"forest_ambush":
+			for sd in [-1.0, 1.0]:
+				var x := (bx0 - map.colw * 0.35) if sd < 0.0 else (bx1 + map.colw * 0.35)
+				var y := map.top_pad - 30.0
+				while y < map.march_y + 40.0:
+					var r := rng.randf_range(44.0, 62.0)
+					var p := Vector2(x + sd * rng.randf_range(0.0, 30.0), y)
+					F.woods.append(Vector3(p.x, p.y, r))
+					taken.append(Vector3(p.x, p.y, r))
+					y += r * 1.3
+			var y2 := map.march_y + 80.0
+			while y2 > -40.0:
+				F.road.append(Vector2(cx + rng.randf_range(-10.0, 10.0), y2))
+				y2 -= rng.randf_range(70.0, 110.0)
+		"trench_line":
+			for t in 2:
+				var y := lerpf(z0, z1, 0.3 + 0.4 * t)
+				var x := bx0 - map.colw * 1.2
+				var up := rng.randf() < 0.5
+				while x < bx1 + map.colw * 1.2:
+					var nx := x + rng.randf_range(46.0, 70.0)
+					var ny := y + (9.0 if up else -9.0)
+					F.trenches.append([Vector2(x, y), Vector2(nx, ny)])
+					x = nx
+					y = ny
+					up = not up
+				taken.append(Vector3(cx, lerpf(z0, z1, 0.3 + 0.4 * t), 20.0))
+
+
 ## A zone with any part over the fighting lanes (the board's columns) trimmed to the open flank it mostly lies on.
 static func _off_lanes(r: Rect2, bx0: float, bx1: float) -> Rect2:
 	if r.end.x <= bx0 or r.position.x >= bx1:
@@ -147,7 +209,8 @@ func ground_arrays(map: DeckMap) -> Array:
 	var n := map.w * map.h
 	var sk := PackedFloat32Array()
 	var dk := PackedFloat32Array()
-	if woods.is_empty() and hills.is_empty() and hedges.is_empty() and rocks.is_empty() and road.is_empty():
+	if woods.is_empty() and hills.is_empty() and hedges.is_empty() and rocks.is_empty() and road.is_empty() \
+			and houses.is_empty() and trenches.is_empty() and water_y < 0.0:
 		return [sk, dk]
 	sk.resize(n)
 	dk.resize(n)
@@ -174,6 +237,19 @@ func ground_arrays(map: DeckMap) -> Array:
 			for hl in hills:
 				if p.distance_to(Vector2(hl.x, hl.y)) < hl.z * 0.55:
 					dk[i] = minf(dk[i], eff.call("hill", "def"))
+			for h in houses:  # a burning village's houses: cover and rough going, as an outcrop
+				if p.distance_to(Vector2(h.x, h.y)) < h.z:
+					sk[i] = minf(sk[i], eff.call("rocks", "speed"))
+					dk[i] = minf(dk[i], eff.call("rocks", "def"))
+			for td in trenches:  # a trench: slow to cross, cover in it, as a hedge
+				if Geometry2D.get_closest_point_to_segment(p, td[0], td[1]).distance_to(p) < 10.0:
+					sk[i] = minf(sk[i], eff.call("hedge", "speed"))
+					dk[i] = minf(dk[i], eff.call("hedge", "def"))
+			if water_y >= 0.0 and absf(p.y - water_y) < water_hw:
+				if bridge.has_point(p):
+					sk[i] = eff.call("road", "speed")  # the bridge: quick, the one dry way over
+				else:
+					sk[i] = minf(sk[i], eff.call("water", "speed"))  # wading the river
 	for k in range(road.size() - 1):
 		var a: Vector2 = road[k]
 		var b: Vector2 = road[k + 1]

@@ -728,6 +728,8 @@ func _build_terrain() -> void:
 	# [hamlet] the farmstead beside the field: planned now, so its yard and tracks are part of the ground
 	hamlet = _plan_hamlet()
 	ter.paths = hamlet.get("paths", [])
+	for t in feat.trenches:  # [layouts] the trenches' trodden mud floors
+		ter.paths.append([(t[0] as Vector2) / U, (t[1] as Vector2) / U, 0.55])
 	ter.yards = hamlet.get("yards", [])
 	ground_mesh.mesh = ter.build(mp / U, play_rect, biome, map.w * 131 + map.h * 7 + _stage(), cls)
 	ground_mesh.position = Vector3.ZERO
@@ -749,8 +751,10 @@ func _build_terrain() -> void:
 		var wc := {"frost": [Color(0.5, 0.64, 0.74), Color(0.7, 0.82, 0.88)], "marsh": [Color(0.24, 0.34, 0.3), Color(0.36, 0.48, 0.4)],
 			"jungle": [Color(0.22, 0.38, 0.34), Color(0.34, 0.52, 0.44)], "alien": [Color(0.24, 0.3, 0.5), Color(0.38, 0.5, 0.7)],
 			"mud": [Color(0.3, 0.3, 0.24), Color(0.42, 0.42, 0.33)]}.get(biome, [Color(0.22, 0.38, 0.5), Color(0.36, 0.56, 0.64)]) as Array
-		wmat.set_shader_parameter("deep", wc[0])
-		wmat.set_shader_parameter("shallow", wc[1])
+		var wk := 0.6 if tod_now() == "day" else 0.42  # (the dark battle theme: dark water, darker still at dusk and night)
+		wmat.set_shader_parameter("deep", (wc[0] as Color) * wk)
+		wmat.set_shader_parameter("shallow", (wc[1] as Color) * wk)
+		wmat.set_shader_parameter("glint", (wc[1] as Color) * wk * 1.35)
 		wmi.material_override = wmat
 		props3d.add_child(wmi)  # (cleared with the props on the next map)
 	var gmat: ShaderMaterial = ground_mesh.material_override
@@ -813,6 +817,7 @@ func _build_terrain() -> void:
 		torches.append(lt)
 	_dress_banks(rng)
 	_dress_scenario(rng)
+	_dress_layout(rng)  # [layouts]
 	_dress_hamlet()  # [hamlet]
 	_dress_ruins(rng.seed)  # [ruins]
 	_dress_field()
@@ -855,6 +860,101 @@ func _put(kind: String, p: Vector2, sc := 1.0, tint := Color.WHITE, rng: RandomN
 	if not _pend.has(kind):
 		_pend[kind] = []
 	_pend[kind].append([tr, Color(tint.r, tint.g, tint.b, r.randf())])
+
+
+## [layouts] The added battlefields' own dressing (battlefields.json scenarios; their ground rules are FieldFeatures'):
+## - burning_village: its houses across no-man's land (the era's, most damaged and burning, a few gutted), fences,
+##   haystacks and wrecked carts between them;
+## - bridge_hold: the bridge over the river (stone, or timber in the early and wooded lands), reeds along the banks;
+## - forest_ambush: the woods packed tight down both flanks, fallen trunks and stumps;
+## - trench_line: sandbags along the trenches' lips, wire and traps before them, a shattered treeline behind the enemy;
+## - castle_siege: your siege camp (engines, ladders, tents) and the burning gatehouse (the wall is the stage's fort).
+func _dress_layout(rng: RandomNumberGenerator) -> void:
+	var sc := str(battlefield.get("scenario", ""))
+	var cx := map.col_x((map.c_min + map.c_max) / 2.0)
+	var lite := not UIKit.lights_on()
+	match sc:
+		"burning_village":
+			var kinds: Array = []
+			for k in ["bld_house_dmg", "bld_farm_dmg", "bld_house_dmg", "bld_house"]:
+				if bera != "" and Props3D.has(k + "@" + bera):
+					kinds.append(k + "@" + bera)
+			if kinds.is_empty():
+				kinds = ["ruin_house", "ruin_farm"]
+			for h in feat.houses:
+				var p := Vector2(h.x, h.y)
+				var kind: String = kinds[rng.randi() % kinds.size()] if rng.randf() > 0.2 else BattleEra.kind("ruin_house", bera)
+				_put(kind, p, rng.randf_range(0.95, 1.1), Color.WHITE, rng, float(rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.15, 0.15))
+				_put("scorch", p, h.z / U * 0.7, Color.WHITE, rng)
+				if rng.randf() < 0.75:
+					_put("fire_big", p + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)), rng.randf_range(0.9, 1.15), Color.WHITE, rng)
+				for k in (3 if not lite else 1):
+					var q: Vector2 = p + Vector2.RIGHT.rotated(rng.randf() * TAU) * (float(h.z) + rng.randf_range(4.0, 16.0))
+					_put(["fence", "haystack", "cart_wreck", "barrel_pile", "woodpile", "fence"][rng.randi() % 6], q, 1.0, Color.WHITE, rng)
+		"bridge_hold":
+			if feat.water_y >= 0.0:
+				var kind := "bridge_timber" if bera in ["campfire", "troy"] or biome in ["jungle", "forest", "pine", "marsh"] else "bridge_stone"
+				var x := cx / U
+				var z := feat.water_y / U
+				var yb := (hill_h(x, z - 3.6) + hill_h(x, z + 3.6)) * 0.5  # (the banks' height: the deck runs level over the water)
+				if not _pend.has(kind):
+					_pend[kind] = []
+				_pend[kind].append([Transform3D(Basis(), Vector3(x, yb - 0.05, z)), Color(1, 1, 1, rng.randf())])
+				for k in (24 if not lite else 10):
+					var rx := cx + rng.randf_range(-1.0, 1.0) * (play_rect.size.x * U * 0.5)
+					if absf(rx - cx) < 2.0 * U:
+						continue
+					_put("reeds", Vector2(rx, feat.water_y + (-1.0 if k % 2 else 1.0) * feat.water_hw * rng.randf_range(0.8, 1.2)), rng.randf_range(0.8, 1.2), Color.WHITE, rng)
+		"forest_ambush":
+			var trees: Dictionary = Terrain3D.BIOMES[biome]["trees"]
+			if not trees.is_empty():
+				for w in feat.woods:
+					for k in (7 if not lite else 3):
+						var p: Vector2 = Vector2(w.x, w.y) + Vector2.RIGHT.rotated(rng.randf() * TAU) * sqrt(rng.randf()) * float(w.z)
+						_put(_pick(trees, rng), p, rng.randf_range(0.9, 1.3), Color.WHITE, rng)
+					_put("log_fallen" if rng.randf() < 0.5 else "stump", Vector2(w.x, w.y) + Vector2(rng.randf_range(-w.z, w.z) * 0.6, rng.randf_range(-w.z, w.z) * 0.6), 1.0, Color.WHITE, rng)
+		"trench_line":
+			for t in feat.trenches:
+				var a: Vector2 = t[0]
+				var b: Vector2 = t[1]
+				var d := (b - a)
+				var yaw := -atan2(d.y, d.x)
+				var n := maxi(1, int(d.length() / (1.6 * U)))
+				for i in n:
+					var p := a.lerp(b, (float(i) + 0.5) / float(n))
+					_put("sandbags", p + Vector2(0, -0.95 * U), 1.0, Color.WHITE, rng, yaw + rng.randf_range(-0.08, 0.08))
+					if i % 2 == 0:
+						_put("barbed_wire", p + Vector2(0, -2.6 * U), 1.0, Color.WHITE, rng, yaw + rng.randf_range(-0.2, 0.2))
+					if i % 3 == 1 and era == "modern":
+						_put("tank_trap", p + Vector2(rng.randf_range(-10, 10), -3.8 * U), 1.0, Color.WHITE, rng)
+			var nml := Rect2(Vector2(play_rect.position.x * U, map.enemy_front + 20.0), Vector2(play_rect.size.x * U, map.field_px - map.enemy_front - 60.0))
+			for k in (18 if not lite else 8):
+				_put("crater", nml.position + Vector2(rng.randf() * nml.size.x, rng.randf() * nml.size.y), rng.randf_range(0.6, 1.0), Color.WHITE, rng)
+			for k in (16 if not lite else 8):  # the shattered treeline behind the enemy
+				_put("burnt_tree" if k % 3 else "dead_a", Vector2(play_rect.position.x * U + rng.randf() * play_rect.size.x * U, maxf(4.0, map.top_pad - rng.randf_range(40.0, 110.0))),
+					rng.randf_range(0.8, 1.2), Color.WHITE, rng)
+		"castle_siege":
+			var zw := maxf(10.0, map.top_pad - 20.0)
+			var gate := 2.4 * U
+			for sd in [-1.0, 1.0]:  # the gatehouse burns
+				_put("fire_big", Vector2(cx + sd * gate * 0.6, zw + 6.0), rng.randf_range(1.0, 1.2), Color.WHITE, rng)
+				_put("scorch", Vector2(cx + sd * gate * 0.5, zw + 14.0), 1.0, Color.WHITE, rng)
+			var bx0 := map.col_x(map.c_min) - map.colw * 0.6
+			var bx1 := map.col_x(map.c_max) + map.colw * 0.6
+			for k in (8 if not lite else 4):  # ladders and rubble at the wall's foot
+				var x := lerpf(bx0, bx1, rng.randf())
+				if absf(x - cx) < gate:
+					continue
+				_put("ladder", Vector2(x, zw + rng.randf_range(16.0, 40.0)), 1.0, Color.WHITE, rng, rng.randf_range(-0.4, 0.4))
+				_put(["rock_m", "rock_flat", "ruin_wall"][rng.randi() % 3], Vector2(x + rng.randf_range(-20, 20), zw + rng.randf_range(10.0, 30.0)), rng.randf_range(0.6, 0.9), Color.WHITE, rng)
+			var mine_c := Color(0.25, 0.38, 0.74)
+			for sd in [-1.0, 1.0]:  # the siege camp: engines on your flanks, facing the wall
+				var x := (bx0 - map.colw * 0.6) if sd < 0.0 else (bx1 + map.colw * 0.6)
+				for k in (2 if not lite else 1):
+					var p := Vector2(x + sd * k * 1.8 * U, map.field_px - map.rowh * (0.5 + k))
+					if bera != "" and Props3D.has("siege@" + bera):
+						_put("siege@" + bera, p, 1.0, mine_c, rng, PI + rng.randf_range(-0.15, 0.15))
+					_put("tent", p + Vector2(sd * 2.4 * U, 1.6 * U), 1.0, mine_c, rng, rng.randf_range(-0.3, 0.3))
 
 
 ## The scenario's set dressing: the fortification behind the enemy's line (stone curtain walls and towers, a palisade,
@@ -1453,14 +1553,39 @@ func _king_sprite() -> String:
 	return KingLook.sprite_key(db, KingLook.ensure(db, Game.p["bpa"]))
 
 
+## [conditions] The battle's time of day: the stage's own (battlefields.json "tod": bosses fight at dusk or night),
+## else (Endless, old data) night for a boss and day otherwise.
+func tod_now() -> String:
+	var t := str(battlefield.get("tod", ""))
+	if t in ["day", "dusk", "night"]:
+		return t
+	return "night" if run and run.is_boss_wave(run.wave) else "day"
+
+
+## [conditions] The stage's war condition (battlefields.json "cond"): "", storm, fog, sunset, fires or ash.
+func cond_now() -> String:
+	return str(battlefield.get("cond", ""))
+
+
+## [conditions] The battle's time and weather in words, for the wave banner: "at dusk in the rain", "in the dawn fog".
+func conditions_text() -> String:
+	var w := ""
+	if has_meta("weather_fx") and is_instance_valid(get_meta("weather_fx")):
+		w = str((get_meta("weather_fx") as WeatherFx).kind)
+	var t := {"day": "", "dusk": "at dusk", "night": "at night"}.get(tod_now(), "") as String
+	if cond_now() == "sunset":
+		t = "at a blood-red sunset"
+	elif cond_now() == "fires" and tod_now() == "night":
+		t = "at night, by the light of the fires"
+	var wt := {"rain": "in the rain", "storm": "in a thunderstorm", "snow": "in the snow", "blizzard": "in a blizzard",
+		"fog": "in the dawn fog" if cond_now() == "fog" else "in the fog", "sand": "in a sandstorm", "ash": "under falling ash"}.get(w, "") as String
+	return (t + " " + wt).strip_edges()
+
+
 func _env() -> void:
 	var R: Dictionary = db.act["regions"][map.region]
 	var tn: Array = R["tint"]
-	var tod := "day"
-	if run.wave >= 9:
-		tod = "night"
-	elif run.wave >= 6:
-		tod = "dusk"
+	var tod := tod_now()
 	var dark := {"day": 1.0, "dusk": 0.82, "night": 0.62}[tod] as float
 	if not UIKit.lights_on():
 		dark = lerpf(1.0, dark, 0.5)
@@ -1674,6 +1799,9 @@ func start_battle() -> void:
 	var army_nm := str(wave_info.get("army_name", ""))
 	if army_nm != "":
 		var where := str(battlefield.get("title", ""))
+		var cw := conditions_text()  # [conditions] "The Burning Village of Fuentes, at dusk in the rain"
+		if where != "" and cw != "":
+			where += ", " + cw
 		var order := formation_title()
 		var sub := ("%s. " % where if where != "" else "") + ("%s. " % order if order != "" else "")
 		_banner("WAVE %d: %s" % [run.wave, army_nm.to_upper()], sub + "%s: %s" % [Fe["mech_name"], Fe["mech_desc"]], str(wave_info.get("subtitle", "")))

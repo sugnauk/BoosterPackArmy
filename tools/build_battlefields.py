@@ -19,6 +19,11 @@ Scenario fields:
   mood      (optional) a colour mood for that stage only: {"sky": [r, g, b] the sky and fog are tinted toward,
             "amount": 0..1 how far, "fire": [r, g, b] the firelight and embers, "smoke": [r, g, b] the smoke's glow,
             "fires": extra burning wrecks in no-man's land}
+  tod       the time of day: day | dusk | night (bosses always fight at dusk or night: about half the campaign)
+  cond      the war's condition: "" (the land's own weather) | storm (dark rain and lightning) | fog (a low, dark dawn
+            fog that lifts as the fight starts) | sunset (a blood-red dusk) | fires (night lit by burning wrecks) |
+            ash (falling ash: the Age of Myth and the modern wars). Its look is set by scripts/deck/weather_fx.gd and
+            the stage's mood; the wave banner names it ("The Burning Village, at dusk in the rain")
   terrain   (optional) the arena's ground rules for the terrain phase (docs/tactical_design_v2.md section 10): forest,
             high_ground, fortifications, lava (impassable, as cliffs), narrow_passage, mud
 
@@ -74,13 +79,27 @@ SCENARIOS = {
                 "features": {"wood": 1, "hill": 1, "hedge": 0, "field": 1, "rocks": 3, "road": 1}},
     "ruined_city": {"rise": 0.3, "about": "The shell of a city: gutted walls and rubble round the field.",
                     "features": {"wood": 0, "hill": 0, "hedge": 2, "field": 0, "rocks": 4, "road": 2}},
+    # the layouts added for variety (scripts/deck/deck_field.gd _dress_layout dresses them; FieldFeatures.place lays out
+    # their ground rules with the effects below)
+    "burning_village": {"rise": 0.0, "about": "A farming village burns in no-man's land: you fight through its houses.",
+                        "features": {"wood": 1, "hill": 0, "hedge": 3, "field": 2, "rocks": 0, "road": 1}},
+    "bridge_hold": {"rise": 0.4, "about": "A river across the field, one bridge over it: the crossing is the fight.",
+                    "features": {"wood": 2, "hill": 1, "hedge": 1, "field": 2, "rocks": 1, "road": 1}},
+    "forest_ambush": {"rise": 0.0, "about": "A narrow track through deep woods: the trees close in on both flanks.",
+                      "features": {"wood": 3, "hill": 0, "hedge": 0, "field": 0, "rocks": 1, "road": 0}},
+    "trench_line": {"rise": 0.3, "about": "Trenches, wire and shell holes across a shattered field.",
+                    "features": {"wood": 0, "hill": 0, "hedge": 0, "field": 0, "rocks": 1, "road": 0}},
+    "castle_siege": {"rise": 1.3, "about": "You besiege their castle: siege engines at your back, their gatehouse burning.",
+                     "features": {"wood": 1, "hill": 0, "hedge": 1, "field": 1, "rocks": 1, "road": 1}},
 }
+# the layouts only an era with the weapons for it gets (by the campaign age, 1-10: CS.AGES)
+ERA_AGES = {"trench_line": range(6, 11), "castle_siege": range(1, 10)}
 
 # where ruined villages and farms may stand (the village helper's props), and where no wood or hedge goes: the outer
 # flanks, beside the fighting lanes (u across the map, v from its top to your camp line)
 ZONES = {"village": [[0.02, 0.3, 0.17, 0.72], [0.83, 0.3, 0.98, 0.72]], "farm": [[0.04, 0.74, 0.2, 0.98], [0.8, 0.74, 0.96, 0.98]]}
 for _sc in SCENARIOS:
-    SCENARIOS[_sc]["zones"] = {} if _sc in ("mountain_pass", "beach_landing") else ZONES
+    SCENARIOS[_sc]["zones"] = {} if _sc in ("mountain_pass", "beach_landing", "forest_ambush") else ZONES
 
 # what the ground does in battle (factors per sim tile: speed on movement, def on damage taken; flyers ignore speed)
 EFFECTS = {
@@ -89,6 +108,7 @@ EFFECTS = {
     "rocks": {"speed": 0.75, "def": 0.88},    # an outcrop
     "hill": {"def": 0.88},                    # a hill's top: the high ground
     "road": {"speed": 1.15},                  # the road: quicker
+    "water": {"speed": 0.6},                  # wading a river (a bridge over it is road)
 }
 
 # art id: (scenario, title, fort, rise or None for the scenario's own, biome or None)
@@ -108,7 +128,7 @@ STAGES = {
     13: ("mountain_pass", "The Vale of Tempe", "", None, None),
     14: ("river_crossing", "The Granicus", "", 1.2, None),
     15: ("fortress", "The Long Wall of Qin", "stone", None, None),
-    16: ("valley", "The Jungle Valley", "", None, None),
+    16: ("forest_ambush", "The Jungle Track", "", None, None),
     17: ("high_ground", "The Hills of Raphia", "", None, None),
     18: ("river_crossing", "The Trebia", "", None, None),
     19: ("fortress", "The Hill Fort of Alesia", "palisade", 2.4, None),
@@ -117,9 +137,9 @@ STAGES = {
     22: ("plateau", "The Numidian Mesa", "", None, None),
     23: ("fortress", "The Walls of Alexandria", "stone", None, None),
     24: ("river_crossing", "The Delta Channels", "", None, None),
-    25: ("high_ground", "The Frontier Hills", "", None, None),
+    25: ("forest_ambush", "The Teutoburg Forest", "", None, None),
     26: ("plateau", "The Sasanian Frontier Mesa", "", None, None),
-    27: ("fortress", "The Walls of Camelot", "stone", None, None),
+    27: ("castle_siege", "The Siege of Camelot", "stone", None, None),
     28: ("mountain_pass", "The Mountain Fortress Road", "stone", None, None),
     29: ("river_crossing", "The Knight's Ford", "", None, None),
     30: ("open_plain", "The Field of Camlann", "", None, None),
@@ -127,41 +147,41 @@ STAGES = {
     32: ("mountain_pass", "The Pass of Roncevaux", "", None, None),
     33: ("river_crossing", "The Crossing of the Rhine", "", None, None),
     34: ("beach_landing", "The Longship Strand", "", 2.0, None),
-    35: ("river_crossing", "Stamford Bridge", "", None, None),
-    36: ("valley", "The Norman Valley", "", None, None),
+    35: ("bridge_hold", "Stamford Bridge", "", None, None),
+    36: ("burning_village", "The Harrying of the North", "", None, None),
     37: ("ridge", "Senlac Ridge", "palisade", None, None),
     38: ("river_crossing", "The Danube Crossing", "", None, None),
-    39: ("fortress", "The Templar Keep", "stone", None, None),
+    39: ("castle_siege", "The Siege of the Templar Keep", "stone", None, None),
     40: ("high_ground", "The Horns of Hattin", "", None, None),
     41: ("fortress", "The Desert Citadel", "stone", None, None),
-    42: ("valley", "Sherwood Hollow", "", None, None),
+    42: ("forest_ambush", "Sherwood Forest", "", None, None),
     43: ("open_plain", "The Endless Steppe", "", None, None),
-    44: ("river_crossing", "The Sajo Bridge", "", None, None),
+    44: ("bridge_hold", "The Sajo Bridge", "", None, None),
     45: ("ridge", "The Ridge at Crecy", "", None, None),
     46: ("fortress", "The Wagon Fort", "palisade", None, None),
     47: ("mountain_pass", "The Andes Road", "stone", None, None),
     48: ("open_plain", "Bosworth Field", "", None, None),
     49: ("river_crossing", "The Causeway of Tenochtitlan", "", None, None),
     50: ("beach_landing", "The Landing at Veracruz", "", 2.0, None),
-    51: ("fortress", "The Walls of Constantinople", "stone", None, None),
+    51: ("castle_siege", "The Siege of Constantinople", "stone", None, None),
     52: ("beach_landing", "The Armada Shore", "earthwork", None, None),
     53: ("fortress", "The Palisade at Nagashino", "palisade", 0.8, None),
     54: ("mountain_pass", "The Mungyeong Pass", "", None, None),
     55: ("valley", "The Valley of Sekigahara", "", None, None),
     56: ("beach_landing", "The Privateers' Cove", "", 2.0, None),
     57: ("fortress", "The Pirate Fort", "earthwork", None, None),
-    58: ("open_plain", "The Silesian Plain", "", None, None),
+    58: ("burning_village", "The Burning Village of Leuthen", "", None, None),
     59: ("river_crossing", "Crossing the Delaware", "", None, None),
     60: ("high_ground", "The Pratzen Heights", "", None, None),
-    61: ("fortress", "The Great Redoubt", "earthwork", 2.0, None),
+    61: ("trench_line", "The Lines of Torres Vedras", "", None, None),
     62: ("beach_landing", "The Channel Coast", "earthwork", None, None),
     63: ("river_crossing", "The Thames Estuary", "", None, None),
-    64: ("valley", "The Peninsular Valley", "", None, None),
+    64: ("burning_village", "The Burning Village of Fuentes", "", None, None),
     65: ("ridge", "Mont-Saint-Jean Ridge", "", None, None),
     66: ("open_plain", "The Plain of Isandlwana", "", None, None),
     67: ("river_crossing", "Antietam Creek", "", None, None),
     68: ("ridge", "Cemetery Ridge", "earthwork", None, None),
-    69: ("fortress", "No Man's Land", "trench", 0.4, None),
+    69: ("trench_line", "No Man's Land", "", None, None),
     70: ("open_plain", "The Aerodrome Field", "", None, None),
     71: ("high_ground", "The Armoured Heights", "", None, None),
     72: ("ridge", "The Fortified Ridge", "bunker", 4.0, None),
@@ -171,18 +191,18 @@ STAGES = {
     76: ("ruined_city", "The Ruins of Stalingrad", "", None, None),
     77: ("river_crossing", "The Oder Crossing", "trench", None, None),
     78: ("beach_landing", "Omaha Beach", "bunker", 3.4, None),
-    79: ("river_crossing", "The Rhine at Remagen", "", None, None),
+    79: ("bridge_hold", "The Bridge at Remagen", "", None, None),
     80: ("mountain_pass", "The Luding Gorge", "", None, None),
     81: ("valley", "The Chosin Valley", "", None, None),
     82: ("river_crossing", "The Han River", "", None, None),
     83: ("ridge", "Heartbreak Ridge", "trench", None, None),
     84: ("mountain_pass", "The Sierra Maestra", "", None, None),
     85: ("beach_landing", "The Bay of Pigs", "", None, None),
-    86: ("valley", "The Valley of Dien Bien Phu", "trench", None, None),
+    86: ("trench_line", "The Trenches of Dien Bien Phu", "", None, None),
     87: ("river_crossing", "The Mekong Delta", "", None, None),
     88: ("ruined_city", "The Citadel of Hue", "", None, None),
     89: ("high_ground", "The Desert Escarpment", "", None, None),
-    90: ("fortress", "The Republican Guard Berm", "trench", None, None),
+    90: ("trench_line", "The Republican Guard Berm", "", None, None),
     91: ("ruined_city", "The Ruins of the Old World", "", None, None),
     92: ("fortress", "The Autonomous Citadel", "energy", None, None),
     93: ("valley", "The Gene Gardens", "", None, None),
@@ -194,12 +214,12 @@ STAGES = {
     99: ("fortress", "The Citadel of Time", "energy", None, None),
     100: ("ridge", "The Machine Throne", "energy", 4.2, None),
     # the Age of Myth's arenas
-    101: ("valley", "The Wild Forest Edge", "", None, "forest"),
+    101: ("forest_ambush", "The Wild Forest Edge", "", None, "forest"),
     102: ("plateau", "The Crag Aerie", "stone", 3.4, "pine"),
     103: ("open_plain", "The Moonlit Glade", "", None, "forest"),
     104: ("mountain_pass", "The Volcanic Rift", "", None, "badlands"),
     105: ("high_ground", "The Arcane Tower", "", 3.0, "meadow"),
-    106: ("open_plain", "The Orc War Camp", "palisade", None, "badlands"),
+    106: ("burning_village", "The Orc-Burnt Village", "", None, "badlands"),
     107: ("mountain_pass", "The Giants' Pass", "", 1.6, "frost"),
     108: ("ridge", "The Barrow Field", "", 2.4, "marsh"),
     109: ("valley", "The Scorched Caldera", "", None, "wasteland"),
@@ -230,8 +250,8 @@ MOODS = {
 
 # endless play past stage 100 (stage s fights ENDLESS[s % 10]): a rotation that never repeats its neighbour and never
 # puts the enemy up high twice running, round the wrap too and on from stage 100
-ENDLESS = ["high_ground", "river_crossing", "ridge", "valley", "plateau", "mountain_pass", "beach_landing", "open_plain",
-           "fortress", "ruined_city"]
+ENDLESS = ["high_ground", "river_crossing", "ridge", "burning_village", "valley", "plateau", "forest_ambush",
+           "mountain_pass", "beach_landing", "open_plain", "bridge_hold", "fortress", "ruined_city"]
 
 # The ruined buildings round each scenario: farms on the plains, a burning hamlet by the ford, gutted halls round a
 # fortress and a dead city (scripts/deck/deck_field.gd places them, era by era; see the docstring)
@@ -244,6 +264,11 @@ RUINS = {
     "valley": {"farm": 2, "house": 1, "hall": 0, "burning": 0.2, "where": "farm"},
     "plateau": {"farm": 0, "house": 1, "hall": 1, "burning": 0.2, "where": "village"},
     "ruined_city": {"farm": 0, "house": 4, "hall": 3, "burning": 0.35, "where": "village"},
+    "burning_village": {"farm": 1, "house": 1, "hall": 0, "burning": 0.9, "where": "farm"},
+    "bridge_hold": {"farm": 1, "house": 2, "hall": 0, "burning": 0.4, "where": "village"},
+    "forest_ambush": {"farm": 0, "house": 0, "hall": 0, "burning": 0.0, "where": "village"},
+    "trench_line": {"farm": 1, "house": 2, "hall": 1, "burning": 0.5, "where": "village"},
+    "castle_siege": {"farm": 0, "house": 2, "hall": 1, "burning": 0.6, "where": "village"},
 }
 # per biome: a factor on the count of each kind (missing = 1)
 BIOME_RUINS = {
@@ -276,6 +301,44 @@ def entry(art):
     return e
 
 
+CAMPAIGN = os.path.join(ROOT, "data", "deck", "campaign.json")
+# the condition's colour mood (on a stage without its own mood)
+SUNSET = {"sky": [0.8, 0.16, 0.1], "amount": 0.5, "fire": [1.0, 0.3, 0.12], "smoke": [0.42, 0.12, 0.08]}
+FIRES = {"fires": 3}
+ASH_AGES = (4, 8, 9)  # the Age of Myth (volcanoes, burning cities), the World Wars, Cold War and Modern
+
+
+def bosses():
+    """The campaign's boss stages (data/deck/campaign.json "bosses", from build_campaign.py)."""
+    with open(CAMPAIGN) as f:
+        return {int(k) for k in json.load(f).get("bosses", {})}
+
+
+def condition(stage, e, boss):
+    """The stage's time of day and war condition (deterministic): a boss fights at night (with fires, a storm or ash)
+    or in a blood-red sunset; other stages by day, in the land's own weather, a storm, a dawn fog or ash."""
+    age = CS.age_of(stage)
+    if boss:
+        tod = "dusk" if stage % 3 == 0 else "night"
+        if tod == "dusk":
+            cond = "sunset"
+        elif age in ASH_AGES and stage % 2 == 0:
+            cond = "ash"
+        else:
+            cond = "storm" if stage % 4 == 1 else "fires"
+    else:
+        tod = "day"
+        cond = ["storm", "", "fog", "", "ash" if age in ASH_AGES else "", ""][stage % 6]
+    e["tod"] = tod
+    e["cond"] = cond
+    if "mood" not in e:
+        if cond == "sunset":
+            e["mood"] = SUNSET
+        elif cond == "fires":
+            e["mood"] = FIRES
+    return e
+
+
 def high(e):
     """Whether a battlefield puts the enemy up high (high_ground, ridge, plateau, beach_landing, or a raised stage)."""
     return SCENARIOS[e["scenario"]]["rise"] >= HIGH_RISE or e["rise"] >= HIGH_RISE
@@ -299,7 +362,11 @@ def clashes(seq):
 
 
 def build():
-    stages = {str(s): entry(a) for s, a in sorted(CS.stage_art().items())}
+    boss = bosses()
+    stages = {str(s): condition(s, entry(a), s in boss) for s, a in sorted(CS.stage_art().items())}
+    for s, e in stages.items():
+        ok = ERA_AGES.get(e["scenario"])
+        assert ok is None or CS.age_of(int(s)) in ok, "%s at stage %s (age %d)" % (e["scenario"], s, CS.age_of(int(s)))
     rep, hi = clashes(played(stages))
     assert not rep, "the same scenario twice running after stages %s" % rep
     assert not hi, "the enemy up high twice running after stages %s" % hi
@@ -321,6 +388,11 @@ def main():
         n[e["scenario"]] = n.get(e["scenario"], 0) + 1
     print("%d stages -> %s" % (len(d["stages"]), OUT))
     print(", ".join("%s %d" % kv for kv in sorted(n.items())))
+    c = {}
+    for e in d["stages"].values():
+        k = e["tod"] + (" " + e["cond"] if e["cond"] else "")
+        c[k] = c.get(k, 0) + 1
+    print(", ".join("%s %d" % kv for kv in sorted(c.items())))
 
 
 if __name__ == "__main__":

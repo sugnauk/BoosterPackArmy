@@ -13,7 +13,9 @@ camp and walls):
 The town's trees are left out (the battlefield plants its own) and small details go first until each fits TRI_BUDGET.
 
 Farm country (era-neutral): haystack, well, woodpile, a fallen log, a dry-stone field wall, crop rows (ripe and green).
-The game (scripts/deck/deck_field.gd _dress_hamlet, _dress_field) places them; all are drawn one MultiMesh per kind.
+The battlefield layouts: a stone and a timber bridge (bridge_hold), a siege ladder (castle_siege).
+The game (scripts/deck/deck_field.gd _dress_hamlet, _dress_field, _dress_layout) places them; all are drawn one
+MultiMesh per kind.
 """
 import math
 
@@ -144,3 +146,51 @@ def crop_rows(k, rng):
 @prop("crop_green", "bush", sway=0.3, shadow=False)
 def crop_green(k, rng):
     _rows(k, rng, ("prop_crop_green", "prop_crop_green_dark"))
+
+
+# ------------------------------------------------------------------ the battlefield layouts (deck_field.gd _dress_layout)
+@prop("bridge_stone", "camp")
+def bridge_stone(k, rng):
+    """A stone bridge 7 units long (along y, over a river running along x), 2.2 wide: a hump-backed deck on three
+    piers, low parapets. Its ends sit at ground level."""
+    for i in range(14):
+        y = -3.25 + i * 0.5
+        z = 0.36 + 0.1 * math.cos(y / 3.5 * math.pi / 2) ** 2  # a low hump (the troops walk its deck)
+        bx(k, (0, y, z), (2.2, 0.52, 0.22), ("prop_stone", "prop_stone_dark")[i % 2])
+        for sx in (-1, 1):
+            bx(k, (sx * 1.02, y, z + 0.28), (0.2, 0.5, 0.36), ("prop_stone_dark", "prop_stone")[i % 2])
+    for y in (-1.4, 0.0, 1.4):
+        cb(k, (0, y, -0.25), (1.7, 0.7, 1.3), "prop_stone_dark", bevel=0.15)
+    for y in (-3.4, 3.4):
+        cb(k, (0, y, 0.1), (2.6, 0.5, 0.4), "prop_stone", bevel=0.2)
+
+
+@prop("bridge_timber", "camp")
+def bridge_timber(k, rng):
+    """A timber bridge 7 units long (along y), 2 wide: a plank deck on trestles, a rail each side."""
+    y = -3.4
+    i = 0
+    while y < 3.45:
+        bx(k, (rng.uniform(-0.04, 0.04), y, 0.42), (2.0, 0.3, 0.1), ("prop_plank", "prop_plank_dark")[i % 2],
+           rot=(0, 0, rng.uniform(-2, 2)))
+        y += 0.32
+        i += 1
+    for yb in (-2.2, 0.0, 2.2):
+        for sx in (-1, 1):
+            pole(k, (sx * 0.8, yb, -0.9), (sx * 0.8, yb, 0.38), 0.18, "prop_bark_dark")
+        pole(k, (-0.95, yb, 0.3), (0.95, yb, 0.3), 0.14, "prop_bark")
+    for sx in (-1, 1):
+        pole(k, (sx * 0.95, -3.4, 0.85), (sx * 0.95, 3.4, 0.85), 0.09, "prop_plank_dark")
+        for yb in (-3.3, -1.1, 1.1, 3.3):
+            pole(k, (sx * 0.95, yb, 0.45), (sx * 0.95, yb, 0.9), 0.1, "prop_plank_dark")
+
+
+@prop("ladder", "camp")
+def ladder(k, rng):
+    """A siege ladder lying on the ground, 4 units long."""
+    for sx in (-1, 1):
+        pole(k, (sx * 0.3, -2.0, 0.06), (sx * 0.3 + rng.uniform(-0.03, 0.03), 2.0, 0.06), 0.1, "prop_plank_dark")
+    y = -1.8
+    while y < 1.9:
+        pole(k, (-0.3, y, 0.07), (0.3, y, 0.07), 0.06, "prop_plank")
+        y += 0.45

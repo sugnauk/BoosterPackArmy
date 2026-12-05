@@ -6345,6 +6345,51 @@
     0.417
    ]
   },
+  "bridge_stone": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 724,
+   "size": [
+    2.6,
+    7.3,
+    1.819
+   ]
+  },
+  "bridge_timber": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 492,
+   "size": [
+    2.072,
+    7.057,
+    1.8
+   ]
+  },
+  "ladder": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "size": [
+    0.716,
+    4.0,
+    0.1
+   ]
+  },
   "sword_down@campfire": {
    "group": "debris",
    "sway": 0.0,

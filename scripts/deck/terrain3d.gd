@@ -158,7 +158,7 @@ const HIGH_RISE := 2.5
 ## What a stage's field can turn into when it would repeat the last one (deterministic, by stage). No beach: it needs
 ## the coast and the sea behind you.
 const SWAP_TO := ["open_plain", "valley", "river_crossing", "mountain_pass", "fortress", "ruined_city", "high_ground",
-	"ridge", "plateau"]
+	"ridge", "plateau", "burning_village", "bridge_hold", "forest_ambush"]
 
 
 ## Whether battlefield e (or a {scenario, rise}) puts the enemy up high.
@@ -299,6 +299,8 @@ func shape(x: float, z: float) -> float:
 			h += smoothstep(0.0, 2.4, dx) * (6.0 + 2.5 * absf(ridge.get_noise_2d(x * 3.0, z * 3.0)))
 		elif scenario == "valley":
 			h += smoothstep(0.0, 5.0, dx) * 3.2
+		elif scenario == "forest_ambush":
+			h += smoothstep(0.0, 6.0, dx) * 1.8  # wooded banks either side of the track
 	var bump := lerpf(FLOOR_BUMP, 0.45, k)
 	var pt := Vector2(x, z)
 	if flat.has_point(pt):
@@ -313,6 +315,14 @@ func shape(x: float, z: float) -> float:
 	if features:
 		h += features.hill_h(x, z)  # [open field] hills that matter: their tops are high ground
 	h += scenario_h(x, z)
+	if features and not features.trenches.is_empty():
+		# trench_line: the trenches cut into the ground, a low parapet of spoil along their lip
+		var pu := pt * WorldScale.U
+		var td := 1e9
+		for t in features.trenches:
+			td = minf(td, Geometry2D.get_closest_point_to_segment(pu, t[0], t[1]).distance_to(pu) / WorldScale.U)
+		if td < 1.6:
+			h += -0.55 * (1.0 - smoothstep(0.35, 0.7, td)) + 0.16 * maxf(0.0, 1.0 - absf(td - 1.0) / 0.5)
 	# the river: its valley cuts through the hills behind the enemy, its bed sits under the water
 	if not river.is_empty():
 		var dzr := absf(z - river_z(x))
@@ -323,6 +333,15 @@ func shape(x: float, z: float) -> float:
 		if river.get("ford", false) and x > play.position.x and x < play.end.x:
 			bed = -0.42  # the ford: knee-deep, your army wades it
 		h = lerpf(h, bed, 1.0 - smoothstep(w * 0.35, w, dzr))
+	if features and features.bridge.size.x > 0.0:
+		# [layouts] the bridge: the ground the troops walk on rises to its deck (the bridge prop covers it), ramping off
+		# its ends on the banks
+		var bp := pt * WorldScale.U
+		var br: Rect2 = features.bridge
+		if bp.x > br.position.x and bp.x < br.end.x:
+			var e := minf(bp.y - br.position.y, br.end.y - bp.y) / WorldScale.U
+			if e > 0.0:
+				h = lerpf(h, maxf(h, 0.5), smoothstep(0.0, 1.5, e))
 	for p in ponds:
 		var d: float = Vector2(p.x, p.y).distance_to(pt)
 		h = lerpf(h, minf(h, 0.1), 1.0 - smoothstep(p.z, p.z + 3.0, d))
@@ -358,13 +377,13 @@ func scenario_h(x: float, z: float) -> float:
 			var z0 := ez.y + 1.2
 			# the mesa's top a little uneven, its faces steep (a long ramp up the middle)
 			return rise * (1.0 - smoothstep(z0, z0 + w, z)) + (0.12 * noise.get_noise_2d(x * 0.7, z * 0.7) if z < z0 else 0.0)
-		"fortress":
+		"fortress", "castle_siege":
 			return rise * (1.0 - smoothstep(ez.y + 0.3, minf(front, ez.y + 7.0), z))
 		"beach_landing":
 			return rise * (1.0 - smoothstep(ez.y + 0.8, minf(front, ez.y + 6.0), z)) * (0.85 + 0.15 * noise.get_noise_2d(x * 0.5, 3.0))
 		"mountain_pass":
 			return rise * (1.0 - smoothstep(ez.y, front, z))
-		"river_crossing", "ruined_city":
+		"river_crossing", "ruined_city", "bridge_hold", "trench_line":
 			var mid := (ez.y + front) * 0.5
 			return rise * (1.0 - smoothstep(ez.y + 0.3, mid - 3.5, z))
 	return 0.0
@@ -384,6 +403,9 @@ func _features(rng: RandomNumberGenerator) -> void:
 		var front := flat.position.y - 0.6
 		river = {"z0": (ez.y + front) * 0.5 + 0.4, "amp": rng.randf_range(0.3, 0.6), "freq": rng.randf_range(0.08, 0.12),
 			"w": 1.7, "bank": 2.2, "ford": true}
+	elif scenario == "bridge_hold" and features and features.water_y >= 0.0:
+		# the river across no-man's land: too deep to ford in the middle (the bridge is the dry way; wading is slow)
+		river = {"z0": features.water_y / WorldScale.U, "amp": 0.1, "freq": 0.1, "w": 1.6, "bank": 2.4}
 	elif sea:
 		pass
 	elif (wet and rise < 1.5) or (rng.randf() < 0.25 and rise < 1.5 and biome not in ["desert", "mars", "alien", "wasteland", "badlands"]):

@@ -35,6 +35,10 @@ var _amb_base := -1.0
 var _pulse := 0.0
 var _rng := RandomNumberGenerator.new()
 var strikes := 0             # lightning so far (tests, captures)
+var lifts := false           # [conditions] a dawn fog: low, thick and dark-grey, it lifts once the fight starts
+var _lift := 0.0             # how far it has lifted (0..1)
+var _fog_base := Vector3.ZERO  # the air's fog (density, depth begin, depth end) before it lifts
+var _bank_a: Array = []      # [material, colour] of the fog banks
 var lit_y := 0.0
 
 
@@ -75,11 +79,16 @@ static func attach(f: Node) -> WeatherFx:
 	var wave := int(run_.wave) if run_ != null else 1
 	var seed_ := int(run_.seed) if run_ != null else 1
 	var k := pick(stage, str(f.get("biome")), wave, seed_)
+	# [conditions] the stage's war condition sets the weather: a storm (a blizzard on snow), a dawn fog, falling ash
+	var cond := str(f.call("cond_now")) if f.has_method("cond_now") else ""
+	if cond in ["storm", "fog", "ash"]:
+		k = "blizzard" if cond == "storm" and str(f.get("biome")) == "frost" else cond
 	if Engine.has_meta("weather"):
 		k = str(Engine.get_meta("weather"))
 	var w := WeatherFx.new()
 	w.field = f
 	w.kind = k if KINDS.has(k) else "clear"
+	w.lifts = w.kind == "fog" and cond == "fog"
 	f.set_meta("weather_fx", w)
 	(f.get("world3d") as Node).add_child(w)
 	return w
@@ -171,8 +180,12 @@ func _build() -> void:
 			_apply(_layer(4, 9 if bz else 5, true), {"vel": Vector3(wind.x * (1.2 if bz else 0.3), 0.0, 0.0), "size": Vector2(18, 32), "col": Color(0.92, 0.94, 0.98, 0.45 if bz else 0.2),
 				"box": Vector3(90, 4, 80)})
 		"fog":
-			_apply(_layer(4, 16, true), {"vel": Vector3(wind.x * 0.35, 0.0, wind.z * 0.2), "size": Vector2(20, 36), "col": Color(0.82, 0.85, 0.88, 0.17),
-				"box": Vector3(90, 5, 80), "vel_jitter": Vector3(0.4, 0, 0.4)})
+			# (a dawn fog: more banks, lower, dark grey and thicker; they thin away as it lifts)
+			var bc := Color(0.3, 0.32, 0.35, 0.34) if lifts else Color(0.82, 0.85, 0.88, 0.17)
+			var bm := _layer(4, 24 if lifts else 16, true)
+			_apply(bm, {"vel": Vector3(wind.x * 0.35, 0.0, wind.z * 0.2), "size": Vector2(20, 36), "col": bc,
+				"box": Vector3(90, 3 if lifts else 5, 80), "vel_jitter": Vector3(0.4, 0, 0.4)})
+			_bank_a = [bm, bc]
 		"sand":
 			# wind-blown sand: thin, short, faint streaks tinted to the haze (alpha-blended, not dithered) and a light
 			# haze, so the armies stay readable (no floating motes: they read as specks)
@@ -249,6 +262,8 @@ func _mood() -> void:
 		"ash": [0.6, Color(1.0, 0.72, 0.55), 18.0, 130.0, Color(0.42, 0.34, 0.3), 0.85, 0.9, 0.92, 0.85],
 		"leaves": [1.04, Color(1.0, 0.97, 0.88), -1.0, -1.0, Color(), 1.0, 0.45, 1.0, 1.02],
 	}
+	if lifts:
+		M["fog"] = [0.6, Color(0.82, 0.84, 0.9), 8.0, 75.0, Color(0.32, 0.34, 0.37), 0.85, 0.9, 0.9, 0.85]
 	if not M.has(kind):
 		return
 	var m: Array = M[kind]
@@ -286,6 +301,7 @@ func _mood() -> void:
 		_sun_col = sun.light_color
 	if E:
 		_amb_base = E.ambient_light_energy
+		_fog_base = Vector3(E.fog_density, E.fog_depth_begin, E.fog_depth_end)
 
 
 # ------------------------------------------------------------------ every frame: a few uniforms, and the storm
@@ -306,6 +322,22 @@ func _process(dt: float) -> void:
 		(L[1] as ShaderMaterial).set_shader_parameter("y0", center.y)
 	if kind == "storm":
 		_storm(dt)
+	if lifts and _lift < 1.0 and field and str(field.get("state")) == "battle":
+		_lift_fog(dt)
+
+
+## [conditions] The dawn fog lifts over the first seconds of the fight: the banks thin away, the air clears.
+func _lift_fog(dt: float) -> void:
+	_lift = minf(1.0, _lift + dt / 7.0)
+	var k := smoothstep(0.0, 1.0, _lift)
+	if not _bank_a.is_empty():
+		var c: Color = _bank_a[1]
+		(_bank_a[0] as ShaderMaterial).set_shader_parameter("col", Color(c, c.a * (1.0 - k * 0.85)))
+	var envn: WorldEnvironment = field.get("env")
+	if envn and envn.environment and _fog_base != Vector3.ZERO:
+		var E := envn.environment
+		E.fog_density = lerpf(_fog_base.x, _fog_base.x * 0.4, k)
+		E.fog_depth_end = lerpf(_fog_base.z, _fog_base.z * 2.5, k)
 
 
 func _storm(dt: float) -> void:

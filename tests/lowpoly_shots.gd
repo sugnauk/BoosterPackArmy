@@ -1,7 +1,8 @@
 extends Node
 ## Screenshots of the battlefield's ground for reviews (not a CI suite: a capture tool), with a rough cost readout.
 ##   xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/lowpoly_shots.tscn
-## Env: SHOT_DIR (where the PNGs go), SHOT_TAG (a name suffix), SHOT_WAVES ("1,2,38": the stages to shoot).
+## Env: SHOT_DIR (where the PNGs go), SHOT_TAG (a name suffix), SHOT_WAVES ("1,2,38": the stages to shoot),
+## SHOT_FAST (battle shots only, no plan shot or cost readout).
 ## Shots per stage: plan (the planning view, angled 3D), battle (the fight camera, a few seconds in).
 ## Prints per view: the frame time (ms, averaged; vsync off), draw calls and primitives in a frame.
 
@@ -91,8 +92,10 @@ func _stage(wv: int) -> void:
 	printerr("stage %d: biome %s, scenario %s" % [wv, F.biome, str(F.battlefield.get("scenario", ""))])
 	F.top_down = false  # the planner's angled 3D view, framed on your boxes
 	F.fit_plan_camera(false)
+	var fast := OS.get_environment("SHOT_FAST") != ""
 	await frames(60)
-	await shot("w%d_plan" % wv)
+	if not fast:
+		await shot("w%d_plan" % wv)
 	if OS.get_environment("SHOT_FIELD") != "":
 		# the whole field from the angled planner view, without the far-zoom fog: where the ruins and the camp line stand
 		if F.atmos and F.atmos.fog_rect:
@@ -103,7 +106,8 @@ func _stage(wv: int) -> void:
 		ds.queue_free()
 		await frames(5)
 		return
-	await measure("w%d_plan" % wv)
+	if not fast:
+		await measure("w%d_plan" % wv)
 	ds._start_wave()
 	ds._tally_done()
 	F.autopilot = true
@@ -116,6 +120,8 @@ func _stage(wv: int) -> void:
 	for k in 150:
 		await get_tree().process_frame
 	await shot("w%d_battle" % wv)
-	await measure("w%d_battle" % wv)
+	printerr("  banner w%d: %s" % [wv, F.conditions_text()])
+	if not fast:
+		await measure("w%d_battle" % wv)
 	ds.queue_free()
 	await frames(5)

@@ -1,6 +1,6 @@
 {
  "file": "res://assets/gen/props3d/props.p3d",
- "bytes": 1823199,
+ "bytes": 1829841,
  "colours": 207,
  "groups": {
   "tree": [
@@ -256,6 +256,8 @@
    "bld_house_dmg@troy",
    "bld_house_dmg@tudor",
    "boat",
+   "bridge_stone",
+   "bridge_timber",
    "cart",
    "cart@artdeco",
    "cart@camelot",
@@ -303,6 +305,7 @@
    "fortwall@tudor",
    "gabions",
    "haystack",
+   "ladder",
    "palisade",
    "ruin_corner",
    "ruin_farm@artdeco",
@@ -2486,6 +2489,42 @@
    ],
    "height": 1.668,
    "raw": 15848
+  },
+  "bridge_stone": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 724,
+   "verts": 1488,
+   "size": [
+    2.6,
+    1.819,
+    7.3
+   ],
+   "height": 0.919,
+   "raw": 19267
+  },
+  "bridge_timber": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 492,
+   "verts": 984,
+   "size": [
+    2.072,
+    1.8,
+    7.057
+   ],
+   "height": 0.9,
+   "raw": 12836
   },
   "bunker": {
    "group": "modern",
@@ -5006,6 +5045,24 @@
    ],
    "height": 0.957,
    "raw": 4383
+  },
+  "ladder": {
+   "group": "camp",
+   "sway": 0.0,
+   "shadow": true,
+   "flat": false,
+   "fit": false,
+   "cloth": 0.0,
+   "billow": 0.0,
+   "tris": 132,
+   "verts": 264,
+   "size": [
+    0.716,
+    0.1,
+    4.0
+   ],
+   "height": 0.11,
+   "raw": 3469
   },
   "landing_craft": {
    "group": "modern",

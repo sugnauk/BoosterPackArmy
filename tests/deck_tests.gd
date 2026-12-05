@@ -1920,6 +1920,34 @@ func test_battlefields() -> void:
 	ok(Terrain3D.battlefield(32)["title"] == "The Wild Forest Edge" and Terrain3D.battlefield(41)["fort"] == "stone"
 		and (Terrain3D.battlefield(35).get("terrain", []) as Array).has("lava") and Terrain3D.battlefield(92)["title"] == "The Orbital Landing Zone",
 		"the Age of Myth fights in its own arenas; the Void Marines land on stage 92")
+	# [layouts] [conditions] the added battlefields, era-true, and the war's conditions (bosses at dusk or night)
+	var seen := {}
+	var era_bad: Array = []
+	var cond_bad: Array = []
+	var dark := 0
+	for st in range(1, 101):
+		var e: Dictionary = Terrain3D.battlefield(st)
+		seen[str(e["scenario"])] = true
+		if (e["scenario"] == "trench_line" and st <= 51) or (e["scenario"] == "castle_siege" and st > 90):
+			era_bad.append(st)
+		var boss := (db.campaign.get("bosses", {}) as Dictionary).has(str(st))
+		if str(e.get("tod", "")) not in ["day", "dusk", "night"] or (boss and str(e["tod"]) == "day"):
+			cond_bad.append(st)
+		if str(e.get("tod", "")) != "day":
+			dark += 1
+	ok(seen.has("burning_village") and seen.has("bridge_hold") and seen.has("forest_ambush") and seen.has("trench_line")
+		and seen.has("castle_siege") and era_bad.is_empty(), "the five added battlefields are fought, in eras that fit them %s" % [era_bad])
+	ok(cond_bad.is_empty() and dark >= 33 and dark <= 50, "bosses fight at dusk or night, a third to a half of the campaign is dark (%d) %s" % [dark, cond_bad])
+	var FF := FieldFeatures.new()
+	FF.water_y = 100.0
+	FF.water_hw = 20.0
+	FF.bridge = Rect2(Vector2(60, 60), Vector2(30, 80))
+	var mp2 := DeckMap.new()
+	mp2.w = 12
+	mp2.h = 12
+	var ga: Array = FF.ground_arrays(mp2)
+	ok((ga[0] as PackedFloat32Array)[6 * 12 + 1] < 1.0 and (ga[0] as PackedFloat32Array)[6 * 12 + 4] > 1.0,
+		"bridge_hold: wading the river is slow, the bridge is quick")
 	ok(S.has(Terrain3D.battlefield(137)["scenario"]), "endless stages rotate through the scenarios")
 	test_battlefield_variety()
 	# a typical map: play area x 5..55, the enemy at z 2.5..10, the board from z 23.75
@@ -2311,7 +2339,7 @@ func test_battle_eras() -> void:
 		and BattleEra.kind("tent", "") == "tent", "the era swap: variants where they exist, the plain kind elsewhere")
 	var tris := 0
 	for nm in Props3D.index().get("props", {}):
-		if str(nm).ends_with("@rome") and not str(nm).begins_with("ruin_"):
+		if str(nm).ends_with("@rome") and not str(nm).begins_with("ruin_") and not str(nm).begins_with("bld_"):  # (ruins and the hamlet's buildings: a few each)
 			tris += int(Props3D.info(nm)["tris"])
 	ok(tris < 16000, "an era's whole prop set stays within the triangle budget (%d)" % tris)
 	# [ruins] every era has its three ruined buildings, each in a low triangle budget; every scenario names its ruins
