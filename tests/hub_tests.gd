@@ -26,6 +26,7 @@ func _init() -> void:
 	test_old_binder()
 	test_old_timeline()
 	test_town_gone()
+	test_title_scenes()
 	print("hub tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -203,3 +204,19 @@ func test_town_gone() -> void:
 		ok(not FileAccess.file_exists(path), "%s is gone" % path)
 	ok(FileAccess.file_exists("res://data/deck/binder.json") and ResourceLoader.exists("res://scripts/deck/binder.gd"), "the Binder lives in scripts/deck")
 	ok(not db.econ.has("buildings") and not db.econ["haul"].has("materials"), "no village buildings or materials in the economy")
+
+
+## The title backdrop's scenes (UIKit.title_scene, tools/gen_title_art.py): every scene is in the build, each
+## 15-minute slot picks one, a slot never repeats the one before it, and over a day every scene comes up.
+func test_title_scenes() -> void:
+	for id in UIKit.TITLE_SCENES:
+		ok(ResourceLoader.exists("res://assets/gen/ui/title/%s.webp" % id), "title scene %s in the build" % id)
+	var seen := {}
+	var prev := UIKit.title_scene(999)
+	for slot in range(1000, 1096):
+		var p := UIKit.title_scene(slot)
+		ok(p != "" and p != prev, "slot %d picks a new scene (%s after %s)" % [slot, p, prev])
+		seen[p] = true
+		prev = p
+	ok(seen.size() == UIKit.TITLE_SCENES.size(), "a day shows every scene (%d of %d)" % [seen.size(), UIKit.TITLE_SCENES.size()])
+	ok(UIKit.title_scene(UIKit.title_slot()) != "", "now has a scene")

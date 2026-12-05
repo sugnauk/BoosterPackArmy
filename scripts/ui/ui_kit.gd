@@ -1103,8 +1103,69 @@ static func ink_burn(tree: SceneTree, mid: Callable, dur := 0.5) -> void:
 	tw.tween_callback(layer.queue_free)
 
 
-## The key art (tools/gen_key_art.py: the army on the ridge at night) filling `parent` like CSS cover, pixel-crisp,
-## with the atmosphere on top. The web loader shows the same picture, so the hand-off from it doesn't flash.
+## The title scenes (tools/gen_title_art.py: one low-poly host per age, 1280x720): the backdrop shows one, picked at
+## random for each 15-minute slot of wall-clock time, so everyone sees a new one every quarter hour.
+const TITLE_SCENES := ["stone", "bronze", "classical", "viking", "myth", "medieval", "gunpowder", "napoleonic",
+	"worldwar", "future"]
+const TITLE_SLOT_S := 900.0
+const TITLE_FADE_S := 6.0
+
+
+static func title_slot() -> int:
+	return int(Time.get_unix_time_from_system() / TITLE_SLOT_S)
+
+
+## The scene for a slot ("" when none is in the build). Slots go round in shuffled cycles (each cycle a fresh order
+## of every scene, the first never the one the last cycle ended on), so a scene never follows itself and every one
+## comes up once in each run of len(TITLE_SCENES) slots.
+static func title_scene(slot: int) -> String:
+	var have: Array = []
+	for id in TITLE_SCENES:
+		if ResourceLoader.exists("res://assets/gen/ui/title/%s.webp" % id):
+			have.append(id)
+	if have.is_empty():
+		return ""
+	var n := have.size()
+	var cyc := floori(float(slot) / n)
+	var order := _title_order(cyc, n)
+	if n > 1 and order[0] == _title_order(cyc - 1, n)[n - 1]:
+		var t: int = order[0]
+		order[0] = order[1]
+		order[1] = t
+	return "res://assets/gen/ui/title/%s.webp" % have[order[posmod(slot, n)]]
+
+
+static func _title_order(cycle: int, n: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(cycle * 7919 + 17)
+	var order := range(n)
+	for i in range(n - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t: int = order[i]
+		order[i] = order[j]
+		order[j] = t
+	return order
+
+
+static func _backdrop_art(path: String) -> TextureRect:
+	var art := TextureRect.new()
+	art.name = "Art"
+	if path != "":
+		art.texture = tex(path)
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	else:  # the fallback: the pixel key art (tools/gen_key_art.py), pixel-crisp
+		art.texture = tex("res://assets/gen/ui/key_art.png")
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.set_meta("scene", path)
+	return art
+
+
+## The title backdrop filling `parent` like CSS cover: this slot's title scene (else the old pixel key art), with the
+## atmosphere on top. At each slot boundary the next scene crossfades in slowly over the last.
 static func key_art_backdrop(parent: Node, dim := 0.0) -> Control:
 	var c := Control.new()
 	c.name = "KeyArt"
@@ -1116,13 +1177,7 @@ static func key_art_backdrop(parent: Node, dim := 0.0) -> Control:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(bg)
-	var art := TextureRect.new()
-	art.texture = tex("res://assets/gen/ui/key_art.png")
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var art := _backdrop_art(title_scene(title_slot()))
 	c.add_child(art)
 	if dim > 0.0:
 		var d := ColorRect.new()
@@ -1131,4 +1186,26 @@ static func key_art_backdrop(parent: Node, dim := 0.0) -> Control:
 		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(d)
 	atmosphere(c, 20)
+	if art.get_meta("scene") != "":
+		var timer := Timer.new()
+		timer.name = "SceneTimer"
+		timer.one_shot = true
+		c.add_child(timer)
+		var arm := func() -> void:
+			var now := Time.get_unix_time_from_system()
+			timer.start(maxf(1.0, (floorf(now / TITLE_SLOT_S) + 1.0) * TITLE_SLOT_S - now + 0.5))
+		timer.timeout.connect(func() -> void:
+			var cur: TextureRect = c.get_node_or_null("Art")
+			var path := title_scene(title_slot())
+			if cur != null and path != "" and path != cur.get_meta("scene"):
+				var nxt := _backdrop_art(path)
+				nxt.modulate.a = 0.0
+				cur.name = "ArtOld"
+				c.add_child(nxt)
+				c.move_child(nxt, cur.get_index() + 1)
+				var tw := c.create_tween()
+				tw.tween_property(nxt, "modulate:a", 1.0, TITLE_FADE_S).set_trans(Tween.TRANS_SINE)
+				tw.tween_callback(cur.queue_free)
+			arm.call())
+		arm.call()
 	return c
