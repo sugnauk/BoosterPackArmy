@@ -155,6 +155,7 @@ class Kit:
         self.bones = []    # (name, head, tail, parent)
         self.parts = []    # animation components: dicts with "kind" and "prefix"
         self.scaled = set()  # bones whose scale is animated (pop-in / muzzle flash); proj bones are added
+        self.reins = []    # reins waiting for their rider / driver (drawn by finish_reins)
 
     def full(self, bone):
         return bone[1:] if bone.startswith("@") else self.prefix + bone
@@ -1186,11 +1187,13 @@ def g_sword(k, J, u):
     k.stud(w - d * 0.07, 0.02, hilt, "hand.R")
     base = w + d * 0.05
     shape = u.get("blade_shape", "leaf")
-    if shape == "sickle":  # khopesh / sickle-sword
-        k.beam(base, base + d * L * 0.5, 0.03, 0.01, blade, "hand.R")
-        k.beam(base + d * 0.01, base + d * L * 0.48, 0.008, 0.013, shade(blade), "hand.R")
+    if shape == "sickle":  # khopesh / sickle-sword: curved by design, the hook in the plane of the blade's width
+        flat = d.cross(side).normalized()  # the blade's thin axis
+        k.beam(base, base + d * L * 0.5, 0.03, 0.01, blade, "hand.R", up=flat)
+        k.beam(base + d * 0.01, base + d * L * 0.48, 0.008, 0.013, shade(blade), "hand.R", up=flat)
         tipd = (d + side * 0.9).normalized()
-        k.leaf(base + d * L * 0.48, tipd, L * 0.55, 0.04, 0.009, blade, "hand.R", mid=0.5, side=d.cross(side))
+        k.leaf(base + d * L * 0.48, tipd, L * 0.55, 0.04, 0.009, blade, "hand.R", mid=0.5,
+               side=(side - tipd * side.dot(tipd)).normalized())
     elif shape == "straight":
         k.beam(base, base + d * L * 0.8, 0.032, 0.009, blade, "hand.R", taper=(0.85, 1), up=d.cross(side))
         k.beam(base + d * 0.02, base + d * L * 0.74, 0.008, 0.012, shade(blade), "hand.R", up=d.cross(side))
@@ -2093,7 +2096,13 @@ def quadruped(k, spec, prefix="", M0=None, parent="root", tack=None):
             k.stud(b_, 0.016, tack.get("bit", "bronze"), "head")
         rc = tack.get("reins", "leather_dark")
         rt = tack.get("rein_to")
-        if rc and rt:  # reins from the bit to the driver's/rider's hands (bound to the neck)
+        if rc and isinstance(rt, dict):  # reins to a rider's / driver's hand: drawn by finish_reins once he exists
+            sz = s.get("seat_z", top) if tack.get("saddle") else top
+            py = -0.085 if tack.get("saddle") else min(-0.1, s["neck"][0][1] + 0.12)
+            k.reins.append({**rt, "color": rc, "bits": [M0 @ b_ for b_ in bits], "head": k.full("head"),
+                            "body": k.full("body"),  # the fallback: the pommel (or the withers, bareback)
+                            "pommel": [M0 @ Vector((sx * 0.03, py, sz + 0.045)) for sx in (-1, 1)]})
+        elif rc and rt:  # reins to fixed points (unit space), bound to the neck
             Mi = M0.inverted()
             for b_, p in zip(bits, rt):
                 k.cyl(b_, Mi @ Vector(p), 0.006, 0.006, 4, rc, "neck")
@@ -2181,6 +2190,114 @@ def _driver_hands(c, M):
     return [Ms @ jj["wrist_R"], Ms @ jj["wrist_L"]]
 
 
+def rope(k, p0, b0, p1, b1, r, color, sides=4):
+    """A cord from p0 (bound to full bone b0) to p1 (bound to b1), both in unit space before scale: each end
+    follows its own bone, so the cord stretches between them (reins from the bit to the hand)."""
+    p0, p1 = Vector(p0), Vector(p1)
+    M = T(p0) @ frame(p1 - p0)
+    L = (p1 - p0).length
+    ring = [M @ Vector((r * math.cos(2 * math.pi * i / sides), r * math.sin(2 * math.pi * i / sides), z))
+            for z in (0.0, L) for i in range(sides)]
+    o = len(k.v)
+    k.v += [p * k.s for p in ring]
+    k.vb += [b0] * sides + [b1] * sides
+    faces = [list(range(sides))[::-1], [sides + i for i in range(sides)]]
+    faces += [[i, (i + 1) % sides, sides + (i + 1) % sides, sides + i] for i in range(sides)]
+    k.f += [[i + o for i in fa] for fa in faces]
+    k.fc += [color] * len(faces)
+
+
+REIN_STEADY = 0.16  # how far (unit space) a rein hand may wander from its rest place on the mount in any clip
+
+
+def _rest_worlds(k):
+    heads = {n: h for n, h, t, p in k.bones}
+    tails = {n: t for n, h, t, p in k.bones}
+    parent = {n: p for n, h, t, p in k.bones}
+    order, seen = [], set()
+
+    def visit(n):
+        if n in seen:
+            return
+        if parent.get(n) in heads:
+            visit(parent[n])
+        seen.add(n)
+        order.append(n)
+    for n in heads:
+        visit(n)
+    return heads, tails, parent, order
+
+
+def pose_worlds(k, clip, t, rig=None):
+    """Bone world matrices of a frame, solved like bake_animations (scaled unit space, no Blender)."""
+    heads, tails, parent, order = rig or _rest_worlds(k)
+    d = unit_frame(k, clip, t)
+    W = {}
+    for n in order:
+        q, tr, s_ = d.get(n, (Quaternion(), Vector(), 1.0))
+        h = heads[n]
+        L = T(tr * k.s) @ T(h) @ q.to_matrix().to_4x4() @ Matrix.Scale(s_, 4) @ T(-h)
+        W[n] = W[parent[n]] @ L if parent.get(n) in W else L
+    return W
+
+
+def _wander(k, bone, p, anchor, rig):
+    """The farthest point p (scaled unit space, on `bone`) strays from its rest place relative to `anchor`
+    over every frame of every clip."""
+    far = 0.0
+    for clip, n in CLIPS.items():
+        for f in range(n + 1):
+            W = pose_worlds(k, clip, f / n, rig)
+            q = W[anchor].inverted() @ (W[bone] @ p)
+            far = max(far, (q - p).length)
+    return far / k.s
+
+
+def finish_reins(k):
+    """Draw the reins of the mounts built with tack["rein_to"] = {"rider": prefix} or {"driver": prefix, "side":
+    "R"|"L", "rail": [p, p], "rail_bone": full bone}. Each rein runs from the bit (bound to the head) to:
+    - a rider: both reins in his left (rein) hand when it is free and stays near the mount in every clip, else
+      to the pommel (the withers bareback). The right hand, which holds the weapon, never takes a rein, so no
+      rein can stretch up into the air after a raised sword or lance.
+    - a chariot driver: his hand on that side (reins and hand move together as he gathers and snaps them),
+      or the car's front rail when that hand holds something."""
+    pending, k.reins = k.reins, []
+    if not pending:
+        return
+    rig = _rest_worlds(k)
+    heads, tails = rig[0], rig[1]
+    bipeds = {c["prefix"]: c for c in k.parts if c["kind"] == "biped"}
+
+    def grip(hb):  # the fist, a little past the wrist along the hand (unit space)
+        h, t = heads[hb], tails[hb]
+        return (h + (t - h).normalized() * 0.03 * k.s) / k.s
+
+    for R in pending:
+        ends = None
+        if "rider" in R:
+            pre = R["rider"]
+            c, hb = bipeds.get(pre), pre + "hand.L"
+            if c is not None and hb in heads and not c["busy_L"]:
+                c["rein_L"] = True  # the rein hand: kept low and steady by the walk and the attacks
+                g = grip(hb)
+                if _wander(k, hb, g * k.s, R["body"], rig) <= REIN_STEADY:
+                    ends = [(g + Vector((sx * 0.006, 0, 0)), hb) for sx in (-1, 1)]
+                else:
+                    c.pop("rein_L")
+            if ends is None:
+                ends = [(p, R["body"]) for p in R["pommel"]]
+        else:
+            pre, sd = R["driver"], R.get("side", "L")
+            c, hb = bipeds.get(pre), R["driver"] + "hand." + sd
+            if c is not None and hb in heads and not c["busy_" + sd]:
+                g = grip(hb)
+                ends = [(g + Vector((sx * 0.006, 0, 0)), hb) for sx in (-1, 1)]
+            else:
+                ends = [(Vector(p), R["rail_bone"]) for p in R["rail"]]
+        for b_, (p, bone) in zip(R["bits"], ends):
+            rope(k, b_, R["head"], p, bone, 0.006, R["color"])
+
+
 def cavalry(u):
     """Rider on a horse or camel. u["horse"] = quadruped spec (kind defaults to horse),
     u["rider"] = humanoid overrides, u["tack"] (default saddle in u["saddle"] + reins)."""
@@ -2195,7 +2312,7 @@ def cavalry(u):
     rider["skirt_bottom"] = rider.get("skirt_bottom", 0.33)
     Mr = T((0, 0.03, seat - 0.37))
     tack = dict(u.get("tack", {"saddle": u.get("saddle", "red")}))
-    tack.setdefault("rein_to", _driver_hands(rider, Mr))
+    tack.setdefault("rein_to", {"rider": "rider_"})
     quadruped(k, hs, prefix="horse_", parent="@root", tack=tack)
     humanoid(rider, k, M0=Mr, prefix="rider_", parent="horse_body", mounted=True)
     if u.get("boss"):
@@ -2255,7 +2372,7 @@ def chariot(u):
     for i, c in enumerate(crew):
         x, y = c.get("at", spots[i])
         placed.append((c, T((x, y, floor_z + 0.017))))
-    drivers = [(c, M) for c, M in placed if c.get("pose") == "drive"]
+    drivers = [i for i, (c, M) in enumerate(placed) if c.get("pose") == "drive"]
     # horses
     hs = {"kind": "horse", "body": (0.23, 0.6, 0.28), **u.get("horse", {})}
     tack = dict(u.get("tack", {"saddle": None, "plume": u.get("plume")}))
@@ -2270,8 +2387,9 @@ def chariot(u):
         htack = {**tack, **per[i].get("tack", {})}
         Mh = T((sx * 0.16, -0.6, 0))
         if drivers and htack.get("reins", "leather_dark"):
-            hands = _driver_hands(*drivers[0])
-            htack.setdefault("rein_to", [hands[0] if sx < 0 else hands[1]] * 2)
+            htack.setdefault("rein_to", {"driver": f"c{drivers[0] + 1}_", "side": "R" if sx < 0 else "L",
+                                         "rail": [(sx * 0.16 + dx, cy - 0.17, floor_z + 0.255) for dx in (-0.02, 0.02)],
+                                         "rail_bone": "car"})
         quadruped(k, hspec, prefix=f"h{i + 1}_", M0=Mh, parent="@root", tack=htack)
     # crew
     for i, (c, M) in enumerate(placed):
@@ -2641,7 +2759,7 @@ def walk_biped(P, c, t):
         P.R("spine", x=3 + 4 * s(2 * a - 1.3), z=-3 * s(a))
         P.R("head", x=-3 * s(2 * a - 1.9), z=2 * s(a))
         for side, o in _sides(c):
-            busy = c["busy_" + side]
+            busy = c["busy_" + side] or c.get("rein_" + side)
             P.R("upperarm." + side, x=(3 if busy else 6) * s(2 * a - 1.1))
             P.R("forearm." + side, x=-(4 if busy else 8) * max(0.0, s(2 * a - 1.4)))
         return
@@ -2740,6 +2858,12 @@ def lunge(P, c, a=1.0, reach=1.0, twist=1.0):
 def off_arm(c, cock, strike, follow=None, side="L"):
     """The other arm: a free arm reaches at the target in the wind-up and flings back for
     balance on the strike; a shield arm brings the shield up and forward."""
+    if c.get("rein_" + side):  # a rider's rein hand: gives the horse its head on the strike, then takes up
+        for P, w in ((strike, 1.0), (follow, 0.9)):
+            if P is not None:
+                P.arm(side, dw=(0, -0.04 * w, 0.01 * w))
+        cock.arm(side, dw=(0, 0.02, 0.015))
+        return
     for P, w in ((strike, 1.0), (follow, 0.9)):
         if P is None:
             continue
@@ -3266,6 +3390,7 @@ def palette_materials(img):
 
 
 def make_unit(unit_id, k, mats):
+    finish_reins(k)
     me = bpy.data.meshes.new(unit_id)
     me.from_pydata([tuple(v) for v in k.v], [], k.f)
     me.update()

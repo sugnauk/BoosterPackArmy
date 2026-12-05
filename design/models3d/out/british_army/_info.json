@@ -39,7 +39,7 @@
   {
    "id": "light_dragoons",
    "name": "Light Dragoons",
-   "tris": 2792,
+   "tris": 2804,
    "type": "cavalry",
    "boss": false,
    "role": "Light cavalry"
@@ -47,7 +47,7 @@
   {
    "id": "british_light_cavalry",
    "name": "British Light Cavalry",
-   "tris": 2676,
+   "tris": 2688,
    "type": "cavalry",
    "boss": false,
    "role": "Light cavalry"

@@ -31,7 +31,7 @@
   {
    "id": "hussar",
    "name": "Hussars",
-   "tris": 2852,
+   "tris": 2864,
    "type": "cavalry",
    "boss": false,
    "role": "Light cavalry"

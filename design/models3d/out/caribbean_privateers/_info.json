@@ -39,7 +39,7 @@
   {
    "id": "cutlass_captains",
    "name": "Cutlass Captains",
-   "tris": 1692,
+   "tris": 1704,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

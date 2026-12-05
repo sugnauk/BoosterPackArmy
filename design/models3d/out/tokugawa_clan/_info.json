@@ -47,7 +47,7 @@
   {
    "id": "tokugawa_banner_guard",
    "name": "Tokugawa Banner Guard",
-   "tris": 2640,
+   "tris": 2652,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"

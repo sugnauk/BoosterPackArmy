@@ -82,7 +82,7 @@ def cannon(u):
         seat = q.get("seat_z", q["body_c"][2] + q["body"][2] / 2) + 0.035
         Mr = M @ T((0, 0.03, seat - 0.37))
         if rider:
-            tack.setdefault("rein_to", kit._driver_hands(rider, Mr))
+            tack.setdefault("rein_to", {"rider": "rider_"})
         kit.quadruped(k, hs, prefix="team_", M0=M, parent="@root", tack=tack)
         k.parts[-1]["kind"] = "pb_team"
         if rider:
