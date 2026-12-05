@@ -24,6 +24,10 @@ uniform bool has_layers = false;
 uniform sampler2D art_tex : source_color, filter_linear;   // the battle art (the window's picture)
 uniform sampler2D depth_tex : filter_linear;             // its depth map: 0 nearest, 1 sky
 uniform bool has_depth = false;
+// the live diorama (scripts/deck/card3d/card_diorama.gd): the scene rendered through the window from the viewer's eye, the
+// card face's size (in place of the art and its depth march); cut_tex is then its hero alone
+uniform sampler2D dio_tex : source_color, filter_linear;
+uniform bool has_dio = false;
 uniform float near_d = 0.035;                     // world units the nearest thing sits behind the card's surface
 uniform float far_d = 0.38;                      // ... and the sky
 uniform float bevel = 1.0;
@@ -39,6 +43,8 @@ uniform float std_spot = 0.17;
 uniform float std_fig = -0.03;
 uniform float rim = 4.0;                         // card units of surface round the opening
 uniform float slope = 10.0;                      // card units the wall takes to reach the picture's depth
+uniform float open_b = 999.0;                    // the opening's bottom edge (card units from the top; 999: the panel's)
+uniform float dio_d = 0.26;                      // the diorama: how deep its window sits behind the face (world units)
 uniform vec3 glow_col : source_color = vec3(1.0, 0.78, 0.3);
 
 const float GW = 120.0;
@@ -76,7 +82,7 @@ float solid(vec2 uv, float lod) {
 	vec2 q = abs(vec2(uv.x * GW, uv.y * GH) - vec2(GW, GH) * 0.5) - (vec2(GW, GH) * 0.5 - rim - 4.0);
 	float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 4.0;
 	float w = 0.4 + lod * 1.6;
-	return max(pnl, smoothstep(-w, 0.0, sd));
+	return max(max(pnl, smoothstep(-w, 0.0, sd)), smoothstep(open_b - w, open_b, uv.y * GH));
 }
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
@@ -123,18 +129,18 @@ void fragment() {
 			// wall under the frame; the face (premultiplied: frame, panel, text) stays on the surface
 			vec3 Vt = vec3(dot(V, T), -dot(V, B), max(dot(V, N), 0.15));
 			vec2 dir = -Vt.xy / Vt.z / vec2(1.2, 1.68);
-			dir *= min(1.0, 0.4 / max(length(dir), 1e-4));   // (a steep tilt reads deep without smearing the picture)
+			dir *= has_dio ? 1.0 : min(1.0, 0.4 / max(length(dir), 1e-4));   // (a steep tilt reads deep without smearing the picture)
 			const int STEPS = 40;
 			float stp = far_d / float(STEPS);
 			float hd = 0.0;
 			float prev_gap = near_d;
 			vec2 p = uv;
 			float wall = 0.0;
-			for (int i = 0; i < STEPS; i++) {
+			for (int i = 0; i < (has_dio ? 0 : STEPS); i++) {
 				float nh = hd + stp;
 				vec2 np = uv + dir * nh;
 				// the picture's depth, and the wall: a slope from the surface down to the picture over `slope` units
-				float sd = mix(near_d, far_d, pow(texture(depth_tex, np).r, 0.8));
+				float sd = has_dio ? dio_d : mix(near_d, far_d, pow(texture(depth_tex, np).r, 0.8));
 				float wd = (1.0 - solid(np, slope / 1.6)) * far_d * 1.6;
 				float gap = min(sd, wd) - nh;
 				if (gap <= 0.0) {
@@ -148,13 +154,13 @@ void fragment() {
 				hd = nh;
 				p = np;
 			}
-			vec3 pic = texture(art_tex, clamp(p, 0.0, 1.0)).rgb;
+			vec3 pic = has_dio ? texture(dio_tex, clamp(p, 0.0, 1.0)).rgb : texture(art_tex, clamp(p, 0.0, 1.0)).rgb;
 			// the frame's shadow on the picture (toward the light) and a soft occlusion round the opening
 			vec3 Lt = vec3(dot(L, T), -dot(L, B), max(dot(L, N), 0.2));
 			float sh = solid(p + Lt.xy / Lt.z / vec2(1.2, 1.68) * hd, 1.5);
 			float ao = solid(p, 4.0);
-			pic *= (1.0 - 0.7 * smoothstep(0.2, 0.8, sh)) * (1.0 - 0.6 * smoothstep(0.05, 0.6, ao)) * (1.0 - 0.35 * hd / far_d);
-			if (has_cut) {
+			pic *= (1.0 - 0.7 * smoothstep(0.2, 0.8, sh)) * (1.0 - (has_dio ? 0.25 : 0.6) * smoothstep(0.05, 0.6, ao)) * (1.0 - (has_dio ? 0.0 : 0.35) * hd / far_d);
+			if (has_cut && !has_dio) {
 				// the hero stands in front: where the picture shows the hero itself, it reads as the hero's shadow
 				pic *= 1.0 - 0.55 * texture(cut_tex, clamp(p + Lt.xy / Lt.z / vec2(1.2, 1.68) * pop, 0.0, 1.0)).a;
 			}
@@ -180,16 +186,29 @@ void fragment() {
 			if (has_cut) {
 				// the hero, pop units in front of the surface: it slides the other way, over the frame (never over the
 				// rules panel, so the text stays clear), its shadow falling on the frame behind it
-				vec2 cp = uv - dir * min(1.0, 2.5 / max(length(dir), 1e-4)) * pop;
+				vec2 cp = has_dio ? uv : uv - dir * min(1.0, 2.5 / max(length(dir), 1e-4)) * pop;
 				vec4 cg = texture(cut_tex, clamp(cp, 0.0, 1.0)) * inbox(cp, 0.002);
 				float keep = 1.0 - smoothstep(0.2, 0.6, mk.r);
 				float csh = texture(cut_tex, clamp(cp + Lt.xy / Lt.z / vec2(1.2, 1.68) * pop * 1.5, 0.0, 1.0)).a * keep;
+				if (has_dio) {
+					// the live hero: inside the opening the scene already has it (behind whatever stands in front of it);
+					// over the frame it breaks out, its shadow on the frame
+					float fr = solid(uv, 0.5);
+					cg *= fr;
+					csh *= fr;
+				}
 				base *= 1.0 - 0.45 * csh * (1.0 - cg.a);
 				vec3 Ltt = vec3(dot(L, T), -dot(L, B), 0.0);
 				float behind = texture(cut_tex, clamp(cp + normalize(Ltt.xy + vec2(1e-4)) * vec2(0.01, 0.007), 0.0, 1.0)).a;
 				vec3 hero = cg.rgb + vec3(1.0, 0.92, 0.75) * clamp(cg.a - behind, 0.0, 1.0) * 0.8;
 				base = mix(base, hero, cg.a * keep);
 				art_m = max(art_m, cg.a * keep);
+			}
+			if (has_dio) {
+				// a glint on the window's glass and on the frame's metal as the card turns
+				float gl = 1.0 - solid(uv, 0.5);
+				base += vec3(1.0, 0.98, 0.95) * (gl * pow(clamp(dot(N, H), 0.0, 1.0), 400.0) * 0.7 + gl * band(uv, 0.5 + h2.x * 1.1 - h2.y * 0.8, 0.05) * 0.06);
+				base += mk.g * vec3(1.0, 0.95, 0.85) * pow(clamp(dot(N, H), 0.0, 1.0), 50.0) * 0.35;
 			}
 		}
 		if (has_layers) {

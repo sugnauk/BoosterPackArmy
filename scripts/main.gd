@@ -144,6 +144,21 @@ func _demo(q: String) -> void:
 		layer.queue_free()
 		_demo_model3d(q)
 		return
+	if q.contains("demo=card3d"):
+		# four honours cards in 3D (the inspector's view) with their live dioramas, swaying
+		var ids := [["hoplite", "rare", "holo"], ["war_chariot", "epic", "fullart"], ["cataphract", "legendary", "rainbow"],
+			["praetorian", "legendary", "gold"]]
+		var vs := get_viewport().get_visible_rect().size
+		var ch := minf(vs.y * 0.8, vs.x / 4.0 / Card3DView.MARGIN * 168.0 / 120.0)
+		for i in ids.size():
+			var c := DeckCards.make(Data, "recruit", ids[i][0], 0, ids[i][1])
+			c["hon"] = ids[i][2]
+			var cw := ch * 120.0 / 168.0
+			var r := Rect2(Vector2(vs.x / 4.0 * (i + 0.5) - cw / 2.0, (vs.y - ch) / 2.0), Vector2(cw, ch))
+			if Card3DView.available():
+				layer.add_child(Card3DView.new().setup(c, r))
+		print("demo card3d: available=%s" % Card3DView.available())
+		return
 	if q.contains("demo=kingrow"):
 		# one random general (&seed=N) three times, as the creator shows him: at rest, marching, striking (&slow=N)
 		var srm := RegEx.create_from_string("seed=(\\d+)").search(q)

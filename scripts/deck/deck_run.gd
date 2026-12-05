@@ -650,6 +650,16 @@ func pack_size() -> int:
 	return int(RUN["pack"]["open"]) + int(econ()["pack_extra"])
 
 
+## How many packs until the finish pity timer guarantees a finish (1: the next pack is sure to bring one).
+func finish_due_in() -> int:
+	return maxi(1, CardFinish.PITY - dry_packs + 1)
+
+
+## Whether the pack screens hint that a finish is due soon (the guarantee is at most CardFinish.PITY_HINT packs away).
+func finish_due_soon() -> bool:
+	return finish_due_in() <= CardFinish.PITY_HINT
+
+
 ## Open the next pending booster. With {"auto": true} only a handed-out booster opens (free, boss, premium), never a
 ## bought one: those wait until the player opens them.
 func open_pack(choice: Dictionary = {}) -> Dictionary:

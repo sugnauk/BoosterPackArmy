@@ -32,6 +32,12 @@ var tier := "standard"
 var mat: ShaderMaterial
 var body: MeshInstance3D
 var window := false
+## The live scene behind the window (CardDiorama), where the card has one and graphics allow; dio_h its render height in
+## px (0: from face_k).
+var dio: CardDiorama = null
+var dio_h := 0
+## How deep the diorama's window sits behind the face (world units): the recess its walls fall into.
+const DIO_DEPTH := 0.26
 var layered := false
 ## The face bake's DeckCardView scale: 60x84 * 4 = 240x336 px (bigger for a big zoom).
 var face_k := 4.0
@@ -212,6 +218,7 @@ func _key() -> String:
 ## BackBufferCopy and the card_face.gdshader rect) is hidden: the 3D shader redoes the foil; so are the layers the
 ## shader draws itself (the window's art, the Standard figure and spotlight).
 func bake_face() -> void:
+	_start_dio()
 	var k := _key()
 	if _faces.has(k):
 		_use(_faces[k])
@@ -280,6 +287,28 @@ func bake_face() -> void:
 		_faces.clear()
 	_faces[k] = out
 	_use(out)
+
+
+## Open the window onto the card's live diorama: the shader shows its render in the opening, and its hero alone breaks
+## out over the frame (in place of the art's cut-out).
+func _start_dio() -> void:
+	if not window or dio != null or not CardDiorama.ok(card):
+		return
+	dio = CardDiorama.new()
+	dio.body = body
+	dio.depth = DIO_DEPTH
+	add_child(dio)
+	dio.build(card, dio_h if dio_h > 0 else clampi(int(84.0 * face_k * 1.25), 360, 1024))
+	mat.set_shader_parameter("dio_tex", dio.scene_tex())
+	mat.set_shader_parameter("has_dio", true)
+	mat.set_shader_parameter("has_cut", false)
+	# a deep box: thick walls all round, the opening ending above the rules glass so no text sits over the scene
+	mat.set_shader_parameter("dio_d", DIO_DEPTH)
+	mat.set_shader_parameter("rim", 8.0)
+	mat.set_shader_parameter("slope", 14.0)
+	for b in CardFace.raised_boxes(card):
+		if b[0] == "rules":
+			mat.set_shader_parameter("open_b", (b[1] as Rect2).position.y - 3.0)
 
 
 func _grab(vp: SubViewport) -> ImageTexture:

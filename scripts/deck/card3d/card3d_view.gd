@@ -16,11 +16,7 @@ var vp: SubViewport
 static func available() -> bool:
 	if Engine.has_meta("headless_test") or DisplayServer.get_name() == "headless":
 		return false
-	# (not in the browser: its extra 3D viewports and face bakes are the riskiest load on a phone's WebGL; the flat
-	# card shows instead)
-	if OS.has_feature("web"):
-		return false
-	return Gfx.level() > Gfx.LOW
+	return Gfx.level() > Gfx.LOW  # (the Low preset, phones included, keeps the flat card)
 
 
 ## A view for card c whose card shows at rect (screen space, the size the flat card would have).
@@ -46,6 +42,8 @@ func setup(c: Dictionary, rect: Rect2, stack := {}) -> Card3DView:
 	card3d.stack = stack  # its face shows the stack's power
 	# bake the face at about the size it shows (sharper text on a big zoom), 240x336 at the least
 	card3d.face_k = clampf(rect.size.y / 84.0, 4.0, 8.0)
+	# its diorama renders at the card's own size on screen in device pixels, a little over (crisp, never upscaled)
+	card3d.dio_h = clampi(int(rect.size.y * maxf(1.0, DisplayServer.screen_get_scale()) * 1.2), 360, 1024)
 	vp.add_child(card3d.setup(c))
 	card3d.set_light(LIGHT)
 	card3d.bake_face()

@@ -1,0 +1,327 @@
+class_name CardDiorama
+extends Node
+## The live scene behind a 3D card's window (Card3D): the card's battle (data/deck/dioramas.json, tools/build_dioramas.py:
+## the same recipe as its rendered art) built from the game's own low-poly models: the troop itself (its own model,
+## posed, animating), its squadmates and the enemy line behind it, the era's props, hills, water and fires, the sky,
+## the sun and a rim light, with real shadows.
+## A portal, not a picture: the scene is rendered through the card's window with an off-axis frustum from where the
+## viewer's eye really is relative to the card, every frame, so tilting the card looks around the troop and deeper into
+## the scene. The render is the card face's size (the face's uv), so the card shader can show it in the opening and let
+## the hero alone (a second render of the same world: the hero only, on clear) break out over the frame.
+## Only for the few 3D cards on screen (Card3DView: the inspector, the pack spotlight); freed with its card.
+
+const DATA := "res://data/deck/dioramas.json"
+const HERO_LAYER := 1 << 1
+const SCENE_LAYER := 1
+## How big the troop stands in the card: its height (or its length, for wide ones) over the face's height.
+const HERO_FILL := 0.52
+## Where its feet stand, from the top of the face (uv).
+const FEET_V := 0.73
+## Fewest/most squadmates and enemies kept from the recipe (nearest the hero first).
+const SQUAD := 6
+const FOES := 8
+
+static var _data := {}
+
+var vp: SubViewport
+var hvp: SubViewport
+var cam: Camera3D
+var hcam: Camera3D
+var crowd: ModelCrowd
+var hero_crowd: ModelCrowd
+var S := 1.0              # diorama units per card unit
+var scene_env: Environment
+## The card it lives in (its body): the eye is worked out from the camera against it every frame.
+var body: Node3D = null
+## How far behind the face its window sits (world units): the card's recess.
+var depth := 0.0
+var win := Transform3D()  # the window: origin its centre, x right, y up, z toward the viewer
+
+
+static func data() -> Dictionary:
+	if _data.is_empty() and FileAccess.file_exists(DATA):
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
+		if j is Dictionary:
+			_data = j
+	return _data
+
+
+static func recipe(card: Dictionary) -> Dictionary:
+	return data().get(str(card.get("id", "")), {})
+
+
+## Whether a card gets a diorama here: a real renderer, Medium or High graphics, a recipe and its models.
+static func ok(card: Dictionary) -> bool:
+	if Engine.has_meta("headless_test") or DisplayServer.get_name() == "headless" or Gfx.level() <= Gfx.LOW:
+		return false
+	return not recipe(card).is_empty()
+
+
+## Build the scene for card c, rendered px_h pixels tall (the card's own height on screen, a little over).
+func build(c: Dictionary, px_h: int) -> void:
+	var R := recipe(c)
+	var px := Vector2i(roundi(px_h * Card3D.W / Card3D.H), px_h)
+	var world := World3D.new()
+	vp = _viewport(px, world, false)
+	hvp = _viewport(px, world, true)
+	var root := Node3D.new()
+	vp.add_child(root)
+	_environment(R, root)
+	_land(R, root)
+	# the troop: the card's own model where it has one (your recruits wear their age's player model), else the recipe's
+	var U: Array = R["units"]
+	var h0: Array = U[0]
+	var hk := UnitPortrait.key_for(c)
+	if hk == "" or not Units3D.has(hk):
+		hk = str(h0[0])
+	var hp := _pos(float(h0[1]), float(h0[2]))
+	crowd = ModelCrowd.new()
+	root.add_child(crowd)
+	hero_crowd = ModelCrowd.new()
+	root.add_child(hero_crowd)
+	_add(hero_crowd, hk, h0)
+	# its squad (the units on its side) and the enemy, nearest first, a few of each
+	var mine: Array = []
+	var foes: Array = []
+	for i in range(1, U.size()):
+		var u: Array = U[i]
+		(mine if float(u[1]) < 0.4 else foes).append(u)
+	var near := func(a: Array, b: Array) -> bool:
+		return _pos(float(a[1]), float(a[2])).distance_to(hp) < _pos(float(b[1]), float(b[2])).distance_to(hp)
+	mine.sort_custom(near)
+	foes.sort_custom(near)
+	for u in mine.slice(0, SQUAD) + foes.slice(0, FOES):
+		_add(crowd, str(u[0]), u)
+	for ch in hero_crowd.get_children():
+		if ch is VisualInstance3D:
+			(ch as VisualInstance3D).layers = HERO_LAYER
+	# the window: in front of the troop, facing the recipe's camera; its size from the troop's
+	var I := Units3D.info(hk)
+	var size := maxf(float(I.get("height", 0.8)), float(I.get("radius", 0.3)) * 1.5)
+	S = size / (HERO_FILL * Card3D.H)
+	var az := deg_to_rad(float(R["cam"].get("az", 0)))
+	var n := Vector3(sin(az), 0, cos(az))
+	var r := Vector3(cos(az), 0, -sin(az))
+	var o := hp + n * float(I.get("radius", 0.3)) * 0.6 + Vector3.UP * (FEET_V - 0.5) * Card3D.H * S
+	win = Transform3D(Basis(r, Vector3.UP, n), o)
+	cam = _camera(vp, SCENE_LAYER | HERO_LAYER, null)
+	var he: Environment = scene_env.duplicate()  # the hero alone: on clear, lit and graded like the scene
+	he.background_mode = Environment.BG_CLEAR_COLOR
+	he.background_color = Color(0, 0, 0, 0)
+	hcam = _camera(hvp, HERO_LAYER, he)
+	set_eye(Vector3(0, 0, 4.0))
+
+
+func _viewport(px: Vector2i, world: World3D, clear: bool) -> SubViewport:
+	var v := SubViewport.new()
+	v.size = px
+	v.world_3d = world
+	v.transparent_bg = clear
+	v.msaa_3d = Viewport.MSAA_4X
+	v.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if not clear else Viewport.SCREEN_SPACE_AA_DISABLED
+	v.positional_shadow_atlas_size = 1024
+	v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(v)
+	return v
+
+
+func _camera(v: SubViewport, mask: int, env: Environment) -> Camera3D:
+	var c := Camera3D.new()
+	c.projection = Camera3D.PROJECTION_FRUSTUM
+	c.keep_aspect = Camera3D.KEEP_HEIGHT
+	c.cull_mask = mask
+	c.far = 900.0
+	c.near = 0.02
+	if env:
+		c.environment = env
+	v.add_child(c)
+	c.current = true
+	return c
+
+
+## Blender's ground plane (x right, y away) to ours (x right, z toward the viewer).
+static func _pos(x: float, y: float) -> Vector3:
+	return Vector3(x, 0, -y)
+
+
+func _add(cr: ModelCrowd, key: String, u: Array) -> void:
+	var M := Units3D.model(key)
+	if M.is_empty():
+		return
+	var clip := {"Attack": Units3D.ATTACK, "Walk": Units3D.WALK}.get(str(u[4]), Units3D.IDLE) as int
+	var p := _pos(float(u[1]), float(u[2]))
+	var lod := 0 if p.length() < 6.0 else 1
+	cr.add(key, p, deg_to_rad(float(u[3])) + YAW0, 1.0 / float(M["k"]), clip, Color.WHITE, float(u[5]) / Units3D.FPS, 1.0, lod)
+
+## The models' own facing against Blender's (a unit turned rot degrees there faces the same way here).
+const YAW0 := 0.0
+
+
+## The viewer's eye, in card units from the centre of the face (x right, y up, z out of the face).
+func set_eye(e: Vector3) -> void:
+	if cam == null:
+		return
+	var ez := maxf(e.z, 0.2)
+	var t := Transform3D(win.basis, win * (Vector3(e.x, e.y, ez) * S))
+	for c in [cam, hcam]:
+		(c as Camera3D).transform = t
+		var nr: float = (c as Camera3D).near
+		(c as Camera3D).set_frustum(Card3D.H * S * nr / (ez * S), Vector2(-e.x, -e.y) * nr / ez, nr, 900.0)
+
+
+func _process(_d: float) -> void:
+	if body == null or not body.is_inside_tree():
+		return
+	var c := body.get_viewport().get_camera_3d()
+	if c == null:
+		return
+	var e := body.global_transform.affine_inverse() * c.global_position
+	set_eye(e - Vector3(0, 0, Card3D.THICK * 0.5 - depth))
+
+
+func scene_tex() -> Texture2D:
+	return vp.get_texture()
+
+
+func hero_tex() -> Texture2D:
+	return hvp.get_texture()
+
+
+# ------------------------------------------------------------------ the world
+func _environment(R: Dictionary, root: Node3D) -> void:
+	var sky := R.get("sky", {}) as Dictionary
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/card3d/diorama_sky.gdshader")
+	var col := func(a: Variant, d: Color) -> Color:
+		return Color(float(a[0]), float(a[1]), float(a[2])) if a is Array else d
+	var top: Color = col.call(sky.get("top"), Color(0.3, 0.45, 0.75))
+	var hor: Color = col.call(sky.get("horizon"), Color(0.85, 0.85, 0.85))
+	sm.set_shader_parameter("top", top)
+	sm.set_shader_parameter("horizon", hor)
+	sm.set_shader_parameter("mid", col.call(sky.get("mid"), top.lerp(hor, 0.5)))
+	sm.set_shader_parameter("mid_at", float(sky.get("mid_at", 0.2)))
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.sky_material = sm
+	var amb: Array = R.get("ambient", [0.6, 0.6, 0.65, 0.6])
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(float(amb[0]), float(amb[1]), float(amb[2]))
+	env.ambient_light_energy = float(amb[3]) * 1.1
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 6.0
+	var fog: Array = R.get("fog", [0.8, 0.8, 0.85, 1.5])
+	env.fog_enabled = true
+	env.fog_light_color = Color(float(fog[0]), float(fog[1]), float(fog[2]))
+	env.fog_density = 0.0016 * float(fog[3])
+	env.fog_sky_affect = 0.0
+	scene_env = env
+	var we := WorldEnvironment.new()
+	we.environment = env
+	root.add_child(we)
+	# the sun (the key light, with soft shadows) and a cool rim light from behind
+	var suns: Array = R.get("suns", [])
+	var s0: Dictionary = suns[0] if not suns.is_empty() else {"az": 40, "el": 40, "energy": 3.0, "color": [1, 0.95, 0.9]}
+	var sd := _dir(float(s0["az"]), float(s0["el"]))
+	sm.set_shader_parameter("sun_dir", sd)
+	sm.set_shader_parameter("sun_col", col.call(s0.get("color"), Color.WHITE))
+	var sun := DirectionalLight3D.new()
+	sun.light_color = col.call(s0.get("color"), Color.WHITE)
+	sun.light_energy = clampf(float(s0.get("energy", 3.0)) * 0.24, 0.3, 1.1)
+	sun.shadow_enabled = true
+	sun.shadow_blur = 2.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 24.0
+	root.add_child(sun)
+	sun.look_at_from_position(Vector3.ZERO, -sd, Vector3.UP if absf(sd.y) < 0.99 else Vector3.FORWARD)
+	var rim := DirectionalLight3D.new()
+	var rd := Vector3(-sd.x, 0.0, -sd.z).normalized() * 0.8 + Vector3(0, 0.45, 0) - Vector3(0, 0, 0.5)
+	rim.light_color = hor.lerp(Color(0.8, 0.88, 1.0), 0.5)
+	rim.light_energy = 0.7
+	root.add_child(rim)
+	rim.look_at_from_position(Vector3.ZERO, -rd.normalized(), Vector3.UP)
+	for p in R.get("points", []):
+		var l := OmniLight3D.new()
+		l.position = Vector3(float(p["x"]), float(p.get("z", 2.0)), -float(p["y"]))
+		var lc: Variant = p.get("color", [1.0, 0.6, 0.3])
+		l.light_color = Color(float(lc[0]), float(lc[1]), float(lc[2]))
+		l.light_energy = float(p.get("energy", 200)) / 120.0
+		l.omni_range = 7.0
+		root.add_child(l)
+
+
+## Blender's sun direction (toward the light) in ours.
+static func _dir(az_d: float, el_d: float) -> Vector3:
+	var az := deg_to_rad(az_d)
+	var el := deg_to_rad(el_d)
+	return Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)).normalized()
+
+
+func _land(R: Dictionary, root: Node3D) -> void:
+	var G := R.get("ground", {}) as Dictionary
+	var gm := ShaderMaterial.new()
+	gm.shader = load("res://shaders/card3d/diorama_ground.gdshader")
+	var c1: Array = G.get("c", [0.5, 0.45, 0.35])
+	var c2: Array = G.get("c2", c1)
+	gm.set_shader_parameter("c1", Color(float(c1[0]), float(c1[1]), float(c1[2])))
+	gm.set_shader_parameter("c2", Color(float(c2[0]), float(c2[1]), float(c2[2])))
+	var g := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(800, 800)
+	g.mesh = pm
+	g.material_override = gm
+	root.add_child(g)
+	for h in R.get("hills", []):
+		var hm := MeshInstance3D.new()
+		var sp := SphereMesh.new()
+		sp.radial_segments = 14
+		sp.rings = 7
+		hm.mesh = sp
+		var m := StandardMaterial3D.new()
+		var hc: Array = h[4]
+		m.albedo_color = Color(float(hc[0]), float(hc[1]), float(hc[2]))
+		m.roughness = 1.0
+		hm.material_override = m
+		hm.scale = Vector3(float(h[2]) * 2.0, float(h[3]) * 2.0, float(h[2]) * 2.0)
+		hm.position = _pos(float(h[0]), float(h[1]))
+		root.add_child(hm)
+	for w in R.get("water", []):
+		var wm := MeshInstance3D.new()
+		var wp := PlaneMesh.new()
+		wp.size = Vector2(float(w[2]), float(w[3]))
+		wm.mesh = wp
+		var m := StandardMaterial3D.new()
+		var wc: Array = w[4]
+		m.albedo_color = Color(float(wc[0]), float(wc[1]), float(wc[2]))
+		m.roughness = 0.15
+		m.metallic_specular = 0.9
+		wm.material_override = m
+		wm.position = _pos(float(w[0]), float(w[1])) + Vector3(0, 0.02, 0)
+		root.add_child(wm)
+	# the props (one MultiMesh per kind), and a big fire and its light at each fire
+	var per := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for p in R.get("props", []):
+		var nm := str(p[0])
+		var s := float(p[3])
+		var t := Transform3D(Basis(Vector3.UP, deg_to_rad(float(p[4]))).scaled(Vector3(s, s, s)), _pos(float(p[1]), float(p[2])))
+		if not per.has(nm):
+			per[nm] = []
+		per[nm].append([t, Color(0.62, 0.55, 0.48, rng.randf())])
+	for f in R.get("fires", []):
+		var nm := "fire_big" if Props3D.has("fire_big") else "campfire"
+		var s := float(f[2])
+		if not per.has(nm):
+			per[nm] = []
+		per[nm].append([Transform3D(Basis().scaled(Vector3(s, s, s)), _pos(float(f[0]), float(f[1]))), Color(1, 1, 1, rng.randf())])
+		var l := OmniLight3D.new()
+		l.position = _pos(float(f[0]), float(f[1])) + Vector3(0, 1.5 * s, 0)
+		l.light_color = Color(1.0, 0.6, 0.25)
+		l.light_energy = 1.5
+		l.omni_range = 6.0 * s
+		root.add_child(l)
+	for nm in per:
+		var mi := Props3D.multimesh(str(nm), per[nm])
+		if mi:
+			root.add_child(mi)

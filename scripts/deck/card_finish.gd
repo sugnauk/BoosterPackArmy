@@ -14,6 +14,8 @@ extends RefCounted
 const TIERS := ["standard", "bronze", "valour", "renown", "glory", "immortal"]
 ## The finish pity timer: after this many packs in a row without a finish, the next one's rarest Rare+ card gets one.
 const PITY := 8
+## The packs hint "a finish is due" when the pity timer guarantees one within this many packs (DeckRun.finish_due_soon).
+const PITY_HINT := 2
 const PATH := "res://data/deck/finishes.json"
 static var _db: Dictionary = {}
 

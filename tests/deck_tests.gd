@@ -2904,6 +2904,7 @@ func test_honours() -> void:
 	var gr := _blank(31)
 	var all_rare := true
 	var dry_ok := true
+	var due_ok := true
 	for i in 60:
 		gr.close_pack()
 		gr.pending.clear()
@@ -2918,8 +2919,19 @@ func test_honours() -> void:
 		var fin := offs.any(func(o): return CardFinish.surface(o) != "")
 		if gr.dry_packs != (0 if fin else before + 1) or before > CardFinish.PITY:
 			dry_ok = false
+		if before >= CardFinish.PITY and not fin:
+			due_ok = false  # the pack the hint called due (finish_due_in 1) brought no finish
 	ok(all_rare, "every ordinary booster and army pack holds a Rare or better")
 	ok(dry_ok, "the dry-pack counter resets on a finish and never runs past the pity timer")
+	ok(due_ok, "a pack the pity hint calls due always brings a finish")
+	var hint_ok := true
+	for d in CardFinish.PITY + 1:
+		gr.dry_packs = d
+		var due := gr.finish_due_in()
+		if due != maxi(1, CardFinish.PITY - d + 1) or gr.finish_due_soon() != (due <= CardFinish.PITY_HINT):
+			hint_ok = false
+	gr.dry_packs = CardFinish.PITY
+	ok(hint_ok and gr.finish_due_in() == 1 and gr.finish_due_soon(), "the finish-due hint counts down to the pity guarantee")
 	# the pack ladder (PackTier): each pack's tier is its rarity floor, its cards honour that floor, and every name and
 	# colour comes from the one table
 	var lr := _blank(37)
