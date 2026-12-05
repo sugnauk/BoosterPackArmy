@@ -1267,6 +1267,8 @@ static func _live_backdrop(c: Control) -> void:
 	if id == "" or not TitleLive.wanted(id):
 		return
 	var lv := TitleLive.new(id, c.get_meta("host"))
+	if old != null:  # the new age picks up the camera where the old one is, so the crossfade is one unbroken move
+		lv.start_t = old.t
 	c.add_child(lv)
 	c.move_child(lv, (old if old != null else art).get_index() + 1)
 	if old != null:

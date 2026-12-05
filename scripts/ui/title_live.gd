@@ -17,7 +17,8 @@ signal shown
 const DATA := "res://data/title_scenes.json"
 const FPS := 30.0
 const FADE_S := 2.5
-## The camera loop: [position, look-at, vertical fov]; Catmull-Rom through them, SEG_S seconds a stretch.
+## The camera loop: [position, look-at, vertical fov]; one closed Catmull-Rom curve through them, SEG_S seconds a
+## stretch, so every shot eases into the next and the loop wraps round without a cut.
 const SEG_S := 9.0
 const SHOTS := [
 	[Vector3(0, 1.7, 11.5), Vector3(0, 1.9, -4), 40.0],  # wide
@@ -47,6 +48,7 @@ var cam: Camera3D
 var crowd: ModelCrowd
 var keys: Array = []
 var t := 0.0
+var start_t := -1.0
 var render_scale := 1.0
 var _acc := 0.0
 var _ft := 0.0
@@ -187,7 +189,8 @@ func _build() -> void:
 	cam.near = 0.1
 	world.add_child(cam)
 	cam.current = true
-	t = rng.randf() * SEG_S * SHOTS.size()  # each visit starts somewhere along the loop
+	# each visit starts somewhere along the loop; a new age at the 15-minute change carries on from the old one's camera
+	t = start_t if start_t >= 0.0 else rng.randf() * SEG_S * SHOTS.size()
 	_step(0.0)
 	for k in 4:  # a few frames unseen (the shaders compile)
 		await get_tree().process_frame
@@ -458,11 +461,11 @@ func _process(delta: float) -> void:
 	if host != null and host.get("overlay") != null:
 		_acc = 0.0
 		return  # a full-screen page over the title: nothing to draw
-	_guard(delta)
+	_guard(delta / maxf(Engine.time_scale, 0.01))  # (real time, whatever the clock speed)
 	_acc += delta
 	if _acc < 1.0 / FPS - 0.004:
 		return
-	_step(minf(_acc, 0.1))
+	_step(minf(_acc, 0.25))
 	_acc = 0.0
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -527,6 +530,8 @@ static func _cr(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, u: float) ->
 
 ## Too slow for GUARD_S (under ~40 fps, ~24 on a phone held at 30): a lower resolution, and at the floor the still.
 func _guard(delta: float) -> void:
+	if Engine.has_meta("title_no_guard"):  # captures at a fixed frame rate (tests/title_shots.gd)
+		return
 	if _grace > 0.0:
 		_grace -= delta
 		return

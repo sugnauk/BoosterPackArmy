@@ -58,12 +58,13 @@ func _ready() -> void:
 	sound_btn = _dock_btn("Sound", "rally", _toggle_sound)
 	h.add_child(sound_btn)
 	_show_sound()
-	# phone-sized menus: the logo, the line under it and the dock at about two thirds of their size, so the scene shows
+	# phone-sized menus: the logo, the line under it and the dock at 85% of their old phone size, so the scene shows
+	# (the dock's buttons stay 65 units square: ~94 px under a phone's 1.45 UI scale, well over a 44 pt tap target)
 	var fit := func():
 		var small := Gfx.phone() or root.size.y < 560.0
-		logo.custom_minimum_size = logo.texture.get_size() * (0.45 if small else 1.0)
-		tag.add_theme_font_size_override("font_size", 15 if small else 22)
-		h.scale = Vector2.ONE * (0.65 if small else 1.0)
+		logo.custom_minimum_size = logo.texture.get_size() * (0.57 if small else 1.0)
+		tag.add_theme_font_size_override("font_size", 19 if small else 22)
+		h.scale = Vector2.ONE * (0.85 if small else 1.0)
 		h.pivot_offset = Vector2(h.size.x * 0.5, h.size.y)
 	root.resized.connect(fit)
 	h.resized.connect(fit)
