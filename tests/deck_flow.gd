@@ -47,7 +47,8 @@ func _ready() -> void:
 	check(ds.overlay != null and ds.overlay.name == "StartHand" and ds.run.pending.is_empty(), "a run opens on the starting hand")
 	check(ds.start_tiles.size() == 5 and ds.run.start_pick_n() == 3, "five starting packs to choose three from")
 	var hand_txt := _all_text(ds.overlay)
-	check(hand_txt.contains(str(ds.run.start_hand[0]["pitch"])) and hand_txt.contains("WILDCARD BOOSTER"), "each starting pack shows its name and its pitch")
+	check(hand_txt.contains(str(ds.run.start_hand[0]["pitch"])) and ds.run.start_hand.all(func(h): return hand_txt.contains(str(h["name"]).to_upper())) \
+		and ds.run.start_hand.any(func(h): return str(h["name"]).begins_with("Wildcard ")), "each starting pack shows its name (by the pack ladder) and its pitch")
 	var sob: Button = ds.overlay.find_child("StartOpen", true, false)
 	check(sob != null and sob.disabled, "nothing opens until three are picked")
 	(ds.start_tiles[0] as Button).pressed.emit()
@@ -62,7 +63,7 @@ func _ready() -> void:
 	await frames(2)
 	check(ds.overlay is PackOpening and ds.run.pending.size() == 2 and (ds.overlay as PackOpening).pack_total == 3,
 		"the three picks open one after another (pack 1 of 3)")
-	check(str(ds.run.pack.get("handout", "")) == "start" and ds.run.pack["name"] == "Support Booster", "the first pick opens first, handed out")
+	check(str(ds.run.pack.get("handout", "")) == "start" and ds.run.pack["name"] == PackTier.pack_name(Data, {"kind": "support"}), "the first pick opens first, handed out")
 	check(ds.overlay != null and not ds.run.pack.is_empty(), "the first starting pack opens straight away")
 	# flip all four, keep two
 	check(ds.overlay is PackOpening, "the booster opens as a pack to tear")
@@ -395,6 +396,18 @@ func _ready() -> void:
 		and [ds.field.cam.target, ds.field.cam.dist, ds.field.cam.pitch, ds.field.cam.yaw] != tour0,
 		"the fight runs once it starts: the field isn't held paused and the opening tour moves the camera")
 	check(DeckField.last_crumb == "ok", "the battle's start and first frames leave their web breadcrumbs, ending on ok (%s)" % DeckField.last_crumb)
+	# the fight's watchdog (main.gd calls it twice a second): a stray pause is lifted, a stuck opening move ends
+	var Fw: DeckField = ds.field
+	if Fw.state == "intro":
+		Fw.paused = true
+		var w1 := Fw.watchdog(false)
+		Fw.watchdog(false)
+		Fw._watch_ms = Time.get_ticks_msec() - 5000
+		var w2 := Fw.watchdog(false)
+		check(w1.contains("unpaused") and not Fw.paused and w2.contains("opening move") and Fw.state == "battle" and Fw.intro_t <= 0.0,
+			"the watchdog lifts a stray pause and ends an opening move that stopped (%s / %s)" % [w1, w2])
+		for i in 30:  # (the battle camera settles from wherever the tour stopped)
+			await get_tree().process_frame
 	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
 	var Kt: Dictionary = Data.deck_run["battle"]["king"]
 	check(is_equal_approx(ds.field.gen.dmg_mult, float(Kt["dmg"])) or ds.field.gen.dmg_mult < 1.0, "the king hits softly: a melee leader, not a hero")

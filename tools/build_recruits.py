@@ -107,6 +107,9 @@ SHOP_KINDS = {
     "elite": {"name": "Elite Booster", "desc": "Rare or better, from your age.", "price": 10, "w": 1, "from": 8, "wrap": "shop_elite"},
     "mythic": {"name": "Mythic Booster", "desc": "Epic or better: the legendary few, now and then a Wonder of the Age of Myth.", "price": 18, "w": 1, "from": 30, "wrap": "shop_mythic"},
     "legend": {"name": "Legend Booster", "desc": "A Legend for your War Council: small numbers, big rules.", "price": 15, "w": 1, "from": 20, "wrap": "shop_mythic"},
+    # the top of the pack ladder (scripts/deck/pack_tier.gd): late-campaign shop slots, rare and dear
+    "general": {"name": "General's Legion", "desc": "Legendary or better: a commander's own picked troops.", "price": 30, "w": 0.5, "from": 40, "wrap": "legend"},
+    "warlord": {"name": "Warlord's Grand Army", "desc": "Mythic or better: the finest soldiers of any age.", "price": 45, "w": 0.3, "from": 60, "wrap": "legend"},
 }
 
 

@@ -494,10 +494,7 @@ func _deal_start() -> Array:
 		var h: Dictionary = (H[i] as Dictionary).duplicate(true)
 		var kind := str(h["kind"])
 		h["style"] = "age%d" % troop_age() if kind in ["age", "style"] else ""
-		if not h.has("name"):
-			h["name"] = str(K.get(kind, {}).get("name", "Booster"))
-			if kind in ["age", "style"]:
-				h["name"] = "%s Booster" % str(REC["styles"][h["style"]]["name"])
+		h["name"] = PackTier.pack_name(db, h)  # the pack ladder: the tier of its rarity floor
 		h["desc"] = str(h.get("pitch", ""))
 		out.append(h)
 	return out
@@ -528,7 +525,7 @@ func pick_start(idxs: Array) -> bool:
 
 ## Kept for the screens: the free booster is a single general pack now (the shop sells the rest).
 func pack_choices() -> Array:
-	return [{"kind": "free", "name": "Recruit Booster", "desc": "Any soldier from your pool."}]
+	return [{"kind": "free", "name": PackTier.pack_name(db, {"kind": "free"}), "desc": "Any soldier from your pool."}]
 
 
 func _roll_rarity(odds: Array) -> String:
@@ -574,8 +571,8 @@ func odds_for(kind: String, tier: String = "") -> Array:
 	match kind:
 		"premium", "elite":
 			return RUN["tier_odds"]["premium"]
-		"mythic":
-			return [0, 0, 0, 60, 30, 8, 2]
+		"mythic", "general", "warlord":
+			return PackTier.ODDS[kind]
 	var t := tier if tier != "" else tier_for_wave(wave)
 	return db.act["pack_tiers"][t]["odds"]
 
@@ -586,7 +583,7 @@ func odds_for(kind: String, tier: String = "") -> Array:
 func _offer_age(kind: String) -> Array:
 	var O: Dictionary = REC["offers"]
 	var cur := troop_age()
-	var top := kind in ["elite", "mythic"]
+	var top := kind in ["elite", "mythic", "general", "warlord"]
 	if top and rng.randf() < float(O.get("wonder", 0.0)) and cur != 4:
 		return [4, 0]
 	var w: Array = O["elite"] if top else O["shop"]
@@ -728,7 +725,7 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 			if up.reduce(func(a, b): return float(a) + float(b), 0.0) <= 0.0:
 				up = [0.0, 0.0, 1.0]
 			(slots2[-1] as Dictionary)["r"] = _roll_rarity(up)
-	var nm := "Recruit Booster"
+	var nm := PackTier.pack_name(db, p)  # the pack ladder (army and boss packs keep their own names, below)
 	if p.has("name"):
 		nm = str(p["name"])
 	elif kind == "army":
@@ -736,12 +733,6 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 	elif kind == "boss":
 		var SKb := skin(int(p.get("skin", wave)))
 		nm = "%s's Pack" % str((SKb.get("boss", {}) as Dictionary).get("name", "Boss"))
-	elif kind == "premium":
-		nm = "Boss Premium Booster"
-	elif REC["shop"]["kinds"].has(kind):
-		nm = REC["shop"]["kinds"][kind]["name"]
-		if kind in ["age", "style"]:
-			nm = "%s Booster" % REC["styles"][style]["name"]
 	# the card designs follow the age the pack is opened in; a few cards come out "live" (a moving picture, cosmetic only).
 	# The live roll uses its own hash so the run's random stream (and so every other roll) is unchanged.
 	for oi in offers.size():
@@ -857,8 +848,8 @@ func _roll_shop() -> void:
 			"price": int(K["price"]) + wave / int(SH["per_wave"]) + price_rise(), "sold": false}
 		if pick in ["age", "style"]:
 			e["style"] = "age%d" % age_booster_age()
-			e["name"] = "%s Booster" % REC["styles"][e["style"]]["name"]
 			e["desc"] = REC["styles"][e["style"]]["desc"]
+		e["name"] = PackTier.pack_name(db, e)  # the pack ladder
 		shop.append(e)
 
 

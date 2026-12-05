@@ -52,14 +52,16 @@ func _build_portrait_guard() -> void:
 	v.add_child(UIKit.label("Booster Pack Army is played in landscape.", 40, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
 
 
-var _beat_t := 0.0
+var _beat_ms := 0
 
 
 func _process(_d: float) -> void:
-	_beat_t -= _d
-	if _beat_t <= 0.0 and OS.has_feature("web"):
-		_beat_t = 0.5
-		_heartbeat()
+	var now := Time.get_ticks_msec()  # (real time: a frame time stuck at zero can't hold the watchdog off)
+	if now - _beat_ms >= 500:
+		_beat_ms = now
+		_watch()
+		if OS.has_feature("web"):
+			_heartbeat()
 	if portrait_layer == null:
 		return
 	var sz := get_viewport().get_visible_rect().size
@@ -67,6 +69,19 @@ func _process(_d: float) -> void:
 	if upright != portrait_layer.visible:
 		portrait_layer.visible = upright
 		get_tree().paused = upright
+
+
+## The fight's watchdog (DeckField.watchdog): a fight that should be running never sits still; and the portrait guard's
+## pause never outlives the portrait view, nor a time scale of zero the frame.
+func _watch() -> void:
+	if get_tree().paused and (portrait_layer == null or not portrait_layer.visible):
+		get_tree().paused = false
+		push_warning("watchdog: the tree was paused with no portrait guard up")
+	if Engine.time_scale <= 0.0:
+		Engine.time_scale = 1.0
+	var ds := current as DeckScreen
+	if ds != null and is_instance_valid(ds.field):
+		ds.field.watchdog(ds.overlay != null)
 
 
 ## The web watchdog's heartbeat (web/shell.template.html): the main loop's frame, and the field's when a run is on
@@ -78,6 +93,12 @@ func _heartbeat() -> void:
 	if ds != null and is_instance_valid(ds.field):
 		B["st"] = ds.field.state
 		B["ff"] = ds.field.frames_run
+		B["bt"] = snappedf(ds.field.t - ds.field.intro_t, 0.001)  # the fight's clock: the opening move, then the battle
+		B["it"] = snappedf(ds.field.intro_t, 0.01)
+		B["rs"] = ds.run.state
+		B["cam"] = ds.field.cam_state
+		B["tl"] = snappedf(ds.tally_t, 0.01)
+		B["ticks"] = ds.field.sim.frame if ds.field.sim != null else -1
 		B["fp"] = ds.field.paused
 		B["ov"] = ds.overlay != null
 	JavaScriptBridge.eval("window.bpaBeat=%s" % JSON.stringify(B), true)
