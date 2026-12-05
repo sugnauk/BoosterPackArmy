@@ -173,8 +173,9 @@ static func build(v: DeckCardView) -> void:
 	for e in v._texts:
 		# the lettering on the raised pieces is struck in: a light edge above, a dark one below (no halo: the plates
 		# carry it)
-		if raised_of(c, Rect2(e["r"].position * 2.0, e["r"].size * 2.0)) in ["name", "power", "stats"]:
-			e["halo"] = false
+		var on := raised_of(c, Rect2(e["r"].position * 2.0, e["r"].size * 2.0))
+		if on in ["name", "power", "stats"]:
+			e["halo"] = on != "stats"  # the floating letters keep a soft dark glow against the art; the medallions don't need one
 			e["emboss"] = true
 	v.tooltip_text = "%s\n%s\n%s" % [DeckCards.title(db, c), CardFinish.label(c), str(DeckCards.stats(db, c)["desc"])]
 	var tx := Control.new()
@@ -405,7 +406,7 @@ static func _texts(v: DeckCardView, c: Dictionary, db: DataDB, D: Dictionary, ti
 static func _marks(v: DeckCardView, c: Dictionary, u: float) -> void:
 	var MK := {"first_muster": ["FIRST MUSTER", Color(0.78, 0.16, 0.16)], "royal_seal": ["ROYAL SEAL", Color(0.55, 0.12, 0.5)],
 		"numbered": ["NUMBERED", Color(0.2, 0.42, 0.75)], "champion": ["CHAMPION", Color(0.78, 0.6, 0.15)]}
-	var y := 26.0
+	var y := 33.0  # (under the tier tag)
 	for m in c.get("marks", []):
 		if not MK.has(m):
 			continue

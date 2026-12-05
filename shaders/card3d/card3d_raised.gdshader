@@ -17,6 +17,10 @@ uniform vec3 metal_hi : source_color = vec3(1.0, 0.8, 0.59);
 uniform vec3 rar_col : source_color = vec3(0.6);
 uniform bool molten = false;
 uniform vec3 light_dir = vec3(-0.4, 0.6, 0.7);
+// floating letters (the name, the POWER number): a quad, not a slab. side 0 is their front face in embossed metal,
+// above 0 one of the layers behind it that make the letters' thickness (darker toward the back)
+uniform bool letters = false;
+uniform float side = 0.0;
 
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.55, 0.15)); }
 
@@ -29,7 +33,36 @@ void fragment() {
 	vec3 B = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	float diff = clamp(dot(N, L), 0.0, 1.0);
 	vec2 h2 = vec2(dot(H, T), dot(H, B));
-	if (COLOR.r > 0.5) {
+	if (letters) {
+		vec2 cuv = rect.xy + UV * rect.zw;
+		vec4 l = texture(layer_tex, cuv);
+		// the letters only (the bake's dark text shadow left out): their bright strokes
+		vec3 c0 = l.rgb / max(l.a, 0.001);
+		float a = l.a * smoothstep(0.28, 0.5, lum(c0));
+		if (a < 0.02) {
+			discard;
+		}
+		if (side > 0.0) {
+			// the letters' sides: the metal, deeper toward the back, lit by the light's slant
+			float g = 0.25 + 0.35 * (1.0 - side) + 0.25 * diff;
+			ALBEDO = mix(metal_lo, metal_mid, g) * (0.75 + 0.25 * (1.0 - side));
+			ALPHA = a;
+		} else {
+			// the face: metal by the letter's own brightness, embossed, the sweep running across it
+			vec2 px = 1.2 / vec2(textureSize(layer_tex, 0));
+			float hx = lum(textureLod(layer_tex, cuv + vec2(px.x, 0.0), 0.6).rgb) - lum(textureLod(layer_tex, cuv - vec2(px.x, 0.0), 0.6).rgb);
+			float hy = lum(textureLod(layer_tex, cuv + vec2(0.0, px.y), 0.6).rgb) - lum(textureLod(layer_tex, cuv - vec2(0.0, px.y), 0.6).rgb);
+			vec3 n = normalize(N - T * hx * 2.6 + B * hy * 2.6);
+			float ln = clamp(dot(n, L), 0.0, 1.0);
+			vec3 col = mix(metal_hi, vec3(1.0, 0.98, 0.94), 0.45) * (0.72 + 0.4 * ln);
+			float ph = 0.5 + h2.x * 1.1 - h2.y * 0.8;
+			float d = cuv.x * 0.8 + cuv.y * 0.6 - (ph * 2.4 - 0.4);
+			float sweep = clamp(1.0 - abs(d) / 0.16, 0.0, 1.0);
+			col += vec3(1.0, 0.96, 0.85) * (pow(clamp(dot(n, H), 0.0, 1.0), 24.0) * 0.6 + sweep * 0.5);
+			ALBEDO = clamp(col, 0.0, 1.4);
+			ALPHA = a;
+		}
+	} else if (COLOR.r > 0.5) {
 		vec2 cuv = rect.xy + UV * rect.zw;
 		vec4 l = texture(layer_tex, cuv);
 		vec3 col = l.rgb / max(l.a, 0.001);   // (the bake is premultiplied)
