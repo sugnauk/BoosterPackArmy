@@ -52,7 +52,14 @@ func _build_portrait_guard() -> void:
 	v.add_child(UIKit.label("Booster Pack Army is played in landscape.", 40, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
 
 
+var _beat_t := 0.0
+
+
 func _process(_d: float) -> void:
+	_beat_t -= _d
+	if _beat_t <= 0.0 and OS.has_feature("web"):
+		_beat_t = 0.5
+		_heartbeat()
 	if portrait_layer == null:
 		return
 	var sz := get_viewport().get_visible_rect().size
@@ -60,6 +67,20 @@ func _process(_d: float) -> void:
 	if upright != portrait_layer.visible:
 		portrait_layer.visible = upright
 		get_tree().paused = upright
+
+
+## The web watchdog's heartbeat (web/shell.template.html): the main loop's frame, and the field's when a run is on
+## (its state, whether it is paused, an overlay up, the tree paused by the portrait guard), so a fight that stops moving
+## while the page still draws is reported on screen.
+func _heartbeat() -> void:
+	var B := {"m": Engine.get_process_frames(), "tp": get_tree().paused, "port": portrait_layer != null and portrait_layer.visible}
+	var ds := current as DeckScreen
+	if ds != null and is_instance_valid(ds.field):
+		B["st"] = ds.field.state
+		B["ff"] = ds.field.frames_run
+		B["fp"] = ds.field.paused
+		B["ov"] = ds.overlay != null
+	JavaScriptBridge.eval("window.bpaBeat=%s" % JSON.stringify(B), true)
 
 
 func show_screen() -> void:

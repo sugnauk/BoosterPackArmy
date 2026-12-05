@@ -380,6 +380,7 @@ func _ready() -> void:
 	check(not ds.field.paused and not get_tree().paused and (ds.field.state == "battle" or ds.field.intro_t < it0)
 		and [ds.field.cam.target, ds.field.cam.dist, ds.field.cam.pitch, ds.field.cam.yaw] != tour0,
 		"the fight runs once it starts: the field isn't held paused and the opening tour moves the camera")
+	check(DeckField.last_crumb == "ok", "the battle's start and first frames leave their web breadcrumbs, ending on ok (%s)" % DeckField.last_crumb)
 	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
 	var Kt: Dictionary = Data.deck_run["battle"]["king"]
 	check(is_equal_approx(ds.field.gen.dmg_mult, float(Kt["dmg"])) or ds.field.gen.dmg_mult < 1.0, "the king hits softly: a melee leader, not a hero")
