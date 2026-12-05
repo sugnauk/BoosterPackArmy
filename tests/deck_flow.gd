@@ -672,6 +672,27 @@ func _ready() -> void:
 	wc2._failsafe()
 	check(ended["done"] and not wc2.root.visible, "a stalled wave-end cinematic is ended by its failsafe and leaves nothing on screen")
 	await get_tree().process_frame
+	# the hand-over to the report can't hang: a cinematic that can't be made, or one that never ticks nor ends (its own
+	# failsafe gone too), still leads on to the report, once, by the screen's own deadline, with nothing left on screen
+	WaveCinematic.force = true
+	for mode in ["setup", "stall"]:
+		WaveCinematic.test_fail = mode
+		var hand := {"n": 0}
+		var t0 := Time.get_ticks_msec()
+		ds.play_cinematic({"wave": 1, "stacks": {}}, func(): hand["n"] = int(hand["n"]) + 1)
+		while int(hand["n"]) == 0 and Time.get_ticks_msec() - t0 < 15000:
+			await get_tree().process_frame
+		var waited := (Time.get_ticks_msec() - t0) / 1000.0
+		for k in 3:
+			await get_tree().process_frame
+		var left := false
+		for c in ds.find_children("*", "WaveCinematic", false, false):
+			left = left or ((c as WaveCinematic).root != null and (c as WaveCinematic).root.visible and not (c as WaveCinematic).is_queued_for_deletion())
+		check(int(hand["n"]) == 1 and not left and waited < 12.0,
+			"a wave-end cinematic that %s still hands over to the report, once (%.1f s, calls %d, left on screen %s)" % [
+				"can't be made" if mode == "setup" else "never runs or ends", waited, int(hand["n"]), left])
+	WaveCinematic.test_fail = ""
+	WaveCinematic.force = false
 	check(ds.run.state == "over" or (fx_seen.get("rebuilt", false) and fx_seen.get("released", false) and fx_seen.get("live", false)),
 		"the field rebuilt after the wave lets the old effects layer off the overlay before freeing it %s" % [fx_seen])
 	check(ds.field.sim.stats["kills"] == 0 or ds.field.render.corpses.size() > 0, "the fallen leave bodies on the field")

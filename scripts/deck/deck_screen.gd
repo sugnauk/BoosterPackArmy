@@ -2005,17 +2005,55 @@ func _on_battle_done(out: Dictionary) -> void:
 		before[int(field.squads[si]["sid"])] = int(field.squads[si]["troops"])
 	var rep := run.finish_wave(out)
 	# the cinematic (a cleared wave or a fall) plays over the idle battlefield first, then the report comes in
-	if WaveCinematic.enabled() and not field.quick:  # (a quick battle goes straight to the report)
-		var wc := WaveCinematic.new().setup(field, run, rep)
-		add_child(wc)
-		await wc.done
+	play_cinematic(rep, _after_cinematic.bind(rep, before, out))
+
+
+## The wave-end cinematic, then `then` (once, whatever happens): when it ends, or if it can't be made, or by a real-time
+## deadline of its own if it never ends (stalled frames, an error in it): it is then hidden and freed, and the report
+## comes all the same. The screen is never left under it.
+func play_cinematic(rep: Dictionary, then: Callable) -> void:
+	var once := {"done": false}
+	var go := func():
+		if once["done"]:
+			return
+		once["done"] = true
+		then.call()
+	if not WaveCinematic.enabled() or field.quick:  # (a quick battle goes straight to the report)
+		go.call()
+		return
+	var wc: WaveCinematic = WaveCinematic.new()
+	wc = wc.setup(field, run, rep) if wc else null
+	if wc == null:
+		push_warning("DeckScreen: the wave-end cinematic could not be made; straight to the report")
+		go.call()
+		return
+	wc.done.connect(go, CONNECT_ONE_SHOT)
+	add_child(wc)
+	var limit := wc.dur / maxf(0.05, WaveCinematic.speed) + 4.0
+	get_tree().create_timer(limit, true, false, true).timeout.connect(func():
+		if once["done"]:
+			return
+		push_warning("DeckScreen: the wave-end cinematic overran; ended it for the report")
+		if is_instance_valid(wc):
+			if wc.root:
+				wc.root.visible = false
+			wc.queue_free()
+		go.call())
+
+
+## After the cinematic: each step on its own (an error in one can't keep the next from running), the report last.
+func _after_cinematic(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	ui.visible = true
+	_after_field()
+	Sound.music("music_plan")
+	_end_wave(rep, before, out)
+
+
+func _after_field() -> void:
 	field.state = "plan"
 	if run.state != "over":
 		field.rebuild()
 		_fit_camera()
-	Sound.music("music_plan")
-	_end_wave(rep, before, out)
 
 
 func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:

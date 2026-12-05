@@ -69,6 +69,7 @@ var yaw_d := 0.3
 
 ## Whether to play at all (never in headless runs or tests, where the report must come at once).
 static var force := false  # (tests: play it headless too)
+static var test_fail := ""  # (tests: "setup" makes none, "stall" never ticks or ends by itself)
 
 
 static func enabled() -> bool:
@@ -81,6 +82,8 @@ static func just_played() -> bool:
 
 
 func setup(field_: DeckField, run_: DeckRun, rep_: Dictionary) -> WaveCinematic:
+	if test_fail == "setup":
+		return null
 	field = field_
 	run = run_
 	rep = rep_
@@ -121,7 +124,9 @@ func setup(field_: DeckField, run_: DeckRun, rep_: Dictionary) -> WaveCinematic:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if hold_at < 0.0:
+	if test_fail == "stall":
+		process_mode = Node.PROCESS_MODE_DISABLED
+	elif hold_at < 0.0:
 		get_tree().create_timer(dur / maxf(0.05, speed) + 3.0, true, false, true).timeout.connect(_failsafe)
 	vs = get_viewport().get_visible_rect().size
 	root = Control.new()
