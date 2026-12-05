@@ -17,6 +17,9 @@ var card: Dictionary
 var sid := -1
 var troops := 0
 var sell := 0
+var vet := 1.0
+## The stack's power (DeckCards.stack_power), on the badge top right: the same number as its card's face.
+var power := 0
 var deployed := false
 var leading := false
 var picked := false
@@ -51,6 +54,8 @@ func setup(stack: Dictionary, u_ := 1.0, sell_ := 0, deployed_ := false, leading
 	card = stack["card"]
 	sid = int(stack["sid"])
 	troops = int(stack["troops"])
+	vet = float(stack.get("vet", 1.0))
+	power = DeckCards.stack_power(Data, stack)
 	sell = sell_
 	deployed = deployed_
 	leading = leading_
@@ -154,10 +159,20 @@ func _draw_over() -> void:
 	var br := Rect2(Vector2(4, 4), Vector2(tw + 10, fs + 6))
 	draw_style_box_on(frame_box("badge", 3.0), br)
 	_text(f, Vector2(br.position.x + 5, br.position.y + fs + 1), tt, fs, Color(0.16, 0.09, 0.04), false)
-	# category (top right) and style emblem under it
+	# the power (top right, a badge in the rarity's colour), then the category and style emblem under it
+	var ptx := str(power)
+	var pfs := int(round(15.0 * u))
+	var pw := maxf(ft.get_string_size(ptx, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs).x + 10.0, 26.0 * u)
+	var pr0 := Rect2(Vector2(sz.x - 4 - pw, 4), Vector2(pw, pfs + 6))
+	var rc := db.rarity_color(str(card["r"]))
+	_over.draw_rect(pr0.grow(1.0), Color(0.04, 0.04, 0.06))
+	_over.draw_rect(pr0, rc.lerp(Color.WHITE, 0.3))
+	_over.draw_rect(pr0.grow(-1.6 * u), Color(0.07, 0.07, 0.09))
+	_text(ft, Vector2(pr0.position.x + (pw - ft.get_string_size(ptx, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs).x) / 2.0, pr0.position.y + pfs + 1), ptx, pfs,
+		Color(1, 0.98, 0.93), false)
 	var cat := DeckCards.cat(db, card)
 	var ip := "res://assets/gen/ui/cat_%s.png" % cat
-	var y := 6.0
+	var y := pr0.end.y + 3.0
 	if ResourceLoader.exists(ip):
 		var ic: Texture2D = UIKit.tex(ip)
 		var isz := Vector2(ic.get_width(), ic.get_height()) * (1.0 if u < 1.15 else 2.0)

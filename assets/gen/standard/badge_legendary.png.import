@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2oxntqot5b61"
-path="res://.godot/imported/plate_engine.png-69397ff0283713e277075c76ec6356b3.ctex"
+uid="uid://bmg6blsps7qeh"
+path="res://.godot/imported/badge_legendary.png-354e9dd4d652ba3825036e629e7c7d83.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gen/standard/plate_engine.png"
-dest_files=["res://.godot/imported/plate_engine.png-69397ff0283713e277075c76ec6356b3.ctex"]
+source_file="res://assets/gen/standard/badge_legendary.png"
+dest_files=["res://.godot/imported/badge_legendary.png-354e9dd4d652ba3825036e629e7c7d83.ctex"]
 
 [params]
 

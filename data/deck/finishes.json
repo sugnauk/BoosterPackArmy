@@ -5,85 +5,85 @@
    "name": "Holo",
    "tier": "bronze",
    "mode": 1,
-   "odds": 6,
-   "p": 0.16667
+   "band": "rare",
+   "w": 1.0
   },
   "reverse": {
    "name": "Reverse Holo",
    "tier": "bronze",
    "mode": 2,
-   "odds": 8,
-   "p": 0.125
-  },
-  "cracked": {
-   "name": "Cracked Ice",
-   "tier": "bronze",
-   "mode": 3,
-   "odds": 20,
-   "p": 0.05
+   "band": "rare",
+   "w": 1.0
   },
   "etched": {
    "name": "Etched",
    "tier": "bronze",
    "mode": 4,
-   "odds": 20,
-   "p": 0.05
+   "band": "rare",
+   "w": 1.0
   },
   "frost": {
    "name": "Frost",
    "tier": "bronze",
    "mode": 5,
-   "odds": 20,
-   "p": 0.05
+   "band": "rare",
+   "w": 1.0
+  },
+  "cracked": {
+   "name": "Cracked Ice",
+   "tier": "renown",
+   "mode": 3,
+   "band": "epic",
+   "w": 1.0
   },
   "fire": {
    "name": "Fire",
-   "tier": "bronze",
+   "tier": "renown",
    "mode": 6,
-   "odds": 20,
-   "p": 0.05
+   "band": "epic",
+   "w": 1.0
   },
   "fullart": {
    "name": "Full Art",
    "tier": "renown",
    "mode": 7,
-   "odds": 18,
-   "p": 0.05556
-  },
-  "altart": {
-   "name": "Era Alt Art",
-   "tier": "renown",
-   "mode": 8,
-   "odds": 40,
-   "p": 0.025
+   "band": "epic",
+   "w": 1.0
   },
   "scarred": {
    "name": "Battle-Scarred",
    "tier": "renown",
    "mode": 9,
-   "odds": 60,
-   "p": 0.01667
+   "band": "epic",
+   "w": 1.0
+  },
+  "altart": {
+   "name": "Era Alt Art",
+   "tier": "glory",
+   "mode": 8,
+   "band": "legendary",
+   "w": 1.0
   },
   "rainbow": {
    "name": "Rainbow",
    "tier": "glory",
    "mode": 10,
-   "odds": 60,
-   "p": 0.01667
+   "band": "legendary",
+   "w": 1.0
   },
   "starfield": {
    "name": "Starfield",
    "tier": "glory",
    "mode": 11,
-   "odds": 60,
-   "p": 0.01667
+   "band": "legendary",
+   "w": 1.0
   },
   "gold": {
    "name": "Gold",
    "tier": "immortal",
    "mode": 12,
-   "odds": 200,
-   "p": 0.005
+   "band": "legendary",
+   "w": 0.6
   }
  },
  "tiers": {
@@ -231,5 +231,15 @@
   "foot_y": 157.6,
   "order_dy": 14.0
  },
- "p_any": 0.6272
+ "bands": [
+  "rare",
+  "epic",
+  "legendary"
+ ],
+ "chance": {
+  "rare": 0.25,
+  "epic": 0.33,
+  "legendary": 0.5
+ },
+ "own_band": 0.6
 }

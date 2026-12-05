@@ -24,7 +24,7 @@ static func available() -> bool:
 
 
 ## A view for card c whose card shows at rect (screen space, the size the flat card would have).
-func setup(c: Dictionary, rect: Rect2) -> Card3DView:
+func setup(c: Dictionary, rect: Rect2, stack := {}) -> Card3DView:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	var sz := (rect.size * MARGIN).round()
@@ -43,6 +43,7 @@ func setup(c: Dictionary, rect: Rect2) -> Card3DView:
 	cam.position = Vector3(0, 0, Card3D.H * MARGIN / (2.0 * tan(deg_to_rad(15.0))))
 	vp.add_child(cam)
 	card3d = Card3D.new()
+	card3d.stack = stack  # its face shows the stack's power
 	# bake the face at about the size it shows (sharper text on a big zoom), 240x336 at the least
 	card3d.face_k = clampf(rect.size.y / 84.0, 4.0, 6.0)
 	vp.add_child(card3d.setup(c))

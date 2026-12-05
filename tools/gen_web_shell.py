@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """The web loader: a custom HTML shell for the Web export (export_presets.cfg html/custom_html_shell = web/shell.html).
 
-Usage: python3 tools/gen_web_shell.py   (after tools/gen_key_art.py and tools/gen_logo.py)
+Usage: python3 tools/gen_web_shell.py   (after tools/gen_key_art.py and tools/gen_logo3d.py)
 Writes web/shell.html from web/shell.template.html, inlining everything it shows (the key art, the display and body
 fonts) as data: URIs, so the loader needs no extra files, CDNs or network beyond the game itself. The template keeps
 Godot's $GODOT_* placeholders and its engine start code; it draws the key art (image-rendering: pixelated), the logo
-(tools/gen_logo.py), a forged-iron progress bar with an ember glow and a percentage, rotating tips, and a plain error message on failure.
+(tools/gen_logo3d.py), a forged-iron progress bar with an ember glow and a percentage, rotating tips, and a plain error message on failure.
 When the engine is up it waits for the game's first frames, then fades out over the same art the in-game title card
 shows, so there is no flash.
 """

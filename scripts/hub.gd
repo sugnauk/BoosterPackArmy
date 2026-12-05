@@ -28,9 +28,10 @@ func _ready() -> void:
 	top.add_theme_constant_override("separation", 2)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
-	# tools/gen_logo.py: drawn 1:1 on desktop; at 2/3 on phones (the canvas stretches to fill a small screen, so 1:1
-	# filled a third of it) and on short screens, still whole art pixels
+	# tools/gen_logo3d.py (the low-poly logo): drawn 1:1 on desktop; at 2/3 on phones (the canvas stretches to fill a
+	# small screen, so 1:1 filled a third of it) and on short screens, filtered smooth
 	var logo := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/logo.png"), 1.0)
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	top.add_child(logo)
 	var phone := OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")

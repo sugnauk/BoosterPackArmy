@@ -13,6 +13,9 @@ var board: DeckBoard
 var stacks: Array = []   # {sid, card, troops}
 var next_sid := 1
 var packs_opened := 0     # boosters opened this run (the first one hands out First Muster)
+## Packs opened in a row without a surface finish (the finish pity timer, CardFinish.PITY): kept in the profile across
+## runs (DeckScreen loads and saves it).
+var dry_packs := 0
 var plan: Array = []     # the ten waves, decided up front from the seed
 var pack: Dictionary = {}  # the pack being opened: {kind, tier, offers, kept: []}
 var pending: Array = []  # packs waiting to be opened (one standard per round + boss premiums)
@@ -51,6 +54,7 @@ var REC_ALIASES: Dictionary = {}
 var retrained := {}        # sid -> the wave it was last retrained in (once per battalion per wave)
 var manuals := {}          # class -> Manual level (1-3)
 var legends: Array = []    # the Legends on your War Council (recruits.json "legends" ids)
+var collection := {}       # the Binder's age-set bonus: {troops page id: %} (BinderRules.collection_bonus; {} for bots)
 ## The army in boxes (docs/tactical_design_v2.md section 17): each box is a battalion of 10 cards in its formation on
 ## the board, with a drawn route and a trigger. See the battalions section below and scripts/deck/battalions.gd.
 var battalions: Array = []
@@ -710,6 +714,20 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 			var c0: Dictionary = offers[-1]
 			if c0["src"] == "recruit":
 				c0["r"] = "rare"
+	elif kind in ["free", "recruit", "army"]:
+		# every ordinary booster and army pack holds a Rare or better: if none rolled, one slot rolls again among Rare and
+		# up, at the pack's own odds
+		var top := 0
+		for c in offers:
+			top = maxi(top, DeckCards.rar_i(c["r"]))
+		var slots2 := offers.filter(func(c): return c["src"] != "commander")
+		if top < 2 and not slots2.is_empty():
+			var up: Array = odds.duplicate()
+			for i in mini(2, up.size()):
+				up[i] = 0.0
+			if up.reduce(func(a, b): return float(a) + float(b), 0.0) <= 0.0:
+				up = [0.0, 0.0, 1.0]
+			(slots2[-1] as Dictionary)["r"] = _roll_rarity(up)
 	var nm := "Recruit Booster"
 	if p.has("name"):
 		nm = str(p["name"])
@@ -732,8 +750,9 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 		if not DeckCards.is_live(oc) and float(absi(hash("%d:%d:%d:%d" % [seed, wave, next_sid, oi])) % 10000) / 10000.0 < DeckCards.LIVE_CHANCE:
 			oc["live"] = true
 	# honours (CardFinish): a surface finish, Valour and collector marks, on their own random stream as well
-	CardFinish.roll_pack(offers, "%d:%d:%d" % [seed, wave, next_sid], packs_opened == 0)
+	CardFinish.roll_pack(offers, "%d:%d:%d" % [seed, wave, next_sid], packs_opened == 0, dry_packs >= CardFinish.PITY)
 	packs_opened += 1
+	dry_packs = 0 if offers.any(func(c): return CardFinish.surface(c) != "") else dry_packs + 1
 	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "offers": offers, "kept": [], "name": nm,
 		"art": str(p.get("art", pack_art(wave))), "keep_n": keep_n,
 		"art_id": int(skin(int(p.get("skin", wave))).get("skin", 0)),  # an army or boss pack's art (PackArt)
@@ -1088,6 +1107,13 @@ func resolve() -> Dictionary:
 			for stat2 in ["atk", "hp"]:
 				_apply(R, stat2, "mult", 1.05)
 			R["log"].append({"k": "manual", "name": str(REC["classes"][cl]["manual"]["name"]), "stat": "hp", "op": "mult", "v": 1.05})
+		# the collection: an age's set in the Binder makes that age's troops stronger (BinderRules.card_bonus_pct)
+		var cpct := BinderRules.card_bonus_pct(collection, d["card"])
+		if cpct > 0:
+			for stat3 in ["atk", "hp"]:
+				_apply(R, stat3, "mult", 1.0 + cpct / 100.0)
+				R["log"].append({"k": "collection", "name": "Collection", "stat": stat3, "op": "mult", "v": 1.0 + cpct / 100.0})
+			R["collection"] = cpct
 		var g: Dictionary = s.get("grow", {})
 		for stat in ["atk", "hp"]:
 			if float(g.get(stat, 0.0)) != 0.0:
@@ -1133,6 +1159,16 @@ func resolve() -> Dictionary:
 					var step := {"k": "buff", "from": int(d["sid"]), "to": int(d2["sid"]), "stat": str(e["stat"]), "op": op, "v": float(e["v"])}
 					T["log"].append(step)
 					tally.append(step)
+	# the collection, as one line of the tally ("Collection +X%"), over the first stack it boosts
+	var best := 0
+	var first := -1
+	for d5 in dep:
+		var cp := int(out[int(d5["sid"])].get("collection", 0))
+		if cp > 0 and first < 0:
+			first = int(d5["sid"])
+		best = maxi(best, cp)
+	if first >= 0:
+		tally.append({"k": "collection", "to": first, "stat": "hp", "op": "mult", "v": 1.0 + best / 100.0, "label": "Collection +%d%%" % best})
 	# the boxes' row roles and combos (section 17.1; scripts/deck/battalions.gd, tactics.json "rows", "combos")
 	Battalions.apply_combos(self, out, tally)
 	for pe in _set_fx():

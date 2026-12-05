@@ -1,8 +1,11 @@
-"""The Standard card face ("S2 Field plate", tools/honours/card6.py's v2): a plate in the troop's family colour with a
-small recessed window, and in it the troop's own low-poly model alone in an action pose (tools/battle_art/standard_poses.py).
-The game draws the text (scripts/deck/card_face.gd build_standard); this makes the art layers, in assets/gen/standard/:
-  plate_<family>.png   the plate, 240x336 (the card at 2x): brushed metal in the family colour, an embossed lozenge
-                       pattern, a crisp double frame line, the window cut out (clear) with its inner shadow
+"""The card faces' frame and the Standard card face ("S2 Field plate", tools/honours/card6.py's v2): a plate in the
+card's rarity colour with a small recessed window, and in it the troop's own low-poly model alone in an action pose
+(tools/battle_art/standard_poses.py), or for other cards their portrait. The game draws the text and the power number
+(scripts/deck/card_face.gd); this makes the art layers, in assets/gen/standard/:
+  plate_<rarity>.png   the plate, 240x336 (the card at 2x): the rarity rim, the plate in a deep tone of the rarity, an
+                       embossed lozenge pattern, the window cut out (clear) with a bevelled lip in a light tone of it
+  rim_<rarity>.png     the rim alone (clear inside), over the honours faces: the rarity stays visible on every finish
+  badge_<rarity>.png   the power badge's frame (top right; the game writes the number in it), 70x45
   spot_<family>.png    the window's back: a soft spotlight in a lighter tint of the plate (window size, 204x154)
   emblem_<class>.png   the class's emblem, embossed, for the faint watermark on the plate (64x64)
   fig/<troop>.png      the troop's figure at window size (204x154), feet on the window's foot, with its ground shadow
@@ -31,6 +34,12 @@ S = 2.0
 WIN = (9.0, 25.0, GW - 9.0, GH - 66.0)
 WIN_PX = (int((WIN[2] - WIN[0]) * S), int((WIN[3] - WIN[1]) * S))
 FAMILIES = sorted(set(C.FAMILY.values()))
+RAR = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"]
+# the one rarity ladder (data/world.json rarity_colors), as the frame's base colours
+LAD = {"common": (150, 154, 164), "uncommon": (58, 176, 84), "rare": (56, 128, 236), "epic": (146, 74, 230),
+       "legendary": (240, 150, 38), "mythic": (214, 38, 48), "secret": (236, 222, 176)}
+SS = 4  # supersampling for the smooth frame
+BADGE = (GW - 35.0, 0.0, GW, 22.5)  # scripts/deck/card_face.gd BADGE has the same numbers
 IMPORT = """[remap]
 
 importer="texture"
@@ -60,51 +69,126 @@ def _emboss(c, mask, depth=0.5, hi=70, lo=110, fill=None):
     c.im.alpha_composite(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA"))
 
 
-def plate(fam):
-    body = np.array(C.FAM_COL[fam], np.float32)
-    c = C.Card(S)
-    v = np.linspace(0, 1, c.H)[:, None, None]
-    rng = np.random.default_rng(3)
-    grain = (rng.random((c.H, 1, 1)) - 0.5) * 0.06 + (rng.random((1, c.W, 1)) - 0.5) * 0.015
-    pl = body * (0.66 - 0.24 * v + grain) * np.ones((1, c.W, 1))
-    c.im.alpha_composite(Image.fromarray(np.dstack([np.clip(pl, 0, 255), np.full((c.H, c.W), 255.0)]).astype(np.uint8), "RGBA"))
-    # the embossed lozenge pattern (faint), fading toward the plate's middle
-    u = np.linspace(0, GW, c.W)[None, :]
-    w = np.linspace(0, GH, c.H)[:, None]
+def mix(a, b, t):
+    return tuple(int(round(a[i] * (1 - t) + b[i] * t)) for i in range(3))
+
+
+class Smooth:
+    """A supersampled RGBA canvas in card units, for the clean frame (no pixel steps)."""
+    def __init__(self, w=GW, h=GH):
+        self.k = S * SS
+        self.im = Image.new("RGBA", (int(w * self.k), int(h * self.k)), (0, 0, 0, 0))
+        self.d = ImageDraw.Draw(self.im)
+        self.w, self.h = w, h
+
+    def K(self, *v):
+        return [x * self.k for x in v]
+
+    def rr(self, box, r, fill=None, outline=None, w=0.0):
+        self.d.rounded_rectangle(self.K(*box), radius=r * self.k, fill=fill, outline=outline,
+                                 width=max(1, int(w * self.k)) if outline else 0)
+
+    def mask(self, box, r):
+        m = Image.new("L", self.im.size, 0)
+        ImageDraw.Draw(m).rounded_rectangle(self.K(*box), radius=r * self.k, fill=255)
+        return m
+
+    def grad(self, box, r, top, bot, m=None):
+        W, H = self.im.size
+        a = np.linspace(0, 1, H)[:, None, None]
+        arr = np.array(top, np.float32)[None, None, :] * (1 - a) + np.array(bot, np.float32)[None, None, :] * a
+        arr = np.repeat(arr, W, axis=1)
+        g = Image.fromarray(np.concatenate([arr, np.full((H, W, 1), 255.0)], 2).astype(np.uint8), "RGBA")
+        g.putalpha(m if m is not None else self.mask(box, r))
+        self.im.alpha_composite(g)
+
+    def bevel(self, box, r, base, w=1.2):
+        """A lit chamfer along the top and left of a rounded box, a shaded one along the bottom and right."""
+        W, H = self.im.size
+        yy, xx = np.mgrid[0:H, 0:W]
+        x0, y0, x1, y1 = self.K(*box)
+        lit = ((xx - x0) / max(1, x1 - x0) + (yy - y0) / max(1, y1 - y0)) < 0.95
+        for col, sel, amt in ((mix(base, (255, 255, 255), 0.62), lit, 220), (mix(base, (0, 0, 0), 0.6), ~lit, 200)):
+            ring = Image.new("L", self.im.size, 0)
+            ImageDraw.Draw(ring).rounded_rectangle(self.K(*box), radius=r * self.k, outline=amt, width=int(w * self.k))
+            a = np.asarray(ring).copy()
+            a[~sel] = 0
+            lay = Image.new("RGBA", self.im.size, col + (0,))
+            lay.putalpha(Image.fromarray(a))
+            self.im.alpha_composite(lay)
+
+    def done(self):
+        return self.im.resize((int(self.w * S), int(self.h * S)), Image.LANCZOS)
+
+
+def rim(r, inside=False):
+    """The frame every face wears: one solid rounded slab in the rarity colour, lit from the top left like the 3D card's
+    edge (a bright chamfer top and left, a shaded one bottom and right), a dark hairline outside and a recessed step in.
+    The corners are solid: no pixel steps, no notches. inside: also fill the face (the plate's dark base)."""
+    base = LAD[r]
+    c = Smooth()
+    c.rr((0, 0, GW, GH), 8.2, fill=(10, 10, 14))
+    c.grad((0.7, 0.7, GW - 0.7, GH - 0.7), 7.6, mix(base, (255, 255, 255), 0.22), mix(base, (0, 0, 0), 0.2))
+    c.bevel((0.7, 0.7, GW - 0.7, GH - 0.7), 7.6, base)
+    c.rr((4.2, 4.2, GW - 4.2, GH - 4.2), 4.8, fill=mix(base, (0, 0, 0), 0.55))
+    c.rr((5.0, 5.0, GW - 5.0, GH - 5.0), 4.2, fill=(10, 10, 14))
+    if not inside:
+        # clear the face, keeping a thin dark lip just inside the step
+        a = np.asarray(c.im).copy()
+        hole = np.asarray(c.mask((5.6, 5.6, GW - 5.6, GH - 5.6), 3.8)) > 127
+        a[hole] = 0
+        c.im = Image.fromarray(a, "RGBA")
+    return c
+
+
+def badge(r):
+    """The power badge's frame: a bevelled pill in a light tone of the rarity, dark inside for the number."""
+    base = LAD[r]
+    x0, y0, x1, y1 = BADGE
+    c = Smooth(x1 - x0, y1 - y0)
+    w, h = x1 - x0, y1 - y0
+    c.rr((0, 0, w, h), 7.0, fill=(10, 10, 14))
+    c.grad((0.8, 0.8, w - 0.8, h - 0.8), 6.4, mix(base, (255, 255, 255), 0.45), mix(base, (0, 0, 0), 0.1))
+    c.bevel((0.8, 0.8, w - 0.8, h - 0.8), 6.4, mix(base, (255, 255, 255), 0.3), 0.9)
+    c.rr((2.4, 2.4, w - 2.4, h - 2.4), 4.6, fill=(16, 17, 22))
+    return c.done()
+
+
+def plate(r):
+    base = LAD[r]
+    c = rim(r, inside=True)
+    # the plate: a deep tone of the rarity, lighter at the top
+    c.grad(None, 0, mix(base, (10, 10, 14), 0.58), mix(base, (8, 8, 12), 0.82), c.mask((5.0, 5.0, GW - 5.0, GH - 5.0), 4.2))
+    # the faint embossed lozenge pattern
+    W, H = c.im.size
+    u = np.linspace(0, GW, W)[None, :]
+    w = np.linspace(0, GH, H)[:, None]
     lz = np.minimum(np.abs(((u + w) / 7.0) % 1.0 - 0.5), np.abs(((u - w) / 7.0) % 1.0 - 0.5))
-    lines = (lz < 0.045).astype(np.float32) * 255
-    _emboss(c, Image.fromarray(lines.astype(np.uint8)), 0.35, hi=26, lo=40)
-    # the window: cut out, a bevelled lip, an inner shadow falling into it from the top
-    hole = Image.new("L", (c.W, c.H), 0)
-    ImageDraw.Draw(hole).rounded_rectangle(c.K(*WIN), radius=3.0 * c.k, fill=255)
-    lip = Image.new("L", (c.W, c.H), 0)
-    ImageDraw.Draw(lip).rounded_rectangle(c.K(WIN[0] - 1.2, WIN[1] - 1.2, WIN[2] + 1.2, WIN[3] + 1.2), radius=4.0 * c.k, fill=255)
-    _emboss(c, lip, 0.45, hi=90, lo=120)
+    lines = (lz < 0.04).astype(np.float32) * np.asarray(c.mask((5.0, 5.0, GW - 5.0, GH - 5.0), 4.2), np.float32) / 255.0
+    o = int(0.35 * c.k)
+    lit = np.clip(lines - np.roll(np.roll(lines, o, 0), o, 1), 0, 1)
+    dark = np.clip(lines - np.roll(np.roll(lines, -o, 0), -o, 1), 0, 1)
+    ov = np.zeros((H, W, 4), np.float32)
+    ov[..., :3] = 255.0 * lit[..., None]
+    ov[..., 3] = lit * 22 + dark * 36
+    c.im.alpha_composite(Image.fromarray(ov.astype(np.uint8), "RGBA"))
+    # the ability box's well
+    well = c.mask((7.0, WIN[3] + 2.0, GW - 7.0, GH - 7.0), 2.6)
+    sh = Image.new("RGBA", c.im.size, (0, 0, 0, 0))
+    sh.paste((0, 0, 0, 56), mask=well)
+    c.im.alpha_composite(sh)
+    # the window: a bevelled lip in a light tone of the rarity, then cut out with an inner shadow from the top
+    c.rr((WIN[0] - 1.2, WIN[1] - 1.2, WIN[2] + 1.2, WIN[3] + 1.2), 3.6, fill=mix(base, (255, 255, 255), 0.3))
+    c.bevel((WIN[0] - 1.2, WIN[1] - 1.2, WIN[2] + 1.2, WIN[3] + 1.2), 3.6, mix(base, (255, 255, 255), 0.2), 0.6)
     a = np.asarray(c.im).copy()
-    hm = np.asarray(hole, np.float32) / 255.0
-    sh = np.asarray(Image.fromarray((hm * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.0 * c.k)), np.float32) / 255.0
-    sh = np.roll(sh, int(1.6 * c.k), 0)
-    inner = np.clip(1.0 - sh, 0, 1) * hm          # shadow inside the hole, strongest at the top and the sides
+    hm = np.asarray(c.mask(WIN, 2.8), np.float32) / 255.0
+    shd = np.asarray(Image.fromarray((hm * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.0 * c.k)), np.float32) / 255.0
+    shd = np.roll(shd, int(1.6 * c.k), 0)
+    inner = np.clip(1.0 - shd, 0, 1) * hm
     a[..., :3] = (a[..., :3] * (1 - hm[..., None]) + np.array([4, 4, 8]) * hm[..., None]).astype(np.uint8)
     a[..., 3] = (a[..., 3] * (1 - hm) + 200 * inner * hm).astype(np.uint8)
     c.im = Image.fromarray(a, "RGBA")
-    c.d = ImageDraw.Draw(c.im)
-    d = ImageDraw.Draw(c.im)
-    d.rounded_rectangle(c.K(*WIN), radius=3.0 * c.k, outline=(240, 232, 214, 120), width=max(1, int(0.3 * c.k)))
-    # the ability box's well (a faint sunk panel)
-    well = Image.new("L", (c.W, c.H), 0)
-    ImageDraw.Draw(well).rounded_rectangle(c.K(6.0, WIN[3] + 2.0, GW - 6.0, GH - 5.0), radius=2.5 * c.k, fill=255)
-    _emboss(c, well, -0.35, hi=40, lo=60)
-    c.im.alpha_composite(Image.new("RGBA", (c.W, c.H), (0, 0, 0, 0)))
-    ov = Image.new("RGBA", (c.W, c.H), (0, 0, 0, 0))
-    ov.paste((0, 0, 0, 60), mask=well)
-    c.im.alpha_composite(ov)
-    # a crisp, richer frame: a dark keyline, the family metal, a thin gold rule inside
-    C.frame(c, "round", tuple(int(x * 0.85) for x in body), (226, 200, 140), width=1.6)
-    d = ImageDraw.Draw(c.im)
-    d.rounded_rectangle(c.K(2.6, 2.6, GW - 2.6, GH - 2.6), radius=5.0 * c.k, outline=(232, 204, 138, 230), width=max(1, int(0.35 * c.k)))
-    d.rounded_rectangle(c.K(0.3, 0.3, GW - 0.3, GH - 0.3), radius=7.0 * c.k, outline=(6, 5, 5, 255), width=max(1, int(0.6 * c.k)))
-    return c.done("round")
+    return c.done()
 
 
 def spot(fam):
@@ -157,8 +241,11 @@ def _save(im, path):
 def main():
     os.makedirs(os.path.join(OUT, "fig"), exist_ok=True)
     if "--figs" not in sys.argv:
+        for r in RAR:
+            _save(plate(r), os.path.join(OUT, "plate_%s.png" % r))
+            _save(rim(r).done(), os.path.join(OUT, "rim_%s.png" % r))
+            _save(badge(r), os.path.join(OUT, "badge_%s.png" % r))
         for fam in FAMILIES:
-            _save(plate(fam), os.path.join(OUT, "plate_%s.png" % fam))
             _save(spot(fam), os.path.join(OUT, "spot_%s.png" % fam))
         for cls in C.FAMILY:
             _save(emblem(cls), os.path.join(OUT, "emblem_%s.png" % cls.lower().replace(" ", "_")))

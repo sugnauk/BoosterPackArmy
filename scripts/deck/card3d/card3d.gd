@@ -24,6 +24,7 @@ static var _mesh: ArrayMesh = null
 static var _faces := {}   # face key -> ImageTexture (baked faces are kept: a card shown again needs no new bake)
 
 var card: Dictionary
+var stack := {}  # the stack the card stands for (its face shows the stack's power), else {}
 var tier := "standard"
 var mat: ShaderMaterial
 var body: MeshInstance3D
@@ -78,8 +79,8 @@ func setup(card_: Dictionary) -> Card3D:
 
 
 func _key() -> String:
-	return "%s|%s|%s|%s|%d|%d" % [DeckCards.key(card), str(card.get("hon", "")), str(card.get("val", false)),
-		str(card.get("marks", [])), int(window) + 2 * int(layered), int(face_k * 10.0)]
+	return "%s|%s|%s|%s|%d|%d|%d" % [DeckCards.key(card), str(card.get("hon", "")), str(card.get("val", false)),
+		str(card.get("marks", [])), int(window) + 2 * int(layered), int(face_k * 10.0), DeckCards.power(Data, card, int(stack.get("troops", -1)), float(stack.get("vet", -1.0)))]
 
 
 ## Render the face once (call after the card is in the tree), or take it from the cache. The 2D finish pass (its
@@ -95,7 +96,7 @@ func bake_face() -> void:
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
-	var v := DeckCardView.new().setup(card, face_k)
+	var v := DeckCardView.new().set_stack(stack).setup(card, face_k)
 	vp.add_child(v)
 	for ch in v.get_children():
 		if ch is BackBufferCopy:
