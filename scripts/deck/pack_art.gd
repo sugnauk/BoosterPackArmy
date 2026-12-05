@@ -11,7 +11,7 @@ extends RefCounted
 
 const DIR := "res://assets/gen/packs/"
 const SHOP := {"recruit": "shop_recruit", "attack": "shop_attack", "support": "shop_support", "economy": "shop_support",
-	"elite": "shop_elite", "mythic": "shop_mythic", "legend": "legend", "premium": "legend"}
+	"elite": "shop_elite", "mythic": "shop_mythic", "legend": "legend", "premium": "legend", "general": "legend", "warlord": "legend"}
 const THUMB_POP := 1.32  # how much the hero grows on a small tile
 
 static var _meta: Dictionary = {}
@@ -42,7 +42,7 @@ static func info(p: Dictionary) -> Dictionary:
 	var packs: Dictionary = M.get("packs", {})
 	var kind := str(p.get("kind", "free"))
 	var art_id := str(int(p.get("art_id", 0)))
-	var out := {"kind": kind, "back": "", "pop": "", "front": "", "title": "", "sub": ""}
+	var out := {"kind": kind, "back": "", "pop": "", "front": "", "title": "", "sub": "", "tier": PackTier.tier_of(Data, p)}
 	if kind == "boss" and (M.get("bosses", {}) as Dictionary).has(art_id):
 		var B: Dictionary = M["bosses"][art_id]
 		out.merge({"back": "boss", "pop": "boss_" + art_id, "pop_rect": B["pop"], "glow_rect": B["pop_glow"], "title": B["title"],
@@ -83,7 +83,7 @@ static func _rect(a: Array) -> Rect2:
 
 
 ## The foil material for a pack's back (one per pack: the mask differs; phase staggers the sweep between tiles).
-static func foil(back: String, strength := 0.55) -> ShaderMaterial:
+static func foil(back: String, strength := 0.55, tier := -1) -> ShaderMaterial:
 	if _shader == null:
 		_shader = load("res://shaders/pack_foil.gdshader")
 	var m := ShaderMaterial.new()
@@ -92,6 +92,10 @@ static func foil(back: String, strength := 0.55) -> ShaderMaterial:
 	m.set_shader_parameter("nrm", tex("foil_normal"))
 	m.set_shader_parameter("strength", 0.8 if back in ["legend", "shop_mythic"] else strength)
 	m.set_shader_parameter("phase", float(absi(hash(back)) % 100) / 100.0)
+	if tier >= 0:
+		# the pack ladder: the wrapper in its tier's colour (PackTier)
+		var tc := PackTier.colour(Data, tier)
+		m.set_shader_parameter("tier_col", Color(tc.r, tc.g, tc.b, 1.0))
 	return m
 
 
@@ -117,7 +121,7 @@ static func make(I: Dictionary, height: float, thumb := false) -> Control:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var back := _tr(tex(str(I["back"])), Rect2(Vector2.ZERO, F), s)
 	back.name = "Back"
-	back.material = foil(str(I["back"]))
+	back.material = foil(str(I["back"]), 0.55, int(I.get("tier", -1)))
 	root.add_child(back)
 	if str(I.get("pop", "")) != "":
 		var h := hero(I, s)

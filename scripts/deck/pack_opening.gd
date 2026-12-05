@@ -64,6 +64,7 @@ var pps := 1.0
 var pop: Control  # the hero breaking out (3D: it shifts with the tilt more than the wrapper does)
 var pop_home := Vector2.ZERO
 var title: Label
+var tier_col := Color.WHITE  # the pack's tier colour (PackTier)
 var title_bar: PanelContainer  # the pack's name on a gold-leaf cloth ribbon (the celebrate skin); title is its text
 var sub: Label
 var hint: Label
@@ -206,7 +207,7 @@ func _build() -> void:
 	PW = int(F.x)
 	PH = int(F.y)
 	strip_n = PackArt.strip_rows()
-	foil_mat = PackArt.foil(str(I["back"]))
+	foil_mat = PackArt.foil(str(I["back"]), 0.55, int(I.get("tier", -1)))
 	foil_base = float(foil_mat.get_shader_parameter("strength"))
 	pps = ps * 100.0 / float(PH)  # the pack stands as tall on screen whatever its art size
 	pack_box.size = Vector2(PW, PH) * pps
@@ -268,14 +269,17 @@ func _build() -> void:
 	title_bar = UIKit.cloth(str(pk.get("name", "Booster")).to_upper(), 26)
 	title = title_bar.get_child(0)
 	title.add_theme_color_override("font_color", Color("ffd23f"))
+	# the pack ladder: the banner in the pack's tier colour (PackTier)
+	tier_col = PackTier.colour(Data, int(I.get("tier", 0)))
+	title_bar.self_modulate = tier_col.lerp(Color.WHITE, 0.25)
+	title.add_theme_color_override("font_color", tier_col.lerp(Color.WHITE, 0.7))
 	add_child(_ignore(title_bar))
 	title_bar.resized.connect(func(): title_bar.position.x = roundf((vp.x - title_bar.size.x) / 2.0))
 	var inside := "%d cards · keep %d" % [pk["offers"].size(), keep_n]
 	var kind := str(pk.get("kind", "free"))
-	if kind in ["premium", "elite"]:
-		inside += " · Rare or better guaranteed"
-	elif kind == "mythic":
-		inside += " · Epic or better"
+	var fl := PackTier.floor_of(Data, pk)
+	if fl > 0:
+		inside += " · %s or better" % DeckCards.RAR[fl].capitalize()
 	if pack_total > 1:
 		inside = "Pack %d of %d  ·  " % [pack_no, pack_total] + inside
 	sub = UIKit.label(inside, 16, UIKit.DIM, HORIZONTAL_ALIGNMENT_CENTER)

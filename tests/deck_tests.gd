@@ -2825,6 +2825,50 @@ func test_honours() -> void:
 			dry_ok = false
 	ok(all_rare, "every ordinary booster and army pack holds a Rare or better")
 	ok(dry_ok, "the dry-pack counter resets on a finish and never runs past the pity timer")
+	# the pack ladder (PackTier): each pack's tier is its rarity floor, its cards honour that floor, and every name and
+	# colour comes from the one table
+	var lr := _blank(37)
+	var lkinds: Array = ["free", "army", "boss", "premium"] + (db.deck_rec["shop"]["kinds"] as Dictionary).keys()
+	var bw := 1
+	for w in range(1, 60):
+		if lr.skin(w).get("boss") is Dictionary:
+			bw = w
+			break
+	for kind in lkinds:
+		var lp := {"kind": kind, "skin": bw if kind == "boss" else 1, "style": "age1" if kind in ["age", "style"] else ""}
+		var t := PackTier.tier_of(db, lp)
+		var fl := PackTier.floor_of(db, lp)
+		ok(t == mini(fl, PackTier.TIERS.size() - 1), "%s: its tier is its rarity floor (%d)" % [kind, fl])
+		if not kind in ["army", "boss", "legend"]:
+			var od: Array = lr.odds_for(kind)
+			ok(PackTier.odds_floor(od) == fl, "%s: the floor is the lowest rarity its odds can give" % kind)
+		var nm := PackTier.pack_name(db, lp)
+		var T: Dictionary = PackTier.TIERS[t]
+		ok(kind in ["army", "boss"] or nm == str(T["name"]) or nm.ends_with(" " + str(T["rank"])), "%s: named by its tier (%s)" % [kind, nm])
+		ok(PackTier.colour(db, t) == db.rarity_color(DeckCards.RAR[t]), "%s: coloured by the rarity ladder" % kind)
+		var held := true
+		for i in 12:
+			lr.close_pack()
+			lr.pending.clear()
+			lr.pending.append(lp.duplicate())
+			var pk := lr.open_pack()
+			if pk.is_empty():
+				held = false
+				break
+			if kind == "legend":
+				# a Legend pack's floor is its hero (a Legendary for the War Council, while a seat is free)
+				if i == 0 and str(pk.get("legend", "")) == "":
+					held = false
+				continue
+			var rs: Array = (pk["offers"] as Array).map(func(o): return DeckCards.rar_i(str(o["r"])))
+			var guard: int = rs.max() if kind in ["army", "boss"] else rs.min()
+			if guard < fl:
+				held = false
+		ok(held, "%s packs hold their floor (%s or better)" % [kind, DeckCards.RAR[fl]])
+	var nms := {}
+	for t in PackTier.TIERS.size():
+		nms[str(PackTier.TIERS[t]["name"])] = true
+	ok(nms.size() == 6 and PackTier.colour(db, 0) != PackTier.colour(db, 5), "six tiers, six names, grey to red")
 	# the power number: it rises with rarity for the same troop, and every view shows the same one
 	for tid in ["hoplite", "war_chariot", "praetorian"]:
 		var last := 0

@@ -12415,6 +12415,22 @@
     "w": 1,
     "from": 20,
     "wrap": "shop_mythic"
+   },
+   "general": {
+    "name": "General's Legion",
+    "desc": "Legendary or better: a commander's own picked troops.",
+    "price": 30,
+    "w": 0.5,
+    "from": 40,
+    "wrap": "legend"
+   },
+   "warlord": {
+    "name": "Warlord's Grand Army",
+    "desc": "Mythic or better: the finest soldiers of any age.",
+    "price": 45,
+    "w": 0.3,
+    "from": 60,
+    "wrap": "legend"
    }
   },
   "manual": {
