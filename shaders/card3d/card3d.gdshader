@@ -14,6 +14,9 @@ uniform int foil = 0;
 uniform float seed = 0.0;
 uniform vec3 light_dir = vec3(-0.4, 0.6, 0.7);   // world space, toward the light
 uniform int edge = 0;          // 0 layered card stock, 1 brushed bronze, 2 engraved gilt, 3 polished gold, 4 molten gold
+// the card's rarity (data/world.json rarity_colors, the pack ladder's colours): the thick edge is card stock dyed in it;
+// an honour's metal shows as bands at the front and back of the edge and on the bevelled rims
+uniform vec3 rar_col : source_color = vec3(0.59, 0.6, 0.64);
 uniform sampler2D spot_tex : source_color, filter_linear;  // Standard: the window's spotlight (window-sized)
 uniform sampler2D fig_tex : source_color, filter_linear;   // Standard: the posed figure (window-sized)
 uniform vec4 win_rect = vec4(0.075, 0.149, 0.85, 0.458);  // Standard: the window in uv (x, y, w, h)
@@ -210,11 +213,15 @@ void fragment() {
 		float t_ = UV.y;
 		float rimb = COLOR.b;
 		float sp = pow(clamp(dot(N, H), 0.0, 1.0), 40.0);
+		// the rarity: dyed card stock, plies across the thickness, a satin sheen
+		float ply = 0.86 + 0.14 * step(0.5, fract(t_ * 7.0)) + 0.05 * (hash(vec2(floor(s_ * 600.0), floor(t_ * 7.0))) - 0.5);
+		vec3 dyed = rar_col * ply * (0.4 + 0.8 * diff) + mix(rar_col, vec3(1.0), 0.6) * sp * 0.45;
 		if (edge == 0) {
 			// dark layered card stock: plies across the thickness, a pewter rim
 			float ply = 0.8 + 0.2 * step(0.5, fract(t_ * 7.0)) + 0.06 * (hash(vec2(floor(s_ * 600.0), floor(t_ * 7.0))) - 0.5);
 			col = vec3(0.21, 0.21, 0.23) * ply * (0.35 + 0.8 * diff) + vec3(0.9, 0.92, 1.0) * sp * 0.35;
-			col = mix(col, vec3(0.55, 0.56, 0.6) * (0.4 + 0.7 * diff) + sp * 0.8, rimb);
+			// a Standard card: the whole edge in its rarity, the rims a light tone of it
+			col = mix(dyed, mix(rar_col, vec3(1.0), 0.3) * (0.45 + 0.7 * diff) + sp * 0.7, rimb);
 		} else if (edge == 1) {
 			// brushed bronze: fine streaks along the edge, a streaked highlight
 			float br = 0.85 + 0.3 * hash(vec2(floor(t_ * 90.0), floor(s_ * 6.0)));
@@ -242,6 +249,19 @@ void fragment() {
 				col += glow_col * pow(1.0 - abs(run - 0.5) * 2.0, 6.0) * 1.2;
 			}
 			col += rimb * vec3(1.0, 0.95, 0.8) * pow(clamp(dot(N, H), 0.0, 1.0), 60.0) * 1.2;
+		}
+		if (edge > 0) {
+			// an honour: the rarity's dyed core between two bands of the tier's metal (front and back)
+			float core = smoothstep(0.08, 0.12, t_) * smoothstep(0.92, 0.88, t_) * (1.0 - rimb);
+			vec3 metal = col;
+			col = mix(metal, dyed, core);
+			if (edge == 3) {
+				float run = fract(s_ * 2.0 - TIME * 0.3);
+				col += vec3(1.0, 0.95, 0.8) * exp(-pow((run - 0.5) * 14.0, 2.0)) * 0.45 * core;
+			} else if (edge == 4) {
+				float run = fract(s_ * 4.0 - TIME * 0.35);
+				col += glow_col * pow(1.0 - abs(run - 0.5) * 2.0, 6.0) * 0.6 * core;
+			}
 		}
 	} else {
 		vec4 b = texture(back_tex, UV);

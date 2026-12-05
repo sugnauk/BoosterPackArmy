@@ -5,8 +5,11 @@ extends Node3D
 ## is the card's own face (DeckCardView: CardFace for cards with honours, the Field plate for Standard recruits) rendered
 ## ONCE through a SubViewport at 240x336 with its 2D finish pass switched off, and cached; shaders/card3d/card3d.gdshader
 ## redoes the foil, lit by the scene's light and the camera instead of a timer.
-## Edges by tier: dark layered card stock (Standard), brushed bronze (Bronze Honour, Valour), gilt with an engraved rope
-## (Renown), polished gold with a running light (Glory), molten ember-lit gold (Immortal).
+## Edges: card stock dyed in the card's rarity (the pack ladder's colours), the whole edge on a Standard card; an honour
+## keeps its tier's metal as bands at the front and back and on the rims: brushed bronze (Bronze Honour, Valour), gilt
+## with an engraved rope (Renown), polished gold with a running light (Glory), molten ember-lit gold (Immortal). The face
+## has no rarity frame in 3D: the flat card's plate_/badge_<rarity> give way to the neutral plate_window and badge_window,
+## and an honour's rim_<rarity> goes (its tier's own frame shows).
 ## Depth: cards with battle art and its depth map (<troop>_z.png, tools/gen_battle_art.py --depth) are a window: the art
 ## is left out of the baked face and drawn sunk behind the frame by parallax occlusion mapping, with sloped walls, an
 ## inner shadow and a bevel round the opening. Standard cards: the posed figure and its spotlight are drawn as two layers
@@ -59,6 +62,8 @@ func setup(card_: Dictionary) -> Card3D:
 		mat.set_shader_parameter("seed", m2.get_shader_parameter("seed"))
 	mat.set_shader_parameter("foil", 2 if mode == 12 else (1 if tier != "standard" else 3))
 	mat.set_shader_parameter("edge", EDGE.get(tier, 0))
+	var rc := Data.rarity_color(CardFace.rar_of(card))
+	mat.set_shader_parameter("rar_col", Vector3(rc.r, rc.g, rc.b))  # the rarity on the edge, not round the face
 	body.material_override = mat
 	add_child(body)
 	var ap := CardFace.art_path(card)
@@ -105,6 +110,17 @@ func bake_face() -> void:
 			ch.visible = false
 		elif ch.has_meta("std_layer"):
 			ch.visible = false
+		elif ch is TextureRect and (ch as TextureRect).texture and str((ch as TextureRect).texture.resource_path).contains("/standard/"):
+			# the flat card's rarity frame: in 3D the rarity is on the edge, so the face keeps the window design. The
+			# Standard plate and the power badge take their neutral versions; an honour's rarity rim goes (its tier's
+			# own frame shows instead)
+			var tp := str((ch as TextureRect).texture.resource_path)
+			if tp.contains("/standard/plate_"):
+				(ch as TextureRect).texture = UIKit.tex(CardFace.STD % "plate_window")
+			elif tp.contains("/standard/badge_"):
+				(ch as TextureRect).texture = UIKit.tex(CardFace.STD % "badge_window")
+			elif tp.contains("/standard/rim_"):
+				ch.visible = false
 		elif window and ch is TextureRect and (ch as TextureRect).texture and str((ch as TextureRect).texture.resource_path).contains("/battleart/"):
 			ch.visible = false  # the art: the shader draws it, sunk behind the frame
 		elif window and ch is Control and (ch as Control).clip_contents:

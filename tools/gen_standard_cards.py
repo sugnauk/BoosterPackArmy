@@ -37,7 +37,9 @@ FAMILIES = sorted(set(C.FAMILY.values()))
 RAR = ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"]
 # the one rarity ladder (data/world.json rarity_colors), as the frame's base colours
 LAD = {"common": (150, 154, 164), "uncommon": (58, 176, 84), "rare": (56, 128, 236), "epic": (146, 74, 230),
-       "legendary": (240, 150, 38), "mythic": (214, 38, 48), "secret": (236, 222, 176)}
+       "legendary": (240, 150, 38), "mythic": (214, 38, 48), "secret": (236, 222, 176),
+       # the 3D card's face (scripts/deck/card3d/card3d.gd): a neutral gunmetal plate, its rarity on the slab's edge
+       "window": (62, 64, 72)}
 SS = 4  # supersampling for the smooth frame
 BADGE = (GW - 35.0, 0.0, GW, 22.5)  # scripts/deck/card_face.gd BADGE has the same numbers
 IMPORT = """[remap]
@@ -245,6 +247,8 @@ def main():
             _save(plate(r), os.path.join(OUT, "plate_%s.png" % r))
             _save(rim(r).done(), os.path.join(OUT, "rim_%s.png" % r))
             _save(badge(r), os.path.join(OUT, "badge_%s.png" % r))
+        _save(plate("window"), os.path.join(OUT, "plate_window.png"))
+        _save(badge("window"), os.path.join(OUT, "badge_window.png"))
         for fam in FAMILIES:
             _save(spot(fam), os.path.join(OUT, "spot_%s.png" % fam))
         for cls in C.FAMILY:
