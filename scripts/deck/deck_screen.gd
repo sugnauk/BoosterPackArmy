@@ -69,6 +69,17 @@ var start_sel: Array = []  # the starting packs picked so far (indices into run.
 var start_tiles: Array = []
 var start_from: Array = [] # where each picked starting pack flies in from (its tile's pack art)
 var tally: Array = []     # the pre-battle count-up: steps shown one after another
+# the end of a wave, for the end watch (EndWatch: a report on screen and a way out if the report never comes)
+var battle_done_n := 0     # field.finished handled
+var handled_out := {}      # the field's results it was given
+var end_args: Array = []   # [rep, before, out] of the last wave's end, once DeckRun.finish_wave has run
+var cine_calls := 0        # play_cinematic calls
+var cine_made := 0         # cinematics made
+var cine_ms := 0           # when the last one began (real ms)
+var cine_go_done := false  # the last one handed over to the report
+var cine_deadline := false # the last one was ended by DeckScreen's deadline
+var cine_go := Callable()  # the last one's hand-over (once only)
+var cine: WaveCinematic
 var tally_t := -1.0       # >= 0 while the tally plays
 var tally_res := {}
 ## The tally's pace (issue #49: it is skippable at once and never runs much over 1.5 s): a beat per entry, quicker
@@ -2004,10 +2015,14 @@ func _tally_done() -> void:
 
 
 func _on_battle_done(out: Dictionary) -> void:
+	battle_done_n += 1
+	handled_out = out
+	end_args = []
 	var before := {}
 	for si in field.squads:
 		before[int(field.squads[si]["sid"])] = int(field.squads[si]["troops"])
 	var rep := run.finish_wave(out)
+	end_args = [rep, before, out]
 	# the cinematic (a cleared wave or a fall) plays over the idle battlefield first, then the report comes in
 	play_cinematic(rep, _after_cinematic.bind(rep, before, out))
 
@@ -2016,12 +2031,19 @@ func _on_battle_done(out: Dictionary) -> void:
 ## deadline of its own if it never ends (stalled frames, an error in it): it is then hidden and freed, and the report
 ## comes all the same. The screen is never left under it.
 func play_cinematic(rep: Dictionary, then: Callable) -> void:
+	cine_calls += 1
+	cine_ms = Time.get_ticks_msec()
+	cine_go_done = false
+	cine_deadline = false
+	cine = null
 	var once := {"done": false}
 	var go := func():
 		if once["done"]:
 			return
 		once["done"] = true
+		cine_go_done = true
 		then.call()
+	cine_go = go
 	if not WaveCinematic.enabled() or field.quick:  # (a quick battle goes straight to the report)
 		go.call()
 		return
@@ -2031,17 +2053,22 @@ func play_cinematic(rep: Dictionary, then: Callable) -> void:
 		push_warning("DeckScreen: the wave-end cinematic could not be made; straight to the report")
 		go.call()
 		return
+	cine_made += 1
+	cine = wc
 	wc.done.connect(go, CONNECT_ONE_SHOT)
 	add_child(wc)
 	var limit := wc.dur / maxf(0.05, WaveCinematic.speed) + 4.0
+	var wref: WeakRef = weakref(wc)  # (held weakly: the deadline mostly fires long after the cinematic is gone)
 	get_tree().create_timer(limit, true, false, true).timeout.connect(func():
 		if once["done"]:
 			return
+		cine_deadline = true
 		push_warning("DeckScreen: the wave-end cinematic overran; ended it for the report")
-		if is_instance_valid(wc):
-			if wc.root:
-				wc.root.visible = false
-			wc.queue_free()
+		var w: WaveCinematic = wref.get_ref()
+		if w != null:
+			if w.root:
+				w.root.visible = false
+			w.queue_free()
 		go.call())
 
 

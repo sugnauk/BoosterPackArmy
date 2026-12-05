@@ -63,7 +63,23 @@ func _build_portrait_guard() -> void:
 var _beat_ms := 0
 
 
+var demo_slow := false  # a demo flag slowed the clock on purpose (the watchdog leaves its time scale be)
+var _last_d := 0.0
+var _bad_d := 0  # frames whose time wasn't a number or was below zero
+var end_watch: EndWatch
+
+
+var _prev_us := 0
+
+
 func _process(_d: float) -> void:
+	_last_d = _d
+	var us := Time.get_ticks_usec()
+	if _prev_us > 0:
+		EndWatch.real_d = (us - _prev_us) / 1000000.0  # (the frame's wall-clock time, beside the engine's)
+	_prev_us = us
+	if not is_finite(_d) or _d < 0.0:
+		_bad_d += 1
 	var now := Time.get_ticks_msec()  # (real time: a frame time stuck at zero can't hold the watchdog off)
 	if now - _beat_ms >= 500:
 		_beat_ms = now
@@ -85,11 +101,16 @@ func _watch() -> void:
 	if get_tree().paused and (portrait_layer == null or not portrait_layer.visible):
 		get_tree().paused = false
 		push_warning("watchdog: the tree was paused with no portrait guard up")
-	if Engine.time_scale <= 0.0:
-		Engine.time_scale = 1.0
+	if not demo_slow and (not is_finite(Engine.time_scale) or Engine.time_scale < 0.05):
+		push_warning("watchdog: the time scale was %s; set back to 1" % str(Engine.time_scale))
+		Engine.time_scale = 1.0  # (a clock slowed to nothing holds every timer and the wave's end for ever)
 	var ds := current as DeckScreen
 	if ds != null and is_instance_valid(ds.field):
 		ds.field.watchdog(ds.overlay != null)
+		if end_watch == null:
+			end_watch = EndWatch.new()
+			add_child(end_watch)
+		end_watch.check(ds, _last_d, _bad_d)
 
 
 ## The web watchdog's heartbeat (web/shell.template.html): the main loop's frame, and the field's when a run is on
@@ -233,6 +254,7 @@ func _demo(q: String) -> void:
 			kv.show_look(Data, kr)
 		var slr := RegEx.create_from_string("slow=(\\d+)").search(q)
 		if slr:
+			demo_slow = true
 			Engine.time_scale = 1.0 / float(slr.get_string(1))
 		print("demo kingrow: %s" % KingLook.full_name(kr))
 		return
@@ -355,6 +377,7 @@ func _demo(q: String) -> void:
 			# captures in slow browsers: &slow=N runs the clock N times slower, &ff=S skips S seconds of the battle
 			var slm := RegEx.create_from_string("slow=(\\d+)").search(q)
 			if slm:
+				demo_slow = true
 				Engine.time_scale = 1.0 / float(slm.get_string(1))
 			var ffm := RegEx.create_from_string("ff=(\\d+)").search(q)
 			if ffm:
@@ -566,6 +589,7 @@ func _demo_model3d(q: String) -> void:
 		deg_to_rad(float(pm.get_string(1))) if pm else DeckField.BATTLE_PITCH]
 	var sm := RegEx.create_from_string("slow=(\\d+)").search(q)
 	if sm:
+		demo_slow = true
 		Engine.time_scale = 1.0 / float(sm.get_string(1))  # for frame-by-frame captures in slow browsers
 	if q.contains("demo=king3d"):
 		_demo_kings(q, f, c)

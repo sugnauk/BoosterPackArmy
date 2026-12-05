@@ -672,6 +672,21 @@ func _ready() -> void:
 	wc2._failsafe()
 	check(ended["done"] and not wc2.root.visible, "a stalled wave-end cinematic is ended by its failsafe and leaves nothing on screen")
 	await get_tree().process_frame
+	# frames that come with no time (a frame time of zero or not a number): its clock stands still, but the wall clock
+	# still ends it a moment after its length
+	var wc3 := WaveCinematic.new().setup(ds.field, ds.run, {"wave": 1, "stacks": {}})
+	var ended3 := {"done": false}
+	wc3.done.connect(func(): ended3["done"] = true)
+	ds.add_child(wc3)
+	wc3.set_process(false)
+	wc3._process(0.0)
+	var mid3: bool = not ended3["done"] and wc3.flash.color.a > 0.2
+	wc3._ms0 -= int((wc3.dur + 2.5) * 1000.0)
+	wc3._process(0.0)
+	wc3._process(NAN)
+	check(mid3 and ended3["done"] and not wc3.root.visible and wc3.t == 0.0,
+		"a wave-end cinematic whose frames bring no time still ends by the wall clock (t %.2f)" % wc3.t)
+	await get_tree().process_frame
 	# the hand-over to the report can't hang: a cinematic that can't be made, or one that never ticks nor ends (its own
 	# failsafe gone too), still leads on to the report, once, by the screen's own deadline, with nothing left on screen
 	WaveCinematic.force = true
@@ -692,6 +707,41 @@ func _ready() -> void:
 			"a wave-end cinematic that %s still hands over to the report, once (%.1f s, calls %d, left on screen %s)" % [
 				"can't be made" if mode == "setup" else "never runs or ends", waited, int(hand["n"]), left])
 	WaveCinematic.test_fail = ""
+	# the end watch (main.gd's watchdog): a wave over with no report a while later is written up in a corner of the
+	# screen and to the console, and the stuck cinematic is ended and handed over
+	var ov0 := ds.overlay
+	var st0 := ds.field.state
+	var args0 := ds.end_args
+	ds.overlay = null
+	ds.field.state = "done"
+	ds.end_args = []
+	WaveCinematic.test_fail = "stall"
+	var hand2 := {"n": 0}
+	ds.play_cinematic({"wave": 1, "stacks": {}}, func(): hand2["n"] = int(hand2["n"]) + 1)
+	WaveCinematic.test_fail = ""
+	var rms := EndWatch.report_ms
+	var slack := EndWatch.cine_slack
+	EndWatch.report_ms = 300
+	EndWatch.cine_slack = -100.0
+	var ew := EndWatch.new()
+	get_tree().root.add_child(ew)
+	var r0 := EndWatch.reports
+	for k in 10:
+		ew.check(ds, 0.016, 0)
+		await get_tree().create_timer(0.1).timeout
+	var left2 := false
+	for c in ds.find_children("*", "WaveCinematic", false, false):
+		left2 = left2 or ((c as WaveCinematic).root.visible and not (c as WaveCinematic).is_queued_for_deletion())
+	check(int(hand2["n"]) == 1 and EndWatch.reports == r0 + 1 and ew.label.visible and not left2
+		and EndWatch.last_text.contains("END WATCH") and EndWatch.last_text.contains(" t 0.000 real "),
+		"the end watch reports a wave's end with no report on screen, ends the stuck cinematic and hands over (%d, %d) %s" % [
+			int(hand2["n"]), EndWatch.reports - r0, EndWatch.last_text])
+	ew.queue_free()
+	EndWatch.report_ms = rms
+	EndWatch.cine_slack = slack
+	ds.overlay = ov0
+	ds.field.state = st0
+	ds.end_args = args0
 	WaveCinematic.force = false
 	check(ds.run.state == "over" or (fx_seen.get("rebuilt", false) and fx_seen.get("released", false) and fx_seen.get("live", false)),
 		"the field rebuilt after the wave lets the old effects layer off the overlay before freeing it %s" % [fx_seen])
