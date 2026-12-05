@@ -505,6 +505,22 @@ func _ready() -> void:
 		await get_tree().process_frame
 	check(Fh.state != "battle" or (ys.call(0) < y0 - 15.0 and ys.call(1) > e0 + 15.0),
 		"a player's army advances after the intro, and so does the enemy (ours %.0f -> %.0f, theirs %.0f -> %.0f at %.1f s)" % [y0, ys.call(0), e0, ys.call(1), Fh.t])
+	# and the king answers the player's keys (no autopilot): D held walks him
+	if Fh.state == "battle" and not Fh.king_dead:
+		var kp0: Vector2 = Fh.sim.pos[0]
+		var kd := InputEventKey.new()
+		kd.physical_keycode = KEY_D
+		kd.pressed = true
+		Input.parse_input_event(kd)
+		for i in 20:
+			await get_tree().process_frame
+		var kp1: Vector2 = Fh.sim.pos[0]
+		var ku := InputEventKey.new()
+		ku.physical_keycode = KEY_D
+		ku.pressed = false
+		Input.parse_input_event(ku)
+		await frames(2)
+		check(Fh.state != "battle" or kp1.distance_to(kp0) > 4.0, "the king takes the player's orders in the battle (moved %.1f)" % kp1.distance_to(kp0))
 	Fh.autopilot = true
 	F = ds.field
 	check(DeckField.zoom_goal > 0.0 or (F.cam.dist < 9.0 and F.cam.fov > 45.0),

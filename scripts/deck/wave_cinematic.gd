@@ -34,6 +34,7 @@ var t := 0.0
 var dur := 2.8
 var low := false
 var _ended := false
+var _real := 0.0  # real seconds since it began
 var vs := Vector2(1280, 720)
 var root: Control
 var fx_add: Control   # sparks, rays, glows (additive)
@@ -269,6 +270,12 @@ func _process(delta: float) -> void:
 	if hold_at >= 0.0:
 		dt = clampf(hold_at - t, 0.0, dt)
 	t += dt
+	_real += delta
+	# (the end first: an error in the effects below must never keep the cinematic, and the field under it, for ever;
+	# nor may anything hold it past a few seconds of real time)
+	if (t >= dur and hold_at < 0.0) or (_real > dur + 6.0 and hold_at < 0.0):
+		_finish()
+		return
 	if fell:
 		_fall(dt)
 	else:
@@ -279,8 +286,6 @@ func _process(delta: float) -> void:
 	fx.queue_redraw()
 	fx_under.queue_redraw()
 	fx_add.queue_redraw()
-	if t >= dur and hold_at < 0.0:
-		_finish()
 
 
 func _finish() -> void:
