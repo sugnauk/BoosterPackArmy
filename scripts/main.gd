@@ -367,6 +367,9 @@ func _demo(q: String) -> void:
 		ds2._close_overlay()
 		var pk: Dictionary = ds2.run.pack
 		if pk.is_empty():
+			# (a new run starts without a pack in hand now: open a Mythic pack instead)
+			ds2.run.pending.append({"kind": "mythic"})
+			ds2._open_pack_flow()
 			return
 		pk["offers"][1]["r"] = "rare"
 		pk["offers"][2]["r"] = "epic"

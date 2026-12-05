@@ -230,11 +230,16 @@ func _key() -> String:
 ## Render the face once (call after the card is in the tree), or take it from the cache. The 2D finish pass (its
 ## BackBufferCopy and the card_face.gdshader rect) is hidden: the 3D shader redoes the foil; so are the layers the
 ## shader draws itself (the window's art, the Standard figure and spotlight).
+## The face is on the card (baked, or from the cache).
+signal baked
+
+
 func bake_face() -> void:
 	_start_dio()
 	var k := _key()
 	if _faces.has(k):
 		_use(_faces[k])
+		baked.emit()
 		return
 	var vp := SubViewport.new()
 	vp.size = Vector2i(int(60 * face_k), int(84 * face_k))
@@ -311,6 +316,7 @@ func bake_face() -> void:
 		_faces.clear()
 	_faces[k] = out
 	_use(out)
+	baked.emit()
 
 
 ## Open the window onto the card's live diorama: the shader shows its render in the opening, and its hero alone breaks
