@@ -1,6 +1,7 @@
 class_name StainLayer
 extends Node2D
-## Blood on the ground: pixel stains where splashes land and pools spreading under the fallen. Drawn above the terrain
+## Blood on the ground: small soft specks where splashes land and irregular pools spreading under the fallen, each a
+## smooth polygon with a feathered rim (antialiased at any zoom, no pixel steps). Drawn above the terrain
 ## and below the units. One per battle (built with the sim, so a new wave starts clean).
 ##
 ## The ground keeps everything: each stain and each step of a pool's spread is painted once into a texture that is
@@ -38,6 +39,11 @@ var _pend: Array = []   # ["s", pos, size, col] | ["p", pos, r, col, seed] waiti
 var _vp: SubViewport
 var _painter: Node2D
 var _area := Vector2.ZERO
+## Texels per sim px of the blood texture (set before set_area): the 3D field paints it finer, so the decals stay smooth
+## up close.
+var res := 1.0
+var _tv := PackedVector2Array()  # this paint's triangles (one draw for the whole batch)
+var _tc := PackedColorArray()
 var _fresh := 0  # frames left to keep the painter's last batch empty after a paint
 ## The 3D battlefield samples the blood straight from texture() in its ground shader: this node then draws nothing.
 var external := false
@@ -53,14 +59,16 @@ func set_area(sz: Vector2) -> void:
 		_vp = SubViewport.new()
 		_vp.disable_3d = true
 		_vp.transparent_bg = true
-		_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
 		_vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		add_child(_vp)
 		_painter = Node2D.new()
 		_painter.draw.connect(_paint)
 		_vp.add_child(_painter)
-	_vp.size = Vector2i(maxi(1, int(ceil(sz.x))), maxi(1, int(ceil(sz.y * flat))))
+	res = clampf(res, 0.5, 4096.0 / maxf(1.0, maxf(sz.x, sz.y * flat)))
+	_painter.scale = Vector2(res, res)
+	_vp.size = Vector2i(maxi(1, int(ceil(sz.x * res))), maxi(1, int(ceil(sz.y * flat * res))))
 	queue_redraw()
 
 
@@ -144,36 +152,76 @@ func _tick(d: float) -> void:
 func _paint() -> void:
 	for it in _pend:
 		_draw_item(_painter, it)
+	_flush(_painter)
 	_pend.clear()
 
 
+## A soft irregular blob into this batch: centre c, radii rx, ry (px), its outline wandering by `jag`, a feathered rim
+## `fe` px wide fading to nothing (so its edge is smooth at any zoom), its shape from `sd`.
+func _blob(c: Vector2, rx: float, ry: float, col: Color, sd: int, jag: float, fe: float, n := 8) -> void:
+	var s1 := float(sd % 97) * 0.37
+	var s2 := float(sd % 89) * 0.61
+	var s3 := float(sd % 83) * 0.83
+	var c0 := Color(col, 0.0)
+	var pin := PackedVector2Array()
+	var pout := PackedVector2Array()
+	pin.resize(n)
+	pout.resize(n)
+	for q in n:
+		var a := (float(q) + 0.35 * sin(s3 + q * 2.1)) * TAU / n
+		var k := 1.0 + jag * (0.55 * sin(3.0 * a + s1) + 0.3 * sin(5.0 * a + s2) + 0.15 * sin(9.0 * a + s3))
+		var u := Vector2(cos(a), sin(a))
+		pin[q] = c + Vector2(u.x * rx, u.y * ry) * k
+		pout[q] = pin[q] + Vector2(u.x, u.y * flat) * fe
+	for q in n:
+		var q1 := (q + 1) % n
+		_tv.append_array([c, pin[q], pin[q1], pin[q], pout[q], pout[q1], pin[q], pout[q1], pin[q1]])
+		_tc.append_array([col, col, col, col, c0, c0, col, c0, col])
+
+
+func _flush(ci: CanvasItem) -> void:
+	if _tv.is_empty():
+		return
+	var ix := PackedInt32Array()
+	ix.resize(_tv.size())
+	for k in _tv.size():
+		ix[k] = k
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), ix, _tv, _tc)
+	_tv = PackedVector2Array()
+	_tc = PackedColorArray()
+
+
 func _draw_item(ci: CanvasItem, it: Array) -> void:
+	var fe := 0.6 / maxf(res, 1.0) + 0.25  # (about a texel of feather, whatever the texture's scale)
 	if str(it[0]) == "s":
+		# a speck: a small soft droplet, and beside it a satellite or two flung off it (set by where it fell)
 		var p: Vector2 = it[1]
 		var sz: float = it[2]
-		var at := Vector2(roundf(p.x), roundf(p.y * flat))
-		ci.draw_rect(Rect2(at, Vector2(sz, maxf(1.0, sz * 0.75))), it[3])
-		# an irregular speck: a pixel or two more beside it, set by where it fell (so it's the same every repaint)
-		var h := (int(at.x) * 73856093) ^ (int(at.y) * 19349663)
-		if (h & 3) != 0:
-			var nb := [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(1, 1), Vector2(-1, 1)]
-			ci.draw_rect(Rect2(at + (nb[(h >> 2) % 6] as Vector2) * maxf(1.0, sz * 0.6), Vector2.ONE), it[3])
+		var col: Color = it[3]
+		var at := Vector2(p.x, p.y * flat)
+		var h := absi((int(p.x * 8.0) * 73856093) ^ (int(p.y * 8.0) * 19349663))
+		var r := maxf(0.35, sz * 0.42)
+		_blob(at, r, r * flat, col, h, 0.35, fe, 7)
+		for k in (h >> 3) % 3:
+			var a := float((h >> (5 + k * 4)) % 16) * TAU / 16.0
+			var d := Vector2(cos(a), sin(a) * flat) * r * (1.4 + 0.5 * k)
+			_blob(at + d, r * (0.45 - 0.1 * k), r * (0.45 - 0.1 * k) * flat, col, h + k * 31, 0.2, fe, 5)
 		return
-	# a pool: an irregular blob (a few overlapping discs), a dark heart and a wet highlight
+	# a pool: an irregular slick (a wandering outline and a lobe or two where it ran), a darker heart soaking in
 	var c: Vector2 = it[1]
-	var r: float = it[2]
-	var col: Color = it[3]
+	var R: float = it[2]
+	var pc: Color = it[3]
 	var sd: int = it[4]
-	if r < 2.0:
-		return  # too small to read (and a sub-pixel disc can't be triangulated)
-	var at := Vector2(roundf(c.x), roundf(c.y * flat))
-	for k in 4:
-		var a := float((sd * 7 + k * 97) % 360) * PI / 180.0
-		var o := Vector2(cos(a), sin(a) * flat) * r * 0.45
-		ci.draw_circle(at + o, r * (0.55 + 0.1 * k), Color(col, 1.0))
-	ci.draw_circle(at, r * 0.55, Color(col.darkened(0.35), 1.0))
-	if r > 3.0:
-		ci.draw_rect(Rect2(at + Vector2(-r * 0.3, -r * 0.35).round(), Vector2(2, 1)), Color(col.lightened(0.45), 1.0))
+	if R < 1.0:
+		return
+	var at2 := Vector2(c.x, c.y * flat)
+	var cl := Color(pc, 1.0)
+	_blob(at2, R, R * flat, cl, sd, 0.32, fe + R * 0.06, 16)
+	for k in 2:
+		var a := float((sd * 7 + k * 151) % 360) * PI / 180.0
+		var o := Vector2(cos(a), sin(a) * flat) * R * 0.8
+		_blob(at2 + o, R * (0.38 - 0.1 * k), R * (0.38 - 0.1 * k) * flat, cl, sd + 11 * k, 0.3, fe, 9)
+	_blob(at2, R * 0.55, R * 0.55 * flat, Color(pc.darkened(0.35), 0.8), sd + 5, 0.25, R * 0.25, 12)
 
 
 ## The blood's texture (premultiplied, the area's size in px; null before set_area).
@@ -184,9 +232,10 @@ func texture() -> Texture2D:
 func _draw() -> void:
 	if _vp != null:
 		if not external:
-			draw_texture(_vp.get_texture(), Vector2.ZERO)
+			draw_texture_rect(_vp.get_texture(), Rect2(Vector2.ZERO, Vector2(_area.x, _area.y * flat)), false)
 		return
 	# no area given: draw what's pending straight away (it lasts only until the next redraw)
 	for it in _pend:
 		_draw_item(self, it)
+	_flush(self)
 	_pend.clear()

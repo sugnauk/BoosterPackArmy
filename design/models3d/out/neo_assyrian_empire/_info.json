@@ -15,7 +15,7 @@
   {
    "id": "heavy_infantry",
    "name": "Heavy Infantry",
-   "tris": 3010,
+   "tris": 3030,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

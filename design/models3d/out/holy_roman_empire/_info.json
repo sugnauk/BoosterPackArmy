@@ -7,7 +7,7 @@
   {
    "id": "imperial_footmen",
    "name": "Imperial Footmen",
-   "tris": 1948,
+   "tris": 1944,
    "type": "humanoid",
    "boss": false,
    "role": "Melee infantry"

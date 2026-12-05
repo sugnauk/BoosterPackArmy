@@ -534,13 +534,36 @@ def g_b49_sword(k, J, u):
     wid = {"cutlass": 0.04, "broadsword": 0.036, "rapier": 0.014, "kilij": 0.034}.get(st, 0.028)
     n = 4 if curve else 1
     pts = [base + d * L * i / n + edge * curve * (i / n) ** 2 for i in range(n + 1)]
-    for i in range(n):  # thin across the flat (side), wide in the curve's plane (edge)
-        a, b = pts[i], pts[i + 1]
-        ww = wid * (1.0 - 0.2 * i / n) * (1.3 if st == "kilij" and i == n - 1 else 1.0)
-        k.beam(a, b, 0.008, ww, blade, bone, taper=(1, 0.92), up=edge)
-    tipd = (pts[-1] - pts[-2]).normalized()
-    k.leaf(pts[-1] - tipd * 0.01, tipd, 0.06 if st != "rapier" else 0.04, wid * 0.5, 0.005, blade, bone, mid=0.05,
-           side=edge)
+    # the blade as one flat outline in the plane of d and edge (thin across `side`): segment by segment along its
+    # centreline, its two edges parallel to it, then the point. A straight blade ends in a symmetric point about a
+    # blade-width and a half long; a curved one's edge sweeps up to a point near its back (no separate tip
+    # piece, so nothing reads as a spearhead on a stick).
+    th = 0.008 if st != "rapier" else 0.007
+    nrm = d.cross(edge).normalized()  # (the outline's facing, U x V: across the flat)
+
+    def at(t):
+        c = Vector((L * t, curve * t * t))
+        tg = Vector((L, 2 * curve * t)).normalized()
+        return c, Vector((-tg.y, tg.x)), tg
+
+    def hw(t):
+        return wid * 0.5 * (1.0 - 0.18 * t) * (1.0 + 0.3 * max(0.0, (t - 0.7) / 0.3) if st == "kilij" else 1.0)
+
+    tip_len = wid * (1.6 if not curve else 1.3) if st != "rapier" else 0.035
+    tl = tip_len / L
+    ts = [(1.0 - tl) * i / n for i in range(n + 1)]
+    for i in range(n):
+        (c0, n0, _), (c1, n1, _) = at(ts[i]), at(ts[i + 1])
+        quad = [tuple(c0 - n0 * hw(ts[i])), tuple(c1 - n1 * hw(ts[i + 1])), tuple(c1 + n1 * hw(ts[i + 1])),
+                tuple(c0 + n0 * hw(ts[i]))]
+        k.prism(quad, d, edge, nrm, base, th, blade, bone)
+    ce, ne, te = at(ts[-1])
+    h = hw(ts[-1])
+    if curve:  # the cutting edge (the convex side, -edge) sweeps up to meet the back near the point
+        point = ce + te * tip_len + ne * h * 0.5
+    else:
+        point = ce + te * tip_len
+    k.prism([tuple(ce - ne * h), tuple(point), tuple(ce + ne * h)], d, edge, nrm, base, th * 0.85, blade, bone)
     if st in ("katana", "sabre", "cutlass"):  # the fuller along the back, standing proud of both flats
         for i in range(min(2, n)):
             k.beam(pts[i] + edge * wid * 0.22, pts[i + 1] + edge * wid * 0.22, 0.006, 0.011, shade(blade), bone,

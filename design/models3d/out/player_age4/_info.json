@@ -23,7 +23,7 @@
   {
    "id": "rune_warden",
    "name": "Rune Warden",
-   "tris": 1996,
+   "tris": 2016,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"
@@ -111,7 +111,7 @@
   {
    "id": "spellblade",
    "name": "Spellblade",
-   "tris": 2106,
+   "tris": 2126,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

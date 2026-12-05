@@ -7,7 +7,7 @@
   {
    "id": "camelot_men_at_arms",
    "name": "Camelot Men-at-Arms",
-   "tris": 1942,
+   "tris": 1938,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"
@@ -39,7 +39,7 @@
   {
    "id": "legendary_knights",
    "name": "Legendary Knights",
-   "tris": 2616,
+   "tris": 2612,
    "type": "cavalry",
    "boss": false,
    "role": "Heavy cavalry"
@@ -55,7 +55,7 @@
   {
    "id": "king_arthur",
    "name": "King Arthur",
-   "tris": 3204,
+   "tris": 3200,
    "type": "humanoid",
    "boss": true,
    "role": "Featured boss"

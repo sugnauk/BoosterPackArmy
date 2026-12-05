@@ -39,7 +39,7 @@
   {
    "id": "shield_warriors",
    "name": "Shield Warriors",
-   "tris": 2338,
+   "tris": 2334,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"

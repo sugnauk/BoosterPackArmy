@@ -103,7 +103,8 @@ KNOBS = {
 #   ["q", x0, x1, w, col]  a bar from x0 to x1, w wide (shafts, tracers, beams)
 #   ["t", x0, x1, w, col]  a head: base w wide at x0, tip at x1
 #   ["f", x0, x1, w, col]  fletching: two vanes from x0 back to x1, w apart
-#   ["d", x, r, col]       a round blob (stones, balls, bolts of energy)
+#   ["d", x, r, col]       a round blob (balls, bolts of energy)
+#   ["p", x, r, col, seed] a faceted lump (stones, rocks, pots): an irregular low-poly polygon, each facet lit on its own
 # and how it behaves (the physics comes before the polish):
 #   arc: how high it flies (x its range); stick: seconds it stays stuck in the ground or a shield where it lands;
 #   bounce: a stone skips on and may hit one more man; mode "direct": flies flat whatever shoots it (a beam, a rocket);
@@ -149,8 +150,16 @@ SHOTS = {
     "spear": {"parts": [["q", -12, 0, 1.0, [0.5, 0.36, 0.2, 1.0]], ["t", 0, 3.0, 1.8, STONE]], "arc": 0.17, "stick": 3.0,
               "imp": "dust", "imp_p": 0.2, "fx": {"hit": "heavy", "heavy": 0.9, "glance": 0.2}},
     # a pebble with a faint blur: it skips on in low hops
-    "sling": {"parts": [["d", 0, 1.2, STONE], ["d", -0.3, 0.5, [0.75, 0.72, 0.66, 1.0]]], "trail": [4, [0.8, 0.78, 0.7, 0.22]],
-              "arc": 0.1, "bounce": True, "imp": "dust", "imp_p": 0.2, "fx": {"hit": "pebble", "hop": 5.0}},
+    "sling": {"parts": [["p", 0, 1.3, STONE, 1]], "trail": [4, [0.8, 0.78, 0.7, 0.18]], "spin": True,
+              "arc": 0.1, "bounce": True, "imp": "dust", "imp_p": 0.2, "fx": {"hit": "pebble", "hop": 5.0, "spin": 18.0}},
+    # the Stone Age's shot: a fist-sized rock hurled overarm, tumbling on a high arc
+    "rock": {"parts": [["p", 0, 2.0, [0.52, 0.49, 0.44, 1.0], 2]], "arc": 0.16, "spin": True, "imp": "dust", "imp_p": 0.3,
+             "fx": {"hit": "pebble", "spin": 11.0}},
+    # a shaman's burning brand: a stick with a ragged flame at one end, turning end over end
+    "brand": {"parts": [["q", -3.2, 1.6, 0.7, DARK_WOOD], ["t", 1.2, 3.6, 1.9, [0.95, 0.42, 0.1, 1.0]],
+                        ["t", 1.4, 2.9, 1.0, [1.0, 0.8, 0.35, 1.0]]],
+              "arc": 0.15, "spin": True, "imp": "scorch", "imp_p": 0.3, "ignite": 0.08,
+              "fx": {"hit": "scorch", "spin": 9.0, "trail": ["ember", 14]}},
     "axe": {"parts": [["q", -2.6, 2.0, 0.8, WOOD], ["t", 1.2, 3.6, 2.6, IRON]], "arc": 0.1, "stick": 2.0, "spin": True,
             "imp": "spark", "imp_p": 0.25, "fx": {"hit": "heavy", "spin": 16.0, "glance": 0.25}},
     "dart": {"parts": [["q", -3.5, 0, 0.5, [0.45, 0.4, 0.3, 1.0]], ["t", 0, 1.0, 0.8, [0.3, 0.3, 0.3, 1.0]]], "arc": 0.06,
@@ -183,15 +192,13 @@ SHOTS = {
                           ["t", 0, 2.6, 1.8, [0.3, 0.32, 0.35, 1.0]]],
                 "trail": [7, [1.0, 0.8, 0.45, 0.8]], "wobble": 0.25, "blast": 0.8, "mode": "direct", "imp": "scorch", "imp_p": 1.0,
                 "fx": {"hit": "blast", "trail": ["smoke", 38], "muzzle": ["blast", 1.2]}},
-    "fire_pot": {"parts": [["d", 0, 2.0, [0.6, 0.38, 0.22, 1.0]], ["d", 0.8, 0.9, [1.0, 0.6, 0.15, 1.0]]], "mode": "lob",
+    "fire_pot": {"parts": [["p", 0, 2.0, [0.6, 0.38, 0.22, 1.0], 3], ["t", 1.2, 2.8, 1.0, [1.0, 0.6, 0.15, 1.0]]], "mode": "lob",
                  "shatter": True, "spin": True, "trail": [5, [1.0, 0.5, 0.1, 0.4]], "imp": "scorch", "imp_p": 1.0,
                  "fx": {"hit": "fire", "spin": 6.0, "trail": ["ember", 18]}},
     # siege stones tumble slowly and land in a burst of dust and clods
-    "boulder": {"parts": [["d", 0, 3.4, [0.48, 0.45, 0.4, 1.0]], ["d", -1.0, 1.3, [0.68, 0.65, 0.6, 1.0]],
-                          ["d", 1.3, 0.9, [0.36, 0.34, 0.3, 1.0]]], "spin": True,
+    "boulder": {"parts": [["p", 0, 3.4, [0.48, 0.45, 0.4, 1.0], 4]], "spin": True,
                 "imp": "dust", "imp_p": 1.0, "fx": {"hit": "crater", "spin": 4.0, "trail": ["dust", 12]}},
-    "stone": {"parts": [["d", 0, 4.4, [0.5, 0.47, 0.42, 1.0]], ["d", -1.3, 1.6, [0.7, 0.67, 0.62, 1.0]],
-                        ["d", 1.6, 1.1, [0.38, 0.36, 0.32, 1.0]]], "spin": True,
+    "stone": {"parts": [["p", 0, 4.4, [0.5, 0.47, 0.42, 1.0], 5]], "spin": True,
               "imp": "dust", "imp_p": 1.0, "fx": {"hit": "crater", "spin": 3.0, "trail": ["dust", 12]}},
     "siege_bolt": {"parts": [["q", -12, 0, 1.4, WOOD], ["t", 0, 3.0, 2.6, IRON], ["f", -12, -9, 2.2, FEATHER]],
                    "arc": 0.04, "stick": 3.0, "imp": "spark", "imp_p": 1.0, "fx": {"hit": "heavy", "glance": 0.2}},
@@ -220,7 +227,7 @@ SHOTS = {
     "water": {"parts": [["d", 0, 2.6, [0.35, 0.6, 0.95, 0.8]], ["d", 0.5, 1.2, [0.8, 0.92, 1.0, 1.0]]],
               "trail": [7, [0.4, 0.65, 1.0, 0.35]], "arc": 0.1, "imp": "splash", "imp_p": 0.6,
               "fx": {"hit": "splash", "squash": 0.3, "trail": ["drip", 18]}},
-    "clay": {"parts": [["d", 0, 3.6, [0.62, 0.42, 0.28, 1.0]], ["d", -1.0, 1.4, [0.78, 0.58, 0.4, 1.0]]], "spin": True,
+    "clay": {"parts": [["p", 0, 3.6, [0.62, 0.42, 0.28, 1.0], 6]], "spin": True,
              "imp": "dust", "imp_p": 1.0, "fx": {"hit": "clay", "spin": 5.0}},
 }
 # energy colours: by the player's age (the modern ages red, the Far Future cyan) and by each enemy army's own colour
@@ -292,10 +299,25 @@ BODY_SHOT = {"siege": {1: "boulder", 2: "siege_bolt", 3: "boulder", 4: "boulder"
              "tank": {5: "cannonball", 8: "shell", 9: "shell", 10: "plasma"}}
 SPELL_COL = {"shaman": [0.55, 1.0, 0.45], "oracle": [1.0, 0.85, 0.4]}
 ENERGY = ("laser", "plasma", "rail", "psi", "spell")
+# magic belongs to the age of myth (and its dragons and monsters): anyone else who would cast it throws what his own age
+# throws instead (a Stone Age shaman a burning brand, a Far Future priest a plasma bolt)
+MAGIC = ("spell", "fireball", "ice", "lightning", "water", "spit")
 
 
-def pick_shot(text, arch, body, age, weapon, more=""):
+def era_fit(sh, age, arch=""):
+    if sh not in MAGIC:
+        return sh
+    if age <= 3:
+        return "brand" if arch in ("shaman", "oracle", "mage") or sh == "fireball" else "rock"
+    if age >= 10:
+        return "plasma"
+    return AGE_SHOT.get(age, "arrow")
+
+
+def pick_shot(text, arch, body, age, weapon, more="", magic=True, era_age=None):
     sh = _words(text) or _words(more) or _pick_default(arch, body, age, weapon)
+    if not magic:
+        sh = era_fit(sh, era_age or age, arch)
     if arch == "hunter":
         sh = "spear"  # (a hunter throws his spear, whatever his tribe is called)
     if age >= 10 and sh in ("musket", "rifle", "mg"):
@@ -382,7 +404,8 @@ def unit_shots(shots):
         text = " ".join(str(u.get(k, "")) for k in ("name", "look_text"))
         more = " ".join(str(u.get(k, "")) for k in ("ability_name", "ability_text"))
         age = int(u.get("age", 1))
-        sh = pick_shot(text, str(u.get("cat", "")), u.get("body", ""), age, u.get("look", {}).get("weapon", ""), more)
+        sh = pick_shot(text, str(u.get("cat", "")), u.get("body", ""), age, u.get("look", {}).get("weapon", ""), more,
+                       age in (0, 4) or u.get("body") in ("dragon", "monster"))
         out["recruit:" + uid] = shot_variant(shots, sh, colour_of(sh, "", age, None))
     # the enemy armies' ages: the first wave each fights in
     C = json.load(open(os.path.join(D, "campaign.json")))
@@ -408,7 +431,8 @@ def unit_shots(shots):
             arch = u.get("arch", "")
             if arch not in ranged and u.get("body") not in BODY_SHOT:
                 continue
-            sh = pick_shot(str(u.get("name", "")), arch, u.get("body", ""), age, u.get("look", {}).get("weapon", ""))
+            sh = pick_shot(str(u.get("name", "")), arch, u.get("body", ""), age, u.get("look", {}).get("weapon", ""), "",
+                           f.get("era") == "myth", era_age.get(f.get("era")))
             col = f.get("colors", [[200, 80, 80]])[0] if arch not in SPELL_COL else None
             out["faction:%s:%d" % (fid, n)] = shot_variant(shots, sh, colour_of(sh, arch, age, col))
     # monsters (the deck's monster cards; the old action mode's monsters and bosses): the same words, from their name and
@@ -436,7 +460,8 @@ def unit_shots(shots):
             arch = u.get("arch", "")
             if arch not in ranged and u.get("body") not in BODY_SHOT:
                 continue
-            sh = pick_shot(str(u.get("name", "")), arch, u.get("body", ""), age, u.get("look", {}).get("weapon", ""))
+            sh = pick_shot(str(u.get("name", "")), arch, u.get("body", ""), age, u.get("look", {}).get("weapon", ""), "",
+                           era == "myth")
             out["basic:%s:%d" % (era, n)] = shot_variant(shots, sh, colour_of(sh, arch, age, None))
     return out
 

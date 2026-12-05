@@ -423,7 +423,7 @@
    "imp_p": 1.0,
    "parts": [
     [
-     "d",
+     "p",
      0,
      3.4,
      [
@@ -431,27 +431,59 @@
       0.45,
       0.4,
       1.0
-     ]
-    ],
+     ],
+     4
+    ]
+   ],
+   "spin": true
+  },
+  "brand": {
+   "arc": 0.15,
+   "fx": {
+    "hit": "scorch",
+    "spin": 9.0,
+    "trail": [
+     "ember",
+     14
+    ]
+   },
+   "ignite": 0.08,
+   "imp": "scorch",
+   "imp_p": 0.3,
+   "parts": [
     [
-     "d",
-     -1.0,
-     1.3,
+     "q",
+     -3.2,
+     1.6,
+     0.7,
      [
-      0.68,
-      0.65,
-      0.6,
+      0.36,
+      0.25,
+      0.14,
       1.0
      ]
     ],
     [
-     "d",
-     1.3,
-     0.9,
+     "t",
+     1.2,
+     3.6,
+     1.9,
      [
-      0.36,
-      0.34,
-      0.3,
+      0.95,
+      0.42,
+      0.1,
+      1.0
+     ]
+    ],
+    [
+     "t",
+     1.4,
+     2.9,
+     1.0,
+     [
+      1.0,
+      0.8,
+      0.35,
       1.0
      ]
     ]
@@ -503,7 +535,7 @@
    "imp_p": 1.0,
    "parts": [
     [
-     "d",
+     "p",
      0,
      3.6,
      [
@@ -511,18 +543,8 @@
       0.42,
       0.28,
       1.0
-     ]
-    ],
-    [
-     "d",
-     -1.0,
-     1.4,
-     [
-      0.78,
-      0.58,
-      0.4,
-      1.0
-     ]
+     ],
+     6
     ]
    ],
    "spin": true
@@ -650,7 +672,7 @@
    "mode": "lob",
    "parts": [
     [
-     "d",
+     "p",
      0,
      2.0,
      [
@@ -658,12 +680,14 @@
       0.38,
       0.22,
       1.0
-     ]
+     ],
+     3
     ],
     [
-     "d",
-     0.8,
-     0.9,
+     "t",
+     1.2,
+     2.8,
+     1.0,
      [
       1.0,
       0.6,
@@ -1881,6 +1905,30 @@
     ]
    ]
   },
+  "rock": {
+   "arc": 0.16,
+   "fx": {
+    "hit": "pebble",
+    "spin": 11.0
+   },
+   "imp": "dust",
+   "imp_p": 0.3,
+   "parts": [
+    [
+     "p",
+     0,
+     2.0,
+     [
+      0.52,
+      0.49,
+      0.44,
+      1.0
+     ],
+     2
+    ]
+   ],
+   "spin": true
+  },
   "rocket": {
    "blast": 0.5,
    "fx": {
@@ -2045,41 +2093,33 @@
    "bounce": true,
    "fx": {
     "hit": "pebble",
-    "hop": 5.0
+    "hop": 5.0,
+    "spin": 18.0
    },
    "imp": "dust",
    "imp_p": 0.2,
    "parts": [
     [
-     "d",
+     "p",
      0,
-     1.2,
+     1.3,
      [
       0.55,
       0.52,
       0.48,
       1.0
-     ]
-    ],
-    [
-     "d",
-     -0.3,
-     0.5,
-     [
-      0.75,
-      0.72,
-      0.66,
-      1.0
-     ]
+     ],
+     1
     ]
    ],
+   "spin": true,
    "trail": [
     4,
     [
      0.8,
      0.78,
      0.7,
-     0.22
+     0.18
     ]
    ]
   },
@@ -2161,51 +2201,6 @@
      0.5,
      0.75,
      1.0,
-     0.45
-    ]
-   ]
-  },
-  "spell@484": {
-   "fx": {
-    "hit": "magic",
-    "orbit": 2,
-    "trail": [
-     "spark",
-     20
-    ]
-   },
-   "imp": "flash",
-   "imp_p": 0.3,
-   "parts": [
-    [
-     "d",
-     0,
-     2.2,
-     [
-      0.5,
-      1.0,
-      0.5,
-      0.45
-     ]
-    ],
-    [
-     "d",
-     0,
-     1.0,
-     [
-      0.8,
-      1.0,
-      0.8,
-      1.0
-     ]
-    ]
-   ],
-   "trail": [
-    7,
-    [
-     0.5,
-     1.0,
-     0.5,
      0.45
     ]
    ]
@@ -2386,51 +2381,6 @@
      0.75,
      0.625,
      0.875,
-     0.45
-    ]
-   ]
-  },
-  "spell@756": {
-   "fx": {
-    "hit": "magic",
-    "orbit": 2,
-    "trail": [
-     "spark",
-     20
-    ]
-   },
-   "imp": "flash",
-   "imp_p": 0.3,
-   "parts": [
-    [
-     "d",
-     0,
-     2.2,
-     [
-      0.875,
-      0.625,
-      0.75,
-      0.45
-     ]
-    ],
-    [
-     "d",
-     0,
-     1.0,
-     [
-      0.95,
-      0.85,
-      0.9,
-      1.0
-     ]
-    ]
-   ],
-   "trail": [
-    7,
-    [
-     0.875,
-     0.625,
-     0.75,
      0.45
     ]
    ]
@@ -2620,7 +2570,7 @@
    "imp_p": 1.0,
    "parts": [
     [
-     "d",
+     "p",
      0,
      4.4,
      [
@@ -2628,29 +2578,8 @@
       0.47,
       0.42,
       1.0
-     ]
-    ],
-    [
-     "d",
-     -1.3,
-     1.6,
-     [
-      0.7,
-      0.67,
-      0.62,
-      1.0
-     ]
-    ],
-    [
-     "d",
-     1.6,
-     1.1,
-     [
-      0.38,
-      0.36,
-      0.32,
-      1.0
-     ]
+     ],
+     5
     ]
    ],
    "spin": true
@@ -2723,7 +2652,7 @@
   "basic:myth:2": "arrow",
   "basic:myth:3": "spell@873",
   "basic:prehistoric:2": "spear",
-  "basic:prehistoric:3": "spell@484",
+  "basic:prehistoric:3": "brand",
   "boss:colossus:bomb": "clay",
   "boss:leviathan:spit": "water",
   "boss:phoenix:fire": "fireball",
@@ -2745,7 +2674,7 @@
   "faction:britain:2": "musket",
   "faction:britain:4": "rifle",
   "faction:bronzeage:2": "sling",
-  "faction:bronzeage:3": "spell@484",
+  "faction:bronzeage:3": "brand",
   "faction:burma:2": "sling",
   "faction:byzantium:2": "sling",
   "faction:camelot:2": "spell@567",
@@ -2753,14 +2682,14 @@
   "faction:caowei:2": "sling",
   "faction:carthage:2": "arrow",
   "faction:ceratopsian:2": "spear",
-  "faction:ceratopsian:3": "spell@484",
+  "faction:ceratopsian:3": "brand",
   "faction:chola:2": "sling",
   "faction:chrono:2": "laser@756",
   "faction:chrono:3": "laser@756",
   "faction:chrono:4": "plasma@756",
   "faction:comanche:2": "arrow",
   "faction:cretaceous:2": "spear",
-  "faction:cretaceous:3": "spell@484",
+  "faction:cretaceous:3": "brand",
   "faction:cyberlegion:2": "laser@577",
   "faction:cyberlegion:3": "laser@577",
   "faction:cyberlegion:4": "plasma@577",
@@ -2787,14 +2716,14 @@
   "faction:huns:2": "arrow",
   "faction:hussite:2": "sling",
   "faction:iceage:2": "spear",
-  "faction:iceage:3": "ice",
+  "faction:iceage:3": "brand",
   "faction:inca:2": "sling",
   "faction:interstellar:2": "laser@755",
   "faction:interstellar:3": "laser@755",
   "faction:interstellar:4": "plasma@755",
   "faction:joseon:2": "arrow",
   "faction:jurassic:2": "spear",
-  "faction:jurassic:3": "spell@484",
+  "faction:jurassic:3": "brand",
   "faction:khmer:2": "sling",
   "faction:kush:2": "arrow",
   "faction:lanka:2": "spell@575",
@@ -2806,7 +2735,7 @@
   "faction:mali:2": "arrow",
   "faction:mamluk:2": "arrow",
   "faction:mammoth:2": "spear",
-  "faction:mammoth:3": "spell@484",
+  "faction:mammoth:3": "brand",
   "faction:mapuche:2": "sling",
   "faction:maratha:2": "sling",
   "faction:martian:2": "laser@755",
@@ -2822,7 +2751,7 @@
   "faction:nanite:3": "laser@657",
   "faction:nanite:4": "plasma@657",
   "faction:neanderthal:2": "spear",
-  "faction:neanderthal:3": "spell@484",
+  "faction:neanderthal:3": "brand",
   "faction:oda:2": "musket",
   "faction:olympian:2": "spell@576",
   "faction:olympian:3": "spell@873",
@@ -2831,23 +2760,23 @@
   "faction:persia:2": "arrow",
   "faction:poland:2": "musket",
   "faction:primordial:2": "spear",
-  "faction:primordial:3": "spell@484",
+  "faction:primordial:3": "brand",
   "faction:prussia:2": "grenade",
   "faction:qin:2": "bolt",
   "faction:raptors:2": "spear",
-  "faction:raptors:3": "spell@484",
+  "faction:raptors:3": "brand",
   "faction:rome:2": "sling",
   "faction:russia:2": "grenade",
   "faction:russia:4": "arrow",
   "faction:sabretooth:2": "spear",
-  "faction:sabretooth:3": "spell@484",
+  "faction:sabretooth:3": "brand",
   "faction:scotland:2": "sling",
   "faction:seleucid:2": "sling",
   "faction:shuhan:2": "bolt",
   "faction:siam:2": "sling",
   "faction:sikh:0": "cannonball",
   "faction:sikh:2": "sling",
-  "faction:solar:2": "spell@756",
+  "faction:solar:2": "plasma@756",
   "faction:solar:3": "laser@756",
   "faction:solar:4": "plasma@756",
   "faction:songhai:2": "sling",

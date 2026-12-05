@@ -7,7 +7,7 @@
   {
    "id": "norman_swordsmen",
    "name": "Norman Swordsmen",
-   "tris": 2070,
+   "tris": 2066,
    "type": "humanoid",
    "boss": false,
    "role": "Melee infantry"

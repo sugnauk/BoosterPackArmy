@@ -7,7 +7,7 @@
   {
    "id": "thorn_knights",
    "name": "Thorn Knights",
-   "tris": 1888,
+   "tris": 1908,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

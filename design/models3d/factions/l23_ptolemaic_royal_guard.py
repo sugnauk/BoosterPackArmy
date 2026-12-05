@@ -39,7 +39,7 @@ FACTION = {
             "name": "Palace Shieldguard", "role": "Shield infantry", "pose": "sword_ready", "helmet": "attic",
             "helmet_color": "bronze_light", "helmet_trim": "gold", "crest_size": 0.13, "linothorax": "linen_white",
             "gorgon": "gold", "pteruges": "linen_white", "greaves": "bronze_light", "cape": "b15_ptg_red",
-            "clasp": "gold", "shield_r": 0.21, "blade_shape": "sickle", "busy_L": True,
+            "clasp": "gold", "shield_r": 0.21, "blade_shape": "straight", "busy_L": True,
             "gear": ["sword", "shield", "linothorax"]},
         "sarissa_guard": {
             "name": "Sarissa Guard", "role": "Spear infantry", "pose": "b15_sarissa", "helmet": "phrygian",

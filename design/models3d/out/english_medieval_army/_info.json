@@ -47,7 +47,7 @@
   {
    "id": "english_shieldman",
    "name": "English Shieldman",
-   "tris": 1938,
+   "tris": 1934,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"
@@ -55,7 +55,7 @@
   {
    "id": "henry_v",
    "name": "Henry V",
-   "tris": 3826,
+   "tris": 3822,
    "type": "humanoid",
    "boss": true,
    "role": "Age climax boss"

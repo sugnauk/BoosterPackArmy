@@ -6331,52 +6331,52 @@
    "canon": false
   },
   "weapon/sword": {
-   "verts": 348,
-   "tris": 168,
+   "verts": 330,
+   "tris": 164,
    "canon": false
   },
   "weapon/leaf_sword": {
-   "verts": 324,
-   "tris": 152,
+   "verts": 342,
+   "tris": 172,
    "canon": false
   },
   "weapon/khopesh": {
-   "verts": 348,
-   "tris": 168,
+   "verts": 468,
+   "tris": 232,
    "canon": false
   },
   "weapon/greatsword": {
-   "verts": 348,
-   "tris": 168,
+   "verts": 330,
+   "tris": 164,
    "canon": false
   },
   "weapon/broadsword": {
-   "verts": 204,
+   "verts": 198,
    "tris": 100,
    "canon": false
   },
   "weapon/sabre": {
-   "verts": 276,
+   "verts": 270,
    "tris": 132,
    "canon": false
   },
   "weapon/scimitar": {
-   "verts": 204,
+   "verts": 198,
    "tris": 100,
    "canon": false
   },
   "weapon/katana": {
-   "verts": 360,
+   "verts": 354,
    "tris": 188,
    "canon": false
   },
   "weapon/rapier": {
-   "verts": 204,
+   "verts": 198,
    "tris": 100,
    "canon": false
   },
   "weapon/cutlass": {
-   "verts": 324,
+   "verts": 318,
    "tris": 160,
    "canon": false
   },

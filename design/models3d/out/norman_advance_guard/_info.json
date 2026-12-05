@@ -7,7 +7,7 @@
   {
    "id": "norman_infantry",
    "name": "Norman Infantry",
-   "tris": 2162,
+   "tris": 2158,
    "type": "humanoid",
    "boss": false,
    "role": "Melee infantry"

@@ -766,13 +766,15 @@ static func _col(c: Variant) -> Color:
 	return Color(float(a[0]), float(a[1]), float(a[2]), float(a[3]) if a.size() > 3 else 1.0)
 
 
-## Shots as MultiMeshes: bucket 0 round dots (shadows, shots with no look), 1 far streaks, 2 + n look n.
+## Shots as MultiMeshes: bucket 0 round dots (shadows, shots with no look), 1 far streaks, 2 + n look n, and last
+## (2 + the looks) far arrows: a thin dark shaft, a point and pale fletching (what a fletched shot is past far_k).
 const MM_CAP := 768
 var _mm: Array = []
 var _mm_cnt := PackedInt32Array()
 var _mm_buf := PackedFloat32Array()
 var _mm_n := -1
 var _lk_main := PackedColorArray()
+var _lk_fletch := PackedByteArray()  # 1: fletched (arrows, bolts): far, it is drawn as a far arrow, not a streak
 var _lk_spin := PackedFloat32Array()  # how fast it tumbles (rad/s; 0 not at all)
 var _lk_wob := PackedFloat32Array()
 var _jc := {}  # this frame's projection near each 32-px cell: [origin, d/dx, d/dy] on the overlay
@@ -781,22 +783,27 @@ var _jc := {}  # this frame's projection near each 32-px cell: [origin, d/dx, d/
 func _mm_setup(PH: SimPhysics) -> void:
 	_mm_n = PH.shots.size()
 	_mm.clear()
-	var nb := _mm_n + 2
+	var nb := _mm_n + 3
 	_mm_cnt.resize(nb)
 	_mm_buf.resize(nb * MM_CAP * 12)
 	_lk_main.resize(_mm_n)
+	_lk_fletch.resize(_mm_n)
 	_lk_spin.resize(_mm_n)
 	_lk_wob.resize(_mm_n)
 	for A in [_lk_hit, _lk_trail, _lk_trail_r, _lk_muz, _lk_muz_s, _lk_flex, _lk_heavy, _lk_glance, _lk_beam, _lk_len, _lk_flick,
 			_lk_squash, _lk_orbit, _lk_jag, _lk_hop]:
 		A.resize(_mm_n)
 	_mm.append(_new_mm(_bake([["d", 0.0, 1.0, [1, 1, 1, 1]]], [])))
-	_mm.append(_new_mm(_bake([["q", -5.0, 0.0, 1.0, [1, 1, 1, 1]]], [])))
+	_mm.append(_new_mm(_bake([["q", -5.0, 0.0, 0.6, [1, 1, 1, 1]]], [])))
 	for lk in _mm_n:
 		var L: Dictionary = PH.shots[lk]
 		_mm.append(null)  # (baked when first seen)
 		var P0: Array = (L["parts"] as Array)[0]
-		_lk_main[lk] = _col(P0[4] if str(P0[0]) != "d" else P0[3])
+		_lk_fletch[lk] = 0
+		for P in L["parts"]:
+			if str(P[0]) == "f":
+				_lk_fletch[lk] = 1
+		_lk_main[lk] = _col(P0[3] if str(P0[0]) == "d" or str(P0[0]) == "p" else P0[4])
 		var FX: Dictionary = L.get("fx", {})
 		_lk_spin[lk] = float(FX.get("spin", 14.0)) if L.has("spin") else 0.0
 		_lk_wob[lk] = float(L.get("wobble", 0.0))
@@ -821,6 +828,9 @@ func _mm_setup(PH: SimPhysics) -> void:
 		_lk_orbit[lk] = int(FX.get("orbit", 0))
 		_lk_jag[lk] = int(FX.get("jag", 0))
 		_lk_hop[lk] = float(FX.get("hop", 0.0))
+	# the far arrow (its own colours: the instance colour only fades it)
+	_mm.append(_new_mm(_bake([["q", -7.0, 0.0, 0.45, [0.2, 0.15, 0.1, 1.0]], ["t", 0.0, 1.5, 0.95, [0.32, 0.33, 0.35, 1.0]],
+		["f", -6.8, -4.8, 1.5, [0.78, 0.75, 0.68, 1.0]]], [])))
 
 
 func _new_mm(mesh: Mesh) -> MultiMesh:
@@ -862,6 +872,27 @@ static func _bake(parts: Array, trail: Array) -> ArrayMesh:
 				var r := maxf(0.5, float(a[2]))
 				for q in 8:
 					tri.call(o, o + _OCT[q] * r, o + _OCT[(q + 1) % 8] * r, c)
+			"p":
+				# a faceted lump: an irregular 7-gon about a slightly off-centre peak, each facet lit by how it faces the
+				# light (up the overlay), so a tumbling stone glints facet by facet instead of reading as a flat dot
+				var c := _col(a[3])
+				var o := Vector2(float(a[1]), 0)
+				var r := maxf(0.6, float(a[2]))
+				var rng := RandomNumberGenerator.new()
+				rng.seed = 7919 + int(a[4]) if a.size() > 4 else 7919
+				var pk := o + Vector2(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.25, 0.05)) * r
+				var ring: Array[Vector2] = []
+				var n := 7
+				for q in n:
+					var ang := (q + rng.randf_range(-0.3, 0.3)) * TAU / n
+					ring.append(o + Vector2(cos(ang), sin(ang) * 0.86) * r * rng.randf_range(0.78, 1.08))
+				var L := Vector2(-0.45, -0.89)
+				for q in n:
+					var e0: Vector2 = ring[q]
+					var e1: Vector2 = ring[(q + 1) % n]
+					var nm := ((e0 + e1) * 0.5 - o).normalized()
+					var lit := 0.62 + 0.5 * maxf(0.0, nm.dot(L)) + rng.randf_range(-0.05, 0.05)
+					tri.call(pk, e0, e1, Color(c.r * lit, c.g * lit, c.b * lit, c.a))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = V
@@ -1033,7 +1064,10 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 			_put(0, p, Vector2(1.5 * K, 0), Vector2(0, 1.5 * K), Color(0.9, 0.85, 0.7))
 			continue
 		if K < far_k or drawn_n >= cap:
-			_put(1, p, sd * K, sd.orthogonal() * K, _lk_main[lk])  # far, or past the cap: a plain streak in its colour
+			if _lk_fletch[lk] == 1:
+				_put(_mm_n + 2, p, sd * K, sd.orthogonal() * K, Color(1, 1, 1))  # a far arrow: shaft, point, fletching
+			else:
+				_put(1, p, sd * K, sd.orthogonal() * K, _lk_main[lk])  # far, or past the cap: a plain streak in its colour
 			continue
 		drawn_n += 1
 		if _lk_spin[lk] > 0.0:
@@ -1085,7 +1119,7 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 	Prof.put("fx.shots.cells", _jc.size())
 	_t1 = Prof.t()
 	# shadows and dots under, then the looks, then the streaks
-	for b in [0] + range(2, _mm_n + 2) + [1]:
+	for b in [0] + range(2, _mm_n + 2) + [1, _mm_n + 2]:
 		var n := _mm_cnt[b]
 		if n == 0:
 			continue

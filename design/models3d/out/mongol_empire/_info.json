@@ -55,7 +55,7 @@
   {
    "id": "genghis_khan",
    "name": "Genghis Khan",
-   "tris": 4202,
+   "tris": 4222,
    "type": "cavalry",
    "boss": true,
    "role": "Featured boss"

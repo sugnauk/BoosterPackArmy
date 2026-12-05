@@ -47,7 +47,7 @@
   {
    "id": "mongol_scout",
    "name": "Mongol Scout",
-   "tris": 2188,
+   "tris": 2208,
    "type": "cavalry",
    "boss": false,
    "role": "Scout cavalry"

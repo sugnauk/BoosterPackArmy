@@ -39,7 +39,7 @@
   {
    "id": "neo-babylonian_champions",
    "name": "Neo-Babylonian Champions",
-   "tris": 3080,
+   "tris": 3076,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

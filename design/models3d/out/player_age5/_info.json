@@ -95,7 +95,7 @@
   {
    "id": "pavisiers",
    "name": "Pavisiers",
-   "tris": 1918,
+   "tris": 1938,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"
@@ -111,7 +111,7 @@
   {
    "id": "hospitallers",
    "name": "Knights Hospitaller",
-   "tris": 1860,
+   "tris": 1880,
    "type": "humanoid",
    "boss": false,
    "role": "Royal guard"

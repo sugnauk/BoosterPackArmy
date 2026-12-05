@@ -7,7 +7,7 @@
   {
    "id": "egyptian_guards",
    "name": "Egyptian Guards",
-   "tris": 2236,
+   "tris": 2300,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"

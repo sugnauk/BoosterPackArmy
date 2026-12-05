@@ -382,6 +382,8 @@ func shot(k_: int, src: int, from: Vector2, to: Vector2) -> void:
 			lk = int(_shot_ix.get(str((D.get("unit_shots", {}) as Dictionary).get("boss:%s:%s" % [bid, _pk_name[sim.pkind[k_]]], "")), -1))
 		elif sim.proj[src] < 0 or sim.proj[src] == sim.pkind[k_]:
 			lk = look[src]
+		elif look[src] >= 0 and sim.team[src] != 0 and (sim.pkind[k_] == BattleSim.PK["spit"] or sim.pkind[k_] == BattleSim.PK["fire"]):
+			lk = look[src]  # (an army's shooter on the monster AI fires a generic "spit"/"fire": it throws its own weapon)
 	if lk < 0 and sim.pkind[k_] < kind_shot.size():
 		lk = kind_shot[sim.pkind[k_]]
 	plook[k_] = lk

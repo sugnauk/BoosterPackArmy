@@ -31,7 +31,7 @@
   {
    "id": "shield_bearers",
    "name": "Bronze Shield-Bearers",
-   "tris": 2392,
+   "tris": 2412,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"
@@ -71,14 +71,14 @@
   {
    "id": "khopesh_warriors",
    "name": "Khopesh Warriors",
-   "tris": 2384,
+   "tris": 2448,
    "type": "humanoid",
    "boss": false,
    "role": "Light infantry"
   },
   {
    "id": "assyrian_archers",
-   "name": "Assyrian Archer Pair",
+   "name": "Assyrian Pavise Archers",
    "tris": 4424,
    "type": "pb_pair",
    "boss": false,

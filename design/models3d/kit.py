@@ -1188,19 +1188,58 @@ def g_sword(k, J, u):
     base = w + d * 0.05
     shape = u.get("blade_shape", "leaf")
     if shape == "sickle":  # khopesh / sickle-sword: curved by design, the hook in the plane of the blade's width
+        # a straight shank, then the crescent: one flat outline bending smoothly through about 100 degrees toward
+        # `side`, widest in its belly and drawn to a point (no straight bar with a separate head)
         flat = d.cross(side).normalized()  # the blade's thin axis
-        k.beam(base, base + d * L * 0.5, 0.03, 0.01, blade, "hand.R", up=flat)
-        k.beam(base + d * 0.01, base + d * L * 0.48, 0.008, 0.013, shade(blade), "hand.R", up=flat)
-        tipd = (d + side * 0.9).normalized()
-        k.leaf(base + d * L * 0.48, tipd, L * 0.55, 0.04, 0.009, blade, "hand.R", mid=0.5,
-               side=(side - tipd * side.dot(tipd)).normalized())
+        sh_len, arc, turn = L * 0.42, L * 0.7, math.radians(100)
+        R = arc / turn
+        n = 6
+        cl = [(Vector((0.0, 0.0)), Vector((1.0, 0.0)), 0.0)]
+        cl.append((Vector((sh_len, 0.0)), Vector((1.0, 0.0)), 0.0))
+        for i in range(1, n + 1):
+            a = turn * i / n
+            cl.append((Vector((sh_len + R * math.sin(a), R * (1 - math.cos(a)))), Vector((math.cos(a), math.sin(a))),
+                       i / n))
+
+        def half(j, t):
+            if j == 0:
+                return 0.009
+            if j == 1:
+                return 0.011
+            return 0.011 + 0.017 * math.sin(math.pi * min(1.0, t * 1.15)) if t < 0.86 else 0.028 * (1 - t) / 0.14 * 0.45
+
+        for j in range(len(cl) - 1):
+            (c0, t0, u0), (c1, t1, u1) = cl[j], cl[j + 1]
+            n0, n1 = Vector((-t0.y, t0.x)), Vector((-t1.y, t1.x))
+            h0, h1 = half(j, u0), half(j + 1, u1)
+            # the belly swells to the outside of the curve (the cutting edge, -n); the inside stays a smooth line
+            o0, o1 = (-n0 * (2 * h0 - 0.011) if j >= 1 else -n0 * h0), -n1 * (2 * h1 - 0.011)
+            i0, i1 = (n0 * 0.011 if j >= 1 else n0 * h0), n1 * 0.011
+            if j == len(cl) - 2:
+                i1 = o1 = Vector((0.0, 0.0))
+            quad = [tuple(c0 + o0), tuple(c1 + o1), tuple(c1 + i1), tuple(c0 + i0)]
+            k.prism(quad, d, side, flat, base, 0.009, blade, "hand.R")
+        k.beam(base + d * 0.01, base + d * (sh_len - 0.01), 0.008, 0.013, shade(blade), "hand.R", up=flat)
     elif shape == "straight":
-        k.beam(base, base + d * L * 0.8, 0.032, 0.009, blade, "hand.R", taper=(0.85, 1), up=d.cross(side))
-        k.beam(base + d * 0.02, base + d * L * 0.74, 0.008, 0.012, shade(blade), "hand.R", up=d.cross(side))
-        k.leaf(base + d * L * 0.79, d, L * 0.22, 0.0136, 0.0045, blade, "hand.R", mid=0.05, side=side)
+        # parallel edges narrowing a little, then a point about a blade-width and a half long (one flat outline)
+        flat = d.cross(side).normalized()
+        sword_outline(k, base, d, side, flat, [(0.0, 0.016), (L - 0.05, 0.0136)], L, 0.009, blade, "hand.R")
+        k.beam(base + d * 0.02, base + d * (L - 0.07), 0.008, 0.012, shade(blade), "hand.R", up=flat)
     else:
-        k.leaf(base, d, L, 0.033, 0.009, blade, "hand.R", mid=u.get("blade_mid", 0.62), side=side)
-        k.leaf(base, d, L * 0.94, 0.004, 0.012, shade(blade), "hand.R", mid=0.5, side=side)
+        # the leaf blade (Bronze Age): edges swelling gently past the middle, then drawing in to the point; still a
+        # sword's long blade, not a spearhead on a stick
+        flat = d.cross(side).normalized()
+        mid = u.get("blade_mid", 0.62)
+        sword_outline(k, base, d, side, flat, [(0.0, 0.0135), (L * mid, 0.0175), (L * 0.86, 0.012)], L, 0.009, blade,
+                      "hand.R")
+        k.beam(base + d * 0.02, base + d * L * 0.8, 0.008, 0.012, shade(blade), "hand.R", up=flat)
+
+
+def sword_outline(k, base, d, side, flat, prof, L, th, color, bone):
+    """A straight blade as one flat convex outline: half-widths `prof` [(distance along d, half-width), ...] up its
+    length, then the point at L; thin (th) along `flat`."""
+    pts = [(z, -h) for z, h in prof] + [(L, 0.0)] + [(z, h) for z, h in reversed(prof)]
+    k.prism(pts, d, side, flat, base, th, color, bone)
 
 
 def blade_dir(d, spec, default):

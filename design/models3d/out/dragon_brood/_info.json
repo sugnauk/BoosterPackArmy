@@ -7,7 +7,7 @@
   {
    "id": "dragon_cultists",
    "name": "Dragon Cultists",
-   "tris": 1328,
+   "tris": 1348,
    "type": "humanoid",
    "boss": false,
    "role": "Melee infantry"
