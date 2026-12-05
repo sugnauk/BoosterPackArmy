@@ -919,10 +919,11 @@ func test_bots() -> void:
 		print("bot %s: %s at wave %d, camp %d, troops %d, lost %d, board %dx%d" % [strat, "WON" if r.won_run else "lost", r.wave, r.camp, r.troops_total(), r.lost_total, r.board.cols, r.board.rows])
 		if r.wave > 10:
 			wins += 1
-	# the tile resolver is now only a rules check; real balance is the battlefield bot (deck_flow)
-	# balance is info only for now (everything will be reworked)
-	print("balance (info only): %d resolver bot formation(s) got past the first ten waves" % wins)
-	ok(true, "resolver bots play through the campaign")
+	# #70: the tile resolver (DeckSim) is a legacy rules sandbox, not the game's battle; its numbers are not balance.
+	# Real outcomes and balance come from BattleSim through DeckField (tests/deck_battle.gd, which also prints how
+	# often this resolver agrees with it on the same deployments).
+	print("legacy tile resolver (rules check only, NOT balance): %d of 2 scripted formations past wave 10 under its old enemy sizes" % wins)
+	ok(true, "the legacy tile resolver plays through its scripted campaign (rules check)")
 	db.deck_run["enemy_troops"] = et
 	db.deck_run["enemy_stat"] = es
 

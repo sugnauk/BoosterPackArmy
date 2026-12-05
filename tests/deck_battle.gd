@@ -105,6 +105,8 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	var losses := 0
 	var attempts := 0
 	var stall := 0  # draws in a row on the same stage
+	var legacy_n := 0  # waves the legacy tile resolver was also asked about (#70)
+	var legacy_agree := 0
 	var debriefs := 0
 	Prof.on = OS.get_environment("BOT_PROF") != ""  # BOT_PROF=1: where the time goes (the combat timing hooks)
 	Prof.acc = {}
@@ -198,6 +200,7 @@ func play(strat: String, waves: int, quick := -1) -> int:
 		var w0 := Time.get_ticks_msec()
 		var before := snap(r)
 		var stage0 := r.wave
+		var legacy := legacy_verdict(r)
 		ds._start_wave()
 		if OS.get_environment("BOT_DEBUG") != "":
 			var dn2 := 0
@@ -237,6 +240,10 @@ func play(strat: String, waves: int, quick := -1) -> int:
 			if debriefs <= 2:
 				printerr("    debrief: %s" % " | ".join(dbx.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)))
 		attempts += 1
+		legacy_n += 1
+		legacy_agree += 1 if (oc == "win") == bool(legacy["cleared"]) else 0
+		if oc != "win" and bool(legacy["cleared"]) or OS.get_environment("BOT_DEBUG") != "":
+			printerr("    legacy tile resolver on this deployment: %s, lost %d (BattleSim: %s, lost %d)" % ["cleared" if legacy["cleared"] else "not cleared", int(legacy["lost"]), oc, int(rep.get("lost", 0))])
 		if oc == "win":
 			cleared += 1
 			stall = 0
@@ -254,6 +261,7 @@ func play(strat: String, waves: int, quick := -1) -> int:
 		ds._after_report()
 		await frames(2)
 	printerr("  [%s] results: %d wins, %d draws, %d losses, %d attempts" % [strat, cleared, draws, losses, attempts])
+	printerr("  [%s] legacy tile resolver (DeckSim, not the game's battle) agreed with BattleSim on %d of %d waves: not a balance signal" % [strat, legacy_agree, legacy_n])
 	printerr("  [%s] %d victories in %.1fs (battle time %.0fs; battles %.1fs wall, %.1fs a wave)" % [strat, cleared, (Time.get_ticks_msec() - t0) / 1000.0, btime, wall, wall / maxf(1.0, nw)])
 	if Prof.on:
 		var keys: Array = Prof.acc.keys()
@@ -263,6 +271,24 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	ds.queue_free()
 	await frames(2)
 	return cleared
+
+
+## The legacy tile resolver's verdict (#70) on the run's current deployment, without touching the run: whether it
+## clears the field before its own bell (its "won" is set on the bell too, with the survivors walking into the camp,
+## so that alone means nothing) and what it loses. DeckSim is a rules sandbox for unit tests; the game's battles,
+## and every balance figure, come from BattleSim through DeckField (full or quick).
+static func legacy_verdict(r: DeckRun) -> Dictionary:
+	var sim := DeckSim.new(r.db, r.seed * 1000 + r.wave)
+	sim.timeout = float(r.RUN["wave_timeout"])
+	sim.add_allies(r.deployed(), r.board.cols, r.board.rows)
+	sim.add_enemies(r.next_wave())
+	sim.begin()
+	sim.run_to_end()
+	var lost := 0
+	var res := sim.results()
+	for sid in res:
+		lost += int(res[sid]["lost"])
+	return {"cleared": sim.t < sim.timeout, "lost": lost}
 
 
 ## The run's bookkeeping before a battle (for tally()).
