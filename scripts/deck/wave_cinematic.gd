@@ -68,8 +68,11 @@ var yaw_d := 0.3
 
 
 ## Whether to play at all (never in headless runs or tests, where the report must come at once).
+static var force := false  # (tests: play it headless too)
+
+
 static func enabled() -> bool:
-	return not Engine.has_meta("headless_test") and DisplayServer.get_name() != "headless"
+	return force or not Engine.has_meta("headless_test") and DisplayServer.get_name() != "headless"
 
 
 ## True for a moment after a cinematic ended (the report then skips its own sting).
@@ -118,6 +121,8 @@ func setup(field_: DeckField, run_: DeckRun, rep_: Dictionary) -> WaveCinematic:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if hold_at < 0.0:
+		get_tree().create_timer(dur / maxf(0.05, speed) + 3.0, true, false, true).timeout.connect(_failsafe)
 	vs = get_viewport().get_visible_rect().size
 	root = Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -277,6 +282,8 @@ func skip() -> void:
 func _process(delta: float) -> void:
 	if _ended:
 		return
+	if not is_finite(delta) or delta < 0.0:
+		delta = 0.0
 	var dt := minf(delta, 0.1) * speed
 	if hold_at >= 0.0:
 		dt = clampf(hold_at - t, 0.0, dt)
@@ -284,13 +291,15 @@ func _process(delta: float) -> void:
 	_real += delta
 	# (the end first: an error in the effects below must never keep the cinematic, and the field under it, for ever;
 	# nor may anything hold it past a few seconds of real time)
-	if (t >= dur and hold_at < 0.0) or (_real > dur + 6.0 and hold_at < 0.0):
+	if (t >= dur or _real > dur + 2.0) and hold_at < 0.0:
 		_finish()
 		return
+	_flash_tick()  # (first: an error in the effects below can't leave the flash standing)
 	if fell:
 		_fall(dt)
 	else:
 		_win(dt)
+	_flash_tick()  # (and again: a flash set this frame shows at once)
 	_cam(dt)
 	_tick_parts(dt)
 	hint.modulate.a = clampf((t - 0.6) * 2.0, 0.0, 0.55) * (1.0 - _fade())
@@ -300,12 +309,47 @@ func _process(delta: float) -> void:
 
 
 func _finish() -> void:
+	if _ended:
+		return
 	_ended = true
 	_last_ms = Time.get_ticks_msec()
-	field.render.core.cheer = 0.0
-	field.cam.shake = 0.0
-	done.emit()
+	if root:
+		root.visible = false  # (nothing of it stays on screen, whatever happens next)
+	if is_instance_valid(field) and field.render and field.render.core:
+		field.render.core.cheer = 0.0
+	if is_instance_valid(field) and field.cam:
+		field.cam.shake = 0.0
 	queue_free()
+	done.emit()
+
+
+## The full-screen flash: a colour that fades out at `rate` alpha a second from the moment it is set, worked out from
+## the sequence's clock each frame (not run down frame by frame), so nothing can leave it standing.
+var _flash_c := Color(1, 1, 1, 0)
+var _flash_t := 0.0
+var _flash_rate := 3.2
+
+
+func _flash_set(c: Color, rate: float) -> void:
+	if Game.p.get("settings", {}).get("reduced_flashes", false):
+		c.a *= 0.4
+	_flash_c = c
+	_flash_t = t
+	_flash_rate = rate
+
+
+func _flash_tick() -> void:
+	if flash == null:
+		return
+	var a := maxf(0.0, _flash_c.a - (t - _flash_t) * _flash_rate) * (1.0 - _fade())
+	flash.color = Color(_flash_c.r, _flash_c.g, _flash_c.b, a)
+
+
+## A last resort in real time, whatever happens to the frames: the sequence ends and hands over to the report.
+func _failsafe() -> void:
+	if not _ended:
+		push_warning("WaveCinematic: ended by its failsafe at t %.2f" % t)
+		_finish()
 
 
 ## 0 until the last 0.3 s, then 1 at the end.
@@ -325,7 +369,7 @@ func _win(_dt: float) -> void:
 	var big := kind not in ["clear", "timeout"]
 	var land := 0.3
 	if _beat("hit", 0.0):
-		flash.color = Color(1, 0.95, 0.8, 0.75)
+		_flash_set(Color(1, 0.95, 0.8, 0.75), 3.2)
 		shake = 3.0
 		_burst(Vector2(vs.x * 0.5, vs.y * 0.45), 24, "spark", 900.0)
 	# the banner slams down
@@ -338,7 +382,7 @@ func _win(_dt: float) -> void:
 		Sound.sfx("cheer", -8.0)
 		UIKit.buzz(60)
 		shake = 10.0
-		flash.color = Color(1.0, 0.85, 0.45, 0.6)
+		_flash_set(Color(1.0, 0.85, 0.45, 0.6), 3.2)
 		var c := banner.position + banner.size * 0.5
 		_burst(c, 150 if big else 110, "conf", 1100.0)
 		_burst(c, 60, "spark", 1300.0)
@@ -392,7 +436,6 @@ func _win(_dt: float) -> void:
 	# a steady trickle of confetti while it lasts
 	if not low and t > land and t < dur - 0.5 and _rng.randf() < (0.55 if big else 0.3):
 		_add("conf", Vector2(_rng.randf() * vs.x, -10.0), Vector2(_rng.randf_range(-40, 40), _rng.randf_range(60, 160)), CONF[_rng.randi() % CONF.size()])
-	flash.color.a = maxf(0.0, flash.color.a - _dt_last() * 3.2)
 	dim.color = Color(0.03, 0.02, 0.0, 0.28 * clampf(t / 0.3, 0.0, 1.0))
 	var f := _fade()
 	root.modulate.a = 1.0 - f
@@ -413,7 +456,7 @@ func _fall(dt: float) -> void:
 		Sound.sfx("toll", -6.0)
 		UIKit.buzz(120)
 		shake = 12.0
-		flash.color = Color(0.0, 0.0, 0.0, 0.7)
+		_flash_set(Color(0.0, 0.0, 0.0, 0.7), 1.6)
 		_burst(_screen_of_king(), 40, "ash", 380.0)
 	# the words: they sink in heavily, then crack
 	var k := clampf((t - 0.55) / 0.55, 0.0, 1.0)
@@ -424,7 +467,7 @@ func _fall(dt: float) -> void:
 		Sound.sfx("cine_slam", -8.0, 0.0, 0.6)
 		shake = maxf(shake, 7.0)
 		_make_cracks()
-		flash.color = Color(0.5, 0.05, 0.02, 0.35)
+		_flash_set(Color(0.5, 0.05, 0.02, 0.35), 1.6)
 		for i in (30 if not low else 10):
 			var r := _banner_rect()
 			_add("chip", Vector2(_rng.randf_range(r.position.x, r.end.x), _rng.randf_range(r.position.y + r.size.y * 0.3, r.end.y)),
@@ -440,7 +483,6 @@ func _fall(dt: float) -> void:
 		_add("ember", Vector2(_rng.randf() * vs.x, vs.y + 8.0), Vector2(_rng.randf_range(-20, 20), _rng.randf_range(-120, -60)), Color(1.0, _rng.randf_range(0.35, 0.6), 0.15))
 	if _rng.randf() < rate * 0.8:
 		_add("ash", Vector2(_rng.randf() * vs.x, -8.0), Vector2(_rng.randf_range(-15, 25), _rng.randf_range(25, 60)), Color(0.42, 0.4, 0.4))
-	flash.color.a = maxf(0.0, flash.color.a - dt * 1.6)
 	for l in [banner, sub]:
 		l.modulate.a *= 1.0 - _fade()
 

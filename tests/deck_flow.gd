@@ -628,21 +628,50 @@ func _ready() -> void:
 	check(DeckField.zoom_goal == DeckField.ZOOM_DEFAULT, "F / a double tap goes back to the default wide view")
 	# the end-of-wave crash (Compatibility/WebGL2): the battle's overlay drew the old FxLayer's shot MultiMeshes, and the
 	# rebuild after the wave freed that layer while the overlay's draw commands still named them. Just after the
-	# report's rebuild (DeckScreen's handler runs first), the old layer must have let go of the overlay.
+	# report's rebuild (after the cinematic), the old layer must have let go of the overlay.
 	var old_fx: FxLayer = ds.field.fx
 	var fx_seen := {}
-	ds.field.finished.connect(func(_o: Dictionary):
-		var hooked := false
-		for c in ds.field.over.draw.get_connections():
-			hooked = hooked or (c["callable"] as Callable).get_object() == old_fx
-		fx_seen["rebuilt"] = ds.field.fx != old_fx
-		fx_seen["released"] = old_fx.upright == null and not hooked
-		fx_seen["live"] = ds.field.fx.upright == ds.field.over, CONNECT_ONE_SHOT)
+	# the wave-end cinematic plays (headless too, here): its banner comes in, its flash fades, and it hands over to
+	# the report (a stuck flash once held the whole screen pale after a won wave)
+	WaveCinematic.force = true
+	var cine := {"banner": 0.0, "flash_max": 0.0, "flash_end": -1.0, "frames": 0, "t": 0.0}
 	var guard := 0
 	while ds.overlay == null and guard < 20000:
 		guard += 1
 		await get_tree().process_frame
+		var wcs := ds.find_children("*", "WaveCinematic", false, false)
+		if not wcs.is_empty():
+			var wc: WaveCinematic = wcs[0]
+			cine["frames"] = int(cine["frames"]) + 1
+			cine["t"] = wc.t
+			if wc.banner:
+				cine["banner"] = maxf(float(cine["banner"]), wc.banner.modulate.a)
+			if wc.flash:
+				cine["flash_max"] = maxf(float(cine["flash_max"]), wc.flash.color.a)
+				cine["flash_end"] = wc.flash.color.a
+	WaveCinematic.force = false
+	var hooked := false
+	for c in ds.field.over.draw.get_connections():
+		hooked = hooked or (c["callable"] as Callable).get_object() == old_fx
+	fx_seen["rebuilt"] = ds.field.fx != old_fx
+	fx_seen["released"] = not is_instance_valid(old_fx) or (old_fx.upright == null and not hooked)
+	fx_seen["live"] = ds.field.fx.upright == ds.field.over
 	check(ds.overlay != null and (ds.run.wave == 2 or ds.run.state == "over"), "the wave resolves into a report")
+	check(int(cine["frames"]) > 10 and float(cine["banner"]) > 0.9 and float(cine["flash_max"]) > 0.2 and float(cine["flash_end"]) < 0.05
+		and ds.find_children("*", "WaveCinematic", false, false).is_empty(),
+		"the wave-end cinematic shows its banner, its flash fades out, and it gives way to the report %s" % [cine])
+	# a cinematic whose frames stop (a stalled page, a hidden tab) still ends, by its real-time failsafe, flash and all
+	var wc2 := WaveCinematic.new().setup(ds.field, ds.run, {"wave": 1, "stacks": {}})
+	var ended := {"done": false}
+	wc2.done.connect(func(): ended["done"] = true)
+	ds.add_child(wc2)
+	await get_tree().process_frame
+	wc2.set_process(false)
+	wc2._flash_set(Color(1, 0.95, 0.8, 0.75), 3.2)
+	wc2._flash_tick()
+	wc2._failsafe()
+	check(ended["done"] and not wc2.root.visible, "a stalled wave-end cinematic is ended by its failsafe and leaves nothing on screen")
+	await get_tree().process_frame
 	check(ds.run.state == "over" or (fx_seen.get("rebuilt", false) and fx_seen.get("released", false) and fx_seen.get("live", false)),
 		"the field rebuilt after the wave lets the old effects layer off the overlay before freeing it %s" % [fx_seen])
 	check(ds.field.sim.stats["kills"] == 0 or ds.field.render.corpses.size() > 0, "the fallen leave bodies on the field")
