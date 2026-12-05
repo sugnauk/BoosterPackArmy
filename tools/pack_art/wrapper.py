@@ -18,7 +18,7 @@ from PIL import Image, ImageFilter
 
 import emblems as E
 from packlib import (CH, CW, OH, OW, SEAL, SS, blur, crimp_ribs, fit_text, font, grid, hexc, holo, mask_img, mix,
-                     noise, over, pouch_mask, radial, ramp, seal_zones, stamp_text, streaks, text_mask)
+                     mirror_seal, noise, over, pouch_mask, radial, ramp, seal_zones, stamp_text, streaks, text_mask)
 
 X, Y = grid()
 MASK = pouch_mask()
@@ -140,8 +140,8 @@ def coin(canvas, cx, cy, r, label, holo_mask, boss=False):
 def seal_height():
     ribs = crimp_ribs(X, period=4 * SS)
     zone = np.maximum(TOP, BOT)
-    band = np.exp(-((Y * CH - (SEAL - 4 * SS)) / (2.5 * SS)) ** 2) + np.exp(-((Y * CH - (CH - SEAL + 4 * SS)) / (2.5 * SS)) ** 2)
-    return (ribs * 0.9 + band * 1.4) * zone, zone
+    band = np.exp(-((Y * CH - (CH - 1 - SEAL + 4 * SS)) / (2.5 * SS)) ** 2)
+    return mirror_seal((ribs * 0.9 + band * 1.4) * zone), zone
 
 
 def seals(canvas, holo_mask, kind):
@@ -153,12 +153,22 @@ def seals(canvas, holo_mask, kind):
     tone = np.clip(0.18 + 0.55 * d + 0.9 * sp + 0.25 * streaks(X, Y, seed=11, n=3, width=0.05), 0, 1)
     canvas[..., :3] = mix(canvas[..., :3], ramp(tone, stops), zone[..., None])
     holo_mask[:] = np.maximum(holo_mask, zone * (0.9 if kind in ("legend", "mythic") else 0.55))
-    perf = mask_img(lambda dr: [dr.ellipse([x - 1.2 * SS, SEAL - 9 * SS, x + 1.2 * SS, SEAL - 6.6 * SS], fill=255)
-                                for x in np.arange(10 * SS, CW - 9 * SS, 6 * SS)])
+    # the bottom seal's perforated line and side notches (evenly spaced about the centre, left-right symmetric)
+    cx, yy = (CW - 1) / 2, CH - 1 - SEAL + 7.8 * SS
+    xs = [cx + k * 6 * SS for k in range(-60, 61) if 10 * SS <= cx + k * 6 * SS <= CW - 1 - 10 * SS]
+    perf = mask_img(lambda dr: [dr.ellipse([x - 1.2 * SS, yy - 1.2 * SS, x + 1.2 * SS, yy + 1.2 * SS], fill=255) for x in xs])
+    perf = np.maximum(perf, perf[:, ::-1])
     canvas[..., :3] = mix(canvas[..., :3], np.zeros(3), perf[..., None] * 0.85)
-    notch = mask_img(lambda dr: [dr.polygon([(0, SEAL - 12 * SS), (7 * SS, SEAL - 8 * SS), (0, SEAL - 4 * SS)], fill=255),
-                                 dr.polygon([(CW, SEAL - 12 * SS), (CW - 7 * SS, SEAL - 8 * SS), (CW, SEAL - 4 * SS)], fill=255)])
+    yc = CH - 1 - SEAL + 8 * SS
+    notch = mask_img(lambda dr: [dr.polygon([(x0, yc - 4 * SS), (x0 + sg * 7 * SS, yc), (x0, yc + 4 * SS)], fill=255)
+                                 for x0, sg in ((-0.5, 1), (CW - 0.5, -1))])
+    notch = np.clip((blur(notch, 1.0 * SS) - 0.5) / 0.2 + 0.5, 0, 1)  # (rounded, like the pouch's edge)
+    notch = np.maximum(notch, notch[:, ::-1])
     canvas[..., 3] *= (1 - notch)
+    # the top seal: the bottom one's exact mirror (height, teeth, ribs, dots, notches, light); its words go on after
+    n = int(TOP[:, 0].sum())
+    canvas[:] = mirror_seal(canvas, n)
+    holo_mask[:] = mirror_seal(holo_mask, n)
 
 
 def border_height():
@@ -347,8 +357,9 @@ def back(P):
     m = text_mask("BOOSTER PACK ARMY", font("body", int(8 * SS)), track=int(1.6 * SS))
     stamp_text(c, m, CW / 2, 15 * SS + SS, hexc("000000"))
     stamp_text(c, m, CW / 2, 15 * SS, hexc("f0e6cc") if kind != "legend" else hexc("3a2406"))
-    small_print(c, ["SET %s · 5 CARDS · %s" % (P["code"], P.get("age", "ANY AGE")), "BPA FIELD ISSUE · OPEN ALONG THE CRIMP"],
-                CH - 20 * SS, col=hexc("ffe8c0") if kind != "legend" else hexc("fff8e0"))
+    # one line, where the top seal's title sits (mirrored), clear of the bottom perforation
+    small_print(c, ["SET %s · 5 CARDS · %s" % (P["code"], P.get("age", "ANY AGE"))],
+                CH - 15 * SS, col=hexc("ffe8c0") if kind != "legend" else hexc("fff8e0"))
     if boss:
         scorch(c, 31)
     c[..., 3] *= MASK
