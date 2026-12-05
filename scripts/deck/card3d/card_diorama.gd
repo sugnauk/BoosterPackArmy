@@ -15,7 +15,7 @@ extends Node
 
 const DATA := "res://data/deck/dioramas.json"
 ## The opening the troop is framed in (the face's uv: inside the walls, under the name, above the rules glass).
-const OPEN := Rect2(0.08, 0.16, 0.84, 0.6)
+const OPEN := Rect2(0.08, 0.16, 0.84, 0.56)
 ## How much of the opening the troop fills (its wider way), and how far it turns from facing the viewer (degrees: a
 ## three-quarters front view, toward the enemy).
 const FILL := 0.9
@@ -38,6 +38,8 @@ var cam: Camera3D
 var crowd: ModelCrowd
 var S := 1.0              # diorama units per card unit
 var scene_env: Environment
+var rim: DirectionalLight3D = null  # the rim light, aimed from behind the troop once the camera is placed
+var scene_sun := Vector3.ZERO
 ## The card it lives in (its body): the eye is worked out from the camera against it every frame.
 var body: Node3D = null
 ## How far behind the face its window sits (world units): the card's recess.
@@ -153,6 +155,10 @@ func build(c: Dictionary, px_h: int) -> void:
 		var feet_v := OPEN.end.y - (1.0 - FILL) * 0.5 * OPEN.size.y
 		o = mid + Vector3.UP * bb.position.y + up2 * (feet_v - 0.5) * Card3D.H * S
 	win = Transform3D(Basis(r, up2, n2), o)
+	if rim:
+		# the rim light: from behind and above the troop, a little to the side away from the sun, toward the viewer
+		var side := -signf(scene_sun.dot(r)) if scene_sun != Vector3.ZERO else 1.0
+		rim.look_at_from_position(Vector3.ZERO, (n * 0.9 - Vector3.UP * 0.55 - r * side * 0.45).normalized(), Vector3.UP)
 	cam = _camera(vp, 1, null)
 	set_eye(Vector3(0, 0, 4.0))
 
@@ -249,12 +255,17 @@ func _environment(R: Dictionary, root: Node3D) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(float(amb[0]), float(amb[1]), float(amb[2]))
 	env.ambient_light_energy = float(amb[3]) * 1.1
+	env.ambient_light_energy *= 0.5  # (the key light does the work: shadows that read)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 6.0
+	env.tonemap_white = 5.0
+	env.tonemap_exposure = 0.9
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.25
+	env.adjustment_saturation = 1.12
 	var fog: Array = R.get("fog", [0.8, 0.8, 0.85, 1.5])
 	env.fog_enabled = true
 	env.fog_light_color = Color(float(fog[0]), float(fog[1]), float(fog[2]))
-	env.fog_density = 0.0016 * float(fog[3])
+	env.fog_density = 0.0009 * float(fog[3])
 	env.fog_sky_affect = 0.0
 	scene_env = env
 	var we := WorldEnvironment.new()
@@ -265,22 +276,23 @@ func _environment(R: Dictionary, root: Node3D) -> void:
 	var s0: Dictionary = suns[0] if not suns.is_empty() else {"az": 40, "el": 40, "energy": 3.0, "color": [1, 0.95, 0.9]}
 	var sd := _dir(float(s0["az"]), float(s0["el"]))
 	sm.set_shader_parameter("sun_dir", sd)
+	scene_sun = sd
 	sm.set_shader_parameter("sun_col", col.call(s0.get("color"), Color.WHITE))
 	var sun := DirectionalLight3D.new()
 	sun.light_color = col.call(s0.get("color"), Color.WHITE)
-	sun.light_energy = clampf(float(s0.get("energy", 3.0)) * 0.24, 0.3, 1.1)
+	sun.light_energy = clampf(float(s0.get("energy", 3.0)) * 0.3, 0.75, 1.35)
 	sun.shadow_enabled = true
-	sun.shadow_blur = 2.0
+	sun.shadow_blur = 1.2
+	sun.shadow_opacity = 1.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 24.0
+	sun.directional_shadow_max_distance = 16.0
 	root.add_child(sun)
 	sun.look_at_from_position(Vector3.ZERO, -sd, Vector3.UP if absf(sd.y) < 0.99 else Vector3.FORWARD)
-	var rim := DirectionalLight3D.new()
-	var rd := Vector3(-sd.x, 0.0, -sd.z).normalized() * 0.8 + Vector3(0, 0.45, 0) - Vector3(0, 0, 0.5)
-	rim.light_color = hor.lerp(Color(0.8, 0.88, 1.0), 0.5)
-	rim.light_energy = 0.7
+	# (aimed once the camera is placed: from behind the troop, toward the viewer)
+	rim = DirectionalLight3D.new()
+	rim.light_color = hor.lerp(Color(0.85, 0.92, 1.0), 0.4)
+	rim.light_energy = 2.2
 	root.add_child(rim)
-	rim.look_at_from_position(Vector3.ZERO, -rd.normalized(), Vector3.UP)
 	for p in R.get("points", []):
 		var l := OmniLight3D.new()
 		l.position = Vector3(float(p["x"]), float(p.get("z", 2.0)), -float(p["y"]))

@@ -155,6 +155,12 @@ void fragment() {
 				p = np;
 			}
 			vec3 pic = has_dio ? texture(dio_tex, clamp(p, 0.0, 1.0)).rgb : texture(art_tex, clamp(p, 0.0, 1.0)).rgb;
+			if (has_dio) {
+				// the scene's grade: deeper mids and more contrast and colour (no washed-out haze)
+				pic = pow(clamp(pic, 0.0, 1.0), vec3(1.22));
+				pic = clamp((pic - 0.42) * 1.2 + 0.42, 0.0, 1.0);
+				pic = clamp(mix(vec3(lum(pic)), pic, 1.18), 0.0, 1.0);
+			}
 			// the frame's shadow on the picture (toward the light) and a soft occlusion round the opening
 			vec3 Lt = vec3(dot(L, T), -dot(L, B), max(dot(L, N), 0.2));
 			float sh = solid(p + Lt.xy / Lt.z / vec2(1.2, 1.68) * hd, 1.5);
@@ -260,7 +266,7 @@ void fragment() {
 		col = base;
 		if (foil == 1) {
 			float l = lum(base);
-			float k = (0.12 + 0.5 * band(uv, ph, 0.22) + 0.16 * lozenge(uv, 14.0)) * (0.4 + 0.6 * l);
+			float k = (0.12 + 0.5 * band(uv, ph, 0.22) + 0.16 * lozenge(uv, 14.0)) * (0.4 + 0.6 * l) * (has_dio ? 0.4 : 1.0);
 			// diffraction: the hue follows the viewing angle along the card
 			float hue = uv.x * 0.9 + uv.y * 0.7 + ph + dot(V, T) * 0.8;
 			col = base + (rainbow(hue) * k * 0.8 + sparkle(uv, 40.0, t, 1.0, 1.0) * 0.6 * (0.3 + band(uv, ph, 0.35))) * art_m;

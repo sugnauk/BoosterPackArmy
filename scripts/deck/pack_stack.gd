@@ -89,7 +89,8 @@ func refresh() -> void:
 		art.rotation = (j - (shown - 1) / 2.0) * 0.09
 		art.mouse_filter = Control.MOUSE_FILTER_STOP
 		art.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		art.tooltip_text = "Open this pack"
+		var P: Dictionary = run.pending[i]
+		art.tooltip_text = "Open this pack" + ((" (strength Lv %d, fixed when you got it)" % int(P["lvl"])) if P.has("lvl") else "")
 		art.visible = not (hidden_last and i == n - 1)
 		var idx := i
 		art.gui_input.connect(func(e: InputEvent):

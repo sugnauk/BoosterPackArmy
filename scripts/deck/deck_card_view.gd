@@ -258,11 +258,39 @@ func _font() -> Font:
 ## Draw the queued card text on the overlay: each line shrinks to fit its box (down to 5 px), then is trimmed.
 func _draw_texts(cv: Control) -> void:
 	for e in _texts:
+		_draw_one(cv, e)
+
+
+func _draw_one(cv: Control, e: Dictionary) -> void:
+	if true:
 		var f: Font = e.get("font", _font())
 		var r: Rect2 = e["r"]
 		var box := Rect2(r.position * k, r.size * k)
 		var fs := maxi(5, int(float(e["fs"]) * k))
 		var t: String = e["t"]
+		if int(e.get("lines", 1)) == 2 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > box.size.x:
+			# two lines: break at the space that best balances them, each half the box
+			var words := t.split(" ")
+			var best := 1
+			var bw := INF
+			for j in range(1, words.size()):
+				var a := f.get_string_size(" ".join(words.slice(0, j)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				var b := f.get_string_size(" ".join(words.slice(j)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				if maxf(a, b) < bw:
+					bw = maxf(a, b)
+					best = j
+			if words.size() > 1:
+				var hh := r.size.y / 2.0
+				var e1 := e.duplicate()
+				e1["t"] = " ".join(words.slice(0, best))
+				e1["r"] = Rect2(r.position, Vector2(r.size.x, hh))
+				e1["lines"] = 1
+				var e2 := e1.duplicate()
+				e2["t"] = " ".join(words.slice(best))
+				e2["r"] = Rect2(r.position + Vector2(0, hh), Vector2(r.size.x, hh))
+				_draw_one(cv, e1)
+				_draw_one(cv, e2)
+				return
 		while fs > 5 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > box.size.x:
 			fs -= 1
 		while t.length() > 1 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > box.size.x:

@@ -47,6 +47,9 @@ var deeds := {}            # leadership deeds this expedition: logistics, tactic
 # ---- the conquest globe: the 100 stages are territories; within an age you choose which to march on next
 var conquered := {}        # stage -> true once won
 var at_stage := 0          # the territory the army last took (0: still at home)
+var wins := 0              # battles won: the run's progression (reward strength), apart from the territory marched on
+var shop_lvl := 1          # the progression the shop's stock and prices were rolled at (locked for the intermission)
+var _open_age := 0         # while a pack opens: the troop age it was stamped with when you got it
 ## The last stage of each age (I Ancient Legends .. X The Far Future; scripts/deck/campaign_ages.gd).
 const AGE_END := CampaignAges.AGE_END
 ## Old recruit id -> the v2 troop that took it over (recruits.json "aliases"); see migrate().
@@ -163,6 +166,8 @@ func age_of(w: int) -> int:
 ## The roster age (1-10) of stage w's troops: what the shop offers and which age set they count for. The campaign's
 ## ten ages are the roster's (the Age of Myth, stages 32-41, is age IV); Endless offers the Far Future's.
 func troop_age(w: int = -1) -> int:
+	if w < 0 and _open_age > 0:
+		return _open_age  # a pack opening at the age it was stamped with
 	return clampi(age_of(wave if w < 0 else w), 1, 10)
 
 
@@ -209,6 +214,24 @@ func travel(w: int) -> bool:
 	if w != wave:
 		wave = w
 	return true
+
+
+## The run's progression level: battles won + 1. Reward strength (recruit growth, pack odds, shop prices and unlocks)
+## follows it; difficulty stays the territory's own (wave_def). Marching on a harder territory or skipping optional
+## ones changes the fight, never the rewards you have not yet earned. Intended difference: the cash a win pays
+## (income) and the beaten army's pack (its art and troops) stay the territory's own: a harder fight won pays more.
+func progress() -> int:
+	return wins + 1
+
+
+## Stamp a pack with its reward strength when you get it (lvl, odds tier, troop age): opening it later, or after
+## changing route, opens it at that strength.
+func _stamp(p: Dictionary) -> Dictionary:
+	p["lvl"] = progress()
+	if not p.has("tier"):
+		p["tier"] = tier_for_wave(progress())
+	p["age"] = troop_age()
+	return p
 
 
 func is_endless(w: int = -1) -> bool:
@@ -341,10 +364,10 @@ func area_tiles() -> Array:
 
 # ------------------------------------------------------------------ roster
 ## Squads you recruit later in the run are bigger (the war escalates on both sides).
-func scale_card(c: Dictionary) -> Dictionary:
+func scale_card(c: Dictionary, lvl: int = -1) -> Dictionary:
 	var out := c.duplicate()
 	if c["src"] != "commander":
-		var n := float(c["n"]) * (1.0 + float(RUN["recruit_growth"]) * (wave - 1))
+		var n := float(c["n"]) * (1.0 + float(RUN["recruit_growth"]) * ((lvl if lvl > 0 else progress()) - 1))
 		out["n"] = clampi(int(round(n)), 1, DeckCards.MAX_TROOPS)
 		if n > DeckCards.MAX_TROOPS:
 			out["vet"] = n / DeckCards.MAX_TROOPS  # still single digits: the growth makes its soldiers stronger
@@ -417,6 +440,12 @@ func split(sid: int) -> int:
 	var half_s := {"sid": nid, "card": c, "troops": half}
 	if s.has("vet"):
 		half_s["vet"] = float(s["vet"])  # both halves keep their seasoning
+	if s.has("grow"):
+		half_s["grow"] = (s["grow"] as Dictionary).duplicate()  # and their growth (per soldier, like the seasoning)
+	# the card's resale basis is shared out by troops, so the halves never sell for more than the whole (sell_value)
+	var share := float(s.get("share", 1.0))
+	half_s["share"] = share * half / float(half + int(s["troops"]))
+	s["share"] = share - float(half_s["share"])
 	stacks.append(half_s)
 	roster_log[nid] = {"card": c, "kills": 0}
 	return nid
@@ -526,11 +555,11 @@ func pick_start(idxs: Array) -> bool:
 		return false
 	for i in idxs:
 		var h: Dictionary = start_hand[int(i)]
-		var p := {"kind": h["kind"], "style": h["style"], "tier": tier_for_wave(wave), "start": true, "name": h["name"]}
+		var p := {"kind": h["kind"], "style": h["style"], "tier": tier_for_wave(progress()), "start": true, "name": h["name"]}
 		for key in ["slots", "lean", "premium", "wild", "wrap"]:
 			if h.has(key):
 				p[key] = h[key]
-		pending.append(p)
+		pending.append(_stamp(p))
 	start_hand = []
 	return true
 
@@ -585,7 +614,7 @@ func odds_for(kind: String, tier: String = "") -> Array:
 			return RUN["tier_odds"]["premium"]
 		"mythic", "general", "warlord":
 			return PackTier.ODDS[kind]
-	var t := tier if tier != "" else tier_for_wave(wave)
+	var t := tier if tier != "" else tier_for_wave(progress())
 	return db.act["pack_tiers"][t]["odds"]
 
 
@@ -676,6 +705,9 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 			return {}
 	var p: Dictionary = pending[at]
 	pending.remove_at(at)
+	# the strength it was stamped with when you got it (older entries: now)
+	var lvl := int(p.get("lvl", progress()))
+	_open_age = int(p.get("age", 0))
 	var kind := str(p.get("kind", "free"))
 	var style := str(p.get("style", ""))
 	var odds := odds_for(kind, str(p.get("tier", "")))
@@ -696,7 +728,7 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 			var r := _roll_rarity(odds)
 			if k == 0 and DeckCards.rar_i(r) < ri0:
 				r = DeckCards.RAR[ri0]
-			offers.append(scale_card(captured(fid, rng.randi() % 5, r, st)))
+			offers.append(scale_card(captured(fid, rng.randi() % 5, r, st), lvl))
 		# the run's own stream, not the global one (the battle's effects roll that: a full and a quick battle must leave
 		# the same packs behind them)
 		for k in range(offers.size() - 1, 0, -1):
@@ -718,12 +750,12 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 			var r := _roll_rarity(RUN["tier_odds"]["premium"])
 			if DeckCards.rar_i(r) < 2:
 				r = "rare"
-			offers.append(scale_card(captured(fid, rng.randi() % 5, r, int(p.get("skin", wave)))))
+			offers.append(scale_card(captured(fid, rng.randi() % 5, r, int(p.get("skin", wave))), lvl))
 	else:
 		var slots: Array = p.get("slots", [])
 		for k in pack_size():
 			var sk := str(slots[k]) if k < slots.size() else kind
-			offers.append(scale_card(_offer(sk, style, odds)))
+			offers.append(scale_card(_offer(sk, style, odds), lvl))
 	if premium:
 		# guarantee: at least one Rare or better
 		var best := 0
@@ -760,13 +792,14 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 	for oi in offers.size():
 		var oc: Dictionary = offers[oi]
 		oc["age"] = mini(current_age(), AGE_END.size())
-		if not DeckCards.is_live(oc) and float(absi(hash("%d:%d:%d:%d" % [seed, wave, next_sid, oi])) % 10000) / 10000.0 < DeckCards.LIVE_CHANCE:
+		if not DeckCards.is_live(oc) and float(absi(hash("%d:%d:%d:%d" % [seed, lvl, next_sid, oi])) % 10000) / 10000.0 < DeckCards.LIVE_CHANCE:
 			oc["live"] = true
 	# honours (CardFinish): a surface finish, Valour and collector marks, on their own random stream as well
-	CardFinish.roll_pack(offers, "%d:%d:%d" % [seed, wave, next_sid], packs_opened == 0, dry_packs >= CardFinish.PITY)
+	CardFinish.roll_pack(offers, "%d:%d:%d" % [seed, lvl, next_sid], packs_opened == 0, dry_packs >= CardFinish.PITY)
 	packs_opened += 1
 	dry_packs = 0 if offers.any(func(c): return CardFinish.surface(c) != "") else dry_packs + 1
-	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "offers": offers, "kept": [], "name": nm,
+	_open_age = 0
+	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "lvl": lvl, "offers": offers, "kept": [], "name": nm,
 		"art": str(p.get("art", pack_art(wave))), "keep_n": keep_n,
 		"art_id": int(skin(int(p.get("skin", wave))).get("skin", 0)),  # an army or boss pack's art (PackArt)
 		"wrap": str(p.get("wrap", "")), "premium": premium, "handout": handout_of(p),
@@ -846,15 +879,18 @@ func close_pack() -> void:
 
 
 # ------------------------------------------------------------------ the shop (boosters only)
+## The shop is rolled at the start of each intermission (after a battle) and on a paid reroll, at the run's progression,
+## never at the territory marched on: changing route on the globe leaves its stock and prices as they are.
 func _roll_shop() -> void:
 	shop.clear()
+	shop_lvl = progress()
 	var SH: Dictionary = REC["shop"]
 	var kinds: Array = []
 	var tot := 0.0
 	for k in SH["kinds"]:
 		if k == "legend" and (legends.size() >= council_slots() or legend_choices().is_empty()):
 			continue  # no Legend booster while the War Council is full
-		if wave >= int(SH["kinds"][k]["from"]):
+		if shop_lvl >= int(SH["kinds"][k]["from"]):
 			kinds.append(k)
 			tot += float(SH["kinds"][k]["w"])
 	for i in int(SH["slots"]):
@@ -867,7 +903,7 @@ func _roll_shop() -> void:
 				break
 		var K: Dictionary = SH["kinds"][pick]
 		var e := {"kind": pick, "style": "", "name": K["name"], "desc": K["desc"], "wrap": K.get("wrap", "wrapper_crown"),
-			"price": int(K["price"]) + wave / int(SH["per_wave"]) + price_rise(), "sold": false}
+			"price": int(K["price"]) + shop_lvl / int(SH["per_wave"]) + price_rise(), "sold": false}
 		if pick in ["age", "style"]:
 			e["style"] = "age%d" % age_booster_age()
 			e["desc"] = REC["styles"][e["style"]]["desc"]
@@ -914,7 +950,7 @@ func buy(i: int) -> bool:
 	if str(e["kind"]) == "legend" and legends.size() + _bought_legends() >= council_slots():
 		return false
 	gold -= int(e["price"])
-	pending.append({"kind": e["kind"], "style": e["style"], "bought": true})
+	pending.append(_stamp({"kind": e["kind"], "style": e["style"], "bought": true}))
 	bought_round += 1
 	var up := int(REC["shop"].get("rise", 0))
 	for s in shop:
@@ -958,7 +994,9 @@ func sell_value(sid: int) -> int:
 	if s.is_empty():
 		return 0
 	var SL: Dictionary = REC["sell"]
-	return int(SL["rarity"][maxi(0, DeckCards.rar_i(s["card"]["r"]))]) + int(s["troops"]) / int(SL["per_troops"])
+	# the rarity value is paid once per card: a split stack carries only its share of it (split() hands it out)
+	var base := float(SL["rarity"][maxi(0, DeckCards.rar_i(s["card"]["r"]))]) * float(s.get("share", 1.0))
+	return int(floor(base)) + int(s["troops"]) / int(SL["per_troops"])
 
 
 ## Sell a stack for gold (it leaves the roster and the board). The last stack can't be sold.
@@ -1811,6 +1849,8 @@ func finish_wave(out) -> Dictionary:
 		res = out["stacks"]
 		camp_hit = int(out.get("camp_dmg", 0))
 		king_dead = bool(out.get("king_dead", false))
+	# how the battle ended (DeckField.outcome()); older results and the tile resolver only ever finish on a win
+	var outcome := "defeat" if king_dead else (str(out.get("outcome", "victory")) if out is Dictionary else "victory")
 	var lost := 0
 	# the wounded return to the ranks between waves (no camp break: the old Rest's share comes back by itself)
 	var heal_k := float(Supply.caps(db, acct)["heal"]) + origin_heal + float(db.econ["rest"]["heal"])
@@ -1847,14 +1887,19 @@ func finish_wave(out) -> Dictionary:
 	var report := {"wave": wave, "army": W["army"], "boss": W["boss"], "camp_dmg": camp_hit, "lost": lost, "stacks": res, "gold": 0, "king_dead": king_dead,
 		"healed": healed}
 	report["army_lost"] = army_lost
+	report["outcome"] = outcome
+	if outcome == "timeout":
+		report["foes_left"] = int(out.get("foes_left", 0))
 	# the run ends only when the king falls (or the camp is razed); a king who outlives his army rebuilds it
 	if camp <= 0 or king_dead:
 		camp = maxi(0, camp)
 		state = "over"  # won_run stays true if the campaign was already won (a fall in Endless)
 		history.append(report)
 		return report
-	if not claimed.has(wave):
+	# only a real victory is paid and conquers: a timeout leaves the territory to be fought again
+	if outcome == "victory" and not claimed.has(wave):
 		claimed[wave] = true
+		wins += 1  # the progression: rewards from here on are paid at the new level
 		var wk := 0
 		for sid in res:
 			wk += int(res[sid]["kills"])
@@ -1883,24 +1928,26 @@ func finish_wave(out) -> Dictionary:
 		var SK := skin(int(W["wave"]))
 		if W["boss"] != "":
 			if not SK.is_empty() and SK.get("boss") != null:
-				pending.append({"kind": "boss", "skin": int(W["wave"]), "art": str(SK.get("pack", "")), "legend": is_climax(int(W["wave"]))})
+				pending.append(_stamp({"kind": "boss", "skin": int(W["wave"]), "art": str(SK.get("pack", "")), "legend": is_climax(int(W["wave"]))}))
 				report["boss_pack"] = str((SK["boss"] as Dictionary)["name"])
 			else:
-				pending.append({"kind": "premium", "legend": is_climax(int(W["wave"]))})
+				pending.append(_stamp({"kind": "premium", "legend": is_climax(int(W["wave"]))}))
 			report["premium"] = W["army"]
 		else:
-			pending.append({"kind": "army", "skin": int(W["wave"]), "art": str(SK.get("pack", ""))})
+			pending.append(_stamp({"kind": "army", "skin": int(W["wave"]), "art": str(SK.get("pack", ""))}))
 			report["army_pack"] = W["army"]
 	history.append(report)
 	if not won_run and not is_endless(wave) and current_age() > AGE_END.size():
 		won_run = true  # the campaign is won; the run carries on into Endless
 		report["victory"] = true
 	var CR: Dictionary = RUN["camp_repair"]
-	if wave % int(CR["every"]) == 0 and camp < int(RUN["camp_hp"]):
+	if outcome == "victory" and wave % int(CR["every"]) == 0 and camp < int(RUN["camp_hp"]):
 		camp = mini(int(RUN["camp_hp"]), camp + int(CR["hp"]))
 		report["repaired"] = int(CR["hp"])
-	# march on: by default the first open territory of the age (choose another on the globe)
-	if won_run or is_endless(wave):
+	# march on: by default the first open territory of the age (choose another on the globe); a timeout stays put
+	if outcome != "victory":
+		pass
+	elif won_run or is_endless(wave):
 		wave = maxi(wave, int(RUN["waves"])) + 1
 	else:
 		var op := open_stages()

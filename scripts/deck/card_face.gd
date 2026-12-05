@@ -14,6 +14,8 @@ extends RefCounted
 const ROM := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 const TXT := Color8(240, 232, 214)
 const ACC := Color8(255, 214, 120)
+## The stat badges' icon colours: attack, health, range, speed.
+const STAT_COL := [Color(1.0, 0.62, 0.5), Color(0.62, 1.0, 0.62), Color(0.66, 0.84, 1.0), Color(1.0, 0.9, 0.5)]
 const ART := "res://assets/gen/battleart/%s%s.png"
 const HON := "res://assets/gen/honours/%s.png"
 ## finishes whose hero breaks out of the frame (the mockups' Renown, Glory and Immortal, bar these)
@@ -164,6 +166,8 @@ static func build(v: DeckCardView) -> void:
 	# glass and the stat medallions, with their shadow and the rarity's accent line. Card3D lifts each off the face.
 	_tex(v, UIKit.tex(HON % ("raised_shadow_" + tier)), Vector2.ZERO, v.size, true).set_meta("raised_shadow", true)
 	_tex(v, UIKit.tex(HON % ("raised_" + tier)), Vector2.ZERO, v.size, true).set_meta("raised", true)
+	if ResourceLoader.exists(HON % ("crest_" + tier)):
+		_tex(v, UIKit.tex(HON % ("crest_" + tier)), Vector2.ZERO, v.size, true).set_meta("raised", true)
 	var acc := _tex(v, UIKit.tex(HON % "raised_accent"), Vector2.ZERO, v.size, true)
 	acc.set_meta("raised", true)
 	acc.self_modulate = db.rarity_color(rar_of(c)).lightened(0.1)
@@ -174,8 +178,8 @@ static func build(v: DeckCardView) -> void:
 		# the lettering on the raised pieces is struck in: a light edge above, a dark one below (no halo: the plates
 		# carry it)
 		var on := raised_of(c, Rect2(e["r"].position * 2.0, e["r"].size * 2.0))
-		if on in ["name", "power", "stats"]:
-			e["halo"] = on != "stats"  # the floating letters keep a soft dark glow against the art; the medallions don't need one
+		if on in ["name", "power", "sub"]:
+			e["halo"] = true  # the floating letters keep a soft dark glow against the art
 			e["emboss"] = true
 	v.tooltip_text = "%s\n%s\n%s" % [DeckCards.title(db, c), CardFinish.label(c), str(DeckCards.stats(db, c)["desc"])]
 	var tx := Control.new()
@@ -193,10 +197,21 @@ static func raised_boxes(c: Dictionary) -> Array:
 	if B.is_empty():
 		return []
 	var rr := func(a: Array) -> Rect2: return Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
-	var out := [["name", rr.call(B["name"])], ["power", rr.call(B["power"])],
-		["rules", rr.call(B["rules_valour"] if CardFinish.is_valour(c) else B["rules"])]]
+	# the finer text pieces first (a text goes with the first box round its centre): they mirror _texts' boxes
+	var L: Dictionary = CardFinish.data().get("layout", {})
+	var valour := CardFinish.is_valour(c)
+	var y := 168.0 - float(L.get("panel_valour", 56) if valour else L.get("panel", 42)) + float(L.get("ability_dy", 1.6))
+	var sy := float(L.get("stats_y", 147.9))
+	var out := [["sub", Rect2(20.4, 16.6, 64.6, 6.4)], ["abil", Rect2(7.0, y - 0.3, 100.0, 8.0)], ["rule", Rect2(7.0, y + 7.6, 107.0, 11.8)]]
+	for i in 4:
+		out.append(["statn", Rect2(7.5 + i * 26.25 - 0.5 + 11.0, sy, 14.8, 9.2)])
+	out.append(["foot", Rect2(7.0, float(L.get("foot_y", 158.8)) - 0.4, 106.0, 5.4)])
+	out += [["name", rr.call(B["name"])], ["power", rr.call(B["power"])],
+		["rules", rr.call(B["rules_valour"] if valour else B["rules"])]]
 	for s in B["stats"]:
 		out.append(["stats", rr.call(s)])
+	if B.has("crest"):
+		out.append(["crest", rr.call(B["crest"])])
 	return out
 
 
@@ -222,9 +237,16 @@ static func power_badge(v: DeckCardView, u: float, frame := true) -> void:
 	if frame:
 		_tex(v, UIKit.tex(STD % ("badge_" + rar_of(v.card))), BADGE.position * u, BADGE.size * u, true)
 	var b := BADGE  # _t's boxes are in card units too
-	_t(v, str(v.power), Rect2(b.position.x + 2.4, b.position.y + 1.6, b.size.x - 4.8, 14.0), 17.5, Color8(255, 250, 238), "title",
+	if frame:
+		_t(v, str(v.power), Rect2(b.position.x + 2.4, b.position.y + 1.6, b.size.x - 4.8, 14.0), 17.5, Color8(255, 250, 238), "title",
+			HORIZONTAL_ALIGNMENT_CENTER)
+		_t(v, "POWER", Rect2(b.position.x + 2.4, b.end.y - 8.0, b.size.x - 4.8, 4.6), 4.3, Color(1, 1, 1, 0.72), "bold",
+			HORIZONTAL_ALIGNMENT_CENTER)
+		return
+	# the honours face: the number big and heavy, floating free
+	_t(v, str(v.power), Rect2(b.position.x - 0.5, b.position.y + 0.6, b.size.x + 1.0, 17.0), 23.0, Color8(255, 250, 238), "title",
 		HORIZONTAL_ALIGNMENT_CENTER)
-	_t(v, "POWER", Rect2(b.position.x + 2.4, b.end.y - 8.0, b.size.x - 4.8, 4.6), 4.3, Color(1, 1, 1, 0.72), "bold",
+	_t(v, "POWER", Rect2(b.position.x + 2.4, b.end.y - 5.4, b.size.x - 4.8, 4.6), 4.4, Color(1, 1, 1, 0.8), "bold",
 		HORIZONTAL_ALIGNMENT_CENTER)
 
 
@@ -361,37 +383,42 @@ static func _texts(v: DeckCardView, c: Dictionary, db: DataDB, D: Dictionary, ti
 	var U: Dictionary = db.deck_rec["units"].get(c["id"], {}) if c["src"] == "recruit" else {}
 	var nm := DeckCards.title(db, c)
 	nm = nm.get_slice(": ", nm.get_slice_count(": ") - 1)
-	var nx := 21.5 if tier != "standard" else 6.5
-	_t(v, nm, Rect2(nx, 5.0, 83.0 - nx, 11.0), 11.0, TXT, "bold", HORIZONTAL_ALIGNMENT_LEFT, true)
+	var nx := 20.5 if tier != "standard" else 6.5
+	_t(v, nm, Rect2(nx, 3.4, 84.0 - nx, 13.6), 14.5, TXT, "title", HORIZONTAL_ALIGNMENT_LEFT, true)
 	var sub := ""
 	if not U.is_empty():
 		sub = "%s · %s" % [ROM[clampi(int(U["age"]), 0, 10)], str(U.get("cls_name", ""))]
 	else:
 		sub = str(db.deck_rec["cat_names"].get(DeckCards.cat(db, c), ""))
-	_t(v, sub + " · ×%d" % int(c["n"]), Rect2(nx + 0.3, 15.6, 83.0 - nx, 6.0), 5.0, Color8(236, 228, 212), "bold", HORIZONTAL_ALIGNMENT_LEFT, true)
-	# the rules panel: the ability and its one-liner (the full text is the tooltip and the inspector)
-	var y := pan0 + 1.8
+	_t(v, sub + " · ×%d" % int(c["n"]), Rect2(nx + 0.4, 17.0, 84.0 - nx, 5.6), 5.0, Color8(236, 228, 212), "bold", HORIZONTAL_ALIGNMENT_LEFT, true)
+	# the rules panel: the ability's name and its rule in full (two lines if it needs them)
+	var y := pan0 + 1.6
 	var an := str(U.get("ability_name", Tactics.label(db, c)))
 	var ash := str(U.get("ability_short", ""))
 	if ash == "":
 		ash = str(st["desc"]).get_slice(". ", 0)
-	_t(v, an, Rect2(7.5, y, 96.0, 6.6), 6.8, ACC, "bold")
-	_t(v, ash, Rect2(7.5, y + 6.6, 105.0, 6.0), 5.6, TXT, "body")
+	_t(v, an, Rect2(7.5, y, 96.0, 7.6), 8.0, ACC, "title")
+	_t(v, ash, Rect2(7.5, y + 7.8, 105.0, 11.4), 6.0, TXT, "body")
+	v._texts[-1]["lines"] = 2
 	if valour:
 		var VO: Dictionary = D.get("valour", {})
-		var oy := y + 14.0
+		var oy := y + 19.0
 		_t(v, str(VO.get("order_name", "")), Rect2(9.2, oy + 0.2, 66.0, 6.4), 6.4, Color8(255, 190, 120), "bold")
 		_t(v, str(VO.get("order_text", "")), Rect2(9.2, oy + 6.4, 102.8, 5.8), 5.5, TXT, "body")
-	# the four stats the game uses everywhere (Valour's boosted ones in gold)
-	var sy := 168.0 - 18.6
-	var vals := [["ATK", DeckCardView._num(float(st["dmg"])), valour], ["HP", DeckCardView._num(float(st["hp"])), valour],
-		["RNG", str(int(st["rng"])), false], ["SPD", str(int(round(float(sq.get("speed", 62))))), false]]
+	# the four stats the game uses everywhere, as icon badges: the icon struck in a raised medallion, the number beside
+	# it (Valour's boosted ones in gold)
+	var sy := float((D.get("layout", {}) as Dictionary).get("stats_y", 148.2))
+	var vals := [["sword", DeckCardView._num(float(st["dmg"])), valour, "Attack"], ["heart", DeckCardView._num(float(st["hp"])), valour, "Health"],
+		["eye", str(int(st["rng"])), false, "Range"], ["charge", str(int(round(float(sq.get("speed", 62))))), false, "Speed"]]
 	var cw := (120.0 - 15.0) / 4.0
+	var u := v.size.x / 120.0
 	for i in vals.size():
-		var x0 := 7.5 + i * cw
-		_t(v, str(vals[i][0]), Rect2(x0, sy + 0.4, 9.0, 6.0), 4.2, Color8(190, 182, 168), "bold")
-		_t(v, str(vals[i][1]), Rect2(x0 + 9.0, sy + 0.2, cw - 10.0, 6.4), 5.8, ACC if vals[i][2] else TXT, "bold")
-	var fy := 168.0 - 10.4
+		var x0 := 7.5 + i * cw - 0.5
+		var ic := _tex(v, UIKit.icon(str(vals[i][0])), Vector2(x0 + 1.6, sy + 1.6) * u, Vector2(6.0, 6.0) * u, true)
+		ic.set_meta("raised", true)
+		ic.modulate = STAT_COL[i]
+		_t(v, str(vals[i][1]), Rect2(x0 + 11.4, sy + 0.3, cw - 12.0, 8.6), 9.0, ACC if vals[i][2] else TXT, "title")
+	var fy := float((D.get("layout", {}) as Dictionary).get("foot_y", 158.8))
 	var r := str(c["r"])
 	_t(v, r.to_upper(), Rect2(7.5, fy, 34.0, 4.6), 4.0, db.rarity_color(r).lightened(0.15), "bold")
 	if valour:

@@ -1912,7 +1912,7 @@ func watchdog(overlay_up: bool) -> String:
 	if v != _watch_v or overlay_up or hitstop > 0.0 or _watch_ms == 0:
 		_watch_v = v
 		_watch_ms = now
-	elif now - _watch_ms > 4000:
+	elif now - _watch_ms > (3000 if state == "battle" else 4000):
 		_watch_ms = now
 		if state == "intro":
 			var step := 1.0 / sim_hz
@@ -1926,7 +1926,8 @@ func watchdog(overlay_up: bool) -> String:
 			_intro_end()
 			did = "the opening move was stuck: played its last %d ticks and began the battle" % n
 		else:
-			did = "the battle clock is stuck at %.2f" % t
+			did = "the battle clock was stuck at %.2f (%s): restarted it" % [t, clock_diag()]
+			_clock_reset()
 	if not is_finite(hitstop) or hitstop > 2.0:
 		hitstop = 0.0  # (a hit-stop lasts a blink; one that doesn't run down would hold the fight)
 		did = "a hit-stop that never ended"
@@ -1937,6 +1938,29 @@ func watchdog(overlay_up: bool) -> String:
 		crumb("watchdog: " + did)
 		last_watch = did
 	return did
+
+
+## What drives the battle clock, for a report when it stands still (the watchdog says it on screen).
+func clock_diag() -> String:
+	return "acc %s slow %s slowmo %s end %s hitstop %s real %s tour %s/%s hz %s fixed %s paused %s frames %d" % [
+		str(_acc), str(_last_slow), str(slowmo), str(end_t), str(hitstop), str(_last_real), str(_tour_sim),
+		str(_tour_len), str(sim_hz), str(fixed_dt), str(paused), frames_run]
+
+
+## The battle clock stood still: everything that holds or feeds it back to sane values (a wave really over keeps its
+## finish; any other end countdown is dropped).
+func _clock_reset() -> void:
+	_acc = 0.0
+	slowmo = 0.0
+	hitstop = 0.0
+	paused = false
+	if not is_finite(sim_hz) or sim_hz <= 0.0:
+		sim_hz = 20.0
+	if not is_finite(fixed_dt) or fixed_dt < 0.0:
+		fixed_dt = 0.0
+	var over := king_dead or (sim != null and sim.monsters_alive() == 0)
+	if not over or not is_finite(end_t):
+		end_t = -1.0 if not over else 0.5
 
 
 var last_watch := ""  # the watchdog's last finding (main.gd's web heartbeat carries it)
@@ -2099,6 +2123,8 @@ func _ground_live() -> void:
 static var sim_hz := 20.0
 const MAX_TICKS := 5
 var _acc := 0.0
+var _last_real := 0.0  # (the last frame's time and slow-down: the watchdog's report)
+var _last_slow := 1.0
 var _alpha := 1.0
 
 
@@ -2111,6 +2137,10 @@ func king_pos() -> Vector2:
 
 ## Whether another tick fits in the accumulated time (and takes it).
 func _tick_due(n: int) -> bool:
+	if not is_finite(sim_hz) or sim_hz <= 0.0:
+		sim_hz = 20.0
+	if not is_finite(_acc) or _acc < 0.0:
+		_acc = 0.0  # (a NaN or infinite backlog would never come due: the clock would stop for good)
 	var step := 1.0 / sim_hz
 	if n >= MAX_TICKS:
 		_acc = minf(_acc, step)  # a long hitch: no backlog carried into the next frames
@@ -2151,8 +2181,11 @@ func _intro_end() -> void:
 func _process_field(delta: float) -> void:
 	if fixed_dt > 0.0:
 		delta = fixed_dt
+	if not is_finite(delta) or delta < 0.0:
+		delta = 0.0  # (a frame time that isn't a number feeds nothing)
 	var step := 1.0 / sim_hz
 	var real := minf(delta, 0.25)
+	_last_real = real
 	var dt := minf(delta, 1.0 / 20.0)  # the per-frame visuals (camera smoothing, atmosphere), as before
 	if render:
 		render.plan_still = state == "plan"  # placed men stand still, facing the enemy (no turning on the spot)
@@ -2175,6 +2208,8 @@ func _process_field(delta: float) -> void:
 		var hurry := 3.0 if _intro_skip else 1.0  # any input hurries the tour along (never a cut)
 		# the battle's ticks spread over the slower tour (as many as ever: the outcome is the same)
 		var slow_k := _tour_sim / maxf(0.001, _tour_len)
+		if not is_finite(slow_k) or slow_k <= 0.0:
+			slow_k = 1.0
 		_acc += real * slow_k
 		var n := 0
 		while intro_t > 0.0 and _tick_due(n):
@@ -2198,6 +2233,8 @@ func _process_field(delta: float) -> void:
 	if state != "battle":
 		return
 	# a hit-stop freezes the fight for a moment (the ticks wait; nothing is skipped)
+	if not is_finite(hitstop):
+		hitstop = 0.0
 	if hitstop > 0.0:
 		hitstop -= delta
 		_follow_cam(delta, true)
@@ -2207,6 +2244,9 @@ func _process_field(delta: float) -> void:
 	if slowmo > 0.0:
 		slowmo -= real
 		slow = minf(slow, lerpf(1.0, SLOWMO_K, clampf(slowmo / 0.35, 0.0, 1.0)))
+	if not is_finite(slow) or slow <= 0.0:
+		slow = 1.0
+	_last_slow = slow
 	_heavy_cd -= real
 	_knock_cd -= real
 	_acc += real * slow
@@ -2306,11 +2346,8 @@ func _battle_tick(step: float) -> bool:
 		_toast("ALL-OUT ATTACK! Every company hunts the enemy.", UIKit.GOLD)
 		Sound.sfx("horn", -2.0)
 	elif end_t < 0.0 and t > float(B.get("line_timeout", 240.0)):
-		for i in sim.n:
-			if sim.team[i] == 1 and sim.alive[i] == 1:
-				sim.alive[i] = 0
-				sim.flags[i] |= BattleSim.F_GONE
-		_toast("The last of the enemy flee the field.", UIKit.INK)
+		# time is up with the enemy still standing: a draw, never a conquest (results() reports it as "timeout")
+		_toast("TIME IS UP. %d of the enemy still hold the field: no conquest." % sim.monsters_alive(), UIKit.INK)
 		end_t = 0.5
 	return hitstop > 0.0
 
@@ -2337,6 +2374,14 @@ func _finish() -> void:
 	hud.visible = false
 	last_out = results()
 	finished.emit(last_out)
+
+
+## How the battle ended: "defeat" (the king fell), "victory" (no enemy left standing) or "timeout" (line_timeout ran
+## out with the enemy still on the field: a draw that conquers nothing).
+func outcome() -> String:
+	if king_dead:
+		return "defeat"
+	return "victory" if sim.monsters_alive() == 0 else "timeout"
 
 
 ## Per-stack outcome in the shape DeckRun.finish_wave expects (the same as the tile resolver's).
@@ -2371,6 +2416,7 @@ func results() -> Dictionary:
 			"stat": {"dmg": float(sim.squad_dealt.get(si, 0.0)), "heal": float(sim.squad_heal.get(si, 0.0)), "absorbed": 0.0, "horn": {}},
 			"name": S["name"]}
 	return {"stacks": out, "camp_dmg": camp_damage(), "king_dead": king_dead, "army_lost": army_lost, "king_kills": sim.gen_kills, "time": t,
+		"outcome": outcome(), "foes_left": sim.monsters_alive(),
 		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1], "first_kill": first_kill_t,
 		"dispatches": disp.heard.map(func(D): return {"t": D["t"], "kind": D["kind"], "text": D["text"]}) if disp != null else [],
 		"debrief": bctl.debrief_data() if bctl and not bctl.bats.is_empty() else {}}  # [debrief] section 12
@@ -3831,7 +3877,11 @@ func _battle_cam(dt: float) -> void:
 		var v := _kv_s / U
 		if v.length() < 12.0:
 			kv = Vector3(v.x, 0.0, v.y)
-		var hd := Vector2(v.x, v.y) if v.length() > 0.6 else sim.gen_face
+		# standing, the view keeps the way he last walked: his aim follows the mouse pointer, which is a point on the
+		# ground this very view picks, so turning with it chased the pointer round and round (issue #40: wheeled in to his
+		# shoulder, the view swung to face the side and the fight went out of sight). A touch screen or the autopilot aims
+		# at the nearest foe (no loop): the view still turns with that.
+		var hd := Vector2(v.x, v.y) if v.length() > 0.6 else (sim.gen_face if touch_mode or autopilot else Vector2.ZERO)
 		if hd.length_squared() > 0.0001:
 			var a := lerp_angle(_head.angle(), hd.angle(), 1.0 - exp(-dt * 2.2))
 			_head = Vector2.from_angle(a)

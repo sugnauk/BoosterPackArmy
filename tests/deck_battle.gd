@@ -108,6 +108,7 @@ func play(strat: String, waves: int, quick := -1) -> int:
 	if start > 1:
 		var r0 := ds.run
 		r0.wave = start
+		r0.wins = start - 1  # the progression of a run that won its way here
 		r0.at_stage = start - 1
 		for k in range(1, start):
 			r0.conquered[k] = true
@@ -214,7 +215,7 @@ func play(strat: String, waves: int, quick := -1) -> int:
 		printerr("  [%s] %5.1fs wall %3.0fs (contact %.0fs)  wave %d vs %s (%s%s): enemy %d, lost %d, army %d (%d stacks), flank %d/%d, %s" % [strat, ws, float(ds.field.last_out.get("time", 0.0)), float(ds.field.last_out.get("first_kill", -1.0)),
 			rep.get("wave", 0), rep.get("army", "?"), r.wave_def(int(rep.get("wave", 1)))["rarity"], ", BOSS" if str(rep.get("boss", "")) != "" else "",
 			int(r.wave_def(int(rep.get("wave", 1)))["troops"]), int(rep.get("lost", 0)), r.troops_total(), r.stacks.size(), int(ds.field.last_out.get("flank_hits", 0)), int(ds.field.last_out.get("flanked", 0)),
-			"KING FELL" if rep.get("king_dead", false) else ("ARMY LOST" if rep.get("army_lost", false) else "won")])
+			"KING FELL" if rep.get("king_dead", false) else ("ARMY LOST" if rep.get("army_lost", false) else str(rep.get("outcome", "won")))])
 		# [debrief] from two boxes the report explains the battle (section 12)
 		var dbx: Node = ds.overlay.find_child("Debrief", true, false) if ds.overlay else null
 		if dbx:
@@ -246,7 +247,7 @@ func _outcome(ds: DeckScreen, rep: Dictionary) -> Dictionary:
 		var S: Dictionary = L["stacks"][sid]
 		st[int(sid)] = [int(S["troops"]), int(S["lost"]), int(S["kills"])]
 	return {"wave": int(rep.get("wave", 0)), "lost": int(rep.get("lost", 0)), "king_dead": bool(L.get("king_dead", false)),
-		"army_lost": bool(L.get("army_lost", false)), "time": float(L.get("time", 0.0)), "first_kill": float(L.get("first_kill", -1.0)),
+		"army_lost": bool(L.get("army_lost", false)), "outcome": str(L.get("outcome", "")), "time": float(L.get("time", 0.0)), "first_kill": float(L.get("first_kill", -1.0)),
 		"king_kills": int(L.get("king_kills", 0)), "flank": [int(L.get("flank_hits", 0)), int(L.get("flanked", 0))],
 		"stacks": st, "gold": ds.run.gold}
 

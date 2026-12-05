@@ -37,7 +37,7 @@ var window := false
 var dio: CardDiorama = null
 var dio_h := 0
 ## How deep the diorama's window sits behind the face (world units): the recess its walls fall into.
-const DIO_DEPTH := 0.26
+const DIO_DEPTH := 0.44
 var layered := false
 ## The face bake's DeckCardView scale: 60x84 * 4 = 240x336 px (bigger for a big zoom).
 var face_k := 4.0
@@ -110,6 +110,12 @@ func _raise() -> void:
 	var M: Array = R["metal"].get(tier, R["metal"]["bronze"])
 	var rc := Data.rarity_color(CardFace.rar_of(card))
 	var floats: Array = R.get("float", [])
+	# the name's quad leaves out the class line under it (its own piece)
+	var hole := Vector4(-1, -1, 0, 0)
+	for b in CardFace.raised_boxes(card):
+		if b[0] == "sub":
+			var hb: Rect2 = b[1]
+			hole = Vector4(hb.position.x / 120.0, hb.position.y / 168.0, hb.size.x / 120.0, hb.size.y / 168.0)
 	for b in CardFace.raised_boxes(card):
 		var kind := str(b[0])
 		var box: Rect2 = b[1]
@@ -119,7 +125,7 @@ func _raise() -> void:
 		var w := box.size.x / 100.0
 		var h := box.size.y / 100.0
 		if kind in floats:
-			_float_letters(kind, box, depth, thick, M, rc)
+			_float_letters(kind, box, depth, thick, M, rc, hole)
 			continue
 		var rad := minf(0.024, h * 0.5 - 0.001) if kind != "stats" else h * 0.5 - 0.001
 		var mi := MeshInstance3D.new()
@@ -160,15 +166,18 @@ func _raise() -> void:
 ## The name and the POWER number: their letters float in front of the art with no plate. The letters (from the second
 ## bake) are a front face in embossed metal and LAYERS darker copies behind it (their thickness); their shadow and a
 ## soft dark glow behind them fall on the face in the letters' own shape.
-const LAYERS := 6
-func _float_letters(kind: String, box: Rect2, depth: float, thick: float, M: Array, rc: Color) -> void:
+const LAYERS := 16
+func _float_letters(kind: String, box: Rect2, depth: float, thick: float, M: Array, rc: Color, hole := Vector4(-1, -1, 0, 0)) -> void:
+	# the name and the POWER number in the tier's metal; the other texts keep their own colours; the crest is a picture
+	var metal := kind in ["name", "power"]
+	var layers := LAYERS if metal else clampi(int(thick / 0.003), 2, 8)
 	var w := box.size.x / 100.0
 	var h := box.size.y / 100.0
 	var rect := Vector4(box.position.x / 120.0, box.position.y / 168.0, box.size.x / 120.0, box.size.y / 168.0)
 	var pos := Vector2((box.get_center().x / 120.0 - 0.5) * W, (0.5 - box.get_center().y / 168.0) * H)
 	var mats: Array = []
 	var front: ShaderMaterial = null
-	for i in LAYERS + 1:
+	for i in layers + 1:
 		var q := QuadMesh.new()
 		q.size = Vector2(w, h)
 		var mi := MeshInstance3D.new()
@@ -178,14 +187,18 @@ func _float_letters(kind: String, box: Rect2, depth: float, thick: float, M: Arr
 		m.set_shader_parameter("rect", rect)
 		m.set_shader_parameter("emboss", 1.0)
 		m.set_shader_parameter("letters", true)
-		m.set_shader_parameter("side", float(i) / LAYERS)  # 0 the front face, 1 the back of the letters
+		m.set_shader_parameter("side", float(i) / layers)  # 0 the front face, 1 the back of the letters
+		m.set_shader_parameter("own_col", not metal)
+		m.set_shader_parameter("solid", kind == "crest")
+		if kind == "name":
+			m.set_shader_parameter("hole", hole)
 		for j in 3:
 			var c3: Array = M[j]
 			m.set_shader_parameter(["metal_lo", "metal_mid", "metal_hi"][j], Vector3(float(c3[0]), float(c3[1]), float(c3[2])) / 255.0)
 		m.set_shader_parameter("rar_col", Vector3(rc.r, rc.g, rc.b))
-		m.render_priority = 2 + LAYERS - i
+		m.render_priority = 2 + layers - i
 		mi.material_override = m
-		mi.position = Vector3(pos.x, pos.y, THICK * 0.5 + depth + thick * (1.0 - float(i) / LAYERS))
+		mi.position = Vector3(pos.x, pos.y, THICK * 0.5 + depth + thick * (1.0 - float(i) / layers))
 		body.add_child(mi)
 		mats.append(m)
 		if i == 0:
@@ -206,7 +219,7 @@ func _float_letters(kind: String, box: Rect2, depth: float, thick: float, M: Arr
 	sh.position = Vector3(pos.x, pos.y, THICK * 0.5 + 0.0012)
 	body.add_child(sh)
 	mats.append(sm)
-	raised.append({"kind": kind, "box": box, "node": sh, "mat": front, "shadow": sm, "mats": mats})
+	raised.append({"kind": kind, "box": box, "node": sh, "mat": front, "shadow": sm, "mats": mats, "tex": "layer" if kind == "crest" else "texts"})
 
 
 func _key() -> String:
@@ -273,13 +286,24 @@ func bake_face() -> void:
 		for ch in v.get_children():
 			if ch is CanvasItem:
 				(ch as CanvasItem).visible = ch.has_meta("raised") or ch.has_meta("texts")
-		v._texts = all_t.filter(func(e): return _on_raised(e) != "")
+		v._texts = all_t.filter(func(e): return _on_raised(e) != "" and not _on_float(e))
 		_redraw_texts(v)
 		for i in 3:
 			await RenderingServer.frame_post_draw
 		if not is_instance_valid(vp):
 			return
 		out["layer"] = _grab(vp)
+		# the third pass: the floating texts alone, on clear
+		for ch in v.get_children():
+			if ch is CanvasItem:
+				(ch as CanvasItem).visible = ch.has_meta("texts")
+		v._texts = all_t.filter(func(e): return _on_float(e))
+		_redraw_texts(v)
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		if not is_instance_valid(vp):
+			return
+		out["texts"] = _grab(vp)
 	vp.queue_free()
 	if out["face"] == null:
 		return
@@ -325,10 +349,14 @@ func _use(out: Dictionary) -> void:
 	mat.set_shader_parameter("face_tex", out["face"])
 	for r in raised:
 		for m in r.get("mats", [r["mat"]]):
-			(m as ShaderMaterial).set_shader_parameter("layer_tex", out.get("layer"))
+			(m as ShaderMaterial).set_shader_parameter("layer_tex", out.get(str(r.get("tex", "layer"))))
 
 
 ## Which raised piece a text of DeckCardView._texts sits on (its box is in half card units).
+func _on_float(e: Dictionary) -> bool:
+	return _on_raised(e) in CardFinish.data().get("raised", {}).get("float", [])
+
+
 func _on_raised(e: Dictionary) -> String:
 	var r: Rect2 = e["r"]
 	return CardFace.raised_of(card, Rect2(r.position * 2.0, r.size * 2.0))
@@ -351,9 +379,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	var goal: Vector3
 	if aim == Vector2.INF:
-		goal = Vector3(sin(_t * 0.9) * 0.13, sin(_t * 0.6) * 0.34, 0.0)
+		goal = Vector3(sin(_t * 0.9) * 0.2, sin(_t * 0.6) * 0.46, 0.0)
 	else:
-		goal = Vector3(clampf(aim.y * 0.85, -0.6, 0.6), clampf(aim.x * 1.1, -0.75, 0.75), 0.0)
+		goal = Vector3(clampf(aim.y * 1.15, -0.7, 0.7), clampf(aim.x * 1.45, -0.9, 0.9), 0.0)
 	rotation = rotation.lerp(goal, clampf(delta * 6.0, 0.0, 1.0))
 
 

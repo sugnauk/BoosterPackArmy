@@ -21,17 +21,22 @@ static func available() -> bool:
 
 ## A view for card c whose card shows at rect (screen space, the size the flat card would have).
 func setup(c: Dictionary, rect: Rect2, stack := {}) -> Card3DView:
-	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	var sz := (rect.size * MARGIN).round()
+	# rendered at SS times its size (and the screen's pixel ratio) and drawn scaled down: crisp text and edges, still or
+	# moving (a big card on a dense screen stays under 1600 px)
+	var ss := clampf(maxf(1.0, DisplayServer.screen_get_scale()) * 1.5, 1.5, 3.0)
+	ss = minf(ss, maxf(1.0, 1600.0 / maxf(1.0, sz.y)))
+	stretch = false
 	custom_minimum_size = sz
-	size = sz
+	size = (sz * ss).round()
+	scale = Vector2.ONE / ss
 	position = (rect.get_center() - sz / 2.0).round()
 	vp = SubViewport.new()
 	vp.own_world_3d = true
 	vp.transparent_bg = true
 	vp.msaa_3d = Viewport.MSAA_2X
-	vp.size = Vector2i(sz)
+	vp.size = Vector2i((sz * ss).round())
 	add_child(vp)
 	var cam := Camera3D.new()
 	cam.fov = 30.0
@@ -41,9 +46,9 @@ func setup(c: Dictionary, rect: Rect2, stack := {}) -> Card3DView:
 	card3d = Card3D.new()
 	card3d.stack = stack  # its face shows the stack's power
 	# bake the face at about the size it shows (sharper text on a big zoom), 240x336 at the least
-	card3d.face_k = clampf(rect.size.y / 84.0, 4.0, 8.0)
+	card3d.face_k = clampf(rect.size.y * ss / 84.0, 4.0, 12.0)
 	# its diorama renders at the card's own size on screen in device pixels, a little over (crisp, never upscaled)
-	card3d.dio_h = clampi(int(rect.size.y * maxf(1.0, DisplayServer.screen_get_scale()) * 1.2), 360, 1024)
+	card3d.dio_h = clampi(int(rect.size.y * ss), 360, 1200)
 	vp.add_child(card3d.setup(c))
 	card3d.set_light(LIGHT)
 	card3d.bake_face()

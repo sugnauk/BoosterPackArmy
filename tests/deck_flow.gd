@@ -13,6 +13,35 @@ func check(cond: bool, msg: String) -> void:
 		printerr("ok  - " + msg)
 
 
+## Wheel notches, fast and both ways, at points all over the screen (n notches, a frame every few).
+func _wheel_spam(F: DeckField, n: int) -> void:
+	var vs := F.get_viewport().get_visible_rect().size
+	for k in n:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_WHEEL_UP if (k / 7) % 2 == 0 else MOUSE_BUTTON_WHEEL_DOWN
+		ev.position = Vector2(fmod(k * 173.0, vs.x), fmod(k * 97.0, vs.y))
+		ev.global_position = ev.position
+		ev.pressed = true
+		ev.factor = 1.0
+		Input.parse_input_event(ev)
+		var up: InputEventMouseButton = ev.duplicate()
+		up.pressed = false
+		Input.parse_input_event(up)
+		if k % 3 == 0:
+			await get_tree().process_frame
+
+
+func _cam_ok(F: DeckField) -> bool:
+	var c := F.cam
+	return c.target.is_finite() and is_finite(c.dist) and is_finite(c.pitch) and is_finite(c.yaw) and is_finite(c.fov) \
+		and c.transform.origin.is_finite() and c.dist > 0.01
+
+
+func _cam_str(F: DeckField) -> String:
+	var c := F.cam
+	return "target %s dist %.2f pitch %.2f yaw %.2f fov %.1f eye %s" % [c.target, c.dist, c.pitch, c.yaw, c.fov, c.transform.origin]
+
+
 func frames(n: int) -> void:
 	for k in n:
 		await get_tree().process_frame
@@ -402,6 +431,10 @@ func _ready() -> void:
 	await frames(2)
 	check(ds.run.pending.is_empty() and ds.overlay == null, "and then back to the plan")
 	_place_all(ds)
+	# the mouse wheel spun hard both ways over the whole planning view (the sky above the field too): the camera stays
+	# a camera (issue #40: a wheel froze the screen)
+	await _wheel_spam(ds.field, 60)
+	check(_cam_ok(ds.field), "a wheel spun hard over the planning view leaves the camera sound (%s)" % _cam_str(ds.field))
 	ds.field.autopilot = true
 	ds.field.fixed_dt = 0.05
 	# START WAVE with cards not placed asks first ("fight anyway?"); Fight anyway goes on
@@ -460,6 +493,20 @@ func _ready() -> void:
 			"the watchdog releases an army that stands still in the battle and says why (%s)" % ws)
 		Fw.t = t0
 		Fw.sim.line_hunt = hunt0
+		# a battle clock that stands still (a NaN backlog, an endless slow motion) is restarted, and what held it said
+		var tc := Fw.t
+		Fw._acc = NAN
+		Fw._process_field(NAN)
+		check(is_finite(Fw._acc) and is_finite(Fw.hitstop), "a frame time or backlog that isn't a number can't poison the battle clock")
+		Fw.slowmo = INF
+		Fw._acc = -INF
+		Fw._watch_v = Fw.t - Fw.intro_t
+		Fw._watch_ms = Time.get_ticks_msec() - 3500
+		var wc := Fw.watchdog(false)
+		for i in 10:
+			await get_tree().process_frame
+		check(wc.contains("battle clock was stuck") and wc.contains("acc ") and Fw.slowmo == 0.0 and Fw.state == "battle" and Fw.t > tc,
+			"the watchdog restarts a battle clock that stood still and reports what held it (%s; t %.2f -> %.2f)" % [wc, tc, Fw.t])
 	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
 	var Kt: Dictionary = Data.deck_run["battle"]["king"]
 	check(is_equal_approx(ds.field.gen.dmg_mult, float(Kt["dmg"])) or ds.field.gen.dmg_mult < 1.0, "the king hits softly: a melee leader, not a hero")
@@ -521,6 +568,33 @@ func _ready() -> void:
 		Input.parse_input_event(ku)
 		await frames(2)
 		check(Fh.state != "battle" or kp1.distance_to(kp0) > 4.0, "the king takes the player's orders in the battle (moved %.1f)" % kp1.distance_to(kp0))
+	# the wheel spun hard in the battle, all the way in to his shoulder, the pointer off to the side and the king
+	# standing: the view stays on the fight (issue #40: it swung round to face the side, chasing the pointer, and the
+	# fight went out of sight), the camera stays sound, and the army still advances
+	if Fh.state == "battle" and not Fh.king_dead:
+		var zg0 := DeckField.zoom_goal
+		await _wheel_spam(Fh, 24)
+		DeckField.zoom_goal = 0.0
+		var vs := Fh.get_viewport().get_visible_rect().size
+		var mm := InputEventMouseMotion.new()
+		mm.position = Vector2(vs.x * 0.95, vs.y * 0.5)
+		mm.global_position = mm.position
+		Input.parse_input_event(mm)
+		for i in 20:  # (in to his shoulder: the view settles behind him, the way he last walked)
+			await get_tree().process_frame
+		var yaw0 := Fh.cam.yaw
+		var ay0: float = ys.call(0)
+		var yaw_far := 0.0
+		for i in 50:
+			await get_tree().process_frame
+			yaw_far = maxf(yaw_far, absf(wrapf(Fh.cam.yaw - yaw0, -PI, PI)))
+		check(Fh.state != "battle" or (yaw_far < 0.5 and _cam_ok(Fh)),
+			"zoomed in by the wheel with the pointer aside, the view keeps facing the fight (turned %.2f; %s)" % [yaw_far, _cam_str(Fh)])
+		check(Fh.state != "battle" or ys.call(0) < ay0 - 5.0 or Fh.first_kill_t >= 0.0, "and the army fights on meanwhile")
+		DeckField.zoom_goal = zg0
+		mm.position = vs * 0.5
+		mm.global_position = mm.position
+		Input.parse_input_event(mm)
 	Fh.autopilot = true
 	F = ds.field
 	check(DeckField.zoom_goal > 0.0 or (F.cam.dist < 9.0 and F.cam.fov > 45.0),
