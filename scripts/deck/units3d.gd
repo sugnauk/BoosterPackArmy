@@ -32,9 +32,9 @@ const TYPE_K := {"chariot": 1.25, "beast": 1.6, "elephant": 1.1}
 ## match the ground the unit covers, so feet don't skate.
 const WALK_SPEED := 1.05
 
-## Levels of detail per model (the full mesh, then about 1/2 and 1/4 of its triangles: tools/import_units3d.py);
-## models without them repeat the full mesh.
-const LODS := 3
+## Levels of detail per model (the full mesh, then about 1/2, 1/4 and 1/12 of its triangles: tools/import_units3d.py);
+## models without them repeat the lightest they have.
+const LODS := 4
 
 static var _index := {}
 static var _loaded := false

@@ -199,6 +199,8 @@ func bench(start: int) -> Dictionary:
 	printerr("  wave %d physics: %s, patches now %d, men down now %d, burning now %d, our dealt %.0f" % [start, F.sim.phys.stats,
 		F.sim.phys.qn, F.sim.phys.knocked.size(), F.sim.burning.size(), float(F.sim.stats["dealt"])])
 	var info := _scene_info(F)
+	info["props_top"] = _prop_tris(F, F.props3d)
+	info["units_top"] = _prop_tris(F, F.render)
 	info["phone_limits"] = Engine.has_meta("phone_limits")
 	info["physics_on"] = F.sim.phys != null and F.sim.phys.on
 	info["gfx"] = Gfx.NAMES[Gfx.level()]
@@ -368,6 +370,32 @@ func _alive(F: DeckField) -> int:
 		if F.sim.alive[i] == 1:
 			c += 1
 	return c
+
+
+## The props' triangles by kind (instances x the mesh's triangles), the heaviest first: "kind instances x tris".
+func _prop_tris(F: DeckField, under: Node) -> Array:
+	var rows: Array = []
+	for n in under.find_children("*", "MultiMeshInstance3D", true, false):
+		if not (n as Node3D).is_visible_in_tree():
+			continue
+		var mm := (n as MultiMeshInstance3D).multimesh
+		if mm == null or mm.mesh == null:
+			continue
+		var tri := 0
+		for si in mm.mesh.get_surface_count():
+			var A := mm.mesh.surface_get_arrays(si)
+			var ix = A[Mesh.ARRAY_INDEX]
+			tri += (ix.size() if ix != null else (A[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+		var inst := mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+		rows.append([inst * tri, "%s %dx%d" % [n.name, inst, tri]])
+	rows.sort_custom(func(a, b): return a[0] > b[0])
+	var tot := 0
+	for r in rows:
+		tot += int(r[0])
+	var out: Array = ["total %d" % tot]
+	for r in rows.slice(0, 12):
+		out.append(r[1])
+	return out
 
 
 func _scene_info(F: DeckField) -> Dictionary:

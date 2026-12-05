@@ -68,9 +68,9 @@ var st_dirty := PackedByteArray()
 var st_where := {}  # corpse id -> [key, slot, corpse]
 var _relod_t := 0.0
 ## The levels of detail: a model this many rendered pixels tall or more is drawn in full, then at about half its
-## triangles, and below lod_px[1] at about a quarter. lod_bias scales the thresholds (> 1: lighter levels sooner, for
-## weak devices; 0 = always full).
-static var lod_px := PackedFloat32Array([64.0, 32.0])
+## triangles, below lod_px[1] at about a quarter, and below lod_px[2] at about a twelfth. lod_bias scales the thresholds
+## (> 1: lighter levels sooner, for weak devices; 0 = always full).
+static var lod_px := PackedFloat32Array([64.0, 32.0, 16.0])
 ## Close behind the General the field fades the men between the lens and him (DeckField._battle_cam sets these).
 var occ_on := false
 var occ_king := Vector3.ZERO
@@ -478,6 +478,7 @@ func _process(delta: float) -> void:
 	var pxk: float = lp[1]
 	var t0: float = lp[2]
 	var t1: float = lp[3]
+	var t2: float = lp[4]
 	var cheer_on := core.cheer > 0.0
 	for k in ns:
 		var need := counts[k] if k < counts.size() else 0
@@ -509,7 +510,9 @@ func _process(delta: float) -> void:
 						var dd := Vector3(x - cp.x, L[a + 2] / WorldScale.ART - cp.y, z - cp.z).length_squared()
 						var hp := mdl_h[m] * L[a + 5] * pxk  # pixels tall at distance 1
 						var h2 := hp * hp
-						lv = 0 if h2 >= t0 * t0 * dd else (1 if h2 >= t1 * t1 * dd else 2)
+						lv = 0 if h2 >= t0 * t0 * dd else (1 if h2 >= t1 * t1 * dd else (2 if h2 >= t2 * t2 * dd else 3))
+					if Prof.on:
+						Prof.acc["units.lod%d.n" % lv] = int(Prof.acc.get("units.lod%d.n" % lv, 0)) + 1
 					_place_model(i, m * NL + lv, L, a, x, z, gy, delta, cheer_on, clock)
 				var w1 := _ring_shadow(L, a, x, z, gy, wsz, rb, sb, rc, sc)
 				rc += w1 & 1
@@ -856,9 +859,9 @@ func _static_corpses(delta: float) -> void:
 func _lod_params() -> Array:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam == null or lod_bias <= 0.0:
-		return [Vector3.ZERO, 0.0, 0.0, 0.0]
+		return [Vector3.ZERO, 0.0, 0.0, 0.0, 0.0]
 	var pxk := float(get_viewport().get_visible_rect().size.y) / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
-	return [cam.global_position, pxk, lod_px[0] * lod_bias, lod_px[1] * lod_bias]
+	return [cam.global_position, pxk, lod_px[0] * lod_bias, lod_px[1] * lod_bias, lod_px[2] * lod_bias]
 
 
 func _corpse_lod(c: Dictionary, m: int, lp: Array) -> int:
@@ -872,7 +875,8 @@ func _corpse_lod(c: Dictionary, m: int, lp: Array) -> int:
 	var h2 := hp * hp
 	var t0: float = lp[2]
 	var t1: float = lp[3]
-	return 0 if h2 >= t0 * t0 * dd else (1 if h2 >= t1 * t1 * dd else 2)
+	var t2: float = lp[4]
+	return 0 if h2 >= t0 * t0 * dd else (1 if h2 >= t1 * t1 * dd else (2 if h2 >= t2 * t2 * dd else 3))
 
 
 func _st_add(c: Dictionary, key: int) -> void:

@@ -493,6 +493,21 @@ func _ready() -> void:
 			"the watchdog releases an army that stands still in the battle and says why (%s)" % ws)
 		Fw.t = t0
 		Fw.sim.line_hunt = hunt0
+		# a frame whose ticks have spent their time budget stops there (no catch-up spiral on a slow phone)
+		var fd0 := Fw.fixed_dt
+		var bu0 := Fw._tick_budget_us
+		var tb0 := Fw.t
+		Fw.fixed_dt = 0.0
+		Fw._tick_budget_us = 0
+		Fw.hitstop = 0.0
+		Fw.slowmo = 0.0
+		Fw._acc = 4.0 / DeckField.sim_hz
+		Fw._process_field(0.0)
+		var stepped := (Fw.t - tb0) * DeckField.sim_hz
+		Fw.fixed_dt = fd0
+		Fw._tick_budget_us = bu0
+		check(Fw.state != "battle" or (absf(stepped - 1.0) < 0.01 and Fw._acc <= 1.0 / DeckField.sim_hz + 1e-6),
+			"a frame's ticks stop once its time budget is spent, with no backlog carried on (%.2f ticks)" % stepped)
 		# a battle clock that stands still (a NaN backlog, an endless slow motion) is restarted, and what held it said
 		var tc := Fw.t
 		Fw._acc = NAN

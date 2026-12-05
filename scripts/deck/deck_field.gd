@@ -712,6 +712,8 @@ func rebuild() -> void:
 
 func _build_terrain() -> void:
 	UnitRender3D.lod_bias = float(Gfx.k("lod"))  # (a static: a new battlefield starts at the preset's detail)
+	_tick_budget_us = int(float(TICK_BUDGET_MS[Gfx.level()]) * 1000.0)
+	Terrain3D.max_tris = 60000 if Gfx.level() == Gfx.LOW else 0
 	for c in props3d.get_children():
 		c.queue_free()
 	torches.clear()
@@ -1409,15 +1411,37 @@ func _probe_props(items: Array, sz: Array) -> void:
 			cam_probe.add(tr.origin.x + o.x, tr.origin.z + o.z, lo * 0.42, tr.origin.y + h)
 
 
+## The lighter presets draw fewer of the scattered props (trees, bushes, rocks, reeds: kinds placed a dozen times or
+## more) out past the battlefield, where they are scenery only; on the field itself every one stays (the fight and the
+## camera know them). Kept by a fixed pattern, so the same field looks the same every time.
+static func _thin_props(items: Array, near: Rect2, keep: float) -> Array:
+	var out: Array = []
+	var acc := 0.0
+	for it in items:
+		var o: Vector3 = (it[0] as Transform3D).origin
+		if near.has_point(Vector2(o.x, o.z)):
+			out.append(it)
+			continue
+		acc += keep
+		if acc >= 1.0:
+			acc -= 1.0
+			out.append(it)
+	return out
+
+
 ## Build every queued prop: one MultiMesh per kind (shadows from the solid ones when lights are on).
 func _flush_props() -> void:
 	if not Props3D.available():
 		_pend.clear()
 		return
 	var lights := UIKit.lights_on()
+	var keep := float(Gfx.k("props"))
+	var near := play_rect.grow(6.0)
 	for kind in _pend:
 		var I := Props3D.info(kind)
 		var sz: Array = I.get("size", [1, 1, 1])
+		if keep < 1.0 and (_pend[kind] as Array).size() >= 12:
+			_pend[kind] = _thin_props(_pend[kind], near, keep)
 		_probe_props(_pend[kind], sz)
 		# shadows only from the bigger props (trees, tents, outcrops): small debris isn't worth a shadow pass
 		var big := maxf(float(sz[0]), maxf(float(sz[1]), float(sz[2]))) > 0.9
@@ -2209,6 +2233,12 @@ func _ground_live() -> void:
 ## drawn between the last two ticks (UnitRender.ipos, by _alpha); the camera, the HUD and the effects run every frame.
 static var sim_hz := 20.0
 const MAX_TICKS := 5
+## A frame's ticks also stop once they have taken this long (ms; a slow phone on a big wave): the fight then runs a
+## little slower than real time instead of every frame growing longer catching up (the spiral that reads as lag).
+## The ticks themselves are the same, so the outcome is too. Lighter presets keep a tighter budget.
+const TICK_BUDGET_MS := {Gfx.LOW: 12.0, Gfx.MEDIUM: 20.0, Gfx.HIGH: 33.0}
+var _tick_us0 := 0
+var _tick_budget_us := 33000
 var _acc := 0.0
 var _last_real := 0.0  # (the last frame's time and slow-down: the watchdog's report)
 var _last_slow := 1.0
@@ -2234,8 +2264,10 @@ func _tick_due(n: int) -> bool:
 	if not is_finite(_acc) or _acc < 0.0:
 		_acc = 0.0  # (a NaN or infinite backlog would never come due: the clock would stop for good)
 	var step := 1.0 / sim_hz
-	if n >= MAX_TICKS:
-		_acc = minf(_acc, step)  # a long hitch: no backlog carried into the next frames
+	if n == 0:
+		_tick_us0 = Time.get_ticks_usec()
+	elif n >= MAX_TICKS or (fixed_dt <= 0.0 and Time.get_ticks_usec() - _tick_us0 > _tick_budget_us):
+		_acc = minf(_acc, step)  # a long hitch, or the frame's tick budget spent: no backlog carried on
 		return false
 	if _acc >= step - 1e-6:
 		_acc -= step
@@ -4050,7 +4082,7 @@ func _battle_cam(dt: float) -> void:
 	# the spring arm: close in, the lens never passes into a hill, a tree, a wall or a ruin between it and him
 	_spring_arm(kp2, dt, e)
 	# the levels of detail: close in, more soldiers are near the lens, so the full mesh is kept for the nearest
-	UnitRender3D.lod_px = PackedFloat32Array([lerpf(110.0, 64.0, e), lerpf(48.0, 32.0, e)])
+	UnitRender3D.lod_px = PackedFloat32Array([lerpf(110.0, 64.0, e), lerpf(48.0, 32.0, e), lerpf(24.0, 16.0, e)])
 	if render:
 		render.occ_on = not king_dead and e < 0.6 and bool(Gfx.k("occ"))
 		render.occ_king = _g3(kp2, 1.0) + Vector3(0, 0.6, 0)
