@@ -1,17 +1,16 @@
 class_name DeckScreen
 extends Node2D
-## The deckbuilder run: plan your formation on the battlefield in front of your camp, open boosters (keep two), then take
-## the field as the king (DeckField). Selecting a stack highlights every tile and ally it affects, live as you move it.
+## The deckbuilder run: build your battalion boxes on the battlefield, open boosters (keep two), then take the field as
+## the king (DeckField). Every troop comes from the packs and the player places each card by hand.
 ##
-## The planning screen sits on top of the 3D pixel battlefield without hiding it: a slim HUD along the top, the army
-## tray along the bottom (your companies as UnitCards with their 3D portraits, and the actions: Boosters, Shop and
-## START WAVE), a rail of info drawers on the left (Enemy intel, Styles, Camp, Board; one open at a time) and the unit
-## inspector on the right whenever a company is selected.
+## The planning screen sits on top of the 3D battlefield without hiding it: a slim HUD along the top, the army tray along
+## the bottom (the cards still to place first, then the actions: packs, Shop and START WAVE), a rail of info drawers on
+## the left (Enemy intel, Army; one open at a time), the box tools (BattlePlanner) and the unit inspector on the right
+## whenever a card is selected.
 ##
-## Every troop comes from the packs and the player places each card by hand (DeckRun.manual). Selecting and moving are
-## separate: tap a card on the field to select it (it is inspected, nothing moves); to move it, drag it, or press Move
-## and tap a slot (tapping another card while moving swaps the two). A card still to place is picked up as soon as it
-## is tapped in the tray: tap a glowing slot. Escape or empty ground cancels.
+## Selecting and moving are separate. Tap a card on the field (or in the tray) to select it: it is inspected, nothing
+## moves. To move it, drag it, or press Move and tap a slot; tapping another card while moving swaps the two. A card
+## still to place is in moving mode as soon as it is picked: tap a glowing slot. Escape or empty ground cancels.
 
 signal ended
 
@@ -42,14 +41,12 @@ var boss_lbl: Label
 var btn_pack: Button
 var btn_start: Button
 var btn_shop: Button
-var exp_btns := {}
 var overlay: Control
 var selected := -1        # stack id (inspected; selecting never moves anything)
 var move_sid := -1        # the card being moved (Move, or a card still to place): the next slot tapped takes it
 ## The general is picked up (click his plot, then another plot to move him there).
 var king_sel := false
 var hover := Vector2i(-99, -99)
-var exp_preview := ""
 var fx_rings: Array = []  # {x, y, r, t, col}
 var fx_lines: Array = []  # {a, b, t, team}
 var fx_text: Array = []   # {x, y, text, t, col}
@@ -60,7 +57,6 @@ var report_rows: Array = []
 var seed_ := 1
 var army_lbl: RichTextLabel  # the Styles drawer: next wave's cash
 var styles_box: VBoxContainer  # the Styles drawer: each style on the field and its set progress
-var supply_lbl: RichTextLabel  # the Camp drawer: where the settlement is, the army, the haul
 var pack_seq_no := 0
 var pack_seq_total := 0
 var shop_after := false   # reopen the shop once the boosters bought there are opened
@@ -84,7 +80,7 @@ var RAIL_W := 58.0
 var DRAWER_W := 300.0
 var INS_W := 300.0
 var CARD_U := 0.92
-var drawer := ""               # the open info drawer: enemy, styles, supply, board, or "" (closed)
+var drawer := ""               # the open info drawer: enemy, styles (the Army drawer), or "" (closed)
 var drawer_panel: Control
 var drawer_sections := {}
 var rail_btns := {}
@@ -204,7 +200,6 @@ func _layout() -> void:
 	if ui_root:
 		ui_root.queue_free()
 	pip_rects.clear()
-	exp_btns.clear()
 	rail_btns.clear()
 	drawer_sections.clear()
 	filter_btns.clear()
@@ -292,9 +287,9 @@ func _build_top() -> void:
 	hud["gold"] = UIKit.chip("gold", "", fs + 1, UIKit.GOLD)
 	hud["gold"].size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bh.add_child(hud["gold"])
-	hud["camp"] = UIKit.chip("crown", "", fs)
-	hud["camp"].size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bh.add_child(hud["camp"])
+	hud["army"] = UIKit.chip("crown", "", fs)
+	hud["army"].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bh.add_child(hud["army"])
 	hud["income"] = UIKit.label("", 13, UIKit.DIM)
 	hud["income"].size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hud["income"].visible = not compact
@@ -332,12 +327,11 @@ func _build_rail() -> void:
 	rail.add_theme_constant_override("separation", 4)
 	ui_root.add_child(rail)
 	var bh := 46.0 if compact else 54.0
-	for it in [["enemy", "Enemy", "skull"], ["styles", "Styles", "star"], ["supply", "Camp", "ration"], ["board", "Board", "home"]]:
+	for it in [["enemy", "Enemy", "skull"], ["styles", "Army", "star"]]:
 		var key: String = it[0]
 		var tb := UIKit.button("", func(): _toggle_panel(key), 11, Vector2(RAIL_W - 6.0, bh))
 		tb.name = "Tab_" + key
-		tb.tooltip_text = {"enemy": "Enemy intel: the next wave", "styles": "Styles: set bonuses and cash",
-			"supply": "Camp: the settlement and the haul", "board": "Board: grow the grid"}[key]
+		tb.tooltip_text = {"enemy": "Enemy intel: the next wave", "styles": "Your army: set bonuses, cash and spoils"}[key]
 		var tv := VBoxContainer.new()
 		tv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		tv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -354,7 +348,7 @@ func _build_rail() -> void:
 		rail_btns[key] = tb
 
 
-## The info drawer: Enemy intel, Styles, Camp and Board, one at a time.
+## The info drawer: Enemy intel or your Army (styles, cash, spoils), one at a time.
 func _build_drawer() -> void:
 	var fs := 14 if compact else 16
 	var p := UIKit.framed("main", 8)
@@ -435,7 +429,7 @@ func _build_drawer() -> void:
 	ssec.add_theme_constant_override("separation", 6)
 	box.add_child(ssec)
 	drawer_sections["styles"] = ssec
-	ssec.add_child(UIKit.label("STYLES ON THE FIELD", 13, UIKit.DIM))
+	ssec.add_child(UIKit.label("STYLES ON THE FIELD", 13, UIKit.DIM))  # (the Army drawer)
 	styles_box = VBoxContainer.new()
 	styles_box.add_theme_constant_override("separation", 4)
 	ssec.add_child(styles_box)
@@ -443,38 +437,6 @@ func _build_drawer() -> void:
 	army_lbl = _rich(fs - 1, inner)
 	ssec.add_child(army_lbl)
 	ssec.add_child(_hint("Field 2, 4 or 5+ different units of one style for its set bonus (copies count once). Unspent cash earns interest.", inner))
-	# ---- Camp
-	var usec := VBoxContainer.new()
-	usec.add_theme_constant_override("separation", 6)
-	box.add_child(usec)
-	drawer_sections["supply"] = usec
-	usec.add_child(UIKit.label("CAMP", 13, UIKit.DIM))
-	supply_lbl = _rich(fs - 1, inner)
-	usec.add_child(supply_lbl)
-	# ---- Board: growing the grid
-	var gsec := VBoxContainer.new()
-	gsec.add_theme_constant_override("separation", 6)
-	box.add_child(gsec)
-	drawer_sections["board"] = gsec
-	var gh := HBoxContainer.new()
-	gsec.add_child(gh)
-	var gl := UIKit.label("GROW THE BOARD", 13, UIKit.DIM)
-	gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gh.add_child(gl)
-	hud["cost"] = UIKit.chip("gold", "", 13, UIKit.GOLD, "gold")
-	gh.add_child(hud["cost"])
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 4)
-	gsec.add_child(grid)
-	for sd in ["left", "right", "front", "back"]:
-		var b := UIKit.button("", func(): _expand(sd), 14, Vector2((inner - 4) / 2.0, 40))
-		b.mouse_entered.connect(func(): exp_preview = sd)
-		b.mouse_exited.connect(func(): exp_preview = "")
-		grid.add_child(b)
-		exp_btns[sd] = b
-	gsec.add_child(_hint("Each purchase adds 4 columns or 2 rows. Wider lines give flankers room; deeper ones hold reserves.", inner))
 
 
 ## The unit inspector: the selected company as a big trading card (art, name, stats, ability and synergy, big enough
@@ -614,7 +576,7 @@ func _build_inspector() -> void:
 		row.add_child(b)
 		ins[str(it[0])] = b
 	ins["Lead"].tooltip_text = "The general leads this company into battle (his retinue)"
-	ins["Split"].tooltip_text = "Split the company in two, to field on two plots"
+	ins["Split"].tooltip_text = "Split the company in two, to field in two slots"
 	ins["Retrain"].tooltip_text = "Retrain the battalion one step along its upgrade line, for gold (once per wave)"
 	var hint := UIKit.label("", 11, UIKit.DIM)
 	hint.visible = false
@@ -854,7 +816,7 @@ func _refresh() -> void:
 			kind = "boss"
 		(pip_rects[i] as TextureRect).texture = UIKit.tex(UIKit.ui_path("pip_" + kind))
 	UIKit.chip_set(hud["gold"], "$%d" % run.gold)
-	UIKit.chip_set(hud["camp"], "Army %d" % int(Supply.counts(db, run)["soldiers"]))
+	UIKit.chip_set(hud["army"], "Army %d" % int(Supply.counts(db, run)["soldiers"]))
 	(hud["leg"] as Label).text = Supply.leg_name(db, run.wave).capitalize()
 	var inc := run.income()
 	(hud["income"] as Label).text = "+$%d next wave" % int(inc["total"])
@@ -911,14 +873,8 @@ func _refresh() -> void:
 		boss_lbl.text = "%s charges down the red lane. Wall it off." % F["commander"]
 	elif W["boss"] == "area":
 		boss_lbl.text = "%s's barrage pounds the red tiles. Spread out, but keep your auras overlapping." % F["commander"]
-	# ---- the other drawers
-	var cost := run.expand_cost()
-	for sd in exp_btns:
-		exp_btns[sd].text = {"left": "< +%d cols", "right": "+%d cols >", "front": "+%d rows front", "back": "+%d rows back"}[sd] % run.expand_n(sd)
-		exp_btns[sd].disabled = run.gold < cost or run.state != "plan"
-	UIKit.chip_set(hud["cost"], str(cost))
-	army_lbl.text = _army_text()
-	supply_lbl.text = _supply_text()
+	# ---- the Army drawer
+	army_lbl.text = _army_text() + "\n" + _supply_text()
 	_refresh_styles()
 	# ---- the actions
 	btn_pack.text = ("Open all (%d)" % run.pending.size() if run.pending.size() > 1 else "Open pack") if not run.pending.is_empty() else "No packs"
@@ -1414,30 +1370,21 @@ func _draw_plan(layer: Node2D) -> void:
 	field.focus_sid = (moving if moving >= 0 else selected) if run.state == "plan" else -1
 	field.hover_sid = run.board.at(hover) if run.state == "plan" and run.board.inside(hover) and drag_sid < 0 else -1
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0)
-	# expansion preview
-	if exp_preview != "" and run.state == "plan":
-		for t in run.board.preview(exp_preview, run.expand_n(exp_preview)):
-			var er := field.prect(t, 1.0)
-			layer.draw_rect(er, Color(0.5, 1, 0.6, 0.22 + 0.15 * pulse))
-			field.plot_frame(layer, er, Color(0.7, 1.0, 0.75, 0.9))
 	# placing (a company picked up, dragged, or the general): free plots glow where it can go, occupied ones show a swap
 	var placing := run.state == "plan" and (king_sel or (moving >= 0 and not run.stack(moving).is_empty()))
 	var from := run.board.tile_of(moving) if moving >= 0 else Vector2i(-1, -1)
 	if placing:
 		var strong := drag_sid >= 0
-		var quiet := not strong and not king_sel and run.board.inside(from)
 		for t in run.board.tiles():
-			if Battalions.at_tile(run, t) < 0:
+			if Battalions.at_tile(run, t) < 0 and not run.free_board:
 				continue  # [battalions hook] cards stand in boxes only
-			if quiet:
-				if run.board.is_free(t):
-					field.plot_corners(layer, field.prect(t, 2.0), Color(0.7, 1.0, 0.72, 0.25 + 0.25 * pulse), 3.0, 1.0)
-				continue
 			if run.board.is_free(t):
+				# a slot it can take: a bright green glow (the box being built brightest)
 				var fr := field.prect(t, 2.0)
-				layer.draw_rect(fr, Color(0.55, 1.0, 0.6, (0.14 if strong else 0.1) + 0.14 * pulse))
-				field.plot_frame(layer, fr, Color(0.7, 1.0, 0.72, 0.35 + 0.4 * pulse))
-			elif strong and t != from:
+				var act := Battalions.at_tile(run, t) == Battalions.active(run)
+				layer.draw_rect(fr, Color(0.45, 1.0, 0.55, (0.3 if act else 0.16) + 0.16 * pulse))
+				field.plot_frame(layer, fr, Color(0.75, 1.0, 0.75, 0.5 + 0.45 * pulse), 2.0 if act else 1.0)
+			elif t != from and not king_sel:
 				field.plot_corners(layer, field.prect(t, 1.0), Color(1.0, 0.72, 0.3, 0.55 + 0.3 * pulse), 4.0, 1.0)
 	# the general's plot (the field draws it as a royal plate): bolder while he's picked up
 	if run.board.inside(run.board.king) and king_sel:
@@ -1814,51 +1761,82 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## The hover tooltip: a company on the plot under the pointer, or the tray card under it.
+## The hover tooltip: a compact slate card for the company under the pointer (on the field, or its tray card): its
+## name, what it is, its key numbers, where it stands and its synergy. Screen-space (the UI layer), so it keeps its
+## size and stays crisp at any zoom; one at a time; it sits beside the company, clear of the inspector and the tray.
+## Not on touch screens: there a tap selects, and the inspector shows the card.
+var _tip_key := ""
+
+
 func _update_tip() -> void:
 	if tip == null:
 		return
 	var sid := -1
+	var on_field := false
 	if drag_sid < 0 and overlay == null and run.state == "plan" and tally_t < 0.0 and not DisplayServer.is_touchscreen_available():
 		if _tip_card >= 0:
 			sid = _tip_card
 		elif run.board.inside(hover) and ui_root.get_viewport().gui_get_hovered_control() == null:
 			sid = run.board.at(hover)
+			on_field = true
 			if sid < 0 and hover == run.board.king:
 				sid = -2
+		if sid == selected and sid >= 0 and _ins_open():
+			sid = -1  # (the inspector already shows it)
 	if sid == -1:
 		tip.visible = false
+		_tip_key = ""
 		return
 	var prev_skin := UIKit.use("plan")  # the tooltip is a slate card
-	var t := ""
-	if sid == -2:
-		t = "[b][color=#%s]The general[/color][/b]\nTap to pick him up, then tap a plot." % UIKit.hex("GOLD")
-	else:
-		var s := run.stack(sid)
-		if s.is_empty():
-			tip.visible = false
-			return
-		var c: Dictionary = s["card"]
-		var st := DeckCards.stats(db, c)
-		var nm := DeckCards.title(db, c)
-		var rc := UIKit.ink(db.rarity_color(str(c["r"])).lerp(UIKit.INK, 0.2))
-		t = "[b][color=#%s]%s[/color][/b]\n" % [rc.to_html(false), nm.get_slice(": ", nm.get_slice_count(": ") - 1)]
-		t += "%s %s  ·  %d troops  ·  Power %d\n" % [str(c["r"]).capitalize(), db.deck_rec["cat_names"].get(DeckCards.cat(db, c), ""), int(s["troops"]), DeckCards.stack_power(db, s)]
-		t += "[color=#%s]ATK %s[/color]   [color=#%s]HP %s[/color]   [color=#%s]$%d[/color]\n" % [UIKit.hex("RED"), DeckCardView._num(float(st["dmg"])), UIKit.hex("BLUE"),
-			DeckCardView._num(float(st["hp"])), UIKit.hex("GOLD"), run.sell_value(sid)]
-		var dep := run.board.tile_of(sid) != Vector2i(-1, -1)
-		t += "[color=#%s]%s[/color]" % [UIKit.hex("DIM"), "Drag to move it · tap to inspect" if dep else "Drag onto the field · tap to inspect"]
-	tip_lbl.text = t
+	var key := "%d|%d|%d|%d" % [sid, run.board.place.hash(), move_sid, run.stacks.size()]
+	if key != _tip_key:
+		_tip_key = key
+		tip_lbl.text = _tip_text(sid)
+		tip.reset_size()
 	tip.visible = true
-	tip.reset_size()
 	var vs := get_viewport_rect().size
-	var pos := _mouse + Vector2(18, 18)
-	if pos.x + tip.size.x > vs.x - 6.0:
-		pos.x = _mouse.x - tip.size.x - 12.0
-	if pos.y + tip.size.y > vs.y - 6.0:
-		pos.y = _mouse.y - tip.size.y - 12.0
+	var anchor := _mouse
+	if on_field and field and field.cam and run.board.inside(hover):
+		anchor = field.cam.screen_of(field.map.post(hover))  # beside the company, not under the pointer
+	var gap := 22.0 if not on_field else 34.0 * UIKit.screen_k()  # (clear of the company's badge)
+	var pos := anchor + Vector2(gap, -tip.size.y * 0.5)
+	var x_max := vs.x - 6.0
+	if _ins_open() and not tall:
+		x_max = inspector.get_global_rect().position.x - 6.0
+	if pos.x + tip.size.x > x_max:
+		pos.x = anchor.x - tip.size.x - gap
+	var y_max := vs.y - TRAY_H - 6.0 if _tip_card < 0 else vs.y - 6.0
+	pos.y = clampf(pos.y, TOP_H + 4.0, maxf(TOP_H + 4.0, y_max - tip.size.y))
 	tip.position = pos.round()
 	UIKit.use(prev_skin)
+
+
+func _tip_text(sid: int) -> String:
+	if sid == -2:
+		return "[b][color=#%s]The General[/color][/b]\n[color=#%s]Tap him, then a free plot, to move him.[/color]" % [UIKit.hex("GOLD"), UIKit.hex("DIM")]
+	var s := run.stack(sid)
+	if s.is_empty():
+		return ""
+	var c: Dictionary = s["card"]
+	var st := DeckCards.stats(db, c)
+	var nm := DeckCards.title(db, c)
+	var rc := UIKit.ink(db.rarity_color(str(c["r"])).lerp(UIKit.INK, 0.2))
+	var t := "[b][color=#%s]%s[/color][/b]\n" % [rc.to_html(false), nm.get_slice(": ", nm.get_slice_count(": ") - 1)]
+	t += "[color=#%s]%s %s · %d troops · Power %d[/color]\n" % [UIKit.hex("DIM"), str(c["r"]).capitalize(), db.deck_rec["cat_names"].get(DeckCards.cat(db, c), ""),
+		int(s["troops"]), DeckCards.stack_power(db, s)]
+	t += "[color=#%s]ATK %s[/color]   [color=#%s]HP %s[/color]" % [UIKit.hex("RED"), DeckCardView._num(float(st["dmg"])), UIKit.hex("BLUE"), DeckCardView._num(float(st["hp"]))]
+	var bid := run.battalion_of(sid)
+	if bid >= 0:
+		t += "\n[color=#%s]%s · %s row[/color]" % [UIKit.hex("GOLD"), str(run.battalion(bid)["name"]), Battalions.row_of(run, sid)]
+	elif run.board.tile_of(sid) == Vector2i(-1, -1):
+		t += "\n[color=#%s]Not placed: tap it, then a glowing slot[/color]" % UIKit.hex("GOLD")
+	var RU: Dictionary = db.deck_rec["units"].get(c["id"], {}) if str(c["src"]) == "recruit" else {}
+	if str(RU.get("syn_text", "")) != "":
+		var syn := str(RU["syn_text"])
+		if syn.length() > 64:
+			syn = syn.substr(0, 62).strip_edges() + "…"
+		t += "\n[color=#%s]%s:[/color] [color=#%s]%s[/color]" % [UIKit.hex("GREEN"), str(RU.get("syn_name", "Synergy")), UIKit.hex("DIM"), syn]
+	return t
 
 
 func _toast(t: String) -> void:
@@ -1909,15 +1887,6 @@ func _split_selected() -> void:
 		_changed()
 		if cards.has(n):
 			(cards[n] as UnitCard).pop()
-
-
-func _expand(sd: String) -> void:
-	if run.expand(sd):
-		Sound.sfx("stamp")
-		field.rebuild()
-		_fit_camera()
-		_pop(hud["gold"])
-	_refresh()
 
 
 func _toggle_retinue() -> void:
@@ -2035,7 +2004,6 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	chips.alignment = BoxContainer.ALIGNMENT_CENTER
 	chips.add_theme_constant_override("separation", 6)
 	v.add_child(chips)
-	var cd := int(rep.get("camp_dmg", 0))
 	if int(out.get("flank_hits", 0)) > 0 or int(out.get("flanked", 0)) > 0:
 		chips.add_child(UIKit.chip("danger", "Flank hits %d / taken %d" % [int(out.get("flank_hits", 0)), int(out.get("flanked", 0))], 16, UIKit.GOLD))
 	chips.add_child(UIKit.chip("gold", "+$%d cash" % int(rep.get("gold", 0)), 16, UIKit.GOLD, "gold"))
@@ -2052,7 +2020,7 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 			if int(I[pr[0]]) > 0:
 				it += " + %s %d" % [pr[1], int(I[pr[0]])]
 		v.add_child(UIKit.label(it, 14, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UIKit.label("%d wounded recovered in camp." % int(rep.get("healed", 0)), 14, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UIKit.label("%d wounded return to the ranks." % int(rep.get("healed", 0)), 14, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
 	if not (rep.get("deeds", []) as Array).is_empty():
 		v.add_child(UIKit.label("Leadership deeds: " + ", ".join(rep["deeds"]) + ".", 14, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER))
 	if rep.has("haul"):
@@ -2530,13 +2498,11 @@ func _leave_shop() -> void:
 	_open_pack_flow(true)
 
 
-## The camp panel: where the settlement is, the army (nothing limits its size) and the spoils so far.
+## The army's size and the spoils so far (the Army drawer).
 func _supply_text() -> String:
 	var K := Supply.counts(db, run)
-	var t := "Settlement in [b]%s[/b]\n" % Supply.leg_name(db, run.wave)
-	t += "Army [b]%d[/b] soldiers (%d riding)\n" % [int(K["soldiers"]), int(K["mounted"])]
-	t += "[color=#%s]Nothing limits the army: field as many as you like.[/color]\n" % UIKit.hex("DIM")
-	t += "Spoils: %d gold" % int(run.haul["gold"])
+	var t := "Army [b]%d[/b] soldiers (%d riding), %d card%s to place\n" % [int(K["soldiers"]), int(K["mounted"]), run.unplaced().size(), "" if run.unplaced().size() == 1 else "s"]
+	t += "Spoils: %d gold for the King's Armoury" % int(run.haul["gold"])
 	return t
 
 

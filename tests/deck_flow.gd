@@ -173,16 +173,19 @@ func _ready() -> void:
 	ds.field.rebuild()
 	# the styles panel and the shop
 	check(ds.army_lbl.text.find("Cash next wave") >= 0, "the panel shows next wave's cash")
-	check(ds.supply_lbl.text != "" and not ds.hud.has("m_support") and not ds.hud.has("food"), "the camp panel shows the settlement and army, with no village caps on it")
+	check(ds.army_lbl.text.contains("Spoils") and not ds.hud.has("m_support") and not ds.hud.has("food") and not ds.hud.has("camp"),
+		"the Army drawer shows the army and spoils; no camp, no village caps")
 	# the layout: every key control on screen, START WAVE in reach without scrolling
 	var vr := ds.get_viewport_rect()
 	var on_screen := true
-	for nm in ["StartWave", "Booster", "Shop", "Menu", "Fit", "Tab_enemy", "Tab_styles", "Tab_supply", "Tab_board", "Tray"]:
+	for nm in ["StartWave", "Booster", "Shop", "Menu", "Fit", "Tab_enemy", "Tab_styles", "Tray"]:
 		var c: Control = ds.ui_root.find_child(nm, true, false)
 		if c == null or not c.is_visible_in_tree() or not vr.encloses(c.get_global_rect()):
 			on_screen = false
 			printerr("  off screen or missing: ", nm, " ", c.get_global_rect() if c else "", " in ", vr)
 	check(on_screen, "START WAVE, Booster, Shop, Menu, the drawer buttons and the army tray are all on screen")
+	check(ds.ui_root.find_child("Tab_supply", true, false) == null and ds.ui_root.find_child("Tab_board", true, false) == null
+		and not ds.drawer_sections.has("supply") and not ds.drawer_sections.has("board"), "no Camp or Board drawers (retired systems)")
 	# the 3D battlefield: a board tile seen on screen picks back to the same tile, and sits inside the free view
 	var F := ds.field
 	var picks_ok := true
@@ -232,12 +235,12 @@ func _ready() -> void:
 		and wr.position.y <= 0.0 and wr.end.x >= scr.x - 0.5 and wr.end.y >= scr.y - 0.5,
 		"the world renders at full resolution, smoothly filtered, over the whole screen")
 	check(ds.drawer == "", "the battlefield comes first: the info drawers start closed")
-	ds._toggle_panel("supply")
+	ds._toggle_panel("styles")
 	await frames(1)
-	check(ds.drawer == "supply" and ds.drawer_sections["supply"].visible and not ds.drawer_sections["enemy"].visible, "each drawer button opens its own drawer")
+	check(ds.drawer == "styles" and ds.drawer_sections["styles"].visible and not ds.drawer_sections["enemy"].visible, "each drawer button opens its own drawer")
 	ds._toggle_panel("enemy")
 	await frames(1)
-	check(ds.drawer == "enemy" and ds.drawer_sections["enemy"].is_visible_in_tree() and not ds.drawer_sections["supply"].visible, "the Enemy intel opens from its button, one drawer at a time")
+	check(ds.drawer == "enemy" and ds.drawer_sections["enemy"].is_visible_in_tree() and not ds.drawer_sections["styles"].visible, "the Enemy intel opens from its button, one drawer at a time")
 	ds._toggle_panel("enemy")
 	await frames(1)
 	check(ds.drawer == "" and not ds.drawer_panel.visible, "and closes from it")

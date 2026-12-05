@@ -2849,39 +2849,54 @@ func _battalions() -> Array:
 	return out
 
 
-## A company badge, centred on (0, 0) (its bottom edge on y = 0): [category icon | troops] on the company's colour; a
-## gold rim for the retinue, red for the enemy. `name` (the hovered or selected company) adds a name tab above it.
-## Returns the badge's width (before scaling).
+## A company badge, centred on (0, 0) (its bottom edge on y = 0), drawn in screen pixels at u pixels per badge unit
+## (its text at its real size, so it stays crisp at any zoom): [category icon | troops] on the company's colour; a gold
+## rim for the retinue or the selected one. `name` (the hovered or selected company) adds a name tab above it.
+const BADGE_FS := 8.0  # the badge's text size, in badge units
+
+
+## The badge's width in badge units.
 func _badge_w(f: Font, txt: String) -> float:
-	return f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 14.0
+	return f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(BADGE_FS)).x + 14.0
 
 
-func _badge(f: Font, txt: String, cat: String, mine: bool, is_ret: bool, name := "", sel := false) -> void:
+func _badge(f: Font, txt: String, cat: String, mine: bool, is_ret: bool, name := "", sel := false, u := 1.0) -> void:
 	var col := cat_col(cat)
-	var w := _badge_w(f, txt)
-	var r := Rect2(Vector2(-w / 2.0, -11.0), Vector2(w, 11.0))
+	var fs := maxi(6, int(roundf(BADGE_FS * u)))
+	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var ic := 8.0 * u
+	var pad := 2.0 * u
+	var r := Rect2(Vector2(-(tw + ic + pad * 3.0) / 2.0, -11.0 * u), Vector2(tw + ic + pad * 3.0, 11.0 * u)).abs()
+	r = Rect2(r.position.round(), r.size.round())
 	var rim := UIKit.base("GOLD") if is_ret or sel else (col.lightened(0.25) if mine else Color(1.0, 0.35, 0.3))
 	if sel:
 		# the selected company: a pointer down to its men
-		top_layer.draw_colored_polygon(PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(0, 5)]), PLOT_INK)
-		top_layer.draw_colored_polygon(PackedVector2Array([Vector2(-2.5, 0), Vector2(2.5, 0), Vector2(0, 3.5)]), rim)
+		top_layer.draw_colored_polygon(PackedVector2Array([Vector2(-4, 0) * u, Vector2(4, 0) * u, Vector2(0, 5) * u]), PLOT_INK)
+		top_layer.draw_colored_polygon(PackedVector2Array([Vector2(-2.5, 0) * u, Vector2(2.5, 0) * u, Vector2(0, 3.5) * u]), rim)
 	top_layer.draw_rect(r.grow(1.0), Color(PLOT_INK, 0.85))
 	top_layer.draw_rect(r, Color(col.darkened(0.62), 0.95) if mine else Color(0.22, 0.04, 0.05, 0.95))
-	top_layer.draw_rect(Rect2(r.position, Vector2(r.size.x, 1.0)), Color(rim, 0.9))
+	top_layer.draw_rect(Rect2(r.position, Vector2(r.size.x, maxf(1.0, roundf(u)))), Color(rim, 0.9))
 	top_layer.draw_rect(r, rim, false, 1.0)
 	if cat != "":
 		var ip := "res://assets/gen/ui/cat_%s.png" % cat
 		if ResourceLoader.exists(ip):
-			top_layer.draw_texture_rect(UIKit.tex(ip), Rect2(r.position + Vector2(2, 1.5), Vector2(8, 8)), false)
-	top_layer.draw_string(f, Vector2(r.position.x + 11.0, r.position.y + 8.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
+			top_layer.draw_texture_rect(UIKit.tex(ip), Rect2((r.position + Vector2(pad, (r.size.y - ic) / 2.0)).round(), Vector2(ic, ic).round()), false)
+	var asc := f.get_ascent(fs)
+	var by := r.position.y + (r.size.y + asc - f.get_descent(fs) * 0.2) / 2.0
+	top_layer.draw_string(f, Vector2(r.position.x + ic + pad * 2.0, roundf(by)), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 		UIKit.base("GOLD") if is_ret else Color(1, 1, 1))
 	if name != "":
-		var nw := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 8.0
-		var nr := Rect2(Vector2(-nw / 2.0, r.position.y - 12.0), Vector2(nw, 10.0))
+		# the name tab: Barlow at its real size on a slate plate with a parchment rule
+		var nf := UIKit.font("body", "base")
+		var nfs := maxi(9, int(roundf(9.0 * u)))
+		var nw := nf.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x + 10.0 * u
+		var nh := roundf(nfs * 1.35)
+		var nr := Rect2(Vector2(roundf(-nw / 2.0), r.position.y - nh - roundf(2.0 * u)), Vector2(roundf(nw), nh))
 		top_layer.draw_rect(nr.grow(1.0), Color(PLOT_INK, 0.85))
-		top_layer.draw_rect(nr, Color(0.07, 0.05, 0.1, 0.95))
-		top_layer.draw_rect(Rect2(nr.position + Vector2(0, nr.size.y - 1.0), Vector2(nr.size.x, 1.0)), rim)
-		top_layer.draw_string(f, nr.position + Vector2(4.0, 7.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 0.96, 0.88))
+		top_layer.draw_rect(nr, Color(0.11, 0.12, 0.15, 0.96))
+		top_layer.draw_rect(Rect2(nr.position + Vector2(0, nr.size.y - maxf(1.0, roundf(u))), Vector2(nr.size.x, maxf(1.0, roundf(u)))), rim)
+		top_layer.draw_string(nf, Vector2(nr.position.x + 5.0 * u, roundf(nr.position.y + (nh + nf.get_ascent(nfs) - nf.get_descent(nfs)) / 2.0)),
+			name, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(0.96, 0.92, 0.84))
 
 
 ## Dress the battlefield with low-poly props in the biome's and the era's look (a war-torn stage under moody light):
@@ -4136,6 +4151,9 @@ const CAT_COL := {
 }
 const PLOT_INK := Color(0.04, 0.03, 0.06)        # the dark under-stroke round every plot
 const PLOT_LIT := Color(1.0, 0.96, 0.84)          # the bright corners of a free plot
+## Badge sizes in screen pixels per badge unit (x UIKit.screen_k on a phone): [floor, ceiling], plain and lit.
+const BADGE_U := [0.95, 1.35]
+const BADGE_U_LIT := [1.45, 1.8]
 var focus_sid := -1  # the selected company (set by the planning screen): its route, name and plate stand out
 var hover_sid := -1  # the company under the pointer
 
@@ -4309,7 +4327,6 @@ func _draw_top_i() -> void:
 	# plot so a crowded board stays readable; the hovered and the selected company add their name and draw on top. Not
 	# in the fight: there the badges hid the action (the strength bar at the top tells the story)
 	var groups3: Array = _battalions() if state == "plan" else []
-	var bk: float = top_layer.get_meta("bk", 1.0)
 	var ret := run.retinue_sid()
 	var items: Array = []  # [order, centre, troops, cat, is_ret, sid]
 	for G3 in groups3:
@@ -4326,24 +4343,29 @@ func _draw_top_i() -> void:
 		var lit := sid >= 0 and (sid == focus_sid or sid == hover_sid)
 		items.append([cen.y + (100000.0 if lit else 0.0), cen, int(round(alive_n * float(G3["per"]))), str(G3.get("cat", "")), sid == ret, sid])
 	items.sort_custom(func(a, b): return a[0] < b[0])  # back to front; the hovered and selected last
+	# the badges are drawn in screen pixels (the layer's scale undone), their text at its real size: crisp at any zoom.
+	# Their size follows the zoom between a floor and a ceiling (never huge up close, never unreadable far out), and a
+	# plain badge never grows wider than its plot, so a packed board stays a tidy grid that doesn't overlap.
+	var sk := UIKit.screen_k()  # (a phone's virtual pixels are smaller: keep the same size on the glass)
+	var inv := Vector2.ONE / maxf(0.001, ov_k)
 	for it in items:
 		var cen: Vector2 = it[1]
 		var sid: int = it[5]
 		var lit: bool = sid == focus_sid or sid == hover_sid
 		var dk := depth_k(cen)
 		var txt := str(it[2])
-		var sc := bk * dk
+		var u := clampf(ov_k * dk * 0.7, BADGE_U[0], BADGE_U[1]) * sk
 		var nm := ""
 		if lit:
 			var S := run.stack(sid)
 			nm = DeckCards.title(db, S["card"]) if not S.is_empty() else ""
-			sc = maxf(sc, 1.75 * UIKit.screen_k())  # the hovered or selected company's tag: readable (>= 14 px text)
+			u = clampf(ov_k * dk * 0.9, BADGE_U_LIT[0], BADGE_U_LIT[1]) * sk  # the hovered or selected one: a size up
 		else:
-			# never wider than its plot, nor much taller than a row: a packed board reads as a tidy grid of badges
-			var row_px := absf(gs(cen).y - gs(cen - Vector2(0, map.rowh)).y)
-			sc = minf(sc, minf(map.colw * dk * 0.9 / _badge_w(f, txt), row_px / 10.0))
-		top_layer.draw_set_transform(gs(cen) + Vector2(0, -18) * dk, 0.0, Vector2(sc, sc))
-		_badge(f, txt, it[3], true, it[4], nm, sid == focus_sid)
+			var plot_px := absf(gs(cen + Vector2(map.colw * 0.5, 0)).x - gs(cen - Vector2(map.colw * 0.5, 0)).x) * ov_k
+			u = minf(u, plot_px * 0.92 / _badge_w(f, txt))
+		var at := gs(cen) - Vector2(0, 18.0 * clampf(dk * ov_k, 0.6, 2.4)) / maxf(0.001, ov_k)
+		top_layer.draw_set_transform(at, 0.0, inv)
+		_badge(f, txt, it[3], true, it[4], nm, sid == focus_sid, u)
 		top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# the king's banner: his coat of arms on a pole behind him
 	if sim.alive[0] == 1:

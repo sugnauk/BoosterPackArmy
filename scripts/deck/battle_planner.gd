@@ -671,8 +671,8 @@ func _build_tools() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tools.add_child(row)
 	var h := k_px(44.0)
-	# (no Auto: the player places every card by hand)
-	for it in [["view", "3D", _toggle_view], ["fit", "Fit", _fit]]:
+	# (no Auto: the player places every card by hand; Fit is in the top bar)
+	for it in [["view", "3D", _toggle_view]]:
 		var b := UIKit.button(str(it[1]), it[2], 16, Vector2(k_px(52.0), h))
 		b.name = str(it[0])
 		b.focus_mode = Control.FOCUS_NONE
@@ -734,10 +734,6 @@ func _toggle_view() -> void:
 	field.top_down = not field.top_down
 	field.fit_plan_camera()
 	_bkey = ""
-
-
-func _fit() -> void:
-	field.fit_plan_camera(true)
 
 
 func _refresh_builder() -> void:
