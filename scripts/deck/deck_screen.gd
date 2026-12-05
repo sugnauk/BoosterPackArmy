@@ -933,13 +933,35 @@ func _refresh_styles() -> void:
 		h.add_child(nx)
 
 
+const TRAY_CATS := ["brawler", "reach", "ranged", "support", "economy", "elite"]
+
+
+## The held cards grouped by type: category (melee, reach, ranged, support, economy), then class, then the
+## strongest first; the original order breaks ties, so the tray never shuffles between refreshes.
+func _tray_order() -> Array:
+	var keyed: Array = []
+	var i := 0
+	for st in run.stacks:
+		var c: Dictionary = st["card"]
+		var ci := TRAY_CATS.find(DeckCards.cat(run.db, c))
+		var cls := str(run.db.deck_rec["units"].get(c.get("id", ""), {}).get("cls_name", ""))
+		keyed.append([ci if ci >= 0 else TRAY_CATS.size(), cls, -DeckCards.stack_power(run.db, st), i, st])
+		i += 1
+	keyed.sort_custom(func(a, b):
+		for k in 4:
+			if a[k] != b[k]:
+				return a[k] < b[k]
+		return false)
+	return keyed.map(func(e): return e[4])
+
+
 ## The tray's cards: the bench (or everyone), with the selected one ringed.
 func _refresh_tray() -> void:
 	UIKit.clear(tray_box)
 	cards.clear()
 	var ret := run.retinue_sid()
 	var n_bench := 0
-	for st in run.stacks:
+	for st in _tray_order():
 		var sid := int(st["sid"])
 		var dep := run.board.tile_of(sid) != Vector2i(-1, -1)
 		if not dep:
