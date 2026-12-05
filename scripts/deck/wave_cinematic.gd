@@ -19,6 +19,7 @@ static var hold_at := -1.0
 static var speed := 1.0
 static var verbose := false
 static var _last_ms := -100000
+static var _clears := 0  # cleared waves shown so far: after the first, a routine clear plays its shorter cut
 
 const GOLD := Color("f0d890")  # parchment gold (the Slate & Parchment banner)
 const BONE := Color(0.93, 0.86, 0.78)
@@ -93,6 +94,10 @@ func setup(field_: DeckField, run_: DeckRun, rep_: Dictionary) -> WaveCinematic:
 		fell = kind in ["king", "army"]
 	# (unhurried: the camera's move takes nearly all of it, and the end holds a moment before the report)
 	dur = {"clear": 3.8, "boss": 4.8, "campaign": 5.8, "king": 5.0, "army": 5.0}[kind]
+	if kind == "clear":
+		_clears += 1
+		if _clears > 1:
+			dur = 2.9  # (the stars are in by 2.4 s; a repeat clear needn't hold the field longer)
 	low = not UIKit.lights_on()
 	gold = int(rep.get("gold", 0))
 	var after := 0
@@ -252,7 +257,7 @@ func _input(event: InputEvent) -> void:
 	if not press:
 		return
 	get_viewport().set_input_as_handled()
-	if t > 0.25 and hold_at < 0.0:
+	if t > 0.1 and hold_at < 0.0:
 		skip()
 
 

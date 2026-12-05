@@ -70,7 +70,12 @@ var start_from: Array = [] # where each picked starting pack flies in from (its 
 var tally: Array = []     # the pre-battle count-up: steps shown one after another
 var tally_t := -1.0       # >= 0 while the tally plays
 var tally_res := {}
-const TALLY_STEP := 0.3
+## The tally's pace (issue #49: it is skippable at once and never runs much over 1.5 s): a beat per entry, quicker
+## when there are many, then a short hold on the totals.
+const TALLY_STEP := 0.16
+const TALLY_FAST := 1.2  # (the most all the beats together take)
+const TALLY_HOLD := 0.45
+var tally_step := TALLY_STEP
 
 # ---- the layout (rebuilt on resize)
 var ui_root: Control
@@ -1436,10 +1441,10 @@ func _draw_plan(layer: Node2D) -> void:
 ## shows its final ATK and HP.
 func _draw_tally(layer: Node2D) -> void:
 	var f := UIKit.font("bold", "base")
-	var shown := mini(tally.size(), int(tally_t / TALLY_STEP) + 1)
+	var shown := mini(tally.size(), int(tally_t / tally_step) + 1)
 	for i in shown:
 		var stp: Dictionary = tally[i]
-		var age := tally_t - i * TALLY_STEP
+		var age := tally_t - i * tally_step
 		if age > 0.9:
 			continue
 		var to := run.board.tile_of(int(stp["to"]))
@@ -1462,7 +1467,7 @@ func _draw_tally(layer: Node2D) -> void:
 		layer.draw_string_outline(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 1.0 - age))
 		layer.draw_string(f, Vector2(r.position.x - 6.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(col, 1.0 - age * 0.8))
 	# the totals, once the buffs have played
-	if tally_t >= TALLY_STEP * tally.size():
+	if tally_t >= tally_step * tally.size():
 		for sid in tally_res["stacks"]:
 			var R: Dictionary = tally_res["stacks"][sid]
 			var rr := field.trect(R["tile"], 0.0)
@@ -1476,7 +1481,7 @@ func _draw_tally(layer: Node2D) -> void:
 ## to carry it to another plot (or onto the tray to bench it). Right-click benches the selection. Esc closes it.
 func _unhandled_input(e: InputEvent) -> void:
 	if tally_t >= 0.0:
-		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+		if (e is InputEventMouseButton or e is InputEventScreenTouch or (e is InputEventKey and not e.echo)) and e.pressed:
 			_tally_done()
 		return
 	if overlay != null or run.state != "plan":
@@ -1927,6 +1932,7 @@ func _start_wave() -> void:
 	# the tally: every buff, set and keyword resolves into final ATK/HP before anyone moves
 	tally_res = run.resolve()
 	tally = tally_res["tally"]
+	tally_step = minf(TALLY_STEP, TALLY_FAST / maxf(1.0, tally.size()))
 	tally_t = 0.0
 	ui.visible = false
 	field.fit_plan_camera()
@@ -1944,9 +1950,9 @@ func _process(delta: float) -> void:
 	if tally_t < 0.0:
 		_update_tip()
 		return
-	var before := int(tally_t / TALLY_STEP)
+	var before := int(tally_t / tally_step)
 	tally_t += delta
-	var now := int(tally_t / TALLY_STEP)
+	var now := int(tally_t / tally_step)
 	if now > before and now <= tally.size():
 		var stp: Dictionary = tally[now - 1]
 		Sound.sfx("coin" if stp["op"] == "add" else "chime", -12.0, 0.0, 1.0 + minf(now, 12) * 0.04)
@@ -1955,7 +1961,7 @@ func _process(delta: float) -> void:
 
 
 func _tally_len() -> float:
-	return TALLY_STEP * tally.size() + 1.1
+	return tally_step * tally.size() + TALLY_HOLD
 
 
 ## Skip or finish the tally and take the field.
