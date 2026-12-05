@@ -2005,6 +2005,8 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 		title = "THE KING HAS FALLEN" if rep.get("king_dead", false) else "YOUR ARMY IS DESTROYED"
 	elif rep.get("victory", false):
 		title = "THE CAMPAIGN IS WON"
+	elif str(rep.get("outcome", "victory")) == "timeout":
+		title = "TIME RAN OUT: NO CONQUEST"
 	var v := _overlay_panel(title, 900.0, Color(0.55, 0.55, 0.6) if fell else Color(-1, 0, 0), not fell)
 	var chips := HBoxContainer.new()
 	chips.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2015,6 +2017,10 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	chips.add_child(UIKit.chip("gold", "+$%d cash" % int(rep.get("gold", 0)), 16, UIKit.GOLD, "gold"))
 	chips.add_child(UIKit.chip("skull", "%d troops lost" % int(rep.get("lost", 0)), 16, UIKit.DIM))
 	chips.add_child(UIKit.chip("crown", "King: %d kills" % int(out.get("king_kills", 0)), 16, UIKit.GOLD))
+	if str(rep.get("outcome", "victory")) == "timeout":
+		var tl := UIKit.label("The battle ran out of time with %d of the enemy still standing. A draw: no cash, spoils or pack, and the territory is not taken. March on it again." % int(rep.get("foes_left", 0)), 16, UIKit.RED, HORIZONTAL_ALIGNMENT_CENTER)
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(tl)
 	if rep.get("victory", false):
 		var vl := UIKit.label("All 100 armies are beaten. The run carries on into ENDLESS: every wave a random mix of armies, stronger each time. The spoils are banked whenever you stop.", 16, UIKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
 		vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

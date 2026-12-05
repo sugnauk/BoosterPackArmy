@@ -51,6 +51,8 @@ func _init() -> void:
 	test_weather()
 	test_stage72()
 	test_split_exploit()
+	test_split_sell()
+	test_battle_outcomes()
 	test_set_keywords()
 	test_subtitles_and_boss_art()
 	test_blood()
@@ -2514,6 +2516,87 @@ func test_split_exploit() -> void:
 		var T: Array = db.deck_rec["styles"]["age%d" % a2]["tiers"]
 		tiers_ok = tiers_ok and T.size() == 2 and int(T[0]["n"]) == 3 and int(T[1]["n"]) == 5
 	ok(tiers_ok, "every age set has its 3-troop and 5-troop tiers")
+
+
+## Issue 47: split then sell must never pay more than selling the whole stack; split keeps growth on both halves.
+func test_split_sell() -> void:
+	var all_ok := true
+	for rar in DeckCards.RAR:
+		for n in range(2, 10):
+			var r := _blank()
+			var a := _put(r, "spear_band", Vector2i(5, 0), rar)
+			_put(r, "slingers", Vector2i(9, 0))  # the last stack can't be sold
+			r.stack(a)["troops"] = n
+			var whole := r.sell_value(a)
+			# split repeatedly down to singletons, then sell every piece
+			var pieces := [a]
+			var again := true
+			while again:
+				again = false
+				for sid in pieces.duplicate():
+					var h := r.split(int(sid))
+					if h >= 0:
+						pieces.append(h)
+						again = true
+			var paid := 0
+			for sid in pieces:
+				paid += r.sell(int(sid))
+			if paid > whole or pieces.size() != n:
+				all_ok = false
+				printerr("    %s x%d: whole %d, split into %d sold for %d" % [rar, n, whole, pieces.size(), paid])
+	ok(all_ok, "for every rarity and size, splitting down to singletons and selling never pays more than selling whole")
+	var r2 := _blank()
+	var b := _put(r2, "spear_band", Vector2i(5, 0), "rare")
+	_put(r2, "slingers", Vector2i(9, 0))
+	r2.stack(b)["troops"] = 4
+	var v4 := r2.sell_value(b)
+	var h2 := r2.split(b)
+	ok(r2.sell_value(b) + r2.sell_value(h2) <= v4, "a 4-troop Rare split in two sells for no more than whole (%d + %d vs %d)" % [r2.sell_value(b), r2.sell_value(h2), v4])
+	r2.stack(b)["grow"] = {"atk": 2.0, "hp": 6.0}
+	r2.stack(b)["vet"] = 1.3
+	var h3 := r2.split(b)
+	ok(JSON.stringify(r2.stack(h3).get("grow", {})) == JSON.stringify({"atk": 2.0, "hp": 6.0}) and is_equal_approx(float(r2.stack(h3).get("vet", 1.0)), 1.3), "a split half keeps the growth and seasoning")
+	r2.stack(h3)["grow"]["atk"] = 9.0
+	ok(is_equal_approx(float(r2.stack(b)["grow"]["atk"]), 2.0), "the halves' growth is their own (not shared)")
+	# a duplicate merges into the original without adding resale value
+	var before := r2.sell_value(b)
+	r2.add_card(r2.stack(b)["card"].duplicate())
+	ok(r2.sell_value(b) <= before + 1, "a merged copy adds no extra rarity value")
+	# a stack with no share recorded (older saves) sells as before
+	var r3 := _blank()
+	var c := _put(r3, "spear_band", Vector2i(5, 0), "rare")
+	ok(r3.sell_value(c) == int(db.deck_rec["sell"]["rarity"][2]), "an unsplit Rare sells for its full rarity value")
+
+
+## Issue 46: victory, defeat and timeout are separate outcomes; only a victory pays out and conquers.
+func test_battle_outcomes() -> void:
+	var rt := _army(30, 41)
+	rt.state = "combat"
+	var w0 := rt.wave
+	var g0 := rt.gold
+	var np := rt.pending.size()
+	var sid: int = rt.stacks[0]["sid"]
+	var rep := rt.finish_wave({"stacks": {sid: {"troops": 20, "lost": 10, "kills": 5, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false, "outcome": "timeout", "foes_left": 7})
+	ok(str(rep["outcome"]) == "timeout" and int(rep["foes_left"]) == 7, "a timeout is reported as such, with the enemy left standing")
+	ok(rt.state == "plan" and not rt.conquered.has(w0) and not rt.claimed.has(w0) and rt.gold == g0 and int(rep["gold"]) == 0 and not rep.has("army_pack") and not rep.has("premium") and rt.pending.size() == np,
+		"a timeout pays nothing, drops no pack and conquers nothing")
+	ok(rt.wave == w0 and rt.open_stages().has(w0), "after a timeout the territory is still open to fight again")
+	rt.state = "combat"
+	rep = rt.finish_wave({"stacks": {sid: {"troops": 20, "lost": 0, "kills": 5, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false, "outcome": "victory"})
+	ok(str(rep["outcome"]) == "victory" and rt.conquered.has(w0) and int(rep["gold"]) > 0 and rt.pending.size() > np, "a victory pays out and conquers once")
+	var rl := _army(30, 43)
+	rl.state = "combat"
+	var sl: int = rl.stacks[0]["sid"]
+	rep = rl.finish_wave({"stacks": {sl: {"troops": 20, "lost": 10, "kills": 5, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": false})
+	ok(str(rep["outcome"]) == "victory" and rl.conquered.has(int(rep["wave"])), "a result without an outcome (older callers) still counts as a win")
+	var rd := _army(30, 44)
+	rd.state = "combat"
+	var sd: int = rd.stacks[0]["sid"]
+	rep = rd.finish_wave({"stacks": {sd: {"troops": 20, "lost": 10, "kills": 5, "stat": {"dmg": 0, "heal": 0}}}, "camp_dmg": 0, "king_dead": true, "outcome": "timeout"})
+	ok(str(rep["outcome"]) == "defeat" and rd.state == "over" and rd.conquered.is_empty(), "the king's fall is a defeat whatever the clock says")
+	# the field itself: the line timeout no longer removes the surviving enemy, and results() carries the outcome
+	var src := FileAccess.get_file_as_string("res://scripts/deck/deck_field.gd")
+	ok(src.find("sim.flags[i] |= BattleSim.F_GONE") < 0 and src.find("\"outcome\": outcome()") > 0, "a timeout is never a silent rout: the field reports the outcome")
 
 
 ## The four set tiers that once did nothing in battle: Vikings fury, Dragons burn, Arcane chain and Beasts flank.

@@ -29,7 +29,7 @@ const CONF := [Color(1.0, 0.82, 0.3), Color(0.95, 0.3, 0.25), Color(0.35, 0.7, 1
 var field: DeckField
 var run: DeckRun
 var rep: Dictionary
-var kind := "clear"  # clear, boss, campaign, king, army
+var kind := "clear"  # clear, timeout, boss, campaign, king, army
 var fell := false
 var t := 0.0
 var dur := 2.8
@@ -87,13 +87,15 @@ func setup(field_: DeckField, run_: DeckRun, rep_: Dictionary) -> WaveCinematic:
 		kind = "king" if rep.get("king_dead", false) else "army"
 	elif rep.get("victory", false):
 		kind = "campaign"
+	elif str(rep.get("outcome", "victory")) == "timeout":
+		kind = "timeout"
 	elif str(rep.get("boss", "")) != "":
 		kind = "boss"
 	if force_kind != "":
 		kind = force_kind
 		fell = kind in ["king", "army"]
 	# (unhurried: the camera's move takes nearly all of it, and the end holds a moment before the report)
-	dur = {"clear": 3.8, "boss": 4.8, "campaign": 5.8, "king": 5.0, "army": 5.0}[kind]
+	dur = {"clear": 3.8, "timeout": 3.8, "boss": 4.8, "campaign": 5.8, "king": 5.0, "army": 5.0}[kind]
 	if kind == "clear":
 		_clears += 1
 		if _clears > 1:
@@ -107,7 +109,9 @@ func setup(field_: DeckField, run_: DeckRun, rep_: Dictionary) -> WaveCinematic:
 		lost += int(rep["stacks"][sid].get("lost", 0))
 	var surv := float(after) / maxf(1.0, float(after + lost))
 	stars = 3 if surv >= 0.85 else (2 if surv >= 0.55 else 1)
-	flawless = lost == 0 and after > 0
+	if kind == "timeout":
+		stars = 0  # a draw earns no stars
+	flawless = lost == 0 and after > 0 and kind != "timeout"
 	_rng.seed = int(rep.get("wave", 1)) * 7919 + 17
 	return self
 
@@ -187,7 +191,7 @@ func _ready() -> void:
 		print("cam from %s to %s dist %s pitch %s" % [str(c0), str(focus), d1, p1])
 	if fell:
 		Sound.music("", 1.4)
-	else:
+	elif kind != "timeout":
 		field.render.core.cheer = dur
 
 
@@ -199,6 +203,8 @@ func _title() -> String:
 			return "YOUR ARMY IS DESTROYED"
 		"campaign":
 			return "THE CAMPAIGN IS WON"
+		"timeout":
+			return "TIME RAN OUT"
 	return "WAVE %d CLEARED" % int(rep.get("wave", run.wave))
 
 
@@ -316,7 +322,7 @@ func _beat(name: String, at: float) -> bool:
 
 # ------------------------------------------------------------------ a cleared wave
 func _win(_dt: float) -> void:
-	var big := kind != "clear"
+	var big := kind not in ["clear", "timeout"]
 	var land := 0.3
 	if _beat("hit", 0.0):
 		flash.color = Color(1, 0.95, 0.8, 0.75)
@@ -642,7 +648,7 @@ func _draw_fx() -> void:
 			var p0 := _star_pos(stars - 1) + Vector2(44.0 * _ui_k(), fs * 0.35)
 			fx.draw_string_outline(f, p0, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.05, 0.0, k2 * fa))
 			fx.draw_string(f, p0, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.6, 1.0, 0.6, k2 * fa))
-		if kind != "clear" and t >= 1.0:
+		if kind not in ["clear", "timeout"] and t >= 1.0:
 			var kc := clampf((t - 1.0) / 0.18, 0.0, 1.0)
 			_crown(_crown_pos(), 70.0 * lerpf(2.4, 1.0, _out_back(kc)) * _ui_k(), kc * fa)
 	else:

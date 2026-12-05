@@ -2306,11 +2306,8 @@ func _battle_tick(step: float) -> bool:
 		_toast("ALL-OUT ATTACK! Every company hunts the enemy.", UIKit.GOLD)
 		Sound.sfx("horn", -2.0)
 	elif end_t < 0.0 and t > float(B.get("line_timeout", 240.0)):
-		for i in sim.n:
-			if sim.team[i] == 1 and sim.alive[i] == 1:
-				sim.alive[i] = 0
-				sim.flags[i] |= BattleSim.F_GONE
-		_toast("The last of the enemy flee the field.", UIKit.INK)
+		# time is up with the enemy still standing: a draw, never a conquest (results() reports it as "timeout")
+		_toast("TIME IS UP. %d of the enemy still hold the field: no conquest." % sim.monsters_alive(), UIKit.INK)
 		end_t = 0.5
 	return hitstop > 0.0
 
@@ -2337,6 +2334,14 @@ func _finish() -> void:
 	hud.visible = false
 	last_out = results()
 	finished.emit(last_out)
+
+
+## How the battle ended: "defeat" (the king fell), "victory" (no enemy left standing) or "timeout" (line_timeout ran
+## out with the enemy still on the field: a draw that conquers nothing).
+func outcome() -> String:
+	if king_dead:
+		return "defeat"
+	return "victory" if sim.monsters_alive() == 0 else "timeout"
 
 
 ## Per-stack outcome in the shape DeckRun.finish_wave expects (the same as the tile resolver's).
@@ -2371,6 +2376,7 @@ func results() -> Dictionary:
 			"stat": {"dmg": float(sim.squad_dealt.get(si, 0.0)), "heal": float(sim.squad_heal.get(si, 0.0)), "absorbed": 0.0, "horn": {}},
 			"name": S["name"]}
 	return {"stacks": out, "camp_dmg": camp_damage(), "king_dead": king_dead, "army_lost": army_lost, "king_kills": sim.gen_kills, "time": t,
+		"outcome": outcome(), "foes_left": sim.monsters_alive(),
 		"flank_hits": sim.flank_hits[0], "flanked": sim.flank_hits[1], "first_kill": first_kill_t,
 		"dispatches": disp.heard.map(func(D): return {"t": D["t"], "kind": D["kind"], "text": D["text"]}) if disp != null else [],
 		"debrief": bctl.debrief_data() if bctl and not bctl.bats.is_empty() else {}}  # [debrief] section 12

@@ -417,6 +417,12 @@ func split(sid: int) -> int:
 	var half_s := {"sid": nid, "card": c, "troops": half}
 	if s.has("vet"):
 		half_s["vet"] = float(s["vet"])  # both halves keep their seasoning
+	if s.has("grow"):
+		half_s["grow"] = (s["grow"] as Dictionary).duplicate()  # and their growth (per soldier, like the seasoning)
+	# the card's resale basis is shared out by troops, so the halves never sell for more than the whole (sell_value)
+	var share := float(s.get("share", 1.0))
+	half_s["share"] = share * half / float(half + int(s["troops"]))
+	s["share"] = share - float(half_s["share"])
 	stacks.append(half_s)
 	roster_log[nid] = {"card": c, "kills": 0}
 	return nid
@@ -958,7 +964,9 @@ func sell_value(sid: int) -> int:
 	if s.is_empty():
 		return 0
 	var SL: Dictionary = REC["sell"]
-	return int(SL["rarity"][maxi(0, DeckCards.rar_i(s["card"]["r"]))]) + int(s["troops"]) / int(SL["per_troops"])
+	# the rarity value is paid once per card: a split stack carries only its share of it (split() hands it out)
+	var base := float(SL["rarity"][maxi(0, DeckCards.rar_i(s["card"]["r"]))]) * float(s.get("share", 1.0))
+	return int(floor(base)) + int(s["troops"]) / int(SL["per_troops"])
 
 
 ## Sell a stack for gold (it leaves the roster and the board). The last stack can't be sold.
@@ -1811,6 +1819,8 @@ func finish_wave(out) -> Dictionary:
 		res = out["stacks"]
 		camp_hit = int(out.get("camp_dmg", 0))
 		king_dead = bool(out.get("king_dead", false))
+	# how the battle ended (DeckField.outcome()); older results and the tile resolver only ever finish on a win
+	var outcome := "defeat" if king_dead else (str(out.get("outcome", "victory")) if out is Dictionary else "victory")
 	var lost := 0
 	# the wounded return to the ranks between waves (no camp break: the old Rest's share comes back by itself)
 	var heal_k := float(Supply.caps(db, acct)["heal"]) + origin_heal + float(db.econ["rest"]["heal"])
@@ -1847,13 +1857,17 @@ func finish_wave(out) -> Dictionary:
 	var report := {"wave": wave, "army": W["army"], "boss": W["boss"], "camp_dmg": camp_hit, "lost": lost, "stacks": res, "gold": 0, "king_dead": king_dead,
 		"healed": healed}
 	report["army_lost"] = army_lost
+	report["outcome"] = outcome
+	if outcome == "timeout":
+		report["foes_left"] = int(out.get("foes_left", 0))
 	# the run ends only when the king falls (or the camp is razed); a king who outlives his army rebuilds it
 	if camp <= 0 or king_dead:
 		camp = maxi(0, camp)
 		state = "over"  # won_run stays true if the campaign was already won (a fall in Endless)
 		history.append(report)
 		return report
-	if not claimed.has(wave):
+	# only a real victory is paid and conquers: a timeout leaves the territory to be fought again
+	if outcome == "victory" and not claimed.has(wave):
 		claimed[wave] = true
 		var wk := 0
 		for sid in res:
@@ -1896,11 +1910,13 @@ func finish_wave(out) -> Dictionary:
 		won_run = true  # the campaign is won; the run carries on into Endless
 		report["victory"] = true
 	var CR: Dictionary = RUN["camp_repair"]
-	if wave % int(CR["every"]) == 0 and camp < int(RUN["camp_hp"]):
+	if outcome == "victory" and wave % int(CR["every"]) == 0 and camp < int(RUN["camp_hp"]):
 		camp = mini(int(RUN["camp_hp"]), camp + int(CR["hp"]))
 		report["repaired"] = int(CR["hp"])
-	# march on: by default the first open territory of the age (choose another on the globe)
-	if won_run or is_endless(wave):
+	# march on: by default the first open territory of the age (choose another on the globe); a timeout stays put
+	if outcome != "victory":
+		pass
+	elif won_run or is_endless(wave):
 		wave = maxi(wave, int(RUN["waves"])) + 1
 	else:
 		var op := open_stages()
