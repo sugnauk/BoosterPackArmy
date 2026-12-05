@@ -2373,9 +2373,14 @@ func test_stage72() -> void:
 	var ss := RegEx.create_from_string("(?<![A-Za-z])SS-")
 	var files: Array = ["res://data/deck/campaign.json", "res://data/deck/units3d.json", "res://data/deck/abilities.json",
 		"res://design/cards/card_art_list.csv", "res://design/campaign/roster.csv"]
-	for f in DirAccess.get_files_at("res://design/models3d/factions"):
-		if f.begins_with("l72_"):
-			files.append("res://design/models3d/factions/" + f)
+	# every faction file and every shared part, prop, king and kit source the models are built from
+	for d in ["res://design/models3d/factions", "res://design/models3d/parts", "res://design/models3d/props",
+			"res://design/models3d/king"]:
+		for f in DirAccess.get_files_at(d):
+			if f.ends_with(".py") and FileAccess.get_file_as_string(d + "/" + f) != "":  # skip empty __init__.py
+				files.append(d + "/" + f)
+	files.append("res://design/models3d/kit.py")
+	ok(files.size() > 120, "the banned-marks scan covers every faction and part file (%d files)" % files.size())
 	var hits: Array = []
 	var faction_read := false
 	for f in files:
@@ -2386,7 +2391,7 @@ func test_stage72() -> void:
 		faction_read = faction_read or f.contains("/factions/l72_german_wehrmacht.py")
 		for m in rx.search_all(t) + ss.search_all(t):
 			hits.append("%s: %s" % [f.get_file(), m.get_string()])
-		if f.contains("/factions/"):
+		if f.contains("/factions/l72_"):
 			hits.append_array(_flag_rule(f.get_file(), t))
 	# the rule itself catches the old banner (a black band and a black cross on red) and passes a plain red one
 	ok(_flag_rule("a", "\"boss_banner\": \"b72_red\", \"boss_banner2\": \"black\", \"boss_emblem\": None").size() == 1
@@ -2394,7 +2399,7 @@ func test_stage72() -> void:
 		and _flag_rule("c", "\"pennant\": \"b72_red\", \"pennant_band\": \"white\"").size() == 1
 		and _flag_rule("d", "\"boss_banner\": \"b72_red\", \"boss_banner2\": \"b72_red_dark\", \"boss_emblem\": None").is_empty(),
 		"the flag rule flags black or white on red cloth")
-	ok(faction_read and hits.is_empty(), "no banned insignia or terms in the stage-72 faction file or the data %s" % [hits.slice(0, 6)])
+	ok(faction_read and hits.is_empty(), "no banned insignia or terms in any faction, part or kit file or the data %s" % [hits.slice(0, 6)])
 	# an old save: the old army id is aliased wherever a profile keeps one
 	var p := {"bpa": {"journal": {"stages": {}, "factions": {"nazi_german_army": 2, "german_wehrmacht": 1, "zulu": 1}},
 		"binder_v2": {"slots": {"faction:nazi_german_army:3@72": {"n": 1, "best": "rare"}, "commander:nazi_german_army@72": {"n": 2, "best": "epic"}}, "claimed": {}},

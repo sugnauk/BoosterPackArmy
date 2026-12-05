@@ -411,9 +411,20 @@ func _scene_info(F: DeckField) -> Dictionary:
 	return {"omni_total": omni, "omni_lit": omni_vis, "omni_shadowed": omni_sh, "shadow_casters": casters, "geom_instances": gi,
 		"multimeshes": mmi, "mm_instances": mmi_inst, "particles3d": parts, "subviewports": vp_list.size(), "vp_list": vp_list,
 		"sun_shadow": F.sun.shadow_enabled, "glow": F.env.environment.glow_enabled, "tod": str(F.get_meta("tod", "?")),
-		"world_vp": str(F.world_vp.size), "sim_n": F.sim.n, "models": F.sim.models.size(), "sheets": F.sim.sheets.size(),
+		"sprite_units": _sprite_units(F), "world_vp": str(F.world_vp.size), "sim_n": F.sim.n, "models": F.sim.models.size(), "sheets": F.sim.sheets.size(),
 		"stains": F.stains.stains.size(), "pools": F.stains.pools.size(), "corpses": F.render.corpses.size(),
 		"nodes": get_tree().get_node_count(), "era": F.era, "bera": F.bera, "biome": F.biome}
+
+
+## The living soldiers still drawn as sprite billboards (no low-poly model), by sprite sheet (the General excluded: he is
+## drawn as his 3D model by UnitRender3D).
+func _sprite_units(F: DeckField) -> Dictionary:
+	var by := {}
+	for i in F.sim.n:
+		if F.sim.alive[i] == 1 and F.sim.model[i] < 0 and F.sim.role[i] != BattleSim.R_GENERAL:
+			var k: String = F.sim.sheets[F.sim.sheet[i]].get_file()
+			by[k] = int(by.get(k, 0)) + 1
+	return by
 
 
 func _summarise(w: int, rows: Array, info: Dictionary) -> Dictionary:
