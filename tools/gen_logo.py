@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """The game's logo: "BOOSTER PACK ARMY" on a torn foil booster wrapper, as pixel art.
 
+The game now ships the low-poly version, tools/gen_logo3d.py, built from this script's masks and helpers (run that
+one, not this, to make assets/gen/ui/logo.png; this one still draws the pixel original there if run on its own).
+
 Usage: python3 tools/gen_logo.py   (then `godot --headless --import`; tools/gen_web_shell.py inlines it in the loader)
 Writes assets/gen/ui/logo.png: drawn on a 190x76 art grid and scaled up 3x nearest-neighbour (crisp at 1:1 on the
 1280x720 title screen). The wrapper is dark iron: a near-black body with faint diagonal sheen bands and a few
