@@ -54,6 +54,7 @@ func _init() -> void:
 	test_split_sell()
 	test_battle_outcomes()
 	test_progression()
+	test_ground_relief()
 	test_set_keywords()
 	test_subtitles_and_boss_art()
 	test_blood()
@@ -1996,13 +1997,13 @@ func test_battlefields() -> void:
 		if (e["scenario"] == "trench_line" and st <= 51) or (e["scenario"] == "castle_siege" and st > 90):
 			era_bad.append(st)
 		var boss := (db.campaign.get("bosses", {}) as Dictionary).has(str(st))
-		if str(e.get("tod", "")) not in ["day", "dusk", "night"] or (boss and str(e["tod"]) == "day"):
+		if str(e.get("tod", "")) not in ["day", "dusk", "night"] or (boss and str(e["tod"]) != "night"):
 			cond_bad.append(st)
 		if str(e.get("tod", "")) != "day":
 			dark += 1
 	ok(seen.has("burning_village") and seen.has("bridge_hold") and seen.has("forest_ambush") and seen.has("trench_line")
 		and seen.has("castle_siege") and era_bad.is_empty(), "the five added battlefields are fought, in eras that fit them %s" % [era_bad])
-	ok(cond_bad.is_empty() and dark >= 33 and dark <= 50, "bosses fight at dusk or night, a third to a half of the campaign is dark (%d) %s" % [dark, cond_bad])
+	ok(cond_bad.is_empty() and dark >= 45 and dark <= 62, "bosses fight at night, about half the campaign is dark (%d) %s" % [dark, cond_bad])
 	var FF := FieldFeatures.new()
 	FF.water_y = 100.0
 	FF.water_hw = 20.0
@@ -2206,7 +2207,7 @@ func test_formations() -> void:
 				var w := (p as Vector2) / WorldScale.U
 				var h := T.height_at(w.x, w.y)
 				var sl := maxf(absf(T.height_at(w.x + 0.25, w.y) - T.height_at(w.x - 0.25, w.y)), absf(T.height_at(w.x, w.y + 0.25) - T.height_at(w.x, w.y - 0.25))) / 0.5
-				if h < Terrain3D.WATER_Y + 0.05 and T.scenario != "river_crossing" or sl > 1.6:
+				if h < Terrain3D.WATER_Y + 0.05 and T.scenario not in ["river_crossing", "hold_ridge"] or T.is_water(w.x, w.y) and T.scenario != "river_crossing" or sl > 1.6:
 					walk_bad.append(st)
 					break
 	ok(short.is_empty(), "every company has a slot for each of its soldiers %s" % [short])
@@ -2675,6 +2676,66 @@ func test_progression() -> void:
 	# the art and Binder records still follow the territory: a skipped stage's pack keeps its army's art
 	ok(str(rs.pending[-1].get("skin", "")) == str(boss1) or str(rs.pending[-1]["kind"]) == "premium", "a pack keeps the beaten territory's art id")
 	ok(rs.conquered.has(boss1) and not rs.conquered.has(1), "the conquest records the territory taken, not the battle count")
+
+## [maps] The battlefield's relief and water in the fight: uphill slow, downhill quick, a blow or a shot from above
+## carries harder and farther, the water slows and stops a charge; the archetypes and their scenes in the data.
+func test_ground_relief() -> void:
+	var n := 40 * 40
+	var blk := PackedByteArray()
+	blk.resize(n)
+	var sim := BattleSim.new(db, {"w": 40, "h": 40, "tile": 16, "blocked": blk}, 1)
+	sim.line_mode = true
+	var gh := PackedFloat32Array()
+	gh.resize(n)
+	var gw := PackedByteArray()
+	gw.resize(n)
+	for y in 40:
+		for x in 40:
+			gh[y * 40 + x] = maxf(0.0, (20.0 - y) * 0.3)  # the ground rises toward the top (y small)
+			gw[y * 40 + x] = 1 if x < 4 else 0           # a ford down the left edge
+	var flat := sim.slope_k(Vector2(300, 300), Vector2(0, -50))
+	ok(is_equal_approx(flat, 1.0), "a flat field: no slope effect")
+	sim.ground_h = gh
+	sim.ground_w = gw
+	var up := sim.slope_k(Vector2(300, 200), Vector2(0, -50))
+	var down := sim.slope_k(Vector2(300, 200), Vector2(0, 50))
+	ok(up < 0.95 and up >= BattleSim.SLOPE_MIN and down > 1.0 and down <= 1.0 + BattleSim.SLOPE_MAX + 0.001, "uphill is slower (%.2f), downhill quicker (%.2f)" % [up, down])
+	var sq := {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 100.0, "dmg": 5.0, "armor": 0.0, "speed": 50.0,
+		"cd": 1.0, "range": 100.0, "aoe": 0.0, "proj": "", "role": "ranged"}
+	var hi := sim.spawn_deck_enemy(sq, Vector2(300, 80))
+	var lo := sim.spawn_deck_enemy(sq, Vector2(300, 300))
+	var wet := sim.spawn_deck_enemy(sq, Vector2(30, 80))
+	ok(sim.drop_k(hi, lo, true) > sim.drop_k(hi, lo, false) and sim.drop_k(hi, lo, false) > 1.0 and is_equal_approx(sim.drop_k(lo, hi, true), 1.0),
+		"a charge down the slope hits hardest, any blow from above a little harder, none uphill")
+	ok(is_equal_approx(sim.drop_k(wet, lo, true), 1.0) and sim.in_water(sim.pos[wet]), "no charge from the water")
+	sim.perch[lo] = [sim.pos[lo], sim.hi(hi) - sim.h_at(sim.pos[lo]) + 2.0]  # (a tower that tops the slope)
+	ok(sim.reach_at(lo, hi) > sim.reach[lo] and sim.hi(lo) > sim.h_at(sim.pos[lo]), "an archer on a tower shoots farther from up there (%.1f vs %.1f, h %.2f vs %.2f)" % [sim.reach_at(lo, hi), sim.reach[lo], sim.hi(lo), sim.hi(hi)])
+	sim.perch.clear()
+	ok(sim.reach_at(hi, lo) > sim.reach[hi] and is_equal_approx(sim.reach_at(lo, hi), sim.reach[lo]), "shooters reach farther from above (%.0f vs %.0f)" % [sim.reach_at(hi, lo), sim.reach[hi]])
+	# the archetypes: every stage has one, the held ridge drops away below you, the famous scenes are named
+	var arch_ok := true
+	var holds := 0
+	for st in range(1, 101):
+		var e: Dictionary = Terrain3D.battlefield(st)
+		arch_ok = arch_ok and str(e.get("archetype", "")) in ["storm_hill", "hold_ridge", "river", "castle", "pass", "plain", "ruins"]
+		if str(e.get("archetype", "")) == "hold_ridge":
+			holds += 1
+			arch_ok = arch_ok and float(e["rise"]) < 0.0
+	ok(arch_ok and holds >= 3, "every stage has an archetype; %d held ridges, each below you" % holds)
+	var t := Terrain3D.new()
+	t.scenario = "hold_ridge"
+	t.rise = -3.0
+	t.ez = Vector2(2.5, 10.0)
+	t.flat = Rect2(Vector2(0, 20.0), Vector2(30, 10))
+	ok(t.scenario_h(10.0, 6.0) < -2.0 and is_equal_approx(t.scenario_h(10.0, 22.0), 0.0), "a held ridge: they stand well below your level board")
+	ok(str(Terrain3D.battlefield(9).get("ref", "")).contains("Thermopylae") and (Terrain3D.battlefield(69).get("landmarks", []) as Array).has("farm_compound"),
+		"the scenes recall their battles (Thermopylae's pass, Waterloo's walled farm)")
+	var lm := Terrain3D.landmarks()
+	var props_ok := true
+	for k in lm:
+		for P in lm[k]:
+			props_ok = props_ok and Terrain3D.landmark_prop(str(P[0]), "rome") != ""
+	ok(props_ok, "every landmark is built from props we have %s" % [lm.keys().filter(func(k): return (lm[k] as Array).any(func(P): return Terrain3D.landmark_prop(str(P[0]), "rome") == ""))])
 
 ## The four set tiers that once did nothing in battle: Vikings fury, Dragons burn, Arcane chain and Beasts flank.
 func test_set_keywords() -> void:

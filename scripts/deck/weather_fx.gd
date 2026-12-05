@@ -12,11 +12,11 @@ extends Node3D
 ## builds a few dozen triangles once per strike. The deck field adds it at the end of `_env()` (`attach`), and it eases
 ## the sun, sky, fog and ground the field just set toward the weather (it never rewrites them).
 
-const KINDS := ["clear", "leaves", "rain", "storm", "snow", "blizzard", "fog", "sand", "ash"]
+const KINDS := ["clear", "leaves", "rain", "storm", "snow", "blizzard", "fog", "sand", "ash", "embers"]
 # stages with a thunderstorm whatever the land (famous storms and a few for the drama)
 const STORM_STAGES := [4, 11, 19, 27, 33, 42, 50, 57, 64, 71, 78, 86, 93, 99]
 const NAMES := {"clear": "Clear", "leaves": "Breeze", "rain": "Rain", "storm": "Thunderstorm", "snow": "Snow",
-	"blizzard": "Blizzard", "fog": "Fog", "sand": "Sandstorm", "ash": "Ash fall"}
+	"blizzard": "Blizzard", "fog": "Fog", "sand": "Sandstorm", "ash": "Ash fall", "embers": "Embers"}
 
 var field: Node
 var kind := "clear"
@@ -81,8 +81,10 @@ static func attach(f: Node) -> WeatherFx:
 	var k := pick(stage, str(f.get("biome")), wave, seed_)
 	# [conditions] the stage's war condition sets the weather: a storm (a blizzard on snow), a dawn fog, falling ash
 	var cond := str(f.call("cond_now")) if f.has_method("cond_now") else ""
-	if cond in ["storm", "fog", "ash"]:
+	if cond in ["storm", "fog", "ash", "rain", "snow"]:
 		k = "blizzard" if cond == "storm" and str(f.get("biome")) == "frost" else cond
+	elif cond == "fires":
+		k = "embers"  # [maps] a night lit by fires: sparks rising over the hosts, no mist banks dimming them
 	if Engine.has_meta("weather"):
 		k = str(Engine.get_meta("weather"))
 	var w := WeatherFx.new()
@@ -103,7 +105,7 @@ func _ready() -> void:
 	# the screen-space atmosphere keeps its fog and grade, matched to the weather; its flat 2D rain and snow give way
 	var atm: Variant = field.get("atmos") if field else null
 	if atm != null:
-		atm.weather = {"rain": "rain", "storm": "rain", "snow": "snow", "blizzard": "snow", "fog": "fog", "sand": "heat"}.get(kind, "clear")
+		atm.weather = {"rain": "rain", "storm": "rain", "snow": "snow", "blizzard": "snow", "fog": "fog", "sand": "heat", "embers": "embers"}.get(kind, "clear")
 		atm.rain.emitting = false
 		atm.snow.emitting = false
 	_next_bolt = 1.2
@@ -196,6 +198,10 @@ func _build() -> void:
 			_apply(_layer(1, 380), {"vel": Vector3(wind.x * 0.4, -0.7, wind.z * 0.3), "size": Vector2(0.1, 0.16), "col": Color(0.24, 0.22, 0.21, 0.8), "sway": 0.5, "box": Vector3(60, 16, 54)})
 			_apply(_layer(3, 70), {"vel": Vector3(wind.x * 0.6, 0.9, wind.z * 0.3), "size": Vector2(0.07, 0.12), "col": Color(1.4, 0.5, 0.15, 0.9), "sway": 0.4, "box": Vector3(56, 10, 50)})
 			_apply(_layer(4, 7, true), {"vel": Vector3(wind.x * 0.4, 0.0, 0.0), "size": Vector2(20, 32), "col": Color(0.4, 0.33, 0.3, 0.3), "box": Vector3(90, 5, 80)})
+		"embers":
+			# [maps] the fire-lit night (as on the title scenes): glowing sparks drifting up over the field, clear air
+			_apply(_layer(3, 90), {"vel": Vector3(wind.x * 0.3, 1.1, wind.z * 0.3), "size": Vector2(0.04, 0.07), "col": Color(1.5, 0.6, 0.18, 0.95),
+				"sway": 0.5, "box": Vector3(60, 10, 54)})
 		"leaves":
 			# (dark, few leaves and no pollen motes: those bright specks went against the dark battle theme)
 			_apply(_layer(2, 50), {"vel": Vector3(wind.x * 0.9, -0.6, wind.z * 0.5), "size": Vector2(0.28, 0.42), "col": Color(0.36, 0.33, 0.27, 1), "sway": 0.9, "box": Vector3(56, 10, 50)})

@@ -137,6 +137,27 @@ static func battlefield(stage: int) -> Dictionary:
 	return {"scenario": "open_plain", "title": "", "rise": 0.0, "fort": ""}
 
 
+## [maps] The landmark recipes (battlefields.json "landmarks"): recipe -> [[prop, where, count]].
+static func landmarks() -> Dictionary:
+	battlefield(1)  # (loads the file)
+	return _bf.get("landmarks", {})
+
+
+## [maps] The prop to build a landmark from: the era's own model (prop@era), else the plain one, else the first era's
+## that has it; "" when none exists.
+static func landmark_prop(kind: String, era_: String) -> String:
+	if era_ != "" and Props3D.has(kind + "@" + era_):
+		return kind + "@" + era_
+	if Props3D.has(kind):
+		return kind
+	var keys: Array = (Props3D.index().get("props", {}) as Dictionary).keys()
+	keys.sort()
+	for k in keys:
+		if str(k).begins_with(kind + "@"):
+			return str(k)
+	return ""
+
+
 ## The ruined buildings a scenario stands round its field, scaled by the biome (battlefields.json "ruins" and
 ## "biome_ruins", from tools/build_battlefields.py): {house, farm, hall (how many), burning (the share on fire),
 ## where (the dressing zone they stand in)}; {} for none.
@@ -159,6 +180,24 @@ const HIGH_RISE := 2.5
 ## the coast and the sea behind you.
 const SWAP_TO := ["open_plain", "valley", "river_crossing", "mountain_pass", "fortress", "ruined_city", "high_ground",
 	"ridge", "plateau", "burning_village", "bridge_hold", "forest_ambush"]
+
+
+## [maps] A scenario's archetype (tools/build_battlefields.py ARCHETYPE): how the two armies stand on the ground.
+static func archetype_of(scenario: String, rise: float) -> String:
+	match scenario:
+		"hold_ridge":
+			return "hold_ridge"
+		"high_ground", "ridge", "plateau", "beach_landing":
+			return "storm_hill"
+		"river_crossing", "bridge_hold":
+			return "river"
+		"fortress", "castle_siege":
+			return "castle"
+		"mountain_pass", "valley", "forest_ambush":
+			return "pass"
+		"ruined_city", "burning_village", "trench_line":
+			return "ruins"
+	return "storm_hill" if rise >= HIGH_RISE else "plain"
 
 
 ## Whether battlefield e (or a {scenario, rise}) puts the enemy up high.
@@ -221,7 +260,7 @@ var craters: Array = []  # [Vector3(x, z, radius)]
 var lane := Vector2.ZERO # the main battle lane (x from, x to): kept level
 # the battlefield's scenario (data/deck/battlefields.json; set before build()): how the ground stages the fight
 var scenario := "open_plain"
-var rise := 0.0           # the enemy's ground above yours (world units)
+var rise := 0.0           # the enemy's ground above yours (world units; below 0: you hold the height, hold_ridge)
 var ez := Vector2(2.5, 10.0)  # the enemy formation's z range (rear, front edge)
 var sea := false          # a beach: the sea along your rear and the left flank
 var features: FieldFeatures = null  # [open field] the battlefield's own hills (FieldFeatures.hill_h), or none
@@ -361,10 +400,17 @@ func shape(x: float, z: float) -> float:
 ## your side. Level from the board's front edge on (the board never tilts), no steeper than a soldier can walk in the
 ## lanes (a plateau's steep sides keep a ramp in the middle).
 func scenario_h(x: float, z: float) -> float:
-	if rise <= 0.0:
+	if rise == 0.0:
 		return 0.0
 	var front := flat.position.y - 0.6  # the slope ends before the board
 	match scenario:
+		"hold_ridge":
+			# you hold the crest: the ground falls away in front of your board down to where they form up, and on
+			# below them (rise is negative: how far below you they stand)
+			var drop := rise * (1.0 - smoothstep(ez.y + 0.4, front, z))
+			if z < ez.x - 0.5:
+				drop += rise * 0.35 * (1.0 - smoothstep(ez.x - 9.0, ez.x - 0.5, z))
+			return drop
 		"high_ground", "ridge":
 			var p := rise * (1.0 - smoothstep(ez.y + 0.6, front, z))
 			if scenario == "ridge" and z < ez.x - 0.5:
@@ -389,6 +435,13 @@ func scenario_h(x: float, z: float) -> float:
 	return 0.0
 
 
+## [ground] Whether (x, z) is in the river's water (a ford, the shallows; a bridge's deck stands above it).
+func is_water(x: float, z: float) -> bool:
+	if river.is_empty():
+		return false
+	return absf(z - river_z(x)) < float(river["w"]) * 0.8 and height_at(x, z) < WATER_Y
+
+
 ## Pick the seeded features for this map: a river valley behind the enemy (watered biomes), ponds on the flanks,
 ## shell craters past the field in the modern eras.
 func _features(rng: RandomNumberGenerator) -> void:
@@ -406,8 +459,8 @@ func _features(rng: RandomNumberGenerator) -> void:
 	elif scenario == "bridge_hold" and features and features.water_y >= 0.0:
 		# the river across no-man's land: too deep to ford in the middle (the bridge is the dry way; wading is slow)
 		river = {"z0": features.water_y / WorldScale.U, "amp": 0.1, "freq": 0.1, "w": 1.6, "bank": 2.4}
-	elif sea:
-		pass
+	elif sea or rise < 0.0:
+		pass  # (below a held ridge the land runs on down: no river at the old water line)
 	elif (wet and rise < 1.5) or (rng.randf() < 0.25 and rise < 1.5 and biome not in ["desert", "mars", "alien", "wasteland", "badlands"]):
 		river = {"z0": play.position.y - rng.randf_range(7.0, 10.0), "amp": rng.randf_range(1.2, 2.4),
 			"freq": rng.randf_range(0.08, 0.14), "w": rng.randf_range(1.4, 2.0)}

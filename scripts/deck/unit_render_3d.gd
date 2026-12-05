@@ -369,8 +369,14 @@ func _animate(i: int, dt: float, cheer_frame: float, clock: float) -> bool:
 	var has_tg := tg >= 0 and tg < sim.n and sim.alive[tg] == 1 and tg != i
 	# heading (planning: straight at the enemy's side of the field, whatever moves them into their new slots)
 	var d := Vector2.ZERO
+	# [mobs] before the charge the enemy's host glares at you: each man turned toward your king, the front ranks
+	# square on, the crowd behind looking this way and that (a fixed twist per man: drawing only, the sim is untouched)
+	var hsh := fposmod(i * 0.6180339, 1.0)
+	var glare := sim.line_freeze and sim.team[i] == 1 and not moving and not still and sim.n > 0
 	if still:
 		d = Vector2(0.0, -1.0 if sim.team[i] == 0 else 1.0)
+	elif glare:
+		d = (sim.pos[0] - sim.pos[i]).rotated((hsh - 0.5) * 0.9)
 	elif moving:
 		d = v
 	elif has_tg:
@@ -380,6 +386,12 @@ func _animate(i: int, dt: float, cheer_frame: float, clock: float) -> bool:
 		var dy := wrapf(goal - core.yaw[i], -PI, PI)
 		if absf(dy) > 0.002:
 			core.yaw[i] = wrapf(core.yaw[i] + dy * minf(1.0, dt * TURN), -PI, PI)
+	if glare and hsh < 0.3 and not has_tg:
+		# about a third of them brandish their weapons, held high (as on the title scenes)
+		if a_clip[i] != Units3D.ATTACK or absf(a_t[i] - Units3D.COCK_F / Units3D.FPS) > 0.001:
+			_play(i, Units3D.ATTACK, Units3D.COCK_F / Units3D.FPS)
+		a_pose[i] = Units3D.rows(a_clip[i], a_t[i])
+		return true
 	if cheer_frame >= 0.0:
 		_play(i, Units3D.ATTACK if cheer_frame > 0.0 else Units3D.IDLE, Units3D.COCK_F / Units3D.FPS if cheer_frame > 0.0 else a_t[i] + dt)
 		a_pose[i] = Units3D.rows(a_clip[i], a_t[i])
@@ -488,6 +500,8 @@ func _process(delta: float) -> void:
 			var gy := ground_y(x, z)  # the land under him (hills)
 			if _is_model(L, a):
 				var i := int(L[a + 16])
+				if i >= 0 and sim.perch.has(i):
+					gy = sim.hi(i) - sim.h_at(sim.pos[i]) + gy  # [maps] up on his tower
 				if i >= 0:
 					var m := int(L[a + 17])
 					var lv := 0

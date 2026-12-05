@@ -41,6 +41,18 @@ var blocked := PackedByteArray()
 # [terrain hook] per map tile (mw x mh), set by DeckField from the battlefield's terrain; empty = factor 1 everywhere
 var ground_k := PackedFloat32Array()    # speed: woods, fords and mud slow (flyers ignore it)
 var ground_def := PackedFloat32Array()  # damage taken: high ground and cover below 1
+# [ground] the battlefield's relief, per map tile (DeckField from Terrain3D; empty = a flat, dry field):
+var ground_h := PackedFloat32Array()    # the ground's height (world units: a soldier is about 1.2)
+var ground_w := PackedByteArray()       # 1 = in the water (a ford, a river's shallows): no charging there
+const H_UNIT := 11.5        # sim px per world unit (WorldScale.U), for the slope's grade
+const UPHILL_K := 1.0       # speed lost per unit of grade climbed (never below SLOPE_MIN)
+const SLOPE_MIN := 0.6
+const DOWNHILL_K := 0.4     # speed gained per unit of grade run down (at most +SLOPE_MAX)
+const SLOPE_MAX := 0.12
+const DROP_K := 0.12        # a blow's weight per world unit the striker stands above his foe (a charge's full, other blows half)
+const DROP_MAX := 0.45
+const RANGE_UP_K := 0.07    # a shooter's range per world unit above his target
+const RANGE_UP_MAX := 0.3
 var world_size := Vector2(2400, 2400)
 var flow := PackedVector2Array()
 var flow_stamp := PackedInt32Array()
@@ -202,6 +214,7 @@ var march_y := 0.0  # the camp line (world y); an enemy that crosses it leaks
 var line_mode := false
 var line_hunt := false      # after a while every company hunts the nearest enemy anywhere
 var line_freeze := false    # both lines stand still (the wave's intro)
+var perch := {}             # [maps] archers on the castle's towers: unit -> [spot, height (world units)]
 var comps: Array = []       # {team, ids, plan, wps, anchor, offs, speed, lock}
 var unit_comp := {}         # unit -> company index
 var facing := {"side": 1.4, "rear": 1.8, "front_dot": 0.35, "rear_morale": 0.06}
@@ -656,6 +669,56 @@ func spawn_deck_boss(s: Dictionary, at: Vector2, patterns: Array, boss_name: Str
 
 # ------------------------------------------------------------------ helpers
 ## [terrain hook] A per-tile factor at p (1 when the array is empty).
+## [ground] The ground's height at p (world units; 0 on a flat field).
+## [maps] Unit i's height: the ground's, plus a tower's while he stands at his post on it (perch: unit -> [spot, h]).
+func hi(i: int) -> float:
+	var h := h_at(pos[i])
+	if perch.has(i) and pos[i].distance_squared_to(perch[i][0]) < 36.0:
+		h += float(perch[i][1])
+	return h
+
+
+func h_at(p: Vector2) -> float:
+	if ground_h.is_empty():
+		return 0.0
+	return ground_h[clampi(int(p.y / tile), 0, mh - 1) * mw + clampi(int(p.x / tile), 0, mw - 1)]
+
+
+## [ground] Whether p is in the water (a ford or a river's shallows).
+func in_water(p: Vector2) -> bool:
+	if ground_w.is_empty():
+		return false
+	return ground_w[clampi(int(p.y / tile), 0, mh - 1) * mw + clampi(int(p.x / tile), 0, mw - 1)] == 1
+
+
+## [ground] The slope's effect on a move along v from p: slower uphill, a little quicker down.
+func slope_k(p: Vector2, v: Vector2) -> float:
+	if ground_h.is_empty() or v.length_squared() < 1.0:
+		return 1.0
+	var grade := (h_at(p + v.normalized() * tile) - h_at(p)) / (float(tile) / H_UNIT)
+	if grade > 0.0:
+		return maxf(SLOPE_MIN, 1.0 - UPHILL_K * grade)
+	return minf(1.0 + SLOPE_MAX, 1.0 - DOWNHILL_K * grade)
+
+
+## [ground] A blow's factor from the height: a striker above his foe hits harder (a charge downhill most of all); none
+## from the water.
+func drop_k(i: int, tg: int, charge: bool) -> float:
+	if (ground_h.is_empty() and perch.is_empty()) or in_water(pos[i]):
+		return 1.0
+	var up := hi(i) - hi(tg)
+	if up <= 0.0:
+		return 1.0
+	return 1.0 + minf(DROP_MAX, DROP_K * up) * (1.0 if charge else 0.5)
+
+
+## [ground] A shooter's reach at a target: farther from above.
+func reach_at(i: int, tg: int) -> float:
+	if (ground_h.is_empty() and perch.is_empty()) or tg < 0:
+		return reach[i]
+	return reach[i] * (1.0 + clampf(RANGE_UP_K * (hi(i) - hi(tg)), 0.0, RANGE_UP_MAX))
+
+
 func ground_at(a: PackedFloat32Array, p: Vector2) -> float:
 	if a.is_empty():
 		return 1.0
@@ -880,6 +943,8 @@ func _move(i: int, v: Vector2, dt: float) -> void:
 	if rush_t > 0.0:
 		v *= 1.0 + RUSH_K * minf(1.0, rush_t)
 	v += sep[i] * 7.0
+	if not (flags[i] & F_FLY):
+		v *= slope_k(pos[i], v)  # [ground] uphill slow, downhill quick
 	vel[i] = v
 	var p := pos[i]
 	var np := p + v * dt
@@ -1056,7 +1121,7 @@ func _ally(i: int, dt: float) -> void:
 			hp[i] = minf(mhp[i], hp[i] + mhp[i] * 0.04 * dt)
 			_arrive(i, back, spd * 1.1, dt)
 			var tb := target[i]
-			if role[i] == R_RANGED and tb >= 0 and alive[tb] == 1 and pos[tb].distance_to(pos[i]) <= reach[i] and cd[i] <= 0.0:
+			if role[i] == R_RANGED and tb >= 0 and alive[tb] == 1 and pos[tb].distance_to(pos[i]) <= reach_at(i, tb) and cd[i] <= 0.0:
 				_fire(i, tb)
 			return
 	if (frame + i) % 6 == 0:
@@ -1071,7 +1136,7 @@ func _ally(i: int, dt: float) -> void:
 		if md == Mode.FEIGN:
 			goal = pos[0] + (pos[0] - charge_pt).normalized() * 60.0 + slot[i] * 0.6
 		_move(i, _steer(i, goal) * spd * 1.35, dt)
-		if mounted_archer and tg >= 0 and pos[tg].distance_to(pos[i]) <= reach[i] and cd[i] <= 0.0:
+		if mounted_archer and tg >= 0 and pos[tg].distance_to(pos[i]) <= reach_at(i, tg) and cd[i] <= 0.0:
 			_fire(i, tg)
 		return
 	if role[i] == R_SUPPORT:
@@ -1098,7 +1163,7 @@ func _ally(i: int, dt: float) -> void:
 		return
 	var d := pos[tg] - pos[i]
 	var dist := d.length()
-	var r := reach[i] + rad[tg]
+	var r := (reach_at(i, tg) if role[i] == R_RANGED else reach[i]) + rad[tg]  # [ground] shooters reach farther from above
 	if role[i] == R_RANGED:
 		# Roman pila / any thrown opener handled in melee; ranged logic here
 		if dist <= r:
@@ -1263,10 +1328,14 @@ func _melee(i: int, tg: int) -> void:
 	cd[i] = cdmax[i]
 	atk[i] = 0.3
 	var amount := dmg[i] * _dmg_mult(i, tg)
+	var charged := rush_t > 0.0
 	if prime[i] >= Tactics.LANCE_RUN and (role[i] == R_CAV or (flags[i] & F_MOUNTED) or apat[i] == Tactics.A_LANCE):
-		amount *= float(doc.get("lance", Tactics.LANCE_K))
+		if not in_water(pos[i]):  # [ground] no charge through the water
+			amount *= float(doc.get("lance", Tactics.LANCE_K))
+			charged = true
+			_ev("lance", {"pos": pos[tg]})
 		prime[i] = 0.0
-		_ev("lance", {"pos": pos[tg]})
+	amount *= drop_k(i, tg, charged)  # [ground] striking down the slope
 	damage(tg, amount, i, false)
 	phys.blow(i, tg)
 	if apat[i] == Tactics.A_CLEAVE:
@@ -1400,7 +1469,7 @@ func _monster(i: int, dt: float) -> void:
 		return
 	var d := pos[tg] - pos[i]
 	var dist := d.length()
-	var r := reach[i] + rad[tg] + rad[i] * 0.5
+	var r := (reach_at(i, tg) if role[i] == M_RANGED or role[i] == M_CASTER else reach[i]) + rad[tg] + rad[i] * 0.5
 	var spd := speed[i] * phys.speed_k(i) * (1.0 if flags[i] & F_FLY else ground_at(ground_k, pos[i]))  # [terrain hook]
 	if role[i] == M_RANGED or role[i] == M_CASTER:
 		if dist <= r:
@@ -1434,10 +1503,14 @@ func _monster(i: int, dt: float) -> void:
 				telegraphs.append({"kind": "circle", "pos": pos[tg], "t": 0.0, "tmax": 0.7, "dmg": dmg[i] * 1.6, "team": 0, "r": 30.0 * scl[i], "src": i})
 			else:
 				var amount := dmg[i]
+				var charged := rush_t > 0.0
 				if apat[i] == Tactics.A_LANCE and prime[i] >= Tactics.LANCE_RUN and not (flags[i] & F_BOSS):
-					amount *= Tactics.LANCE_K
+					if not in_water(pos[i]):  # [ground] no charge through the water
+						amount *= Tactics.LANCE_K
+						charged = true
+						_ev("lance", {"pos": pos[tg]})
 					prime[i] = 0.0
-					_ev("lance", {"pos": pos[tg]})
+				amount *= drop_k(i, tg, charged)  # [ground] striking down the slope
 				damage(tg, amount, i, false)
 				phys.blow(i, tg)
 				if apat[i] == Tactics.A_CLEAVE:
@@ -2487,7 +2560,7 @@ func _line_tick(dt: float) -> void:
 						if best >= 0:
 							goal = (comps[best]["anchor"] as Vector2) + Vector2(0, 40.0 if tm == 0 else -40.0)
 			if go:
-				a = a.move_toward(goal, float(C["speed"]) * dt * (1.0 + RUSH_K * minf(1.0, rush_t)) * ground_at(ground_k, a))  # [terrain hook]
+				a = a.move_toward(goal, float(C["speed"]) * dt * (1.0 + RUSH_K * minf(1.0, rush_t)) * ground_at(ground_k, a) * slope_k(a, goal - a))  # [terrain hook] [ground]
 		C["anchor"] = a
 		for i in live:
 			anchor[i] = a + (C["offs"][i] as Vector2)

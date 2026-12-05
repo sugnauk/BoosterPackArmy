@@ -24,6 +24,13 @@ Scenario fields:
             fog that lifts as the fight starts) | sunset (a blood-red dusk) | fires (night lit by burning wrecks) |
             ash (falling ash: the Age of Myth and the modern wars). Its look is set by scripts/deck/weather_fx.gd and
             the stage's mood; the wave banner names it ("The Burning Village, at dusk in the rain")
+  archetype how the two armies stand on the ground (ARCHETYPE): storm_hill (you climb to them), hold_ridge (you hold
+            the crest, they climb), river (a ford or a bridge through the middle), castle (walls and towers behind
+            their line), pass (a valley, pass or forest track), plain, ruins. DeckField frames the opening shot by it
+  ref       (optional) the famous battle the field recalls, shown under the wave banner ("After Thermopylae: the
+            narrow pass"; HISTORY below)
+  landmarks (optional) the buildings that set the scene, from the props we have (LANDMARKS: recipe -> [prop, where,
+            count]; DeckField._dress_landmarks puts them, the era's own version where there is one)
   terrain   (optional) the arena's ground rules for the terrain phase (docs/tactical_design_v2.md section 10): forest,
             high_ground, fortifications, lava (impassable, as cliffs), narrow_passage, mud
 
@@ -61,6 +68,8 @@ OUT = os.path.join(ROOT, "data", "deck", "battlefields.json")
 SCENARIOS = {
     "open_plain": {"rise": 0.0, "about": "A wide, level field: nothing but the two armies.",
                    "features": {"wood": 3, "hill": 2, "hedge": 3, "field": 3, "rocks": 1, "road": 1}},
+    "hold_ridge": {"rise": -3.2, "about": "You hold the crest; the enemy forms up below and must climb to you.",
+                   "features": {"wood": 2, "hill": 0, "hedge": 2, "field": 1, "rocks": 1, "road": 1}},
     "high_ground": {"rise": 3.4, "about": "The enemy holds a long rise; you attack up the slope.",
                     "features": {"wood": 2, "hill": 1, "hedge": 2, "field": 2, "rocks": 1, "road": 1}},
     "ridge": {"rise": 3.8, "about": "The enemy stands along a crest against the sky; the ground falls away behind it.",
@@ -114,7 +123,7 @@ EFFECTS = {
 # art id: (scenario, title, fort, rise or None for the scenario's own, biome or None)
 STAGES = {
     1: ("valley", "The Cave Valley", "", None, None),
-    2: ("open_plain", "The Grazing Plain", "", None, None),
+    2: ("open_plain", "The Barrow on the Downs", "", None, None),
     3: ("fortress", "Before the Walls of Troy", "stone", None, None),
     4: ("open_plain", "The Field of Kadesh", "", None, None),
     5: ("beach_landing", "The Beached Ships", "palisade", 2.2, None),
@@ -258,6 +267,7 @@ ENDLESS = ["high_ground", "river_crossing", "ridge", "burning_village", "valley"
 RUINS = {
     "open_plain": {"farm": 3, "house": 1, "hall": 0, "burning": 0.25, "where": "farm"},
     "high_ground": {"farm": 1, "house": 2, "hall": 0, "burning": 0.2, "where": "village"},
+    "hold_ridge": {"farm": 2, "house": 1, "hall": 0, "burning": 0.3, "where": "farm"},
     "ridge": {"farm": 1, "house": 1, "hall": 0, "burning": 0.2, "where": "village"},
     "river_crossing": {"farm": 1, "house": 4, "hall": 0, "burning": 0.7, "where": "village"},
     "fortress": {"farm": 0, "house": 2, "hall": 2, "burning": 0.4, "where": "village"},
@@ -283,9 +293,116 @@ HIGH_RISE = 2.5
 
 FORTS = ["", "stone", "palisade", "earthwork", "trench", "bunker", "energy"]
 
+# how the two armies stand on the ground, by scenario (scripts/deck/terrain3d.gd archetype_of mirrors it)
+ARCHETYPE = {
+    "hold_ridge": "hold_ridge",
+    "high_ground": "storm_hill", "ridge": "storm_hill", "plateau": "storm_hill", "beach_landing": "storm_hill",
+    "river_crossing": "river", "bridge_hold": "river",
+    "fortress": "castle", "castle_siege": "castle",
+    "mountain_pass": "pass", "valley": "pass", "forest_ambush": "pass",
+    "open_plain": "plain",
+    "ruined_city": "ruins", "burning_village": "ruins", "trench_line": "ruins",
+}
+
+# The buildings that set a scene, from the props we have (design/models3d/props: village.py, ruins.py, camp.py,
+# eras.py): recipe -> [[prop, where, count]]. where: rear (behind their line), front (just before their line), mid
+# (no-man's land, off the lanes), flank_l / flank_r (beside the lanes), home (behind your camp). DeckField uses the
+# era's own model (prop@era) where there is one.
+LANDMARKS = {
+    "farm_compound": [["bld_farm_dmg", "flank_l", 1], ["bld_hall", "flank_l", 1], ["wall_field", "flank_l", 4],
+                      ["fire_big", "flank_l", 1]],  # a walled farm or chateau held as a strongpoint (Hougoumont)
+    "stone_wall": [["wall_field", "front", 8]],  # a low stone wall along their line (the Angle at Gettysburg)
+    "keep": [["wall_tower", "rear", 2], ["tower", "rear", 1]],  # a keep's towers over their line
+    "siege_lines": [["siege", "home", 3], ["stakes", "home", 4], ["tent", "home", 2]],  # your engines and camp
+    "war_camp": [["tent_camp", "rear", 3], ["command_tent", "rear", 1], ["campfire", "rear", 3]],  # their tents
+    "your_camp": [["tent_camp", "home", 3], ["campfire", "home", 2], ["cart", "home", 1]],
+    "grass_fires": [["fire_big", "mid", 4], ["scorch", "mid", 6]],  # the dry grass set alight (Hattin)
+    "burnt_farm": [["ruin_farm", "flank_r", 1], ["ruin_house", "flank_r", 1], ["fire_big", "flank_r", 1]],
+    "hamlet": [["bld_house_dmg", "flank_r", 2], ["well", "flank_r", 1]],
+    "shrine": [["ruin_hall", "rear", 1], ["torch_post", "rear", 2]],
+    "stakes": [["stakes", "front", 6]],  # the archers' stakes before their line (Agincourt)
+    "woods": [["oak_a", "flank_l", 4], ["oak_b", "flank_r", 4]],  # woods hemming the field in
+    "wagons": [["cart", "front", 4], ["cart_wreck", "front", 2]],  # a wagon laager
+    "boats": [["boat", "home", 3]],
+    "trench_works": [["sandbags", "front", 6], ["barbed_wire", "mid", 4]],
+    "bunkers": [["bunker", "rear", 2], ["sandbags", "front", 4]],
+}
+
+# The famous battles the fields recall (by army art id): the scene in spirit (layout, landmark, weather, time of day),
+# with a short subtitle and no names on the ground. Each: (ref, scenario or None to keep STAGES', rise or None,
+# landmarks, weather or None). weather: rain | storm | snow | fog (dawn mist) | dusk | night (a non-boss night battle)
+HISTORY = {
+    3: ("After Troy: the plain before the walls", None, None, ["keep", "war_camp"], "dusk"),
+    4: ("After Kadesh: chariots on the open plain", None, None, ["war_camp"], None),
+    5: ("After the Trojan war: ships drawn up on the strand", None, None, ["boats"], None),
+    6: ("After Megiddo: the ford below the hills", None, None, ["hamlet"], "fog"),
+    10: ("After Thermopylae: the narrow pass", None, None, ["shrine"], None),
+    11: ("After the fall of Babylon: the great walls", None, None, ["keep"], "night"),
+    12: ("After Gaugamela: a plain cleared for chariots", None, None, ["war_camp"], None),
+    13: ("After Tempe: the vale between the mountains", None, None, [], "fog"),
+    2: ("A barrow on the downs: you hold the height", "hold_ridge", -2.6, ["your_camp"], None),
+    30: ("After Camlann: the last stand on the hill", "hold_ridge", -3.0, ["burnt_farm"], None),
+    14: ("After the Granicus: across the steep-banked river", None, None, [], None),
+    15: ("After the Long Wall: the frontier fort", None, None, ["keep"], "snow"),
+    18: ("After the Trebia: the river in winter sleet", None, None, ["your_camp"], "snow"),
+    19: ("After Alesia: the hill fort and the siege lines", None, None, ["siege_lines"], None),
+    20: ("After Cannae: an open plain", None, None, ["war_camp"], None),
+    24: ("After Actium: the Nile delta", None, None, ["boats"], None),
+    25: ("After the Teutoburg: forest and marsh in the rain", None, None, ["woods"], "rain"),
+    27: ("A siege before the castle walls", None, None, ["keep", "siege_lines"], None),
+    31: ("After the Theodosian Walls: the land walls", None, None, ["keep"], "fog"),
+    32: ("After Roncevaux: the pass in the mountains", None, None, [], None),
+    33: ("After the Rhine crossing: the frozen river", None, None, [], "snow"),
+    34: ("After Lindisfarne: longships on the strand", None, None, ["boats", "shrine"], None),
+    35: ("After Stamford Bridge: one bridge over the river", None, None, ["hamlet"], None),
+    36: ("After the Harrying: the burning villages", None, None, ["burnt_farm"], "snow"),
+    37: ("After Hastings: you hold Senlac ridge, they climb", "hold_ridge", -3.6, ["your_camp"], None),
+    38: ("After Legnano: the carroccio before the river", None, None, ["wagons"], None),
+    39: ("After the siege of Acre: the keep's walls", None, None, ["keep", "siege_lines"], None),
+    40: ("After Hattin: dry hills, smoke from the grass fires", None, None, ["grass_fires"], None),
+    41: ("After Kerak: the desert citadel", None, None, ["keep"], None),
+    43: ("After Mohi: the open steppe", None, None, ["war_camp"], "dusk"),
+    44: ("After Mohi: the bridge over the Sajo", None, None, [], "fog"),
+    45: ("After Agincourt: a muddy field between woods, in the rain", "valley", None, ["stakes", "woods"], "rain"),
+    48: ("After Bosworth: you hold Ambion Hill above the marsh", "hold_ridge", -3.0, ["your_camp"], None),
+    49: ("After Tenochtitlan: the causeways over the lake", None, None, [], None),
+    51: ("After Constantinople: the great land walls", None, None, ["keep", "siege_lines"], "fog"),
+    53: ("After Nagashino: the palisade by the stream", None, None, ["stakes"], "rain"),
+    55: ("After Sekigahara: the valley between the hills", None, None, ["war_camp"], None),
+    57: ("A siege before the pirates' fort", None, None, ["boats"], None),
+    58: ("After Leuthen: the burning village in the snow", None, None, ["burnt_farm"], "snow"),
+    59: ("After the Delaware: the icy crossing", None, None, ["your_camp"], None),
+    60: ("After Austerlitz: the Pratzen heights", None, None, ["hamlet"], None),
+    61: ("After Borodino: the redoubts and the trenches", None, None, ["trench_works"], None),
+    64: ("After Fuentes de Onoro: the village street", None, None, ["burnt_farm"], None),
+    65: ("After Waterloo: the ridge, the walled farm, the mud", None, None, ["farm_compound"], "rain"),
+    66: ("After Isandlwana: under the hill, the open veldt below", "hold_ridge", -2.4, ["your_camp"], None),
+    68: ("After Gettysburg: the ridge and its stone wall", None, None, ["stone_wall"], None),
+    69: ("After the Somme: no man's land", None, None, ["trench_works"], "rain"),
+    72: ("A fortified ridge of bunkers", None, None, ["bunkers"], None),
+    73: ("After Dunkirk: the canal line", None, None, ["hamlet"], None),
+    76: ("After Stalingrad: the ruined city in the snow", None, None, [], "snow"),
+    78: ("After Omaha: the beach below the bluffs", None, None, ["bunkers"], "fog"),
+    79: ("After Remagen: the last bridge", None, None, [], None),
+    80: ("After the Luding bridge: the gorge", None, None, [], None),
+    81: ("After the Chosin: the frozen valley", None, None, ["your_camp"], "snow"),
+    83: ("After Heartbreak Ridge", None, None, ["trench_works"], None),
+    86: ("After Dien Bien Phu: trenches in the valley", None, None, ["trench_works"], "rain"),
+    88: ("After Hue: the citadel in the ruins", None, None, ["keep"], None),
+    89: ("After 73 Easting: the desert escarpment", None, None, [], None),
+}
+# a scene's weather when it isn't a boss's night
+WEATHER_COND = {"rain": ("day", "rain"), "storm": ("day", "storm"), "snow": ("day", "snow"), "fog": ("day", "fog"),
+                "dusk": ("dusk", ""), "night": ("night", "fires")}
+
 
 def entry(art):
     sc, title, fort, rise, biome = STAGES[art]
+    H = HISTORY.get(art)
+    if H and H[1]:
+        sc = H[1]
+    if H and H[2] is not None:
+        rise = H[2]
     assert sc in SCENARIOS, (art, sc)
     assert fort in FORTS, (art, fort)
     e = {"scenario": sc, "title": title, "rise": round(SCENARIOS[sc]["rise"] if rise is None else rise, 2),
@@ -298,6 +415,15 @@ def entry(art):
         e["mood"] = MOODS[art]
     if TERRAIN.get(art):
         e["terrain"] = TERRAIN[art]
+    e["archetype"] = ARCHETYPE[sc]
+    if H:
+        e["ref"] = H[0]
+        if H[3]:
+            for lm in H[3]:
+                assert lm in LANDMARKS, (art, lm)
+            e["landmarks"] = H[3]
+        if H[4]:
+            e["weather"] = H[4]
     return e
 
 
@@ -314,28 +440,43 @@ def bosses():
         return {int(k) for k in json.load(f).get("bosses", {})}
 
 
+# the land's own snow: a snow biome's battles fall in the snow (stage % 3 != 0)
+SNOW_BIOMES = ("frost", "pine")
+
+
 def condition(stage, e, boss):
-    """The stage's time of day and war condition (deterministic): a boss fights at night (with fires, a storm or ash)
-    or in a blood-red sunset; other stages by day, in the land's own weather, a storm, a dawn fog or ash."""
+    """The stage's time of day and war condition (deterministic). A boss always fights at night by the light of the
+    fires (in the scene's own rain, storm, snow or ash when it has one, the fires still burning); other stages by day
+    in the land's weather (dawn mist, rain, a storm, snow by biome, ash), at dusk, or now and then at night: about half
+    the campaign is fought at night. A historical scene (HISTORY) sets its own weather."""
     age = CS.age_of(stage)
+    w = e.get("weather")
     if boss:
-        tod = "dusk" if stage % 3 == 0 else "night"
-        if tod == "dusk":
-            cond = "sunset"
-        elif age in ASH_AGES and stage % 2 == 0:
+        tod = "night"
+        cond = "fires"
+        if w in ("rain", "storm", "snow"):
+            cond = w
+        elif w is None and "ref" not in e and age in ASH_AGES and stage % 4 == 0:
             cond = "ash"
-        else:
-            cond = "storm" if stage % 4 == 1 else "fires"
+        elif w is None and "ref" not in e and stage % 5 == 1:
+            cond = "storm"
+    elif w is not None:
+        tod, cond = WEATHER_COND[w]
     else:
-        tod = "day"
-        cond = ["storm", "", "fog", "", "ash" if age in ASH_AGES else "", ""][stage % 6]
+        tod = "night" if stage % 9 == 4 else ("dusk" if stage % 7 == 3 else "day")
+        cond = ["rain", "", "fog", "", "ash" if age in ASH_AGES else "", ""][stage % 6]
+        if tod == "night":
+            cond = "fires"
+        elif e.get("biome") in SNOW_BIOMES and stage % 3:
+            cond = "snow"
+        elif tod == "dusk" and cond == "fog":
+            cond = ""
     e["tod"] = tod
     e["cond"] = cond
     if "mood" not in e:
-        if cond == "sunset":
-            e["mood"] = SUNSET
-        elif cond == "fires":
-            e["mood"] = FIRES
+        if tod == "night":
+            e["mood"] = FIRES  # (the night is lit by burning wrecks, whatever its weather)
+    e.pop("weather", None)
     return e
 
 
@@ -371,15 +512,30 @@ def build():
     assert not rep, "the same scenario twice running after stages %s" % rep
     assert not hi, "the enemy up high twice running after stages %s" % hi
     skins = {str(r["art_id"]): entry(r["art_id"]) for r in CS.endless()}
+    for e in skins.values():
+        e.pop("weather", None)
     for sc, r in RUINS.items():
         assert sc in SCENARIOS, sc
         assert r["where"] in ("village", "farm"), (sc, r["where"])
     return {"scenarios": SCENARIOS, "effects": EFFECTS, "stages": stages, "skins": skins, "endless": ENDLESS,
-            "ruins": RUINS, "biome_ruins": BIOME_RUINS}
+            "ruins": RUINS, "biome_ruins": BIOME_RUINS, "landmarks": LANDMARKS, "archetypes": ARCHETYPE}
+
+
+def table(d):
+    """The scene table (stage, army art, battle reference, archetype, landmarks, time and weather) as Markdown."""
+    rows = ["| stage | title | after | archetype | landmarks | time | weather |", "|---|---|---|---|---|---|---|"]
+    for s in range(1, 101):
+        e = d["stages"][str(s)]
+        rows.append("| %d | %s | %s | %s | %s | %s | %s |" % (s, e["title"], e.get("ref", ""), e["archetype"],
+                    ", ".join(e.get("landmarks", [])), e["tod"], e["cond"]))
+    return "\n".join(rows) + "\n"
 
 
 def main():
     d = build()
+    if "--table" in sys.argv:
+        print(table(d))
+        return
     with open(OUT, "w") as f:
         json.dump(d, f, indent=1)
         f.write("\n")
@@ -393,6 +549,10 @@ def main():
         k = e["tod"] + (" " + e["cond"] if e["cond"] else "")
         c[k] = c.get(k, 0) + 1
     print(", ".join("%s %d" % kv for kv in sorted(c.items())))
+    a = {}
+    for e in d["stages"].values():
+        a[e["archetype"]] = a.get(e["archetype"], 0) + 1
+    print(", ".join("%s %d" % kv for kv in sorted(a.items())))
 
 
 if __name__ == "__main__":

@@ -106,6 +106,7 @@ func update(cam_pos: Vector2, zoom: float, dk: float, tint: Color, delta: float)
 		"rain": dens = 0.28
 		"snow": dens = 0.35
 		"heat": dens = 0.08
+		"embers": dens = 0.05  # [maps] a fire-lit night: clear air, no drifting murk over the hosts
 	if region == "crown":
 		dens += 0.2
 	fog_mat.set_shader_parameter("cam", cam_pos)
