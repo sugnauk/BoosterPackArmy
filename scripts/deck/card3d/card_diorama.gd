@@ -6,17 +6,22 @@ extends Node
 ## the sun and a rim light, with real shadows.
 ## A portal, not a picture: the scene is rendered through the card's window with an off-axis frustum from where the
 ## viewer's eye really is relative to the card, every frame, so tilting the card looks around the troop and deeper into
-## the scene. The render is the card face's size (the face's uv), so the card shader can show it in the opening and let
-## the hero alone (a second render of the same world: the hero only, on clear) break out over the frame.
+## the scene. The render is the card face's size (the face's uv); the card shader shows it at the floor of the window's
+## deep box.
+## Staging: the troop faces the viewer (three-quarters front), framed whole (head to feet, or the whole chariot, mount or
+## engine) inside the opening from its model's bounds, seen from a little above; its squad and the enemy stand behind
+## and to the sides, never in front of it.
 ## Only for the few 3D cards on screen (Card3DView: the inspector, the pack spotlight); freed with its card.
 
 const DATA := "res://data/deck/dioramas.json"
-const HERO_LAYER := 1 << 1
-const SCENE_LAYER := 1
-## How big the troop stands in the card: its height (or its length, for wide ones) over the face's height.
-const HERO_FILL := 0.52
-## Where its feet stand, from the top of the face (uv).
-const FEET_V := 0.73
+## The opening the troop is framed in (the face's uv: inside the walls, under the name, above the rules glass).
+const OPEN := Rect2(0.08, 0.16, 0.84, 0.6)
+## How much of the opening the troop fills (its wider way), and how far it turns from facing the viewer (degrees: a
+## three-quarters front view, toward the enemy).
+const FILL := 0.9
+const TURN := 32.0
+## How far the view looks down on the scene (degrees).
+const LOOK_DOWN := 9.0
 ## Fewest/most squadmates and enemies kept from the recipe (nearest the hero first).
 const SQUAD := 6
 const FOES := 8
@@ -24,11 +29,8 @@ const FOES := 8
 static var _data := {}
 
 var vp: SubViewport
-var hvp: SubViewport
 var cam: Camera3D
-var hcam: Camera3D
 var crowd: ModelCrowd
-var hero_crowd: ModelCrowd
 var S := 1.0              # diorama units per card unit
 var scene_env: Environment
 ## The card it lives in (its body): the eye is worked out from the camera against it every frame.
@@ -63,7 +65,6 @@ func build(c: Dictionary, px_h: int) -> void:
 	var px := Vector2i(roundi(px_h * Card3D.W / Card3D.H), px_h)
 	var world := World3D.new()
 	vp = _viewport(px, world, false)
-	hvp = _viewport(px, world, true)
 	var root := Node3D.new()
 	vp.add_child(root)
 	_environment(R, root)
@@ -75,16 +76,38 @@ func build(c: Dictionary, px_h: int) -> void:
 	if hk == "" or not Units3D.has(hk):
 		hk = str(h0[0])
 	var hp := _pos(float(h0[1]), float(h0[2]))
+	# it faces the viewer, three-quarters on, toward the enemy (a model turned 0 faces +z, the recipe camera's way)
+	var az := deg_to_rad(float(R["cam"].get("az", 0)))
+	var n := Vector3(sin(az), 0, cos(az))
+	var r := Vector3(cos(az), 0, -sin(az))
+	var yaw := az + deg_to_rad(TURN)
+	# its bounds (model units, as drawn): x across, y up from the feet, z along its facing
+	var I := Units3D.info(hk)
+	var rr := float(I.get("radius", 0.3))
+	var dz: Array = I.get("depth", [-0.3, 0.3])
+	var bb := AABB(Vector3(-rr, 0, float(dz[0])), Vector3(2.0 * rr, float(I.get("height", 0.8)), float(dz[1]) - float(dz[0])))
+	var rot := Basis(Vector3.UP, yaw)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for i in 8:
+		var q := rot * bb.get_endpoint(i)
+		lo = lo.min(Vector2(q.dot(r), q.dot(n)))
+		hi = hi.max(Vector2(q.dot(r), q.dot(n)))
+	var wide := hi.x - lo.x
+	var tall := bb.size.y
 	crowd = ModelCrowd.new()
 	root.add_child(crowd)
-	hero_crowd = ModelCrowd.new()
-	root.add_child(hero_crowd)
-	_add(hero_crowd, hk, h0)
-	# its squad (the units on its side) and the enemy, nearest first, a few of each
+	h0 = h0.duplicate()
+	h0[3] = rad_to_deg(yaw)
+	_add(crowd, hk, h0)
+	# its squad and the enemy, nearest first, a few of each: none in front of it or across it
 	var mine: Array = []
 	var foes: Array = []
 	for i in range(1, U.size()):
 		var u: Array = U[i]
+		var d := _pos(float(u[1]), float(u[2])) - hp
+		if d.dot(n) > lo.y - 0.4 and d.dot(r) > lo.x - 0.6 and d.dot(r) < hi.x + 0.6:
+			continue
 		(mine if float(u[1]) < 0.4 else foes).append(u)
 	var near := func(a: Array, b: Array) -> bool:
 		return _pos(float(a[1]), float(a[2])).distance_to(hp) < _pos(float(b[1]), float(b[2])).distance_to(hp)
@@ -92,23 +115,17 @@ func build(c: Dictionary, px_h: int) -> void:
 	foes.sort_custom(near)
 	for u in mine.slice(0, SQUAD) + foes.slice(0, FOES):
 		_add(crowd, str(u[0]), u)
-	for ch in hero_crowd.get_children():
-		if ch is VisualInstance3D:
-			(ch as VisualInstance3D).layers = HERO_LAYER
-	# the window: in front of the troop, facing the recipe's camera; its size from the troop's
-	var I := Units3D.info(hk)
-	var size := maxf(float(I.get("height", 0.8)), float(I.get("radius", 0.3)) * 1.5)
-	S = size / (HERO_FILL * Card3D.H)
-	var az := deg_to_rad(float(R["cam"].get("az", 0)))
-	var n := Vector3(sin(az), 0, cos(az))
-	var r := Vector3(cos(az), 0, -sin(az))
-	var o := hp + n * float(I.get("radius", 0.3)) * 0.6 + Vector3.UP * (FEET_V - 0.5) * Card3D.H * S
-	win = Transform3D(Basis(r, Vector3.UP, n), o)
-	cam = _camera(vp, SCENE_LAYER | HERO_LAYER, null)
-	var he: Environment = scene_env.duplicate()  # the hero alone: on clear, lit and graded like the scene
-	he.background_mode = Environment.BG_CLEAR_COLOR
-	he.background_color = Color(0, 0, 0, 0)
-	hcam = _camera(hvp, HERO_LAYER, he)
+	# the window: just in front of the troop, sized so the whole of it fits the opening, its feet at the opening's foot,
+	# tipped so the view looks a little down
+	S = maxf(wide / (OPEN.size.x * Card3D.W), tall / (OPEN.size.y * Card3D.H)) / FILL
+	var t := deg_to_rad(LOOK_DOWN)
+	var n2 := (n * cos(t) + Vector3.UP * sin(t)).normalized()
+	var up2 := (Vector3.UP * cos(t) - n * sin(t)).normalized()
+	var mid := hp + r * (lo.x + hi.x) * 0.5 + n * (hi.y + 0.05)
+	var feet_v := OPEN.end.y - (1.0 - FILL) * 0.5 * OPEN.size.y
+	var o := mid + Vector3.UP * bb.position.y + up2 * (feet_v - 0.5) * Card3D.H * S
+	win = Transform3D(Basis(r, up2, n2), o)
+	cam = _camera(vp, 1, null)
 	set_eye(Vector3(0, 0, 4.0))
 
 
@@ -163,10 +180,8 @@ func set_eye(e: Vector3) -> void:
 		return
 	var ez := maxf(e.z, 0.2)
 	var t := Transform3D(win.basis, win * (Vector3(e.x, e.y, ez) * S))
-	for c in [cam, hcam]:
-		(c as Camera3D).transform = t
-		var nr: float = (c as Camera3D).near
-		(c as Camera3D).set_frustum(Card3D.H * S * nr / (ez * S), Vector2(-e.x, -e.y) * nr / ez, nr, 900.0)
+	cam.transform = t
+	cam.set_frustum(Card3D.H * S * cam.near / (ez * S), Vector2(-e.x, -e.y) * cam.near / ez, cam.near, 900.0)
 
 
 func _process(_d: float) -> void:
@@ -183,8 +198,6 @@ func scene_tex() -> Texture2D:
 	return vp.get_texture()
 
 
-func hero_tex() -> Texture2D:
-	return hvp.get_texture()
 
 
 # ------------------------------------------------------------------ the world

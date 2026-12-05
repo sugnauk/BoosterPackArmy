@@ -198,7 +198,7 @@ func _float_letters(kind: String, box: Rect2, depth: float, thick: float, M: Arr
 	sm.shader = load(SHADOW_SHADER)
 	sm.set_shader_parameter("half_size", Vector2(w, h) * 0.5)
 	sm.set_shader_parameter("height", depth + thick)
-	sm.set_shader_parameter("strength", 0.7)
+	sm.set_shader_parameter("strength", 0.0)  # (only the soft glow: a cast copy read as a ghost of the name)
 	sm.set_shader_parameter("letters", true)
 	sm.set_shader_parameter("rect", rect)
 	sm.render_priority = 1

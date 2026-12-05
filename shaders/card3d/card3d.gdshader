@@ -159,7 +159,7 @@ void fragment() {
 			vec3 Lt = vec3(dot(L, T), -dot(L, B), max(dot(L, N), 0.2));
 			float sh = solid(p + Lt.xy / Lt.z / vec2(1.2, 1.68) * hd, 1.5);
 			float ao = solid(p, 4.0);
-			pic *= (1.0 - 0.7 * smoothstep(0.2, 0.8, sh)) * (1.0 - (has_dio ? 0.25 : 0.6) * smoothstep(0.05, 0.6, ao)) * (1.0 - (has_dio ? 0.0 : 0.35) * hd / far_d);
+			pic *= (1.0 - (has_dio ? 0.0 : 0.7) * smoothstep(0.2, 0.8, sh)) * (1.0 - (has_dio ? 0.0 : 0.6) * smoothstep(0.05, 0.6, ao)) * (1.0 - (has_dio ? 0.0 : 0.35) * hd / far_d);
 			if (has_cut && !has_dio) {
 				// the hero stands in front: where the picture shows the hero itself, it reads as the hero's shadow
 				pic *= 1.0 - 0.55 * texture(cut_tex, clamp(p + Lt.xy / Lt.z / vec2(1.2, 1.68) * pop, 0.0, 1.0)).a;
@@ -172,6 +172,13 @@ void fragment() {
 			vec3 wn = normalize(N * 0.6 - T * wx * 2.0 + B * wy * 2.0);
 			vec3 wc = vec3(0.24, 0.22, 0.2) * (0.35 + 0.9 * clamp(dot(wn, L), 0.0, 1.0)) + vec3(1.0, 0.95, 0.85) * pow(clamp(dot(wn, H), 0.0, 1.0), 30.0) * 0.25;
 			pic = mix(pic, mix(pic * 0.5, wc, 0.6), wall * 0.85);   // (the picture's light still reaches the slope)
+			if (has_dio) {
+				// the diorama's box: thick, light card stock lit by its own slope (no dark ring round the opening)
+				vec3 dp = texture(dio_tex, clamp(p, 0.0, 1.0)).rgb;
+				vec3 wl = vec3(0.8, 0.75, 0.66) * (0.8 + 0.4 * clamp(dot(wn, L), 0.0, 1.0)) + vec3(1.0, 0.96, 0.88) * pow(clamp(dot(wn, H), 0.0, 1.0), 24.0) * 0.3;
+				wl = max(wl, dp);   // (never darker than the scene beside it)
+				pic = mix(dp, wl, smoothstep(0.0, 0.6, wall));
+			}
 			base = pic * (1.0 - f.a) + f.rgb;
 			art_m = (1.0 - f.a) * (1.0 - wall);
 			// the bevel: the frame slopes down into the opening (the blurred face alpha is its height)
@@ -182,7 +189,7 @@ void fragment() {
 			float bz = solid(uv, 0.0) * smoothstep(1.0, 0.75, e);
 			vec3 bn = normalize(N - T * gx * 7.0 * bevel + B * gy * 7.0 * bevel);
 			float lb = clamp(dot(bn, L), 0.0, 1.0) - clamp(dot(N, L), 0.0, 1.0);
-			base += bz * (base * lb * 1.6 + vec3(1.0, 0.95, 0.85) * pow(clamp(dot(bn, H), 0.0, 1.0), 40.0) * 0.6);
+			base += bz * (base * (has_dio ? max(lb, 0.0) : lb) * 1.6 + vec3(1.0, 0.95, 0.85) * pow(clamp(dot(bn, H), 0.0, 1.0), 40.0) * 0.6);
 			if (has_cut) {
 				// the hero, pop units in front of the surface: it slides the other way, over the frame (never over the
 				// rules panel, so the text stays clear), its shadow falling on the frame behind it
