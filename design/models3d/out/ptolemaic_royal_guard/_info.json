@@ -7,7 +7,7 @@
   {
    "id": "palace_shieldguard",
    "name": "Palace Shieldguard",
-   "tris": 2672,
+   "tris": 2668,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"

@@ -23,7 +23,7 @@ func frames(n: int) -> void:
 
 
 func _ready() -> void:
-	get_tree().create_timer(120.0).timeout.connect(func():
+	get_tree().create_timer(300.0).timeout.connect(func():
 		printerr("FAIL: hub flow timed out")
 		get_tree().quit(1))
 	Engine.set_meta("headless_test", true)
@@ -126,11 +126,62 @@ func _ready() -> void:
 			(btn as Button).pressed.emit()
 	await frames(4)
 	check(main.current is Hub, "and the title is the hub again")
+	await _level_test(main)
 	main.queue_free()
 	await frames(2)
 	printerr("hub flow: %d failures" % failures)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## [level test] The title's Level test opens the picker; wave 40 (auto army) starts a test run there, labelled TEST,
+## fights (a quick battle), offers retry / next / the picker, and leaves the save as it was.
+func _level_test(main: Node) -> void:
+	var before := JSON.stringify(Game.p)
+	var disk := FileAccess.get_file_as_string(SAVE)
+	var h: Hub = main.current as Hub
+	(h.find_child("LevelTest", true, false) as Button).pressed.emit()
+	await frames(3)
+	var lp: LevelPicker = h.find_child("LevelPicker", true, false)
+	var n := 0
+	for G in LevelTest.catalogue(Data):
+		n += (G["stages"] as Array).size()
+	check(lp != null and lp.find_child("W40", true, false) != null and lp.find_child("W101", true, false) != null and n == 100 + LevelTest.ENDLESS.size(),
+		"Level test opens the picker: the hundred stages and a few Endless waves (%d)" % n)
+	check(_all_text(lp).contains("[BOSS]") and _all_text(lp).contains("Hold the ridge"), "each with its title, army, boss marker and map")
+	(lp.find_child("W40", true, false) as Button).pressed.emit()
+	await frames(8)
+	var ds := main.current as DeckScreen
+	check(ds != null and ds.test_wave == 40 and ds.run.wave == 40 and int(ds.run.wins) == 39 and ds.run.conquered.has(39),
+		"a pick starts a test run at that wave, as if won through to it")
+	check(ds != null and ds.run.deployed().size() >= 3, "with an auto army drawn up (%d companies)" % (ds.run.deployed().size() if ds else 0))
+	var hud: Node = ds.get_node_or_null("TestHud") if ds else null
+	check(hud != null and _all_text(hud).contains("TEST"), "the HUD says TEST")
+	check(Game.muted_saves, "saving is off during the test")
+	if ds == null:
+		return
+	ds.field.quick = true
+	ds.field.autopilot = true
+	ds.field.fixed_dt = 0.05
+	ds.confirm_wave = ds.run.wave
+	ds.prompt_wave = ds.run.wave
+	ds._start_wave()
+	ds._tally_done()
+	var g := 0
+	while (ds.overlay == null or ds.overlay.find_child("TestNext", true, false) == null) and g < 20000:
+		g += 1
+		await get_tree().process_frame
+	var row: Node = ds.overlay.find_child("TestNext", true, false) if ds.overlay else null
+	check(row != null and row.has_node("Retry") and row.has_node("Next") and row.has_node("Picker"),
+		"the wave fights to its end (%s) and offers retry, next wave and the picker" % str(ds.run.history[-1].get("outcome", "?") if not ds.run.history.is_empty() else "?"))
+	if row == null:
+		return
+	(row.get_node("Picker") as Button).pressed.emit()
+	await frames(5)
+	check(main.current is Hub and (main.current as Hub).find_child("LevelPicker", true, false) != null, "back to the picker over the title")
+	check(not Game.muted_saves and JSON.stringify(Game.p) == before and FileAccess.get_file_as_string(SAVE) == disk,
+		"and the save is untouched (the profile and the file as they were)")
+	(main.current as Hub).close_overlay()
 
 
 ## Every Label and Button text under n, joined (to check what the screen says).

@@ -13,6 +13,7 @@ extends Node2D
 ## still to place is in moving mode as soon as it is picked: tap a glowing slot. Escape or empty ground cancels.
 
 signal ended
+signal test_next(kind: String)  # [level test] after a test wave: "retry", "next" or "picker" (main.gd)
 
 const T := 56.0
 const FIELD_ROWS := 5.0
@@ -68,6 +69,17 @@ var start_sel: Array = []  # the starting packs picked so far (indices into run.
 var start_tiles: Array = []
 var start_from: Array = [] # where each picked starting pack flies in from (its tile's pack art)
 var tally: Array = []     # the pre-battle count-up: steps shown one after another
+# the end of a wave, for the end watch (EndWatch: a report on screen and a way out if the report never comes)
+var battle_done_n := 0     # field.finished handled
+var handled_out := {}      # the field's results it was given
+var end_args: Array = []   # [rep, before, out] of the last wave's end, once DeckRun.finish_wave has run
+var cine_calls := 0        # play_cinematic calls
+var cine_made := 0         # cinematics made
+var cine_ms := 0           # when the last one began (real ms)
+var cine_go_done := false  # the last one handed over to the report
+var cine_deadline := false # the last one was ended by DeckScreen's deadline
+var cine_go := Callable()  # the last one's hand-over (once only)
+var cine: WaveCinematic
 var tally_t := -1.0       # >= 0 while the tally plays
 var tally_res := {}
 ## The tally's pace (issue #49: it is skippable at once and never runs much over 1.5 s): a beat per entry, quicker
@@ -114,6 +126,9 @@ var press_tile := Vector2i(-99, -99)
 var press_pos := Vector2.ZERO
 var _mouse := Vector2.ZERO
 const DRAG_START := 10.0
+
+
+var test_wave := 0  # [level test] the wave a test run practises (LevelTest; 0: a real run)
 
 
 func _init(seed_value: int = -1) -> void:
@@ -2000,10 +2015,14 @@ func _tally_done() -> void:
 
 
 func _on_battle_done(out: Dictionary) -> void:
+	battle_done_n += 1
+	handled_out = out
+	end_args = []
 	var before := {}
 	for si in field.squads:
 		before[int(field.squads[si]["sid"])] = int(field.squads[si]["troops"])
 	var rep := run.finish_wave(out)
+	end_args = [rep, before, out]
 	# the cinematic (a cleared wave or a fall) plays over the idle battlefield first, then the report comes in
 	play_cinematic(rep, _after_cinematic.bind(rep, before, out))
 
@@ -2012,12 +2031,19 @@ func _on_battle_done(out: Dictionary) -> void:
 ## deadline of its own if it never ends (stalled frames, an error in it): it is then hidden and freed, and the report
 ## comes all the same. The screen is never left under it.
 func play_cinematic(rep: Dictionary, then: Callable) -> void:
+	cine_calls += 1
+	cine_ms = Time.get_ticks_msec()
+	cine_go_done = false
+	cine_deadline = false
+	cine = null
 	var once := {"done": false}
 	var go := func():
 		if once["done"]:
 			return
 		once["done"] = true
+		cine_go_done = true
 		then.call()
+	cine_go = go
 	if not WaveCinematic.enabled() or field.quick:  # (a quick battle goes straight to the report)
 		go.call()
 		return
@@ -2027,17 +2053,22 @@ func play_cinematic(rep: Dictionary, then: Callable) -> void:
 		push_warning("DeckScreen: the wave-end cinematic could not be made; straight to the report")
 		go.call()
 		return
+	cine_made += 1
+	cine = wc
 	wc.done.connect(go, CONNECT_ONE_SHOT)
 	add_child(wc)
 	var limit := wc.dur / maxf(0.05, WaveCinematic.speed) + 4.0
+	var wref: WeakRef = weakref(wc)  # (held weakly: the deadline mostly fires long after the cinematic is gone)
 	get_tree().create_timer(limit, true, false, true).timeout.connect(func():
 		if once["done"]:
 			return
+		cine_deadline = true
 		push_warning("DeckScreen: the wave-end cinematic overran; ended it for the report")
-		if is_instance_valid(wc):
-			if wc.root:
-				wc.root.visible = false
-			wc.queue_free()
+		var w: WaveCinematic = wref.get_ref()
+		if w != null:
+			if w.root:
+				w.root.visible = false
+			w.queue_free()
 		go.call())
 
 
@@ -2158,6 +2189,10 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 		grid.add_child(UIKit.label(str(int(R["stat"]["dmg"])), 14, UIKit.GOLD))
 		grid.add_child(UIKit.label(str(int(R["stat"]["heal"])), 14, UIKit.GREEN if int(R["stat"]["heal"]) > 0 else UIKit.DIM))
 		grid.add_child(UIKit.label(str(int(R["kills"])), 14, UIKit.INK))
+	if test_wave > 0:
+		_test_footer(v, fell)
+		WaveCinematic.entrance(overlay, fell)
+		return
 	var nb: Button
 	if run.state == "over":
 		nb = UIKit.button("See the result", _end_run, 22, Vector2(320, 58))
@@ -2171,6 +2206,26 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	WaveCinematic.entrance(overlay, fell)
 	if not WaveCinematic.just_played():
 		Sound.sfx("defeat" if fell else "victory")
+
+
+## [level test] A test wave's way on: fight it again, the next wave, or back to the picker (never the run's end
+## screens: nothing is banked or recorded).
+func _test_footer(v: VBoxContainer, fell: bool) -> void:
+	var row := HBoxContainer.new()
+	row.name = "TestNext"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	row.set_meta("foot", true)
+	v.add_child(row)
+	var phone := get_viewport_rect().size.x < 1000.0
+	var bs := Vector2(200, 54) if phone else Vector2(240, 58)
+	for B in [["Retry", "Retry wave %d" % test_wave, "retry"], ["Next", "Next wave (%d)" % (test_wave + 1), "next"], ["Picker", "Level picker", "picker"]]:
+		var b := UIKit.button(str(B[1]), func(): test_next.emit(str(B[2])), 20, bs)
+		b.name = str(B[0])
+		if (B[2] == "retry" and fell) or (B[2] == "next" and not fell):
+			UIKit.style(b, "primary")
+		row.add_child(b)
+	Sound.sfx("defeat" if fell else "victory")
 
 
 ## [debrief] Why the battle went the way it did (docs/tactical_design_v2.md section 12; Debrief): the verdict, the
@@ -2897,6 +2952,9 @@ func _menu() -> void:
 
 
 func _end_run() -> void:
+	if test_wave > 0:
+		test_next.emit("picker")  # [level test] (nothing to bank or record)
+		return
 	var out := Progress.finish_deck_run(db, Game.p["bpa"], run)
 	Game.save()
 	var v := _overlay_panel("VICTORY" if run.won_run else "THE RUN IS OVER", 760.0, Color(-1, 0, 0) if run.won_run else Color(0.55, 0.55, 0.6), run.won_run)

@@ -1563,6 +1563,7 @@ func _build_sim() -> void:
 	stains.flat = FLAT
 	stains.z_index = 2
 	ground.add_child(stains)
+	stains.res = 2.0 if Gfx.level() > Gfx.LOW else 1.5  # (finer than the sim's px: smooth blood up close)
 	stains.set_area(map.size_px())  # the ground keeps the battle's blood (painted once into its own texture)
 	fx.stains = stains
 	# the ground shader lays the blood and the king's marks on itself: the live layer redraws only when its own marks

@@ -16,15 +16,6 @@ uniform bool fancy = true;
 varying vec3 wpos;
 varying float wet;
 
-// Pixel-art anti-aliasing (as the ground's): crisp texels at any scale.
-vec2 px_aa_uv(vec2 uv, vec2 size) {
-	vec2 p = uv * size;
-	vec2 w = max(fwidth(p), vec2(1e-4));
-	vec2 f = fract(p);
-	vec2 snap = clamp((f - 0.5) / w + 0.5, 0.0, 1.0);
-	return (floor(p) + snap) / size;
-}
-
 void vertex() {
 	wpos = VERTEX;  // (the sheets sit at the origin: model space is the world)
 	VERTEX.y += lift;
@@ -35,7 +26,7 @@ void vertex() {
 void fragment() {
 	vec2 muv = wpos.xz / map_size;
 	vec2 sz = vec2(textureSize(stain_tex, 0));
-	vec4 s = texture(stain_tex, px_aa_uv(muv, sz));
+	vec4 s = texture(stain_tex, muv);
 	if (s.a < 0.03 || muv.x < 0.0 || muv.y < 0.0 || muv.x > 1.0 || muv.y > 1.0) {
 		discard;
 	}
@@ -52,11 +43,13 @@ void fragment() {
 		col *= 1.0 - 0.5 * rim;
 		// the wet: pools (solid) shine, specks and the rim less; a domed normal from the alpha catches the light
 		wet = smoothstep(0.85, 1.0, s.a) * (1.0 - rim);
-		vec3 n = normalize(vec3((ax0 - ax1) * 1.6, 1.0, (az0 - az1) * 1.6));
+		vec3 n = normalize(vec3((ax0 - ax1) * 0.7, 1.0, (az0 - az1) * 0.7));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	}
-	ALBEDO = col * 0.88 * live_tint;  // (a shade deeper than it was painted: it reads against the dirt)
-	ALPHA = s.a;
+	// darker than it was painted (wet blood soaks dark into the dirt), and its soft rim firmed a little so the edge
+	// reads smooth, not blurred
+	ALBEDO = col * vec3(0.62, 0.5, 0.52) * live_tint;
+	ALPHA = smoothstep(0.03, 0.75, s.a);
 	ROUGHNESS = 1.0;
 }
 
@@ -64,6 +57,6 @@ void light() {
 	DIFFUSE_LIGHT += pixel_diffuse(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, 0.0);
 	if (wet > 0.0) {
 		vec3 h = normalize(LIGHT + VIEW);
-		SPECULAR_LIGHT += pow(max(dot(NORMAL, h), 0.0), 60.0) * wet * 0.3 * LIGHT_COLOR * ATTENUATION;
+		SPECULAR_LIGHT += pow(max(dot(NORMAL, h), 0.0), 24.0) * wet * 0.1 * LIGHT_COLOR * ATTENUATION;
 	}
 }

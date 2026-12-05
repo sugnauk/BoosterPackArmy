@@ -7,7 +7,7 @@
   {
    "id": "trojan_shieldbearers",
    "name": "Trojan Shieldbearers",
-   "tris": 2100,
+   "tris": 2120,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"
@@ -47,7 +47,7 @@
   {
    "id": "trojan_royal_guard",
    "name": "Trojan Royal Guard",
-   "tris": 2764,
+   "tris": 2784,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

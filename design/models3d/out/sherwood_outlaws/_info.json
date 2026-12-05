@@ -39,7 +39,7 @@
   {
    "id": "outlaw_champion",
    "name": "Outlaw Champion",
-   "tris": 1508,
+   "tris": 1504,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"
@@ -47,7 +47,7 @@
   {
    "id": "merry_men_scout",
    "name": "Merry Men Scout",
-   "tris": 1540,
+   "tris": 1560,
    "type": "humanoid",
    "boss": false,
    "role": "Scout"

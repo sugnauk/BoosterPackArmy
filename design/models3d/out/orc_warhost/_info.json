@@ -7,7 +7,7 @@
   {
    "id": "orc_grunts",
    "name": "Orc Grunts",
-   "tris": 2372,
+   "tris": 2392,
    "type": "humanoid",
    "boss": false,
    "role": "Melee infantry"

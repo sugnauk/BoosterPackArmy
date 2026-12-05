@@ -84,9 +84,10 @@ def blur(a, r):
 
 # ----------------------------------------------------------------------------------------------------- the pouch
 def pouch_mask(teeth=11 * SS, depth=5 * SS, side=3 * SS):
-    """The pouch outline: a pillow body with straight sides and serrated (zig-zag) top and bottom edges."""
+    """The pouch outline: a pillow body with straight sides and serrated (zig-zag) top and bottom edges, the top and
+    bottom mirror images, every point and corner rounded."""
     pts = []
-    n = int((CW - 2 * side) / teeth)
+    n = max(2, int(round((CW - 2 * side) / teeth / 2)) * 2)  # (an even count: both ends a tooth's point)
     step = (CW - 2 * side) / n
     for i in range(n + 1):
         x = side + i * step
@@ -99,18 +100,31 @@ def pouch_mask(teeth=11 * SS, depth=5 * SS, side=3 * SS):
         pts.append((x, CH if i % 2 == 0 else CH - depth))
     pts += [(side, CH - SEAL), (side + 1.5 * SS, CH - SEAL - 8 * SS), (side + 1.5 * SS, SEAL + 8 * SS), (side, SEAL)]
     m = mask_img(lambda d: d.polygon(pts, fill=255))
-    return m
+    # softened: the teeth's points and the seal strips' corners rounded off (about 2 units), the edge antialiased
+    m = blur(m, 2.0 * SS)
+    m = np.clip((m - 0.5) / 0.16 + 0.5, 0, 1)
+    # one seal, used twice: the bottom one, left-right symmetric, and its exact mirror at the top
+    m = (m + m[:, ::-1]) * 0.5
+    return mirror_seal(m)
+
+
+def mirror_seal(a, rows=None):
+    """The top `rows` (default: the top half) made the exact vertical mirror of the bottom ones."""
+    a = a.copy()
+    h = a.shape[0] // 2 if rows is None else rows
+    a[:h] = a[::-1][:h]
+    return a
 
 
 def seal_zones(x, y):
     top = (y * CH < SEAL).astype(np.float32)
-    bot = (y * CH > CH - SEAL).astype(np.float32)
+    bot = (y * CH > CH - 1 - SEAL).astype(np.float32)  # (the same rows as the top's, counted from the bottom)
     return top, bot
 
 
 def crimp_ribs(x, period=4 * SS):
     """Vertical crimp ribs in the seals: a soft ridge every period px."""
-    return 0.5 + 0.5 * np.cos(x * CW / period * 2 * math.pi)
+    return 0.5 + 0.5 * np.cos((x * CW - (CW - 1) / 2) / period * 2 * math.pi)  # (symmetric about the centre)
 
 
 def pillow(x, y):

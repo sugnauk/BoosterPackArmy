@@ -15,7 +15,7 @@
   {
    "id": "legionary",
    "name": "Legionary",
-   "tris": 2300,
+   "tris": 2320,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"
@@ -71,7 +71,7 @@
   {
    "id": "gallic_warband",
    "name": "Gallic Warband",
-   "tris": 2572,
+   "tris": 2592,
    "type": "humanoid",
    "boss": false,
    "role": "Light infantry"
@@ -103,7 +103,7 @@
   {
    "id": "sacred_band",
    "name": "Sacred Band of Carthage",
-   "tris": 2760,
+   "tris": 2780,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

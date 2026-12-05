@@ -55,7 +55,7 @@
   {
    "id": "henry_viii",
    "name": "Henry VIII",
-   "tris": 2636,
+   "tris": 2632,
    "type": "humanoid",
    "boss": true,
    "role": "Featured boss"

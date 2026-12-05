@@ -47,7 +47,7 @@
   {
    "id": "qin_banner_guard",
    "name": "Qin Banner Guard",
-   "tris": 3002,
+   "tris": 2998,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"
@@ -55,7 +55,7 @@
   {
    "id": "qin_shi_huang",
    "name": "Qin Shi Huang",
-   "tris": 4004,
+   "tris": 4000,
    "type": "humanoid",
    "boss": true,
    "role": "Featured boss"

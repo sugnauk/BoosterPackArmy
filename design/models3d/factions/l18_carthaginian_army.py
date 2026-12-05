@@ -71,7 +71,7 @@ FACTION = {
             "crest2": "gold", "crest_size": 0.14, "linothorax": "gold", "lino_trim": "b15_carth_purple",
             "gorgon": "b15_carth_green", "torso": "gold", "pteruges": "linen_white", "kilt": "b15_carth_purple",
             "hem": "gold", "cape": "b15_carth_purple", "clasp": "gold", "boots": "leather_dark", "bracers": "gold",
-            "sword_style": "kopis", "blade_shape": "sickle", "blade": "iron", "busy_L": True,
+            "sword_style": "kopis", "blade_shape": "straight", "blade": "iron", "busy_L": True,
             "gear": ["sword", "linothorax", "b15_eyepatch"],
             "horse": {"coat": "horse_black", "mane": "horse_black", "socks": "horse_white"},
             "tack": {"saddle": None, "cloth": "b15_carth_purple", "cloth_trim": "gold", "plume": "b15_carth_green",

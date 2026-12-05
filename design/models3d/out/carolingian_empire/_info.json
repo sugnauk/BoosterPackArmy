@@ -7,7 +7,7 @@
   {
    "id": "frankish_infantry",
    "name": "Frankish Infantry",
-   "tris": 2238,
+   "tris": 2234,
    "type": "humanoid",
    "boss": false,
    "role": "Melee infantry"
@@ -55,7 +55,7 @@
   {
    "id": "charlemagne",
    "name": "Charlemagne",
-   "tris": 4600,
+   "tris": 4596,
    "type": "cavalry",
    "boss": true,
    "role": "Featured boss"

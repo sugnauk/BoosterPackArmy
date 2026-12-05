@@ -15,7 +15,7 @@
   {
    "id": "skeleton_warriors",
    "name": "Skeleton Warriors",
-   "tris": 1926,
+   "tris": 1946,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"
@@ -39,7 +39,7 @@
   {
    "id": "death_knights",
    "name": "Death Knights",
-   "tris": 2736,
+   "tris": 2756,
    "type": "cavalry",
    "boss": false,
    "role": "Heavy cavalry"

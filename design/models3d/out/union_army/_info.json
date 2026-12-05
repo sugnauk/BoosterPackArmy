@@ -47,7 +47,7 @@
   {
    "id": "union_cavalry",
    "name": "Union Cavalry",
-   "tris": 2304,
+   "tris": 2300,
    "type": "cavalry",
    "boss": false,
    "role": "Light cavalry"

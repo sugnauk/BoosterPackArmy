@@ -39,7 +39,7 @@
   {
    "id": "spartan_champions",
    "name": "Spartan Champions",
-   "tris": 2944,
+   "tris": 2964,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

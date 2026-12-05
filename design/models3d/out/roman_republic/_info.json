@@ -15,7 +15,7 @@
   {
    "id": "legionaries",
    "name": "Legionaries",
-   "tris": 2436,
+   "tris": 2432,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"
@@ -39,7 +39,7 @@
   {
    "id": "centurions",
    "name": "Centurions",
-   "tris": 2696,
+   "tris": 2692,
    "type": "humanoid",
    "boss": false,
    "role": "Command support"
@@ -55,7 +55,7 @@
   {
    "id": "julius_caesar",
    "name": "Julius Caesar",
-   "tris": 3368,
+   "tris": 3364,
    "type": "humanoid",
    "boss": true,
    "role": "Featured boss"

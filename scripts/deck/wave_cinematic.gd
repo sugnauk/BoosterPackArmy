@@ -35,7 +35,9 @@ var t := 0.0
 var dur := 2.8
 var low := false
 var _ended := false
-var _real := 0.0  # real seconds since it began
+var _real := 0.0  # real (wall-clock) seconds since it began
+var frames := 0  # frames it ran (the end watch's report)
+var _ms0 := 0    # when it began (real ms)
 var vs := Vector2(1280, 720)
 var root: Control
 var fx_add: Control   # sparks, rays, glows (additive)
@@ -128,6 +130,7 @@ func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_DISABLED
 	elif hold_at < 0.0:
 		get_tree().create_timer(dur / maxf(0.05, speed) + 3.0, true, false, true).timeout.connect(_failsafe)
+	_ms0 = Time.get_ticks_msec()
 	vs = get_viewport().get_visible_rect().size
 	root = Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -287,16 +290,17 @@ func skip() -> void:
 func _process(delta: float) -> void:
 	if _ended:
 		return
+	frames += 1
 	if not is_finite(delta) or delta < 0.0:
 		delta = 0.0
 	var dt := minf(delta, 0.1) * speed
 	if hold_at >= 0.0:
 		dt = clampf(hold_at - t, 0.0, dt)
 	t += dt
-	_real += delta
+	_real = (Time.get_ticks_msec() - _ms0) / 1000.0  # (the wall clock: a frame time stuck at zero still ends it)
 	# (the end first: an error in the effects below must never keep the cinematic, and the field under it, for ever;
 	# nor may anything hold it past a few seconds of real time)
-	if (t >= dur or _real > dur + 2.0) and hold_at < 0.0:
+	if (t >= dur or _real > dur / maxf(0.05, speed) + 2.0) and hold_at < 0.0:
 		_finish()
 		return
 	_flash_tick()  # (first: an error in the effects below can't leave the flash standing)

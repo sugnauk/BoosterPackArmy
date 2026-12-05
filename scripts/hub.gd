@@ -6,6 +6,7 @@ extends CanvasLayer
 ## Records, Settings) open full screen over the title, each with a way back.
 
 signal start_run(seed: int)
+signal start_test(wave: int, auto: bool)  # [level test] a practice run at any wave (LevelPicker, never saved)
 
 var root: Control
 var sound_btn: Button  # the dock's Sound toggle
@@ -73,6 +74,16 @@ func _ready() -> void:
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	ver.offset_top = -34
 	root.add_child(ver)
+	# [level test] small, in the corner: practise any wave (LevelPicker)
+	var lt := UIKit.button("Level test", open_level_test, 14, Vector2(120, 40))
+	lt.name = "LevelTest"
+	lt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	lt.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	lt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	lt.offset_right = -10
+	lt.offset_bottom = -8
+	lt.modulate.a = 0.8
+	root.add_child(lt)
 	UIKit.slam_in(logo, 0.35, "")
 	Sound.music("music_village")
 	if Game.bpa_note != "":
@@ -141,6 +152,19 @@ func close_overlay() -> void:
 		overlay.queue_free()
 	overlay = null
 	binder = null
+
+
+## [level test] The wave picker over the title: a pick starts a test run there.
+func open_level_test() -> LevelPicker:
+	var layer := _overlay(26)
+	var lp := LevelPicker.new()
+	lp.name = "LevelPicker"
+	layer.add_child(lp)
+	lp.closed.connect(close_overlay)
+	lp.chosen.connect(func(w: int, auto: bool):
+		close_overlay()
+		start_test.emit(w, auto))
+	return lp
 
 
 ## The King creator over the title; `then` runs once he is made.

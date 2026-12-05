@@ -119,7 +119,7 @@
   {
    "id": "twelve_peers",
    "name": "The Twelve Peers",
-   "tris": 2346,
+   "tris": 2366,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

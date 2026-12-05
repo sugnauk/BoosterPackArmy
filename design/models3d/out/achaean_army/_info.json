@@ -7,7 +7,7 @@
   {
    "id": "achaean_swordsmen",
    "name": "Achaean Swordsmen",
-   "tris": 2440,
+   "tris": 2460,
    "type": "humanoid",
    "boss": false,
    "role": "Melee infantry"
@@ -39,7 +39,7 @@
   {
    "id": "myrmidon_champions",
    "name": "Myrmidon Champions",
-   "tris": 2684,
+   "tris": 2704,
    "type": "humanoid",
    "boss": false,
    "role": "Elite infantry"

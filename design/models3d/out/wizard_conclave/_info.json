@@ -7,7 +7,7 @@
   {
    "id": "rune_wardens",
    "name": "Rune Wardens",
-   "tris": 1798,
+   "tris": 1818,
    "type": "humanoid",
    "boss": false,
    "role": "Shield infantry"

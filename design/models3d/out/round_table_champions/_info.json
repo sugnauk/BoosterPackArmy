@@ -7,7 +7,7 @@
   {
    "id": "champion_knights",
    "name": "Champion Knights",
-   "tris": 2652,
+   "tris": 2648,
    "type": "cavalry",
    "boss": false,
    "role": "Heavy cavalry"
@@ -47,7 +47,7 @@
   {
    "id": "champion_squire",
    "name": "Champion Squire",
-   "tris": 1928,
+   "tris": 1924,
    "type": "humanoid",
    "boss": false,
    "role": "Melee infantry"

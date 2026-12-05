@@ -97,7 +97,7 @@ void fragment() {
 	if (muv.x >= 0.0 && muv.x <= 1.0 && muv.y >= 0.0 && muv.y <= 1.0) {
 		if (stain_on) {
 			// (as the live layer drew it: the premultiplied blood blended again, then tinted)
-			vec4 s = texture(stain_tex, px_aa_uv(muv, vec2(textureSize(stain_tex, 0))));
+			vec4 s = texture(stain_tex, muv);
 			c = c * (1.0 - s.a) + s.rgb * live_tint * s.a;
 		}
 		if (king_on > 0.0) {

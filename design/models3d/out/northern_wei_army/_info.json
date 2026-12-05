@@ -7,7 +7,7 @@
   {
    "id": "northern_wei_swordsmen",
    "name": "Northern Wei Swordsmen",
-   "tris": 3022,
+   "tris": 3018,
    "type": "humanoid",
    "boss": false,
    "role": "Melee infantry"
@@ -47,7 +47,7 @@
   {
    "id": "mounted_scout",
    "name": "Mounted Scout",
-   "tris": 2308,
+   "tris": 2304,
    "type": "cavalry",
    "boss": false,
    "role": "Scout cavalry"
@@ -55,7 +55,7 @@
   {
    "id": "mulan",
    "name": "Mulan",
-   "tris": 4046,
+   "tris": 4042,
    "type": "cavalry",
    "boss": true,
    "role": "Featured boss"
