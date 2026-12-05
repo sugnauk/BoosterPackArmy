@@ -73,7 +73,6 @@ static func build_standard(v: DeckCardView) -> void:
 	var tx := Control.new()
 	tx.size = v.size
 	tx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tx.set_meta("texts", true)  # (Card3D floats it)
 	tx.draw.connect(v._draw_texts.bind(tx))
 	v.add_child(tx)
 

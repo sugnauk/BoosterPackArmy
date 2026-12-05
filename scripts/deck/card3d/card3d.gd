@@ -8,13 +8,12 @@ extends Node3D
 ## Edges: card stock dyed in the card's rarity (the pack ladder's colours), the whole edge on a Standard card; an honour
 ## keeps its tier's metal as bands at the front and back and on the rims: brushed bronze (Bronze Honour, Valour), gilt
 ## with an engraved rope (Renown), polished gold with a running light (Glory), molten ember-lit gold (Immortal). The face
-## has no rarity frame in 3D (the rarity is on the edge).
-## Depth, with no window: cards with battle art and its depth map (<troop>_z.png, tools/gen_battle_art.py --depth) show
-## the scene right there in the face, up to the card's rounded edge: the art is left out of the baked face (and so are the
-## tier's frame, scrims and panel, under_<tier>, and the rarity rim) and drawn sunk into the card by parallax occlusion
-## mapping, bigger than the face so it runs on past the edge as the card tilts. Standard cards with a posed figure: the
-## plate, the badge and the emblem go; the spotlight fills the card far back and the figure stands nearer, both sliding
-## with the view (and a slow idle drift), the figure rim-lit. Their text floats above the scene (STD_FLOAT).
+## has no rarity frame in 3D: the flat card's plate_/badge_<rarity> give way to the neutral plate_window and badge_window,
+## and an honour's rim_<rarity> goes (its tier's own frame shows).
+## Depth: cards with battle art and its depth map (<troop>_z.png, tools/gen_battle_art.py --depth) are a window: the art
+## is left out of the baked face and drawn sunk behind the frame by parallax occlusion mapping, with sloped walls, an
+## inner shadow and a bevel round the opening. Standard cards: the posed figure and its spotlight are drawn as two layers
+## behind the plate, sliding with the view (and a slow idle drift), the figure rim-lit.
 
 const W := 1.2           # world units (the card's 120x168 grid / 100)
 const H := 1.68
@@ -86,12 +85,12 @@ func setup(card_: Dictionary) -> Card3D:
 			mat.set_shader_parameter("has_cut", true)
 	elif tier == "standard" and CardFace.std_ok(card):
 		layered = true
-		var wr := FIG_RECT
+		var wr := CardFace.STD_WIN
 		mat.set_shader_parameter("spot_tex", UIKit.tex(CardFace.STD % ("spot_" + CardFace.std_family(card))))
 		mat.set_shader_parameter("fig_tex", UIKit.tex(CardFace.STD % ("fig/" + str(card["id"]))))
 		mat.set_shader_parameter("win_rect", Vector4(wr.position.x / 120.0, wr.position.y / 168.0, wr.size.x / 120.0, wr.size.y / 168.0))
 		mat.set_shader_parameter("has_layers", true)
-	if tier != "standard" or layered:
+	if tier != "standard":
 		_raise()
 	return self
 
@@ -102,13 +101,13 @@ func _raise() -> void:
 	var R: Dictionary = CardFinish.data().get("raised", {})
 	if R.is_empty():
 		return
-	var M: Array = R["metal"].get(tier, R["metal"]["bronze"]) if tier != "standard" else STD_METAL
+	var M: Array = R["metal"].get(tier, R["metal"]["bronze"])
 	var rc := Data.rarity_color(CardFace.rar_of(card))
-	var floats: Array = R.get("float", []) if tier != "standard" else ["name", "power", "rules", "stats"]
-	for b in _boxes():
+	var floats: Array = R.get("float", [])
+	for b in CardFace.raised_boxes(card):
 		var kind := str(b[0])
 		var box: Rect2 = b[1]
-		var dz: Array = R["depth"][kind] if tier != "standard" or kind in ["name", "power"] else [0.02, 0.008]
+		var dz: Array = R["depth"][kind]
 		var depth := float(dz[0])
 		var thick := float(dz[1])
 		var w := box.size.x / 100.0
@@ -150,18 +149,6 @@ func _raise() -> void:
 		body.add_child(sh)
 		raised.append({"kind": kind, "box": box, "node": mi, "mat": m, "shadow": sm})
 
-
-
-## A Standard card in 3D has no plate: its texts float as letters (name, POWER, the ability, the stats), in pewter.
-const STD_FLOAT := [["name", Rect2(6.0, 3.0, 78.0, 21.0)], ["power", CardFace.BADGE], ["rules", Rect2(6.0, 102.0, 108.0, 20.0)],
-	["stats", Rect2(6.0, 146.0, 108.0, 20.0)]]
-const STD_METAL := [[70, 72, 80], [172, 176, 186], [246, 248, 252]]
-## Where a Standard card's posed figure stands in 3D (card units): bigger than the flat card's window, the scene's middle.
-const FIG_RECT := Rect2(-6.0, 14.0, 132.0, 99.6)
-
-
-func _boxes() -> Array:
-	return CardFace.raised_boxes(card) if tier != "standard" else STD_FLOAT
 
 
 ## The name and the POWER number: their letters float in front of the art with no plate. The letters (from the second
@@ -223,7 +210,7 @@ func _key() -> String:
 
 ## Render the face once (call after the card is in the tree), or take it from the cache. The 2D finish pass (its
 ## BackBufferCopy and the card_face.gdshader rect) is hidden: the 3D shader redoes the foil; so are the layers the
-## shader draws itself (the art and the tier's frame round it, the Standard plate, figure and spotlight).
+## shader draws itself (the window's art, the Standard figure and spotlight).
 func bake_face() -> void:
 	var k := _key()
 	if _faces.has(k):
@@ -248,18 +235,14 @@ func bake_face() -> void:
 			# Standard plate and the power badge take their neutral versions; an honour's rarity rim goes (its tier's
 			# own frame shows instead)
 			var tp := str((ch as TextureRect).texture.resource_path)
-			if layered:
-				ch.visible = false  # no plate, badge or emblem: the scene fills the card
-			elif tp.contains("/standard/plate_"):
+			if tp.contains("/standard/plate_"):
 				(ch as TextureRect).texture = UIKit.tex(CardFace.STD % "plate_window")
 			elif tp.contains("/standard/badge_"):
 				(ch as TextureRect).texture = UIKit.tex(CardFace.STD % "badge_window")
 			elif tp.contains("/standard/rim_"):
 				ch.visible = false
 		elif window and ch is TextureRect and (ch as TextureRect).texture and str((ch as TextureRect).texture.resource_path).contains("/battleart/"):
-			ch.visible = false  # the art: the shader draws it, sunk into the card
-		elif window and ch is TextureRect and (ch as TextureRect).texture and str((ch as TextureRect).texture.resource_path).contains("/honours/under_"):
-			ch.visible = false  # the tier's frame ring, scrims and panel: no window round the scene
+			ch.visible = false  # the art: the shader draws it, sunk behind the frame
 		elif window and ch is Control and (ch as Control).clip_contents:
 			ch.visible = false  # the hero's break-out: the window gives the depth instead
 	# the raised pieces come off the face (their shadow too: the 3D one moves with the light), and so does the lettering
@@ -270,9 +253,6 @@ func bake_face() -> void:
 			if ch.has_meta("raised") or ch.has_meta("raised_shadow"):
 				ch.visible = false
 		v._texts = all_t.filter(func(e): return _on_raised(e) == "")
-		if window:
-			for e in v._texts:
-				e["halo"] = true  # (the text left on the face stands straight on the scene)
 		_redraw_texts(v)
 	# a portrait (a card with no battle shot yet) is baked on demand: give it a moment
 	var waits := 20 if v.portrait else 3
@@ -322,13 +302,7 @@ func _use(out: Dictionary) -> void:
 ## Which raised piece a text of DeckCardView._texts sits on (its box is in half card units).
 func _on_raised(e: Dictionary) -> String:
 	var r: Rect2 = e["r"]
-	var box := Rect2(r.position * 2.0, r.size * 2.0)
-	if tier != "standard":
-		return CardFace.raised_of(card, box)
-	for b in STD_FLOAT:
-		if (b[1] as Rect2).grow(0.6).has_point(box.get_center()):
-			return str(b[0])
-	return ""
+	return CardFace.raised_of(card, Rect2(r.position * 2.0, r.size * 2.0))
 
 
 static func _redraw_texts(v: DeckCardView) -> void:
