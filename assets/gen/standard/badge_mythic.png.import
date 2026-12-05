@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0s3yxhtqa3fr"
-path="res://.godot/imported/plate_ranged.png-b8f9761b0832ead37b66755a73a242a6.ctex"
+uid="uid://c8bgq8faa1hf2"
+path="res://.godot/imported/badge_mythic.png-7a7c86979a4d691768a1f12db4c4ff6e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gen/standard/plate_ranged.png"
-dest_files=["res://.godot/imported/plate_ranged.png-b8f9761b0832ead37b66755a73a242a6.ctex"]
+source_file="res://assets/gen/standard/badge_mythic.png"
+dest_files=["res://.godot/imported/badge_mythic.png-7a7c86979a4d691768a1f12db4c4ff6e.ctex"]
 
 [params]
 

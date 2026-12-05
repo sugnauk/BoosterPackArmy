@@ -333,6 +333,28 @@ static func look(db: DataDB, c: Dictionary) -> Dictionary:
 
 
 ## Battle keywords that change damage, folded into a card's Attack before the battle (see DeckRun.resolve()).
+## A card's power: one number to compare cards at a glance (the POWER badge top right on every face, the army tray, the
+## inspector). Real strength from the battle's own numbers: troops x sqrt(attack per second x health) per soldier,
+## after the rarity step, finish, Valour (stats), the troop keywords' attack multipliers and Seasoned ranks (resolve's
+## "vet"), 1-999. Board effects (buffs, sets) are left out: they depend on where the card stands. troops and vet: a
+## stack's (stack_power); by default the card's own.
+static func power(db: DataDB, c: Dictionary, troops := -1, vet := -1.0) -> int:
+	var st := stats(db, c)
+	var n := float(troops if troops >= 0 else int(c.get("n", 1)))
+	var v := vet if vet > 0.0 else float(c.get("vet", 1.0))
+	var atk := float(st["dmg"]) * v
+	for km in keyword_mult(db, st["fx"]):
+		atk *= float(km[1])
+	var hp := (float(st["hp"]) + float(st.get("shield", 0.0))) * v
+	var dps := atk / maxf(0.2, float(st.get("iv", 1.0)))
+	return clampi(int(round(n * sqrt(maxf(0.0, dps * hp)))), 1, 999)
+
+
+## A deployed or benched stack's power: its troops and Seasoned ranks.
+static func stack_power(db: DataDB, s: Dictionary) -> int:
+	return power(db, s["card"], int(s["troops"]), float(s.get("vet", 1.0)))
+
+
 static func keyword_mult(db: DataDB, fx_list: Array) -> Array:
 	var B: Dictionary = db.deck_run["battle"]
 	var out: Array = []

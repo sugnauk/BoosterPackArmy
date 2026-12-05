@@ -211,6 +211,20 @@ func _ready() -> void:
 	ds._select(sid0)
 	await frames(1)
 	check(ds.inspector.visible and (ds.cards[sid0] as UnitCard).picked and ds.ins["Sell"].text.contains("$"), "selecting a company opens the inspector with its actions")
+	# the power number: the tray card, the zoomed card and a fresh face of the stack all show the stack's power
+	var pst := ds.run.stack(sid0)
+	var pwant := DeckCards.stack_power(Data, pst)
+	ds._open_card_zoom()
+	await frames(1)
+	var zc := ds.ui_root.get_node_or_null("CardZoom/ZoomCard") as DeckCardView
+	var hc: Dictionary = (pst["card"] as Dictionary).duplicate(true)
+	hc["hon"] = "fullart"
+	var pcv := DeckCardView.new().set_stack(pst).setup(hc, 2.0)
+	check((ds.cards[sid0] as UnitCard).power == pwant and zc != null and zc.power == pwant and pcv.power == pwant,
+		"the tray, the inspector's zoom and an honours face show the same power (%d)" % pwant)
+	pcv.free()
+	ds._close_card_zoom()
+	await frames(1)
 	var t_old := ds.run.board.tile_of(sid0)
 	var t_free := Battalions.free_cell(ds.run, ds.run.battalion_of(sid0), sid0)  # a free plot in its box
 	ds._begin_drag(sid0, "board")

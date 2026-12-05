@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwxwvdmlxewn4"
-path="res://.godot/imported/plate_command.png-a600945a89f2393d7a378a84a0eb70f5.ctex"
+uid="uid://dc2u23km1vqpl"
+path="res://.godot/imported/rim_legendary.png-b0d1c5d44df15c7c200637a7680927cc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gen/standard/plate_command.png"
-dest_files=["res://.godot/imported/plate_command.png-a600945a89f2393d7a378a84a0eb70f5.ctex"]
+source_file="res://assets/gen/standard/rim_legendary.png"
+dest_files=["res://.godot/imported/rim_legendary.png-b0d1c5d44df15c7c200637a7680927cc.ctex"]
 
 [params]
 

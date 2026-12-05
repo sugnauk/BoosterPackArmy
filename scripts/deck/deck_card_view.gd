@@ -38,6 +38,10 @@ var portrait: PortraitRect = null
 ## The lenticular print (set_lenticular): on for the one card in focus (the inspector's zoom, the pack's spotlight) and,
 ## with hover_lenti, while the pointer is over the card. Off on the Low preset.
 var hover_lenti := false
+## The power on the badge (DeckCards.power), for this card or, after set_stack, for a stack's troops and Seasoned ranks.
+var power := 0
+var pw_troops := -1
+var pw_vet := -1.0
 var lenti := false
 var _lfocus := false
 var _lmat: ShaderMaterial = null
@@ -63,6 +67,13 @@ func setup(card_: Dictionary, scale_: float = 2.0, up: bool = true) -> DeckCardV
 	pivot_offset = size / 2.0
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
+	return self
+
+
+## Show a stack's power (its troops and Seasoned ranks) rather than the bare card's. Call before setup.
+func set_stack(s: Dictionary) -> DeckCardView:
+	pw_troops = int(s.get("troops", -1))
+	pw_vet = float(s.get("vet", 1.0))
 	return self
 
 
@@ -321,6 +332,7 @@ func _build() -> void:
 	_lspot = null
 	_lfig = null
 	design = force_design if force_design != "" else DeckCards.design(card, run_age)
+	power = DeckCards.power(Data, card, pw_troops, pw_vet)
 	set_process(false)
 	if not face_up:
 		_rect(UIKit.tex("res://assets/gen/cards2/%s_back.png" % design), Vector2.ZERO, size)
@@ -331,8 +343,9 @@ func _build() -> void:
 		CardFace.build(self)
 		queue_redraw()
 		return
-	# a Standard recruit with its posed figure (tools/gen_standard_cards.py) wears the Field plate face
-	if CardFace.std_ok(card):
+	# every other card wears the Field plate face in its rarity colour (a Standard recruit with its posed figure, the
+	# rest with their portrait in the window)
+	if true:
 		CardFace.build_standard(self)
 		queue_redraw()
 		return

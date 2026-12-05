@@ -21,6 +21,8 @@ const NO_BREAKOUT := ["altart", "scarred", "starfield"]
 ## The Standard face ("Field plate", tools/gen_standard_cards.py): its layers, and its window in mockup units.
 const STD := "res://assets/gen/standard/%s.png"
 const STD_WIN := Rect2(9.0, 25.0, 102.0, 77.0)
+## The power badge, top right, in card units (120x168): tools/gen_standard_cards.py BADGE has the same numbers.
+const BADGE := Rect2(85.0, 0.0, 35.0, 22.5)
 
 
 ## The battle-shot art of a card ("" when it has none yet): recruits only, by troop id. kind: "", "_cut", "_sky", "_alt".
@@ -45,7 +47,9 @@ static func std_family(c: Dictionary) -> String:
 
 
 ## The Standard face: the window's spotlight and the troop's posed figure (both tagged "std_layer": the 3D card draws
-## them itself, with parallax), the plate over them (the window cut out), the class emblem watermark, then the text.
+## them itself, with parallax), the plate in the rarity colour over them (the window cut out), the class emblem
+## watermark, the power badge, then the text. Cards without a posed figure (enemy and captured troops, commanders) show
+## their portrait or sprite in the window.
 static func build_standard(v: DeckCardView) -> void:
 	var c: Dictionary = v.card
 	var db: DataDB = Data
@@ -53,8 +57,12 @@ static func build_standard(v: DeckCardView) -> void:
 	var fam := std_family(c)
 	var wr := Rect2(STD_WIN.position * u, STD_WIN.size * u)
 	_tex(v, UIKit.tex(STD % ("spot_" + fam)), wr.position, wr.size, true).set_meta("std_layer", "spot")
-	_tex(v, UIKit.tex(STD % ("fig/" + str(c["id"]))), wr.position, wr.size, true).set_meta("std_layer", "fig")
-	_tex(v, UIKit.tex(STD % ("plate_" + fam)), Vector2.ZERO, v.size, true)
+	if std_ok(c):
+		_tex(v, UIKit.tex(STD % ("fig/" + str(c["id"]))), wr.position, wr.size, true).set_meta("std_layer", "fig")
+	else:
+		_window_art(v, c, db, wr)
+	_tex(v, UIKit.tex(STD % ("plate_" + rar_of(c))), Vector2.ZERO, v.size, true)
+	power_badge(v, u)
 	var U: Dictionary = db.deck_rec["units"].get(c["id"], {})
 	var ep := STD % ("emblem_" + str(U.get("cls_name", "")).to_lower().replace(" ", "_"))
 	if ResourceLoader.exists(ep):
@@ -74,13 +82,14 @@ static func _std_texts(v: DeckCardView, c: Dictionary, db: DataDB, U: Dictionary
 	var sq := DeckCards.sim_squad(db, c)
 	var nm := DeckCards.title(db, c)
 	nm = nm.get_slice(": ", nm.get_slice_count(": ") - 1)
-	_t(v, nm, Rect2(7.0, 4.5, 86.0, 13.0), 13.5, TXT, "title")
+	_t(v, nm, Rect2(8.5, 5.4, 75.0, 12.0), 13.5, TXT, "title")
 	v._texts[-1]["emboss"] = true
-	_t(v, "×%d" % int(c["n"]), Rect2(93.0, 4.5, 20.0, 13.0), 13.0, ACC, "title", HORIZONTAL_ALIGNMENT_RIGHT)
 	var sub := ""
 	if not U.is_empty():
-		sub = "%s · %s" % [ROM[clampi(int(U.get("age", 0)), 0, 10)], str(U.get("cls_name", ""))]
-	_t(v, sub, Rect2(7.3, 17.2, 80.0, 6.4), 5.6, Color8(236, 228, 212), "bold")
+		sub = "%s · %s · " % [ROM[clampi(int(U.get("age", 0)), 0, 10)], str(U.get("cls_name", ""))]
+	else:
+		sub = "%s · " % str(db.deck_rec["cat_names"].get(DeckCards.cat(db, c), ""))
+	_t(v, sub + "×%d" % int(c["n"]), Rect2(8.8, 16.6, 75.0, 6.0), 5.4, Color8(236, 228, 212), "bold")
 	var ash := str(U.get("ability_short", ""))
 	if ash == "":
 		ash = str(st["desc"]).get_slice(". ", 0)
@@ -149,6 +158,9 @@ static func build(v: DeckCardView) -> void:
 		v.add_child(fx)
 		v._shine = fx.material  # the pointer tilts the light (DeckCardView._tilt)
 	_tex(v, UIKit.tex(HON % ("top_" + tier)), Vector2.ZERO, v.size, true)
+	# the rarity rim over the tier's frame (the tier's trim shows just inside it), and the power badge
+	_tex(v, UIKit.tex(STD % ("rim_" + rar_of(c))), Vector2.ZERO, v.size, true)
+	power_badge(v, u)
 	_marks(v, c, u)
 	_texts(v, c, db, D, tier, valour, pan0)
 	v.tooltip_text = "%s\n%s\n%s" % [DeckCards.title(db, c), CardFinish.label(c), str(DeckCards.stats(db, c)["desc"])]
@@ -157,6 +169,52 @@ static func build(v: DeckCardView) -> void:
 	tx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tx.draw.connect(v._draw_texts.bind(tx))
 	v.add_child(tx)
+
+
+## The rarity a card's frame wears (its art files: plate_, rim_, badge_).
+static func rar_of(c: Dictionary) -> String:
+	var r := str(c.get("r", "common"))
+	return r if DeckCards.RAR.has(r) else "common"
+
+
+## The POWER badge, top right: the frame in the rarity's tones (tools/gen_standard_cards.py), the number and its label.
+static func power_badge(v: DeckCardView, u: float) -> void:
+	_tex(v, UIKit.tex(STD % ("badge_" + rar_of(v.card))), BADGE.position * u, BADGE.size * u, true)
+	var b := BADGE  # _t's boxes are in card units too
+	_t(v, str(v.power), Rect2(b.position.x + 2.4, b.position.y + 1.6, b.size.x - 4.8, 14.0), 17.5, Color8(255, 250, 238), "title",
+		HORIZONTAL_ALIGNMENT_CENTER)
+	_t(v, "POWER", Rect2(b.position.x + 2.4, b.end.y - 8.0, b.size.x - 4.8, 4.6), 4.3, Color(1, 1, 1, 0.72), "bold",
+		HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## The window of a card without a posed figure: its 3D portrait, else its sprite, clipped to the window.
+static func _window_art(v: DeckCardView, c: Dictionary, db: DataDB, wr: Rect2) -> void:
+	var clip := Control.new()
+	clip.clip_contents = true
+	clip.position = wr.position
+	clip.size = wr.size
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(clip)
+	if UnitPortrait.available() and UnitPortrait.key_for(c) != "":
+		var pr := PortraitRect.new().setup(c, wr.size.y * 1.05 / 56.0, "still")
+		pr.size = pr.custom_minimum_size
+		pr.position = Vector2((wr.size.x - pr.size.x) / 2.0, wr.size.y - pr.size.y * 0.97).round()
+		clip.add_child(pr)
+		v.portrait = pr
+		return
+	var st := DeckCards.stats(db, c)
+	var path: String = st["sprite"]
+	if not ResourceLoader.exists(path):
+		return
+	var tex: Texture2D = UIKit.tex(path)
+	var fs := float(tex.get_height())
+	var a2 := AtlasTexture.new()
+	a2.atlas = tex
+	a2.region = Rect2(fs * (4 if DeckCards.rar_i(str(c["r"])) >= 2 else 0), 0, fs, fs)
+	var side := wr.size.y * 0.96
+	var tr := _tex(clip, a2, Vector2((wr.size.x - side) / 2.0, wr.size.y - side), Vector2(side, side), false)
+	var tn: Array = st["tint"]
+	tr.modulate = Color(float(tn[0]), float(tn[1]), float(tn[2]))
 
 
 ## The finish pass's material for one card.
@@ -263,14 +321,13 @@ static func _texts(v: DeckCardView, c: Dictionary, db: DataDB, D: Dictionary, ti
 	var nm := DeckCards.title(db, c)
 	nm = nm.get_slice(": ", nm.get_slice_count(": ") - 1)
 	var nx := 21.5 if tier != "standard" else 6.5
-	_t(v, nm, Rect2(nx, 4.6, 92.0 - nx, 11.0), 11.0, TXT, "bold", HORIZONTAL_ALIGNMENT_LEFT, true)
-	_t(v, "×%d" % int(c["n"]), Rect2(92.0, 4.4, 20.5, 11.2), 10.0, ACC, "bold", HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_t(v, nm, Rect2(nx, 5.0, 83.0 - nx, 11.0), 11.0, TXT, "bold", HORIZONTAL_ALIGNMENT_LEFT, true)
 	var sub := ""
 	if not U.is_empty():
 		sub = "%s · %s" % [ROM[clampi(int(U["age"]), 0, 10)], str(U.get("cls_name", ""))]
 	else:
 		sub = str(db.deck_rec["cat_names"].get(DeckCards.cat(db, c), ""))
-	_t(v, sub, Rect2(nx + 0.3, 15.4, 64.0 - nx, 6.0), 5.0, Color8(236, 228, 212), "bold", HORIZONTAL_ALIGNMENT_LEFT, true)
+	_t(v, sub + " · ×%d" % int(c["n"]), Rect2(nx + 0.3, 15.6, 83.0 - nx, 6.0), 5.0, Color8(236, 228, 212), "bold", HORIZONTAL_ALIGNMENT_LEFT, true)
 	# the rules panel: the ability and its one-liner (the full text is the tooltip and the inspector)
 	var y := pan0 + 1.8
 	var an := str(U.get("ability_name", Tactics.label(db, c)))

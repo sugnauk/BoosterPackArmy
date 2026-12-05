@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dl1ml8ha8e1ll"
-path="res://.godot/imported/plate_foot.png-12c2897a639211f5c0f0a01a8538d009.ctex"
+uid="uid://ct8cdt2i5ysga"
+path="res://.godot/imported/plate_epic.png-0c92b5b1a89d6496602c6b9ef59126e1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gen/standard/plate_foot.png"
-dest_files=["res://.godot/imported/plate_foot.png-12c2897a639211f5c0f0a01a8538d009.ctex"]
+source_file="res://assets/gen/standard/plate_epic.png"
+dest_files=["res://.godot/imported/plate_epic.png-0c92b5b1a89d6496602c6b9ef59126e1.ctex"]
 
 [params]
 

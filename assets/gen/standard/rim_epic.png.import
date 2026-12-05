@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kqhl48isaejq"
-path="res://.godot/imported/plate_mounted.png-4c46068608662a45fbceb79fc01837ef.ctex"
+uid="uid://oskoinilu07o"
+path="res://.godot/imported/rim_epic.png-1d77fcdf58f770c17016d89fcb090435.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/gen/standard/plate_mounted.png"
-dest_files=["res://.godot/imported/plate_mounted.png-4c46068608662a45fbceb79fc01837ef.ctex"]
+source_file="res://assets/gen/standard/rim_epic.png"
+dest_files=["res://.godot/imported/rim_epic.png-1d77fcdf58f770c17016d89fcb090435.ctex"]
 
 [params]
 

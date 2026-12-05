@@ -2755,6 +2755,21 @@ func test_honours() -> void:
 	ok(bad_floor == 0, "the honour tiers' rarity floors hold, every finish Rare or better (%d breaks)" % bad_floor)
 	ok(rarest_ok, "the collector marks go to the pack's rarest card")
 	ok(bad_band == 0, "every finish sits on a card of its band or above, none below Rare (%d breaks)" % bad_band)
+	# the power number: it rises with rarity for the same troop, and every view shows the same one
+	for tid in ["hoplite", "war_chariot", "praetorian"]:
+		var last := 0
+		var rises := true
+		for rr in DeckCards.RAR.slice(DeckCards.rar_i(str(db.deck_rec["units"][tid]["r"]))):
+			var pw := DeckCards.power(db, DeckCards.make(db, "recruit", tid, 0, rr))
+			if pw <= last:
+				rises = false
+			last = pw
+		ok(rises, "%s: power rises with rarity, from its own up" % tid)
+	var pc := DeckCards.make(db, "recruit", "hoplite", 0, "epic")
+	var ps := {"sid": 1, "card": pc, "troops": 9, "vet": 1.4}
+	var want_p := DeckCards.stack_power(db, ps)
+	ok(want_p > DeckCards.power(db, pc), "Seasoned ranks and more troops raise a stack's power")
+	# (the views showing the same number: deck_flow, which has the game's autoloads)
 	# every troop has its one-liner for the face
 	var miss := 0
 	for id in db.deck_rec["units"]:

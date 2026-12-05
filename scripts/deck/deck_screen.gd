@@ -731,7 +731,7 @@ func _open_card_zoom() -> void:
 	z.add_child(dim)
 	var vs := get_viewport_rect().size
 	var k := maxf(1.0, minf((vs.y - 52.0) / 84.0, (vs.x - 32.0) / 60.0))
-	var cv := DeckCardView.new().setup(s["card"], k, true)
+	var cv := DeckCardView.new().set_stack(s).setup(s["card"], k, true)
 	cv.name = "ZoomCard"
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cv.position = ((vs - cv.size) * 0.5 - Vector2(0, 12)).round()
@@ -739,7 +739,7 @@ func _open_card_zoom() -> void:
 	if Card3DView.available():
 		# the card in 3D (Card3D): it turns toward the pointer, its finish and edge catching the light
 		var k3 := minf(k, (vs.y - 52.0) / (84.0 * Card3DView.MARGIN))
-		var c3 := Card3DView.new().setup(s["card"], Rect2(cv.position + cv.size / 2.0 - Vector2(30, 42) * k3, Vector2(60, 84) * k3))
+		var c3 := Card3DView.new().setup(s["card"], Rect2(cv.position + cv.size / 2.0 - Vector2(30, 42) * k3, Vector2(60, 84) * k3), s)
 		c3.name = "ZoomCard3D"
 		z.add_child(c3)
 		cv.visible = false
@@ -1114,7 +1114,7 @@ func _refresh_inspector() -> void:
 	var placed := tile != Vector2i(-1, -1)
 	var R: Dictionary = run.resolve()["stacks"].get(selected, {}) if placed else {}
 	var n := int(R.get("troops", s["troops"]))
-	(ins["troops"] as Label).text = "%d troops  ·  %s" % [n, Tactics.label(db, c)]
+	(ins["troops"] as Label).text = "Power %d  ·  %d troops  ·  %s" % [DeckCards.stack_power(db, s), n, Tactics.label(db, c)]
 	(ins["kicker"] as Label).text = "LEADS THE RETINUE" if (placed and run.retinue_sid() == selected) else ("ON THE FIELD" if placed else "ON THE BENCH")
 	(ins["kicker"] as Label).add_theme_color_override("font_color", UIKit.GOLD if placed and run.retinue_sid() == selected else (UIKit.GREEN if placed else UIKit.DIM))
 	(ins["where"] as Label).text = ("Plot %s%d. Drag it, or tap another plot to move it." % [char(65 + tile.x % 26), tile.y + 1]) if placed else "Drag it onto the field, or tap a plot."
@@ -1759,7 +1759,7 @@ func _update_tip() -> void:
 		var nm := DeckCards.title(db, c)
 		var rc := UIKit.ink(db.rarity_color(str(c["r"])).lerp(UIKit.INK, 0.2))
 		t = "[b][color=#%s]%s[/color][/b]\n" % [rc.to_html(false), nm.get_slice(": ", nm.get_slice_count(": ") - 1)]
-		t += "%s %s  ·  %d troops\n" % [str(c["r"]).capitalize(), db.deck_rec["cat_names"].get(DeckCards.cat(db, c), ""), int(s["troops"])]
+		t += "%s %s  ·  %d troops  ·  Power %d\n" % [str(c["r"]).capitalize(), db.deck_rec["cat_names"].get(DeckCards.cat(db, c), ""), int(s["troops"]), DeckCards.stack_power(db, s)]
 		t += "[color=#%s]ATK %s[/color]   [color=#%s]HP %s[/color]   [color=#%s]$%d[/color]\n" % [UIKit.hex("RED"), DeckCardView._num(float(st["dmg"])), UIKit.hex("BLUE"),
 			DeckCardView._num(float(st["hp"])), UIKit.hex("GOLD"), run.sell_value(sid)]
 		var dep := run.board.tile_of(sid) != Vector2i(-1, -1)
