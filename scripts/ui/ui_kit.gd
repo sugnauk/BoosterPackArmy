@@ -1224,7 +1224,13 @@ static func key_art_backdrop(parent: Node, dim := 0.0, live := false) -> Control
 		arm.call())
 	arm.call()
 	if live:  # once the menu has come in
-		c.get_tree().create_timer(0.9).timeout.connect(func(): if is_instance_valid(c): _live_backdrop(c))
+		# (through a weak reference: a lambda that captures a node freed before it runs, a title left within the
+		# second, logs an error when it is called)
+		var cw: WeakRef = weakref(c)
+		c.get_tree().create_timer(0.9).timeout.connect(func():
+			var cc: Control = cw.get_ref()
+			if cc != null:
+				_live_backdrop(cc))
 	return c
 
 

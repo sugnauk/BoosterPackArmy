@@ -101,6 +101,7 @@ func _heartbeat() -> void:
 		B["ticks"] = ds.field.sim.frame if ds.field.sim != null else -1
 		B["fp"] = ds.field.paused
 		B["ov"] = ds.overlay != null
+		B["wd"] = ds.field.last_watch  # the fight watchdog's last finding (DeckField.watchdog)
 	JavaScriptBridge.eval("window.bpaBeat=%s" % JSON.stringify(B), true)
 
 

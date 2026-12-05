@@ -408,6 +408,19 @@ func _ready() -> void:
 			"the watchdog lifts a stray pause and ends an opening move that stopped (%s / %s)" % [w1, w2])
 		for i in 30:  # (the battle camera settles from wherever the tour stopped)
 			await get_tree().process_frame
+	# an army that stands still while the clock runs (lines held frozen) is released, and the cause is named
+	if Fw.state == "battle":
+		var t0 := Fw.t
+		var hunt0 := Fw.sim.line_hunt
+		Fw.sim.line_freeze = true
+		Fw._still_t = -1.0
+		Fw._still_watch()
+		Fw.t += DeckField.STILL_S + 0.5
+		var ws := Fw._still_watch()
+		check(ws.contains("lines frozen") and not Fw.sim.line_freeze and Fw.sim.line_hunt and Fw._still_watch() == "",
+			"the watchdog releases an army that stands still in the battle and says why (%s)" % ws)
+		Fw.t = t0
+		Fw.sim.line_hunt = hunt0
 	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
 	var Kt: Dictionary = Data.deck_run["battle"]["king"]
 	check(is_equal_approx(ds.field.gen.dmg_mult, float(Kt["dmg"])) or ds.field.gen.dmg_mult < 1.0, "the king hits softly: a melee leader, not a hero")

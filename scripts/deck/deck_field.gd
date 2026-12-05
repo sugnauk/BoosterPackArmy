@@ -1927,10 +1927,99 @@ func watchdog(overlay_up: bool) -> String:
 			did = "the opening move was stuck: played its last %d ticks and began the battle" % n
 		else:
 			did = "the battle clock is stuck at %.2f" % t
+	if not is_finite(hitstop) or hitstop > 2.0:
+		hitstop = 0.0  # (a hit-stop lasts a blink; one that doesn't run down would hold the fight)
+		did = "a hit-stop that never ended"
+	if state == "battle" and not quick and not overlay_up and did == "":
+		did = _still_watch()
 	if did != "":
 		push_warning("DeckField watchdog: " + did)
 		crumb("watchdog: " + did)
+		last_watch = did
 	return did
+
+
+var last_watch := ""  # the watchdog's last finding (main.gd's web heartbeat carries it)
+var _still_pos := PackedVector2Array()
+var _still_hp := 0.0
+var _still_t := -1.0
+const STILL_S := 6.0   # battle seconds with not one soldier moving or hurt: the army is stuck, not fighting
+
+
+## The battle's clock runs but nobody moves: every living soldier (both sides) within a couple of pixels of where he
+## stood STILL_S battle seconds ago, and no blow landed. A line held frozen, boxes left holding, men walking on the spot
+## against blocked ground: whatever holds them, the fight is released (lines and boxes go in, everyone hunts, men on
+## blocked ground step off it) and what was found is said on screen, so a screenshot names the cause.
+func _still_watch() -> String:
+	if sim == null or sim.n < 2:
+		return ""
+	var hp := 0.0
+	for i in sim.n:
+		if sim.alive[i] == 1:
+			hp += sim.hp[i]
+	if _still_t < 0.0 or _still_pos.size() != sim.n or t < _still_t or not is_equal_approx(hp, _still_hp):
+		_still_pos = sim.pos.duplicate()
+		_still_hp = hp
+		_still_t = t
+		return ""
+	var far := 0.0
+	for i in range(1, sim.n):
+		if sim.alive[i] == 1:
+			far = maxf(far, (sim.pos[i] - _still_pos[i]).length())
+	if far > 2.0:
+		_still_pos = sim.pos.duplicate()
+		_still_t = t
+		return ""
+	if t - _still_t < STILL_S:
+		return ""
+	_still_t = -1.0
+	# what held them
+	var why: Array = []
+	if sim.line_freeze:
+		why.append("lines frozen")
+	var held := 0
+	if bctl:
+		for st in bctl.bats:
+			if str(st["state"]) in [BattalionCtl.ST_WAIT, BattalionCtl.ST_RESERVE] or str(st.get("mode", "")) == "hold":
+				held += 1
+		if held > 0:
+			why.append("%d of %d boxes holding (%s)" % [held, bctl.bats.size(), ", ".join(bctl.bats.map(func(st): return "%s %s" % [st["state"], (st["trigger"] as Dictionary).get("kind", "?")]))])
+	var guard := 0
+	for C in sim.comps:
+		if str(C["plan"]) == "guard":
+			guard += 1
+	if guard > 0:
+		why.append("%d of %d companies on guard" % [guard, sim.comps.size()])
+	var stuck := 0
+	var bad := 0
+	for i in sim.n:
+		if sim.alive[i] == 1:
+			if not sim.pos[i].is_finite():
+				bad += 1
+			elif sim._tile_blocked(sim.pos[i]):
+				stuck += 1
+				sim.pos[i] = sim._unstick(sim.pos[i])
+				sim.pos_prev[i] = sim.pos[i]
+	if stuck > 0:
+		why.append("%d men on blocked ground" % stuck)
+	if bad > 0:
+		why.append("%d men at no place" % bad)
+	if why.is_empty():
+		why.append("no hold found")
+	# release the fight
+	sim.line_freeze = false
+	sim.line_hunt = true
+	if bctl:
+		for st in bctl.bats:
+			if str(st["state"]) in [BattalionCtl.ST_WAIT, BattalionCtl.ST_RESERVE, BattalionCtl.ST_END] and str(st["state"]) != "lost":
+				st["state"] = BattalionCtl.ST_END
+				bctl._mode(st, "pursue")
+	for C in sim.comps:
+		if str(C["plan"]) == "guard":
+			C["plan"] = "charge"
+	var msg := "the army stood still for %.0f s: %s" % [STILL_S, "; ".join(why)]
+	_toast("Your army stood still (%s). It goes in now." % "; ".join(why), UIKit.GOLD)
+	return msg
 
 
 static func crumb(s: String) -> void:
