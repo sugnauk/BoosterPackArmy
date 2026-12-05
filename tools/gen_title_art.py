@@ -6,6 +6,8 @@ pixel key art (tools/gen_key_art.py) stays as the fallback and the web loader's 
     python3 tools/gen_title_art.py --post-only [era ...]   re-run post and export from existing renders
     python3 tools/gen_title_art.py --preview era      a quick 480x270 render to build/title_art/preview_<era>.png
     python3 tools/gen_title_art.py --sheet            build/title_art/contact.jpg: every exported scene
+    python3 tools/gen_title_art.py --live             data/title_scenes.json: the same scenes for the live 3D title
+                                                      (scripts/ui/title_live.gd), no rendering
 Then `godot --headless --import`.
 
 Pipeline: the scene is a job for tools/battle_art/render_scene.py (Blender as a Python module, Cycles on the CPU, 2
@@ -452,6 +454,101 @@ def render(eid, preview=False):
     return ok, j["out"]
 
 
+# ------------------------------------------------------------------ the live title (scripts/ui/title_live.gd)
+LIVE = os.path.join(ROOT, "data", "title_scenes.json")
+# each age's era of the game's prop kit (BattleEra.ERAS): its banners and fires
+PROP_ERA = {"stone": "campfire", "bronze": "troy", "classical": "rome", "viking": "camelot", "myth": "camelot",
+            "medieval": "camelot", "gunpowder": "tudor", "napoleonic": "napoleon", "worldwar": "artdeco", "future": "future",
+            "modern": "coldwar"}
+CLIP = {"Idle": 0, "Walk": 1, "Attack": 2}
+
+
+def gd(x, y, z):
+    """Blender (x right, y away, z up) -> Godot (x right, y up, -z away)."""
+    return [round(x, 2), round(z, 2), round(-y, 2)]
+
+
+def far_boxes(f, r):
+    """A skyline set piece as dark boxes [x, y, z, sx, sy, sz] (Godot, centred) and props [name, x, y, z, s]."""
+    B, P = [], []
+    k = f["kind"]
+    if k == "trees":
+        for _ in range(f["n"]):
+            P.append(["burnt_tree"] + gd(f["x"] + r.uniform(-f["w"] / 2, f["w"] / 2), f["y"] + r.uniform(-f["d"] / 2, f["d"] / 2), 0)
+                     + [round(f["s"] * r.uniform(1.4, 2.4), 2)])
+    elif k == "city":
+        s, w = f["s"], f["w"]
+        B.append(gd(f["x"], f["y"], 2.5 * s) + [w, 5 * s, 2 * s])
+        for i in range(f["towers"]):
+            h = r.uniform(8, 14) * s
+            B.append(gd(f["x"] - w / 2 + w * (i + 0.5) / f["towers"], f["y"], h / 2) + [3 * s, h, 3 * s])
+    elif k == "building":
+        h = f["h"]
+        B.append(gd(f["x"], f["y"], h / 2) + [f["sx"], h, f["sy"]])
+        if f.get("rh"):
+            B.append(gd(f["x"], f["y"], h + f["rh"] / 2) + [f["sx"] * 0.55, f["rh"], f["sy"] * 0.8])
+    elif k == "temple":
+        s = f["s"]
+        w = f["nx"] * 3 * s
+        B.append(gd(f["x"], f["y"], 0.6 * s) + [w + 2 * s, 1.2 * s, f["ny"] * 3 * s])
+        for i in range(f["nx"]):
+            B.append(gd(f["x"] - w / 2 + (i + 0.5) * w / f["nx"], f["y"], 1.2 * s + 3.5 * s) + [0.9 * s, 7 * s, 0.9 * s])
+        B.append(gd(f["x"], f["y"], 8.7 * s + 0.6 * s) + [w + 2 * s, 1.2 * s, f["ny"] * 3 * s])
+    elif k == "columns":
+        for i in range(f["n"]):
+            h = f["h"] * (r.uniform(0.35, 0.8) if r.random() < f.get("broken", 0) else 1.0)
+            B.append(gd(f["x"] + (i - f["n"] / 2) * f["sp"], f["y"], h / 2) + [1.0, h, 1.0])
+    elif k == "obelisk":
+        B.append(gd(f["x"], f["y"], f["h"] / 2) + [2.0, f["h"], 2.0])
+    elif k == "ziggurat":
+        s = f["s"]
+        for i in range(4):
+            B.append(gd(f["x"], f["y"], (i + 0.5) * 3 * s) + [(16 - i * 3.6) * s, 3 * s, (16 - i * 3.6) * s])
+    return B, P
+
+
+def live():
+    out = {}
+    for eid in ERAS:
+        E = ALL[eid]
+        j = scene(eid)
+        r = random.Random(sum(map(ord, eid)) * 53)
+        U = []
+        for u in j["units"]:
+            key = u["glb"][len(M):-4]
+            U.append([key] + gd(u["x"], u["y"], u["z"]) + [round(math.radians(u["rot"]), 3), u["scale"], CLIP[u["action"]], u["frame"]])
+        S = {"units": U, "flags": [], "spears": [], "boxes": [], "props": [], "fires": [], "smoke": []}
+        for i, pc in enumerate(x for x in j["pieces"] if x["kind"] == "flag"):
+            f = E["flags"][i % len(E["flags"])][0]
+            S["flags"].append(gd(pc["x"], pc["y"], pc["z"]) + [round(math.radians(pc["rot"]), 3), round(pc["s"] * 1.65, 2)]
+                              + [round(c / 255, 3) for c in f])
+        for pc in j["pieces"]:
+            if pc["kind"] == "volley" and not pc.get("glow"):
+                S["spears"].append(gd(pc["x"], pc["y"], pc["z"]) + [pc["w"], pc["d"], pc["h"], pc["n"]] + pc["dir"] + [pc["len"]])
+        for f in E["far"]:
+            b, p = far_boxes(f, r)
+            S["boxes"] += b
+            S["props"] += p
+        x0, x1, fy, fh = E["fire"]
+        n = int((x1 - x0) / 4.0)
+        for i in range(n):           # the skyline's fire row, then the two near fires
+            S["fires"].append(gd(x0 + (x1 - x0) * (i + r.uniform(0.2, 0.8)) / n, fy + r.uniform(-4, 4), 0) + [round(fh * 0.1 * r.uniform(0.6, 1.2), 2)])
+        S["fires"] += [gd(-14, 22, 0) + [1.5], gd(15, 26, 0) + [1.7]]
+        S["smoke"] = [gd(m["x"], m["y"], 0) + [m["r"]] for m in j["smoke"] if not m.get("probe")]
+        S["hills"] = [gd(h["x"], h["y"], 0) + [h["r"], h["h"]] for h in j["hills"]]
+        S["sky"] = {k: E["sky"][k] for k in ("top", "mid", "horizon")}
+        S["clouds"] = [list(E["clouds"][0]), list(E["clouds"][1]), E["clouds"][2]]
+        S["disc"] = list(E["disc"][:3]) + [list(E["disc"][3])] if E.get("disc") else None
+        S["sun"] = E["sun"]
+        S["fog"] = [list(E["post"][0]), E["post"][1]]
+        S["ground"] = j["ground"]["c"]
+        S["era"] = PROP_ERA[eid]
+        S["smoky"] = bool(E.get("smoky"))
+        out[eid] = S
+    json.dump(out, open(LIVE, "w"), separators=(",", ":"))
+    print(LIVE, os.path.getsize(LIVE) // 1024, "KB")
+
+
 # ------------------------------------------------------------------ post
 def post(eid, base):
     import numpy as np
@@ -573,6 +670,9 @@ def main():
     os.makedirs(os.path.join(WORK, "s"), exist_ok=True)
     if "--sheet" in sys.argv:
         sheet()
+        return
+    if "--live" in sys.argv:
+        live()
         return
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--preview" in sys.argv:

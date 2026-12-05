@@ -407,6 +407,17 @@ func _tab_settings() -> void:
 		gq.append(gb)
 	var now := "Auto (%s)" % Gfx.NAMES[Gfx.level()].capitalize() if cur == "auto" else cur.capitalize()
 	_row("Graphics: %s" % now, UIKit.INK, gq)
+	# the title's backdrop: the low-poly ages (live in 3D where the device can) or the 8-bit scenes
+	var tq: Array = []
+	var tb := str(S.get("title_bg", "lowpoly"))
+	for opt in [["lowpoly", "Low-poly"], ["pixel", "Pixel art"]]:
+		var tk: String = opt[0]
+		var set_t := func() -> void:
+			S["title_bg"] = tk
+			UIKit.refresh_backdrops(get_tree())
+			_save_refresh()
+		tq.append(UIKit.button(opt[1] + (" *" if tk == tb else ""), set_t, 14, Vector2(110, 44)))
+	_row("Title background: %s" % ("Pixel art" if tb == "pixel" else "Low-poly"), UIKit.INK, tq)
 	_h("Volume")
 	for vp in [["vol_music", "Music"], ["vol_sfx", "Effects"], ["vol_amb", "Ambience"]]:
 		var vkey: String = vp[0]

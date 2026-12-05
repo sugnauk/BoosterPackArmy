@@ -220,3 +220,23 @@ func test_title_scenes() -> void:
 		prev = p
 	ok(seen.size() == UIKit.TITLE_SCENES.size(), "a day shows every scene (%d of %d)" % [seen.size(), UIKit.TITLE_SCENES.size()])
 	ok(UIKit.title_scene(UIKit.title_slot()) != "", "now has a scene")
+	# the 8-bit scenes (Settings > Title background: Pixel art) on the same shuffle
+	for id in UIKit.PIXEL_SCENES:
+		ok(ResourceLoader.exists("res://assets/gen/ui/key_art.png" if id == "key_art" else "res://assets/gen/ui/pixel/%s.png" % id), "pixel scene %s in the build" % id)
+	var pseen := {}
+	for slot in range(1000, 1060):
+		pseen[UIKit.pixel_scene(slot)] = true
+	ok(pseen.size() == UIKit.PIXEL_SCENES.size(), "the pixel scenes all come up (%d of %d)" % [pseen.size(), UIKit.PIXEL_SCENES.size()])
+	ok(UIKit.title_backdrop(1000).ends_with(".webp"), "the low-poly scenes by default")
+	# framing: the faces stay in shot on a wide phone (sky cropped instead), the host's middle on an upright one
+	var r := CoverArt.region(Vector2(1280, 720), Vector2(844, 390), UIKit.TITLE_FOCUS)
+	ok(r.end.y >= 719.0 and r.size.x >= 1279.0, "a wide phone keeps the whole width and the front rank (%s)" % r)
+	r = CoverArt.region(Vector2(1280, 720), Vector2(390, 844), UIKit.TITLE_FOCUS)
+	ok(absf(r.get_center().x - 640.0) < 1.0 and r.size.y >= 719.0, "an upright phone keeps the host's middle (%s)" % r)
+	# the live title: every age's scene has data, and the battle has every model it uses; never in a headless run
+	var D := TitleLive.data()
+	for id in UIKit.TITLE_SCENES:
+		var units: Array = D.get(id, {}).get("units", [])
+		var missing := units.filter(func(u): return not Units3D.has(str(u[0])))
+		ok(units.size() > 60 and missing.is_empty(), "live title %s: %d troops, all with models (%s)" % [id, units.size(), missing.slice(0, 2)])
+	ok(not TitleLive.wanted("bronze"), "no live title in a headless run")
