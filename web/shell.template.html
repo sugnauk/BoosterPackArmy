@@ -150,9 +150,11 @@ const engine = new Engine(GODOT_CONFIG);
 		still = frames === seen ? still + 1 : 0;
 		seen = frames;
 		const B = window.bpaBeat || {};
-		const fighting = (B.st === 'intro' || B.st === 'battle') && !B.ov && !B.port;
-		ffStill = fighting && B.ff === ffSeen ? ffStill + 1 : 0;
-		ffSeen = B.ff;
+		// a fight (the opening move or the battle), or a wave under way whose field went back to planning with no result
+		const fighting = ((B.st === 'intro' || B.st === 'battle') || (B.rs === 'combat' && B.st === 'plan' && B.tl < 0)) && !B.ov && !B.port;
+		const clock = B.bt + '|' + B.ticks;  // the fight's clock and the sim's ticks: one of them moves while it is on
+		ffStill = fighting && clock === ffSeen ? ffStill + 1 : 0;
+		ffSeen = clock;
 		if (still >= 8) {
 			stalled('The game stopped responding.');
 		} else if (ffStill >= 10) {

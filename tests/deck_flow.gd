@@ -396,6 +396,18 @@ func _ready() -> void:
 		and [ds.field.cam.target, ds.field.cam.dist, ds.field.cam.pitch, ds.field.cam.yaw] != tour0,
 		"the fight runs once it starts: the field isn't held paused and the opening tour moves the camera")
 	check(DeckField.last_crumb == "ok", "the battle's start and first frames leave their web breadcrumbs, ending on ok (%s)" % DeckField.last_crumb)
+	# the fight's watchdog (main.gd calls it twice a second): a stray pause is lifted, a stuck opening move ends
+	var Fw: DeckField = ds.field
+	if Fw.state == "intro":
+		Fw.paused = true
+		var w1 := Fw.watchdog(false)
+		Fw.watchdog(false)
+		Fw._watch_ms = Time.get_ticks_msec() - 5000
+		var w2 := Fw.watchdog(false)
+		check(w1.contains("unpaused") and not Fw.paused and w2.contains("opening move") and Fw.state == "battle" and Fw.intro_t <= 0.0,
+			"the watchdog lifts a stray pause and ends an opening move that stopped (%s / %s)" % [w1, w2])
+		for i in 30:  # (the battle camera settles from wherever the tour stopped)
+			await get_tree().process_frame
 	check(ds.field.sim.n > 1 and ds.field.sim.posted.size() > 0, "the squads stand on their plots")
 	var Kt: Dictionary = Data.deck_run["battle"]["king"]
 	check(is_equal_approx(ds.field.gen.dmg_mult, float(Kt["dmg"])) or ds.field.gen.dmg_mult < 1.0, "the king hits softly: a melee leader, not a hero")

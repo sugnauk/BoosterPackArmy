@@ -1506,6 +1506,7 @@ func start_battle() -> void:
 	paused = false  # (a pause left over from planning's overlays must never hold the fight still)
 	crumb("start_battle")
 	_crumb_n = 3
+	_watch_ms = 0
 	state = "intro"
 	intro_t = INTRO_T
 	_intro_skip = false
@@ -1634,6 +1635,45 @@ var frames_run := 0  # frames the field has run (unpaused): the web watchdog's h
 
 
 static var last_crumb := ""
+var _watch_v := 0.0    # the fight's clock (the opening move's countdown, then the battle's time) when last seen moving
+var _watch_ms := 0
+
+
+## The fight's watchdog (main.gd, every half second of real time, even while the tree is paused): a fight must never sit
+## still. A pause no overlay explains is lifted; an opening move whose clock has not moved for 4 s (real time) plays its
+## remaining ticks at once (the same ticks: the outcome is unchanged) and hands over to the battle. Returns what it did.
+func watchdog(overlay_up: bool) -> String:
+	if state != "intro" and state != "battle":
+		_watch_ms = 0
+		return ""
+	var now := Time.get_ticks_msec()
+	var did := ""
+	if paused and not overlay_up:
+		paused = false
+		did = "unpaused the field"
+	var v := t - intro_t
+	if v != _watch_v or overlay_up or hitstop > 0.0 or _watch_ms == 0:
+		_watch_v = v
+		_watch_ms = now
+	elif now - _watch_ms > 4000:
+		_watch_ms = now
+		if state == "intro":
+			var step := 1.0 / sim_hz
+			var n := 0
+			while intro_t > 0.0 and n < 2000:
+				n += 1
+				sim.save_prev()
+				sim.step(step)
+				sim.events.clear()
+				intro_t -= step
+			_intro_end()
+			did = "the opening move was stuck: played its last %d ticks and began the battle" % n
+		else:
+			did = "the battle clock is stuck at %.2f" % t
+	if did != "":
+		push_warning("DeckField watchdog: " + did)
+		crumb("watchdog: " + did)
+	return did
 
 
 static func crumb(s: String) -> void:
@@ -1788,14 +1828,16 @@ func _process_field(delta: float) -> void:
 			sim.events.clear()
 			intro_t -= step * hurry
 		_interp()
+		# (the hand-over first: nothing the camera or the overlay does can hold the fight back)
+		if intro_t <= 0.0:
+			_intro_end()
+			return
 		# the camera moves every frame, at the time the units are drawn at (between the last two ticks)
 		_tour_cam(clampf((_tour_sim - (intro_t + (1.0 - _alpha) * step * hurry)) / maxf(0.001, slow_k), 0.0, _tour_len), dt * hurry)
 		cam.apply()
 		_place_overlay()
 		_atmos(dt)
 		top_layer.queue_redraw()
-		if intro_t <= 0.0:
-			_intro_end()
 		return
 	if state != "battle":
 		return
