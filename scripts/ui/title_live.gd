@@ -7,11 +7,13 @@ extends Control
 ## lateral dolly, an orbit round the host, a low hero angle). One builder for every age: everything comes from the data.
 ##
 ## UIKit.key_art_backdrop shows the still first and adds this over it once the menu is up: it builds a little each frame,
-## renders a few frames unseen, then fades in. The 3D draws at most 30 times a second (phones cap the whole title at 30
-## fps). Not on the Low preset chosen by hand (or ?lowfx); after the battle's performance guard has stepped down it
-## starts at its lowest resolution. If the title itself runs slow at its lowest resolution, it fades back to the still
-## for the session, and waits a while before it tries again on a later visit (the "title_slow" setting). It lives under
-## the hub, so it is freed (its world, its models) when a run starts.
+## renders a few frames unseen, then fades in. The still is this scene's own first frame (tools/gen_title_art.py --stills
+## films it here: the first shot, cropped round the same focus as the still on every screen shape), and the clock eases
+## from a standstill as it fades in, so the picture simply comes to life. The 3D draws at most 30 times a second (phones
+## cap the whole title at 30 fps). Not on the Low preset chosen by hand (or ?lowfx); after the battle's performance guard
+## has stepped down it starts at its lowest resolution. If the title itself runs slow at its lowest resolution, it fades
+## back to the still for the session, and waits a while before it tries again on a later visit (the "title_slow"
+## setting). It lives under the hub, so it is freed (its world, its models) when a run starts.
 
 signal shown
 
@@ -19,11 +21,12 @@ const DATA := "res://data/title_scenes.json"
 const FPS := 30.0
 const FADE_S := 2.5
 ## The camera loop: [position, look-at, vertical fov]; one closed Catmull-Rom curve through them, SEG_S seconds a
-## stretch, so every shot eases into the next and the loop wraps round without a cut.
+## stretch, so every shot eases into the next and the loop wraps round without a cut. The loop starts on the first, the
+## still's shot (each age's own: first_shot()).
 const SEG_S := 9.0
 const SHOTS := [
-	[Vector3(0, 1.7, 11.5), Vector3(0, 1.9, -4), 40.0],  # wide
-	[Vector3(0, 1.35, 7.0), Vector3(0, 1.9, -4), 38.0],  # pushed in on the front rank
+	[Vector3(0, 1.9, 3.5), Vector3(0, 2.05, -2.5), 46.4],  # the still's, close over the front rank (first_shot())
+	[Vector3(0, 1.35, 7.0), Vector3(0, 1.9, -4), 38.0],  # back a little and over the front rank
 	[Vector3(-5.0, 1.5, 8.5), Vector3(-1.5, 1.9, -4), 40.0],  # the dolly, left to right
 	[Vector3(5.0, 1.5, 8.5), Vector3(1.5, 1.9, -4), 40.0],
 	[Vector3(8.0, 2.4, 6.2), Vector3(0, 1.9, -3), 40.0],  # the orbit, right round to left
@@ -73,8 +76,10 @@ var _puffs: Array = []  # [base, radius, phase, life]
 var _embers: MultiMesh
 var _sparks: Array = []  # [base, height, speed, phase]
 var _phone := false
+var _ease := 1.0  # the clock's speed (0 -> 1 while it fades in over the still)
 var _ok := 0.0
 var _hitch := 0.0
+var shots: Array = SHOTS
 
 
 func _init(id: String, hub: Node = null) -> void:
@@ -162,6 +167,8 @@ func _vp_size() -> Vector2i:
 
 func _build() -> void:
 	var D: Dictionary = data()[era]
+	shots = SHOTS.duplicate()
+	shots[0] = first_shot(D)
 	vp = SubViewport.new()
 	vp.own_world_3d = true
 	vp.size = _vp_size()
@@ -177,7 +184,6 @@ func _build() -> void:
 	view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(view)
-	add_child(_logo_shade())
 	get_viewport().size_changed.connect(func(): if vp: vp.size = _vp_size())
 	world = Node3D.new()
 	vp.add_child(world)
@@ -222,8 +228,10 @@ func _build() -> void:
 	cam.near = 0.1
 	world.add_child(cam)
 	cam.current = true
-	# each visit starts somewhere along the loop; a new age at the 15-minute change carries on from the old one's camera
-	t = start_t if start_t >= 0.0 else rng.randf() * SEG_S * SHOTS.size()
+	# each visit starts on the first shot, the still's own frame; a new age at the 15-minute change carries on from the
+	# old one's camera (the two live scenes crossfade, the still is not in sight)
+	t = start_t if start_t >= 0.0 else 0.0
+	_ease = 1.0 if start_t >= 0.0 else 0.0
 	_step(0.0)
 	for k in 4:  # a few frames unseen (the shaders compile)
 		await get_tree().process_frame
@@ -234,11 +242,34 @@ func _build() -> void:
 	_grace = FADE_S + 1.5
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 1.0, FADE_S).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(self, "_ease", 1.0, FADE_S * 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func(): shown.emit())
 
 
-## A soft dark ellipse at the top middle, behind the logo, whatever the camera shows there.
-func _logo_shade() -> TextureRect:
+## The still's shot for an age: close over the front rank, looking down a little across the host as it rises up the
+## slope behind, the front rank's faces at FACE_V of the picture (UIKit.TITLE_FOCUS: in shot on every screen shape,
+## between the logo and the menu). D["cam"]["fit"] (tools/gen_title_art.py: the share of the picture the front rank
+## fills) sets how close.
+const STILL_FOV := 46.4  # (the Blender stills' 28 mm lens)
+const FACE_Y := 1.15  # the front rank's faces, above the ground
+const FACE_V := 0.68
+const CAM_Y := 1.9
+const CAM_D := 3.5  # the camera's distance from the front rank (at the default fit, 0.5; closer for a higher fit)
+
+
+static func first_shot(D: Dictionary) -> Array:
+	var c: Dictionary = D.get("cam", {}) if D.get("cam") is Dictionary else {}
+	var dist := CAM_D * pow(0.5 / float(c.get("fit", 0.5)), 0.3)
+	var pos := Vector3(0, CAM_Y, dist)
+	var face := atan2(CAM_Y - FACE_Y, dist)
+	var below := atan((FACE_V - 0.5) * 2.0 * tan(deg_to_rad(STILL_FOV) * 0.5))
+	var pitch := face - below
+	return [pos, pos + Vector3(0, -sin(pitch), -cos(pitch)) * 6.0, STILL_FOV]
+
+
+## A soft dark ellipse at the top middle, behind the logo, whatever the camera shows there (UIKit puts it over the
+## low-poly stills and this scene alike).
+static func logo_shade() -> TextureRect:
 	var g := Gradient.new()
 	g.set_color(0, Color(0.02, 0.015, 0.02, 0.5))
 	g.set_color(1, Color(0.02, 0.015, 0.02, 0.0))
@@ -501,7 +532,7 @@ func _process(delta: float) -> void:
 	_acc += delta
 	if _acc < 1.0 / FPS - 0.004:
 		return
-	_step(minf(_acc, 0.25))
+	_step(minf(_acc, 0.25) * _ease)
 	_acc = 0.0
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -509,24 +540,24 @@ func _process(delta: float) -> void:
 ## Moves everything on by dt: the camera along its loop, the troops' clips, fliers, smoke and embers.
 func _step(dt: float) -> void:
 	t += dt
-	var n := SHOTS.size()
+	var n := shots.size()
 	var f := fposmod(t / SEG_S, float(n))
 	var i := int(f)
 	var u := f - i
 	var P := []
 	for k in 4:
-		P.append(SHOTS[posmod(i - 1 + k, n)])
+		P.append(shots[posmod(i - 1 + k, n)])
 	var pos := _cr(P[0][0], P[1][0], P[2][0], P[3][0], u)
 	var at := _cr(P[0][1], P[1][1], P[2][1], P[3][1], u)
 	var fov := lerpf(float(P[1][2]), float(P[2][2]), smoothstep(0.0, 1.0, u))
-	# framed for 16:9: a wider screen (a phone on its side) sees more of the flanks; a narrower one (16:10, a phone held
-	# upright) keeps the whole 16:9 width, so the host stays centred and whole, with more sky and ground
-	if float(vp.size.x) / vp.size.y < 16.0 / 9.0:
-		cam.keep_aspect = Camera3D.KEEP_WIDTH
-		fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) * 0.5) * 16.0 / 9.0))
-	else:
-		cam.keep_aspect = Camera3D.KEEP_HEIGHT
-	cam.fov = fov
+	# framed as the still is (UIKit's CoverArt): the shot is a 16:9 picture, and the screen shows the part of it its
+	# shape covers, round the same focus (a wide phone loses sky, not faces; 16:10 or upright, a little of the flanks),
+	# as an off-centre lens, so only what is on screen is drawn
+	var win := CoverArt.region(Vector2(16, 9), Vector2(vp.size), UIKit.TITLE_FOCUS)
+	var h0 := 2.0 * cam.near * tan(deg_to_rad(fov) * 0.5)
+	var mid := (win.get_center() / Vector2(16, 9) - Vector2(0.5, 0.5)) * Vector2(h0 * 16.0 / 9.0, -h0)
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.set_frustum(h0 * win.size.y / 9.0, mid, cam.near, cam.far)
 	# a hand-held breath
 	pos += Vector3(sin(t * 0.37) * 0.05, sin(t * 0.53) * 0.035, 0)
 	cam.look_at_from_position(pos, at)

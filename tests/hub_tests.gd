@@ -251,3 +251,8 @@ func test_title_scenes() -> void:
 		"two give-ups: a day's wait")
 	ok(TitleLive.waiting({"title_slow": [5, now - 3 * 86400]}) and not TitleLive.waiting({"title_slow": [5, now - 8 * 86400]}),
 		"more: a week's wait")
+	# the loop starts on the still's own shot (tools/gen_title_art.py --stills films it there): over the front rank
+	for id in UIKit.TITLE_SCENES:
+		var s: Array = TitleLive.first_shot(D[id])
+		var pos: Vector3 = s[0]
+		ok(pos.z > 2.5 and pos.z < 4.5 and pos.y > 1.2 and (s[1] as Vector3).z < 0.0, "the still's shot for %s (%s)" % [id, s])
