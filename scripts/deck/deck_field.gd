@@ -69,7 +69,9 @@ var _intro_from: Array = []  # the planning camera when the wave starts: [target
 ## made terrible (a low push-in, the roar, the shake, a red edge, his card), quick cuts past each enemy troop type with
 ## its name, a pan along their front, then down behind the king; the horn, and both lines charge (BattleSim.rush_t)
 ## until they meet (a hit-stop and dust). Each shot: [seconds, start pose (null: from where the last one ended), end
-## pose, cut in, name shown, what it starts]; a pose: [target, dist, pitch, yaw, fov].
+## pose, cut in, name shown, what it starts, what it looks at]; a pose: [target, dist, pitch, yaw, fov]. What a shot
+## looks at ("host", "comp", "front", "boss", "home", "drama") is aimed afresh from where the men stand as the
+## shot begins (_tour_aim), so every shot frames its subject.
 var _tour: Array = []
 var _tour_len := 0.0
 ## The opening move's length in the battle's own time (the ticks it runs: the quick battle runs exactly as many). The
@@ -87,17 +89,11 @@ const RUSH_T := 3.0
 func _build_tour() -> void:
 	_tour.clear()
 	_tour_i = -1
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	var cen := Vector2.ZERO
-	var nf := 0
-	for i in range(1, sim.n):
-		if sim.team[i] == 1 and sim.alive[i] == 1:
-			var p := sim.pos[i]
-			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
-			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
-			cen += p
-			nf += 1
+	var HB := _host_box()
+	var lo: Vector2 = HB[0]
+	var hi: Vector2 = HB[1]
+	var cen: Vector2 = HB[2]
+	var nf: int = HB[3]
 	var kp0 := king_pos()
 	_head = Vector2(0, -1)
 	zoom_mul = zoom_goal
@@ -107,24 +103,23 @@ func _build_tour() -> void:
 	# (the battle's own time for the opening move: as it always was, whatever the camera does; see _tour_sim)
 	_tour_sim = 2.0
 	if nf == 0:
-		_tour.append([3.0, null, home, false, "", ""])
+		_tour.append([3.0, null, home, false, "", "", ["home"]])
 	else:
-		cen /= nf
 		var c3 := _g3(cen, 0.7)
 		_tour_sim = 1.5 + 1.5 + 1.6
 		# the enemy host, wide and high, drifting slowly
 		# the enemy host: low, almost at their eye line, the camera pushing slowly in on the crowd
-		_tour.append([3.2, [c3, 27.0 * CAM_K, 0.13, -0.05, 38.0], [c3, 21.0 * CAM_K, 0.1, 0.04, 33.0], true, "", ""])
+		_tour.append([3.2, [c3, 27.0 * CAM_K, 0.13, -0.05, 38.0], [c3, 21.0 * CAM_K, 0.1, 0.04, 33.0], true, "", "", ["host"]])
 		# the enemy holds the high ground: from just behind your lines, looking up the slope at them
 		var D := _drama_pose()
 		if not D.is_empty():
 			_tour_sim += 1.3
-			_tour.append([2.4, D, [D[0], float(D[1]) * 0.96, D[2], D[3], float(D[4]) - 1.5], true, "", ""])
+			_tour.append([2.4, D, [D[0], float(D[1]) * 0.96, D[2], D[3], float(D[4]) - 1.5], true, "", "", ["drama", archetype()]])
 		# the boss: low, close, pushing in slowly
 		if boss >= 0 and sim.alive[boss] == 1:
 			_tour_sim += 1.9
 			var b3 := _g3(sim.pos[boss], 1.0) + Vector3(0, 1.0, 0)
-			_tour.append([3.4, [b3, 8.5, 0.08, 0.34, 34.0], [b3, 6.6, 0.05, 0.26, 31.0], true, "", "boss"])
+			_tour.append([3.4, [b3, 8.5, 0.08, 0.34, 34.0], [b3, 6.6, 0.05, 0.26, 31.0], true, "", "boss", ["boss"]])
 		# each troop type, a held shot with its name (up to three; the battle's time still counts four)
 		var seen := {}
 		var side := 1.0
@@ -148,17 +143,122 @@ func _build_tour() -> void:
 			if seen.size() > 3:
 				continue
 			var t3 := _g3(cc / k, 0.8) + Vector3(0, 0.4, 0)
-			_tour.append([1.7, [t3, 10.0, 0.22, 0.26 * side, 34.0], [t3, 9.2, 0.21, 0.2 * side, 34.0], true, nm, ""])
+			_tour.append([1.7, [t3, 10.0, 0.22, 0.26 * side, 34.0], [t3, 9.2, 0.21, 0.2 * side, 34.0], true, nm, "", ["comp", ci]])
 			side = -side
 		# along their front, left to right (a slow dolly)
 		var fy := hi.y
-		_tour.append([3.0, [_g3(Vector2(lo.x, fy), 0.7), 13.0, 0.2, -0.24, 36.0], [_g3(Vector2(hi.x, fy), 0.7), 13.0, 0.2, 0.22, 36.0], true, "", ""])
-		_tour.append([2.8, null, home, false, "", ""])
+		_tour.append([3.0, [_g3(Vector2(lo.x, fy), 0.7), 13.0, 0.2, -0.24, 36.0], [_g3(Vector2(hi.x, fy), 0.7), 13.0, 0.2, 0.22, 36.0], true, "", "", ["front"]])
+		_tour.append([2.8, null, home, false, "", "", ["home"]])
 	_tour_len = 0.0
 	_tour_lift = 0.0
 	for S in _tour:
 		_tour_len += float(S[0])
 	intro_t = _tour_sim
+
+
+## The enemy host as it stands: [lo, hi, centre, men] (lo and hi the corners of its box; the centre ZERO for none).
+func _host_box() -> Array:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var cen := Vector2.ZERO
+	var nf := 0
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1 and sim.pos[i].is_finite():
+			var p := sim.pos[i]
+			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+			cen += p
+			nf += 1
+	return [lo, hi, cen / nf if nf > 0 else Vector2.ZERO, nf]
+
+
+## The enemy host's front rank as it stands (the men within FRONT_BAND of its foremost): [its left end, its right end,
+## its middle]; empty for no host. (The enemy faces +y.)
+const FRONT_BAND := 36.0
+
+
+func _host_front() -> Array:
+	var fy := -INF
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1 and sim.pos[i].is_finite() and i != boss:
+			fy = maxf(fy, sim.pos[i].y)
+	if fy == -INF:
+		return []
+	var l := Vector2(INF, 0)
+	var r := Vector2(-INF, 0)
+	var m := Vector2.ZERO
+	var n := 0
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1 and sim.pos[i].is_finite() and i != boss and sim.pos[i].y > fy - FRONT_BAND:
+			var p := sim.pos[i]
+			if p.x < l.x:
+				l = p
+			if p.x > r.x:
+				r = p
+			m += p
+			n += 1
+	m /= n
+	return [Vector2(l.x, m.y), Vector2(r.x, m.y), m]
+
+
+## Shot k begins: its poses aimed at where its subject stands now (the men as they are, not as they were when the tour
+## was planned), keeping the shot's distance, angle and lens. Presentation only: nothing here touches the sim.
+func _tour_aim(k: int) -> void:
+	var S: Array = _tour[k]
+	if S.size() < 7 or sim == null:
+		return
+	var what: Array = S[6]
+	var kind := str(what[0])
+	var a := Vector3.INF
+	var b := Vector3.INF
+	match kind:
+		"host":
+			var HB := _host_box()
+			if int(HB[3]) > 0:
+				a = _g3(HB[2], 0.7)
+				b = a
+		"front":
+			var FR := _host_front()
+			if not FR.is_empty():
+				a = _g3(FR[0], 0.7)
+				b = _g3(FR[1], 0.7)
+		"drama":
+			# up the slope or into the pass at their host (the ford, the walls and the ridge's profile stay as posed)
+			var FR := _host_front()
+			if not FR.is_empty() and str(what[1]) in ["storm_hill", "pass"]:
+				var m: Vector2 = FR[2]
+				var t0: Vector3 = (S[1] as Array)[0]
+				a = Vector3(m.x / U, t0.y, m.y / U)
+				b = a
+		"comp":
+			var ci := int(what[1])
+			if ci < sim.comps.size():
+				var cc := Vector2.ZERO
+				var n := 0
+				for i in sim.comps[ci]["ids"]:
+					if sim.alive[i] == 1 and sim.pos[i].is_finite():
+						cc += sim.pos[i]
+						n += 1
+				if n > 0:
+					a = _g3(cc / n, 0.8) + Vector3(0, 0.4, 0)
+					b = a
+		"boss":
+			if boss >= 0 and boss < sim.n and sim.alive[boss] == 1:
+				a = _g3(sim.pos[boss], 1.0) + Vector3(0, 1.0, 0)
+				b = a
+		"home":
+			var kp := king_pos()
+			var H: Array = _shoulder_pose(kp, _head) if zoom_goal < 0.5 else [_g3(kp, 0.75), BATTLE_DIST, BATTLE_PITCH, 0.0, 36.0]
+			S[2] = H
+			return
+	if a.is_finite() and S[1] != null:
+		var A: Array = (S[1] as Array).duplicate()
+		A[0] = a
+		S[1] = A
+	if b.is_finite():
+		var B2: Array = (S[2] as Array).duplicate()
+		B2[0] = b
+		S[2] = B2
 
 
 ## A sim point as a camera target: on the ground there (times `k` of its height, as the battle camera frames it).
@@ -177,6 +277,7 @@ func _tour_cam(el: float, dt: float) -> void:
 			continue
 		if k != _tour_i:
 			_tour_i = k
+			_tour_aim(k)
 			_shot(k)
 		var u := clampf((el - t0) / d, 0.0, 1.0)
 		var A: Array = S[1] if S[1] != null else _tour_from(k)
@@ -210,19 +311,28 @@ var _tour_lift := 0.0  # how far the tour's lens is raised to see over what stan
 func _tour_clear(dt: float) -> void:
 	if cam.ortho or cam_probe.size() == 0:
 		return
+	var piv := _probe_pivot(cam.target)
 	var need := 0.0
 	while need < 1.0:
 		var b := Basis.from_euler(Vector3(-minf(1.35, cam.pitch + need), cam.yaw, 0.0))
-		if cam_probe.reach(cam.target, cam.target + b * Vector3(0, 0, cam.dist), hill_h, 0.3) >= 0.999:
+		if cam_probe.reach(piv, cam.target + b * Vector3(0, 0, cam.dist), hill_h, 0.3) >= 0.999:
 			break
 		need += 0.1
 	_tour_lift = need if need > _tour_lift else lerpf(_tour_lift, need, 1.0 - exp(-dt * 1.5))
 	cam.pitch = minf(1.35, cam.pitch + _tour_lift)
 	var b2 := Basis.from_euler(Vector3(-cam.pitch, cam.yaw, 0.0))
-	var f := cam_probe.reach(cam.target, cam.target + b2 * Vector3(0, 0, cam.dist), hill_h, 0.3)
+	var f := cam_probe.reach(piv, cam.target + b2 * Vector3(0, 0, cam.dist), hill_h, 0.3)
 	if f < 0.999:
 		cam.arm = maxf(0.12, f)
 		cam.arm_pivot = cam.target
+
+
+## Where the tour's lens line starts for the probe: the shot's target, but never in the ground. (A shot of the host
+## looks at a point a little low, `_g3`'s fraction of the ground's height: on raised ground that is under the turf, and
+## a line from under the turf is blocked from its first step, so the lens rose to the top and pulled in to the men's
+## feet. The camera still looks at the target; only the probe starts above the ground.)
+func _probe_pivot(t: Vector3) -> Vector3:
+	return Vector3(t.x, maxf(t.y, hill_h(t.x, t.z) + 0.45), t.z)
 
 
 ## Whether the lens (as the rig stands) sees its target with nothing in between (tests).
@@ -231,7 +341,7 @@ func cam_clear() -> bool:
 	var eye := cam.target + b * Vector3(0, 0, cam.dist)
 	if cam.arm < 0.999:
 		eye = cam.arm_pivot + (eye - cam.arm_pivot) * cam.arm
-	return cam_probe.reach(cam.target, eye, hill_h, 0.25) >= 0.999
+	return cam_probe.reach(_probe_pivot(cam.target), eye, hill_h, 0.25) >= 0.999
 
 
 ## Where shot k starts when it has no pose of its own: where the one before ended (the planning camera for the first).
@@ -1484,6 +1594,7 @@ func _build_sim() -> void:
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
+	sim.line_freeze = true  # [line-ups] while planning, your placed boxes stand still (only the king and his retinue walk)
 	if feat_ground.size() == 2:
 		sim.ground_k = feat_ground[0]  # [open field] woods, hedges and the road
 		sim.ground_def = feat_ground[1]  # cover and the high ground
