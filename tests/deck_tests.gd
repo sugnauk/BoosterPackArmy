@@ -66,7 +66,8 @@ func _init() -> void:
 	test_physics()
 	test_shots()
 	test_gfx_same_battle()
-	test_sim_release()
+	await test_sim_release()
+	test_portrait_cache()
 	test_death_mark_hook()
 	test_recon()
 	test_solid_steer()
@@ -79,12 +80,35 @@ func _init() -> void:
 ## #67: a battle's sim and its physics hold each other (sim.phys.sim); the field breaks that cycle when it is done with
 ## a sim, so the pair (every packed array and RNG in them) is freed instead of kept for good, one a wave.
 func test_sim_release() -> void:
+	await process_frame  # (deck_field.gd names the autoloads: loaded once they are in the tree, not named here)
+	var FS: GDScript = load("res://scripts/deck/deck_field.gd")
 	var sim := BattleSim.new(db, {"w": 20, "h": 20}, 1)
 	var ws: WeakRef = weakref(sim)
 	var wp: WeakRef = weakref(sim.phys)
-	DeckField._release_sim(sim)
+	FS._release_sim(sim)
 	sim = null
 	ok(ws.get_ref() == null and wp.get_ref() == null, "a released battle sim and its physics are freed (no reference cycle)")
+
+
+## The portrait caches keep their most recently used portraits only (the Binder's hundreds of thumbnails on the web):
+## the least recently used baked one goes first, one asked for again is kept, and one still baking is never dropped.
+func test_portrait_cache() -> void:
+	var UP: GDScript = load("res://scripts/deck/unit_portrait.gd")  # (after test_sim_release's frame: it names Data)
+	var cache: Dictionary = UP._hd_shots
+	cache.clear()
+	var pending: RefCounted = UP.Shot.new()
+	pending.key = "cap_pending"
+	cache["cap_pending"] = pending  # the oldest entry, still baking
+	UP.shot("cap_0", true)
+	for i in range(1, int(UP.HD_CAP) + 40):
+		UP.shot("cap_%d" % i, true)
+		if i % 10 == 0:
+			UP.shot("cap_0", true)  # used again: stays
+	ok(cache.size() <= int(UP.HD_CAP), "the smooth-still cache holds at most HD_CAP portraits (%d)" % cache.size())
+	ok(cache.has("cap_0") and cache.has("cap_pending") and not cache.has("cap_1"),
+		"the least recently used baked portrait goes first; a recently used one and one still baking stay")
+	ok(UP.shot("cap_0", true) == cache["cap_0"], "a cached portrait is the same Shot when asked for again")
+	cache.clear()
 
 
 func test_roster() -> void:
@@ -1636,7 +1660,7 @@ func test_tactics() -> void:
 	ok(guards > 0 and guards * 4 < total, "most units attack; a few defend on purpose (%d of %d guard)" % [guards, total])
 	ok(Tactics.move_of(db, DeckCards.make(db, "recruit", "club_band", 0, "common")) == "charge"
 		and Tactics.move_of(db, DeckCards.make(db, "recruit", "spear_band", 0, "common")) == "charge", "your starting brawlers and spearmen charge")
-	ok(Tactics.label(db, mk.call("rome", 1)) == "Guard · Strike", "cards show both patterns")
+	ok(Tactics.label(db, mk.call("rome", 1)) == "Strike", "cards show how they fight, not where they go (their box's route sets that)")
 	# in a line battle: a charger goes for a foe across the field; a guard ignores it and stays on its post
 	var blk := PackedByteArray()
 	blk.resize(60 * 60)
@@ -1703,7 +1727,28 @@ func test_globe() -> void:
 	ok(isles == 10 and (G.get("skins", {}) as Dictionary).size() == 11, "the Age of Myth holds the Mythic Isles; the cut armies keep a place")
 	# the low-poly world: a faceted icosphere, the land raised over the sea, a landmark model per era of territory
 	var gm := GlobeWorld.mesh()
-	ok(gm != null and gm.get_faces().size() == 20 * GlobeWorld.FREQ * GlobeWorld.FREQ * 3, "the globe is a faceted icosphere")
+	var n0 := GlobeWorld.FREQ
+	ok(gm != null and gm.get_faces().size() == 20 * n0 * n0 * 3, "the globe is a faceted icosphere")
+	# the finer levels of detail are built a face at a time, in steps; the landmarks stand on the facet drawn
+	var n2: int = GlobeWorld.LEVELS[GlobeWorld.LEVELS.size() - 1]
+	var dh := GlobeWorld.to3(28.0, 86.9)
+	var fh := GlobeWorld.face_of(dh)
+	var steps := 0
+	while not GlobeWorld.build(n2, fh, 2000):
+		steps += 1
+	var fm := GlobeWorld.face_mesh(n2, fh)
+	ok(steps > 3 and fm != null and fm.surface_get_array_len(0) == (n2 * n2 + 12 * n2) * 3 and GlobeWorld.face_mesh(n2, (fh + 1) % 20) == null,
+		"a finer face is built in steps, and only the faces asked for")
+	var g2 := GlobeWorld.ground(dh, n2)
+	var fv := fm.get_faces()
+	var hit: Variant = null
+	for i in range(0, n2 * n2 * 3, 3):  # (the facets, not the skirt)
+		var rh: Variant = Geometry3D.ray_intersects_triangle(dh * 0.9, dh, fv[i], fv[i + 1], fv[i + 2])
+		if rh != null:
+			hit = rh
+			break
+	ok(hit != null and absf((hit as Vector3).length() - g2) < 1e-4 and g2 > GlobeWorld.ground(GlobeWorld.to3(48.0, 2.0), n2),
+		"the ground under a landmark is the very facet drawn (the Himalaya over France)")
 	var srf := func(lat: float, lon: float) -> float: return GlobeWorld.surface(GlobeWorld.to3(lat, lon))
 	ok(srf.call(41.9, 12.5) > 1.004 and srf.call(0.0, -150.0) == 1.0 and srf.call(31.0, 86.0) > srf.call(48.0, 2.0),
 		"land stands over the sea, the Himalaya over France")
@@ -2488,6 +2533,17 @@ func test_weather() -> void:
 	w._build()
 	ok(w.layers.size() >= 3, "a storm has rain, splashes and cloud banks")
 	w.free()
+	# fog is atmosphere in the world, not a sheet over the view: a few low, faint banks (the shader thins the ones near
+	# the lens and caps their size on screen) and no screen-space fog layer (_ready)
+	var fw := WeatherFx.new()
+	fw.kind = "fog"
+	fw.lifts = true
+	fw._build()
+	var fm: ShaderMaterial = fw.layers[0][1]
+	ok(fw.layers.size() == 1 and int(fw.layers[0][2]) <= 14 and float(fm.get_shader_parameter("bank_h")) < 0.3
+		and (fm.get_shader_parameter("col") as Color).a < 0.3,
+		"the dawn fog lies in a few low, faint banks (%d)" % int(fw.layers[0][2]))
+	fw.free()
 
 
 func test_battle_eras() -> void:
@@ -3071,7 +3127,7 @@ func _flag_rule(file: String, t: String) -> Array:
 
 
 ## More blood (v0.0.69): the setting defaults to Full; pools fed in one place merge and grow to a cap instead of piling
-## up; the blood bits recycle (pooled) and stay capped; an arterial jet throws bits over its life.
+## up; a splash and an arterial jet land on the floor at once (no blood in the air).
 func test_blood() -> void:
 	ok(StainLayer.blood_level() in ["full", "reduced", "off"] and StainLayer.BLOOD_LEVELS[0] == "full", "a Blood setting, Full by default")
 	var st := StainLayer.new()
@@ -3090,24 +3146,25 @@ func test_blood() -> void:
 	var fx := FxLayer.new()
 	var st2 := StainLayer.new()
 	fx.stains = st2
-	for k in 200:
-		fx.splash(Vector2(50, 50), Vector2(40, 50), [Color.RED], 20, 90.0)
-	ok(fx.alive_bits() <= FxLayer.MAX_BITS and fx.b_buf.size() == FxLayer.MAX_BITS * FxLayer.BIT_STRIDE,
-		"the flying bits stay capped in a fixed ring (%d of %d thrown)" % [fx.alive_bits(), fx.thrown])
-	var specks := 0  # (the fine mist specks the ground only now and then; the bigger droplets may skid a drip trail)
-	for sl in FxLayer.MAX_BITS:
-		specks += fx.b_stain[sl]
-	for k in 120:
-		fx._process(0.05)
-	ok(fx.alive_bits() == 0 and fx.landed_n == FxLayer.MAX_BITS and st2.count >= specks and st2.count < specks * 3,
-		"every bit still in the air lands (%d), %d specks and drip trails on the ground; the overwritten ones never do" % [fx.landed_n, st2.count])
-	var p_land := fx.bit_pos(0, fx.b_buf[7])
-	ok(p_land.distance_to(Vector2(50, 50)) < 90.0, "a bit lands near its wound, thrown away from the blow")
+	fx.splash(Vector2(50, 50), Vector2(40, 50), [Color.RED], 20, 90.0)
+	ok(fx.thrown >= 20 and st2.count >= fx.thrown and fx.get_child_count() == 0,
+		"a splash lands on the floor at once: %d specks painted the same frame (%d flecks), nothing in the air" % [st2.count, fx.thrown])
+	var right := 0
+	for S in st2.stains:
+		if (S[0] as Vector2).x > 50.0:
+			right += 1
+	ok(right > st2.stains.size() / 2 and (st2.stains[0][0] as Vector2).distance_to(Vector2(50, 50)) < 90.0,
+		"the specks land near the wound, thrown away from the blow (%d of %d past it)" % [right, st2.stains.size()])
+	var p_land := FxLayer.landing(Vector2(50, 50), 8.0, Vector2(100, 0), 60.0)
+	ok(p_land.x > 50.0 and p_land.x < 100.0 and is_equal_approx(p_land.y, 50.0), "a droplet's landing spot follows its throw")
+	var c1 := st2.count
 	fx.jet(Vector2(50, 50), Vector2.RIGHT, [Color.RED], 0.5, 60.0, 110.0)
-	fx._process(0.25)
-	ok(fx.alive_bits() > 4 and fx.jets.size() == 1, "an arterial jet pumps blood out over its life")
-	fx._process(0.3)
-	ok(fx.jets.is_empty(), "and stops")
+	ok(st2.count - c1 >= 20, "an arterial jet lays its whole streak on the ground at once (%d specks)" % (st2.count - c1))
+	fx.stains = null
+	var t0 := fx.thrown
+	fx.splash(Vector2(50, 50), Vector2(40, 50), [Color.RED], 20, 90.0)
+	fx.puff(Vector2(50, 50))
+	ok(fx.thrown == t0, "with no ground to paint on, blood and dust are simply skipped")
 	fx.free()
 	st2.free()
 

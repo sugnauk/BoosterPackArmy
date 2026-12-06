@@ -8,7 +8,14 @@ pixel key art (tools/gen_key_art.py) stays as the fallback and the web loader's 
     python3 tools/gen_title_art.py --sheet            build/title_art/contact.jpg: every exported scene
     python3 tools/gen_title_art.py --live             data/title_scenes.json: the same scenes for the live 3D title
                                                       (scripts/ui/title_live.gd), no rendering
+    python3 tools/gen_title_art.py --stills [era ...]  the shipped stills, filmed from the live scene itself (below)
 Then `godot --headless --import`.
+
+The stills the game ships come from --stills: Godot (under xvfb, the web build's Compatibility renderer) builds each
+age's live title scene from data/title_scenes.json (tools/title_stills.tscn) and films its first frame, the first shot
+of the camera loop at the start of its clock, which is where the live title starts. The live scene fades in over that
+very picture, so the change is hard to see. The Blender renders below are the layout's source (and --live's); a Blender
+export is overwritten by the next --stills.
 
 Pipeline: the scene is a job for tools/battle_art/render_scene.py (Blender as a Python module, Cycles on the CPU, 2
 threads, niced; about 3-4 minutes a scene, a third of it loading the ~130 models). The troops are the models in
@@ -343,6 +350,14 @@ def banner_png(path, field, charge, kind):
 
 
 # ------------------------------------------------------------------ the scene
+CAM = {"az": 0, "el": 1.0, "lens": 28, "fit": 0.5, "fitx": 3.0, "target_z": 0.8, "shift_y": 0.15, "fstop": 4.0}
+
+
+def cam(eid):
+    """The still's camera: the front rank's height fills `fit` of the picture (TitleLive.first_shot films the same)."""
+    return dict(CAM, **ALL[eid].get("cam", {}))
+
+
 def scene(eid, preview=False):
     E = ALL[eid]
     r = random.Random(hash(eid) % 10007 if False else sum(map(ord, eid)) * 31)
@@ -431,12 +446,11 @@ def scene(eid, preview=False):
                    {"x": 3.8, "y": -3.0, "z": 0.4, "energy": 280, "color": [1.0, 0.48, 0.18], "size": 0.6},
                    {"x": 0.2, "y": -4.5, "z": 1.6, "energy": 120, "color": [1.0, 0.6, 0.35], "size": 1.0}],
         "smoke": smoke + probes,
-        "cam": {"az": 0, "el": 1.0, "lens": 28, "fit": 0.5, "fitx": 3.0, "target_z": 0.8, "shift_y": 0.15, "fstop": 4.0},
+        "cam": cam(eid),
         "maxd": 160.0, "cut": False, "threads": 2, "seed": 7,
         "w": W, "h": H, "samples": 28,
         "out": os.path.join(WORK, "s", eid),
     }
-    j["cam"].update(E.get("cam", {}))
     if preview:
         j.update(w=480, h=270, samples=8, out=os.path.join(WORK, "s", "preview_" + eid))
     return j
@@ -544,6 +558,7 @@ def live():
         S["ground"] = j["ground"]["c"]
         S["era"] = PROP_ERA[eid]
         S["smoky"] = bool(E.get("smoky"))
+        S["cam"] = {"fit": cam(eid)["fit"]}
         out[eid] = S
     json.dump(out, open(LIVE, "w"), separators=(",", ":"))
     print(LIVE, os.path.getsize(LIVE) // 1024, "KB")
@@ -646,6 +661,36 @@ def export(eid, img):
     print(eid, "export %d KB" % (os.path.getsize(p) // 1024), flush=True)
 
 
+def live_cams():
+    """The first shot's framing per age in data/title_scenes.json, as --live writes it (no Blender needed)."""
+    D = json.load(open(LIVE))
+    for e in D:
+        D[e]["cam"] = {"fit": cam(e)["fit"]}
+    json.dump(D, open(LIVE, "w"), separators=(",", ":"))
+
+
+def stills(eras):
+    """The shipped stills: each age's live title scene filmed at its first frame by Godot (tools/title_stills.tscn)."""
+    from PIL import Image
+    live_cams()
+    d = os.path.join(WORK, "godot")
+    os.makedirs(d, exist_ok=True)
+    for f in os.listdir(d):
+        os.remove(os.path.join(d, f))
+    env = dict(os.environ, STILLS_DIR=d, STILLS_ERAS=",".join(eras))
+    cmd = ["xvfb-run", "-a", "-s", "-screen 0 %dx%dx24" % (W, H), "godot", "--path", ROOT, "--rendering-driver", "opengl3",
+           "--resolution", "%dx%d" % (W, H), "res://tools/title_stills.tscn"]
+    r = subprocess.run(cmd, env=env)
+    for e in eras or list(json.load(open(LIVE))):
+        p = os.path.join(d, e + ".png")
+        if not os.path.exists(p):
+            print(e, "not filmed", flush=True)
+            continue
+        export(e, Image.open(p).convert("RGB"))
+    if r.returncode != 0:
+        sys.exit(r.returncode)
+
+
 def sheet():
     from PIL import Image, ImageDraw
     ids = [e for e in ALL if os.path.exists(os.path.join(OUT, e + ".webp"))]
@@ -673,6 +718,9 @@ def main():
         return
     if "--live" in sys.argv:
         live()
+        return
+    if "--stills" in sys.argv:
+        stills([a for a in sys.argv[1:] if not a.startswith("--")])
         return
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--preview" in sys.argv:

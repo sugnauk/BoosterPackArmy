@@ -290,6 +290,10 @@ B.update({
 import auto_battles
 for _k, _v in auto_battles.all_recipes(skip=B).items():
     B.setdefault(_k, _v)
+# and the army and boss packs' cards, by model key ("<army>/<unit>": a slash keeps them apart from the troop ids)
+ARMY = auto_battles.army_recipes()
+for _k, _v in ARMY.items():
+    B.setdefault(_k, _v)
 
 
 def job(rid):

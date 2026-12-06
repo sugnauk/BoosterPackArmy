@@ -6,7 +6,7 @@ extends RefCounted
 ## ArrayMesh, drawn as one MultiMesh per kind with shaders/prop3d.gdshader.
 ## Vertex colour alpha carries the face's kind: 1 = a fixed colour, 0 = recoloured per instance (the grey is the shade:
 ## banners and tents in the army's colour, plinths in their company's, grass and rocks in the region's), 0.5 = emissive
-## (flames flicker), 0.8 = a night light (lamp_* faces: windows, lanterns, searchlight lenses, lit at dusk and night).
+## (sci-fi lights; a fire's flames are not in the mesh: its fire sites get scripts/deck/fire_fx.gd), 0.8 = a night light (lamp_* faces: windows, lanterns, searchlight lenses, lit at dusk and night).
 ## Per instance, INSTANCE_CUSTOM = (tint r, g, b, phase) (the phase drives sway, flicker and a small
 ## brightness variation).
 
@@ -173,6 +173,10 @@ static func multimesh(name: String, items: Array, shadow := true) -> MultiMeshIn
 	mi.material_override = material(name)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.name = name
+	# its fires (a bonfire's, a brazier's, a torch's, a beacon's): the shared animated fire at each of its fire sites
+	var fires := FireFX.batch(FireFX.prop_sites(name, items))
+	if fires:
+		mi.add_child(fires)
 	return mi
 
 

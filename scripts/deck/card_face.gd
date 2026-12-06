@@ -17,6 +17,7 @@ const ACC := Color8(255, 214, 120)
 ## The stat badges' icon colours: attack, health, range, speed.
 const STAT_COL := [Color(1.0, 0.62, 0.5), Color(0.62, 1.0, 0.62), Color(0.66, 0.84, 1.0), Color(1.0, 0.9, 0.5)]
 const ART := "res://assets/gen/battleart/%s%s.png"
+const ARMY_ART := "res://assets/gen/battleart/army/%s%s.png"
 const HON := "res://assets/gen/honours/%s.png"
 ## finishes whose hero breaks out of the frame (the mockups' Renown, Glory and Immortal, bar these)
 const NO_BREAKOUT := ["altart", "scarred", "starfield"]
@@ -27,11 +28,27 @@ const STD_WIN := Rect2(9.0, 25.0, 102.0, 77.0)
 const BADGE := Rect2(85.0, 0.0, 35.0, 22.5)
 
 
-## The battle-shot art of a card ("" when it has none yet): recruits only, by troop id. kind: "", "_cut", "_sky", "_alt".
+## The honours face's floating POWER number and label, in card units (finishes.json layout "power", tools/gen_honours.py):
+## set down and in from the corner, inside the frame.
+static func power_box() -> Rect2:
+	var a: Array = (CardFinish.data().get("layout", {}) as Dictionary).get("power", [])
+	return Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3])) if a.size() == 4 else BADGE
+
+
+## The battle-shot art of a card ("" when it has none yet): recruits by troop id; the army and boss packs' captured
+## units and bosses by the model they wear ("<army>/<unit>", Units3D.key_for_card). kind: "", "_cut", "_sky", "_alt", "_z".
 static func art_path(c: Dictionary, kind := "") -> String:
-	if str(c.get("src", "")) != "recruit":
+	var src := str(c.get("src", ""))
+	var p := ""
+	if src == "recruit":
+		p = ART % [str(c["id"]), kind]
+	elif src in ["faction", "commander"]:
+		var key := Units3D.key_for_card(Data, c)
+		if key == "":
+			return ""
+		p = ARMY_ART % [key, kind]
+	else:
 		return ""
-	var p := ART % [str(c["id"]), kind]
 	return p if ResourceLoader.exists(p) else ""
 
 
@@ -218,7 +235,7 @@ static func raised_boxes(c: Dictionary) -> Array:
 ## Which raised piece a text box (card units) sits on ("" for none): by its centre; the POWER texts by the badge.
 static func raised_of(c: Dictionary, box: Rect2) -> String:
 	var p := box.get_center()
-	if BADGE.has_point(p):
+	if BADGE.has_point(p) or power_box().has_point(p):
 		return "power"
 	for b in raised_boxes(c):
 		if (b[1] as Rect2).grow(0.6).has_point(p):
@@ -243,11 +260,15 @@ static func power_badge(v: DeckCardView, u: float, frame := true) -> void:
 		_t(v, "POWER", Rect2(b.position.x + 2.4, b.end.y - 8.0, b.size.x - 4.8, 4.6), 4.3, Color(1, 1, 1, 0.72), "bold",
 			HORIZONTAL_ALIGNMENT_CENTER)
 		return
-	# the honours face: the number big and heavy, floating free
+	# the honours face: the number big and heavy, floating free, with its shadow on the face under it
+	b = power_box()
+	var sd: Array = (CardFinish.data().get("raised", {}).get("shadow", {}) as Dictionary).get("power", [])
 	_t(v, str(v.power), Rect2(b.position.x - 0.5, b.position.y + 0.6, b.size.x + 1.0, 17.0), 23.0, Color8(255, 250, 238), "title",
 		HORIZONTAL_ALIGNMENT_CENTER)
+	v._texts[-1]["cast"] = sd
 	_t(v, "POWER", Rect2(b.position.x + 2.4, b.end.y - 5.4, b.size.x - 4.8, 4.6), 4.4, Color(1, 1, 1, 0.8), "bold",
 		HORIZONTAL_ALIGNMENT_CENTER)
+	v._texts[-1]["cast"] = sd
 
 
 ## The window of a card without a posed figure: its 3D portrait, else its sprite, clipped to the window.
@@ -433,15 +454,17 @@ static func _texts(v: DeckCardView, c: Dictionary, db: DataDB, D: Dictionary, ti
 static func _marks(v: DeckCardView, c: Dictionary, u: float) -> void:
 	var MK := {"first_muster": ["FIRST MUSTER", Color(0.78, 0.16, 0.16)], "royal_seal": ["ROYAL SEAL", Color(0.55, 0.12, 0.5)],
 		"numbered": ["NUMBERED", Color(0.2, 0.42, 0.75)], "champion": ["CHAMPION", Color(0.78, 0.6, 0.15)]}
-	var y := 33.0  # (under the tier tag)
+	var pb := power_box()  # (under the tier tag, which hangs under the POWER number: tools/gen_honours.py)
+	var y := pb.position.y + 29.5
+	var x := pb.end.x - 6.5 - 30.0
 	for m in c.get("marks", []):
 		if not MK.has(m):
 			continue
 		var tag := ColorRect.new()
 		tag.color = Color(MK[m][1], 0.85)
-		tag.position = Vector2(120.0 - 6.5 - 30.0, y) * u
+		tag.position = Vector2(x, y) * u
 		tag.size = Vector2(30.0, 6.2) * u
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(tag)
-		_t(v, str(MK[m][0]), Rect2(120.0 - 6.5 - 30.0, y, 30.0, 6.2), 4.2, Color(1, 0.96, 0.9), "bold", HORIZONTAL_ALIGNMENT_CENTER)
+		_t(v, str(MK[m][0]), Rect2(x, y, 30.0, 6.2), 4.2, Color(1, 0.96, 0.9), "bold", HORIZONTAL_ALIGNMENT_CENTER)
 		y += 7.4

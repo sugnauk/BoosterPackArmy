@@ -96,6 +96,38 @@ func test_binder() -> void:
 		"a pocket keeps its best rarity and counts copies")
 	var T := BinderRules.total(p)
 	ok(T.x == 8 and T.y == 501, "the whole binder's count (%d / %d)" % [T.x, T.y])
+	test_variants(p)
+
+
+## The Binder's variants (cosmetic): every rarity a card can come in, every honour finish and Valour, and which are held.
+func test_variants(p: Dictionary) -> void:
+	var V := BinderRules.variants(db, p, "recruit:hoplite")
+	var wc := BinderRules.variants(db, p, "recruit:war_chariot").filter(func(v): return v["k"] == "r").map(func(v): return v["id"])
+	ok(wc == ["rare", "epic", "legendary", "mythic", "secret"] and V.filter(func(v): return v["k"] == "r").size() == 7,
+		"a troop comes in its own rarity and every one above %s" % [wc])
+	ok(V.filter(func(v): return v["k"] == "f").size() == CardFinish.data()["finishes"].size() and V.filter(func(v): return v["k"] == "v").size() == 1,
+		"and in every honour finish and Valour")
+	ok(V.all(func(v): return str(v["hint"]) != ""), "every variant says where it drops")
+	var C := BinderRules.variants(db, p, "commander:troy@3")
+	ok(C.filter(func(v): return v["k"] == "r").map(func(v): return v["id"]) == ["legendary"] and not C.any(func(v): return v["k"] == "v"),
+		"a boss comes only as Legendary, never with Valour")
+	var e := BinderRules.entry(p, "recruit:hoplite")
+	ok(BinderRules.holds(e, {"k": "r", "id": "common"}) and BinderRules.holds(e, {"k": "r", "id": "epic"}) and not BinderRules.holds(e, {"k": "r", "id": "rare"}),
+		"a pocket remembers every rarity held, not just the best")
+	var h := DeckCards.make(db, "recruit", "hoplite", 0, "legendary")
+	h["hon"] = "fire"
+	h["val"] = true
+	var before := BinderRules.variant_count(db, p, "recruit:hoplite")
+	BinderRules.add(p, h)
+	var after := BinderRules.variant_count(db, p, "recruit:hoplite")
+	ok(after.x == before.x + 3 and after.y == before.y and BinderRules.holds(BinderRules.entry(p, "recruit:hoplite"), {"k": "f", "id": "fire"}),
+		"a Legendary Fire Valour copy adds three variants (%s -> %s)" % [before, after])
+	ok(BinderRules.held({"n": 1, "best": "rare", "hon": "holo"}, "r") == ["rare"] and BinderRules.held({"n": 1, "best": "rare", "hon": "holo"}, "f") == ["holo"],
+		"an older save's pocket holds its best copy's variants")
+	ok(BinderRules.variants(db, p, "monster:ash_hexer").map(func(v): return v["id"]) == ["rare"], "a retired card's variants are the ones held")
+	var TV := BinderRules.total_variants(db, p)
+	ok(TV.y > 501 * 10 and TV.x >= 8, "the whole binder's variants (%d / %d)" % [TV.x, TV.y])
+	ok(BinderRules.collection_bonus(p) == BinderRules.collection_bonus(p.duplicate(true)), "variants change no bonus")
 
 
 func test_finish_run() -> void:
@@ -251,3 +283,8 @@ func test_title_scenes() -> void:
 		"two give-ups: a day's wait")
 	ok(TitleLive.waiting({"title_slow": [5, now - 3 * 86400]}) and not TitleLive.waiting({"title_slow": [5, now - 8 * 86400]}),
 		"more: a week's wait")
+	# the loop starts on the still's own shot (tools/gen_title_art.py --stills films it there): over the front rank
+	for id in UIKit.TITLE_SCENES:
+		var s: Array = TitleLive.first_shot(D[id])
+		var pos: Vector3 = s[0]
+		ok(pos.z > 2.5 and pos.z < 4.5 and pos.y > 1.2 and (s[1] as Vector3).z < 0.0, "the still's shot for %s (%s)" % [id, s])

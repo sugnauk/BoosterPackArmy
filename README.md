@@ -441,12 +441,13 @@ What the battlefield does to stay fast:
 - **Shadows:** units cast no sun shadow (each has a contact blob under it); the props do, on a 2048 shadow map.
 - **Bodies:** a body that has settled is written once into a static MultiMesh per model and level of detail (no shadow,
   never rewritten; an enemy body fades out in the shader) and leaves the per-frame unit lists.
-- **Flying blood** (`fx_blood.gdshader`): every bit is written once, when it's thrown, into a ring of packed slots
-  drawn by one MultiMesh in the 3D world; the shader flies it (drag and gravity) from the throw and the clock, and its
-  stain is queued by landing time. Nothing is done per bit per frame. The Blood setting (Full, Reduced, Off) still
-  decides how much is thrown. The blood is small, dense and messy: each hit throws many tiny droplets in a short spray
-  cone plus a finer mist. They land as small irregular specks, with drip trails from the faster ones, and pools are small
-  with specks around them. The ring (`MAX_BITS`) caps it all, and phones throw half as many.
+- **Blood on the floor, nothing in the air:** a blow's spatter is not flown. Each droplet's landing spot is worked out
+  from its throw (the same arc the flying blood used to have) and its speck is painted into the stain texture at once,
+  so a hit shows as a fresh splat on the ground the same frame. Arterial jets lay their whole streak at once. The
+  Blood setting (Full, Reduced, Off) still decides how much is laid. The blood is small, dense and messy: many tiny
+  specks in a short cone plus a finer mist, drip trails from the faster ones, and small pools with specks around them.
+  Shots and bodies leave scuffs, grains and scorches on the ground in the same way, with no sparks, clods, dust clouds
+  or droplets in the air. Only smoke, fire and light still rise as motes.
 - **The HUD** tallies every count and the tug of war in one pass over the soldiers five times a second (troops per
   soldier from a packed table by squad), and sets a label only when its text changes; the king's and the boss's bars
   follow every frame.
@@ -541,11 +542,11 @@ army's colour, a harrier's lightning, a leviathan's water, a colossus's clay. Ea
 shot, drawn only, never part of the battle): arrows flex off the string and quiver where they stick, javelins and pila
 nose up, sway, plunge and glance off men end over end, sling stones skip in low hops, crossbow bolts fly flat with a
 speed streak, fire arrows and fireballs shed embers, musket balls are all but invisible behind a cloud of smoke at the
-muzzle, cannonballs bounce and plough a furrow throwing clods, siege stones tumble and land in a burst of dust,
+muzzle, cannonballs bounce and plough a furrow strewn with clods, siege stones tumble and land in a ring of churned earth,
 grenades fizz on their fuse then flash and fling shrapnel, rockets weave on a smoke trail, lasers draw out as beams,
-plasma pulses, lightning re-forks every frame, spells trail circling motes; each hit has its own impact (dirt and clods,
-sparks off armour, a splash in the river or a pond, a scorch, a burst of colour). The smoke, embers, sparks, dust and
-droplets are motes flown on the GPU (`shaders/fx_motes.gdshader`, written once each, like the blood), thinned by the
+plasma pulses, lightning re-forks every frame, spells trail circling motes; each hit has its own impact, left on the
+ground (a scuff and grains of dirt, a crater's clods, a scorch, a stain, a burst of colour), with nothing thrown up to
+fall back down. The smoke, embers and flashes are motes flown on the GPU (`shaders/fx_motes.gdshader`, written once each), thinned by the
 graphics preset (a ring of 2048 on High, 512 on Low, fewer per hit). Each
 look is a mesh baked once and drawn as one MultiMesh (a frame only writes each shot's place and heading); past a cap
 (500, half on phones) and far away a shot is a plain streak, with at most 96 stuck in the ground. Men truly ablaze

@@ -1232,6 +1232,11 @@ static func key_art_backdrop(parent: Node, dim := 0.0, live := false) -> Control
 		d.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(d)
+	# the low-poly scenes' shade behind the logo, over the still and the live scene alike (TitleLive)
+	var shade := TitleLive.logo_shade()
+	shade.name = "Shade"
+	shade.visible = str(art.get_meta("scene")).ends_with(".webp")
+	c.add_child(shade)
 	atmosphere(c, 20)
 	var timer := Timer.new()
 	timer.name = "SceneTimer"
@@ -1273,6 +1278,9 @@ static func refresh_backdrop(c: Control, fade: float) -> void:
 		var tw := c.create_tween()
 		tw.tween_property(nxt, "modulate:a", 1.0, fade).set_trans(Tween.TRANS_SINE)
 		tw.tween_callback(cur.queue_free)
+	var shade: Control = c.get_node_or_null("Shade")
+	if shade != null:
+		shade.visible = path.ends_with(".webp")
 	_live_backdrop(c)
 
 

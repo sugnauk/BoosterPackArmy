@@ -305,6 +305,14 @@ func _draw_one(cv: Control, e: Dictionary) -> void:
 			base -= box.get_center().y
 		var col: Color = e["col"]
 		var sh := Color(0, 0, 0, 0.55) if col.get_luminance() > 0.5 else Color(1, 1, 1, 0.0)
+		var cast: Array = e.get("cast", [])
+		if cast.size() == 4:
+			# a floating piece's shadow on the face (finishes.json raised.shadow: offset x, y, blur, strength in card units;
+			# this canvas is in half card units): soft copies offset down and right
+			var co := Vector2(float(cast[0]), float(cast[1])) * 0.5
+			var bl := float(cast[2]) * 0.5
+			for o in [Vector2.ZERO, Vector2(-bl, 0), Vector2(bl, 0), Vector2(0, -bl), Vector2(0, bl)]:
+				cv.draw_string(f, Vector2(x, base) + co + o, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, float(cast[3]) * 0.34))
 		if bool(e.get("halo", false)):
 			# text straight on the art (the honours face): a soft dark halo all round instead of a panel
 			for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1)]:
@@ -363,7 +371,8 @@ func _build() -> void:
 	power = DeckCards.power(Data, card, pw_troops, pw_vet)
 	set_process(false)
 	if not face_up:
-		_rect(UIKit.tex("res://assets/gen/cards2/%s_back.png" % design), Vector2.ZERO, size)
+		# the back: HD low-poly art (tools/gen_card_backs.py), drawn smooth
+		_rect(UIKit.tex("res://assets/gen/cards2/%s_back.png" % design), Vector2.ZERO, size).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		queue_redraw()
 		return
 	# a card with honours (CardFinish) wears the art-first face instead

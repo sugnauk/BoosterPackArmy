@@ -13,9 +13,14 @@ const DIR := "res://assets/gen/packs/"
 const SHOP := {"recruit": "shop_recruit", "attack": "shop_attack", "support": "shop_support", "economy": "shop_support",
 	"elite": "shop_elite", "mythic": "shop_mythic", "legend": "legend", "premium": "legend", "general": "legend", "warlord": "legend"}
 const THUMB_POP := 1.32  # how much the hero grows on a small tile
+## The opening's effects (tools/gen_pack_fx.py): HD low-poly art drawn a few times bigger than this, the size the game
+## lays each one out at (so it stays crisp when the opening scales it up).
+const FX := {"pack_rays": Vector2(384, 384), "pack_ring": Vector2(192, 192), "pack_glow": Vector2(128, 128),
+	"pack_spark": Vector2(14, 14), "pack_scrap": Vector2(12, 10), "pack_banner": Vector2(256, 56)}
 
 static var _meta: Dictionary = {}
 static var _shader: Shader
+static var _last_finish: Dictionary = {}  # back -> the finish info() last chose for it (foil's default)
 
 
 static func meta() -> Dictionary:
@@ -35,7 +40,7 @@ static func strip_rows() -> int:
 	return int(meta().get("strip", 28))
 
 
-## What a pack looks like: {back, pop, pop_rect, front, front_rect, title, sub, kind}. p is a pack (DeckRun.pack or a
+## What a pack looks like: {back, pop, pop_rect, front, front_rect, title, sub, kind, tier, finish}. p is a pack (DeckRun.pack or a
 ## pending entry: kind, style, art, art_id) or a shop entry (kind, style).
 static func info(p: Dictionary) -> Dictionary:
 	var M := meta()
@@ -71,6 +76,8 @@ static func info(p: Dictionary) -> Dictionary:
 	if bk.has("front"):
 		out["front"] = str(out["back"]) + "_front"
 		out["front_rect"] = bk["front"]
+	out["finish"] = finish_of(p, int(out["tier"]), str(out["back"]))
+	_last_finish[str(out["back"])] = out["finish"]
 	return out
 
 
@@ -82,8 +89,9 @@ static func _rect(a: Array) -> Rect2:
 	return Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
 
 
-## The foil material for a pack's back (one per pack: the mask differs; phase staggers the sweep between tiles).
-static func foil(back: String, strength := 0.55, tier := -1) -> ShaderMaterial:
+## The foil material for a pack's back (one per pack: the mask differs; phase staggers the sweep between tiles). fin: its
+## wrapper finish ("" none; "-" the one info() last chose for this back).
+static func foil(back: String, strength := 0.55, tier := -1, fin := "-") -> ShaderMaterial:
 	if _shader == null:
 		_shader = load("res://shaders/pack_foil.gdshader")
 	var m := ShaderMaterial.new()
@@ -96,7 +104,37 @@ static func foil(back: String, strength := 0.55, tier := -1) -> ShaderMaterial:
 		# the pack ladder: the wrapper in its tier's colour (PackTier)
 		var tc := PackTier.colour(Data, tier)
 		m.set_shader_parameter("tier_col", Color(tc.r, tc.g, tc.b, 1.0))
+	if fin == "-":
+		fin = str(_last_finish.get(back, ""))
+	var FN: Dictionary = meta().get("finish", {}).get("finishes", {})
+	if fin != "" and FN.has(fin):
+		var E: Dictionary = FN[fin]
+		m.set_shader_parameter("fin_on", true)
+		m.set_shader_parameter("fin", tex("fin_" + fin))
+		m.set_shader_parameter("fin_fx", tex("fin_%s_fx" % fin))
+		m.set_shader_parameter("fin_stain", Color(str(E.get("stain", "000000"))))
+		var sw := Color(str(E.get("sweep", "ffffff")))
+		m.set_shader_parameter("fin_sweep", Color(sw.r, sw.g, sw.b, 1.0 if E.has("sweep") else 0.0))
+		m.set_shader_parameter("fin_anim", int(E.get("anim", 0)))
+		var cells: Array = meta()["finish"].get("glint_cells", [15, 24])
+		m.set_shader_parameter("fin_cells", Vector2(float(cells[0]), float(cells[1])))
 	return m
+
+
+## A pack's wrapper finish (tools/pack_art/finishes.py; purely cosmetic): its kind's own, else one of its tier's pool
+## picked by the pack's own seed (its kind, style, wrapper and look: a shop booster's look stays with it once bought
+## and opened), so the same pack always wears the same one; "" for none. back: its wrapper (info's "back").
+static func finish_of(p: Dictionary, tier: int, back: String) -> String:
+	var FN: Dictionary = meta().get("finish", {})
+	var kind := str(p.get("kind", "free"))
+	var K: Dictionary = FN.get("kinds", {})
+	if K.has(kind):
+		return str(K[kind])
+	var pool: Array = FN.get("pools", {}).get(str(tier), [])
+	if pool.is_empty():
+		return ""
+	var key := "%s|%s|%s|%d|%d" % [kind, str(p.get("style", "")), back, int(p.get("art_id", 0)), int(p.get("look", 0))]
+	return str(pool[absi(key.hash()) % pool.size()])
 
 
 static func _tr(t: Texture2D, r: Rect2, s: float) -> TextureRect:
@@ -111,6 +149,19 @@ static func _tr(t: Texture2D, r: Rect2, s: float) -> TextureRect:
 	return tr
 
 
+## An effect's laid-out size (its path; FX).
+static func fx_size(path: String) -> Vector2:
+	var k := path.get_file().get_basename()
+	return FX[k] if FX.has(k) else UIKit.tex(path).get_size()
+
+
+## An effect at sc times its laid-out size, drawn smooth.
+static func fx_rect(path: String, sc: float) -> TextureRect:
+	var r := _tr(UIKit.tex(path), Rect2(Vector2.ZERO, fx_size(path)), sc)
+	r.custom_minimum_size = r.size
+	return r
+
+
 ## A pack drawn `height` px tall. thumb: a small tile (the hero grows from its feet so it reads at a glance).
 static func make(I: Dictionary, height: float, thumb := false) -> Control:
 	var F := frame()
@@ -121,7 +172,7 @@ static func make(I: Dictionary, height: float, thumb := false) -> Control:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var back := _tr(tex(str(I["back"])), Rect2(Vector2.ZERO, F), s)
 	back.name = "Back"
-	back.material = foil(str(I["back"]), 0.55, int(I.get("tier", -1)))
+	back.material = foil(str(I["back"]), 0.55, int(I.get("tier", -1)), str(I.get("finish", "")))
 	root.add_child(back)
 	if str(I.get("pop", "")) != "":
 		var h := hero(I, s)

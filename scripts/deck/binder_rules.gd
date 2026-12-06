@@ -2,10 +2,13 @@ class_name BinderRules
 extends RefCounted
 ## The Binder's rules (no nodes): every collectible card has a slot on one page of data/deck/binder.json
 ## (tools/build_binder.py). The collection carries over between runs and lives in profile["bpa"]["binder_v2"]
-## ({slots: {slot id: {n, best, fin, hon, val}}, layout}). Every function takes the profile or its "bpa" dictionary.
+## ({slots: {slot id: {n, best, fin, hon, val, rs, fs, vo}}, layout}). Every card also has its variants (variants()):
+## each rarity it can come in, each honour finish and Valour; rs/fs/vo record the ones held (cosmetic: nothing counts
+## them toward a bonus). Every function takes the profile or its "bpa" dictionary.
 
 const PATH := "res://data/deck/binder.json"
 const RAR := ["common", "uncommon", "rare", "epic", "legendary", "mythic", "secret"]
+const ROM := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 ## Renamed army ids: old id -> new id. migrate() rewrites them wherever a profile keeps an army id (journal.factions,
 ## binder_v2 slot ids), so progress made under the old name is kept.
 const FID_ALIASES := {"nazi_german_army": "german_wehrmacht"}
@@ -204,6 +207,11 @@ static func add(p: Dictionary, card: Dictionary) -> Dictionary:
 			e["best"] = str(card.get("r", ""))
 		if str(card.get("fin", "")) != "":
 			e["fin"] = str(card["fin"])
+		# the variants held (the Binder's rarity and honour sets; cosmetic): rs rarities, fs finishes, vo Valour
+		_remember(e, "rs", str(card.get("r", "")))
+		_remember(e, "fs", CardFinish.surface(card))
+		if CardFinish.is_valour(card):
+			e["vo"] = true
 		# honours (CardFinish): the pocket shows the highest-tier copy you hold
 		if CardFinish.honoured(card) and CardFinish.TIERS.find(CardFinish.tier(card)) >= CardFinish.TIERS.find(CardFinish.tier(e)):
 			e["hon"] = CardFinish.surface(card)
@@ -294,3 +302,158 @@ static func card_bonus_pct(bonus: Dictionary, card: Dictionary) -> int:
 ## An age set's short name: "Age I" from "Age I: Ancient Legends".
 static func age_name(page_id: String) -> String:
 	return str(page_def(page_id).get("name", page_id)).get_slice(":", 0).strip_edges()
+
+
+# ------------------------------------------------------------------ variants (cosmetic)
+## The second collection: every way a card can come out of a pack. A troop of the recruit pool comes in its own rarity
+## and every one above it (a booster rolls the rarity, the troop's own is its floor: DeckRun._offer); a captured unit in
+## any rarity (its army's pack rolls the pack's odds, the boss's pack Rare and up); a boss only as Legendary. Then every
+## honour finish whose band its rarities reach (CardFinish.band_of: a boss's too), and Valour for a Rare-or-better card
+## that isn't a boss (CardFinish.roll_pack). Retired cards no longer drop: their variants are the ones you hold.
+## Each variant: {k: "r" (rarity) | "f" (finish) | "v" (Valour), id, name, hint (where it drops); a finish adds tier}.
+static func variants(db: DataDB, p: Dictionary, slot: String) -> Array:
+	var e: Dictionary = _entry(p, slot)
+	var src := slot.get_slice(":", 0)
+	var out: Array = []
+	if page_of(slot) == "retired" or src == "monster":
+		var gone := "Retired: no longer drops."
+		var rs: Array = held(e, "r")
+		if rs.is_empty():
+			rs = [str(db.deck_rec["units"].get(slot.get_slice(":", 1), {}).get("r", "common"))]
+		for r in RAR:
+			if rs.has(r):
+				out.append({"k": "r", "id": r, "name": str(r).capitalize(), "hint": gone})
+		for f in _fin_order():
+			if held(e, "f").has(f):
+				out.append(_fin_variant(f, gone))
+		if not held(e, "v").is_empty():
+			out.append({"k": "v", "id": "valour", "name": "Valour", "hint": gone})
+		return out
+	var lo := 0
+	var hi := RAR.size() - 1
+	var where := ""
+	var army := str(page_def(page_of(slot)).get("name", ""))
+	match src:
+		"recruit":
+			var U: Dictionary = db.deck_rec["units"].get(slot.get_slice(":", 1), {})
+			lo = maxi(0, RAR.find(str(U.get("r", "common"))))
+			where = "Age %s boosters" % ROM[clampi(int(U.get("age", 0)), 0, 10)]
+		"faction":
+			where = "The %s pack, when you beat them" % army
+		"commander":
+			lo = RAR.find("legendary")
+			hi = lo
+			where = "The %s boss pack, when you beat their leader" % army
+	# a copy held outside the usual range (an older save, a preview) still counts as a variant
+	for r in held(e, "r"):
+		if RAR.find(r) >= 0:
+			lo = mini(lo, RAR.find(r))
+			hi = maxi(hi, RAR.find(r))
+	for i in range(lo, hi + 1):
+		var h := where
+		if src == "recruit" and i >= 2:
+			h += " · surest in a %s" % str(PackTier.TIERS[mini(i, PackTier.TIERS.size() - 1)]["name"])
+		elif src == "faction" and i >= 2:
+			h += " (or their boss pack)"
+		out.append({"k": "r", "id": RAR[i], "name": str(RAR[i]).capitalize(), "hint": h + "."})
+	var band := CardFinish.band_of(RAR[hi])
+	var D := CardFinish.data()
+	var bands: Array = D.get("bands", [])
+	for f in _fin_order():
+		var fb := bands.find(str(D["finishes"][f]["band"]))
+		if band >= 0 and fb >= 0 and fb <= band:
+			out.append(_fin_variant(f, "A finish on a %s or better card, from any pack (%s)." % [str(bands[fb]).capitalize(),
+				str(D["tiers"][str(D["finishes"][f]["tier"])]["name"])]))
+	if (hi >= 2 and src != "commander") or not held(e, "v").is_empty():
+		out.append({"k": "v", "id": "valour", "name": "Valour",
+			"hint": "1 pack in %d: on its rarest Rare or better card." % int(D.get("valour", {}).get("odds", 15))})
+	return out
+
+
+## Whether a binder pocket (its entry; {} when empty) holds a variant.
+static func holds(e: Dictionary, v: Dictionary) -> bool:
+	return held(e, str(v["k"])).has(str(v["id"]))
+
+
+## The variants of one kind ("r", "f" or "v") a pocket holds; older saves only kept the best copy (best, hon, val).
+static func held(e: Dictionary, k: String) -> Array:
+	var out: Array = []
+	match k:
+		"r":
+			out = (e.get("rs", []) as Array).duplicate()
+			if str(e.get("best", "")) != "" and not out.has(str(e["best"])):
+				out.append(str(e["best"]))
+		"f":
+			out = (e.get("fs", []) as Array).duplicate()
+			var h := CardFinish.surface(e)
+			if h != "" and not out.has(h):
+				out.append(h)
+		"v":
+			if bool(e.get("vo", false)) or CardFinish.is_valour(e):
+				out = ["valour"]
+	return out
+
+
+## A card's variants held and possible: (have, total).
+static func variant_count(db: DataDB, p: Dictionary, slot: String) -> Vector2i:
+	var e := _entry(p, slot)
+	var V := variants(db, p, slot)
+	var have := 0
+	for v in V:
+		if holds(e, v):
+			have += 1
+	return Vector2i(have, V.size())
+
+
+## A page's variants held and possible: (have, total).
+static func page_variants(db: DataDB, p: Dictionary, page_id: String) -> Vector2i:
+	var out := Vector2i.ZERO
+	for s in page_def(page_id).get("slots", []):
+		out += variant_count(db, p, str(s))
+	return out
+
+
+## Every variant in the binder: (have, total).
+static func total_variants(db: DataDB, p: Dictionary) -> Vector2i:
+	var out := Vector2i.ZERO
+	for P in pages():
+		out += page_variants(db, p, str(P["id"]))
+	return out
+
+
+## A slot's pocket in the profile ({} when empty).
+static func entry(p: Dictionary, slot: String) -> Dictionary:
+	return _entry(p, slot)
+
+
+static func _entry(p: Dictionary, slot: String) -> Dictionary:
+	var B: Variant = _b(p).get("binder_v2", {})
+	if not (B is Dictionary) or not ((B as Dictionary).get("slots", null) is Dictionary):
+		return {}
+	var e: Variant = B["slots"].get(slot, {})
+	return e if e is Dictionary else {}
+
+
+static func _remember(e: Dictionary, k: String, id: String) -> void:
+	if id == "":
+		return
+	var L: Array = e.get(k, [])
+	if not L.has(id):
+		L.append(id)
+	e[k] = L
+
+
+## The honour finishes in the order the binder shows them: by tier, then by id.
+static func _fin_order() -> Array:
+	var D := CardFinish.data()
+	var ids: Array = (D.get("finishes", {}) as Dictionary).keys()
+	ids.sort_custom(func(a, b):
+		var ra: int = CardFinish.TIERS.find(str(D["finishes"][a]["tier"]))
+		var rb: int = CardFinish.TIERS.find(str(D["finishes"][b]["tier"]))
+		return ra < rb if ra != rb else str(a) < str(b))
+	return ids
+
+
+static func _fin_variant(f: String, hint: String) -> Dictionary:
+	var F: Dictionary = CardFinish.data()["finishes"][f]
+	return {"k": "f", "id": f, "name": str(F["name"]), "tier": str(F["tier"]), "hint": hint}

@@ -102,6 +102,7 @@ var _light_q: Array = []     # [start, end, pos, colour, energy, range]
 var _planes: Array = []      # {node, from, vel, t0, t1, h, dive}
 var _later: Array = []       # [time, Callable]
 var _screen: ColorRect
+var fires: FireFX.Pool       # burning ground: the battlefield's own low-poly fire (FireFX), on the sim's clock
 var _scr_q: Array = []       # [start, rise, hold, fall, colour, peak]
 var _sfx_last := {}
 var _boom_t := 0.0
@@ -215,6 +216,7 @@ func _ready() -> void:
 			mat2.shader = msh
 			mat2.set_shader_parameter("emissive", 1.0 if M[1] else 0.0)
 			_mp[nm] = Pool.new(FxMeshes.make(nm), int(M[0]), mat2, self, bool(M[2]))
+	fires = FireFX.Pool.new(self, 16 if low else 32)
 	if not low:
 		for k in LIGHTS:
 			var L := OmniLight3D.new()
@@ -254,6 +256,8 @@ func _process(_dt: float) -> void:
 		P.flush(now)
 	for nm in _mp:
 		(_mp[nm] as Pool).flush(now)
+	if fires:
+		fires.set_now(now)
 	_tick_lights()
 	_tick_planes()
 	_tick_screen()
@@ -613,13 +617,18 @@ func blob(d: float, life: float, p: Vector3, v: Vector3, s0: float, s1: float, c
 	return mesh("blob", d, life, p, v, s0, s1, B_SMOKE, col, 5, 0.0, drag)
 
 
-func fire_patch(d: float, p: Vector3, r: float, dur: float, col := Color(1, 1, 1)) -> void:
+func fire_patch(d: float, p: Vector3, r: float, dur: float) -> void:
 	mark(d, p, F_POOL, r * 2.2, dur + 0.6, Color(1.6, 0.7, 0.2, 0.7), 0, B_PULSE)
 	mark(d, p, F_SCORCH, r * 2.4, dur + 8.0, Color(1, 1, 1, 0.85))
+	# the flames: the field's low-poly fire (FireFX), a few standing in the patch for as long as it burns
+	if fires:
+		for k in clampi(int(round(r * 2.5)), 1, 4):
+			var fp := p + (_rv(r * 0.55) if k > 0 else Vector3.ZERO)
+			fires.add(Vector3(fp.x, gy(fp.x, fp.z), fp.z), clampf(r * 0.4, 0.18, 0.7), clampf(r * 1.5, 0.5, 2.0) * _rng.randf_range(0.8, 1.1),
+				now + d + k * 0.12, now + d + dur, _rng.randf())
 	var n := qn(int(dur * 5.0), 3)
 	for k in n:
 		var dd := d + dur * float(k) / n
-		part(0, dd, _rng.randf_range(0.5, 0.9), p + _rv(r * 0.8) + Vector3(0, 0.15, 0), Vector3(0, 1.3, 0) + _rv(0.3), r * 0.35, r * 0.6, F_FLAME, B_FIRE, col, M_BILL, 0.6, 1.0)
 		if k % 3 == 0:
 			part(1, dd + 0.3, 2.2, p + _rv(r * 0.6) + Vector3(0, 0.6, 0), Vector3(0.15, 0.8, 0), r * 0.4, r * 1.0, F_PUFF, B_SMOKE, Color(0.2, 0.18, 0.18), M_BILL, 0.0, 0.5)
 	light(d, p + Vector3(0, 0.6, 0), Color(1, 0.55, 0.2), 1.6, 4.0, dur)

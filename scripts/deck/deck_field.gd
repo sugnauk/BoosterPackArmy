@@ -389,7 +389,7 @@ func _tour_name(text: String) -> void:
 	tw.tween_property(_tour_lbl, "modulate:a", 0.0, 0.45)
 
 
-## The clash: the first blow after the charge. A hit-stop, a jolt, dust thrown up where the lines meet.
+## The clash: the first blow after the charge. A hit-stop, a jolt, the ground scuffed where the lines meet.
 func _clash(p: Vector2) -> void:
 	_charge_watch = false
 	sim.rush_t = minf(sim.rush_t, 0.3)
@@ -402,39 +402,10 @@ func _clash(p: Vector2) -> void:
 	Sound.sfx("clang", -9.0, 0.08)
 	Sound.sfx("shield_crack", -3.0)
 	Sound.sfx("cine_slam", -6.0)
-	var dust := CPUParticles3D.new()  # (low-poly puffs, like the fires' smoke)
-	var q := lp_puff(0.6)
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	m.roughness = 1.0
-	m.vertex_color_use_as_albedo = true
-	q.surface_set_material(0, m)
-	dust.mesh = q
-	dust.particle_flag_rotate_y = true
-	dust.angle_max = 360.0
-	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	dust.one_shot = true
-	dust.explosiveness = 0.9
-	dust.amount = 26
-	dust.lifetime = 1.4
-	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	dust.emission_box_extents = Vector3(6.0, 0.2, 1.5)
-	dust.direction = Vector3(0, 1, 0)
-	dust.spread = 70.0
-	dust.gravity = Vector3(0, -0.6, 0)
-	dust.initial_velocity_min = 1.5
-	dust.initial_velocity_max = 3.5
-	dust.scale_amount_min = 0.7
-	dust.scale_amount_max = 1.6
-	var g := Gradient.new()
-	g.set_color(0, Color(0.5, 0.44, 0.35, 0.75))
-	g.set_color(1, Color(0.4, 0.36, 0.3, 0.0))
-	dust.color_ramp = g
-	dust.position = _g3(p, 1.0) + Vector3(0, 0.3, 0)
-	world3d.add_child(dust)
-	dust.emitting = true
-	get_tree().create_timer(2.0).timeout.connect(dust.queue_free)
+	# the ground where the lines meet, scuffed and churned (scuffs on the ground, nothing thrown into the air)
+	if fx:
+		for k in 9:
+			fx.puff(p + Vector2(randf_range(-6.0, 6.0) * U, randf_range(-1.5, 1.5) * U), randf_range(1.0, 1.8), dust_col)
 
 var hitstop := 0.0
 var shake := 0.0
@@ -467,6 +438,7 @@ var map_tex: Texture2D        # the ground's colours, one texel per map tile (th
 var _marks: Array = []        # ground marks waiting to be painted into the facets: [kind, world point, scale]
 var hamlet := {}              # [hamlet] the farmstead beside the field (_plan_hamlet), {} for none
 var _burning: Array = []  # sim points of the fires put down this build (their smoke: _particles)
+var _house_fires: Array = []  # [Transform3D, phase]: the flames standing up through a burning building (FireFX)
 var ground_vp: SubViewport    # the live ground layer: stains + planning marks + rings, every frame
 var ground: Node2D
 var world3d: Node3D
@@ -842,6 +814,7 @@ func _build_terrain() -> void:
 	_pend.clear()
 	solids.clear()
 	_burning.clear()
+	_house_fires.clear()
 	cam_probe.clear()
 	var R: Dictionary = db.act["regions"][map.region]
 	var mp := map.size_px()
@@ -1012,7 +985,7 @@ func _put(kind: String, p: Vector2, sc := 1.0, tint := Color.WHITE, rng: RandomN
 	if kind == "bush_flower":
 		kind = "bush"
 	if kind in ["fire_big", "campfire"]:
-		_burning.append(p)  # (the low-poly smoke and embers rise from every fire: _particles)
+		_burning.append(p)  # (the low-poly smoke rises from every fire: _particles)
 	kind = BattleEra.kind(kind, bera)  # [era props] the era's own tent, banner, fire, wagon, stakes... when it has one
 	var x := p.x / U
 	var z := p.y / U
@@ -1362,9 +1335,10 @@ func _dress_ruins(seed_: int) -> void:
 			_put(k, p, sc, Color.WHITE, rng, yaw)
 			_put("scorch", p + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)), rad / U * 0.6, Color.WHITE, rng)
 			if rng.randf() < float(R.get("burning", 0.0)):
-				# still burning: the era's fire in the shell (emissive, flickering: no extra light)
+				# still burning: the era's fire in the shell, its flames standing up out of it (FireFX: no extra light)
 				var f := Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)) * rad
 				_put("fire_big", p + f, rng.randf_range(0.9, 1.15), Color.WHITE, rng)
+				_house_fire(p + f * 0.5, k, sc, rng.randf())
 				if kind != "farm" and rng.randf() < 0.5:
 					_put("campfire", p - f * 1.4, rng.randf_range(0.8, 1.0), Color.WHITE, rng)
 			done = true
@@ -1461,6 +1435,29 @@ func _dress_hamlet() -> void:
 		_put(str(it[0]), it[1], float(it[3]), Color.WHITE, rng, float(it[2]))
 	for f in hamlet["fires"]:
 		_put("fire_big", f, rng.randf_range(0.85, 1.05), Color.WHITE, rng)
+		# the house it burns in (the nearest damaged one): its flames up through the roof
+		var best: Array = []
+		for it in hamlet["items"]:
+			if str(it[0]).contains("_dmg") and (best.is_empty() or (it[1] as Vector2).distance_to(f) < (best[1] as Vector2).distance_to(f)):
+				best = it
+		if not best.is_empty():
+			_house_fire(f, str(best[0]), float(best[3]), rng.randf())
+
+
+## A building on fire (a burning ruin or a hamlet's house): tall flames standing up through its roof or its broken
+## walls, from a little above the ground (the walls hide the foot) to above the roofline. Drawn with the rest of the
+## fires (FireFX), no light of its own; nothing changes in the fight.
+func _house_fire(p: Vector2, kind: String, sc: float, phase: float) -> void:
+	var I := Props3D.info(kind)
+	if I.is_empty():
+		return
+	var sz: Array = I.get("size", [3.0, 2.0, 3.0])
+	var hh := float(I.get("height", 2.0)) * sc
+	var x := p.x / U
+	var z := p.y / U
+	var foot := minf(float(sz[0]), float(sz[2])) * sc
+	var h := clampf(hh * 1.15, 1.6, 3.6)
+	_house_fires.append([FireFX.site_xform(Vector3(x, hill_h(x, z) + hh * 0.3, z), clampf(foot * 0.16, 0.35, 0.8), h), phase])
 
 
 ## Whether a ruin of radius rad (sim px) may stand at p: on dry ground, off the board and the lanes, clear of the
@@ -1611,6 +1608,10 @@ func _flush_props() -> void:
 		if mi:
 			props3d.add_child(mi)
 	_pend.clear()
+	var hf := FireFX.batch(_house_fires)  # the burning buildings' flames (the props' own fires came with them)
+	if hf:
+		props3d.add_child(hf)
+	_house_fires.clear()
 	_prop_lamps()  # [era props]
 
 
@@ -1646,7 +1647,7 @@ func _build_sim() -> void:
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()
 	if sim:
-		_release_sim.call_deferred(sim)  # (after this frame: nodes queued free above may still read it)
+		_retire_sim(sim)  # (released next frame: the effects queued free above still draw it this frame)
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
 	sim.add_solids(solids)  # [solids]
 	sim.line_freeze = true  # [line-ups] while planning, your placed boxes stand still (only the king and his retinue walk)
@@ -1762,10 +1763,9 @@ func _build_sim() -> void:
 	# change (_ground_live)
 	stains.external = true
 	fx.king_external = true
-	# the flying blood: drawn in the 3D world, flown on the GPU (FxLayer.blood_mesh)
+	# (the blood goes straight onto the ground, the stains: nothing flies)
 	fx.ground_h = func(p: Vector2) -> float: return Terrain3D.ground_y(p.x / U, p.y / U)
-	fx.blood_mesh(world3d, U)
-	fx.mote_mesh(world3d, U)  # the shots' smoke, embers, sparks and dust, flown the same way
+	fx.mote_mesh(world3d, U)  # the shots' smoke, embers and flashes, flown on the GPU
 	# the gear the dead drop, lying until the wave ends (FxLayer.death_mark)
 	if is_instance_valid(gear):
 		gear.queue_free()
@@ -1785,7 +1785,6 @@ func _build_sim() -> void:
 	fx.card_sink = _card_moment
 	fx.dust_col = dust_col
 	fx.set_mote_light(_mote_light)
-	fx.bit_scale = FX_BIT_SCALE
 	var gsm := ground_mesh.material_override as ShaderMaterial
 	gsm.set_shader_parameter("stain_tex", stains.texture())
 	# the blood is drawn on top of the ground by its own sheets (BloodDecals), not into it
@@ -2119,6 +2118,8 @@ func _spawn_boss() -> void:
 		s["sprite"] = BA  # the stage's own leader (its card and sprite) until the stage's art arrives
 		s["size"] = UIKit.tex(BA).get_height()
 	Units3D.tag_squad(db, card, s, _stage())
+	if s.has("model"):
+		UnitPortrait.shot(str(s["model"]), true)  # his entrance card's portrait, baked ahead
 	s["hp"] = float(B["boss_hp"]) * float(W.get("boss_mult", 1.0))
 	s["dmg"] = float(B["boss_dmg"])
 	s["speed"] = float(B["boss_speed"])
@@ -2497,7 +2498,7 @@ func _intro_end() -> void:
 	if _tour_lbl:
 		_tour_lbl.modulate.a = 0.0
 	vignette.modulate = Color(1, 1, 1, 0)
-	_toast("CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. If the king falls, all is lost.", UIKit.GOLD)
+	_toast("CHARGE! Your companies attack. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack. If the king falls, all is lost.", UIKit.GOLD)
 
 
 func _process_field(delta: float) -> void:
@@ -2962,7 +2963,7 @@ func _card_moment(p: Vector2, who: String, info: Dictionary) -> void:
 					cards_fx.play("burn", c, p)
 
 
-## The death animations' beats (UnitRender): gear flies off at the blow; when a body hits the ground, a puff of dust,
+## The death animations' beats (UnitRender): gear flies off at the blow; when a body hits the ground, a scuff of dust,
 ## a little spatter and a thud (heavier for yours).
 func _death_fx() -> void:
 	if render == null:
@@ -3022,10 +3023,6 @@ static func blood_level() -> String:
 const BATTLE_DMG := 0.5
 
 
-## The flying bits' size in the 3D battlefield, against the 2D view's (whose bits were sized for sprites).
-const FX_BIT_SCALE := 0.4
-
-
 func gore_r() -> float:
 	return 0.75 if gore >= 1.0 else 0.55
 
@@ -3076,8 +3073,8 @@ func _blood_cols(i: int, team: int) -> Array:
 	return [bc, bc.darkened(0.3), bc.lightened(0.12)]
 
 
-## A spatter thrown away from the blow: about 6 in 10 of n droplets on Full (and a finer mist around them, FxLayer.splash),
-## half that on Reduced. The droplets are tiny (FX_BIT_SCALE), so many of them keep the fight readable.
+## A spatter away from the blow, laid on the ground at once: about 6 in 10 of n droplets' specks on Full (and a finer
+## mist around them, FxLayer.splash), half that on Reduced. The specks are small, so many of them keep the fight readable.
 func _gore_spurt(i: int, team: int, p: Vector2, from: Vector2, n: int, power: float) -> void:
 	if gore <= 0.0:
 		return
@@ -3085,7 +3082,8 @@ func _gore_spurt(i: int, team: int, p: Vector2, from: Vector2, n: int, power: fl
 	fx.splash(p, from, _blood_cols(i, team), k, power * (0.85 if gore >= 1.0 else 0.75))
 
 
-## An arterial burst: a pulsing jet thrown out of the wound, away from the blow (Full only; Reduced gets a spurt).
+## An arterial burst: a long streak on the ground away from the wound, where a jet would have come down (Full only;
+## Reduced gets a spurt).
 func _gore_jet(i: int, team: int, p: Vector2, from: Vector2, dur: float) -> void:
 	if gore <= 0.0:
 		return
@@ -3315,7 +3313,7 @@ func _badge(f: Font, txt: String, cat: String, mine: bool, is_ret: bool, name :=
 ##   wire, sandbags, tank traps and shell crates; wrecked drones and scrap), craters and scorch, a few fires;
 ## - the enemy's rear: torn banners in their colours, bonfires, supplies; your camp: crates, barrels, a cart, braziers;
 ## - your plots stay clear (short grass only), so the board reads.
-## Fire lights flicker; embers rise and ash drifts over the field (not on Low effects).
+## Fire lights flicker; smoke rises and ash drifts over the field (not on Low effects); every fire throws its embers.
 func _dress_field() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.w * 7919 + map.h * 31 + run.wave
@@ -3675,40 +3673,28 @@ func prop_zones(kind := "") -> Array:
 	return feat.zones_of(kind) if feat else []
 
 
-## Smoke rising from the fires, embers spiralling up, and ash drifting across the field. Low-poly like the rest of the
-## field: the smoke is faceted puffs (a 20-face ball, flat-shaded, lit by the scene) and the embers tiny glowing
-## facets, not pixel sprites; dark and sparse (the dark battle theme). Each is one particle system for every fire (the
-## engine draws a system as one MultiMesh).
+## Smoke rising from the fires and ash drifting across the field. Low-poly like the rest of the field: the smoke is
+## faceted puffs (a 20-face ball, flat-shaded, lit by the scene), not pixel sprites; dark and sparse (the dark battle
+## theme). Each is one particle system for every fire (the engine draws a system as one MultiMesh). The fires' own
+## ember sparks fly in their shader (FireFX), with no particle system.
 func _particles(fires: Array, nml: Rect2) -> void:
 	var smoke_mat := StandardMaterial3D.new()
 	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smoke_mat.vertex_color_use_as_albedo = true
 	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX  # (flat normals: the facets show)
 	smoke_mat.roughness = 1.0
-	var ember_mat := StandardMaterial3D.new()
-	ember_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ember_mat.vertex_color_use_as_albedo = true
-	ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
 	var sc := Color(0.2, 0.19, 0.18)
 	if _mood().has("smoke"):  # the stage's mood: smoke lit from below by the fires
 		sc = _mood_col("smoke").darkened(0.35)
 	fade.colors = PackedColorArray([Color(sc, 0.0), Color(sc, 0.5), Color(sc.lerp(Color(0.32, 0.31, 0.31), 0.6), 0.0)])
-	var hot := Gradient.new()
-	var ec := _mood_col("fire") if _mood().has("fire") else Color(0.9, 0.3, 0.08)
-	hot.colors = PackedColorArray([Color(1.0, 0.55, 0.2, 1.0), Color(ec, 0.0)])
-	# one smoke system and one ember system for all the fires (emitting from points at each)
+	# one smoke system for all the fires (emitting from points at each)
 	var smoke_pts := PackedVector3Array()
-	var ember_pts := PackedVector3Array()
-	var erng := RandomNumberGenerator.new()
-	erng.seed = 77
 	for f in fires:
 		var pos := BattleCamera.to3d(f[0])
 		pos.y = hill_h(pos.x, pos.z) + 0.9
 		smoke_pts.append(pos)
-		for k in 3:  # embers rise from anywhere in the fire
-			ember_pts.append(pos + Vector3(erng.randf_range(-0.4, 0.4), erng.randf_range(-0.2, 0.3), erng.randf_range(-0.4, 0.4)))
 	if not fires.is_empty():
 		var sm := CPUParticles3D.new()
 		var puff := lp_puff(0.55)
@@ -3739,25 +3725,6 @@ func _particles(fires: Array, nml: Rect2) -> void:
 		sm.color_ramp = fade
 		sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		props3d.add_child(sm)
-		var em := CPUParticles3D.new()
-		var chip := lp_puff(0.06, 0)
-		chip.surface_set_material(0, ember_mat)
-		em.mesh = chip
-		em.amount = 6 * fires.size()
-		em.lifetime = 2.0
-		em.preprocess = 2.0
-		em.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
-		em.emission_points = ember_pts
-		em.direction = Vector3(0, 1, 0)
-		em.spread = 30.0
-		em.gravity = Vector3(0.2, 0.7, 0)
-		em.initial_velocity_min = 0.6
-		em.initial_velocity_max = 1.4
-		em.particle_flag_rotate_y = true
-		em.angle_max = 360.0
-		em.color_ramp = hot
-		em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		props3d.add_child(em)
 	# ash drifting over the field: a few dark flakes, clearly ash (no pale motes: the dark battle theme)
 	var ash := CPUParticles3D.new()
 	var q3 := lp_puff(0.08, 0)  # (tiny dark facets, tumbling)
@@ -3948,6 +3915,9 @@ func _prop_lamps() -> void:
 			(c.material_override as ShaderMaterial).set_shader_parameter("lamps", k)
 	if is_instance_valid(fire_pools):
 		(fire_pools.material_override as ShaderMaterial).set_shader_parameter("strength", {"day": 0.12, "dusk": 0.6, "night": 1.0}.get(tod, 0.0))
+	# the fires (scripts/deck/fire_fx.gd): their glow by the time of day, their colour by the stage's mood
+	FireFX.set_glow({"day": 0.3, "dusk": 0.7, "night": 1.0}.get(tod, 0.3))
+	FireFX.set_tint(_mood_col("fire"), 0.5 if _mood().has("fire") else 0.0)
 	for sl in searchlights:
 		(sl as Node3D).visible = tod != "day" and UIKit.lights_on() and not Engine.has_meta("deck_3d_light") and Gfx.level() == Gfx.HIGH
 # ------------------------------------------------------------------ [/era props]
@@ -4452,7 +4422,7 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and sim:
-		_release_sim(sim)
+		_retire_sim(sim)
 
 
 ## A sim the field is done with: its physics holds it back (sim.phys.sim), a reference cycle that would keep both,
@@ -4460,6 +4430,17 @@ func _notification(what: int) -> void:
 static func _release_sim(s: BattleSim) -> void:
 	if s and s.phys and s.phys.sim == s:
 		s.phys.sim = null
+
+
+## Release a retired sim once nothing can read it any more: at the start of the next frame. By then the nodes that drew
+## it (queued free with it) are gone, and so are this frame's deferred redraws (a CanvasItem's _draw runs as a deferred
+## call, after anything deferred before it: a release deferred in the same frame came too early for the shots' heights).
+static func _retire_sim(s: BattleSim) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		_release_sim(s)
+		return
+	tree.process_frame.connect(func() -> void: DeckField._release_sim(s), CONNECT_ONE_SHOT)
 
 
 ## A dispatch's look: the camera swings to pos for a moment, then back to the General.
@@ -4689,7 +4670,7 @@ const PLOT_LIT := Color(1.0, 0.96, 0.84)          # the bright corners of a free
 ## Badge sizes in screen pixels per badge unit (x UIKit.screen_k on a phone): [floor, ceiling], plain and lit.
 const BADGE_U := [0.95, 1.35]
 const BADGE_U_LIT := [1.45, 1.8]
-var focus_sid := -1  # the selected company (set by the planning screen): its route, name and plate stand out
+var focus_sid := -1  # the selected company (set by the planning screen): its name and plate stand out
 var hover_sid := -1  # the company under the pointer
 
 
@@ -4832,7 +4813,7 @@ func _draw_plan() -> void:
 	if map == null:
 		return
 	if state == "plan":
-		_draw_routes()
+		# your companies show no route of their own: their battalions' routes (BattlePlanner) set where they go
 		_draw_enemy_preview()
 		if wave_info.get("boss", "") == "lane" and wave_info.has("boss_lane"):
 			var bx: int = wave_info["boss_lane"]
@@ -5564,24 +5545,36 @@ func _toast(text: String, col: Color = UIKit.INK) -> void:
 	tw.tween_callback(l.queue_free)
 
 
-## The boss's entrance: a portrait card with the leader at 4x slides in from the right, then slides away.
+## The boss's entrance: a portrait card with the leader large slides in from the right, then slides away.
+## The leader is his low-poly model's smooth still (UnitPortrait, as on the cards); his sprite only without a model.
 func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
-	var path := sprite if sprite != "" else "res://assets/gen/deck/%s_cmd.png" % fid
-	if not ResourceLoader.exists(path) or banner == null:
+	if banner == null:
 		return
+	var path := sprite if sprite != "" else "res://assets/gen/deck/%s_cmd.png" % fid
+	var key := Units3D.key_for_card(db, boss_card, _stage()) if not boss_card.is_empty() else ""
+	var art := TextureRect.new()
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.custom_minimum_size = Vector2(176, 176)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not UnitPortrait.show_still(art, key):
+		if not ResourceLoader.exists(path):
+			art.free()
+			return
+		var tex: Texture2D = UIKit.tex(path)
+		var h := tex.get_height()
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(0, 0, h, h)
+		art.free()
+		art = UIKit.tex_rect(at, clampf(176.0 / h, 2.0, 5.0))
 	UIKit.use("battle")
-	var tex: Texture2D = UIKit.tex(path)
-	var h := tex.get_height()
-	var at := AtlasTexture.new()
-	at.atlas = tex
-	at.region = Rect2(0, 0, h, h)
 	var card := UIKit.framed("main", 12)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
-	var art := UIKit.tex_rect(at, clampf(176.0 / h, 2.0, 5.0))
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(art)
 	var v := VBoxContainer.new()
@@ -6081,49 +6074,6 @@ func _arrow(pts: Array, col: Color, dashed := false, w := 2.0) -> void:
 	var d: Vector2 = (e - g(pts[-2])).normalized()
 	var hk := w / 2.0 + 1.0
 	_safe_poly(plan_layer, PackedVector2Array([e + d * (4.0 + hk), e - d * (2.0 + hk) + d.orthogonal() * (3.0 + hk), e - d * (2.0 + hk) - d.orthogonal() * (3.0 + hk)]), col)
-
-
-## Your companies' routes: straight at the enemy, or round the flank. Only the selected and the hovered company's (a
-## small army shows them all, faintly): a crowded board stays readable.
-func _draw_routes() -> void:
-	var ret := run.retinue_sid()
-	var dep := run.deployed()
-	var all_faint := dep.size() <= 8
-	for d in dep:
-		var sid := int(d["sid"])
-		if sid == ret:
-			continue
-		var lit := sid == focus_sid or sid == hover_sid
-		if not lit and not all_faint:
-			continue
-		var a := 1.0 if lit else 0.45
-		var post := map.post(d["tile"])
-		var plan := plan_of(d["card"], int(d["tile"].x), map.cols)
-		var pts: Array = [post]
-		var col := Color(0.6, 0.95, 0.6, 0.85 * a)
-		match plan:
-			"flank_l", "flank_r":
-				pts.append_array(route(0, plan, post))
-				col = Color(1.0, 0.85, 0.3, 0.95 * a)
-			"skirmish":
-				pts.append(Vector2(post.x, map.field_px - map.gap * 0.45))
-				col = Color(0.6, 0.85, 1.0, 0.85 * a)
-			"escort":
-				pts.append(post + Vector2(0, -28.0))
-				col = Color(0.85, 0.85, 0.85, 0.7 * a)
-			"guard":
-				# a guard holds: a ring round its post instead of an arrow
-				var gc := g(post)
-				var rc := Color(0.55, 0.75, 1.0, 0.9 * a)
-				plan_layer.draw_arc(gc, 16.0, 0.0, TAU, 28, Color(PLOT_INK, 0.5 * a), 4.0)
-				plan_layer.draw_arc(gc, 16.0, 0.0, TAU, 28, rc, 2.0)
-				plan_layer.draw_arc(gc, 20.0, PI * 1.15, PI * 1.85, 10, rc, 3.0)
-				continue
-			_:
-				pts.append(Vector2(post.x, map.enemy_front + 6.0))
-		if lit:
-			_arrow(pts, Color(PLOT_INK, 0.6), false, 4.0)  # a dark under-stroke so the route reads on any ground
-		_arrow(pts, col, false, 2.0)
 
 
 ## The enemy companies standing in their formation, and their flank routes.

@@ -4,11 +4,16 @@ extends Control
 ## per campaign army with its units and bosses, then the Retired cards). The collection carries over between runs. An
 ## army's tab shows once you hold one of its cards. An open binder shows a spread of two sheets of pockets; collected
 ## cards sit in their pockets as trading cards (DeckCardView, in their best rarity's frame), the rest are dark
-## silhouettes. Flip through the sheets.
+## silhouettes of their 3D models. Flip through the sheets. Every card also comes in variants (BinderRules.variants: its
+## rarities, honour finishes and Valour): a pocket counts the ones held, and a tap opens them all (BinderInspect).
+## "Models" shows the pockets' units as their 3D models instead of their cards (smooth stills rendered once per model,
+## UnitPortrait; only for the spread on show). Cosmetic: nothing here changes play.
 
 signal closed
 
 const COLS := 3              # pockets across one sheet (two sheets to a spread)
+## The pockets show the units' 3D models rather than their cards (the "Models" toggle; kept for the session).
+static var show_models := false
 
 var p: Dictionary
 var page_id := ""
@@ -26,7 +31,10 @@ var sheet_lbl: Label
 var prev_btn: Button
 var next_btn: Button
 var total_lbl: Label
+var model_btn: Button
 var _flipping := false
+var _insp: BinderInspect = null
+var _page_vars := Vector2i.ZERO
 
 
 func setup(profile: Dictionary, page := "") -> Binder:
@@ -58,6 +66,10 @@ func _ready() -> void:
 	total_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	total_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hd.add_child(total_lbl)
+	model_btn = UIKit.style(UIKit.button("Models", toggle_models, 15, Vector2(96 if compact else 110, 44)), "tab_on" if show_models else "tab")
+	model_btn.name = "Models"
+	model_btn.tooltip_text = "Show the units' 3D models in the pockets"
+	hd.add_child(model_btn)
 	var cl := UIKit.style(UIKit.button("Back", func(): closed.emit(), 17, Vector2(160, 44)), "primary")
 	cl.name = "Close"
 	hd.add_child(cl)
@@ -166,7 +178,8 @@ func _tabs() -> void:
 			func(): show_page(pid), 14, Vector2(0, 40)), "tab_on" if pid == page_id else "tab")
 		b.name = "Tab_" + pid
 		tabs.add_child(b)
-	total_lbl.text = "%d / %d cards collected" % [have, total]
+	var tv := BinderRules.total_variants(Data, p)
+	total_lbl.text = "%d / %d cards · %d / %d variants" % [have, total, tv.x, tv.y]
 
 
 func per_sheet() -> int:
@@ -196,6 +209,7 @@ func show_page(pid: String) -> void:
 			int(round(100.0 * int(pr["have"]) / int(pr["total"]))), an, BinderRules.set_bonus_pct(pr)]
 	prog_bar.max_value = maxi(1, int(pr["total"]))
 	prog_bar.value = int(pr["have"])
+	_page_vars = BinderRules.page_variants(Data, p, pid)
 	_fill()
 
 
@@ -209,7 +223,7 @@ func _fill() -> void:
 		for i in n:
 			var idx := base + side * n + i
 			g.add_child(_pocket(str(slots[idx]) if idx < slots.size() else "", idx))
-	sheet_lbl.text = "Sheet %d / %d" % [sheet + 1, sheets()]
+	sheet_lbl.text = "Variants %d / %d · Sheet %d / %d" % [_page_vars.x, _page_vars.y, sheet + 1, sheets()]
 	prev_btn.disabled = sheet <= 0
 	next_btn.disabled = sheet >= sheets() - 1
 
@@ -275,12 +289,20 @@ func _pocket(slot: String, idx: int) -> Control:
 		blank.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		blank.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pocket.add_child(blank)
+		pocket.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return pocket
-	var B: Dictionary = p["bpa"]["binder_v2"]["slots"]
-	var e: Dictionary = B.get(slot, {})
+	var e := BinderRules.entry(p, slot)
 	pocket.name = "Slot_%d" % idx
+	pocket.set_meta("slot", slot)
+	# a tap opens the card's variants (BinderInspect)
+	pocket.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			inspect(slot))
+	pocket.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var vc := BinderRules.variant_count(Data, p, slot)
 	if not e.is_empty():
-		var card := slot_card(slot, str(e.get("best", "common")) if str(e.get("best", "")) != "" else "common")
+		var best := str(e.get("best", "common")) if str(e.get("best", "")) != "" else "common"
+		var card := slot_card(slot, best)
 		if card.is_empty():
 			return pocket
 		if str(e.get("fin", "")) != "":
@@ -288,28 +310,60 @@ func _pocket(slot: String, idx: int) -> Control:
 		if CardFinish.honoured(e):
 			card["hon"] = str(e.get("hon", ""))
 			card["val"] = bool(e.get("val", false))
-		var cv := DeckCardView.new().setup(card, k, true)
-		cv.name = "Card"
-		cv.hover_lenti = true  # the lenticular print while the pointer is over it
-		pocket.add_child(cv)
+		if show_models:
+			_model_pocket(pocket, card, true, (Data as DataDB).rarity_color(best))
+		else:
+			var cv := DeckCardView.new().setup(card, k, true)
+			cv.name = "Card"
+			cv.hover_lenti = true  # the lenticular print while the pointer is over it
+			cv.clicked.connect(inspect.bind(slot))
+			pocket.add_child(cv)
 		if int(e.get("n", 1)) > 1:
 			var nl := UIKit.label("×%d" % int(e["n"]), 13, UIKit.GOLD)
 			nl.position = Vector2(sz.x - 30, sz.y - 22)
 			nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			pocket.add_child(nl)
+		pocket.add_child(_badge(vc))
 		return pocket
-	# an empty pocket: the unit's silhouette in the dark
+	# an empty pocket: the unit's 3D model as a silhouette in the dark
+	var card2 := slot_card(slot, "common")
+	_model_pocket(pocket, card2, false, Color(0.25, 0.2, 0.16))
+	var q := UIKit.label("#%d" % (idx + 1), 13, Color(0.45, 0.4, 0.36), HORIZONTAL_ALIGNMENT_CENTER)
+	q.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	q.offset_top = -20
+	q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pocket.add_child(q)
+	var V := BinderRules.variants(Data, p, slot)
+	if not V.is_empty():
+		pocket.tooltip_text = "Not yet found. %s" % str(V[0]["hint"])
+	return pocket
+
+
+## A pocket showing the unit's 3D model (UnitPortrait's smooth still: rendered once per model and kept for the session,
+## only for the pockets on the open spread): in colour on a plinth when held, a black silhouette when not.
+func _model_pocket(pocket: Control, card: Dictionary, have: bool, edge: Color) -> void:
+	var sz := pocket.custom_minimum_size
 	var bg := Panel.new()
-	bg.add_theme_stylebox_override("panel", UIKit.box(Color(0.05, 0.045, 0.05, 0.95), Color(0.25, 0.2, 0.16), 2, 4, 0))
+	bg.add_theme_stylebox_override("panel", UIKit.box(Color(0.07, 0.06, 0.065, 0.95) if have else Color(0.05, 0.045, 0.05, 0.95),
+		edge, 2, 4, 0))
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pocket.add_child(bg)
-	var card2 := slot_card(slot, "common")
-	if not card2.is_empty():
-		var pr := PortraitRect.new().setup(card2, maxf(1.0, floorf(k * 0.7)))
-		pr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		pr.offset_bottom = -18
-		# a silhouette: a dark fill clipped to the portrait's own shape (the pixel shader ignores modulate)
+	if card.is_empty():
+		return
+	if have:
+		var glow := ColorRect.new()
+		glow.color = Color(edge, 0.16)
+		glow.position = Vector2(3, sz.y * 0.62)
+		glow.size = Vector2(sz.x - 6, sz.y * 0.38 - 3)
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pocket.add_child(glow)
+	var pr := PortraitRect.new().setup(card, sz.x * 0.98 / UnitPortrait.CELL, "still", -1, true)
+	pr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pr.offset_top = 14 if have else 4
+	pr.offset_bottom = -16 if have else -18
+	if not have:
+		# a silhouette: a dark fill clipped to the model's own shape
 		pr.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 		var ink := ColorRect.new()
 		ink.color = Color(0.015, 0.012, 0.014)
@@ -317,13 +371,68 @@ func _pocket(slot: String, idx: int) -> Control:
 		ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pr.add_child(ink)
 		pr.modulate = Color(1, 1, 1, 0.9)
-		pocket.add_child(pr)
-	var q := UIKit.label("#%d" % (idx + 1), 13, Color(0.45, 0.4, 0.36), HORIZONTAL_ALIGNMENT_CENTER)
-	q.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	q.offset_top = -20
-	q.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pocket.add_child(q)
-	return pocket
+	pocket.add_child(pr)
+	if have:
+		var nm := DeckCards.title(Data, card)
+		var nl := UIKit.label(nm.get_slice(": ", nm.get_slice_count(": ") - 1), 11 if compact else 13, UIKit.BONE,
+			HORIZONTAL_ALIGNMENT_CENTER)
+		nl.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		nl.offset_left = 3
+		nl.offset_right = -3
+		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pocket.add_child(nl)
+
+
+## The pocket's variant count (held / possible), bottom left: gold once every variant is held.
+func _badge(vc: Vector2i) -> Control:
+	var full := vc.x >= vc.y and vc.y > 0
+	var pc := PanelContainer.new()
+	var bx := UIKit.box(Color(0.03, 0.025, 0.03, 0.85), UIKit.GOLD if full else Color(0.35, 0.3, 0.25), 1, 3, 0)
+	bx.content_margin_left = 3
+	bx.content_margin_right = 3
+	pc.add_theme_stylebox_override("panel", bx)
+	pc.add_child(UIKit.label("%d/%d" % [vc.x, vc.y], 10 if compact else 12, UIKit.GOLD if full else UIKit.INK))
+	# centred on the pocket's lower edge, half in the gap below it (clear of the card's text)
+	pc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	pc.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pc.grow_vertical = Control.GROW_DIRECTION_BOTH
+	pc.offset_top = -4
+	pc.offset_bottom = 4
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.name = "Variants"
+	pc.tooltip_text = "Variants held: rarities, honour finishes and Valour"
+	return pc
+
+
+## A card's variants up close (BinderInspect): every rarity, honour finish and Valour it can come in.
+func inspect(slot: String) -> void:
+	if _insp != null or _flipping:
+		return
+	UIKit.sfx("flip", -8.0)
+	_insp = BinderInspect.new().setup(p, slot)
+	_insp.name = "Inspect"
+	_insp.closed.connect(close_inspect)
+	add_child(_insp)
+
+
+func close_inspect() -> void:
+	if _insp == null:
+		return
+	_insp.queue_free()
+	_insp = null
+
+
+func pick_variant(i: int) -> void:
+	if _insp != null:
+		_insp.pick_variant(i)
+
+
+## Cards or their 3D models in the pockets.
+func toggle_models() -> void:
+	show_models = not show_models
+	UIKit.style(model_btn, "tab_on" if show_models else "tab")
+	_fill()
 
 
 ## Turn the page: the sheets fold to the spine and open on the next spread.
@@ -355,6 +464,8 @@ func flip(d: int) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if _insp != null:
+		return  # the inspector has the keys
 	if e is InputEventKey and e.pressed:
 		match (e as InputEventKey).keycode:
 			KEY_LEFT:

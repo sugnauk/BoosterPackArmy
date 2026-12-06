@@ -7,7 +7,12 @@ A recipe is put together from three parts:
     battalion mates and the enemy line stand, and what flies through the air;
   - a little per-troop variation (seeded by the troop id): which theatre, camera swing, roll, time-of-day tint.
 The hero model is the one the game shows for the troop (data/deck/recruit_models.json). Leaders and bosses never
-appear as enemies."""
+appear as enemies.
+
+The cards of the army and boss packs get the same shots (pack_cards, army_recipes): every captured unit an army or boss
+pack can hold and every campaign boss, keyed by the model the game shows for the card ("<army>/<unit>",
+scripts/deck/units3d.gd key_for_card). A captured unit fights beside its own army's troops against another army of its
+age; a boss leads a knot of their own soldiers into the clash."""
 import json
 import os
 import random
@@ -302,11 +307,15 @@ def layout(kind, cls, shooter):
     return "engine"
 
 
-def recipe(tid, U_, models, ti=None):
-    """One troop's battle shot: a theatre of its age (ti, or picked by the id), layout by the model's kind and class."""
+def recipe(tid, U_, models, ti=None, own=None, lead=False):
+    """One troop's battle shot: a theatre of its age (ti, or picked by the id), layout by the model's kind and class.
+    own: the army a pack card belongs to (its mates come from it, and it never fights itself); lead: a boss."""
     rnd = random.Random(tid)
     age = int(U_["age"])
-    th = THEATRES[age][ti % len(THEATRES[age])] if ti is not None else rnd.choice(THEATRES[age])
+    pool = THEATRES[age]
+    if own:
+        pool = [t for t in pool if any(e != own for e in t["enemies"])] or pool
+    th = pool[ti % len(pool)] if ti is not None else rnd.choice(pool)
     mk = models.get(tid, "")
     folder, uid = mk.split("/") if "/" in mk else ("", "")
     glb = "%s/%s.glb" % (folder, uid)
@@ -319,18 +328,27 @@ def recipe(tid, U_, models, ti=None):
         same = [g for g in soldiers(folder, (kind,)) if g != glb]
         rnd.shuffle(same)
         mates += same[:1]
+    elif own:
+        # a captured unit stands with its own army's troops of its kind; a boss with their foot soldiers
+        same = [g for g in soldiers(folder, ("humanoid",) if lead else (kind,)) if g != glb]
+        rnd.shuffle(same)
+        mates += same[:3 if lead else 1]
     foes = []
     for e in th["enemies"]:
-        foes += soldiers(e, ("humanoid",))[:4]
+        if e != own:
+            foes += soldiers(e, ("humanoid",))[:4]
     big_foes = []
     for e in th["enemies"]:
-        big_foes += soldiers(e, ("cavalry", "chariot"))[:1]
+        if e != own:
+            big_foes += soldiers(e, ("cavalry", "chariot"))[:1]
     rnd.shuffle(foes)
     foes = (foes[:4] + big_foes[:1]) or [glb]
     s = rnd.randint(1, 999)
     roll = rnd.choice([-4, -3, 3, 4])
     az = rnd.choice([-12, -10, -8, 8, 10])
     cam = {"az": az, "el": 3, "lens": 20, "fit": 0.3, "target_z": 0.55, "shift_x": 0.1 if az < 0 else -0.1, "shift_y": -0.04, "roll": roll}
+    if lead:
+        cam.update(fit=0.38, shift_x=cam["shift_x"] * 0.35)   # a boss stands taller, nearer the middle
     units, pieces = [], []
     shots = dict(th["shots"])
     vdir = [-1, -0.2, -0.55]
@@ -396,4 +414,97 @@ def all_recipes(skip=()):
         random.Random(age).shuffle(ids)         # theatres dealt out evenly across the age
         for i, tid in enumerate(ids):
             out[tid] = recipe(tid, recs[tid], models, i)
+    return out
+
+
+# ------------------------------------------------------------------------------------- the army and boss packs' cards
+SHOOT_ROLES = ("ranged", "archer", "bow", "sling", "javelin", "musket", "rifle", "gun", "skirmish", "marksm", "sniper",
+               "laser", "blaster")
+
+
+def _alnum(s):
+    return "".join(ch for ch in s.lower() if ch.isascii() and ch.isalnum())
+
+
+def _index():
+    return json.load(open(os.path.join(ROOT, "data", "deck", "units3d.json")))
+
+
+def army_key(X, C, w, src, u=0):
+    """The model of an army's unit by the army's art id w: scripts/deck/units3d.gd key_for_skin, line for line."""
+    fid = str(X["by_skin"].get(str(w), ""))
+    if w <= 0 or fid == "":
+        return ""
+    F = X["factions"][fid]
+    troops, boss = [], ""
+    for uid in F["units"]:
+        if X["units"].get("%s/%s" % (fid, uid), {}).get("boss", False):
+            boss = boss or uid
+        else:
+            troops.append(uid)
+    SK = C.get("skins", {}).get(str(w), {})
+    if src == "commander":
+        if isinstance(SK.get("boss"), dict):
+            bn = _alnum(SK["boss"]["name"])
+            for uid in F["units"]:
+                if _alnum(uid) == bn:
+                    return "%s/%s" % (fid, uid)
+        return "%s/%s" % (fid, boss) if boss else ""
+    k = 5 if src == "basic" else u
+    US = SK.get("units", [])
+    if k < len(US):
+        want = _alnum(US[k]["name"])
+        for uid in troops:
+            if _alnum(uid) == want:
+                return "%s/%s" % (fid, uid)
+    return "%s/%s" % (fid, troops[k]) if 0 <= k < len(troops) else ""
+
+
+def pack_cards():
+    """Every card an army or boss pack can hold, and every campaign boss: {model key: {"boss": bool, "stages": [...]}}.
+    As scripts/deck/deck_run.gd deals them: a won stage without a boss gives its army's pack (captured units 0-4 in the
+    stage's art), a boss stage whose boss is drawn gives the boss's pack (the boss and those units); Endless stages take
+    the art id of their own number. Every campaign boss is here, whether or not their pack is in the game yet."""
+    X = _index()
+    C = json.load(open(os.path.join(ROOT, "data", "deck", "campaign.json")))
+    R = json.load(open(os.path.join(ROOT, "data", "deck", "run.json")))
+    waves, bosses = C["waves"], C.get("bosses", {})
+    last = int(R["waves"])
+    top = max([int(k) for k in X["by_skin"]] + [last])
+    out = {}
+
+    def add(key, w, boss=False):
+        if key and os.path.exists(os.path.join(OUT3D, key + ".glb")):
+            e = out.setdefault(key, {"boss": boss, "stages": []})
+            e["boss"] = e["boss"] or boss
+            e["stages"].append(w)
+
+    for w in range(1, top + 1):
+        endless = w > last
+        is_boss = (w % int(R["boss_every"]) == 0) if endless or not bosses else str(w) in bosses
+        SK = waves.get(str(w), {})
+        art = int(SK.get("skin", w))
+        if is_boss and not endless:
+            add(army_key(X, C, art, "commander"), w, True)
+        if is_boss and (endless or not isinstance(SK.get("boss"), dict)):
+            continue                                  # a premium pack: recruits, no captured cards
+        for u in range(5):
+            add(army_key(X, C, art, "faction", u), w)
+    return out
+
+
+def army_recipes(only=None):
+    """Battle shots for the pack cards (pack_cards), by model key: the theatres of each army's age dealt out evenly."""
+    X = _index()
+    cards = pack_cards()
+    out = {}
+    for age in THEATRES:
+        keys = sorted(k for k in cards if int(X["factions"][k.split("/")[0]]["age"]) == age and (only is None or k in only))
+        random.Random("army%d" % age).shuffle(keys)
+        for i, key in enumerate(keys):
+            fid = key.split("/")[0]
+            role = str(X["units"].get(key, {}).get("role", "")).lower()
+            shooter = any(w in role for w in SHOOT_ROLES)
+            U_ = {"age": age, "cls": "AR" if shooter else "", "rng": 4 if shooter else 1}
+            out[key] = recipe(key, U_, {key: key}, i, own=fid, lead=cards[key]["boss"])
     return out

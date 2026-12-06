@@ -8,6 +8,7 @@ extends CanvasLayer
 signal start_run(seed: int)
 signal start_test(wave: int, auto: bool)  # [level test] a practice run at any wave (LevelPicker, never saved)
 
+const LOGO_SIZE := Vector2(549, 207)  # the title logo's on-screen size (its picture is 3x this)
 var root: Control
 var sound_btn: Button  # the dock's Sound toggle
 var overlay: CanvasLayer  # the Binder, a Camp tab or the King creator over the title
@@ -29,10 +30,12 @@ func _ready() -> void:
 	top.add_theme_constant_override("separation", 2)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
-	# tools/gen_logo3d.py (the low-poly logo): drawn 1:1 on desktop; smaller on phones and short screens (the canvas
-	# stretches to fill a small screen, so 1:1 filled a third of it), filtered smooth
-	var logo := UIKit.tex_rect(UIKit.tex("res://assets/gen/ui/logo.png"), 1.0)
-	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# tools/gen_logo3d.py (the low-poly logo): rendered at 3x (1647x621) and drawn at LOGO_SIZE on desktop, so it stays
+	# crisp on phones and retina screens; smaller on phones and short screens (the canvas stretches to fill a small
+	# screen, so full size filled a third of it), filtered smooth
+	var logo_tex := UIKit.tex("res://assets/gen/ui/logo.png")
+	var logo := UIKit.tex_rect(logo_tex, LOGO_SIZE.x / logo_tex.get_width())
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # (mipmapped on import: clean at 1/3 and below)
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE  # (so it can be drawn smaller than the picture)
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	top.add_child(logo)
@@ -63,7 +66,7 @@ func _ready() -> void:
 	# (the dock's buttons stay 65 units square: ~94 px under a phone's 1.45 UI scale, well over a 44 pt tap target)
 	var fit := func():
 		var small := Gfx.phone() or root.size.y < 560.0
-		logo.custom_minimum_size = logo.texture.get_size() * (0.57 if small else 1.0)
+		logo.custom_minimum_size = LOGO_SIZE * (0.57 if small else 1.0)
 		tag.add_theme_font_size_override("font_size", 19 if small else 22)
 		h.scale = Vector2.ONE * (0.85 if small else 1.0)
 		h.pivot_offset = Vector2(h.size.x * 0.5, h.size.y)

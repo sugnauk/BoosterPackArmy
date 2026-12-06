@@ -13,7 +13,7 @@ crisp. scripts/deck/unit_card.gd slices the frames with StyleBoxTexture (margins
 - badge.png: the gold troop-count badge (9-slice).
 - style_<id>.png: each style's emblem: a little heraldic shield in its colours (data/deck/recruits.json).
 - slot.png: an empty dashed slot (the tray's drop target while dragging).
-- glow.png: a soft square rarity glow (tinted in code) for the booster reveal.
+- glow.png: a soft square rarity glow (tinted in code) for the booster reveal, smooth (64 x 64, drawn linear).
 """
 import json
 import os
@@ -227,18 +227,18 @@ def slot():
 
 
 def glow():
-    w = h = 32
+    """Smooth (not banded): it is drawn scaled up behind a turned card, with a linear filter."""
+    w = h = 64
     img = Image.new("RGBA", (w, h), CLEAR)
     px = img.load()
     for y in range(h):
         for x in range(w):
-            dx = max(0, abs(x - 15.5) - 8) / 8.0
-            dy = max(0, abs(y - 15.5) - 8) / 8.0
+            dx = max(0, abs(x - 31.5) - 16) / 16.0
+            dy = max(0, abs(y - 31.5) - 16) / 16.0
             d = (dx * dx + dy * dy) ** 0.5
             a = max(0.0, 1.0 - d)
-            a = round(a * a * 4) / 4  # banded, like the world's light
-            px[x, y] = (255, 255, 255, int(a * 200))
-    save(img, "glow")
+            px[x, y] = (255, 255, 255, int(round(a * a * 200)))
+    img.save(os.path.join(OUT, "glow.png"))
 
 
 def main():

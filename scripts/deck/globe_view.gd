@@ -4,14 +4,17 @@ extends Control
 ## Drag to turn it, scroll or pinch to zoom, click a territory to see who holds it.
 ##
 ## Each territory shows a landmark of its era (temple, castle, city, base) coloured by its state: gold open, blood a
-## boss, steel yours, ash passed, iron locked; each carries its stage number. The route is drawn thick and glowing over
-## the world: the way you came (steel, through every territory you took, in order), and from where the army stands to
-## the next march (gold, marching dashes, an arrowhead, a ring on the target). The camera glides in to frame where you
+## boss, steel yours, ash passed, iron locked; each carries its stage number. The route is drawn in dots over the world,
+## along gently winding roads that hug the ground (_road): the way you came (steel, the last few legs in order, older
+## ones fainter, a chevron on each the way you went), and from where the army stands to the next march (gold dots
+## marching on, an arrowhead, a ring on the target). The camera glides in to frame where you
 ## are and where you go next; marching pulls back out to the whole age, the army's shield travels the route, and it
 ## glides in again (DeckRun.travel picks the next wave). Markers shrink as you pull out, and the lesser ones step aside
 ## where they would overlap.
-## The world is a faceted icosphere (built once, from tools/gen_globe.py's relief map: flat-shaded land and sea, the
-## continents raised, the ranges higher, the ice sheets white), with low-poly clouds drifting over it; the landmarks
+## The world is a faceted icosphere (GlobeWorld, from tools/gen_globe.py's relief map: flat-shaded land and sea, the
+## continents raised, the ranges higher, the ice sheets white) in levels of detail: the facets stay about the same size
+## on screen as you zoom, the finer levels built a little a frame and dissolved in face by face (_lod). Low-poly clouds
+## drift over it; the landmarks
 ## and the army's shield are low-poly props (design/models3d/props/globe.py) in their state's colour, standing on the
 ## ground and turned to face you, a fixed size on screen. Places from data/deck/globe.json.
 
@@ -22,6 +25,7 @@ const SHRINK := 1            # the 3D renders at the screen's resolution (it was
 const DIST := 4.2
 const FOV := 32.0
 const MARK_PX := 46.0        # a landmark's height on screen (px, at full size: smaller pulled out, mark_k)
+const ROUTE_LEGS := 5        # the way you came: the last this many legs are drawn (fading with age)
 ## The landmarks' colours by state (their prop_tint faces): gold open, blood a boss, steel yours, ash passed, iron ahead.
 ## (Bright: the props' shader takes them to linear light, where mid tones go dark.)
 const STATE_COL := {"open": Color(1.0, 0.8, 0.32), "boss": Color(0.98, 0.32, 0.24), "won": Color(0.6, 0.78, 1.0),
@@ -67,6 +71,17 @@ var fly_tw: Tween
 var shown := {}              # stage -> screen position, for markers drawn this frame (after decluttering)
 var route_done: Array = []   # stages in the order you took them
 var mark_k := 1.0            # marker scale (smaller when pulled out)
+# the world's levels of detail (GlobeWorld.LEVELS): per face of the icosahedron, the level it shows and its meshes
+var earth: Node3D
+var earth_mat: ShaderMaterial
+var lod_mi := {}             # [level, face] -> MeshInstance3D (made once that face's mesh is built)
+var lod_show := PackedInt32Array()  # per face: the level shown
+var lod_fade := {}           # face -> [from level, to level, 0..1]: dissolving from one to the other
+var lod_target := 0          # the level the zoom asks for
+var lod_seen := PackedByteArray()  # per face: (maybe) in view; the others aren't drawn
+var mark_face := {}          # stage -> the face its landmark stands on
+const LOD_BUDGET_US := 5000  # building the finer levels: this long a frame at most (the web has no threads)
+const LOD_FADE := 0.35       # seconds to dissolve a face from one level to the next
 
 
 func setup(run_: DeckRun, db_: DataDB, choose_ := false) -> GlobeView:
@@ -158,13 +173,16 @@ func _build_world() -> void:
 	vp.add_child(holder)
 	pivot = Node3D.new()
 	holder.add_child(pivot)
-	var earth := MeshInstance3D.new()
-	earth.mesh = GlobeWorld.mesh()
 	var gm := ShaderMaterial.new()
 	gm.shader = load("res://shaders/globe.gdshader")
-	earth.material_override = gm
-	earth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	earth_mat = gm
+	earth = Node3D.new()
 	pivot.add_child(earth)
+	GlobeWorld.level(GlobeWorld.FREQ, true)  # the coarsest level, built at once (and kept for the session)
+	lod_show.resize(20)
+	lod_seen.resize(20)
+	for f in 20:
+		_lod_mi(0, f)
 	holder.add_child(_sphere(1.09, load("res://shaders/globe_atmo.gdshader"), {}))
 	_build_clouds(gm)
 	# the landmarks: a spot on the ground per territory, one MultiMesh per kind of landmark
@@ -173,7 +191,8 @@ func _build_world() -> void:
 		var w := int(k)
 		var a := Node3D.new()
 		var d := to3(float(G["stages"][k]["lat"]), float(G["stages"][k]["lon"]))
-		a.position = d * GlobeWorld.surface(d)
+		mark_face[w] = GlobeWorld.face_of(d)
+		a.position = d * GlobeWorld.ground(d, GlobeWorld.FREQ)
 		pivot.add_child(a)
 		markers[w] = a
 		var ty := site_type(w)
@@ -311,7 +330,123 @@ func _here() -> int:
 
 func _place_token(w: int) -> void:
 	var d := to3v(w)
-	token.position = d * GlobeWorld.surface(d)
+	token.position = d * _ground(d)
+
+
+## The ground under a direction on the level of detail its face shows (where the landmarks stand).
+func _ground(d: Vector3) -> float:
+	var f := GlobeWorld.face_of(d)
+	return GlobeWorld.ground(d, GlobeWorld.LEVELS[lod_show[f] if f < lod_show.size() else 0])
+
+
+# ------------------------------------------------------------------ levels of detail
+## A face's mesh instance at a level (made the first time it is asked for; its mesh must be built).
+func _lod_mi(li: int, f: int) -> MeshInstance3D:
+	var key := li * 20 + f
+	if lod_mi.has(key):
+		return lod_mi[key]
+	var mi := MeshInstance3D.new()
+	mi.mesh = GlobeWorld.face_mesh(GlobeWorld.LEVELS[li], f)
+	mi.material_override = earth_mat.duplicate()  # (its own: the dissolve between levels is per face)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	earth.add_child(mi)
+	lod_mi[key] = mi
+	return mi
+
+
+## The finer levels as you close in: which faces are in view, the level the zoom asks for (dissolving each face over
+## to it once its mesh is built), and building the meshes wanted next, a few milliseconds a frame (the faces in view
+## first, nearest the middle of the screen first; then the middle level everywhere, for turning the world).
+func _lod(dt: float) -> void:
+	var L: Array = GlobeWorld.LEVELS
+	var want := 0
+	for i in GlobeWorld.FINE.size():
+		var z: float = GlobeWorld.FINE[i]
+		if zoom < z - (0.08 if lod_target <= i else -0.08):  # (a little hysteresis)
+			want = i + 1
+	lod_target = want
+	# the faces in view: those reaching into the patch of the globe the screen can see (a cap round the point under the
+	# camera: as far as the screen's corners reach, or the horizon; with a margin for the panel's slide and the ranges)
+	var cdir := (pivot.global_transform.affine_inverse() * cam.global_position).normalized()
+	var D := maxf(cam.global_position.length(), 1.01)
+	var asp := (vp.size.x / maxf(1.0, vp.size.y)) if vp else 16.0 / 9.0
+	var al := atan(tan(deg_to_rad(FOV) / 2.0) * sqrt(1.0 + asp * asp)) + atan2(absf(cam.h_offset), D - 1.0) + 0.08
+	var cap := acos(1.0 / D) if D * sin(al) >= 1.0 else asin(D * sin(al)) - al
+	for f in 20:
+		lod_seen[f] = 1 if GlobeWorld.face_centre(f).angle_to(cdir) < cap + GlobeWorld.FACE_R + 0.1 else 0
+	# show: each face on the finest built level up to the one wanted, dissolving over
+	for f in 20:
+		if lod_fade.has(f):
+			var F: Array = lod_fade[f]
+			F[2] = minf(1.0, float(F[2]) + dt / LOD_FADE)
+			_lod_mix(f, int(F[0]), int(F[1]), float(F[2]))
+			if float(F[2]) >= 1.0:
+				lod_fade.erase(f)
+			continue
+		var li := lod_target
+		while li > 0 and GlobeWorld.face_mesh(L[li], f) == null:
+			li -= 1
+		if li != lod_show[f]:
+			var from := lod_show[f]
+			lod_show[f] = li
+			if lod_seen[f]:
+				lod_fade[f] = [from, li, 0.0]
+				_lod_mix(f, from, li, 0.0)
+			else:
+				_lod_mix(f, from, li, 1.0)
+			_reground(f)
+	for f in 20:
+		var on := lod_seen[f] == 1
+		var shown_l := lod_show[f]
+		for li in L.size():
+			var key := li * 20 + f
+			if lod_mi.has(key):
+				var mi: MeshInstance3D = lod_mi[key]
+				var keep := li == shown_l or (lod_fade.has(f) and int(lod_fade[f][0]) == li)
+				mi.visible = on and keep
+	# build: what the faces in view want, then what they'd want a little closer, then the middle level all round
+	var job := Vector2i(-1, -1)
+	var best := INF
+	for pass_i in 3:
+		for f in 20:
+			if pass_i < 2 and not lod_seen[f]:
+				continue
+			var li := lod_target if pass_i == 0 else (mini(lod_target + 1, L.size() - 1) if pass_i == 1 else 1)
+			if pass_i == 1 and (li == lod_target or zoom > float(GlobeWorld.FINE[li - 1]) + 0.4):
+				continue
+			if li == 0 or GlobeWorld.face_mesh(L[li], f) != null:
+				continue
+			var dd := -GlobeWorld.face_centre(f).dot(cdir)  # (nearest the screen's middle first)
+			if dd < best:
+				best = dd
+				job = Vector2i(li, f)
+		if job.x >= 0:
+			break
+	if job.x >= 0:
+		GlobeWorld.build(L[job.x], job.y, LOD_BUDGET_US)
+
+
+## A face part way through dissolving from one level to another (k: 0 all the old, 1 all the new): each draws its share
+## of the pixels, in a fine dither, so together they cover every pixel once.
+func _lod_mix(f: int, from: int, to: int, k: float) -> void:
+	var a := _lod_mi(from, f).material_override as ShaderMaterial
+	var b := _lod_mi(to, f).material_override as ShaderMaterial
+	a.set_shader_parameter("lo", k if k < 1.0 else 0.0)
+	a.set_shader_parameter("hi", 2.0)
+	b.set_shader_parameter("lo", 0.0)
+	b.set_shader_parameter("hi", k if k < 1.0 else 2.0)
+
+
+## The landmarks on a face stand on the level it now shows.
+func _reground(f: int) -> void:
+	for w in markers:
+		if int(mark_face[w]) == f:
+			var a: Node3D = markers[w]
+			var d := a.position.normalized()
+			a.position = d * GlobeWorld.ground(d, GlobeWorld.LEVELS[lod_show[f]])
+	if travel_t <= 0.0 and token and GlobeWorld.face_of(token.position.normalized()) == f:
+		_place_token(_here())
 
 
 ## How big the landmarks are drawn: full size close in, smaller pulled out (mark_k).
@@ -473,9 +608,24 @@ func _draw_trail() -> void:
 		overlay.queue_redraw()
 
 
-func _arc(a: Vector3, b: Vector3, f: float) -> Vector3:
-	var d := a.slerp(b, f).normalized()
-	return d * maxf(GlobeWorld.surface(d), 1.0 + 0.12 * sin(PI * f) * clampf(a.distance_to(b), 0.2, 1.0))
+## A point (in the globe's space) f of the way along the road between two territories: not the straight great circle
+## but a gentle bow to one side with a soft S in it (which side and which way it bends set by the pair, so a leg keeps
+## its shape), hugging the ground a little above it. The army's shield marches the same road.
+func _road(wa: int, wb: int, f: float, lift := 0.006) -> Vector3:
+	var a := to3v(wa)
+	var b := to3v(wb)
+	var ang := a.angle_to(b)
+	var side := 1.0 if (mini(wa, wb) * 7 + maxi(wa, wb) * 3) % 2 == 0 else -1.0
+	var s2 := 1.0 if (wa + wb) % 3 == 0 else -1.0
+	var nrm := a.cross(b)
+	nrm = nrm.normalized() if nrm.length_squared() > 1e-10 else Vector3.UP
+	var bow := (0.16 * sin(PI * f) + 0.05 * s2 * sin(TAU * f)) * minf(ang, 0.9) * side
+	var d := (a.slerp(b, f).normalized() + nrm * bow).normalized()
+	return d * (GlobeWorld.surface(d) + lift)
+
+
+func _arc(wa: int, wb: int, f: float) -> Vector3:
+	return _road(wa, wb, f, 0.0)
 
 
 func _march(w: int) -> void:
@@ -642,6 +792,7 @@ func _process(dt: float) -> void:
 	pivot.basis = Basis(Vector3.RIGHT, pitch) * Basis(Vector3.UP, yaw)
 	clouds.rotation.y += dt * 0.012  # the clouds drift east
 	clouds.visible = zoom > 2.6  # (and clear away as you close in)
+	_lod(dt)
 	_declutter()
 	_place_markers()
 	overlay.queue_redraw()
@@ -651,10 +802,8 @@ func _process(dt: float) -> void:
 			travel_t = 0.001
 	if travel_t > 0.0 and travel_to > 0:
 		travel_t += dt / 1.6
-		var A := place(run.at_stage if run.at_stage > 0 else 1)
-		var B := place(travel_to)
 		var f := smoothstep(0.0, 1.0, minf(1.0, travel_t))
-		token.position = _arc(to3(float(A["lat"]), float(A["lon"])), to3(float(B["lat"]), float(B["lon"])), f)
+		token.position = _arc(_here(), travel_to, f)
 		if travel_t >= 1.15:
 			travel_t = -1.0
 			var to := travel_to
@@ -719,85 +868,94 @@ func _declutter() -> void:
 			shown[w] = sp
 
 
-## Points along the great-circle arc a -> b on screen, lifted a little off the ground; null where round the back.
-func _arc_pts(a: Vector3, b: Vector3, lift := 1.0) -> Array:
+## Points along the road from one territory to another on screen (_road); null where round the back.
+func _arc_pts(wa: int, wb: int) -> Array:
 	var out: Array = []
-	var n := clampi(int(a.distance_to(b) * 60.0), 6, 48)
+	var n := clampi(int(to3v(wa).angle_to(to3v(wb)) * 90.0), 8, 80)
+	var M := pivot.global_transform
 	for k in n + 1:
-		var f := float(k) / n
-		var d := a.slerp(b, f).normalized()
-		var p := d * maxf(GlobeWorld.surface(d) + 0.006, 1.012 + 0.08 * lift * sin(PI * f) * clampf(a.distance_to(b), 0.1, 1.0))
-		var sp := _screen(pivot.global_transform * p)
+		var sp := _screen(M * _road(wa, wb, float(k) / n))
 		out.append(sp if sp.x >= 0.0 else null)
 	return out
 
 
-## A thick path with a soot edge and a soft glow; dashed (marching by `phase`) when dash > 0.
-func _stroke(pts: Array, col: Color, w: float, glow := true, dash := 0.0, phase := 0.0) -> void:
-	var cur := PackedVector2Array()
-	var segs: Array = []
-	for p in pts:
-		if p == null:
-			if cur.size() > 1:
-				segs.append(cur)
-			cur = PackedVector2Array()
-		else:
-			cur.append(p)
-	if cur.size() > 1:
-		segs.append(cur)
-	for sg in segs:
-		if glow:
-			overlay.draw_polyline(sg, Color(col.r, col.g * 0.75, col.b * 0.55, 0.2), w * 3.2)
-		overlay.draw_polyline(sg, Color(0.02, 0.015, 0.01, 0.9), w + 4.0)
-		if dash <= 0.0:
-			overlay.draw_polyline(sg, col, w)
+## A dotted line along screen points (null: a gap): round dots evenly spaced, each with a soot rim, marching forward
+## by `phase` (px). Returns where the dots ended and which way they were heading (for an arrowhead), or [].
+func _dots(pts: Array, col: Color, r: float, gap: float, phase := 0.0) -> Array:
+	var rim := Color(0.02, 0.015, 0.01, 0.85 * col.a)
+	var acc := fposmod(-phase, gap)
+	var end: Array = []
+	for i in pts.size() - 1:
+		if pts[i] == null or pts[i + 1] == null:
 			continue
-		overlay.draw_polyline(sg, col.darkened(0.55), w)
-		var acc := phase
-		for i in sg.size() - 1:
-			var a: Vector2 = sg[i]
-			var b: Vector2 = sg[i + 1]
-			var L := a.distance_to(b)
-			if L < 0.5:
-				continue
-			var u := 0.0
-			while u < L:
-				var cyc := fposmod(acc + u, dash * 2.0)
-				var on := cyc < dash
-				var step := minf(L - u, (dash - cyc) if on else (dash * 2.0 - cyc))
-				step = maxf(step, 0.5)
-				if on:
-					overlay.draw_line(a.lerp(b, u / L), a.lerp(b, minf(1.0, (u + step) / L)), col, w)
-				u += step
-			acc += L
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var L := a.distance_to(b)
+		if L < 0.01 or L > 400.0:
+			continue
+		var u := gap - acc if acc > 0.0 else 0.0
+		while u <= L:
+			var c := a.lerp(b, u / L)
+			overlay.draw_circle(c, r + 1.6, rim)
+			overlay.draw_circle(c, r, col)
+			u += gap
+		acc = fposmod(acc + L, gap)
+		end = [b, (b - a) / L]
+	return end
+
+
+## The order of the march: a small chevron part way along a leg, pointing the way the army went.
+func _chevron(pts: Array, at: float, col: Color, sz: float) -> void:
+	var i := clampi(int(at * (pts.size() - 1)), 0, pts.size() - 2)
+	if pts[i] == null or pts[i + 1] == null:
+		return
+	var a: Vector2 = pts[i]
+	var b: Vector2 = pts[i + 1]
+	if a.distance_to(b) < 0.01:
+		return
+	var d := (b - a).normalized()
+	var nrm := Vector2(-d.y, d.x)
+	var c := a.lerp(b, 0.5)
+	var arm := PackedVector2Array([c - d * sz + nrm * sz, c + d * sz * 0.6, c - d * sz - nrm * sz])
+	overlay.draw_polyline(arm, Color(0.02, 0.015, 0.01, 0.85 * col.a), 5.5)
+	overlay.draw_polyline(arm, col, 2.6)
 
 
 func _draw_overlay() -> void:
 	if not is_instance_valid(cam) or not is_instance_valid(overlay):
 		return
 	var here := _here()
-	# the way you came: steel, through every territory taken, in order
+	# the way you came: steel dots along the last few legs, in order (the older the fainter; the rest of the road is in
+	# the territories' steel), each with a chevron the way the army went
+	var legs: Array = []
 	var prev := -1
 	for w in route_done:
 		if prev > 0 and prev != w:
-			_stroke(_arc_pts(to3v(prev), to3v(w), 0.4), Color(0.5, 0.7, 0.92), 4.0)
+			legs.append([prev, w])
 		prev = w
-	# the way ahead: gold marching dashes from here to the target, an arrowhead, a ring on the target
+	var steel := Color(0.62, 0.8, 1.0)
+	var first := maxi(0, legs.size() - ROUTE_LEGS)
+	for i in range(first, legs.size()):
+		var k := float(i - first + 1) / float(legs.size() - first)  # 1 the latest leg
+		var c := Color(steel.r, steel.g, steel.b, lerpf(0.3, 1.0, k))
+		var pts := _arc_pts(int(legs[i][0]), int(legs[i][1]))
+		_dots(pts, c, lerpf(2.4, 3.4, k), 13.0)
+		_chevron(pts, 0.5, c, 5.0)
+	# the way ahead: gold dots marching from here to the target, an arrowhead, a ring on the target
 	var nxt := travel_to if travel_to > 0 else (sel if sel > 0 and state_of(sel) == "open" else -1)
 	if nxt > 0 and nxt != here:
-		var pts := _arc_pts(to3v(here), to3v(nxt))
+		var pts := _arc_pts(here, nxt)
 		var ahead := pts
 		if travel_t > 0.0:
 			var cut := int(smoothstep(0.0, 1.0, minf(1.0, travel_t)) * (pts.size() - 1))
-			_stroke(pts.slice(0, cut + 1), Color(0.5, 0.7, 0.92), 5.0)
+			_dots(pts.slice(0, cut + 1), steel, 3.4, 13.0)
 			ahead = pts.slice(cut)
-		_stroke(ahead, Color(1.0, 0.74, 0.3), 6.0, true, 12.0, -t * 40.0)
-		var last: Variant = pts[pts.size() - 1]
-		var before: Variant = pts[maxi(0, pts.size() - 4)]
-		if last != null and before != null and (last as Vector2).distance_to(before) > 1.0:
-			var d := ((last as Vector2) - (before as Vector2)).normalized()
+		var tip := _dots(ahead, Color(1.0, 0.78, 0.32), 4.4, 15.0, t * 30.0)
+		if tip.size() == 2 and ahead[ahead.size() - 1] != null:
+			var d: Vector2 = tip[1]
+			var last: Vector2 = tip[0]
 			var nrm := Vector2(-d.y, d.x)
-			var tp: Vector2 = (last as Vector2) - d * 16.0
+			var tp: Vector2 = last - d * 16.0
 			var tri := PackedVector2Array([tp + d * 14.0, tp - d * 6.0 + nrm * 11.0, tp - d * 6.0 - nrm * 11.0])
 			var edge := PackedVector2Array([tri[0] + d * 4.0, tri[1] + (nrm - d) * 3.0, tri[2] + (-nrm - d) * 3.0])
 			overlay.draw_colored_polygon(edge, Color(0.02, 0.015, 0.01))

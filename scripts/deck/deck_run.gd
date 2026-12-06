@@ -844,7 +844,7 @@ func open_pack(choice: Dictionary = {}) -> Dictionary:
 	pack = {"kind": kind, "style": style, "tier": p.get("tier", ""), "lvl": lvl, "offers": offers, "kept": [], "name": nm,
 		"art": str(p.get("art", pack_art(wave))), "keep_n": keep_n,
 		"art_id": int(skin(int(p.get("skin", wave))).get("skin", 0)),  # an army or boss pack's art (PackArt)
-		"wrap": str(p.get("wrap", "")), "premium": premium, "handout": handout_of(p),
+		"wrap": str(p.get("wrap", "")), "look": int(p.get("look", 0)), "premium": premium, "handout": handout_of(p),
 		"fid": str(skin(int(p.get("skin", wave))).get("fid", "")) if kind in ["army", "boss"] else ""}
 	# an age-climax boss also offers a Legend; a Mythic booster now and then (recruits.json offers.legend_mythic)
 	if kind == "legend" or bool(p.get("legend", false)) or (kind == "mythic" and rng.randf() < float(REC["offers"].get("legend_mythic", 0.0))):
@@ -958,6 +958,7 @@ func _roll_shop() -> void:
 			e["style"] = "age%d" % age_booster_age()
 			e["desc"] = REC["styles"][e["style"]]["desc"]
 		e["name"] = PackTier.pack_name(db, e)  # the pack ladder
+		e["look"] = absi(hash(str(rng.state))) % 1000  # its wrapper finish's pick (PackArt.finish_of); reads, never draws
 		shop.append(e)
 
 
@@ -1000,7 +1001,7 @@ func buy(i: int) -> bool:
 	if str(e["kind"]) == "legend" and legends.size() + _bought_legends() >= council_slots():
 		return false
 	gold -= int(e["price"])
-	pending.append(_stamp({"kind": e["kind"], "style": e["style"], "bought": true}))
+	pending.append(_stamp({"kind": e["kind"], "style": e["style"], "bought": true, "look": int(e.get("look", 0))}))
 	bought_round += 1
 	var up := int(REC["shop"].get("rise", 0))
 	for s in shop:

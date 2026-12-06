@@ -103,7 +103,18 @@ MARKS = {
 LAYOUT = {
     "name": [21.5, 4.6, 90.0, 15.6], "name_x_std": 6.5, "might": [90.0, 4.4, 112.5, 15.6], "sub": [21.8, 15.4, 80.0, 21.4],
     "panel": 42, "panel_valour": 56, "ability_dy": 1.6, "stats_y": 147.9, "foot_y": 158.8, "order_dy": 19.0,
+    # the floating POWER number and its label (card_face.gd power_badge): set down and in from the top right corner, inside
+    # the frame, so it stands out of the card rather than sitting on its edge (the Standard face's badge stays at the top)
+    "power": [83.5, 4.5, 35.0, 22.5],
 }
+# the medal (the tier's crest, top left) is drawn by tools/honours/card5.py at the mockups' place, then set this much
+# right and down (card units): its ribbon hangs from a clasp inside the frame, not from the card's top edge
+CREST_SHIFT = (1.2, 5.5)
+# the clasp the ribbon hangs from: its width, by tier (the ribbon's own width; Valour's crest has no ribbon)
+CLASP_W = {"bronze": 7.6, "renown": 7.6, "glory": 7.6, "immortal": 8.4}
+# the medal's and the POWER number's shadow on the flat face: (offset x, y, blur, strength), card units (baked into
+# raised_shadow_<tier>.png for the medal; card_face.gd draws the number's); the 3D card casts its own (RAISED_CAST)
+FLOAT_SHADOW = {"crest": [1.0, 1.5, 0.9, 0.7], "power": [0.8, 1.1, 0.6, 0.55]}
 
 
 # ---------------------------------------------------------------------------------------------- the raised elements
@@ -113,12 +124,12 @@ LAYOUT = {
 # one off the face as a real slab at its own depth, its lettering embossed and lit. Boxes in card units (x, y, w, h).
 RAISED_BOX = {
     "name": [17.0, 2.2, 69.0, 21.6],
-    "power": [84.0, 0.8, 34.4, 22.0],
+    "power": [82.5, 5.3, 34.4, 22.0],
     "rules": [5.5, 126.2, 109.0, 21.4],
     "rules_valour": [5.5, 112.2, 109.0, 35.4],
     # the stat badges: a round medallion each, its icon struck in it (the number stands beside it)
     "stats": [[7.5 + i * 26.25 - 0.5, 147.9, 9.2, 9.2] for i in range(4)],
-    "crest": [2.0, 0.0, 18.4, 25.0],
+    "crest": [2.0 + CREST_SHIFT[0], CREST_SHIFT[1] - 1.0, 18.4, 25.6],
 }
 # (deep, mid, bright) of each tier's metal: bronze, iron and ember (Valour), gilt (Renown), polished gold (Glory),
 # molten gold (Immortal)
@@ -133,6 +144,9 @@ FLOAT = ["name", "power", "sub", "abil", "rule", "statn", "foot", "crest"]
 RAISED_DEPTH = {"name": [0.075, 0.05], "power": [0.085, 0.056], "stats": [0.012, 0.016], "rules": [0.016, 0.008],
                 "sub": [0.05, 0.016], "abil": [0.031, 0.01], "rule": [0.026, 0.005], "statn": [0.012, 0.016], "foot": [0.004, 0.006],
                 "crest": [0.034, 0.03]}
+# the floating pieces that cast a shadow of their own shape on the 3D card's face: [strength, reach] (how far at most it
+# falls from them, world units: a card unit is 0.01); the rest only glow
+RAISED_CAST = {"crest": [0.72, 0.028], "power": [0.6, 0.03]}
 
 
 def _boxes(valour=False):
@@ -247,7 +261,11 @@ def overlays(tier):
     cr = C.Card(S)
     if st["crest"]:
         st["crest"](cr)
-    C.tier_badge(t, tier, GW - 6, 27.5, 0.85)  # (under the floating POWER number)
+        _shift(cr, *CREST_SHIFT)
+        if tier in CLASP_W:
+            _clasp(cr, 13.0 + CREST_SHIFT[0], CREST_SHIFT[1], CLASP_W[tier], tier)
+    p = LAYOUT["power"]
+    C.tier_badge(t, tier, p[0] + p[2] - 6.0, p[1] + 24.0, 0.85)  # (under the floating POWER number)
     y = pan0 + LAYOUT["ability_dy"]
     K.info_dot(t, GW - 10, y + 3.3)
     if valour:
@@ -256,6 +274,42 @@ def overlays(tier):
     ov = K.layer(t)
     t.im.alpha_composite(ov)
     return under, t.done("round"), mask, cr.done("round")
+
+
+def _shift(c, dx, dy):
+    """Move everything drawn on a layer by (dx, dy) card units."""
+    im = Image.new("RGBA", c.im.size, (0, 0, 0, 0))
+    im.alpha_composite(c.im, (int(round(dx * c.k)), int(round(dy * c.k))))
+    c.im = im
+    from PIL import ImageDraw
+    c.d = ImageDraw.Draw(im)
+
+
+def _clasp(c, x, y, w, tier):
+    """The bar the medal's ribbon hangs from, pinned inside the frame: a small bar of the tier's metal across the ribbon's
+    top end, lit from the top left."""
+    from PIL import ImageDraw
+    lo, mid, hi = METAL[tier]
+    ov = K.layer(c)
+    d = ImageDraw.Draw(ov)
+    x0, x1, y0, y1 = x - w / 2 - 0.9, x + w / 2 + 0.9, y - 0.9, y + 1.3
+    d.rounded_rectangle(c.K(x0, y0, x1, y1), radius=0.7 * c.k, fill=tuple(lo) + (255,))
+    d.rounded_rectangle(c.K(x0 + 0.3, y0 + 0.25, x1 - 0.3, y1 - 0.4), radius=0.5 * c.k, fill=tuple(mid) + (255,))
+    d.rounded_rectangle(c.K(x0 + 0.5, y0 + 0.35, x1 - 0.5, y0 + 0.95), radius=0.3 * c.k, fill=tuple(hi) + (255,))
+    for px in (x0 + 0.9, x1 - 0.9):  # the pins
+        d.ellipse(c.K(px - 0.35, y + 0.2 - 0.35, px + 0.35, y + 0.2 + 0.35), fill=tuple(lo) + (255,))
+    c.im.alpha_composite(ov)
+
+
+def float_shadow(crest):
+    """The medal's soft shadow on the flat face, in its own shape (FLOAT_SHADOW["crest"]): 0..255, the face's size."""
+    from PIL import ImageFilter
+    dx, dy, blur, k = FLOAT_SHADOW["crest"]
+    a = crest.getchannel("A")
+    sh = Image.new("L", a.size, 0)
+    sh.paste(a, (int(round(dx * S)), int(round(dy * S))))
+    sh = sh.filter(ImageFilter.GaussianBlur(blur * S))
+    return np.asarray(sh, np.float32) * k
 
 
 def _order_box(c, y):
@@ -310,7 +364,8 @@ def table():
     return {"_note": "Generated by tools/gen_honours.py; edit the script, not this file.",
             "finishes": fins, "tiers": tiers, "valour": VALOUR, "fire": FIRE, "marks": MARKS, "layout": LAYOUT,
             "bands": BANDS, "chance": CHANCE, "own_band": OWN_BAND,
-            "raised": {"box": RAISED_BOX, "metal": {t: [list(c) for c in METAL[t]] for t in TIERS}, "depth": RAISED_DEPTH, "float": FLOAT}}
+            "raised": {"box": RAISED_BOX, "metal": {t: [list(c) for c in METAL[t]] for t in TIERS}, "depth": RAISED_DEPTH, "float": FLOAT,
+                       "cast": RAISED_CAST, "shadow": FLOAT_SHADOW}}
 
 
 def mipmapped(path):
@@ -335,6 +390,10 @@ def main():
         top.save(os.path.join(OUT, "top_%s.png" % t))
         mask.save(os.path.join(OUT, "mask_%s.png" % t))
         rz, acc, sh = raised(t)
+        # the medal's own shadow joins the plates' (both hidden on the 3D card, which casts its own)
+        sh = np.asarray(sh).copy()
+        sh[..., 3] = np.clip(np.maximum(sh[..., 3].astype(np.float32), float_shadow(crest)), 0, 255).astype(np.uint8)
+        sh = Image.fromarray(sh, "RGBA")
         rz.save(os.path.join(OUT, "raised_%s.png" % t))
         sh.save(os.path.join(OUT, "raised_shadow_%s.png" % t))
         if t == TIERS[0]:

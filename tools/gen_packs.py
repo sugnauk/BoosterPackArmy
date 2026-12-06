@@ -14,9 +14,12 @@ Fixed packs (a hero and a baked title each):
 Army and boss packs share a back and get their own hero; the game writes their title:
   plate_1 .. plate_10 + army_<art>   an army's lead troop, two of its troops and its flag on its age's battlefield
   boss + boss_<art>                  each of the 47 bosses on the one burning skyline
-packs.json: the frame, the tear strip, where the words go, and every pack, army and boss.
+Wrapper finishes (tools/pack_art/finishes.py), the cosmetic foils of the rarer boosters, laid over any back by the game:
+  fin_<finish>.png  its paint             fin_<finish>_fx.png  its cut / foil / anim / stain mask
+packs.json: the frame, the tear strip, where the words go, every pack, army and boss, and the finishes.
 
 Usage: python3 tools/gen_packs.py [id ...]   (everything, or just these ids; packs.json is always rewritten)
+       python3 tools/gen_packs.py --finishes (just the finishes: needs no scenes; packs.json keeps everything else)
 """
 import glob
 import json
@@ -31,6 +34,7 @@ sys.path.insert(0, os.path.join(HERE, "pack_art"))
 sys.path.insert(0, HERE)
 import armies  # noqa: E402
 import campaign_stages as CS  # noqa: E402
+import finishes as FIN  # noqa: E402
 import wrapper as WR  # noqa: E402
 from packlib import OH, OW, hexc  # noqa: E402
 
@@ -78,13 +82,28 @@ RECTS_PATH = os.path.join(SCN, "rects.json")
 RECTS = json.load(open(RECTS_PATH)) if os.path.exists(RECTS_PATH) else {}  # cropped layers' rects, kept for partial runs
 
 
-def save(im, name, rect=None, mips=True):
+def save(im, name, rect=None, mips=True, lossless=False):
     if rect is not None:
         RECTS[name] = rect
     im.save(os.path.join(OUT, name + ".png"), optimize=True)
     imp = os.path.join(OUT, name + ".png.import")
     if not os.path.exists(imp):  # the game ships these lossy (WebP); godot --headless --import fills in the rest
-        open(imp, "w").write(IMPORT if mips else IMPORT.replace("mipmaps/generate=true", "mipmaps/generate=false"))
+        t = IMPORT if mips else IMPORT.replace("mipmaps/generate=true", "mipmaps/generate=false")
+        if lossless:  # a mask whose channels are data: kept exact, and its colour kept where its alpha is 0
+            t = t.replace("compress/mode=1", "compress/mode=0") + "process/fix_alpha_border=false\n"
+        open(imp, "w").write(t)
+
+
+def finishes():
+    """Every wrapper finish's two layers; returns the packs.json block."""
+    out = dict(FIN.table(), finishes={})
+    for fid in FIN.FINISHES:
+        paint, fx, e = FIN.build(fid)
+        save(paint, "fin_" + fid)
+        save(fx, "fin_%s_fx" % fid, lossless=True)
+        out["finishes"][fid] = e
+        print("fin_" + fid, flush=True)
+    return out
 
 
 def fixed():
@@ -145,6 +164,13 @@ def make(P, want):
 def main():
     want = set(a for a in sys.argv[1:] if not a.startswith("--"))
     os.makedirs(OUT, exist_ok=True)
+    if "--finishes" in sys.argv:
+        path = os.path.join(OUT, "packs.json")
+        meta = json.load(open(path))
+        meta["finish"] = finishes()
+        json.dump(meta, open(path, "w"), indent=1)
+        print("packs.json: %d finishes" % len(meta["finish"]["finishes"]))
+        return
     if not want:
         for f in glob.glob(os.path.join(OUT, "*.png")) + glob.glob(os.path.join(OUT, "*.png.import")):
             os.remove(f)
@@ -181,7 +207,7 @@ def main():
     meta = {"version": 2, "size": [OW, OH], "strip": STRIP,
             "kick_y": round(WR.KICK_Y * k, 1), "title_y": round(WR.TITLE_Y * k, 1), "title_w": round(WR.TITLE_W * k, 1),
             "title_px": round(WR.TITLE_PX * k * 0.82, 1), "sub_y": round(WR.SUB_Y * k, 1),
-            "packs": packs, "armies": arm, "bosses": bos,
+            "packs": packs, "armies": arm, "bosses": bos, "finish": finishes(),
             "ages": [{"name": CS.AGES[i], "first": (CS.AGE_END[i - 1] + 1) if i else 1, "last": CS.AGE_END[i]} for i in range(10)]}
     json.dump(meta, open(os.path.join(OUT, "packs.json"), "w"), indent=1)
     json.dump(RECTS, open(RECTS_PATH, "w"))
