@@ -242,3 +242,12 @@ func test_title_scenes() -> void:
 		var missing := units.filter(func(u): return not Units3D.has(str(u[0])))
 		ok(units.size() > 60 and missing.is_empty(), "live title %s: %d troops, all with models (%s)" % [id, units.size(), missing.slice(0, 2)])
 	ok(not TitleLive.wanted("bronze"), "no live title in a headless run")
+	# after giving up, the live title waits out a back-off (none after the first, a day after the second) and the old
+	# for-good "title_still" switch no longer holds it back
+	var now := Time.get_unix_time_from_system()
+	ok(not TitleLive.waiting({"title_still": true}), "the old title_still switch is not for good")
+	ok(not TitleLive.waiting({"title_slow": [1, now]}), "one give-up: the next visit tries again")
+	ok(TitleLive.waiting({"title_slow": [2, now - 3600]}) and not TitleLive.waiting({"title_slow": [2, now - 25 * 3600]}),
+		"two give-ups: a day's wait")
+	ok(TitleLive.waiting({"title_slow": [5, now - 3 * 86400]}) and not TitleLive.waiting({"title_slow": [5, now - 8 * 86400]}),
+		"more: a week's wait")
