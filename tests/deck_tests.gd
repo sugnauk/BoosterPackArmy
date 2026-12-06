@@ -3105,7 +3105,7 @@ func _flag_rule(file: String, t: String) -> Array:
 
 
 ## More blood (v0.0.69): the setting defaults to Full; pools fed in one place merge and grow to a cap instead of piling
-## up; the blood bits recycle (pooled) and stay capped; an arterial jet throws bits over its life.
+## up; a splash and an arterial jet land on the floor at once (no blood in the air).
 func test_blood() -> void:
 	ok(StainLayer.blood_level() in ["full", "reduced", "off"] and StainLayer.BLOOD_LEVELS[0] == "full", "a Blood setting, Full by default")
 	var st := StainLayer.new()
@@ -3124,24 +3124,25 @@ func test_blood() -> void:
 	var fx := FxLayer.new()
 	var st2 := StainLayer.new()
 	fx.stains = st2
-	for k in 200:
-		fx.splash(Vector2(50, 50), Vector2(40, 50), [Color.RED], 20, 90.0)
-	ok(fx.alive_bits() <= FxLayer.MAX_BITS and fx.b_buf.size() == FxLayer.MAX_BITS * FxLayer.BIT_STRIDE,
-		"the flying bits stay capped in a fixed ring (%d of %d thrown)" % [fx.alive_bits(), fx.thrown])
-	var specks := 0  # (the fine mist specks the ground only now and then; the bigger droplets may skid a drip trail)
-	for sl in FxLayer.MAX_BITS:
-		specks += fx.b_stain[sl]
-	for k in 120:
-		fx._process(0.05)
-	ok(fx.alive_bits() == 0 and fx.landed_n == FxLayer.MAX_BITS and st2.count >= specks and st2.count < specks * 3,
-		"every bit still in the air lands (%d), %d specks and drip trails on the ground; the overwritten ones never do" % [fx.landed_n, st2.count])
-	var p_land := fx.bit_pos(0, fx.b_buf[7])
-	ok(p_land.distance_to(Vector2(50, 50)) < 90.0, "a bit lands near its wound, thrown away from the blow")
+	fx.splash(Vector2(50, 50), Vector2(40, 50), [Color.RED], 20, 90.0)
+	ok(fx.thrown >= 20 and st2.count >= fx.thrown and fx.get_child_count() == 0,
+		"a splash lands on the floor at once: %d specks painted the same frame (%d flecks), nothing in the air" % [st2.count, fx.thrown])
+	var right := 0
+	for S in st2.stains:
+		if (S[0] as Vector2).x > 50.0:
+			right += 1
+	ok(right > st2.stains.size() / 2 and (st2.stains[0][0] as Vector2).distance_to(Vector2(50, 50)) < 90.0,
+		"the specks land near the wound, thrown away from the blow (%d of %d past it)" % [right, st2.stains.size()])
+	var p_land := FxLayer.landing(Vector2(50, 50), 8.0, Vector2(100, 0), 60.0)
+	ok(p_land.x > 50.0 and p_land.x < 100.0 and is_equal_approx(p_land.y, 50.0), "a droplet's landing spot follows its throw")
+	var c1 := st2.count
 	fx.jet(Vector2(50, 50), Vector2.RIGHT, [Color.RED], 0.5, 60.0, 110.0)
-	fx._process(0.25)
-	ok(fx.alive_bits() > 4 and fx.jets.size() == 1, "an arterial jet pumps blood out over its life")
-	fx._process(0.3)
-	ok(fx.jets.is_empty(), "and stops")
+	ok(st2.count - c1 >= 20, "an arterial jet lays its whole streak on the ground at once (%d specks)" % (st2.count - c1))
+	fx.stains = null
+	var t0 := fx.thrown
+	fx.splash(Vector2(50, 50), Vector2(40, 50), [Color.RED], 20, 90.0)
+	fx.puff(Vector2(50, 50))
+	ok(fx.thrown == t0, "with no ground to paint on, blood and dust are simply skipped")
 	fx.free()
 	st2.free()
 

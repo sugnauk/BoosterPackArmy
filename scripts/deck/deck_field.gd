@@ -389,7 +389,7 @@ func _tour_name(text: String) -> void:
 	tw.tween_property(_tour_lbl, "modulate:a", 0.0, 0.45)
 
 
-## The clash: the first blow after the charge. A hit-stop, a jolt, dust thrown up where the lines meet.
+## The clash: the first blow after the charge. A hit-stop, a jolt, the ground scuffed where the lines meet.
 func _clash(p: Vector2) -> void:
 	_charge_watch = false
 	sim.rush_t = minf(sim.rush_t, 0.3)
@@ -402,39 +402,10 @@ func _clash(p: Vector2) -> void:
 	Sound.sfx("clang", -9.0, 0.08)
 	Sound.sfx("shield_crack", -3.0)
 	Sound.sfx("cine_slam", -6.0)
-	var dust := CPUParticles3D.new()  # (low-poly puffs, like the fires' smoke)
-	var q := lp_puff(0.6)
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	m.roughness = 1.0
-	m.vertex_color_use_as_albedo = true
-	q.surface_set_material(0, m)
-	dust.mesh = q
-	dust.particle_flag_rotate_y = true
-	dust.angle_max = 360.0
-	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	dust.one_shot = true
-	dust.explosiveness = 0.9
-	dust.amount = 26
-	dust.lifetime = 1.4
-	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	dust.emission_box_extents = Vector3(6.0, 0.2, 1.5)
-	dust.direction = Vector3(0, 1, 0)
-	dust.spread = 70.0
-	dust.gravity = Vector3(0, -0.6, 0)
-	dust.initial_velocity_min = 1.5
-	dust.initial_velocity_max = 3.5
-	dust.scale_amount_min = 0.7
-	dust.scale_amount_max = 1.6
-	var g := Gradient.new()
-	g.set_color(0, Color(0.5, 0.44, 0.35, 0.75))
-	g.set_color(1, Color(0.4, 0.36, 0.3, 0.0))
-	dust.color_ramp = g
-	dust.position = _g3(p, 1.0) + Vector3(0, 0.3, 0)
-	world3d.add_child(dust)
-	dust.emitting = true
-	get_tree().create_timer(2.0).timeout.connect(dust.queue_free)
+	# the ground where the lines meet, scuffed and churned (scuffs on the ground, nothing thrown into the air)
+	if fx:
+		for k in 9:
+			fx.puff(p + Vector2(randf_range(-6.0, 6.0) * U, randf_range(-1.5, 1.5) * U), randf_range(1.0, 1.8), dust_col)
 
 var hitstop := 0.0
 var shake := 0.0
@@ -1762,10 +1733,9 @@ func _build_sim() -> void:
 	# change (_ground_live)
 	stains.external = true
 	fx.king_external = true
-	# the flying blood: drawn in the 3D world, flown on the GPU (FxLayer.blood_mesh)
+	# (the blood goes straight onto the ground, the stains: nothing flies)
 	fx.ground_h = func(p: Vector2) -> float: return Terrain3D.ground_y(p.x / U, p.y / U)
-	fx.blood_mesh(world3d, U)
-	fx.mote_mesh(world3d, U)  # the shots' smoke, embers, sparks and dust, flown the same way
+	fx.mote_mesh(world3d, U)  # the shots' smoke, embers and flashes, flown on the GPU
 	# the gear the dead drop, lying until the wave ends (FxLayer.death_mark)
 	if is_instance_valid(gear):
 		gear.queue_free()
@@ -1785,7 +1755,6 @@ func _build_sim() -> void:
 	fx.card_sink = _card_moment
 	fx.dust_col = dust_col
 	fx.set_mote_light(_mote_light)
-	fx.bit_scale = FX_BIT_SCALE
 	var gsm := ground_mesh.material_override as ShaderMaterial
 	gsm.set_shader_parameter("stain_tex", stains.texture())
 	# the blood is drawn on top of the ground by its own sheets (BloodDecals), not into it
@@ -2964,7 +2933,7 @@ func _card_moment(p: Vector2, who: String, info: Dictionary) -> void:
 					cards_fx.play("burn", c, p)
 
 
-## The death animations' beats (UnitRender): gear flies off at the blow; when a body hits the ground, a puff of dust,
+## The death animations' beats (UnitRender): gear flies off at the blow; when a body hits the ground, a scuff of dust,
 ## a little spatter and a thud (heavier for yours).
 func _death_fx() -> void:
 	if render == null:
@@ -3024,10 +2993,6 @@ static func blood_level() -> String:
 const BATTLE_DMG := 0.5
 
 
-## The flying bits' size in the 3D battlefield, against the 2D view's (whose bits were sized for sprites).
-const FX_BIT_SCALE := 0.4
-
-
 func gore_r() -> float:
 	return 0.75 if gore >= 1.0 else 0.55
 
@@ -3078,8 +3043,8 @@ func _blood_cols(i: int, team: int) -> Array:
 	return [bc, bc.darkened(0.3), bc.lightened(0.12)]
 
 
-## A spatter thrown away from the blow: about 6 in 10 of n droplets on Full (and a finer mist around them, FxLayer.splash),
-## half that on Reduced. The droplets are tiny (FX_BIT_SCALE), so many of them keep the fight readable.
+## A spatter away from the blow, laid on the ground at once: about 6 in 10 of n droplets' specks on Full (and a finer
+## mist around them, FxLayer.splash), half that on Reduced. The specks are small, so many of them keep the fight readable.
 func _gore_spurt(i: int, team: int, p: Vector2, from: Vector2, n: int, power: float) -> void:
 	if gore <= 0.0:
 		return
@@ -3087,7 +3052,8 @@ func _gore_spurt(i: int, team: int, p: Vector2, from: Vector2, n: int, power: fl
 	fx.splash(p, from, _blood_cols(i, team), k, power * (0.85 if gore >= 1.0 else 0.75))
 
 
-## An arterial burst: a pulsing jet thrown out of the wound, away from the blow (Full only; Reduced gets a spurt).
+## An arterial burst: a long streak on the ground away from the wound, where a jet would have come down (Full only;
+## Reduced gets a spurt).
 func _gore_jet(i: int, team: int, p: Vector2, from: Vector2, dur: float) -> void:
 	if gore <= 0.0:
 		return

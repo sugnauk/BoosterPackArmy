@@ -21,34 +21,13 @@ var selected_squad := -1  # squad index -> ring colour (cards worth bringing hom
 var charge_ratio := 0.0
 var swing_t := 0.0
 var font: Font
-# deaths and kills: pixel splashes (landing as stains), coins (a mark over each fall: death_mark, none drawn yet)
+# deaths and kills: the blood goes straight onto the ground (no droplets in the air: each lands at once where its
+# throw would have come down), coins (a mark over each fall: death_mark, none drawn yet)
 var bits: Array = []    # coins: {p: Vector2 (sim), z, v: Vector2, vz, col, sz, t, life, stain, tex} (gear: GearLayer, 3D)
-const MAX_BITS := 1400   # every flying blood bit at once: the oldest give way
-# The blood bits fly on the GPU (shaders/fx_blood.gdshader works out each one's arc from its throw): a splash writes its
-# bits once into a ring of MAX_BITS slots in packed arrays, and nothing is done per bit per frame. Where and when each
-# lands is known when it's thrown: its stain is queued in a bucket by landing time and painted then.
-const BIT_STRIDE := 16  # per slot: start x, y, velocity x, y | height, upward speed, thrown at, lands after | ground y, size, -, - | colour
-const LAND_HZ := 30.0
-const LAND_NB := 96  # landing buckets (3.2 s ahead; a bit lands within about 1.1 s)
-var b_buf := PackedFloat32Array()
-var b_serial := PackedInt32Array()  # per slot: which throw is in it (a queued landing of an overwritten throw is dropped)
-var b_stain := PackedByteArray()
-var b_next := 0
-var b_dirty := false
-var thrown := 0  # blood bits thrown this battle
-var landed_n := 0  # and landed
-var _lands: Array = []  # per bucket: PackedInt32Array [slot, serial, ...]
-var _land_tick := 0
-var blood_mm: MultiMesh  # the 3D battlefield's blood MultiMesh (blood_mesh()); without it the bits only land
-var blood_mat: ShaderMaterial
+var thrown := 0  # blood flecks laid this battle (each a speck on the ground, painted when it's thrown)
 var ground_h: Callable  # sim point -> the ground's height there in world units (the 3D battlefield)
-var jets: Array = []    # arterial bursts: {p, dir, cols, t, dur, rate, power, acc}
-const MAX_JETS := 24
 var aura_r := 0.0  # the commander's aura on the ground around him (0 = not drawn)
 var _ft := 0.0
-var puffs: Array = []   # dust kicked up where a body lands: {p, t, s, col}
-var sparks: Array = []  # a shot's hit: a few short sparks flying out (off armour; an energy bolt's flash): {p, t, col}
-const MAX_SPARKS := 48
 var stains: StainLayer
 var low := false
 var _coin_tex: Texture2D
@@ -56,10 +35,8 @@ var _coin_tex: Texture2D
 ## shader: this layer then leaves them out, and redraws its flat part only while it has something there (has_flat).
 var king_external := false
 var _flat_prev := true
-## The blood bits' size against their default (the 3D battlefield draws them smaller).
-var bit_scale := 1.0
-## The effects' share of the desktop caps on this graphics preset (Gfx: High 1, Medium 0.5, Low 0.25): blood, sparks,
-## dust, flames and shots drawn in full.
+## The effects' share of the desktop caps on this graphics preset (Gfx: High 1, Medium 0.5, Low 0.25): blood specks,
+## smoke, flames and shots drawn in full.
 var fx_k := 1.0
 ## The shots' size on the 3D field against their drawn size (DeckField sets it by the zoom): close in, an arrow drawn at
 ## the overlay's scale stood taller than a man; it shrinks toward its true size (about half a man) as the camera nears.
@@ -76,56 +53,31 @@ func _ready() -> void:
 	_coin_tex = UIKit.tex("res://assets/gen/fx/coin_px.png")
 
 
-## A splash away from `from`: n small droplets in a short, tight spray cone, and a fine mist of smaller ones around
-## the wound, falling close; each lands as a speck (when `stain`). Small, dense and messy, not a few big blobs.
-## The lower graphics presets throw fewer (Low half): the same look at a lower count.
+## A splash away from `from`, laid straight on the ground: n droplets' worth of specks in a short, tight cone and a
+## finer mist around the wound, each where its throw would have landed (nothing is drawn in the air), so a blow reads at
+## once as a fresh splat on the floor. Small, dense and messy, not a few big blobs. The lower graphics presets lay
+## fewer (Low half): the same look at a lower count.
 func splash(p: Vector2, from: Vector2, cols: Array, n: int, power: float, stain := true) -> void:
+	if not stain or stains == null:
+		return
 	if fx_k < 1.0:
 		n = int(ceil(n * (fx_k + 0.25)))
 	var d := (p - from).normalized() if (p - from).length_squared() > 0.01 else Vector2.UP
 	for k in n:
 		var dir := d.rotated(randf_range(-0.45, 0.45))
-		_bit(p + Vector2(randf_range(-1.5, 1.5), randf_range(-1.5, 1.5)), randf_range(5.0, 10.0),
-			dir * power * randf_range(0.3, 1.0), randf_range(30.0, 90.0), cols[k % cols.size()], randf_range(1.4, 2.4), stain)
-	# the mist: finer still, slower, a wider cone; about half of it specks the ground
+		_fleck(p + Vector2(randf_range(-1.5, 1.5), randf_range(-1.5, 1.5)), randf_range(5.0, 10.0),
+			dir * power * randf_range(0.3, 1.0), randf_range(30.0, 90.0), cols[k % cols.size()], randf_range(1.4, 2.4))
+	# the mist: finer still, a wider cone, landing close; about half of it specks the ground (the rest was only ever air)
 	for k in int(ceil(n * 0.8)):
+		if randf() >= 0.5:
+			continue
 		var dir := d.rotated(randf_range(-1.3, 1.3))
-		_bit(p + Vector2(randf_range(-2, 2), randf_range(-2, 2)), randf_range(6.0, 11.0), dir * power * randf_range(0.08, 0.45),
-			randf_range(10.0, 45.0), cols[k % cols.size()], randf_range(0.8, 1.2), stain and randf() < 0.5)
-
-
-## The 3D battlefield's flying blood: one MultiMesh of MAX_BITS small squares under `parent` (at the origin), drawn by
-## fx_blood.gdshader from the packed throws.
-func blood_mesh(parent: Node3D, sim_u: float) -> void:
-	_init_bits()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE
-	mm.mesh = q
-	mm.instance_count = MAX_BITS
-	mm.custom_aabb = AABB(Vector3(-512, -64, -512), Vector3(2048, 256, 2048))  # never culled: the bits fly everywhere
-	mm.buffer = b_buf
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	blood_mat = ShaderMaterial.new()
-	blood_mat.shader = load("res://shaders/fx_blood.gdshader")
-	blood_mat.set_shader_parameter("sim_u", sim_u)
-	mi.material_override = blood_mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mi)
-	blood_mm = mm
-	_blood_mi = mi
-
-
-var _blood_mi: MultiMeshInstance3D
+		_fleck(p + Vector2(randf_range(-2, 2), randf_range(-2, 2)), randf_range(6.0, 11.0), dir * power * randf_range(0.08, 0.45),
+			randf_range(10.0, 45.0), cols[k % cols.size()], randf_range(0.8, 1.2))
 
 
 func _exit_tree() -> void:
 	release_upright()
-	if is_instance_valid(_blood_mi):
-		_blood_mi.queue_free()
 	if is_instance_valid(_mote_mi):
 		_mote_mi.queue_free()
 
@@ -147,123 +99,55 @@ func release_upright() -> void:
 	upright = null
 
 
-func _init_bits() -> void:
-	if not b_buf.is_empty():
-		return
-	b_buf.resize(MAX_BITS * BIT_STRIDE)
-	b_serial.resize(MAX_BITS)
-	b_stain.resize(MAX_BITS)
-	_lands.resize(LAND_NB)
-	for k in LAND_NB:
-		_lands[k] = PackedInt32Array()
-	_land_tick = int(floor(_ft * LAND_HZ))
-
-
-## One blood bit thrown now: written once into the next slot of the ring (the oldest gives way), its landing queued.
-func _bit(p: Vector2, z: float, v: Vector2, vz: float, col: Color, sz: float, stain: bool) -> void:
-	_init_bits()
-	sz *= bit_scale
-	var sl := b_next
-	b_next = (b_next + 1) % MAX_BITS
-	b_serial[sl] += 1
-	thrown += 1
+## Where a droplet thrown from p (height z, moving v along the ground, vz up) comes down: the same flight the flying blood
+## had (air drag slows it along the ground, 1 - e^-2t; gravity 300 px/s^2), worked out once.
+static func landing(p: Vector2, z: float, v: Vector2, vz: float) -> Vector2:
 	var t1 := (vz + sqrt(vz * vz + 600.0 * maxf(0.0, z))) / 300.0  # z + vz t - 150 t^2 = 0
-	var o := sl * BIT_STRIDE
-	b_buf[o] = p.x
-	b_buf[o + 1] = p.y
-	b_buf[o + 2] = v.x
-	b_buf[o + 3] = v.y
-	b_buf[o + 4] = z
-	b_buf[o + 5] = vz
-	b_buf[o + 6] = _ft
-	b_buf[o + 7] = t1
-	b_buf[o + 8] = float(ground_h.call(p)) if ground_h.is_valid() else 0.0
-	b_buf[o + 9] = sz
-	b_buf[o + 12] = col.r
-	b_buf[o + 13] = col.g
-	b_buf[o + 14] = col.b
-	b_buf[o + 15] = col.a
-	b_stain[sl] = 1 if stain else 0
-	var tk := int(ceil((_ft + t1) * LAND_HZ))
-	var bk: PackedInt32Array = _lands[tk % LAND_NB]
-	bk.append(sl)
-	bk.append(b_serial[sl])
-	_lands[tk % LAND_NB] = bk
-	b_dirty = true
+	return p + v * (1.0 - exp(-2.0 * t1)) * 0.5
 
 
-## Where the bit in slot sl is `t` seconds after its throw (sim px; the shader flies it the same way).
-func bit_pos(sl: int, t: float) -> Vector2:
-	var o := sl * BIT_STRIDE
-	var e := (1.0 - exp(-2.0 * t)) * 0.5
-	return Vector2(b_buf[o] + b_buf[o + 2] * e, b_buf[o + 1] + b_buf[o + 3] * e)
-
-
-## Blood bits in the air now.
-func alive_bits() -> int:
-	var c := 0
-	for sl in b_serial.size():
-		var o := sl * BIT_STRIDE
-		var t := _ft - b_buf[o + 6]
-		if b_serial[sl] > 0 and t >= -0.001 and t < b_buf[o + 7]:
-			c += 1
-	return c
-
-
-## The bits landing by now: each leaves its stain (unless a later throw took its slot).
-func _land_bits() -> void:
-	if _lands.is_empty():
+## One droplet's speck, painted on the ground now where it would have landed; the bigger ones thrown fast skid on in a
+## short drip trail, thinning, along their way.
+func _fleck(p: Vector2, z: float, v: Vector2, vz: float, col: Color, sz: float) -> void:
+	thrown += 1
+	if stains == null:
 		return
-	var now_tick := int(floor(_ft * LAND_HZ))
-	_land_tick = maxi(_land_tick, now_tick - LAND_NB + 1)
-	while _land_tick <= now_tick:
-		var bk: PackedInt32Array = _lands[_land_tick % LAND_NB]
-		if not bk.is_empty():
-			for q in range(0, bk.size(), 2):
-				var sl := bk[q]
-				if b_serial[sl] != bk[q + 1]:
-					continue
-				landed_n += 1
-				if b_stain[sl] == 1 and stains != null:
-					var o := sl * BIT_STRIDE
-					# (the speck from the bit's own size, before bit_scale, a little smaller)
-					var at := bit_pos(sl, b_buf[o + 7])
-					var sz := maxf(1.0, b_buf[o + 9] / bit_scale * 0.7 * randf_range(0.8, 1.3))
-					var col := Color(Color(b_buf[o + 12], b_buf[o + 13], b_buf[o + 14]), 0.92).darkened(0.3)
-					stains.add(at, sz, col)
-					# the bigger droplets that land fast skid on: a short drip trail, thinning, along their way
-					var v := Vector2(b_buf[o + 2], b_buf[o + 3])
-					if sz >= 1.5 and v.length_squared() > 900.0 and randf() < 0.4:
-						var u := v.normalized()
-						for st in randi_range(2, 4):
-							stains.add(at + u * (1.6 + st * 1.4) + u.orthogonal() * randf_range(-0.5, 0.5), 1.0, col)
-			_lands[_land_tick % LAND_NB] = PackedInt32Array()
-		_land_tick += 1
+	var at := landing(p, z, v, vz)
+	var s := maxf(1.0, sz * 0.7 * randf_range(0.8, 1.3))
+	var c := Color(Color(col.r, col.g, col.b), 0.92).darkened(0.3)
+	stains.add(at, s, c)
+	if s >= 1.5 and v.length_squared() > 900.0 and randf() < 0.4:
+		var u := v.normalized()
+		for st in randi_range(2, 4):
+			stains.add(at + u * (1.6 + st * 1.4) + u.orthogonal() * randf_range(-0.5, 0.5), 1.0, c)
 
 
-## An arterial burst: a pulsing jet of blood thrown out along `dir` for `dur` seconds (heavy blows, crits, charges,
-## a boss struck), arcing high and raining down as stains.
+## An arterial burst (heavy blows, crits, charges, a boss struck): what a pulsing jet would have thrown along `dir`
+## over `dur` seconds, laid at once as a long streak of specks on the ground, reaching further than a splash.
 func jet(p: Vector2, dir: Vector2, cols: Array, dur := 0.45, rate := 60.0, power := 110.0) -> void:
 	if fx_k < 1.0:
 		rate *= fx_k + 0.25
-	if jets.size() >= MAX_JETS:
-		jets.pop_front()
-	jets.append({"p": p, "dir": dir.normalized() if dir.length_squared() > 0.001 else Vector2.UP, "cols": cols, "t": 0.0,
-		"dur": dur, "rate": rate, "power": power, "acc": 0.0})
+	var d := dir.normalized() if dir.length_squared() > 0.001 else Vector2.UP
+	for q in mini(40, int(round(rate * dur * 0.84))):  # (0.84: the heartbeat's mean)
+		var pulse := randf_range(0.55, 1.0)
+		var dv := d.rotated(randf_range(-0.28, 0.28))
+		_fleck(p + Vector2(randf_range(-1, 1), randf_range(-1, 1)), randf_range(8.0, 13.0),
+			dv * power * pulse * randf_range(0.6, 1.0), randf_range(80.0, 150.0), cols[randi() % cols.size()], randf_range(1.0, 1.8))
 
 
-## A shot's hit: a few short sparks flying out from p (in `col`).
-func spark(p: Vector2, col := Color(1.0, 0.85, 0.45)) -> void:
-	if sparks.size() >= maxi(8, int(MAX_SPARKS * fx_k)):
-		sparks.pop_front()
-	sparks.append({"p": p, "t": 0.0, "col": col, "a": randf() * TAU})
-
-
-## A ring of dust where a body hits the ground.
+## Dust where something hits the ground hard (a body, a boom, a skip or a plough): a faint scuff on the ground, not a
+## cloud in the air.
 func puff(p: Vector2, s := 1.0, col := Color(0.66, 0.6, 0.5)) -> void:
-	if puffs.size() >= maxi(8, int(32 * fx_k)):
-		puffs.pop_front()
-	puffs.append({"p": p, "t": 0.0, "s": s, "col": col})
+	_scuff(p, s, col)
+
+
+## A dusty scuff on the ground: a soft pale patch and a few darker grains around it.
+func _scuff(p: Vector2, s: float, col: Color) -> void:
+	if stains == null:
+		return
+	stains.add(p, 3.5 * s, Color(col.darkened(0.15), 0.32))
+	for q in 3:
+		stains.add(p + _rv(5.0 * s), randf_range(0.8, 1.4) * s, Color(col.darkened(0.45), 0.45))
 
 
 func coins(p: Vector2, n: int) -> void:
@@ -397,7 +281,8 @@ func _process(delta: float) -> void:
 	_process_fx(delta)
 	Prof.add("fx.process", _p0)
 	if Prof.on:
-		Prof.put("fx.bits.n", alive_bits() + bits.size())
+		Prof.put("fx.bits.n", bits.size())
+		Prof.put("fx.flecks.n", thrown)
 		Prof.put("fx.motes.thrown", motes_n)
 
 
@@ -405,10 +290,6 @@ func _process_fx(delta: float) -> void:
 	_ft += delta
 	for b in booms:
 		b["t"] = float(b["t"]) + delta
-	if not sparks.is_empty():
-		for sp in sparks:
-			sp["t"] = float(sp["t"]) + delta
-		sparks = sparks.filter(func(sp): return float(sp["t"]) < 0.18)
 	booms = booms.filter(func(b): return float(b["t"]) < 0.45)
 	for nm in numbers:
 		nm["t"] = float(nm["t"]) + delta
@@ -420,25 +301,6 @@ func _process_fx(delta: float) -> void:
 	for m in markers:
 		m["t"] = float(m["t"]) + delta
 	markers = markers.filter(func(m): return float(m["t"]) < 0.9)
-	for j in jets:
-		j["t"] = float(j["t"]) + delta
-		var pulse := 0.55 + 0.45 * absf(sin(float(j["t"]) * 22.0))  # the heartbeat in the spurt
-		j["acc"] = float(j["acc"]) + float(j["rate"]) * delta * pulse
-		var jc: Array = j["cols"]
-		j["acc"] = minf(float(j["acc"]), 40.0)  # (a long hitch: no flood of bits)
-		while float(j["acc"]) >= 1.0:
-			j["acc"] = float(j["acc"]) - 1.0
-			var dv := (j["dir"] as Vector2).rotated(randf_range(-0.28, 0.28))
-			_bit((j["p"] as Vector2) + Vector2(randf_range(-1, 1), randf_range(-1, 1)), randf_range(8.0, 13.0),
-				dv * float(j["power"]) * pulse * randf_range(0.6, 1.0), randf_range(80.0, 150.0), jc[randi() % jc.size()],
-				randf_range(1.0, 1.8), true)
-	jets = jets.filter(func(j): return float(j["t"]) < float(j["dur"]))
-	_land_bits()
-	if blood_mm != null:
-		if b_dirty:
-			blood_mm.buffer = b_buf
-		blood_mat.set_shader_parameter("now", _ft)
-	b_dirty = false
 	_step_feel(delta)
 	if not tally.is_empty():
 		_step_notches(delta)
@@ -461,9 +323,6 @@ func _process_fx(delta: float) -> void:
 		if float(bt["t"]) < float(bt["life"]):
 			keep.append(bt)
 	bits = keep
-	for pf in puffs:
-		pf["t"] = float(pf["t"]) + delta
-	puffs = puffs.filter(func(pf): return float(pf["t"]) < 0.55)
 	if not king_external:
 		queue_redraw()
 	else:
@@ -676,33 +535,7 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 	Prof.add("fx.draw.shots", _q0)
 	_q0 = Prof.t()
 	# (men on fire are not drawn ablaze: no flames on soldiers, by request; burning ground still shows)
-	# splashes and coins
-	# dust where bodies land: puffs rolling outward and up, thinning as they go
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	for pf in puffs:
-		var t := float(pf["t"]) / 0.55
-		var ps := float(pf["s"])
-		var pc: Color = pf["col"]
-		var o := gu(pf["p"])
-		var K := float(proj_k.call(pf["p"])) if proj_k.is_valid() else 1.0
-		var R := (4.0 + 10.0 * (1.0 - pow(1.0 - t, 2.0))) * ps
-		for q in 5:
-			var an := float(q) / 5.0 * TAU + 0.4
-			var c := Vector2(cos(an) * R, sin(an) * R * 0.32 - 2.0 - t * 5.0 * ps)
-			_dot(ci, o + c.round() * K, maxf(1.0, (2.5 + 2.5 * t) * ps * (0.8 + 0.2 * sin(an * 3.0))) * K, Color(pc, 0.55 * (1.0 - t)))
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	for sp in sparks:
-		var o := gu(sp["p"])
-		var K := minf(1.2, float(proj_k.call(sp["p"]))) if proj_k.is_valid() else 1.0
-		var t := float(sp["t"]) / 0.18
-		var c: Color = sp["col"]
-		c.a = 1.0 - t
-		for q in 4:
-			var d := Vector2.from_angle(float(sp["a"]) + q * 1.7)
-			d.y *= flat
-			var a0 := o + Vector2(0, -5) * K + d * (1.0 + 5.0 * t) * K
-			var nn := d.orthogonal() * 0.4 * K
-			_quad(ci, a0 + nn, a0 - nn, a0 + d * 2.5 * K - nn, a0 + d * 2.5 * K + nn, c)
+	# coins
 	for bt in bits:
 		_at(ci, bt["p"])
 		var bp := Vector2(0, -float(bt["z"]))
@@ -711,7 +544,7 @@ func _draw_upright_i(ci: CanvasItem) -> void:
 			ci.draw_texture(tx, (bp - tx.get_size() / 2.0).round())
 		else:
 			ci.draw_rect(Rect2(bp.round(), Vector2(bt["sz"], bt["sz"])), bt["col"])
-	Prof.add("fx.draw.puffs_bits", _q0)
+	Prof.add("fx.draw.coins", _q0)
 	_q0 = Prof.t()
 	if not tally.is_empty():
 		_draw_notches(ci)
@@ -813,6 +646,8 @@ func _mm_setup(PH: SimPhysics) -> void:
 		_lk_hit[lk] = str(FX.get("hit", "arrow"))
 		var tr: Array = FX.get("trail", [])
 		_lk_trail[lk] = int(TRAILS.get(str(tr[0]), 0)) if tr.size() == 2 else 0
+		if not _lk_trail[lk] in AIR_TRAILS:
+			_lk_trail[lk] = 0  # (sparks, frost, goo, drips and dust trails: nothing falling from the air)
 		_lk_trail_r[lk] = float(tr[1]) if tr.size() == 2 else 0.0
 		var mz: Array = FX.get("muzzle", [])
 		_lk_muz[lk] = int(MUZZLES.get(str(mz[0]), 0)) if mz.size() == 2 else 0
@@ -952,7 +787,7 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 	var far_k := float(PH.D["shots_fx"]["far_k"])
 	var whz := float(PH.D["shots_fx"]["wobble_hz"]) * TAU
 	var shadow := Color(0, 0, 0, 0.25)
-	# the shots' feel (smoke, embers, sparks, dust: the 3D battlefield's motes) only where it can be seen
+	# the shots' feel (smoke, embers, flashes: the 3D battlefield's motes) only where it can be seen
 	var feel := three and mote_mm != null
 	var vr := Rect2()
 	if feel:
@@ -1142,7 +977,9 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 	Prof.add("fx.shots.flush", _t1)
 
 
-# ---------------------------------------------------------------- the shots' feel: smoke, embers, sparks, dust
+# ---------------------------------------------------------------- the shots' feel: smoke, embers, flashes
+# Nothing is thrown to fall back down (no sparks, clods, dust clouds or droplets): what a hit knocks loose is laid on the
+# ground at once (scuffs, grains, scorches and stains), and only smoke, fire and light go up into the air.
 # Each family of shot has its own muzzle, trail and impact (physics.json "shots" ... "fx"), thrown as motes: small
 # quads flown on the GPU (fx_motes.gdshader) from one write each, in a ring of MAX_MOTES (the oldest give way), drawn
 # in the 3D world so the camera moving doesn't drag them. All of it is drawn only: it reads the sim, never changes it,
@@ -1159,6 +996,7 @@ const T_FUSE := 7
 const T_DUST := 8
 const TRAILS := {"smoke": T_SMOKE, "ember": T_EMBER, "spark": T_SPARK, "frost": T_FROST, "goo": T_GOO, "drip": T_DRIP,
 	"fuse": T_FUSE, "dust": T_DUST}
+const AIR_TRAILS := [T_SMOKE, T_EMBER, T_FUSE]  # the trails still drawn: smoke and fire rise, nothing falls
 const MUZZLES := {"smoke": 1, "flash": 2, "blast": 3}
 const WATER_Y := -0.22  # Terrain3D.WATER_Y: ground below it is under the river or a pond
 const TUMBLE_T := 1.6
@@ -1336,30 +1174,16 @@ func _trail_fx(tk: int, p: Vector2, z: float, v: Vector2, col: Color) -> void:
 				randf_range(0.7, 1.1), 0.25, randf_range(0.35, 0.6), 45.0, 1.0, 0.0, 1.0)
 			if randf() < 0.2:
 				_mote(p, z, _rv(4.0), 3.0, Color(0.35, 0.33, 0.32, 0.35), 1.5, 4.0, 0.8, -6.0, 1.5)
-		T_SPARK:
-			var c := col.lightened(0.35)
-			c.a = 0.9
-			_mote(p, z, -v * 0.03 + _rv(12.0), randf_range(-5.0, 5.0), c, 0.9, 0.2, randf_range(0.25, 0.45), 0.0, 2.0, 0.0, 1.0)
-		T_FROST:
-			_mote(p, z, _rv(8.0), randf_range(-4.0, 4.0), Color(0.85, 0.95, 1.0, 0.85), 0.8, 0.3, 0.45, 30.0, 1.5, 0.0, 1.0)
-		T_GOO:
-			_mote(p, z, v * 0.15 + _rv(6.0), randf_range(0.0, 10.0), Color(0.55, 0.85, 0.3, 0.9), 1.0, 0.8, 0.5, 300.0, 0.5)
-		T_DRIP:
-			_mote(p, z, v * 0.15 + _rv(6.0), randf_range(0.0, 10.0), Color(0.55, 0.75, 1.0, 0.8), 0.9, 0.6, 0.45, 300.0, 0.5)
 		T_FUSE:
 			_mote(p, z + 1.0, _rv(25.0), randf_range(25.0, 55.0), Color(1.0, 0.9, 0.5, 1.0), 0.5, 0.3, 0.22, 250.0, 1.0, 1.0, 1.0)
-		T_DUST:
-			_mote(p, 1.0, -v * 0.1 + _rv(5.0), randf_range(2.0, 6.0), Color(dust_col, 0.5), 2.0, 5.5, randf_range(0.6, 0.9),
-				-3.0, 2.0)
 
 
-## A skipping stone or a bouncing ball touching down: a kick of dust; a ball ploughs a furrow and throws clods.
+## A skipping stone or a bouncing ball touching down: a scuff where it touched; a ball ploughs a furrow and leaves clods.
 func _touch_fx(p: Vector2, v: Vector2, plough: bool, e: float) -> void:
 	if _wet(p):
-		_droplets(p, 3.0 if plough else 1.5, 0.8 if plough else 0.5)
 		return
 	if not plough:
-		_mote(p, 1.0, v * 0.1 + _rv(6.0), 4.0, Color(dust_col, 0.5), 1.5, 3.5, 0.5, -3.0, 2.0)
+		_scuff(p, 0.5, dust_col)
 		return
 	_dustburst(p, 0.6 + 0.5 * e, 3.0)
 	_clods(p, v * 0.25, 4.0 * e + 1.0, 1.0)
@@ -1369,25 +1193,19 @@ func _touch_fx(p: Vector2, v: Vector2, plough: bool, e: float) -> void:
 			stains.add(p - u * (2.5 * st), 2.2 - 0.4 * st, Color(dust_col.darkened(0.55), 0.6))
 
 
-func _dustburst(p: Vector2, s: float, n: float, col := Color(0, 0, 0, 0)) -> void:
-	var c := dust_col if col.a == 0.0 else col
-	for q in _n(n):
-		var d := Vector2.from_angle(randf() * TAU)
-		_mote(p + d * 2.0 * s, randf_range(1.0, 3.0), d * randf_range(14.0, 36.0) * s, randf_range(6.0, 16.0) * s,
-			Color(c.lightened(randf_range(0.0, 0.15)), 0.55), 3.0 * s, randf_range(7.0, 10.0) * s, randf_range(0.7, 1.2), -4.0, 3.0)
+## Dust thrown up by a hard hit, as the ground keeps it: a scuff (bigger with s).
+func _dustburst(p: Vector2, s: float, _count: float, col := Color(0, 0, 0, 0)) -> void:
+	_scuff(p, s, dust_col if col.a == 0.0 else col)
 
 
+## Clods knocked loose, lying where they'd have come down: dark grains scattered out around p (along v).
 func _clods(p: Vector2, v: Vector2, n: float, s: float, col := Color(0, 0, 0, 0)) -> void:
+	if stains == null:
+		return
 	var c := dust_col.darkened(0.45) if col.a == 0.0 else col
 	for q in _n(n):
-		_mote(p, 2.0, v + _rv(55.0 * s), randf_range(50.0, 120.0) * s, Color(c.darkened(randf_range(0.0, 0.25)), 1.0),
-			randf_range(0.9, 1.7) * s, randf_range(0.8, 1.4) * s, randf_range(0.6, 0.9), 300.0, 1.2)
-
-
-func _sparks(p: Vector2, z: float, n: float, col: Color, power := 1.0) -> void:
-	for q in _n(n):
-		_mote(p, z, _rv(130.0 * power) + Vector2.from_angle(randf() * TAU) * 30.0 * power, randf_range(20.0, 80.0) * power,
-			Color(col.lightened(randf_range(0.0, 0.3)), 1.0), 0.6, 0.35, randf_range(0.18, 0.32), 300.0, 2.0, 1.0, 1.0)
+		var at := landing(p, 2.0, v + _rv(55.0 * s), randf_range(50.0, 120.0) * s)
+		stains.add(at, randf_range(0.9, 1.6) * s, Color(c.darkened(randf_range(0.0, 0.25)), 0.85))
 
 
 func _smoke(p: Vector2, z: float, n: float, s: float, dark: float) -> void:
@@ -1410,20 +1228,14 @@ func _glow(p: Vector2, z: float, n: float, col: Color, speed: float, life: float
 			0.0, 4.0, 0.0, 1.0)
 
 
-func _droplets(p: Vector2, n: float, s: float) -> void:
-	for q in _n(n * 2.0):
-		_mote(p, 1.0, _rv(40.0 * s), randf_range(60.0, 130.0) * s, Color(0.75, 0.88, 1.0, 0.9), 1.0 * s, 0.7 * s,
-			randf_range(0.4, 0.65), 300.0, 1.0, 0.6, 0.6)
-	_mote(p, 0.5, Vector2.ZERO, 0.0, Color(0.85, 0.95, 1.0, 0.5), 2.0 * s, 9.0 * s, 0.45, 0.0, 0.0)
-
-
 func _stain(p: Vector2, r: float, col: Color) -> void:
 	if stains:
 		stains.add(p, r, col)
 
 
-## A shot's hit, by its family (physics.json shots "fx" "hit"): dust and clods off the ground, sparks off a man's
-## armour (and now and then the shot glancing off him, tumbling), a splash in water, a burst, a scorch.
+## A shot's hit, by its family (physics.json shots "fx" "hit"), left on the ground: a scuff and grains where it
+## bites the earth, a crater's ring of clods, a scorch; a flash, smoke and glow where it bursts (and now and then the
+## shot glancing off a man, tumbling). No sparks, clods or droplets in the air.
 func _impact_fx(p: Vector2, lk: int, rec: String, tm: int, v: Vector2, vr: Rect2) -> void:
 	if not vr.has_point(_proj3(p)[0]):
 		return
@@ -1431,21 +1243,16 @@ func _impact_fx(p: Vector2, lk: int, rec: String, tm: int, v: Vector2, vr: Rect2
 	col.a = 1.0
 	var energy := rec in ["beam", "plasma", "rail", "zap", "magic", "psi", "fire", "scorch"]
 	if not energy and rec != "splash" and _wet(p):
-		var big := rec in ["crater", "clay", "plough", "shell", "shrapnel", "blast"]
-		_droplets(p, 5.0 if big else 2.0, 1.4 if big else 0.6)
-		if not big:
-			return
+		if not rec in ["shell", "shrapnel", "blast"]:
+			return  # (water keeps no mark)
 	var man := -1
 	if rec in ["arrow", "bolt", "heavy", "bullet", "pebble"]:
 		man = sim.nearest(p, 7.0, 1 - tm)
-	var metal := man >= 0 and man < sim.armor.size() and sim.armor[man] > 0.0
 	match rec:
 		"arrow", "bolt", "heavy", "bullet", "pebble":
-			if metal:
-				_sparks(p, 7.0, 3.0 if rec == "bolt" or rec == "heavy" else 2.0, Color(1.0, 0.85, 0.5), 0.8)
-			elif man < 0:
+			if man < 0:
 				var s := 1.2 if rec == "heavy" else (0.5 if rec == "pebble" or rec == "bullet" else 0.7)
-				_mote(p, 1.0, v.normalized() * -6.0 + _rv(6.0), 6.0, Color(dust_col, 0.55), 1.6 * s, 4.5 * s, 0.55, -3.0, 2.0)
+				_scuff(p, s * 0.6, dust_col)
 				_clods(p, -v * 0.08 if rec != "bullet" else Vector2.ZERO, 2.0 if rec == "heavy" else 1.0, 0.6 * s + 0.2)
 			if man >= 0 and _lk_glance[lk] > 0.0 and randf() < _lk_glance[lk]:
 				_tumble(p, v, lk)
@@ -1460,7 +1267,6 @@ func _impact_fx(p: Vector2, lk: int, rec: String, tm: int, v: Vector2, vr: Rect2
 		"shell", "shrapnel", "blast":
 			var s := 1.3 if rec == "shell" else 1.0
 			_flash(p, 4.0, s, Color(1.0, 0.85, 0.5, 0.95))
-			_sparks(p, 4.0, 12.0 if rec == "shrapnel" else 7.0, Color(1.0, 0.6, 0.25), 1.5)
 			_smoke(p, 3.0, 3.0 if rec == "blast" else 4.0, s, 0.45)
 			_clods(p, Vector2.ZERO, 5.0, s)
 			if rec == "blast":
@@ -1485,11 +1291,9 @@ func _impact_fx(p: Vector2, lk: int, rec: String, tm: int, v: Vector2, vr: Rect2
 			_stain(p, 2.8, Color(0.08, 0.06, 0.05, 0.8))
 		"rail":
 			_flash(p, 5.0, 0.5, Color(col.lightened(0.6), 0.9))
-			_sparks(p, 5.0, 8.0, col.lightened(0.4), 1.6)
 			_stain(p, 2.2, Color(0.08, 0.06, 0.05, 0.8))
 		"zap":
 			_flash(p, 6.0, 0.7, Color(0.8, 0.9, 1.0, 0.9))
-			_sparks(p, 6.0, 8.0, Color(0.7, 0.85, 1.0), 1.3)
 			_stain(p, 1.8, Color(0.1, 0.1, 0.14, 0.6))
 		"magic":
 			_flash(p, 6.0, 0.5, Color(col.lightened(0.5), 0.85))
@@ -1502,14 +1306,14 @@ func _impact_fx(p: Vector2, lk: int, rec: String, tm: int, v: Vector2, vr: Rect2
 				var d := Vector2.from_angle(TAU * q / float(_n(10.0)))
 				_mote(p, 5.0, d * 70.0, 0.0, c, 1.4, 0.4, 0.35, 0.0, 5.0, 0.0, 1.0)
 		"goo":
-			for q in _n(6.0):
-				_mote(p, 3.0, _rv(45.0), randf_range(30.0, 80.0), Color(0.55, 0.85, 0.3, 0.95), 1.2, 0.9, 0.5, 300.0, 1.5)
 			_stain(p, 2.2, Color(0.35, 0.55, 0.15, 0.6))
+			for q in _n(6.0):
+				_stain(landing(p, 3.0, _rv(45.0), randf_range(30.0, 80.0)), randf_range(0.8, 1.3), Color(0.4, 0.62, 0.18, 0.7))
 		"frost":
-			_sparks(p, 5.0, 6.0, Color(0.8, 0.95, 1.0), 0.9)
 			_mote(p, 3.0, Vector2.ZERO, 4.0, Color(0.9, 0.97, 1.0, 0.5), 3.0, 8.0, 0.7, -3.0, 0.0, 0.0, 0.5)
+			_stain(p, 2.6, Color(0.85, 0.93, 1.0, 0.45))
 		"splash":
-			_droplets(p, 3.0, 0.8)
+			_stain(p, 2.5, Color(0.2, 0.22, 0.25, 0.35))  # (a damp patch)
 
 
 ## A shot glancing off a man: it flips away end over end, bounces once and lies a moment.
