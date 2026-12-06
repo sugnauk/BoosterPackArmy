@@ -34,6 +34,8 @@ def shade(c, k):
 
 
 def save(img, *parts):
+    if parts[0] == "icons":  # the UI icons are low-poly renders now (tools/gen_icons3d.py): the pixel ones are not written
+        return
     path = os.path.join(OUT, *parts)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     img.save(path)

@@ -2173,6 +2173,10 @@ static func crumb(s: String) -> void:
 		JavaScriptBridge.eval("try{localStorage.setItem('bpa_crumb',%s)}catch(e){}" % JSON.stringify(UIKit.version() + " " + s), true)
 
 
+## The wave's finish (end_t) must be over within this much real time; past it the field finishes the wave itself.
+const END_LIMIT_MS := 2500
+var _end_ms0 := 0
+var _ticks_last := 0  # how many ticks the last battle frame ran (the end watch's report)
 var mark := ""  # where the field's frame got to last (the end watch's report): a frame that stops part-way says where
 
 
@@ -2361,6 +2365,23 @@ func _process_field(delta: float) -> void:
 		return
 	if state != "battle":
 		return
+	# the wave is over: its slow-motion finish lasts about a second of real time. If it is still running after
+	# END_LIMIT_MS of wall-clock time (a clock that stopped feeding the ticks, for whatever reason), finish it here,
+	# outside the ticks, so the end can never hang on them
+	if end_t >= 0.0 and fixed_dt <= 0.0:
+		if _end_ms0 == 0:
+			_end_ms0 = Time.get_ticks_msec()
+		elif Time.get_ticks_msec() - _end_ms0 > END_LIMIT_MS:
+			var why := "the wave's finish ran past %d ms of real time (%s, t %s, ticks last frame %d): finished it" % [
+				END_LIMIT_MS, clock_diag(), str(t), _ticks_last]
+			push_warning("DeckField: " + why)
+			crumb(why)
+			last_watch = why
+			mark = "finish (wall clock)"
+			_finish()
+			return
+	else:
+		_end_ms0 = 0
 	# a hit-stop freezes the fight for a moment (the ticks wait; nothing is skipped)
 	if not is_finite(hitstop):
 		hitstop = 0.0
@@ -2371,7 +2392,9 @@ func _process_field(delta: float) -> void:
 		return
 	mark = "ticks"
 	# the slow-motion finish: the ticks come at 0.3x
-	var slow := 0.3 if end_t >= 0.0 else 1.0
+	# (the wave's finish used to run at 0.3x slow motion; it now plays at full speed: the same ticks, so the same
+	# outcome, over in a moment instead of seconds)
+	var slow := 0.3 if end_t >= 0.0 and not WaveCinematic.plain_end else 1.0
 	if slowmo > 0.0:
 		slowmo -= real
 		slow = minf(slow, lerpf(1.0, SLOWMO_K, clampf(slowmo / 0.35, 0.0, 1.0)))
@@ -2386,6 +2409,7 @@ func _process_field(delta: float) -> void:
 		n += 1
 		if _battle_tick(step):
 			break
+	_ticks_last = n
 	if state != "battle":
 		return
 	mark = "after ticks"
@@ -2499,6 +2523,9 @@ func camp_damage() -> int:
 
 func _finish() -> void:
 	mark = "finish"
+	if state == "done":
+		return  # (finishing is once: one results snapshot, one finished signal, one report)
+	crumb("end: field finish")
 	if quick:
 		QuickBattle.end(self)
 	state = "done"
@@ -2507,6 +2534,7 @@ func _finish() -> void:
 	Sound.bed(-1.0)
 	hud.visible = false
 	last_out = results()
+	crumb("end: results ready")
 	finished.emit(last_out)
 
 
@@ -4404,6 +4432,9 @@ static func _damp3(cur: Vector3, goal: Vector3, vel: Vector3, smooth: float, dt:
 func _place_overlay() -> void:
 	ov_k = cam.px_per_sim(Vector2(cam.target.x, cam.target.z) * U)
 	over.scale = Vector2(ov_k, ov_k)
+	if fx:  # (the shots shrink toward true size close in: at the wide battle view 1, at the shoulder about half)
+		var ovn := ov_k * 540.0 / maxf(1.0, get_viewport().get_visible_rect().size.y)
+		fx.shot_k = clampf(3.0 / maxf(0.01, ovn), 0.5, 1.0)
 	# squad banners are labels: keep them readable but small, whatever the zoom
 	top_layer.set_meta("bk", clampf(1.8 / ov_k, 0.38, 1.0))
 	top_layer.queue_redraw()

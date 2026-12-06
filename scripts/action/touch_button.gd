@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 
 
 func setup(icon_name: String, lbl: String, key: String, r: float = 40.0) -> TouchButton:
-	icon_tex = UIKit.icon(icon_name)
+	icon_tex = UIKit.icon(icon_name, maxi(12, roundi(r * 0.9)))  # made at the size it is drawn
 	label = lbl
 	key_hint = key
 	radius = r
