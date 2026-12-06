@@ -15,11 +15,11 @@ const NAMES := ["low", "medium", "high"]
 ## glow and dynamic lights; the units' LOD bias; the effects' caps (x the desktop numbers); weather and ability
 ## particles; the shoulder view's see-through troops; the share of scenery props drawn past the battlefield.
 const K := {
-	LOW: {"render": 0.67, "render_floor": 0.5, "shadows": false, "glow": false, "lights": false, "lod": 3.0, "fx": 0.25,
+	LOW: {"render": 0.67, "render_floor": 0.67, "shadows": false, "glow": false, "lights": false, "lod": 3.0, "fx": 0.25,
 		"weather": 0.3, "ability": 0.45, "occ": false, "props": 0.5, "ground": 0},
-	MEDIUM: {"render": 0.85, "render_floor": 0.6, "shadows": false, "glow": true, "lights": true, "lod": 1.5, "fx": 0.5,
+	MEDIUM: {"render": 0.85, "render_floor": 0.75, "shadows": false, "glow": true, "lights": true, "lod": 1.5, "fx": 0.5,
 		"weather": 0.6, "ability": 0.7, "occ": true, "props": 1.0, "ground": 1},
-	HIGH: {"render": 1.0, "render_floor": 0.67, "shadows": true, "glow": true, "lights": true, "lod": 1.0, "fx": 1.0,
+	HIGH: {"render": 1.0, "render_floor": 0.85, "shadows": true, "glow": true, "lights": true, "lod": 1.0, "fx": 1.0,
 		"weather": 1.0, "ability": 1.0, "occ": true, "props": 1.0, "ground": 2},
 }
 

@@ -4294,11 +4294,16 @@ func _build_backdrop(sz: Vector2) -> void:
 
 
 ## A weak device keeps the 3D look but drops the costly parts. When frames run slow (the smoothed frame time over
-## 1/45 s for 1.5 s): first sun shadows, glow and the extra lights; then dynamic resolution, the 3D rendered at
-## RES_STEPS of the screen (scaled up smoothly), a step at a time. With time to spare for a while (under 1/57 s for 8 s)
-## the resolution steps back up; shadows stay off for the session.
+## 1/45 s for SLOW_S): first sun shadows, glow and the extra lights; then dynamic resolution, the 3D rendered at
+## RES_STEPS of the screen (scaled up smoothly), a step at a time and never below the preset's render_floor. With time
+## to spare for a while (under 1/57 s for FAST_S) the resolution steps back up; shadows stay off for the session.
+## A one-off hitch (a frame over HITCH_K times the smoothed time: a first-use load or shader compile, the tab coming
+## back) is not "slow": it counts as no more than HITCH_K times the smoothed time.
 const RES_STEPS := [1.0, 0.85, 0.75, 0.67, 0.6, 0.5]
 var render_scale := 1.0
+const SLOW_S := 2.0
+const FAST_S := 3.0
+const HITCH_K := 2.5
 var _fast_t := 0.0
 var _ft := 0.0  # the smoothed frame time
 
@@ -4306,6 +4311,10 @@ var _ft := 0.0  # the smoothed frame time
 func _perf_guard(delta: float) -> void:
 	if fixed_dt > 0.0:
 		return
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	# (a hitch counts as a few ordinary frames' time at most, both in the average and in the seconds counted slow)
+	delta = minf(delta, (_ft if _ft > 0.0 else 1.0 / 60.0) * HITCH_K) if _ft > 0.0 else minf(delta, 1.0 / 30.0)
 	_ft = delta if _ft <= 0.0 else lerpf(_ft, delta, 0.06)
 	if _ft > 1.0 / 45.0:
 		_slow_t += delta
@@ -4315,7 +4324,7 @@ func _perf_guard(delta: float) -> void:
 		_slow_t = 0.0
 	else:
 		_slow_t = maxf(0.0, _slow_t - delta)
-	if _slow_t > 1.5:
+	if _slow_t > SLOW_S:
 		_slow_t = 0.0
 		_ft = 0.0
 		if sun.shadow_enabled:
@@ -4324,7 +4333,7 @@ func _perf_guard(delta: float) -> void:
 			render_scale = _res_step(1)
 			UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5 if render_scale > 0.7 else 2.0)
 			_fit_world_vp()
-	elif _fast_t > 8.0 and render_scale < float(Gfx.k("render")) - 0.001:
+	elif _fast_t > FAST_S and render_scale < float(Gfx.k("render")) - 0.001:
 		_fast_t = 0.0
 		render_scale = _res_step(-1)
 		_fit_world_vp()
