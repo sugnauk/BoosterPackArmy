@@ -2490,6 +2490,17 @@ func test_weather() -> void:
 	w._build()
 	ok(w.layers.size() >= 3, "a storm has rain, splashes and cloud banks")
 	w.free()
+	# fog is atmosphere in the world, not a sheet over the view: a few low, faint banks (the shader thins the ones near
+	# the lens and caps their size on screen) and no screen-space fog layer (_ready)
+	var fw := WeatherFx.new()
+	fw.kind = "fog"
+	fw.lifts = true
+	fw._build()
+	var fm: ShaderMaterial = fw.layers[0][1]
+	ok(fw.layers.size() == 1 and int(fw.layers[0][2]) <= 14 and float(fm.get_shader_parameter("bank_h")) < 0.3
+		and (fm.get_shader_parameter("col") as Color).a < 0.3,
+		"the dawn fog lies in a few low, faint banks (%d)" % int(fw.layers[0][2]))
+	fw.free()
 
 
 func test_battle_eras() -> void:

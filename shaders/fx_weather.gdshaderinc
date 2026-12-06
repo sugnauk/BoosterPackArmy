@@ -17,6 +17,7 @@ uniform vec4 col : source_color = vec4(0.7, 0.78, 0.9, 0.6);
 uniform float alpha = 1.0;         // the whole layer (weather fading in)
 uniform float period = 0.6;        // splash cycle (s)
 uniform float y0 = 0.0;            // the box's floor
+uniform float bank_h = 0.45;       // a fog bank's height for its width (low and wide: mist lying on the ground)
 const float FPS = 24.0;
 
 varying vec4 v_col;
@@ -86,13 +87,25 @@ void vertex() {
 		// and fade out close to the lens: near the camera a grain would blow up into a big block
 		float dc = distance(cam, p);
 		c.a *= style == 4 ? clamp((dc - 12.0) / 14.0, 0.0, 1.0) : clamp((dc - 7.0) / 9.0, 0.0, 1.0);
+		if (style == 4) {
+			// a fog bank lies out in the world, never on the lens: only banks at or past what the camera looks at
+			// (between the armies and beyond) show, the ones between the lens and the troops thin away...
+			float dt = distance(cam, center);
+			c.a *= smoothstep(0.6 * dt, 1.05 * dt, dc);
+			// ...and none grows past a slice of the screen (a bank filling the view reads as a flat 2D sheet)
+			float s4 = mix(size.x, size.y, h2.y);
+			float cover = max(s4 * PROJECTION_MATRIX[0][0], s4 * bank_h * PROJECTION_MATRIX[1][1]) / max(dc, 0.1);
+			c.a *= 1.0 - smoothstep(0.45, 1.1, cover);
+			// (lying on the ground: the bank's lower edge on the box's floor)
+			p.y = y0 + rel.y * 0.5 + box.y * 0.25 + s4 * bank_h * 0.35;
+		}
 		if (style == 0) {
 			vec3 dir = normalize(v);
 			vec3 side = normalize(cross(dir, normalize(cam - p)));
 			w = p + side * q.x * size.x + dir * q.y * size.y;
 		} else if (style == 4) {
 			float s = mix(size.x, size.y, h2.y);
-			w = p + (right * q.x + vec3(0.0, 1.0, 0.0) * q.y * 0.45) * s;
+			w = p + (right * q.x + vec3(0.0, 1.0, 0.0) * q.y * bank_h) * s;
 		} else {
 			float s = mix(size.x, size.y, h2.y);
 			float a = 0.0;
@@ -130,7 +143,8 @@ void fragment() {
 		vec2 d = (uv - 0.5) * vec2(2.0, 2.0);
 		float n = vnoise(uv * vec2(6.0, 3.0) + vec2(TIME * 0.05 + v_seed * 10.0, v_seed * 7.0)) * 0.6
 			+ vnoise(uv * vec2(13.0, 6.0) - vec2(TIME * 0.08, 0.0)) * 0.4;
-		float m = clamp(1.0 - dot(d, d), 0.0, 1.0) * smoothstep(0.25, 0.75, n);
+		// (soft all round, the bottom too: no hard line where it meets the ground)
+		float m = clamp(1.0 - dot(d, d), 0.0, 1.0) * smoothstep(0.25, 0.75, n) * smoothstep(0.0, 0.35, uv.y) * smoothstep(1.0, 0.6, uv.y);
 		c.a *= floor(m * 10.0) / 10.0;
 	} else if (style == 5) {
 		vec2 d = (floor(v_uv * 12.0) + 0.5) / 12.0 - 0.5;

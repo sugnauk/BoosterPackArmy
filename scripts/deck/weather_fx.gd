@@ -102,12 +102,17 @@ func _ready() -> void:
 	scale_n = float(Gfx.k("weather")) if is_inside_tree() else 1.0  # (by the graphics preset)
 	_build()
 	_mood()
-	# the screen-space atmosphere keeps its fog and grade, matched to the weather; its flat 2D rain and snow give way
+	# the screen-space atmosphere keeps its grade, matched to the weather; its flat 2D fog, rain and snow give way
 	var atm: Variant = field.get("atmos") if field else null
 	if atm != null:
 		atm.weather = {"rain": "rain", "storm": "rain", "snow": "snow", "blizzard": "snow", "fog": "fog", "sand": "heat", "embers": "embers"}.get(kind, "clear")
 		atm.rain.emitting = false
 		atm.snow.emitting = false
+		# the battlefield's mist is 3D (the depth fog fading the far field and the weather's low banks on the ground):
+		# the flat screen-space fog layer, a full-screen sheet of drifting diagonal streaks over the troops whatever the
+		# weather (thickest in fog and snow), stays off on it
+		if atm.fog_rect:
+			atm.fog_rect.visible = false
 	_next_bolt = 1.2
 	var cl := CanvasLayer.new()
 	cl.layer = 4
@@ -182,11 +187,13 @@ func _build() -> void:
 			_apply(_layer(4, 9 if bz else 5, true), {"vel": Vector3(wind.x * (1.2 if bz else 0.3), 0.0, 0.0), "size": Vector2(18, 32), "col": Color(0.92, 0.94, 0.98, 0.45 if bz else 0.2),
 				"box": Vector3(90, 4, 80)})
 		"fog":
-			# (a dawn fog: more banks, lower, dark grey and thicker; they thin away as it lifts)
-			var bc := Color(0.3, 0.32, 0.35, 0.34) if lifts else Color(0.82, 0.85, 0.88, 0.17)
-			var bm := _layer(4, 24 if lifts else 16, true)
-			_apply(bm, {"vel": Vector3(wind.x * 0.35, 0.0, wind.z * 0.2), "size": Vector2(20, 36), "col": bc,
-				"box": Vector3(90, 3 if lifts else 5, 80), "vel_jitter": Vector3(0.4, 0, 0.4)})
+			# low, wide, faint banks lying on the ground out between the armies and beyond (the shader thins any between
+			# the lens and the troops and caps how much of the screen one covers); the depth fog fades the far field
+			# (a dawn fog: a few more, grey-blue and a little thicker; they thin away as it lifts)
+			var bc := Color(0.6, 0.63, 0.67, 0.26) if lifts else Color(0.82, 0.85, 0.88, 0.16)
+			var bm := _layer(4, 14 if lifts else 10, true)
+			_apply(bm, {"vel": Vector3(wind.x * 0.35, 0.0, wind.z * 0.2), "size": Vector2(22, 38), "bank_h": 0.22, "col": bc,
+				"box": Vector3(110, 2, 100), "vel_jitter": Vector3(0.4, 0, 0.4)})
 			_bank_a = [bm, bc]
 		"sand":
 			# wind-blown sand: thin, short, faint streaks tinted to the haze (alpha-blended, not dithered) and a light
@@ -269,7 +276,8 @@ func _mood() -> void:
 		"leaves": [1.04, Color(1.0, 0.97, 0.88), -1.0, -1.0, Color(), 1.0, 0.45, 1.0, 1.02],
 	}
 	if lifts:
-		M["fog"] = [0.6, Color(0.82, 0.84, 0.9), 8.0, 75.0, Color(0.32, 0.34, 0.37), 0.85, 0.9, 0.9, 0.85]
+		# (the depth fog starts past the armies and fades the far field: the hosts stay readable in it)
+		M["fog"] = [0.68, Color(0.84, 0.86, 0.92), 16.0, 95.0, Color(0.5, 0.53, 0.58), 0.92, 0.9, 0.9, 0.9]
 	if not M.has(kind):
 		return
 	var m: Array = M[kind]
