@@ -2173,9 +2173,14 @@ static func crumb(s: String) -> void:
 		JavaScriptBridge.eval("try{localStorage.setItem('bpa_crumb',%s)}catch(e){}" % JSON.stringify(UIKit.version() + " " + s), true)
 
 
+var mark := ""  # where the field's frame got to last (the end watch's report): a frame that stops part-way says where
+
+
 func _process(delta: float) -> void:
 	if paused:
+		mark = "paused"
 		return
+	mark = "frame"
 	frames_run += 1
 	if _crumb_n > 0 and not quick:
 		crumb("battle frame %d (%s, dt %.3f, intro %.2f)" % [4 - _crumb_n, state, delta, intro_t])
@@ -2360,9 +2365,11 @@ func _process_field(delta: float) -> void:
 	if not is_finite(hitstop):
 		hitstop = 0.0
 	if hitstop > 0.0:
+		mark = "hitstop"
 		hitstop -= delta
 		_follow_cam(delta, true)
 		return
+	mark = "ticks"
 	# the slow-motion finish: the ticks come at 0.3x
 	var slow := 0.3 if end_t >= 0.0 else 1.0
 	if slowmo > 0.0:
@@ -2381,6 +2388,7 @@ func _process_field(delta: float) -> void:
 			break
 	if state != "battle":
 		return
+	mark = "after ticks"
 	_interp()
 	var _p0 := Prof.t()
 	_death_fx()  # (from what the renderer drew: bodies landing, gear flung)
@@ -2403,6 +2411,7 @@ func _process_field(delta: float) -> void:
 	else:
 		_hud_bars()
 	Prof.add("hud.refresh", _p0)
+	mark = "frame done"
 
 
 ## One tick of the fight (step seconds of battle time). Returns true when the frame's ticks should stop: the wave
@@ -2489,6 +2498,7 @@ func camp_damage() -> int:
 
 
 func _finish() -> void:
+	mark = "finish"
 	if quick:
 		QuickBattle.end(self)
 	state = "done"

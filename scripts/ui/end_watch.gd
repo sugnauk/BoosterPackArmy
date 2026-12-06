@@ -18,6 +18,11 @@ var label: Label
 var _end_ms := 0
 var _stage := 0
 var _hide_ms := 0
+var _busy := false   # (a recovery step never runs inside another)
+var _ff := -1        # the field's frames and the engine's at the last check: is the field still being run?
+var _mf := -1
+var _ff_d := -1
+var _mf_d := -1
 
 
 func _ready() -> void:
@@ -37,6 +42,8 @@ func _ready() -> void:
 
 ## Called by main.gd's watchdog (every 0.5 s of real time) with the DeckScreen and the main loop's last frame time.
 func check(ds: DeckScreen, last_d: float, bad_d: int) -> void:
+	if _busy:
+		return
 	var now := Time.get_ticks_msec()
 	if label.visible and now > _hide_ms:
 		label.visible = false
@@ -44,6 +51,11 @@ func check(ds: DeckScreen, last_d: float, bad_d: int) -> void:
 	if not is_instance_valid(f) or f.sim == null:
 		_end_ms = 0
 		return
+	var mf := Engine.get_process_frames()
+	_ff_d = f.frames_run - _ff if _ff >= 0 else -1
+	_mf_d = mf - _mf if _mf >= 0 else -1
+	_ff = f.frames_run
+	_mf = mf
 	var over := f.king_dead or f.sim.monsters_alive() == 0
 	var cines := _cinematics(ds)
 	var ending := (ds.overlay == null and ((f.state == "battle" and over) or f.state == "done")) \
@@ -60,10 +72,17 @@ func check(ds: DeckScreen, last_d: float, bad_d: int) -> void:
 		if el > battle_ms and _stage < 1:
 			_stage = 1
 			_report(ds, "the battle never finished", last_d, bad_d)
-			f.hitstop = 0.0
-			f.slowmo = 0.0
-			f.end_t = -1.0
-			f._finish()
+			_busy = true
+			_step("wake the field", func():
+				f.paused = false
+				f.process_mode = Node.PROCESS_MODE_INHERIT
+				f.set_process(true))
+			_step("finish the battle", func():
+				f.hitstop = 0.0
+				f.slowmo = 0.0
+				f.end_t = -1.0
+				f._finish())
+			_busy = false
 			_end_ms = now  # (the cinematic gets its own time from here)
 		return
 	var limit := report_ms
@@ -73,29 +92,59 @@ func check(ds: DeckScreen, last_d: float, bad_d: int) -> void:
 	if el > limit and _stage < 2:
 		_stage = 2
 		_report(ds, "no report", last_d, bad_d)
+		_busy = true
 		_recover(ds, cines)
+		_busy = false
+		_end_ms = now
+	elif el > report_ms and _stage == 2:
+		# a recovery that brought no report either: the report straight away, whatever is left of the end
+		_stage = 3
+		_report(ds, "still no report after the recovery", last_d, bad_d)
+		_busy = true
+		_recover(ds, _cinematics(ds))
+		_step("open the report", func():
+			if ds.overlay == null:
+				ds.ui.visible = true
+				if ds.end_args.size() != 3:
+					ds._on_battle_done(ds.field.last_out if not ds.field.last_out.is_empty() else ds.field.results())
+				if ds.overlay == null and ds.end_args.size() == 3:
+					ds._end_wave(ds.end_args[0], ds.end_args[1], ds.end_args[2]))
+		_busy = false
+
+
+## One recovery step, said in the corner text and left as the page's crumb (a step that takes the game down is named on
+## the next visit's loading screen).
+func _step(what: String, fn: Callable) -> void:
+	DeckField.crumb("end watch: " + what)
+	label.text += "\n> " + what
+	print("EndWatch: " + what)
+	fn.call()
+	DeckField.crumb("end watch: " + what + ": ok")
+	label.text += " ok"
 
 
 func _recover(ds: DeckScreen, cines: Array) -> void:
 	for wc in cines:
-		if wc.root:
-			wc.root.visible = false
-		wc._finish()  # (hands over to the report if it hadn't)
-		if is_instance_valid(wc) and not wc.is_queued_for_deletion():
-			wc.queue_free()
+		_step("end the cinematic", func():
+			if is_instance_valid(wc):
+				if wc.root:
+					wc.root.visible = false
+				wc._finish()  # (hands over to the report if it hadn't)
+				if is_instance_valid(wc) and not wc.is_queued_for_deletion():
+					wc.queue_free())
 	if ds.overlay != null:
 		return
 	if ds.field.state == "done" and not is_same(ds.handled_out, ds.field.last_out):
-		push_warning("EndWatch: the battle's end was never handled; handling it")
-		ds._on_battle_done(ds.field.last_out)
+		_step("handle the battle's end", func(): ds._on_battle_done(ds.field.last_out))
 	elif not ds.cine_go_done and ds.cine_go.is_valid():
-		ds.cine_go.call()
+		_step("hand over to the report", func(): ds.cine_go.call())
 	if ds.overlay == null and ds.end_args.size() == 3:
-		push_warning("EndWatch: still no report; opening it")
-		ds.ui.visible = true
-		if ds.field.state != "plan":
-			ds._after_field()
-		ds._end_wave(ds.end_args[0], ds.end_args[1], ds.end_args[2])
+		_step("open the report", func():
+			ds.ui.visible = true
+			if ds.field.state != "plan":
+				ds._after_field()
+			if ds.overlay == null:
+				ds._end_wave(ds.end_args[0], ds.end_args[1], ds.end_args[2]))
 
 
 func _cinematics(ds: DeckScreen) -> Array:
@@ -114,6 +163,9 @@ func _report(ds: DeckScreen, why: String, last_d: float, bad_d: int) -> void:
 	s.append("field %s end_t %s hitstop %s slowmo %s acc %s slow %s alive %d king_dead %s frames %d paused %s" % [
 		f.state, _n(f.end_t), _n(f.hitstop), _n(f.slowmo), _n(f._acc), _n(f._last_slow), f.sim.monsters_alive(),
 		str(f.king_dead), f.frames_run, str(f.paused)])
+	s.append("field runs %s (+%d frames to the engine's +%d) proc %s can %s tree %s pm %d / screen can %s pm %d / mark %s" % [
+		str(_ff_d > 0), _ff_d, _mf_d, str(f.is_processing()), str(f.can_process()), str(f.is_inside_tree()), f.process_mode,
+		str(ds.can_process()), ds.process_mode, f.mark])
 	s.append("done_n %d cine calls %d made %d go %s deadline %s since %d ms" % [ds.battle_done_n, ds.cine_calls,
 		ds.cine_made, str(ds.cine_go_done), str(ds.cine_deadline), Time.get_ticks_msec() - ds.cine_ms])
 	for wc in _cinematics(ds):
@@ -141,6 +193,7 @@ func _report(ds: DeckScreen, why: String, last_d: float, bad_d: int) -> void:
 	print(last_text)
 	push_warning(last_text)
 	label.text = last_text
+	DeckField.crumb("end watch: " + why)
 	label.size = Vector2(minf(vr.size.x * 0.6, 760.0), 0)
 	label.visible = true
 	_hide_ms = Time.get_ticks_msec() + SHOW_MS
