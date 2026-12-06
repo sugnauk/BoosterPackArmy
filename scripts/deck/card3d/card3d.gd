@@ -203,15 +203,20 @@ func _float_letters(kind: String, box: Rect2, depth: float, thick: float, M: Arr
 		mats.append(m)
 		if i == 0:
 			front = m
+	# the medal and the POWER number also cast their shape onto the face (finishes.json raised.cast): room for it to fall
+	var ca: Array = CardFinish.data().get("raised", {}).get("cast", {}).get(kind, [0.0, 0.0])
+	var cast := float(ca[0])
+	var pad := 0.1 + 2.0 * float(ca[1])
 	var sh := MeshInstance3D.new()
 	var sq := QuadMesh.new()
-	sq.size = Vector2(w + 0.1, h + 0.1)
+	sq.size = Vector2(w + pad, h + pad)
 	sh.mesh = sq
 	var sm := ShaderMaterial.new()
 	sm.shader = load(SHADOW_SHADER)
 	sm.set_shader_parameter("half_size", Vector2(w, h) * 0.5)
 	sm.set_shader_parameter("height", depth + thick)
-	sm.set_shader_parameter("strength", 0.0)  # (only the soft glow: a cast copy read as a ghost of the name)
+	sm.set_shader_parameter("strength", cast)  # (the name only glows: a cast copy read as a ghost of it)
+	sm.set_shader_parameter("reach", float(ca[1]))
 	sm.set_shader_parameter("letters", true)
 	sm.set_shader_parameter("rect", rect)
 	sm.render_priority = 1

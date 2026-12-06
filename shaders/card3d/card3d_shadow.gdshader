@@ -13,6 +13,7 @@ uniform vec3 light_dir = vec3(-0.4, 0.6, 0.7);
 uniform bool letters = false;
 uniform sampler2D layer_tex : filter_linear_mipmap;
 uniform vec4 rect = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float reach = 0.03;               // floating letters: how far at most their cast copy falls from them
 
 varying vec2 lp;
 
@@ -33,9 +34,16 @@ void fragment() {
 	ALBEDO = vec3(0.0);
 	if (letters) {
 		vec2 cuv = rect.xy + rect.zw * (0.5 + vec2(lp.x, -lp.y) / (half_size * 2.0));
-		vec2 ouv = vec2(off.x, -off.y) / vec2(1.2, 1.68);
-		float s = textureLod(layer_tex, cuv - ouv, 2.0).a;
-		float glow = textureLod(layer_tex, cuv, 3.5).a;
+		vec2 lo = off * min(1.0, reach / max(length(off), 1e-4));
+		vec2 ouv = vec2(lo.x, -lo.y) / vec2(1.2, 1.68);
+		// only this piece's own letters (the bake holds the others too): the cast copy from inside its box, the glow
+		// within a margin of it
+		vec2 sp = cuv - ouv;
+		float own = step(rect.x, sp.x) * step(sp.x, rect.x + rect.z) * step(rect.y, sp.y) * step(sp.y, rect.y + rect.w);
+		vec2 g = abs(lp) - half_size;
+		float near = step(max(g.x, g.y), 0.05);
+		float s = strength > 0.0 ? textureLod(layer_tex, sp, 2.0).a * own : 0.0;
+		float glow = textureLod(layer_tex, cuv, 3.5).a * near;
 		ALPHA = clamp(max(s * strength, glow * 0.68), 0.0, 0.88);
 	} else {
 		float d = box(lp - off, half_size, radius);
