@@ -66,7 +66,7 @@ func _init() -> void:
 	test_physics()
 	test_shots()
 	test_gfx_same_battle()
-	test_sim_release()
+	await test_sim_release()
 	test_death_mark_hook()
 	test_recon()
 	test_solid_steer()
@@ -79,10 +79,12 @@ func _init() -> void:
 ## #67: a battle's sim and its physics hold each other (sim.phys.sim); the field breaks that cycle when it is done with
 ## a sim, so the pair (every packed array and RNG in them) is freed instead of kept for good, one a wave.
 func test_sim_release() -> void:
+	await process_frame  # (deck_field.gd names the autoloads: loaded once they are in the tree, not named here)
+	var FS: GDScript = load("res://scripts/deck/deck_field.gd")
 	var sim := BattleSim.new(db, {"w": 20, "h": 20}, 1)
 	var ws: WeakRef = weakref(sim)
 	var wp: WeakRef = weakref(sim.phys)
-	DeckField._release_sim(sim)
+	FS._release_sim(sim)
 	sim = null
 	ok(ws.get_ref() == null and wp.get_ref() == null, "a released battle sim and its physics are freed (no reference cycle)")
 

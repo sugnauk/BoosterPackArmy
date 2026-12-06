@@ -1646,7 +1646,7 @@ func _build_sim() -> void:
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()
 	if sim:
-		_release_sim.call_deferred(sim)  # (after this frame: nodes queued free above may still read it)
+		_retire_sim(sim)  # (released next frame: the effects queued free above still draw it this frame)
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
 	sim.add_solids(solids)  # [solids]
 	sim.line_freeze = true  # [line-ups] while planning, your placed boxes stand still (only the king and his retinue walk)
@@ -4452,7 +4452,7 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and sim:
-		_release_sim(sim)
+		_retire_sim(sim)
 
 
 ## A sim the field is done with: its physics holds it back (sim.phys.sim), a reference cycle that would keep both,
@@ -4460,6 +4460,17 @@ func _notification(what: int) -> void:
 static func _release_sim(s: BattleSim) -> void:
 	if s and s.phys and s.phys.sim == s:
 		s.phys.sim = null
+
+
+## Release a retired sim once nothing can read it any more: at the start of the next frame. By then the nodes that drew
+## it (queued free with it) are gone, and so are this frame's deferred redraws (a CanvasItem's _draw runs as a deferred
+## call, after anything deferred before it: a release deferred in the same frame came too early for the shots' heights).
+static func _retire_sim(s: BattleSim) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		_release_sim(s)
+		return
+	tree.process_frame.connect(func() -> void: DeckField._release_sim(s), CONNECT_ONE_SHOT)
 
 
 ## A dispatch's look: the camera swings to pos for a moment, then back to the General.
