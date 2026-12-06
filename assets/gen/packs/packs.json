@@ -2271,5 +2271,91 @@
    "first": 91,
    "last": 100
   }
- ]
+ ],
+ "finish": {
+  "kinds": {
+   "boss": "",
+   "elite": "verdigris",
+   "premium": "frostbitten",
+   "legend": "gilded",
+   "general": "stormglass"
+  },
+  "pools": {
+   "2": [
+    "frostbitten",
+    "verdigris"
+   ],
+   "3": [
+    "shrapnel",
+    "blood_oath"
+   ],
+   "4": [
+    "gilded",
+    "stormglass"
+   ],
+   "5": [
+    "obsidian",
+    "meteor"
+   ]
+  },
+  "glint_cells": [
+   15,
+   24
+  ],
+  "finishes": {
+   "frostbitten": {
+    "name": "Frostbitten",
+    "tier": 2,
+    "anim": 1,
+    "stain": "6a9ad0"
+   },
+   "verdigris": {
+    "name": "Verdigris Bronze",
+    "tier": 2,
+    "anim": 0,
+    "stain": "3aa88a",
+    "sweep": "ffd8a0"
+   },
+   "shrapnel": {
+    "name": "Shrapnel-Torn",
+    "tier": 3,
+    "anim": 0,
+    "stain": "1a0e06"
+   },
+   "blood_oath": {
+    "name": "Blood Oath",
+    "tier": 3,
+    "anim": 0,
+    "stain": "c0303a",
+    "sweep": "ffb0b0"
+   },
+   "gilded": {
+    "name": "Gilded Relic",
+    "tier": 4,
+    "anim": 0,
+    "stain": "1e0a02",
+    "sweep": "fff0b0"
+   },
+   "stormglass": {
+    "name": "Stormglass",
+    "tier": 4,
+    "anim": 2,
+    "stain": "7a9ae0"
+   },
+   "obsidian": {
+    "name": "Shattered Obsidian",
+    "tier": 5,
+    "anim": 0,
+    "stain": "6a6890",
+    "sweep": "d8c8ff"
+   },
+   "meteor": {
+    "name": "Meteor Iron",
+    "tier": 5,
+    "anim": 1,
+    "stain": "000000",
+    "sweep": "c8d8ff"
+   }
+  }
+ }
 }
