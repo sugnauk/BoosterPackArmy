@@ -67,6 +67,7 @@ func _init() -> void:
 	test_shots()
 	test_gfx_same_battle()
 	await test_sim_release()
+	test_portrait_cache()
 	test_death_mark_hook()
 	test_recon()
 	test_solid_steer()
@@ -87,6 +88,27 @@ func test_sim_release() -> void:
 	FS._release_sim(sim)
 	sim = null
 	ok(ws.get_ref() == null and wp.get_ref() == null, "a released battle sim and its physics are freed (no reference cycle)")
+
+
+## The portrait caches keep their most recently used portraits only (the Binder's hundreds of thumbnails on the web):
+## the least recently used baked one goes first, one asked for again is kept, and one still baking is never dropped.
+func test_portrait_cache() -> void:
+	var UP: GDScript = load("res://scripts/deck/unit_portrait.gd")  # (after test_sim_release's frame: it names Data)
+	var cache: Dictionary = UP._hd_shots
+	cache.clear()
+	var pending: RefCounted = UP.Shot.new()
+	pending.key = "cap_pending"
+	cache["cap_pending"] = pending  # the oldest entry, still baking
+	UP.shot("cap_0", true)
+	for i in range(1, int(UP.HD_CAP) + 40):
+		UP.shot("cap_%d" % i, true)
+		if i % 10 == 0:
+			UP.shot("cap_0", true)  # used again: stays
+	ok(cache.size() <= int(UP.HD_CAP), "the smooth-still cache holds at most HD_CAP portraits (%d)" % cache.size())
+	ok(cache.has("cap_0") and cache.has("cap_pending") and not cache.has("cap_1"),
+		"the least recently used baked portrait goes first; a recently used one and one still baking stay")
+	ok(UP.shot("cap_0", true) == cache["cap_0"], "a cached portrait is the same Shot when asked for again")
+	cache.clear()
 
 
 func test_roster() -> void:

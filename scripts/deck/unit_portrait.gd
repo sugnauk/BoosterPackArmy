@@ -7,7 +7,9 @@ extends Node
 ##
 ## Cheap on the web: a portrait is baked once and cached as plain textures. One render pass of a hidden "studio"
 ## viewport bakes up to ROWS units at once, each as a strip of cells: a still (Idle, at rest) and ATK_FRAMES frames of its
-## Attack clip (for the reveal and the inspector, played back as a flip-book). Nothing renders again after that.
+## Attack clip (for the reveal and the inspector, played back as a flip-book). Nothing renders again after that while it
+## stays cached: each cache keeps its most recently used CAP / HD_CAP portraits (the Binder can show hundreds), and an
+## evicted one is baked again if it is asked for later. A portrait on screen keeps its own textures either way.
 ##
 ## Which model: the card's own (Units3D.key_for_card: the campaign armies, their commanders), or for your recruits the
 ## campaign unit standing in for them (data/deck/recruit_models.json, tools/build_recruit_models.py). Cards with neither,
@@ -27,6 +29,10 @@ const PITCH := 14.0        # degrees the camera looks down
 const YAW := 0.5           # the model turned three-quarters toward the camera
 const STAND_INS := "res://data/deck/recruit_models.json"
 const HD_CELL := 256       # render px per smooth still
+## The most portraits each cache keeps (least recently used go first; one still baking is never dropped): a pixel
+## portrait (still and Attack flip-book) is about 270 KB, a smooth still about 350 KB, so about 45 MB each at most.
+const CAP := 160
+const HD_CAP := 120
 
 ## A unit's baked portrait: `still` and the Attack flip-book `attack`; `done` once baked (or `failed`).
 class Shot extends RefCounted:
@@ -90,16 +96,33 @@ static func available() -> bool:
 static func shot(key: String, smooth := false) -> Shot:
 	var cache := _hd_shots if smooth else _shots
 	if cache.has(key):
-		return cache[key]
+		var hit: Shot = cache[key]
+		cache.erase(key)  # (most recently used last)
+		cache[key] = hit
+		return hit
 	var s := Shot.new()
 	s.key = key
 	cache[key] = s
+	_evict(cache, HD_CAP if smooth else CAP)
 	if key == "" or not available() or Units3D.model(key).is_empty():
 		s.failed = true
 		s.done = true
 		return s
 	_studio(smooth).queue.append(s)
 	return s
+
+
+## Drop the least recently used baked portraits until the cache holds at most cap (ones still baking stay).
+static func _evict(cache: Dictionary, cap: int) -> void:
+	if cache.size() <= cap:
+		return
+	var over := cache.size() - cap
+	for k in cache.keys():
+		if over <= 0:
+			break
+		if (cache[k] as Shot).done:
+			cache.erase(k)
+			over -= 1
 
 
 ## Show a model's smooth still in a TextureRect (the boss and enemy portraits: the enemy intel, the boss's entrance):
