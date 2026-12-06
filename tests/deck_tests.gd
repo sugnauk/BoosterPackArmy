@@ -1705,7 +1705,28 @@ func test_globe() -> void:
 	ok(isles == 10 and (G.get("skins", {}) as Dictionary).size() == 11, "the Age of Myth holds the Mythic Isles; the cut armies keep a place")
 	# the low-poly world: a faceted icosphere, the land raised over the sea, a landmark model per era of territory
 	var gm := GlobeWorld.mesh()
-	ok(gm != null and gm.get_faces().size() == 20 * GlobeWorld.FREQ * GlobeWorld.FREQ * 3, "the globe is a faceted icosphere")
+	var n0 := GlobeWorld.FREQ
+	ok(gm != null and gm.get_faces().size() == 20 * n0 * n0 * 3, "the globe is a faceted icosphere")
+	# the finer levels of detail are built a face at a time, in steps; the landmarks stand on the facet drawn
+	var n2: int = GlobeWorld.LEVELS[GlobeWorld.LEVELS.size() - 1]
+	var dh := GlobeWorld.to3(28.0, 86.9)
+	var fh := GlobeWorld.face_of(dh)
+	var steps := 0
+	while not GlobeWorld.build(n2, fh, 2000):
+		steps += 1
+	var fm := GlobeWorld.face_mesh(n2, fh)
+	ok(steps > 3 and fm != null and fm.surface_get_array_len(0) == (n2 * n2 + 12 * n2) * 3 and GlobeWorld.face_mesh(n2, (fh + 1) % 20) == null,
+		"a finer face is built in steps, and only the faces asked for")
+	var g2 := GlobeWorld.ground(dh, n2)
+	var fv := fm.get_faces()
+	var hit: Variant = null
+	for i in range(0, n2 * n2 * 3, 3):  # (the facets, not the skirt)
+		var rh: Variant = Geometry3D.ray_intersects_triangle(dh * 0.9, dh, fv[i], fv[i + 1], fv[i + 2])
+		if rh != null:
+			hit = rh
+			break
+	ok(hit != null and absf((hit as Vector3).length() - g2) < 1e-4 and g2 > GlobeWorld.ground(GlobeWorld.to3(48.0, 2.0), n2),
+		"the ground under a landmark is the very facet drawn (the Himalaya over France)")
 	var srf := func(lat: float, lon: float) -> float: return GlobeWorld.surface(GlobeWorld.to3(lat, lon))
 	ok(srf.call(41.9, 12.5) > 1.004 and srf.call(0.0, -150.0) == 1.0 and srf.call(31.0, 86.0) > srf.call(48.0, 2.0),
 		"land stands over the sea, the Himalaya over France")

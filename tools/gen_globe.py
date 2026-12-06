@@ -6,12 +6,13 @@ since) and written per campaign stage; the Age of Myth's ten armies hold the Myt
 into the North Atlantic between Ireland and Greenland.
 
   assets/gen/globe/relief.png  the world for the faceted globe (scripts/deck/globe_view.gd builds an icosphere and
-                               reads it at each corner and face): an equirectangular map, 1024x512, RGB the flat colour
+                               reads it at each corner and face): an equirectangular map, 2048x1024, RGB the flat colour
                                of the land or sea there (oceans by depth, shelves and shallows, ice, tundra, taiga,
                                grassland, jungle, steppe, deserts, mountain rock and snow), alpha its height: the sea
                                1..120 by depth, the land 128..255 (lowland to the high ranges, the ice sheets raised).
-                               Coastlines from Natural Earth 1:110m land (public domain, cached in
-                               design/globe/ne_110m_land.geojson); the ranges are drawn in by hand (RANGES).
+                               Coastlines from Natural Earth 1:50m land (public domain, cached in
+                               design/globe/ne_50m_land.geojson; fine enough for the globe's closest level of
+                               detail), the ranges drawn in by hand (RANGES).
   assets/gen/globe/stars.png   the starfield behind the globe
   data/deck/globe.json         stage -> {place, lat, lon[, region]}: each army's homeland or battlefield (the far
                                future's armies hold the places they would), the ten ages' names, and under "skins"
@@ -28,6 +29,7 @@ import os
 import sys
 
 import numpy as np
+from scipy import ndimage
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,7 +37,7 @@ import campaign_stages as CS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "gen", "globe")
-W, H = 2048, 1024
+W, H = 4096, 2048  # worked at twice the size written (see relief())
 K = W // 512  # grid steps of the old 512-wide map, so shelves and coasts keep their look
 
 # art id -> (place, lat, lon)
@@ -101,19 +103,16 @@ def noise(seed, cells_x, cells_y):
 
 
 def grow(m, n):
-    """Cells within n steps (4-connected, wrapping east-west) of a True cell."""
-    out = m.copy()
-    for _ in range(n):
-        o = out.copy()
-        o[1:] |= out[:-1]
-        o[:-1] |= out[1:]
-        o |= np.roll(out, 1, axis=1) | np.roll(out, -1, axis=1)
-        out = o
-    return out
+    """Cells within n cells (straight-line, wrapping east-west) of a True cell: round bands, so the shelves and the
+    shallows follow the coast smoothly when the globe is seen close in (not in steps)."""
+    pad = int(n) + 1
+    wide = np.concatenate([m[:, -pad:], m, m[:, :pad]], axis=1)
+    dist = ndimage.distance_transform_edt(~wide)
+    return dist[:, pad:-pad] <= n
 
 
 def land_mask():
-    G = json.load(open(os.path.join(ROOT, "design", "globe", "ne_110m_land.geojson")))
+    G = json.load(open(os.path.join(ROOT, "design", "globe", "ne_50m_land.geojson")))
     im = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(im)
     for f in G["features"]:
@@ -124,7 +123,7 @@ def land_mask():
             for hole in poly[1:]:
                 d.polygon([xy(x, y) for x, y in hole], fill=0)
     m = np.asarray(im) > 127
-    m[-6:] = True  # the south pole's cap (Antarctica's outline stops at the edge of the map)
+    m[-3 * K // 2:] = True  # the south pole's cap (Antarctica's outline stops at the edge of the map)
     return m | isles()
 
 
