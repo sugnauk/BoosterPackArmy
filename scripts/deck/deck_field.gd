@@ -5407,6 +5407,8 @@ func _build_hud() -> void:
 		cl.add_child(tb)
 		btn[c] = tb
 		btn[c].pressed.connect(command.bind(c))
+	# the labels' drop shadows drawn by twins (ShadowTwin): the same look, a few draw calls a label instead of two a letter
+	ShadowTwin.watch(hud_root)
 
 
 ## The battle HUD, HUD_DT apart (5 Hz): every count and the tug of war from one pass over the soldiers (troops per

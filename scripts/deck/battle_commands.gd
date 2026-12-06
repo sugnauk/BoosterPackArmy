@@ -61,6 +61,7 @@ func _ready() -> void:
 		row.add_child(b)
 		btns[id] = {"btn": b, "pips": pips, "key": str(d["key"])}
 	_refresh()
+	ShadowTwin.watch(self)  # (the labels' drop shadows in a few draw calls, not two a letter)
 
 
 func _process(dt: float) -> void:
