@@ -70,6 +70,7 @@ func _init() -> void:
 	test_recon()
 	test_solid_steer()
 	await test_solids()
+	await test_solids_presets()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -3934,32 +3935,10 @@ func test_solids() -> void:
 	var bad: Array = []
 	await process_frame  # (the autoloads join the tree, and the field's scripts load after them: this one compiles first)
 	var G: Node = root.get_node("Game")  # (the autoloads by name: this script compiles before they exist)
-	var D: Node = root.get_node("Data")
 	G.save_path = "user://solids_profile.json"
 	for st in stages:
 		for sd in seeds:
-			G.new_profile()
-			var ds: Node = load("res://scripts/deck/deck_screen.gd").new(4100 + st * 17 + sd * 5)
-			root.add_child(ds)
-			await process_frame
-			var r: DeckRun = ds.run
-			r.wave = st
-			r.at_stage = st - 1
-			for k in range(1, st):
-				r.conquered[k] = true
-			ds._close_overlay()
-			r.close_pack()
-			r.pending.clear()
-			var ids: Array = []
-			for id in D.deck_rec["units"]:
-				var u: Dictionary = D.deck_rec["units"][id]
-				if str(u.get("style", "")) in ["age1", "age2"] and not bool(u.get("retired", false)) and not bool(u.get("refund", false)):
-					ids.append(str(id))
-			ids.sort()
-			for k in 18:
-				r.add_card(DeckCards.make(D, "recruit", ids[(k * 7 + sd * 5 + st) % ids.size()], 0, ["common", "uncommon", "rare"][k % 3]))
-			Battalions.organize(r, true)
-			ds._changed()
+			var ds: Node = await _solid_field(st, 4100 + st * 17 + sd * 5)
 			var F: Node = ds.field
 			var S: BattleSim = F.sim
 			var tiles := 0
@@ -3986,6 +3965,8 @@ func test_solids() -> void:
 						g = 4000  # (then 20 s of the fight)
 				else:
 					F._battle_tick(step)
+					F.hitstop = 0.0  # (as QuickBattle.frame: the presentation's pauses never change the ticks)
+					F.slowmo = 0.0
 				g += 1
 				for i in S.n:
 					if S.alive[i] == 1 and S.in_solid(i):
@@ -4009,6 +3990,109 @@ func test_solids() -> void:
 		[tot["fields"], stages, tot["tiles"], tot["plan"], tot["start"], tot["ticks"], tot["men"], tot["end"]])
 	ok(tot["tiles"] > 0, "the battlefields' buildings and solid props have footprints in the fight (%d tiles)" % tot["tiles"])
 	ok(bad.is_empty(), "no man stands in a building or solid prop, in planning, lined up or in the fight:\n      " + "\n      ".join(bad))
+
+
+## A DeckScreen on stage st (seed seed_) with 18 recruits organised into boxes, planning (the field built).
+func _solid_field(st: int, seed_: int) -> Node:
+	var G: Node = root.get_node("Game")
+	var D: Node = root.get_node("Data")
+	seed(seed_)
+	G.new_profile()
+	var king: Dictionary = load("res://scripts/action/king_look.gd").random(D, 1)
+	king["origin"] = "coastal"  # (a new profile's king is drawn at random: the same one for every field)
+	king["created"] = true
+	G.p["bpa"]["king"] = king
+	var ds: Node = load("res://scripts/deck/deck_screen.gd").new(seed_)
+	root.add_child(ds)
+	await process_frame
+	var r: DeckRun = ds.run
+	r.wave = st
+	r.at_stage = st - 1
+	for k in range(1, st):
+		r.conquered[k] = true
+	ds._close_overlay()
+	r.close_pack()
+	r.pending.clear()
+	var ids: Array = []
+	for id in D.deck_rec["units"]:
+		var u: Dictionary = D.deck_rec["units"][id]
+		if str(u.get("style", "")) in ["age1", "age2"] and not bool(u.get("retired", false)) and not bool(u.get("refund", false)):
+			ids.append(str(id))
+	ids.sort()
+	for k in 18:
+		r.add_card(DeckCards.make(D, "recruit", ids[(k * 7 + seed_ + st) % ids.size()], 0, ["common", "uncommon", "rare"][k % 3]))
+	Battalions.organize(r, true)
+	ds._changed()
+	return ds
+
+
+## [solids] The battle is the same on every graphics preset (only the drawing differs): the same stage and seed built on
+## Low and on High have the same footprints, ground and water, and the quick battle ends the same, man for man.
+func test_solids_presets() -> void:
+	var quick0 := OS.get_environment("BOT_QUICK")
+	OS.set_environment("BOT_QUICK", "1")
+	Engine.set_meta("headless_test", true)
+	await process_frame  # (the autoloads by name, once they are in the tree)
+	var G: Node = root.get_node("Game")
+	G.save_path = "user://solids_profile.json"
+	var lv0: Variant = Engine.get_meta("gfx_level") if Engine.has_meta("gfx_level") else null
+	var diffs: Array = []
+	var stages := [37, 3, 6]  # (ruins, a castle with its tower archers, a river)
+	for st in stages:
+		var outs: Array = []
+		for lv in [Gfx.LOW, Gfx.HIGH]:
+			Engine.set_meta("gfx_level", lv)
+			var ds: Node = await _solid_field(st, 5200 + st)
+			var F: Node = ds.field
+			var S: BattleSim = F.sim
+			var o := {"solid": hash(S.solid), "ground": hash(S.ground_h), "water": hash(S.ground_w), "tiles": S.solid.count(1)}
+			ds._start_wave()
+			ds._tally_done()
+			S = F.sim
+			var hz: float = load("res://scripts/deck/deck_field.gd").sim_hz
+			var step := 1.0 / hz
+			var g := 0
+			while (F.state == "intro" or F.state == "battle") and g < int(hz * 150.0):
+				if F.state == "intro":
+					S.save_prev()
+					S.step(step)
+					S.events.clear()
+					F.intro_t -= step
+					if F.intro_t <= 0.0:
+						F._intro_end()
+				else:
+					F._battle_tick(step)
+					F.hitstop = 0.0  # (as QuickBattle.frame: the presentation's pauses never change the ticks)
+					F.slowmo = 0.0
+				g += 1
+				if not o.has("decided") and (S.monsters_alive() == 0 or S.alive[0] == 0):
+					# the tick the wave is won or the king falls, and every man's health then (the finish after it
+					# runs partly on the wall clock)
+					var hd := 0.0
+					for i in S.n:
+						hd += S.hp[i] if S.alive[i] == 1 else 0.0
+					o["decided"] = g
+					o["hp"] = snappedf(hd, 0.01)
+			var alive := [0, 0]
+			for i in S.n:
+				if S.alive[i] == 1:
+					alive[S.team[i]] += 1
+			o["alive"] = alive
+			o["king"] = S.alive[0]
+			outs.append(o)
+			ds.queue_free()
+			await process_frame
+		for key in outs[0]:
+			if str(outs[0][key]) != str(outs[1][key]):
+				diffs.append("stage %d %s: Low %s, High %s" % [st, key, outs[0][key], outs[1][key]])
+		print("solids on Low and High, stage %d: %s" % [st, outs[1]])
+	if lv0 == null:
+		Engine.remove_meta("gfx_level")
+	else:
+		Engine.set_meta("gfx_level", lv0)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(G.save_path))
+	OS.set_environment("BOT_QUICK", quick0)
+	ok(diffs.is_empty(), "the same field and battle on Low and High (footprints, ground, water, the quick battle's end):\n      " + "\n      ".join(diffs))
 
 
 func _in_solid(S: BattleSim) -> int:
