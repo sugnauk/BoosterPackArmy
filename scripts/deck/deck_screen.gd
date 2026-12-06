@@ -231,6 +231,7 @@ func _layout() -> void:
 	filter_btns.clear()
 	cat_btns.clear()
 	cards.clear()
+	_free_kicker()
 	ins.clear()
 	_ins_key = ""
 	ui_root = Control.new()
@@ -2140,6 +2141,19 @@ func _start_wave() -> void:
 	ui.visible = false
 	field.fit_plan_camera()
 	Sound.sfx("drum", -6.0)
+
+
+## The inspector's kicker label joins the tree only when a card is first selected: until then nothing owns it, so it is
+## freed by hand when the inspector is rebuilt or the screen goes (#67: one stray Label a run otherwise).
+func _free_kicker() -> void:
+	var k: Variant = ins.get("kicker")
+	if k is Node and is_instance_valid(k) and (k as Node).get_parent() == null:
+		(k as Node).free()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_free_kicker()
 
 
 func _process(delta: float) -> void:

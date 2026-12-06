@@ -711,7 +711,11 @@ func _refresh_tools() -> void:
 	seal_btn.visible = a >= 0
 	seal_btn.disabled = n < Battalions.min_cards()
 	seal_btn.text = "Seal box (%d/%d)" % [n, Battalions.min_cards()] if n < Battalions.min_cards() else "Seal box"
-	UIKit.style(seal_btn, "primary" if n >= Battalions.min_cards() else "normal")
+	# restyled only when its look changes (a restyle makes new style boxes and overrides: every frame, it re-laid the bar)
+	var sk := ("primary" if n >= Battalions.min_cards() else "normal") + "|" + UIKit.skin
+	if seal_btn.get_meta("sk", "") != sk:
+		seal_btn.set_meta("sk", sk)
+		UIKit.style(seal_btn, sk.get_slice("|", 0))
 	var key := str(sel) + "|" + str(a)
 	for b in run.battalions:
 		key += "|%s:%d:%s" % [b["name"], run.battalion_sids(int(b["id"])).size(), b.get("sealed", false)]

@@ -1645,6 +1645,8 @@ func _build_sim() -> void:
 		fx.queue_free()
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()
+	if sim:
+		_release_sim.call_deferred(sim)  # (after this frame: nodes queued free above may still read it)
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
 	sim.add_solids(solids)  # [solids]
 	sim.line_freeze = true  # [line-ups] while planning, your placed boxes stand still (only the king and his retinue walk)
@@ -4435,6 +4437,18 @@ func _on_screen(p: Vector2) -> bool:
 func _exit_tree() -> void:
 	Sound.drums(-1.0)
 	Sound.bed(-1.0)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and sim:
+		_release_sim(sim)
+
+
+## A sim the field is done with: its physics holds it back (sim.phys.sim), a reference cycle that would keep both,
+## every packed array and RNG in them, alive for good (#67). Broken here so they are freed with their last holder.
+static func _release_sim(s: BattleSim) -> void:
+	if s and s.phys and s.phys.sim == s:
+		s.phys.sim = null
 
 
 ## A dispatch's look: the camera swings to pos for a moment, then back to the General.

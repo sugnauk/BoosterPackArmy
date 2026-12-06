@@ -66,6 +66,7 @@ func _init() -> void:
 	test_physics()
 	test_shots()
 	test_gfx_same_battle()
+	test_sim_release()
 	test_death_mark_hook()
 	test_recon()
 	test_solid_steer()
@@ -73,6 +74,17 @@ func _init() -> void:
 	await test_solids_presets()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
+
+
+## #67: a battle's sim and its physics hold each other (sim.phys.sim); the field breaks that cycle when it is done with
+## a sim, so the pair (every packed array and RNG in them) is freed instead of kept for good, one a wave.
+func test_sim_release() -> void:
+	var sim := BattleSim.new(db, {"w": 20, "h": 20}, 1)
+	var ws: WeakRef = weakref(sim)
+	var wp: WeakRef = weakref(sim.phys)
+	DeckField._release_sim(sim)
+	sim = null
+	ok(ws.get_ref() == null and wp.get_ref() == null, "a released battle sim and its physics are freed (no reference cycle)")
 
 
 func test_roster() -> void:
