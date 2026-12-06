@@ -384,12 +384,51 @@ static func fold(s: Dictionary) -> void:
 		s["troops"] = DeckCards.MAX_TROOPS
 
 
+## The stack a copy of card c joins: a matching stack (the same key, or a company that spilled over from one) that still
+## has room under DeckCards.MAX_TROOPS, so its troop count goes up. -1: the copy stands as its own company (a full
+## stack never swallows a copy whole, or the card would seem lost). extra: sid -> troops already promised to stacks
+## (picks shown together before they are kept).
+func merge_target(c: Dictionary, extra: Dictionary = {}) -> int:
+	var k := DeckCards.key(c)
+	for s in stacks:
+		var sc: Dictionary = s["card"]
+		var sk := DeckCards.key(sc)
+		if bool(sc.get("spill", false)):
+			var base := sc.duplicate()
+			base["split"] = int(c.get("split", 0))
+			sk = DeckCards.key(base)
+		if sk == k and int(s["troops"]) + int(extra.get(int(s["sid"]), 0)) < DeckCards.MAX_TROOPS:
+			return int(s["sid"])
+	return -1
+
+
+## Where each of `cards` would go if kept in this order: per card {"sid": the stack it joins, or -1 for a new company,
+## "from", "to": that stack's troops before and after}. The pack screen tells the player about merges with it.
+func merge_preview(cards: Array) -> Array:
+	var extra := {}
+	var out: Array = []
+	for c in cards:
+		var sid := merge_target(c, extra)
+		if sid < 0:
+			out.append({"sid": -1})
+			continue
+		var t0 := int(stack(sid)["troops"]) + int(extra.get(sid, 0))
+		var t1 := mini(DeckCards.MAX_TROOPS, t0 + int(c["n"]))
+		extra[sid] = t1 - int(stack(sid)["troops"])
+		out.append({"sid": sid, "from": t0, "to": t1})
+	return out
+
+
 func add_card(c: Dictionary) -> int:
 	if not c.has("age"):
 		c["age"] = mini(current_age(), AGE_END.size())  # the card design remembers the age it was won in
+	var into := merge_target(c)
 	var k := DeckCards.key(c)
+	var spill := false
 	for s in stacks:
 		if DeckCards.key(s["card"]) == k:
+			spill = true  # a full stack of it stands already: this copy becomes its own company, kept apart by its key
+		if int(s["sid"]) == into:
 			# the copy joins the ranks (up to the cap) and their strength is shared out
 			var pw := int(s["troops"]) * float(s.get("vet", 1.0)) + int(c["n"]) * float(c.get("vet", 1.0))
 			s["troops"] = mini(DeckCards.MAX_TROOPS, int(s["troops"]) + int(c["n"]))
@@ -399,6 +438,9 @@ func add_card(c: Dictionary) -> int:
 			return int(s["sid"])
 	var sid := next_sid
 	next_sid += 1
+	if spill and into < 0:
+		c["split"] = sid
+		c["spill"] = true
 	var ns := {"sid": sid, "card": c, "troops": int(c["n"])}
 	if float(c.get("vet", 1.0)) != 1.0:
 		ns["vet"] = float(c["vet"])
@@ -870,7 +912,15 @@ func keep(i: int) -> bool:
 	if pack["kept"].size() >= int(pack.get("keep_n", RUN["pack"]["keep"])):
 		return false
 	pack["kept"].append(i)
-	add_card(pack["offers"][i])
+	var c: Dictionary = pack["offers"][i]
+	var pv: Dictionary = merge_preview([c])[0]
+	var sid := add_card(c)
+	if int(pv["sid"]) >= 0:
+		# it joined a stack already in the army: noted, so the pack screen can say so (the card isn't lost)
+		if not pack.has("merged"):
+			pack["merged"] = []
+		pack["merged"].append({"offer": i, "sid": sid, "name": DeckCards.title(db, stack(sid)["card"]),
+			"from": int(pv["from"]), "to": int(pv["to"])})
 	return true
 
 
@@ -1953,6 +2003,7 @@ func finish_wave(out) -> Dictionary:
 		var op := open_stages()
 		wave = int(op[0]) if not op.is_empty() else int(RUN["waves"]) + 1
 	state = "plan"
+	Battalions.ensure_active(self)  # a new age can bring a box slot: the next box opens
 	rerolls = 0
 	bought_round = 0
 	free_rerolls = int(econ()["reroll_free"])

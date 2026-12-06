@@ -1,18 +1,18 @@
 class_name EndWatch
 extends CanvasLayer
 ## The end of a wave must always reach its report. main.gd's watchdog calls check() twice a second (real time). When the
-## last foe has fallen (or the king) and the battle still hasn't finished 4 s later, or no report is up 6 s later (3 s
-## past a cinematic's own length while one plays), it writes what holds it up in a small corner text (above everything)
-## and to the console, then forces the way on: the battle finishes, a stuck cinematic is ended, the report is opened.
+## last foe has fallen (or the king) and the battle still hasn't finished 4 s later, or no report is up 6 s later (the
+## round's end animation takes DeckScreen.END_ANIM_MS of that), it writes what holds it up in a small corner text (above
+## everything) and to the console, then forces the way on: the battle finishes, the report is opened.
+## (Its settings are instance variables: nothing here leans on a static initialiser having run.)
 
-static var battle_ms := 4000
-static var report_ms := 6000
-static var cine_slack := 3.0  # seconds past a playing cinematic's own length
+var battle_ms := 4000
+var report_ms := 6000
 const SHOW_MS := 180000
 
-static var reports := 0  # (tests: how many times it stepped in)
-static var last_text := ""
-static var real_d := 0.0  # the main loop's last frame in wall-clock seconds (main.gd)
+var reports := 0  # (tests: how many times it stepped in)
+var last_text := ""
+var real_d := 0.0  # the main loop's last frame in wall-clock seconds (main.gd)
 
 var label: Label
 var _end_ms := 0
@@ -59,9 +59,7 @@ func check(ds: DeckScreen, last_d: float, bad_d: int) -> void:
 	_ff = f.frames_run
 	_mf = mf
 	var over := f.king_dead or f.sim.monsters_alive() == 0
-	var cines := _cinematics(ds)
-	var ending := (ds.overlay == null and ((f.state == "battle" and over) or f.state == "done")) \
-		or (ds.overlay != null and cines.size() > 0)
+	var ending := ds.overlay == null and ((f.state == "battle" and over) or f.state == "done")
 	if not ending:
 		_end_ms = 0
 		_stage = 0
@@ -82,20 +80,15 @@ func check(ds: DeckScreen, last_d: float, bad_d: int) -> void:
 			_step("finish the battle", func():
 				f.hitstop = 0.0
 				f.slowmo = 0.0
-				f.end_t = -1.0
 				f._finish())
 			_busy = false
-			_end_ms = now  # (the cinematic gets its own time from here)
+			_end_ms = now  # (the round's end gets its own time from here)
 		return
-	var limit := report_ms
-	var wc: WaveCinematic = ds.cine if is_instance_valid(ds.cine) else null
-	if wc != null and not wc._ended:
-		limit = maxi(limit, ds.cine_ms - _end_ms + int((wc.dur / maxf(0.05, WaveCinematic.speed) + cine_slack) * 1000.0))
-	if el > limit and _stage < 2:
+	if el > report_ms and _stage < 2:
 		_stage = 2
 		_report(ds, "no report", last_d, bad_d)
 		_busy = true
-		_recover(ds, cines)
+		_recover(ds)
 		_busy = false
 		_end_ms = now
 	elif el > report_ms and _stage == 2:
@@ -103,7 +96,7 @@ func check(ds: DeckScreen, last_d: float, bad_d: int) -> void:
 		_stage = 3
 		_report(ds, "still no report after the recovery", last_d, bad_d)
 		_busy = true
-		_recover(ds, _cinematics(ds))
+		_recover(ds)
 		_step("open the report", func():
 			if ds.overlay == null:
 				ds.ui.visible = true
@@ -146,36 +139,16 @@ func _step(what: String, fn: Callable) -> void:
 	label.text += " ok"
 
 
-func _recover(ds: DeckScreen, cines: Array) -> void:
-	for wc in cines:
-		_step("end the cinematic", func():
-			if is_instance_valid(wc):
-				if wc.root:
-					wc.root.visible = false
-				wc._finish()  # (hands over to the report if it hadn't)
-				if is_instance_valid(wc) and not wc.is_queued_for_deletion():
-					wc.queue_free())
+func _recover(ds: DeckScreen) -> void:
 	if ds.overlay != null:
 		return
 	if ds.field.state == "done" and not is_same(ds.handled_out, ds.field.last_out):
 		_step("handle the battle's end", func(): ds._on_battle_done(ds.field.last_out))
-	elif not ds.cine_go_done and ds.cine_go.is_valid():
-		_step("hand over to the report", func(): ds.cine_go.call())
 	if ds.overlay == null and ds.end_args.size() == 3:
 		_step("open the report", func():
-			ds.ui.visible = true
-			if ds.field.state != "plan":
-				ds._after_field()
-			if ds.overlay == null:
-				ds._end_wave(ds.end_args[0], ds.end_args[1], ds.end_args[2]))
-
-
-func _cinematics(ds: DeckScreen) -> Array:
-	var out: Array = []
-	for c in ds.get_children():
-		if c is WaveCinematic and not c._ended:
-			out.append(c)
-	return out
+			ds.end_due_ms = 1
+			ds.end_tick())
+		_step("clear the round's end", func(): ds._clear_round_end())
 
 
 func _report(ds: DeckScreen, why: String, last_d: float, bad_d: int) -> void:
@@ -190,13 +163,10 @@ func _report(ds: DeckScreen, why: String, last_d: float, bad_d: int) -> void:
 	s.append("field runs %s (+%d frames to the engine's +%d) proc %s can %s tree %s pm %d / screen can %s pm %d / mark %s" % [
 		str(_ff_d > 0), _ff_d, _mf_d, str(f.is_processing()), str(f.can_process()), str(f.is_inside_tree()), f.process_mode,
 		str(ds.can_process()), ds.process_mode, f.mark])
-	s.append("done_n %d cine calls %d made %d go %s deadline %s since %d ms" % [ds.battle_done_n, ds.cine_calls,
-		ds.cine_made, str(ds.cine_go_done), str(ds.cine_deadline), Time.get_ticks_msec() - ds.cine_ms])
-	for wc in _cinematics(ds):
-		s.append("cine %s t %s real %s frames %d age %d ms dur %s flash %s shake %s hold %s speed %s pm %d proc %s" % [
-			wc.kind, _n(wc.t), _n(wc._real), wc.frames, Time.get_ticks_msec() - wc._ms0, _n(wc.dur),
-			_n(wc.flash.color.a) if wc.flash else "-", _n(wc.shake), _n(WaveCinematic.hold_at), _n(WaveCinematic.speed),
-			wc.process_mode, str(wc.can_process())])
+	var re := ds.round_end if is_instance_valid(ds.round_end) else null
+	s.append("done_n %d args %d report_done %s due in %s ms round_end %s" % [ds.battle_done_n, ds.end_args.size(),
+		str(ds.report_done), str(ds.end_due_ms - Time.get_ticks_msec()) if ds.end_due_ms > 0 else "-",
+		("%s %d ms" % [re.kind, Time.get_ticks_msec() - re.ms0]) if re else "-"])
 	if f.cam:
 		var cam3: Camera3D = f.world_vp.get_camera_3d() if f.world_vp else null
 		var kp := BattleCamera.to3d(f.king_pos())

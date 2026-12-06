@@ -8,9 +8,10 @@ extends Control
 ##
 ## UIKit.key_art_backdrop shows the still first and adds this over it once the menu is up: it builds a little each frame,
 ## renders a few frames unseen, then fades in. The 3D draws at most 30 times a second (phones cap the whole title at 30
-## fps). Not on the Low preset chosen by hand (or ?lowfx), nor where the battle's performance guard has tripped; if the
-## title itself runs slow at its lowest resolution, it fades back to the still and stays off (the "title_still"
-## setting). It lives under the hub, so it is freed (its world, its models) when a run starts.
+## fps). Not on the Low preset chosen by hand (or ?lowfx); after the battle's performance guard has stepped down it
+## starts at its lowest resolution. If the title itself runs slow at its lowest resolution, it fades back to the still
+## for the session, and waits a while before it tries again on a later visit (the "title_slow" setting). It lives under
+## the hub, so it is freed (its world, its models) when a run starts.
 
 signal shown
 
@@ -35,6 +36,17 @@ const SHOTS := [
 ## floor the still comes back.
 const SCALES := [1.0, 0.75, 0.6, 0.5]
 const GUARD_S := 2.0
+## A frame this long (the engine caps one at about 0.15 s) is a hitch, not a slow title: the tab or the app back from
+## the background, the phone unlocked, a shader compiling, the hub loading something. A few of them start a short grace
+## instead of counting toward the guard; only when they keep coming (HITCH_RUN seconds of them, less the time of the
+## frames between) are they slowness.
+const HITCH_S := 0.1
+const HITCH_RUN := 1.0
+## After a give-up (the persisted "title_slow": [give-ups, unix time of the last]): hours before the live title tries
+## again, by the number of give-ups in a row: the next visit after the first, a day after the second, a week after more.
+## A visit where it runs OK_S seconds clears them.
+const BACKOFF_H := [0.0, 24.0, 168.0]
+const OK_S := 60.0
 
 static var _data := {}
 
@@ -61,6 +73,8 @@ var _puffs: Array = []  # [base, radius, phase, life]
 var _embers: MultiMesh
 var _sparks: Array = []  # [base, height, speed, phase]
 var _phone := false
+var _ok := 0.0
+var _hitch := 0.0
 
 
 func _init(id: String, hub: Node = null) -> void:
@@ -87,11 +101,11 @@ static func wanted(id: String) -> bool:
 		return false
 	if not Units3D.enabled() or not Props3D.available():
 		return false
-	if Engine.has_meta("title_still") or Engine.has_meta("deck_3d_light"):
+	if Engine.has_meta("title_still"):  # (gave up this session)
 		return false
 	var g = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Game")
 	var S: Dictionary = g.p.get("settings", {}) if g else {}
-	if bool(S.get("title_still", false)):
+	if waiting(S):
 		return false
 	if Gfx.level() != Gfx.LOW:
 		return true
@@ -106,13 +120,32 @@ static func wanted(id: String) -> bool:
 	return Gfx.phone()
 
 
+## Whether the live title is still waiting out its back-off after giving up (settings "title_slow").
+static func waiting(S: Dictionary) -> bool:
+	var s: Variant = S.get("title_slow")
+	if not (s is Array) or (s as Array).size() < 2 or int(s[0]) <= 0:
+		return false
+	var wait: float = BACKOFF_H[mini(int(s[0]), BACKOFF_H.size()) - 1] * 3600.0
+	return Time.get_unix_time_from_system() - float(s[1]) < wait
+
+
 func _ready() -> void:
 	_phone = Gfx.phone()
 	render_scale = clampf(float(Gfx.k("render")), SCALES[SCALES.size() - 1], 1.0)
+	if Engine.has_meta("deck_3d_light"):  # the battle had to lighten up on this device: start at the floor
+		render_scale = maxf(SCALES[SCALES.size() - 1], float(Gfx.k("render_floor")))
 	if _phone:
 		_old_fps = Engine.max_fps
 		Engine.max_fps = 30
 	_build()
+
+
+func _notification(what: int) -> void:
+	# back in front (another tab, another app, the phone unlocked): the first frames are no measure of the title
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN \
+			or what == NOTIFICATION_APPLICATION_RESUMED:
+		_grace = maxf(_grace, 1.5)
+		_ft = 0.0
 
 
 func _exit_tree() -> void:
@@ -462,6 +495,9 @@ func _process(delta: float) -> void:
 		_acc = 0.0
 		return  # a full-screen page over the title: nothing to draw
 	_guard(delta / maxf(Engine.time_scale, 0.01))  # (real time, whatever the clock speed)
+	if not built:  # (gave up)
+		return
+	_cleared(delta)
 	_acc += delta
 	if _acc < 1.0 / FPS - 0.004:
 		return
@@ -532,6 +568,14 @@ static func _cr(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, u: float) ->
 func _guard(delta: float) -> void:
 	if Engine.has_meta("title_no_guard"):  # captures at a fixed frame rate (tests/title_shots.gd)
 		return
+	if delta > HITCH_S:
+		_hitch += delta
+		if _hitch < HITCH_RUN:  # a hitch, not a slow title
+			_grace = maxf(_grace, 0.5)
+			_ft = 0.0
+			return
+	else:
+		_hitch = maxf(0.0, _hitch - delta)
 	if _grace > 0.0:
 		_grace -= delta
 		return
@@ -553,14 +597,32 @@ func _guard(delta: float) -> void:
 	give_up()
 
 
-## Back to the still for good (this session and the next): fade out, then free the 3D.
+## Back to the still for this session, and a back-off before a later visit tries again: fade out, then free the 3D.
 func give_up() -> void:
 	Engine.set_meta("title_still", true)
 	var g = get_tree().root.get_node_or_null("Game")
 	if g:
-		g.p["settings"]["title_still"] = true
+		var S: Dictionary = g.p["settings"]
+		var s: Variant = S.get("title_slow")
+		var n: int = int(s[0]) if s is Array and (s as Array).size() >= 2 else 0
+		S["title_slow"] = [n + 1, Time.get_unix_time_from_system()]
+		S.erase("title_still")  # (the old switch, set for good by a single slow spell)
 		g.save()
 	fade_out()
+
+
+## A visit where the live title has run OK_S seconds without giving up clears its give-ups.
+func _cleared(delta: float) -> void:
+	if _ok >= OK_S:
+		return
+	_ok += delta
+	if _ok < OK_S:
+		return
+	var g = get_tree().root.get_node_or_null("Game")
+	if g and (g.p["settings"].has("title_slow") or g.p["settings"].has("title_still")):
+		g.p["settings"].erase("title_slow")
+		g.p["settings"].erase("title_still")
+		g.save()
 
 
 ## Fade back to the still underneath, then free the 3D.

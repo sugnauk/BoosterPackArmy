@@ -23,6 +23,7 @@ func _init() -> void:
 	test_rewards()
 	test_era_rules()
 	test_battalions()
+	test_box_slots()
 	test_manual_place()
 	test_scale()
 	test_bots()
@@ -52,6 +53,7 @@ func _init() -> void:
 	test_stage72()
 	test_split_exploit()
 	test_split_sell()
+	test_pack_picks_arrive()
 	test_battle_outcomes()
 	test_progression()
 	test_ground_relief()
@@ -64,10 +66,25 @@ func _init() -> void:
 	test_physics()
 	test_shots()
 	test_gfx_same_battle()
+	test_sim_release()
 	test_death_mark_hook()
 	test_recon()
+	test_solid_steer()
+	await test_solids()
+	await test_solids_presets()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
+
+
+## #67: a battle's sim and its physics hold each other (sim.phys.sim); the field breaks that cycle when it is done with
+## a sim, so the pair (every packed array and RNG in them) is freed instead of kept for good, one a wave.
+func test_sim_release() -> void:
+	var sim := BattleSim.new(db, {"w": 20, "h": 20}, 1)
+	var ws: WeakRef = weakref(sim)
+	var wp: WeakRef = weakref(sim.phys)
+	DeckField._release_sim(sim)
+	sim = null
+	ok(ws.get_ref() == null and wp.get_ref() == null, "a released battle sim and its physics are freed (no reference cycle)")
 
 
 func test_roster() -> void:
@@ -491,6 +508,55 @@ func test_battalions() -> void:
 		held += r3.battalion_sids(int(b["id"])).size()
 	ok(r3.battalions.size() >= 1 and held == r3.stacks.size(), "an older run loads with its army boxed (%d cards in %d boxes)" % [held, r3.battalions.size()])
 	test_battalion_blocks()
+
+
+## Box slots (tactics.json "slots"): 3 boxes in Ages I and II, one more at Ages III, VI and IX. A large army fills
+## the boxes it may field; once every box is sealed, a slot gained with a new age opens the next box (it once never
+## did: a run that sealed its three boxes early stayed at three for good).
+func test_box_slots() -> void:
+	var ids := ["club_band", "shield_bearers", "composite_bowmen", "temple_drummers", "khopesh_warriors", "spear_band", "slingers"]
+	for start in [1, 23, 55]:
+		var r := DeckRun.new(db, 7)
+		r.wave = start
+		var add := func(n: int) -> void:
+			for i in n:
+				var c := DeckCards.make(db, "recruit", ids[i % ids.size()], 0, "common")
+				c["split"] = r.next_sid  # keep copies apart
+				r.add_card(c)
+		add.call(70)
+		var full := r.battalions.filter(func(b): return r.battalion_sids(int(b["id"])).size() == Battalions.max_cards())
+		ok(r.battalions.size() == r.battalion_slots() and full.size() == r.battalion_slots() and Battalions.active(r) < 0,
+			"wave %d (Age %d): a large army fills all %d boxes it may field (%d boxes, %d full)" % [start, r.troop_age(), r.battalion_slots(), r.battalions.size(), full.size()])
+		for w in [23, 55, 85]:
+			if w <= start:
+				continue
+			var was := r.battalions.size()
+			r.wave = w
+			add.call(1)
+			var nb := Battalions.active(r)
+			ok(r.battalions.size() == was + 1 and nb >= 0 and r.battalion_sids(nb).size() == 1 and Battalions.at_of(r, nb).x >= 0,
+				"from wave %d, reaching Age %d opens box %d of %d for new cards" % [start, r.troop_age(), r.battalions.size(), r.battalion_slots()])
+			for sid in r.unplaced().slice(0, Battalions.max_cards() - 1):
+				ok(r.place(int(sid), Battalions.free_cell(r, nb, int(sid))), "(bench cards go into the new box)")
+			ok(r.seal(nb) == 0 or Battalions.active(r) < 0, "(the new box fills and seals)")
+		var boxes := r.battalions.size()
+		ok(boxes == r.battalion_slots(), "from wave %d: %d boxes by Age %d" % [start, boxes, r.troop_age()])
+		var seen := {}
+		for b in r.battalions:
+			for t in Battalions.cells_of(r, int(b["id"])):
+				ok(not seen.has(t) and r.board.inside(t) and t != r.board.king, "(boxes never overlap, on the board, off the king)")
+				seen[t] = true
+	# a win that marches into a new age opens the box too (no card needed)
+	var r2 := DeckRun.new(db, 8)
+	r2.wave = 21
+	for i in 40:
+		var c := DeckCards.make(db, "recruit", ids[i % ids.size()], 0, "common")
+		c["split"] = r2.next_sid
+		r2.add_card(c)
+	ok(r2.battalions.size() == 3 and Battalions.active(r2) < 0 and Battalions.next_slot_age(r2) == 3, "Age II: three boxes, the next at Age III")
+	r2.wave = 23
+	Battalions.ensure_active(r2)
+	ok(r2.battalions.size() == 4 and Battalions.active(r2) >= 0 and Battalions.next_slot_age(r2) == 6, "Age III: the fourth box opens (the next at Age VI)")
 
 
 ## Boxes on the board (scripts/deck/battalions.gd): row roles and combos inside a box, synergies scoped to the box,
@@ -2562,6 +2628,74 @@ func test_split_exploit() -> void:
 
 
 ## Issue 47: split then sell must never pay more than selling the whole stack; split keeps growth on both halves.
+func _troops_total(r: DeckRun) -> int:
+	var t := 0
+	for s in r.stacks:
+		t += int(s["troops"])
+	return t
+
+
+## Every card picked from a booster arrives: as its own company, or merged into one you have with its troop count going
+## up (and noted for the pack screen). A copy kept into a full stack used to vanish into it (the troops stayed at the
+## cap), so one of two picked cards seemed lost.
+func test_pack_picks_arrive() -> void:
+	var M := DeckCards.MAX_TROOPS
+	var r := _blank()
+	var c0 := DeckCards.make(db, "recruit", "club_band", 0, "common")
+	c0["n"] = M
+	var full := r.add_card(c0)
+	ok(int(r.stack(full)["troops"]) == M, "a full stack")
+	var a := DeckCards.make(db, "recruit", "club_band", 0, "common")
+	var b := DeckCards.make(db, "recruit", "club_band", 0, "common")
+	a["n"] = 4
+	b["n"] = 3
+	r.pack = {"kind": "free", "offers": [a, b, DeckCards.make(db, "recruit", "slingers", 0, "common")], "kept": [], "keep_n": 2}
+	var pv := r.merge_preview([a, b])
+	ok(int(pv[0]["sid"]) == -1 and int(pv[1]["sid"]) == -1, "the preview: a full stack takes no copy (both new or joined together)")
+	var n0 := r.stacks.size()
+	ok(r.keep(1) and r.stacks.size() == n0 + 1 and int(r.stacks[-1]["troops"]) == 3, "the second card picked first arrives as its own company")
+	var t1 := _troops_total(r)
+	ok(r.keep(0) and r.stacks.size() == n0 + 1 and _troops_total(r) == t1 + 4, "the first card then joins that company: its troops go up")
+	var mg: Array = r.pack.get("merged", [])
+	ok(mg.size() == 1 and int(mg[0]["from"]) == 3 and int(mg[0]["to"]) == 7 and int(mg[0]["offer"]) == 0,
+		"the merge is noted for the pack screen (3 -> 7)")
+	ok(int(r.stack(full)["troops"]) == M and DeckCards.key(r.stacks[-1]["card"]) != DeckCards.key(r.stack(full)["card"]),
+		"the full stack is untouched, the new company kept apart by its key")
+	r.close_pack()
+	# the same troop twice in one pack, with room: both arrive (one company of both)
+	var r2 := _blank()
+	var x := DeckCards.make(db, "recruit", "slingers", 0, "common")
+	var y := DeckCards.make(db, "recruit", "slingers", 0, "common")
+	x["n"] = 3
+	y["n"] = 2
+	r2.pack = {"kind": "free", "offers": [x, y], "kept": [], "keep_n": 2}
+	ok(r2.keep(0) and r2.keep(1) and r2.stacks.size() == 1 and int(r2.stacks[0]["troops"]) == 5 and (r2.pack["merged"] as Array).size() == 1,
+		"two copies picked together: one company of 5, the merge noted")
+	# many seeds, real packs, both pick orders: no kept card ever leaves the army's troops and companies as they were
+	var lost := 0
+	var kept := 0
+	for sd in 40:
+		var rr := DeckRun.new(db, 500 + sd)
+		rr.pick_start([0, 1, 2])
+		for w in 10:
+			if rr.pending.is_empty():
+				rr.pending.append({"kind": "free"})
+			var p := rr.open_pack({"auto": true}) if rr.has_auto_pack() else rr.open_pack()
+			if p.is_empty():
+				break
+			var nk := mini(int(p["keep_n"]), p["offers"].size())
+			var order := [p["offers"].size() - 1, 0] if (sd + w) % 2 == 0 else [0, 1]
+			for j in nk:
+				var t0 := _troops_total(rr)
+				var s0 := rr.stacks.size()
+				ok(rr.keep(int(order[j])), "a pick is kept")
+				kept += 1
+				if _troops_total(rr) <= t0 and rr.stacks.size() == s0:
+					lost += 1
+			rr.close_pack()
+	ok(kept > 400 and lost == 0, "every picked card arrives (%d of %d seemed lost)" % [lost, kept])
+
+
 func test_split_sell() -> void:
 	var all_ok := true
 	for rar in DeckCards.RAR:
@@ -3761,3 +3895,221 @@ func test_recon() -> void:
 		"a run's recon cards have text and icons, no scout needed")
 	r.wave = 5
 	ok(str(Recon.threats(r, r.next_wave())[0]["text"]).begins_with("Boss:"), "on a boss wave the boss card leads")
+
+
+## [solids] A man walking at a house goes round it (BattleSim.add_solids, _skirt): never on its tiles, and he arrives.
+func test_solid_steer() -> void:
+	var blk := PackedByteArray()
+	blk.resize(40 * 40)
+	var sim := BattleSim.new(db, {"w": 40, "h": 40, "tile": 16, "blocked": blk}, 3)
+	sim.line_mode = true
+	sim.add_solids([[Vector2(320, 320), Vector2(60, 40), 0.3]])
+	var sq := {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 100.0, "dmg": 0.0, "armor": 0.0,
+		"speed": 60.0, "cd": 1.0, "range": 10.0, "aoe": 0.0, "proj": "", "role": "melee"}
+	var i := sim.spawn_deck_enemy(sq, Vector2(322, 318))  # (asked to stand in the middle of the house)
+	ok(not sim.in_solid(i) and sim.pos[i].distance_to(Vector2(322, 318)) < 80.0, "a man spawned in a house steps out at its nearest edge (%s)" % sim.pos[i])
+	sim.pos[i] = Vector2(320, 520)
+	var inside := 0
+	for k in 400:
+		sim._move(i, sim._steer(i, Vector2(330, 120)) * 60.0, 0.05)
+		inside += 1 if sim.in_solid(i) else 0
+	ok(inside == 0 and sim.pos[i].distance_to(Vector2(330, 120)) < 12.0, "a man walks round a house to the far side (inside %d ticks, ends %s)" % [inside, sim.pos[i]])
+	sim.pos[i] = Vector2(320, 320)
+	sim._push_out()
+	ok(not sim.in_solid(i), "a man found inside a house in the fight is pushed out (%s)" % sim.pos[i])
+
+
+## [solids] Buildings and solid props are real ground for the fight: across stages of every archetype, era and scenario
+## (a seed of its own each), no man (yours or theirs, the king, his retinue, a boss) stands in a building or solid prop in planning, lined up
+## for the charge, or at any tick of the opening and the first 20 s of the fight (the castle's tower archers stand on
+## top of their towers). SOLID_STAGES / SOLID_SEEDS (env) narrow or widen it.
+func test_solids() -> void:
+	var quick0 := OS.get_environment("BOT_QUICK")
+	OS.set_environment("BOT_QUICK", "1")
+	Engine.set_meta("headless_test", true)
+	var stages: Array = []
+	if OS.get_environment("SOLID_STAGES") != "":
+		for w in OS.get_environment("SOLID_STAGES").split(","):
+			stages.append(int(w))
+	else:
+		# every archetype, then every era, then every scenario not yet seen (the first stage of each)
+		var seen := {}
+		for what in ["archetype", "era", "scenario"]:
+			for st in range(1, 101):
+				var e: Dictionary = Terrain3D.battlefield(st)
+				var key := "%s:%s" % [what, BattleEra.of(st) if what == "era" else str(e.get(what, ""))]
+				if not seen.has(key):
+					seen[key] = true
+					if not stages.has(st):
+						stages.append(st)
+	var seeds := int(OS.get_environment("SOLID_SEEDS")) if OS.get_environment("SOLID_SEEDS") != "" else 1
+	var tot := {"fields": 0, "tiles": 0, "plan": 0, "start": 0, "ticks": 0, "men": 0, "end": 0}
+	var bad: Array = []
+	await process_frame  # (the autoloads join the tree, and the field's scripts load after them: this one compiles first)
+	var G: Node = root.get_node("Game")  # (the autoloads by name: this script compiles before they exist)
+	G.save_path = "user://solids_profile.json"
+	for st in stages:
+		for sd in seeds:
+			var ds: Node = await _solid_field(st, 4100 + st * 17 + sd * 5)
+			var F: Node = ds.field
+			var S: BattleSim = F.sim
+			var tiles := 0
+			for v in S.solid:
+				tiles += v
+			var plan_in := _in_solid(S)
+			ds._start_wave()
+			ds._tally_done()
+			S = F.sim
+			var start_in := _in_solid(S)
+			var hz: float = load("res://scripts/deck/deck_field.gd").sim_hz
+			var step := 1.0 / hz
+			var men := {}
+			var tick_in := 0
+			var g := 0
+			while (F.state == "intro" or F.state == "battle") and g < int(hz * 20.0) + 4000:
+				if F.state == "intro":
+					S.save_prev()
+					S.step(step)
+					S.events.clear()
+					F.intro_t -= step
+					if F.intro_t <= 0.0:
+						F._intro_end()
+						g = 4000  # (then 20 s of the fight)
+				else:
+					F._battle_tick(step)
+					F.hitstop = 0.0  # (as QuickBattle.frame: the presentation's pauses never change the ticks)
+					F.slowmo = 0.0
+				g += 1
+				for i in S.n:
+					if S.alive[i] == 1 and S.in_solid(i):
+						tick_in += 1
+						men[i] = true
+			var end_in := _in_solid(S)
+			tot["fields"] += 1
+			tot["tiles"] += tiles
+			tot["plan"] += plan_in
+			tot["start"] += start_in
+			tot["ticks"] += tick_in
+			tot["men"] += men.size()
+			tot["end"] += end_in
+			if plan_in + start_in + tick_in > 0:
+				bad.append("stage %d seed %d (%s): %d in planning, %d lined up, %d man-ticks" % [st, sd, F.archetype(), plan_in, start_in, tick_in])
+			ds.queue_free()
+			await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(G.save_path))
+	OS.set_environment("BOT_QUICK", quick0)
+	print("solids: %d fields (stages %s), %d footprint tiles; men in a building: %d in planning, %d lined up, %d man-ticks (%d men) in the fight, %d at the end" %
+		[tot["fields"], stages, tot["tiles"], tot["plan"], tot["start"], tot["ticks"], tot["men"], tot["end"]])
+	ok(tot["tiles"] > 0, "the battlefields' buildings and solid props have footprints in the fight (%d tiles)" % tot["tiles"])
+	ok(bad.is_empty(), "no man stands in a building or solid prop, in planning, lined up or in the fight:\n      " + "\n      ".join(bad))
+
+
+## A DeckScreen on stage st (seed seed_) with 18 recruits organised into boxes, planning (the field built).
+func _solid_field(st: int, seed_: int) -> Node:
+	var G: Node = root.get_node("Game")
+	var D: Node = root.get_node("Data")
+	seed(seed_)
+	G.new_profile()
+	var king: Dictionary = load("res://scripts/action/king_look.gd").random(D, 1)
+	king["origin"] = "coastal"  # (a new profile's king is drawn at random: the same one for every field)
+	king["created"] = true
+	G.p["bpa"]["king"] = king
+	var ds: Node = load("res://scripts/deck/deck_screen.gd").new(seed_)
+	root.add_child(ds)
+	await process_frame
+	var r: DeckRun = ds.run
+	r.wave = st
+	r.at_stage = st - 1
+	for k in range(1, st):
+		r.conquered[k] = true
+	ds._close_overlay()
+	r.close_pack()
+	r.pending.clear()
+	var ids: Array = []
+	for id in D.deck_rec["units"]:
+		var u: Dictionary = D.deck_rec["units"][id]
+		if str(u.get("style", "")) in ["age1", "age2"] and not bool(u.get("retired", false)) and not bool(u.get("refund", false)):
+			ids.append(str(id))
+	ids.sort()
+	for k in 18:
+		r.add_card(DeckCards.make(D, "recruit", ids[(k * 7 + seed_ + st) % ids.size()], 0, ["common", "uncommon", "rare"][k % 3]))
+	Battalions.organize(r, true)
+	ds._changed()
+	return ds
+
+
+## [solids] The battle is the same on every graphics preset (only the drawing differs): the same stage and seed built on
+## Low and on High have the same footprints, ground and water, and the quick battle ends the same, man for man.
+func test_solids_presets() -> void:
+	var quick0 := OS.get_environment("BOT_QUICK")
+	OS.set_environment("BOT_QUICK", "1")
+	Engine.set_meta("headless_test", true)
+	await process_frame  # (the autoloads by name, once they are in the tree)
+	var G: Node = root.get_node("Game")
+	G.save_path = "user://solids_profile.json"
+	var lv0: Variant = Engine.get_meta("gfx_level") if Engine.has_meta("gfx_level") else null
+	var diffs: Array = []
+	var stages := [37, 3, 6]  # (ruins, a castle with its tower archers, a river)
+	for st in stages:
+		var outs: Array = []
+		for lv in [Gfx.LOW, Gfx.HIGH]:
+			Engine.set_meta("gfx_level", lv)
+			var ds: Node = await _solid_field(st, 5200 + st)
+			var F: Node = ds.field
+			var S: BattleSim = F.sim
+			var o := {"solid": hash(S.solid), "ground": hash(S.ground_h), "water": hash(S.ground_w), "tiles": S.solid.count(1)}
+			ds._start_wave()
+			ds._tally_done()
+			S = F.sim
+			var hz: float = load("res://scripts/deck/deck_field.gd").sim_hz
+			var step := 1.0 / hz
+			var g := 0
+			while (F.state == "intro" or F.state == "battle") and g < int(hz * 150.0):
+				if F.state == "intro":
+					S.save_prev()
+					S.step(step)
+					S.events.clear()
+					F.intro_t -= step
+					if F.intro_t <= 0.0:
+						F._intro_end()
+				else:
+					F._battle_tick(step)
+					F.hitstop = 0.0  # (as QuickBattle.frame: the presentation's pauses never change the ticks)
+					F.slowmo = 0.0
+				g += 1
+				if not o.has("decided") and (S.monsters_alive() == 0 or S.alive[0] == 0):
+					# the tick the wave is won or the king falls, and every man's health then (the finish after it
+					# runs partly on the wall clock)
+					var hd := 0.0
+					for i in S.n:
+						hd += S.hp[i] if S.alive[i] == 1 else 0.0
+					o["decided"] = g
+					o["hp"] = snappedf(hd, 0.01)
+			var alive := [0, 0]
+			for i in S.n:
+				if S.alive[i] == 1:
+					alive[S.team[i]] += 1
+			o["alive"] = alive
+			o["king"] = S.alive[0]
+			outs.append(o)
+			ds.queue_free()
+			await process_frame
+		for key in outs[0]:
+			if str(outs[0][key]) != str(outs[1][key]):
+				diffs.append("stage %d %s: Low %s, High %s" % [st, key, outs[0][key], outs[1][key]])
+		print("solids on Low and High, stage %d: %s" % [st, outs[1]])
+	if lv0 == null:
+		Engine.remove_meta("gfx_level")
+	else:
+		Engine.set_meta("gfx_level", lv0)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(G.save_path))
+	OS.set_environment("BOT_QUICK", quick0)
+	ok(diffs.is_empty(), "the same field and battle on Low and High (footprints, ground, water, the quick battle's end):\n      " + "\n      ".join(diffs))
+
+
+func _in_solid(S: BattleSim) -> int:
+	var c := 0
+	for i in S.n:
+		if S.alive[i] == 1 and S.in_solid(i):
+			c += 1
+	return c

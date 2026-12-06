@@ -451,7 +451,7 @@ BOSSES = {
     "Hector": (["scythe_run", "spear_hurl"], "troy_chariots", "Chariot of Troy"),
     "Achilles": (["leap_strike", "spear_hurl"], "myrmidon_wrath", "Wrath of the Myrmidons"),
     "Sun Tzu": (["arrow_storm", "war_drums"], "hidden_archers", "The Hidden Archers"),
-    "Leonidas": (["testudo", "spear_hurl"], "this_is_sparta", "This Is Sparta"),
+    "Leonidas": (["testudo", "spear_hurl"], "this_is_sparta", "Molon Labe"),
     "Xerxes I": (["arrow_storm", "war_drums"], "blot_out_sun", "Arrows Blot Out the Sun"),
     "Alexander the Great": (["phalanx_push", "javelin_volley"], "hammer_anvil", "Hammer and Anvil"),
     "Qin Shi Huang": (["crossbow_volley", "war_drums"], "terracotta_volley", "Terracotta Crossbows"),

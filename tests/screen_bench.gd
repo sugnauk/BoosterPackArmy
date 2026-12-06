@@ -21,6 +21,8 @@ func frames(n: int) -> void:
 func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
+	if DisplayServer.get_name() == "headless":
+		OS.low_processor_usage_mode_sleep_usec = 0  # (headless sleeps up to 6.9 ms a frame otherwise: the scripts' time hides under it)
 	var vs := Vector2(DisplayServer.window_get_size())
 	if _env("PB_PHONE") == "1" or (_env("PB_PHONE") != "0" and vs.y > 0.0 and vs.x / vs.y > 2.0):
 		Engine.set_meta("phone_limits", true)
@@ -69,6 +71,7 @@ func _ready() -> void:
 func measure(n: int, tag: String) -> Dictionary:
 	var ts: Array = []
 	var dc := 0.0
+	var o0 := Performance.get_monitor(Performance.OBJECT_COUNT)
 	var t0 := Time.get_ticks_usec()
 	for k in n:
 		await get_tree().process_frame
@@ -82,4 +85,6 @@ func measure(n: int, tag: String) -> Dictionary:
 	var sum := 0.0
 	for v in ts:
 		sum += float(v)
-	return {"ms_mean": sum / n, "ms_p50": ts[n / 2], "ms_p95": ts[int(n * 0.95)], "draw_calls": dc / n}
+	# objects: ObjectDB growth while the screen is held (a leak shows here); nodes: the tree
+	return {"ms_mean": sum / n, "ms_p50": ts[n / 2], "ms_p95": ts[int(n * 0.95)], "draw_calls": dc / n,
+		"objects": int(Performance.get_monitor(Performance.OBJECT_COUNT) - o0), "nodes": get_tree().get_node_count()}

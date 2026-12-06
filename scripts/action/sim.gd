@@ -38,6 +38,12 @@ var mw := 0
 var mh := 0
 var tile := 16
 var blocked := PackedByteArray()
+# [solids] the buildings and solid props on a deck battlefield (DeckField.solids: houses, halls, ruins, walls, towers,
+# tents, a well, siege engines): add_solids stamps their footprints into `blocked`, so no man stands in or walks through
+# one. `solid` marks those tiles (empty: no footprints, e.g. the action mode's maps).
+var solid := PackedByteArray()
+const SOLID_FIT := 24.0     # how far a box or crowd may be shifted whole to clear a footprint (sim px); then man by man
+var _detour := {}           # [solids] man -> the side (+1 / -1) he is skirting an obstacle by
 # [terrain hook] per map tile (mw x mh), set by DeckField from the battlefield's terrain; empty = factor 1 everywhere
 var ground_k := PackedFloat32Array()    # speed: woods, fords and mud slow (flyers ignore it)
 var ground_def := PackedFloat32Array()  # damage taken: high ground and cover below 1
@@ -734,14 +740,172 @@ func _tile_blocked(p: Vector2) -> bool:
 
 
 func _unstick(p: Vector2) -> Vector2:
+	return free_pt(p)
+
+
+## [solids] The nearest open ground to p (p itself when it is open): the closest point, a hair inside, of the nearest
+## tile that isn't blocked (a building's footprint, a wall, the map's edge), searched ring by ring out to `reach` tiles.
+func free_pt(p: Vector2, reach := 24) -> Vector2:
 	if not _tile_blocked(p):
 		return p
-	for r in range(1, 12):
-		for a in 8:
-			var q := p + Vector2.RIGHT.rotated(a * TAU / 8.0) * r * tile * 0.5
-			if not _tile_blocked(q):
-				return q
-	return p
+	var cx := int(floor(p.x / tile))
+	var cy := int(floor(p.y / tile))
+	var best := p
+	var bd := INF
+	for r in range(1, reach + 1):
+		var lo := float((r - 1) * tile)
+		if bd <= lo * lo:
+			break  # (every tile of this ring is farther than the best found)
+		for k in 8 * r:
+			# the ring's tiles in order: top row, right column, bottom row, left column
+			var x := 0
+			var y := 0
+			if k < 2 * r:
+				x = cx - r + k
+				y = cy - r
+			elif k < 4 * r:
+				x = cx + r
+				y = cy - r + (k - 2 * r)
+			elif k < 6 * r:
+				x = cx + r - (k - 4 * r)
+				y = cy + r
+			else:
+				x = cx - r
+				y = cy + r - (k - 6 * r)
+			if x < 0 or y < 0 or x >= mw or y >= mh or blocked[y * mw + x] == 1:
+				continue
+			var q := Vector2(clampf(p.x, x * tile + 2.5, (x + 1) * tile - 2.5), clampf(p.y, y * tile + 2.5, (y + 1) * tile - 2.5))
+			var d := p.distance_squared_to(q)
+			if d < bd:
+				bd = d
+				best = q
+	return best
+
+
+## [solids] Stamp the footprints of the field's buildings and solid props into the blocked tiles: each is
+## [centre (sim px), half extents (along its own x and z), yaw] (DeckField.solids). A tile is blocked when any of nine
+## points spread over it lies in a footprint, so a thin wall still closes the tiles it crosses.
+func add_solids(rects: Array) -> void:
+	if solid.size() != mw * mh:
+		solid = PackedByteArray()
+		solid.resize(mw * mh)
+	for R in rects:
+		var c: Vector2 = R[0]
+		var he: Vector2 = R[1]
+		var a: float = R[2]
+		var ax := Vector2(cos(a), -sin(a))  # (the prop's own x and z axes on the ground: Basis(UP, yaw))
+		var az := Vector2(sin(a), cos(a))
+		var ext := Vector2(absf(ax.x) * he.x + absf(az.x) * he.y, absf(ax.y) * he.x + absf(az.y) * he.y)
+		var x0 := maxi(0, int(floor((c.x - ext.x) / tile)))
+		var x1 := mini(mw - 1, int(floor((c.x + ext.x) / tile)))
+		var y0 := maxi(0, int(floor((c.y - ext.y) / tile)))
+		var y1 := mini(mh - 1, int(floor((c.y + ext.y) / tile)))
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				var ti := y * mw + x
+				if solid[ti] == 1:
+					continue
+				for sp in 9:
+					var d := Vector2((x + (sp % 3 + 0.5) / 3.0) * tile, (y + (sp / 3 + 0.5) / 3.0) * tile) - c
+					if absf(d.dot(ax)) <= he.x and absf(d.dot(az)) <= he.y:
+						solid[ti] = 1
+						blocked[ti] = 1
+						break
+
+
+## [solids] Whether man i stands on a footprint's tile (the castle's tower archers stand on top: not in it).
+func in_solid(i: int) -> bool:
+	if solid.is_empty() or _perched(i):
+		return false
+	var x := int(pos[i].x / tile)
+	var y := int(pos[i].y / tile)
+	return x >= 0 and y >= 0 and x < mw and y < mh and solid[y * mw + x] == 1
+
+
+## Whether man i is up on his tower (sim.perch) rather than on the ground.
+func _perched(i: int) -> bool:
+	return perch.has(i) and pos[i].distance_squared_to(perch[i][0]) < 36.0
+
+
+## [solids] Spots for a box or a crowd, off blocked ground and keeping its shape: unchanged when all are open; else the
+## whole group shifted by the least that clears every spot (up to SOLID_FIT); else each blocked spot moved to the open
+## ground nearest it, spread so that no two stack.
+func fit_group(pts: Array) -> Array:
+	var bad := false
+	for p in pts:
+		if _tile_blocked(p):
+			bad = true
+			break
+	if not bad:
+		return pts
+	for r in range(1, int(SOLID_FIT / 4.0) + 1):
+		for k in 16:
+			var o := Vector2.RIGHT.rotated(k * TAU / 16.0) * (r * 4.0)
+			var clear := true
+			for p in pts:
+				if _tile_blocked(p + o):
+					clear = false
+					break
+			if clear:
+				return pts.map(func(p: Vector2) -> Vector2: return p + o)
+	var out: Array = []
+	var moved: Array = []
+	for p in pts:
+		if not _tile_blocked(p):
+			out.append(p)
+			continue
+		var q := free_pt(p)
+		for m in 24:
+			var near := false
+			for o in moved:
+				if q.distance_squared_to(o) < 16.0:
+					near = true
+					break
+			if not near:
+				break
+			var t := free_pt(p) + Vector2.RIGHT.rotated(m * 2.4) * (4.0 + m * 0.8)
+			if not _tile_blocked(t):
+				q = t
+		moved.append(q)
+		out.append(q)
+	return out
+
+
+## [solids] Every man off blocked ground before the fight: each company fitted as one (fit_group), anyone else (the
+## king, his retinue, a boss) to the open ground nearest him. The tower archers stay up on their towers.
+func settle_men() -> void:
+	var done := {}
+	for C in comps:
+		var ids: Array = []
+		var pts: Array = []
+		for i in C["ids"]:
+			done[i] = true
+			if alive[i] == 1 and not (flags[i] & F_FLY) and not _perched(i):
+				ids.append(i)
+				pts.append(pos[i])
+		var f := fit_group(pts)
+		for k in ids.size():
+			_place(ids[k], f[k])
+	for i in n:
+		if alive[i] == 1 and not done.has(i) and not (flags[i] & F_FLY) and not _perched(i) and _tile_blocked(pos[i]):
+			_place(i, free_pt(pos[i]))
+
+
+func _place(i: int, p: Vector2) -> void:
+	if p == pos[i]:
+		return
+	pos[i] = p
+	anchor[i] = p
+	if i < pos_prev.size():
+		pos_prev[i] = p
+
+
+## [solids] The safety net, every tick of a line battle: a man who ends up on blocked ground anyway (thrown, pushed,
+## teleported) steps out at its nearest edge instead of being stuck inside.
+func _push_out() -> void:
+	for i in n:
+		if alive[i] == 1 and not (flags[i] & F_FLY) and _tile_blocked(pos[i]) and not _perched(i):
+			pos[i] = free_pt(pos[i])
 
 
 func soldiers_alive() -> int:
@@ -928,6 +1092,8 @@ func _steer(i: int, goal: Vector2) -> Vector2:
 	var dir := d.normalized()
 	if flags[i] & F_FLY:
 		return dir
+	if line_mode:
+		return _skirt(i, goal, dir)
 	if _tile_blocked(pos[i] + dir * 10.0):
 		var f := _flow_at(pos[i])
 		if f != Vector2.ZERO:
@@ -936,6 +1102,42 @@ func _steer(i: int, goal: Vector2) -> Vector2:
 		if not _tile_blocked(pos[i] + a * 10.0):
 			return a
 		return dir.rotated(-0.9)
+	return dir
+
+
+const SKIRT := [0.45, 0.9, 1.35, 1.8, 2.3]
+
+
+## [solids] Steering in a line battle round buildings, walls and the field's edge: a goal inside a footprint becomes the
+## open ground nearest it; when the way ahead is blocked the man turns along the obstacle, keeping to the side he chose
+## (the more open one) until the straight way is clear again, so he walks round a house instead of pressing into it.
+func _skirt(i: int, goal: Vector2, dir: Vector2) -> Vector2:
+	if _tile_blocked(goal):
+		var g := free_pt(goal)
+		var d := g - pos[i]
+		if d.length_squared() < 1.0:
+			return Vector2.ZERO
+		dir = d.normalized()
+	if not _tile_blocked(pos[i] + dir * 10.0):
+		if _detour.has(i):
+			_detour.erase(i)
+		return dir
+	var side: int = _detour.get(i, 0)
+	if side == 0:
+		var order := [1, -1] if (i & 1) == 0 else [-1, 1]
+		for a in SKIRT:
+			for s in order:
+				var v := dir.rotated(a * s)
+				if not _tile_blocked(pos[i] + v * 10.0) and not _tile_blocked(pos[i] + v * 5.0):
+					_detour[i] = s
+					return v
+		return dir
+	for s in [side, -side]:
+		for a in SKIRT:
+			var v := dir.rotated(a * s)
+			if not _tile_blocked(pos[i] + v * 10.0) and not _tile_blocked(pos[i] + v * 5.0):
+				_detour[i] = s
+				return v
 	return dir
 
 
@@ -1055,6 +1257,8 @@ func step(dt: float) -> void:
 	if not bombard.is_empty() and line_mode and not line_freeze:
 		_bombard(dt)
 	phys.tick(dt)
+	if line_mode:
+		_push_out()  # [solids]
 	_telegraphs(dt)
 	_pending(dt)
 	_abil_tick(dt)  # (with the enemy abilities off it only lands the casts in flight: the king's own)

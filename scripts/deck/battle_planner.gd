@@ -654,7 +654,9 @@ func seal(bid: int) -> void:
 		screen._toast("%s is sealed. Box %s, %s, opens: new cards go there." % [nm, ROMAN[mini(run.battalions.size() - 1, ROMAN.size() - 1)], str(run.battalion(nb)["name"])])
 		select(nb)
 	else:
-		screen._toast("%s is sealed. %s" % [nm, "Every box is raised." if run.battalions.size() >= Battalions.slots(run) else ""])
+		var na := Battalions.next_slot_age(run)
+		var more := (" Box %s opens when your troops reach Age %s." % [ROMAN[mini(run.battalions.size(), ROMAN.size() - 1)], ROMAN[na - 1]]) if na > 0 else ""
+		screen._toast("%s is sealed. %s" % [nm, ("Every box is raised (%d of %d).%s" % [run.battalions.size(), Battalions.slots(run), more]) if run.battalions.size() >= Battalions.slots(run) else ""])
 	_changed()
 	field.fit_plan_camera()
 
@@ -709,7 +711,11 @@ func _refresh_tools() -> void:
 	seal_btn.visible = a >= 0
 	seal_btn.disabled = n < Battalions.min_cards()
 	seal_btn.text = "Seal box (%d/%d)" % [n, Battalions.min_cards()] if n < Battalions.min_cards() else "Seal box"
-	UIKit.style(seal_btn, "primary" if n >= Battalions.min_cards() else "normal")
+	# restyled only when its look changes (a restyle makes new style boxes and overrides: every frame, it re-laid the bar)
+	var sk := ("primary" if n >= Battalions.min_cards() else "normal") + "|" + UIKit.skin
+	if seal_btn.get_meta("sk", "") != sk:
+		seal_btn.set_meta("sk", sk)
+		UIKit.style(seal_btn, sk.get_slice("|", 0))
 	var key := str(sel) + "|" + str(a)
 	for b in run.battalions:
 		key += "|%s:%d:%s" % [b["name"], run.battalion_sids(int(b["id"])).size(), b.get("sealed", false)]
