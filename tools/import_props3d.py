@@ -12,6 +12,11 @@ MultiMesh per prop kind (scripts/deck/props3d.gd, shaders/prop3d.gdshader):
 - per prop: positions quantised to 16 bits in its bounds, normals to 8 bits (the faces are flat, so a vertex is shared
   only by faces with the same normal and colour), a colour index per vertex and 16-bit triangle indices.
 
+Fires: the kit's flames (the glow_orange, glow_amber and glow_gold cards and blocks of a fire, a brazier, a torch, a
+beacon or a hearth) are not baked. Each flame becomes a fire site in the index ("flames": [x, y, z, radius, height] in
+the prop's own space) and the game stands its one shared animated fire there (scripts/deck/fire_fx.gd); the bed of
+glowing coals under the flames stays in the mesh.
+
 The file is zlib-compressed; nothing else ships (no glb or palette image).
 
 Writes:
@@ -40,6 +45,86 @@ SRC = os.path.join(ROOT, "design", "models3d", "out", "_props")
 OUT = os.path.join(ROOT, "assets", "gen", "props3d")
 MAGIC = b"P3D1"
 TINT = {(255, 255, 255), (200, 200, 200), (150, 150, 150), (100, 100, 100)}  # props/lib.py: prop_tint*
+FLAME_HOT = {(255, 182, 39), (255, 211, 77)}  # kit.py: glow_amber, glow_gold (a fire's inner flames, always flames)
+FLAME_OUT = {(255, 138, 31)}                   # glow_orange (the outer flames, but also coals, grates and slits)
+SITE_MIN_H = 0.18  # (a flame shorter than this stays baked)
+
+
+def fire_sites(pos, col, flag, idx):
+    """The prop's fire sites and the triangles to keep: [[x, y, z, r, h]], keep mask over idx's triangles.
+
+    The flames' triangles (emissive amber or gold, and the emissive orange pieces standing up among them) are grouped
+    into connected pieces; pieces whose centres lie close together are one fire. Low orange pieces (the coals under a
+    fire, a drum's glowing slits) stay in the mesh."""
+    tri = idx.reshape(-1, 3)
+    keep = np.ones(len(tri), bool)
+    cols = [tuple(c) for c in col.tolist()]
+    hot_v = np.array([flag[i] == 2 and cols[i] in FLAME_HOT for i in range(len(cols))])
+    out_v = np.array([flag[i] == 2 and cols[i] in FLAME_OUT for i in range(len(cols))])
+    cand = np.where((hot_v | out_v)[tri].all(1))[0]
+    if len(cand) == 0 or not hot_v.any():
+        return [], keep
+    # connected pieces: triangles sharing a (rounded) corner position
+    qpos = [tuple(v) for v in np.round(pos * 2000).astype(np.int64).tolist()]
+    parent = {int(t): int(t) for t in cand}
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    owner = {}
+    for t in cand:
+        for v in tri[t]:
+            q = qpos[v]
+            if q in owner:
+                ra, rb = find(int(t)), find(owner[q])
+                if ra != rb:
+                    parent[ra] = rb
+            else:
+                owner[q] = int(t)
+    pieces = {}
+    for t in cand:
+        pieces.setdefault(find(int(t)), []).append(int(t))
+    info = []  # [tris, lo, hi, hot]
+    for tl in pieces.values():
+        vs = pos[tri[tl].reshape(-1)]
+        info.append((tl, vs.min(0), vs.max(0), bool(hot_v[tri[tl[0]][0]])))
+    # the fires: the hot pieces, merged by their centres (single linkage on the ground plane)
+    hot = [i for i, p in enumerate(info) if p[3]]
+    groups = []
+    for i in hot:
+        c = (info[i][1] + info[i][2]) / 2
+        hit = [g for g in groups if min(np.linalg.norm(((info[j][1] + info[j][2]) / 2 - c)[[0, 2]]) for j in g) < 0.45]
+        merged = [i] + [j for g in hit for j in g]
+        groups = [g for g in groups if g not in hit] + [merged]
+    sites = []
+    for g in groups:
+        lo = np.min([info[j][1] for j in g], 0)
+        hi = np.max([info[j][2] for j in g], 0)
+        h = hi[1] - lo[1]
+        if h < SITE_MIN_H:
+            continue
+        c = (lo + hi) / 2
+        r = max(hi[0] - lo[0], hi[2] - lo[2]) / 2
+        take = list(g)
+        # the orange tongues standing among them (tall pieces inside the fire's footprint), not the coals or grates
+        for j, p in enumerate(info):
+            if p[3]:
+                continue
+            pc = (p[1] + p[2]) / 2
+            ph = p[2][1] - p[1][1]
+            if np.linalg.norm((pc - c)[[0, 2]]) < r + 0.1 and ph > 0.22 * h and p[2][1] > lo[1] + 0.1 * h:
+                take.append(j)
+        lo = np.min([info[j][1] for j in take], 0)
+        hi = np.max([info[j][2] for j in take], 0)
+        c = (lo + hi) / 2
+        r = max(hi[0] - lo[0], hi[2] - lo[2]) / 2
+        for j in take:
+            keep[info[j][0]] = False
+        sites.append([round(float(c[0]), 3), round(float(lo[1]), 3), round(float(c[2]), 3), round(float(r), 3),
+                      round(float(hi[1] - lo[1]), 3)])
+    return sites, keep
 
 
 def read_props(path):
@@ -85,7 +170,16 @@ def main():
     # the shared colour table: (r, g, b, flag)
     table = {}
     baked = []
+    flames = {}
     for name, (pos, nrm, col, flag, idx) in meshes.items():
+        sites, keep_t = fire_sites(pos, col, flag, idx)
+        if sites:
+            flames[name] = sites
+            idx = idx.reshape(-1, 3)[keep_t].reshape(-1)
+            used = np.unique(idx)
+            remap0 = np.full(len(pos), -1, np.int64)
+            remap0[used] = np.arange(len(used))
+            pos, nrm, col, flag, idx = pos[used], nrm[used], col[used], flag[used], remap0[idx]
         tint = np.array([tuple(c) in TINT for c in col.tolist()])
         flag = np.where(tint & (flag == 0), 1, flag)
         keys = [(int(c[0]), int(c[1]), int(c[2]), int(f)) for c, f in zip(col, flag)]
@@ -133,6 +227,8 @@ def main():
                        "billow": I.get("billow", 0.0), "tris": int(len(tri)), "verts": int(len(qp)),
                        "size": [round(float(hi[0] - lo[0]), 3), round(float(hi[1] - lo[1]), 3), round(float(hi[2] - lo[2]), 3)],
                        "height": round(float(hi[1]), 3), "raw": buf.tell() - start}
+        if name in flames:
+            index[name]["flames"] = flames[name]
     data = zlib.compress(buf.getvalue(), 9)
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "props.p3d"), "wb") as fh:
@@ -144,7 +240,8 @@ def main():
         json.dump({"file": "res://assets/gen/props3d/props.p3d", "bytes": len(data), "colours": len(table),
                    "groups": groups, "props": index}, fh, indent=1)
     tris = sum(I["tris"] for I in index.values())
-    print(f"{len(index)} props, {tris} tris, {len(table)} colours -> props.p3d {len(data) / 1024:.1f} KB")
+    print(f"{len(index)} props, {tris} tris, {len(table)} colours -> props.p3d {len(data) / 1024:.1f} KB; "
+          f"{sum(len(v) for v in flames.values())} fire sites in {len(flames)} props")
     if "--sheet" in sys.argv:
         sheet(sys.argv[sys.argv.index("--sheet") + 1], baked, table, index)
 

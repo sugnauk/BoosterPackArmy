@@ -438,6 +438,7 @@ var map_tex: Texture2D        # the ground's colours, one texel per map tile (th
 var _marks: Array = []        # ground marks waiting to be painted into the facets: [kind, world point, scale]
 var hamlet := {}              # [hamlet] the farmstead beside the field (_plan_hamlet), {} for none
 var _burning: Array = []  # sim points of the fires put down this build (their smoke: _particles)
+var _house_fires: Array = []  # [Transform3D, phase]: the flames standing up through a burning building (FireFX)
 var ground_vp: SubViewport    # the live ground layer: stains + planning marks + rings, every frame
 var ground: Node2D
 var world3d: Node3D
@@ -813,6 +814,7 @@ func _build_terrain() -> void:
 	_pend.clear()
 	solids.clear()
 	_burning.clear()
+	_house_fires.clear()
 	cam_probe.clear()
 	var R: Dictionary = db.act["regions"][map.region]
 	var mp := map.size_px()
@@ -983,7 +985,7 @@ func _put(kind: String, p: Vector2, sc := 1.0, tint := Color.WHITE, rng: RandomN
 	if kind == "bush_flower":
 		kind = "bush"
 	if kind in ["fire_big", "campfire"]:
-		_burning.append(p)  # (the low-poly smoke and embers rise from every fire: _particles)
+		_burning.append(p)  # (the low-poly smoke rises from every fire: _particles)
 	kind = BattleEra.kind(kind, bera)  # [era props] the era's own tent, banner, fire, wagon, stakes... when it has one
 	var x := p.x / U
 	var z := p.y / U
@@ -1333,9 +1335,10 @@ func _dress_ruins(seed_: int) -> void:
 			_put(k, p, sc, Color.WHITE, rng, yaw)
 			_put("scorch", p + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)), rad / U * 0.6, Color.WHITE, rng)
 			if rng.randf() < float(R.get("burning", 0.0)):
-				# still burning: the era's fire in the shell (emissive, flickering: no extra light)
+				# still burning: the era's fire in the shell, its flames standing up out of it (FireFX: no extra light)
 				var f := Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)) * rad
 				_put("fire_big", p + f, rng.randf_range(0.9, 1.15), Color.WHITE, rng)
+				_house_fire(p + f * 0.5, k, sc, rng.randf())
 				if kind != "farm" and rng.randf() < 0.5:
 					_put("campfire", p - f * 1.4, rng.randf_range(0.8, 1.0), Color.WHITE, rng)
 			done = true
@@ -1432,6 +1435,29 @@ func _dress_hamlet() -> void:
 		_put(str(it[0]), it[1], float(it[3]), Color.WHITE, rng, float(it[2]))
 	for f in hamlet["fires"]:
 		_put("fire_big", f, rng.randf_range(0.85, 1.05), Color.WHITE, rng)
+		# the house it burns in (the nearest damaged one): its flames up through the roof
+		var best: Array = []
+		for it in hamlet["items"]:
+			if str(it[0]).contains("_dmg") and (best.is_empty() or (it[1] as Vector2).distance_to(f) < (best[1] as Vector2).distance_to(f)):
+				best = it
+		if not best.is_empty():
+			_house_fire(f, str(best[0]), float(best[3]), rng.randf())
+
+
+## A building on fire (a burning ruin or a hamlet's house): tall flames standing up through its roof or its broken
+## walls, from a little above the ground (the walls hide the foot) to above the roofline. Drawn with the rest of the
+## fires (FireFX), no light of its own; nothing changes in the fight.
+func _house_fire(p: Vector2, kind: String, sc: float, phase: float) -> void:
+	var I := Props3D.info(kind)
+	if I.is_empty():
+		return
+	var sz: Array = I.get("size", [3.0, 2.0, 3.0])
+	var hh := float(I.get("height", 2.0)) * sc
+	var x := p.x / U
+	var z := p.y / U
+	var foot := minf(float(sz[0]), float(sz[2])) * sc
+	var h := clampf(hh * 1.15, 1.6, 3.6)
+	_house_fires.append([FireFX.site_xform(Vector3(x, hill_h(x, z) + hh * 0.3, z), clampf(foot * 0.16, 0.35, 0.8), h), phase])
 
 
 ## Whether a ruin of radius rad (sim px) may stand at p: on dry ground, off the board and the lanes, clear of the
@@ -1582,6 +1608,10 @@ func _flush_props() -> void:
 		if mi:
 			props3d.add_child(mi)
 	_pend.clear()
+	var hf := FireFX.batch(_house_fires)  # the burning buildings' flames (the props' own fires came with them)
+	if hf:
+		props3d.add_child(hf)
+	_house_fires.clear()
 	_prop_lamps()  # [era props]
 
 
@@ -3283,7 +3313,7 @@ func _badge(f: Font, txt: String, cat: String, mine: bool, is_ret: bool, name :=
 ##   wire, sandbags, tank traps and shell crates; wrecked drones and scrap), craters and scorch, a few fires;
 ## - the enemy's rear: torn banners in their colours, bonfires, supplies; your camp: crates, barrels, a cart, braziers;
 ## - your plots stay clear (short grass only), so the board reads.
-## Fire lights flicker; embers rise and ash drifts over the field (not on Low effects).
+## Fire lights flicker; smoke rises and ash drifts over the field (not on Low effects); every fire throws its embers.
 func _dress_field() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.w * 7919 + map.h * 31 + run.wave
@@ -3643,40 +3673,28 @@ func prop_zones(kind := "") -> Array:
 	return feat.zones_of(kind) if feat else []
 
 
-## Smoke rising from the fires, embers spiralling up, and ash drifting across the field. Low-poly like the rest of the
-## field: the smoke is faceted puffs (a 20-face ball, flat-shaded, lit by the scene) and the embers tiny glowing
-## facets, not pixel sprites; dark and sparse (the dark battle theme). Each is one particle system for every fire (the
-## engine draws a system as one MultiMesh).
+## Smoke rising from the fires and ash drifting across the field. Low-poly like the rest of the field: the smoke is
+## faceted puffs (a 20-face ball, flat-shaded, lit by the scene), not pixel sprites; dark and sparse (the dark battle
+## theme). Each is one particle system for every fire (the engine draws a system as one MultiMesh). The fires' own
+## ember sparks fly in their shader (FireFX), with no particle system.
 func _particles(fires: Array, nml: Rect2) -> void:
 	var smoke_mat := StandardMaterial3D.new()
 	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smoke_mat.vertex_color_use_as_albedo = true
 	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX  # (flat normals: the facets show)
 	smoke_mat.roughness = 1.0
-	var ember_mat := StandardMaterial3D.new()
-	ember_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ember_mat.vertex_color_use_as_albedo = true
-	ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
 	var sc := Color(0.2, 0.19, 0.18)
 	if _mood().has("smoke"):  # the stage's mood: smoke lit from below by the fires
 		sc = _mood_col("smoke").darkened(0.35)
 	fade.colors = PackedColorArray([Color(sc, 0.0), Color(sc, 0.5), Color(sc.lerp(Color(0.32, 0.31, 0.31), 0.6), 0.0)])
-	var hot := Gradient.new()
-	var ec := _mood_col("fire") if _mood().has("fire") else Color(0.9, 0.3, 0.08)
-	hot.colors = PackedColorArray([Color(1.0, 0.55, 0.2, 1.0), Color(ec, 0.0)])
-	# one smoke system and one ember system for all the fires (emitting from points at each)
+	# one smoke system for all the fires (emitting from points at each)
 	var smoke_pts := PackedVector3Array()
-	var ember_pts := PackedVector3Array()
-	var erng := RandomNumberGenerator.new()
-	erng.seed = 77
 	for f in fires:
 		var pos := BattleCamera.to3d(f[0])
 		pos.y = hill_h(pos.x, pos.z) + 0.9
 		smoke_pts.append(pos)
-		for k in 3:  # embers rise from anywhere in the fire
-			ember_pts.append(pos + Vector3(erng.randf_range(-0.4, 0.4), erng.randf_range(-0.2, 0.3), erng.randf_range(-0.4, 0.4)))
 	if not fires.is_empty():
 		var sm := CPUParticles3D.new()
 		var puff := lp_puff(0.55)
@@ -3707,25 +3725,6 @@ func _particles(fires: Array, nml: Rect2) -> void:
 		sm.color_ramp = fade
 		sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		props3d.add_child(sm)
-		var em := CPUParticles3D.new()
-		var chip := lp_puff(0.06, 0)
-		chip.surface_set_material(0, ember_mat)
-		em.mesh = chip
-		em.amount = 6 * fires.size()
-		em.lifetime = 2.0
-		em.preprocess = 2.0
-		em.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
-		em.emission_points = ember_pts
-		em.direction = Vector3(0, 1, 0)
-		em.spread = 30.0
-		em.gravity = Vector3(0.2, 0.7, 0)
-		em.initial_velocity_min = 0.6
-		em.initial_velocity_max = 1.4
-		em.particle_flag_rotate_y = true
-		em.angle_max = 360.0
-		em.color_ramp = hot
-		em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		props3d.add_child(em)
 	# ash drifting over the field: a few dark flakes, clearly ash (no pale motes: the dark battle theme)
 	var ash := CPUParticles3D.new()
 	var q3 := lp_puff(0.08, 0)  # (tiny dark facets, tumbling)
@@ -3916,6 +3915,9 @@ func _prop_lamps() -> void:
 			(c.material_override as ShaderMaterial).set_shader_parameter("lamps", k)
 	if is_instance_valid(fire_pools):
 		(fire_pools.material_override as ShaderMaterial).set_shader_parameter("strength", {"day": 0.12, "dusk": 0.6, "night": 1.0}.get(tod, 0.0))
+	# the fires (scripts/deck/fire_fx.gd): their glow by the time of day, their colour by the stage's mood
+	FireFX.set_glow({"day": 0.3, "dusk": 0.7, "night": 1.0}.get(tod, 0.3))
+	FireFX.set_tint(_mood_col("fire"), 0.5 if _mood().has("fire") else 0.0)
 	for sl in searchlights:
 		(sl as Node3D).visible = tod != "day" and UIKit.lights_on() and not Engine.has_meta("deck_3d_light") and Gfx.level() == Gfx.HIGH
 # ------------------------------------------------------------------ [/era props]

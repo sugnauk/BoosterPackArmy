@@ -443,6 +443,8 @@ func _set_pieces(D: Dictionary) -> void:
 		items.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * float(f[3])), Vector3(f[0], f[1], f[2])),
 			Color(1, 1, 1, rng.randf())])
 	_add(Props3D.multimesh(BattleEra.kind("fire_big", e), items, false))
+	FireFX.set_glow(1.0)  # (their flames: the battlefield's fire, glowing as at night; the usual colours)
+	FireFX.set_tint(Color.WHITE, 0.0)
 	# the banners, in the era's style and the age's colours, flapping
 	items = []
 	for f in D["flags"]:
