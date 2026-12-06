@@ -52,6 +52,7 @@ func _init() -> void:
 	test_stage72()
 	test_split_exploit()
 	test_split_sell()
+	test_pack_picks_arrive()
 	test_battle_outcomes()
 	test_progression()
 	test_ground_relief()
@@ -2564,6 +2565,74 @@ func test_split_exploit() -> void:
 
 
 ## Issue 47: split then sell must never pay more than selling the whole stack; split keeps growth on both halves.
+func _troops_total(r: DeckRun) -> int:
+	var t := 0
+	for s in r.stacks:
+		t += int(s["troops"])
+	return t
+
+
+## Every card picked from a booster arrives: as its own company, or merged into one you have with its troop count going
+## up (and noted for the pack screen). A copy kept into a full stack used to vanish into it (the troops stayed at the
+## cap), so one of two picked cards seemed lost.
+func test_pack_picks_arrive() -> void:
+	var M := DeckCards.MAX_TROOPS
+	var r := _blank()
+	var c0 := DeckCards.make(db, "recruit", "club_band", 0, "common")
+	c0["n"] = M
+	var full := r.add_card(c0)
+	ok(int(r.stack(full)["troops"]) == M, "a full stack")
+	var a := DeckCards.make(db, "recruit", "club_band", 0, "common")
+	var b := DeckCards.make(db, "recruit", "club_band", 0, "common")
+	a["n"] = 4
+	b["n"] = 3
+	r.pack = {"kind": "free", "offers": [a, b, DeckCards.make(db, "recruit", "slingers", 0, "common")], "kept": [], "keep_n": 2}
+	var pv := r.merge_preview([a, b])
+	ok(int(pv[0]["sid"]) == -1 and int(pv[1]["sid"]) == -1, "the preview: a full stack takes no copy (both new or joined together)")
+	var n0 := r.stacks.size()
+	ok(r.keep(1) and r.stacks.size() == n0 + 1 and int(r.stacks[-1]["troops"]) == 3, "the second card picked first arrives as its own company")
+	var t1 := _troops_total(r)
+	ok(r.keep(0) and r.stacks.size() == n0 + 1 and _troops_total(r) == t1 + 4, "the first card then joins that company: its troops go up")
+	var mg: Array = r.pack.get("merged", [])
+	ok(mg.size() == 1 and int(mg[0]["from"]) == 3 and int(mg[0]["to"]) == 7 and int(mg[0]["offer"]) == 0,
+		"the merge is noted for the pack screen (3 -> 7)")
+	ok(int(r.stack(full)["troops"]) == M and DeckCards.key(r.stacks[-1]["card"]) != DeckCards.key(r.stack(full)["card"]),
+		"the full stack is untouched, the new company kept apart by its key")
+	r.close_pack()
+	# the same troop twice in one pack, with room: both arrive (one company of both)
+	var r2 := _blank()
+	var x := DeckCards.make(db, "recruit", "slingers", 0, "common")
+	var y := DeckCards.make(db, "recruit", "slingers", 0, "common")
+	x["n"] = 3
+	y["n"] = 2
+	r2.pack = {"kind": "free", "offers": [x, y], "kept": [], "keep_n": 2}
+	ok(r2.keep(0) and r2.keep(1) and r2.stacks.size() == 1 and int(r2.stacks[0]["troops"]) == 5 and (r2.pack["merged"] as Array).size() == 1,
+		"two copies picked together: one company of 5, the merge noted")
+	# many seeds, real packs, both pick orders: no kept card ever leaves the army's troops and companies as they were
+	var lost := 0
+	var kept := 0
+	for sd in 40:
+		var rr := DeckRun.new(db, 500 + sd)
+		rr.pick_start([0, 1, 2])
+		for w in 10:
+			if rr.pending.is_empty():
+				rr.pending.append({"kind": "free"})
+			var p := rr.open_pack({"auto": true}) if rr.has_auto_pack() else rr.open_pack()
+			if p.is_empty():
+				break
+			var nk := mini(int(p["keep_n"]), p["offers"].size())
+			var order := [p["offers"].size() - 1, 0] if (sd + w) % 2 == 0 else [0, 1]
+			for j in nk:
+				var t0 := _troops_total(rr)
+				var s0 := rr.stacks.size()
+				ok(rr.keep(int(order[j])), "a pick is kept")
+				kept += 1
+				if _troops_total(rr) <= t0 and rr.stacks.size() == s0:
+					lost += 1
+			rr.close_pack()
+	ok(kept > 400 and lost == 0, "every picked card arrives (%d of %d seemed lost)" % [lost, kept])
+
+
 func test_split_sell() -> void:
 	var all_ok := true
 	for rar in DeckCards.RAR:

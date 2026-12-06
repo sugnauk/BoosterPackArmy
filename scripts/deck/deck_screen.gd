@@ -2812,9 +2812,22 @@ func _supply_text() -> String:
 ## What keeping these booster cards would add to the army.
 func _impact_text(cards: Array) -> String:
 	var n := 0
-	for c in cards:
-		n += int(c["n"])
-	return "+%d soldiers: army %d." % [n, int(Supply.counts(db, run)["soldiers"]) + n]
+	var notes: Array = []
+	var pv := run.merge_preview(cards)
+	for j in cards.size():
+		var m: Dictionary = pv[j]
+		if int(m["sid"]) < 0:
+			n += int(cards[j]["n"])
+		else:
+			# a copy of a company you have joins it (its troop count goes up; past the cap it seasons them)
+			n += int(m["to"]) - int(m["from"])
+			notes.append(_merge_note(DeckCards.title(db, run.stack(int(m["sid"]))["card"]), int(m["from"]), int(m["to"])))
+	var t := "+%d soldiers: army %d." % [n, int(Supply.counts(db, run)["soldiers"]) + n]
+	return t if notes.is_empty() else t + " " + " ".join(notes)
+
+
+static func _merge_note(nm: String, from: int, to: int) -> String:
+	return "Merged into %s (%d → %d)." % [nm, from, to]
 
 
 ## Retrain the selected battalion: a choice of its upgrade line's next steps (or Ascend), each with its price.
@@ -3012,9 +3025,15 @@ func _pack_done(picks: Array) -> void:
 	for i in picks:
 		run.keep(int(i))
 	var lg := str(run.pack.get("legend", ""))
+	var merged: Array = run.pack.get("merged", [])
 	run.close_pack()
 	if lg != "":
 		_toast("%s joins your War Council" % str(db.deck_rec["legends"][lg]["name"]))
+	elif not merged.is_empty():
+		var notes: Array = []
+		for m in merged:
+			notes.append(_merge_note(str(m["name"]), int(m["from"]), int(m["to"])))
+		_toast(" ".join(notes))  # a kept copy joined a company you have: say so, so it isn't taken for lost
 	Sound.sfx("stamp")
 	_close_overlay()
 	_changed()
