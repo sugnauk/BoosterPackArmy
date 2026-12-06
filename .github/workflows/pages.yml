@@ -104,6 +104,13 @@ jobs:
           grep '^config/version=' project.godot
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          # the suites run once per change, on the push to develop: a release (main) and a pull request from develop
+          # carry code develop has already tested, so they only build (and a release publishes)
+          TESTS=true
+          if [ "$RELEASE" = true ]; then TESTS=false; fi
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.head_ref }}" = "develop" ]; then TESTS=false; fi
+          echo "tests=$TESTS" >> "$GITHUB_OUTPUT"
+          echo "tests: $TESTS"
 
       - name: Cache Godot
         id: cache-godot
@@ -131,18 +138,25 @@ jobs:
         run: ~/godot/godot --headless --import || true
 
       - name: Action rules tests
+        if: steps.version.outputs.tests == 'true'
         run: ~/godot/godot --headless --path . --script tests/action_tests.gd
       - name: Deckbuilder tests
+        if: steps.version.outputs.tests == 'true'
         run: ~/godot/godot --headless --path . --script tests/deck_tests.gd
       - name: Deckbuilder flow test
+        if: steps.version.outputs.tests == 'true'
         run: ~/godot/godot --headless --path . res://tests/deck_flow.tscn
       - name: Battle bot (the king plays 15 waves of the real battle, as quick battles)
+        if: steps.version.outputs.tests == 'true'
         run: BOT_QUICK=1 ~/godot/godot --headless --path . res://tests/deck_battle.tscn
       - name: "Quick battle check (the same waves full 3D and quick: identical outcomes)"
+        if: steps.version.outputs.tests == 'true'
         run: ~/godot/godot --headless --path . res://tests/quick_battle.tscn
       - name: Hub tests (the binder, run records, old-save migration)
+        if: steps.version.outputs.tests == 'true'
         run: ~/godot/godot --headless --path . --script tests/hub_tests.gd
       - name: "Hub flow test (the title menu: MARCH into a run and back, Binder, King, Records, Settings, an old save)"
+        if: steps.version.outputs.tests == 'true'
         run: ~/godot/godot --headless --path . res://tests/hub_flow.tscn
 
       - name: Restore the slim web template
