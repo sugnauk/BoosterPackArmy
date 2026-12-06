@@ -17,6 +17,7 @@ const ACC := Color8(255, 214, 120)
 ## The stat badges' icon colours: attack, health, range, speed.
 const STAT_COL := [Color(1.0, 0.62, 0.5), Color(0.62, 1.0, 0.62), Color(0.66, 0.84, 1.0), Color(1.0, 0.9, 0.5)]
 const ART := "res://assets/gen/battleart/%s%s.png"
+const ARMY_ART := "res://assets/gen/battleart/army/%s%s.png"
 const HON := "res://assets/gen/honours/%s.png"
 ## finishes whose hero breaks out of the frame (the mockups' Renown, Glory and Immortal, bar these)
 const NO_BREAKOUT := ["altart", "scarred", "starfield"]
@@ -34,11 +35,20 @@ static func power_box() -> Rect2:
 	return Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3])) if a.size() == 4 else BADGE
 
 
-## The battle-shot art of a card ("" when it has none yet): recruits only, by troop id. kind: "", "_cut", "_sky", "_alt".
+## The battle-shot art of a card ("" when it has none yet): recruits by troop id; the army and boss packs' captured
+## units and bosses by the model they wear ("<army>/<unit>", Units3D.key_for_card). kind: "", "_cut", "_sky", "_alt", "_z".
 static func art_path(c: Dictionary, kind := "") -> String:
-	if str(c.get("src", "")) != "recruit":
+	var src := str(c.get("src", ""))
+	var p := ""
+	if src == "recruit":
+		p = ART % [str(c["id"]), kind]
+	elif src in ["faction", "commander"]:
+		var key := Units3D.key_for_card(Data, c)
+		if key == "":
+			return ""
+		p = ARMY_ART % [key, kind]
+	else:
 		return ""
-	var p := ART % [str(c["id"]), kind]
 	return p if ResourceLoader.exists(p) else ""
 
 
