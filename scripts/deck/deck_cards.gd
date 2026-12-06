@@ -140,12 +140,28 @@ static func weight(db: DataDB, c: Dictionary) -> float:
 	return k
 
 
+## The art id of the army a card is shown as (its name, model and card art): a captured Endless card's army
+## ("army_art", DeckRun.captured: its skin is the raw Endless stage), else its skin; -1 for none. Display only: the
+## card's skin keeps everything it fights with.
+static func look_art(c: Dictionary) -> int:
+	if c.has("army_art"):
+		return int(c["army_art"])
+	var sk := int(c.get("skin", -1))
+	if str(c.get("src", "")) == "faction" and CampaignAges.endless_art(sk) > 0 \
+			and str(CampaignAges.skin_def(sk).get("fid", "")) != str(c.get("id", "")):
+		# a card captured in Endless before cards carried their army: its skin is the raw stage (past the campaign, or
+		# a Myth army's art id that isn't its army), so it shows the army that led that stage
+		return CampaignAges.endless_art(sk)
+	return sk
+
+
 ## An army's look over a card (c["skin"] = the army's art id, CampaignAges): its unit's name and sprites, or {} when
 ## none. Faction unit u (0-4) wears the army's unit u, an era basic wears its sixth type, a commander its boss.
-static func skin_of(db: DataDB, c: Dictionary) -> Dictionary:
+## `look`: by the army the card is shown as (look_art) rather than its skin.
+static func skin_of(db: DataDB, c: Dictionary, look := false) -> Dictionary:
 	if not c.has("skin"):
 		return {}
-	var SK: Dictionary = (db.campaign.get("skins", {}) as Dictionary).get(str(int(c["skin"])), {})
+	var SK: Dictionary = (db.campaign.get("skins", {}) as Dictionary).get(str(look_art(c) if look else int(c["skin"])), {})
 	if SK.is_empty():
 		return {}
 	match str(c["src"]):
@@ -192,6 +208,8 @@ static func stats(db: DataDB, c: Dictionary) -> Dictionary:
 			if S.has(v):
 				views[v] = str(S[v])
 		st["views"] = views
+	elif str(c["src"]) == "faction" and c.has("skin"):
+		st["name"] = title(db, c)  # a captured unit of an army whose art hasn't arrived: named as its model (display only)
 	return st
 
 
@@ -252,9 +270,15 @@ static func _stats(db: DataDB, c: Dictionary) -> Dictionary:
 
 
 static func title(db: DataDB, c: Dictionary) -> String:
-	var S := skin_of(db, c)
+	var S := skin_of(db, c, true)
 	if not S.is_empty():
 		return str(S["name"])
+	if str(c["src"]) == "faction" and c.has("skin"):
+		# a captured unit of an army whose art hasn't arrived: the name of the army's own unit it wears (Units3D), not
+		# its source army's (the rules it fights with)
+		var mk := Units3D.key_for_card(db, c)
+		if mk != "" and str(Units3D.info(mk).get("name", "")) != "":
+			return str(Units3D.info(mk)["name"])
 	match str(c["src"]):
 		"monster":
 			return db.deck_m[c["id"]]["name"]
@@ -273,7 +297,9 @@ static func describe(db: DataDB, c: Dictionary, fx: Array) -> String:
 		return str(db.deck_rec["units"][c["id"]]["desc"])
 	if c["src"] == "faction":
 		var F: Dictionary = db.deck_f[c["id"]]
-		var t: String = F["name"] + "."
+		# the army it was taken from (a captured unit), else its source army
+		var LA: Dictionary = (db.campaign.get("skins", {}) as Dictionary).get(str(look_art(c)), {}) if c.has("skin") else {}
+		var t: String = str(LA.get("army", F["name"])) + "."
 		if rar_i(c["r"]) >= 1:
 			t += " %s: %s." % [F["mech_name"], F["mech_desc"]]
 		else:

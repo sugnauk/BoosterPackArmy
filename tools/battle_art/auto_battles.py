@@ -463,14 +463,16 @@ def army_key(X, C, w, src, u=0):
 def pack_cards():
     """Every card an army or boss pack can hold, and every campaign boss: {model key: {"boss": bool, "stages": [...]}}.
     As scripts/deck/deck_run.gd deals them: a won stage without a boss gives its army's pack (captured units 0-4 in the
-    stage's art), a boss stage whose boss is drawn gives the boss's pack (the boss and those units); Endless stages take
-    the art id of their own number. Every campaign boss is here, whether or not their pack is in the game yet."""
+    stage's art), a boss stage whose boss is drawn gives the boss's pack (the boss and those units); an Endless stage's
+    cards show the cut army leading it (the armies of campaign.json "endless" in turn, DeckRun.endless_art). Every
+    campaign boss is here, whether or not their pack is in the game yet."""
     X = _index()
     C = json.load(open(os.path.join(ROOT, "data", "deck", "campaign.json")))
     R = json.load(open(os.path.join(ROOT, "data", "deck", "run.json")))
     waves, bosses = C["waves"], C.get("bosses", {})
     last = int(R["waves"])
-    top = max([int(k) for k in X["by_skin"]] + [last])
+    cut = [int(a) for a in C.get("endless", [])]
+    top = last + len(cut) * int(R["boss_every"])  # every cut army in every place of the boss rhythm
     out = {}
 
     def add(key, w, boss=False):
@@ -484,6 +486,10 @@ def pack_cards():
         is_boss = (w % int(R["boss_every"]) == 0) if endless or not bosses else str(w) in bosses
         SK = waves.get(str(w), {})
         art = int(SK.get("skin", w))
+        if endless:
+            if not cut:
+                continue
+            art = cut[(w - last - 1) % len(cut)]
         if is_boss and not endless:
             add(army_key(X, C, art, "commander"), w, True)
         if is_boss and (endless or not isinstance(SK.get("boss"), dict)):

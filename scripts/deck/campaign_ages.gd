@@ -92,6 +92,16 @@ static func endless_skins() -> Array:
 	return (campaign().get("endless", []) as Array).map(func(a): return int(a))
 
 
+## The art id of the cut army that leads Endless stage `stage` (they take turns past the last campaign stage), -1 for
+## a campaign stage.
+static func endless_art(stage: int) -> int:
+	var es := endless_skins()
+	var last := int(AGE_END[-1])
+	if es.is_empty() or stage <= last:
+		return -1
+	return int(es[(stage - last - 1) % es.size()])
+
+
 ## An old (first timeline) stage on the new timeline: its new stage, or 0 when its army left the campaign.
 static func remap_stage(old: int) -> int:
 	return int(STAGE_REMAP.get(old, 0))

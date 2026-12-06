@@ -296,9 +296,8 @@ func _wave_entry(w: int) -> Dictionary:
 		army = mix[0]
 		stat = 1.0 + float(RUN["endless"]["stat_step"]) * (w - int(RUN["waves"]))
 		# the armies cut from the campaign lead Endless in turn, under their own name (CampaignAges)
-		var es := CampaignAges.endless_skins()
-		if not es.is_empty():
-			sk = CampaignAges.skin_def(int(es[(w - int(RUN["waves"]) - 1) % es.size()]))
+		if endless_art(w) > 0:
+			sk = CampaignAges.skin_def(endless_art(w))
 			if db.deck_f.has(str(sk.get("fid", ""))):
 				army = str(sk["fid"])
 				mix.erase(army)
@@ -320,6 +319,15 @@ func _wave_entry(w: int) -> Dictionary:
 		if not (sk.get("units", []) as Array).is_empty():
 			E["skin"] = int(sk.get("skin", w))  # the army's art id (CampaignAges)
 	return E
+
+
+## The art id of the cut army that leads Endless wave w (they take turns, CampaignAges.endless_skins), -1 for a
+## campaign stage.
+func endless_art(w: int) -> int:
+	var es := CampaignAges.endless_skins()
+	if es.is_empty() or not is_endless(w):
+		return -1
+	return int(es[(w - int(RUN["waves"]) - 1) % es.size()])  # CampaignAges.endless_art, by the run's own length
 
 
 ## The plan entry for wave w, generating Endless waves on demand.
@@ -872,6 +880,10 @@ func captured(fid: String, u: int, r: String, st: int) -> Dictionary:
 	var c := DeckCards.make(db, "faction", fid, u, r)
 	c["skin"] = int(skin(st).get("skin", st))  # the army's art id (CampaignAges); st is the stage it was beaten at
 	c["stage"] = int(c["skin"])
+	if endless_art(st) > 0:
+		# Endless: the skin stays the raw stage (what it fights with is unchanged); the card shows the cut army that led
+		# the wave (its name, model and card art: DeckCards.look_art)
+		c["army_art"] = endless_art(st)
 	var roles: Array = (db.campaign.get("roles", {}) as Dictionary).get(str(st), [])
 	var role := str(roles[u]) if u < roles.size() else ""
 	c["cls"] = str(REC.get("role_class", {}).get(role, _class_of_cat(DeckCards.cat(db, c))))
