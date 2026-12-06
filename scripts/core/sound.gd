@@ -135,9 +135,11 @@ func _stream(name: String, loop: bool) -> AudioStream:
 		w.loop_begin = 0
 		w.loop_end = int(w.get_length() * w.mix_rate)
 		s = w
-	elif loop and s is AudioStreamOggVorbis:
-		var o := (s as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
-		o.loop = true
+	elif loop and s != null and s.get_class() == "AudioStreamOggVorbis":
+		# (by name, never the class itself: the slim web engine may be built without Ogg Vorbis, and naming a class
+		# it lacks stops this whole script, the Sound autoload, from loading, and every script that uses it with it)
+		var o: AudioStream = s.duplicate()
+		o.set("loop", true)
 		s = o
 	_cache[name] = s
 	return s
