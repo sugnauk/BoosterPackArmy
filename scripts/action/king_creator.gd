@@ -1,7 +1,7 @@
 class_name KingCreator
 extends Control
 ## The King creator: looks (a live preview of the general as he fights: his 3D figure from the modular kit (King3D),
-## rendered as pixel art (KingPixelView), turning on its own, dragged round by hand, at rest, marching or striking; the
+## rendered smooth in low-poly (KingPixelView, smooth), turning on its own, dragged round by hand, at rest, marching or striking; the
 ## pixel paper doll where 3D is off), name and heraldry, origin and class, and voice. Every look category has its own
 ## "?" for a random pick; "Randomise all" rolls every choice afresh (looks, era, colours, blood, arms, name, origin, voice). Shown on first launch and from the King tab. Edits Game.p["bpa"]["king"] in place; emits `done` when closed.
 
@@ -83,13 +83,13 @@ func _ready() -> void:
 	pf.add_theme_stylebox_override("panel", UIKit.sbt("inset_dark", 3, Vector4(6, 6, 6, 6)))
 	stage.add_child(pf)
 	if King3D.enabled():
-		# his 3D figure as pixel art: drag to turn him, he turns slowly by himself otherwise
+		# his low-poly 3D figure, smooth: drag to turn him, he turns slowly by himself otherwise
 		view3d = KingPixelView.new(Vector2i(300, 360) if not narrow else Vector2i(240, 280), 1.75)
 		view3d.spin = 0.5
 		# the preview shrinks to whatever height is left after the heading, name, clip and action rows
 		var room := vp.y - (2 * m + 16 + 26 + 26 + 30 + 40 + 24 + 12) if tight else 9999.0
 		var ph := float(view3d.size.y)
-		preview = KingPixelView.rect(view3d, clampf(room / ph, 0.45, 1.0))  # 2x the render pixels of the first cut
+		preview = KingPixelView.rect(view3d, clampf(room / ph, 0.45, 1.0), true)  # the low-poly model, smooth
 		preview.mouse_filter = Control.MOUSE_FILTER_STOP
 		preview.gui_input.connect(_preview_input)
 		preview.tooltip_text = "Drag to turn him"

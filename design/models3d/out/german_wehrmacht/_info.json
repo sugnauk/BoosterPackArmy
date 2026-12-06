@@ -55,7 +55,7 @@
   {
    "id": "adolf_hitler",
    "name": "Adolf Hitler",
-   "tris": 2476,
+   "tris": 2572,
    "type": "humanoid",
    "boss": true,
    "role": "Featured boss"

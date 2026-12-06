@@ -4,11 +4,11 @@ splinter-pattern smocks firing MP40s from the hip; an MG 42 team (gunner and amm
 bearer); radio operators with backpack sets; a Panzer IV in panzer grey with its commander
 in the cupola; and an Sd.Kfz. 251 halftrack with a shielded MG 42. Boss: the dictator as a
 historical caricature (peaked cap with a red band, red collar tabs, field-grey tunic, brown
-cross-strap, gold buttons) haranguing from a dais ringed in red glow, under a plain red
-swallow-tailed banner on a grey crossbar.
+cross-strap, gold buttons) haranguing from a dais ringed in red glow, under a field-grey
+swallow-tailed banner with a black seam and the national cross (Balkenkreuz: black, edged in white) on a grey crossbar.
 
-Red is the army's highlight colour: banners, pennants, collar tabs, cap bands and the boss's
-dais glow (the stage's battlefield mood adds red firelight and a smoke-reddened sky,
+The army's cloth is field grey and black: the boss's banner and the vehicles' pennants carry no red at all, so nothing
+echoes the party flag. Red stays only on collar tabs, cap bands and the boss's dais glow (the stage's battlefield mood adds red firelight and a smoke-reddened sky,
 data/deck/battlefields.json). The rule for its cloth: no flag, banner or pennant carries a
 black or white emblem or band on red. Red cloth is plain red (a darker-red seam at most): no
 black, no white, no disc, no cross, so never a red, white and black composition and never a
@@ -70,7 +70,7 @@ def g_collar(k, J, u):
 
 @kit.gear("l72_pennant", hands="")
 def g_pennant(k, J, u):
-    """A plain red command pennant on a short staff (for the radio men and crews): PENNANT's colours, a darker-red
+    """A field-grey command pennant on a short staff (for the radio men and crews): PENNANT's colours, a black
     seam at the hoist and nothing else on the cloth."""
     k.cyl((0.1, 0.09, 0.45), (0.12, 0.11, 1.05), 0.008, 0.008, 5, "b67_steel", "spine")
     k.box((0.17, 0.11, 0.98), (0.1, 0.01, 0.07), PENNANT["pennant"], "spine", taper=(0.2, 1), rot=(0, 0, 0))
@@ -78,7 +78,7 @@ def g_pennant(k, J, u):
 
 
 # the pennant's cloth (tests/deck_tests.gd: no black or white band or emblem on red)
-PENNANT = {"pennant": "b72_red", "pennant_band": "b72_red_dark", "pennant_emblem": None}
+PENNANT = {"pennant": "b67_feldgrau", "pennant_band": "black", "pennant_emblem": None}
 
 
 kit.POSES["l72_rigid"] = {"lean": -3, "head": (-7, 0, 0), "elbow_R": (-0.215, 0.0, 0.52), "wrist_R": (-0.215, 0.01, 0.39),
@@ -89,7 +89,7 @@ FELDGRAU = {"skin": "skin", "hair": "hair_brown", "torso": "b67_feldgrau", "tors
             "shin": "black", "boots": "black", "sleeve": "b67_feldgrau", "forearm": "b67_feldgrau", "belt": "black",
             "buckle": "b67_steel", "helmet": "b67_stahl", "helmet_color": "b67_feldgrau_dark", "gun_style": "bolt",
             "webbing": "black", "pouch": "black", "body": "b67_panzer_grey", "body2": "b67_panzer_grey_dark",
-            "gasmask": "b67_feldgrau_dark", "grenade_color": "b67_feldgrau_dark", "flag": "b72_red"}
+            "gasmask": "b67_feldgrau_dark", "grenade_color": "b67_feldgrau_dark", "flag": "b67_feldgrau"}
 
 FACTION = {
     "id": "german_wehrmacht", "level": 72, "age": 7, "name": "German Wehrmacht",
@@ -142,8 +142,8 @@ FACTION = {
             "belt": "leather_dark", "cross_belt": "leather_dark", "medal_colors": ("black",), "medal_cross": "black",
             "thigh": "black", "shin": "black",
             "gear": ["l72_face", "l72_collar", "b67_medals", "b67_cross_belt", "b67_buttons"], "button_color": "b67_brass",
-            "boss_banner": "b72_red", "boss_banner2": "b72_red_dark", "boss_banner_style": "swallow",
-            "boss_emblem": None, "boss_trim": "b67_steel",
+            "boss_banner": "b67_feldgrau", "boss_banner2": "black", "boss_banner_style": "swallow",
+            "boss_emblem": "balkenkreuz", "boss_emblem_color": "black", "boss_trim": "b67_steel",
             "glow": "glow_red", "glow2": "glow_crimson", "boss_ring": "dais", "boss_base": "stone"},
     },
 }
