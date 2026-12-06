@@ -136,7 +136,36 @@ func march() -> void:
 		open_king_creator(march)
 		return
 	Game.save()
+	if not Engine.has_meta("headless_test"):
+		await _mustering()  # (the run's first load is heavy: say so on screen before it starts)
 	start_run.emit(randi() % 1000000)
+
+
+var _marching := false
+
+
+## Instant feedback for PLAY: the screen dims and says the army is mustering, drawn for two frames before the run's
+## heavy first load (the packs, the battlefield) takes the main thread; the run's own screen replaces it.
+func _mustering() -> void:
+	if _marching:
+		return
+	_marching = true
+	var cl := CanvasLayer.new()
+	cl.layer = 100
+	add_child(cl)
+	var dim := ColorRect.new()
+	dim.color = Color(0.05, 0.04, 0.04, 0.72)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	cl.add_child(dim)
+	var l := UIKit.label("MUSTERING THE ARMY...", 34, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.grow_vertical = Control.GROW_DIRECTION_BOTH
+	cl.add_child(l)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_marching = false
 
 
 func _overlay(layer_n: int) -> CanvasLayer:
