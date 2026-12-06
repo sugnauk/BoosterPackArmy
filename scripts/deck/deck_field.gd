@@ -1035,6 +1035,29 @@ func rebuild() -> void:
 		_build_board3d()
 	plots_layer.queue_redraw()
 	plan_layer.queue_redraw()
+	_prepare_cards(false)
+
+
+## The card moments this battle is likely to play, rendered ahead (CardMoments.prepare, one a frame): while planning,
+## the boss's card and those of the enemy companies with elites in them; as the fight begins, your Rare-or-better and
+## honour-finish cards (they burn if wiped out). Building a card view mid-fight is a hitch of a few hundred ms the first
+## time (its textures, fonts and shaders), just as a boss falls or the first elite is cut down.
+func _prepare_cards(ours: bool) -> void:
+	if cards_fx == null or quick or sim == null:
+		return
+	if not ours:
+		if boss_spawned and not boss_card.is_empty():
+			cards_fx.prepare(boss_card)
+		for i in sim.n:
+			if sim.team[i] == 1 and (sim.flags[i] & BattleSim.F_ELITE):
+				var ci := int(sim.unit_comp.get(i, -1))
+				if comp_meta.has(ci):
+					cards_fx.prepare(comp_meta[ci]["card"], int(comp_meta[ci].get("n", 1)))
+		return
+	for sq in squads:
+		var c: Dictionary = squads[sq]["card"]
+		if DeckCards.rar_i(str(c.get("r", "common"))) >= DeckCards.rar_i("rare") or CardFinish.honoured(c):
+			cards_fx.prepare(c)
 
 
 func _build_terrain() -> void:
@@ -2297,6 +2320,7 @@ func start_battle() -> void:
 		return
 	crumb("start_battle: fit view")
 	_fit_world_vp()
+	_prepare_cards(true)
 	crumb("start_battle: fade, banner, sound")
 	if preview3d:
 		preview3d.queue_free()
@@ -2370,6 +2394,8 @@ func _spawn_boss() -> void:
 	var SB := DeckCards.skin_of(db, card)
 	boss_name = str(SB["name"]) if not SB.is_empty() else run.boss_name(int(W.get("wave", run.wave)))
 	boss_spawned = true
+	if cards_fx != null and not quick:
+		cards_fx.prepare(boss_card)  # his shattering card, rendered ahead (he may come after the cards were readied)
 	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), 30.0), pats, boss_name)
 	if state == "intro":
 		# he makes his entrance in the opening tour (_shot)
