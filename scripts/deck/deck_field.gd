@@ -883,6 +883,10 @@ func _build_terrain() -> void:
 	for t in feat.trenches:  # [layouts] the trenches' trodden mud floors
 		ter.paths.append([(t[0] as Vector2) / U, (t[1] as Vector2) / U, 0.55])
 	ter.yards = hamlet.get("yards", [])
+	var tlvl := int(Gfx.k("ground")) if Gfx.K[Gfx.level()].has("ground") else 2
+	if Engine.has_meta("ground_detail"):
+		tlvl = int(Engine.get_meta("ground_detail"))
+	Terrain3D.base_cell = 0.4 if tlvl <= 0 else 0.33  # [ground] small facets (Low: within its triangle budget)
 	ground_mesh.mesh = ter.build(mp / U, play_rect, biome, map.w * 131 + map.h * 7 + _stage(), cls)
 	ground_mesh.position = Vector3.ZERO
 	map_tex = ImageTexture.create_from_image(ter.map_image())
@@ -911,6 +915,7 @@ func _build_terrain() -> void:
 		props3d.add_child(wmi)  # (cleared with the props on the next map)
 	var gmat: ShaderMaterial = ground_mesh.material_override
 	gmat.set_shader_parameter("map_size", mp / U)
+	_war_ground(gmat)
 	_build_backdrop(mp / U)
 	var B: Dictionary = Terrain3D.BIOMES[biome]
 	var rng := RandomNumberGenerator.new()
@@ -3432,11 +3437,28 @@ func _dress_detail(seed_: int, lite: bool) -> void:
 	var sparse := biome in ["frost", "mars", "desert", "wasteland", "alien"]
 	# grass: fewer, larger, darker clumps off the board and the lanes (many small bright tufts read as specks from the
 	# planner's height; the dark battle theme keeps the ground muted). No flowers.
-	for k in int((520 if not sparse else 220) * k_n):
+	# [ground] much more of it on Medium and High (swaying, prop3d.gdshader); trampled flat and muddy in no-man's land,
+	# dry and straw-coloured on dry ground, frosted on snow
+	var glvl := int(Gfx.k("ground")) if Gfx.K[Gfx.level()].has("ground") else 2
+	if Engine.has_meta("ground_detail"):
+		glvl = int(Engine.get_meta("ground_detail"))
+	var gk: float = [1.0, 1.8, 3.0][clampi(glvl, 0, 2)]
+	var gcol := gt
+	if biome in ["desert", "badlands", "savanna", "steppe", "mars", "wasteland"]:
+		gcol = gt.lerp(Color(0.72, 0.6, 0.36), 0.55)
+	elif biome == "frost":
+		gcol = gt.lerp(Color(0.84, 0.9, 0.96), 0.5)
+	for k in int((520 if not sparse else 220) * k_n * gk):
 		var p: Vector2 = rnd_in.call(near)
-		if board.has_point(p) or nml.has_point(p):
+		if board.has_point(p):
 			continue
-		_put(["grass_a", "grass_b"][rng.randi() % 2], p, rng.randf_range(1.2, 1.75), gt.darkened(0.18 + rng.randf() * 0.2), rng)
+		var s := rng.randf_range(1.2, 1.75)
+		if nml.has_point(p):
+			if glvl < 2 or rng.randf() < 0.5:
+				continue
+			_put(["grass_a", "grass_b", "grass_c"][rng.randi() % 3], p, s, gcol.lerp(Color(0.3, 0.24, 0.16), 0.5), rng, NAN, Vector3(s * 1.2, s * 0.4, s * 1.2))
+			continue
+		_put(["grass_a", "grass_b", "grass_c"][rng.randi() % 3], p, s, gcol.darkened(0.12 + rng.randf() * 0.22), rng)
 	var bushes: Dictionary = B["bush"]
 	if not bushes.is_empty():
 		for k in int(110 * k_n):
@@ -3498,6 +3520,7 @@ func _dress_detail(seed_: int, lite: bool) -> void:
 	var foe_c := Color8(int(foe[0]), int(foe[1]), int(foe[2]))
 	for k in int(nml.get_area() / 10000.0 * 1.6 * k_n):
 		_put(mess[rng.randi() % mess.size()], rnd_in.call(nml), rng.randf_range(0.9, 1.2), foe_c.darkened(0.35), rng)  # (old, dirty)
+	_war_debris(rng, nml, Rect2(Vector2(bx0, map.enemy_front - 60.0), Vector2(bx1 - bx0, map.field_px - map.enemy_front + 80.0)), foe_c, rnd_in)
 	# fuller camps: the enemy's tents, banners and stores along their rear; yours behind your line
 	var rear := Rect2(Vector2(bx0, maxf(4.0, map.top_pad - 76.0)), Vector2(bx1 - bx0, 40.0))
 	var sup: Array = {"ancient": ["barrel", "crate", "sack_pile", "barrel_pile", "cart"],
@@ -6040,3 +6063,115 @@ func _draw_enemy_preview() -> void:
 			var pts: Array = [post]
 			pts.append_array(route(1, str(ci["plan"]), post))
 			_arrow(pts, Color(1.0, 0.35, 0.3, 0.8), true)
+
+
+## [ground] The war-torn surface over the faceted ground (shaders/ground3d.gdshader war_ground): the biome's mud,
+## puddles, scorch and specks, the graphics preset's detail (Low none, Medium blotches and specks, High everything),
+## and the low mist over the far field (thicker at dawn, dusk and night and in fog).
+func _war_ground(gmat: ShaderMaterial) -> void:
+	# biome: [mud sRGB, mud amount, puddles, scorch, speck sRGB, snowy]
+	var P := {
+		"desert": [Color(0.5, 0.33, 0.2), 0.55, 0.0, 0.5, Color(0.95, 0.85, 0.62), 0.0],
+		"badlands": [Color(0.38, 0.18, 0.12), 0.6, 0.0, 0.6, Color(0.9, 0.62, 0.42), 0.0],
+		"mars": [Color(0.36, 0.14, 0.1), 0.6, 0.0, 0.5, Color(0.88, 0.55, 0.4), 0.0],
+		"savanna": [Color(0.42, 0.3, 0.18), 0.6, 0.1, 0.5, Color(0.92, 0.84, 0.55), 0.0],
+		"steppe": [Color(0.32, 0.25, 0.16), 0.8, 0.35, 0.45, Color(0.88, 0.85, 0.6), 0.0],
+		"frost": [Color(0.42, 0.42, 0.44), 0.7, 0.8, 0.35, Color(0.95, 0.97, 1.0), 1.0],
+		"pine": [Color(0.24, 0.19, 0.13), 0.9, 0.6, 0.45, Color(0.8, 0.86, 0.66), 0.0],
+		"mud": [Color(0.22, 0.18, 0.12), 1.0, 0.9, 0.7, Color(0.7, 0.68, 0.55), 0.0],
+		"wasteland": [Color(0.2, 0.18, 0.15), 0.9, 0.5, 0.9, Color(0.7, 0.66, 0.58), 0.0],
+		"alien": [Color(0.22, 0.2, 0.3), 0.7, 0.5, 0.5, Color(0.75, 0.9, 1.0), 0.0],
+	}
+	var v: Array = P.get(biome, [Color(0.25, 0.18, 0.11), 0.9, 0.6, 0.45, Color(0.88, 0.9, 0.62), 0.0])
+	var lvl := int(Gfx.k("ground")) if Gfx.K[Gfx.level()].has("ground") else 2
+	if Engine.has_meta("ground_detail"):  # (capture tools: tests/lowpoly_shots.gd SHOT_GROUND)
+		lvl = int(Engine.get_meta("ground_detail"))
+	gmat.set_shader_parameter("detail", lvl)
+	# [ground] where the triangle budget widened the grid (Low), facets half its cell drawn in the shading
+	gmat.set_shader_parameter("facet", Terrain3D.cell * 0.5 if Terrain3D.cell > Terrain3D.base_cell * 1.2 else 0.0)
+	gmat.set_shader_parameter("front_mid", (map.enemy_front + map.field_px) * 0.5 / U)  # no-man's land's middle (world z)
+	gmat.set_shader_parameter("front_half", (map.field_px - map.enemy_front) * 0.5 / U)
+	gmat.set_shader_parameter("mud_col", Vector3(v[0].r, v[0].g, v[0].b))
+	gmat.set_shader_parameter("mud_amt", float(v[1]))
+	gmat.set_shader_parameter("puddle_amt", float(v[2]))
+	gmat.set_shader_parameter("scorch_amt", float(v[3]) * (1.3 if era in ["modern", "future"] else 1.0))
+	gmat.set_shader_parameter("speck_col", Vector3(v[4].r, v[4].g, v[4].b))
+	gmat.set_shader_parameter("snowy", float(v[5]))
+	var tod := tod_now()
+	var mist := {"day": 0.25, "dusk": 0.4, "night": 0.35}.get(tod, 0.3) as float
+	if str(battlefield.get("cond", "")) in ["fog", "dawn_fog"]:
+		mist += 0.25
+	var mc: Color = {"day": Color(0.62, 0.6, 0.56), "dusk": Color(0.55, 0.32, 0.2), "night": Color(0.12, 0.15, 0.24)}.get(tod, Color(0.6, 0.58, 0.54))
+	if v[5] > 0.5 and tod == "day":
+		mc = Color(0.7, 0.74, 0.8)
+	gmat.set_shader_parameter("mist_col", Vector3(mc.r, mc.g, mc.b) * 0.5)
+	gmat.set_shader_parameter("mist_amt", mist if lvl > 0 else 0.0)
+	gmat.set_shader_parameter("ground_kind", {"desert": 1, "badlands": 1, "mars": 1, "savanna": 1, "wasteland": 1, "forest": 2,
+		"pine": 2, "jungle": 2, "marsh": 2, "frost": 3}.get(biome, 0))
+	_war_air(lvl, gmat.get_shader_parameter("map_size"), tod, mc)
+
+
+## [ground] The war's litter over the whole fight, thickest in no-man's land where the lines meet: broken spears and
+## blades, shields face down, arrows stuck in the ground, fallen and torn banners, helmets, rocks, stumps, scorch and
+## shell holes (the era's own pieces). Instanced like the rest of the dressing (_put: one MultiMesh per piece); the
+## graphics preset's "ground" sets how much (Low a little, Medium about half, High all).
+func _war_debris(rng: RandomNumberGenerator, nml: Rect2, field: Rect2, foe_c: Color, rnd_in: Callable) -> void:
+	var lvl := int(Gfx.k("ground")) if Gfx.K[Gfx.level()].has("ground") else 2
+	if Engine.has_meta("ground_detail"):
+		lvl = int(Engine.get_meta("ground_detail"))
+	if lvl <= 0 and not Engine.has_meta("ground_detail"):
+		lvl = 1  # (Low keeps a light scatter: the litter is cheap, a few MultiMeshes)
+	if Engine.has_meta("ground_detail") and lvl == 0:
+		return
+	var k: float = [0.3, 0.6, 1.0][clampi(lvl, 0, 2)]
+	var lit: Array = {"ancient": ["spear_down", "spear_down", "shield_down", "arrows", "arrows", "arrows", "sword_down", "helmet",
+			"banner_torn", "rock_s", "stump"],
+		"gunpowder": ["spear_down", "shield_down", "sword_down", "helmet", "banner_torn", "cannonballs", "arrows", "rock_s", "stump",
+			"crater"],
+		"modern": ["helmet_modern", "helmet", "sandbags", "scrap", "banner_torn", "crater", "crater", "rock_s", "stump", "log_fallen"],
+		"future": ["scrap", "scrap", "helmet", "crater", "drone_wreck", "rock_s", "banner_torn"]}[era]
+	var dirty := foe_c.darkened(0.4)
+	# thick in no-man's land, banded toward its middle (where the lines meet), sparse over the rest of the field
+	for i in int(nml.get_area() / 10000.0 * 6.0 * k):
+		var p: Vector2 = rnd_in.call(nml)
+		p.y = lerpf(p.y, nml.get_center().y, rng.randf() * 0.5)
+		_put(lit[rng.randi() % lit.size()], p, rng.randf_range(0.8, 1.25), dirty.lerp(Color(0.5, 0.46, 0.4), rng.randf() * 0.5), rng)
+	for i in int(field.get_area() / 10000.0 * 1.2 * k):
+		_put(lit[rng.randi() % lit.size()], rnd_in.call(field), rng.randf_range(0.8, 1.2), dirty, rng)
+	# scorch and shell holes where the fire fell (more from the gun ages on)
+	var holes := 4 if era == "ancient" else 10
+	for i in int(holes * k):
+		_put("scorch" if rng.randf() < 0.6 or era == "ancient" else "crater", rnd_in.call(nml), rng.randf_range(0.9, 1.6), Color.WHITE, rng)
+
+
+## [ground] Atmosphere for the line-up: dust and smoke banks drifting across at knee and head height
+## (shaders/war_haze.gdshader, two quads), and a backlight from behind the enemy's line (warm by day and at dusk, cold
+## at night, no shadows) that rims both armies against the haze. Medium and High only.
+func _war_air(lvl: int, mp: Vector2, tod: String, mist_c: Color) -> void:
+	if lvl <= 0:
+		return
+	var hz: Shader = load("res://shaders/war_haze.gdshader")
+	var dusty := biome in ["desert", "badlands", "mars", "savanna", "steppe", "wasteland"]
+	for i in 2:
+		var q := PlaneMesh.new()
+		q.size = mp * 1.3
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.position = Vector3(mp.x * 0.5, 0.45 + i * 0.9, mp.y * 0.5)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := ShaderMaterial.new()
+		m.shader = hz
+		var c := mist_c.lerp(Color(0.62, 0.5, 0.38), 0.5 if dusty else 0.0)
+		m.set_shader_parameter("haze_col", c.lightened(0.15) if tod == "day" else c)
+		m.set_shader_parameter("amount", (0.32 if i == 0 else 0.18) * (1.0 if lvl >= 2 else 0.6))
+		m.set_shader_parameter("wind", Vector2(0.7, 0.2) * (1.0 + i * 0.6))
+		m.set_shader_parameter("scale", 0.07 if i == 0 else 0.045)
+		m.set_shader_parameter("seed", 13.0 * i)
+		mi.material_override = m
+		props3d.add_child(mi)  # (cleared with the props on the next map)
+	var bl := DirectionalLight3D.new()
+	bl.shadow_enabled = false
+	bl.light_color = {"day": Color(1.0, 0.85, 0.62), "dusk": Color(1.0, 0.55, 0.3), "night": Color(0.45, 0.6, 1.0)}.get(tod, Color(1.0, 0.85, 0.62))
+	bl.light_energy = {"day": 0.45, "dusk": 0.7, "night": 0.5}.get(tod, 0.45)
+	props3d.add_child(bl)
+	bl.basis = Basis.looking_at(Vector3(0.15, -0.35, 1.0).normalized(), Vector3.UP)  # from behind the enemy (north)

@@ -536,7 +536,11 @@ func water_mesh() -> ArrayMesh:
 ## The ground's triangle budget (0 = none): DeckField sets it from the graphics preset (Low: 60k). A grid over it is
 ## drawn with wider cells, the same shape at less detail.
 static var max_tris := 0
-static var cell := 1.0  # the grid's cell in world units (1 unless the budget widened it)
+## The grid's cell over the map in world units: DeckField sets base_cell by the graphics preset's "ground" (Low 0.4,
+## Medium and High 0.33: small facets that read as broken ground, not big plates); `cell` is what was built (wider when
+## the budget asked for it).
+static var base_cell := 1.0
+static var cell := 1.0
 
 
 ## Grid lines: one per `cell` world units over [a, b], then coarser steps out to EXT beyond.
@@ -575,7 +579,7 @@ func build(map_size: Vector2, play_: Rect2, biome_: String, seed_in: int, cls: C
 	frng.seed = seed_in * 7 + 3
 	_features(frng)
 	active = self
-	cell = 1.0
+	cell = base_cell
 	xs = _axis(0.0, map_size.x)
 	zs = _axis(0.0, map_size.y)
 	var gtris := (xs.size() - 1) * (zs.size() - 1) * 2
@@ -721,7 +725,8 @@ func _face_col(cen: Vector3, n: Vector3, i: int, j: int, h: int) -> Color:
 		c = c.lerp(pal[6], 0.92)
 	if cen.y < -0.1:
 		c = c.lerp(pal[7], 0.65)  # the river bed and pond floors: wet and dark
-	k += (r - 0.5) * 0.1 + clampf((n.x * 0.6 - n.z * 0.4) * 1.6, -0.08, 0.08)
+	var soft := sqrt(minf(1.0, cell))  # (finer facets: subtler steps between neighbours)
+	k += ((r - 0.5) * 0.1 + clampf((n.x * 0.6 - n.z * 0.4) * 1.6, -0.08, 0.08)) * soft
 	return Color(c.r * k, c.g * k, c.b * k)
 
 
