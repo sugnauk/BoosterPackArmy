@@ -15,7 +15,8 @@ extends Node
 ##
 ## Smooth stills (shot(key, true)): the trading cards' windows show the same low-poly model rendered at HD_CELL with
 ## multisampling and mipmaps, drawn smooth (no pixel shader), so a card has no pixel art at any size. Their own studio,
-## stills only.
+## stills only. The boss and enemy portraits (the enemy intel, the boss's entrance card) use the same stills
+## (show_still).
 
 const CELL := 72           # render px per portrait (square)
 const ATK_FRAMES := 12
@@ -33,6 +34,7 @@ class Shot extends RefCounted:
 	var key := ""
 	var still: Texture2D = null
 	var attack: Array = []
+	var used := Rect2i()    # the figure's bounds in the still (smooth stills: show_still's close framing)
 	var done := false
 	var failed := false
 
@@ -98,6 +100,43 @@ static func shot(key: String, smooth := false) -> Shot:
 		return s
 	_studio(smooth).queue.append(s)
 	return s
+
+
+## Show a model's smooth still in a TextureRect (the boss and enemy portraits: the enemy intel, the boss's entrance):
+## it is cleared at once and gets the still when it is baked, framed close (a square around the figure, banner and
+## all), so even a small portrait is all figure. False when there is no model to show here (no key, or no
+## renderer: tests), so the caller keeps its sprite. A later call on the same rect wins over a still still baking.
+static func show_still(rect: TextureRect, key: String) -> bool:
+	rect.set_meta("still_key", key)
+	if key == "" or not available() or not Units3D.has(key):
+		return false
+	var s := shot(key, true)
+	if s.failed:
+		return false
+	rect.texture = null
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var put := func() -> void:
+		if is_instance_valid(rect) and str(rect.get_meta("still_key", "")) == key and s.still != null:
+			rect.texture = _framed(s)
+	if s.done:
+		put.call()
+	else:
+		s.baked.connect(put, CONNECT_ONE_SHOT)
+	return true
+
+
+## A smooth still cropped to a square around its figure (with a little air), or the whole still.
+static func _framed(s: Shot) -> Texture2D:
+	if s.used.size.x <= 0 or s.used.size.y <= 0:
+		return s.still
+	var n := float(s.still.get_width())
+	var side := minf(n, maxf(s.used.size.x, s.used.size.y) * 1.08 + 4.0)
+	var c := Vector2(s.used.get_center())
+	var o := (c - Vector2(side, side) / 2.0).clamp(Vector2.ZERO, Vector2(n - side, n - side))
+	var a := AtlasTexture.new()
+	a.atlas = s.still
+	a.region = Rect2(o.round(), Vector2(side, side).round())
+	return a
 
 
 ## Bake these cards' portraits ahead of time (the bench, a booster's offers), so they're ready when shown.
@@ -224,6 +263,7 @@ func _bake(batch: Array) -> void:
 		else:
 			var still := img.get_region(Rect2i(0, r * cell, cell, cell))
 			if hd:
+				s.used = still.get_used_rect()
 				still.generate_mipmaps()
 			s.still = ImageTexture.create_from_image(still)
 			for c in range(1, cols):

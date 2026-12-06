@@ -2119,6 +2119,8 @@ func _spawn_boss() -> void:
 		s["sprite"] = BA  # the stage's own leader (its card and sprite) until the stage's art arrives
 		s["size"] = UIKit.tex(BA).get_height()
 	Units3D.tag_squad(db, card, s, _stage())
+	if s.has("model"):
+		UnitPortrait.shot(str(s["model"]), true)  # his entrance card's portrait, baked ahead
 	s["hp"] = float(B["boss_hp"]) * float(W.get("boss_mult", 1.0))
 	s["dmg"] = float(B["boss_dmg"])
 	s["speed"] = float(B["boss_speed"])
@@ -5575,24 +5577,36 @@ func _toast(text: String, col: Color = UIKit.INK) -> void:
 	tw.tween_callback(l.queue_free)
 
 
-## The boss's entrance: a portrait card with the leader at 4x slides in from the right, then slides away.
+## The boss's entrance: a portrait card with the leader large slides in from the right, then slides away.
+## The leader is his low-poly model's smooth still (UnitPortrait, as on the cards); his sprite only without a model.
 func _boss_card(F: Dictionary, fid: String, sprite := "", who := "") -> void:
-	var path := sprite if sprite != "" else "res://assets/gen/deck/%s_cmd.png" % fid
-	if not ResourceLoader.exists(path) or banner == null:
+	if banner == null:
 		return
+	var path := sprite if sprite != "" else "res://assets/gen/deck/%s_cmd.png" % fid
+	var key := Units3D.key_for_card(db, boss_card, _stage()) if not boss_card.is_empty() else ""
+	var art := TextureRect.new()
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.custom_minimum_size = Vector2(176, 176)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not UnitPortrait.show_still(art, key):
+		if not ResourceLoader.exists(path):
+			art.free()
+			return
+		var tex: Texture2D = UIKit.tex(path)
+		var h := tex.get_height()
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(0, 0, h, h)
+		art.free()
+		art = UIKit.tex_rect(at, clampf(176.0 / h, 2.0, 5.0))
 	UIKit.use("battle")
-	var tex: Texture2D = UIKit.tex(path)
-	var h := tex.get_height()
-	var at := AtlasTexture.new()
-	at.atlas = tex
-	at.region = Rect2(0, 0, h, h)
 	var card := UIKit.framed("main", 12)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
-	var art := UIKit.tex_rect(at, clampf(176.0 / h, 2.0, 5.0))
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(art)
 	var v := VBoxContainer.new()

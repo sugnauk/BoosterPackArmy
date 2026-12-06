@@ -879,7 +879,22 @@ func _refresh() -> void:
 		cmd_path = str(run.skin(run.wave)["boss_art"])  # the stage leader's own strip (tools/gen_leaders.py)
 	elif str(run.skin(run.wave).get("leader_art", "")) != "":
 		cmd_path = str(run.skin(run.wave)["leader_art"])  # the army's commander (the Void Marines' Chaplain)
-	if ResourceLoader.exists(cmd_path):
+	# the low-poly model (its smooth still, as on the cards): the boss on a boss wave, else the same figure the sprite
+	# showed (the stage's strongest troop, or the army's commander), else the strongest troop; the sprite only where
+	# there is no model (tests)
+	var foe_card := {"src": "commander", "id": W["army"], "u": 0, "r": "legendary"}
+	if W.has("skin"):
+		foe_card["skin"] = int(W["skin"])
+	var troop := foe_card.duplicate()
+	troop["src"] = "faction"
+	troop["u"] = mini(4, maxi(0, (SK.get("units", []) as Array).size() - 1)) if W.has("skin") else 4
+	var foe_key := UnitPortrait.key_for(foe_card, run.wave)
+	if foe_key == "" or (W["boss"] == "" and W.has("skin")):
+		foe_key = UnitPortrait.key_for(troop, run.wave)
+	foe_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if UnitPortrait.show_still(foe_art, foe_key):
+		pass
+	elif ResourceLoader.exists(cmd_path):
 		var ct: Texture2D = UIKit.tex(cmd_path)
 		var at := AtlasTexture.new()
 		at.atlas = ct
