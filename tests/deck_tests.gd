@@ -1985,6 +1985,18 @@ func test_props3d() -> void:
 		flat_ok = flat_ok and absf(T.height_at(p.x, p.y)) < 0.08
 	ok(flat_ok and T.height_at(20, -40) > 0.5, "the board and the main lane stay level and the hills rise beyond the field")
 	ok(Terrain3D.active == T and is_equal_approx(Terrain3D.ground_y(3.3, -12.7), T.height_at(3.3, -12.7)), "ground_y reads the current battlefield")
+	# a triangle budget (Low: 60k) widens the grid's cells: the same ground, lighter
+	var full_tris := (T.xs.size() - 1) * (T.zs.size() - 1) * 2
+	var h_full := T.height_at(20, -40)
+	Terrain3D.max_tris = full_tris / 2
+	var Tb := Terrain3D.new()
+	Tb.flat = T.flat
+	Tb.build(Vector2(40, 30), Rect2(5, 0, 30, 28), "meadow", 7, func(_x: float, _z: float) -> int: return 0)
+	var lite_tris := (Tb.xs.size() - 1) * (Tb.zs.size() - 1) * 2
+	Terrain3D.max_tris = 0
+	ok(lite_tris <= full_tris / 2 and lite_tris > full_tris / 4 and absf(Tb.height_at(20, 18)) < 0.08
+		and absf(Tb.height_at(20, -40) - h_full) < 1.0,
+		"the ground's triangle budget widens its grid and keeps its shape (%d -> %d triangles)" % [full_tris, lite_tris])
 	var T2 := Terrain3D.new()
 	T2.build(Vector2(40, 30), Rect2(5, 0, 30, 28), "marsh", 11, func(_x: float, _z: float) -> int: return 0)
 	ok(not T2.river.is_empty() and T2.water_mesh() != null and T2.height_at(20, T2.river_z(20)) < Terrain3D.WATER_Y,

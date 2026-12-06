@@ -69,7 +69,7 @@ MAGIC = b"U3D3"  # see write_mesh/encode_anim for the packing (units3d.gd reads 
 # (share, piecewise): the middle level (drawn ~30-70 px tall) decimates piece by piece (bigger pieces to 40%) and keeps
 # every box whole, about 60% of the model in all; the
 # lightest (under ~30 px, and the sun's shadow) decimates whole parts, boxes included, for a true quarter
-LOD_RATIOS = ((0.4, True), (0.25, False))
+LOD_RATIOS = ((0.4, True, 12), (0.25, False, 16), (0.08, False, 0))
 LOD_KEEP = 12  # piecewise: pieces (connected, one bone and colour) this small (a box) are kept whole
 LOD_KEEP_PART = 16  # whole parts: parts this small are kept whole
 
@@ -246,7 +246,7 @@ def _collapse(verts, faces, ratio):
     return V, np.array(F, np.int64).reshape(-1, 3)
 
 
-def make_lod(qp, qn, ci, bone, tri, ratio, piecewise):
+def make_lod(qp, qn, ci, bone, tri, ratio, piecewise, keep_n=None):
     """The model at about `ratio` of its triangles, as triangles over the full model's own vertices (so a level of
     detail costs only its index list): each (bone, colour) part (piecewise: each of its connected pieces bigger than a
     box) is decimated alone, then every corner of the result
@@ -258,7 +258,7 @@ def make_lod(qp, qn, ci, bone, tri, ratio, piecewise):
     out = []
     for k in np.unique(fkey):
         T = tri[fkey == k]
-        if len(T) <= (LOD_KEEP if piecewise else LOD_KEEP_PART):
+        if len(T) <= (keep_n if keep_n is not None else (LOD_KEEP if piecewise else LOD_KEEP_PART)):
             out.append(T)
             continue
         if piecewise:
@@ -441,7 +441,7 @@ def bake(path):
     tri = idx.reshape(-1, 3)
     tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
     # the levels of detail: index lists over these same vertices
-    lods = [make_lod(qp, qn, ci, bone, tri, r, pw) for r, pw in LOD_RATIOS]
+    lods = [make_lod(qp, qn, ci, bone, tri, r, pw, kp) for r, pw, kp in LOD_RATIOS]
     nb = len(joints)
     nfr = M.shape[0]
     mats = M[:, :, :3, :].astype(np.float16)  # rows of the 3x4: [r0 r1 r2] each (m00 m01 m02 t)

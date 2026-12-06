@@ -493,6 +493,21 @@ func _ready() -> void:
 			"the watchdog releases an army that stands still in the battle and says why (%s)" % ws)
 		Fw.t = t0
 		Fw.sim.line_hunt = hunt0
+		# a frame whose ticks have spent their time budget stops there (no catch-up spiral on a slow phone)
+		var fd0 := Fw.fixed_dt
+		var bu0 := Fw._tick_budget_us
+		var tb0 := Fw.t
+		Fw.fixed_dt = 0.0
+		Fw._tick_budget_us = 0
+		Fw.hitstop = 0.0
+		Fw.slowmo = 0.0
+		Fw._acc = 4.0 / DeckField.sim_hz
+		Fw._process_field(0.0)
+		var stepped := (Fw.t - tb0) * DeckField.sim_hz
+		Fw.fixed_dt = fd0
+		Fw._tick_budget_us = bu0
+		check(Fw.state != "battle" or (absf(stepped - 1.0) < 0.01 and Fw._acc <= 1.0 / DeckField.sim_hz + 1e-6),
+			"a frame's ticks stop once its time budget is spent, with no backlog carried on (%.2f ticks)" % stepped)
 		# a battle clock that stands still (a NaN backlog, an endless slow motion) is restarted, and what held it said
 		var tc := Fw.t
 		Fw._acc = NAN
@@ -729,6 +744,8 @@ func _ready() -> void:
 	for k in 10:
 		ew.check(ds, 0.016, 0)
 		await get_tree().create_timer(0.1).timeout
+		if int(hand2["n"]) > 0:
+			break
 	var left2 := false
 	for c in ds.find_children("*", "WaveCinematic", false, false):
 		left2 = left2 or ((c as WaveCinematic).root.visible and not (c as WaveCinematic).is_queued_for_deletion())
@@ -742,6 +759,42 @@ func _ready() -> void:
 	ds.overlay = ov0
 	ds.field.state = st0
 	ds.end_args = args0
+	# the user's freeze: the last foe down, the end's slow motion five ticks in (end_t 0.067), and the field no longer
+	# run at all. The end watch says so (the field's frames stand still), wakes it and finishes the battle, once.
+	WaveCinematic.test_fail = ""
+	var Fs: DeckField = ds.field
+	var ov1 := ds.overlay
+	var st1 := Fs.state
+	ds.overlay = null
+	Fs.state = "battle"
+	Fs.end_t = 0.067
+	Fs.hitstop = -0.015
+	Fs._acc = 0.038
+	Fs.set_process(false)
+	var fin := {"n": 0}
+	var fin_cb := func(_o: Dictionary): fin["n"] = int(fin["n"]) + 1
+	Fs.finished.disconnect(ds._on_battle_done)
+	Fs.finished.connect(fin_cb)
+	var bms := EndWatch.battle_ms
+	EndWatch.battle_ms = 300
+	var ew2 := EndWatch.new()
+	get_tree().root.add_child(ew2)
+	var r1 := EndWatch.reports
+	for k in 8:
+		ew2.check(ds, 0.016, 0)
+		await get_tree().create_timer(0.1).timeout
+	var txt := EndWatch.last_text
+	check(int(fin["n"]) == 1 and Fs.state == "done" and Fs.is_processing() and EndWatch.reports == r1 + 1
+		and txt.contains("field runs false") and txt.contains("the battle never finished") and ew2.label.text.contains("finish the battle ok"),
+		"a field that stops being run in the end's slow motion is reported, woken and finished, once (%d) %s" % [int(fin["n"]), ew2.label.text])
+	ew2.queue_free()
+	EndWatch.battle_ms = bms
+	Fs.finished.disconnect(fin_cb)
+	Fs.finished.connect(ds._on_battle_done)
+	Fs.state = st1
+	Fs.hud.visible = false
+	Fs.cam_mode("plan")
+	ds.overlay = ov1
 	WaveCinematic.force = false
 	check(ds.run.state == "over" or (fx_seen.get("rebuilt", false) and fx_seen.get("released", false) and fx_seen.get("live", false)),
 		"the field rebuilt after the wave lets the old effects layer off the overlay before freeing it %s" % [fx_seen])

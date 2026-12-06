@@ -533,19 +533,25 @@ func water_mesh() -> ArrayMesh:
 	return m
 
 
-## Grid lines: one per world unit over [a, b], then coarser steps out to EXT beyond.
+## The ground's triangle budget (0 = none): DeckField sets it from the graphics preset (Low: 60k). A grid over it is
+## drawn with wider cells, the same shape at less detail.
+static var max_tris := 0
+static var cell := 1.0  # the grid's cell in world units (1 unless the budget widened it)
+
+
+## Grid lines: one per `cell` world units over [a, b], then coarser steps out to EXT beyond.
 static func _axis(a: float, b: float) -> PackedFloat32Array:
 	var out: Array = []
-	var n := int(ceil(b - a))
+	var n := maxi(1, int(ceil((b - a) / cell)))
 	for i in n + 1:
 		out.append(a + (b - a) * i / n)
-	var step := 0.8
+	var step := 0.8 * cell
 	var p := a
 	while p > a - EXT:
 		p -= step
 		out.push_front(p)
 		step *= 1.1 if p > a - 16.0 else 1.25
-	step = 0.8
+	step = 0.8 * cell
 	p = b
 	while p < b + EXT:
 		p += step
@@ -569,8 +575,17 @@ func build(map_size: Vector2, play_: Rect2, biome_: String, seed_in: int, cls: C
 	frng.seed = seed_in * 7 + 3
 	_features(frng)
 	active = self
+	cell = 1.0
 	xs = _axis(0.0, map_size.x)
 	zs = _axis(0.0, map_size.y)
+	var gtris := (xs.size() - 1) * (zs.size() - 1) * 2
+	var tries := 0
+	while max_tris > 0 and gtris > max_tris and tries < 6:
+		tries += 1
+		cell *= sqrt(float(gtris) / float(max_tris)) * 1.03
+		xs = _axis(0.0, map_size.x)
+		zs = _axis(0.0, map_size.y)
+		gtris = (xs.size() - 1) * (zs.size() - 1) * 2
 	var nx := xs.size()
 	var nz := zs.size()
 	hs.resize(nx * nz)
