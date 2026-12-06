@@ -8,9 +8,12 @@ shader_type spatial;
 // stay flat per facet (the low-poly look).
 // INSTANCE_CUSTOM: (phase 0..1, heat 0..1.5, birth, death); a timed fire (an ability's burning ground) grows in at
 // `birth` and dies down by `death` on the `now` clock (the sim's), a lasting one has death 0.
+// A burst (a short-lived flame: a jet's, an explosion's, a fire pot's) has (rise in eighths + phase, travel, birth,
+// death): it blooms in, flies `travel` of its width along its own +x (easing out), rises, cools and burns out.
 render_mode unshaded, cull_disabled, shadows_disabled, specular_disabled, ambient_light_disabled;
 
 uniform bool timed = false;
+uniform bool burst = false;
 uniform float now = 0.0;
 uniform float wind = 1.0;
 uniform vec3 hot : source_color = vec3(1.0, 0.92, 0.6);     // the core
@@ -23,6 +26,7 @@ varying float fh;      // the face's height in its tongue (0 base .. 1 tip)
 varying float fseed;
 varying float fade;
 varying float ph;
+varying float age;     // a burst's age (0 born .. 1 burnt out); 0 for the others
 
 float hash(float x) {
 	return fract(sin(x * 91.3458) * 47453.5453);
@@ -32,13 +36,21 @@ void vertex() {
 	part = UV.x;
 	fh = COLOR.a;
 	fseed = UV2.y;
-	ph = INSTANCE_CUSTOM.x * 6.2832;
-	float heat = INSTANCE_CUSTOM.y;
+	float ph0 = burst ? fract(INSTANCE_CUSTOM.x) : INSTANCE_CUSTOM.x;
+	ph = ph0 * 6.2832;
+	float heat = burst ? 1.0 : INSTANCE_CUSTOM.y;
 	float life = 1.0;
+	age = 0.0;
 	if (timed) {
 		float b = INSTANCE_CUSTOM.z;
 		float d = INSTANCE_CUSTOM.w;
-		life = smoothstep(b, b + 0.35, now) * (1.0 - smoothstep(d - 0.9, d, now));
+		if (burst) {
+			age = clamp((now - b) / max(d - b, 0.01), 0.0, 1.0);
+			// blooms fast, holds, then shrinks as it burns out
+			life = mix(0.3, 1.0, smoothstep(0.0, 0.25, age)) * (1.0 - 0.8 * smoothstep(0.55, 1.0, age));
+		} else {
+			life = smoothstep(b, b + 0.35, now) * (1.0 - smoothstep(d - 0.9, d, now));
+		}
 		if (now < b || now > d) {
 			life = 0.0;
 		}
@@ -66,7 +78,7 @@ void vertex() {
 		// a wisp or an ember: rises from the fire on its own loop, drifting, and shrinks away
 		vec2 c0 = COLOR.xy * 2.0 - 1.0;
 		float spd = 0.35 + COLOR.z;
-		float u = fract(TIME * spd + UV2.x + INSTANCE_CUSTOM.x);
+		float u = fract(TIME * spd + UV2.x + ph0);
 		vec3 local = v - vec3(c0.x, 0.0, c0.y);
 		vec3 ctr;
 		float size;
@@ -86,13 +98,25 @@ void vertex() {
 		}
 		v = ctr + local * size;
 	}
-	VERTEX = v * life;
+	if (burst) {
+		// (it shrinks about its middle, flies along +x easing out and rises)
+		float e = 1.0 - (1.0 - age) * (1.0 - age);
+		v = (v - vec3(0.0, 0.35, 0.0)) * life + vec3(0.0, 0.35, 0.0);
+		v += vec3(INSTANCE_CUSTOM.y * e, floor(INSTANCE_CUSTOM.x) / 8.0 * age, 0.0);
+		VERTEX = life > 0.0 ? v : vec3(0.0);
+	} else {
+		VERTEX = v * life;
+	}
 }
 
 void fragment() {
 	// the face's shimmer: each facet steps between neighbouring bands of the ramp on its own beat
 	float sh = sin(TIME * (7.0 + fseed * 9.0) + fseed * 40.0 + ph);
 	float t = clamp(fh + 0.13 * sh, 0.0, 1.0);
+	if (burst) {
+		// a burst is white-hot through when it's born and cools toward the tips' dark red as it ages
+		t = clamp(fh * mix(0.4, 1.0, age) + 0.13 * sh + age * 0.5, 0.0, 1.0);
+	}
 	vec3 c;
 	if (part < 0.5) {
 		c = t < 0.5 ? mix(mid, cool, t / 0.5) : mix(cool, tip, (t - 0.5) / 0.5 * 0.85);
@@ -106,5 +130,8 @@ void fragment() {
 		c = mix(hot, cool, clamp(fh * 1.3, 0.0, 1.0));
 	}
 	c *= 0.86 + 0.22 * fseed + 0.08 * sh;
+	if (burst) {
+		c *= 1.0 + 0.7 * (1.0 - age) * (1.0 - age);  // (brighter than white while young: the glow blooms off it)
+	}
 	ALBEDO = c;
 }

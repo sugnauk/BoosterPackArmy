@@ -136,13 +136,15 @@ func _exit_tree() -> void:
 
 
 # ------------------------------------------------------------------ the layers
-func _layer(style: int, n: int, soft := false) -> ShaderMaterial:
+func _layer(style: int, n: int, soft := false, mesh: Mesh = null) -> ShaderMaterial:
 	var cnt := maxi(1, int(n * scale_n)) if style != 4 else (n if not low else maxi(2, n / 2))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE
-	mm.mesh = q
+	if mesh == null:
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE
+		mesh = q
+	mm.mesh = mesh
 	mm.instance_count = cnt
 	mm.custom_aabb = AABB(Vector3(-400, -20, -400), Vector3(800, 120, 800))
 	var mat := ShaderMaterial.new()
@@ -206,9 +208,14 @@ func _build() -> void:
 			_apply(_layer(3, 70), {"vel": Vector3(wind.x * 0.6, 0.9, wind.z * 0.3), "size": Vector2(0.07, 0.12), "col": Color(1.4, 0.5, 0.15, 0.9), "sway": 0.4, "box": Vector3(56, 10, 50)})
 			_apply(_layer(4, 7, true), {"vel": Vector3(wind.x * 0.4, 0.0, 0.0), "size": Vector2(20, 32), "col": Color(0.4, 0.33, 0.3, 0.3), "box": Vector3(90, 5, 80)})
 		"embers":
-			# [maps] the fire-lit night (as on the title scenes): glowing sparks drifting up over the field, clear air
-			_apply(_layer(3, 90), {"vel": Vector3(wind.x * 0.3, 1.1, wind.z * 0.3), "size": Vector2(0.04, 0.07), "col": Color(1.5, 0.6, 0.18, 0.95),
-				"sway": 0.5, "box": Vector3(60, 10, 54)})
+			# [maps] the fire-lit night (as on the title scenes): the field fire's own faceted sparks (FireFX) drifting
+			# up over the field, tumbling and cooling from white-hot to dark red as they climb, and a few bigger cinders;
+			# clear air. (8 triangles a spark; thinned like every layer on Low and by the performance guard)
+			var sp := FireFX.spark_mesh()
+			_apply(_layer(6, 160, false, sp), {"vel": Vector3(wind.x * 0.3, 1.1, wind.z * 0.3), "size": Vector2(0.1, 0.16), "col": Color(1.3, 1.3, 1.3, 0.95),
+				"sway": 0.5, "box": Vector3(48, 8, 44)})
+			_apply(_layer(6, 40, false, sp), {"vel": Vector3(wind.x * 0.5, 0.7, wind.z * 0.3), "size": Vector2(0.22, 0.34), "col": Color(1.1, 1.1, 1.1, 0.9),
+				"sway": 0.8, "box": Vector3(44, 7, 40)})
 		"leaves":
 			# (dark, few leaves and no pollen motes: those bright specks went against the dark battle theme)
 			_apply(_layer(2, 50), {"vel": Vector3(wind.x * 0.9, -0.6, wind.z * 0.5), "size": Vector2(0.28, 0.42), "col": Color(0.36, 0.33, 0.27, 1), "sway": 0.9, "box": Vector3(56, 10, 50)})
