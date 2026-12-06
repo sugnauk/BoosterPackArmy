@@ -61,6 +61,9 @@ var bit_scale := 1.0
 ## The effects' share of the desktop caps on this graphics preset (Gfx: High 1, Medium 0.5, Low 0.25): blood, sparks,
 ## dust, flames and shots drawn in full.
 var fx_k := 1.0
+## The shots' size on the 3D field against their drawn size (DeckField sets it by the zoom): close in, an arrow drawn at
+## the overlay's scale stood taller than a man; it shrinks toward its true size (about half a man) as the camera nears.
+var shot_k := 1.0
 
 
 func _ready() -> void:
@@ -962,8 +965,8 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 		if left <= 0.0 or lk < 0:
 			continue
 		var J := _proj3(PH.stk_pos[q])
-		var K := minf(1.2, clampf((J[1] as Vector2).length(), 0.35, 1.6)) if three else 1.0
-		if K < 0.45:
+		var K := minf(1.2, clampf((J[1] as Vector2).length(), 0.35, 1.6)) * shot_k if three else 1.0
+		if K < 0.45 * shot_k:
 			continue
 		var a := PH.stk_ang[q]
 		var since := PH.clock - PH.stk_t0[q] if q < PH.stk_t0.size() else 9.0
@@ -977,7 +980,7 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 	# what glanced off a man: tumbling end over end, then lying a moment
 	for tb in tumbles:
 		var J := _proj3(tb["p"])
-		var K := minf(1.2, clampf((J[1] as Vector2).length(), 0.35, 1.6)) if three else 1.0
+		var K := minf(1.2, clampf((J[1] as Vector2).length(), 0.35, 1.6)) * shot_k if three else 1.0
 		var sd := Vector2.from_angle(float(tb["a"]))
 		sd.y *= 0.8
 		var fa := clampf((TUMBLE_T - float(tb["t"])) / 0.4, 0.0, 1.0)
@@ -1025,7 +1028,7 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 		var J := _proj3(sim.ppos[k])
 		var o: Vector2 = J[0]
 		# (near the camera a shot would swell to a blob: kept about its size)
-		var K := minf(1.2, clampf((J[1] as Vector2).length(), 0.35, 1.6)) if three else 1.0
+		var K := minf(1.2, clampf((J[1] as Vector2).length(), 0.35, 1.6)) * shot_k if three else 1.0
 		var h := PH.height(k)
 		var p := o + Vector2(0, -6.0 - h) * K
 		var z := h + 6.0
@@ -1063,7 +1066,7 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 		if lk < 0:
 			_put(0, p, Vector2(1.5 * K, 0), Vector2(0, 1.5 * K), Color(0.9, 0.85, 0.7))
 			continue
-		if K < far_k or drawn_n >= cap:
+		if K < far_k * shot_k or drawn_n >= cap:
 			if _lk_fletch[lk] == 1:
 				_put(_mm_n + 2, p, sd * K, sd.orthogonal() * K, Color(1, 1, 1))  # a far arrow: shaft, point, fletching
 			else:

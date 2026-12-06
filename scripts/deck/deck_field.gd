@@ -4404,6 +4404,9 @@ static func _damp3(cur: Vector3, goal: Vector3, vel: Vector3, smooth: float, dt:
 func _place_overlay() -> void:
 	ov_k = cam.px_per_sim(Vector2(cam.target.x, cam.target.z) * U)
 	over.scale = Vector2(ov_k, ov_k)
+	if fx:  # (the shots shrink toward true size close in: at the wide battle view 1, at the shoulder about half)
+		var ovn := ov_k * 540.0 / maxf(1.0, get_viewport().get_visible_rect().size.y)
+		fx.shot_k = clampf(3.0 / maxf(0.01, ovn), 0.5, 1.0)
 	# squad banners are labels: keep them readable but small, whatever the zoom
 	top_layer.set_meta("bk", clampf(1.8 / ov_k, 0.38, 1.0))
 	top_layer.queue_redraw()
