@@ -73,7 +73,12 @@ class Motes extends Control:
 			c.a *= 1.0 - k * k
 			var r := float(m["r"]) * (1.0 + float(m["grow"]) * k)
 			if bool(m["sq"]):
-				draw_rect(Rect2((m["p"] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0), c)
+				# a spark: a little faceted diamond, its lit half brighter (the low-poly look of the 3D cards)
+				var p: Vector2 = m["p"]
+				var w := r * 1.1
+				var hi := c.lightened(0.45)
+				draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * 1.8), p + Vector2(w, 0), p + Vector2(0, r * 1.8)]), c)
+				draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * 1.8), p + Vector2(0, r * 1.8), p + Vector2(-w, 0)]), hi)
 			else:
 				draw_circle(m["p"], r, c)
 
@@ -381,8 +386,7 @@ func _sparks(at: Vector2, k: int, cs: Array) -> void:
 
 
 func _ring(at: Vector2) -> void:
-	var r := PackArt._tr(UIKit.tex("res://assets/gen/fx/pack_ring.png"), Rect2(Vector2.ZERO, UIKit.tex("res://assets/gen/fx/pack_ring.png").get_size()), 1.0)
-	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var r := PackArt.fx_rect("res://assets/gen/fx/pack_ring.png", 1.0)
 	r.modulate = Color(1.0, 0.85, 0.45, 0.9)
 	r.pivot_offset = r.size / 2.0
 	r.position = at - r.size / 2.0

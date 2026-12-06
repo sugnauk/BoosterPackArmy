@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The trading-card frames of the deckbuilder (scripts/deck/deck_card_view.gd): four card designs, each copied from one
-of the user's reference sheets (design/cards/ref_46..49.png), each in seven rarities, plus a card back per design.
+of the user's reference sheets (design/cards/ref_46..49.png), each in seven rarities. (The card backs are
+tools/gen_card_backs.py's, in the low-poly HD look.)
 
   vintage  (ref_49, ages 1-3)  worn cream card stock, a coloured border, a pennant badge, a swooping name banner, an OVR
                                medallion in laurels, a five-column stat table and rarity stars
@@ -11,7 +12,7 @@ of the user's reference sheets (design/cards/ref_46..49.png), each in seven rari
   crystal  (ref_48, age 9)     a faceted crystal frame, a gem / crown on top, a hex name plate, a 2x3 grid of slanted stat
                                slots, laurels at the panel's corners, a diamond at the bottom tip
 
-Out: assets/gen/cards2/<design>_<rarity>.png and <design>_back.png (120x168: the card's 60x84 layout units at 2 px
+Out: assets/gen/cards2/<design>_<rarity>.png (120x168: the card's 60x84 layout units at 2 px
 each; the art window is transparent), and data/deck/card_layout.json: where the game draws the art, name, bars, numbers
 and badges on each design (DeckCardView reads it).
 Usage: python3 tools/gen_card_frames.py   (then godot --headless --import)
@@ -537,40 +538,6 @@ def neon(i, r):
     return done(img, alpha)
 
 
-def neon_back():
-    img, alpha = new()
-    outer = mask([cham(0.5, 0.5, 59.5, 83.5, 4.5)])
-    outline(img, alpha, outer)
-    yy, xx = np.mgrid[0:H, 0:W]
-    carbon = (((xx // 6 + yy // 6) % 2) * 6 + 16).astype(np.uint8)
-    img[outer] = np.stack([carbon, carbon - 2, carbon + 6], -1)[outer]
-    alpha[outer] = 255
-    rim = outer & ~mask([cham(2.2, 2.2, 57.8, 81.8, 3.6)])
-    shade_metal(img, rim, {"hi": (230, 235, 245), "mid": (120, 126, 140), "lo": (40, 42, 52)}, None, 2)
-    bevel(img, rim)
-    # hex panelling
-    for k, (x0, x1) in enumerate(((8, 26), (34, 52))):
-        pm = mask([[(x0, 12), (x1, 12), (x1, 72), (x0, 72)]]) & ~mask([[(x0 + 1, 13), (x1 - 1, 13), (x1 - 1, 71), (x0 + 1, 71)]])
-        img[pm] = (36, 34, 46)
-    for side in (-1, 1):
-        x = 30 + side * 26.0
-        c = (255, 60, 200) if side < 0 else (60, 220, 255)
-        for y0, y1 in ((14, 30), (54, 70)):
-            neon_m = mask([[(x - 0.8, y0), (x + 0.8, y0 + 1.5), (x + 0.8, y1 - 1.5), (x - 0.8, y1)]])
-            img[neon_m] = c
-            glow(img, alpha, neon_m, c, 6, 0.9)
-    for y, c in ((3.6, (60, 220, 255)), (80.4, (60, 220, 255))):
-        lm = mask([[(20, y - 0.5), (40, y - 0.5), (40, y + 0.5), (20, y + 0.5)]])
-        img[lm] = c
-        glow(img, alpha, lm, c, 5, 0.8)
-    sm = mask([star(30, 42, 15, 4, 0.3)]) & ~mask([star(30, 42, 10.5, 4, 0.3)])
-    outline(img, alpha, sm, w=1)
-    shade_metal(img, sm, SILVER, None, 4)
-    bevel(img, sm, 1.5, 0.55)
-    glow(img, alpha, sm, (120, 220, 255), 7, 0.5)
-    return done(img, alpha)
-
-
 # --------------------------------------------------------------------------------------------------------------------
 # ROYAL (ref_47): a gold-trimmed frame, crest, laurels, three bars and an emblem box
 ROYAL = {
@@ -637,26 +604,6 @@ def royal(i, r):
     return done(img, alpha)
 
 
-def royal_back():
-    img, alpha = new()
-    om = mask([cham(1.0, 3.0, 59.0, 83.0, 4.0)])
-    outline(img, alpha, om)
-    grain(img, om, (52, 14, 20), 4, 3)
-    alpha[om] = 255
-    rm = om & ~mask([cham(3.0, 5.0, 57.0, 81.0, 3.0)])
-    shade_metal(img, rm, GOLD, None, 2)
-    bevel(img, rm)
-    rm2 = mask([cham(6.0, 8.0, 54.0, 78.0, 2.0)]) & ~mask([cham(6.8, 8.8, 53.2, 77.2, 2.0)])
-    shade_metal(img, rm2, GOLD, None, 5)
-    wreath(img, alpha, 30, 43, 13, GOLD, 4, 8)
-    gem(img, alpha, star(30, 42, 10, 4, 0.3), (230, 40, 55), 7)
-    cr = mask([[(23, 22), (25, 17), (27.5, 20), (30, 15.5), (32.5, 20), (35, 17), (37, 22), (37, 24), (23, 24)]])
-    outline(img, alpha, cr, w=1)
-    shade_metal(img, cr, GOLD, None, 7)
-    bevel(img, cr, 1.5, 0.6, 1)
-    return done(img, alpha)
-
-
 # --------------------------------------------------------------------------------------------------------------------
 # CRYSTAL (ref_48): a faceted crystal frame, a hex name plate and a 2x3 grid of slanted stat slots
 CRYSTAL = {
@@ -717,20 +664,6 @@ def crystal(i, r):
     else:
         gem(img, alpha, [(26, 2.0), (34, 2.0), (35.5, 4.0), (30, 8.5), (24.5, 4.0)], rgem(i, M), 8)
     gem(img, alpha, [(26.0, 78.4), (34.0, 78.4), (35.5, 80.0), (30.0, 84.0), (24.5, 80.0)], rgem(i, M), 9)
-    return done(img, alpha)
-
-
-def crystal_back():
-    img, alpha = new()
-    om = mask([cham(0.5, 2.5, 59.5, 81.5, 5.0)])
-    outline(img, alpha, om)
-    shade_crystal(img, om, mat((140, 160, 230), (50, 60, 120), (14, 16, 40), (90, 110, 200)), 33, prism=True, step_u=6)
-    alpha[om] = 255
-    bevel(img, om, 1.5, 0.5, 3)
-    dm = mask([[(18, 30), (42, 30), (48, 37), (30, 60), (12, 37)]])
-    gem(img, alpha, [(18, 30), (42, 30), (48, 37), (30, 60), (12, 37)], (210, 230, 255), 4)
-    for side in (-1, 1):
-        branch(img, alpha, (30 + side * 6.0, 64.0), (30 + side * 22.0, 44.0), side * 3.0, SILVER, 5 + side, 3.2, 8, 1.4)
     return done(img, alpha)
 
 
@@ -808,29 +741,7 @@ def vintage(i, r):
     return done(img, alpha)
 
 
-def vintage_back():
-    img, alpha = new()
-    cm = mask([rnd_rect(0.5, 0.5, 59.5, 83.5, 3.0)])
-    grain(img, cm, CREAM, 5, 21)
-    alpha[cm] = 255
-    bm = mask([rnd_rect(3.0, 3.0, 57.0, 81.0, 2.0)]) & ~mask([rnd_rect(4.4, 4.4, 55.6, 79.6, 1.6)])
-    img[bm] = (150, 32, 38)
-    for k in range(6):
-        y = 10 + k * 12.5
-        for j in range(4):
-            x = 12 + j * 12 + (6 if k % 2 else 0)
-            if x < 52:
-                img[mask([star(x, y, 2.2, 5, 0.45)])] = (190, 70, 70)
-    mm = mask([rnd_rect(14, 30, 46, 54, 3)])
-    img[mm] = (150, 32, 38)
-    outline(img, alpha, mm, CREAM, 1)
-    wreath(img, alpha, 30, 42, 9, GOLD, 9, 6)
-    gem(img, alpha, star(30, 42, 6, 5, 0.45), (245, 220, 150), 3)
-    return done(img, alpha)
-
-
-PAINT = {"vintage": (vintage, vintage_back, VINTAGE), "royal": (royal, royal_back, ROYAL), "neon": (neon, neon_back, NEON),
-         "crystal": (crystal, crystal_back, CRYSTAL)}
+PAINT = {"vintage": (vintage, VINTAGE), "royal": (royal, ROYAL), "neon": (neon, NEON), "crystal": (crystal, CRYSTAL)}
 BAR_COL = {d: [list(MATS[d][i]["acc" if d != "vintage" else "mid"]) for i in range(7)] for d in DESIGNS}
 
 
@@ -838,15 +749,14 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     layout = {}
     for d in DESIGNS:
-        fn, bk, L = PAINT[d]
+        fn, L = PAINT[d]
         for i, r in enumerate(RAR):
             fn(i, r).save(os.path.join(OUT, "%s_%s.png" % (d, r)))
-        bk().save(os.path.join(OUT, "%s_back.png" % d))
         layout[d] = dict(L, bar_col=BAR_COL[d])
     layout["_ages"] = {"vintage": [1, 2, 3], "royal": [4, 5], "neon": [6, 7, 8], "crystal": [9]}
     with open(os.path.join(ROOT, "data", "deck", "card_layout.json"), "w") as f:
         json.dump(layout, f, indent=1)
-    print("card frames: %d designs x %d rarities + backs, %dx%d" % (len(DESIGNS), len(RAR), W, H))
+    print("card frames: %d designs x %d rarities, %dx%d" % (len(DESIGNS), len(RAR), W, H))
 
 
 if __name__ == "__main__":

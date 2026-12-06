@@ -175,7 +175,7 @@ func _ignore(c: Control) -> Control:
 
 
 func _tr(path: String, sc: float) -> TextureRect:
-	var r := UIKit.tex_rect(UIKit.tex(path), sc)
+	var r := PackArt.fx_rect(path, sc)
 	r.pivot_offset = r.size / 2.0
 	return r
 
@@ -1155,10 +1155,12 @@ func _burst(at: Vector2, cols: Array, n: int, speed: float, tex: String, life: f
 	for j in n:
 		var b := TextureRect.new()
 		b.texture = tx
-		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		b.stretch_mode = TextureRect.STRETCH_SCALE
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var s := randf_range(0.7, 1.4)
-		b.size = tx.get_size() * s
+		b.size = PackArt.fx_size(tex) * s
 		b.pivot_offset = b.size / 2.0
 		b.position = at - b.size / 2.0
 		b.modulate = cols[j % cols.size()]
@@ -1179,7 +1181,7 @@ func _burst(at: Vector2, cols: Array, n: int, speed: float, tex: String, life: f
 func _banner(cv: Control, text: String, col: Color) -> void:
 	var bx := Control.new()
 	bx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bt := UIKit.tex_rect(UIKit.tex("res://assets/gen/fx/pack_banner.png"), clampf(k * 0.42, 0.7, 1.4))
+	var bt := PackArt.fx_rect("res://assets/gen/fx/pack_banner.png", clampf(k * 0.42, 0.7, 1.4))
 	bt.modulate = col
 	bx.add_child(bt)
 	bx.size = bt.size
@@ -1227,7 +1229,7 @@ func _tag(i: int, on: bool) -> void:
 		return
 	var bx := Control.new()
 	bx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bt := UIKit.tex_rect(UIKit.tex("res://assets/gen/fx/pack_banner.png"), clampf(k * 0.3, 0.6, 1.0))
+	var bt := PackArt.fx_rect("res://assets/gen/fx/pack_banner.png", clampf(k * 0.3, 0.6, 1.0))
 	bt.modulate = UIKit.GOLD
 	bx.add_child(bt)
 	bx.size = bt.size
@@ -1282,7 +1284,7 @@ func _face_up_fx(i: int, ri: int) -> void:
 	if ri >= 2 and fglows[i] == null and not instant:
 		var g := TextureRect.new()
 		g.texture = UIKit.tex("res://assets/gen/ui/deck/glow.png")
-		g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		g.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		g.stretch_mode = TextureRect.STRETCH_SCALE
 		g.size = cv.size * Vector2(1.9, 1.6)

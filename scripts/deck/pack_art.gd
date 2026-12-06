@@ -13,6 +13,10 @@ const DIR := "res://assets/gen/packs/"
 const SHOP := {"recruit": "shop_recruit", "attack": "shop_attack", "support": "shop_support", "economy": "shop_support",
 	"elite": "shop_elite", "mythic": "shop_mythic", "legend": "legend", "premium": "legend", "general": "legend", "warlord": "legend"}
 const THUMB_POP := 1.32  # how much the hero grows on a small tile
+## The opening's effects (tools/gen_pack_fx.py): HD low-poly art drawn a few times bigger than this, the size the game
+## lays each one out at (so it stays crisp when the opening scales it up).
+const FX := {"pack_rays": Vector2(384, 384), "pack_ring": Vector2(192, 192), "pack_glow": Vector2(128, 128),
+	"pack_spark": Vector2(14, 14), "pack_scrap": Vector2(12, 10), "pack_banner": Vector2(256, 56)}
 
 static var _meta: Dictionary = {}
 static var _shader: Shader
@@ -143,6 +147,19 @@ static func _tr(t: Texture2D, r: Rect2, s: float) -> TextureRect:
 	tr.size = r.size * s
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return tr
+
+
+## An effect's laid-out size (its path; FX).
+static func fx_size(path: String) -> Vector2:
+	var k := path.get_file().get_basename()
+	return FX[k] if FX.has(k) else UIKit.tex(path).get_size()
+
+
+## An effect at sc times its laid-out size, drawn smooth.
+static func fx_rect(path: String, sc: float) -> TextureRect:
+	var r := _tr(UIKit.tex(path), Rect2(Vector2.ZERO, fx_size(path)), sc)
+	r.custom_minimum_size = r.size
+	return r
 
 
 ## A pack drawn `height` px tall. thumb: a small tile (the hero grows from its feet so it reads at a glance).

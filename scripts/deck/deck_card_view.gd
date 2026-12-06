@@ -371,7 +371,8 @@ func _build() -> void:
 	power = DeckCards.power(Data, card, pw_troops, pw_vet)
 	set_process(false)
 	if not face_up:
-		_rect(UIKit.tex("res://assets/gen/cards2/%s_back.png" % design), Vector2.ZERO, size)
+		# the back: HD low-poly art (tools/gen_card_backs.py), drawn smooth
+		_rect(UIKit.tex("res://assets/gen/cards2/%s_back.png" % design), Vector2.ZERO, size).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		queue_redraw()
 		return
 	# a card with honours (CardFinish) wears the art-first face instead

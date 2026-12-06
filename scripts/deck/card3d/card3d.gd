@@ -58,7 +58,8 @@ func setup(card_: Dictionary) -> Card3D:
 	body.mesh = slab_mesh()
 	mat = ShaderMaterial.new()
 	mat.shader = load(SHADER)
-	mat.set_shader_parameter("back_tex", UIKit.tex("res://assets/gen/cards2/neon_back.png"))
+	# the back of its design (the same one the flat card shows face down)
+	mat.set_shader_parameter("back_tex", UIKit.tex("res://assets/gen/cards2/%s_back.png" % DeckCards.design(card, DeckCardView.run_age)))
 	if tier != "standard":
 		# (with mipmaps: the window's soft shadow and bevel read it blurred)
 		var mi := UIKit.tex("res://assets/gen/honours/mask_%s.png" % tier).get_image()
