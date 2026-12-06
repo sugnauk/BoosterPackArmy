@@ -69,17 +69,16 @@ var start_sel: Array = []  # the starting packs picked so far (indices into run.
 var start_tiles: Array = []
 var start_from: Array = [] # where each picked starting pack flies in from (its tile's pack art)
 var tally: Array = []     # the pre-battle count-up: steps shown one after another
-# the end of a wave, for the end watch (EndWatch: a report on screen and a way out if the report never comes)
+# the end of a wave (the round's end animation, then the report; EndWatch reports and clears an end that sticks)
 var battle_done_n := 0     # field.finished handled
 var handled_out := {}      # the field's results it was given
 var end_args: Array = []   # [rep, before, out] of the last wave's end, once DeckRun.finish_wave has run
-var cine_calls := 0        # play_cinematic calls
-var cine_made := 0         # cinematics made
-var cine_ms := 0           # when the last one began (real ms)
-var cine_go_done := false  # the last one handed over to the report
-var cine_deadline := false # the last one was ended by DeckScreen's deadline
-var cine_go := Callable()  # the last one's hand-over (once only)
-var cine: WaveCinematic
+var end_due_ms := 0        # wall-clock ms at which the report opens (0: no report pending)
+var report_done := false   # the last wave's report has been opened
+var round_end: RoundEnd    # the round's end animation playing (presentation only: it never opens the report itself)
+var end_anim_on := false   # the last wave's end played the animation (the report then skips its own sting)
+## How long the round's end animation shows before the report opens, whatever happens to it (wall-clock ms).
+const END_ANIM_MS := 2300
 var tally_t := -1.0       # >= 0 while the tally plays
 var tally_res := {}
 ## The tally's pace (issue #49: it is skippable at once and never runs much over 1.5 s): a beat per entry, quicker
@@ -2157,6 +2156,7 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	end_tick()  # (first: nothing below can hold the report back)
 	_place_stack()
 	if _resize_t > 0.0:
 		_resize_t -= delta
@@ -2193,76 +2193,95 @@ func _tally_done() -> void:
 
 
 func _on_battle_done(out: Dictionary) -> void:
+	if not end_args.is_empty() and is_same(handled_out, out):
+		return  # (once per battle: the rewards are issued once)
 	battle_done_n += 1
 	DeckField.crumb("end: battle done, finishing the wave")
 	handled_out = out
 	end_args = []
+	report_done = false
+	end_anim_on = false
 	var before := {}
 	for si in field.squads:
 		before[int(field.squads[si]["sid"])] = int(field.squads[si]["troops"])
 	var rep := run.finish_wave(out)
-	DeckField.crumb("end: wave finished, cinematic next")
 	end_args = [rep, before, out]
-	# the cinematic (a cleared wave or a fall) plays over the idle battlefield first, then the report comes in
-	play_cinematic(rep, _after_cinematic.bind(rep, before, out))
-
-
-## The wave-end cinematic, then `then` (once, whatever happens): when it ends, or if it can't be made, or by a real-time
-## deadline of its own if it never ends (stalled frames, an error in it): it is then hidden and freed, and the report
-## comes all the same. The screen is never left under it.
-func play_cinematic(rep: Dictionary, then: Callable) -> void:
-	cine_calls += 1
-	cine_ms = Time.get_ticks_msec()
-	cine_go_done = false
-	cine_deadline = false
-	cine = null
-	var once := {"done": false}
-	var go := func():
-		if once["done"]:
-			return
-		once["done"] = true
-		cine_go_done = true
-		then.call()
-	cine_go = go
-	if not WaveCinematic.enabled() or field.quick:  # (a quick battle goes straight to the report)
-		go.call()
+	# the report's time is set before anything is shown: whatever the animation does, the report opens on time
+	end_due_ms = Time.get_ticks_msec() + (0 if field.quick else END_ANIM_MS)
+	DeckField.crumb("end: wave finished, report at +%d ms" % (end_due_ms - Time.get_ticks_msec()))
+	if field.quick:
+		_open_report()  # (a quick battle goes straight to the report)
 		return
-	var wc: WaveCinematic = WaveCinematic.new()
-	wc = wc.setup(field, run, rep) if wc else null
-	DeckField.crumb("end: cinematic made" if wc else "end: no cinematic")
-	if wc == null:
-		push_warning("DeckScreen: the wave-end cinematic could not be made; straight to the report")
-		go.call()
+	_start_round_end(rep)
+	end_tick()
+
+
+## The round's end animation (presentation only, over the idle field). A failure in it leaves end_due_ms set.
+func _start_round_end(rep: Dictionary) -> void:
+	end_anim_on = true
+	var re := RoundEnd.new()
+	round_end = re
+	add_child(re)
+	re.play(field, run, rep, end_skip)
+	DeckField.crumb("end: round end playing (%s)" % re.kind)
+
+
+## Called every frame (DeckScreen._process, first thing) and by main.gd's watchdog twice a second: the report opens once
+## its wall-clock time has come.
+func end_tick() -> void:
+	if end_due_ms > 0 and Time.get_ticks_msec() >= end_due_ms:
+		_open_report()
+
+
+## A tap, click or key during the round's end: the report at once.
+func end_skip() -> void:
+	if end_due_ms > 0:
+		_open_report()
+
+
+## The wave's report, once: each step its own call (an error in one can't keep the next from running), the report
+## before the animation is cleared away.
+func _open_report() -> void:
+	if report_done or end_args.size() != 3:
 		return
-	cine_made += 1
-	cine = wc
-	wc.done.connect(go, CONNECT_ONE_SHOT)
-	add_child(wc)
-	DeckField.crumb("end: cinematic playing")
-	var limit := wc.dur / maxf(0.05, WaveCinematic.speed) + 4.0
-	var wref: WeakRef = weakref(wc)  # (held weakly: the deadline mostly fires long after the cinematic is gone)
-	get_tree().create_timer(limit, true, false, true).timeout.connect(func():
-		if once["done"]:
-			return
-		cine_deadline = true
-		push_warning("DeckScreen: the wave-end cinematic overran; ended it for the report")
-		var w: WaveCinematic = wref.get_ref()
-		if w != null:
-			if w.root:
-				w.root.visible = false
-			w.queue_free()
-		go.call())
-
-
-## After the cinematic: each step on its own (an error in one can't keep the next from running), the report last.
-func _after_cinematic(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
-	DeckField.crumb("end: after the cinematic")
+	report_done = true
+	end_due_ms = 0
+	DeckField.crumb("end: opening the report")
+	_hide_round_end()
+	_field_restore()
 	ui.visible = true
 	_after_field()
 	DeckField.crumb("end: field rebuilt, opening the report")
 	Sound.music("music_plan")
-	_end_wave(rep, before, out)
+	_end_wave(end_args[0], end_args[1], end_args[2])
 	DeckField.crumb("end: report open")
+	_clear_round_end()
+
+
+func _hide_round_end() -> void:
+	if is_instance_valid(round_end):
+		round_end.visible = false
+		round_end.stop()  # (no more frames of it: the camera and the colour are the field's again)
+
+
+## What the round's end changes on the field, put back (its colour, its plates), whatever became of the animation.
+func _field_restore() -> void:
+	var th := get_node_or_null("TestHud") as CanvasLayer
+	if th:
+		th.visible = true
+	if is_instance_valid(field):
+		field.set_saturation(1.0)
+		if field.top_layer:
+			field.top_layer.visible = true
+
+
+func _clear_round_end() -> void:
+	if is_instance_valid(round_end):
+		round_end.stop()
+		round_end.queue_free()
+	round_end = null
+	if is_instance_valid(field):
+		field.set_saturation(1.0)
 
 
 func _after_field() -> void:
@@ -2376,7 +2395,6 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 		grid.add_child(UIKit.label(str(int(R["kills"])), 14, UIKit.INK))
 	if test_wave > 0:
 		_test_footer(v, fell)
-		WaveCinematic.entrance(overlay, fell)
 		return
 	var nb: Button
 	if run.state == "over":
@@ -2388,8 +2406,7 @@ func _end_wave(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
 	nb.name = "Continue"
 	nb.set_meta("foot", true)
 	v.add_child(nb)
-	WaveCinematic.entrance(overlay, fell)
-	if not WaveCinematic.just_played():
+	if not end_anim_on:
 		Sound.sfx("defeat" if fell else "victory")
 
 
@@ -2410,7 +2427,8 @@ func _test_footer(v: VBoxContainer, fell: bool) -> void:
 		if (B[2] == "retry" and fell) or (B[2] == "next" and not fell):
 			UIKit.style(b, "primary")
 		row.add_child(b)
-	Sound.sfx("defeat" if fell else "victory")
+	if not end_anim_on:
+		Sound.sfx("defeat" if fell else "victory")
 
 
 ## [debrief] Why the battle went the way it did (docs/tactical_design_v2.md section 12; Debrief): the verdict, the
@@ -3163,7 +3181,6 @@ func _end_run() -> void:
 	var out := Progress.finish_deck_run(db, Game.p["bpa"], run)
 	Game.save()
 	var v := _overlay_panel("VICTORY" if run.won_run else "THE RUN IS OVER", 760.0, Color(-1, 0, 0) if run.won_run else Color(0.55, 0.55, 0.6), run.won_run)
-	WaveCinematic.entrance(overlay, not run.won_run)
 	var T: Dictionary = out["tally"]
 	var lines := [("Campaign won! Endless waves survived: %d" % int(T["endless"])) if run.won_run else "Waves cleared: %d of %d" % [int(T["campaign"]), int(db.deck_run["waves"])],
 		"Troops lost along the way: %d. Enemies slain: %d." % [run.lost_total, run.kills_total],

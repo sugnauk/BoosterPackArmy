@@ -2035,6 +2035,7 @@ func fit_plan_camera(all := false) -> void:
 # ------------------------------------------------------------------ the wave
 func start_battle() -> void:
 	paused = false  # (a pause left over from planning's overlays must never hold the fight still)
+	_fin_done = false
 	crumb("start_battle")
 	_crumb_n = 3
 	_watch_ms = 0
@@ -2363,8 +2364,7 @@ func _process(delta: float) -> void:
 	frames_run += 1
 	# the plain wave end, at the very top of the frame (nothing below can hold it): the moment the wave is decided
 	# (no foe left, or the king down) and its last ticks have had a second of real time, the battle is finished
-	if state == "battle" and not quick and fixed_dt <= 0.0 and WaveCinematic.PLAIN_END and sim != null \
-			and (king_dead or sim.monsters_alive() == 0):
+	if state == "battle" and not quick and fixed_dt <= 0.0 and sim != null and (king_dead or sim.monsters_alive() == 0):
 		if _over_ms == 0:
 			_over_ms = Time.get_ticks_msec()
 		elif Time.get_ticks_msec() - _over_ms > 1000:
@@ -2580,13 +2580,13 @@ func _process_field(delta: float) -> void:
 		_follow_cam(delta, true)
 		return
 	mark = "ticks"
-	# the slow-motion finish: the ticks come at 0.3x
-	# (the wave's finish used to run at 0.3x slow motion; it now plays at full speed: the same ticks, so the same
-	# outcome, over in a moment instead of seconds)
-	var slow := 0.3 if end_t >= 0.0 and not WaveCinematic.PLAIN_END else 1.0
-	if slowmo > 0.0:
+	# the wave's last ticks (once it is decided) run at full speed: no slow motion at the end
+	var slow := 1.0
+	if end_t >= 0.0:
+		slowmo = 0.0
+	elif slowmo > 0.0:
 		slowmo -= real
-		slow = minf(slow, lerpf(1.0, SLOWMO_K, clampf(slowmo / 0.35, 0.0, 1.0)))
+		slow = lerpf(1.0, SLOWMO_K, clampf(slowmo / 0.35, 0.0, 1.0))
 	if not is_finite(slow) or slow <= 0.0:
 		slow = 1.0
 	_last_slow = slow
@@ -2631,7 +2631,7 @@ func _process_field(delta: float) -> void:
 ## ended, or a blow began a hit-stop.
 func _battle_tick(step: float) -> bool:
 	if end_t >= 0.0:
-		end_t -= step / 0.3  # the finish counts down in the player's time (the sim runs at 0.3x)
+		end_t -= step / 0.3  # (the count of ticks played after the wave is decided: unchanged, so the outcome is too)
 		if end_t < 0.0:
 			_finish()
 			return true
@@ -2673,10 +2673,6 @@ func _battle_tick(step: float) -> bool:
 	# the end of the wave: last army standing
 	if sim.general_dead and not king_dead:
 		king_dead = true
-		cam_mode("fallen")
-		_toast("THE KING HAS FALLEN", UIKit.RED)
-		cam_beat(sim.pos[0], 2.5, 1.0, 0.6, 0.35)
-		Sound.sfx("defeat", 0.0)
 		end_t = 1.2
 	elif not army_lost and t > 1.0 and allies_alive() == 0:
 		# the army is gone, but the run is lost only when the king falls: he fights on alone
@@ -2686,14 +2682,12 @@ func _battle_tick(step: float) -> bool:
 		shake = maxf(shake, 4.0)
 	elif end_t < 0.0 and sim.monsters_alive() == 0:
 		end_t = 0.9
-		Sound.sfx("victory", -2.0)
 	elif not sim.line_hunt and t > float(B.get("hunt_t", 45.0)):
 		sim.line_hunt = true
 		_toast("ALL-OUT ATTACK! Every company hunts the enemy.", UIKit.GOLD)
 		Sound.sfx("horn", -2.0)
 	elif end_t < 0.0 and t > float(B.get("line_timeout", 240.0)):
 		# time is up with the enemy still standing: a draw, never a conquest (results() reports it as "timeout")
-		_toast("TIME IS UP. %d of the enemy still hold the field: no conquest." % sim.monsters_alive(), UIKit.INK)
 		end_t = 0.5
 	return hitstop > 0.0
 
@@ -2710,21 +2704,39 @@ func camp_damage() -> int:
 	return 0  # stand-off battles don't touch the camp
 
 
+var _fin_done := false  # this battle has been finished (an instance flag: start_battle clears it)
+
+
+## The battle is over: the results first, then the state, then `finished` (once per battle: one results snapshot,
+## one signal, one report; DeckScreen plays the round's end and opens the report).
 func _finish() -> void:
 	mark = "finish"
-	if state == "done":
-		return  # (finishing is once: one results snapshot, one finished signal, one report)
+	if _fin_done or state == "done":
+		return
 	crumb("end: field finish")
+	var out := results()
+	_fin_done = true
+	last_out = out
+	crumb("end: results ready")
+	end_t = -1.0
+	state = "done"
 	if quick:
 		QuickBattle.end(self)
-	state = "done"
-	cam_mode("cinematic")
+	_end_quiet()
+	finished.emit(out)
+
+
+func _end_quiet() -> void:
 	Sound.drums(-1.0)
 	Sound.bed(-1.0)
 	hud.visible = false
-	last_out = results()
-	crumb("end: results ready")
-	finished.emit(last_out)
+
+
+## The world image's colour (1 = as rendered, 0 = grey): the round's end drains it when the king falls.
+func set_saturation(v: float) -> void:
+	var post: ShaderMaterial = world_rect.material as ShaderMaterial if world_rect else null
+	if post:
+		post.set_shader_parameter("sat", clampf(v, 0.0, 1.0))
 
 
 ## How the battle ended: "defeat" (the king fell), "victory" (no enemy left standing) or "timeout" (line_timeout ran
@@ -4096,6 +4108,8 @@ func _fit_world_vp() -> void:
 		post.shader = load("res://shaders/world_post.gdshader")
 		world_rect.material = post
 	post.set_shader_parameter("lift", plan_lift() if state == "plan" else 1.0)
+	if state == "plan":
+		post.set_shader_parameter("sat", 1.0)
 	cam.apply()
 
 
@@ -4108,14 +4122,14 @@ func plan_lift() -> float:
 # ------------------------------------------------------------------ the camera's modes
 ## The one place the camera changes mode. Each mode drives the rig its own way (plan: the planning framing and the
 ## player's pan, zoom and turn; tour: the wave's opening tour; battle: the third-person rig over his shoulder, zoomed
-## out to the commander's view; fallen: the wide view after the king falls; cinematic: the wave's end, WaveCinematic),
+## out to the commander's view; the round's end (RoundEnd) drives the rig itself while the field is "done"),
 ## and every change between them is one eased hand-off of what's on screen into the new mode's rig (position, rotation
 ## and lens together: BattleCamera.hand_off), so nothing snaps and no two moves fight. Back to planning, the camera is
 ## cleaned of everything the battle left (beats, peeks, pans, orbit, look-ahead, shake, spring arm) and framed afresh.
 var cam_state := "plan"
 ## (the tour already ends on the battle's own first pose, behind him: that hand-off needs no blend, and a held
 ## snapshot there could let him walk out of the frame)
-const CAM_HANDOFF := {"plan": 1.0, "tour": 0.7, "battle": 0.0, "fallen": 1.1, "cinematic": 0.8}
+const CAM_HANDOFF := {"plan": 1.0, "tour": 0.7, "battle": 0.0}
 
 
 func cam_mode(m: String) -> void:
@@ -4284,9 +4298,6 @@ func _battle_cam(dt: float) -> void:
 		pitch_goal = lerpf(BATTLE_PITCH, float(_beat.get("pitch", BATTLE_PITCH)), env)
 		if u >= 1.0:
 			_beat = {}
-	if end_t >= 0.0 and not king_dead:
-		cam.yaw += dt * 0.2 * e  # the end of the wave: a slow turn round the field
-		dmul *= 0.85
 	free_t += dt
 	if free_t > 6.0:
 		free_off = free_off.lerp(Vector3.ZERO, 1.0 - exp(-dt * 1.5))

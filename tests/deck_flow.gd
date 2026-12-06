@@ -643,28 +643,23 @@ func _ready() -> void:
 	check(DeckField.zoom_goal == DeckField.ZOOM_DEFAULT, "F / a double tap goes back to the default wide view")
 	# the end-of-wave crash (Compatibility/WebGL2): the battle's overlay drew the old FxLayer's shot MultiMeshes, and the
 	# rebuild after the wave freed that layer while the overlay's draw commands still named them. Just after the
-	# report's rebuild (after the cinematic), the old layer must have let go of the overlay.
+	# report's rebuild (after the round's end), the old layer must have let go of the overlay.
 	var old_fx: FxLayer = ds.field.fx
 	var fx_seen := {}
-	# the wave-end cinematic plays (headless too, here): its banner comes in, its flash fades, and it hands over to
-	# the report (a stuck flash once held the whole screen pale after a won wave)
-	WaveCinematic.force = true
-	var cine := {"banner": 0.0, "flash_max": 0.0, "flash_end": -1.0, "frames": 0, "t": 0.0}
+	# the round's end (RoundEnd) plays over the idle field: its banner comes in, the report opens by the wall clock
+	# about END_ANIM_MS after the battle finished, and nothing of it is left behind
+	var rend := {"seen": 0, "banner": 0.0, "kind": "", "done_ms": 0, "report_ms": 0}
 	var guard := 0
 	while ds.overlay == null and guard < 20000:
 		guard += 1
 		await get_tree().process_frame
-		var wcs := ds.find_children("*", "WaveCinematic", false, false)
-		if not wcs.is_empty():
-			var wc: WaveCinematic = wcs[0]
-			cine["frames"] = int(cine["frames"]) + 1
-			cine["t"] = wc.t
-			if wc.banner:
-				cine["banner"] = maxf(float(cine["banner"]), wc.banner.modulate.a)
-			if wc.flash:
-				cine["flash_max"] = maxf(float(cine["flash_max"]), wc.flash.color.a)
-				cine["flash_end"] = wc.flash.color.a
-	WaveCinematic.force = false
+		if ds.field.state == "done" and int(rend["done_ms"]) == 0:
+			rend["done_ms"] = Time.get_ticks_msec()
+		if is_instance_valid(ds.round_end) and ds.round_end.visible:
+			rend["seen"] = int(rend["seen"]) + 1
+			rend["kind"] = ds.round_end.kind
+			rend["banner"] = maxf(float(rend["banner"]), ds.round_end.banner.modulate.a)
+	rend["report_ms"] = Time.get_ticks_msec() - int(rend["done_ms"])
 	var hooked := false
 	for c in ds.field.over.draw.get_connections():
 		hooked = hooked or (c["callable"] as Callable).get_object() == old_fx
@@ -672,101 +667,85 @@ func _ready() -> void:
 	fx_seen["released"] = not is_instance_valid(old_fx) or (old_fx.upright == null and not hooked)
 	fx_seen["live"] = ds.field.fx.upright == ds.field.over
 	check(ds.overlay != null and (ds.run.wave == 2 or ds.run.state == "over"), "the wave resolves into a report")
-	check(int(cine["frames"]) > 10 and float(cine["banner"]) > 0.9 and float(cine["flash_max"]) > 0.2 and float(cine["flash_end"]) < 0.05
-		and ds.find_children("*", "WaveCinematic", false, false).is_empty(),
-		"the wave-end cinematic shows its banner, its flash fades out, and it gives way to the report %s" % [cine])
-	# a cinematic whose frames stop (a stalled page, a hidden tab) still ends, by its real-time failsafe, flash and all
-	var wc2 := WaveCinematic.new().setup(ds.field, ds.run, {"wave": 1, "stacks": {}})
-	var ended := {"done": false}
-	wc2.done.connect(func(): ended["done"] = true)
-	ds.add_child(wc2)
 	await get_tree().process_frame
-	wc2.set_process(false)
-	wc2._flash_set(Color(1, 0.95, 0.8, 0.75), 3.2)
-	wc2._flash_tick()
-	wc2._failsafe()
-	check(ended["done"] and not wc2.root.visible, "a stalled wave-end cinematic is ended by its failsafe and leaves nothing on screen")
-	await get_tree().process_frame
-	# frames that come with no time (a frame time of zero or not a number): its clock stands still, but the wall clock
-	# still ends it a moment after its length
-	var wc3 := WaveCinematic.new().setup(ds.field, ds.run, {"wave": 1, "stacks": {}})
-	var ended3 := {"done": false}
-	wc3.done.connect(func(): ended3["done"] = true)
-	ds.add_child(wc3)
-	wc3.set_process(false)
-	wc3._process(0.0)
-	var mid3: bool = not ended3["done"] and wc3.flash.color.a > 0.2
-	wc3._ms0 -= int((wc3.dur + 2.5) * 1000.0)
-	wc3._process(0.0)
-	wc3._process(NAN)
-	check(mid3 and ended3["done"] and not wc3.root.visible and wc3.t == 0.0,
-		"a wave-end cinematic whose frames bring no time still ends by the wall clock (t %.2f)" % wc3.t)
-	await get_tree().process_frame
-	# the hand-over to the report can't hang: a cinematic that can't be made, or one that never ticks nor ends (its own
-	# failsafe gone too), still leads on to the report, once, by the screen's own deadline, with nothing left on screen
-	WaveCinematic.force = true
-	for mode in ["setup", "stall"]:
-		WaveCinematic.test_fail = mode
-		var hand := {"n": 0}
-		var t0 := Time.get_ticks_msec()
-		ds.play_cinematic({"wave": 1, "stacks": {}}, func(): hand["n"] = int(hand["n"]) + 1)
-		while int(hand["n"]) == 0 and Time.get_ticks_msec() - t0 < 15000:
-			await get_tree().process_frame
-		var waited := (Time.get_ticks_msec() - t0) / 1000.0
-		for k in 3:
-			await get_tree().process_frame
-		var left := false
-		for c in ds.find_children("*", "WaveCinematic", false, false):
-			left = left or ((c as WaveCinematic).root != null and (c as WaveCinematic).root.visible and not (c as WaveCinematic).is_queued_for_deletion())
-		check(int(hand["n"]) == 1 and not left and waited < 12.0,
-			"a wave-end cinematic that %s still hands over to the report, once (%.1f s, calls %d, left on screen %s)" % [
-				"can't be made" if mode == "setup" else "never runs or ends", waited, int(hand["n"]), left])
-	WaveCinematic.test_fail = ""
-	# the end watch (main.gd's watchdog): a wave over with no report a while later is written up in a corner of the
-	# screen and to the console, and the stuck cinematic is ended and handed over
+	var post := ds.field.world_rect.material as ShaderMaterial
+	check(int(rend["seen"]) > 5 and float(rend["banner"]) > 0.9 and int(rend["report_ms"]) >= DeckScreen.END_ANIM_MS - 100
+		and int(rend["report_ms"]) < DeckScreen.END_ANIM_MS + 4000 and ds.round_end == null
+		and ds.find_children("*", "RoundEnd", false, false).filter(func(c): return not c.is_queued_for_deletion()).is_empty()
+		and float(post.get_shader_parameter("sat")) == 1.0 and ds.field.render.core.cheer == 0.0,
+		"the round's end shows its banner and gives way to the report on time, leaving nothing behind %s" % [rend])
+	# the rewards are issued once: the same results handed over again change nothing
+	var gold0 := ds.run.gold
+	var wave0 := ds.run.wave
+	var n0 := ds.battle_done_n
+	ds._on_battle_done(ds.handled_out)
+	ds.end_tick()
+	check(ds.run.gold == gold0 and ds.run.wave == wave0 and ds.battle_done_n == n0, "a wave's results handed over twice are rewarded once")
+	# a round's end that never runs a frame (or fails in one) can't hold the report: DeckScreen opens it by the wall
+	# clock, once; a tap opens it at once
 	var ov0 := ds.overlay
-	var st0 := ds.field.state
 	var args0 := ds.end_args
+	for mode in ["stall", "skip"]:
+		ds.overlay = null
+		ds.report_done = false
+		ds.end_args = args0.duplicate()
+		ds.end_due_ms = Time.get_ticks_msec() + (400 if mode == "stall" else 60000)
+		var re := RoundEnd.new()
+		ds.round_end = re
+		ds.add_child(re)
+		re.play(ds.field, ds.run, args0[0], ds.end_skip)
+		if mode == "stall":
+			re.process_mode = Node.PROCESS_MODE_DISABLED
+		else:
+			await frames(2)
+			re.ms0 -= 1000
+			var tap := InputEventMouseButton.new()
+			tap.button_index = MOUSE_BUTTON_LEFT
+			tap.pressed = true
+			re._input(tap)
+		var t0 := Time.get_ticks_msec()
+		while ds.overlay == null and Time.get_ticks_msec() - t0 < 3000:
+			await get_tree().process_frame
+		var waited := Time.get_ticks_msec() - t0
+		await frames(2)
+		check(ds.overlay != null and ds.report_done and ds.end_due_ms == 0 and (not is_instance_valid(re) or re.is_queued_for_deletion()),
+			"a round's end that %s still leads to the report (%d ms)" % ["never runs" if mode == "stall" else "is tapped", waited])
+		check(mode == "stall" or waited < 200, "a tap skips straight to the report (%d ms)" % waited)
+		if ds.overlay != ov0:
+			ds._close_overlay()
+	ds.overlay = ov0
+	# the end watch (main.gd's watchdog): a wave over with no report a while later is written up in a corner of the
+	# screen and to the console, and the report is opened
+	var st0 := ds.field.state
 	ds.overlay = null
 	ds.field.state = "done"
-	ds.end_args = []
-	WaveCinematic.test_fail = "stall"
-	var hand2 := {"n": 0}
-	ds.play_cinematic({"wave": 1, "stacks": {}}, func(): hand2["n"] = int(hand2["n"]) + 1)
-	WaveCinematic.test_fail = ""
-	var rms := EndWatch.report_ms
-	var slack := EndWatch.cine_slack
-	EndWatch.report_ms = 300
-	EndWatch.cine_slack = -100.0
+	ds.report_done = false
+	ds.end_due_ms = 0
+	ds.end_args = args0.duplicate()
 	var ew := EndWatch.new()
+	ew.report_ms = 300
 	get_tree().root.add_child(ew)
-	var r0 := EndWatch.reports
 	for k in 10:
 		ew.check(ds, 0.016, 0)
 		await get_tree().create_timer(0.1).timeout
-		if int(hand2["n"]) > 0:
+		if ds.overlay != null:
 			break
-	var left2 := false
-	for c in ds.find_children("*", "WaveCinematic", false, false):
-		left2 = left2 or ((c as WaveCinematic).root.visible and not (c as WaveCinematic).is_queued_for_deletion())
-	check(int(hand2["n"]) == 1 and EndWatch.reports == r0 + 1 and ew.label.visible and not left2
-		and EndWatch.last_text.contains("END WATCH") and EndWatch.last_text.contains(" t 0.000 real "),
-		"the end watch reports a wave's end with no report on screen, ends the stuck cinematic and hands over (%d, %d) %s" % [
-			int(hand2["n"]), EndWatch.reports - r0, EndWatch.last_text])
+	check(ds.overlay != null and ew.reports == 1 and ew.label.visible and ew.last_text.contains("END WATCH"),
+		"the end watch reports a wave's end with no report on screen and opens it (%d) %s" % [ew.reports, ew.last_text])
 	ew.queue_free()
-	EndWatch.report_ms = rms
-	EndWatch.cine_slack = slack
+	if ds.overlay != ov0:
+		ds._close_overlay()
 	ds.overlay = ov0
 	ds.field.state = st0
 	ds.end_args = args0
-	# the user's freeze: the last foe down, the end's slow motion five ticks in (end_t 0.067), and the field no longer
-	# run at all. The end watch says so (the field's frames stand still), wakes it and finishes the battle, once.
-	WaveCinematic.test_fail = ""
+	# the user's freeze: the last foe down, the end's last ticks part-way (end_t 0.067), and the field no longer run at
+	# all. The end watch says so (the field's frames stand still), wakes it and finishes the battle, once.
 	var Fs: DeckField = ds.field
 	var ov1 := ds.overlay
 	var st1 := Fs.state
 	ds.overlay = null
 	Fs.state = "battle"
+	Fs._fin_done = false
 	Fs.end_t = 0.067
 	Fs.hitstop = -0.015
 	Fs._acc = 0.038
@@ -775,25 +754,24 @@ func _ready() -> void:
 	var fin_cb := func(_o: Dictionary): fin["n"] = int(fin["n"]) + 1
 	Fs.finished.disconnect(ds._on_battle_done)
 	Fs.finished.connect(fin_cb)
-	var bms := EndWatch.battle_ms
-	EndWatch.battle_ms = 300
 	var ew2 := EndWatch.new()
+	ew2.battle_ms = 300
 	get_tree().root.add_child(ew2)
-	var r1 := EndWatch.reports
 	for k in 8:
 		ew2.check(ds, 0.016, 0)
 		await get_tree().create_timer(0.1).timeout
-	var txt := EndWatch.last_text
-	check(int(fin["n"]) == 1 and Fs.state == "done" and Fs.is_processing() and EndWatch.reports == r1 + 1
+	var txt := ew2.last_text
+	check(int(fin["n"]) == 1 and Fs.state == "done" and Fs.is_processing() and ew2.reports == 1
 		and txt.contains("field runs false") and txt.contains("the battle never finished") and ew2.label.text.contains("finish the battle ok"),
-		"a field that stops being run in the end's slow motion is reported, woken and finished, once (%d) %s" % [int(fin["n"]), ew2.label.text])
+		"a field that stops being run in the wave's last ticks is reported, woken and finished, once (%d) %s" % [int(fin["n"]), ew2.label.text])
 	ew2.queue_free()
-	# the same end, the field running as normal (v0.2.19): the plain end plays its last ticks at full speed, and if they
-	# don't finish the wave the field finishes it itself by the wall clock, with no end watch at all
+	# the same end, the field running as normal: the last ticks play at full speed (no slow motion), and if they don't
+	# finish the wave the field finishes it itself from the top of its frame, once, with no end watch at all
 	Fs.state = "battle"
+	Fs._fin_done = false
 	Fs.end_t = 0.067
 	Fs.hitstop = 0.0
-	Fs.slowmo = 0.0
+	Fs.slowmo = 0.5
 	Fs._acc = 0.012
 	Fs._end_ms0 = 0
 	Fs.set_process(true)
@@ -808,20 +786,17 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if Fs.state == "battle":
 			slow_seen = Fs._last_slow
+	Fs._finish()  # (a second call does nothing)
 	print("plain end: finished after %d ms, slow %s, mark %s, n %d" % [Time.get_ticks_msec() - t2, str(slow_seen), Fs.mark, int(fin2["n"])])
-	check(int(fin2["n"]) == 1 and Fs.state == "done" and Time.get_ticks_msec() - t2 < 3500,
-		"a wave over in the plain end finishes by itself, at full speed or by the wall clock (%d ms, slow %s, mark %s)" % [
+	check(int(fin2["n"]) == 1 and Fs.state == "done" and Time.get_ticks_msec() - t2 < 3500 and (slow_seen == 1.0 or slow_seen == -1.0),
+		"a decided wave finishes by itself at full speed, once (%d ms, slow %s, mark %s)" % [
 			Time.get_ticks_msec() - t2, str(slow_seen), Fs.mark])
 	Fs.finished.disconnect(fin2_cb)
-	Fs.finished.connect(fin_cb)
-	EndWatch.battle_ms = bms
-	Fs.finished.disconnect(fin_cb)
 	Fs.finished.connect(ds._on_battle_done)
 	Fs.state = st1
 	Fs.hud.visible = false
 	Fs.cam_mode("plan")
 	ds.overlay = ov1
-	WaveCinematic.force = false
 	check(ds.run.state == "over" or (fx_seen.get("rebuilt", false) and fx_seen.get("released", false) and fx_seen.get("live", false)),
 		"the field rebuilt after the wave lets the old effects layer off the overlay before freeing it %s" % [fx_seen])
 	check(ds.field.sim.stats["kills"] == 0 or ds.field.render.corpses.size() > 0, "the fallen leave bodies on the field")

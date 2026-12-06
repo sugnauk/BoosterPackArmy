@@ -75,8 +75,8 @@ var _prev_us := 0
 func _process(_d: float) -> void:
 	_last_d = _d
 	var us := Time.get_ticks_usec()
-	if _prev_us > 0:
-		EndWatch.real_d = (us - _prev_us) / 1000000.0  # (the frame's wall-clock time, beside the engine's)
+	if _prev_us > 0 and end_watch != null:
+		end_watch.real_d = (us - _prev_us) / 1000000.0  # (the frame's wall-clock time, beside the engine's)
 	_prev_us = us
 	if not is_finite(_d) or _d < 0.0:
 		_bad_d += 1
@@ -105,6 +105,8 @@ func _watch() -> void:
 		push_warning("watchdog: the time scale was %s; set back to 1" % str(Engine.time_scale))
 		Engine.time_scale = 1.0  # (a clock slowed to nothing holds every timer and the wave's end for ever)
 	var ds := current as DeckScreen
+	if ds != null:
+		ds.end_tick()  # (the wave's report opens on time even if the screen's own frame stops coming)
 	if ds != null and is_instance_valid(ds.field):
 		ds.field.watchdog(ds.overlay != null)
 		if end_watch == null:
@@ -394,11 +396,11 @@ func _demo(q: String) -> void:
 			ds.field.sim.n if ds.field and ds.field.sim else 0, Units3D.enabled()]))
 		add_child(tm)
 		return
-	# the wave-end cinematics: ?demo=clear, clearboss, campaign, death, armylost (&at=T freezes at T s, &slow=N)
-	var cine := RegEx.create_from_string("demo=(clear|clearboss|campaign|death|armylost)(&|$)").search(q)
+	# the round's end: ?demo=clear, clearboss, death (a real battle on autopilot, ended on cue)
+	var cine := RegEx.create_from_string("demo=(clear|clearboss|death)(&|$)").search(q)
 	if cine:
 		layer.queue_free()
-		_demo_cinematic(q, cine.get_string(1))
+		_demo_round_end(cine.get_string(1))
 		return
 	if q.contains("demo=cards"):
 		# the trading-card gallery: one card per rarity from every kind of source, and the card back; &design=vintage|
@@ -495,36 +497,25 @@ func _demo_binder(q: String) -> void:
 		bn.flip(1)
 
 
-## A real battle on autopilot, ended on cue (the enemy routed, or the king struck down) so the cinematic plays.
-func _demo_cinematic(q: String, which: String) -> void:
+## A real battle on autopilot, ended on cue (the enemy routed, or the king struck down) so the round's end plays
+## (a boss wave for clearboss).
+func _demo_round_end(which: String) -> void:
 	if not Game.p["bpa"].has("king") or not Game.p["bpa"]["king"].get("created", false):
 		var k := KingLook.random(Data, 3)
 		k["created"] = true
 		Game.p["bpa"]["king"] = k
-	WaveCinematic.verbose = true
-	WaveCinematic.force_kind = {"clear": "", "clearboss": "boss", "campaign": "campaign", "death": "king", "armylost": "army"}[which]
-	var am := RegEx.create_from_string("at=([0-9.]+)").search(q)
-	if am:
-		WaveCinematic.hold_at = float(am.get_string(1))
-	var sm := RegEx.create_from_string("slow=([0-9.]+)").search(q)
-	if sm:
-		WaveCinematic.speed = 1.0 / maxf(1.0, float(sm.get_string(1)))
 	var ds := DeckScreen.new(4242)
 	add_child(ds)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	ds._close_overlay()
-	var p := ds.run.pack if not ds.run.pack.is_empty() else ds.run.open_pack()
-	if not p.is_empty():
-		ds.run.keep(0)
-		ds.run.keep(1)
-		ds.run.close_pack()
+	var wv := 1
 	if which == "clearboss":
 		for w in range(2, 40):
 			if ds.run.is_boss_wave(w):
-				ds.run.wave = w
+				wv = w
 				break
-	ds._changed()
+	LevelTest.prepare(ds, wv, true)  # (the level test's auto army; nothing is saved)
+	await get_tree().process_frame
 	ds.field.autopilot = true
 	ds._start_wave()
 	ds._tally_done()
@@ -532,7 +523,8 @@ func _demo_cinematic(q: String, which: String) -> void:
 		await get_tree().process_frame
 	await get_tree().create_timer(2.5).timeout
 	var sim := ds.field.sim
-	if which in ["death", "armylost"]:
+	print("demo round end: %s" % which)
+	if which == "death":
 		sim._kill(0, 0, false)
 	else:
 		for i in sim.n:
