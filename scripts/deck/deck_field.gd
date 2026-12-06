@@ -794,7 +794,7 @@ func _billboard(parent: Node3D, tex: Texture2D, p: Vector2, sc := 1.0, tint := C
 # ------------------------------------------------------------------ building
 ## Rebuild the map (if the board or lanes changed) and the army standing on its plots. Call after any planning change.
 func rebuild() -> void:
-	_arms_tex = null
+	_banner_h = 0.0  # (the king's arms may have changed: built afresh)
 	map = DeckMap.build(db, run, run.seed * 31 + run.wave)
 	wave_info = run.next_wave()
 	var mk := "%s|%d" % [map.key(), _stage()]  # the biome, the era and the enemy's colours follow the stage
@@ -4752,7 +4752,37 @@ func _draw_plan() -> void:
 			draw_hook.call(plan_layer)
 
 
-var _arms_tex: Texture2D  # the king's coat of arms on his banner (looked up once per rebuild)
+var _banner3d: KingBanner3D  # the king's banner (his coat of arms, low-poly), standing behind him in world3d
+var _banner_h := 0.0  # the height it was built at (rebuilt when his model's height changes; dropped on rebuild)
+
+
+## The king's banner at his side, turned to the camera so his arms read, hidden while he is down.
+func _place_banner() -> void:
+	if world3d == null or sim == null or sim.n == 0:
+		return
+	if sim.alive[0] != 1:
+		if _banner3d:
+			_banner3d.visible = false
+		return
+	var hk := 1.0  # his drawn height in world units (the general's model and scale)
+	if render and sim.model[0] >= 0 and sim.model[0] < render.mdl_h.size() and render.mdl_h[sim.model[0]] > 0.0:
+		hk = render.mdl_h[sim.model[0]] * sim.scl[0]
+	var h := hk * 1.35  # (the model's height counts his raised weapon: this stands well over his head)
+	if _banner3d == null:
+		_banner3d = KingBanner3D.new()
+		world3d.add_child(_banner3d)
+	if absf(_banner_h - h) > 0.1 * h:  # (not for every small change of his scale: built once per field and size)
+		_banner_h = h
+		_banner3d.build(db, KingLook.ensure(db, Game.p["bpa"])["arms"], h)
+	_banner3d.visible = true
+	var kp := king_pos()
+	var yaw: float = render.core.yaw[0] if render and render.core.yaw.size() > 0 else PI
+	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+	var side := fwd.cross(Vector3.UP)
+	var at := Vector3(kp.x / U, 0.0, kp.y / U) + fwd * 0.05 * hk + side * 0.32 * hk  # (at his side, never between him and the camera)
+	at.y = Terrain3D.ground_y(at.x, at.z)
+	var to_cam := cam.global_position - at if cam and cam.is_inside_tree() else Vector3(0, 0, 1)
+	_banner3d.transform = Transform3D(Basis(Vector3.UP, atan2(to_cam.x, to_cam.z)), at)
 
 
 func _draw_top() -> void:
@@ -4809,14 +4839,8 @@ func _draw_top_i() -> void:
 		top_layer.draw_set_transform(at, 0.0, inv)
 		_badge(f, txt, it[3], true, it[4], nm, sid == focus_sid, u)
 		top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# the king's banner: his coat of arms on a pole behind him
-	if sim.alive[0] == 1:
-		var kp := gs(king_pos())
-		if _arms_tex == null:
-			_arms_tex = Heraldry.texture(db, KingLook.ensure(db, Game.p["bpa"])["arms"])  # (once per field: not cheap)
-		var bx := kp + Vector2(-9 * sim.face[0], -30)
-		top_layer.draw_line(bx + Vector2(0, 2), bx + Vector2(0, 28), Color(0.35, 0.25, 0.15), 1.0)
-		top_layer.draw_texture_rect(_arms_tex, Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
+	# the king's banner: his coat of arms on a pole behind him, low-poly in the 3D world (KingBanner3D)
+	_place_banner()
 	# (while planning the enemy carries no plates: the planner outlines each company and names the one under the pointer)
 	# boss lane telegraph during the battle
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
