@@ -2794,6 +2794,8 @@ func _interp() -> void:
 	if render:
 		render.core.alpha = _alpha
 		render.core.step_dt = step
+	if fx:
+		fx.shot_lag = (1.0 - _alpha) * step  # (the shots in flight drawn at the same moment as the men)
 
 
 ## The opening move is over: the horn, and both lines charge (the quick battle calls it too: QuickBattle.frame).
