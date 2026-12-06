@@ -160,8 +160,26 @@ static func tex(path: String) -> Texture2D:
 	return _tex_cache[path]
 
 
-static func icon(name: String) -> Texture2D:
-	return tex("res://assets/gen/icons/%s.png" % name)
+## A UI icon (assets/gen/icons, low-poly renders by tools/gen_icons3d.py, 48 px) at px pixels across: downsampled once
+## and cached, so it is drawn 1:1 under the UI's nearest filtering. The default 12 is the icons' logical size (the old
+## pixel icons' size, so layouts keep it); tex_rect() asks for the size it shows an icon at.
+static func icon(name: String, px := 12) -> Texture2D:
+	var key := "icon:%s:%d" % [name, px]
+	if _tex_cache.has(key):
+		return _tex_cache[key]
+	var src: Texture2D = tex("res://assets/gen/icons/%s.png" % name)
+	var out: Texture2D = src
+	var img: Image = src.get_image() if src else null
+	if img:
+		if img.is_compressed():
+			img.decompress()
+		if img.get_width() != px:
+			img.resize(px, px, Image.INTERPOLATE_LANCZOS)
+		out = ImageTexture.create_from_image(img)
+	if out:
+		out.set_meta("icon", name)
+	_tex_cache[key] = out
+	return out
 
 
 ## A texture with its generated normal map, so 2D lights wrap around it (falls back to flat).
@@ -880,6 +898,9 @@ static func button(text: String, cb: Callable, size: int = 22, min_size := Vecto
 
 
 static func tex_rect(t: Texture2D, scale: float) -> TextureRect:
+	if t and t.has_meta("icon") and scale != 1.0:  # an icon: drawn from a copy made at the size it is shown at
+		t = icon(str(t.get_meta("icon")), maxi(1, roundi(t.get_width() * scale)))
+		scale = 1.0
 	var r := TextureRect.new()
 	r.texture = t
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

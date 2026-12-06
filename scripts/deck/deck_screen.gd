@@ -2716,7 +2716,7 @@ func _refresh_threats(W: Dictionary) -> void:
 		row.add_theme_constant_override("separation", 6)
 		threat_box.add_child(row)
 		var ic := TextureRect.new()
-		ic.texture = UIKit.icon(str(t["icon"]))
+		ic.texture = UIKit.icon(str(t["icon"]), 20)
 		ic.custom_minimum_size = Vector2(20, 20)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
