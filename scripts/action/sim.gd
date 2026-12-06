@@ -940,6 +940,13 @@ func _steer(i: int, goal: Vector2) -> Vector2:
 
 
 func _move(i: int, v: Vector2, dt: float) -> void:
+	if line_freeze and i != 0 and (team[i] == 1 or posted.has(squad[i])) and not (flags[i] & F_BOSS):
+		# [line-ups] the lines stand where they formed up until the charge: no steering back to a slot and no
+		# shoving between the packed men (the separation), so a crowd stands still instead of shuffling on the spot
+		# (the renderer gives them their idle sway). The king and his retinue walk on, and a boss strides out in
+		# front of his host for his entrance (the tour's boss shot follows him).
+		vel[i] = Vector2.ZERO
+		return
 	if rush_t > 0.0:
 		v *= 1.0 + RUSH_K * minf(1.0, rush_t)
 	v += sep[i] * 7.0

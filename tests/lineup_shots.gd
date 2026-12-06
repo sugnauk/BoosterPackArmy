@@ -3,7 +3,8 @@ extends Node
 ## enemy crowd, low), the boss's shot on a boss wave, and the charge (the crowds spreading into their lines).
 ##   xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/lineup_shots.tscn
 ## Env: SHOT_DIR (where the PNGs go), SHOT_TAG (a name suffix), SHOT_WAVES ("1,2,38": the stages to shoot),
-## SHOT_FAST (battle shots only, no plan shot or cost readout).
+## SHOT_FAST (battle shots only, no plan shot or cost readout), SHOT_TOUR (a shot of each of the opening tour's cuts,
+## a moment in), SHOT_GIF (every third frame of the tour's first four seconds: frames for a GIF).
 ## Shots per stage: plan (the planning view, angled 3D), battle (the fight camera, a few seconds in).
 ## Prints per view: the frame time (ms, averaged; vsync off), draw calls and primitives in a frame.
 
@@ -111,10 +112,18 @@ func _stage(wv: int) -> void:
 	F.fixed_dt = 1.0 / 30.0
 	var g := 0
 	var took := {}
+	var tour := OS.get_environment("SHOT_TOUR") != ""
+	var gif := OS.get_environment("SHOT_GIF") != ""
 	while F.state != "battle" and g < 3000:
 		g += 1
 		await get_tree().process_frame
 		var el := F._tour_sim - F.intro_t
+		if tour and F.state == "intro" and F._tour_i >= 0 and not took.has("t%d" % F._tour_i):
+			took["t%d" % F._tour_i] = g
+		if tour and F.state == "intro" and took.has("t%d" % F._tour_i) and g - int(took["t%d" % F._tour_i]) == 24:
+			await shot("w%d_tour%d" % [wv, F._tour_i])
+		if gif and F.state == "intro" and g % 3 == 0 and g <= 120:
+			await shot("w%d_gif%03d" % [wv, g / 3])
 		if F.state == "intro" and el > 1.2 and not took.has("crowd"):
 			took["crowd"] = true
 			await shot("w%d_crowd" % wv)

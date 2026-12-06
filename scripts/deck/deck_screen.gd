@@ -109,6 +109,10 @@ var tray_scroll: ScrollContainer
 var tray_box: HBoxContainer
 var tray_filter := "bench"     # bench (companies off the board) or all
 var filter_btns := {}
+var tray_cat := "all"          # the tray's category tab: all, or one of TRAY_CATS (kept while the run screen is open)
+var cat_scroll: ScrollContainer  # the category tabs (scroll sideways when the tray is narrow)
+var cat_row: HBoxContainer
+var cat_btns := {}
 var cards := {}                # sid -> UnitCard on the tray
 var tip: PanelContainer
 var tip_lbl: RichTextLabel
@@ -225,6 +229,7 @@ func _layout() -> void:
 	rail_btns.clear()
 	drawer_sections.clear()
 	filter_btns.clear()
+	cat_btns.clear()
 	cards.clear()
 	ins.clear()
 	_ins_key = ""
@@ -637,6 +642,24 @@ func _build_tray() -> void:
 		b.name = "Filter_" + key
 		hd.add_child(b)
 		filter_btns[key] = b
+	# the category tabs: All, then each category the tray holds (built by _refresh_tray, fitted by _fit_cat_tabs)
+	var bar := ColorRect.new()
+	bar.name = "CatBar"
+	bar.color = Color(UIKit.DIM, 0.35)
+	bar.custom_minimum_size = Vector2(1, 18)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hd.add_child(bar)
+	cat_scroll = ScrollContainer.new()
+	cat_scroll.name = "CatTabs"
+	cat_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	cat_scroll.custom_minimum_size = Vector2(0, 24 if compact else 26)
+	cat_scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hd.add_child(cat_scroll)
+	cat_row = HBoxContainer.new()
+	cat_row.add_theme_constant_override("separation", 4)
+	cat_scroll.add_child(cat_row)
 	var hint := UIKit.label("", 12, UIKit.DIM)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -656,7 +679,7 @@ func _build_tray() -> void:
 	mc.add_theme_constant_override("margin_left", 2)
 	tray_scroll.add_child(mc)
 	tray_box = HBoxContainer.new()
-	tray_box.add_theme_constant_override("separation", 6 if compact else 8)
+	tray_box.add_theme_constant_override("separation", 12 if compact else 16)  # (between the category groups)
 	mc.add_child(tray_box)
 	# the actions: Boosters and the Shop stacked, then START WAVE
 	var acts := VBoxContainer.new()
@@ -802,6 +825,7 @@ func _apply_panels() -> void:
 ## The inspector stands the full height of the right edge: the tray (and its actions) shift left of it. Deferred, once
 ## the tray's new cards are laid out, and its height set again (a stale minimum while they were built can stretch it).
 func _fit_tray() -> void:
+	_fit_cat_tabs()
 	if tray_panel == null or not is_instance_valid(tray_panel) or tall:
 		return
 	tray_panel.offset_right = -(INS_W + 8.0) if (inspector and inspector.visible) else 0.0
@@ -972,28 +996,55 @@ func _tray_order() -> Array:
 	return keyed.map(func(e): return e[4])
 
 
-## The tray's cards: the bench (or everyone), with the selected one ringed.
+## A category's player-facing name (the cards' own word for it: Melee, Reach, Ranged, Support, Economy; Elite).
+func _cat_name(cat: String) -> String:
+	return str(db.deck_rec["cat_names"].get(cat, cat.capitalize()))
+
+
+## The tray's cards: the bench (or everyone), grouped by category behind a tab-like spine each (its icon, count and
+## name; tapping it shows that group alone), with the selected one ringed. The tabs over the tray pick a group too.
 func _refresh_tray() -> void:
 	UIKit.clear(tray_box)
 	cards.clear()
 	var ret := run.retinue_sid()
 	var n_bench := 0
+	var groups := {}  # category -> the stacks the tray shows (in the tray's order)
 	for st in _tray_order():
-		var sid := int(st["sid"])
-		var dep := run.board.tile_of(sid) != Vector2i(-1, -1)
+		var dep := run.board.tile_of(int(st["sid"])) != Vector2i(-1, -1)
 		if not dep:
 			n_bench += 1
 		if dep and tray_filter == "bench":
 			continue
-		var cv := UnitCard.new().setup(st, CARD_U, run.sell_value(sid), dep, dep and sid == ret)
-		cv.name = "Card_%d" % sid
-		cv.set_picked(sid == selected)
-		cv.tapped.connect(_card_tapped.bind(sid))
-		cv.drag_started.connect(_begin_drag.bind(sid, "tray"))
-		cv.hovered.connect(func(on: bool): _tip_card = sid if on else (-1 if _tip_card == sid else _tip_card))
-		tray_box.add_child(cv)
-		cards[sid] = cv
-	if tray_box.get_child_count() == 0:
+		var cat := DeckCards.cat(run.db, st["card"])
+		if not cat in TRAY_CATS:
+			cat = "elite"  # (an unknown kind goes last, as _tray_order puts it)
+		if not groups.has(cat):
+			groups[cat] = []
+		groups[cat].append(st)
+	if tray_cat != "all" and not groups.has(tray_cat):
+		tray_cat = "all"  # that group is all placed (or gone): show the rest
+	var shown := 0
+	for cat in TRAY_CATS:
+		if not groups.has(cat) or (tray_cat != "all" and cat != tray_cat):
+			continue
+		var g := HBoxContainer.new()
+		g.name = "Group_" + cat
+		g.add_theme_constant_override("separation", 6 if compact else 8)
+		tray_box.add_child(g)
+		g.add_child(_cat_spine(cat, groups[cat].size()))
+		for st in groups[cat]:
+			var sid := int(st["sid"])
+			var dep := run.board.tile_of(sid) != Vector2i(-1, -1)
+			var cv := UnitCard.new().setup(st, CARD_U, run.sell_value(sid), dep, dep and sid == ret)
+			cv.name = "Card_%d" % sid
+			cv.set_picked(sid == selected)
+			cv.tapped.connect(_card_tapped.bind(sid))
+			cv.drag_started.connect(_begin_drag.bind(sid, "tray"))
+			cv.hovered.connect(func(on: bool): _tip_card = sid if on else (-1 if _tip_card == sid else _tip_card))
+			g.add_child(cv)
+			cards[sid] = cv
+			shown += 1
+	if shown == 0:
 		var e := PanelContainer.new()
 		e.add_theme_stylebox_override("panel", UnitCard.frame_box("slot", 6.0, 10.0))
 		e.custom_minimum_size = Vector2(UnitCard.size_for(CARD_U).x * 2.6, UnitCard.size_for(CARD_U).y)
@@ -1002,6 +1053,7 @@ func _refresh_tray() -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		e.add_child(l)
 		tray_box.add_child(e)
+	_refresh_cat_tabs(groups)
 	(filter_btns["bench"] as Button).text = ("%d to place" % n_bench) if n_bench > 0 else "To place"
 	(filter_btns["all"] as Button).text = "Everyone %d" % run.stacks.size()
 	for k in filter_btns:
@@ -1025,6 +1077,118 @@ func _refresh_tray() -> void:
 		hint = "Drag a company on the field to move it; tap one to inspect it."
 	(hud["tray_hint"] as Label).text = hint if not compact else ""
 	UnitPortrait.warm(run.stacks.map(func(s): return s["card"]))
+
+
+## The category tabs over the tray: All, then each group the tray holds with its count (icon and count alone on a
+## short screen, the name in the tooltip). Hidden while the tray holds one group or none.
+func _refresh_cat_tabs(groups: Dictionary) -> void:
+	UIKit.clear(cat_row)
+	cat_btns.clear()
+	var fs := 12 if compact else 13
+	var h := 24.0 if compact else 26.0
+	var total := 0
+	for k in groups:
+		total += groups[k].size()
+	var keys: Array = ["all"]
+	for cat in TRAY_CATS:
+		if groups.has(cat):
+			keys.append(cat)
+	for key in keys:
+		var k: String = key
+		var n := total if k == "all" else int(groups[k].size())
+		var txt := ("All %d" % n) if k == "all" else (("%d" % n) if compact else "%s %d" % [_cat_name(k), n])
+		var b := UIKit.button(txt, func(): _pick_cat(k), fs, Vector2(0 if k == "all" or not compact else 40, h))
+		b.name = "Cat_" + k
+		if k != "all":
+			b.icon = UIKit.tex(BattlePlanner.CAT_ICON % k)
+			b.add_theme_constant_override("icon_max_width", 18)
+			b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			b.add_theme_constant_override("h_separation", 4)
+			b.tooltip_text = "%s: %d card%s. Show only these." % [_cat_name(k), n, "" if n == 1 else "s"]
+		else:
+			b.tooltip_text = "Show every category"
+		UIKit.style(b, "tab_on" if k == tray_cat else "tab")
+		cat_row.add_child(b)
+		cat_btns[k] = b
+	var many := keys.size() > 2  # (one group: the tabs would only repeat it)
+	cat_scroll.visible = many
+	(cat_scroll.get_parent().get_node("CatBar") as Control).visible = many
+	_fit_cat_tabs()
+
+
+## A category tab or spine was tapped: show that group alone (tapped again: every group).
+func _pick_cat(cat: String) -> void:
+	tray_cat = "all" if cat == tray_cat else cat
+	tray_scroll.scroll_horizontal = 0
+	_refresh_tray()
+
+
+## The spine at the head of a category's group in the tray: a narrow tab in the category's colour with its icon,
+## count and name (reading upwards). Tapping it shows that group alone, or every group again.
+func _cat_spine(cat: String, n: int) -> Button:
+	var sz := UnitCard.size_for(CARD_U)
+	var w := 26.0 if compact else 30.0
+	var b := UIKit.button("", func(): _pick_cat(cat), 12, Vector2(w, sz.y))
+	b.name = "Spine_" + cat
+	UIKit.style(b, "flat")  # (drawn below: a tinted tab, lit while its group is the only one shown)
+	b.tooltip_text = "%s: %d card%s. Tap to show %s." % [_cat_name(cat), n, "" if n == 1 else "s", "every category" if cat == tray_cat else "only these"]
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var col: Color = DeckField.CAT_COL.get(cat, UIKit.GOLD)
+	var nm := _cat_name(cat).to_upper()
+	var f := UIKit.font("bold")
+	var compact_ := compact
+	var on := cat == tray_cat
+	b.mouse_entered.connect(b.queue_redraw)
+	b.mouse_exited.connect(b.queue_redraw)
+	b.draw.connect(func():
+		var bw := b.size.x
+		var bh := b.size.y
+		var lit := on or b.is_hovered()
+		b.draw_rect(Rect2(1, 1, bw - 2, bh - 2), Color(col, 0.26 if on else (0.18 if lit else 0.1)))
+		b.draw_rect(Rect2(1, 1, bw - 2, bh - 2), UIKit.GOLD if on else Color(col, 0.55 if lit else 0.35), false, 2.0 if on else 1.0)
+		b.draw_rect(Rect2(4, 4, bw - 8, 3), col)  # the colour band along the top
+		var isz := floorf((bw - 8.0) / 9.0) * 9.0  # (the 9 px icon at a whole scale)
+		var ic := UIKit.tex(BattlePlanner.CAT_ICON % cat)
+		if ic:
+			b.draw_texture_rect(ic, Rect2(Vector2(roundf((bw - isz) / 2.0), 11), Vector2(isz, isz)), false)
+		var fs := 13 if compact_ else 15
+		var ns := str(n)
+		var ny := 11.0 + isz + fs + 1.0
+		var nx := roundf((bw - f.get_string_size(ns, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) / 2.0)
+		b.draw_string_outline(f, Vector2(nx, ny), ns, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, UIKit.OUTLINE)
+		b.draw_string(f, Vector2(nx, ny), ns, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.INK)
+		# the name, reading upwards, centred in the room under the count
+		var tf := 11 if compact_ else 12
+		var room := bh - ny - 12.0
+		var tw := minf(f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, tf).x, room)
+		b.draw_set_transform(Vector2(roundf(bw / 2.0 + tf * 0.36), roundf(ny + 6.0 + (room + tw) / 2.0)), -PI / 2.0)
+		b.draw_string_outline(f, Vector2.ZERO, nm, HORIZONTAL_ALIGNMENT_LEFT, room, tf, 4, UIKit.OUTLINE)
+		b.draw_string(f, Vector2.ZERO, nm, HORIZONTAL_ALIGNMENT_LEFT, room, tf, col.lerp(UIKit.INK, 0.35))
+		b.draw_set_transform(Vector2.ZERO))
+	return b
+
+
+## The category tabs take the header's room left after ARMY and the bench/everyone tabs (worked out from the tray's
+## width, so a tray about to shrink is never held wide), the hint the rest; past that they scroll sideways.
+func _fit_cat_tabs() -> void:
+	if cat_scroll == null or not is_instance_valid(cat_scroll) or not is_instance_valid(tray_panel):
+		return
+	var hd := cat_scroll.get_parent() as HBoxContainer
+	var W := get_viewport_rect().size.x
+	if not tall and inspector and inspector.visible:
+		W -= INS_W + 8.0
+	W -= tray_panel.get_theme_stylebox("panel").get_minimum_size().x
+	var col := hd.get_parent() as Control
+	var th := col.get_parent() as HBoxContainer
+	for ch in th.get_children():
+		if ch != col:
+			W -= (ch as Control).get_combined_minimum_size().x + th.get_theme_constant("separation")
+	var sep := hd.get_theme_constant("separation")
+	for ch in hd.get_children():
+		if ch != cat_scroll and ch != hud.get("tray_hint") and (ch as Control).visible:
+			W -= (ch as Control).get_combined_minimum_size().x + sep
+	W -= sep + (0.0 if compact else 90.0)  # (the gap before the hint, and a little room left for it)
+	cat_scroll.custom_minimum_size.x = clampf(cat_row.get_combined_minimum_size().x, 0.0, maxf(W, 0.0))
 
 
 ## Is any box slot free (a card from the bench can go there without a swap)?
@@ -2368,6 +2532,7 @@ func _ask_unplaced(n: int) -> void:
 	var back := UIKit.button("Place them", func():
 		_close_overlay()
 		tray_filter = "bench"
+		tray_cat = "all"
 		_refresh(), 18, Vector2(160, 54))
 	back.name = "PlaceThem"
 	row.add_child(back)

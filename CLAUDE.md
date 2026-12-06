@@ -13,7 +13,7 @@
 ## Branches
 - Work on **`develop`**. Publishing happens by merging into the release branch; only open a PR when asked.
 
-## Tests (all seven run in CI)
+## Tests (all seven run in CI on every push to `develop`; releases to main and PRs from develop only build)
 ```
 godot --headless --path . --script tests/action_tests.gd
 godot --headless --path . --script tests/deck_tests.gd

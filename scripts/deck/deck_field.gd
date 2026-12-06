@@ -69,7 +69,9 @@ var _intro_from: Array = []  # the planning camera when the wave starts: [target
 ## made terrible (a low push-in, the roar, the shake, a red edge, his card), quick cuts past each enemy troop type with
 ## its name, a pan along their front, then down behind the king; the horn, and both lines charge (BattleSim.rush_t)
 ## until they meet (a hit-stop and dust). Each shot: [seconds, start pose (null: from where the last one ended), end
-## pose, cut in, name shown, what it starts]; a pose: [target, dist, pitch, yaw, fov].
+## pose, cut in, name shown, what it starts, what it looks at]; a pose: [target, dist, pitch, yaw, fov]. What a shot
+## looks at ("host", "comp", "front", "boss", "home", "drama") is aimed afresh from where the men stand as the
+## shot begins (_tour_aim), so every shot frames its subject.
 var _tour: Array = []
 var _tour_len := 0.0
 ## The opening move's length in the battle's own time (the ticks it runs: the quick battle runs exactly as many). The
@@ -87,17 +89,11 @@ const RUSH_T := 3.0
 func _build_tour() -> void:
 	_tour.clear()
 	_tour_i = -1
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	var cen := Vector2.ZERO
-	var nf := 0
-	for i in range(1, sim.n):
-		if sim.team[i] == 1 and sim.alive[i] == 1:
-			var p := sim.pos[i]
-			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
-			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
-			cen += p
-			nf += 1
+	var HB := _host_box()
+	var lo: Vector2 = HB[0]
+	var hi: Vector2 = HB[1]
+	var cen: Vector2 = HB[2]
+	var nf: int = HB[3]
 	var kp0 := king_pos()
 	_head = Vector2(0, -1)
 	zoom_mul = zoom_goal
@@ -107,24 +103,23 @@ func _build_tour() -> void:
 	# (the battle's own time for the opening move: as it always was, whatever the camera does; see _tour_sim)
 	_tour_sim = 2.0
 	if nf == 0:
-		_tour.append([3.0, null, home, false, "", ""])
+		_tour.append([3.0, null, home, false, "", "", ["home"]])
 	else:
-		cen /= nf
 		var c3 := _g3(cen, 0.7)
 		_tour_sim = 1.5 + 1.5 + 1.6
 		# the enemy host, wide and high, drifting slowly
 		# the enemy host: low, almost at their eye line, the camera pushing slowly in on the crowd
-		_tour.append([3.2, [c3, 27.0 * CAM_K, 0.13, -0.05, 38.0], [c3, 21.0 * CAM_K, 0.1, 0.04, 33.0], true, "", ""])
+		_tour.append([3.2, [c3, 27.0 * CAM_K, 0.13, -0.05, 38.0], [c3, 21.0 * CAM_K, 0.1, 0.04, 33.0], true, "", "", ["host"]])
 		# the enemy holds the high ground: from just behind your lines, looking up the slope at them
 		var D := _drama_pose()
 		if not D.is_empty():
 			_tour_sim += 1.3
-			_tour.append([2.4, D, [D[0], float(D[1]) * 0.96, D[2], D[3], float(D[4]) - 1.5], true, "", ""])
+			_tour.append([2.4, D, [D[0], float(D[1]) * 0.96, D[2], D[3], float(D[4]) - 1.5], true, "", "", ["drama", archetype()]])
 		# the boss: low, close, pushing in slowly
 		if boss >= 0 and sim.alive[boss] == 1:
 			_tour_sim += 1.9
 			var b3 := _g3(sim.pos[boss], 1.0) + Vector3(0, 1.0, 0)
-			_tour.append([3.4, [b3, 8.5, 0.08, 0.34, 34.0], [b3, 6.6, 0.05, 0.26, 31.0], true, "", "boss"])
+			_tour.append([3.4, [b3, 8.5, 0.08, 0.34, 34.0], [b3, 6.6, 0.05, 0.26, 31.0], true, "", "boss", ["boss"]])
 		# each troop type, a held shot with its name (up to three; the battle's time still counts four)
 		var seen := {}
 		var side := 1.0
@@ -148,17 +143,122 @@ func _build_tour() -> void:
 			if seen.size() > 3:
 				continue
 			var t3 := _g3(cc / k, 0.8) + Vector3(0, 0.4, 0)
-			_tour.append([1.7, [t3, 10.0, 0.22, 0.26 * side, 34.0], [t3, 9.2, 0.21, 0.2 * side, 34.0], true, nm, ""])
+			_tour.append([1.7, [t3, 10.0, 0.22, 0.26 * side, 34.0], [t3, 9.2, 0.21, 0.2 * side, 34.0], true, nm, "", ["comp", ci]])
 			side = -side
 		# along their front, left to right (a slow dolly)
 		var fy := hi.y
-		_tour.append([3.0, [_g3(Vector2(lo.x, fy), 0.7), 13.0, 0.2, -0.24, 36.0], [_g3(Vector2(hi.x, fy), 0.7), 13.0, 0.2, 0.22, 36.0], true, "", ""])
-		_tour.append([2.8, null, home, false, "", ""])
+		_tour.append([3.0, [_g3(Vector2(lo.x, fy), 0.7), 13.0, 0.2, -0.24, 36.0], [_g3(Vector2(hi.x, fy), 0.7), 13.0, 0.2, 0.22, 36.0], true, "", "", ["front"]])
+		_tour.append([2.8, null, home, false, "", "", ["home"]])
 	_tour_len = 0.0
 	_tour_lift = 0.0
 	for S in _tour:
 		_tour_len += float(S[0])
 	intro_t = _tour_sim
+
+
+## The enemy host as it stands: [lo, hi, centre, men] (lo and hi the corners of its box; the centre ZERO for none).
+func _host_box() -> Array:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var cen := Vector2.ZERO
+	var nf := 0
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1 and sim.pos[i].is_finite():
+			var p := sim.pos[i]
+			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+			cen += p
+			nf += 1
+	return [lo, hi, cen / nf if nf > 0 else Vector2.ZERO, nf]
+
+
+## The enemy host's front rank as it stands (the men within FRONT_BAND of its foremost): [its left end, its right end,
+## its middle]; empty for no host. (The enemy faces +y.)
+const FRONT_BAND := 36.0
+
+
+func _host_front() -> Array:
+	var fy := -INF
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1 and sim.pos[i].is_finite() and i != boss:
+			fy = maxf(fy, sim.pos[i].y)
+	if fy == -INF:
+		return []
+	var l := Vector2(INF, 0)
+	var r := Vector2(-INF, 0)
+	var m := Vector2.ZERO
+	var n := 0
+	for i in range(1, sim.n):
+		if sim.team[i] == 1 and sim.alive[i] == 1 and sim.pos[i].is_finite() and i != boss and sim.pos[i].y > fy - FRONT_BAND:
+			var p := sim.pos[i]
+			if p.x < l.x:
+				l = p
+			if p.x > r.x:
+				r = p
+			m += p
+			n += 1
+	m /= n
+	return [Vector2(l.x, m.y), Vector2(r.x, m.y), m]
+
+
+## Shot k begins: its poses aimed at where its subject stands now (the men as they are, not as they were when the tour
+## was planned), keeping the shot's distance, angle and lens. Presentation only: nothing here touches the sim.
+func _tour_aim(k: int) -> void:
+	var S: Array = _tour[k]
+	if S.size() < 7 or sim == null:
+		return
+	var what: Array = S[6]
+	var kind := str(what[0])
+	var a := Vector3.INF
+	var b := Vector3.INF
+	match kind:
+		"host":
+			var HB := _host_box()
+			if int(HB[3]) > 0:
+				a = _g3(HB[2], 0.7)
+				b = a
+		"front":
+			var FR := _host_front()
+			if not FR.is_empty():
+				a = _g3(FR[0], 0.7)
+				b = _g3(FR[1], 0.7)
+		"drama":
+			# up the slope or into the pass at their host (the ford, the walls and the ridge's profile stay as posed)
+			var FR := _host_front()
+			if not FR.is_empty() and str(what[1]) in ["storm_hill", "pass"]:
+				var m: Vector2 = FR[2]
+				var t0: Vector3 = (S[1] as Array)[0]
+				a = Vector3(m.x / U, t0.y, m.y / U)
+				b = a
+		"comp":
+			var ci := int(what[1])
+			if ci < sim.comps.size():
+				var cc := Vector2.ZERO
+				var n := 0
+				for i in sim.comps[ci]["ids"]:
+					if sim.alive[i] == 1 and sim.pos[i].is_finite():
+						cc += sim.pos[i]
+						n += 1
+				if n > 0:
+					a = _g3(cc / n, 0.8) + Vector3(0, 0.4, 0)
+					b = a
+		"boss":
+			if boss >= 0 and boss < sim.n and sim.alive[boss] == 1:
+				a = _g3(sim.pos[boss], 1.0) + Vector3(0, 1.0, 0)
+				b = a
+		"home":
+			var kp := king_pos()
+			var H: Array = _shoulder_pose(kp, _head) if zoom_goal < 0.5 else [_g3(kp, 0.75), BATTLE_DIST, BATTLE_PITCH, 0.0, 36.0]
+			S[2] = H
+			return
+	if a.is_finite() and S[1] != null:
+		var A: Array = (S[1] as Array).duplicate()
+		A[0] = a
+		S[1] = A
+	if b.is_finite():
+		var B2: Array = (S[2] as Array).duplicate()
+		B2[0] = b
+		S[2] = B2
 
 
 ## A sim point as a camera target: on the ground there (times `k` of its height, as the battle camera frames it).
@@ -177,6 +277,7 @@ func _tour_cam(el: float, dt: float) -> void:
 			continue
 		if k != _tour_i:
 			_tour_i = k
+			_tour_aim(k)
 			_shot(k)
 		var u := clampf((el - t0) / d, 0.0, 1.0)
 		var A: Array = S[1] if S[1] != null else _tour_from(k)
@@ -210,19 +311,28 @@ var _tour_lift := 0.0  # how far the tour's lens is raised to see over what stan
 func _tour_clear(dt: float) -> void:
 	if cam.ortho or cam_probe.size() == 0:
 		return
+	var piv := _probe_pivot(cam.target)
 	var need := 0.0
 	while need < 1.0:
 		var b := Basis.from_euler(Vector3(-minf(1.35, cam.pitch + need), cam.yaw, 0.0))
-		if cam_probe.reach(cam.target, cam.target + b * Vector3(0, 0, cam.dist), hill_h, 0.3) >= 0.999:
+		if cam_probe.reach(piv, cam.target + b * Vector3(0, 0, cam.dist), hill_h, 0.3) >= 0.999:
 			break
 		need += 0.1
 	_tour_lift = need if need > _tour_lift else lerpf(_tour_lift, need, 1.0 - exp(-dt * 1.5))
 	cam.pitch = minf(1.35, cam.pitch + _tour_lift)
 	var b2 := Basis.from_euler(Vector3(-cam.pitch, cam.yaw, 0.0))
-	var f := cam_probe.reach(cam.target, cam.target + b2 * Vector3(0, 0, cam.dist), hill_h, 0.3)
+	var f := cam_probe.reach(piv, cam.target + b2 * Vector3(0, 0, cam.dist), hill_h, 0.3)
 	if f < 0.999:
 		cam.arm = maxf(0.12, f)
 		cam.arm_pivot = cam.target
+
+
+## Where the tour's lens line starts for the probe: the shot's target, but never in the ground. (A shot of the host
+## looks at a point a little low, `_g3`'s fraction of the ground's height: on raised ground that is under the turf, and
+## a line from under the turf is blocked from its first step, so the lens rose to the top and pulled in to the men's
+## feet. The camera still looks at the target; only the probe starts above the ground.)
+func _probe_pivot(t: Vector3) -> Vector3:
+	return Vector3(t.x, maxf(t.y, hill_h(t.x, t.z) + 0.45), t.z)
 
 
 ## Whether the lens (as the rig stands) sees its target with nothing in between (tests).
@@ -231,7 +341,7 @@ func cam_clear() -> bool:
 	var eye := cam.target + b * Vector3(0, 0, cam.dist)
 	if cam.arm < 0.999:
 		eye = cam.arm_pivot + (eye - cam.arm_pivot) * cam.arm
-	return cam_probe.reach(cam.target, eye, hill_h, 0.25) >= 0.999
+	return cam_probe.reach(_probe_pivot(cam.target), eye, hill_h, 0.25) >= 0.999
 
 
 ## Where shot k starts when it has no pose of its own: where the one before ended (the planning camera for the first).
@@ -684,7 +794,7 @@ func _billboard(parent: Node3D, tex: Texture2D, p: Vector2, sc := 1.0, tint := C
 # ------------------------------------------------------------------ building
 ## Rebuild the map (if the board or lanes changed) and the army standing on its plots. Call after any planning change.
 func rebuild() -> void:
-	_arms_tex = null
+	_banner_h = 0.0  # (the king's arms may have changed: built afresh)
 	map = DeckMap.build(db, run, run.seed * 31 + run.wave)
 	wave_info = run.next_wave()
 	var mk := "%s|%d" % [map.key(), _stage()]  # the biome, the era and the enemy's colours follow the stage
@@ -773,6 +883,10 @@ func _build_terrain() -> void:
 	for t in feat.trenches:  # [layouts] the trenches' trodden mud floors
 		ter.paths.append([(t[0] as Vector2) / U, (t[1] as Vector2) / U, 0.55])
 	ter.yards = hamlet.get("yards", [])
+	var tlvl := int(Gfx.k("ground")) if Gfx.K[Gfx.level()].has("ground") else 2
+	if Engine.has_meta("ground_detail"):
+		tlvl = int(Engine.get_meta("ground_detail"))
+	Terrain3D.base_cell = 0.4 if tlvl <= 0 else 0.33  # [ground] small facets (Low: within its triangle budget)
 	ground_mesh.mesh = ter.build(mp / U, play_rect, biome, map.w * 131 + map.h * 7 + _stage(), cls)
 	ground_mesh.position = Vector3.ZERO
 	map_tex = ImageTexture.create_from_image(ter.map_image())
@@ -801,6 +915,7 @@ func _build_terrain() -> void:
 		props3d.add_child(wmi)  # (cleared with the props on the next map)
 	var gmat: ShaderMaterial = ground_mesh.material_override
 	gmat.set_shader_parameter("map_size", mp / U)
+	_war_ground(gmat)
 	_build_backdrop(mp / U)
 	var B: Dictionary = Terrain3D.BIOMES[biome]
 	var rng := RandomNumberGenerator.new()
@@ -1484,6 +1599,7 @@ func _build_sim() -> void:
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
+	sim.line_freeze = true  # [line-ups] while planning, your placed boxes stand still (only the king and his retinue walk)
 	if feat_ground.size() == 2:
 		sim.ground_k = feat_ground[0]  # [open field] woods, hedges and the road
 		sim.ground_def = feat_ground[1]  # cover and the high ground
@@ -3321,11 +3437,28 @@ func _dress_detail(seed_: int, lite: bool) -> void:
 	var sparse := biome in ["frost", "mars", "desert", "wasteland", "alien"]
 	# grass: fewer, larger, darker clumps off the board and the lanes (many small bright tufts read as specks from the
 	# planner's height; the dark battle theme keeps the ground muted). No flowers.
-	for k in int((520 if not sparse else 220) * k_n):
+	# [ground] much more of it on Medium and High (swaying, prop3d.gdshader); trampled flat and muddy in no-man's land,
+	# dry and straw-coloured on dry ground, frosted on snow
+	var glvl := int(Gfx.k("ground")) if Gfx.K[Gfx.level()].has("ground") else 2
+	if Engine.has_meta("ground_detail"):
+		glvl = int(Engine.get_meta("ground_detail"))
+	var gk: float = [1.0, 1.8, 3.0][clampi(glvl, 0, 2)]
+	var gcol := gt
+	if biome in ["desert", "badlands", "savanna", "steppe", "mars", "wasteland"]:
+		gcol = gt.lerp(Color(0.72, 0.6, 0.36), 0.55)
+	elif biome == "frost":
+		gcol = gt.lerp(Color(0.84, 0.9, 0.96), 0.5)
+	for k in int((520 if not sparse else 220) * k_n * gk):
 		var p: Vector2 = rnd_in.call(near)
-		if board.has_point(p) or nml.has_point(p):
+		if board.has_point(p):
 			continue
-		_put(["grass_a", "grass_b"][rng.randi() % 2], p, rng.randf_range(1.2, 1.75), gt.darkened(0.18 + rng.randf() * 0.2), rng)
+		var s := rng.randf_range(1.2, 1.75)
+		if nml.has_point(p):
+			if glvl < 2 or rng.randf() < 0.5:
+				continue
+			_put(["grass_a", "grass_b", "grass_c"][rng.randi() % 3], p, s, gcol.lerp(Color(0.3, 0.24, 0.16), 0.5), rng, NAN, Vector3(s * 1.2, s * 0.4, s * 1.2))
+			continue
+		_put(["grass_a", "grass_b", "grass_c"][rng.randi() % 3], p, s, gcol.darkened(0.12 + rng.randf() * 0.22), rng)
 	var bushes: Dictionary = B["bush"]
 	if not bushes.is_empty():
 		for k in int(110 * k_n):
@@ -3387,6 +3520,7 @@ func _dress_detail(seed_: int, lite: bool) -> void:
 	var foe_c := Color8(int(foe[0]), int(foe[1]), int(foe[2]))
 	for k in int(nml.get_area() / 10000.0 * 1.6 * k_n):
 		_put(mess[rng.randi() % mess.size()], rnd_in.call(nml), rng.randf_range(0.9, 1.2), foe_c.darkened(0.35), rng)  # (old, dirty)
+	_war_debris(rng, nml, Rect2(Vector2(bx0, map.enemy_front - 60.0), Vector2(bx1 - bx0, map.field_px - map.enemy_front + 80.0)), foe_c, rnd_in)
 	# fuller camps: the enemy's tents, banners and stores along their rear; yours behind your line
 	var rear := Rect2(Vector2(bx0, maxf(4.0, map.top_pad - 76.0)), Vector2(bx1 - bx0, 40.0))
 	var sup: Array = {"ancient": ["barrel", "crate", "sack_pile", "barrel_pile", "cart"],
@@ -4641,7 +4775,37 @@ func _draw_plan() -> void:
 			draw_hook.call(plan_layer)
 
 
-var _arms_tex: Texture2D  # the king's coat of arms on his banner (looked up once per rebuild)
+var _banner3d: KingBanner3D  # the king's banner (his coat of arms, low-poly), standing behind him in world3d
+var _banner_h := 0.0  # the height it was built at (rebuilt when his model's height changes; dropped on rebuild)
+
+
+## The king's banner at his side, turned to the camera so his arms read, hidden while he is down.
+func _place_banner() -> void:
+	if world3d == null or sim == null or sim.n == 0:
+		return
+	if sim.alive[0] != 1:
+		if _banner3d:
+			_banner3d.visible = false
+		return
+	var hk := 1.0  # his drawn height in world units (the general's model and scale)
+	if render and sim.model[0] >= 0 and sim.model[0] < render.mdl_h.size() and render.mdl_h[sim.model[0]] > 0.0:
+		hk = render.mdl_h[sim.model[0]] * sim.scl[0]
+	var h := hk * 1.35  # (the model's height counts his raised weapon: this stands well over his head)
+	if _banner3d == null:
+		_banner3d = KingBanner3D.new()
+		world3d.add_child(_banner3d)
+	if absf(_banner_h - h) > 0.1 * h:  # (not for every small change of his scale: built once per field and size)
+		_banner_h = h
+		_banner3d.build(db, KingLook.ensure(db, Game.p["bpa"])["arms"], h)
+	_banner3d.visible = true
+	var kp := king_pos()
+	var yaw: float = render.core.yaw[0] if render and render.core.yaw.size() > 0 else PI
+	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+	var side := fwd.cross(Vector3.UP)
+	var at := Vector3(kp.x / U, 0.0, kp.y / U) + fwd * 0.05 * hk + side * 0.32 * hk  # (at his side, never between him and the camera)
+	at.y = Terrain3D.ground_y(at.x, at.z)
+	var to_cam := cam.global_position - at if cam and cam.is_inside_tree() else Vector3(0, 0, 1)
+	_banner3d.transform = Transform3D(Basis(Vector3.UP, atan2(to_cam.x, to_cam.z)), at)
 
 
 func _draw_top() -> void:
@@ -4698,14 +4862,8 @@ func _draw_top_i() -> void:
 		top_layer.draw_set_transform(at, 0.0, inv)
 		_badge(f, txt, it[3], true, it[4], nm, sid == focus_sid, u)
 		top_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# the king's banner: his coat of arms on a pole behind him
-	if sim.alive[0] == 1:
-		var kp := gs(king_pos())
-		if _arms_tex == null:
-			_arms_tex = Heraldry.texture(db, KingLook.ensure(db, Game.p["bpa"])["arms"])  # (once per field: not cheap)
-		var bx := kp + Vector2(-9 * sim.face[0], -30)
-		top_layer.draw_line(bx + Vector2(0, 2), bx + Vector2(0, 28), Color(0.35, 0.25, 0.15), 1.0)
-		top_layer.draw_texture_rect(_arms_tex, Rect2(bx + Vector2(1, 0), Vector2(8, 10)), false)
+	# the king's banner: his coat of arms on a pole behind him, low-poly in the 3D world (KingBanner3D)
+	_place_banner()
 	# (while planning the enemy carries no plates: the planner outlines each company and names the one under the pointer)
 	# boss lane telegraph during the battle
 	if state != "plan" and boss >= 0 and sim.alive[boss] == 1 and wave_info.get("boss", "") == "lane":
@@ -5905,3 +6063,115 @@ func _draw_enemy_preview() -> void:
 			var pts: Array = [post]
 			pts.append_array(route(1, str(ci["plan"]), post))
 			_arrow(pts, Color(1.0, 0.35, 0.3, 0.8), true)
+
+
+## [ground] The war-torn surface over the faceted ground (shaders/ground3d.gdshader war_ground): the biome's mud,
+## puddles, scorch and specks, the graphics preset's detail (Low none, Medium blotches and specks, High everything),
+## and the low mist over the far field (thicker at dawn, dusk and night and in fog).
+func _war_ground(gmat: ShaderMaterial) -> void:
+	# biome: [mud sRGB, mud amount, puddles, scorch, speck sRGB, snowy]
+	var P := {
+		"desert": [Color(0.5, 0.33, 0.2), 0.55, 0.0, 0.5, Color(0.95, 0.85, 0.62), 0.0],
+		"badlands": [Color(0.38, 0.18, 0.12), 0.6, 0.0, 0.6, Color(0.9, 0.62, 0.42), 0.0],
+		"mars": [Color(0.36, 0.14, 0.1), 0.6, 0.0, 0.5, Color(0.88, 0.55, 0.4), 0.0],
+		"savanna": [Color(0.42, 0.3, 0.18), 0.6, 0.1, 0.5, Color(0.92, 0.84, 0.55), 0.0],
+		"steppe": [Color(0.32, 0.25, 0.16), 0.8, 0.35, 0.45, Color(0.88, 0.85, 0.6), 0.0],
+		"frost": [Color(0.42, 0.42, 0.44), 0.7, 0.8, 0.35, Color(0.95, 0.97, 1.0), 1.0],
+		"pine": [Color(0.24, 0.19, 0.13), 0.9, 0.6, 0.45, Color(0.8, 0.86, 0.66), 0.0],
+		"mud": [Color(0.22, 0.18, 0.12), 1.0, 0.9, 0.7, Color(0.7, 0.68, 0.55), 0.0],
+		"wasteland": [Color(0.2, 0.18, 0.15), 0.9, 0.5, 0.9, Color(0.7, 0.66, 0.58), 0.0],
+		"alien": [Color(0.22, 0.2, 0.3), 0.7, 0.5, 0.5, Color(0.75, 0.9, 1.0), 0.0],
+	}
+	var v: Array = P.get(biome, [Color(0.25, 0.18, 0.11), 0.9, 0.6, 0.45, Color(0.88, 0.9, 0.62), 0.0])
+	var lvl := int(Gfx.k("ground")) if Gfx.K[Gfx.level()].has("ground") else 2
+	if Engine.has_meta("ground_detail"):  # (capture tools: tests/lowpoly_shots.gd SHOT_GROUND)
+		lvl = int(Engine.get_meta("ground_detail"))
+	gmat.set_shader_parameter("detail", lvl)
+	# [ground] where the triangle budget widened the grid (Low), facets half its cell drawn in the shading
+	gmat.set_shader_parameter("facet", Terrain3D.cell * 0.5 if Terrain3D.cell > Terrain3D.base_cell * 1.2 else 0.0)
+	gmat.set_shader_parameter("front_mid", (map.enemy_front + map.field_px) * 0.5 / U)  # no-man's land's middle (world z)
+	gmat.set_shader_parameter("front_half", (map.field_px - map.enemy_front) * 0.5 / U)
+	gmat.set_shader_parameter("mud_col", Vector3(v[0].r, v[0].g, v[0].b))
+	gmat.set_shader_parameter("mud_amt", float(v[1]))
+	gmat.set_shader_parameter("puddle_amt", float(v[2]))
+	gmat.set_shader_parameter("scorch_amt", float(v[3]) * (1.3 if era in ["modern", "future"] else 1.0))
+	gmat.set_shader_parameter("speck_col", Vector3(v[4].r, v[4].g, v[4].b))
+	gmat.set_shader_parameter("snowy", float(v[5]))
+	var tod := tod_now()
+	var mist := {"day": 0.25, "dusk": 0.4, "night": 0.35}.get(tod, 0.3) as float
+	if str(battlefield.get("cond", "")) in ["fog", "dawn_fog"]:
+		mist += 0.25
+	var mc: Color = {"day": Color(0.62, 0.6, 0.56), "dusk": Color(0.55, 0.32, 0.2), "night": Color(0.12, 0.15, 0.24)}.get(tod, Color(0.6, 0.58, 0.54))
+	if v[5] > 0.5 and tod == "day":
+		mc = Color(0.7, 0.74, 0.8)
+	gmat.set_shader_parameter("mist_col", Vector3(mc.r, mc.g, mc.b) * 0.5)
+	gmat.set_shader_parameter("mist_amt", mist if lvl > 0 else 0.0)
+	gmat.set_shader_parameter("ground_kind", {"desert": 1, "badlands": 1, "mars": 1, "savanna": 1, "wasteland": 1, "forest": 2,
+		"pine": 2, "jungle": 2, "marsh": 2, "frost": 3}.get(biome, 0))
+	_war_air(lvl, gmat.get_shader_parameter("map_size"), tod, mc)
+
+
+## [ground] The war's litter over the whole fight, thickest in no-man's land where the lines meet: broken spears and
+## blades, shields face down, arrows stuck in the ground, fallen and torn banners, helmets, rocks, stumps, scorch and
+## shell holes (the era's own pieces). Instanced like the rest of the dressing (_put: one MultiMesh per piece); the
+## graphics preset's "ground" sets how much (Low a little, Medium about half, High all).
+func _war_debris(rng: RandomNumberGenerator, nml: Rect2, field: Rect2, foe_c: Color, rnd_in: Callable) -> void:
+	var lvl := int(Gfx.k("ground")) if Gfx.K[Gfx.level()].has("ground") else 2
+	if Engine.has_meta("ground_detail"):
+		lvl = int(Engine.get_meta("ground_detail"))
+	if lvl <= 0 and not Engine.has_meta("ground_detail"):
+		lvl = 1  # (Low keeps a light scatter: the litter is cheap, a few MultiMeshes)
+	if Engine.has_meta("ground_detail") and lvl == 0:
+		return
+	var k: float = [0.3, 0.6, 1.0][clampi(lvl, 0, 2)]
+	var lit: Array = {"ancient": ["spear_down", "spear_down", "shield_down", "arrows", "arrows", "arrows", "sword_down", "helmet",
+			"banner_torn", "rock_s", "stump"],
+		"gunpowder": ["spear_down", "shield_down", "sword_down", "helmet", "banner_torn", "cannonballs", "arrows", "rock_s", "stump",
+			"crater"],
+		"modern": ["helmet_modern", "helmet", "sandbags", "scrap", "banner_torn", "crater", "crater", "rock_s", "stump", "log_fallen"],
+		"future": ["scrap", "scrap", "helmet", "crater", "drone_wreck", "rock_s", "banner_torn"]}[era]
+	var dirty := foe_c.darkened(0.4)
+	# thick in no-man's land, banded toward its middle (where the lines meet), sparse over the rest of the field
+	for i in int(nml.get_area() / 10000.0 * 6.0 * k):
+		var p: Vector2 = rnd_in.call(nml)
+		p.y = lerpf(p.y, nml.get_center().y, rng.randf() * 0.5)
+		_put(lit[rng.randi() % lit.size()], p, rng.randf_range(0.8, 1.25), dirty.lerp(Color(0.5, 0.46, 0.4), rng.randf() * 0.5), rng)
+	for i in int(field.get_area() / 10000.0 * 1.2 * k):
+		_put(lit[rng.randi() % lit.size()], rnd_in.call(field), rng.randf_range(0.8, 1.2), dirty, rng)
+	# scorch and shell holes where the fire fell (more from the gun ages on)
+	var holes := 4 if era == "ancient" else 10
+	for i in int(holes * k):
+		_put("scorch" if rng.randf() < 0.6 or era == "ancient" else "crater", rnd_in.call(nml), rng.randf_range(0.9, 1.6), Color.WHITE, rng)
+
+
+## [ground] Atmosphere for the line-up: dust and smoke banks drifting across at knee and head height
+## (shaders/war_haze.gdshader, two quads), and a backlight from behind the enemy's line (warm by day and at dusk, cold
+## at night, no shadows) that rims both armies against the haze. Medium and High only.
+func _war_air(lvl: int, mp: Vector2, tod: String, mist_c: Color) -> void:
+	if lvl <= 0:
+		return
+	var hz: Shader = load("res://shaders/war_haze.gdshader")
+	var dusty := biome in ["desert", "badlands", "mars", "savanna", "steppe", "wasteland"]
+	for i in 2:
+		var q := PlaneMesh.new()
+		q.size = mp * 1.3
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.position = Vector3(mp.x * 0.5, 0.45 + i * 0.9, mp.y * 0.5)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := ShaderMaterial.new()
+		m.shader = hz
+		var c := mist_c.lerp(Color(0.62, 0.5, 0.38), 0.5 if dusty else 0.0)
+		m.set_shader_parameter("haze_col", c.lightened(0.15) if tod == "day" else c)
+		m.set_shader_parameter("amount", (0.32 if i == 0 else 0.18) * (1.0 if lvl >= 2 else 0.6))
+		m.set_shader_parameter("wind", Vector2(0.7, 0.2) * (1.0 + i * 0.6))
+		m.set_shader_parameter("scale", 0.07 if i == 0 else 0.045)
+		m.set_shader_parameter("seed", 13.0 * i)
+		mi.material_override = m
+		props3d.add_child(mi)  # (cleared with the props on the next map)
+	var bl := DirectionalLight3D.new()
+	bl.shadow_enabled = false
+	bl.light_color = {"day": Color(1.0, 0.85, 0.62), "dusk": Color(1.0, 0.55, 0.3), "night": Color(0.45, 0.6, 1.0)}.get(tod, Color(1.0, 0.85, 0.62))
+	bl.light_energy = {"day": 0.45, "dusk": 0.7, "night": 0.5}.get(tod, 0.45)
+	props3d.add_child(bl)
+	bl.basis = Basis.looking_at(Vector3(0.15, -0.35, 1.0).normalized(), Vector3.UP)  # from behind the enemy (north)

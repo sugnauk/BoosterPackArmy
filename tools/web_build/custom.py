@@ -48,9 +48,10 @@ module_navigation_enabled = "no"
 module_csg_enabled = "no"
 module_gridmap_enabled = "no"
 
-# Audio: every sound is a WAV (AudioStreamWAV, QOA-compressed on import). No Ogg, MP3, video or interactive music.
-module_ogg_enabled = "no"
-module_vorbis_enabled = "no"
+# Audio: WAV (QOA-compressed on import) plus Ogg Vorbis for the long sounds in assets/audio/*.ogg (war cries,
+# signals, loops; scripts/core/sound.gd). No MP3, video or interactive music.
+module_ogg_enabled = "yes"
+module_vorbis_enabled = "yes"
 module_theora_enabled = "no"
 module_minimp3_enabled = "no"
 module_interactive_music_enabled = "no"
