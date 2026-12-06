@@ -2497,7 +2497,7 @@ func _intro_end() -> void:
 	if _tour_lbl:
 		_tour_lbl.modulate.a = 0.0
 	vignette.modulate = Color(1, 1, 1, 0)
-	_toast("CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack; fast ones on the flanks ride round the enemy line. If the king falls, all is lost.", UIKit.GOLD)
+	_toast("CHARGE! Your companies attack. Lead your retinue (1-4). If the king falls, all is lost." if run.retinue_sid() >= 0 else "CHARGE! Your companies attack. If the king falls, all is lost.", UIKit.GOLD)
 
 
 func _process_field(delta: float) -> void:
@@ -4700,7 +4700,7 @@ const PLOT_LIT := Color(1.0, 0.96, 0.84)          # the bright corners of a free
 ## Badge sizes in screen pixels per badge unit (x UIKit.screen_k on a phone): [floor, ceiling], plain and lit.
 const BADGE_U := [0.95, 1.35]
 const BADGE_U_LIT := [1.45, 1.8]
-var focus_sid := -1  # the selected company (set by the planning screen): its route, name and plate stand out
+var focus_sid := -1  # the selected company (set by the planning screen): its name and plate stand out
 var hover_sid := -1  # the company under the pointer
 
 
@@ -4843,7 +4843,7 @@ func _draw_plan() -> void:
 	if map == null:
 		return
 	if state == "plan":
-		_draw_routes()
+		# your companies show no route of their own: their battalions' routes (BattlePlanner) set where they go
 		_draw_enemy_preview()
 		if wave_info.get("boss", "") == "lane" and wave_info.has("boss_lane"):
 			var bx: int = wave_info["boss_lane"]
@@ -6092,49 +6092,6 @@ func _arrow(pts: Array, col: Color, dashed := false, w := 2.0) -> void:
 	var d: Vector2 = (e - g(pts[-2])).normalized()
 	var hk := w / 2.0 + 1.0
 	_safe_poly(plan_layer, PackedVector2Array([e + d * (4.0 + hk), e - d * (2.0 + hk) + d.orthogonal() * (3.0 + hk), e - d * (2.0 + hk) - d.orthogonal() * (3.0 + hk)]), col)
-
-
-## Your companies' routes: straight at the enemy, or round the flank. Only the selected and the hovered company's (a
-## small army shows them all, faintly): a crowded board stays readable.
-func _draw_routes() -> void:
-	var ret := run.retinue_sid()
-	var dep := run.deployed()
-	var all_faint := dep.size() <= 8
-	for d in dep:
-		var sid := int(d["sid"])
-		if sid == ret:
-			continue
-		var lit := sid == focus_sid or sid == hover_sid
-		if not lit and not all_faint:
-			continue
-		var a := 1.0 if lit else 0.45
-		var post := map.post(d["tile"])
-		var plan := plan_of(d["card"], int(d["tile"].x), map.cols)
-		var pts: Array = [post]
-		var col := Color(0.6, 0.95, 0.6, 0.85 * a)
-		match plan:
-			"flank_l", "flank_r":
-				pts.append_array(route(0, plan, post))
-				col = Color(1.0, 0.85, 0.3, 0.95 * a)
-			"skirmish":
-				pts.append(Vector2(post.x, map.field_px - map.gap * 0.45))
-				col = Color(0.6, 0.85, 1.0, 0.85 * a)
-			"escort":
-				pts.append(post + Vector2(0, -28.0))
-				col = Color(0.85, 0.85, 0.85, 0.7 * a)
-			"guard":
-				# a guard holds: a ring round its post instead of an arrow
-				var gc := g(post)
-				var rc := Color(0.55, 0.75, 1.0, 0.9 * a)
-				plan_layer.draw_arc(gc, 16.0, 0.0, TAU, 28, Color(PLOT_INK, 0.5 * a), 4.0)
-				plan_layer.draw_arc(gc, 16.0, 0.0, TAU, 28, rc, 2.0)
-				plan_layer.draw_arc(gc, 20.0, PI * 1.15, PI * 1.85, 10, rc, 3.0)
-				continue
-			_:
-				pts.append(Vector2(post.x, map.enemy_front + 6.0))
-		if lit:
-			_arrow(pts, Color(PLOT_INK, 0.6), false, 4.0)  # a dark under-stroke so the route reads on any ground
-		_arrow(pts, col, false, 2.0)
 
 
 ## The enemy companies standing in their formation, and their flank routes.

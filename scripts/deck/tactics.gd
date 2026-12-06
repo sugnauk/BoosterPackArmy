@@ -30,14 +30,6 @@ enum { A_STRIKE, A_CLEAVE, A_LANCE, A_VOLLEY, A_SNIPE, A_BARRAGE, A_MEND }
 const MOVES := ["charge", "flank", "skirmish", "escort", "guard"]
 const ATTACKS := ["strike", "cleave", "lance", "volley", "snipe", "barrage", "mend"]
 
-const MOVE_NAMES := {"charge": "Charge", "flank": "Flank", "skirmish": "Skirmish", "escort": "Escort", "guard": "Guard"}
-const MOVE_DESC := {
-	"charge": "Charges the nearest enemy at once and never falls back.",
-	"flank": "Rides round the end of the line and hits the enemy from behind.",
-	"skirmish": "Advances until the enemy is in range, then shoots.",
-	"escort": "Follows behind the nearest charging company.",
-	"guard": "Holds its post on purpose: fights only what comes close, and takes less damage there.",
-}
 const ATTACK_NAMES := {"strike": "Strike", "cleave": "Cleave", "lance": "Lance", "volley": "Volley", "snipe": "Snipe",
 	"barrage": "Barrage", "mend": "Mend"}
 const ATTACK_DESC := {
@@ -153,7 +145,8 @@ static func attack_of(db: DataDB, c: Dictionary, fx: Dictionary, ranged: bool, a
 	return "strike"
 
 
-## "Charge · Cleave": the two patterns, for card text.
+## "Cleave": how it fights, for card text. Where it goes is its battalion's route, so cards no longer name a movement
+## pattern (the pattern still steers a company once its box breaks up to engage; see BattalionCtl._mode).
 static func label(db: DataDB, c: Dictionary) -> String:
 	var s := DeckCards.sim_squad(db, c)
-	return "%s · %s" % [MOVE_NAMES[move_of(db, c)], ATTACK_NAMES[str(s.get("attack", "strike"))]]
+	return str(ATTACK_NAMES[str(s.get("attack", "strike"))])

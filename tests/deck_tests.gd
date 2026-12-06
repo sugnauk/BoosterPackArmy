@@ -1638,7 +1638,7 @@ func test_tactics() -> void:
 	ok(guards > 0 and guards * 4 < total, "most units attack; a few defend on purpose (%d of %d guard)" % [guards, total])
 	ok(Tactics.move_of(db, DeckCards.make(db, "recruit", "club_band", 0, "common")) == "charge"
 		and Tactics.move_of(db, DeckCards.make(db, "recruit", "spear_band", 0, "common")) == "charge", "your starting brawlers and spearmen charge")
-	ok(Tactics.label(db, mk.call("rome", 1)) == "Guard · Strike", "cards show both patterns")
+	ok(Tactics.label(db, mk.call("rome", 1)) == "Strike", "cards show how they fight, not where they go (their box's route sets that)")
 	# in a line battle: a charger goes for a foe across the field; a guard ignores it and stays on its post
 	var blk := PackedByteArray()
 	blk.resize(60 * 60)
