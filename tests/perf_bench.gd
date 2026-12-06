@@ -7,6 +7,19 @@ extends Node
 ## screen, every PB_SHOT_EVERY frames)  PB_PHONE=1/0 (the phone limits on or off; by default on when the window is
 ## phone-shaped, wider than 2:1, e.g. 2400x1080 or 844x390; then the graphics preset's Auto is Low)
 ## PB_GFX=low|medium|high (the graphics preset, Gfx; default its Auto)  PB_ABL=<ablations, see _ablate>  PB_COLL=1 (collision metrics)  PB_DUMP=1
+## PB_WHOLE=1: frame pacing over the whole wave, from the opening tour through the fight to the round-end animation
+## (PB_POST frames after the fight, default 150), each frame tagged by its phase; the summary adds p99, the frames over
+## twice the median and what each of those spent its time on (pacing). PB_DT defaults to 1/60 there (a 60 FPS device:
+## the 20 Hz ticks land on one frame in three, as they would). With it:
+##   PB_CONTACT=1  the tour hurried, then the fight measured to PB_AFTER (3) s past first contact (the first kill); the
+##                 summary's "contact" is the frames 2 s either side of it
+##   PB_BOSS=1     the fight hurried until the boss is down to a quarter of his health, then measured through his death,
+##                 the round's end and the report (PB_POST 200); the summary's "boss_death" is 1 s before to 3 s after
+##   PB_STILLS=base,res50,grain0,noblood,noscorch,nopuddle,nomud  (with PB_CONTACT) the same paused frame of the clash
+##                 in each variant (render scale, film grain x1000, the blood, the ground's scorch/puddles/mud off)
+## A cold session, as on the web (WebGL keeps no compiled shaders between sessions): an override.cfg beside
+## project.godot with [rendering] shader_compiler/shader_cache/enabled=false, so the desktop driver compiles every
+## shader on first use as the web does (otherwise the shader cache in the user dir hides those first-use stalls).
 ## Fixed seed, fixed king, fixed bot (the greedy deploy of tests/deck_battle.gd) -> repeatable armies.
 
 var FL: Array = []
@@ -104,9 +117,18 @@ func bench(start: int) -> Dictionary:
 	ds._tally_done()
 	var F: DeckField = ds.field
 	F.autopilot = true
-	var dt := float(_env("PB_DT")) if _env("PB_DT") != "" else 1.0 / 30.0
+	var whole := _env("PB_WHOLE") != ""
+	var dt := float(_env("PB_DT")) if _env("PB_DT") != "" else (1.0 / 60.0 if whole else 1.0 / 30.0)
 	F.fixed_dt = dt
-	var ff := _env("PB_NOFF") == ""
+	var ff := _env("PB_NOFF") == "" and not whole
+	# PB_CONTACT=1 (with PB_WHOLE): the tour hurried (rendered), then the fight measured until 3 s past first contact
+	var contact := whole and _env("PB_CONTACT") != ""
+	# PB_BOSS=1 (with PB_WHOLE): the tour and the fight hurried (rendered, a tick a frame) until the boss is down to a
+	# quarter of his health, then measured at PB_DT through his death and the round's end
+	var bossy := whole and _env("PB_BOSS") != ""
+	if contact or bossy:
+		F._intro_skip = true
+		F.fixed_dt = 0.05
 	# PB_ZOOM: the fight camera's zoom (0 the General's shoulder, 1 the commander's view); PB_LODB: UnitRender3D.lod_bias
 	DeckField.zoom_goal = float(_env("PB_ZOOM")) if _env("PB_ZOOM") != "" else 0.0
 	UnitRender3D.lod_bias = float(_env("PB_LODB")) if _env("PB_LODB") != "" else 1.0
@@ -117,7 +139,7 @@ func bench(start: int) -> Dictionary:
 		F._intro_skip = true
 	# wait for the fight proper (intro over)
 	var guard := 0
-	while F.state != "battle" and guard < 2000:
+	while F.state != "battle" and guard < 2000 and not whole:
 		guard += 1
 		await get_tree().process_frame
 	# fast-forward to the clash (3D off meanwhile, so it's quick), then measure from first contact
@@ -131,13 +153,17 @@ func bench(start: int) -> Dictionary:
 		F.fixed_dt = dt
 		printerr("  wave %d: contact at %.1fs (battle t %.1f)" % [start, F.first_kill_t, F.t])
 	_ablate(F, _env("PB_ABL"))
-	await frames(5)
+	if not whole:
+		await frames(5)
 	var root_rid := get_viewport().get_viewport_rid()
 	var wrid := F.world_vp.get_viewport_rid()
 	var grid := F.ground_vp.get_viewport_rid()
 	for rid in [root_rid, wrid, grid]:
 		RenderingServer.viewport_set_measure_render_time(rid, true)
-	var nframes := int(_env("PB_FRAMES")) if _env("PB_FRAMES") != "" else 600
+	var nframes := int(_env("PB_FRAMES")) if _env("PB_FRAMES") != "" else (20000 if whole else 600)
+	var post := int(_env("PB_POST")) if _env("PB_POST") != "" else 150
+	var fought := false
+	var o_prev := Performance.get_monitor(Performance.OBJECT_COUNT)
 	var skip := int(_env("PB_SKIP")) if _env("PB_SKIP") != "" else 0
 	var rows: Array = []
 	Prof.on = true
@@ -174,8 +200,16 @@ func bench(start: int) -> Dictionary:
 			"w_sh_prims": RenderingServer.viewport_get_render_info(wrid, SH, PR),
 			"g_canvas_dc": RenderingServer.viewport_get_render_info(grid, CV, DC),
 			"root_canvas_dc": RenderingServer.viewport_get_render_info(root_rid, CV, DC),
-			"alive": _alive(F),
+			"alive": _alive(F) if is_instance_valid(F) and F.sim != null else 0,
+			"phase": F.state if is_instance_valid(F) else "gone",
+			"ticks": F._ticks_last if is_instance_valid(F) else 0,
+			"bt": F.t if is_instance_valid(F) else 0.0,
+			# the moment the men are drawn at (between the last two ticks): it stands still in a hit-stop
+			"pt": (F.t - (1.0 - F._alpha) / DeckField.sim_hz) if is_instance_valid(F) else 0.0,
+			"boss_down": 1 if is_instance_valid(F) and F.sim != null and F.boss >= 0 and F.boss < F.sim.n and F.sim.alive[F.boss] == 0 else 0,
+			"new_objects": Performance.get_monitor(Performance.OBJECT_COUNT) - o_prev,
 		}
+		o_prev = Performance.get_monitor(Performance.OBJECT_COUNT)
 		for key in acc:
 			var ks := str(key)
 			row[ks] = float(acc[key]) / 1000.0 if not (ks.ends_with("count") or ks.ends_with(".n") or ks == "fx.bits") else acc[key]
@@ -191,21 +225,47 @@ func bench(start: int) -> Dictionary:
 			# the whole screen (3D world, ground, overlays and HUD), as the player sees it
 			get_viewport().get_texture().get_image().save_png("%s/w%d_%03d.png" % [_env("PB_SHOT"), start, k])
 		rows.append(row)
+		if whole and k % 200 == 0:
+			printerr("  frame %d %s t %.1f" % [k, str(row["phase"]), float(row["bt"])])
 		last = Time.get_ticks_usec()
-		if F.state != "battle":
+		if bossy and is_instance_valid(F) and F.fixed_dt != dt and F.state == "battle" and F.boss >= 0 and F.boss < F.sim.n \
+				and F.sim.hp[F.boss] < 0.25 * F.sim.mhp[F.boss]:
+			F.fixed_dt = dt
+		if contact and is_instance_valid(F):
+			if F.state == "battle" and F.fixed_dt != dt:
+				F.fixed_dt = dt
+			if F.first_kill_t >= 0.0 and F.t > F.first_kill_t + (float(_env("PB_AFTER")) if _env("PB_AFTER") != "" else 3.0):
+				if _env("PB_STILLS") != "":
+					await _stills(F, start)
+				break
+		if whole:
+			# (after the fight: the round's end, the report and back to planning, PB_POST frames of it)
+			fought = fought or (is_instance_valid(F) and F.state == "battle")
+			if not is_instance_valid(F) or (fought and F.state != "battle"):
+				post -= 1
+				if post <= 0:
+					break
+		elif F.state != "battle":
 			break
 	Prof.on = false
+	var first_kill: float = F.first_kill_t if is_instance_valid(F) else -1.0
 	print("PB_MEASURE_END")
-	printerr("  wave %d physics: %s, patches now %d, men down now %d, burning now %d, our dealt %.0f" % [start, F.sim.phys.stats,
-		F.sim.phys.qn, F.sim.phys.knocked.size(), F.sim.burning.size(), float(F.sim.stats["dealt"])])
-	var info := _scene_info(F)
-	info["props_top"] = _prop_tris(F, F.props3d)
-	info["units_top"] = _prop_tris(F, F.render)
-	info["phone_limits"] = Engine.has_meta("phone_limits")
-	info["physics_on"] = F.sim.phys != null and F.sim.phys.on
-	info["gfx"] = Gfx.NAMES[Gfx.level()]
-	info["render_scale"] = F.render_scale
+	var info := {"gfx": Gfx.NAMES[Gfx.level()], "phone_limits": Engine.has_meta("phone_limits")}
+	if is_instance_valid(F) and F.sim != null and F.sim.phys != null:
+		printerr("  wave %d physics: %s, patches now %d, men down now %d, burning now %d, our dealt %.0f" % [start, F.sim.phys.stats,
+			F.sim.phys.qn, F.sim.phys.knocked.size(), F.sim.burning.size(), float(F.sim.stats["dealt"])])
+		info.merge(_scene_info(F), true)
+		info["props_top"] = _prop_tris(F, F.props3d)
+		info["units_top"] = _prop_tris(F, F.render)
+		info["physics_on"] = F.sim.phys.on
+		info["render_scale"] = F.render_scale
+		info["warmed"] = F.warm.warmed if F.get("warm") != null else -1  # (BattleWarm: the looks drawn ahead)
+		info["cards_made"] = F.cards_fx.made_n if F.cards_fx != null and F.cards_fx.get("made_n") != null else -1
 	var summary := _summarise(start, rows.slice(skip), info)
+	summary["pacing"] = _pacing(rows.slice(skip))
+	if whole:
+		summary["contact"] = _contact(rows, first_kill)
+		summary["boss_death"] = _boss_death(rows)
 	ds.queue_free()
 	await frames(3)
 	return {"wave": start, "summary": summary, "rows": rows}
@@ -364,6 +424,48 @@ func _ablate(F: DeckField, what: String) -> void:
 				UnitRender3D.lod_bias = 4.0
 
 
+## PB_STILLS="base,res50,grain0,...": the same paused frame of the clash in each variant (one change from the field as
+## it was each), saved as PNGs in PB_STILL_DIR (default: beside PB_OUT) named w<wave>_<gfx>_<w>x<h>_<variant>.png.
+func _stills(F: DeckField, wave: int) -> void:
+	get_tree().paused = true
+	var dir := _env("PB_STILL_DIR") if _env("PB_STILL_DIR") != "" else _env("PB_OUT").get_base_dir()
+	var rs0 := F.render_scale
+	var post: ShaderMaterial = F.atmos.post_mat if F.atmos else null
+	var gr0 := 0.0
+	if post:
+		var gv: Variant = post.get_shader_parameter("grain")  # (null while the shader's default holds)
+		gr0 = float(gv) if gv != null else float(RenderingServer.shader_get_parameter_default(post.shader.get_rid(), "grain"))
+	var gsm := F.ground_mesh.material_override as ShaderMaterial
+	var g0 := {}
+	for k in ["scorch_amt", "puddle_amt", "mud_amt"]:
+		g0[k] = gsm.get_shader_parameter(k) if gsm else null
+	for v in _env("PB_STILLS").split(",", false):
+		F.render_scale = rs0
+		F._fit_world_vp()
+		if post:
+			post.set_shader_parameter("grain", gr0)
+		if F.blood3d:
+			F.blood3d.visible = true
+		for k in g0:
+			if gsm and g0[k] != null:
+				gsm.set_shader_parameter(k, g0[k])
+		if v.begins_with("res"):
+			F.render_scale = float(v.substr(3)) / 100.0
+			F._fit_world_vp()
+		elif v.begins_with("grain") and post:
+			post.set_shader_parameter("grain", float(v.substr(5)) / 1000.0)
+		elif v == "noblood" and F.blood3d:
+			F.blood3d.visible = false
+		elif v.begins_with("no") and gsm and g0.has(v.substr(2) + "_amt"):
+			gsm.set_shader_parameter(v.substr(2) + "_amt", 0.0)
+		await frames(4)
+		var img := get_viewport().get_texture().get_image()
+		img.save_png("%s/w%d_%s_%dx%d_%s.png" % [dir, wave, Gfx.NAMES[Gfx.level()].to_lower(), img.get_width(), img.get_height(), v])
+	F.render_scale = rs0
+	F._fit_world_vp()
+	get_tree().paused = false
+
+
 func _alive(F: DeckField) -> int:
 	var c := 0
 	for i in F.sim.n:
@@ -475,6 +577,125 @@ func _summarise(w: int, rows: Array, info: Dictionary) -> Dictionary:
 		peak_alive = maxi(peak_alive, int(row["alive"]))
 	return {"wave": w, "frames": rows.size(), "mean": mean, "wall_p50": p.call(0.5), "wall_p95": p.call(0.95),
 		"wall_max": p.call(0.999), "peak_alive": peak_alive, "info": info}
+
+
+## Frame pacing: wall-time percentiles, the frames over twice the median and, for each, where its time went: the
+## largest of the ticks (the sim and the king), the units' write, the effects, the HUD, the camera, physics, the 3D and
+## 2D render CPU, or "spawn" (many new objects) / "other" (nothing measured stands out: a first-use shader compile,
+## the GC or the system). Also by phase (tour, fight, after) and the mean change of the frame time frame to frame.
+func _pacing(rows: Array) -> Dictionary:
+	if rows.is_empty():
+		return {}
+	var walls: Array = rows.map(func(r): return float(r["wall"]))
+	var sw := walls.duplicate()
+	sw.sort()
+	var q := func(f: float) -> float: return float(sw[clampi(int(f * sw.size()), 0, sw.size() - 1)])
+	var med: float = q.call(0.5)
+	var spikes: Array = []
+	var n_over := 0
+	var causes := {}
+	var by_phase := {}
+	for i in rows.size():
+		var r: Dictionary = rows[i]
+		var ph := str(r.get("phase", "?"))
+		if not by_phase.has(ph):
+			by_phase[ph] = []
+		by_phase[ph].append(float(r["wall"]))
+		if float(r["wall"]) <= 2.0 * med:
+			continue
+		n_over += 1
+		var parts := {
+			"ticks": float(r.get("sim.step", 0.0)) + float(r.get("field.general", 0.0)) + float(r.get("bat.tick", 0.0)),
+			"units": float(r.get("units.write", 0.0)) + float(r.get("units.collect", 0.0)),
+			"fx": float(r.get("fx.draw", 0.0)) + float(r.get("fx.process", 0.0)) + float(r.get("field.fx_spawn", 0.0)),
+			"hud": float(r.get("hud.refresh", 0.0)) + float(r.get("hud.draw_top", 0.0)) + float(r.get("hud.shadow_twin", 0.0)),
+			"camera": float(r.get("field.camera_atmos", 0.0)) + float(r.get("field.tour_cam", 0.0)),
+			"physics": float(r.get("physics", 0.0)),
+			"render3d": float(r.get("r_world_cpu", 0.0)) + float(r.get("r_ground_cpu", 0.0)),
+			"render2d": float(r.get("r_root_cpu", 0.0)),
+		}
+		var best := "other"
+		var bv := (float(r["wall"]) - med) * 0.4  # (a cause must explain a good part of the excess)
+		for k in parts:
+			if float(parts[k]) > bv:
+				bv = float(parts[k])
+				best = k
+		if best == "other" and int(r.get("new_objects", 0)) > 100:
+			best = "spawn"
+		causes[best] = int(causes.get(best, 0)) + 1
+		if spikes.size() < 40:
+			var pa: Array = []
+			for k in parts:
+				if float(parts[k]) >= 0.5:
+					pa.append("%s %.1f" % [k, float(parts[k])])
+			spikes.append({"i": i, "phase": ph, "wall": snappedf(float(r["wall"]), 0.1), "cause": best,
+				"ticks": r.get("ticks", 0), "new_objects": r.get("new_objects", 0), "parts": " ".join(pa)})
+	var phases := {}
+	for ph in by_phase:
+		var a: Array = by_phase[ph]
+		a.sort()
+		phases[ph] = {"frames": a.size(), "p50": snappedf(float(a[a.size() / 2]), 0.01),
+			"p95": snappedf(float(a[int(a.size() * 0.95)]), 0.01), "max": snappedf(float(a[-1]), 0.01)}
+	var jit := 0.0
+	for i in range(1, walls.size()):
+		jit += absf(float(walls[i]) - float(walls[i - 1]))
+	return {"p50": snappedf(med, 0.01), "p95": snappedf(q.call(0.95), 0.01), "p99": snappedf(q.call(0.99), 0.01),
+		"max": snappedf(float(sw[-1]), 0.01), "over_2x_median": n_over, "causes": causes,
+		"jitter_ms": snappedf(jit / maxf(1.0, walls.size() - 1), 0.01), "phases": phases, "spikes": spikes}
+
+
+## The frames 2 s either side of first contact (the first kill), their times, and the same pacing figures for them.
+func _boss_death(rows: Array) -> Dictionary:
+	var at := -1
+	for i in rows.size():
+		if int(rows[i].get("boss_down", 0)) == 1:
+			at = i
+			break
+	if at < 0:
+		return {}
+	# 1 s before (at 60 FPS) to 3 s after, whatever the phase (the round-end animation and the report included)
+	var win: Array = rows.slice(maxi(0, at - 60), mini(rows.size(), at + 180))
+	var P := _pacing(win)
+	P.merge(_motion(win))
+	P["frame"] = at
+	P["walls"] = win.map(func(r): return snappedf(float(r["wall"]), 0.1))
+	return P
+
+
+## How the fight moves on screen over these frames: frames where the drawn moment stood still (a hit-stop), the
+## longest such run, and how evenly it moved otherwise (the mean change of its step frame to frame, ms).
+func _motion(win: Array) -> Dictionary:
+	var still := 0
+	var run := 0
+	var longest := 0
+	var steps: Array = []
+	for i in range(1, win.size()):
+		if str(win[i].get("phase", "")) != "battle" or str(win[i - 1].get("phase", "")) != "battle":
+			continue
+		var d := float(win[i].get("pt", 0.0)) - float(win[i - 1].get("pt", 0.0))
+		if d <= 1e-6:
+			still += 1
+			run += 1
+			longest = maxi(longest, run)
+		else:
+			run = 0
+		steps.append(d)
+	var jit := 0.0
+	for i in range(1, steps.size()):
+		jit += absf(float(steps[i]) - float(steps[i - 1]))
+	return {"still_frames": still, "longest_still": longest, "motion_jitter_ms": snappedf(jit / maxf(1.0, steps.size() - 1) * 1000.0, 0.01)}
+
+
+func _contact(rows: Array, t0: float) -> Dictionary:
+	if t0 < 0.0:
+		return {}
+	var win: Array = rows.filter(func(r): return str(r.get("phase", "")) == "battle" and absf(float(r.get("bt", -99.0)) - t0) <= 2.0)
+	var P := _pacing(win)
+	P.erase("phases")
+	P.merge(_motion(win))
+	P["first_kill_t"] = t0
+	P["walls"] = win.map(func(r): return snappedf(float(r["wall"]), 0.1))
+	return P
 
 
 func _value(c: Dictionary) -> float:

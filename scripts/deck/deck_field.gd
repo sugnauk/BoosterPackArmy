@@ -640,6 +640,7 @@ func _clash(p: Vector2) -> void:
 			fx.puff(p + Vector2(randf_range(-6.0, 6.0) * U, randf_range(-1.5, 1.5) * U), randf_range(1.0, 1.8), dust_col)
 
 var hitstop := 0.0
+const HITSTOP_K := 0.2  # how fast the fight runs in a hit-stop
 var shake := 0.0
 var slowmo := 0.0  # seconds of slow motion left (a boss or a captain falling, the charge landing)
 const SLOWMO_K := 0.35  # how fast the fight runs in it
@@ -2809,15 +2810,17 @@ func _process_field(delta: float) -> void:
 			return
 	else:
 		_end_ms0 = 0
-	# a hit-stop freezes the fight for a moment (the ticks wait; nothing is skipped)
+	# a hit-stop all but stops the fight for a moment: it runs at HITSTOP_K (the ticks wait; nothing is skipped). Not a
+	# dead stop: a freeze of a few frames, as often as the blows land in a big clash, read as the game stuttering
 	if not is_finite(hitstop):
 		hitstop = 0.0
+	var hs := 1.0
 	if hitstop > 0.0:
 		mark = "hitstop"
 		hitstop -= delta
-		_follow_cam(delta, true)
-		return
-	mark = "ticks"
+		hs = HITSTOP_K
+	else:
+		mark = "ticks"
 	# the wave's last ticks (once it is decided) run at full speed: no slow motion at the end
 	var slow := 1.0
 	if end_t >= 0.0:
@@ -2830,7 +2833,7 @@ func _process_field(delta: float) -> void:
 	_last_slow = slow
 	_heavy_cd -= real
 	_knock_cd -= real
-	_acc += real * slow
+	_acc += real * slow * hs
 	var n := 0
 	while _tick_due(n):
 		n += 1
