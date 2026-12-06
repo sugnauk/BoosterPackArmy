@@ -2,7 +2,7 @@ class_name KingPixelView
 extends SubViewport
 ## The 3D general (King3D) as a pixel-art sprite: rendered small into this viewport (an orthographic camera, his own
 ## little world) and shown through shaders/king_pixel.gdshader (crisp pixels, light in soft bands, rich colour and a
-## one-pixel outline in a deep shade of what it borders), so he keeps the HD-2D pixel look of the rest of the art. The King creator, the village and the camp use it; the
+## one-pixel outline in a deep shade of what it borders); the King creator shows the same render smooth (rect(..., true)). The village and the camp use it; the
 ## battle draws him with the rest of the army in the battlefield's own pixel render.
 ## Put it in the tree (as a child of whatever shows it) and show `get_texture()` with `pixel_material()`.
 
@@ -82,13 +82,18 @@ func _process(delta: float) -> void:
 		turn(spin * delta)
 
 
-## A TextureRect showing a view (the view goes inside it), sized `px` screen pixels per render pixel.
-static func rect(view: KingPixelView, px := 3.0) -> TextureRect:
+## A TextureRect showing a view (the view goes inside it), sized `px` screen pixels per render pixel. smooth: the
+## low-poly model as it is (antialiased, linear filtering, no pixel shader), as the King creator shows him.
+static func rect(view: KingPixelView, px := 3.0, smooth := false) -> TextureRect:
 	var tr := TextureRect.new()
 	tr.add_child(view)
 	tr.texture = view.get_texture()
-	tr.material = pixel_material()
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if smooth:
+		view.msaa_3d = Viewport.MSAA_4X
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	else:
+		tr.material = pixel_material()
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.custom_minimum_size = Vector2(view.size) * px

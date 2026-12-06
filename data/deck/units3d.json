@@ -8034,7 +8034,7 @@
   "german_wehrmacht/adolf_hitler": {
    "bones": 14,
    "boss": true,
-   "bytes": 26482,
+   "bytes": 26774,
    "depth": [
     -0.624,
     0.624
@@ -8042,22 +8042,22 @@
    "frames": 91,
    "height": 2.193,
    "lods": [
-    1766,
-    652,
-    318
+    1862,
+    650,
+    334
    ],
    "name": "Adolf Hitler",
    "path": "res://assets/gen/units3d/german_wehrmacht/adolf_hitler.u3d",
    "radius": 0.624,
    "role": "Featured boss",
-   "tris": 2476,
+   "tris": 2572,
    "type": "humanoid",
-   "verts": 5052
+   "verts": 5244
   },
   "german_wehrmacht/armoured_halftrack": {
    "bones": 42,
    "boss": false,
-   "bytes": 48351,
+   "bytes": 48357,
    "depth": [
     -0.752,
     0.725
@@ -8066,7 +8066,7 @@
    "height": 0.989,
    "lods": [
     3346,
-    1368,
+    1342,
     592
    ],
    "name": "Armoured Halftrack",
@@ -8103,7 +8103,7 @@
   "german_wehrmacht/medium_tanks": {
    "bones": 31,
    "boss": false,
-   "bytes": 31162,
+   "bytes": 31151,
    "depth": [
     -0.728,
     0.734
@@ -8112,7 +8112,7 @@
    "height": 0.949,
    "lods": [
     2250,
-    944,
+    934,
     398
    ],
    "name": "Medium Tanks",
@@ -8149,7 +8149,7 @@
   "german_wehrmacht/radio_operators": {
    "bones": 14,
    "boss": false,
-   "bytes": 22723,
+   "bytes": 22742,
    "depth": [
     -0.193,
     0.23
@@ -8158,7 +8158,7 @@
    "height": 1.309,
    "lods": [
     876,
-    404,
+    388,
     158
    ],
    "name": "Radio Operators",

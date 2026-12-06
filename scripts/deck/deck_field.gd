@@ -2167,8 +2167,14 @@ func _still_watch() -> String:
 	return msg
 
 
+static var crumbs: Array = []  # the last few crumbs, newest last (the end watch shows them)
+
+
 static func crumb(s: String) -> void:
 	last_crumb = s
+	crumbs.append("%d %s" % [Time.get_ticks_msec(), s])
+	if crumbs.size() > 12:
+		crumbs.pop_front()
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("try{localStorage.setItem('bpa_crumb',%s)}catch(e){}" % JSON.stringify(UIKit.version() + " " + s), true)
 
@@ -2176,6 +2182,7 @@ static func crumb(s: String) -> void:
 ## The wave's finish (end_t) must be over within this much real time; past it the field finishes the wave itself.
 const END_LIMIT_MS := 2500
 var _end_ms0 := 0
+var _over_ms := 0  # when the wave was decided (the plain end finishes it a second later at most)
 var _ticks_last := 0  # how many ticks the last battle frame ran (the end watch's report)
 var mark := ""  # where the field's frame got to last (the end watch's report): a frame that stops part-way says where
 
@@ -2186,6 +2193,20 @@ func _process(delta: float) -> void:
 		return
 	mark = "frame"
 	frames_run += 1
+	# the plain wave end, at the very top of the frame (nothing below can hold it): the moment the wave is decided
+	# (no foe left, or the king down) and its last ticks have had a second of real time, the battle is finished
+	if state == "battle" and not quick and fixed_dt <= 0.0 and WaveCinematic.PLAIN_END and sim != null \
+			and (king_dead or sim.monsters_alive() == 0):
+		if _over_ms == 0:
+			_over_ms = Time.get_ticks_msec()
+		elif Time.get_ticks_msec() - _over_ms > 1000:
+			crumb("end: decided %d ms ago, finishing (end_t %s, acc %s, slow %s)" % [
+				Time.get_ticks_msec() - _over_ms, str(end_t), str(_acc), str(_last_slow)])
+			mark = "finish (top of frame)"
+			_finish()
+			return
+	else:
+		_over_ms = 0
 	if _crumb_n > 0 and not quick:
 		crumb("battle frame %d (%s, dt %.3f, intro %.2f)" % [4 - _crumb_n, state, delta, intro_t])
 		_crumb_n -= 1
@@ -2394,7 +2415,7 @@ func _process_field(delta: float) -> void:
 	# the slow-motion finish: the ticks come at 0.3x
 	# (the wave's finish used to run at 0.3x slow motion; it now plays at full speed: the same ticks, so the same
 	# outcome, over in a moment instead of seconds)
-	var slow := 0.3 if end_t >= 0.0 and not WaveCinematic.plain_end else 1.0
+	var slow := 0.3 if end_t >= 0.0 and not WaveCinematic.PLAIN_END else 1.0
 	if slowmo > 0.0:
 		slowmo -= real
 		slow = minf(slow, lerpf(1.0, SLOWMO_K, clampf(slowmo / 0.35, 0.0, 1.0)))

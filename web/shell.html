@@ -106,7 +106,8 @@ const engine = new Engine(GODOT_CONFIG);
 	// The watchdog: if the game stops drawing (an engine error, a lost WebGL context) while the page is in view, say so
 	// on screen with the last errors, instead of leaving a frozen frame.
 	const errs = [];
-	const note = (m) => { errs.push(String(m).slice(0, 240)); if (errs.length > 6) { errs.shift(); } };
+	window.bpaErrs = errs;  // (the game's end watch shows them in its corner text)
+	const note = (m) => { errs.push(String(m).slice(0, 240)); if (errs.length > 16) { errs.shift(); } };
 	for (const k of ['error', 'warn']) {
 		const f = console[k].bind(console);
 		console[k] = (...a) => { note(a.join(' ')); f(...a); };
