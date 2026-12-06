@@ -259,6 +259,238 @@ func _tour_aim(k: int) -> void:
 		var B2: Array = (S[2] as Array).duplicate()
 		B2[0] = b
 		S[2] = B2
+	if tour_dodge and S[1] != null:
+		_tour_dodge(S)
+
+
+## [tour sightlines] Whether the tour steers its lenses clear of the tall props (off: the poses as planned, for the
+## before/after count in tests/tour_sightlines.gd).
+var tour_dodge := true
+## How much of the middle of the frame (TOUR_FRAME of the half-height and half-width each way) a prop standing between
+## the lens and its subject may hide before the shot counts as blocked.
+const TOUR_COVER_MAX := 0.04
+const TOUR_FRAME := Vector2(0.85, 0.7)
+const TOUR_CROWD_MAX := 0.2  # how much of the boss his own men may hide in his shot (a few heads in front: the host)
+const TOUR_SPECK := 0.015  # (one prop hiding less than this of it doesn't count)
+const TOUR_YAW_MAX := 0.48  # (inside the rig's yaw limit, 28 degrees: the field's far side stays out of shot)
+const TOUR_TRIES := 16  # the most moves the dodge weighs for one shot (it runs as the shot cuts in)
+const TOUR_PITCH_MAX := 0.62  # (higher, or closer than the steps go, and a shot of the men becomes a shot of the ground)
+
+
+## [tour sightlines] A shot's poses moved clear of what would stand in its way: when a tall prop (a ruin, a wall, a
+## tent, a tree: CamProbe) holds the lens inside it, cuts the line to the subject or hides much of the frame, the shot
+## is turned round its subject, raised, or brought in, the least change that clears it (the start, the middle and the
+## end of its glide alike: both poses move together, so the shot's own move is kept). Presentation only: the props
+## stay where they stand and the sim is never touched.
+func _tour_dodge(S: Array) -> void:
+	var A: Array = S[1]
+	var B: Array = S[2]
+	var near := _tour_near(A, B)
+	var M := _pose_mix(A, B, 0.5)
+	# a close shot: the men around its subject as well. The boss's own shot keeps them out of his way like the props (he
+	# strides out ahead of his host); the others only mustn't turn clear of a tent to film the backs of a crowd.
+	var men := _tour_men(A, B) if maxf(float(A[1]), float(B[1])) < 16.0 else []
+	var crowd: Array = men if str(S[5]) == "boss" else []
+	var best_s := _tour_view_cost(A, near, crowd) + _tour_view_cost(M, near, crowd) + _tour_view_cost(B, near, crowd)
+	if best_s <= 0.0:
+		return
+	best_s -= 0.05  # (only a real gain moves it)
+	var men0 := 0.0
+	if not men.is_empty() and crowd.is_empty():
+		men0 = float(_tour_cover(A, men, 0.0)[0]) + float(_tour_cover(M, men, 0.0)[0]) + float(_tour_cover(B, men, 0.0)[0])
+	var best: Array = []
+	var tries := 0
+	for c in _dodge_steps():
+		var A2 := _pose_moved(A, c)
+		var B2 := _pose_moved(B, c)
+		if A2.is_empty() or B2.is_empty():
+			continue
+		tries += 1
+		if tries > TOUR_TRIES:
+			break  # (the moves still to come are the biggest: a frame's budget, not a lens worth having)
+		var sc := _tour_view_cost(A2, near, crowd)
+		if sc + float(c[3]) * 0.05 >= best_s:
+			continue  # (already no better: the other two poses can only add to it)
+		sc += _tour_view_cost(B2, near, crowd)
+		if sc + float(c[3]) * 0.05 >= best_s:
+			continue
+		var M2 := _pose_mix(A2, B2, 0.5)
+		sc += _tour_view_cost(M2, near, crowd)
+		if sc + float(c[3]) * 0.05 >= best_s and sc > 0.0:
+			continue
+		if not men.is_empty() and crowd.is_empty() and float(_tour_cover(A2, men, 0.0)[0]) + float(_tour_cover(M2, men, 0.0)[0]) \
+				+ float(_tour_cover(B2, men, 0.0)[0]) > men0 + TOUR_COVER_MAX * 1.5:
+			continue  # (more of the men in the way than before)
+		if sc <= 0.0:
+			best = [A2, B2]
+			break
+		sc += float(c[3]) * 0.05
+		if sc < best_s:
+			best_s = sc
+			best = [A2, B2]
+	if not best.is_empty():
+		S[1] = best[0]
+		S[2] = best[1]
+
+
+## The moves the dodge tries, least first: [yaw turn, pitch raise, distance factor, how big a change it is].
+static var _steps: Array = []
+
+
+static func _dodge_steps() -> Array:
+	if not _steps.is_empty():
+		return _steps
+	for dy in [0.0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5, 0.7, -0.7]:
+		for dp in [0.0, 0.12, 0.24, 0.38, 0.52]:
+			for dk in [1.0, 0.8, 0.64]:
+				if dy == 0.0 and dp == 0.0 and dk == 1.0:
+					continue
+				_steps.append([dy, dp, dk, absf(dy) * 1.0 + dp * 1.3 + (1.0 - dk) * 1.4])
+	_steps.sort_custom(func(a, b): return float(a[3]) < float(b[3]))
+	return _steps
+
+
+## A pose turned, raised and brought in by step c; empty when that leaves the rig's limits.
+func _pose_moved(P: Array, c: Array) -> Array:
+	var Q := P.duplicate()
+	Q[3] = float(P[3]) + float(c[0])
+	Q[2] = float(P[2]) + float(c[1])
+	Q[1] = float(P[1]) * float(c[2])
+	if absf(float(Q[3])) > TOUR_YAW_MAX and absf(float(Q[3])) > absf(float(P[3])):
+		return []
+	if float(Q[2]) > maxf(TOUR_PITCH_MAX, float(P[2])):
+		return []
+	return Q
+
+
+static func _pose_mix(A: Array, B: Array, u: float) -> Array:
+	return [(A[0] as Vector3).lerp(B[0], u), lerpf(A[1], B[1], u), lerpf(A[2], B[2], u), lerpf(A[3], B[3], u), lerpf(A[4], B[4], u)]
+
+
+## The tall props near enough a shot's subjects to come between them and its lens.
+func _tour_near(A: Array, B: Array) -> Array:
+	var a: Vector3 = A[0]
+	var b: Vector3 = B[0]
+	var c := (a + b) * 0.5
+	var rad := maxf(float(A[1]), float(B[1])) + a.distance_to(b) * 0.5 + 1.0
+	return cam_probe.near(c.x, c.z, rad)
+
+
+## The lens of pose P: [target, dist, pitch, yaw, fov] -> its eye.
+static func _pose_eye(P: Array) -> Vector3:
+	return (P[0] as Vector3) + Basis.from_euler(Vector3(-float(P[2]), float(P[3]), 0.0)) * Vector3(0, 0, float(P[1]))
+
+
+## [tour sightlines] How pose P sees its subject past the tall props `near` (CamProbe.near; all of them if null):
+## [the lens stands inside a prop or under the ground, the line from it to the subject is cut (when `line` is asked
+## for; else false), the share of the middle of the frame that props in front of the subject hide, [the prop that hides
+## most, its share]]. A prop counts when it stands between the lens and the subject: one as far off as the subject is
+## the scene around it.
+func tour_view(P: Array, near = null, line := true) -> Array:
+	if near == null:
+		near = _tour_near(P, P)
+	var dist := float(P[1])
+	var eye := _pose_eye(P)
+	var inside := cam_probe.blocked(eye, hill_h, 0.25)
+	var cut := line and cam_probe.reach(_probe_pivot(P[0]), eye, hill_h, 0.25, _tour_skip(dist)) < 0.999
+	var C := _tour_cover(P, near, TOUR_SPECK)
+	return [inside, cut, C[0], C[1]]
+
+
+## [tour sightlines] How much of the middle of pose P's frame the boxes `boxes` (CamProbe.near's form) hide, of those
+## standing between its lens and its subject, each hiding at least `speck`: [share, [the box that hides most, its
+## share]].
+func _tour_cover(P: Array, boxes: Array, speck: float) -> Array:
+	var dist := float(P[1])
+	var b := Basis.from_euler(Vector3(-float(P[2]), float(P[3]), 0.0))
+	var eye := (P[0] as Vector3) + b * Vector3(0, 0, dist)
+	var worst := ["", 0.0]
+	var th := tan(deg_to_rad(float(P[4])) * 0.5)
+	var ta := th * _tour_aspect()
+	var bt := b.transposed()
+	var cover := 0.0
+	for o in boxes:
+		var c0 := Vector3(float(o[0]), float(o[7]), float(o[1]))
+		var R := float(o[3]) + float(o[4])
+		# (first its centre alone: most props are nowhere near the frame)
+		var cc := bt * (c0 - eye)
+		var dc := -cc.z
+		if dc - R > dist * 0.85 or dc + R < 0.2 or absf(cc.x) - R > maxf(dc + R, 0.2) * ta * TOUR_FRAME.x:
+			continue
+		var ax: Vector2 = o[2]
+		var u := Vector3(ax.x, 0.0, ax.y) * float(o[3])
+		var v := Vector3(-ax.y, 0.0, ax.x) * float(o[4])
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		var dmin := INF
+		var dmax := -INF
+		for k in 8:
+			var w := c0 + (u if (k & 1) != 0 else -u) + (v if (k & 4) != 0 else -v)
+			if (k & 2) != 0:
+				w.y = float(o[5])
+			var cs := bt * (w - eye)
+			var d := -cs.z
+			dmin = minf(dmin, d)
+			dmax = maxf(dmax, d)
+			var dd := maxf(d, 0.2)  # (a corner beside or behind the lens: as if just in front of it, filling that side)
+			var sp := Vector2(cs.x / (dd * ta), cs.y / (dd * th))
+			lo = Vector2(minf(lo.x, sp.x), minf(lo.y, sp.y))
+			hi = Vector2(maxf(hi.x, sp.x), maxf(hi.y, sp.y))
+		if dmax < 0.2 or dmin > dist * 0.85:
+			continue  # behind the lens, or as far off as the subject (the scene, not in front of it)
+		var ox := minf(hi.x, TOUR_FRAME.x) - maxf(lo.x, -TOUR_FRAME.x)
+		var oy := minf(hi.y, TOUR_FRAME.y) - maxf(lo.y, -TOUR_FRAME.y)
+		if ox > 0.0 and oy > 0.0:
+			var sh := ox * oy / (4.0 * TOUR_FRAME.x * TOUR_FRAME.y)
+			if sh < speck:
+				continue  # (a stake or a torn banner far off: a speck, part of the scene)
+			cover += sh
+			if sh > float(worst[1]):
+				worst = [str(o[6]), sh]
+	return [minf(1.0, cover), worst]
+
+
+## [tour sightlines] The men standing near a close shot's subjects, as boxes (CamProbe.near's form; the boss, a shot's
+## subject, left out): the dodge mustn't turn a lens clear of a tent only to film the backs of a crowd.
+func _tour_men(A: Array, B: Array) -> Array:
+	var a: Vector3 = A[0]
+	var b: Vector3 = B[0]
+	var c := Vector2(a.x + b.x, a.z + b.z) * 0.5
+	var rad := maxf(float(A[1]), float(B[1])) + Vector2(a.x - b.x, a.z - b.z).length() * 0.5 + 1.0
+	var out: Array = []
+	for i in range(1, sim.n):
+		if sim.alive[i] != 1 or i == boss or not sim.pos[i].is_finite():
+			continue
+		var p := sim.pos[i] / U
+		if p.distance_squared_to(c) < rad * rad:
+			var g := hill_h(p.x, p.y)
+			out.append([p.x, p.y, Vector2(1, 0), 0.3, 0.3, g + 1.7, "men", g])
+	return out
+
+
+## A pose's score for the dodge: 0 when it sees clearly, more the worse it is (the line to the subject, the dearest
+## test, only for a lens that stands clear and sees past what is in front of it). `crowd`: men who mustn't hide more
+## than TOUR_CROWD_MAX of it either (_tour_men).
+func _tour_view_cost(P: Array, near: Array, crowd: Array = []) -> float:
+	var V := tour_view(P, near, false)
+	var sc := (2.0 if bool(V[0]) else 0.0) + maxf(0.0, float(V[2]) - TOUR_COVER_MAX) * 4.0
+	if not crowd.is_empty():
+		sc += maxf(0.0, float(_tour_cover(P, crowd, 0.0)[0]) - TOUR_CROWD_MAX) * 4.0
+	if sc <= 0.0 and cam_probe.reach(_probe_pivot(P[0]), _pose_eye(P), hill_h, 0.25, _tour_skip(float(P[1]))) < 0.999:
+		sc += 3.0
+	return sc + (0.5 if float(V[2]) > TOUR_COVER_MAX else 0.0)
+
+
+## [tour sightlines] How far out from a shot's subject its line to the lens is tested: what stands right at the subject
+## (the walls a shot of the gate looks at, the tents their host stands among) is part of the picture.
+static func _tour_skip(dist: float) -> float:
+	return clampf(dist * 0.15, 1.2, 6.0)  # (as tour_view's frame test: a prop as far off as the subject is its scene)
+
+
+## The screen's width over its height (the lens's field of view is its height's).
+func _tour_aspect() -> float:
+	var vs := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(844, 390)
+	return clampf(vs.x / maxf(1.0, vs.y), 1.0, 2.4)
 
 
 ## A sim point as a camera target: on the ground there (times `k` of its height, as the battle camera frames it).
@@ -315,13 +547,13 @@ func _tour_clear(dt: float) -> void:
 	var need := 0.0
 	while need < 1.0:
 		var b := Basis.from_euler(Vector3(-minf(1.35, cam.pitch + need), cam.yaw, 0.0))
-		if cam_probe.reach(piv, cam.target + b * Vector3(0, 0, cam.dist), hill_h, 0.3) >= 0.999:
+		if cam_probe.reach(piv, cam.target + b * Vector3(0, 0, cam.dist), hill_h, 0.3, _tour_skip(cam.dist)) >= 0.999:
 			break
 		need += 0.1
 	_tour_lift = need if need > _tour_lift else lerpf(_tour_lift, need, 1.0 - exp(-dt * 1.5))
 	cam.pitch = minf(1.35, cam.pitch + _tour_lift)
 	var b2 := Basis.from_euler(Vector3(-cam.pitch, cam.yaw, 0.0))
-	var f := cam_probe.reach(piv, cam.target + b2 * Vector3(0, 0, cam.dist), hill_h, 0.3)
+	var f := cam_probe.reach(piv, cam.target + b2 * Vector3(0, 0, cam.dist), hill_h, 0.3, _tour_skip(cam.dist))
 	if f < 0.999:
 		cam.arm = maxf(0.12, f)
 		cam.arm_pivot = cam.target
@@ -1530,17 +1762,22 @@ static func _pick(w: Dictionary, rng: RandomNumberGenerator) -> String:
 
 ## The tall props (trees, walls, towers, ruins, tents) as things the close camera must not pass through (CamProbe):
 ## a footprint (a row of them along a wall) and a top, from the prop's size and its placement.
-func _probe_props(items: Array, sz: Array) -> void:
+func _probe_props(items: Array, sz: Array, kind := "") -> void:
 	for it in items:
 		var tr: Transform3D = it[0]
 		var sc := tr.basis.get_scale()
 		var w := float(sz[0]) * sc.x
 		var h := float(sz[1]) * sc.y
 		var dd := float(sz[2]) * sc.z
-		if h < 1.4 or minf(w, dd) < 0.4:
-			continue  # low or thin: the lens may pass over or beside it
-		var lo := minf(w, dd)
+		if h < 1.4 or maxf(w, dd) < 0.4:
+			continue  # low, or a pole: nothing a lens need avoid
 		var ax := (tr.basis.x if w >= dd else tr.basis.z).normalized()
+		var ax2 := Vector2(ax.x, ax.z)
+		if ax2.length_squared() > 0.0001:
+			cam_probe.add_box(tr.origin.x, tr.origin.z, ax2.normalized(), maxf(w, dd) * 0.5, minf(w, dd) * 0.5, tr.origin.y + h, kind, tr.origin.y)
+		if minf(w, dd) < 0.4:
+			continue  # thin: the lens may pass beside it (the tour's framing still sees it: add_box)
+		var lo := minf(w, dd)
 		var n := maxi(1, int(round(maxf(w, dd) / lo)))
 		var span := maxf(w, dd) - lo
 		for k in n:
@@ -1601,7 +1838,7 @@ func _flush_props() -> void:
 		var share := _scatter_keep(kind)
 		if (keep < 1.0 or share < 1.0) and (_pend[kind] as Array).size() >= 12 and not SOLID_KINDS.has(kind.get_slice("@", 0)):
 			_pend[kind] = _thin_props(_pend[kind], near, share, keep)
-		_probe_props(_pend[kind], sz)
+		_probe_props(_pend[kind], sz, kind)
 		# shadows only from the bigger props (trees, tents, outcrops): small debris isn't worth a shadow pass
 		var big := maxf(float(sz[0]), maxf(float(sz[1]), float(sz[2]))) > 0.9
 		var mi := Props3D.multimesh(kind, _pend[kind], lights and big and bool(I.get("shadow", true)))
