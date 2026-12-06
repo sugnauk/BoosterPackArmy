@@ -61,16 +61,21 @@ func play(kind: String, card: Dictionary, p: Vector2, n := 1) -> void:
 	for poly in cut(kind, W, H):
 		var pr := _part(M, tex, poly, Vector2(W, H))
 		if kind == "burn":
-			if _burn_sh == null:
-				_burn_sh = Shader.new()
-				_burn_sh.code = BURN_SHADER
 			var mat := ShaderMaterial.new()
-			mat.shader = _burn_sh
+			mat.shader = burn_shader()
 			(pr["node"] as Polygon2D).material = mat
 			pr["mat"] = mat
 	on.append(M)
 	shown += 1
 	_place(M)
+
+
+## The burning card's shader (one for the session: BattleWarm draws it ahead).
+static func burn_shader() -> Shader:
+	if _burn_sh == null:
+		_burn_sh = Shader.new()
+		_burn_sh.code = BURN_SHADER
+	return _burn_sh
 
 
 ## A card as a moment shows it: with its troop count (n) when it has none of its own.

@@ -1036,6 +1036,54 @@ func rebuild() -> void:
 	plots_layer.queue_redraw()
 	plan_layer.queue_redraw()
 	_prepare_cards(false)
+	_warm_up()
+
+
+var warm: BattleWarm  # draws ahead what the battle will draw (its shaders compiled before the fight needs them)
+
+
+## Everything the fight will draw, drawn once ahead (BattleWarm): while planning and again as the fight begins (the
+## shaders the web compiles on first use: the blood, the gear, the abilities, the boss's banner, the round's end).
+func _warm_up() -> void:
+	if quick or world3d == null or Engine.has_meta("headless_test") or DisplayServer.get_name() == "headless":
+		return
+	if not is_instance_valid(warm):
+		warm = BattleWarm.new()
+		world3d.add_child(warm)
+		warm.canvas = BattleWarm.WarmCanvas.new()
+		over.add_child(warm.canvas)
+	warm.scan(world3d)
+	var box := BoxMesh.new()
+	# made later: the gear the dead drop (a multimesh a piece) and a boss's banner (its own meshes)
+	if is_instance_valid(gear) and gear._mat:
+		warm.add_multi(box, gear._mat, true, false, false)
+		warm.add_mesh(box, gear._mat)
+	warm.add_mesh(box, BattleWarm.kept("plain", func() -> Material: return StandardMaterial3D.new()))
+	warm.add_mesh(box, BattleWarm.kept("plain_both_sides", func() -> Material:
+		var m := StandardMaterial3D.new()
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return m))
+	# the round's end: dust and embers
+	var puff := lp_puff(0.1)
+	for unshaded in [true, false]:
+		warm.add_multi(puff, RoundEnd.burst_mat(unshaded), true, true, true)
+	# the overlay: the shots' multimesh format, the burning card
+	var C := warm.canvas as BattleWarm.WarmCanvas
+	C.mms.clear()
+	C.mats.clear()
+	if fx and not fx._mm.is_empty():
+		var src: MultiMesh = fx._mm[0]
+		var mm := MultiMesh.new()
+		mm.transform_format = src.transform_format
+		mm.use_colors = src.use_colors
+		mm.use_custom_data = src.use_custom_data
+		mm.mesh = src.mesh
+		mm.instance_count = 1
+		C.mms.append(mm)
+	var bm := ShaderMaterial.new()
+	bm.shader = CardMoments.burn_shader()
+	C.mats.append(bm)
+	C.go()
 
 
 ## The card moments this battle is likely to play, rendered ahead (CardMoments.prepare, one a frame): while planning,
@@ -2321,6 +2369,7 @@ func start_battle() -> void:
 	crumb("start_battle: fit view")
 	_fit_world_vp()
 	_prepare_cards(true)
+	_warm_up()
 	crumb("start_battle: fade, banner, sound")
 	if preview3d:
 		preview3d.queue_free()

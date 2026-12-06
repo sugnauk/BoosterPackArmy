@@ -278,12 +278,7 @@ func _burst(at: Vector3, n: int, c0_: Color, c1_: Color, size: float, box: Vecto
 		return
 	var p := CPUParticles3D.new()
 	var q := DeckField.lp_puff(size)
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if size < 0.2 else BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	q.surface_set_material(0, m)
+	q.surface_set_material(0, burst_mat(size < 0.2))
 	p.mesh = q
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.one_shot = true
@@ -307,6 +302,18 @@ func _burst(at: Vector3, n: int, c0_: Color, c1_: Color, size: float, box: Vecto
 	w.add_child(p)
 	p.emitting = true
 	_fx.append(p)
+
+
+## The bursts' material (the embers unshaded, the dust lit): one each for the session, so the battle can draw it ahead
+## (BattleWarm) and its shader is ready when the round ends.
+static func burst_mat(unshaded: bool) -> StandardMaterial3D:
+	return BattleWarm.kept("round_end_burst_%s" % unshaded, func() -> Material:
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if unshaded else BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		m.vertex_color_use_as_albedo = true
+		m.roughness = 1.0
+		return m) as StandardMaterial3D
 
 
 func _input(event: InputEvent) -> void:
