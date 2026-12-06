@@ -66,6 +66,8 @@ func _init() -> void:
 	test_gfx_same_battle()
 	test_death_mark_hook()
 	test_recon()
+	test_solid_steer()
+	await test_solids()
 	print("deck tests: %d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -3761,3 +3763,138 @@ func test_recon() -> void:
 		"a run's recon cards have text and icons, no scout needed")
 	r.wave = 5
 	ok(str(Recon.threats(r, r.next_wave())[0]["text"]).begins_with("Boss:"), "on a boss wave the boss card leads")
+
+
+## [solids] A man walking at a house goes round it (BattleSim.add_solids, _skirt): never on its tiles, and he arrives.
+func test_solid_steer() -> void:
+	var blk := PackedByteArray()
+	blk.resize(40 * 40)
+	var sim := BattleSim.new(db, {"w": 40, "h": 40, "tile": 16, "blocked": blk}, 3)
+	sim.line_mode = true
+	sim.add_solids([[Vector2(320, 320), Vector2(60, 40), 0.3]])
+	var sq := {"name": "t", "sprite": "res://assets/gen/deck/rome_1.png", "size": 16, "hp": 100.0, "dmg": 0.0, "armor": 0.0,
+		"speed": 60.0, "cd": 1.0, "range": 10.0, "aoe": 0.0, "proj": "", "role": "melee"}
+	var i := sim.spawn_deck_enemy(sq, Vector2(322, 318))  # (asked to stand in the middle of the house)
+	ok(not sim.in_solid(i) and sim.pos[i].distance_to(Vector2(322, 318)) < 80.0, "a man spawned in a house steps out at its nearest edge (%s)" % sim.pos[i])
+	sim.pos[i] = Vector2(320, 520)
+	var inside := 0
+	for k in 400:
+		sim._move(i, sim._steer(i, Vector2(330, 120)) * 60.0, 0.05)
+		inside += 1 if sim.in_solid(i) else 0
+	ok(inside == 0 and sim.pos[i].distance_to(Vector2(330, 120)) < 12.0, "a man walks round a house to the far side (inside %d ticks, ends %s)" % [inside, sim.pos[i]])
+	sim.pos[i] = Vector2(320, 320)
+	sim._push_out()
+	ok(not sim.in_solid(i), "a man found inside a house in the fight is pushed out (%s)" % sim.pos[i])
+
+
+## [solids] Buildings and solid props are real ground for the fight: across stages of every archetype, era and scenario
+## (a seed of its own each), no man (yours or theirs, the king, his retinue, a boss) stands in a building or solid prop in planning, lined up
+## for the charge, or at any tick of the opening and the first 20 s of the fight (the castle's tower archers stand on
+## top of their towers). SOLID_STAGES / SOLID_SEEDS (env) narrow or widen it.
+func test_solids() -> void:
+	var quick0 := OS.get_environment("BOT_QUICK")
+	OS.set_environment("BOT_QUICK", "1")
+	Engine.set_meta("headless_test", true)
+	var stages: Array = []
+	if OS.get_environment("SOLID_STAGES") != "":
+		for w in OS.get_environment("SOLID_STAGES").split(","):
+			stages.append(int(w))
+	else:
+		# every archetype, then every era, then every scenario not yet seen (the first stage of each)
+		var seen := {}
+		for what in ["archetype", "era", "scenario"]:
+			for st in range(1, 101):
+				var e: Dictionary = Terrain3D.battlefield(st)
+				var key := "%s:%s" % [what, BattleEra.of(st) if what == "era" else str(e.get(what, ""))]
+				if not seen.has(key):
+					seen[key] = true
+					if not stages.has(st):
+						stages.append(st)
+	var seeds := int(OS.get_environment("SOLID_SEEDS")) if OS.get_environment("SOLID_SEEDS") != "" else 1
+	var tot := {"fields": 0, "tiles": 0, "plan": 0, "start": 0, "ticks": 0, "men": 0, "end": 0}
+	var bad: Array = []
+	await process_frame  # (the autoloads join the tree, and the field's scripts load after them: this one compiles first)
+	var G: Node = root.get_node("Game")  # (the autoloads by name: this script compiles before they exist)
+	var D: Node = root.get_node("Data")
+	G.save_path = "user://solids_profile.json"
+	for st in stages:
+		for sd in seeds:
+			G.new_profile()
+			var ds: Node = load("res://scripts/deck/deck_screen.gd").new(4100 + st * 17 + sd * 5)
+			root.add_child(ds)
+			await process_frame
+			var r: DeckRun = ds.run
+			r.wave = st
+			r.at_stage = st - 1
+			for k in range(1, st):
+				r.conquered[k] = true
+			ds._close_overlay()
+			r.close_pack()
+			r.pending.clear()
+			var ids: Array = []
+			for id in D.deck_rec["units"]:
+				var u: Dictionary = D.deck_rec["units"][id]
+				if str(u.get("style", "")) in ["age1", "age2"] and not bool(u.get("retired", false)) and not bool(u.get("refund", false)):
+					ids.append(str(id))
+			ids.sort()
+			for k in 18:
+				r.add_card(DeckCards.make(D, "recruit", ids[(k * 7 + sd * 5 + st) % ids.size()], 0, ["common", "uncommon", "rare"][k % 3]))
+			Battalions.organize(r, true)
+			ds._changed()
+			var F: Node = ds.field
+			var S: BattleSim = F.sim
+			var tiles := 0
+			for v in S.solid:
+				tiles += v
+			var plan_in := _in_solid(S)
+			ds._start_wave()
+			ds._tally_done()
+			S = F.sim
+			var start_in := _in_solid(S)
+			var hz: float = load("res://scripts/deck/deck_field.gd").sim_hz
+			var step := 1.0 / hz
+			var men := {}
+			var tick_in := 0
+			var g := 0
+			while (F.state == "intro" or F.state == "battle") and g < int(hz * 20.0) + 4000:
+				if F.state == "intro":
+					S.save_prev()
+					S.step(step)
+					S.events.clear()
+					F.intro_t -= step
+					if F.intro_t <= 0.0:
+						F._intro_end()
+						g = 4000  # (then 20 s of the fight)
+				else:
+					F._battle_tick(step)
+				g += 1
+				for i in S.n:
+					if S.alive[i] == 1 and S.in_solid(i):
+						tick_in += 1
+						men[i] = true
+			var end_in := _in_solid(S)
+			tot["fields"] += 1
+			tot["tiles"] += tiles
+			tot["plan"] += plan_in
+			tot["start"] += start_in
+			tot["ticks"] += tick_in
+			tot["men"] += men.size()
+			tot["end"] += end_in
+			if plan_in + start_in + tick_in > 0:
+				bad.append("stage %d seed %d (%s): %d in planning, %d lined up, %d man-ticks" % [st, sd, F.archetype(), plan_in, start_in, tick_in])
+			ds.queue_free()
+			await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(G.save_path))
+	OS.set_environment("BOT_QUICK", quick0)
+	print("solids: %d fields (stages %s), %d footprint tiles; men in a building: %d in planning, %d lined up, %d man-ticks (%d men) in the fight, %d at the end" %
+		[tot["fields"], stages, tot["tiles"], tot["plan"], tot["start"], tot["ticks"], tot["men"], tot["end"]])
+	ok(tot["tiles"] > 0, "the battlefields' buildings and solid props have footprints in the fight (%d tiles)" % tot["tiles"])
+	ok(bad.is_empty(), "no man stands in a building or solid prop, in planning, lined up or in the fight:\n      " + "\n      ".join(bad))
+
+
+func _in_solid(S: BattleSim) -> int:
+	var c := 0
+	for i in S.n:
+		if S.alive[i] == 1 and S.in_solid(i):
+			c += 1
+	return c

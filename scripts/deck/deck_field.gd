@@ -828,6 +828,7 @@ func _build_terrain() -> void:
 		c.queue_free()
 	torches.clear()
 	_pend.clear()
+	solids.clear()
 	_burning.clear()
 	cam_probe.clear()
 	var R: Dictionary = db.act["regions"][map.region]
@@ -1022,6 +1023,19 @@ func _put(kind: String, p: Vector2, sc := 1.0, tint := Color.WHITE, rng: RandomN
 	if not _pend.has(kind):
 		_pend[kind] = []
 	_pend[kind].append([tr, Color(tint.r, tint.g, tint.b, r.randf())])
+	if SOLID_KINDS.has(kind.get_slice("@", 0)):  # [solids] the fight walks round it (BattleSim.add_solids)
+		var sz: Array = Props3D.info(kind).get("size", [1.0, 1.0, 1.0])
+		solids.append([p, Vector2(float(sz[0]) * s3.x, float(sz[2]) * s3.z) * (0.5 * U * SOLID_K), a])
+
+
+## [solids] The props a man can't stand in or walk through (by kind, any era's variant): buildings whole or ruined,
+## walls, towers, tents, a well, siege engines. Low or scattered things (fences, stakes, sandbags, carts, crates,
+## wire, trees, rocks) stay open ground, as before.
+const SOLID_KINDS := ["bld_farm", "bld_farm_dmg", "bld_hall", "bld_house", "bld_house_dmg", "ruin_house", "ruin_farm",
+	"ruin_hall", "ruin_corner", "ruin_wall", "fortwall", "tower", "wall_tower", "wall_stone", "palisade", "gabions",
+	"energy_wall", "pylon", "bunker", "tent", "tent_camp", "tent_round", "command_tent", "well", "siege"]
+const SOLID_K := 0.85  # of a prop's bounding box (its eaves, rubble and guy ropes stand a little wider than its body)
+var solids: Array = []  # [solids] this battlefield's footprints: [centre (sim px), half extents, yaw]
 
 
 ## [layouts] The added battlefields' own dressing (battlefields.json scenarios; their ground rules are FieldFeatures'):
@@ -1599,6 +1613,7 @@ func _build_sim() -> void:
 	var b: Dictionary = Game.p["bpa"]
 	_house_colors()
 	sim = BattleSim.new(db, map.to_sim_map(), run.seed * 1000 + run.wave)
+	sim.add_solids(solids)  # [solids]
 	sim.line_freeze = true  # [line-ups] while planning, your placed boxes stand still (only the king and his retinue walk)
 	if feat_ground.size() == 2:
 		sim.ground_k = feat_ground[0]  # [open field] woods, hedges and the road
@@ -1632,7 +1647,7 @@ func _build_sim() -> void:
 			"tile": d["tile"], "card": d["card"]}
 	# the general starts the round on his own plot of the grid (behind the gate when he has none)
 	run.board.place_king()
-	var kpos := map.post(run.board.king) if run.board.inside(run.board.king) else map.gate() + Vector2(0, -6)
+	var kpos := sim.free_pt(map.post(run.board.king) if run.board.inside(run.board.king) else map.gate() + Vector2(0, -6))
 	sim.setup_army(build, kpos, _gen_stats())
 	sim.gen_block_dr = float(db.act["general"]["block_dr"])
 	sim.gen_parry = float(db.act["general"]["parry_window"])
@@ -1657,11 +1672,13 @@ func _build_sim() -> void:
 		var rws := int(ceil(ids.size() / float(cols)))
 		var sx := 6.0
 		var sy := 5.0
+		var spots: Array = []
 		for k in ids.size():
-			var i: int = ids[k]
-			var off := Vector2((k % cols - (cols - 1) / 2.0) * sx, (k / cols - (rws - 1) / 2.0) * sy)
-			sim.anchor[i] = c + off
-			sim.pos[i] = c + off
+			spots.append(c + Vector2((k % cols - (cols - 1) / 2.0) * sx, (k / cols - (rws - 1) / 2.0) * sy))
+		spots = sim.fit_group(spots)  # [solids] clear of any building, the block's shape kept
+		for k in ids.size():
+			sim.anchor[ids[k]] = spots[k]
+			sim.pos[ids[k]] = spots[k]
 	# the retinue's formation is laid out around the king only
 	var grp := {"front": [], "back": [], "flank": [], "mid": []}
 	for key in sim.groups:
@@ -5776,6 +5793,7 @@ func _deploy_lines() -> void:
 		comp_meta[cidx] = {"card": ci["card"], "per": per, "n": cnt}
 	_mob_lineup()
 	_tower_archers(stat)
+	sim.settle_men()  # [solids] no man stands in a building: each company shifted clear as one, or man by man
 	_arm_bombard()
 	boss_due = -1.0
 	if str(wave_info.get("boss", "")) != "":
@@ -5914,6 +5932,8 @@ func _tower_archers(stat: float) -> void:
 		for k in 2:
 			var at := gp + Vector2(sd * (k - 0.5) * 6.0, 0.0)
 			var i := sim.spawn_deck_enemy(sq, at)
+			sim.pos[i] = at  # (up on the tower itself, its footprint below him: BattleSim._perched)
+			sim.anchor[i] = at
 			sim.face[i] = 1.0
 			sim.set_meta("per_%d" % i, 1.0)
 			sim.perch[i] = [sim.pos[i], TOWER_H]
@@ -5925,7 +5945,7 @@ func _tower_archers(stat: float) -> void:
 
 
 func _mob_set(i: int, at: Vector2) -> void:
-	var p: Vector2 = sim._unstick(at)
+	var p := at  # (off blocked ground company by company afterwards: BattleSim.settle_men)
 	sim.pos[i] = p
 	if i < sim.pos_prev.size():
 		sim.pos_prev[i] = p
