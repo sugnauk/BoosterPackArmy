@@ -8,7 +8,7 @@ extends CanvasLayer
 static var battle_ms := 4000
 static var report_ms := 6000
 static var cine_slack := 3.0  # seconds past a playing cinematic's own length
-const SHOW_MS := 30000
+const SHOW_MS := 180000
 
 static var reports := 0  # (tests: how many times it stepped in)
 static var last_text := ""
@@ -47,6 +47,8 @@ func check(ds: DeckScreen, last_d: float, bad_d: int) -> void:
 	var now := Time.get_ticks_msec()
 	if label.visible and now > _hide_ms:
 		label.visible = false
+	elif label.visible:
+		_trail()
 	var f := ds.field
 	if not is_instance_valid(f) or f.sim == null:
 		_end_ms = 0
@@ -110,6 +112,27 @@ func check(ds: DeckScreen, last_d: float, bad_d: int) -> void:
 				if ds.overlay == null and ds.end_args.size() == 3:
 					ds._end_wave(ds.end_args[0], ds.end_args[1], ds.end_args[2]))
 		_busy = false
+
+
+## Below the report, kept current while it shows: the last crumbs (every step from the last kill to the report leaves
+## one) and the page's last errors (web), so a screenshot says how far the end got and what broke it.
+var _base := ""
+
+
+func _trail() -> void:
+	if _base == "":
+		_base = label.text
+	var s := PackedStringArray()
+	s.append(_base)
+	s.append("-- trail (now %d):" % Time.get_ticks_msec())
+	for c in DeckField.crumbs:
+		s.append("  " + str(c))
+	if OS.has_feature("web"):
+		var e = JavaScriptBridge.eval("(window.bpaErrs || []).filter(function(m){return /error|script|fail|invalid|null/i.test(m) && !/END WATCH|DeckField:/.test(m)}).join('\\n')", true)
+		if e is String and e != "":
+			s.append("-- errors:")
+			s.append(e)
+	label.text = "\n".join(s)
 
 
 ## One recovery step, said in the corner text and left as the page's crumb (a step that takes the game down is named on
@@ -194,6 +217,7 @@ func _report(ds: DeckScreen, why: String, last_d: float, bad_d: int) -> void:
 	print(last_text)
 	push_warning(last_text)
 	label.text = last_text
+	_base = ""
 	DeckField.crumb("end watch: " + why)
 	label.size = Vector2(minf(vr.size.x * 0.6, 760.0), 0)
 	label.visible = true

@@ -788,6 +788,32 @@ func _ready() -> void:
 		and txt.contains("field runs false") and txt.contains("the battle never finished") and ew2.label.text.contains("finish the battle ok"),
 		"a field that stops being run in the end's slow motion is reported, woken and finished, once (%d) %s" % [int(fin["n"]), ew2.label.text])
 	ew2.queue_free()
+	# the same end, the field running as normal (v0.2.19): the plain end plays its last ticks at full speed, and if they
+	# don't finish the wave the field finishes it itself by the wall clock, with no end watch at all
+	Fs.state = "battle"
+	Fs.end_t = 0.067
+	Fs.hitstop = 0.0
+	Fs.slowmo = 0.0
+	Fs._acc = 0.012
+	Fs._end_ms0 = 0
+	Fs.set_process(true)
+	Fs.paused = false
+	var fin2 := {"n": 0}
+	var fin2_cb := func(_o: Dictionary): fin2["n"] = int(fin2["n"]) + 1
+	Fs.finished.disconnect(fin_cb)
+	Fs.finished.connect(fin2_cb)
+	var t2 := Time.get_ticks_msec()
+	var slow_seen := -1.0
+	while Fs.state == "battle" and Time.get_ticks_msec() - t2 < 5000:
+		await get_tree().process_frame
+		if Fs.state == "battle":
+			slow_seen = Fs._last_slow
+	print("plain end: finished after %d ms, slow %s, mark %s, n %d" % [Time.get_ticks_msec() - t2, str(slow_seen), Fs.mark, int(fin2["n"])])
+	check(int(fin2["n"]) == 1 and Fs.state == "done" and Time.get_ticks_msec() - t2 < 3500,
+		"a wave over in the plain end finishes by itself, at full speed or by the wall clock (%d ms, slow %s, mark %s)" % [
+			Time.get_ticks_msec() - t2, str(slow_seen), Fs.mark])
+	Fs.finished.disconnect(fin2_cb)
+	Fs.finished.connect(fin_cb)
 	EndWatch.battle_ms = bms
 	Fs.finished.disconnect(fin_cb)
 	Fs.finished.connect(ds._on_battle_done)
