@@ -654,7 +654,9 @@ func seal(bid: int) -> void:
 		screen._toast("%s is sealed. Box %s, %s, opens: new cards go there." % [nm, ROMAN[mini(run.battalions.size() - 1, ROMAN.size() - 1)], str(run.battalion(nb)["name"])])
 		select(nb)
 	else:
-		screen._toast("%s is sealed. %s" % [nm, "Every box is raised." if run.battalions.size() >= Battalions.slots(run) else ""])
+		var na := Battalions.next_slot_age(run)
+		var more := (" Box %s opens when your troops reach Age %s." % [ROMAN[mini(run.battalions.size(), ROMAN.size() - 1)], ROMAN[na - 1]]) if na > 0 else ""
+		screen._toast("%s is sealed. %s" % [nm, ("Every box is raised (%d of %d).%s" % [run.battalions.size(), Battalions.slots(run), more]) if run.battalions.size() >= Battalions.slots(run) else ""])
 	_changed()
 	field.fit_plan_camera()
 

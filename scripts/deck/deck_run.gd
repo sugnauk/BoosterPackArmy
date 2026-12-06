@@ -2003,6 +2003,7 @@ func finish_wave(out) -> Dictionary:
 		var op := open_stages()
 		wave = int(op[0]) if not op.is_empty() else int(RUN["waves"]) + 1
 	state = "plan"
+	Battalions.ensure_active(self)  # a new age can bring a box slot: the next box opens
 	rerolls = 0
 	bought_round = 0
 	free_rerolls = int(econ()["reroll_free"])

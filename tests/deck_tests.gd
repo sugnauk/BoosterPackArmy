@@ -23,6 +23,7 @@ func _init() -> void:
 	test_rewards()
 	test_era_rules()
 	test_battalions()
+	test_box_slots()
 	test_manual_place()
 	test_scale()
 	test_bots()
@@ -494,6 +495,55 @@ func test_battalions() -> void:
 		held += r3.battalion_sids(int(b["id"])).size()
 	ok(r3.battalions.size() >= 1 and held == r3.stacks.size(), "an older run loads with its army boxed (%d cards in %d boxes)" % [held, r3.battalions.size()])
 	test_battalion_blocks()
+
+
+## Box slots (tactics.json "slots"): 3 boxes in Ages I and II, one more at Ages III, VI and IX. A large army fills
+## the boxes it may field; once every box is sealed, a slot gained with a new age opens the next box (it once never
+## did: a run that sealed its three boxes early stayed at three for good).
+func test_box_slots() -> void:
+	var ids := ["club_band", "shield_bearers", "composite_bowmen", "temple_drummers", "khopesh_warriors", "spear_band", "slingers"]
+	for start in [1, 23, 55]:
+		var r := DeckRun.new(db, 7)
+		r.wave = start
+		var add := func(n: int) -> void:
+			for i in n:
+				var c := DeckCards.make(db, "recruit", ids[i % ids.size()], 0, "common")
+				c["split"] = r.next_sid  # keep copies apart
+				r.add_card(c)
+		add.call(70)
+		var full := r.battalions.filter(func(b): return r.battalion_sids(int(b["id"])).size() == Battalions.max_cards())
+		ok(r.battalions.size() == r.battalion_slots() and full.size() == r.battalion_slots() and Battalions.active(r) < 0,
+			"wave %d (Age %d): a large army fills all %d boxes it may field (%d boxes, %d full)" % [start, r.troop_age(), r.battalion_slots(), r.battalions.size(), full.size()])
+		for w in [23, 55, 85]:
+			if w <= start:
+				continue
+			var was := r.battalions.size()
+			r.wave = w
+			add.call(1)
+			var nb := Battalions.active(r)
+			ok(r.battalions.size() == was + 1 and nb >= 0 and r.battalion_sids(nb).size() == 1 and Battalions.at_of(r, nb).x >= 0,
+				"from wave %d, reaching Age %d opens box %d of %d for new cards" % [start, r.troop_age(), r.battalions.size(), r.battalion_slots()])
+			for sid in r.unplaced().slice(0, Battalions.max_cards() - 1):
+				ok(r.place(int(sid), Battalions.free_cell(r, nb, int(sid))), "(bench cards go into the new box)")
+			ok(r.seal(nb) == 0 or Battalions.active(r) < 0, "(the new box fills and seals)")
+		var boxes := r.battalions.size()
+		ok(boxes == r.battalion_slots(), "from wave %d: %d boxes by Age %d" % [start, boxes, r.troop_age()])
+		var seen := {}
+		for b in r.battalions:
+			for t in Battalions.cells_of(r, int(b["id"])):
+				ok(not seen.has(t) and r.board.inside(t) and t != r.board.king, "(boxes never overlap, on the board, off the king)")
+				seen[t] = true
+	# a win that marches into a new age opens the box too (no card needed)
+	var r2 := DeckRun.new(db, 8)
+	r2.wave = 21
+	for i in 40:
+		var c := DeckCards.make(db, "recruit", ids[i % ids.size()], 0, "common")
+		c["split"] = r2.next_sid
+		r2.add_card(c)
+	ok(r2.battalions.size() == 3 and Battalions.active(r2) < 0 and Battalions.next_slot_age(r2) == 3, "Age II: three boxes, the next at Age III")
+	r2.wave = 23
+	Battalions.ensure_active(r2)
+	ok(r2.battalions.size() == 4 and Battalions.active(r2) >= 0 and Battalions.next_slot_age(r2) == 6, "Age III: the fourth box opens (the next at Age VI)")
 
 
 ## Boxes on the board (scripts/deck/battalions.gd): row roles and combos inside a box, synergies scoped to the box,

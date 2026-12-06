@@ -493,10 +493,26 @@ static func auto_place(run: DeckRun, sid: int) -> bool:
 	return true
 
 
-## A run always has a box to build: the first one stands at the front centre.
+## A run always has a box to build: the first one stands at the front centre. Once every box is sealed, a box slot
+## gained since (your troops reached Age III, VI or IX) opens the next box beside the others.
 static func ensure_active(run: DeckRun) -> void:
-	if run.battalions.is_empty() and not run.free_board:
+	if run.free_board:
+		return
+	if run.battalions.is_empty():
 		create(run, Vector2i(run.board.cols / 2 - block_size().x / 2, 0))
+	elif not Slice.small_boxes() and active(run) < 0 and run.battalions.size() < slots(run):
+		create(run, _next_spot_near(run))
+
+
+## The troop age at which the next box slot opens (0: none left).
+static func next_slot_age(run: DeckRun) -> int:
+	var S: Dictionary = cfg().get("slots", {})
+	if slots(run) >= int(S.get("max", 6)):
+		return 0
+	for a in S.get("age_steps", []):
+		if run.troop_age() < int(a):
+			return int(a)
+	return 0
 
 
 ## Seal box bid (it holds at least min_cards): it is done, and the next box opens beside it while slots remain.
