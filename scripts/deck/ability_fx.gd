@@ -1,8 +1,10 @@
 class_name AbilityFx
 extends Node3D
 ## The enemy abilities' effects on the 3D battlefield (and the projectile impacts' smoke and fire), HD-2D style:
-## chunky pixel sprites in the lit scene, additive glow for fire, flashes and beams, dithered smoke and dust, light
-## flashes, screen shake, a white-out for the nuke.
+## chunky pixel sprites in the lit scene, additive glow for flashes and beams, dithered smoke and dust, light flashes,
+## screen shake, a white-out for the nuke. Their flames are the battlefield's own low-poly fire (FireFX): burning ground
+## in a timed pool, and the short-lived ones (a flamethrower's jet, an explosion's fireball, a fire pot's splash) in a
+## burst pool, each flame written once and played back by the fire's shader.
 ##
 ## Lag friendly: every particle is one instance in one of two MultiMeshes (additive and dithered-opaque); its whole life
 ## (path, size, colour) is written once when it is emitted and played back by the shader (shaders/fx_abil.gdshaderinc)
@@ -86,6 +88,8 @@ const MESHES := {"arrow": [700, false, true], "spear": [200, false, true], "shel
 const MESH_OF := {F_ARROW: "arrow", F_BOLT: "arrow", F_SPEAR: "spear", F_SHELL: "shell", F_ROCKET: "rocket", F_BALL: "ball",
 	F_ROCK: "rock", F_CLOD: "rock"}
 const LIGHTS := 4
+const BURSTS_HI := 96  # short-lived flames alive at once (a ring: the oldest makes way)
+const BURSTS_LO := 32
 const PLANES := 4
 
 var field: Node              # DeckField (shake, hit-stop, camera beats, banner); may be null in tests
@@ -103,6 +107,7 @@ var _planes: Array = []      # {node, from, vel, t0, t1, h, dive}
 var _later: Array = []       # [time, Callable]
 var _screen: ColorRect
 var fires: FireFX.Pool       # burning ground: the battlefield's own low-poly fire (FireFX), on the sim's clock
+var bursts: FireFX.Pool      # the short-lived flames (jets, fireballs, splashes): the same fire, lite, on the same clock
 var _scr_q: Array = []       # [start, rise, hold, fall, colour, peak]
 var _sfx_last := {}
 var _boom_t := 0.0
@@ -217,6 +222,7 @@ func _ready() -> void:
 			mat2.set_shader_parameter("emissive", 1.0 if M[1] else 0.0)
 			_mp[nm] = Pool.new(FxMeshes.make(nm), int(M[0]), mat2, self, bool(M[2]))
 	fires = FireFX.Pool.new(self, 16 if low else 32)
+	bursts = FireFX.Pool.new(self, BURSTS_LO if low else BURSTS_HI, true)
 	if not low:
 		for k in LIGHTS:
 			var L := OmniLight3D.new()
@@ -258,6 +264,8 @@ func _process(_dt: float) -> void:
 		(_mp[nm] as Pool).flush(now)
 	if fires:
 		fires.set_now(now)
+	if bursts:
+		bursts.set_now(now)
 	_tick_lights()
 	_tick_planes()
 	_tick_screen()
@@ -486,9 +494,9 @@ func boom(p: Vector2, r: float, kind: int) -> void:
 	match kind:
 		7, 8:  # bombs and boss blasts
 			explosion(0.0, w, s * 0.8, false)
-		4:  # fire
-			for k in qn(6):
-				part(0, 0.0, 0.5 + _rng.randf() * 0.3, w + _rv(0.3 * s) + Vector3(0, 0.2, 0), Vector3(0, 1.2, 0) + _rv(0.6), 0.35 * s, 0.7 * s, F_FLAME, B_FIRE, Color(1, 1, 1), M_BILL, 1.0, 1.5)
+		4:  # fire: a splash of the field's fire, licking up and burning out
+			for k in qn(2):
+				flame(0.0, w + _rv(0.3 * s), 0.3 * s, 0.85 * s * _rng.randf_range(0.85, 1.15), 0.5 + _rng.randf() * 0.3, _rng.randf() * TAU, 0.25 * s, 0.5)
 			light(0.0, w + Vector3(0, 0.6, 0), Color(1, 0.6, 0.25), 2.0, 5.0, 0.35)
 		3:  # spit
 			for k in qn(5):
@@ -549,8 +557,10 @@ func flash(d: float, p: Vector3, size: float, col: Color, life := 0.25) -> void:
 func explosion(d: float, p: Vector3, s: float, big := true, crater := true) -> void:
 	var c := p + Vector3(0, 0.35 * s, 0)
 	flash(d, c, 2.2 * s, Color(2.0, 1.8, 1.4), 0.18)
-	for k in qn(5 if big else 3, 2):
-		part(0, d + k * 0.02, _rng.randf_range(0.45, 0.8), c + _rv(0.3 * s), Vector3(0, 1.4 * s, 0) + _rv(1.2 * s), 0.6 * s, 1.5 * s, F_FIREBALL, B_FIRE, Color(1, 1, 1), M_BILL, 0.0, 2.0, _rng.randf_range(-2, 2))
+	# the fireball: a knot of the field's fire bursting up and out, rising as it cools to dark red
+	for k in qn(5 if big else 4, 3):
+		flame(d + k * 0.025, p + _rv(0.2 * s), 0.5 * s * _rng.randf_range(0.85, 1.1), 1.2 * s * _rng.randf_range(0.85, 1.15),
+			_rng.randf_range(0.5, 0.75), _rng.randf() * TAU, 0.6 * s * _rng.randf_range(0.3, 1.0), 0.8)
 	sparks(d, c, qn(10 if big else 5), Color(2.0, 1.4, 0.6), 4.5 * s, 3.0 * s)
 	debris(d, p, qn(7 if big else 4), F_CLOD, Color(0.75, 0.62, 0.48), 2.6 * s, 4.5 * s, 0.13 * s)
 	smoke(d + 0.15, p, qn(6 if big else 3), 0.9 * s, Color(0.32, 0.3, 0.3), 0.9, 0.4 * s, 3.2 if big else 2.2)
@@ -632,6 +642,17 @@ func fire_patch(d: float, p: Vector3, r: float, dur: float) -> void:
 		if k % 3 == 0:
 			part(1, dd + 0.3, 2.2, p + _rv(r * 0.6) + Vector3(0, 0.6, 0), Vector3(0.15, 0.8, 0), r * 0.4, r * 1.0, F_PUFF, B_SMOKE, Color(0.2, 0.18, 0.18), M_BILL, 0.0, 0.5)
 	light(d, p + Vector3(0, 0.6, 0), Color(1, 0.55, 0.2), 1.6, 4.0, dur)
+
+
+## A short-lived flame (FireFX's burst pool): its foot at p (on the ground: its height is the terrain's), r across and h
+## tall at its fullest, for `life` s from d; it flies `travel` units along the ground heading `ang` and rises by `rise`
+## of its height as it burns out.
+func flame(d: float, p: Vector3, r: float, h: float, life: float, ang: float, travel := 0.0, rise := 0.5, y := -INF) -> void:
+	if bursts == null:
+		return
+	emitted += 1
+	var at := Vector3(p.x, gy(p.x, p.z) if y == -INF else y, p.z)
+	bursts.add_burst(at, r, h, now + d, now + d + life, _rng.randf(), Vector2.from_angle(ang), travel, rise)
 
 
 ## A muzzle flash with its smoke (guns of every age).
@@ -1136,14 +1157,17 @@ func _cone(ev: Dictionary, S: Dictionary, fxn: String) -> void:
 	match fxn:
 		"greek_fire", "flame", "fireship", "acid":
 			var acid := fxn == "acid"
-			var n := qn(int(36 * dur) + 10, 8)
+			# the jet: acid in blobs; fire in the field's own low-poly flames (fewer, each a whole fire), each born at
+			# the nozzle and flying out along the cone, growing, rising a little and burning out where it lands
+			var n := qn(int(36 * dur) + 10, 8) if acid else qn(int(18 * dur) + 6, 5)
+			var a0 := atan2(dir.y, dir.x)
 			for k in n:
 				var a := _rng.randf_range(-ang, ang) * 0.5
-				var v := d3.rotated(Vector3.UP, a) * ln / 0.55 * _rng.randf_range(0.7, 1.05)
 				if acid:
+					var v := d3.rotated(Vector3.UP, a) * ln / 0.55 * _rng.randf_range(0.7, 1.05)
 					part(1, t0 + dur * k / n, 0.55, from, v + Vector3(0, 2.0, 0), 0.16, 0.12, F_BUBBLE, B_SOLID, Color(0.6, 1.0, 0.35), M_BILL, -7.0, 0.5)
 				else:
-					part(0, t0 + dur * k / n, 0.55, from, v + Vector3(0, 0.4, 0), 0.18, 0.75, F_FLAME, B_FIRE, Color(1, 1, 1) if fxn != "fireship" else Color(1.1, 0.9, 0.7), M_BILL, 1.0, 1.0, _rng.randf_range(-3, 3))
+					flame(t0 + dur * k / n, from, 0.32, 0.8 * _rng.randf_range(0.85, 1.15), 0.55, a0 - a, ln * _rng.randf_range(0.7, 1.0), 0.3, from.y - 0.4)
 			light(t0, from + d3, Color(1, 0.55, 0.2) if not acid else Color(0.5, 1.0, 0.4), 3.0, 6.0, dur + 0.3)
 			if burn > 0.0:
 				for k in range(0, pts.size(), 2):
@@ -1425,7 +1449,7 @@ func _flyover(ev: Dictionary, S: Dictionary, fxn: String) -> void:
 						flash(dl, land + Vector3(0, 0.4, 0), 2.0, Color(2.4, 1.4, 0.5), 0.2)
 						fire_patch(dl, land, float(P[2]) / U * 0.9, float(S.get("burn", 5.0)))
 						for q in qn(4, 2):
-							part(0, dl + q * 0.05, 0.8, land + _rv(0.5) + Vector3(0, 0.4, 0), Vector3(0, 2.0, 0) + d3 * 1.5, 0.7, 1.6, F_FIREBALL, B_FIRE, Color(1, 1, 1), M_BILL, 0.0, 1.2)
+							flame(dl + q * 0.05, land + _rv(0.5), 0.6, 1.6 * _rng.randf_range(0.85, 1.15), 0.8, atan2(d3.z, d3.x), 1.2, 0.9)
 						smoke(dl + 0.5, land, qn(3, 1), 1.2, Color(0.12, 0.11, 0.11), 1.4, 0.5, 4.5)
 
 

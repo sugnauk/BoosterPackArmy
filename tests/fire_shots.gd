@@ -4,7 +4,12 @@ extends Node
 ## Env: FIRE_DIR (where the PNGs go), FIRE_TAG (a name suffix), FIRE_MODE:
 ##   close  - the fire props side by side at dusk (a ruin, a bonfire, a cookfire, a brazier, a torch; FIRE_EYE moves the camera);
 ##   field  - a stage (FIRE_WAVE, default 4: a night lit by fires), the planning view or a camera of its own (below);
-##   stress - 120 fires in a grid (the cost readout only).
+##   stress - 120 fires in a grid (the cost readout only);
+##   fight  - a battle on autopilot on stage FIRE_WAVE where every enemy company casts FIRE_ABIL (default flamethrower)
+##            every FIRE_EVERY s (default 2), the camera leaning in on each cast; FIRE_SKIP s of it pass unrecorded first
+##            (default 6), then a camera of its own frames the next cast (FIRE_CAM "distance,height,yaw", default
+##            9,6,0) and FIRE_FRAMES frames are saved (the flames, explosions, burning ground and burning men; FIRE_IGNITE=n
+##            sets n men round that cast alight first). E.g. FIRE_ABIL=grenade_lob for explosions.
 ## FIRE_CLOSE (a fire's index: a camera beside it, FIRE_CAM "distance,height,yaw[,look height]") or FIRE_WIDE ("distance,height,yaw[,a fire to centre on]") with field.
 ## FIRE_FRAMES (frames saved, default 30), FIRE_ERA (the close-up's era, default tudor), FIRE_GFX (low, medium, high).
 ## Run with --fixed-fps so the shaders' clock steps evenly between the saved frames.
@@ -49,6 +54,8 @@ func _ready() -> void:
 	if OS.get_environment("FIRE_GFX") != "":
 		Engine.set_meta("gfx_level", Gfx.NAMES.find(OS.get_environment("FIRE_GFX")))
 	match mode:
+		"fight":
+			await _fight(int(OS.get_environment("FIRE_WAVE")) if OS.get_environment("FIRE_WAVE") != "" else 4)
 		"field":
 			await _field(int(OS.get_environment("FIRE_WAVE")) if OS.get_environment("FIRE_WAVE") != "" else 4)
 		_:
@@ -144,8 +151,101 @@ func _close(stress: bool) -> void:
 	await measure("close")
 
 
-# ------------------------------------------------------------------ the battlefield at night, lit by its fires
-func _field(wv: int) -> void:
+# ------------------------------------------------------------------ a fight full of fire abilities
+func _fight(wv: int) -> void:
+	var ab := OS.get_environment("FIRE_ABIL") if OS.get_environment("FIRE_ABIL") != "" else "flamethrower"
+	var every := float(OS.get_environment("FIRE_EVERY")) if OS.get_environment("FIRE_EVERY") != "" else 2.0
+	Engine.set_meta("abil_demo", {"every": every, "only": ab, "follow": true})
+	var ds := await _stage(wv)
+	var r: DeckRun = ds.run
+	r.manual = false  # (new cards join the box being built on their own)
+	for c in _cards(9, 1):
+		r.add_card(DeckCards.make(Data, "recruit", str(c[0]), 0, str(c[1])))
+	ds._changed()
+	await frames(4)
+	ds.planner.seal(int(r.battalions[0]["id"]))
+	for c in _cards(9, 11):
+		r.add_card(DeckCards.make(Data, "recruit", str(c[0]), 0, str(c[1])))
+	ds._changed()
+	await frames(4)
+	if r.deployed().is_empty():
+		Battalions.organize(r, true)
+		ds.field.rebuild()
+	ds.confirm_wave = r.wave  # (no prompts before the fight)
+	ds.prompt_wave = r.wave
+	ds._start_wave()
+	ds._tally_done()
+	var F: DeckField = ds.field
+	printerr("  start: run %s, deployed %d, field %s" % [r.state, r.deployed().size(), F.state])
+	F.autopilot = true
+	F.fixed_dt = 1.0 / 15.0
+	F._intro_skip = true
+	var g := 0
+	while F.state != "battle" and g < 3000:
+		g += 1
+		await get_tree().process_frame
+	# (the casts seen, to frame the camera on the next one)
+	var seen: Array = []
+	var sink: Callable = F.sim.fx_sink
+	F.sim.fx_sink = func(ev: Dictionary) -> void:
+		if str(ev["k"]) == "abil":
+			seen.append(ev)
+		sink.call(ev)
+	var skip := float(OS.get_environment("FIRE_SKIP")) if OS.get_environment("FIRE_SKIP") != "" else 6.0
+	await frames(int(skip * 15.0))
+	# then a camera of its own beside the next cast (FIRE_CAM "distance,height,yaw degrees", default 9,6,0)
+	var n0 := seen.size()
+	var w := 0
+	while seen.size() == n0 and w < 150:
+		w += 1
+		await get_tree().process_frame
+	if seen.size() > n0:
+		var ev: Dictionary = seen[seen.size() - 1]
+		var mid: Vector2 = ((ev["from"] as Vector2) + (ev["to"] as Vector2)) * 0.5
+		var c := (OS.get_environment("FIRE_CAM") if OS.get_environment("FIRE_CAM") != "" else "9,6,0").split(",")
+		var x := mid.x / WorldScale.U
+		var z := mid.y / WorldScale.U
+		var at := Vector3(x, F.hill_h(x, z) + 0.6, z)
+		var yaw := deg_to_rad(float(c[2]))
+		var cam := Camera3D.new()
+		cam.fov = 40.0
+		cam.far = 400.0
+		F.world3d.add_child(cam)
+		cam.global_position = at + Vector3(sin(yaw), 0, cos(yaw)) * float(c[0]) + Vector3(0, float(c[1]), 0)
+		cam.look_at(at)
+		cam.current = true
+		vp = F.world_vp
+		# FIRE_IGNITE=n: n of the men round the cast set alight (to see men burning)
+		var ign := int(OS.get_environment("FIRE_IGNITE")) if OS.get_environment("FIRE_IGNITE") != "" else 0
+		for j in F.sim.units_in(mid, 60.0, -1):
+			if ign <= 0:
+				break
+			F.sim.phys.ignite(j, -1, mid, "ability")
+			ign -= 1
+	printerr("fight: stage %d, %s every %.1f s, %d casts, %d men burning" % [wv, ab, every, int(F.sim.abil_stats["casts"]), F.sim.burning.size()])
+	await _record("fight_" + ab)
+	await measure("fight_" + ab)
+	ds.queue_free()
+	await frames(5)
+
+
+## n recruit cards of the first ages (as tests/lowpoly_shots.gd picks them).
+func _cards(n: int, salt: int) -> Array:
+	var ids: Array = []
+	for id in Data.deck_rec["units"]:
+		var u: Dictionary = Data.deck_rec["units"][id]
+		if str(u.get("style", "")) in ["age1", "age2"] and not bool(u.get("retired", false)) and not bool(u.get("refund", false)):
+			ids.append(str(id))
+	ids.sort()
+	var out: Array = []
+	var rs := ["common", "uncommon", "rare", "epic"]
+	for k in n:
+		out.append([ids[(k * 7 + salt) % ids.size()], rs[(k + salt) % rs.size()]])
+	return out
+
+
+## The deck screen on stage wv, planning (the profile fresh, the earlier stages won).
+func _stage(wv: int) -> DeckScreen:
 	Game.save_path = "user://fire_shots_profile.json"
 	Game.new_profile()
 	seed(77)
@@ -166,6 +266,12 @@ func _field(wv: int) -> void:
 	r.pending.clear()
 	ds._changed()
 	await frames(4)
+	return ds
+
+
+# ------------------------------------------------------------------ the battlefield at night, lit by its fires
+func _field(wv: int) -> void:
+	var ds := await _stage(wv)
 	ds.planner.select(-1)
 	var F: DeckField = ds.field
 	printerr("stage %d: biome %s, scenario %s, %s, %d fires" % [wv, F.biome, str(F.battlefield.get("scenario", "")), F.conditions_text(), F._burning.size()])
@@ -211,6 +317,11 @@ func _field(wv: int) -> void:
 		cam.look_at(cam_at)
 		cam.current = true
 		vp = F.world_vp
+		# (the weather's box round this camera's view, not the planner camera's)
+		if F.has_meta("weather_fx"):
+			var wx: WeatherFx = F.get_meta("weather_fx")
+			wx.field = null
+			wx.center = cam_at
 	await frames(60)
 	await _record(name)
 	await measure(name)

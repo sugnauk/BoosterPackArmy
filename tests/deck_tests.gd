@@ -1916,6 +1916,28 @@ func test_units3d() -> void:
 		and Units3D.key_for_card(db, {"src": "basic", "id": "historical", "u": 0, "r": "common"}, 150) == "", "units without a model keep their sprites")
 	ok(Units3D.key_for_card(db, {"src": "faction", "id": "macedon", "u": 0, "r": "common"}, 150) == "macedonian_empire/macedonian_brawlers",
 		"an Endless army still wears its own stage's models")
+	# a captured unit (army and boss packs) is named as the model it wears, from the army it was taken from: a stage
+	# whose art hasn't arrived (it fights with another army's rules), and Endless (the cut army leading the wave)
+	var cr := DeckRun.new(db, 31)
+	var cap_bad: Array = []
+	for w in [12, 20, 49, 60, 66, 72, 92, 101, 107, 116, 150, 213]:
+		var art := CampaignAges.endless_art(w) if cr.is_endless(w) else CampaignAges.skin_of(w)
+		var fid := str(cr.skin(w).get("fid", cr.wave_def(w)["army"]))
+		for u in 5:
+			var cc := cr.captured(fid, u, "rare", w)
+			var key := Units3D.key_for_card(db, cc)
+			if key.get_slice("/", 0) != Units3D.faction_for_skin(art) or str(Units3D.info(key).get("name", "")) != DeckCards.title(db, cc):
+				cap_bad.append("w%d u%d %s -> %s" % [w, u, DeckCards.title(db, cc), key])
+	ok(cap_bad.is_empty(), "a captured unit's name and model are its own army's %s" % [cap_bad])
+	var c60 := cr.captured("tokugawa", 4, "epic", 60)
+	ok(DeckCards.title(db, c60) == "Cutlass Captains" and Units3D.key_for_card(db, c60) == "caribbean_privateers/cutlass_captains"
+		and int(c60["skin"]) == 56 and not c60.has("army_art"), "a Caribbean Privateers card is a privateer, by name and model")
+	var e116 := cr.captured(str(cr.wave_def(116)["army"]), 0, "rare", 116)
+	ok(int(e116["skin"]) == 116 and int(e116["army_art"]) == CampaignAges.endless_art(116),
+		"an Endless card keeps its raw stage as skin (what it fights with) and shows the army that led the wave")
+	var old_e := {"src": "faction", "id": str(cr.wave_def(101)["army"]), "u": 0, "r": "rare", "skin": 101, "stage": 101}
+	ok(DeckCards.look_art(old_e) == CampaignAges.endless_art(101) and DeckCards.look_art({"src": "faction", "id": "sabretooth", "u": 0,
+		"r": "rare", "skin": 101}) == 101, "an Endless card from an older save shows its wave's army; a Beast Horde card stays one")
 	# the squad carries its model into the sim; a beaten boss's squadron wears the stage's first unit
 	var lc := {"src": "commander", "id": "achaea", "u": 0, "r": "legendary", "fin": "", "skin": 5}
 	var ls := DeckCards.sim_squad(db, lc)

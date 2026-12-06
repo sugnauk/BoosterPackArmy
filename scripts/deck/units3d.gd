@@ -224,12 +224,15 @@ static func key_for_card(db: DataDB, c: Dictionary, stage := -1) -> String:
 	return key_for_skin(db, card_skin(db, c, stage), src, int(c.get("u", 0)))
 
 
-## The army art id a card's soldiers are drawn from: its skin, its stage stamp (both art ids), the army of the stage
-## it is fought in (an enemy's card belongs to its stage's army even before that army's art exists), else an army
-## with its rules. -1 for none.
+## The army art id a card's soldiers are drawn from: a captured unit's army (DeckCards.look_art: its skin, or for an
+## Endless card the army that led the stage), its skin, its stage stamp (both art ids), the army of the stage it is
+## fought in (an enemy's card belongs to its stage's army even before that army's art exists), else an army with its
+## rules. -1 for none.
 static func card_skin(db: DataDB, c: Dictionary, stage := -1) -> int:
 	var src := str(c.get("src", ""))
 	var W: Dictionary = db.campaign.get("waves", {})
+	if src == "faction" and c.has("skin"):
+		return DeckCards.look_art(c)  # a captured Endless card shows the army it was taken from
 	if c.has("skin"):
 		return int(c["skin"])
 	if c.has("stage"):

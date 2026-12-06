@@ -29,6 +29,11 @@ var shadow_cap := 0
 var ring_mmi: MultiMeshInstance3D
 var ring_cap := 0
 var side_cols := [Color(0.3, 0.7, 1.0, 0.95), Color(1.0, 0.18, 0.12, 0.9), Color(1.0, 0.82, 0.3, 0.95), Color(1.0, 0.9, 0.35, 1.0)]
+## Men truly ablaze (set alight by fire: SimPhysics.ignite) burn in small flames of the battlefield's fire (FireFX, the
+## lite one; at most BURN_CAP of them, BURN_CAP_LOW on Low); a burn keyword's sear only lights his marker.
+var burn_fires: FireFX.Live
+const BURN_CAP := 48
+const BURN_CAP_LOW := 16
 static var _shader: Shader
 static var _quad_mesh: ArrayMesh
 # the 3D models: per sim.models index, the loaded model ({} = none: drawn as its sprite) and its MultiMesh
@@ -138,6 +143,7 @@ func setup(sim_: BattleSim) -> void:
 	ring_mmi.material_override = rm
 	ring_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ring_mmi)
+	burn_fires = FireFX.Live.new(self, BURN_CAP_LOW if FireFX.low() else BURN_CAP)
 
 
 func set_fall(i: int, from: Vector2) -> void:
@@ -471,6 +477,7 @@ func _process(delta: float) -> void:
 	var rb := _rb
 	var sc := 0
 	var rc := 0
+	burn_fires.begin()
 	var NL := Units3D.LODS
 	# the level of detail of each model by its height on screen
 	var lp := _lod_params()
@@ -547,6 +554,7 @@ func _process(delta: float) -> void:
 	ring_mmi.multimesh.visible_instance_count = rc
 	if ring_cap > 0:
 		ring_mmi.multimesh.buffer = rb
+	burn_fires.end()
 	shadow_mmi.multimesh.visible_instance_count = sc
 	if shadow_cap > 0:
 		shadow_mmi.multimesh.buffer = sb
@@ -631,6 +639,9 @@ func _ring_shadow(L: PackedFloat32Array, a: int, x: float, z: float, gy: float, 
 		var si := int(L[a + 16])
 		if si >= 0 and sim.burning.has(si):
 			rs *= 1.35  # (a burning man's marker flares wider)
+			if (sim.burning[si] as Array).size() >= 4 and sim.alive[si] == 1:
+				# and a man on fire burns: small flames licking up him
+				burn_fires.put(Vector3(x, gy + rs * 0.12, z), rs * 0.13, rs * 0.42, fposmod(si * 0.618, 1.0))
 		rb[ro] = rs
 		rb[ro + 3] = x
 		rb[ro + 5] = 1.0

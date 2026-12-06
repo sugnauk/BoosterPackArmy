@@ -14,53 +14,74 @@ extends RefCounted
 ## them: tools/import_props3d.py turns each prop's flames into fire sites (props3d.json "flames") and Props3D.multimesh
 ## hangs a batch of these fires on the prop's MultiMesh. Timed fires (an ability's burning ground) come from a Pool
 ## that plays on the sim's clock, like the ability effects.
+##
+## The short-lived fire is the same fire: a burst Pool's flames (a flamethrower's jet, an explosion's fireball, a fire
+## pot's splash) bloom, fly along their heading, rise, cool toward dark red and burn out, all in the shader from their
+## birth and death on the sim's clock (written once each, no CPU per frame). They and the burning men (a Live batch,
+## rewritten each frame from the men who burn) use the lite fire, about half the triangles. The fire-night embers
+## (WeatherFx) are the fire's own faceted sparks (spark_mesh).
 
 const WIDEN := 1.25  # a site's radius is its flame cards' half-width: the shells stand a little wider
 const TALLER := 1.15  # and they reach a little higher than the cards did
 
-static var _meshes := {}  # [low, timed] -> ArrayMesh
-static var _mats := {}  # "fire"/"glow" (+ "_t" timed) -> ShaderMaterial
+const LASTING := 0
+const TIMED := 1
+const BURST := 2
+
+static var _meshes := {}  # [low, kind, lite] -> ArrayMesh
+static var _mats := {}  # "fire"/"glow" + kind -> ShaderMaterial
+static var _spark: ArrayMesh
 
 
-## The fire mesh with its materials: surface 0 the flames, wisps and sparks; surface 1 the glow (not on Low).
-static func mesh(low := false, timed := false) -> ArrayMesh:
-	var key := [low, timed]
+## The fire mesh with its materials: surface 0 the flames, wisps and sparks; surface 1 the glow (not on Low). timed:
+## true/false (TIMED/LASTING) or a kind (LASTING, TIMED, BURST); lite: about half the triangles.
+static func mesh(low := false, timed: Variant = false, lite := false) -> ArrayMesh:
+	var kind := _kind(timed)
+	var key := [low, kind, lite]
 	if not _meshes.has(key):
-		var m := _build(not low)
-		m.surface_set_material(0, material(false, timed))
+		var m := _build(not low, lite)
+		m.surface_set_material(0, material(false, kind))
 		if not low:
-			m.surface_set_material(1, material(true, timed))
+			m.surface_set_material(1, material(true, kind))
 		_meshes[key] = m
 	return _meshes[key]
+
+
+static func _kind(timed: Variant) -> int:
+	if typeof(timed) == TYPE_BOOL:
+		return TIMED if timed else LASTING
+	return int(timed)
 
 
 static func low() -> bool:
 	return Gfx.level() == Gfx.LOW
 
 
-## The shared materials (timed ones play on a clock set with set_now).
-static func material(glow: bool, timed := false) -> ShaderMaterial:
-	var key := ("glow" if glow else "fire") + ("_t" if timed else "")
+## The shared materials (timed and burst ones play on a clock set with set_now).
+static func material(glow: bool, timed: Variant = false) -> ShaderMaterial:
+	var kind := _kind(timed)
+	var key := ("glow" if glow else "fire") + str(kind)
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/fire_glow.gdshader" if glow else "res://shaders/fire_lowpoly.gdshader")
-		m.set_shader_parameter("timed", timed)
+		m.set_shader_parameter("timed", kind != LASTING)
+		m.set_shader_parameter("burst", kind == BURST)
 		_mats[key] = m
 	return _mats[key]
 
 
 ## The glow by the time of day (the fires light the night more than the day): 0..1.
 static func set_glow(k: float) -> void:
-	material(true).set_shader_parameter("strength", k)
-	material(true, true).set_shader_parameter("strength", k)
+	for kind in [LASTING, TIMED, BURST]:
+		material(true, kind).set_shader_parameter("strength", k)
 
 
 ## The colours of every fire: a stage's mood (battlefields.json "fire") reddens the outer flames and the glow by k;
 ## k = 0 puts back the usual colours.
 static func set_tint(fire: Color, k := 0.5) -> void:
-	for timed in [false, true]:
-		material(false, timed).set_shader_parameter("cool", Color(0.88, 0.17, 0.02).lerp(fire, k))
-		material(true, timed).set_shader_parameter("col", Color(1.0, 0.5, 0.16).lerp(fire, k * 1.2))
+	for kind in [LASTING, TIMED, BURST]:
+		material(false, kind).set_shader_parameter("cool", Color(0.88, 0.17, 0.02).lerp(fire, k))
+		material(true, kind).set_shader_parameter("col", Color(1.0, 0.5, 0.16).lerp(fire, k * 1.2))
 
 
 ## A fire's instance transform: standing at `base` (its foot), `h` tall and `r` across (radius).
@@ -109,27 +130,30 @@ static func batch(items: Array) -> MultiMeshInstance3D:
 
 
 ## Timed fires on a clock (an ability's burning ground): a capped ring of instances, each written once and played back
-## by the shader (it grows in at its birth and dies down by its end).
+## by the shader (it grows in at its birth and dies down by its end). A burst pool (burst = true) holds short-lived
+## flames instead (add_burst): lite fires that bloom, fly, rise and burn out.
 class Pool:
 	var mm: MultiMesh
 	var mi: MultiMeshInstance3D
 	var next := 0
 	var used := 0
 	var cap := 0
+	var kind := FireFX.TIMED
 
-	func _init(parent: Node, cap_: int) -> void:
+	func _init(parent: Node, cap_: int, burst := false) -> void:
 		cap = cap_
+		kind = FireFX.BURST if burst else FireFX.TIMED
 		mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
 		mm.use_colors = true  # (white: see batch)
-		mm.mesh = FireFX.mesh(FireFX.low(), true)
+		mm.mesh = FireFX.mesh(FireFX.low(), kind, burst)
 		mm.instance_count = cap
 		mm.visible_instance_count = 0
 		mm.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 120, 400))
 		mi = MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		mi.name = "timed_fires"
+		mi.name = "burst_fires" if burst else "timed_fires"
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.custom_aabb = mm.custom_aabb
 		parent.add_child(mi)
@@ -144,9 +168,97 @@ class Pool:
 		mm.set_instance_custom_data(k, Color(phase, 1.0, birth, death))
 		mm.set_instance_color(k, Color.WHITE)
 
+	## A short-lived flame (a burst pool): its foot at p, r across and h tall at its fullest, alive from `birth` to
+	## `death`; over its life it flies `travel` world units along the ground heading `dir` (easing out) and rises by
+	## `rise` of its height, blooming in, cooling toward dark red and burning out.
+	func add_burst(p: Vector3, r: float, h: float, birth: float, death: float, phase: float, dir := Vector2.ZERO, travel := 0.0, rise := 0.5) -> void:
+		var k := next
+		next = (k + 1) % cap
+		used = maxi(used, k + 1)
+		mm.visible_instance_count = used
+		var w := r * 2.0
+		var yaw := atan2(-dir.y, dir.x) if dir != Vector2.ZERO else 0.0
+		# (local +x along the heading: the shader moves it by travel along +x and rise along +y, in its own units)
+		var b := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(w, h, w))
+		mm.set_instance_transform(k, Transform3D(b, p))
+		# custom: (rise in whole eighths + the phase, travel, birth, death)
+		mm.set_instance_custom_data(k, Color(floor(clampf(rise, 0.0, 3.0) * 8.0) + fposmod(phase, 0.99), travel / maxf(w, 0.01), birth, death))
+		mm.set_instance_color(k, Color.WHITE)
+
 	func set_now(t: float) -> void:
-		FireFX.material(false, true).set_shader_parameter("now", t)
-		FireFX.material(true, true).set_shader_parameter("now", t)
+		FireFX.material(false, kind).set_shader_parameter("now", t)
+		FireFX.material(true, kind).set_shader_parameter("now", t)
+
+
+## Fires that follow something (men on fire): a capped batch of lite fires rewritten each frame between begin() and
+## end() (one buffer upload a frame while any burn, nothing otherwise).
+class Live:
+	var mm: MultiMesh
+	var mi: MultiMeshInstance3D
+	var cap := 0
+	var n := 0
+	var _n_prev := 0
+	var buf := PackedFloat32Array()
+
+	func _init(parent: Node, cap_: int) -> void:
+		cap = cap_
+		mm = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.use_colors = true  # (white: see batch)
+		mm.mesh = FireFX.mesh(FireFX.low(), FireFX.LASTING, true)
+		mm.instance_count = cap
+		mm.visible_instance_count = 0
+		mm.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 120, 400))
+		buf.resize(cap * 20)
+		mi = MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.name = "live_fires"
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.custom_aabb = mm.custom_aabb
+		mi.visible = false
+		parent.add_child(mi)
+
+	func begin() -> void:
+		n = 0
+
+	## A fire standing at base, r across and h tall, at its own flicker phase (0..1).
+	func put(base: Vector3, r: float, h: float, phase: float) -> void:
+		if n >= cap:
+			return
+		var o := n * 20
+		n += 1
+		var w := r * 2.0
+		# (rows of the transform: diag(w, h, w), origin base; colour white; custom (phase, heat))
+		buf[o] = w
+		buf[o + 1] = 0.0
+		buf[o + 2] = 0.0
+		buf[o + 3] = base.x
+		buf[o + 4] = 0.0
+		buf[o + 5] = h
+		buf[o + 6] = 0.0
+		buf[o + 7] = base.y
+		buf[o + 8] = 0.0
+		buf[o + 9] = 0.0
+		buf[o + 10] = w
+		buf[o + 11] = base.z
+		buf[o + 12] = 1.0
+		buf[o + 13] = 1.0
+		buf[o + 14] = 1.0
+		buf[o + 15] = 1.0
+		buf[o + 16] = phase
+		buf[o + 17] = 0.8
+		buf[o + 18] = 0.0
+		buf[o + 19] = 0.0
+
+	func end() -> void:
+		if n == 0 and _n_prev == 0:
+			return
+		_n_prev = n
+		mi.visible = n > 0
+		mm.visible_instance_count = n
+		if n > 0:
+			RenderingServer.multimesh_set_buffer(mm.get_rid(), buf)
 
 
 # ------------------------------------------------------------------ the mesh
@@ -215,34 +327,42 @@ static func _lump(part: float, c: Vector3, r: float, tall: float, spd: float) ->
 		_tri(q, p, c - up * 0.6, part, seed, 0.5, ctr)
 
 
-static func _build(glow: bool) -> ArrayMesh:
+## The fire's mesh. lite: four-sided tongues, four round the middle, two in the body and two in the core, one wisp and
+## three sparks (about half the triangles: for the short-lived and the following fires, many at a time and small).
+static func _build(glow: bool, lite := false) -> ArrayMesh:
 	_v = PackedVector3Array()
 	_uv = PackedVector2Array()
 	_uv2 = PackedVector2Array()
 	_col = PackedColorArray()
 	_rng.seed = 1931
+	var sides := 4 if lite else 5
+	var wide := 1.2 if lite else 1.0  # (fewer tongues, each a little fatter, to fill the same fire)
 	# the outer shell: a tall tongue in the middle and a ring of shorter ones leaning out
-	_tongue(0.0, Vector2.ZERO, 0.3, 1.0, Vector2(0.02, -0.03))
-	for i in 6:
-		var a := TAU * i / 6.0 + _rng.randf_range(-0.3, 0.3)
+	_tongue(0.0, Vector2.ZERO, 0.3, 1.0, Vector2(0.02, -0.03), sides)
+	var ring := 4 if lite else 6
+	for i in ring:
+		var a := TAU * i / float(ring) + _rng.randf_range(-0.3, 0.3)
 		var d := Vector2(cos(a), sin(a))
-		_tongue(0.0, d * 0.26, 0.2, _rng.randf_range(0.45, 0.78), d * 0.16)
+		_tongue(0.0, d * 0.26, 0.2 * wide, _rng.randf_range(0.45, 0.78), d * 0.16, sides)
 	# the body: orange tongues between them, a little inside
-	for i in 4:
-		var a := TAU * (i + 0.5) / 4.0 + _rng.randf_range(-0.3, 0.3)
+	var body := 2 if lite else 4
+	for i in body:
+		var a := TAU * (i + 0.5) / float(body) + _rng.randf_range(-0.3, 0.3)
 		var d := Vector2(cos(a), sin(a))
-		_tongue(1.0, d * 0.22, 0.2, _rng.randf_range(0.5, 0.72), d * 0.1)
+		_tongue(1.0, d * 0.22 / wide, 0.2 * wide, _rng.randf_range(0.5, 0.72), d * 0.1, sides)
 	# the core: white-hot, low and wide, showing through at the foot
-	for i in 3:
-		var a := TAU * i / 3.0
+	var core := 2 if lite else 3
+	for i in core:
+		var a := TAU * i / float(core)
 		_tongue(2.0, Vector2(cos(a), sin(a)) * 0.16, 0.2, _rng.randf_range(0.3, 0.42), Vector2(cos(a), sin(a)) * 0.05, 4)
 	# wisps tearing free off the top
-	for i in 2:
+	for i in (1 if lite else 2):
 		var a := _rng.randf() * TAU
 		_lump(3.0, Vector3(cos(a) * 0.12, 0.6, sin(a) * 0.12), 0.07, 2.2, _rng.randf_range(0.6, 0.9))
 	# ember sparks
-	for i in 6:
-		var a := TAU * i / 6.0 + _rng.randf_range(-0.4, 0.4)
+	var ns := 3 if lite else 6
+	for i in ns:
+		var a := TAU * i / float(ns) + _rng.randf_range(-0.4, 0.4)
 		_lump(4.0, Vector3(cos(a) * 0.22, 0.4, sin(a) * 0.22), 0.035, 1.0, _rng.randf_range(0.05, 0.3))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
@@ -268,6 +388,34 @@ static func _build(glow: bool) -> ArrayMesh:
 	return m
 
 
-## Triangles in one fire (the cost readout).
-static func tris() -> int:
-	return mesh(false).surface_get_array_len(0) / 3
+## Triangles in one fire (the cost readout; lite: a burst's or a burning man's).
+static func tris(lite := false) -> int:
+	return mesh(false, false, lite).surface_get_array_len(0) / 3
+
+
+## One of the fire's ember sparks on its own (the fire-night embers: shaders/fx_weather.gdshaderinc style 6): a faceted
+## diamond 1 across and 1.3 tall, its point up; UV.x carries each face's seed (its shade, flat per facet).
+static func spark_mesh() -> ArrayMesh:
+	if _spark:
+		return _spark
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var ring := [Vector3(0.5, 0, 0), Vector3(0, 0, 0.5), Vector3(-0.5, 0, 0), Vector3(0, 0, -0.5)]
+	for i in 4:
+		var a: Vector3 = ring[i]
+		var b: Vector3 = ring[(i + 1) % 4]
+		for tip in [Vector3(0, 0.8, 0), Vector3(0, -0.5, 0)]:
+			var fs := r.randf()
+			var tri: Array = [a, b, tip] if tip.y > 0.0 else [b, a, tip]
+			for p in tri:
+				v.append(p)
+				uv.append(Vector2(fs, 0.0))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	_spark = ArrayMesh.new()
+	_spark.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return _spark

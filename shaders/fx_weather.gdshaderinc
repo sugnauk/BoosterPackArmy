@@ -2,7 +2,8 @@
 // MultiMesh instance placed and moved here from its index and the clock, so the CPU never touches them. They live in a
 // box that follows the camera and wrap around it; fine pixel art inside the low-res world render, dithered (no sorting).
 // styles: 0 streak along the fall (rain, sand), 1 round flake / mote, 2 leaf (atlas), 3 glowing ember, 4 fog bank,
-// 5 splash ring on the ground
+// 5 splash ring on the ground, 6 low-poly ember (the battlefield fire's faceted spark, FireFX.spark_mesh: the mesh's own
+// vertices, tumbling as it rises, white-hot low down and cooling to dark red as it climbs, flat-shaded per facet)
 // Included by fx_weather.gdshader (dithered, no sorting) and fx_weather_soft.gdshader (alpha-blended: fog banks, haze).
 
 uniform sampler2D atlas : source_color, filter_nearest;
@@ -106,6 +107,19 @@ void vertex() {
 		} else if (style == 4) {
 			float s = mix(size.x, size.y, h2.y);
 			w = p + (right * q.x + vec3(0.0, 1.0, 0.0) * q.y * bank_h) * s;
+		} else if (style == 6) {
+			float k = clamp(rel.y / box.y + 0.5, 0.0, 1.0);  // how high it has risen in the box: its age
+			float s = mix(size.x, size.y, h2.y) * (1.0 - 0.55 * k);  // (shrinking as it cools)
+			vec3 ax = normalize(h2 - vec3(0.5, 0.49, 0.5));
+			float a = T * (2.0 + h.z * 4.0) + h.x * 6.2832;
+			vec3 r = VERTEX * vec3(1.0, 1.0 + 0.6 * h.y, 1.0);
+			r = r * cos(a) + cross(ax, r) * sin(a) + ax * dot(ax, r) * (1.0 - cos(a));
+			// the fire's ramp (shaders/fire_lowpoly.gdshader: core, body, outer shell), each facet a step apart
+			float fs = UV.x;
+			float t = clamp(k * 1.25 + (fs - 0.5) * 0.35, 0.0, 1.0);
+			vec3 cc = t < 0.4 ? mix(vec3(1.0, 0.92, 0.6), vec3(1.0, 0.56, 0.08), t / 0.4) : mix(vec3(1.0, 0.56, 0.08), vec3(0.88, 0.17, 0.02), (t - 0.4) / 0.6);
+			c.rgb = cc * col.rgb * (0.85 + 0.3 * fs) * (0.8 + 0.3 * step(0.5, fract(T * 3.0 + h.x * 7.0)));
+			w = p + r * s;
 		} else {
 			float s = mix(size.x, size.y, h2.y);
 			float a = 0.0;
