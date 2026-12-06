@@ -163,6 +163,7 @@ func _report(ds: DeckScreen, why: String, last_d: float, bad_d: int) -> void:
 	s.append("field %s end_t %s hitstop %s slowmo %s acc %s slow %s alive %d king_dead %s frames %d paused %s" % [
 		f.state, _n(f.end_t), _n(f.hitstop), _n(f.slowmo), _n(f._acc), _n(f._last_slow), f.sim.monsters_alive(),
 		str(f.king_dead), f.frames_run, str(f.paused)])
+	s.append("clock %s t %s ticks_last %d" % [f.clock_diag(), _n(f.t), f._ticks_last])
 	s.append("field runs %s (+%d frames to the engine's +%d) proc %s can %s tree %s pm %d / screen can %s pm %d / mark %s" % [
 		str(_ff_d > 0), _ff_d, _mf_d, str(f.is_processing()), str(f.can_process()), str(f.is_inside_tree()), f.process_mode,
 		str(ds.can_process()), ds.process_mode, f.mark])

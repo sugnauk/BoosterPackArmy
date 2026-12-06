@@ -74,7 +74,14 @@ static var force := false  # (tests: play it headless too)
 static var test_fail := ""  # (tests: "setup" makes none, "stall" never ticks or ends by itself)
 
 
+## The plain wave end: no slow-motion finish and no cinematic; the report opens as soon as the wave is over (the
+## cinematic stays available behind this switch, and `force` still plays it for its own tests).
+static var plain_end := true
+
+
 static func enabled() -> bool:
+	if plain_end and not force:
+		return false
 	return force or not Engine.has_meta("headless_test") and DisplayServer.get_name() != "headless"
 
 

@@ -2016,12 +2016,14 @@ func _tally_done() -> void:
 
 func _on_battle_done(out: Dictionary) -> void:
 	battle_done_n += 1
+	DeckField.crumb("end: battle done, finishing the wave")
 	handled_out = out
 	end_args = []
 	var before := {}
 	for si in field.squads:
 		before[int(field.squads[si]["sid"])] = int(field.squads[si]["troops"])
 	var rep := run.finish_wave(out)
+	DeckField.crumb("end: wave finished, cinematic next")
 	end_args = [rep, before, out]
 	# the cinematic (a cleared wave or a fall) plays over the idle battlefield first, then the report comes in
 	play_cinematic(rep, _after_cinematic.bind(rep, before, out))
@@ -2049,6 +2051,7 @@ func play_cinematic(rep: Dictionary, then: Callable) -> void:
 		return
 	var wc: WaveCinematic = WaveCinematic.new()
 	wc = wc.setup(field, run, rep) if wc else null
+	DeckField.crumb("end: cinematic made" if wc else "end: no cinematic")
 	if wc == null:
 		push_warning("DeckScreen: the wave-end cinematic could not be made; straight to the report")
 		go.call()
@@ -2057,6 +2060,7 @@ func play_cinematic(rep: Dictionary, then: Callable) -> void:
 	cine = wc
 	wc.done.connect(go, CONNECT_ONE_SHOT)
 	add_child(wc)
+	DeckField.crumb("end: cinematic playing")
 	var limit := wc.dur / maxf(0.05, WaveCinematic.speed) + 4.0
 	var wref: WeakRef = weakref(wc)  # (held weakly: the deadline mostly fires long after the cinematic is gone)
 	get_tree().create_timer(limit, true, false, true).timeout.connect(func():
@@ -2074,10 +2078,13 @@ func play_cinematic(rep: Dictionary, then: Callable) -> void:
 
 ## After the cinematic: each step on its own (an error in one can't keep the next from running), the report last.
 func _after_cinematic(rep: Dictionary, before: Dictionary, out: Dictionary) -> void:
+	DeckField.crumb("end: after the cinematic")
 	ui.visible = true
 	_after_field()
+	DeckField.crumb("end: field rebuilt, opening the report")
 	Sound.music("music_plan")
 	_end_wave(rep, before, out)
+	DeckField.crumb("end: report open")
 
 
 func _after_field() -> void:
