@@ -429,9 +429,14 @@ func shot(k_: int, src: int, from: Vector2, to: Vector2) -> void:
 
 ## A shot's height above the ground now (sim px), for drawing.
 func height(k_: int) -> float:
+	return height_at(k_, sim.plife[k_]) if k_ < sim.plife.size() else 0.0
+
+
+## Shot k's height with `life` seconds of flight left (the drawing's in-between frames).
+func height_at(k_: int, life: float) -> float:
 	if k_ >= pmode.size() or pmode[k_] >= M_ROLL or pt[k_] <= 0.0:
 		return 0.0
-	var u := clampf(1.0 - sim.plife[k_] / pt[k_], 0.0, 1.0)
+	var u := clampf(1.0 - life / pt[k_], 0.0, 1.0)
 	return 4.0 * ph[k_] * u * (1.0 - u)
 
 

@@ -640,6 +640,7 @@ func _clash(p: Vector2) -> void:
 			fx.puff(p + Vector2(randf_range(-6.0, 6.0) * U, randf_range(-1.5, 1.5) * U), randf_range(1.0, 1.8), dust_col)
 
 var hitstop := 0.0
+const HITSTOP_K := 0.2  # how fast the fight runs in a hit-stop
 var shake := 0.0
 var slowmo := 0.0  # seconds of slow motion left (a boss or a captain falling, the charge landing)
 const SLOWMO_K := 0.35  # how fast the fight runs in it
@@ -1034,6 +1035,77 @@ func rebuild() -> void:
 		_build_board3d()
 	plots_layer.queue_redraw()
 	plan_layer.queue_redraw()
+	_prepare_cards(false)
+	_warm_up()
+
+
+var warm: BattleWarm  # draws ahead what the battle will draw (its shaders compiled before the fight needs them)
+
+
+## Everything the fight will draw, drawn once ahead (BattleWarm): while planning and again as the fight begins (the
+## shaders the web compiles on first use: the blood, the gear, the abilities, the boss's banner, the round's end).
+func _warm_up() -> void:
+	if quick or world3d == null or Engine.has_meta("headless_test") or DisplayServer.get_name() == "headless":
+		return
+	if not is_instance_valid(warm):
+		warm = BattleWarm.new()
+		world3d.add_child(warm)
+		warm.canvas = BattleWarm.WarmCanvas.new()
+		over.add_child(warm.canvas)
+	warm.scan(world3d)
+	var box := BoxMesh.new()
+	# made later: the gear the dead drop (a multimesh a piece) and a boss's banner (its own meshes)
+	if is_instance_valid(gear) and gear._mat:
+		warm.add_multi(box, gear._mat, true, false, false)
+		warm.add_mesh(box, gear._mat)
+	warm.add_mesh(box, BattleWarm.kept("plain", func() -> Material: return StandardMaterial3D.new()))
+	warm.add_mesh(box, BattleWarm.kept("plain_both_sides", func() -> Material:
+		var m := StandardMaterial3D.new()
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return m))
+	# the round's end: dust and embers
+	var puff := lp_puff(0.1)
+	for unshaded in [true, false]:
+		warm.add_multi(puff, RoundEnd.burst_mat(unshaded), true, true, true)
+	# the overlay: the shots' multimesh format, the burning card
+	var C := warm.canvas as BattleWarm.WarmCanvas
+	C.mms.clear()
+	C.mats.clear()
+	if fx and not fx._mm.is_empty():
+		var src: MultiMesh = fx._mm[0]
+		var mm := MultiMesh.new()
+		mm.transform_format = src.transform_format
+		mm.use_colors = src.use_colors
+		mm.use_custom_data = src.use_custom_data
+		mm.mesh = src.mesh
+		mm.instance_count = 1
+		C.mms.append(mm)
+	var bm := ShaderMaterial.new()
+	bm.shader = CardMoments.burn_shader()
+	C.mats.append(bm)
+	C.go()
+
+
+## The card moments this battle is likely to play, rendered ahead (CardMoments.prepare, one a frame): while planning,
+## the boss's card and those of the enemy companies with elites in them; as the fight begins, your Rare-or-better and
+## honour-finish cards (they burn if wiped out). Building a card view mid-fight is a hitch of a few hundred ms the first
+## time (its textures, fonts and shaders), just as a boss falls or the first elite is cut down.
+func _prepare_cards(ours: bool) -> void:
+	if cards_fx == null or quick or sim == null:
+		return
+	if not ours:
+		if boss_spawned and not boss_card.is_empty():
+			cards_fx.prepare(boss_card)
+		for i in sim.n:
+			if sim.team[i] == 1 and (sim.flags[i] & BattleSim.F_ELITE):
+				var ci := int(sim.unit_comp.get(i, -1))
+				if comp_meta.has(ci):
+					cards_fx.prepare(comp_meta[ci]["card"], int(comp_meta[ci].get("n", 1)))
+		return
+	for sq in squads:
+		var c: Dictionary = squads[sq]["card"]
+		if DeckCards.rar_i(str(c.get("r", "common"))) >= DeckCards.rar_i("rare") or CardFinish.honoured(c):
+			cards_fx.prepare(c)
 
 
 func _build_terrain() -> void:
@@ -2296,6 +2368,8 @@ func start_battle() -> void:
 		return
 	crumb("start_battle: fit view")
 	_fit_world_vp()
+	_prepare_cards(true)
+	_warm_up()
 	crumb("start_battle: fade, banner, sound")
 	if preview3d:
 		preview3d.queue_free()
@@ -2369,6 +2443,8 @@ func _spawn_boss() -> void:
 	var SB := DeckCards.skin_of(db, card)
 	boss_name = str(SB["name"]) if not SB.is_empty() else run.boss_name(int(W.get("wave", run.wave)))
 	boss_spawned = true
+	if cards_fx != null and not quick:
+		cards_fx.prepare(boss_card)  # his shattering card, rendered ahead (he may come after the cards were readied)
 	boss = sim.spawn_deck_boss(s, Vector2(map.col_x(lane), 30.0), pats, boss_name)
 	if state == "intro":
 		# he makes his entrance in the opening tour (_shot)
@@ -2718,6 +2794,8 @@ func _interp() -> void:
 	if render:
 		render.core.alpha = _alpha
 		render.core.step_dt = step
+	if fx:
+		fx.shot_lag = (1.0 - _alpha) * step  # (the shots in flight drawn at the same moment as the men)
 
 
 ## The opening move is over: the horn, and both lines charge (the quick battle calls it too: QuickBattle.frame).
@@ -2809,15 +2887,17 @@ func _process_field(delta: float) -> void:
 			return
 	else:
 		_end_ms0 = 0
-	# a hit-stop freezes the fight for a moment (the ticks wait; nothing is skipped)
+	# a hit-stop all but stops the fight for a moment: it runs at HITSTOP_K (the ticks wait; nothing is skipped). Not a
+	# dead stop: a freeze of a few frames, as often as the blows land in a big clash, read as the game stuttering
 	if not is_finite(hitstop):
 		hitstop = 0.0
+	var hs := 1.0
 	if hitstop > 0.0:
 		mark = "hitstop"
 		hitstop -= delta
-		_follow_cam(delta, true)
-		return
-	mark = "ticks"
+		hs = HITSTOP_K
+	else:
+		mark = "ticks"
 	# the wave's last ticks (once it is decided) run at full speed: no slow motion at the end
 	var slow := 1.0
 	if end_t >= 0.0:
@@ -2830,7 +2910,7 @@ func _process_field(delta: float) -> void:
 	_last_slow = slow
 	_heavy_cd -= real
 	_knock_cd -= real
-	_acc += real * slow
+	_acc += real * slow * hs
 	var n := 0
 	while _tick_due(n):
 		n += 1
@@ -4214,11 +4294,16 @@ func _build_backdrop(sz: Vector2) -> void:
 
 
 ## A weak device keeps the 3D look but drops the costly parts. When frames run slow (the smoothed frame time over
-## 1/45 s for 1.5 s): first sun shadows, glow and the extra lights; then dynamic resolution, the 3D rendered at
-## RES_STEPS of the screen (scaled up smoothly), a step at a time. With time to spare for a while (under 1/57 s for 8 s)
-## the resolution steps back up; shadows stay off for the session.
+## 1/45 s for SLOW_S): first sun shadows, glow and the extra lights; then dynamic resolution, the 3D rendered at
+## RES_STEPS of the screen (scaled up smoothly), a step at a time and never below the preset's render_floor. With time
+## to spare for a while (under 1/57 s for FAST_S) the resolution steps back up; shadows stay off for the session.
+## A one-off hitch (a frame over HITCH_K times the smoothed time: a first-use load or shader compile, the tab coming
+## back) is not "slow": it counts as no more than HITCH_K times the smoothed time.
 const RES_STEPS := [1.0, 0.85, 0.75, 0.67, 0.6, 0.5]
 var render_scale := 1.0
+const SLOW_S := 2.0
+const FAST_S := 3.0
+const HITCH_K := 2.5
 var _fast_t := 0.0
 var _ft := 0.0  # the smoothed frame time
 
@@ -4226,6 +4311,10 @@ var _ft := 0.0  # the smoothed frame time
 func _perf_guard(delta: float) -> void:
 	if fixed_dt > 0.0:
 		return
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	# (a hitch counts as a few ordinary frames' time at most, both in the average and in the seconds counted slow)
+	delta = minf(delta, (_ft if _ft > 0.0 else 1.0 / 60.0) * HITCH_K) if _ft > 0.0 else minf(delta, 1.0 / 30.0)
 	_ft = delta if _ft <= 0.0 else lerpf(_ft, delta, 0.06)
 	if _ft > 1.0 / 45.0:
 		_slow_t += delta
@@ -4235,7 +4324,7 @@ func _perf_guard(delta: float) -> void:
 		_slow_t = 0.0
 	else:
 		_slow_t = maxf(0.0, _slow_t - delta)
-	if _slow_t > 1.5:
+	if _slow_t > SLOW_S:
 		_slow_t = 0.0
 		_ft = 0.0
 		if sun.shadow_enabled:
@@ -4244,7 +4333,7 @@ func _perf_guard(delta: float) -> void:
 			render_scale = _res_step(1)
 			UnitRender3D.lod_bias = maxf(UnitRender3D.lod_bias, 1.5 if render_scale > 0.7 else 2.0)
 			_fit_world_vp()
-	elif _fast_t > 8.0 and render_scale < float(Gfx.k("render")) - 0.001:
+	elif _fast_t > FAST_S and render_scale < float(Gfx.k("render")) - 0.001:
 		_fast_t = 0.0
 		render_scale = _res_step(-1)
 		_fit_world_vp()

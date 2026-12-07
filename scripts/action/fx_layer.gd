@@ -846,6 +846,7 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 					_impact_fx(at, _sl_lk[k], rec, int(_sl_team[k]), _sl_vel[k], vr)
 			if alive and (not was or reused):
 				_sl_t0[k] = _ft
+				_sl_born[k] = sim.t
 				_sl_from[k] = sim.ppos[k]
 				_sl_acc[k] = 0.0
 				if feel and lk >= 0 and _lk_muz[lk] > 0:
@@ -860,11 +861,17 @@ func _draw_shots(ci: CanvasItem, PH: SimPhysics) -> void:
 		if not alive:
 			continue
 		live += 1
-		var J := _proj3(sim.ppos[k])
+		# drawn where it was shot_lag ago, like the units (between the last two ticks: smooth, not in 20 Hz steps), never
+		# before it was loosed
+		var lag := 0.0
+		if md < SimPhysics.M_ROLL:
+			lag = clampf(minf(shot_lag, sim.t - _sl_born[k]), 0.0, 0.25)
+		var at_k: Vector2 = sim.ppos[k] - sim.pvel[k] * lag
+		var J := _proj3(at_k)
 		var o: Vector2 = J[0]
 		# (near the camera a shot would swell to a blob: kept about its size)
 		var K := minf(1.2, clampf((J[1] as Vector2).length(), 0.35, 1.6)) * shot_k if three else 1.0
-		var h := PH.height(k)
+		var h := PH.height(k) if lag <= 0.0 else PH.height_at(k, sim.plife[k] + lag)
 		var p := o + Vector2(0, -6.0 - h) * K
 		var z := h + 6.0
 		if md >= SimPhysics.M_ROLL:
@@ -1018,6 +1025,10 @@ var _sl_mode := PackedByteArray()
 var _sl_team := PackedByteArray()
 var _sl_life := PackedFloat32Array()
 var _sl_t0 := PackedFloat32Array()
+var _sl_born := PackedFloat32Array()  # the sim's clock when the shot was first seen
+## Seconds the drawn frame is behind the sim's last tick (the field's interpolation, as the units are drawn): shots in
+## flight are drawn back along their flight by it.
+var shot_lag := 0.0
 var _sl_acc := PackedFloat32Array()
 var _sl_hop := PackedInt32Array()
 var _sl_lk := PackedInt32Array()
@@ -1049,6 +1060,7 @@ func _sl_grow(n: int) -> void:
 	_sl_team.resize(n)
 	_sl_life.resize(n)
 	_sl_t0.resize(n)
+	_sl_born.resize(n)
 	_sl_acc.resize(n)
 	_sl_hop.resize(n)
 	_sl_lk.resize(n)

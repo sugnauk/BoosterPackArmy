@@ -33,6 +33,13 @@ var proj_k: Callable  # sim point -> size there
 var on := []  # {kind, p, t, vp, root, parts: [{node, v, w, c0}]}
 var shown := 0  # moments this battle (tests)
 static var _burn_sh: Shader
+## The cards rendered ahead (prepare): building a card view loads its textures and fonts and renders it, a few hundred
+## ms the first time, which in the middle of a fight is a visible hitch at the very moment it plays (a boss falling,
+## the first elite torn). The field names the battle's likely cards as it begins and they are rendered one a frame
+## during the opening tour; a moment then shows the same picture from here. Kept for the battle (a few small textures).
+var _made := {}  # card key -> SubViewport (its card rendered once)
+var _todo: Array = []  # [card] to render, one a frame
+var made_n := 0  # (tests, the benchmark)
 
 
 ## A card moment at sim point p: "shatter" (a boss), "burn" (your rare card wiped out), "tear" (an elite you killed);
@@ -40,9 +47,48 @@ static var _burn_sh: Shader
 func play(kind: String, card: Dictionary, p: Vector2, n := 1) -> void:
 	if card.is_empty() or on.size() >= max_on:
 		return
-	if not card.has("n"):
-		card = card.duplicate()
-		card["n"] = n
+	card = _with_n(card, n)
+	var key := str(card)
+	var shared: bool = _made.has(key) and is_instance_valid(_made[key])
+	var vp: SubViewport = _made[key] if shared else _render(card)
+	var tex := vp.get_texture()
+	var root := Node2D.new()
+	add_child(root)
+	var M := {"kind": kind, "p": p, "t": 0.0, "vp": vp, "root": root, "parts": [], "shared": shared}
+	var W := 120.0
+	var H := 168.0
+	root.scale = Vector2.ONE * _small(kind)
+	for poly in cut(kind, W, H):
+		var pr := _part(M, tex, poly, Vector2(W, H))
+		if kind == "burn":
+			var mat := ShaderMaterial.new()
+			mat.shader = burn_shader()
+			(pr["node"] as Polygon2D).material = mat
+			pr["mat"] = mat
+	on.append(M)
+	shown += 1
+	_place(M)
+
+
+## The burning card's shader (one for the session: BattleWarm draws it ahead).
+static func burn_shader() -> Shader:
+	if _burn_sh == null:
+		_burn_sh = Shader.new()
+		_burn_sh.code = BURN_SHADER
+	return _burn_sh
+
+
+## A card as a moment shows it: with its troop count (n) when it has none of its own.
+static func _with_n(card: Dictionary, n: int) -> Dictionary:
+	if card.has("n"):
+		return card
+	var c := card.duplicate()
+	c["n"] = n
+	return c
+
+
+## The card's picture: a DeckCardView rendered once into a small viewport (it keeps the picture).
+func _render(card: Dictionary) -> SubViewport:
 	var vp := SubViewport.new()
 	vp.transparent_bg = true
 	vp.size = Vector2i(120, 168)
@@ -53,26 +99,19 @@ func play(kind: String, card: Dictionary, p: Vector2, n := 1) -> void:
 	cv.call("setup", card, 2.0, true)
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(vp)
-	var tex := vp.get_texture()
-	var root := Node2D.new()
-	add_child(root)
-	var M := {"kind": kind, "p": p, "t": 0.0, "vp": vp, "root": root, "parts": []}
-	var W := 120.0
-	var H := 168.0
-	root.scale = Vector2.ONE * _small(kind)
-	for poly in cut(kind, W, H):
-		var pr := _part(M, tex, poly, Vector2(W, H))
-		if kind == "burn":
-			if _burn_sh == null:
-				_burn_sh = Shader.new()
-				_burn_sh.code = BURN_SHADER
-			var mat := ShaderMaterial.new()
-			mat.shader = _burn_sh
-			(pr["node"] as Polygon2D).material = mat
-			pr["mat"] = mat
-	on.append(M)
-	shown += 1
-	_place(M)
+	return vp
+
+
+## Render this card ahead (one a frame, in order), so its moment, if it comes, costs nothing to show.
+func prepare(card: Dictionary, n := 1) -> void:
+	if card.is_empty():
+		return
+	card = _with_n(card, n)
+	var key := str(card)
+	if _made.has(key):
+		return
+	_made[key] = null
+	_todo.append(card)
 
 
 ## How a W x H card comes apart: "shatter" a jittered grid, each cell two triangles (the shards); "tear" two halves
@@ -175,6 +214,12 @@ static func _small(kind: String) -> float:
 
 
 func _process(delta: float) -> void:
+	if not _todo.is_empty():
+		var _p0 := Prof.t()
+		var c: Dictionary = _todo.pop_front()
+		_made[str(c)] = _render(c)
+		made_n += 1
+		Prof.add("cards.prepare", _p0)
 	if on.is_empty():
 		return
 	var keep := []
@@ -203,5 +248,6 @@ func _process(delta: float) -> void:
 			keep.append(M)
 		else:
 			(M["root"] as Node2D).queue_free()
-			(M["vp"] as SubViewport).queue_free()
+			if not M.get("shared", false):
+				(M["vp"] as SubViewport).queue_free()
 	on = keep
